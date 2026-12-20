@@ -93,6 +93,8 @@ var LIBRARIES = {
       },
       '073cd8ac469145092b5b6513d6077343ea1c5e28d7c1cb0ccb088ab56cdddd67': {
         tv: 'OLED65C35LA, webOS 11.2.0, firmware 43.21.71',
+        // The guide set also keeps the key from an input in front (below).
+        guideOnInputs: true,
         sets: {
           guide: [
             // The same three changes, 0x7c8 on. .rodata has no room at its end here, so the text
@@ -106,6 +108,20 @@ var LIBRARIES = {
           ]
         },
         picker: { at: 0x4fdec, was: '7b226964223a2022636f6d2e7765626f732e6170702e717569636b696e7075747069636b6572227d00' }
+      },
+      'a4ebfa7daa25417562464e2fb108221b11cacdb6a4f30b8a6a448e61577b1016': {
+        tv: 'LG C2, webOS 11.2.0, firmware 11.2.0-3704 (#1615)',
+        guideOnInputs: true,
+        sets: {
+          guide: [
+            // The OLED65C35LA's four changes, 0x13c on, the text again after .eh_frame.
+            { at: 0x5d538, was: new Array(24).join('00'), now: GUIDE_PARAMS },
+            { at: 0x303a0, was: 'c2dc01', now: 'b2d802' },
+            { at: 0x2fbaa, was: '7ff4d1ae', now: 'aff30080' },
+            { at: 0x2fb68, was: '40f06a81', now: 'aff30080' }
+          ]
+        },
+        picker: { at: 0x4ff20, was: '7b226964223a2022636f6d2e7765626f732e6170702e717569636b696e7075747069636b6572227d00' }
       }
     }
   },
@@ -318,7 +334,9 @@ function status() {
       bar: !!(ui && ui.found.on.bar),
       blocked: pre && pre.found.on.channel ? readBlocked() : []
     },
-    tv: any ? any.found.build.tv : ''
+    tv: any ? any.found.build.tv : '',
+    // Whether the Guide key set to the IPTV guide also opens it over Live TV and HDMI.
+    guideOnInputs: !!(app && app.found.build.guideOnInputs)
   };
   return cached;
 }

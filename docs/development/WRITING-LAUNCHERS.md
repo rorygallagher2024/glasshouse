@@ -235,6 +235,20 @@ behind them may change.
 :   The tuner's channels, as `{ id, number, title, radio }`, in the TV's order.
     Empty on a TV without a tuner or with no channels tuned.
 
+`Glasshouse.setHidden(kind, id, hidden, cb)`
+:   Hides (`true`) or shows (`false`) one app or input in Glasshouse Home's
+    shared layout, so changes made on the TV and on the dashboard's Home tab
+    stay in step. `kind` is `'app'` or `'input'`, and `id` is an id from
+    `catalogue()`. Hiding an app that was in More apps removes it from More
+    apps. Whole-row visibility and "hide unused inputs" on the Home tab are
+    left as they are. Version 7 added `setHidden`.
+
+`Glasshouse.setOrder(kind, ids, cb)`
+:   Sets the order of apps or inputs in Glasshouse Home's shared layout and
+    switches that row to custom order (**Your order** on the dashboard).
+    `kind` is `'app'` or `'input'`, and `ids` is an array of ids from
+    `catalogue()` in the desired order. Version 7 added `setOrder`.
+
 `Glasshouse.open(kind, id, cb)`
 :   Opens an app, input or channel: `kind` is `'app'`, `'input'` or
     `'channel'`, and `id` one from `catalogue()` or `channels()`, or `kind` is
@@ -338,8 +352,21 @@ behind them may change.
     list of `{ id, name, domain, state, active, valueText, subText, adjustable,
     readOnly, pct, currentTemp, targetTemp, tempUnit, minTemp, maxTemp, step,
     hasTemp, hasColor, colorMode, rgb, hs, kelvin, minKelvin, maxKelvin,
-    deviceClass, error }`, or
+    deviceClass, media, error }`, or
     an empty list when Home Assistant is not configured. Credentials stay on the TV.
+
+    For a media player, such as a speaker, `media` is `{ playing, title,
+    artist, album, position, duration, positionAt, groupMembers, canPlayPause,
+    canPlay, canPause, canNext, canPrevious }`, and `null` for other
+    entities. `position` and
+    `duration` are in seconds, or `null` when the player does not say.
+    `position` is where the track was at `positionAt` (milliseconds since
+    1970); Home Assistant moves it only when playback starts, stops or seeks,
+    so while `playing`, count on from `positionAt`. `groupMembers` lists the
+    entity ids grouped with this player, itself included, or is empty. The
+    `can` flags say which of the actions below the player takes. `readOnly`
+    is about switching the player on and off, not these actions. Version 6
+    added `media`.
 
     For lights, `colorMode` is the current Home Assistant mode (for example,
     `hs`, `rgb` or `color_temp`), or an empty string if unknown. `rgb` holds
@@ -356,6 +383,12 @@ behind them may change.
     `'toggle'`. For lights, use `'brightness'` with a percentage, `'color_temp'`
     with kelvin, `'color'` with an RGB array or `'hs'` with a hue and saturation
     pair. Use `'temperature'` for a thermostat or `'step'` for a relative change.
+    For a media player, `'play'`, `'pause'`, `'play_pause'`, `'next'` and
+    `'previous'` (version 6) control playback. Prefer `'play'` and `'pause'`
+    for a button that shows one or the other: a speaker can take a few seconds
+    to report a change, and a second `'play_pause'` sent before then can undo
+    the first. The reply can still show the old state, so read the list again
+    after a moment for the new state and track.
     View-only entities and entities not listed in Glasshouse are refused by the
     server.
 
@@ -370,10 +403,12 @@ behind them may change.
     check for it before registering.
 
 `Glasshouse.version`
-:   5. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
-    added `onWheel`, and version 5 added `onBeat`, `setIptv`, `iptv`, opening
-    IPTV channels with `open`, and `storage.onChange`. Raised if a
-    call is added.
+:   7. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
+    added `onWheel`, version 5 added `onBeat`, `setIptv`, `iptv`, opening
+    IPTV channels with `open`, and `storage.onChange`, version 6 added
+    media players' `media` and their `play`, `pause`, `play_pause`, `next`
+    and `previous` actions, and version 7 added `setHidden` and `setOrder`.
+    Raised if a call is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`
 are there too, for a launcher that already uses them. Glasshouse's calls work

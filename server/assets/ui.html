@@ -385,7 +385,7 @@
     <!-- Panel first: it is the control the remote cannot do easily, and the
          reason a lot of people install this at all. -->
     <div class="set" style="margin-top:0"><div class="lbl" data-t="ctl.panel">Panel</div>
-      <div class="btns">
+      <div class="btns btns-fit">
         <button id="btn-screenoff" onclick="sendCommand('screenOff')" data-t="ctl.screenOff">Screen off</button>
         <button id="btn-screenon" onclick="sendCommand('screenOn')" data-t="ctl.screenOn">Screen on</button>
         <button id="btn_ss" onclick="pressScreensaver('btn_ss')" data-t="tab.screensaver">Screensaver</button>
@@ -575,6 +575,11 @@
           <button id="es_screen_off" onclick="sendCommand('energySaving','screen_off')" data-t="ctl.screenOff">Screen off</button>
         </div>
       </div>
+
+      <!-- LG's own VRR / HDMI overlay on the TV: one press shows it, the next hides it. -->
+      <div class="set" id="signalinfo-set"><div class="btns">
+        <button id="btn-signalinfo" aria-pressed="false" onclick="sendCommand('signalInfo')" data-t="ctl.signalInfo">LG signal info</button>
+      </div></div>
 
     </details>
 
@@ -956,6 +961,13 @@
           comes back on faster. LG calls this Quick Start+.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_quickboot" onclick="toggleQuickBoot()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="row-btstandby" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.btStandby">Bluetooth off while the TV is off (experimental)</div>
+        <div class="prot-desc" data-t="adv.btStandby.desc">For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_btstandby" onclick="toggleBtStandby()">&mdash;</button></div>
     </div>
     <div class="prot-row" id="row-ar" hidden>
       <div class="prot-main">
@@ -1426,6 +1438,7 @@
   <div class="subtabs apps-subnav" id="apps-subnav" role="tablist" aria-label="Apps" data-t-aria-label="apps.group.apps">
     <button type="button" class="subtab on" role="tab" data-apps-view="installed" aria-selected="true" onclick="setAppsSubView('installed')" data-t="apps.sub.installed">Installed</button>
     <button type="button" class="subtab" role="tab" data-apps-view="catalog" aria-selected="false" tabindex="-1" onclick="setAppsSubView('catalog')"><span data-t="apps.sub.catalog">Catalog</span><span class="apps-sub-badge" id="apps-sub-updates" hidden></span></button>
+    <button type="button" class="subtab" role="tab" data-apps-view="addons" aria-selected="false" tabindex="-1" onclick="setAppsSubView('addons')"><span data-t="apps.sub.addons">Add-ons</span><span class="apps-sub-badge" id="apps-addon-updates" hidden></span></button>
     <button type="button" class="subtab" role="tab" data-apps-view="background" aria-selected="false" tabindex="-1" onclick="setAppsSubView('background')" data-t="apps.group.bg">Background</button>
     <button type="button" class="subtab" role="tab" id="apps-sub-net" data-apps-view="network" aria-selected="false" tabindex="-1" onclick="setAppsSubView('network')" hidden data-t="apps.group.net">Network</button>
   </div>
@@ -1623,6 +1636,38 @@
         </div>
       </div>
     </details>
+  </div>
+
+  <div class="apps-view" data-apps-sub="addons">
+    <div class="apps-sec" id="addons-installed-sec" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="addons.installed">Your add-ons</div>
+          <span class="apps-sec-count num" id="addons-installed-count"></span>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="addons.installed.desc">Open an add-on here or from the TV's apps. Its settings are saved as soon as they are changed.</div>
+      <div id="addons-installed" class="addon-list"></div>
+      <div class="sub" id="addons-note" role="status"></div>
+    </div>
+
+    <div class="apps-sec">
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="addons.catalog">Add-ons from the catalog</div>
+          <span class="apps-sec-count num" id="addon-community-summary"></span>
+        </div>
+        <div class="apps-sec-acts">
+          <button type="button" class="pill good" id="addon-community-update-all" hidden onclick="communityUpdateAll('addon')" data-t="community.updateAll">Update all</button>
+          <button type="button" class="pill idle" id="addon-community-refresh" onclick="loadCommunity('addon', true)" data-t="community.refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="addons.catalog.desc">Add-ons are TV apps that add features to Glasshouse. Each one was reviewed before it was listed, has no background service or native code, and is removed when Glasshouse is.</div>
+      <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
+      <div class="comm-upd-bar" id="addon-comm-update-bar" hidden></div>
+      <div class="comm-grid" id="addon-community-list"></div>
+      <div class="sub" id="addon-community-note" role="status"></div>
+    </div>
   </div>
 
   <div class="apps-view" data-apps-sub="background">
@@ -1925,6 +1970,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-keep-lg-auto" onclick="homeKeepLgAuto()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="home-start-on-home-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.startOnHome">Start on Glasshouse Home (experimental)</div>
+        <div class="prot-desc" data-t="home.startOnHomeDesc">Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-start-on-home" onclick="homeStartOnHome()">&mdash;</button></div>
+    </div>
     <div class="prot-row" id="home-reopen-wake-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.reopenWake">Unresponsive remote control after a wake</div>
@@ -1949,6 +2001,8 @@
             <button type="button" class="pill idle" id="home-hide-lg-cancel" onclick="homeHideLgCancel()" data-t="common.cancel">Cancel</button>
           </div>
         </div>
+        <div class="pv-note" id="home-hide-lg-refused" hidden data-t="home.hideLgRefused">This TV would not open Glasshouse Home that early in its start, so LG&rsquo;s Home shows while the TV starts, until Glasshouse Home takes its place.</div>
+        <div class="pv-note" id="home-hide-lg-restart" hidden data-t="home.hideLgRefusedRestart">Restart the TV once for the Home button to open Glasshouse Home again.</div>
         <div class="pv-note warn" id="home-hide-lg-upd-warn" hidden>
           <div data-t="home.hideLgUpdatesOff">TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden.</div>
           <div class="pv-note-acts">
@@ -1977,6 +2031,13 @@
     <button type="button" class="subtab on" role="tab" aria-selected="true" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
+  </div>
+  <div class="home-custom home-gh-row home-bar-row" data-home-sub="appearance">
+    <label for="home-surface" data-t="home.surface">Home tiles and bars</label>
+    <select class="pill-sel" id="home-surface" onchange="homeSaveLayout({surfaceTone:this.value})">
+      <option value="graphite" data-t="home.surface.graphite">Graphite</option>
+      <option value="blue-grey" data-t="home.surface.blueGrey">Blue-grey</option>
+    </select>
   </div>
   <div class="home-group" id="home-g-bar" data-home-sub="appearance">
   <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
@@ -2073,7 +2134,7 @@
         <button type="button" id="home-card-modal-remove" onclick="homeCardIconRemove()" data-t="home.cardIconRemove">Remove</button>
       </div>
       <div class="sub" id="home-card-modal-note" role="status" aria-live="polite"></div>
-      <ul class="home-card-specs">
+      <ul class="home-card-specs" id="home-card-modal-specs">
         <li data-t="home.cardIconSpec.shape">16:9, like the card. 640 × 360 suits it; up to 1280 × 720.</li>
         <li data-t="home.cardIconSpec.look">The card is black: a white or full-colour logo on a transparent background looks best.</li>
         <li data-t="home.cardIconSpec.files">PNG, JPEG, WebP or SVG up to 10 MB, or drop one on the card. Another shape is fitted whole, never cropped.</li>
@@ -2590,7 +2651,7 @@
     <label><input type="color" id="home-col-text" onchange="homeCustomColours()"> <span data-t="home.colours.text">Text</span></label>
     <label><input type="color" id="home-col-accent" onchange="homeCustomColours()"> <span data-t="home.colours.accent">Accent</span></label>
     <label><input type="color" id="home-col-highlight" onchange="homeCustomHighlight()"> <span data-t="home.colours.highlight">Tile highlight</span></label>
-    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null })" data-t="home.colours.reset">Use the default colours</button>
+    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null, surfaceTone: 'graphite' })" data-t="home.colours.reset">Use the default colours</button>
   </div>
 
   <div class="pv-g" data-home-sub="appearance" data-t="home.bg.title">Background</div>
@@ -2756,7 +2817,8 @@
   <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
     <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
     <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
-    <div class="hm-grid hm-grid-3" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
+    <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV counts itself online as soon as it can look up LG's test address, without loading it, so it doesn't need a different check. If AirPlay won't connect, make sure your router still answers the TV's DNS lookups.</div>
+    <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
       <button type="button" class="hm-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
       <button type="button" class="hm-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
       <button type="button" class="hm-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
@@ -3798,6 +3860,7 @@
         <h3 class="pv-g" id="frame-sec-mine" data-t="ss.art.mine">Your pictures</h3>
         <div class="prot-table" id="ss-art-mine"></div>
         <div class="ss-art-pics" id="ss-art-pics"></div>
+        <div class="set-browse" id="ss-art-label" hidden></div>
         <p class="set-note" id="ss-art-note" role="status" aria-live="polite"></p>
         <input type="file" id="ss-art-file" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="ssArtPicked(this)">
       </section>
@@ -3951,6 +4014,7 @@
 <script src="/assets/ui/oled.js"></script>
 <script src="/assets/ui/screensavers.js"></script>
 <script src="/assets/ui/community.js"></script>
+<script src="/assets/ui/addons.js"></script>
 <script src="/assets/ui/mqtt.js"></script>
 <script src="/assets/ui/habar.js"></script>
 <script src="/assets/ui/havoice.js"></script>

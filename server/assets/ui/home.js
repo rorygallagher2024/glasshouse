@@ -722,6 +722,9 @@ function renderHome() {
     updateToggle(barLabels, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     barLabels.disabled = !homeWritable();
   }
+  const surface = q('home-surface');
+  surface.value = st.layout?.surfaceTone || 'graphite';
+  surface.disabled = !homeWritable();
   const barClockRow = q('home-bar-clock-row');
   if (barClockRow) barClockRow.hidden = !barUsed;
   const barClockBtn = q('home-bar-clock');
@@ -746,6 +749,14 @@ function renderHome() {
     updateToggle(keep, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     keep.disabled = !homeWritable();
   }
+  const startRow = q('home-start-on-home-row');
+  if (startRow) startRow.hidden = !takeoverOn || st.startOnHomeAvailable !== true;
+  const startBtn = q('home-start-on-home');
+  if (startBtn) {
+    const on = st.startOnHome === true;
+    updateToggle(startBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    startBtn.disabled = !homeWritable();
+  }
   const hide = q('home-hide-lg');
   if (hide) {
     const armed = homeArmed === 'hide';
@@ -759,6 +770,10 @@ function renderHome() {
     hide.disabled = !homeWritable();
     const updConfirm = q('home-hide-lg-upd-confirm');
     if (updConfirm) updConfirm.hidden = !armedUpd || !!st.hideLgHomeAtStart;
+    const refused = q('home-hide-lg-refused');
+    if (refused) refused.hidden = !st.hideLgHomeAtStart || st.startCopyRefused !== true;
+    const restart = q('home-hide-lg-restart');
+    if (restart) restart.hidden = !st.hideLgHomeAtStart || st.startCopyRestartNeeded !== true;
     const updWarn = q('home-hide-lg-upd-warn');
     if (updWarn) updWarn.hidden = !st.hideLgHomeAtStart || st.tvUpdatesBlocked !== false;
     const disableActs = !homeWritable();
@@ -960,7 +975,7 @@ function renderHomeColours() {
   const reset = q('home-col-reset');
   const fresh = homeDefaultLook(), cur = homeLayout && homeLayout.colours;
   const hasHl = !!(homeLayout && homeLayout.tileHighlight);
-  if (reset) reset.disabled = !can || (!hasHl && !!(cur && cur.text === fresh.text && cur.accent === fresh.accent));
+  if (reset) reset.disabled = !can || (!hasHl && homeLayout?.surfaceTone !== 'blue-grey' && !!(cur && cur.text === fresh.text && cur.accent === fresh.accent));
 }
 
 // The animated background's colour presets, each as a small screen with a
@@ -1085,7 +1100,7 @@ function renderHomeRows() {
       if (id === 'lg-home' && homeLauncherOn()) return '';
       const hidden = kind !== 'ch' && homeLayout.hidden[kind].includes(id);
       const folded = kind === 'app' && (homeLayout.folder || []).includes(id);
-      const cardButton = kind === 'app' && it.lg !== true && homeLayout.appCards === true;
+      const cardButton = kind === 'app' && it.lg !== true && (homeLayout.appCards || /^[a-zA-Z0-9._-]{1,128}$/.test(id));
       const icon = cardButton ? homeCardIconButton(id, it, editable)
         : it.icon ? `<img class="rk-ico" src="${esc(api(it.icon))}" alt="">` : '';
       const titleHtml = kind === 'app'
@@ -1683,6 +1698,18 @@ async function homeLauncherRemove(id) {
   homeLauncherBusy = false;
   await loadHome();
   await homeRefreshCommunityLaunchers();
+}
+
+async function homeStartOnHome() {
+  if (!homeWritable()) return;
+  homeSaving = true;
+  try {
+    renderHome();
+    await homePost('/api/home/start-on-home', { startOnHome: homeStatus.startOnHome !== true });
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
+  loadHome();
 }
 
 async function homeKeepLgAuto() {
@@ -2390,14 +2417,27 @@ function homeCardIconKey(title) {
     .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80);
 }
 
-// An app's card in its row: what Home shows on it, opening the icon dialog.
+function homeIconLabel(title) {
+  return homeLayout.appCards ? t('home.cardIconEditFor', 'Card icon for {app}', { app: title })
+    : t('home.appIconEditFor', 'Icon for {app}', { app: title });
+}
+
+function homeIconName(app) {
+  if (!homeLayout.appCards) return app.customIcon ? 'tile-' + app.id : '';
+  return app.card ? (/[?&]name=([a-z0-9_]+)/.exec(app.card) || [])[1] : '';
+}
+
+function homeIconPreviewClass() {
+  return homeLayout.appCards ? '' : 'home-icon-square shape-' + (homeLayout.iconShape || 'default');
+}
+
 function homeCardIconButton(id, it, editable) {
   const app = ((homeCat && homeCat.apps) || []).find(a => a.id === id);
-  const inner = app && app.card ? `<img src="${esc(api(app.card))}" alt="">`
-    : it.icon ? `<img class="home-card-own" src="${esc(api(it.icon))}" alt="">` : '';
-  return `<button type="button" class="home-card-btn" data-card-app="${esc(id)}" ${editable ? '' : 'disabled'}
-    onclick="homeCardIconOpen(this.dataset.cardApp)" title="${esc(t('home.cardIconEdit', 'Change the card icon'))}"
-    aria-label="${esc(t('home.cardIconEditFor', 'Card icon for {app}', { app: it.title }))}">${inner}</button>`;
+  const inner = homeLayout.appCards && app && app.card ? `<img src="${esc(api(app.card))}" alt="">`
+    : it.icon ? `<img class="${homeLayout.appCards ? 'home-card-own' : ''}" src="${esc(api(it.icon))}" alt="">` : '';
+  return `<button type="button" class="home-card-btn ${esc(homeIconPreviewClass())}" data-card-app="${esc(id)}" ${editable ? '' : 'disabled'}
+    onclick="homeCardIconOpen(this.dataset.cardApp)" title="${esc(homeLayout.appCards ? t('home.cardIconEdit', 'Change the card icon') : homeIconLabel(it.title))}"
+    aria-label="${esc(homeIconLabel(it.title))}">${inner}</button>`;
 }
 
 function homeCardIconApp(id) {
@@ -2424,12 +2464,16 @@ function renderHomeCardIconModal() {
   if (!id || !q('home-card-modal')) return;
   const app = homeCardIconApp(id);
   const chosen = (homeLayout && homeLayout.appIcons && homeLayout.appIcons[id]) || '';
-  const shown = app.card ? (/[?&]name=([a-z0-9_]+)/.exec(app.card) || [])[1] : '';
-  q('home-card-modal-title').textContent = t('home.cardIconEditFor', 'Card icon for {app}', { app: app.title });
-  q('home-card-modal-preview').innerHTML = app.card ? `<img src="${esc(api(app.card))}" alt="">`
-    : app.icon ? `<img class="home-card-own" src="${esc(api(app.icon))}" alt="">` : '';
-  q('home-card-modal-state').textContent = shown
-    ? t('home.cardIconShowing', 'Showing {name}.png', { name: shown })
+  const shown = homeIconName(app);
+  const cards = homeLayout.appCards;
+  q('home-card-modal-title').textContent = homeIconLabel(app.title);
+  const preview = q('home-card-modal-preview');
+  preview.className = 'home-card-modal-preview ' + homeIconPreviewClass();
+  preview.innerHTML = cards && app.card ? `<img src="${esc(api(app.card))}" alt="">`
+    : app.icon ? `<img class="${cards ? 'home-card-own' : ''}" src="${esc(api(app.icon))}" alt="">` : '';
+  q('home-card-modal-specs').hidden = !cards;
+  q('home-card-modal-state').textContent = !cards ? '360 × 360 · PNG, JPEG, WebP, SVG · ≤ 10 MB'
+    : shown ? t('home.cardIconShowing', 'Showing {name}.png', { name: shown })
     : t('home.cardIconNone', 'No card icon yet: Home shows the app’s own icon on the card.');
   q('home-card-modal-upload').textContent = shown ? t('home.cardIconReplace', 'Replace') : t('home.cardIconUpload', 'Upload');
   q('home-card-modal-remove').hidden = !shown;
@@ -2443,7 +2487,7 @@ function renderHomeCardIconModal() {
   pick.value = chosen;
   pick.placeholder = t('home.cardIconSearch', 'Search {count} icons by name', { count: names.length });
   q('home-card-modal-auto').hidden = !chosen;
-  q('home-card-modal-pickrow').hidden = !names.length;
+  q('home-card-modal-pickrow').hidden = !cards || !names.length;
   const note = q('home-card-modal-note');
   note.textContent = homeCardIconNote ? homeCardIconNote.text : '';
   const busy = !!(homeCardIconNote && homeCardIconNote.busy);
@@ -2480,7 +2524,7 @@ function homeCardIconDrop(e) {
 
 // Any picture, drawn whole on a clear 640 x 360 PNG: the card's 16:9 at over
 // twice the size it is shown, which the server holds icons to.
-async function homePrepareCardIcon(file) {
+async function homePrepareCardIcon(file, square) {
   if (!/^image\/(jpeg|png|webp|svg\+xml)$/.test(file.type) || file.size > 10 * 1024 * 1024) {
     throw new Error(t('home.cardIconChoose', 'Choose a PNG, JPEG, WebP or SVG image up to 10 MB.'));
   }
@@ -2492,7 +2536,7 @@ async function homePrepareCardIcon(file) {
       img.onerror = () => reject(new Error(t('home.wall.unreadable', 'The image could not be opened.')));
       img.src = url;
     });
-    const W = 640, H = 360;
+    const W = square ? 360 : 640, H = 360;
     const w = img.naturalWidth || W, h = img.naturalHeight || H;
     const scale = Math.min(W / w, H / h);
     const canvas = document.createElement('canvas');
@@ -2517,18 +2561,19 @@ async function homeCardIconSend(file) {
   // Its chosen icon is replaced; otherwise it is named for its title, which it
   // then takes by name, or for its app id where the title has no letters for one.
   const byTitle = homeCardIconKey(app.title);
-  const name = chosen || byTitle || ('app_' + homeCardIconKey(id)).slice(0, 80);
+  const square = !homeLayout.appCards;
+  const name = square ? 'tile-' + id : chosen || byTitle || ('app_' + homeCardIconKey(id)).slice(0, 80);
   homeCardIconNote = { id, text: t('home.cardIconUploading', 'Uploading…'), busy: true };
   renderHomeCardIconModal();
   try {
-    const blob = await homePrepareCardIcon(file);
+    const blob = await homePrepareCardIcon(file, square);
     const res = await fetch(api('/api/home/card-icons/upload?name=' + encodeURIComponent(name)), {
       method: 'POST', headers: { 'Content-Type': 'image/png' }, body: blob
     });
     const r = await res.json();
     if (!res.ok || !r.ok) throw new Error(r.error || t('home.wall.uploadFailed', 'The image could not be uploaded.'));
     homeCardIcons = r.names || homeCardIcons;
-    if (!chosen && !byTitle) await homeSaveLayout({ appIcons: { [id]: name } });
+    if (!square && !chosen && !byTitle) await homeSaveLayout({ appIcons: { [id]: name } });
     homeCardIconNote = { id, text: t('home.cardIconDone', 'Uploaded. Home shows it within a few seconds.') };
   } catch (e) { homeCardIconNote = { id, text: e.message }; }
   await loadHome();
@@ -2538,7 +2583,7 @@ async function homeCardIconSend(file) {
 async function homeCardIconRemove() {
   const id = homeCardIconTarget;
   const app = homeCardIconApp(id);
-  const name = app.card ? (/[?&]name=([a-z0-9_]+)/.exec(app.card) || [])[1] : '';
+  const name = homeIconName(app);
   if (!id || !name || !homeWritable()) return;
   homeCardIconNote = null;
   try {

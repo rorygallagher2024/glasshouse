@@ -295,6 +295,10 @@ function compute(sel, ctx) {
     if (a && a.dupe) c.dupe = a.dupe;
     if (a && a.archive > 0) c.archive = a.archive;
     if (a && a.radio) c.radio = true;
+    // A radio station's sound format and bitrate, where its source lists them
+    // (Radio Browser), for the dashboard's cards and the TV's banner.
+    if (a && a.radio && a.codec) c.codec = a.codec;
+    if (a && a.radio && a.bitrate > 0) c.bitrate = a.bitrate;
     if (a && (a.headers || a.drm || a.unsupported || a.health)) {
       c.unplayable = a.drm ? 'drm' : a.headers ? 'headers' : a.unsupported ? 'format' : a.health;
     }
@@ -561,6 +565,8 @@ function run(sel, action, body, ctx) {
     sel.favourites.forEach(function (c) { favById[idOf(c)] = c; });
     var favs = [];
     body.ids.forEach(function (id) { if (favById[id] && favs.indexOf(favById[id]) === -1) favs.push(favById[id]); });
+    // The finder can only move channels present in its copy of the lineup.
+    if (body.keepOthers) sel.favourites.forEach(function (c) { if (favs.indexOf(c) === -1) favs.push(c); });
     sel.favourites = favs;
     return { ok: true };
   }

@@ -145,30 +145,33 @@
 #gTabs span{font-size:24px;color:#6b665e;margin-right:46px;padding:0 0 12px;border-bottom:2px solid transparent;position:relative;top:1px}
 #gTabs span.on{color:#ece7df;border-bottom-color:#ece7df}
 #gTabs.focus span.on{color:#ece7df;border-bottom-color:#e9ad55}
-#gTimes{position:relative;height:50px;margin-left:300px;overflow:hidden}
+#gTimes{position:relative;height:50px;margin-left:372px;overflow:hidden}
 /* How the menu is reached, where the remote has no colour keys. */
 #gHint{position:absolute;right:112px;top:18px;font-size:20px;color:#6b665e}
 #gTimes span{position:absolute;top:14px;font-size:21px;color:#a39d93;padding-left:8px;border-left:1px solid #2a2825;height:36px}
 #gBody{position:absolute;left:112px;right:112px;top:108px;bottom:24px;overflow:hidden}
-/* Radio-only guide tab/lineup: clean station list without an empty EPG timeline. */
-#guide.radio-only #gTimes,#guide.radio-only #gNow{display:none}
-#guide.radio-only #gBody{top:68px}
-#guide.radio-only .gr{border-top:0;margin:4px 0;padding:0 18px;border-radius:6px;background:#0c0b0a;outline:2px solid transparent;outline-offset:-2px}
-#guide.radio-only .gr.focus{background:#181613;outline-color:#ece7df}
-#guide.radio-only .gr .gch{width:100%;padding-right:0}
-#guide.radio-only .gr .gnm{-webkit-flex:1 1 auto;flex:1 1 auto}
-#guide.radio-only .gr .rgrp{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:18px;font-size:20px;color:#6b665e;white-space:nowrap}
-#guide.radio-only .gr.focus .rgrp{color:#a39d93}
-#guide.radio-only .gr .lane{display:none}
+/* A tab with no listings at all (guideIsPlainList): its channels as a list, without the hours. */
+#guide.plain #gTimes,#guide.plain #gNow{display:none}
+#guide.plain #gBody{top:68px}
+#guide.plain .gr{border-top:0;margin:4px 0;padding:0 18px;border-radius:6px;background:#0c0b0a;outline:2px solid transparent;outline-offset:-2px}
+#guide.plain .gr.focus{background:#181613;outline-color:#ece7df}
+#guide.plain .gr .gch{width:100%;padding-right:0}
+#guide.plain .gr .gtx{-webkit-flex:1 1 auto;flex:1 1 auto}
+#guide.plain .gr .rgrp{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:18px;font-size:20px;color:#6b665e;white-space:nowrap}
+#guide.plain .gr.focus .rgrp{color:#a39d93}
+#guide.plain .gr .lane{display:none}
 .gr{display:-webkit-flex;display:flex;height:78px;border-top:1px solid #0c0b0a}
-.gr .gch{-webkit-flex:0 0 auto;flex:0 0 auto;width:300px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding-right:18px;overflow:hidden}
+.gr .gch{-webkit-flex:0 0 auto;flex:0 0 auto;width:372px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding-right:18px;overflow:hidden}
 .gr .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:84px;height:34px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;overflow:hidden}
 .gr .glyph img{display:block;max-width:72px;max-height:34px}
-.gr .gnm{font-size:22px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr .gtx{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;overflow:hidden}
+.gr .gnm,.gr .gsub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr .gnm{font-size:23px;color:#c9c3b8}
+.gr .gsub{font-size:18px;color:#8a847a;margin-top:3px}
 .gr.focus .gnm{color:#ece7df}
-.gr .gnm em{font-style:normal;color:#6b665e;margin-right:12px;font-variant-numeric:tabular-nums}
+.gr .gsub em{font-style:normal;color:#6b665e;margin-right:12px;font-variant-numeric:tabular-nums}
 /* A channel locked with the PIN. */
-.gr .gnm em.lk{margin:0 0 0 10px;font-size:15px;letter-spacing:.5px;border:1px solid #3a3732;border-radius:4px;padding:1px 6px;vertical-align:2px}
+.gr .gsub em.lk{margin:0 0 0 10px;font-size:15px;letter-spacing:.5px;border:1px solid #3a3732;border-radius:4px;padding:1px 6px;vertical-align:2px}
 .gr .lane{position:relative;-webkit-flex:1 1 auto;flex:1 1 auto;overflow:hidden}
 .gc{position:absolute;top:5px;bottom:5px;padding:9px 14px 0;background:#100f0d;border-radius:4px;overflow:hidden;outline:2px solid transparent;outline-offset:-2px;white-space:nowrap;
   -webkit-transition:background-color .12s,outline-color .12s;transition:background-color .12s,outline-color .12s}
@@ -230,40 +233,17 @@
 .guiding #srcDesc{display:block}
 .guiding #preview.info #pvInfo{display:none}
 
-/* Adding channels: a panel over the left of Home, built as search's is. The
-   playlists, then a playlist's groups, then a group's channels; typing
-   searches the playlist. A tick marks what is on the row. */
-#adder{position:absolute;left:0;top:0;bottom:0;width:1120px;padding:84px 72px 0 112px;
-  background:linear-gradient(90deg,#000 0,#000 86%,rgba(0,0,0,0) 100%);
-  -webkit-transform:translateX(-100%);transform:translateX(-100%);visibility:hidden;
-  -webkit-transition:-webkit-transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s;transition:transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s}
-.adding #adder{-webkit-transform:none;transform:none;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
-.adding #now,.adding #rows,.adding #rail{opacity:.25}
+/* Adding channels: the channel finder (iptv-finder.css) over the whole of Home, in Home's colours. */
+#adder{position:absolute;left:0;top:0;right:0;bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;
+  padding:64px 112px 34px;background:#000;opacity:0;visibility:hidden}
+.adding #adder{opacity:1;visibility:visible;-webkit-transition:opacity .2s;transition:opacity .2s}
 .adding #banner{display:none}
-.adding #rows .tile.focus{outline-color:transparent;background:none}
-#adder h2{font-family:'Outfit',sans-serif;font-size:56px;font-weight:300;letter-spacing:-.6px}
-#adCrumb{font-size:25px;color:#a39d93;margin-top:10px;height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#adCrumb i{font-style:normal;color:#6b665e;margin:0 12px}
-#adAsk{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-top:26px;border-bottom:2px solid #2a2825;
-  -webkit-transition:border-color .12s;transition:border-color .12s}
-.adtyping #adAsk{border-bottom-color:#ece7df}
-#adAsk svg{-webkit-flex:0 0 auto;flex:0 0 auto;width:32px;height:32px;margin-right:20px;color:#6b665e}
-#adQuery{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;height:76px;padding:0;margin:0;border:0;outline:0;background:transparent;border-radius:0;
-  font-family:'Outfit',sans-serif;font-size:46px;line-height:76px;font-weight:300;color:#ece7df;caret-color:#ece7df}
-#adQuery::-webkit-input-placeholder{color:#3a3732}
-#adQuery::placeholder{color:#3a3732}
-#adStatus{font-size:22px;color:#a39d93;margin-top:16px;height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#adWrap{position:absolute;left:100px;right:60px;top:372px;bottom:0;overflow:hidden;padding:6px 12px}
-#adItems{-webkit-transition:-webkit-transform .2s cubic-bezier(.2,.7,.2,1);transition:transform .2s cubic-bezier(.2,.7,.2,1)}
-.ad{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:80px;padding:0 20px;margin-bottom:4px;border-radius:6px;
-  outline:2px solid transparent;opacity:.7}
-.ad.focus{background:rgba(20,19,16,.86);outline-color:#ece7df;opacity:1}
-.ad .tick{-webkit-flex:0 0 auto;flex:0 0 auto;width:44px;font-size:26px;color:#ece7df}
-.ad .nm{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;font-size:26px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ad .meta{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:24px;font-size:21px;color:#6b665e;white-space:nowrap}
-.ad.off .nm{color:#6b665e}
-.ad.more .nm{font-weight:400;color:#a39d93}
-.adtyping .ad{opacity:.45}
+#adder h2{-webkit-flex:0 0 auto;flex:0 0 auto;font-family:'Outfit',sans-serif;font-size:56px;line-height:70px;font-weight:300;letter-spacing:-.6px;margin-bottom:22px}
+#adder #ivQuery,#adder .iv.focus,#adder .iv.focus .nm,#adder .ivf.on,#adder .ivf.set{color:#ece7df}
+#adder .ivdo.on{color:#e9ad55}
+#adder .ivf.at,#adder .iv.focus .ivdo.at,#adder #ivAsk.at{background:#ece7df;color:#000}
+#adder #ivAsk.at #ivQuery{color:#000}
+#adder .iv.focus .ivdo.on.at{color:#000}
 /* A tuner channel's teletext subtitles over the picture, as a TV shows them. */
 /* Radio screen: optional colour glow and a crisp station logo roaming the full screen for OLED wear levelling, hidden while the band or list is open. */
 #radioArt{position:absolute;left:0;right:0;top:0;bottom:0;display:none;overflow:hidden;pointer-events:none;z-index:1;background:#000}

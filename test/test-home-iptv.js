@@ -137,10 +137,12 @@ setTimeout(function () {
     holdEl: function () { return fakeHold; },
     getJson: function (url, cb) {
       calls.gets.push(url);
+      if (url.indexOf('key=gone') >= 0) return cb(null, 404, { ok: false, error: 'no-stream' });
       if (url.indexOf('key=tvh') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=tvh', format: 'ts' });
       cb({ ok: true, url: 'http://cdn.example/live.m3u8', format: 'hls', account: true, switchable: true, timeshift: false });
     },
-    postJson: function (url, body) { calls.posts.push({ url: url, body: body }); },
+    postJson: function (url, body, cb) { calls.posts.push({ url: url, body: body }); if (cb) cb({ ok: true, lineupRevision: 7 }); },
+    onLease: function (r) { calls.leased = r.lineupRevision; },
     isFullOpen: function () { return true; },
     releaseVideo: function (keepWall) { calls.releases.push(!!keepWall); },
     wallVideoYield: function () { calls.yields++; },
@@ -172,6 +174,11 @@ setTimeout(function () {
   assert.strictEqual(player.state.gen, genBeforeStop + 1);
   assert.strictEqual(player.state.item, null);
   assert.ok(calls.posts[calls.posts.length - 1].url === '/api/iptv/lease' && calls.posts[calls.posts.length - 1].body.on === false);
+  assert.strictEqual(calls.leased, 7, 'a lease\'s reply is handed on, for the lineup\'s revision');
+  var refused = [];
+  player.play({ pl: 'pl1', key: 'gone' }, false, function (s, why) { refused.push([s, why]); });
+  assert.deepEqual(refused, [['failed', 'no-stream']], 'a refusal keeps its reason');
+  player.stop();
   console.log('  \u2713 create() wires play, native playback, events, lease, and stop cleanly');
 
   fakeHold.getContext = function () { return { fillRect: function () {} }; };
@@ -189,6 +196,71 @@ setTimeout(function () {
   assert.strictEqual(fakeHold.className, '');
   assert.strictEqual(fakeVideo.ontimeupdate, null);
   player.stop();
+
+  // Run the player's own watch and retry timers without waiting on a real tuner.
+  (function () {
+    var now = 1000, full = true, tuner = true, requests = [], events = [], states = [];
+    var env = {
+      Date: { now: function () { return now; } },
+      setInterval: timer, setTimeout: timer, clearTimeout: cancel, clearInterval: cancel
+    };
+    function timer(fn, ms) { return { fn: fn, ms: ms }; }
+    function cancel(t) { if (t) t.cancelled = true; }
+    require('vm').runInNewContext(require('fs').readFileSync(require.resolve('../server/assets/home-iptv'), 'utf8'), env);
+    var p = env.TVWebHomeIptv.create({
+      videoEl: function () { return fakeVideo; },
+      isFullOpen: function () { return full; },
+      postJson: function (url, b) { if (b.event) events.push(b); },
+      getJson: function (url, cb) {
+        requests.push(url);
+        cb({ ok: true, format: 'ts', url: '/api/iptv/relay?pl=p1&key=a1', hdhomerun: tuner });
+      },
+      wallVideoYield: function () {}, releaseVideo: function () {}, checkProtected: function () {}
+    });
+    function start() {
+      states = [];
+      p.play({ pl: 'p1', key: 'a1' }, !full, function (s) { states.push(s); });
+    }
+    function timeout() { now += 13000; p.state.watch.fn(); }
+    start();
+    timeout();
+    assert.equal(events[0].after, 13000);
+    assert.equal(events[0].net, fakeVideo.networkState);
+    assert.equal(events[0].state, fakeVideo.readyState);
+    assert.equal(p.state.retryTimer.ms, 400);
+    p.state.retryTimer.fn();
+    timeout();
+    assert.equal(p.state.retryTimer.ms, 1500);
+    p.state.retryTimer.fn();
+    timeout();
+    assert.deepEqual(states, ['reconnecting', 'reconnecting', 'nopicture']);
+    assert.equal(requests.length, 3);
+    assert.ok(/retry=1/.test(requests[2]));
+    start();
+    timeout();
+    p.state.retryTimer.fn();
+    fakeVideo.onplaying();
+    assert.deepEqual(states, ['reconnecting', 'playing']);
+    assert.ok(events.some(function (e) { return e.event === 'recovered'; }));
+    start();
+    timeout();
+    var pending = p.state.retryTimer, before = requests.length;
+    p.stop();
+    assert.ok(pending.cancelled);
+    pending.fn();
+    assert.equal(requests.length, before);
+    full = false;
+    start();
+    timeout();
+    assert.deepEqual(states, ['nopicture']);
+    full = true;
+    tuner = false;
+    start();
+    timeout();
+    assert.deepEqual(states, ['nopicture']);
+    p.stop();
+    console.log('  ✓ HDHomeRun startup retries twice, recovers, and cancels on stop');
+  })();
 
   // 4. home.html applies chosen accent & text colours to home-iptv.css (guide, player, channel list).
   (function () {

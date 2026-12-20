@@ -130,8 +130,8 @@ console.log('  ✓ short EPG text is decoded only when it is base64 of real UTF-
 // ---------------------------------------------------------------- XMLTV
 
 var XML = '<?xml version="1.0"?>\n<!DOCTYPE tv SYSTEM "xmltv.dtd" [<!ENTITY boom "x">]>\n<tv>' +
-  '<channel id="hs1.uk"><display-name>Harbour Sport 1</display-name></channel>' +
-  '<channel id="other"><display-name lang="en">World &amp; Today</display-name></channel>' +
+  '<channel id="hs1.uk"><display-name>Harbour Sport 1</display-name><icon src="https://img.test/a?x=1&amp;y=2"/></channel>' +
+  '<channel id="other"><display-name lang="en">World &amp; Today</display-name><icon src="http://user:pass@img.test/a"/></channel>' +
   '<programme start="20261031150000 +0000" stop="20261031170000 +0000" channel="hs1.uk">' +
   '<title lang="de">Fussball</title><title lang="en">Leeds v Fulham &#8211; Live</title><desc>&boom; &lt;b&gt;</desc></programme>' +
   '<programme start="202610311700 +0100" channel="hs1.uk"><title><![CDATA[Final <Score>]]></title></programme>' +
@@ -141,6 +141,8 @@ var XML = '<?xml version="1.0"?>\n<!DOCTYPE tv SYSTEM "xmltv.dtd" [<!ENTITY boom
   var chans = [], progs = [];
   feed(new parse.XmltvReader(function (c) { chans.push(c); }, function (p) { progs.push(p); }), XML, size);
   assert.equal(chans.length, 2, 'chunks of ' + size);
+  assert.equal(chans[0].icon, 'https://img.test/a?x=1&y=2');
+  assert.strictEqual(chans[1].icon, undefined);
   assert.deepEqual(chans[1].names, ['World & Today']);
   assert.equal(progs.length, 3, 'chunks of ' + size);
   assert.equal(progs[0].title, 'Leeds v Fulham – Live');
@@ -172,6 +174,18 @@ assert.deepEqual(parse.matchGuide([
   { key: 'd', epgId: 'nothing', name: 'Nothing' }
 ], guide), { a: 'hs1.uk', b: 'wt.uk' });
 console.log('  ✓ a guide id is matched exactly, or loosely only where one guide channel matches');
+
+var variants = { ids: {}, names: {}, aliases: {}, byNorm: {} };
+variants.aliases[parse.guideAlias('Channel 5 HD')] = ['hd'];
+variants.aliases[parse.guideAlias('Channel 5+1')] = ['later'];
+variants.aliases[parse.guideAlias('U and W')] = ['west', 'east'];
+assert.deepEqual(parse.matchGuide([
+  { key: 'a', name: '5 HD' }, { key: 'b', name: '5 +1' }, { key: 'c', name: 'U&W' }, { key: 'd', name: '5' }
+], variants), { a: 'hd', b: 'later' });
+assert.equal(parse.guideAlias('U&DaveJaVu'), parse.guideAlias('U and Dave ja vu'));
+assert.notEqual(parse.guideAlias('5Drama'), parse.guideAlias('Channel 5'));
+variants.names['5hd'] = ['exact'];
+assert.deepEqual(parse.matchGuide([{ key: 'a', name: '5 HD' }], variants), { a: 'exact' });
 
 // ---------------------------------------------------------------- identity
 
@@ -282,5 +296,27 @@ console.log('  ✓ event channels: none from a channel whose name merely holds a
   Object.keys(marks).forEach(function (n) { assert.deepEqual(parse.marks(n), marks[n], JSON.stringify(n)); });
 })();
 console.log('  ✓ the picture quality a name claims, small capitals too, the best of several');
+
+(function () {
+  var bare = { 'VIP: HARBOUR SPORT 1 \u2074\u1d4f & \u00b3\u2078\u2074\u2070\u1d3e': 'harbour sport 1', 'UK: Harbour Sport 1 HEVC HD': 'harbour sport 1',
+    'Harbour One HD/4K': 'harbour one', '18:00 Quay - Harbour': '18:00 quay - harbour', 'IRL: Málaga TV \u25c9': 'malaga tv' };
+  Object.keys(bare).forEach(function (n) { assert.strictEqual(parse.bareName(n), bare[n], JSON.stringify(n)); });
+  assert.strictEqual(parse.regionOf('UK| SPORT \u1d34\u1d30'), 'UK');
+  assert.strictEqual(parse.regionOf('uk | News'), 'UK');
+  assert.strictEqual(parse.regionOf('Documentaries'), '');
+  assert.strictEqual(parse.wordMark('4k'), 'uhd');
+  assert.strictEqual(parse.wordMark('constructor'), '');
+})();
+console.log('  ✓ a name without its prefix and marks, a group\'s country, and the words that ask for a quality');
+
+(function () {
+  var want = { 'MP3': 'mp3', 'AAC': 'aac', 'AAC+': 'aac', 'OGG': 'ogg', 'FLAC': 'flac', 'AAC,H.264': 'aac', 'mp3': 'mp3', 'UNKNOWN': '', 'H.264': '', '': '' };
+  Object.keys(want).forEach(function (c) { assert.strictEqual(parse.codec(c), want[c], JSON.stringify(c)); });
+  assert.strictEqual(parse.codec(undefined), '');
+  assert.deepEqual(parse.soundMarks('mp3', 128), ['mp3']);
+  assert.deepEqual(parse.soundMarks('aac', 192), ['aac', 'hq']);
+  assert.deepEqual(parse.soundMarks('', 0), []);
+})();
+console.log('  ✓ a radio station\'s sound format from its codec, and the marks to filter by');
 
 console.log('ALL test-iptv-parse.js assertions passed!\n');

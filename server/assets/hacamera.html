@@ -84,6 +84,25 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .full #wait i{width:80px;height:80px;border-width:6px}
 .full #bar{left:0;right:0;bottom:0;height:5px;border-radius:0;background:rgba(255,255,255,.15)}
 .full #left{background:rgba(255,255,255,.5)}
+/* A card with a key delay: a ring in the corner that fills up as it passes, its seconds
+   left inside, then an X once Back closes the card. */
+#keys{position:absolute;top:32px;right:32px;display:none;width:52px;height:52px;border-radius:50%;z-index:3;
+  background:rgba(18,18,20,.76);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:26px;font-weight:600;
+  line-height:52px;text-align:center;pointer-events:none}
+#keys.on{display:block}
+#keys svg{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-transform:rotate(-90deg);transform:rotate(-90deg)}
+#keys circle{fill:none;stroke-width:4}
+#keys .track{stroke:rgba(255,255,255,.22)}
+#keysRing{stroke:#fff;stroke-linecap:round;-webkit-transition:stroke-dashoffset .25s linear;transition:stroke-dashoffset .25s linear}
+#keysNum{position:relative}
+#keys.x{pointer-events:auto;cursor:pointer}
+#keys.x svg,#keys.x #keysNum{display:none}
+#keys.x:before,#keys.x:after{content:'';position:absolute;left:14px;top:24px;width:24px;height:4px;border-radius:2px;background:#fff;
+  -webkit-transform:rotate(45deg);transform:rotate(45deg)}
+#keys.x:after{-webkit-transform:rotate(-45deg);transform:rotate(-45deg)}
+.compact #keys{top:12px;right:12px;width:38px;height:38px;font-size:19px;line-height:38px}
+.compact #keys.x:before,.compact #keys.x:after{left:10px;top:17px;width:18px;height:3px}
+.full #keys{top:24px;right:24px}
 /* A camera opened to watch closes itself unseen, after ten minutes: no countdown. */
 .watch #bar{display:none}
 #card.watch{padding-bottom:30px}
@@ -97,6 +116,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   <video id="vid" autoplay muted playsinline></video>
   <div id="liveBadge"><i aria-hidden="true"></i><span>LIVE</span></div>
   <div id="wait"><i></i></div>
+  <div id="keys"><svg viewBox="0 0 52 52" aria-hidden="true"><circle class="track" cx="26" cy="26" r="22"></circle><circle id="keysRing" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="138.2"></circle></svg><span id="keysNum"></span></div>
   <div id="text">
     <div id="title"></div>
     <div id="message"></div>
@@ -141,6 +161,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var liveTrying = false;
   var liveBadgeActive = false;
   var c = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
+  var keysFrom = 0;   // when the card starts taking keys
   var token = (/[?&]token=([0-9a-f]+)/.exec(location.search) || [])[1] || '';
 
   function $(id) { return document.getElementById(id); }
@@ -350,6 +371,37 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       } catch (e) {}
     }, 15000);
   }
+  /*
+   * An answer's media ids put back to the offer's, by section: Chrome 68's
+   * legacy offer names its sections audio, video and data, and Google's Nest
+   * answers 0, 1 and 2, which the TV refused as an answer whose order "doesn't
+   * match" the offer's (a 86UN8570AUD, webOS 5.6.2, #2210).
+   */
+  function matchMids(answer, offer) {
+    var want = [], m;
+    var offerParts = String(offer || '').split(/\r?\nm=/);
+    for (var i = 1; i < offerParts.length; i++) {
+      m = /(?:^|\n)a=mid:(\S+)/.exec(offerParts[i]);
+      want.push(m ? m[1] : null);
+    }
+    var nl = /\r\n/.test(answer) ? '\r\n' : '\n';
+    var parts = String(answer || '').split(/\r?\nm=/), map = {}, changed = false;
+    if (parts.length - 1 !== want.length) return answer;
+    for (var j = 1; j < parts.length; j++) {
+      var to = want[j - 1];
+      parts[j] = parts[j].replace(/(^|\r?\n)a=mid:(\S+)/, function (all, before, from) {
+        if (!to || from === to) return all;
+        map[from] = to;
+        changed = true;
+        return before + 'a=mid:' + to;
+      });
+    }
+    if (!changed) return answer;
+    parts[0] = parts[0].replace(/(^|\r?\n)(a=group:BUNDLE)([^\r\n]*)/, function (all, before, head, ids) {
+      return before + head + ids.replace(/\S+/g, function (id) { return map.hasOwnProperty(id) ? map[id] : id; });
+    });
+    return parts.join(nl + 'm=');
+  }
   function startNativeWebRtc(seq, RtcCtor, orElse) {
     liveTrying = true;
     if (!orElse) holdStill();
@@ -376,6 +428,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       nativePc = pc;
       var modern = typeof pc.addTransceiver === 'function';
       var offered = false, early = [], remoteSet = false, remoteEarly = [], from = 0;
+      var offerSdp = '';
       function addRemoteCand(rawCand) {
         var raw = typeof rawCand === 'string' ? { candidate: rawCand, sdpMLineIndex: 0 } : rawCand;
         if (raw.sdpMid == null && raw.sdpMLineIndex == null) raw.sdpMLineIndex = 0;
@@ -419,6 +472,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       pc.onaddstream = function (e) { if (e.stream) attachStream(e.stream); };
       function sendOffer(offer) {
         if (!offer || !offer.sdp || nativePc !== pc) return fail();
+        offerSdp = offer.sdp;
         function afterLocal() {
           if (nativePc !== pc) return;
           request('POST', '/api/hacamera/webrtc-offer', { token: token, offer: offer.sdp }, function (r) {
@@ -452,7 +506,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
             var m = ev.events[i];
             if (m.type === 'answer' && m.answer) {
               var SdpCtor = window.RTCSessionDescription || window.mozRTCSessionDescription;
-              var desc = SdpCtor ? new SdpCtor({ type: 'answer', sdp: m.answer }) : { type: 'answer', sdp: m.answer };
+              var answerSdp = modern ? m.answer : matchMids(m.answer, offerSdp);
+              var desc = SdpCtor ? new SdpCtor({ type: 'answer', sdp: answerSdp }) : { type: 'answer', sdp: answerSdp };
               function afterRemote() {
                 if (nativePc !== pc) return;
                 remoteSet = true;
@@ -480,7 +535,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       try {
         if (modern) pc.createOffer().then(sendOffer, fail);
-        else pc.createOffer(sendOffer, fail, { offerToReceiveVideo: true, offerToReceiveAudio: false });
+        // Google's Nest refuses an offer without audio, video and data in that
+        // order; with a data channel asked for, audio is offered too (#2210).
+        else pc.createOffer(sendOffer, fail, { offerToReceiveVideo: true, offerToReceiveAudio: !!config.dataChannel });
       } catch (e) { fail(); }
     }, 12000);
   }
@@ -663,10 +720,28 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (i === -1) return restartTime();
     report(c.options[i].id);
   }
+  // A card with a key delay fills a ring in its corner as the delay passes, the
+  // seconds left inside, then turns it into an X: from then on Back, or a click
+  // on the X, closes the card (and OK, on one without buttons).
+  var RING = 138.2; // the ring's length: 2 * pi * its radius of 22
+  function keysBadge() {
+    var el = $('keys'), wait = c && c.keyDelay > 0 ? keysFrom - Date.now() : 0;
+    if (wait > 0) {
+      el.className = 'on';
+      $('keysNum').textContent = String(Math.ceil(wait / 1000));
+      $('keysRing').style.strokeDashoffset = (RING * wait / (c.keyDelay * 1000)).toFixed(1);
+      return;
+    }
+    el.className = c && c.keyDelay > 0 ? 'on x' : '';
+    $('keysNum').textContent = '';
+    // Hidden now, so the next card's ring starts empty instead of draining.
+    $('keysRing').style.strokeDashoffset = '';
+  }
   function countdown() {
     var total = c.timeout * 1000;
     var left = deadline - Date.now();
     $('left').style.width = Math.max(0, Math.min(100, left / total * 100)) + '%';
+    keysBadge();
     if (left <= 0) report('', 'timeout');
   }
   function show(j) {
@@ -691,6 +766,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     setFocus(c.focus || 0);
     if (c.picture) startCamera(false);
     else { stopCamera(); $('cam').style.display = 'none'; }
+    keysFrom = Date.now() + (c.keyDelay || 0) * 1000;
     deadline = Date.now() + c.timeout * 1000;
     clearInterval(tick);
     tick = setInterval(countdown, 250);
@@ -720,12 +796,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
   }
 
+  // Keys the card would take, while it still ignores the remote ("keyDelay"):
+  // swallowed, so Back neither dismisses it nor closes the app.
+  function ignoringKeys(k) {
+    return Date.now() < keysFrom && (k === KEY.ok || k === KEY.back || k === KEY.backspace ||
+      k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down);
+  }
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (!c) {
       if (k === KEY.back || k === KEY.backspace) { close(); e.preventDefault(); }
       return;
     }
+    if (ignoringKeys(k)) { e.preventDefault(); return; }
     if (k === KEY.back || k === KEY.backspace) report('', 'dismissed');
     else if (!c.options.length && k === KEY.ok) report('', 'dismissed');
     else if (k === KEY.right || k === KEY.down) setFocus(focus + 1);
@@ -742,8 +825,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   $('buttons').addEventListener('click', function (e) {
     var el = e.target;
     while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
-    if (el && el !== this && c) press(+el.getAttribute('data-i'));
+    if (el && el !== this && c && Date.now() >= keysFrom) press(+el.getAttribute('data-i'));
   });
+  // The X closes the card with the pointer, as Back does.
+  $('keys').onclick = function () {
+    if (c && c.keyDelay > 0 && Date.now() >= keysFrom) report('', 'dismissed');
+  };
   // A new card while one is up reaches the page as a relaunch, with its own
   // token.
   document.addEventListener('webOSRelaunch', function () {

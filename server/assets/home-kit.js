@@ -173,6 +173,7 @@
   }
 
   var KINDS = { app: 'app', input: 'dev', channel: 'ch' };
+  var LAYOUT_KINDS = { app: 'app', input: 'dev' };
 
   // The IPTV lineup as iptv.channels() gives it: missing channels left out,
   // and no lineup at all (Glasshouse without IPTV) an empty one.
@@ -192,7 +193,7 @@
   }
 
   /** @type {any} */ (window).Glasshouse = {
-    version: 5,
+    version: 7,
 
     onWheel: function (fn) {
       wheelHandler = typeof fn === 'function' ? fn : null;
@@ -257,6 +258,36 @@
         }
         cb(null, out);
       });
+    },
+
+    /*
+     * Hide or show one app or input in Glasshouse Home's shared layout, so the
+     * launcher and the dashboard's Home tab stay in step. kind: 'app' or 'input'.
+     */
+    setHidden: function (kind, id, hidden, cb) {
+      cb = done(cb);
+      if (!LAYOUT_KINDS[kind]) return cb(new Error('kind must be app or input'));
+      var key = id == null ? '' : String(id);
+      if (!key) return cb(new Error('id is required'));
+      request('POST', '/api/home/hidden', { kind: LAYOUT_KINDS[kind], id: key, hidden: !!hidden }, function (err) { cb(err || null); });
+    },
+
+    /*
+     * Arrange apps or inputs in Glasshouse Home's shared layout and switch that
+     * row to custom order ("Your order" on the dashboard). kind: 'app' or 'input'.
+     */
+    setOrder: function (kind, ids, cb) {
+      cb = done(cb);
+      if (!LAYOUT_KINDS[kind]) return cb(new Error('kind must be app or input'));
+      if (!Array.isArray(ids)) return cb(new Error('ids must be an array'));
+      var row = LAYOUT_KINDS[kind], list = [], i;
+      for (i = 0; i < ids.length; i++) {
+        if (typeof ids[i] === 'string' && ids[i]) list.push(ids[i]);
+      }
+      var order = {}, sort = {};
+      order[row] = list;
+      sort[row] = 'custom';
+      request('POST', '/api/home/layout', { order: order, sort: sort }, function (err) { cb(err || null); });
     },
 
     /*
@@ -399,6 +430,7 @@
               minKelvin: typeof t.minKelvin === 'number' ? t.minKelvin : null,
               maxKelvin: typeof t.maxKelvin === 'number' ? t.maxKelvin : null,
               deviceClass: t.deviceClass || '',
+              media: t.media && typeof t.media === 'object' ? t.media : null,
               error: t.error || ''
             });
           }

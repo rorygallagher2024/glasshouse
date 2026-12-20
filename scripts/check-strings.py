@@ -63,7 +63,7 @@ CONVERTED = {
 
 # Scripts a page adds itself once it needs them, or shares with another page,
 # which call its t() too.
-LOADED = {'home.html': ['home-iptv-ui.js', 'ha-card.js'], 'habar.html': ['ha-card.js']}
+LOADED = {'dashboard.html': ['dashboard-iptv.js', 'iptv-finder.js'], 'home.html': ['home-iptv-ui.js', 'iptv-finder.js', 'ha-card.js'], 'habar.html': ['ha-card.js']}
 
 KEY_RE = re.compile(r'^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)*$')
 TEXT_ATTRS = ('title', 'aria-label', 'placeholder')

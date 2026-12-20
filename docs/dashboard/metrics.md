@@ -97,7 +97,7 @@ The **HDMI** view (`/?tab=metrics&open=hdmi`) shows the four ports, then each in
 * **Link health:** errors the TV counted on the link since Glasshouse first saw it connected, with the rate (such as "about 1 bit in 400 billion"); how long the cable has been connected; how long the picture has been steady; and how many times the mode has changed.
 * **Technical details:** the video code (VIC), total timing, pixel clock and link mode.
 
-A device that is switched on but not sending a picture (asleep, or waiting to be chosen) is listed as such. The detail comes from the status files of LG's HDMI driver. Older TVs, such as a C9 on webOS 4, report only the mode each input sends, which shows on its port.
+A device on a cable that is not sending a picture is listed as **Device seen, no signal**, as its port is: the TV sees only the power on the cable, which a device gives when it is switched on, asleep or in standby. The detail comes from the status files of LG's HDMI driver. Older TVs, such as a C9 on webOS 4, report only the mode each input sends, which shows on its port.
 
 ## System info
 

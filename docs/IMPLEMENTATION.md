@@ -105,7 +105,7 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
 - **Two lanes.** Background jobs (reading a playlist, the lineup's
   play links and logos, the guide, now and next again) run one at a time, in
   order, a kind for a playlist only once in the queue. Browse and search for
-  the add panels run beside them, one at a time, a new one replacing the last.
+  the channel finders run beside them, one at a time, a new one replacing the last.
 - **Memory is measured by the server**, once a second while a worker runs:
   the RSS in `/proc/<pid>/statm` of the worker and the curl it reports
   starting. Over 160 MB for the background lane, 90 MB for search or 220 MB
@@ -363,12 +363,22 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   Only the tuner's own host name is asked, an answer other than 200 is a 502 (`login` for a 401 or 403), a
   silent tuner is dropped after 20 s, and the recording that lets Home pause
   is not used for such a channel.
+- **Search.** `/api/iptv/search` reads the whole index in the worker. Every word
+  of the query is in the channel's name, among its quality marks (`4k` finds
+  `ᵁᴴᴰ`) or starts a word of its group (`uk`), one of them at least in the
+  name. Matches are ordered by how closely the name matches, with countries
+  the lineup has no channels from behind, then by name without the provider's
+  prefix and marks, then by quality. `region` keeps to one country, read from
+  the group's name (`UK| SPORT`), and `page` and `size` page through.
+  The next page uses the last match's sort key and the same country order.
+  A jump ahead skips up to 6,000 sort keys per pass to fit a 24 MB heap.
 - **Schedule.** A playlist is read daily between 03:00 and 05:00, the guide
   every six hours (an Xtream login's `xmltv.php` once the lineup goes beyond
   the row's favourites, and its short EPG for the favourites every 30
   minutes, each job linking the other's channels from the last guide rather
-  than dropping them), failures backing off 15 minutes, an hour, 6
-  and 24 hours, or a 429's `Retry-After` if longer. A refused login stops a
+  than dropping them; a panel that fails the short EPG for every favourite has
+  `xmltv.php` read in its place, and is asked again every six hours), failures
+  backing off 15 minutes, an hour, 6 and 24 hours, or a 429's `Retry-After` if longer. A refused login stops a
   playlist's jobs until it is edited or refreshed. Times are kept in
   `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake.
   While Home plays a stream it renews a 2-minute lease, and background jobs
@@ -422,6 +432,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   part way leaves the selection as it was. Moving a channel out of a group
   section adds it to the group's taken-out keys. The server keeps the
   selection as it was before each of the last 20 edits, in memory, for Undo.
+  **Put back** restores that selection only if the removal is still the last
+  edit. After another edit it adds the channel again.
   A failed save leaves both the selection and that history unchanged.
 - **Logos come in batches.** A select job the owner is waiting on fetches 12
   new logos and publishes; later jobs, a minute apart, fetch 300 each (two a
@@ -1112,6 +1124,13 @@ the same codes as the dashboard's media buttons (play 207, pause 119, stop 128,
 rewind 168, fast forward 208, volume up 115, volume down 114, mute 113;
 volume repeats while the key is held). Those keys go through the chain again, and the
 filter names none of them, so they reach LG's filters and the app in front.
+A key set to an add-on holds `addon:` and the add-on's id (`addon:weather`), or
+its id, a colon and one of the actions its `addon.json` declares
+(`addon:weather:compact`). Its press launches `com.tvweb.addon.<id>` with
+`{ "action": "<id>" }`, or `{}`, as `POST /api/addons/open` does. The server
+leaves such a key out of the configd value while the add-on is not installed,
+or the catalog has revoked it, so the key goes to LG's filters; it checks this
+every 30 s with the other choices that come and go.
 A key set to `action:powerOff` calls `com.webos.service.tvpower/power/powerOff`
 with `reason: "remoteKey"` on release, once per press begun while the TV is on,
 including with the panel blank or a screen saver. A press begun in standby
@@ -1288,7 +1307,7 @@ keys set restarts the compositor, as the other changes to LG's libraries do.
 
 What the [Remote](dashboard/remote.md#webos-11) page sums up, button by button:
 
-* **Guide:** **Glasshouse IPTV guide** is offered on the Guide key alone, on TVs whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92 and an OLED65C35LA on 43.21.71 so far). Setting it changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, about 35 s, and again each time the TV starts. Where the TV's build is not known, it is not offered. Without it (or on a build that does not skip the input branch), LG hands the Guide key to the input before Glasshouse's setting is read, so on Live TV and the HDMI inputs it opens the input's own guide whatever the key is set to, while the setting applies on Home and in apps ([#1615](https://github.com/rorygallagher2024/glasshouse/issues/1615)). On the OLED65C35LA with Glasshouse Home's guide set, Guide on an HDMI input opens Glasshouse Home's guide too.
+* **Guide:** **Glasshouse IPTV guide** is offered on the Guide key alone, on TVs whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92 and an OLED65C35LA on 43.21.71 so far, and a C2 on 11.2.0-3704). Setting it changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, about 35 s, and again each time the TV starts. Where the TV's build is not known, it is not offered. Without it (or on a build that does not skip the input branch), LG hands the Guide key to the input before Glasshouse's setting is read, so on Live TV and the HDMI inputs it opens the input's own guide whatever the key is set to, while the setting applies on Home and in apps ([#1615](https://github.com/rorygallagher2024/glasshouse/issues/1615)). On the OLED65C35LA with Glasshouse Home's guide set, Guide on an HDMI input opens Glasshouse Home's guide too.
 * **Input:** offered on the same TVs, with the same change to LG's library and the same restart of the screen. It can open an app, an HDMI input, Live TV or the input bar, or stay as LG has it; it cannot do nothing, take a media key or an action, or open an app whose id is longer than 30 characters.
 * **Screen off:** on Netflix, Prime Video and Home Hub. The button shows LG's "This function is not supported" notice, and Glasshouse turns the screen off about 0.5 s after the press. LG restores its streaming button assignments when the screen goes off, and Glasshouse applies them again moments later.
 * **Brightness up and down, Ambient light:** on the same buttons as Screen off, and the patched channel keys, answered from the system log in the same way. A press is one step; holding a streaming button does not repeat, and two presses less than half a second apart count as one.

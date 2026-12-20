@@ -35,6 +35,7 @@ function advPill(row, id, on) {
 function flip(id) { const el = q(id); return el && el.dataset.on ? 'off' : 'on'; }
 function toggleLight(which) { sendCommand(which, flip(which === 'standbyLight' ? 'lt_standby' : 'lt_logo')); }
 function toggleQuickBoot() { sendCommand('quickBoot', flip('btn_quickboot')); }
+function toggleBtStandby() { sendCommand('btStandby', flip('btn_btstandby')); }
 function toggleHomeAutoLaunch(id) { sendCommand('homeAutoLaunch', flip(id || 'home-autolaunch')); }
 function toggleClockHour12() { sendCommand('clockHour12', flip('btn_clock12')); }
 function toggleLgLogo() { sendCommand('lgLogo', flip('btn_lglogo')); }
@@ -171,6 +172,10 @@ function applyOptimistic(action, value) {
     const on = value === 'on' || value === true;
     setLease('quickBoot', on);
     advPill('quickboot', 'btn_quickboot', on);
+  } else if (action === 'btStandby') {
+    const on = value === 'on' || value === true;
+    setLease('btStandby', on);
+    advPill('btstandby', 'btn_btstandby', on);
   } else if (action === 'homeAutoLaunch') {
     const on = value === 'on' || value === true;
     setLease('homeAutoLaunch', on);
@@ -378,6 +383,11 @@ async function sendCommand(action, value) {
       setTimeout(tick, 0);
     } else {
       clearErr();
+    }
+    // The one signal info button: lit while LG's overlay is up.
+    if (action === 'signalInfo' && typeof j.shown === 'boolean' && q('btn-signalinfo')) {
+      q('btn-signalinfo').classList.toggle('on', j.shown);
+      q('btn-signalinfo').setAttribute('aria-pressed', String(j.shown));
     }
     setTimeout(tick, 320);
     return j;

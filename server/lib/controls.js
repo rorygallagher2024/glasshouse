@@ -136,6 +136,7 @@ var backupModule = null;
 var resettimeModule = null;
 /** @type {typeof import('./home')} */
 var homeModule = null;
+var btStandbyModule = null;
 /** @type {typeof import('./homebar')} */
 var homeBarModule = null;
 var republishDiscoveryFn = null;
@@ -155,6 +156,8 @@ var pointerChangedFn = function () {};
 var outputPreferenceChangedFn = function () {};
 // Whether LG's on-screen keyboard is up, from the live window list.
 var keyboardVisibleFn = function () { return false; };
+// Whether lib/homerelay holds the remotes (webOS 2 and 3), "LGE RCU" with them.
+var relayHoldsFn = function () { return false; };
 
 var rcuDevicePath = null;
 // LG's toast types (SystemUI/Notification/Toast.qml): standard is the plain
@@ -186,7 +189,20 @@ function toastParams(value) {
   return params;
 }
 
+/*
+ * Where an injected key goes. While lib/homerelay runs it holds "LGE RCU"
+ * (EVIOCGRAB), so a key written there reaches only the relay, and LG's Home
+ * never opened for a held Home or the LG Home tile (a B6, webOS 3.4.3,
+ * #2252). "Smart Remote RCU Input" is not held, and a Home (125) written
+ * there opened LG's ribbon without remotebuttons hearing a press.
+ */
 function getRcuDevicePath() {
+  if (relayHoldsFn()) {
+    try {
+      var held = /Name="Smart Remote RCU Input"[\s\S]*?Handlers=[^\n]*?(event\d+)/.exec(fs.readFileSync('/proc/bus/input/devices', 'utf8'));
+      if (held && held[1]) return '/dev/input/' + held[1];
+    } catch (e) {}
+  }
   if (rcuDevicePath) return rcuDevicePath;
   try {
     var devices = fs.readFileSync('/proc/bus/input/devices', 'utf8');
@@ -555,6 +571,16 @@ function doControl(action, value, cb, verifyRouting) {
     case 'screenOff':   // OLED: blank the panel, keep audio playing
       return luna('com.webos.service.tvpower/power/turnOffScreen', {},
                   function (r) { cb({ ok: !!(r && r.returnValue) }); });
+
+    case 'signalInfo':   // LG's VRR / HDMI signal info: 'show', 'hide', or by default the other of the two
+      var hide = value === 'hide' || (value !== 'show' && signalInfoShown());
+      return luna('com.webos.applicationManager/launch',
+                  { id: 'com.webos.app.tvhotkey', params: { activateType: hide ? 'hide-force' : 'freesync-info' } },
+                  function (r) {
+                    var ok = !!(r && r.returnValue);
+                    if (ok) signalShownAt = hide ? 0 : Date.now();
+                    cb({ ok: ok, shown: ok ? !hide : signalInfoShown() });
+                  });
 
     case 'screenOn':
       return luna('com.webos.service.tvpower/power/turnOnScreen', {},
@@ -941,6 +967,13 @@ function doControl(action, value, cb, verifyRouting) {
                     telemetry.clearCache();
                     cb({ ok: !!(r && r.returnValue) });
                   });
+
+    case 'btStandby':
+      if (!btStandbyModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return btStandbyModule.setEnabled(value === true || value === 'on' || value === 'ON' || value === 'true', function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
 
     case 'homeAutoLaunch':
       var halOn = (value === true || value === 'on' || value === 'ON' || value === 'true');
@@ -1390,9 +1423,13 @@ function doControl(action, value, cb, verifyRouting) {
     case 'reboot':
       if (!config.allowPower) return cb({ ok: false, error: msg('srv.powerOff', 'power actions disabled (set allowPower)') });
       cb({ ok: true, note: 'rebooting' });
-      return setTimeout(function () {
-        execFile('/bin/sh', ['-c', 'sync; /sbin/reboot'], function () {});
-      }, 400);
+      // With Start on Glasshouse Home, the TV comes back on the Home input.
+      var ready = homeModule && homeModule.beforeRestart ? homeModule.beforeRestart : function (next) { next(); };
+      return ready(function () {
+        setTimeout(function () {
+          execFile('/bin/sh', ['-c', 'sync; /sbin/reboot'], function () {});
+        }, 400);
+      });
 
     case 'refresherSchedule':
       return oled.requestClearPanelNoise('schedule', cb);
@@ -1721,6 +1758,39 @@ function logRcu(name, receivedAt, timing, ok) {
                 (ok ? 'ok' : 'failed'));
 }
 
+/*
+ * Whether LG's signal info overlay is on screen, for the dashboard's one
+ * button. LG's hotkey app closes it itself after 2 minutes (its MainView.qml:
+ * "freesync-info" sets no timer of its own), and the remote's Back or a
+ * remote key set to it can close or open it, so the system log is read: the
+ * last line the compositor wrote for the app's window (NL_VSC, visible true
+ * or false) less than 2 minutes ago. Without such a line, what this server
+ * last did, under the same 2 minutes.
+ */
+var SIGNAL_INFO_MS = 120000;
+var signalShownAt = 0;
+var systemLog = '/var/log/messages';
+var SIGNAL_VSC = /(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?)\d*Z[^\n]*NL_VSC[^\n]*"app_id":\s*"com\.webos\.app\.tvhotkey",\s*"visible":\s*(true|false)/g;
+function signalInfoShown() {
+  var now = Date.now(), last = null, m, text = '';
+  try {
+    var fd = fs.openSync(systemLog, 'r');
+    try {
+      var size = fs.fstatSync(fd).size, len = Math.min(size, 256 * 1024);
+      var buf = allocBuffer(len);
+      fs.readSync(fd, buf, 0, len, size - len);
+      text = buf.toString('utf8');
+    } finally { fs.closeSync(fd); }
+  } catch (e) {}
+  SIGNAL_VSC.lastIndex = 0;
+  while ((m = SIGNAL_VSC.exec(text))) last = m;
+  if (last) {
+    var at = Date.parse(last[1] + 'Z');
+    return last[2] === 'true' && !isNaN(at) && now - at < SIGNAL_INFO_MS;
+  }
+  return signalShownAt > 0 && now - signalShownAt < SIGNAL_INFO_MS;
+}
+
 function init(opts) {
   opts = opts || {};
   // A luna given without an urgent one serves both, as test stand-ins do.
@@ -1753,6 +1823,7 @@ function init(opts) {
   if (opts.backup) backupModule = opts.backup;
   if (opts.resettime) resettimeModule = opts.resettime;
   if (opts.home) homeModule = opts.home;
+  if (opts.btStandby) btStandbyModule = opts.btStandby;
   if (opts.homeBar) homeBarModule = opts.homeBar;
   if (opts.republishDiscovery) republishDiscoveryFn = opts.republishDiscovery;
   if (opts.deviceNameChanged) deviceNameChangedFn = opts.deviceNameChanged;
@@ -1766,6 +1837,9 @@ function init(opts) {
   if (opts.toastIconDir) toastIconDir = opts.toastIconDir;
   if (opts.tileHidingOff) tileHidingOffMsg = opts.tileHidingOff;
   if (opts.keyboardVisible) keyboardVisibleFn = opts.keyboardVisible;
+  if (opts.relayHolds) relayHoldsFn = opts.relayHolds;
+  if (opts.systemLog) systemLog = opts.systemLog;
+  signalShownAt = 0;
 
   return {
     doControl: doControl,

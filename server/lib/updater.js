@@ -7,10 +7,11 @@ var readJson = require('./util').readJson;
 var path = require('path');
 var zlib = require('zlib');
 var execFile = require('child_process').execFile;
+var spawn = require('child_process').spawn;
+var parseDf = require('./installer').parseDf;
 var fetch = require('./fetch');
 var hashFile = require('./installer').hashFile;
 var probeFetch = fetch.probeFetch;
-var execErr = fetch.execErr;
 
 var UPDATE_REPO = 'rorygallagher2024/glasshouse';
 // The recent releases rather than only the latest, for what each one since
@@ -305,6 +306,57 @@ function rmrf(dir, cb) {
   execFile('/bin/rm', ['-rf', dir], { timeout: 20000 }, function () { cb(); });
 }
 
+/*
+ * The free space an update needs where it is staged: the download (31 MB for
+ * 0.182.0), then the server folder unpacked from it (20 MB) beside the
+ * copies of the files it replaces (.previous). Unpacking the whole tarball,
+ * docs and tests too, beside the download and a copy of the archive needed
+ * about 135 MB, and a 49SM8050PLC (webOS 4.5) ran out partway (#2249).
+ */
+var UPDATE_SPACE_BYTES = 60 * 1024 * 1024;
+var dfFn = function (dir, cb) {
+  execFile('df', ['-k', dir], { timeout: 5000 }, function (err, out) { cb(err ? null : parseDf(out)); });
+};
+
+/*
+ * The release tarball's top folder ("glasshouse-0.182.0"), from its first
+ * entry that is not a pax header; '' where it cannot be read.
+ */
+function tarTopName(buf) {
+  for (var off = 0; off + 512 <= buf.length;) {
+    var name = buf.toString('utf8', off, off + 100).replace(/\0[\s\S]*$/, '');
+    if (!name) return '';
+    var size = parseInt(buf.toString('ascii', off + 124, off + 136).replace(/\0[\s\S]*$/, '').trim(), 8) || 0;
+    var type = buf.toString('ascii', off + 156, off + 157);
+    if (type !== 'g' && type !== 'x') return name.split('/')[0];
+    off += 512 + Math.ceil(size / 512) * 512;
+  }
+  return '';
+}
+
+/*
+ * tarBuf unpacked into dir by the TV's tar, from its stdin, so no copy of the
+ * archive is written: only top's server folder where top is known. cb(err).
+ */
+function untar(tarBin, tarBuf, dir, top, cb) {
+  var args = ['-xf', '-', '-C', dir];
+  if (top) args.push(top + '/server');
+  var child, err = '', done = false;
+  function finish(e) { if (done) return; done = true; clearTimeout(timer); cb(e); }
+  try { child = spawn(tarBin, args, { stdio: ['pipe', 'ignore', 'pipe'] }); } catch (e) { return cb(e); }
+  var timer = setTimeout(function () {
+    try { child.kill(); } catch (e) {}
+    finish(new Error('tar took too long'));
+  }, 120000);
+  child.stderr.on('data', function (d) { if (err.length < 2000) err += d; });
+  child.on('error', function (e) { finish(e); });
+  child.on('close', function (code) {
+    finish(code === 0 ? null : new Error(err.trim() || 'tar exited with ' + code));
+  });
+  child.stdin.on('error', function () {});
+  child.stdin.end(tarBuf);
+}
+
 function tarballTop(dir) {
   var names = fs.readdirSync(dir);
   for (var i = 0; i < names.length; i++) {
@@ -430,6 +482,11 @@ function installUpdate(opts, cb) {
     setUpdateState('downloading');
     if (asPackage) return installReleasePackage(ver, done);
     rmrf(stageDir, function () {
+     dfFn(installDir, function (free) {
+      if (free !== null && free < UPDATE_SPACE_BYTES) {
+        return fail('not enough free space for the update: it needs about ' + Math.round(UPDATE_SPACE_BYTES / 1048576) +
+                    ' MB and the TV has ' + Math.round(free / 1048576) + ' MB');
+      }
       try { mkdirp(stageDir); } catch (e) { return fail('could not create ' + stageDir + ': ' + e.message); }
       var gz = path.join(stageDir, 'release.tar.gz');
       console.log('update: downloading v' + ver);
@@ -438,16 +495,17 @@ function installUpdate(opts, cb) {
 
         var gzBuf;
         try { gzBuf = fs.readFileSync(gz); } catch (e) { return fail('could not read the download: ' + e.message); }
+        try { fs.unlinkSync(gz); } catch (e) {}
         inflate(gzBuf, function (e3, tarBuf) {
           if (e3) return fail('the download did not arrive complete (' + e3.message + ')');
           var tarBin = findBin('tar');
           if (!tarBin) return fail('no tar on this TV to unpack the release with');
-          var tarFile = path.join(stageDir, 'release.tar');
-          try { fs.writeFileSync(tarFile, tarBuf); } catch (e) { return fail('could not stage the release: ' + e.message); }
+          gzBuf = null;
 
           setUpdateState('installing');
-          execFile(tarBin, ['-xf', tarFile, '-C', stageDir], { timeout: 120000 }, function (e4, so, se) {
-            if (e4) return fail('could not unpack the release: ' + execErr(e4, se));
+          untar(tarBin, tarBuf, stageDir, tarTopName(tarBuf), function (e4) {
+            tarBuf = null;
+            if (e4) return fail('could not unpack the release: ' + e4.message);
             var top = tarballTop(stageDir);
             var src = top ? path.join(top, 'server') : null;
             if (!src || !fs.existsSync(path.join(src, 'tvweb.js'))) {
@@ -506,6 +564,7 @@ function installUpdate(opts, cb) {
           });
         });
       });
+     });
     });
   });
 }
@@ -535,6 +594,7 @@ function rollbackUpdate(opts, cb) {
 function init(opts) {
   opts = opts || {};
   if (opts.config) config = opts.config;
+  if (opts.df) dfFn = opts.df;
   if (opts.version) currentVersion = shownVersion = opts.version;
   if (opts.displayVersion) shownVersion = opts.displayVersion;
   fetch.init({ config: opts.config, version: opts.version });
@@ -573,5 +633,7 @@ module.exports = {
   readReleases: readReleases,
   releaseSummary: releaseSummary,
   declaredVersion: declaredVersion,
-  displayVersion: displayVersion
+  displayVersion: displayVersion,
+  tarTopName: tarTopName,
+  untar: untar
 };

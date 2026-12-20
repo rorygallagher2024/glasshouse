@@ -480,6 +480,8 @@ step('Guide opens Glasshouse Home\'s guide where LG\'s key handler can be change
   rk.getRemoteKeys(function (r) {
     var guide = r.keys.filter(function (k) { return k.key === 'guide'; })[0];
     assert.strictEqual(guide.homeGuide, true);
+    assert.strictEqual(guide.guideInputs, 'lg', 'on Live TV and HDMI the TV opens its own guide, on a build without that change (#1615)');
+    assert.ok(r.keys.every(function (k) { return k.key === 'guide' || !k.guideInputs; }), 'a note for the Guide key only');
     assert.ok(r.keys.every(function (k) { return k.key === 'guide' || k.key === 'input' || !k.homeGuide; }), 'only the Guide key');
     assert.deepEqual(r.choices.filter(function (c) { return c.kind === 'guide'; }).map(function (c) { return c.id; }), ['action:homeGuide']);
     set('guide', 'open', 'action:homeGuide', function () {
@@ -500,6 +502,7 @@ step('Guide opens Glasshouse Home\'s guide where LG\'s key handler can be change
           lab.homeOn = false;
           rk.getRemoteKeys(function (r2) {
             assert.strictEqual(r2.keys.filter(function (k) { return k.key === 'guide'; })[0].homeGuide, undefined);
+            assert.strictEqual(r2.keys.filter(function (k) { return k.key === 'guide'; })[0].guideInputs, 'lg', 'and without the IPTV guide');
             assert.strictEqual(r2.choices.filter(function (c) { return c.kind === 'guide'; }).length, 0);
             rk.ensure(function () {
               assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], TV_GUIDE);

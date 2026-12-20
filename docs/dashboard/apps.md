@@ -1,6 +1,6 @@
 # Apps
 
-The **Apps** tab, `/?tab=apps`, opens with interactive overview cards (**Installed**, **Catalog**, **Background**, and **DNS app configuration** when the TV sandboxes apps) and a segmented bar underneath to switch between the **Installed**, **Catalog**, **Background**, and **Network** views. When catalog updates are available, the Catalog card and tab show how many. What the remote's keys do is on the [Remote](remote.md) tab.
+The **Apps** tab, `/?tab=apps`, opens with interactive overview cards (**Installed**, **Catalog**, **Background**, and **DNS app configuration** when the TV sandboxes apps) and a segmented bar underneath to switch between the **Installed**, **Catalog**, [Add-ons](addons.md), **Background**, and **Network** views. When catalog updates are available, the Catalog card and tab show how many. What the remote's keys do is on the [Remote](remote.md) tab.
 
 ## Installed
 
@@ -12,7 +12,7 @@ Lists the apps downloaded from the LG store or installed by hand in a card grid,
 
 ### Remove LG-pushed apps
 
-Automatically uninstalls new promotional stub apps (`type: "stub"`, `internalInstallationOnly: true`, `removable: true`) that LG pushes into `/media/cryptofs/apps/usr/palm/applications` in the background, while keeping the LG Content Store working. Switching it on records any existing stub apps as a baseline so they are left alone; only newly pushed stubs, or baseline stubs uninstalled later and then re-pushed by LG, are removed. While the Privacy tab's **Everything** ad blocker is on, forced pushes are already blocked at the network level, and this toggle stays available if you later switch back to **Ads & telemetry**.
+Automatically uninstalls new promotional stub apps (`type: "stub"`, `internalInstallationOnly: true`, `removable: true`) that LG pushes into `/media/cryptofs/apps/usr/palm/applications` in the background, while keeping the LG Content Store working. It's on by default, and stays off once switched off. Switching it on, or its first start with Glasshouse, records any existing stub apps as a baseline so they are left alone; only newly pushed stubs, or baseline stubs uninstalled later and then re-pushed by LG, are removed. While the Privacy tab's **Everything** ad blocker is on, forced pushes are already blocked at the network level, and this toggle stays available if you later switch back to **Ads & telemetry**.
 
 ### Saved web pages
 
@@ -76,7 +76,9 @@ Switching an app off frees its memory once the app is next closed or the TV rest
 
 Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, LG's voice control and microphone daemons, LG's usage logger, and LG's diagnostics and telemetry uploaders. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
 
-**LG Account** is LG's account client. Settings waits for it before it opens, which with LG's servers blocked took up to 30 seconds on a B4 (webOS 10.3.2); off, Settings opened in under 2 seconds rather than 8. Off, anything that needs the LG account, such as signing in, ThinQ and the LG Content Store, stops working. It is offered on webOS 10, where LG's own list of services not to start holds it down; webOS 9 has no such list, and held down any other way, Settings waited for it longer.
+**Voice Control & Microphone** also holds down LG's Alexa and ThinQ wake-word listeners where the TV has LG's own list of services not to start: they keep calling the voice services, which otherwise came back within seconds of each stop.
+
+**LG Account** is LG's account client. Settings waits for it before it opens, which with LG's servers blocked took up to 30 seconds on a B4 (webOS 10.3.2); off, Settings opened in under 2 seconds rather than 8. Off, anything that needs the LG account, such as signing in, ThinQ and the LG Content Store, stops working. Signing in then shows the QR code and its code, and over them LG's error `L/AM.007/999/AM.007.-1`, "Please try again later", which reads like a fault at LG's end but means only that LG Account is off: switch it back on to sign in, then off again if you like. Opening Apps can also stop at a spinner on a black screen, LG's sign-in page waiting; it goes once LG Account is on and the page is closed. It is offered on webOS 10 and 11, where LG's own list of services not to start holds it down; webOS 9 has no such list, and held down any other way, Settings waited for it longer.
 
 The TV looking up every address on the home network, which a network-wide ad blocker such as Pi-hole shows as hundreds of requests, is switched off in [Devices and connectivity](advanced.md#devices-and-connectivity), as **Network device scans**.
 

@@ -30,6 +30,7 @@ var msg = require('./say').msg;
 var util = require('./util');
 var installer = require('./installer');
 var wallpapers = require('./home-wallpapers');
+var settingfields = require('./settingfields');
 
 var archive = installer.archive;
 var MAX_UPLOAD = 50 * 1024 * 1024;
@@ -53,12 +54,6 @@ var MAX_KEY = 200;
  * Settings a launcher declares in its launcher.json, which the dashboard's
  * Home tab shows and saves into its store under each setting's key.
  */
-var MAX_SETTINGS = 30;
-var MAX_OPTIONS = 50;
-var MAX_SETTING_TEXT = 500;
-var SETTING_KEY = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
-var SETTING_TYPES = { toggle: true, select: true, number: true, text: true };
-var LANG_CODE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
 // The owner's own launcher, uploaded or a web address.
 var OWN = 'own';
 // Launchers that come with Glasshouse, served from its assets and never removed.
@@ -91,6 +86,9 @@ var dfFn = function (target, cb) {
 var busy = false;
 var meta = null;
 
+// Called when the launcher in Glasshouse Home's place changes (lib/homeinput names the TV's input after it).
+var changedFn = function () {};
+
 function init(opts) {
   opts = opts || {};
   if (opts.dir) dir = opts.dir;
@@ -98,6 +96,7 @@ function init(opts) {
   if (opts.webPage) webPagePath = opts.webPage;
   if (opts.assetsDir) assetsDir = opts.assetsDir;
   if (opts.df) dfFn = opts.df;
+  changedFn = typeof opts.changed === 'function' ? opts.changed : function () {};
   kitTag = opts.version ? '<script src="' + KIT_SRC + '?v=' + encodeURIComponent(opts.version) + '"></script>' : KIT_TAG_PLAIN;
   meta = null;
   appearanceCache = null;
@@ -142,7 +141,9 @@ function readMeta() {
 function saveMeta(m) {
   util.mkdirp(dir);
   util.writeJsonAtomic(metaFile(), m, 384);
+  var before = chosenTitle();
   meta = m;
+  if (chosenTitle() !== before) changedFn();
 }
 
 function copyMeta() { return JSON.parse(JSON.stringify(readMeta())); }
@@ -169,7 +170,7 @@ function describeOne(id, l, chosenId) {
       var values = readStore(id);
       out.settings = { revision: revision(), fields: fields.map(function (f) {
         var copy = JSON.parse(JSON.stringify(f));
-        copy.value = settingValue(f, values[f.key]) ? values[f.key] : f.default;
+        copy.value = settingfields.value(f, values[f.key]) ? values[f.key] : f.default;
         return copy;
       }) };
     }
@@ -196,6 +197,14 @@ function status() {
 // True while one is chosen in Glasshouse Home's place.
 function chosen() {
   return !!readMeta().chosen;
+}
+
+// The chosen launcher's name, or null for Glasshouse Home: the TV's input is named after it.
+function chosenTitle() {
+  var m = readMeta(), id = m.chosen;
+  if (!id) return null;
+  if (BUILTIN[id]) return BUILTIN[id].title;
+  return m.launchers[id] && m.launchers[id].title ? m.launchers[id].title : null;
 }
 
 /*
@@ -358,100 +367,15 @@ function setWallpaper(rev, req, cb) {
 
 /* ------------------------------------------------------------ settings */
 
-// "Text" or { en: "Text", fr: "Texte" }: English needed, each language cut to max.
-function settingText(v, max, needed) {
-  if (typeof v === 'string') v = { en: v };
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return needed ? null : undefined;
-  var out = {};
-  Object.keys(v).forEach(function (lang) {
-    var text = typeof v[lang] === 'string' ? v[lang].replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max) : '';
-    if (text && LANG_CODE.test(lang)) out[lang] = text;
-  });
-  if (!out.en) return needed ? null : undefined;
-  return out;
-}
-
-// One declared setting, checked, or null to leave it out.
-function settingField(raw, seen) {
-  if (!raw || typeof raw !== 'object' || !SETTING_TYPES[raw.type]) return null;
-  if (typeof raw.key !== 'string' || !SETTING_KEY.test(raw.key) || seen[raw.key]) return null;
-  var label = settingText(raw.label, 80, true);
-  if (!label) return null;
-  var f = { key: raw.key, type: raw.type, label: label };
-  var help = settingText(raw.help, 300, false);
-  if (help) f.help = help;
-  if (raw.type === 'toggle') {
-    f.default = raw.default === true;
-  } else if (raw.type === 'select') {
-    if (!Array.isArray(raw.options)) return null;
-    var values = {};
-    f.options = [];
-    raw.options.forEach(function (o) {
-      if (f.options.length >= MAX_OPTIONS || !o || typeof o !== 'object') return;
-      if (typeof o.value !== 'string' || !o.value || o.value.length > 100 || values[o.value]) return;
-      var optLabel = settingText(o.label === undefined ? o.value : o.label, 80, true);
-      if (!optLabel) return;
-      values[o.value] = true;
-      f.options.push({ value: o.value, label: optLabel });
-    });
-    if (!f.options.length) return null;
-    f.default = typeof raw.default === 'string' && values[raw.default] ? raw.default : f.options[0].value;
-  } else if (raw.type === 'number') {
-    var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
-    var min = num(raw.min), max = num(raw.max), step = num(raw.step);
-    if (min !== null && max !== null && min > max) return null;
-    if (min !== null) f.min = min;
-    if (max !== null) f.max = max;
-    if (step !== null && step > 0) f.step = step;
-    var d = num(raw.default);
-    if (d === null) d = min !== null ? min : 0;
-    if (min !== null && d < min) d = min;
-    if (max !== null && d > max) d = max;
-    f.default = d;
-  } else {
-    var maxLength = typeof raw.maxLength === 'number' && raw.maxLength >= 1 ? Math.min(Math.floor(raw.maxLength), MAX_SETTING_TEXT) : 200;
-    f.maxLength = maxLength;
-    var placeholder = settingText(raw.placeholder, 120, false);
-    if (placeholder) f.placeholder = placeholder;
-    f.default = typeof raw.default === 'string' && raw.default.length <= maxLength ? raw.default : '';
-  }
-  seen[raw.key] = true;
-  return f;
-}
-
 // The chosen launcher's settings, read once per revision: [] where it declares none.
 var settingsCache = null;
 function settingFields() {
   var rev = revision();
   if (settingsCache && settingsCache.rev === rev) return settingsCache.fields;
   var data = chosenManifest();
-  var fields = [], seen = {};
-  if (data && Array.isArray(data.settings)) {
-    data.settings.forEach(function (raw) {
-      if (fields.length >= MAX_SETTINGS) return;
-      var f = settingField(raw, seen);
-      if (f) fields.push(f);
-    });
-  }
+  var fields = settingfields.fields(data && data.settings);
   settingsCache = { rev: rev, fields: fields };
   return fields;
-}
-
-// Whether v is a value field f takes.
-function settingValue(f, v) {
-  if (f.type === 'toggle') return typeof v === 'boolean';
-  if (f.type === 'select') return f.options.some(function (o) { return o.value === v; });
-  if (f.type === 'number') {
-    if (typeof v !== 'number' || !isFinite(v)) return false;
-    if ((f.min !== undefined && v < f.min) || (f.max !== undefined && v > f.max)) return false;
-    // Steps counted from min (or 0), allowing for binary fractions such as 0.1.
-    if (f.step) {
-      var n = (v - (f.min || 0)) / f.step;
-      if (Math.abs(n - Math.round(n)) > 1e-9) return false;
-    }
-    return true;
-  }
-  return typeof v === 'string' && v.length <= f.maxLength && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v);
 }
 
 /*
@@ -480,7 +404,7 @@ function setSettings(rev, values, cb) {
   for (var i = 0; i < keys.length; i++) {
     var f = byKey[keys[i]];
     if (!f) return cb({ ok: false, status: 409, error: msg('srv.home.launcher.settingsChanged', 'The launcher changed. Reload the page and try again.') });
-    if (values[keys[i]] !== null && !settingValue(f, values[keys[i]])) {
+    if (values[keys[i]] !== null && !settingfields.value(f, values[keys[i]])) {
       return cb(fail(msg('srv.home.launcher.settingBad', '{label} cannot be set to that.', { label: f.label.en })));
     }
   }
@@ -964,6 +888,7 @@ module.exports = {
   init: init,
   status: status,
   chosen: chosen,
+  chosenTitle: chosenTitle,
   revision: revision,
   choose: choose,
   setAddress: setAddress,

@@ -38,9 +38,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #row{position:absolute;left:32px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .36s cubic-bezier(.25,.25,.15,1);transition:transform .36s cubic-bezier(.25,.25,.15,1)}
 .tile{display:inline-block;vertical-align:top;position:relative;width:142px;height:142px;margin-right:24px;border-radius:32px;
-  text-align:center;background:#303944;color:#fff;
+  text-align:center;background:#303236;color:#fff;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 #row.fast .tile{-webkit-transition:none;transition:none}
+.blue-grey .tile{background:#303944}
 .tile:last-child{margin-right:0}
 .ico{display:block;width:100%;height:100%;border-radius:32px}
 img.ico{object-fit:contain}
@@ -53,14 +54,17 @@ img.ico{object-fit:contain}
 .tile.now:after{content:"";position:absolute;left:50%;bottom:12px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
 
 /* The dock stays still while the same composited row moves inside it. */
-#bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
+#bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+.blue-grey #bar{background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
 
-#caption{display:none;bottom:278px;position:absolute;padding:6px 18px;background:rgba(8,14,23,.86);font:32px 'Manrope',sans-serif;
+#caption{display:none;bottom:278px;position:absolute;padding:6px 18px;background:rgba(17,18,20,.86);font:32px 'Manrope',sans-serif;
   border-radius:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .on #caption:not(:empty){display:block}
 .tile.focus{-webkit-transform:scale(1.045);transform:scale(1.045);
-  box-shadow:0 0 0 4px #151e29,0 0 0 9px white}
+  box-shadow:0 0 0 4px #18191b,0 0 0 9px white}
+.blue-grey #caption{background:rgba(8,14,23,.86)}
+.blue-grey .tile.focus{box-shadow:0 0 0 4px #151e29,0 0 0 9px white}
 .tile.dark .ico{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
 .input .head{-webkit-justify-content:center;justify-content:center}
 .dico{margin:0;width:66px;height:66px;-webkit-flex-basis:66px;flex-basis:66px}
@@ -288,7 +292,8 @@ img.ico{object-fit:contain}
    * Glasshouse Home's Smooth scrolling (Home tab, Motion): off, the row jumps
    * to where a key, the wheel or the pointer sends it rather than gliding.
    */
-  function applySmooth(layout) {
+  function applyBarLook(layout) {
+    document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
     var t = layout && layout.smoothScroll === false ? 'none' : '';
     var row = $('row');
     if (row.style.transition !== t) row.style.webkitTransition = row.style.transition = t;
@@ -614,6 +619,7 @@ img.ico{object-fit:contain}
     try {
       var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
       if (kept && kept.list && kept.list.length) {
+        document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
         applyHour12(kept.hour12);
         applyShowClock(kept.showClock !== false);
         applyRow(kept.list, kept.onPort, !!kept.labelsOff);
@@ -626,7 +632,7 @@ img.ico{object-fit:contain}
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
   function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'), labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 
   /*
@@ -678,7 +684,7 @@ img.ico{object-fit:contain}
       if (!preCat) return;
       var fresh = tilesFrom(preCat);
       if (!fresh.length) return;
-      applySmooth(preCat.layout);
+      applyBarLook(preCat.layout);
       var nextLabelsOff = !!(preCat.layout && preCat.layout.showAppLabels === false);
       var nextShowClock = !(preCat.layout && preCat.layout.homeBarClock === false);
       var nextHour12 = typeof preCat.clockHour12 === 'boolean' ? preCat.clockHour12 : useHour12;
@@ -715,7 +721,7 @@ img.ico{object-fit:contain}
       if (!cat) { if (!list.length) close(); return; }
       var fresh = tilesFrom(cat);
       if (!fresh.length) return close();
-      applySmooth(cat.layout);
+      applyBarLook(cat.layout);
       var nextLabelsOff = !!(cat.layout && cat.layout.showAppLabels === false);
       var nextShowClock = !(cat.layout && cat.layout.homeBarClock === false);
       var nextHour12 = typeof cat.clockHour12 === 'boolean' ? cat.clockHour12 : useHour12;

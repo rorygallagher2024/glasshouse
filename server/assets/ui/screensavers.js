@@ -768,6 +768,7 @@ function renderSsArt(art, locked) {
   ssArtState = art;
   const s = art.settings;
   const pics = art.pictures || [];
+  const labels = art.labels || {};
   // A switch pressed redraws its row: focus is kept on it, for the keyboard.
   const focusKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fkey : '';
   const onOff = on => on ? t('common.on', 'On') : t('common.off', 'Off');
@@ -782,7 +783,10 @@ function renderSsArt(art, locked) {
 
   q('ss-art-mine').innerHTML = row('mine', t('ss.art.mineShow', 'Show your pictures'),
     pics.length === 1 ? t('ss.art.mineOne', '1 picture added.') : t('ss.art.mineN', '{n} pictures added.', { n: pics.length }),
-    s.mine, `ssArtSave({ mine: ${s.mine ? 'false' : 'true'} })`);
+    s.mine, `ssArtSave({ mine: ${s.mine ? 'false' : 'true'} })`) +
+    row('names', t('ss.art.namesTitle', 'Labels from file names'),
+      t('ss.art.namesDesc', 'Pictures added from now on take their title from the file’s name, and their artist and date too from a name such as “Vincent van Gogh - The Starry Night, 1889”. Leave it off for camera photos.'),
+      s.fileNames, `ssArtSave({ fileNames: ${s.fileNames ? 'false' : 'true'} })`);
 
   q('ss-art-sources').innerHTML =
     [['space', t('ss.art.groupSpace', 'Space')], ['photos', t('ss.art.groupPhotos', 'Photography')], ['paintings', t('ss.art.groupPaintings', 'Paintings')]]
@@ -804,12 +808,20 @@ function renderSsArt(art, locked) {
         ${full ? '' : `<span class="wall-add">${esc(t('ss.art.add', 'Add pictures'))}</span>`}
         ${ssArtUploading ? `<span class="wall-sending">${esc(t('home.wall.uploading', 'Uploading…'))}</span>` : ''}
       </button>
-    </div>` + pics.map((id, i) => `<div class="wall-card has fixed">
-      <div class="wall-screen" role="img" aria-label="${esc(t('home.wall.pictureN', 'Picture {n}', { n: i + 1 }))}"
+    </div>` + pics.map((id, i) => {
+    const label = labels[id];
+    const name = label ? label.title || label.artist || label.date : '';
+    return `<div class="wall-card has fixed">
+      <div class="wall-screen" role="img" aria-label="${esc(name || t('home.wall.pictureN', 'Picture {n}', { n: i + 1 }))}"
           style="background-image:url('${esc(api('/api/art/image?id=p-' + encodeURIComponent(id)))}')"></div>
-      <div class="wall-actions"><button type="button" class="wall-link" data-fkey="rm-${esc(id)}" onclick="ssArtRemove('${esc(id)}')" ${busy ? 'disabled' : ''}
+      ${name ? `<div class="ss-art-pic-name" translate="no">${esc(name)}</div>` : ''}
+      <div class="wall-actions"><button type="button" class="wall-link" data-fkey="lb-${esc(id)}" onclick="ssArtLabelOpen('${esc(id)}')" ${locked ? 'disabled' : ''}
+        aria-label="${esc(t('ss.art.labelOf', 'Label of picture {n}', { n: i + 1 }))}">${esc(t('ss.art.labelTitle', 'Label'))}</button>
+        <button type="button" class="wall-link" data-fkey="rm-${esc(id)}" onclick="ssArtRemove('${esc(id)}')" ${busy ? 'disabled' : ''}
         aria-label="${esc(t('ss.art.removeN', 'Remove picture {n}', { n: i + 1 }))}">${esc(t('home.wall.remove', 'Remove'))}</button></div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
+  ssArtLabelRender(art, locked);
   const add = q('ss-art-add');
   add.addEventListener('dragover', e => { if (busy || full) return; e.preventDefault(); add.classList.add('drop'); });
   add.addEventListener('dragleave', () => add.classList.remove('drop'));
@@ -1119,6 +1131,8 @@ function closeFrameSettings() {
   setModalClose(q('frame-modal'));
   q('ss-art-browse').hidden = true;
   ssArtPath = [];
+  ssArtLabelId = null;
+  ssArtLabelRender(ssArtState, false);
 }
 
 async function ssArtGo(dir) {
@@ -1171,7 +1185,7 @@ async function ssArtUpload(files, art) {
     note.textContent = t('home.wall.uploadingOf', 'Uploading {n} of {total}…', { n: done + 1, total: take.length });
     try {
       const blob = await homePrepareWall(file);
-      const res = await fetch(api('/api/art/upload'), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      const res = await fetch(api('/api/art/upload?name=' + encodeURIComponent(file.name)), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
       const r = await res.json();
       if (!res.ok || !r.ok) throw new Error(r.error || t('home.wall.uploadFailed', 'The image could not be uploaded.'));
       done++;
@@ -1182,6 +1196,73 @@ async function ssArtUpload(files, art) {
   if (files.length > take.length) parts.push(t('ss.art.room', 'The picture frame holds {max} of your pictures.', { max: art.maxPictures }));
   if (failed) parts.push(failed);
   note.textContent = parts.join(' ');
+  frameChanged();
+}
+
+/*
+ * A picture's label, typed: its title, artist and date, shown with it as a
+ * collection's is. The form stays open while the dialog redraws around it.
+ */
+let ssArtLabelId = null;
+
+function ssArtLabelOpen(id) {
+  ssArtLabelId = id;
+  ssArtLabelRender(ssArtState, false);
+  const first = q('ss-art-l-title');
+  if (first) first.focus();
+}
+
+function ssArtLabelClose() {
+  const id = ssArtLabelId;
+  ssArtLabelId = null;
+  ssArtLabelRender(ssArtState, false);
+  const back = id && q('frame-modal').querySelector(`[data-fkey="lb-${CSS.escape(id)}"]`);
+  if (back) back.focus();
+}
+
+function ssArtLabelRender(art, locked) {
+  const box = q('ss-art-label');
+  const pics = (art && art.pictures) || [];
+  const at = pics.indexOf(ssArtLabelId);
+  if (at === -1) { ssArtLabelId = null; box.hidden = true; box.innerHTML = ''; delete box.dataset.id; return; }
+  box.hidden = false;
+  // Typing is not undone by a redraw while it goes on.
+  if (box.dataset.id === ssArtLabelId && box.contains(document.activeElement)) return;
+  box.dataset.id = ssArtLabelId;
+  const label = (art.labels || {})[ssArtLabelId] || {};
+  const dis = locked ? 'disabled' : '';
+  const field = (key, name, max, hint) => `<div class="home-info-field">
+      <label for="ss-art-l-${key}">${esc(name)}</label>
+      <div class="home-info-input">
+        <input type="text" id="ss-art-l-${key}" value="${esc(label[key] || '')}" maxlength="${max}" autocomplete="off" ${dis}>
+        ${hint ? `<div class="home-info-hint">${esc(hint)}</div>` : ''}
+      </div>
+    </div>`;
+  // Escape closes the form, not the dialog around it.
+  box.innerHTML = `<form onsubmit="event.preventDefault(); ssArtLabelSave()"
+      onkeydown="if (event.key === 'Escape') { event.stopPropagation(); ssArtLabelClose(); }">
+      <div class="set-crumbs">${esc(t('ss.art.labelOf', 'Label of picture {n}', { n: at + 1 }))}</div>
+      ${field('title', t('ss.art.labelName', 'Title'), 200, '')}
+      ${field('artist', t('ss.art.labelArtist', 'Artist'), 120, '')}
+      ${field('date', t('ss.art.labelDate', 'Date'), 60, t('ss.art.labelHint', 'Each is optional. A picture with none shows no label.'))}
+      <div class="set-actions">
+        <button type="submit" class="pill idle" ${dis}>${esc(t('apps.pages.save', 'Save'))}</button>
+        <button type="button" class="pill idle" onclick="ssArtLabelClose()">${esc(t('common.cancel', 'Cancel'))}</button>
+      </div>
+    </form>`;
+}
+
+async function ssArtLabelSave() {
+  const id = ssArtLabelId;
+  if (!id) return;
+  const label = { id };
+  ['title', 'artist', 'date'].forEach(k => { label[k] = q('ss-art-l-' + k).value; });
+  try {
+    const res = await fetch(api('/api/art'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label }) });
+    const r = await res.json();
+    if (!r.ok) throw new Error(r.error || t('common.unknownError', 'unknown error'));
+  } catch (e) { showErr(e.message); return; }
+  ssArtLabelClose();
   frameChanged();
 }
 
