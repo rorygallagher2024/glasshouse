@@ -2052,6 +2052,7 @@
  "pv.connectivity.dns": {"text": "Máy chủ DNS", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "Không tìm được địa chỉ máy chủ kiểm tra của LG.", "from": "Unable to resolve the LG test address."},
  "pv.connectivity.dnsWarning": {"text": "Nếu Pi-hole hoặc bộ lọc DNS khác chặn lgtvonline.lge.com, hãy cho phép phân giải tên miền này để tính năng mô phỏng hoạt động. Bạn vẫn có thể chặn truy cập Internet trên bộ định tuyến.", "from": "If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router."},
+ "pv.connectivity.dnsOnly": {"text": "TV này tự coi là đang trực tuyến ngay khi tra cứu được địa chỉ kiểm tra của LG, không cần tải nó, nên không cần kiểu kiểm tra khác. Nếu AirPlay không kết nối được, hãy đảm bảo bộ định tuyến vẫn trả lời các truy vấn DNS của TV.", "from": "This TV counts itself online as soon as it can look up LG's test address, without loading it, so it doesn't need a different check. If AirPlay won't connect, make sure your router still answers the TV's DNS lookups."},
  "pv.connectivity.error": {"text": "Không thể mô phỏng. Hãy kiểm tra kết nối mạng.", "from": "Simulation unavailable. Check your network connection."},
  "pv.connectivity.failed": {"text": "Không thành công", "from": "Failed"},
  "pv.connectivity.failure": {"text": "Lỗi kết nối", "from": "Connection error"},

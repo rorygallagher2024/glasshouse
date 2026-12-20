@@ -152,6 +152,18 @@ natProbeOk = false;
 assert.strictEqual(ctx.supported(), false, 'kernel without iptable_nat is unsupported');
 natProbeOk = true;
 assert.strictEqual(ctx.supported(), true, 'loadable iptable_nat succeeds when probe works');
+// A DNS-only ConnMan check sends no HTTP request, so the check is not offered (#2244).
+assert.strictEqual(ctx.dnsOnly, false);
+statusLine = '[General]\nIpv4StatusUrl=http://lgtvonline.lge.com/\nTakeDnsIpResolutionAsOnline=true\n';
+assert.strictEqual(ctx.supported(), false, 'DNS-only check is unsupported');
+assert.strictEqual(ctx.dnsOnly, true, 'and says why');
+ctx.dnsOnly = false;
+statusLine = '[General]\nIpv4StatusUrl=http://lgtvonline.lge.com/\nTakeDnsIpResolutionAsOnline=false\n';
+assert.strictEqual(ctx.supported(), true, 'switched off, the HTTP check is used');
+statusLine = '[General]\nIpv4StatusUrl=http://lgtvonline.lge.com/\n[Other]\nTakeDnsIpResolutionAsOnline=true\n';
+assert.strictEqual(ctx.supported(), true, 'only [General] counts');
+assert.strictEqual(ctx.dnsOnly, false);
+statusLine = 'Ipv4StatusUrl=http://lgtvonline.lge.com/';
 ipTablesNames = 'filter\nnat\n';
 var partial = { exports: {}, __dirname: __dirname, require: ctx.require, AbortController: undefined };
 vm.runInNewContext(source, partial);

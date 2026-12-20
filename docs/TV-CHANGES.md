@@ -405,20 +405,6 @@ The ownership check uses the first executable `pidof` in `/usr/bin`, `/bin`,
 ConnMan queries respect a configured system bus address and otherwise look
 for the D-Bus socket under `/run/dbus` or `/var/run/dbus`.
 
-On firmware with `TakeDnsIpResolutionAsOnline=true` in ConnMan's
-`[General]` configuration, the resolver-only check never sends HTTP. For
-custom and simulated checks Glasshouse bind-mounts a copy of
-`/etc/connman/main.conf` with that single option set to false, stored under
-`/run/glasshouse-connman-http/`. It verifies the active ConnMan service and
-configuration mount, then queues one service restart and waits for the new
-process before installing the redirect. This may briefly disconnect the TV.
-The original file is untouched; no DNS settings are changed. The overlay is
-kept across Glasshouse server restarts while this mode is selected, and is
-removed when selecting LG check or explicitly stopping/uninstalling Glasshouse.
-ConnMan is restarted to reload its original configuration. A reboot also
-removes the temporary mount; if an alternative mode is still selected,
-Glasshouse reapplies it at startup.
-
 Selecting **LG check** removes the redirect and closes the listener. The
 custom URL stays saved. `tvwebctl stop` also removes `GH_LG_ONLINE` if the
 server was killed before exiting cleanly. No mode changes router or DNS

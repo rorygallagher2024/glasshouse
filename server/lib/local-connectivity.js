@@ -44,11 +44,30 @@ function supported() {
       }
     );
     checkConfiguration();
+    if (dnsOnlyCheck()) {
+      dnsOnly = true;
+      return false;
+    }
     checkNatTable();
     return true;
   } catch (_) {
     return false;
   }
+}
+/*
+ * With TakeDnsIpResolutionAsOnline=true under [General] (an OLED42C24LA on
+ * webOS 9.2.2, an OLED55C22LB on 10.3.1), ConnMan counts the TV online once
+ * lgtvonline.lge.com resolves and sends no HTTP request, so there is nothing
+ * to answer. Both alternatives need that lookup too, so on such a TV they
+ * would change nothing: the check is not offered, and the dashboard says why.
+ */
+var dnsOnly = false;
+function dnsOnlyCheck() {
+  var general = false;
+  return fs.readFileSync('/etc/connman/main.conf', 'utf8').split(/\r?\n/).some(function (line) {
+    if (/^\s*\[/.test(line)) general = /^\s*\[General\]\s*$/.test(line);
+    return general && /^\s*TakeDnsIpResolutionAsOnline\s*=\s*true\s*$/i.test(line);
+  });
 }
 function checkNatTable() {
   try {
@@ -57,35 +76,6 @@ function checkNatTable() {
   } catch (_) {}
   // iptable_nat can be a loadable module that appears only on first iptables -t nat use.
   execFileSync('/usr/sbin/iptables', ['-w', '1', '-t', 'nat', '-S', 'OUTPUT'], opts);
-}
-// Some LG builds use DNS resolution alone for their online check. The HTTP
-// responder cannot receive a request until that firmware option is disabled.
-// Keep the original file and use a temporary overlay; the helper verifies
-// the running ConnMan systemd service before restarting it.
-var httpOverlay = '/run/glasshouse-connman-http';
-function dnsOnlyCheck() {
-  var general = false;
-  return fs.readFileSync('/etc/connman/main.conf', 'utf8').split(/\r?\n/).some(function (line) {
-    if (/^\s*\[/.test(line)) general = /^\s*\[General\]\s*$/.test(line);
-    return general && /^\s*TakeDnsIpResolutionAsOnline\s*=\s*true\s*$/.test(line);
-  });
-}
-function connmanHttp(action) {
-  return execFileSync('/bin/sh', [__dirname + '/connman-http.sh', action, pidofPath], {
-    encoding: 'utf8',
-    timeout: 6000
-  }).trim();
-}
-function prepareHttpCheck() {
-  if (!dnsOnlyCheck() && !fs.existsSync(httpOverlay + '/restart')) return true;
-  var result = connmanHttp('enable');
-  if (result === 'restarting') return false;
-  if (result !== 'ready') throw Error('ConnMan HTTP mode unavailable');
-  return true;
-}
-function restoreHttpCheck() {
-  if (!fs.existsSync(httpOverlay)) return false;
-  return connmanHttp('restore') === 'restored';
 }
 function checkConfiguration() {
   if (
@@ -319,6 +309,7 @@ function answerOnline(client, id, seq) {
   );
 }
 exports.supported = supported();
+exports.dnsOnly = dnsOnly;
 exports.customSupported = exports.supported && customSupported;
 if (exports.supported) execute = require('util').promisify(execFile);
 var enabled = exports.supported && readMode(),
@@ -806,20 +797,6 @@ function open(addr) {
 }
 function run() {
   if (!enabled) return;
-  try {
-    checkConfiguration();
-    if (!prepareHttpCheck()) {
-      // The daemon is restarting. Wait for its new process, then discover
-      // the active service and install the redirect as usual.
-      error = '';
-      startedAt = process.uptime();
-      timer = setTimeout(run, 2000);
-      return Promise.resolve();
-    }
-  } catch (_) {
-    retry({ code: 'connman-http-config' });
-    return Promise.resolve();
-  }
   var id = epoch,
     dnsFailure = false;
   return network()
@@ -889,7 +866,7 @@ function run() {
     } else retry(e, dnsFailure);
   }
 }
-function stop(restore) {
+function stop() {
   if (!exports.supported) return;
   enabled = false;
   try {
@@ -897,28 +874,19 @@ function stop(restore) {
   } catch (_) {
     console.warn('local-connectivity cleanup failed');
   }
-  if (restore) {
-    try {
-      restoreHttpCheck();
-    } catch (_) {
-      console.warn('ConnMan HTTP configuration restore failed');
-    }
-  }
 }
 exports.start = function (call) {
   if (!exports.supported) return;
   luna = call;
-  // Keep the volatile configuration across a server restart. An explicit
-  // stop (tvwebctl or uninstall) and LG mode restore it.
-  process.once('exit', function () { stop(false); });
+  process.once('exit', stop);
   if (enabled) run();
   else {
-    clearRulesAsync().then(function () { restoreHttpCheck(); }).catch(function () {
+    clearRulesAsync().catch(function () {
       console.warn('local-connectivity cleanup failed');
     });
   }
 };
-exports.stop = function () { stop(true); };
+exports.stop = stop;
 exports.set = function (value, url) {
   if (url === undefined) {
     url = '';
@@ -935,7 +903,7 @@ exports.set = function (value, url) {
   return closing.then(function () {
     if (id !== epoch) return;
     if (value) run();
-    else if (!restoreHttpCheck()) probe();
+    else probe();
   });
 };
 // The state reported by webOS can remain online long after a single probe.

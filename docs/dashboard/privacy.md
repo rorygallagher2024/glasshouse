@@ -102,16 +102,12 @@ Internet connection** to choose how webOS checks connectivity.
 * **Simulate internet access** answers on the TV. Apps see an online status
   even if the router blocks the TV. This does not grant internet access.
 
-On TVs whose LG connectivity check uses only DNS (including a webOS 10 C2),
-Glasshouse temporarily switches ConnMan to its HTTP check. Enabling either
-alternative for the first time, or switching back to LG check, can briefly
-disconnect Wi-Fi or Ethernet while ConnMan restarts. Wait for the TV to
-reconnect. The switch doesn't survive a restart of the TV, so while either
-alternative is selected the same short disconnect also happens each time the
-TV starts, about 40 seconds in. The original LG configuration is restored when LG check is
-selected, and when Glasshouse is explicitly stopped.
-
 Both alternatives still need a DNS answer for `lgtvonline.lge.com`.
+Some TVs, such as an LG OLED42C24LA on webOS 9.2.2 and an OLED55C22LB on
+webOS 10.3.1, count themselves online as soon as that lookup succeeds, without
+loading the address. They already stay online when the router blocks the
+internet, as long as it answers DNS, so the dashboard explains this instead of
+offering the alternatives.
 Confirmation requires a local response to ConnMan's probe. Some TVs report
 general internet availability rather than a separate HTTP check result.
 Use **Check now** to repeat the test. On the TV, pressing OK on
