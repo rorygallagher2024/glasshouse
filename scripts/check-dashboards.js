@@ -1606,12 +1606,11 @@ async function visitHomePreviewSize(browser, base, problems) {
   }
 }
 
-// A Medium or Large preview has what it shows named under it on the left, in
-// place of Last watched, and the picture details on the right, rather than
-// beside it, where the strip had no room for them all.
+// Small stacks the source and details beside the picture. Larger previews
+// put them underneath because the strip has no room left beside them.
 async function visitHomePreviewSizeDetails(browser, base, problems) {
   for (const view of ['standard', 'alternative']) {
-    for (const size of ['medium', 'large']) {
+    for (const size of ['small', 'medium', 'large']) {
       const name = 'Home preview details, ' + view + ' ' + size + ': ';
       const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
       page.on('pageerror', e => problems.push(name + e.message));
@@ -1647,12 +1646,19 @@ async function visitHomePreviewSizeDetails(browser, base, problems) {
         const box = await page.evaluate(() => {
           const r = id => document.getElementById(id).getBoundingClientRect();
           const pv = document.getElementById('preview');
-          return { cls: pv.className, pv: r('preview'), info: r('pvInfo'), name: r('pvName'), rows: r('rows').top,
+          return { source: r('source'), via: r('srcVia'), live: document.getElementById('srcKind').classList.contains('live'),
+            cls: pv.className, pv: r('preview'), info: r('pvInfo'), name: r('pvName'), rows: r('rows').top,
             title: document.getElementById('pvNameTitle').textContent,
             sourceShown: getComputedStyle(document.getElementById('source')).visibility !== 'hidden',
             infoShown: getComputedStyle(document.getElementById('pvInfo')).display !== 'none' };
         });
         if (!/\binfo\b/.test(box.cls) || !box.infoShown) { problems.push(name + 'the picture details did not show (' + box.cls + ')'); continue; }
+        if (size === 'small') {
+          if (!box.sourceShown || !box.live || box.via.bottom > box.info.top || box.source.top < box.pv.top ||
+              box.info.bottom > box.pv.bottom || box.source.right !== box.info.right || box.source.right >= box.pv.left ||
+              box.pv.left - box.source.right > 32) problems.push(name + 'source and details should line up beside the picture');
+          continue;
+        }
         if (box.info.top < box.pv.bottom) problems.push(name + 'the details are not under the preview');
         if (box.info.left < box.pv.left - 1 || box.info.right > box.pv.right + 1) problems.push(name + 'the details reach past the preview');
         if (box.title !== 'A long player name for the strip') problems.push(name + 'the preview is not named under it, ' + JSON.stringify(box.title));
