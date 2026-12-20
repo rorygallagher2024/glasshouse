@@ -48,8 +48,14 @@ var sendIconFile = null;
 var sideloadRefused = null;
 var sideloadVia = null;
 var tileHidingAvailable = null;
+// Only the TV's Home page needs a wheel stream when webOS hides its cursor.
 var wheelStream = null;
 var writeSettings = null;
+
+// A step of the Magic Remote's wheel, to the page holding the stream, if any.
+function sendWheel(step) {
+  if (wheelStream && !wheelStream.finished) wheelStream.write('data: ' + step + '\n\n');
+}
 
 function init(ctx) {
   ctx = ctx || {};
@@ -81,7 +87,6 @@ function init(ctx) {
   if (ctx.sideloadRefused !== undefined) sideloadRefused = ctx.sideloadRefused;
   if (ctx.sideloadVia !== undefined) sideloadVia = ctx.sideloadVia;
   if (ctx.tileHidingAvailable !== undefined) tileHidingAvailable = ctx.tileHidingAvailable;
-  if (ctx.wheelStream !== undefined) wheelStream = ctx.wheelStream;
   if (ctx.writeSettings !== undefined) writeSettings = ctx.writeSettings;
 }
 
@@ -690,6 +695,7 @@ function handleIptvRoute(req, res, u, pathname) {
 
 module.exports = {
   init: init,
+  sendWheel: sendWheel,
   handleInstallRoute: handleInstallRoute,
   handleHomeRoute: handleHomeRoute,
   handleIptvRoute: handleIptvRoute
