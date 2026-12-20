@@ -669,6 +669,13 @@ function guideName(s) {
   return String(s || '').toLowerCase().replace(/\s+/g, '');
 }
 
+// Keep these broadcast aliases out of playlist identity and group matching.
+function guideAlias(s) {
+  return guideName(s).replace(/^u(?:&|and)(dave(?:javu)?|drama|eden|w|yesterday|gold|alibi)(?=(?:hd|sd)?(?:\+1)?$)/, 'u&$1')
+    .replace(/^channel5(?=(?:hd|sd)?(?:\+1)?$)/, '5')
+    .replace(/^(u&[a-z]+|5)(hd|sd)(\+1)?$/, '$1 $2$3');
+}
+
 function normalise(s) {
   return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/\b(hd|fhd|uhd|4k|sd)\b/g, '')
     .replace(/[^a-z0-9]+/g, '');
@@ -722,7 +729,9 @@ function matchGuide(wanted, guide) {
     if (w.epgId && guide.ids[w.epgId]) { out[w.key] = w.epgId; return; }
     var exact = guide.names && guide.names[guideName(w.name)];
     if (exact && exact.length === 1) { out[w.key] = exact[0]; return; }
-    var tries = [normalise(w.epgId), normalise(w.name)];
+    var alias = guide.aliases && guide.aliases[guideAlias(w.name)];
+    if (alias && alias.length === 1) { out[w.key] = alias[0]; return; }
+    var tries = [normalise(w.epgId), normalise(w.name), normalise(guideAlias(w.name))];
     for (var i = 0; i < tries.length; i++) {
       var hit = tries[i] && guide.byNorm[tries[i]];
       if (hit && hit.length === 1) { out[w.key] = hit[0]; return; }
@@ -828,6 +837,7 @@ module.exports = {
   MARKS: QUALITIES.concat(EXTRA_MARKS),
   eventOf: eventOf,
   guideName: guideName,
+  guideAlias: guideAlias,
   matchGuide: matchGuide,
   urlDigest: urlDigest,
   entryHint: entryHint,

@@ -1002,7 +1002,7 @@ function tick() {
     if (guideUrls(p).length && (!due.guide || t >= due.guide)) enqueue('guide', p.id);
     if (hasEpg(p) && (!due.epg || t >= due.epg)) enqueue('epg', p.id);
     var nn = cache.nownext[p.id];
-    if (cur.guide && (!nn || nn.to - t < HOUR)) enqueue('nownext', p.id);
+    if (cur.guide && (!nn || t >= (nn.refreshAt || nn.to - HOUR))) enqueue('nownext', p.id);
   });
 }
 

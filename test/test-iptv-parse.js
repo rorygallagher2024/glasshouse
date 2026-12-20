@@ -175,6 +175,18 @@ assert.deepEqual(parse.matchGuide([
 ], guide), { a: 'hs1.uk', b: 'wt.uk' });
 console.log('  ✓ a guide id is matched exactly, or loosely only where one guide channel matches');
 
+var variants = { ids: {}, names: {}, aliases: {}, byNorm: {} };
+variants.aliases[parse.guideAlias('Channel 5 HD')] = ['hd'];
+variants.aliases[parse.guideAlias('Channel 5+1')] = ['later'];
+variants.aliases[parse.guideAlias('U and W')] = ['west', 'east'];
+assert.deepEqual(parse.matchGuide([
+  { key: 'a', name: '5 HD' }, { key: 'b', name: '5 +1' }, { key: 'c', name: 'U&W' }, { key: 'd', name: '5' }
+], variants), { a: 'hd', b: 'later' });
+assert.equal(parse.guideAlias('U&DaveJaVu'), parse.guideAlias('U and Dave ja vu'));
+assert.notEqual(parse.guideAlias('5Drama'), parse.guideAlias('Channel 5'));
+variants.names['5hd'] = ['exact'];
+assert.deepEqual(parse.matchGuide([{ key: 'a', name: '5 HD' }], variants), { a: 'exact' });
+
 // ---------------------------------------------------------------- identity
 
 function fresh(url, name) {

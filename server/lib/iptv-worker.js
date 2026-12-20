@@ -1141,15 +1141,22 @@ function writeSchedule(dir, progs, now, carried) {
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
 function writeNowNext(dir, progs, now) {
-  var from = now - NOWNEXT_BACK_MS, to = now + NOWNEXT_AHEAD_MS;
+  var to = now + NOWNEXT_AHEAD_MS;
   var perChannel = 12, text;
   for (;;) {
-    var ch = {};
+    var ch = {}, refreshAt = to - 3600000;
     Object.keys(progs).forEach(function (key) {
-      var list = progs[key].filter(function (p) { return p.stop > from && p.start < to; }).slice(0, perChannel);
+      var list = progs[key].filter(function (p) { return p.stop > now && p.start < to; });
+      // A dozen short programmes may cover far less than the six-hour window.
+      // Rebuild from disk before the last cached programme starts, even after
+      // the byte limit has reduced the number kept for each channel.
+      if (list.length > perChannel) {
+        list.length = perChannel;
+        refreshAt = Math.min(refreshAt, Math.max(now + 60000, list[perChannel - 1].start - 120000));
+      }
       if (list.length) ch[key] = list.map(function (p) { return [p.start, p.stop, parse.clip(p.title, 80)]; });
     });
-    text = JSON.stringify({ at: now, from: from, to: to, ch: ch });
+    text = JSON.stringify({ at: now, from: now, to: to, refreshAt: refreshAt, ch: ch });
     if (Buffer.byteLength(text, 'utf8') <= CEIL.nownextBytes || perChannel <= 2) break;
     perChannel = Math.max(2, Math.floor(perChannel / 2));
   }
@@ -1252,6 +1259,14 @@ function saveGuideLogos(icons, done) {
   });
 }
 
+function overlaps(list, count, p) {
+  var end = p.stop || p.start + 3600000;
+  for (var i = 0; i < count; i++) {
+    if (list[i].start < end && list[i].stop > p.start) return true;
+  }
+  return false;
+}
+
 function guideJob(cb) {
   var now = Date.now(), from = now - GUIDE_BACK_MS, to = now + GUIDE_AHEAD_MS;
   var wanted = job.channels || [];
@@ -1278,12 +1293,14 @@ function guideJob(cb) {
    * list 100,000 channels, and indexing all of them by name ran a 64 MB heap
    * out of memory on a 200 MB guide.
    */
-  var guideIds, images, icons = {}, covered = {}, matches = {};
+  var guideIds, images, icons = {}, matches = {};
   var wantedNames = Object.create(null);
   var wantedIds = Object.create(null), wantedNorms = Object.create(null);
   wanted.forEach(function (w) {
     if (w.epgId) wantedIds[w.epgId] = true;
     wantedNames[parse.guideName(w.name)] = true;
+    wantedNames[parse.guideAlias(w.name)] = true;
+    wantedNorms[parse.normalise(parse.guideAlias(w.name))] = true;
     [parse.normalise(w.epgId), parse.normalise(w.name)].forEach(function (n) { if (n) wantedNorms[n] = true; });
   });
   var map = null, byGuide, anyOk = false, lastErr = null, i = 0;
@@ -1308,7 +1325,7 @@ function guideJob(cb) {
     dirty = false;
     byGuide = Object.create(null);
     Object.keys(map).forEach(function (k) {
-      if (!covered[k]) (byGuide[map[k]] = byGuide[map[k]] || []).push(k);
+      (byGuide[map[k]] = byGuide[map[k]] || []).push(k);
     });
   }
   (function nextUrl() {
@@ -1332,7 +1349,7 @@ function guideJob(cb) {
     }
     var g = urls[i++];
     // IDs are local to a feed. Never resolve the next guide against the last one's names.
-    guideIds = { ids: Object.create(null), byNorm: Object.create(null), names: Object.create(null) };
+    guideIds = { aliases: Object.create(null), ids: Object.create(null), byNorm: Object.create(null), names: Object.create(null) };
     images = Object.create(null);
     map = null;
     dirty = true;
@@ -1346,12 +1363,17 @@ function guideJob(cb) {
       }
       var relevant = !!wantedIds[c.id];
       c.names.forEach(function (name) {
+        var alias = parse.guideAlias(name);
+        if (alias && wantedNames[alias]) {
+          var variants = guideIds.aliases[alias] = guideIds.aliases[alias] || [];
+          if (variants.length < 2 && variants.indexOf(c.id) < 0) { variants.push(c.id); relevant = dirty = true; }
+        }
         var exact = parse.guideName(name);
         if (!exact || !wantedNames[exact]) return;
         var ids = guideIds.names[exact] = guideIds.names[exact] || [];
         if (ids.length < 2 && ids.indexOf(c.id) < 0) { ids.push(c.id); relevant = dirty = true; }
       });
-      var norms = [parse.normalise(c.id)].concat(c.names.map(parse.normalise));
+      var norms = [parse.normalise(c.id)].concat(c.names.map(parse.normalise), c.names.map(function (name) { return parse.normalise(parse.guideAlias(name)); }));
       var seen = Object.create(null);
       norms.forEach(function (n) {
         if (!n || seen[n] || !wantedNorms[n]) return;
@@ -1373,6 +1395,9 @@ function guideJob(cb) {
       keys.forEach(function (k) {
         var cap = caps[k];
         if (p.start > cap.to || (p.stop !== null && p.stop < cap.from)) return;
+        // Only earlier feeds have priority. Reject overlaps before counting
+        // entries so duplicates cannot exhaust the remaining programme budget.
+        if (sourceStarts[k] && p.stop !== null && overlaps(progs[k], sourceStarts[k], p)) return;
         if (p.stop !== null && p.stop <= now) {
           if (cap.past <= 0) return;
           cap.past--;
@@ -1395,8 +1420,13 @@ function guideJob(cb) {
         if (!id) return;
         matches[k] = true;
         if (!w.logo && !icons[k] && images[id]) icons[k] = guideLogo(g, k, images[id]);
-        // A fallback supplies a missing channel, never overlapping listings.
-        if (!covered[k]) covered[k] = progs[k].some(function (p) { return (p.stop || p.start + 3600000) > now; });
+        // Infer missing stop times within this source before the next feed.
+        var list = progs[k], start = sourceStarts[k];
+        var added = tidy(list.splice(start), 0);
+        added.forEach(function (item) {
+          // A stop inferred from the next start can reach into an earlier feed.
+          if (!start || !overlaps(list, start, item)) list.push(item);
+        });
       });
       anyOk = true;
       say({ progress: { guide: i, programmes: reader.programmes } });
@@ -1656,7 +1686,7 @@ function enigma2EpgJob(cb) {
       own = tidy(own, shiftOf[key] || 0);
       if (!own.length) return;
       writeChannelDays(job.tmp, key, own);
-      nn[key] = own.filter(function (p) { return p.stop > now - NOWNEXT_BACK_MS && p.start < now + NOWNEXT_AHEAD_MS; }).slice(0, 12);
+      nn[key] = own.filter(function (p) { return p.stop > now && p.start < now + NOWNEXT_AHEAD_MS; }).slice(0, 13);
     });
   }
 
