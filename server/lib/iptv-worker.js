@@ -22,6 +22,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
+var crypto = require('crypto');
 var path = require('path');
 var urlLib = require('url');
 var zlib = require('zlib');
@@ -1052,6 +1053,17 @@ function carryFile(from, to) {
  */
 var LOGO_RETRY_MS = 24 * 3600000;
 
+/*
+ * An image host's "not available" picture, sent with a 200 in place of each
+ * logo: imgur's "Content not viewable in your region" in the UK, the same
+ * 336 x 478 picture for every channel. Known ones by their SHA-1, and any
+ * picture that came back the same from PLACEHOLDER_REPEATS logo addresses or
+ * more. They are not kept, so the channel shows its name, and are asked for
+ * again after LOGO_RETRY_MS, as a logo that failed.
+ */
+var PLACEHOLDERS = ['00fbf8d23d0e9549798383179c9b0eae5d653f9f'];
+var PLACEHOLDER_REPEATS = 5;
+
 // A receiver's picons are behind its login, sent to its own address only.
 function logoAuth(url) {
   var src = job.source;
@@ -1089,7 +1101,27 @@ function fetchLogos(list, dir, prevDir, failedBefore, cb) {
       fetched++;
       return download1(l, file);
     }
+    dropPlaceholders();
     cb(got, left, failures);
+  }
+  function dropPlaceholders() {
+    var byHash = {};
+    Object.keys(seen).forEach(function (id) {
+      if (!seen[id]) return;
+      var hash;
+      try { hash = crypto.createHash('sha1').update(fs.readFileSync(path.join(dir, id))).digest('hex'); } catch (e) { return; }
+      (byHash[hash] = byHash[hash] || []).push(id);
+    });
+    Object.keys(byHash).forEach(function (hash) {
+      var ids = byHash[hash];
+      if (ids.length < PLACEHOLDER_REPEATS && PLACEHOLDERS.indexOf(hash) === -1) return;
+      ids.forEach(function (id) {
+        try { fs.unlinkSync(path.join(dir, id)); } catch (e) {}
+        seen[id] = false;
+        failures[id] = now;
+      });
+    });
+    Object.keys(got).forEach(function (k) { if (!seen[got[k]]) delete got[k]; });
   }
   function download1(l, file) {
     var bufs = [], size = 0;
