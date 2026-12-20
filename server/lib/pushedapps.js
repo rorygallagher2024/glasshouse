@@ -2,7 +2,7 @@
  * lib/pushedapps.js - automatically removes promotional stub apps that LG
  * pushes in the background under /media/cryptofs/apps/usr/palm/applications.
  *
- * When switched on, existing stubs are recorded as a baseline and left alone;
+ * On by default (startByDefault). When switched on, existing stubs are recorded as a baseline and left alone;
  * any new removable internal stub appearing later (or reappearing after it was
  * uninstalled) is removed with com.webos.appInstallService/remove, while leaving
  * the LG Content Store working.
@@ -220,8 +220,32 @@ function startWatching() {
   }
 }
 
+/*
+ * On by default: a TV with no saved choice, which has never had it switched
+ * on or off, switches it on as an owner would, with the stubs already there
+ * left alone. One switched off keeps its file, and stays off. Where the apps
+ * cannot be read yet, nothing is saved, and the next start tries again.
+ */
+function startByDefault() {
+  var g = gen;
+  function enable() {
+    startTimer = null;
+    if (g !== gen) return;
+    setEnabled(true, function (r) {
+      if (r && r.ok) console.log('pushedapps: on by default, leaving the ' + state.baseline.length + ' pushed apps already there');
+    });
+  }
+  if (startDelayMs > 0) {
+    startTimer = setTimeout(enable, startDelayMs);
+    if (startTimer.unref) startTimer.unref();
+  } else {
+    enable();
+  }
+}
+
 function start() {
   loadState();
+  if (!state.enabled && !fs.existsSync(stateFilePath())) return startByDefault();
   if (!state.enabled) return;
   startWatching();
   if (startDelayMs > 0) {

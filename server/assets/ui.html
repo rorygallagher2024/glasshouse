@@ -962,6 +962,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_quickboot" onclick="toggleQuickBoot()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="row-btstandby" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.btStandby">Bluetooth off while the TV is off (experimental)</div>
+        <div class="prot-desc" data-t="adv.btStandby.desc">For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_btstandby" onclick="toggleBtStandby()">&mdash;</button></div>
+    </div>
     <div class="prot-row" id="row-ar" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="adv.stayConnected">Stay connected when off</div>
@@ -2006,6 +2013,8 @@
             <button type="button" class="pill idle" id="home-hide-lg-cancel" onclick="homeHideLgCancel()" data-t="common.cancel">Cancel</button>
           </div>
         </div>
+        <div class="pv-note" id="home-hide-lg-refused" hidden data-t="home.hideLgRefused">This TV would not open Glasshouse Home that early in its start, so LG&rsquo;s Home shows while the TV starts, until Glasshouse Home takes its place.</div>
+        <div class="pv-note" id="home-hide-lg-restart" hidden data-t="home.hideLgRefusedRestart">Restart the TV once for the Home button to open Glasshouse Home again.</div>
         <div class="pv-note warn" id="home-hide-lg-upd-warn" hidden>
           <div data-t="home.hideLgUpdatesOff">TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden.</div>
           <div class="pv-note-acts">
@@ -2034,6 +2043,13 @@
     <button type="button" class="subtab on" role="tab" aria-selected="true" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
+  </div>
+  <div class="home-custom home-gh-row home-bar-row" data-home-sub="appearance">
+    <label for="home-surface" data-t="home.surface">Home tiles and bars</label>
+    <select class="pill-sel" id="home-surface" onchange="homeSaveLayout({surfaceTone:this.value})">
+      <option value="graphite" data-t="home.surface.graphite">Graphite</option>
+      <option value="blue-grey" data-t="home.surface.blueGrey">Blue-grey</option>
+    </select>
   </div>
   <div class="home-group" id="home-g-bar" data-home-sub="appearance">
   <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
@@ -2130,7 +2146,7 @@
         <button type="button" id="home-card-modal-remove" onclick="homeCardIconRemove()" data-t="home.cardIconRemove">Remove</button>
       </div>
       <div class="sub" id="home-card-modal-note" role="status" aria-live="polite"></div>
-      <ul class="home-card-specs">
+      <ul class="home-card-specs" id="home-card-modal-specs">
         <li data-t="home.cardIconSpec.shape">16:9, like the card. 640 × 360 suits it; up to 1280 × 720.</li>
         <li data-t="home.cardIconSpec.look">The card is black: a white or full-colour logo on a transparent background looks best.</li>
         <li data-t="home.cardIconSpec.files">PNG, JPEG, WebP or SVG up to 10 MB, or drop one on the card. Another shape is fitted whole, never cropped.</li>
@@ -2647,7 +2663,7 @@
     <label><input type="color" id="home-col-text" onchange="homeCustomColours()"> <span data-t="home.colours.text">Text</span></label>
     <label><input type="color" id="home-col-accent" onchange="homeCustomColours()"> <span data-t="home.colours.accent">Accent</span></label>
     <label><input type="color" id="home-col-highlight" onchange="homeCustomHighlight()"> <span data-t="home.colours.highlight">Tile highlight</span></label>
-    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null })" data-t="home.colours.reset">Use the default colours</button>
+    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null, surfaceTone: 'graphite' })" data-t="home.colours.reset">Use the default colours</button>
   </div>
 
   <div class="pv-g" data-home-sub="appearance" data-t="home.bg.title">Background</div>
@@ -2813,7 +2829,8 @@
   <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
     <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
     <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
-    <div class="hm-grid hm-grid-3" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
+    <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV counts itself online as soon as it can look up LG's test address, without loading it, so it doesn't need a different check. If AirPlay won't connect, make sure your router still answers the TV's DNS lookups.</div>
+    <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
       <button type="button" class="hm-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
       <button type="button" class="hm-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
       <button type="button" class="hm-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>

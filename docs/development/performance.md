@@ -3,7 +3,7 @@
 Use these measurements to check whether a change affects opening Home or
 leaving it on screen. Compare the base commit and the PR on the **same TV**
 with the same settings. The figures below are reference points.
-Repeat an unexpected result before drawing conclusions.
+Repeat an unexpected result before drawing conclusions. See [Home and the bars](home-design.md) for colour, focus and motion conventions.
 
 ## Results
 

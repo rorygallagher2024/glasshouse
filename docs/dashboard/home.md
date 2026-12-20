@@ -135,7 +135,11 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the built-in charcoal fill, and can also be stepped through presets on the TV app.
+    **Home tiles and bars** switches between **Graphite** (the default) and **Blue-grey**. It colours the tiles in Alternative View, app cards without artwork, the Home Assistant row and all three bars. Find it under **Appearance & wallpaper**, or above the bar settings when Glasshouse Bar is the launcher. **Use the default colours** also restores Graphite.
+
+    ![Graphite in Alternative View with app labels, inputs and channels](../screenshots/home-graphite.jpg)
+
+    Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the default fill, and can also be stepped through presets on the TV app.
 
 </div>
 
@@ -234,7 +238,7 @@ Seven moving backgrounds, each drawn in place of the pictures:
 * **Constellations**: points of light drifting slowly, joined by fine lines while they are near one another.
 * **Ripples**: a still surface where now and then a drop falls and spreads in thin rings.
 
-An animated background keeps the TV busy while Glasshouse Home is on screen, and moving around Home can be less smooth, more so on older TVs, where it moves a little less often to make up for it. It stops as soon as Home is covered by an app, an input or the screen saver, and comes back, like the wallpaper, within a second of the screen saver ending. With reduced motion asked for it is a still picture.
+An animated background keeps the TV busy while Glasshouse Home is on screen, and moving around Home can be less smooth, more so on older TVs, where it moves a little less often to make up for it. The animation pauses while an app, an input or the screen saver covers Home. It resumes when you return from an app or input, or within a second of the screen saver ending. With reduced motion asked for it is a still picture.
 
 Its colours: **Time of day**, the default, follows the four times of day, and the aquarium dims in the evening and at night; five presets, **Night blue**, **Sunset**, **Emerald**, **Ember** and **Silver**; or **Your own**, a background and a light colour picked on the web dashboard. In the aquarium they are the water and the light through it. The TV app's **Animation** and **Background colours** rows move through the choices with OK.
 
@@ -381,7 +385,7 @@ The **Layout** section configures the on-screen placement of rows and status ele
 
     ![Glasshouse Home with the clock off and the rows along the bottom](../screenshots/home-bottom.jpg)
 
-* **Alternative View:** A compact layout with a smaller clock on the right, status badges to its left, and rounded, translucent tiles. Row titles show only while arranging, so **App count** is greyed out. Off by default, and works with **Rows along the bottom** and the other switches:
+* **Alternative View:** A compact layout with a smaller clock on the right, status badges to its left, and rounded, translucent tiles. The selected app icon, input or channel has a light background and dark text unless a custom **Tile highlight** is set. Row titles show only while arranging, so **App count** is greyed out. Off by default, and works with **Rows along the bottom** and the other switches:
 
     ![Glasshouse Home in Alternative View with the rows along the bottom](../screenshots/home-alternative.jpg)
 
@@ -389,14 +393,22 @@ The **Layout** section configures the on-screen placement of rows and status ele
 
     ![A minimal Glasshouse Home: Alternative View with the clock, Last watched and CEC addresses off, apps and one input over the Abstract wallpaper](../screenshots/home-minimal.jpg)
 
+#### App icons
+
+With **Apps as cards** off, open **Home** → **Rows and tiles** → **Apps** in the web dashboard. Click an app’s icon and choose **Upload** or **Replace**. **Remove** brings back the original icon.
+
+A square image works best. The dashboard fits the whole image into a 360 × 360 PNG. Home keeps the selected icon shape, so keep important details away from the corners. Each icon stays with its app through name changes. Wide cards keep their own artwork. The two share the storage limit in `home-icons` on the TV. Keep a separate copy of the images when backing up settings.
+
 #### Card icons
+
+![Glasshouse Home with a custom Cinema card alongside apps using their own icons](../screenshots/home-app-cards.jpg)
 
 With **Apps as cards** on, each card can show a wide logo of your own. Glasshouse comes with none: you add the ones you want.
 
 * **Adding one:** under **Rows and tiles** → **Apps**, each app shows its card in place of its icon; clicking it opens a dialog with the card as Home draws it, the sizes below, **Upload** (or **Replace**) and **Remove**. A PNG, JPEG, WebP or SVG image, picked or dropped on the card, is drawn whole on a clear 640 × 360 PNG, the card's shape, before it is sent, and saved under the app's title as below, or the name chosen for it, replacing one of that name. **Remove** deletes the one the app shows. Home updates within a few seconds. The icons can take up to 64 MB together; a pack of a thousand takes about 16.
 * **Where:** PNG files in `/var/lib/tvweb/home-icons` on the TV. They can also be copied there over SSH (for example `scp youtube.png root@<tv>:/var/lib/tvweb/home-icons/`), and Home shows those the next time it opens.
 * **Size:** 16:9, at most 1280 × 720 and 1 MB. 640 × 360 suits the card; another shape is scaled to fit inside it without cropping.
-* **Look:** the card is black, so a light or full-colour logo on a transparent background works best. A logo with its own background fills the card.
+* **Look:** Uploaded artwork sits on black, so a light or full-colour logo on a transparent background works best. A logo with its own background fills the card. Without artwork, the app’s own icon sits on a blue-grey gradient.
 * **Name:** lower case letters, digits and underscores only, at most 80 characters, then `.png`. Other files in the folder are ignored.
 
 Each app takes the file named for its title, as renamed on the dashboard or its own: spaces and punctuation become underscores, `&` becomes `and` and `+` becomes `plus`, so "YouTube Music" takes `youtube_music.png` and "Disney+" takes `disney_plus.png`. Failing that, it takes one named for a part of its app id that is also a word of its title ("MBC Shahid", `net.mbc.shahid-lgapp`, takes `shahid.png`), then for the title's first word of four letters or more ("Spotify - Music and Podcasts" takes `spotify.png`). In an app's card icon dialog, **Or use an icon already on the TV** picks any of the files by name instead, and **Match by name** goes back to matching by title.
@@ -535,7 +547,9 @@ The setting is not offered with no remote paired, or once the remote's battery h
 
 #### Live preview
 
-When enabled, resting on an input or a TV channel for a moment shows it live in the top right, with its name and programme beside it. Off by default.
+Rest on an input or TV channel for a moment to see it live. With the small preview, the name and programme appear beside the picture, above any picture details. A green dot appears when playback starts. With a centred clock, the name stays to the left of the clock and the picture to the right. Live preview is off by default.
+
+![Small live preview with sample HDMI content and picture details](../screenshots/home-preview-small.jpg)
 
 * **Picture details plate:** With [Picture details](#badges-and-labels) also enabled, the plate moves beside the preview window, level with its foot, and describes what it shows: incoming HDMI resolution, refresh rate, HDR, chroma, picture preset, and backlight/OLED light levels. Changing Picture details updates the plate during a preview without restarting video playback.
 * **AV receiver handling:** Devices connected behind an AV receiver share its HDMI input, so each shows what that input shows. Moving to another input takes the TV's HDMI receiver off the active input without sending CEC commands.

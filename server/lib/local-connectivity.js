@@ -7,6 +7,18 @@ var fs = require('fs'),
 var childProcess = require('child_process');
 var execFile = childProcess.execFile,
   execFileSync = childProcess.execFileSync;
+var pidofPath = '';
+function findPidof() {
+  // Some webOS builds install pidof under /bin instead of /usr/bin.
+  var paths = ['/usr/bin/pidof', '/bin/pidof', '/usr/sbin/pidof', '/sbin/pidof'];
+  for (var i = 0; i < paths.length; i++) {
+    try {
+      fs.accessSync(paths[i], fs.constants.X_OK);
+      return paths[i];
+    } catch (_) {}
+  }
+  return '';
+}
 // The server must load even on TVs without promises or a per-query resolver.
 // Check the tools once at startup. Network availability changes while running.
 function supported() {
@@ -24,17 +36,38 @@ function supported() {
   )
     return false;
   try {
-    ['/usr/bin/busctl', '/usr/bin/pidof', '/usr/sbin/iptables', '/usr/sbin/iptables-restore'].forEach(
+    pidofPath = findPidof();
+    if (!pidofPath) return false;
+    ['/usr/bin/busctl', '/usr/sbin/iptables', '/usr/sbin/iptables-restore'].forEach(
       function (path) {
         fs.accessSync(path, fs.constants.X_OK);
       }
     );
     checkConfiguration();
+    if (dnsOnlyCheck()) {
+      dnsOnly = true;
+      return false;
+    }
     checkNatTable();
     return true;
   } catch (_) {
     return false;
   }
+}
+/*
+ * With TakeDnsIpResolutionAsOnline=true under [General] (an OLED42C24LA on
+ * webOS 9.2.2, an OLED55C22LB on 10.3.1), ConnMan counts the TV online once
+ * lgtvonline.lge.com resolves and sends no HTTP request, so there is nothing
+ * to answer. Both alternatives need that lookup too, so on such a TV they
+ * would change nothing: the check is not offered, and the dashboard says why.
+ */
+var dnsOnly = false;
+function dnsOnlyCheck() {
+  var general = false;
+  return fs.readFileSync('/etc/connman/main.conf', 'utf8').split(/\r?\n/).some(function (line) {
+    if (/^\s*\[/.test(line)) general = /^\s*\[General\]\s*$/.test(line);
+    return general && /^\s*TakeDnsIpResolutionAsOnline\s*=\s*true\s*$/i.test(line);
+  });
 }
 function checkNatTable() {
   try {
@@ -276,6 +309,7 @@ function answerOnline(client, id, seq) {
   );
 }
 exports.supported = supported();
+exports.dnsOnly = dnsOnly;
 exports.customSupported = exports.supported && customSupported;
 if (exports.supported) execute = require('util').promisify(execFile);
 var enabled = exports.supported && readMode(),
@@ -353,11 +387,26 @@ function activeService(rows, routes, interfaces) {
   }
   throw Error('No active IPv4 service');
 }
+function connmanArgs(method) {
+  var args = ['--json=short', 'call', 'net.connman', '/', 'net.connman.Manager', method];
+  if (process.env.DBUS_SYSTEM_BUS_ADDRESS) return args;
+  // Some TVs have separate /run and /var/run directories, with the bus in the latter.
+  var socketPaths = ['/run/dbus/system_bus_socket', '/var/run/dbus/system_bus_socket'];
+  for (var i = 0; i < socketPaths.length; i++) {
+    try {
+      if (fs.statSync(socketPaths[i]).isSocket()) {
+        args.unshift('--address=unix:path=' + socketPaths[i]);
+        break;
+      }
+    } catch (_) {}
+  }
+  return args;
+}
 function network() {
   if (!serviceRequest)
     serviceRequest = execute(
       '/usr/bin/busctl',
-      ['--json=short', 'call', 'net.connman', '/', 'net.connman.Manager', 'GetServices'],
+      connmanArgs('GetServices'),
       { timeout: 2000, maxBuffer: 1024 * 1024 }
     )
       .then(function (result) {
@@ -521,7 +570,7 @@ function original(client, dests) {
 function isConnMan(inode) {
   if (!inode || inode === '0') return null;
   try {
-    var pid = execFileSync('/usr/bin/pidof', ['connmand'], opts).trim();
+    var pid = execFileSync(pidofPath, ['connmand'], opts).trim();
     if (!/^\d+$/.test(pid)) return null;
     var dir = '/proc/' + pid + '/fd/';
     var uncertain = false;
@@ -540,7 +589,7 @@ function isConnMan(inode) {
 }
 function isConnManAsync(inode) {
   if (!inode || inode === '0') return Promise.resolve(null);
-  return execute('/usr/bin/pidof', ['connmand'], opts).then(
+  return execute(pidofPath, ['connmand'], opts).then(
     function (res) {
       var pid = String((res && res.stdout) || '').trim();
       if (!/^\d+$/.test(pid)) return null;
@@ -917,7 +966,7 @@ function managerState() {
   return new Promise(function (resolve) {
     require('child_process').execFile(
       '/usr/bin/busctl',
-      ['--json=short', 'call', 'net.connman', '/', 'net.connman.Manager', 'GetProperties'],
+      connmanArgs('GetProperties'),
       { timeout: 2000, maxBuffer: 16384 },
       function (err, out) {
         if (err) return resolve(null);
@@ -957,6 +1006,10 @@ function webosStatus() {
           http:
             r && typeof r.isInternetHttpConnectionAvailable === 'boolean'
               ? r.isInternetHttpConnectionAvailable
+              : null,
+          internet:
+            r && typeof r.isInternetConnectionAvailable === 'boolean'
+              ? r.isInternetConnectionAvailable
               : null
         });
       });
@@ -974,7 +1027,8 @@ exports.readNetwork = function () {
       var state = values[0],
         webos = values[1];
       sampledAt = Date.now();
-      if (webos.http === false && last && Date.now() - last > 3000) last = 0;
+      var reachable = webos.http == null ? webos.internet : webos.http;
+      if (reachable === false && last && Date.now() - last > 3000) last = 0;
       cached = Object.assign({ state: state }, webos);
       return cached;
     })

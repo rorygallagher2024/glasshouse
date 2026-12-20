@@ -2440,12 +2440,21 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .home-card-btn:where(:not(:disabled)):hover,.home-card-btn:focus-visible{border-color:var(--w80)}
 .home-card-btn:disabled{cursor:default}
 .home-card-btn img{width:100%;height:100%;object-fit:contain}
-.home-card-btn img.home-card-own,.home-card-modal-preview img.home-card-own{width:44%;height:auto;max-height:70%}
+.home-card-btn:has(.home-card-own),.home-card-modal-preview:has(.home-card-own){background:linear-gradient(145deg,#303c49,#101822)}
+.home-card-btn img.home-card-own,.home-card-modal-preview img.home-card-own{height:67%;width:auto;max-width:100%;border-radius:21%}
 .home-card-modal{max-width:520px;border-color:var(--w25)}
 .home-card-modal-title{font-size:20px;font-weight:500;color:var(--w100)}
 .home-card-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .home-card-modal-preview{aspect-ratio:16/9;border-radius:18px;background:#000;border:1px solid var(--w25);display:flex;
   align-items:center;justify-content:center;overflow:hidden;cursor:pointer;margin-bottom:10px}
+.home-card-btn.home-icon-square{width:36px}
+.home-card-modal-preview.home-icon-square{aspect-ratio:1;width:min(100%,220px);margin:auto}
+.home-icon-square.shape-square{border-radius:4%}
+.home-icon-square.shape-squircle{border-radius:34%}
+.home-icon-square.shape-circle{border-radius:50%}
+.home-icon-square.shape-leaf{border-radius:50% 8%}
+.home-icon-square.shape-arch{border-radius:50% 50% 12% 12%}
+.home-icon-square.shape-drop{border-radius:50% 50% 50% 6%}
 .home-card-modal-preview.drag{border-color:var(--green);border-style:dashed}
 .home-card-modal-preview img{width:100%;height:100%;object-fit:contain}
 .home-card-modal-btns{margin-top:14px}
@@ -3179,6 +3188,7 @@ button.home-look:where(:enabled):active{background:none}
 .home-look.picked .home-look-name{opacity:1;font-weight:600}
 .home-look:disabled{cursor:default;opacity:.6}
 .home-custom{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:4px 0 8px}
+#home-surface{font-size:14px;max-width:100%}
 .home-custom label{display:flex;align-items:center;gap:8px}
 .home-custom input[type=color]{width:40px;height:28px;padding:0;border:1px solid var(--edge);border-radius:var(--r-md);background:none}
 

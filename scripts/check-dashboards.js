@@ -338,7 +338,7 @@ async function visitInputBarBehindHome(browser, base, problems) {
       const url = new URL(route.request().url());
       if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + '/assets/devicons.js' });
       if (url.pathname === '/api/home/now') return route.fulfill({ json: { kind: 'input', port: 2, devices: ['hdmi2'], behindHome } });
-      if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout: behindHome ? {} : { inputBarTransparent: true }, order: { dev: ['TV', 'hdmi1', 'hdmi2'] },
+      if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout: behindHome ? {} : { inputBarTransparent: true, surfaceTone: 'blue-grey' }, order: { dev: ['TV', 'hdmi1', 'hdmi2'] },
         devices: [{ id: 'TV', name: 'Live TV', tuner: true }, { id: 'hdmi1', name: 'HDMI 1', input: 'hdmi1', port: 1 }, { id: 'hdmi2', name: 'Mac', input: 'hdmi2', port: 2 }] } });
       return route.fulfill({ json: {} });
     });
@@ -354,7 +354,7 @@ async function visitInputBarBehindHome(browser, base, problems) {
         return { transparent: document.body.classList.contains('transparent'), opacity: style.opacity,
           tile: style.backgroundColor, dock: dock.backgroundColor, gradient: dock.backgroundImage !== 'none' };
       });
-      if (behindHome && (visual.transparent || visual.opacity !== '1' || !visual.gradient || visual.tile !== 'rgb(37, 46, 57)')) problems.push(name + 'default tiles were not opaque (' + JSON.stringify(visual) + ')');
+      if (behindHome && (visual.transparent || visual.opacity !== '1' || !visual.gradient || visual.tile !== 'rgb(35, 37, 40)')) problems.push(name + 'default tiles were not opaque (' + JSON.stringify(visual) + ')');
       if (!behindHome && (!visual.transparent || visual.opacity !== '1' || visual.gradient || visual.tile !== 'rgba(37, 46, 57, 0.72)' || visual.dock !== 'rgba(12, 18, 27, 0.38)')) problems.push(name + 'transparent tiles were not enabled (' + JSON.stringify(visual) + ')');
       const focused = await page.textContent('.tile.focus .nm');
       if (focused !== 'Mac') problems.push(name + 'the bar opened on ' + focused + ', not the input last watched');
@@ -621,10 +621,11 @@ async function visitHomeBarScroll(browser, base, problems) {
     if (await shift() !== stopped) fail('the row kept moving after the pointer left the end');
     // Smooth scrolling switched off on the Home tab: the row jumps rather than glides.
     if (await page.evaluate(() => document.getElementById('row').style.transition) === 'none') fail('the row does not glide with Smooth scrolling on');
-    layout = { smoothScroll: false };
+    layout = { smoothScroll: false, surfaceTone: 'blue-grey' };
     await page.goto(base + '/assets/homebar-app/index.html');
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 16 && document.body.className.indexOf('on') !== -1);
     if (await page.evaluate(() => document.getElementById('row').style.transition) !== 'none') fail('the row still glides with Smooth scrolling off');
+    if (!await page.locator('#bar').evaluate(el => getComputedStyle(el).backgroundImage.includes('42, 53, 64'))) fail('blue-grey dock was not applied');
     // Focus wraps from the first tile to the last and from the last back to the first.
     await page.keyboard.press('ArrowLeft');
     const wrappedEnd = await page.evaluate(() => {
@@ -961,6 +962,7 @@ async function visitHaBar(browser, base, problems) {
           ok: true,
           configured: true,
           hour12: false,
+          surfaceTone: 'blue-grey',
           showHints: showHints,
           tiles: [
             { id: 'light.desk', domain: 'light', label: 'Desk Lamp', state: 'on', active: true, adjustable: true, pct: pct, valueText: pct + '%', subText: '' },
@@ -1022,6 +1024,7 @@ async function visitHaBar(browser, base, problems) {
     await page.evaluate(() => { window.__closed = false; });
     await page.goto(base + '/assets/habar.html');
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 3 && document.body.className === 'on');
+    if (!await page.locator('#bar').evaluate(el => getComputedStyle(el).backgroundImage.includes('42, 53, 64'))) fail('blue-grey dock was not applied');
     const hintOff = await page.textContent('#hint');
     const clockOff = await page.textContent('#clock');
     if (hintOff !== '') fail('expected empty #hint when showHints=false, got ' + JSON.stringify(hintOff));
@@ -1606,12 +1609,11 @@ async function visitHomePreviewSize(browser, base, problems) {
   }
 }
 
-// A Medium or Large preview has what it shows named under it on the left, in
-// place of Last watched, and the picture details on the right, rather than
-// beside it, where the strip had no room for them all.
+// Small stacks the source and details beside the picture. Larger previews
+// put them underneath because the strip has no room left beside them.
 async function visitHomePreviewSizeDetails(browser, base, problems) {
   for (const view of ['standard', 'alternative']) {
-    for (const size of ['medium', 'large']) {
+    for (const size of ['small', 'medium', 'large']) {
       const name = 'Home preview details, ' + view + ' ' + size + ': ';
       const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
       page.on('pageerror', e => problems.push(name + e.message));
@@ -1647,12 +1649,19 @@ async function visitHomePreviewSizeDetails(browser, base, problems) {
         const box = await page.evaluate(() => {
           const r = id => document.getElementById(id).getBoundingClientRect();
           const pv = document.getElementById('preview');
-          return { cls: pv.className, pv: r('preview'), info: r('pvInfo'), name: r('pvName'), rows: r('rows').top,
+          return { source: r('source'), via: r('srcVia'), live: document.getElementById('srcKind').classList.contains('live'),
+            cls: pv.className, pv: r('preview'), info: r('pvInfo'), name: r('pvName'), rows: r('rows').top,
             title: document.getElementById('pvNameTitle').textContent,
             sourceShown: getComputedStyle(document.getElementById('source')).visibility !== 'hidden',
             infoShown: getComputedStyle(document.getElementById('pvInfo')).display !== 'none' };
         });
         if (!/\binfo\b/.test(box.cls) || !box.infoShown) { problems.push(name + 'the picture details did not show (' + box.cls + ')'); continue; }
+        if (size === 'small') {
+          if (!box.sourceShown || !box.live || box.via.bottom > box.info.top || box.source.top < box.pv.top ||
+              box.info.bottom > box.pv.bottom || box.source.right !== box.info.right || box.source.right >= box.pv.left ||
+              box.pv.left - box.source.right > 32) problems.push(name + 'source and details should line up beside the picture');
+          continue;
+        }
         if (box.info.top < box.pv.bottom) problems.push(name + 'the details are not under the preview');
         if (box.info.left < box.pv.left - 1 || box.info.right > box.pv.right + 1) problems.push(name + 'the details reach past the preview');
         if (box.title !== 'A long player name for the strip') problems.push(name + 'the preview is not named under it, ' + JSON.stringify(box.title));
@@ -2015,7 +2024,7 @@ async function visitHomeVisibility(browser, base, problems) {
     if (pathname === '/api/home/catalogue') {
       const body = { ok: true, layout, layoutVersion: String(version),
         apps: [{ id: 'airplay', title: 'AirPlay', icon: '/api/home/icon?id=airplay' },
-          { id: 'opaque', title: 'Opaque', icon: '/api/home/icon?id=opaque' }],
+          { id: 'opaque', title: 'Opaque', icon: '/api/home/icon?id=opaque', card: '/api/home/icon?id=wide' }],
         devices: [{ id: 'player', name: 'Player', port: 1, address: '1.0.0.0' }], channels: [],
         sources: { channels: 0 }, order: { app: ['airplay', 'opaque', 'lg-home'], dev: ['player'], ch: [] } };
       const snapshot = JSON.parse(JSON.stringify(body));
@@ -2134,6 +2143,19 @@ async function visitHomeVisibility(browser, base, problems) {
       return { cls: stage.classList.contains('no-app-labels'), h: nm ? nm.offsetHeight : -1 };
     });
     if (!labelBox.cls || labelBox.h !== 0) problems.push('Home visibility: App labels off left app titles visible: ' + JSON.stringify(labelBox));
+    layout.appCards = true;
+    version++;
+    await page.clock.fastForward(5000);
+    await release();
+    await page.waitForSelector('.card img.dark-ico');
+    const cards = await page.evaluate(() => {
+      const icon = document.querySelector('.card img.dark-ico'), logo = document.querySelector('.card img.logo');
+      const card = getComputedStyle(logo.parentNode);
+      return icon.offsetWidth === 104 && getComputedStyle(icon.parentNode).backgroundImage.includes('gradient') &&
+        card.backgroundImage === 'none' && card.backgroundColor === 'rgb(0, 0, 0)' &&
+        logo.offsetWidth === logo.parentNode.offsetWidth && !document.querySelector('.tile.app .nm').offsetHeight;
+    });
+    if (!cards) problems.push('Home visibility: fallback icons, wide artwork or hidden labels changed in card view');
   } finally { await page.close(); }
 }
 
@@ -2511,10 +2533,12 @@ async function visitHomeReturnOnce(browser, base, problems) {
   page.on('pageerror', e => problems.push('Home return: ' + e.message));
   const layout = { rows: ['app', 'dev', 'ch'], order: { app: [], dev: [], ch: [] },
     hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true };
+  let covered = false;
   const asked = { catalogue: 0, now: 0 };
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+    if (url.pathname.endsWith('/beat')) return reply({ ok: true, covered, build: 'one' });
     if (url.pathname.endsWith('/catalogue')) {
       asked.catalogue++;
       return reply({ ok: true, rev: 'r1', layoutVersion: '1', layout, apps: [{ id: 'app0', title: 'App 0' }], devices: [], channels: [],
@@ -2537,6 +2561,8 @@ async function visitHomeReturnOnce(browser, base, problems) {
     });
     for (const order of [['shown', 'relaunch'], ['relaunch', 'shown']]) {
       await page.evaluate(() => { window.__hidden = true; document.dispatchEvent(new Event('visibilitychange')); });
+      // The CX still names the previous app when the first beat reaches the server.
+      covered = true;
       const before = Object.assign({}, asked);
       const replies = Promise.all([homeResponse('catalogue'), homeResponse('now')]);
       await page.evaluate(steps => {
@@ -2545,7 +2571,10 @@ async function visitHomeReturnOnce(browser, base, problems) {
           else { window.__hidden = false; document.dispatchEvent(new Event('visibilitychange')); }
         }
       }, order);
+      await page.waitForFunction(() => document.documentElement.classList.contains('resting'), null, { timeout: 1500 });
+      covered = false;
       await replies;
+      await page.waitForFunction(() => !document.documentElement.classList.contains('resting'), null, { timeout: 1500 });
       // Leave time for a duplicate request queued behind the first reply.
       await page.waitForTimeout(300);
       const what = order.join(' then ');
@@ -2838,8 +2867,20 @@ async function visitHomeColours(browser, base, problems) {
     layout.tileHighlight = null;
     version++;
     await page.clock.fastForward(5000);
-    await page.waitForFunction(expected => getComputedStyle(document.querySelector('.tile.focus')).backgroundColor === expected, 'rgba(20, 19, 16, 0.86)');
-    await check('#d4e6f4', '#5fc4ee', 'rgba(20, 19, 16, 0.86)', 'rgba(12, 11, 10, 0.45)');
+    await page.waitForFunction(expected => getComputedStyle(document.querySelector('.tile.focus')).backgroundColor === expected, rgb('#f5f7fa'));
+    await check('#d4e6f4', '#5fc4ee', rgb('#f5f7fa'));
+    const restored = await page.evaluate(() => ({
+      ring: getComputedStyle(document.querySelector('.tile.focus')).boxShadow,
+      label: getComputedStyle(document.querySelector('.tile.focus .nm')).color,
+      idle: getComputedStyle(document.querySelector('.row .tile:not(.focus)')).backgroundImage
+    }));
+    if (!restored.ring.includes(rgb('#5fc4ee'))) problems.push('Home colours: Alternative View lost the accent ring');
+    if (restored.label !== rgb('#111921') || !restored.idle.includes('54, 56, 60')) problems.push('Home colours: Alternative View did not restore dark labels and idle shading');
+    layout.surfaceTone = 'blue-grey';
+    version++;
+    await page.clock.fastForward(5000);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.row .tile:not(.focus)')).backgroundImage.includes('52, 65, 80'));
+    await check('#d4e6f4', '#5fc4ee', rgb('#f5f7fa'));
   } finally { await page.close(); }
 }
 
@@ -3149,6 +3190,9 @@ async function visitHomeFolderKeys(browser, base, problems) {
     await page.waitForSelector('#rows .tile.focus');
     await press('Enter');
     await page.waitForSelector('#folderGrid .tile.focus');
+    if (!await waitUntil(page, () => page.locator('#folderGrid .tile.focus').evaluate(t => getComputedStyle(t).outlineColor !== 'rgba(0, 0, 0, 0)'))) {
+      problems.push('Home More apps keys: focus disappeared inside the folder in card view');
+    }
     await press('ArrowRight');
     const above = await focused();
     await press('ArrowDown');
@@ -3323,6 +3367,19 @@ async function visitHomeOrder(browser, base, problems) {
     if (JSON.stringify(rtlDragged) !== JSON.stringify(['two', 'one', 'lg-home'])) {
       problems.push('Home order: right to left, dropping on a card\'s left half did not put the app after it: ' + JSON.stringify(rtlDragged));
     }
+
+    // A regular app keeps its shape and offers its own upload, separate from wide cards.
+    layout.iconShape = 'squircle';
+    await page.goto(base + '/?tab=home');
+    await page.locator('details.home-row[data-kind="app"] summary').click();
+    await page.locator('[data-card-app="one"]').click();
+    const preview = page.locator('#home-card-modal-preview');
+    if (!await preview.isVisible() || await preview.evaluate(el => getComputedStyle(el).borderRadius) !== '34%' ||
+        await page.locator('#home-card-modal-specs').isVisible() || await page.locator('#home-card-modal-remove').isVisible()) {
+      problems.push('Home order: the regular icon dialog lost its squircle or offered card settings or removal');
+    }
+    await page.locator('#home-card-modal-close').click();
+    delete layout.iconShape;
 
     // With Apps as cards, a card's icon opens its window on Rows and tiles itself, not only once another sub-tab is shown (#2054).
     layout.appCards = true;
@@ -4708,13 +4765,13 @@ async function visitHomeInternetTv(browser, base, problems) {
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
-  let favourites = true, previewInTile = false, livePreview = true, clockPosition = 'left';
+  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, guideOverlay, picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/now')) return reply({ kind: null });
@@ -4952,6 +5009,7 @@ async function visitHomeInternetTv(browser, base, problems) {
 
     // The B5 report opens a channel with the clock centred and live previews off.
     clockPosition = 'center';
+    guideOverlay = true;
     favourites = true;
     previewInTile = false;
     livePreview = false;
@@ -4959,6 +5017,32 @@ async function visitHomeInternetTv(browser, base, problems) {
     await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
     await key(13);
     await checkFullScreen();
+
+    // Guide over a full-screen channel must never start a preview or release the decoder.
+    await playing();
+    const guideKey = () => page.evaluate(() => {
+      window.PalmSystem = { launchParams: JSON.stringify({ glasshouse: 'guide' }) };
+      document.dispatchEvent(new Event('webOSRelaunch'));
+    });
+    const starts = streams.length, releases = await page.evaluate(() => window.released);
+    await guideKey();
+    await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 3000 });
+    await checkFullScreen();
+    await key(40);
+    if (await guideRow() !== '1') fail('Down did not browse over the playing channel');
+    await key(461);
+    await guideKey();
+    await key(13);
+    if (await page.locator('#guide').isVisible()) fail('OK on the playing channel left the guide up');
+    if (streams.length !== starts || await page.evaluate(() => window.released) !== releases) fail('browsing interrupted playback');
+    await guideKey();
+    await keys([40, 13]);
+    if (!await waitUntil(page, () => streams.length > starts) || streams.length !== starts + 1 || streams[starts] !== 'x2') fail('the overlay did not tune once');
+    await leavePlayer();
+    if (await guideRow() !== '1') fail('Back lost the selected channel');
+    await guideKey();
+    await checkFullScreen();
+    if (await page.locator('#guide').isVisible()) fail('Guide did not return to the player');
   } finally {
     await page.close();
   }
@@ -5011,6 +5095,17 @@ async function visitIptvFirstRun(browser, base, problems) {
     await page.locator('#iptvpane button:has-text("Add an M3U link")').click();
     await page.locator('.home-tv-kinds button:has-text("Xtream login")').click();
     if (!await page.locator('#home-tv-user').isVisible()) fail('the form did not switch to an Xtream login');
+    await page.locator('.home-tv-kinds button:has-text("Tuner on your network")').click();
+    await page.locator('.home-tv-tuners button:has-text("HDHomeRun")').click();
+    await page.fill('#home-tv-server', '192.0.2.10');
+    await page.fill('#home-tv-guide', 'https://example.org/main.xml');
+    await page.locator('details.home-tv-field summary').click();
+    const labels = await page.locator('details.home-tv-field label.home-tv-field > span').allTextContents();
+    if (labels.join('|') !== 'Extra guide 1|Extra guide 2|Extra guide 3') fail('unexpected guide labels: ' + labels);
+    await page.fill('#home-tv-extra-0', 'https://example.org/extra.xml.gz');
+    await page.locator('#iptvpane button:has-text("Add and read it")').click();
+    if (!await waitUntil(page, () => posts.length > 1) || posts[1].guide !== 'https://example.org/main.xml' ||
+        posts[1].extraGuides[0] !== 'https://example.org/extra.xml.gz') fail('the tuner lost its guide order');
   } catch (e) {
     fail(e.message);
   }
@@ -6111,6 +6206,15 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     await page.locator('#local-check-info').filter({ hasText: 'HTTP 200' }).waitFor();
     assert.deepStrictEqual(writes.shift(), { enabled: true });
     assert(!await page.locator('#local-check-dns-warning').isVisible());
+    Object.assign(state, { last: false, network: { state: 'online', http: null, internet: true } });
+    await page.evaluate(() => loadLocalCheck());
+    assert(!/OK/.test(await page.locator('#local-check-result').innerText()), 'online without a local response is not confirmed');
+    state.last = true;
+    await page.evaluate(() => loadLocalCheck());
+    assert(/OK/.test(await page.locator('#local-check-result').innerText()), 'general internet status can confirm a local response');
+    state.network.http = false;
+    await page.evaluate(() => loadLocalCheck());
+    assert(!/OK/.test(await page.locator('#local-check-result').innerText()), 'explicit HTTP failure takes precedence');
     Object.assign(state, { ready: false, last: false, starting: true, network: { state: 'ready', http: false } });
     await page.evaluate(() => loadLocalCheck());
     const preparing = lang === 'en' ? 'Preparing simulation'
@@ -6135,6 +6239,16 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     }
     await select('tvCheckNow');
     assert.deepStrictEqual(writes.shift(), { check: true });
+    state.network = { state: 'online', http: null, internet: true };
+    state.last = false;
+    await page.evaluate(() => refreshTvCheck());
+    assert.notStrictEqual(await page.evaluate(() => tvCheckRows()[1].cls), 'st good');
+    state.last = true;
+    await page.evaluate(() => refreshTvCheck());
+    assert.strictEqual(await page.evaluate(() => tvCheckRows()[1].cls), 'st good');
+    state.network.http = false;
+    await page.evaluate(() => refreshTvCheck());
+    assert.notStrictEqual(await page.evaluate(() => tvCheckRows()[1].cls), 'st good');
     state.writable = false;
     await page.evaluate(() => refreshTvCheck());
     assert(!await page.evaluate(() => rows.some(r => r.act === 'tvCheckMode' || r.act === 'tvCheckNow')));

@@ -306,6 +306,8 @@ before its first read.
 
 `test-bootwake.js` checks that LG's bootd config is copied with the Wake-on-LAN reasons opening Home, written again when LG's changes, left alone where it already maps them or someone else's file is in place, and removed again only when written here.
 
+With Apps as cards off, upload, replace and remove an app icon in Home → Rows and tiles → Apps. Check its shape, launch target and original icon after removal. Switch to cards and check the wide artwork stays separate. `test-home.js` checks that a tile override stays out of the card library.
+
 `test-home.js` also checks that apps take card icons from the card icon folder by title, or by a part of their app id only where the title has it, or the one chosen for them, that only names an app title can match are listed or served, that the card and pulse switches are saved only when sent as true or false, that the sound as focus moves is one Home has and that the two it ships with are there, that card transparency keeps to steps of ten from 0 to 90, and that card icons and the own sound uploaded from a dashboard are held to a card icon name, a PNG of at most 1280 × 720, and an OGG, WAV or MP3 file, that a new sound replaces the last whatever its kind, and that removing an icon clears any app's choice of it.
 
 `test-home-save-ui.js` checks that a save on the dashboard's Home tab that ends in an error leaves the tab able to save the next change.
@@ -363,7 +365,7 @@ broadcast's HDR context being ignored. `test-home.js` checks that Live preview
 defaults to off and saves its choice. The browser check changes Picture details
 during HDMI and channel previews, without restarting playback, rejects a late
 reply after the details are disabled, and checks that switching Live preview
-off releases its media source. Desktop media methods are stubbed; webOS
+off releases its media source. Both Home layouts are checked for the source and details beside a small preview and below medium and large previews. Desktop media methods are stubbed; webOS
 decoding, sound and CEC still need a real TV.
 Delayed guide and catalogue replies cannot reopen a preview after **OK**;
 a refused launch or returning to Home allows it again.
@@ -462,7 +464,7 @@ Scrolling checks, on a row of 30 apps under the pointer, cover hovering a tile l
 
 The Input bar check covers rapid stepping, limiting focus changes to two tiles and reusing the current input tile on reopen.
 
-A weather check finds the badge hidden until the heartbeat brings a push, then drawn with an SVG icon, the rounded temperature, city and condition, hidden again when a heartbeat brings none, and Open-Meteo's weather credited in the corner, the credit gone with the weather. A Weather setting check on the Home tab, with the place search answered by the check itself, so it never reaches Open-Meteo, shows the search only for From the internet, finds no places for an unknown name, saves a chosen place with the source, and hides the search again when switched off. `visitHomeTopOrder` has the lines chosen before the weather and finds them drawn left of it, and in the Alternative View the weather with no order of its own set, keeping that view's layout. A remote battery check finds the badge after the date hidden until the heartbeat brings it, then a percentage, a step remote's Medium, and Low and 15% drawn in orange, hidden again when a heartbeat brings none; its setting check shows the Remote battery row where the remote's battery can be read, saves Always from it, and finds it hidden where it cannot. Home colour checks cover custom accents matching the stylesheet's original colours, custom tile highlight fills (in both standard and Alternative views), changes and reset arriving through the heartbeat, and malformed colour values being discarded without stopping the server.
+A weather check finds the badge hidden until the heartbeat brings a push, then drawn with an SVG icon, the rounded temperature, city and condition, hidden again when a heartbeat brings none, and Open-Meteo's weather credited in the corner, the credit gone with the weather. A Weather setting check on the Home tab, with the place search answered by the check itself, so it never reaches Open-Meteo, shows the search only for From the internet, finds no places for an unknown name, saves a chosen place with the source, and hides the search again when switched off. `visitHomeTopOrder` has the lines chosen before the weather and finds them drawn left of it, and in the Alternative View the weather with no order of its own set, keeping that view's layout. A remote battery check finds the badge after the date hidden until the heartbeat brings it, then a percentage, a step remote's Medium, and Low and 15% drawn in orange, hidden again when a heartbeat brings none; its setting check shows the Remote battery row where the remote's battery can be read, saves Always from it, and finds it hidden where it cannot. Browser checks cover graphite and blue-grey tiles in Home and the Input Bar, and blue-grey on Glasshouse Bar and the Home Assistant bar. Home colour checks cover custom accents matching the stylesheet's original colours, custom tile highlight fills (in both standard and Alternative views), restoring dark labels on the light selection in Alternative View, changes and reset arriving through the heartbeat, and malformed colour values being discarded without stopping the server.
 
 Home visibility checks delay the layout reply behind the source reply: last watched stays hidden until its saved switch is known and updates as soon as a changed layout arrives. They also cover app counts, CEC addresses, older layouts with no switches, the clock keeping its place, and with the clock switched off and the rows along the bottom, the clock hidden and the rows lower, and in Alternative View the clock right of Last watched and no row titles. `test-home.js` covers saving each switch, switching them back on and ignoring non-boolean updates.
 
@@ -521,7 +523,11 @@ node scripts/check-dashboards.js
 
 The Home Assistant row check verifies a rounded focus ring without a square outline, compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
 
+The App Cards checks cover dark transparent icons, custom artwork on black, hidden labels and visible focus inside More apps.
+
 The Home layout checks verify that four HDMI inputs fit between the row margins, their names and status lines align, and the next programme fits inside a channel tile with room below it.
+
+The Home return check simulates the previous app still covering Home on the first heartbeat. The page must leave its resting state promptly whether webOS shows the page or sends the relaunch first.
 
 The Home launcher check simulates a failed Prism 3D download and a retry. The picker must show the error, keep the current launcher selected and show just one Prism 3D card after installation. Opening the picker with no community launchers installed must make no catalogue request.
 
@@ -532,7 +538,13 @@ ConnMan responder with simulated DNS, HTTPS and firewall operations.
 On Node 0.10, 0.12 and 8 the test checks that the module loads and stays
 inactive without calling Luna or modifying firewall rules. On the TV, support
 depends on the DNS resolver, the ConnMan probe URL, the relay port range and
-the installed system tools. Checking a custom site also requires URL parsing
+the installed system tools. The test covers both the `/usr/bin/pidof` and
+`/bin/pidof` layouts, including process lookup and missing executables.
+It also checks the system bus socket layout, including ConnMan queries when
+the socket is only present under `/var/run/dbus`.
+The status checks cover firmware that lacks the HTTP-specific connectivity
+field, and require a local probe response even if webOS already reports online.
+Checking a custom site also requires URL parsing
 and request cancellation. Verify the actual network response on hardware.
 `CHECK_JOB=connectivity node scripts/check-dashboards.js` exercises both
 privacy panels in all dashboard languages. The regular tabs job runs the
@@ -666,7 +678,9 @@ The player check waits for preview playback and leases before opening it;
 the keys for opening before the preview's delay expires are sent together.
 It compares the video edges with the Home screen after opening a preview
 with the clock on the left and after opening a channel with the clock
-centred and live previews off (#2104).
+centred and live previews off (#2104). With the guide over the player,
+it counts stream requests and video releases while browsing, returning with
+Back, selecting the current channel and tuning to another channel.
 
 `test-home.js` also checks LG's native CEC launch contract: a receiver and a
 console on the same port select their own device IDs, a direct source selects
@@ -795,9 +809,11 @@ a minute, and cleared only from a dashboard, unlocking every channel.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
 
-`test-iptv.js` reads an HDHomeRun lineup from a stand-in tuner. The test keeps the channel number, filters protected and off-device entries, and checks the relay URL, audio selection, native MPEG-2 playback path and handling of an 805 All Tuners In Use response.
+`test-iptv.js` reads an HDHomeRun lineup from a stand-in tuner. Two guides reuse a channel ID for different channels. The test checks that exact names distinguish HD variants, a truncated feed cannot supply partial listings, the fallback fills a gap without overlapping the first guide and the tuner’s authenticated XMLTV icon is served locally. `test-iptv-guide-login.js` checks that the previous hour stays available without displacing upcoming listings and that short programmes trigger an early refresh from saved schedules. `test-iptv-enigma2.js` checks that earlier listings stay in the cache while the live guide shows the current programme. `test-iptv-parse.js` checks UK aliases, HD and +1. The browser first-run check verifies the three numbered extra guide labels and submits both guide links in order. The test keeps the channel number, filters protected and off-device entries, and checks the relay URL, audio selection, native MPEG-2 playback path and handling of an 805 All Tuners In Use response.
 
 `test-iptv.js` checks the Tvheadend login from the playlist request through native MPEG-TS playback. It checks that a login in the M3U link authenticates the playlist and the matching channel, that a redirect drops the login and that the original stream bytes arrive unchanged. Channels with a different host, port, protocol, path or profile, or their own login, token or ticket, stay outside the authenticated relay. `test-home-iptv.js` checks that a still first frame does not dismiss the connecting screen until the playback clock advances.
+
+`test-home-iptv.js` advances the native player’s watch through two HDHomeRun startup retries and checks recovery, exhaustion, cancellation and the exclusions for previews and other sources. In the TV log, `tuner-start` records milliseconds to headers, first bytes and relay output or closure. A `nopicture` reconnect records the media element’s ready and network states, playback time and buffered seconds. The existing stream event limit applies.
 
 `test-iptv-splice.js` checks how the IPTV relay joins an MPEG-TS stream
 across a provider's reconnect. Fed in pieces that cut packets in half, a

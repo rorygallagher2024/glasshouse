@@ -777,7 +777,7 @@
       }
       // A paused picture is not left playing on the row.
       // Nor is a programme from the archive: the row's preview is the channel live.
-      var keep = !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it;
+      var keep = !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it;
       endCatchup();
       if (keep) {
         tvStream.muted = previewMuted();
@@ -1228,6 +1228,7 @@
         if (/\bband\b/.test($('player').className)) return toggleBand();
         if (tsBehindLive()) return askLive();
         if (player.catchup && player.catchup.prog.over) return backToLive();
+        if (player.fromGuide && h.layout().guideOverlay && guideAll().length) return togglePlayerGuide();
         return closePlayer(true);
       }
       if (k >= 48 && k <= 57) return digit(k - 48);
@@ -1863,6 +1864,19 @@
       renderGuide();
     }
 
+    // The player keeps the full-screen video and its lease. Only the
+    // controls change while the guide has focus.
+    function togglePlayerGuide() {
+      if (guide.open) return closeGuide();
+      if (player.askLive || !guideAll().length) return;
+      if (player.list) closeList();
+      clearDigits();
+      clearTimeout(player.bandTimer);
+      $('player').className = '';
+      if (player.fromGuide) guideReturn(player.fromGuide, playerChannel());
+      else openGuide(playerChannel().id);
+    }
+
     function openGuide(fromId, keepRead) {
       var all = guideAll();
       if (!all.length) return;
@@ -2024,6 +2038,7 @@
       var it = null, all = lineupItems();
       for (var i = 0; i < all.length; i++) if (all[i].id === r.id) it = all[i];
       if (!it) return toast(r.title, t('home.tv.recNoChannel', 'Its channel is no longer in the lineup'));
+      if (player.open) closePlayer();
       var back = { group: REC_TAB, fromTop: 0, start: guide.start, archive: 0 };
       guide.open = false; stopLongTitles();
       clearGuideDom();
@@ -2102,6 +2117,11 @@
       var it = guide.list[guide.row];
       guide.open = false; stopLongTitles();
       clearGuideDom();
+      if (player.open) {
+        stageClass();
+        if (player.failed || tvStream.paused) showBand(true);
+        return;
+      }
       stopPreview();
       var ri = h.layout().rows.indexOf('iptv');
       if (ri !== -1 && it) {
@@ -2462,6 +2482,7 @@
       else if (k === KEY.yellow) return openListMenu(it, it ? guideFocus(it) : null);
       else if (k === KEY.blue) {
         // Search: IPTV's channels and the guide's programmes.
+        if (player.open) closePlayer();
         closeGuide();
         return openSearch(true);
       } else if (k === KEY.red || k === KEY.green) {
@@ -2497,6 +2518,10 @@
       if (p && p.start > now) return toggleReminder(it, p);
       var archived = p && p.end <= now && inArchive(it, p);
       if (p && p.end <= now && !archived) return toast(p.title, t('home.tv.finished', 'That has finished'));
+      if (player.open) {
+        if (!archived && !player.catchup && playerChannel().id === it.id) return closeGuide();
+        closePlayer();
+      }
       var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: archived ? p.start : 0 };
       guide.open = false; stopLongTitles();
       clearGuideDom();
@@ -2998,6 +3023,7 @@
       else if (k === KEY.down) lmenu.row = Math.min(rows.length - 1, lmenu.row + 1);
       else if (k === KEY.ok) {
         if (!row) return true;
+        if (row.kind === 'find' && player.open) closePlayer();
         if (row.kind.charAt(1) === '-' || row.kind === 'rec-play' || row.kind === 'rec-remove' || row.kind === 'search' || row.kind === 'day-back' || row.kind === 'day-on') {
           // These act and close the menu.
           var rec = lmenu.rec;
@@ -3021,6 +3047,7 @@
           if (ev.start > Date.now() + SPORT_EARLY_MS) { toggleReminder(ev.item, { start: ev.start, end: ev.end, title: ev.title }); return true; }
           closeListMenu();
           if (player.open) {
+            if (guide.open) closeGuide();
             player.scope = null;
             var to = indexIn(player.items, ev.item.id);
             if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, true);
@@ -3147,6 +3174,7 @@
       okRelease: okRelease,
       openAdder: channelFinder.openFind,
       openGuide: openGuide,
+      togglePlayerGuide: togglePlayerGuide,
       openPlayer: openPlayer,
       openPlayerMenu: openPlayerMenu,
       pctOf: pctOf,

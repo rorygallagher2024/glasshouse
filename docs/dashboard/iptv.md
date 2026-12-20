@@ -22,6 +22,8 @@ With no source yet, the **IPTV** tab says what IPTV adds to the TV and offers th
     * **Refresh:** Re-reads the playlist and guide immediately.
     * **Edit:** Updates credentials or URLs (leaving the password blank preserves the existing password).
     * **Remove:** Deletes the playlist, cached guide, and associated channels from the TV.
+* **More guides for missing channels:** In **IPTV & Radio → Settings → Sources**, add or edit an HDHomeRun, M3U or Xtream source. Under **Guide link (optional)**, expand **More guides for missing channels** and enter XMLTV links in priority order from **Extra guide 1** to **Extra guide 3**. Leave a saved field blank to keep it or tick **Remove** to clear it. Save to refresh. Glasshouse reads up to four feeds in total. Later guides fill missing channels and gaps in the schedule. A programme is added only if it fits without overlapping an earlier guide’s listings.
+* **Channel matching:** A matching XMLTV ID takes priority. Glasshouse then looks for a unique display name, ignoring case and spaces but keeping HD and SD distinct. UK names such as **5 HD** and **Channel 5 HD**, or **U&Dave** and **U and Dave**, can match too. A looser match is used only when unambiguous. Where the playlist has no logo, Glasshouse can cache the matched XMLTV channel’s icon. TVHeadend image cache links on the same server can use the guide login with curl.
 * **HDHomeRun:** Select **Tuner on your network**, then **HDHomeRun**, and enter the tuner's address. Glasshouse reads the channels already scanned on the tuner. Use **Pick channels** to add them to your lineup. The TV relays unprotected channels for preview and sound track selection. MPEG-2 video uses the TV’s native player. If all tuners are busy, wait for a tuner to become free and press **OK** to try again. An optional XMLTV link supplies programme listings.
 * **Internet radio (Radio Browser):** Select **Add internet radio** (under **Settings → Sources** or on the setup card), pick a country (or **Worldwide (top 200)**), and add it alongside any IPTV sources. Glasshouse loads the top 200 working stations from [Radio Browser](https://www.radio-browser.info/) with their logos, groups them by genre under **Radio** in **Manage channels**, and marks every station as radio for the dedicated **Radio** sub-tab, **Radio screen** mode, and idle screen saver hold.
 
@@ -150,6 +152,8 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 ## Electronic Programme Guide (EPG)
 
+To keep watching while browsing, turn on **IPTV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide**. It is off by default. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
+
 Moving the highlight within the visible rows updates the programme and preview in place. Scrolling brings the next channels into view.
 
 Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible on the IPTV row (even if none are on it):
@@ -180,6 +184,7 @@ Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible
 ## Stream handling and reliability
 
 * **Single-stream enforcement:** Many IPTV subscriptions permit only one or two simultaneous streams across an entire household. Glasshouse ensures the active stream is cleanly closed before opening the next. If all account streams are currently occupied by other devices, pressing **OK** retries the connection.
+* **HDHomeRun startup:** If the TV’s native player gets no picture when opening a live channel full screen, Glasshouse retries twice. Changing channels or leaving the player cancels the retry. A busy tuner still reports that it is in use.
 * **Auto-reconnection:** If a live stream drops unexpectedly, Glasshouse automatically attempts to reconnect at the live broadcast edge for up to one minute before stopping.
 * **Background efficiency:** Automatic playlist and guide refreshes pause while a channel is playing.
 * **Screen saver protection:** Screen savers stay suppressed while watching full screen.
