@@ -126,6 +126,15 @@ var provider = http.createServer(function (req, res) {
       '#EXTINF:-1 group-title="Stations" tvg-type="radio",Quay Radio\nhttp://s.test/r2.aac\n' +
       '#EXTINF:-1 group-title="Mixed",Harbour TV\nhttp://s.test/t1.m3u8\n#EXTINF:-1 group-title="Mixed" radio="true",Mixed FM\nhttp://s.test/r3.mp3\n');
   }
+  // Five logo addresses that all answer with one picture, as imgur's region notice, and one real logo.
+  if (u === '/placeholders.m3u') {
+    res.writeHead(200);
+    return res.end('#EXTM3U\n' + [1, 2, 3, 4, 5].map(function (n) {
+      return '#EXTINF:-1 tvg-logo="' + base + '/ph/' + n + '.png" group-title="Held",Held ' + n + '\nhttp://s.test/h' + n + '.m3u8\n';
+    }).join('') + '#EXTINF:-1 tvg-logo="' + base + '/own.png" group-title="Held",Own Logo\nhttp://s.test/h6.m3u8\n');
+  }
+  if (/^\/ph\/[0-9]\.png$/.test(u)) { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(PNG); }
+  if (u === '/own.png') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(Buffer.concat([PNG, toBuffer('AA==', 'base64')])); }
   if (u === '/quality.m3u') {
     res.writeHead(200);
     return res.end('#EXTM3U\n' + ['Harbour FHD', 'Quay FHD', 'Harbour HD', 'Harbour 4K', 'Harbour', 'Lantern HD RAW'].map(function (n, i) {
@@ -315,6 +324,26 @@ step('search runs in a worker and leaves out the provider’s headings', functio
         assert.equal(s.channels.length, 1);
         assert.equal(s.channels[0].added, false);
         done();
+      });
+    });
+  });
+});
+
+step('a picture that comes back the same from five logo addresses is a placeholder, not their logo', function (done) {
+  iptv.playlistsAction({ action: 'add', kind: 'm3u', url: base + '/placeholders.m3u' }, function (r) {
+    assert.equal(r.ok, true);
+    var pl = r.id;
+    wait(function () { return playlistOf(pl).ready && idle(); }, function () {
+      iptv.browse(pl, 'Held', 0, function (b) {
+        assert.equal(b.channels.length, 6);
+        iptv.setSelection({ action: 'add', channels: b.channels.map(function (c) { return { pl: pl, key: c.key }; }) }, function (selected) {
+          assert.ok(selected.ok);
+          wait(function () { return idle() && iptv.lineup().channels.filter(function (c) { return c.pl === pl; }).length === 6 && iptv.lineup().channels.some(function (c) { return c.pl === pl && c.logo; }); }, function () {
+            var mine = iptv.lineup().channels.filter(function (c) { return c.pl === pl; });
+            assert.deepEqual(mine.filter(function (c) { return c.logo; }).map(function (c) { return c.name; }), ['Own Logo']);
+            iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
+          });
+        });
       });
     });
   });
