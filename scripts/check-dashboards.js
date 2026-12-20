@@ -4404,9 +4404,11 @@ async function visitAudioOverride(browser, base, problems) {
   try {
     const state = await page.request.get(base + '/api/audio?with=settings').then(r => r.json());
     const output = state.lgSettings.find(row => row.id === 'soundOutput');
+    const wowcastReason = 'Wi-Fi is connected to 5Ghz DFS';
     output.value = 'tv_speaker_external_arc';
     output.badge = 'WOW Orchestra';
-    output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' }];
+    output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' },
+      { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason }];
     state.settings.soundOutput = output.value;
     state.outputName = output.choices[0].label;
     state.live.output = 'PCM';
@@ -4450,6 +4452,11 @@ async function visitAudioOverride(browser, base, problems) {
         await combined.evaluate(el => el.value !== 'tv_speaker_external_arc' ||
           el.selectedOptions[0].textContent !== 'TV Speaker + HDMI ARC'))
       problems.push('Web audio: Sound output did not keep its regular selector');
+    const wowcast = combined.locator('option[value="wow_cast"]');
+    const wowcastNote = page.locator('#lgs-soundOutput-note');
+    if (await wowcast.count() !== 1 || !await wowcast.isDisabled() ||
+        await wowcastNote.count() !== 1 || await wowcastNote.innerText() !== 'LG WOWCAST unavailable:\n' + wowcastReason)
+      problems.push('Web audio: WOWCAST should be disabled and its reason shown on a separate line');
     // The audio path holds its place at the top, with no readings until the response.
     if (!await page.locator('#audio-now').isVisible()) problems.push('Web audio: the audio path did not hold its place while reading');
     if (await page.locator('#audio-path li:not(.pending)').count()) problems.push('Web audio: receiver readings showed before the response');
@@ -5056,10 +5063,20 @@ async function visitTvAudio(browser, base, problems) {
     if (await forwarding().count() || await page.locator('#rows .row').filter({ hasText: 'DTS forwarding' }).count())
       problems.push('TV audio: a TV with no forwarding helper shows the override');
     delete output.badge;
+    const wowcastReason = 'Wi-Fi is connected to 5Ghz DFS';
+    output.value = 'tv_speaker_external_arc';
+    output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' },
+      { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason }];
     // Installed but not verified: shown, and refused.
     state.override = { ...state.override, offered: true };
     await open();
     if (await page.locator('#rows .value-badge').count()) problems.push('TV audio: WOW Orchestra badge shown for regular combined output');
+    await page.keyboard.press('Enter');
+    const wowcast = page.locator('#rows .row').filter({ has: page.getByText('LG WOWCAST', { exact: true }) });
+    if (await wowcast.count() !== 1 || await wowcast.getAttribute('aria-disabled') !== 'true' ||
+        !(await wowcast.textContent()).includes(wowcastReason))
+      problems.push('TV audio: the Sound output list should show the disabled WOWCAST choice and its reason');
+    await page.keyboard.press('ArrowLeft');
     await forwarding().click();
     await page.keyboard.press('Enter');
     if (posts.length) problems.push('TV audio: unsupported helper offered an override');

@@ -1980,5 +1980,9 @@
  "game.average": {"text": "Durchschnitt", "from": "Average"},
  "game.history.note": {"text": "Wird aufgezeichnet, solange dieser Tab oder die Seite „Game“ der Glasshouse-Einstellungen geöffnet ist. Nur die letzte Stunde bleibt erhalten, im Arbeitsspeicher des TVs.", "from": "Recorded while this tab or the Game page of Glasshouse Settings is open. The last hour is kept, in the TV's memory only."},
  "game.history": {"text": "Verlauf der Bildrate", "from": "Frame rate history"},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Öffnen Sie dafür das Dashboard auf einem Handy oder Computer."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Öffnen Sie dafür das Dashboard auf einem Handy oder Computer."},
+ "tv.audio.outputSelected": {"text": "Ausgewählt", "from": "Selected"},
+ "srv.lgs.soundOutput.wowCastPair": {"text": "Kopple eine Soundbar in den Tonausgabe-Einstellungen von LG.", "from": "Pair a soundbar in LG’s Sound Out settings."},
+ "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Der Fernseher meldet, dass WOWCAST nicht verfügbar ist.", "from": "The TV reports that WOWCAST is unavailable."},
+ "audio.wowCastUnavailable": {"text": "LG WOWCAST ist nicht verfügbar:", "from": "LG WOWCAST unavailable:"}
 }

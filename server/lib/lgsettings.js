@@ -1039,7 +1039,7 @@ function collect(section, cb, ttl, descTtl, only) {
     if (sections.indexOf('picture') !== -1 && !(descs.picture && Object.keys(descs.picture).length)) {
       out = out.filter(function (x) { return x.section !== 'picture'; });
     }
-    markWowOrchestra(out, function () { cb({ ok: true, rows: out, dimensions: dims }); });
+    enrichSoundOutput(out, function () { cb({ ok: true, rows: out, dimensions: dims }); });
   }
 
   function readStore() {
@@ -1111,13 +1111,54 @@ var WOW_ORCHESTRA_ROUTES = {
   tv_speaker_wow_cast: 'tv_speaker_wow_cast'
 };
 
-function markWowOrchestra(rows, done) {
+var WOWCAST_SUPPORT = 'com.webos.service.wowplay.supportWowCast';
+var WOWCAST_INFO = 'com.webos.service.wowplay/getLatestConnectionInfo';
+
+function readWowcast(ttl, cb) {
+  lunaCached('com.webos.service.config/getConfigs', { configNames: [WOWCAST_SUPPORT] }, 300000, function (r) {
+    if (!r || !r.configs || r.configs[WOWCAST_SUPPORT] !== true) return cb(null);
+    lunaCached(WOWCAST_INFO, { subscribe: false }, ttl, function (status) { cb(status || {}); });
+  });
+}
+
+function wowcastReason(status) {
+  var device = status.device || {};
+  if (status.returnValue === true) {
+    if (status.connectable === false && typeof status.reason === 'string' && status.reason.trim()) {
+      return status.reason.trim();
+    }
+    if (status.connectable !== false && device.state === 'connected') return '';
+    if (status.connectable === true) {
+      if (!device.p2pAddress) return msg('srv.lgs.soundOutput.wowCastPair', 'Pair a soundbar in LG’s Sound Out settings.');
+      if (device.state === 'disconnected') return '';
+    }
+  }
+  return msg('srv.lgs.soundOutput.wowCastUnavailable', 'The TV reports that WOWCAST is unavailable.');
+}
+
+function addWowcastChoice(output, value, reason) {
+  var choice = { value: value, label: labelFor(rowById('soundOutput'), value) };
+  if (reason) { choice.active = false; choice.reason = reason; }
+  output.choices = output.choices.filter(function (c) { return c.value !== value; }).concat([choice]);
+}
+
+function enrichSoundOutput(rows, done) {
   var output = rows.filter(function (row) { return row.id === 'soundOutput'; })[0];
-  var route = output && WOW_ORCHESTRA_ROUTES[output.value];
-  if (typeof route !== 'string' || !masterVolume) return done();
-  masterVolume(function (status) {
-    if (status && status.soundOutput === route) output.badge = msg('srv.lgs.soundOutput.wowOrchestra', 'WOW Orchestra');
-    done();
+  if (!output) return done();
+  readWowcast(5000, function (status) {
+    if (status) {
+      var reason = wowcastReason(status);
+      addWowcastChoice(output, 'wow_cast', reason);
+      if ((status.device && status.device.orchestraDevice === true) || output.value === 'tv_speaker_wow_cast') {
+        addWowcastChoice(output, 'tv_speaker_wow_cast', reason);
+      }
+    }
+    var route = WOW_ORCHESTRA_ROUTES[output.value];
+    if (typeof route !== 'string' || !masterVolume) return done();
+    masterVolume(function (volume) {
+      if (volume && volume.soundOutput === route) output.badge = msg('srv.lgs.soundOutput.wowOrchestra', 'WOW Orchestra');
+      done();
+    });
   });
 }
 
@@ -1154,11 +1195,25 @@ function set(id, value, cb) {
   var inactive = { ok: false, error: r.section === 'picture'
     ? msg('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
     : msg('lgs.inactive', 'Not available with the TV’s current input or sound output.') };
+  if (id === 'soundOutput' && (value === 'wow_cast' || value === 'tv_speaker_wow_cast')) return selectWowcast();
   if (!r.perApp) return check({ category: r.category, keys: [r.key] });
   foregroundApp(0, function (appId) {
     if (!appId) return cb(inactive);
     check({ category: r.category, keys: [r.key], app_id: appId });
   });
+
+  function selectWowcast() {
+    readWowcast(0, function (status) {
+      if (!status) return cb(inactive);
+      var reason = wowcastReason(status);
+      if (reason) return cb({ ok: false, error: reason });
+      var device = status.device;
+      if (value === 'tv_speaker_wow_cast' && device.orchestraDevice !== true) return cb(inactive);
+      if (device.state === 'connected') return write({ soundOutput: value });
+      // LG reconnects a registered bar with its requested route in one call.
+      luna('com.webos.service.wowplay/p2pConnect', { address: device.p2pAddress, soundOutput: value }, finishWrite);
+    });
+  }
 
   function check(ask) {
     luna('com.webos.service.settings/getSystemSettingDesc', ask, function (d) {
@@ -1208,14 +1263,16 @@ function set(id, value, cb) {
   function write(settings) {
     var payload = { category: r.category, settings: settings };
     if (r.perApp) payload.current_app = true;
-    luna('com.webos.service.settings/setSystemSettings', payload, function (res) {
-      clearLunaCache();
-      if (res && res.returnValue) {
-        remember(r, value);
-        return cb({ ok: true });
-      }
-      cb({ ok: false, error: msg('srv.lgs.refused', 'The TV did not take the change.') });
-    });
+    luna('com.webos.service.settings/setSystemSettings', payload, finishWrite);
+  }
+
+  function finishWrite(res) {
+    clearLunaCache();
+    if (res && res.returnValue) {
+      remember(r, value);
+      return cb({ ok: true });
+    }
+    cb({ ok: false, error: msg('srv.lgsettings.refused', 'The TV did not take the change.') });
   }
 }
 

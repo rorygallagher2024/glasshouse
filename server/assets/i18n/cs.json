@@ -5269,5 +5269,9 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Právě hraje (hodiny a rádio)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Přijímat zprávy z Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Při změně adresy Home Assistant zadejte také token."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "K tomu otevřete ovládací panel v telefonu nebo počítači."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "K tomu otevřete ovládací panel v telefonu nebo počítači."},
+ "audio.wowCastUnavailable": {"text": "LG WOWCAST není dostupný:", "from": "LG WOWCAST unavailable:"},
+ "srv.lgs.soundOutput.wowCastPair": {"text": "Spárujte soundbar v nastavení zvukového výstupu LG.", "from": "Pair a soundbar in LG’s Sound Out settings."},
+ "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Televizor hlásí, že WOWCAST není dostupný.", "from": "The TV reports that WOWCAST is unavailable."},
+ "tv.audio.outputSelected": {"text": "Vybráno", "from": "Selected"}
 }

@@ -17,14 +17,24 @@ var reads = 0, writes = [], cleared = 0;
 var described = {};
 var greyed = {};
 var liveVolume = null;
+var supportsWowcast = false, wowcastStatus = null, wowcastReadTtl;
 lgs.init({
   lunaCached: function (uri, payload, ttl, cb) {
     if (/Desc$/.test(uri)) return cb({ returnValue: true, results: described[payload.category] || [] });
+    if (/getConfigs$/.test(uri)) return cb({ configs: { 'com.webos.service.wowplay.supportWowCast': supportsWowcast } });
+    if (/getLatestConnectionInfo$/.test(uri)) {
+      wowcastReadTtl = ttl;
+      return cb(wowcastStatus);
+    }
     reads++;
     cb({ returnValue: true, settings: stored[payload.category] || {} });
   },
   luna: function (uri, payload, cb) {
     if (/Desc$/.test(uri)) return cb({ returnValue: true, results: greyed[payload.keys[0]] ? [{ key: payload.keys[0], ui: { active: false } }] : [] });
+    if (uri === 'com.webos.service.wowplay/p2pConnect') {
+      writes.push({ uri: uri, payload: payload });
+      return cb({ returnValue: true });
+    }
     writes.push(payload);
     cb({ returnValue: true });
   },
@@ -165,6 +175,62 @@ console.log('  ✓ the sound outputs have the names module\'s English');
   stored.sound = previous;
   liveVolume = null;
   console.log('  ✓ the WOW Orchestra badge follows the live mode and preserves the output label and setting key');
+})();
+
+(function () {
+  var previous = stored.sound;
+  var dfs = 'Wi-Fi is connected to 5Ghz DFS';
+  var device = { state: 'disconnected', p2pAddress: '02:00:00:00:00:01', orchestraDevice: true };
+  stored.sound = { soundOutput: 'external_arc' };
+  supportsWowcast = true;
+  wowcastStatus = { returnValue: true, connectable: false, reason: dfs, device: device };
+  function wirelessChoices(cb) {
+    lgs.collect('sound', function (r) {
+      var row = r.rows.filter(function (x) { return x.id === 'soundOutput'; })[0];
+      assert.strictEqual(row.value, 'external_arc');
+      cb(row.choices.filter(function (c) { return /wow_cast$/.test(c.value); }));
+    });
+  }
+  wirelessChoices(function (choices) {
+    assert.deepStrictEqual(choices, [
+      { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: dfs },
+      { value: 'tv_speaker_wow_cast', label: 'TV Speaker + WOWCAST', active: false, reason: dfs }
+    ]);
+  });
+  var before = writes.length;
+  lgs.set('soundOutput', 'wow_cast', function (r) {
+    assert.deepStrictEqual(r, { ok: false, error: dfs });
+    assert.strictEqual(wowcastReadTtl, 0);
+    assert.strictEqual(writes.length, before);
+  });
+  wowcastStatus = { returnValue: true, connectable: true, device: {} };
+  wirelessChoices(function (choices) {
+    assert.strictEqual(choices.length, 1);
+    assert.strictEqual(choices[0].active, false);
+    assert.match(choices[0].reason, /Pair a soundbar/);
+  });
+  wowcastStatus.device = device;
+  wirelessChoices(function (choices) {
+    assert.strictEqual(choices.length, 2);
+    choices.forEach(function (choice) { assert.strictEqual(choice.active, undefined); });
+  });
+  lgs.set('soundOutput', 'tv_speaker_wow_cast', function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.deepStrictEqual(writes[writes.length - 1], {
+      uri: 'com.webos.service.wowplay/p2pConnect',
+      payload: { address: device.p2pAddress, soundOutput: 'tv_speaker_wow_cast' }
+    });
+  });
+  device.state = 'connected';
+  lgs.set('soundOutput', 'wow_cast', function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.deepStrictEqual(writes[writes.length - 1], { category: 'sound', settings: { soundOutput: 'wow_cast' } });
+  });
+  supportsWowcast = false;
+  wirelessChoices(function (choices) { assert.deepStrictEqual(choices, []); });
+  stored.sound = previous;
+  wowcastStatus = null;
+  console.log('  ✓ WOWCAST choices and writes follow LG’s connection status');
 })();
 
 // 6. Picture: what the TV describes decides the rows, their values and ranges

@@ -5269,5 +5269,9 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Şimdi çalıyor (saat ve radyo)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Home Assistant'tan mesaj alma"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Home Assistant adresini değiştirirken belirteci de girin."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Bunu yapmak için paneli bir telefonda veya bilgisayarda açın."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Bunu yapmak için paneli bir telefonda veya bilgisayarda açın."},
+ "audio.wowCastUnavailable": {"text": "LG WOWCAST kullanılamıyor:", "from": "LG WOWCAST unavailable:"},
+ "srv.lgs.soundOutput.wowCastPair": {"text": "LG’nin Ses Çıkışı ayarlarında bir ses çubuğunu eşleştirin.", "from": "Pair a soundbar in LG’s Sound Out settings."},
+ "srv.lgs.soundOutput.wowCastUnavailable": {"text": "TV, WOWCAST’in kullanılamadığını bildiriyor.", "from": "The TV reports that WOWCAST is unavailable."},
+ "tv.audio.outputSelected": {"text": "Seçili", "from": "Selected"}
 }

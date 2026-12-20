@@ -109,6 +109,7 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#fff;
 .row:not(.head){cursor:pointer}
 .row.sel{opacity:1;-webkit-transform:scale(1.03);transform:scale(1.03)}
 .lbl{font-family:'Manrope',sans-serif;font-weight:500;font-size:3.1vh;letter-spacing:.01em}
+.row[aria-disabled=true] .lbl{opacity:.65}
 .val{font-family:'Manrope',sans-serif;font-weight:400;font-size:3.1vh;color:rgba(255,255,255,.75);
   text-align:right;white-space:nowrap;padding-left:2vw}
 .row.sel .val{font-weight:600;color:rgba(255,255,255,.90)}
@@ -2414,10 +2415,10 @@ function privacyRows(d) {
  */
 var SUBLISTS = { consents: consentRows, services: serviceRows, catalog: catalogRows, homeChannels: homeChannelRows,
   homeApps: homeAppsRows, homeInputs: homeInputsRows, homeCh: homeChRows, homeMotion: homeMotionListRows, homeOrder: homeOrderRows,
-  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows };
+  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows, soundOutput: soundOutputRows };
 var SUBTAB = { consents: 'privacy', services: 'privacy', catalog: 'apps', homeChannels: 'home',
   homeApps: 'home', homeInputs: 'home', homeCh: 'home', homeMotion: 'home', homeOrder: 'home',
-  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv' };
+  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv', soundOutput: 'audio' };
 var sub = null, subFrom = 0;
 
 function buildRows(section, d) {
@@ -2675,6 +2676,22 @@ function audioDeclaration(value) {
  * The Audio tab: LG's sound settings first, as the rows most often changed,
  * then what the TV and the receiver report. A failed read shows nothing stale.
  */
+function soundOutputRows(d) {
+  var g = (d.lgSettings || []).filter(function (row) { return row.id === 'soundOutput'; })[0];
+  var r = [{ label: '‹ ' + t('tab.audio', 'Audio'), value: '', act: 'close',
+    press: t('tv.backRow.privacy.press', 'Press OK or Back to return') }];
+  if (!g) return r;
+  r.push(head(g.title));
+  return r.concat(g.choices.map(function (choice) {
+    var current = choice.value === g.value, disabled = choice.active === false;
+    return { label: choice.label,
+      value: disabled ? t('audio.unavailable', 'Unavailable') : current ? t('tv.audio.outputSelected', 'Selected') : '',
+      cls: disabled ? 'off' : current ? 'on' : '', plain: true, disabledChoice: disabled,
+      sub: choice.reason, hint: choice.reason || g.desc,
+      act: !disabled && !current && d.writable !== false ? 'lgValue' : null, key: g.id, next: choice.value };
+  }));
+}
+
 function audioRows(d) {
   if (!d) return [];
   if (d.ok === false) return [{ label: t('tv.audio.readFailed', 'Audio readings unavailable'), value: t('tv.apps.install.retry', 'Retry'), cls: 'act',
@@ -2686,6 +2703,12 @@ function audioRows(d) {
     if (g.section !== 'sound') return;
     var row = lgRow(g);
     row.valueBadge = g.badge;
+    if (g.id === 'soundOutput' && g.choices.some(function (c) { return c.value === 'wow_cast'; })) {
+      row.act = 'open';
+      row.key = 'soundOutput';
+      row.cls = 'act opens';
+      row.press = t('tv.home.openList', 'Press OK to open');
+    }
     r.push(row);
   });
   ls.forEach(function (g) { if (g.column === 'audioFormat') r.push(lgRow(g)); });
@@ -3378,7 +3401,8 @@ function render() {
   msg.style.display = 'none';
   box.innerHTML = rows.map(function (r, i) {
     if (r.head) return '<div class="row head"><span class="lbl">' + esc(r.label) + '</span></div>';
-    return '<div class="row' + (i === sel ? ' sel' : '') + (r === adjusting ? ' adj' : '') + (r.act ? ' doable' : '') + (r.cat ? ' cat' : '') + (isTall(r) ? ' tall' : '') + '" onclick="pickRow(' + i + ')">' +
+    return '<div class="row' + (i === sel ? ' sel' : '') + (r === adjusting ? ' adj' : '') + (r.act ? ' doable' : '') + (r.cat ? ' cat' : '') + (isTall(r) ? ' tall' : '') + '"' +
+             (r.disabledChoice ? ' aria-disabled="true"' : '') + ' onclick="pickRow(' + i + ')">' +
              '<span class="lbl">' + labelHtml(r, i) + '</span>' +
              '<span class="val' + valClass(r) + '">' +
                (r.valueBadge ? '<span class="value-badge">' + esc(r.valueBadge) + '</span> ' : '') +

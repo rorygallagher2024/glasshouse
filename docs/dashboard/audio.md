@@ -30,6 +30,16 @@ details below the output name while the TV reports that mode over HDMI
 ARC or wireless WOWCAST. On the TV dashboard, the badge sits beside the
 output name in the Sound settings.
 
+On TVs with LG WOWCAST, the **Sound output** selector disables the wireless
+choices when LG reports a blocker, such as a DFS Wi-Fi channel. On the web
+dashboard, LG's reason appears on its own line below the WOWCAST status.
+Pair a new soundbar in LG's **Sound Out** settings. Glasshouse can
+reconnect a registered soundbar when the wireless connection is available.
+
+A Wi-Fi 7 router can offer a 6 GHz band. LG WOWCAST is unavailable over
+6 GHz Wi-Fi or on a 5 GHz DFS channel. If LG reports either reason, connect
+the TV to 5 GHz Wi-Fi on a non-DFS channel.
+
 ## Bluetooth audio
 
 ![Bluetooth audio on a B8: a paired pair of headphones, with Find devices, Connect and Remove](../screenshots/audio-bluetooth.png)

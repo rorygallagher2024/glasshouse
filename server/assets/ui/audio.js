@@ -318,7 +318,10 @@ function renderAudio() {
 }
 
 function renderAudioSettingRow(r) {
-  return lgsRow(r).replace(/<(select|button|input)\b/, '<$1 aria-label="' + esc(r.title) + '"');
+  const unavailable = r.id === 'soundOutput' && r.choices.find(c => c.value === 'wow_cast' && c.active === false);
+  const note = unavailable && { label: t('audio.wowCastUnavailable', 'LG WOWCAST unavailable:'), detail: unavailable.reason };
+  const description = note ? ' aria-describedby="lgs-soundOutput-note"' : '';
+  return lgsRow(r, note).replace(/<(select|button|input)\b/, '<$1 aria-label="' + esc(r.title) + '"' + description);
 }
 
 function renderAudioSoundTestRow(available) {

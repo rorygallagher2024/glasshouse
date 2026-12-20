@@ -13,6 +13,11 @@ ARC services are unavailable. This adds only a detection label; it does not
 change or infer the negotiated link or the receiver's formats. Native controls
 use LG's ordinary settings service.
 
+The Audio tabs read LG's WOWCAST connection status and unavailable reason.
+Selecting WOWCAST can reconnect a registered soundbar through LG's WOWCAST
+service. With a wireless soundbar already connected, Glasshouse sets the
+requested output through LG's settings service.
+
 The experimental override invokes `control.sh enable` or `disable` on an
 already-installed, pinned lg-g5-dts helper, only on its exact supported target.
 Enable requires matching runtime-file hashes, kernel and firmware plus a

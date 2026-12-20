@@ -83,6 +83,17 @@ AirPlay reported that it needed a network connection after a restart.
 A local HTTP 200 response with `X-ConnMan-Status: online` let ConnMan report
 online and AirPlay screen mirroring worked over the LAN.
 
+## WOWCAST availability (webOS 10.3.1)
+
+The settings service lists both WOWCAST output values as visible and active
+even while the wireless route is unavailable. On DFS Wi-Fi,
+`com.webos.service.wowplay/getLatestConnectionInfo` returned
+`connectable: false`, the reason `Wi-Fi is connected to 5Ghz DFS`, and a
+disconnected registered device. `device.orchestraDevice` indicates whether
+that soundbar supports the combined output. LG's Settings app reconnects a
+registered soundbar with `p2pConnect`, passing its `address` and the requested
+`soundOutput`.
+
 ## LG DS90TR over Wi-Fi with HDMI eARC (webOS 10.3.1)
 
 A DS90TR connected to a TV on firmware 33.31.61 answered the LG Wi-Fi Speaker status requests on TCP port 9741 from a computer on the LAN. It advertised itself as an S90T over Google Cast and identified itself as DS90TR in the local control protocol. Its settings included Night mode, woofer, center, side, height and rear levels, bass, midrange and treble. Its woofer value was 19 with a reported range of −15 to +6. The local protocol counts levels from the minimum, giving +4. The bar also reported a calibration status.
