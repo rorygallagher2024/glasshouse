@@ -152,7 +152,7 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 ## Electronic Programme Guide (EPG)
 
-Under **IPTV & Radio → Settings → Guide and playback**, choose **Guide layout** and **Guide live preview** separately. **Classic** puts the clock on the left. **Alternative View** puts a smaller clock on the right. **On** previews the highlighted channel silently. **Off** waits until you select a channel.
+Under **IPTV & Radio → Settings → Guide and playback**, choose **Guide layout** and **Guide live preview** separately. **Classic** puts the clock on the left. **Alternative View** puts a smaller clock on the right. The same layout applies over a playing channel or radio station. **On** previews the highlighted channel silently. **Off** waits until you select a channel.
 
 ![Guide layout and Guide live preview both set to Follow Glasshouse Home](../screenshots/iptv-guide-options.png)
 

@@ -4772,7 +4772,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, guideOverlay, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/now')) return reply({ kind: null });
@@ -5085,6 +5085,32 @@ async function visitHomeInternetTv(browser, base, problems) {
     await guideKey();
     await checkFullScreen();
     if (await page.locator('#guide').isVisible()) fail('Guide did not return to the player');
+
+    // The standalone app also draws the guide over radio with the TV overlay off.
+    // A hidden Home clock must not hide an independent guide clock.
+    guideOverlay = false;
+    guidePreview = 'off';
+    // The last channel from the previous playback can be either station.
+    tv.forEach(station => { station.radio = true; });
+    for (const view of ['standard', 'alternative']) {
+      guideView = view;
+      await page.goto(base + '/assets/home.html?mode=iptv');
+      await page.waitForSelector('#stage.guiding .gr.focus', { timeout: 4000 });
+      await key(13);
+      await page.waitForSelector('#stage.playing:not(.guiding)', { timeout: 4000 });
+      await playing();
+      await guideKey();
+      await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 4000 });
+      const header = await page.evaluate(() => {
+        const clock = document.getElementById('when'), source = document.getElementById('source');
+        const c = clock.getBoundingClientRect(), s = source.getBoundingClientRect();
+        return { visible: getComputedStyle(clock).visibility === 'visible' && !!document.getElementById('hm').textContent,
+          left: c.right <= s.left, right: c.left >= s.right };
+      });
+      if (!header.visible || !(view === 'standard' ? header.left : header.right)) fail('wrong clock over radio in ' + view);
+      await key(461);
+      if (await page.locator('#when').isVisible()) fail('the guide clock remained over playback');
+    }
   } finally {
     await page.close();
   }

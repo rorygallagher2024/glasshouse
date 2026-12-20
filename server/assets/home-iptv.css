@@ -138,8 +138,11 @@
 .playing.guiding #player{display:none}
 .playing.guiding #guide{z-index:5;background:rgba(0,0,0,.68)}
 .playing.guiding #now:after{content:"";position:absolute;left:0;right:0;top:0;height:282px;z-index:2;pointer-events:none;
-  background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.68) 52%,rgba(0,0,0,.16))}
-.playing.guiding #now #source{position:absolute;left:112px;top:48px;width:980px;max-width:none;padding:0;margin:0;border:0;visibility:visible;z-index:3}
+  background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.68) 52%,rgba(0,0,0,.56))}
+/* Only the player is full-screen. Keep the guide's normal clock and
+   programme layout above it, including the centred clock from Home. */
+.playing.guiding #source:not(.none),.playing.guiding:not(.no-clock) #when{visibility:visible;z-index:3}
+.playing.guiding #source,.playing.guiding:not(.clock-center) #when{position:relative}
 .playing.guiding #guide .gc:not(.focus),.playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,25,27,.55)}
 .blue-grey .playing.guiding #guide .gc:not(.focus),.blue-grey .playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,31,41,.55)}
 .guiding #rows,.guiding #rail{visibility:hidden}
