@@ -357,8 +357,11 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 /* Wide cards and Home Assistant have their own surfaces. A shadow follows
    rounded corners on TVs that draw square outlines. */
 .alt-tiles:not(.cards) .row .app,.alt-tiles .row .dev,.alt-tiles .row .ch,.alt-tiles .row .rec{
-  background:linear-gradient(140deg,rgba(52,65,80,.72),rgba(18,25,35,.81));
+  background:linear-gradient(140deg,rgba(54,56,60,.72),rgba(24,25,27,.81));
   box-shadow:inset 0 0 0 1px rgba(244,249,255,.11)}
+.blue-grey .alt-tiles:not(.cards) .row .app,.blue-grey .alt-tiles .row .dev,
+.blue-grey .alt-tiles .row .ch,.blue-grey .alt-tiles .row .rec{
+  background-image:linear-gradient(140deg,rgba(52,65,80,.72),rgba(18,25,35,.81))}
 .alt-tiles:not(.cards) .row .app.focus,.alt-tiles .row .dev.focus:not(.live),
 .alt-tiles .row .ch.focus:not(.live),.alt-tiles .row .rec.focus{
   background:#f5f7fa;color:#111921;text-shadow:none;outline-style:none;box-shadow:0 0 0 2px #ece7df}
@@ -519,7 +522,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
   border-radius:24px;pointer-events:none;-webkit-transition:border-color .12s;transition:border-color .12s}
 .cards .app .card img.logo{width:100%;height:100%;margin:0;border-radius:18px;object-fit:contain}
 /* Wide artwork can be transparent and is composed for a black card. */
-.cards .app .card.fallback{background:linear-gradient(145deg,#303c49,#101822);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.blue-grey .cards .app .card.fallback{background:linear-gradient(145deg,#303c49,#101822)}
+.cards .app .card.fallback{background:linear-gradient(145deg,#303236,#111214);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .cards .app .card>img:not(.logo),.cards .app .card>.mono{width:104px;height:104px;border-radius:22px;line-height:104px;font-size:42px}
 .cards .app.focus .card{-webkit-transform:scale(1.04);transform:scale(1.04)}
 .cards .app.focus .card:after{border-color:#ece7df}
@@ -586,7 +590,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 /* Keep names and values on the same lines, even with a second reading and
    a meter in Alternative View's 152px tile. The meter sits below the text. */
 .tile.ha{width:276px;height:164px;padding:12px 17px;border-radius:22px;
-  border:1px solid rgba(212,225,239,.13);background:rgba(27,38,52,.9)}
+  border:1px solid rgba(212,225,239,.13);background:rgba(35,37,40,.9)}
+.blue-grey .tile.ha{background:rgba(27,38,52,.9)}
 .alternative .ha{height:152px;padding-top:9px}
 .ha-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;height:36px}
 .ha-ico{width:36px;height:36px;border-radius:50%;color:#dae2ee;
@@ -3590,6 +3595,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function stageClass() {
     applyTopOrder();
+    document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
       (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
       (haCard.isOpen() ? ' hacard' : '') +

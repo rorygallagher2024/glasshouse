@@ -2032,6 +2032,13 @@
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
   </div>
+  <div class="home-custom home-gh-row home-bar-row" data-home-sub="appearance">
+    <label for="home-surface" data-t="home.surface">Home tiles and bars</label>
+    <select class="pill-sel" id="home-surface" onchange="homeSaveLayout({surfaceTone:this.value})">
+      <option value="graphite" data-t="home.surface.graphite">Graphite</option>
+      <option value="blue-grey" data-t="home.surface.blueGrey">Blue-grey</option>
+    </select>
+  </div>
   <div class="home-group" id="home-g-bar" data-home-sub="appearance">
   <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
   <div class="prot-table home-custom-table">
@@ -2644,7 +2651,7 @@
     <label><input type="color" id="home-col-text" onchange="homeCustomColours()"> <span data-t="home.colours.text">Text</span></label>
     <label><input type="color" id="home-col-accent" onchange="homeCustomColours()"> <span data-t="home.colours.accent">Accent</span></label>
     <label><input type="color" id="home-col-highlight" onchange="homeCustomHighlight()"> <span data-t="home.colours.highlight">Tile highlight</span></label>
-    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null })" data-t="home.colours.reset">Use the default colours</button>
+    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null, surfaceTone: 'graphite' })" data-t="home.colours.reset">Use the default colours</button>
   </div>
 
   <div class="pv-g" data-home-sub="appearance" data-t="home.bg.title">Background</div>

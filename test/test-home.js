@@ -5116,6 +5116,7 @@ step('only #rrggbb colours are kept, since the view writes them into its stylesh
 step('tile highlight accepts #rrggbb only, stays independent of colours presets, and resets to null', function (done) {
   start(null);
   home.status(function (st) {
+    assert.strictEqual(st.layout.surfaceTone, 'graphite');
     assert.strictEqual(st.layout.tileHighlight, null, 'default is view fill');
     assert.ok(Array.isArray(st.highlightPresets) && st.highlightPresets[0].id === 'default' && st.highlightPresets[0].colour === null);
     var bad = ['red;}body{display:none', '#12345', 123, { toString: {} }];
@@ -5126,11 +5127,14 @@ step('tile highlight accepts #rrggbb only, stays independent of colours presets,
           nextBad();
         });
       }
-      home.setLayout({ tileHighlight: '#1A2B3C' }, function (r2) {
+      home.setLayout({ tileHighlight: '#1A2B3C', surfaceTone: 'blue-grey' }, function (r2) {
         assert.strictEqual(r2.layout.tileHighlight, '#1a2b3c');
         home.setLayout({ colours: { text: '#d4e6f4', accent: '#5fc4ee' } }, function (r3) {
+          assert.strictEqual(r3.layout.surfaceTone, 'blue-grey');
+          assert.strictEqual(home.surfaceTone(), 'blue-grey');
           assert.strictEqual(r3.layout.tileHighlight, '#1a2b3c', 'kept when colours preset changes');
-          home.setLayout({ tileHighlight: null }, function (r4) {
+          home.setLayout({ tileHighlight: null, surfaceTone: 'unknown' }, function (r4) {
+            assert.strictEqual(r4.layout.surfaceTone, 'graphite');
             assert.strictEqual(r4.layout.tileHighlight, null);
             done();
           });
