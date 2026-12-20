@@ -408,7 +408,8 @@ function runWorker(job, lane, cb) {
     if (niceBin) { args = ['-n', '19', nodePath].concat(args); bin = niceBin; }
     var child;
     try {
-      child = spawn(bin, args, { detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
+      var run = require('./children').withoutInherited(bin, args);
+      child = spawn(run.cmd, run.args, { detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) { return end({ code: 'spawn' }); }
     w.proc = child;
     w.pids = [child.pid];
