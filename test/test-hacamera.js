@@ -46,6 +46,14 @@ assert.strictEqual(haCamera.parse({ camera: 'camera.x', position: 'middle' }).ca
 assert.strictEqual(p.size, 'large');
 assert.strictEqual(haCamera.parse({ camera: 'camera.x', size: 'Compact' }).card.size, 'compact');
 assert.strictEqual(haCamera.parse({ camera: 'camera.x', size: 'tiny' }).card.size, 'large');
+// The button that starts the timeout again is there unless turned off.
+assert.strictEqual(p.extend, true);
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', extend: false }).card.extend, false);
+// The remote is ignored for keyDelay seconds: none unless asked, at most 10.
+assert.strictEqual(p.keyDelay, 0);
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', keyDelay: 3 }).card.keyDelay, 3);
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', keyDelay: 99 }).card.keyDelay, 10);
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', keyDelay: 'no' }).card.keyDelay, 0);
 // A missing or wrong camera leaves the card without a picture, not unsent.
 var typo = haCamera.parse({ title: 'Door', camera: 'Camera.Front Door' });
 assert.strictEqual(typo.card.camera, '');
@@ -78,6 +86,8 @@ assert.strictEqual(haCamera.busy(), true, 'a card is up');
 assert.strictEqual(haCamera.current(token).focus, 1);
 assert.strictEqual(haCamera.current(token).camera, undefined, 'the page is not told the entity');
 assert.strictEqual(haCamera.current(token).size, 'large', 'the page is told the size');
+assert.strictEqual(haCamera.current(token).extend, true, 'and whether its time can be extended');
+assert.strictEqual(haCamera.current(token).keyDelay, 0, 'and how long it ignores the remote');
 assert.strictEqual(haCamera.cameraFor(token), 'camera.front');
 assert.strictEqual(haCamera.cameraFor('0000'), '');
 // The HLS stream's folder goes with the card, for its token only.
@@ -121,6 +131,14 @@ assert.strictEqual(haCamera.webRtcFor(token), null);
 assert.strictEqual(haCamera.busy(), false, 'and no card is up');
 assert.strictEqual(haCamera.answer(token, 'unlock'), false, 'answered once');
 console.log('  ✓ a button press is published once, and the camera ends with the card');
+
+// A valid token cannot extend a card that left out the restart button.
+haCamera.show({ id: 'fixed', camera: 'camera.front', options: ['OK'], extend: false });
+assert.strictEqual(haCamera.current(tok()).extend, false);
+var fixedEnd = timers[timers.length - 1];
+assert.strictEqual(haCamera.restart(tok()), false);
+assert.strictEqual(timers[timers.length - 1], fixedEnd, 'the original timeout stays armed');
+haCamera.answer(tok(), '', 'dismissed');
 
 // A compact card reaches the page as compact.
 haCamera.show({ id: 'compact', camera: 'camera.front', size: 'compact' });
@@ -226,13 +244,34 @@ assert.strictEqual(haCamera.close('door'), true);
 assert.deepEqual(events, [{ event_type: 'closed', id: 'door' }], 'the watched cards were not published');
 console.log('  \u2713 a camera watched from the bar opens large or full screen, and Home Assistant hears nothing of it');
 
-// Video in the card from webOS 23 (8.x), where the browser is Chromium 94.
-haCamera.init({ webos: '4.4.3' });
+// Video in the card: webOS 4-7 uses native <video> (WebRTC in pop-ups and full
+// screen, HLS in full screen); webOS 8+ (Chromium 94) decodes onto a canvas.
+haCamera.init({ webos: '3.9.0' });
 assert.strictEqual(haCamera.videoOnTv(), false);
+assert.strictEqual(haCamera.canvasVideoOnTv(), false);
+haCamera.init({ webos: '4.4.3' });
+assert.strictEqual(haCamera.videoOnTv(), true);
+assert.strictEqual(haCamera.canvasVideoOnTv(), false);
 haCamera.init({ webos: '8.0.0' });
 assert.strictEqual(haCamera.videoOnTv(), true);
+assert.strictEqual(haCamera.canvasVideoOnTv(), true);
 haCamera.init({ webos: '9.2.2' });
 assert.strictEqual(haCamera.videoOnTv(), true);
-console.log('  \u2713 a TV plays camera video from webOS 8');
+assert.strictEqual(haCamera.canvasVideoOnTv(), true);
+console.log('  \u2713 a TV plays camera video from webOS 4 (native) and canvas-decoded from webOS 8');
+
+// Live MJPEG indicator turns true only once multiple multipart frames arrive.
+launches = [];
+haCamera.show({ id: 'mjpeg', camera: 'camera.a' });
+var mjpegTok = tok();
+assert.strictEqual(haCamera.current(mjpegTok).live, false, 'not live before frames arrive');
+haCamera.noteMjpegFrame('0000');
+assert.strictEqual(haCamera.current(mjpegTok).live, false, 'ignores other tokens');
+haCamera.noteMjpegFrame(mjpegTok);
+assert.strictEqual(haCamera.current(mjpegTok).live, false, 'one frame is still a single still');
+haCamera.noteMjpegFrame(mjpegTok);
+assert.strictEqual(haCamera.current(mjpegTok).live, true, 'two frames mark the MJPEG stream live');
+haCamera.close('mjpeg');
+console.log('  \u2713 MJPEG stream marks the card live once multiple frames are relayed');
 
 console.log('\nALL test-hacamera.js assertions passed!\n');

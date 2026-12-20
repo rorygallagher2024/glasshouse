@@ -1,6 +1,7 @@
 /*
- * lib/remotekeys.js - what the remote's keys do: a key opens an app or an
- * input, sends a media key, takes a screenshot, does nothing, or stays as LG has it
+ * lib/remotekeys.js - what the remote's keys do: a key opens an app, an input
+ * or an add-on, sends a media key, takes a screenshot, does nothing, or stays
+ * as LG has it
  *
  * The compositor (surface-manager) turns remote keys into actions through a
  * chain of JavaScript filters named by the configd key
@@ -79,6 +80,7 @@ var fs = require('fs');
 var path = require('path');
 var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
+var signalInfoSupported = require('./util').signalInfoSupported;
 var guidePatch = require('./guidepatch');
 var levelBar = require('./levelbar');
 var volumeOverlay = require('./volumeoverlay');
@@ -194,6 +196,15 @@ var HOME_ASSISTANT = 'action:homeAssistant';
  */
 var HOME_GUIDE = 'action:homeGuide';
 /*
+ * LG's own signal info overlay (the hidden VRR / HDMI info, which the Green
+ * key opens when pressed 7 times), opened as LG's does: tvhotkey's
+ * "freesync-info" launch. A press while it is up cycles its corner. The
+ * remapped Green key no longer reaches LG's 7-press counter, so this puts it
+ * on any key (#832).
+ */
+var SIGNAL_INFO_ACTION = 'action:signalInfo';
+var SIGNAL_INFO_APP = 'com.webos.app.tvhotkey';
+/*
  * Home Assistant voice (lib/havoice): held down, the key listens through the
  * remote's microphone and Home Assistant's Assist acts on what is said; the
  * filter draws the card (lib/voicecard) and posts the press and release to the
@@ -201,6 +212,17 @@ var HOME_GUIDE = 'action:homeGuide';
  * Home Assistant is set up.
  */
 var HA_VOICE = 'action:haVoice';
+/*
+ * An add-on (lib/addons): ADDON_PREFIX and its id, or its id, a colon and one
+ * of the actions its addon.json declares. The filter launches the add-on's
+ * app itself, with { action } as its parameters where one is named, as
+ * POST /api/addons/open does. Offered where the JavaScript filter runs. A key
+ * set to an add-on that has been removed, or that the catalog has revoked, is
+ * left to LG and shows as not set; the choice stays saved, and acts again
+ * should the add-on come back (availabilityChanged).
+ */
+var ADDON_PREFIX = 'addon:';
+var ADDON_APP_PREFIX = 'com.tvweb.addon.';
 var remoteButtons = require('./remotebuttons');
 var reportedButtons = remoteButtons.buttonNames;
 
@@ -247,11 +269,12 @@ var NATIVE_SERVICE_KEYS = { ai: 'voiceconductor' };
  */
 var NATIVE_BLOCK_KEYS = { alexa: 'amazon.alexa.view' };
 /*
- * Apps sam would not block, from this start: a C3 (11.2.0) answers the block
- * of amazon.alexa.view, which has a launch point there, with errorCode 1
- * "exist in listLaunchPoint: amazon.alexa.view" (#1498). Its button cannot be
- * changed there, so it is not offered, and the refusal does not fail the rest
- * of a write, which carries the Home key's starting notice.
+ * Apps sam would not block, even forced, from this start. A C3 (11.2.0)
+ * answers a plain block of amazon.alexa.view, which has a launch point there,
+ * with errorCode 1 "exist in listLaunchPoint: amazon.alexa.view" (#1498), and
+ * blockApp then forces it. A button whose app stays unblocked is not offered,
+ * and the refusal does not fail the rest of a write, which carries the Home
+ * key's starting notice.
  */
 var refusedBlocks = {};
 var MESSAGES_LOG = '/var/log/messages';
@@ -424,6 +447,11 @@ var speakerBarChangedFn = function () {}; // told when the speaker bar is switch
 /** @type {function(number, function(Object): void): void} */
 var speakerOverlayFn = function (level, cb) { cb({ ok: false }); }; // draws a level in the overlay (webOS 11)
 var haVoiceAvailableFn = function () { return false; };
+// Whether the TV's hotkey app has the signal info overlay (util.signalInfoSupported).
+var signalInfoFn = function () { return false; };
+// Whether the TV keeps LG's CEC log, where a sound system's level is read
+// (lib/cecvolume): not on webOS 4 (a B8) or 5 (a CX), so nothing would show.
+var cecLogFn = function () { return true; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
@@ -483,6 +511,9 @@ var homeIsGlasshouseFn = function () { return false; };
 // PicCap installed on webOS 3+: Ambient light toggle is a key's choice.
 /** @type {function(): boolean} */
 var piccapOn = function () { return false; };
+// lib/addons, for the add-ons a key can open; null where there is none.
+/** @type {typeof import('./addons') | null} */
+var addonsModule = null;
 var screenshotsOn = function () { return false; };
 var takeScreenshot = function (id) {};
 /** @type {function(boolean): void} */
@@ -521,6 +552,8 @@ function init(opts) {
   speakerBarChangedFn = typeof opts.speakerBarChanged === 'function' ? opts.speakerBarChanged : function () {};
   speakerOverlayFn = typeof opts.speakerOverlay === 'function' ? opts.speakerOverlay : function (level, cb) { cb({ ok: false }); };
   haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
+  signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
+  cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
@@ -560,6 +593,7 @@ function init(opts) {
   homeGuidePrepareFn = opts.prepareHomeGuide || function (cb) { cb(true); };
   homeIsGlasshouseFn = opts.homeIsGlasshouse || function () { return false; };
   piccapOn = typeof opts.piccap === 'function' ? opts.piccap : function () { return false; };
+  addonsModule = opts.addons || null;
   // Screenshots are off until switched on on the Tools tab (lib/screenshots.js).
   screenshotsOn = typeof opts.screenshots === 'function' ? opts.screenshots : function () { return false; };
   takeScreenshot = opts.takeScreenshot || function () {};
@@ -653,6 +687,52 @@ function screenshotKeyCodes() {
 
 function isScreenshot(id) {
   return typeof id === 'string' && id.indexOf('capture:') === 0;
+}
+
+function isAddon(id) {
+  return typeof id === 'string' && id.indexOf(ADDON_PREFIX) === 0;
+}
+
+// An add-on choice's add-on id and action: { id, action }, action '' for none.
+function addonParts(id) {
+  var rest = id.slice(ADDON_PREFIX.length), at = rest.indexOf(':');
+  return at === -1 ? { id: rest, action: '' } : { id: rest.slice(0, at), action: rest.slice(at + 1) };
+}
+
+// The installed add-ons a key can open: those the catalog has not revoked.
+function usableAddons() {
+  if (!addonsModule) return [];
+  var list = [];
+  try { list = addonsModule.list(); } catch (e) { return []; }
+  return list.filter(function (a) { return a && !a.revoked; });
+}
+
+// Whether an add-on choice is one this TV can act on now: installed, not revoked, and with that action.
+function addonUsable(id) {
+  var p = addonParts(id);
+  return usableAddons().some(function (a) {
+    return a.id === p.id && (!p.action || (a.actions || []).some(function (x) { return x.id === p.action; }));
+  });
+}
+
+/*
+ * The add-ons a key can open, where the JavaScript filter runs: each one, and
+ * each action it declares. An action's label is its addon.json's, in every
+ * language that gives (label), for the page to show in its own.
+ */
+function addonChoices(native) {
+  if (native) return [];
+  var out = [];
+  usableAddons().forEach(function (a) {
+    var app = a.app || ADDON_APP_PREFIX + a.id, name = a.title || a.id;
+    out.push({ id: ADDON_PREFIX + a.id, title: name, kind: 'addon', app: app, addonTitle: name });
+    (a.actions || []).forEach(function (x) {
+      var label = (x.label && x.label.en) || x.id;
+      out.push({ id: ADDON_PREFIX + a.id + ':' + x.id, kind: 'addon', app: app, addonTitle: name, label: x.label || { en: label },
+        title: msg('srv.remoteKeys.addonAction', '{addon}: {action}', { addon: name, action: label }) });
+    });
+  });
+  return out;
 }
 
 function canCaptureKey(key) {
@@ -798,13 +878,13 @@ function readStoredSpeakerBar() {
 
 // On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
 function speakerBarOn() {
-  return readStoredSpeakerBar() && barAvailable();
+  return readStoredSpeakerBar() && barAvailable() && cecLogFn();
 }
 
 // Where webOS 11's native filters leave that bar nowhere to be drawn, the
 // bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
 function speakerOverlayOffered() {
-  return nativeFilters === true && !!barAppFn;
+  return nativeFilters === true && !!barAppFn && cecLogFn();
 }
 
 function speakerOverlayOn() {
@@ -893,7 +973,7 @@ function needsBarApp(id) {
 function setSpeakerVolumeBar(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  if (on && !barAvailable() && !speakerOverlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
+  if (on && (!cecLogFn() || (!barAvailable() && !speakerOverlayOffered()))) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
   try {
     writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, on);
   } catch (e) {
@@ -1352,6 +1432,12 @@ function filterSource() {
     '        } else if (id === ' + JSON.stringify(HA_VOICE) + ') {',
     '            if (pressed && !autoRepeat) console.info("glasshouse keyfilter: key", key, "listens for Home Assistant");',
     '            glasshouseVoiceKey(pressed, autoRepeat);',
+    '        } else if (id.indexOf(' + JSON.stringify(ADDON_PREFIX) + ') === 0) {',
+    '            if (pressed && !autoRepeat) {',
+    '                var addon = id.substring(' + ADDON_PREFIX.length + ').split(":");',
+    '                console.info("glasshouse keyfilter: key", key, "opens add-on", id);',
+    '                applicationManager.launch(' + JSON.stringify(ADDON_APP_PREFIX) + ' + addon[0], JSON.stringify(addon[1] ? { "action": addon[1] } : {}));',
+    '            }',
     '        } else if (id === ' + JSON.stringify(HOME_ASSISTANT) + ' || id.indexOf("capture:") === 0) {',
     '            // Glasshouse reads the press from the remote itself.',
     '        } else if (id === ' + JSON.stringify(HOME_GUIDE) + ') {',
@@ -1360,6 +1446,11 @@ function filterSource() {
     // webOS 4 uses Glasshouse Home's standalone app, named by the server, as
     // the Home key may open Glasshouse Bar or LG's Home instead.
     '                applicationManager.launch(glasshouseGuideApp || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
+    '            }',
+    '        } else if (id === ' + JSON.stringify(SIGNAL_INFO_ACTION) + ') {',
+    '            if (pressed && !autoRepeat) {',
+    '                console.info("glasshouse keyfilter: key", key, "opens LG\'s signal info");',
+    '                applicationManager.launch(' + JSON.stringify(SIGNAL_INFO_APP) + ', JSON.stringify({ "activateType": "freesync-info" }));',
     '            }',
     '        } else if (id === ' + JSON.stringify(SCREEN_OFF) + ') {',
     '            if (!pressed && glasshouseScreenOffArmed) console.info("glasshouse keyfilter: key", key, "turns the screen off");',
@@ -1468,6 +1559,7 @@ function inEffect(map) {
       if (!piccap) continue;
     }
     if (isScreenshot(map[k]) && (!screenshotsOn() || !canCaptureKey(k))) continue;
+    if (isAddon(map[k]) && !addonUsable(map[k])) continue;
     out[k] = map[k];
   }
   return out;
@@ -1477,21 +1569,27 @@ function inEffect(map) {
 var lastHomeGuide = null;
 var lastHomeGuideApp = null;
 var lastPiccap = null;
+var lastAddons = null;
 function availabilityChanged() {
   var on = homeGuideOn(), app = on ? homeGuideAppFn() : '', pOn = piccapOn();
-  if (on === lastHomeGuide && app === lastHomeGuideApp && pOn === lastPiccap) return;
+  // The add-on choices this TV can act on, as one string to compare.
+  var addonSig = addonChoices(false).map(function (c) { return c.id; }).join(',');
+  var addonsChanged = lastAddons !== null && addonSig !== lastAddons;
+  lastAddons = addonSig;
+  if (on === lastHomeGuide && app === lastHomeGuideApp && pOn === lastPiccap && !addonsChanged) return;
   var firstGuide = lastHomeGuide === null && on !== lastHomeGuide;
   var guideChanged = on !== lastHomeGuide || app !== lastHomeGuideApp;
   lastHomeGuide = on;
   lastHomeGuideApp = app;
   lastPiccap = pOn;
-  var map = readMap(), setGuide = false, setPiccap = false;
+  var map = readMap(), setGuide = false, setPiccap = false, setAddon = false;
   for (var k in map) {
     if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
     if (map[k] === HOME_GUIDE) setGuide = true;
     if (map[k] === PICCAP_TOGGLE) setPiccap = true;
+    if (isAddon(map[k])) setAddon = true;
   }
-  if ((!setGuide && !setPiccap) || !lunaFn) return;
+  if ((!setGuide && !setPiccap && !(setAddon && addonsChanged)) || !lunaFn) return;
   // Home's app, for a guide that became available (webOS 4, Home off): put on the TV should it be missing.
   if (setGuide && on && guideChanged && homeGuideAppFn()) return homeGuidePrepareFn(function () { applyAny(said); });
   applyAny(said);
@@ -1774,7 +1872,7 @@ function mappingWanted(map, key, lgEntry) {
  */
 function opensApp(id) {
   if (!id) return false;
-  if (id.indexOf('action:') === 0 || id.indexOf(MEDIA_PREFIX) === 0) return false;
+  if (id.indexOf('action:') === 0 || id.indexOf(MEDIA_PREFIX) === 0 || isAddon(id)) return false;
   return id !== INPUT_BAR && id !== HOME_BAR && id !== INPUT_SWITCHER;
 }
 
@@ -2085,11 +2183,61 @@ function switchServices(map, lg, cb) {
   })(0);
 }
 
+// An app's own launch point, as sam names it, and whether it is hidden: cb(hidden), null where it has none.
+function launchPointHidden(id, cb) {
+  lunaFn('com.webos.applicationManager/listLaunchPoints', {}, function (r) {
+    var points = (r && Array.isArray(r.launchPoints)) ? r.launchPoints : [];
+    for (var i = 0; i < points.length; i++) {
+      if (points[i] && points[i].launchPointId === id + '_default') return cb(points[i].hidden === true);
+    }
+    cb(null);
+  });
+}
+
+/*
+ * Blocks one app: cb(done, entry), entry what lg.blocks keeps for it. sam
+ * refuses a plain block of an app with a launch point, "exist in
+ * listLaunchPoint" (a C3 and a G5, webOS 11.2.0), and takes it with
+ * forceBlockSystemApp: true, which takes the launch point away; the release
+ * brings it back shown, so whether it was hidden is kept for the release.
+ */
+function blockApp(id, cb) {
+  var uri = 'com.webos.applicationManager/blockSystemApp';
+  lunaFn(uri, { id: id, forceBlockSystemApp: false }, function (r, raw) {
+    var answer = String((r && r.errorText) || raw || '');
+    // sam answers a second block "already blocked: <id>" (a C5, 11.2.0).
+    if ((r && r.returnValue) || /already\s*blocked/i.test(answer)) return cb(true, true);
+    if (!/exist in listLaunchPoint/i.test(answer)) return cb(false);
+    launchPointHidden(id, function (hidden) {
+      lunaFn(uri, { id: id, forceBlockSystemApp: true }, function (forced, forcedRaw) {
+        var forcedAnswer = String((forced && forced.errorText) || forcedRaw || '');
+        if ((forced && forced.returnValue) || /already\s*blocked/i.test(forcedAnswer)) {
+          return cb(true, { forced: true, hidden: hidden === true });
+        }
+        refusedBlocks[id] = true;
+        console.log('remotekeys: the TV will not block ' + id + ' even forced, so its button stays as LG has it');
+        cb(false, null, true);
+      });
+    });
+  });
+}
+
+// Releases one app, and hides its launch point again where a forced block took a hidden one away. cb(done).
+function releaseApp(id, entry, cb) {
+  lunaFn('com.webos.applicationManager/releaseBlockSystemApp', { id: id }, function (r) {
+    if (!(r && r.returnValue)) return cb(false);
+    if (!entry || entry.hidden !== true) return cb(true);
+    lunaFn('com.webos.applicationManager/updateLaunchPoint', { launchPointId: id + '_default', hidden: true }, function (u) {
+      if (!(u && u.returnValue)) console.error('remotekeys: could not hide ' + id + ' again after its release');
+      cb(true);
+    });
+  });
+}
+
 /*
  * Blocks each app a set key needs kept from opening, and releases each one
- * Glasshouse blocked that no set key needs now. A block already in place is
- * answered "already blocked", which is as good; one sam will not make
- * (refusedBlocks) is left, and not asked again. cb(ok, switched).
+ * Glasshouse blocked that no set key needs now. One sam will not block even
+ * forced (refusedBlocks) is left, and not asked again. cb(ok, switched).
  */
 function switchBlocks(map, lg, cb) {
   var todo = [];
@@ -2104,30 +2252,23 @@ function switchBlocks(map, lg, cb) {
   (function next(i) {
     if (i === todo.length) return cb(ok, switched);
     var job = todo[i];
-    // webOS 11's sam requires forceBlockSystemApp; the release takes the id alone.
-    var uri = job.block ? 'com.webos.applicationManager/blockSystemApp' : 'com.webos.applicationManager/releaseBlockSystemApp';
-    var params = job.block ? { id: job.id, forceBlockSystemApp: false } : { id: job.id };
-    // sam answers a second block "already blocked: <id>" (a C5, 11.2.0).
-    lunaFn(uri, params, function (r, raw) {
-      var answer = String((r && r.errorText) || raw || '');
-      var done = !!(r && r.returnValue) || /already\s*blocked/i.test(answer);
-      if (!done && job.block && /exist in listLaunchPoint/i.test(answer)) {
-        refusedBlocks[job.id] = true;
-        console.log('remotekeys: the TV will not block ' + job.id + ' (it has a launch point), so its button stays as LG has it');
-        return next(i + 1);
-      }
+    function settled(done, entry, refused) {
+      if (refused) return next(i + 1);
       if (done) {
-        if (job.block) lg.blocks[job.id] = true;
+        // A block already in place keeps what was recorded with it.
+        if (job.block) lg.blocks[job.id] = job.was ? lg.blocks[job.id] : entry;
         else delete lg.blocks[job.id];
         if (job.block !== job.was) {
           switched = true;
-          console.log('remotekeys: ' + job.id + (job.block ? ' blocked' : ' released'));
+          console.log('remotekeys: ' + job.id + (job.block ? (entry && entry.forced ? ' blocked (forced)' : ' blocked') : ' released'));
         }
       } else {
         ok = false;
       }
       next(i + 1);
-    });
+    }
+    if (job.block) blockApp(job.id, settled);
+    else releaseApp(job.id, lg.blocks[job.id], settled);
   })(0);
 }
 
@@ -2693,6 +2834,7 @@ function actionChoices() {
   ];
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
   if (homeAssistantOn()) out.push({ id: HOME_ASSISTANT, title: msg('srv.remoteKeys.homeAssistant', 'Home Assistant'), kind: 'ha' });
+  if (signalInfoFn()) out.push({ id: SIGNAL_INFO_ACTION, title: msg('srv.remoteKeys.signalInfoAction', 'LG signal info (VRR, HDMI)'), kind: 'action' });
   if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'action' });
   if (haVoiceAvailableFn()) out.push({ id: HA_VOICE, title: msg('srv.remoteKeys.haVoice', 'Home Assistant voice'), kind: 'action' });
   return out;
@@ -2788,6 +2930,8 @@ function appChoices(apps) {
   return (apps || []).filter(function (a) {
     if (!a || !a.id || seen[a.id] || a.visible === false) return false;
     if (a.id === LIVE_TV || a.id === HA_BAR || a.id === IPTV_APP || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
+    // An add-on is offered as one (addonChoices), which a revoked one is not.
+    if (a.id.indexOf(ADDON_APP_PREFIX) === 0) return false;
     seen[a.id] = true;
     return true;
   }).map(function (a) {
@@ -2893,6 +3037,17 @@ function nativeChoices(def, native) {
   return [];
 }
 
+/*
+ * webOS 11's AI and Alexa buttons are answered from the log by the server's
+ * own launch of their target (LOGGED_BUTTONS), so they can open the input bar
+ * where no key filter can (barAllowedFn is false from webOS 11): a plain
+ * launch of its app shows it (a G5, 11.2.0).
+ */
+function loggedBarChoices(def, native) {
+  if (!native || !LOGGED_BUTTONS[def.key] || !barAppFn) return [];
+  return [{ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'inputbar' }];
+}
+
 // cb({ auto, detected }); empty where nothing says which remotes are in use, or the lookup fails.
 function withDetectedRemotes(cb) {
   var none = { auto: [], detected: [] };
@@ -2914,6 +3069,8 @@ function describeKeys(keys, inChain, cb, native) {
     listApps(function (apps) {
       var map = readMap();
       var guide = nativeChoices({ key: 'guide' }, native).concat(nativeChoices({ key: 'input' }, native));
+      var loggedBar = loggedBarChoices({ key: 'ai' }, native);
+      if (loggedBar.length && !guide.some(function (c) { return c.id === INPUT_BAR; })) guide = guide.concat(loggedBar);
       var titles = {};
       (apps || []).forEach(function (a) { if (a && a.id) titles[a.id] = a.title || a.id; });
       appChoices(apps).forEach(function (c) { titles[c.id] = c.title; });
@@ -2925,9 +3082,11 @@ function describeKeys(keys, inChain, cb, native) {
       titles[HA_VOICE] = msg('srv.remoteKeys.haVoice', 'Home Assistant voice');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
-      switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false)).forEach(function (c) { titles[c.id] = c.title; });
+      var addons = addonChoices(false);
+      switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false), addons).forEach(function (c) { titles[c.id] = c.title; });
       var out = keys.map(function (k) {
-        var set = Object.prototype.hasOwnProperty.call(map, k.key);
+        // A key set to an add-on since removed or revoked is left to LG (inEffect), and shows so.
+        var set = Object.prototype.hasOwnProperty.call(map, k.key) && !(isAddon(map[k.key]) && !titles[map[k.key]]);
         var id = set ? map[k.key] : null;
         var key = {
           key: k.key,
@@ -2944,6 +3103,7 @@ function describeKeys(keys, inChain, cb, native) {
         if (k.replacesVoice) key.replacesVoice = true;
         if (native && COLOR_CODES[k.key]) { key.observedColor = true; key.noNothing = true; }
         if (native && NATIVE_BLOCK_KEYS[k.key]) key.blocksApp = true;
+        if (loggedBarChoices(k, native).length) key.inputBar = true;
         var channelNative = k.blockCode && guidePatch.status().channel;
         if (native && !SCREEN_OFF_BUTTONS[k.key] && (!k.blockCode || !channelNative)) key.noScreenOff = true;
         if (native && k.blockCode) {
@@ -2951,6 +3111,13 @@ function describeKeys(keys, inChain, cb, native) {
           else if (CHANNEL_EVDEV_CODES[k.key]) { key.observedChannel = true; key.noNothing = true; }
         }
         if (nativeChoices(k, native).length) key[k.key === 'guide' ? 'homeGuide' : 'nativeInput'] = true;
+        /*
+         * webOS 11: with Live TV or an HDMI input in front, LG's filter hands
+         * the Guide key to the input, which opens LG's guide, before the key's
+         * setting is read (a C3 and a C2 on 11.2.0, #1615). Only the IPTV
+         * guide, on a build whose change keeps the key from the input, opens.
+         */
+        if (native && k.key === 'guide') key.guideInputs = key.homeGuide && guidePatch.status().guideOnInputs ? 'iptv' : 'lg';
         // The Input key's launch holds an id of so many characters, and cannot do nothing or send a media key.
         if (key.nativeInput) { key.noNothing = true; key.maxIdLength = guidePatch.MAX_ID; }
         if (!native && homeAssistantOn() && reported(k.key)) key.homeAssistant = true;
@@ -2982,14 +3149,14 @@ function describeKeys(keys, inChain, cb, native) {
           brightnessBar: !native && barAvailable(),
           // The receiver's volume as the volume bar: offered where the same bar can draw it.
           speakerVolumeBar: readStoredSpeakerBar(),
-          speakerBarOffered: native ? speakerOverlayOffered() : barAvailable(),
+          speakerBarOffered: native ? speakerOverlayOffered() : barAvailable() && cecLogFn(),
           // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
           speakerBarOverlay: native && speakerOverlayOffered(),
           // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
           volumeStyle: volumeStyle(),
           volumeHdrDim: readStoredVolume().hdrDim,
           volumeStyleOffered: !native && volumeStyleOffered(),
-          choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), appChoices(apps)),
+          choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), native ? [] : addons, appChoices(apps)),
           inChain: inChain,
           remotes: {
             mode: choice.mode,
@@ -3017,8 +3184,8 @@ function describeKeys(keys, inChain, cb, native) {
 
 /*
  * Sets a key: action 'lg' puts it back as LG has it, 'nothing' makes it do
- * nothing, 'open' opens id, an input, an app on the Home screen or LG's input
- * switcher, sends a media control, takes a screenshot or turns the TV or screen off where the
+ * nothing, 'open' opens id, an input, an app on the Home screen, an add-on or
+ * one of its actions, or LG's input switcher, sends a media control, takes a screenshot or turns the TV or screen off where the
  * JavaScript filter runs. It takes
  * effect at once, through the filter's configd subscription or, on webOS 11,
  * LG's own values. cb({ ok, error }).
@@ -3069,10 +3236,18 @@ function setOfferedKey(def, action, id, kind, cb) {
       if (nativeInput && !nativeInputOk) {
         return cb({ ok: false, error: msg('srv.remoteKeys.inputOnlyApps', 'On this TV the Input key can open an app, an input or the input bar') });
       }
-      var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), appChoices(apps))
+      var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), loggedBarChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), addonChoices(kind !== 'filter'), appChoices(apps))
         .some(function (c) { return c.id === id; });
       if (id === HOME_ASSISTANT && !reported(def.key)) {
         return cb({ ok: false, error: msg('srv.remoteKeys.notReported', 'Home Assistant does not receive this key\'s presses') });
+      }
+      if (!allowed && isAddon(id)) {
+        // An add-on a key can open, asked for with an action its addon.json does not declare.
+        var wanted = addonParts(id);
+        var lacksAction = kind === 'filter' && wanted.action && usableAddons().some(function (a) { return a.id === wanted.id; });
+        return cb({ ok: false, error: lacksAction
+          ? msg('srv.remoteKeys.unknownAddonAction', 'That add-on does not have that action')
+          : msg('srv.remoteKeys.unknownAddon', 'That add-on is not on this TV') });
       }
       if (!allowed) return cb({ ok: false, error: msg('srv.remoteKeys.unknownApp', 'That app is not on this TV') });
       // The bar's app also shows the level a Brightness key has set, where the filter can open it.

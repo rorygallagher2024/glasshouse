@@ -29,6 +29,8 @@ var execFile = require('child_process').execFile;
 var msg = require('./say').msg;
 var util = require('./util');
 var installer = require('./installer');
+var wallpapers = require('./home-wallpapers');
+var settingfields = require('./settingfields');
 
 var archive = installer.archive;
 var MAX_UPLOAD = 50 * 1024 * 1024;
@@ -48,6 +50,10 @@ var MAX_TITLE = 80;
  */
 var MAX_STORE = 256 * 1024;
 var MAX_KEY = 200;
+/*
+ * Settings a launcher declares in its launcher.json, which the dashboard's
+ * Home tab shows and saves into its store under each setting's key.
+ */
 // The owner's own launcher, uploaded or a web address.
 var OWN = 'own';
 // Launchers that come with Glasshouse, served from its assets and never removed.
@@ -80,6 +86,9 @@ var dfFn = function (target, cb) {
 var busy = false;
 var meta = null;
 
+// Called when the launcher in Glasshouse Home's place changes (lib/homeinput names the TV's input after it).
+var changedFn = function () {};
+
 function init(opts) {
   opts = opts || {};
   if (opts.dir) dir = opts.dir;
@@ -87,13 +96,17 @@ function init(opts) {
   if (opts.webPage) webPagePath = opts.webPage;
   if (opts.assetsDir) assetsDir = opts.assetsDir;
   if (opts.df) dfFn = opts.df;
+  changedFn = typeof opts.changed === 'function' ? opts.changed : function () {};
   kitTag = opts.version ? '<script src="' + KIT_SRC + '?v=' + encodeURIComponent(opts.version) + '"></script>' : KIT_TAG_PLAIN;
   meta = null;
+  appearanceCache = null;
+  settingsCache = null;
   busy = false;
 }
 
 function metaFile() { return path.join(dir, 'launcher.json'); }
 function appDir(id) { return path.join(dir, 'apps', id); }
+function wallpaperFile(id) { return path.join(dir, 'state', id + '.jpg'); }
 function storeFile(id) { return path.join(dir, 'state', id + '.json'); }
 
 /*
@@ -128,7 +141,9 @@ function readMeta() {
 function saveMeta(m) {
   util.mkdirp(dir);
   util.writeJsonAtomic(metaFile(), m, 384);
+  var before = chosenTitle();
   meta = m;
+  if (chosenTitle() !== before) changedFn();
 }
 
 function copyMeta() { return JSON.parse(JSON.stringify(readMeta())); }
@@ -146,6 +161,20 @@ function describeOne(id, l, chosenId) {
   var out = { id: id, kind: l.kind, title: l.title, source: l.source || OWN, chosen: id === chosenId, at: l.at };
   if (l.kind === 'web') out.address = l.address;
   else { out.files = l.files; out.bytes = l.bytes; }
+  if (id === chosenId && l.kind === 'app') {
+    var look = appearance();
+    if (look.wall) out.wallpaper = look.wall;
+    if (look.accent) out.accent = look.accent;
+    var fields = settingFields();
+    if (fields.length) {
+      var values = readStore(id);
+      out.settings = { revision: revision(), fields: fields.map(function (f) {
+        var copy = JSON.parse(JSON.stringify(f));
+        copy.value = settingfields.value(f, values[f.key]) ? values[f.key] : f.default;
+        return copy;
+      }) };
+    }
+  }
   if (l.version) out.version = l.version;
   if (l.author) out.author = l.author;
   if (l.sourceUrl) out.sourceUrl = l.sourceUrl;
@@ -168,6 +197,14 @@ function status() {
 // True while one is chosen in Glasshouse Home's place.
 function chosen() {
   return !!readMeta().chosen;
+}
+
+// The chosen launcher's name, or null for Glasshouse Home: the TV's input is named after it.
+function chosenTitle() {
+  var m = readMeta(), id = m.chosen;
+  if (!id) return null;
+  if (BUILTIN[id]) return BUILTIN[id].title;
+  return m.launchers[id] && m.launchers[id].title ? m.launchers[id].title : null;
 }
 
 /*
@@ -215,6 +252,8 @@ function keep(id, entry, root) {
   }
   rmTree(old);
   entry.at = Date.now();
+  var previous = next.launchers[id];
+  if (previous && previous.accent && entry.kind === 'app') entry.accent = previous.accent;
   next.launchers[id] = entry;
   next.rev = (next.rev || 0) + 1;
   saveMeta(next);
@@ -240,6 +279,7 @@ function remove(id, cb) {
   if (!next.launchers[id] || BUILTIN[id]) return cb({ ok: true, launchers: status() });
   try {
     rmTree(appDir(id));
+    util.unlinkQuiet(wallpaperFile(id));
     try { fs.unlinkSync(storeFile(id)); } catch (e) { /* it saved nothing */ }
     delete next.launchers[id];
     if (next.chosen === id) next.chosen = null;
@@ -247,6 +287,144 @@ function remove(id, cb) {
     saveMeta(next);
   } catch (e) { return cb(fail(e.message)); }
   console.log('home: custom launcher ' + id + ' removed');
+  cb({ ok: true, launchers: status() });
+}
+
+// Read the manifest once per revision. Older packages can opt in without
+// reinstalling, and neither setting can replace a script.
+var appearanceCache = null;
+function isColour(value) {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+}
+// The chosen uploaded launcher's launcher.json, or null: none, too big or not JSON.
+function chosenManifest() {
+  var m = readMeta(), id = m.chosen;
+  if (!id || !m.launchers[id] || m.launchers[id].kind !== 'app') return null;
+  try {
+    var manifest = path.join(appDir(id), 'launcher.json');
+    if (fs.statSync(manifest).size > 64 * 1024) return null;
+    var data = JSON.parse(fs.readFileSync(manifest, 'utf8').replace(/^\uFEFF/, ''));
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+  } catch (e) { return null; }
+}
+
+function appearance() {
+  var m = readMeta(), id = m.chosen, rev = revision();
+  if (appearanceCache && appearanceCache.rev === rev) return appearanceCache;
+  var look = { rev: rev, wall: null, accent: null };
+  appearanceCache = look;
+  var data = chosenManifest();
+  if (!data) return look;
+  var root = appDir(id);
+  try {
+    if (isColour(data.accent)) {
+      var colour = m.launchers[id].accent;
+      look.accent = { value: isColour(colour) ? colour : data.accent, original: data.accent, revision: rev };
+    }
+    var name = data.wallpaper;
+    if (typeof name === 'string' && /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.jpe?g$/i.test(name) &&
+        fs.statSync(path.join(root, name)).isFile()) {
+      look.wall = { path: name, custom: fs.existsSync(wallpaperFile(id)), revision: rev };
+    }
+  } catch (e) {}
+  return look;
+}
+
+function setAccent(rev, value, cb) {
+  var accent = appearance().accent;
+  if (!accent || accent.revision !== rev || (value !== null && !isColour(value))) {
+    return cb({ ok: false, status: 409, error: msg('srv.home.saveFailed', 'could not save the layout') });
+  }
+  var next = copyMeta(), entry = next.launchers[next.chosen];
+  if (value === null || value.toLowerCase() === accent.original.toLowerCase()) delete entry.accent;
+  else entry.accent = value;
+  next.rev = (next.rev || 0) + 1;
+  try { saveMeta(next); } catch (e) { return cb(fail(e.message)); }
+  cb({ ok: true, launchers: status() });
+}
+
+function setWallpaper(rev, req, cb) {
+  var wall = appearance().wall;
+  if (!wall || wall.revision !== rev) {
+    return cb({ ok: false, status: 409, error: msg('srv.home.wallUploadChanged', 'The launcher changed. Choose the picture again.') });
+  }
+  var file = wallpaperFile(readMeta().chosen);
+  function changed() {
+    var next = copyMeta();
+    next.rev = (next.rev || 0) + 1;
+    try { saveMeta(next); } catch (e) { return cb(fail(e.message)); }
+    cb({ ok: true });
+  }
+  if (!req) {
+    try { if (fs.existsSync(file)) fs.unlinkSync(file); } catch (e) { return cb(fail(e.message)); }
+    return changed();
+  }
+  wallpapers.saveJpeg(req, file, function (r) {
+    if (!r.ok) return cb(r);
+    changed();
+  }, function () { return revision() === rev; });
+}
+
+/* ------------------------------------------------------------ settings */
+
+// The chosen launcher's settings, read once per revision: [] where it declares none.
+var settingsCache = null;
+function settingFields() {
+  var rev = revision();
+  if (settingsCache && settingsCache.rev === rev) return settingsCache.fields;
+  var data = chosenManifest();
+  var fields = settingfields.fields(data && data.settings);
+  settingsCache = { rev: rev, fields: fields };
+  return fields;
+}
+
+/*
+ * What a page compares on each heartbeat to see the dashboard changed a
+ * setting: empty without a chosen launcher.
+ */
+function settingsRevision() {
+  var m = readMeta();
+  if (!m.chosen || !m.launchers[m.chosen]) return '';
+  return m.chosen + '-' + (m.launchers[m.chosen].settingsAt || 0);
+}
+
+/*
+ * { key: value } from the dashboard for the chosen launcher, null putting a
+ * setting back to its default. rev is the revision its form was drawn for.
+ */
+function setSettings(rev, values, cb) {
+  if (busy) return cb(fail(msg('srv.home.launcher.busy', 'Wait for the launcher upload to finish.')));
+  var m = readMeta(), id = m.chosen;
+  if (!id || rev !== revision() || !values || typeof values !== 'object' || Array.isArray(values)) {
+    return cb({ ok: false, status: 409, error: msg('srv.home.launcher.settingsChanged', 'The launcher changed. Reload the page and try again.') });
+  }
+  var byKey = {};
+  settingFields().forEach(function (f) { byKey[f.key] = f; });
+  var keys = Object.keys(values);
+  for (var i = 0; i < keys.length; i++) {
+    var f = byKey[keys[i]];
+    if (!f) return cb({ ok: false, status: 409, error: msg('srv.home.launcher.settingsChanged', 'The launcher changed. Reload the page and try again.') });
+    if (values[keys[i]] !== null && !settingfields.value(f, values[keys[i]])) {
+      return cb(fail(msg('srv.home.launcher.settingBad', '{label} cannot be set to that.', { label: f.label.en })));
+    }
+  }
+  var kept = readStore(id);
+  keys.forEach(function (k) {
+    if (values[k] === null) delete kept[k];
+    else kept[k] = values[k];
+  });
+  if (JSON.stringify(kept).length > MAX_STORE) {
+    return cb(fail(msg('srv.home.launcher.storeFull', 'A launcher can keep up to 256 KB.')));
+  }
+  try {
+    util.mkdirp(path.join(dir, 'state'));
+    util.writeJsonAtomic(storeFile(id), kept, 384);
+    // Not the launcher's revision: that would reload its page.
+    var next = copyMeta();
+    next.launchers[id].settingsAt = Date.now();
+    saveMeta(next);
+  } catch (e) { return cb(fail(e.message)); }
+  console.log('home: settings of custom launcher ' + id + ' changed: ' + keys.join(', '));
   cb({ ok: true, launchers: status() });
 }
 
@@ -261,7 +439,12 @@ function readStore(id) {
 function store(cb) {
   var id = readMeta().chosen;
   if (!id) return cb(fail(msg('srv.home.launcher.noneChosen', 'No launcher is in Home\'s place.')));
-  cb({ ok: true, launcher: id, values: readStore(id) });
+  var values = readStore(id);
+  // A declared setting the owner has not changed reads as its default.
+  settingFields().forEach(function (f) {
+    if (!Object.prototype.hasOwnProperty.call(values, f.key)) values[f.key] = f.default;
+  });
+  cb({ ok: true, launcher: id, values: values });
 }
 
 /*
@@ -648,14 +831,16 @@ function escapeHtml(s) {
 }
 
 // The script added first in the start page's head, so window.Glasshouse is there for the page's own.
-function withKit(html) {
+function withKit(html, accent) {
+  var tags = kitTag;
+  if (accent && isColour(accent.value)) tags += '<meta name="glasshouse-accent" content="' + accent.value + '">';
   var head = /<head(\s[^>]*)?>/i.exec(html);
-  if (head) return html.slice(0, head.index + head[0].length) + kitTag + html.slice(head.index + head[0].length);
+  if (head) return html.slice(0, head.index + head[0].length) + tags + html.slice(head.index + head[0].length);
   var top = /<html(\s[^>]*)?>/i.exec(html);
-  if (top) return html.slice(0, top.index + top[0].length) + kitTag + html.slice(top.index + top[0].length);
+  if (top) return html.slice(0, top.index + top[0].length) + tags + html.slice(top.index + top[0].length);
   var doctype = /^(﻿)?\s*<!doctype[^>]*>/i.exec(html);
-  if (doctype) return doctype[0] + kitTag + html.slice(doctype[0].length);
-  return kitTag + html;
+  if (doctype) return doctype[0] + tags + html.slice(doctype[0].length);
+  return tags + html;
 }
 
 /*
@@ -689,19 +874,28 @@ function resolve(rel) {
   try { st = fs.statSync(file); } catch (e) { return null; }
   if (!st.isFile()) return null;
   var type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+  if (type === 'image/jpeg') {
+    var wall = appearance().wall;
+    if (wall && wall.custom && wall.path === segs.join('/')) return { file: wallpaperFile(id), type: type };
+  }
   if (segs.join('/') !== m.main) return { file: file, type: type };
   var html;
   try { html = fs.readFileSync(file, 'utf8'); } catch (e) { return null; }
-  return { type: TYPES['.html'], body: withKit(html) };
+  return { type: TYPES['.html'], body: withKit(html, appearance().accent) };
 }
 
 module.exports = {
   init: init,
   status: status,
   chosen: chosen,
+  chosenTitle: chosenTitle,
   revision: revision,
   choose: choose,
   setAddress: setAddress,
+  setWallpaper: setWallpaper,
+  setAccent: setAccent,
+  setSettings: setSettings,
+  settingsRevision: settingsRevision,
   remove: remove,
   upload: upload,
   install: install,

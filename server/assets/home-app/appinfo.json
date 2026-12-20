@@ -8,6 +8,7 @@
   "icon": "assets/icon80.png",
   "largeIcon": "assets/icon130.png",
   "splashBackground": "assets/splash.png",
+  "noSplashOnLaunch": true,
   "spinnerOnLaunch": false,
   "iconColor": "#000000",
   "bgColor": "#000000",

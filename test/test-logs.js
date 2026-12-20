@@ -10,6 +10,23 @@ var logs = require('../server/lib/logs');
 var tests = [];
 function test(name, fn) { tests.push([name, fn]); }
 
+test('temporary debug expires across suspend and caps service lines per second', function () {
+  assert.strictEqual(logs.sampleDebugCall(1), false);
+  assert.strictEqual(logs.setDebugMinutes(30, 1), true);
+  assert.strictEqual(logs.setDebugMinutes(-1, 2), false);
+  assert.strictEqual(logs.debugRemaining(1), 1800000);
+  assert.ok(logs.sampleDebugCall(1));
+  assert.ok(logs.sampleDebugCall(2));
+  assert.strictEqual(logs.sampleDebugCall(1000), false);
+  assert.ok(logs.sampleDebugCall(1001));
+  assert.strictEqual(logs.sampleDebugCall(1800001), false);
+  assert.strictEqual(logs.setDebugMinutes(120, 2000000), true);
+  assert.strictEqual(logs.debugRemaining(2000000), 7200000);
+  assert.strictEqual(logs.setDebugMinutes(0, 2000001), true);
+  assert.strictEqual(logs.debugRemaining(2000001), 0);
+  assert.strictEqual(logs.sampleDebugCall(2000001), false);
+});
+
 test('detectLevel maps explicit hints and keyword heuristics', function () {
   // Explicit hints
   assert.strictEqual(logs.detectLevel('everything ok', 'err'), 'error');

@@ -295,7 +295,13 @@ function compute(sel, ctx) {
     if (a && a.dupe) c.dupe = a.dupe;
     if (a && a.archive > 0) c.archive = a.archive;
     if (a && a.radio) c.radio = true;
-    if (a && (a.headers || a.drm || a.unsupported)) c.unplayable = a.drm ? 'drm' : a.headers ? 'headers' : 'format';
+    // A radio station's sound format and bitrate, where its source lists them
+    // (Radio Browser), for the dashboard's cards and the TV's banner.
+    if (a && a.radio && a.codec) c.codec = a.codec;
+    if (a && a.radio && a.bitrate > 0) c.bitrate = a.bitrate;
+    if (a && (a.headers || a.drm || a.unsupported || a.health)) {
+      c.unplayable = a.drm ? 'drm' : a.headers ? 'headers' : a.unsupported ? 'format' : a.health;
+    }
     if (!ctx.hasPlaylist(pl)) c.missing = true;
     else if (!a) {
       if (added && ctx.selCurrent(pl) && (added.missing || []).indexOf(key) !== -1) c.missing = true;
@@ -559,6 +565,8 @@ function run(sel, action, body, ctx) {
     sel.favourites.forEach(function (c) { favById[idOf(c)] = c; });
     var favs = [];
     body.ids.forEach(function (id) { if (favById[id] && favs.indexOf(favById[id]) === -1) favs.push(favById[id]); });
+    // The finder can only move channels present in its copy of the lineup.
+    if (body.keepOthers) sel.favourites.forEach(function (c) { if (favs.indexOf(c) === -1) favs.push(c); });
     sel.favourites = favs;
     return { ok: true };
   }
@@ -570,6 +578,18 @@ function run(sel, action, body, ctx) {
       if (!sel.names[body.id] && Object.keys(sel.names).length >= LIMITS.names) return fail('names');
       sel.names[body.id] = name;
     } else delete sel.names[body.id];
+    return { ok: true };
+  }
+  if (action === 'rename-many') {
+    // Many names in one edit, so one Undo: { id: name }, '' for the provider's own.
+    var many = body.names && typeof body.names === 'object' && !isArray(body.names) ? Object.keys(body.names) : [];
+    if (!many.length || many.length > LIMITS.lineup) return fail('ids');
+    for (i = 0; i < many.length; i++) {
+      if (!splitId(many[i])) return fail('ids');
+      var newName = str(body.names[many[i]], LIMITS.name);
+      if (newName) sel.names[many[i]] = newName; else delete sel.names[many[i]];
+    }
+    if (Object.keys(sel.names).length > LIMITS.names) return fail('names');
     return { ok: true };
   }
   if (action === 'list') {

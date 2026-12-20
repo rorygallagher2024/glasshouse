@@ -709,6 +709,10 @@ async function tick() {
     // If it was showing when the set turned out not to be an OLED, leave it.
     if (!isOledSet && activeTab === 'oledcare') showTab('control');
 
+    // LG's signal info overlay, where the TV's hotkey app has it (not webOS 4).
+    const noSignalInfo = !!(d.capabilities && d.capabilities.signalInfo === false);
+    if (q('signalinfo-set')) q('signalinfo-set').hidden = noSignalInfo;
+
     ambientAvailable = !!(d.huesyncStreaming || d.piccapCapture);
     q('tab-btn-ambient').hidden = !ambientAvailable;
     if (!ambientAvailable && activeTab === 'ambient') showTab('control');

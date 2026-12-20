@@ -137,10 +137,12 @@ setTimeout(function () {
     holdEl: function () { return fakeHold; },
     getJson: function (url, cb) {
       calls.gets.push(url);
+      if (url.indexOf('key=gone') >= 0) return cb(null, 404, { ok: false, error: 'no-stream' });
       if (url.indexOf('key=tvh') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=tvh', format: 'ts' });
       cb({ ok: true, url: 'http://cdn.example/live.m3u8', format: 'hls', account: true, switchable: true, timeshift: false });
     },
-    postJson: function (url, body) { calls.posts.push({ url: url, body: body }); },
+    postJson: function (url, body, cb) { calls.posts.push({ url: url, body: body }); if (cb) cb({ ok: true, lineupRevision: 7 }); },
+    onLease: function (r) { calls.leased = r.lineupRevision; },
     isFullOpen: function () { return true; },
     releaseVideo: function (keepWall) { calls.releases.push(!!keepWall); },
     wallVideoYield: function () { calls.yields++; },
@@ -172,6 +174,11 @@ setTimeout(function () {
   assert.strictEqual(player.state.gen, genBeforeStop + 1);
   assert.strictEqual(player.state.item, null);
   assert.ok(calls.posts[calls.posts.length - 1].url === '/api/iptv/lease' && calls.posts[calls.posts.length - 1].body.on === false);
+  assert.strictEqual(calls.leased, 7, 'a lease\'s reply is handed on, for the lineup\'s revision');
+  var refused = [];
+  player.play({ pl: 'pl1', key: 'gone' }, false, function (s, why) { refused.push([s, why]); });
+  assert.deepEqual(refused, [['failed', 'no-stream']], 'a refusal keeps its reason');
+  player.stop();
   console.log('  \u2713 create() wires play, native playback, events, lease, and stop cleanly');
 
   fakeHold.getContext = function () { return { fillRect: function () {} }; };

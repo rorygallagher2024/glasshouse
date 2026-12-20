@@ -60,6 +60,17 @@ The TV shows a toast five minutes before a limit and another when it is reached.
 
 The limits are counted by [watch time](metrics.md#watch-time), so they apply only while it is on in the Server tab, and once the TV's clock is set. Time with the screen off or LG's screen saver showing is not counted, and nothing is done while it is off. Switching the TV off needs `allowPower`, which is on unless `config.json` turns it off. A limit set in `config.json` (`screenTime`) that is not in a list is kept and shown.
 
+### Power off when the remote isn't used
+
+Switches the TV off once no button has been pressed on its remote for the time chosen: 30 minutes, 1, 1.5, 2, 3 or 4 hours. It is for a TV left playing after someone falls asleep or goes out, including a music app that never lets the screen saver start. The time counts while the TV is on, with its screen on or off, and starts again when it is switched on.
+
+* A minute before, the TV shows a toast, and any button keeps it on.
+* Any button or a turn of the wheel on the TV's remote counts as use, and so does a command from Glasshouse or Home Assistant. Moving the Magic Remote's pointer does not, as a remote lying on a bed moves it.
+* **Volume buttons count as use:** on unless switched off. Off, the volume and mute buttons do not keep the TV on, so music played with the screen off still stops overnight.
+* **Keep on in Game mode:** on unless switched off. A game console's controller presses nothing on the TV, so while the picture is in Game mode the TV is not switched off, and the time starts again when it leaves Game mode.
+
+It needs the TV's remote to be readable (most TVs) and power actions allowed (`allowPower`), and is separate from the screen saver's [Power off after](screen-savers.md). In `config.json` it is `idlePowerOff`, with `minutes` (1 to 1440, 0 for off), `volumeCounts` and `skipGame`.
+
 ## System updates
 
 ![System updates: Block TV software updates, set to Blocked](../screenshots/advanced-updates.png)

@@ -121,6 +121,28 @@ test('a rename shows everywhere, and an empty name gives the provider’s back',
   assert.equal(lineup.compute(sel, ctx).channels[0].name, 'Channel x1');
 });
 
+test('many renames are one edit, and a refused one changes nothing', function () {
+  var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'group', pl: PL, group: 'A', except: [] }] });
+  var docs = {};
+  docs[PL] = added({ s00000001: ['x1', 'x2'] });
+  var ctx = ctxFor(sel, docs), names = {};
+  function shown() { return lineup.compute(sel, ctx).channels.map(function (c) { return c.name; }); }
+  names[PL + ':x1'] = 'One'; names[PL + ':x2'] = ' Two ';
+  var r = lineup.apply(sel, { action: 'rename-many', names: names }, ctx);
+  assert.ok(r.ok && r.changed && !r.composition, 'nothing for the TV to read again');
+  assert.deepEqual(shown(), ['One', 'Two']);
+  assert.equal(lineup.apply(sel, { action: 'rename-many', names: { 'nonsense': 'x' } }, ctx).ok, false);
+  var half = {};
+  half[PL + ':x1'] = 'Changed'; half.nonsense = 'x';
+  assert.equal(lineup.apply(sel, { action: 'rename-many', names: half }, ctx).ok, false);
+  assert.equal(lineup.apply(sel, { action: 'rename-many', names: {} }, ctx).ok, false);
+  assert.equal(lineup.apply(sel, { action: 'rename-many', names: ['x'] }, ctx).ok, false);
+  assert.deepEqual(shown(), ['One', 'Two']);
+  names[PL + ':x1'] = '';
+  lineup.apply(sel, { action: 'rename-many', names: names }, ctx);
+  assert.deepEqual(shown(), ['Channel x1', 'Two']);
+});
+
 test('the lineup stops at 2,000 channels and says it was cut', function () {
   var keys = [];
   for (var i = 0; i < 2100; i++) keys.push('x' + (1000 + i));

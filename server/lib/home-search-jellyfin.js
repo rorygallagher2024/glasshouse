@@ -179,6 +179,7 @@ function request(address, headers, ms, ca, cb) {
   /** @type {any} */
   var opts = urlLib.parse(address);
   opts.headers = headers;
+  if (opts.protocol === 'https:' && util.tlsCurves) opts.ecdhCurve = util.tlsCurves;
   if (ca) opts.ca = [ca];
   var req;
   try {

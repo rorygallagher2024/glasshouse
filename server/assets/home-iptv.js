@@ -573,6 +573,8 @@
       tvStream.gen++;
       clearTimeout(tvStream.retryTimer);
       tvStream.retryTimer = null;
+      clearTimeout(tvStream.radioCheck);
+      tvStream.radioCheck = null;
       clearInterval(tvStream.watch);
       tvStream.watch = null;
       tvStream.item = null;
@@ -607,7 +609,12 @@
     function lease(on) {
       clearInterval(tvStream.leaseTimer);
       tvStream.leaseTimer = null;
-      var send = function () { deps.postJson('/api/iptv/lease', { on: on, full: on && deps.isFullOpen() && !tvStream.paused, open: on && deps.isFullOpen() }); };
+      var send = function () {
+        var full = on && deps.isFullOpen() && !tvStream.paused;
+        deps.postJson('/api/iptv/lease', { on: on, full: full, open: on && deps.isFullOpen(), radio: !!(full && tvStream.radio) }, function (r) {
+          if (r && deps.onLease) deps.onLease(r);
+        });
+      };
       send();
       if (on) tvStream.leaseTimer = setInterval(send, 60000);
     }
@@ -645,6 +652,8 @@
       tvStream.output = '';
       tvStream.outputs = [];
       tvStream.radio = false;
+      tvStream.bitrate = 0;
+      tvStream.codec = '';
       tvStream.serverTracks = false;
       tvStream.serverAudio = null;
       tvStream.audioPick = 0;
@@ -683,9 +692,10 @@
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
       // The sound track picked in this visit, else the language chosen last (a tuner's channel, lib/iptv-tsaudio).
       var sound = tvStream.audioPick ? '&audio=' + tvStream.audioPick : tracks.preferredAudio() ? '&lang=' + encodeURIComponent(tracks.preferredAudio()) : '';
-      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + (tvStream.tries ? '&retry=1' : '') + sound, function (r) {
+      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + (tvStream.tries ? '&retry=1' : '') + sound, function (r, status, no) {
         if (gen !== tvStream.gen) return;
-        if (!r || !r.ok || !r.url) return say('failed', r && r.error);
+        // no: a refusal's body, for its reason.
+        if (!r || !r.ok || !r.url) return say('failed', (r || no || {}).error);
         tvStream.account = !!r.account;
         tvStream.switchable = !!r.switchable;
         // A tuner's channel: how it plays ('ts', 'hls' or 'transcode', by its encoder) and the ways it can.
@@ -693,6 +703,10 @@
         tvStream.outputs = r.outputs || [];
         // A tuner's radio station: sound with a black picture, over which Home shows the station's logo.
         tvStream.radio = r.radio === true;
+        tvStream.bitrate = r.bitrate > 0 ? r.bitrate : 0;
+        // Its sound format ('mp3', 'aac', 'ogg' or 'flac'), where its source lists one.
+        tvStream.codec = tvStream.radio && typeof r.codec === 'string' ? r.codec : '';
+        if (tvStream.radio) lease(true);
         tvStream.serverTracks = r.tracks === 'relay';
         tvStream.timeshift = r.timeshift === true;
         // A new recording starts at the live point.
@@ -774,6 +788,32 @@
           tvStream.everPlayed = true;
           tracksReady(gen);
           say('playing');
+          // Audio-only streams whose playlist gave no radio hint report 0x0 video
+          // once playing; switch to radio art after a short grace period so slow
+          // video starts are not mistaken for radio.
+          clearTimeout(tvStream.radioCheck);
+          tvStream.radioCheck = null;
+          if (!tvStream.radio && v.videoWidth === 0 && v.videoHeight === 0) {
+            tvStream.radioCheck = setTimeout(function () {
+              tvStream.radioCheck = null;
+              if (gen !== tvStream.gen || !tvStream.playing || tvStream.radio) return;
+              if (v.videoWidth === 0 && v.videoHeight === 0) {
+                tvStream.radio = true;
+                lease(true);
+                say('playing');
+              }
+            }, 1500);
+          }
+        };
+        v.onresize = function () {
+          if (gen !== tvStream.gen) return;
+          if (tvStream.radio && !r.radio && v.videoWidth > 0 && v.videoHeight > 0) {
+            tvStream.radio = false;
+      tvStream.bitrate = 0;
+      tvStream.codec = '';
+            lease(true);
+            say('format');
+          }
         };
         v.onloadedmetadata = function () { if (gen === tvStream.gen) say('format'); };
         // A live stream has no end: one that ends was closed by the provider.
@@ -1220,6 +1260,8 @@
       tvStream.output = '';
       tvStream.outputs = [];
       tvStream.radio = false;
+      tvStream.bitrate = 0;
+      tvStream.codec = '';
       // A recording (prog.url, a file on the stick) always opens at its start.
       var base = prog.url ? 0 : Math.max(0, Math.floor((offset || 0) / 60) * 60);
       tvStream.catchup = { start: prog.start, end: prog.end, title: prog.title, base: base, url: prog.url || '' };

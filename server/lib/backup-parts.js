@@ -36,6 +36,8 @@ var home = null;
 var resettime = null;
 /** @type {typeof import('./habar') | null} */
 var haBar = null;
+/** @type {typeof import('./addons') | null} */
+var addons = null;
 /** @type {function(function(boolean): void): void} */
 var alwaysOnSupported = function (cb) { cb(false); };
 
@@ -403,6 +405,20 @@ var PARTS = [
     write: function (v, cb) { control('screensaverMode', v, cb); }
   },
   {
+    id: 'audioPauseHeadphones',
+    action: 'audioPauseHeadphones',
+    valid: isBool,
+    read: function (cb) { cb(!!config && config.audioPauseHeadphones === true); },
+    write: function (v, cb) { control('audioPauseHeadphones', v, cb); }
+  },
+  {
+    id: 'audioOutputPreference',
+    action: 'audioOutputPreference',
+    valid: function (v) { return typeof v === 'string' && (v === '' || /^[a-z0-9_]{1,80}$/.test(v)); },
+    read: function (cb) { cb(config ? config.audioOutputPreference : undefined); },
+    write: function (v, cb) { control('audioOutputPreference', v, cb); }
+  },
+  {
     // Minutes of screen saver before the TV switches off, 0 for never.
     id: 'screensaverPowerOff',
     action: 'screensaverPowerOff',
@@ -422,6 +438,45 @@ var PARTS = [
     read: function (cb) { cb(haBar ? haBar.listConfig().entities : []); },
     refuse: function () { return haBar ? null : 'absent'; },
     write: function (v, cb) { cb(haBar.saveConfig(v)); }
+  },
+  {
+    /*
+     * The settings each add-on was given on the dashboard, by add-on id. Put
+     * back for the add-ons this TV has; the add-ons themselves are installed
+     * from the catalog, as screen savers are.
+     */
+    id: 'addonSettings',
+    valid: function (v) {
+      if (!isObject(v)) return false;
+      return Object.keys(v).every(function (id) { return /^[a-z0-9][a-z0-9-]{0,31}$/.test(id) && isObject(v[id]); });
+    },
+    read: function (cb) {
+      if (!addons) return cb(undefined);
+      var out = {};
+      addons.list().forEach(function (a) {
+        var saved = addons.saved(a.id);
+        if (Object.keys(saved).length) out[a.id] = saved;
+      });
+      cb(out);
+    },
+    // Only the add-ons installed here; the rest of current stays as it is.
+    merge: function (v, current) {
+      var out = {};
+      Object.keys(current || {}).forEach(function (id) { out[id] = current[id]; });
+      Object.keys(v).forEach(function (id) { if (addons && addons.get(id)) out[id] = v[id]; });
+      return out;
+    },
+    write: function (v, cb, current) {
+      var ids = Object.keys(v).filter(function (id) { return JSON.stringify(v[id]) !== JSON.stringify((current || {})[id]); });
+      var error = null;
+      (function next(i) {
+        if (i >= ids.length) return cb(error ? { ok: false, error: error } : { ok: true });
+        addons.setSettings(ids[i], v[ids[i]], function (r) {
+          if (!r.ok && !error) error = ids[i] + ': ' + r.error;
+          next(i + 1);
+        });
+      })(0);
+    }
   }
 ];
 
@@ -433,15 +488,15 @@ var PARTS = [
  * each TV; 'carried' is in a backup another way.
  */
 var NOT_CARRIED = {
-  volume: 'action', volumeStep: 'action', mute: 'action', screenOff: 'action', screenOn: 'action',
+  volume: 'action', volumeStep: 'action', mute: 'action', screenOff: 'action', screenOn: 'action', signalInfo: 'action',
   input: 'action', sendText: 'action', launch_app: 'action', launchApp: 'action', launch_url: 'action',
   launchUrl: 'action', close_app: 'action', closeApp: 'action', playback: 'action', media: 'action',
   resetAdId: 'action', clearAdCookies: 'action', privacyAllOff: 'action', sleepTimer: 'action',
   piccap: 'action', huesync: 'action', huesyncSetting: 'external Hue Sync app settings, not stored by Glasshouse', serviceMenuOpen: 'action', serviceMenuPin: 'action', tvAppInstall: 'action', tvAppRemove: 'action',
   rcu: 'action', keyboardText: 'action', keyboardKey: 'action', screensaver: 'action', toast: 'action',
-  screensaverRandomPool: 'choose',
+  screensaverPreview: 'action', screensaverRandomPool: 'choose',
   powerOn: 'action', powerOff: 'action', reboot: 'action', refresherSchedule: 'action', refresherCancel: 'action',
-  soundTest: 'action', channel: 'action', pictureReset: 'action', whiteBalanceReset: 'action',
+  soundTest: 'action', channel: 'action', openChannel: 'action', pictureReset: 'action', whiteBalanceReset: 'action',
   updateCheck: 'action', update: 'action', updateRollback: 'action', clearHistory: 'action',
   // Picture settings are kept per input and picture mode, and suit the panel.
   picture_mode: 'panel', pictureMode: 'panel', energySaving: 'panel', backlight: 'panel',
@@ -487,6 +542,7 @@ function init(opts) {
   home = opts.home || null;
   if (opts.resettime) resettime = opts.resettime;
   if (opts.habar || opts.haBar) haBar = opts.habar || opts.haBar;
+  if (opts.addons) addons = opts.addons;
   if (opts.alwaysOnSupported) alwaysOnSupported = opts.alwaysOnSupported;
 }
 

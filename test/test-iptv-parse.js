@@ -55,10 +55,18 @@ var M3U = '﻿#EXTM3U url-tvg="http://g.example/a.xml,http://g.example/b.xml.gz"
 });
 console.log('  ✓ M3U: a BOM, CRLF, quoted commas, #EXTGRP, headers, DRM, films and series, in chunks of any size');
 
-var radio = readM3u('#EXTM3U\n#EXTINF:-1 radio="true",Kodi Radio\nhttp://r.example/1.mp3\n#EXTINF:-1 tvg-type="radio",Typed Radio\nhttp://r.example/2.aac\n' +
-  '#EXTINF:-1 radio="false",Not Radio\nhttp://r.example/3.m3u8\n#EXTINF:-1 group-title="Radio",Named Only\nhttp://r.example/4.m3u8\n').entries;
-assert.deepEqual(radio.map(function (e) { return e.radio; }), [true, true, false, false]);
-console.log('  ✓ M3U: radio="true" and tvg-type="radio" mark a radio station; a group named Radio alone does not');
+var radio = readM3u('#EXTM3U\n' +
+  '#EXTINF:-1 radio="true",Kodi Radio\nhttp://r.example/1.mp3\n' +
+  '#EXTINF:-1 tvg-type="radio",Typed Radio\nhttp://r.example/2.aac\n' +
+  '#EXTINF:-1 radio="false",Not Radio\nhttp://r.example/3.m3u8\n' +
+  '#EXTINF:-1 group-title="Radio",Named Only\nhttp://r.example/4.m3u8\n' +
+  '#EXTINF:-1 tvg-id="BBCRadio1.uk" group-title="UK",BBC Radio 1\nhttp://r.example/5.m3u8\n' +
+  '#EXTINF:-1 tvg-id="BBCRadioAsianNetwork.uk" group-title="UK",BBC Asian Network\nhttp://r.example/6.m3u8\n' +
+  '#EXTINF:-1 group-title="UK",Classic FM\nhttp://r.example/7.mp3\n' +
+  '#EXTINF:-1 group-title="Music",Radio Italia TV\nhttp://r.example/8.m3u8\n' +
+  '#EXTINF:-1 group-title="UK",BBC One\nhttp://r.example/9.m3u8\n').entries;
+assert.deepEqual(radio.map(function (e) { return e.radio; }), [true, true, false, true, true, true, true, false, false]);
+console.log('  ✓ M3U: explicit tags, Radio groups, radio names/tvg-ids and audio extensions mark radio; radio="false" and Radio TV channels stay TV');
 
 var bare = readM3u('#EXTINF:-1,One\nhttp://x.example/1\n');
 assert.equal(bare.entries.length, 1);
@@ -262,5 +270,39 @@ console.log('  ✓ event channels: the owner\'s zone for a name with none, the n
 })();
 console.log('  ✓ event channels: none from a channel whose name merely holds a time, a date or a number');
 
+
+(function () {
+  var want = { 'UK| Harbour One FHD': 'fhd', 'Harbour One Full HD': 'fhd', 'Harbour 1080p': 'fhd', 'Harbour \u1da0\u1d34\u1d30': 'fhd', 'Harbour FHD HEVC': 'fhd',
+    'Harbour One HD': 'hd', 'Harbour \u1d34\u1d30 \u02b0\u1d49\u1d5b\u1d9c': 'hd', 'Harbour HD+': 'hd', 'Harbour 720p': 'hd',
+    '4K| Harbour': 'uhd', 'Harbour \u1d41\u1d34\u1d30': 'uhd', 'Harbour HD/4K': 'uhd', 'Harbour SD': 'sd', 'Harbour LQ': 'sd',
+    'Harbour One': '', 'HDHarbour': '', 'Harbour 24': '', '': '' };
+  Object.keys(want).forEach(function (n) { assert.strictEqual(parse.quality(n), want[n], JSON.stringify(n)); });
+  var marks = { 'VIP| Harbour \u1d3f\u1d2c\u1d42': ['raw'], 'Harbour RAW': ['raw'], 'Harbour FHD RAW': ['fhd', 'raw'], 'Harbour 4K HDR HEVC': ['uhd', 'hevc', 'hdr'],
+    'Harbour \u1d34\u1d30 \u02b0\u1d49\u1d5b\u1d9c': ['hd', 'hevc'], 'Harbour H.265': ['hevc'], 'Harbour RAW HD': ['hd', 'raw'], 'WWE Raw Talkers': [], 'Crawl': [], 'Harbour': [] };
+  Object.keys(marks).forEach(function (n) { assert.deepEqual(parse.marks(n), marks[n], JSON.stringify(n)); });
+})();
+console.log('  ✓ the picture quality a name claims, small capitals too, the best of several');
+
+(function () {
+  var bare = { 'VIP: HARBOUR SPORT 1 \u2074\u1d4f & \u00b3\u2078\u2074\u2070\u1d3e': 'harbour sport 1', 'UK: Harbour Sport 1 HEVC HD': 'harbour sport 1',
+    'Harbour One HD/4K': 'harbour one', '18:00 Quay - Harbour': '18:00 quay - harbour', 'IRL: Málaga TV \u25c9': 'malaga tv' };
+  Object.keys(bare).forEach(function (n) { assert.strictEqual(parse.bareName(n), bare[n], JSON.stringify(n)); });
+  assert.strictEqual(parse.regionOf('UK| SPORT \u1d34\u1d30'), 'UK');
+  assert.strictEqual(parse.regionOf('uk | News'), 'UK');
+  assert.strictEqual(parse.regionOf('Documentaries'), '');
+  assert.strictEqual(parse.wordMark('4k'), 'uhd');
+  assert.strictEqual(parse.wordMark('constructor'), '');
+})();
+console.log('  ✓ a name without its prefix and marks, a group\'s country, and the words that ask for a quality');
+
+(function () {
+  var want = { 'MP3': 'mp3', 'AAC': 'aac', 'AAC+': 'aac', 'OGG': 'ogg', 'FLAC': 'flac', 'AAC,H.264': 'aac', 'mp3': 'mp3', 'UNKNOWN': '', 'H.264': '', '': '' };
+  Object.keys(want).forEach(function (c) { assert.strictEqual(parse.codec(c), want[c], JSON.stringify(c)); });
+  assert.strictEqual(parse.codec(undefined), '');
+  assert.deepEqual(parse.soundMarks('mp3', 128), ['mp3']);
+  assert.deepEqual(parse.soundMarks('aac', 192), ['aac', 'hq']);
+  assert.deepEqual(parse.soundMarks('', 0), []);
+})();
+console.log('  ✓ a radio station\'s sound format from its codec, and the marks to filter by');
 
 console.log('ALL test-iptv-parse.js assertions passed!\n');

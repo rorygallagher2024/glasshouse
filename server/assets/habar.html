@@ -12,75 +12,83 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.82));
   background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.82));
   -webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
-#head{position:absolute;left:96px;right:96px;bottom:312px;opacity:0;display:-webkit-flex;display:flex;
-  -webkit-align-items:baseline;align-items:baseline;-webkit-justify-content:space-between;justify-content:space-between;
+#head{position:absolute;left:96px;right:96px;bottom:334px;opacity:0;display:-webkit-flex;display:flex;
+  -webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;
   text-shadow:0 2px 12px rgba(0,0,0,.7)}
 .on #shade,.on #head,.on #bar{opacity:1}
-#hint{font-size:24px;color:rgba(255,255,255,.72);letter-spacing:.02em}
-#clock{font-size:40px;font-weight:400;color:#fff}
+#hint{font-size:24px;color:#fff;background:rgba(8,14,23,.86);border-radius:16px;padding:10px 18px;margin-right:32px}
+#clock{font-size:36px;font-weight:400;white-space:nowrap;text-shadow:0 2px 5px #000;color:#fff}
 #clock.off{display:none}
-#bar{position:absolute;left:0;right:0;bottom:64px;height:236px;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
+#bar{position:absolute;left:0;right:0;bottom:64px;height:252px;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}
 .on #bar{-webkit-transform:none;transform:none}
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
-#row{position:absolute;left:96px;top:18px;white-space:nowrap;font-size:0;will-change:transform;
+#row{position:absolute;left:32px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .32s cubic-bezier(.25,.25,.15,1);transition:transform .32s cubic-bezier(.25,.25,.15,1)}
-.tile{display:inline-block;vertical-align:top;position:relative;width:228px;height:200px;margin-right:22px;padding:18px 20px;border-radius:24px;
-  text-align:left;background:#1c1c1e;color:#d0d0d4;border:2px solid #2e2e32;overflow:hidden;
+.tile{display:inline-block;vertical-align:top;position:relative;width:228px;height:200px;margin-right:22px;padding:17px 18px;border-radius:29px;
+  text-align:left;background:#252e39;color:white;border:2px solid rgba(255,255,255,.08);overflow:hidden;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+#row.fast .tile{-webkit-transition:none;transition:none}
 .tile:last-child{margin-right:0}
 .tile.wide{width:440px}
-.tile.active{background:#23262c;border-color:#44505e;color:#fff}
-.tile.active.dom-light{border-color:#8a6a2a;background:#262118}
-.tile.active.dom-climate{border-color:#2e6b8e;background:#19232a}
-.tile.err{border-color:#6d3232;background:#251a1a}
-.tile.flash{border-color:#3a7d50;background:#182a1e}
-.tile.focus,.tile.focus.active,.tile.focus.active.dom-light,.tile.focus.active.dom-climate,.tile.focus.err,.tile.focus.flash{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.06);transform:scale(1.06)}
+.tile.active{border-color:#44505e}
+.tile.active.dom-light{border-color:#8a6a2a}
+.tile.active.dom-climate{border-color:#2e6b8e}
+.tile.err{border-color:#6d3232}
+.tile.flash{border-color:#3a7d50}
 .tile.busy{opacity:.72}
 .top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between}
-.ico{width:46px;height:46px;border-radius:14px;background:#2c2c30;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;color:#9ea4b0}
-.ico svg{width:26px;height:26px;display:block}
-.tile.active .ico{background:#23442e;color:#4ae37b}
-.tile.active.dom-light .ico{background:#4b3a17;color:#ffca45}
-.tile.active.dom-climate .ico{background:#1b3e54;color:#5cc8ff}
-.tile.err .ico{background:#462222;color:#ff7b7b}
-.tile.flash .ico{background:#23442e;color:#4ae37b}
-.tile.focus .ico{background:#e9e9ec;color:#222}
-.tile.focus.active .ico{background:#dff5e6;color:#177c3c}
-.tile.focus.active.dom-light .ico{background:#fff0c8;color:#9b6500 !important}
-.tile.focus.active.dom-climate .ico{background:#dceefa;color:#0e5f8f}
-.tile.focus.err .ico{background:#fde2e2;color:#a52828}
+.ico{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.ico svg{display:block}
 .arrows{display:none;-webkit-align-items:center;align-items:center}
 .arrows>*+*{margin-left:4px}
 .tile.adj.focus .arrows,.tile.has-light.focus .arrows{display:-webkit-flex;display:flex}
-.step-btn{border:0;background:#ececef;color:#222;border-radius:10px;padding:6px 10px;font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
+.step-btn{border:0;background:#e5eaf1;color:#222;border-radius:10px;padding:7px 9px;font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
 .step-btn:active{background:#d4d4d8}
-.nm{font-size:24px;font-weight:600;margin-top:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.val{font-size:21px;margin-top:6px;color:#9a9aa2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{font-size:17px;margin-top:4px;color:#7d7d86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile.active .val{color:#a8e9bc}
-.tile.active.dom-light .val{color:#ffd978}
-.tile.active.dom-climate .val{color:#8ad8ff}
-.tile.err .val{color:#ff9b9b}
-.tile.flash .val{color:#4ae37b}
-.tile.focus .val{color:#444}
-.tile.focus .sub{color:#666}
-.tile.focus.active .val{color:#177c3c}
-.tile.focus.active.dom-light .val{color:#8c5b00}
-.tile.focus.active.dom-climate .val{color:#0e5f8f}
-.tile.focus.err .val{color:#a52828}
-.meter{position:absolute;left:20px;right:20px;bottom:14px;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.nm,.val,.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:17px}
+.meter{position:absolute;left:18px;right:18px;bottom:11px;height:7px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
 .tile.focus .meter{background:rgba(0,0,0,.12)}
 .meter-fill{height:100%;background:#4ae37b}
 .dom-light .meter-fill{background:#f5b82e}
 .dom-climate .meter-fill{background:#47b6f5}
 .tile.focus .meter-fill{background:#177c3c}
 .tile.focus.dom-light .meter-fill{background:#c27d00 !important}
-.color-btn{border:0;background:#ececef;color:#222;border-radius:10px;padding:6px 9px;font-size:16px;line-height:1;cursor:pointer;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.color-btn{border:0;background:#e5eaf1;color:#222;border-radius:10px;padding:7px 9px;font-size:16px;line-height:1;cursor:pointer;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 .color-btn:active{background:#d4d4d8}
 .color-dot{width:14px;height:14px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
 /* The entity card (ha-card.css) over a darker screen. */
 #shade.card-open{height:1080px;background:rgba(0,0,0,.6)}
+
+/* The dock stays still while the same composited row moves inside it. */
+#bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+#hint:empty{padding:0}
+.tile.active{background:linear-gradient(135deg,#193d36,#1d2930)}
+.tile.active.dom-light{background:linear-gradient(135deg,#493722,#262831)}
+.tile.active.dom-climate{background:linear-gradient(135deg,#1b4058,#202935)}
+.tile.active.dom-cover{background:linear-gradient(135deg,#393452,#262939)}
+.tile.err{background:#432329}
+.tile.flash{background:#194c37}
+.tile .ico{width:50px;height:50px;border-radius:25px;background:transparent;color:#dae2ee}
+.tile .ico svg{width:37px;height:37px}
+.tile .nm{font-weight:600;font-size:25px;margin-top:12px}
+.tile .val{color:#d0d9e6;font-size:23px;font-weight:600;margin-top:2px}
+.tile .sub{margin-top:1px;color:#becada}
+.tile.active .ico,.tile.active .val{color:#81efd1}
+.tile.active.dom-climate .ico,.tile.active.dom-climate .val{color:#8fdfff}
+.tile.active.dom-light .ico,.tile.active.dom-light .val{color:#ffdb94}
+.tile.active.dom-cover .ico,.tile.active.dom-cover .val{color:#c2c0ff}
+.tile.dom-cover .meter-fill{background:#b4adff}
+#row .tile.focus{background:#fafbfd;color:#101820;border-color:white;-webkit-transform:scale(1.04);transform:scale(1.04)}
+#row .tile.focus .ico{background:#243143;color:#fff}
+#row .tile.focus .val{color:#2c4053}
+#row .tile.focus .sub{color:#4f6071}
+#row .tile.focus.active.dom-light .ico{background:#493722;color:#ffdb94!important}
+#row .tile.focus.active.dom-climate .ico{background:#1b4058;color:#8fdfff}
+#row .tile.focus.active.dom-cover .ico{background:#393452;color:#c2c0ff}
+#row .tile.focus.dom-cover .meter-fill{background:#594db2}
+#row .tile.focus.err .ico{background:#772333}
 </style>
 <!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
 <link rel="stylesheet" href="/assets/ha-card.css?r=2">
@@ -175,7 +183,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     x.onload = function () {
       var j = null;
       try { j = JSON.parse(x.responseText); } catch (e) {}
-      cb(j);
+      cb(j, x.responseText);
     };
     x.onerror = x.ontimeout = function () { cb(null); };
     x.send(body ? JSON.stringify(body) : null);
@@ -237,16 +245,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return useHour12 ? (h % 12 || 12) + ':' + pad(d.getMinutes()) + ' ' + (h >= 12 ? 'PM' : 'AM') : pad(h) + ':' + pad(d.getMinutes());
   }
   function tick() {
-    $('clock').className = showClock ? '' : 'off';
+    var clock = $('clock');
+    var cls = showClock ? '' : 'off';
+    if (clock.className !== cls) clock.className = cls;
     if (!showClock) return;
-    var d = new Date();
-    var h = d.getHours();
-    var m = pad(d.getMinutes());
-    if (useHour12) {
-      $('clock').textContent = (h % 12 || 12) + ':' + m + ' ' + (h >= 12 ? 'PM' : 'AM');
-    } else {
-      $('clock').textContent = pad(h) + ':' + m;
-    }
+    var time = hm(new Date());
+    if (clock.textContent !== time) clock.textContent = time;
   }
   function isOneShot(domain) {
     return domain === 'scene' || domain === 'script' || domain === 'button' || domain === 'input_button';
@@ -286,13 +290,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     // The bar's neutral greys, as on Glasshouse Home (ha-card.css).
     skin: 'bar'
   });
+  var hintTimer = null;
   function updateHint() {
+    clearTimeout(hintTimer);
+    hintTimer = null;
     if (!tiles.length || tiles[0].empty) {
       $('hint').textContent = 'Home Assistant';
       return;
     }
     if (!showHints) {
-      $('hint').textContent = '';
+      if ($('hint').textContent) $('hint').textContent = '';
       return;
     }
     var cur = tiles[focus];
@@ -303,7 +310,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     if (cur && card.canOpen(cur)) parts.push(t('habar.hint.card', 'Hold OK to open the card'));
     parts.push(t('habar.hint.close', 'Back to close'));
-    $('hint').textContent = parts.join('  ·  ');
+    var hint = parts.join('  ·  ');
+    if ($('hint').textContent !== hint) $('hint').textContent = hint;
   }
   function isFlashed(tile) {
     return !!(flashUntil[tile.id] && flashUntil[tile.id].until > Date.now());
@@ -348,33 +356,35 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       subHtml +
       meter;
   }
-  function tileHtml(tile, i) {
+  function tileHtml(tile, i, inner) {
     if (tile.empty) {
-      return '<div class="tile wide focus" data-i="0">' + tileInnerHtml(tile) + '</div>';
+      return '<div class="tile wide focus" data-i="0">' + inner + '</div>';
     }
-    return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' + tileInnerHtml(tile) + '</div>';
+    return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' + inner + '</div>';
   }
-  function applyShift() {
+  // All entity tiles have the same fixed width. Only the empty message is wider.
+  var tileWidth = 0, tileStep = 0, maxShift = 0;
+  function measureRow(nodes) {
+    tileWidth = nodes.length ? nodes[0].offsetWidth : 0;
+    tileStep = nodes.length > 1 ? nodes[1].offsetLeft - nodes[0].offsetLeft : 0;
+    var total = tileStep * (nodes.length - 1) + tileWidth;
+    maxShift = Math.max(0, total - ROOM);
+    var side = Math.round((1920 - Math.min(ROOM, total)) / 2);
+    $('bar').style.left = $('bar').style.right = (side - 32) + 'px';
+    $('head').style.left = $('head').style.right = Math.min(360, Math.max(96, side - 20)) + 'px';
+  }
+  function scrollTo(next) {
+    next = Math.max(0, Math.min(maxShift, next));
+    if (next === shift) return;
+    shift = next;
     $('row').style.webkitTransform = $('row').style.transform = 'translateX(' + (-shift) + 'px)';
   }
   function scrollToFocus() {
-    var el = $('row').querySelector('[data-i="' + focus + '"]');
-    if (!el) return;
-    var right = el.offsetLeft + el.offsetWidth;
-    shift = right > ROOM ? right - ROOM : 0;
-    applyShift();
+    scrollTo(focus * tileStep + tileWidth - ROOM);
   }
   function slide(dir) {
-    var els = $('row').querySelectorAll('.tile');
-    if (!els.length) return false;
-    var step = els[1] ? els[1].offsetLeft - els[0].offsetLeft : els[0].offsetWidth;
-    var last = els[els.length - 1];
-    var most = Math.max(0, last.offsetLeft + last.offsetWidth - ROOM);
-    var next = Math.max(0, Math.min(most, shift + dir * step));
-    if (next === shift) return false;
-    shift = next;
-    applyShift();
-    return true;
+    if (maxShift) scrollTo(shift + dir * tileStep);
+    else if (focus + dir >= 0 && focus + dir < tiles.length) setFocus(focus + dir, true);
   }
   function render(skipScroll) {
     var rowEl = $('row');
@@ -400,23 +410,37 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       lastTileInner = [];
       for (var i = 0; i < tiles.length; i++) {
         lastTileInner.push(tileInnerHtml(tiles[i]));
-        html += tileHtml(tiles[i], i);
+        html += tileHtml(tiles[i], i, lastTileInner[i]);
       }
       rowEl.innerHTML = html;
+      measureRow(rowEl.childNodes);
     }
     updateHint();
-    if (!skipScroll) scrollToFocus();
+    if (!skipScroll || !same) scrollToFocus();
     card.render();
   }
+  // If focus moves again inside the 100 ms scale transition, stop animating
+  // individual tiles. The row still glides and the selected tile stays enlarged.
+  var lastMove = 0;
   function setFocus(i, byPointer) {
     if (!tiles.length || tiles[0].empty) return;
-    focus = (i + tiles.length) % tiles.length;
+    var next = (i + tiles.length) % tiles.length;
+    if (next === focus) return;
+    var at = Date.now();
+    var motion = lastMove && at - lastMove < 100 ? 'fast' : '';
+    lastMove = at;
+    if ($('row').className !== motion) $('row').className = motion;
+    var previous = focus;
+    focus = next;
     var nodes = $('row').childNodes;
-    for (var k = 0; k < nodes.length; k++) {
-      var tile = tiles[k];
-      if (tile) nodes[k].className = tileClass(tile, k);
-    }
-    updateHint();
+    nodes[previous].className = tileClass(tiles[previous], previous);
+    nodes[focus].className = tileClass(tiles[focus], focus);
+    // Alternating between lights and switches would repaint the hint on
+    // every step. Let the highlight settle before showing the next hint.
+    if (motion && showHints) {
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(updateHint, 100);
+    } else updateHint();
     if (!byPointer) scrollToFocus();
   }
   function openWindow() {
@@ -443,6 +467,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function close() {
     if (closing) return;
     closing = true;
+    clearTimeout(hintTimer);
     clearTimeout(okTimer);
     okTimer = null;
     okDown = false;
@@ -487,16 +512,21 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
   }, PAGE_CHECK_MS);
   function showFallback(title, sub) {
+    lastState = '';
     tiles = [{ empty: true, id: '_empty', domain: 'sensor', label: title, valueText: sub }];
     focus = 0;
     render();
     if (document.body.className !== 'on') openWindow();
   }
+  // A cached bar can poll every second. Compare the entire reply so a change
+  // to translated labels, options or the page version still reaches the bar.
+  var lastState = '';
   function loadState(silent) {
     var mySeq = ++seq;
-    request('GET', '/api/ha/bar/state?t=' + Date.now(), null, function (j) {
-      if (j && j.text && typeof j.text === 'object') words = j.text;
+    request('GET', '/api/ha/bar/state?t=' + Date.now(), null, function (j, raw) {
       if (mySeq !== seq || closing) return;
+      if (silent && raw && raw === lastState && !card.isOpen()) return tick();
+      if (j && j.text && typeof j.text === 'object') words = j.text;
       if (!j || !j.ok) {
         if (!silent) showFallback(t('habar.unavailable', 'Home Assistant unavailable'), t('habar.unavailableHint', 'Check the Glasshouse dashboard'));
         return;
@@ -519,6 +549,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         if (!silent) showFallback(t('habar.empty', 'No entities on bar yet'), t('habar.emptyHintTab', 'Add entities on the Home Assistant tab'));
         return;
       }
+      lastState = raw;
       tiles = j.tiles;
       if (focus >= tiles.length) focus = 0;
       render(silent);
@@ -547,6 +578,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var targetId = cur.id;
     var targetDomain = cur.domain;
     var targetState = cur.state;
+    // An older poll must not overwrite an action. The next poll must also
+    // restore the old state if the device reverted to it.
+    seq++;
+    lastState = '';
     busyId = targetId;
     render(true);
     request('POST', '/api/ha/bar/act', { id: targetId, action: action, value: value, prevState: targetState }, function (r) {
@@ -557,6 +592,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         return close();
       }
       if (r && r.ok && r.tile) {
+        lastState = '';
         for (var i = 0; i < tiles.length; i++) {
           if (tiles[i].id === r.tile.id) { tiles[i] = r.tile; break; }
         }

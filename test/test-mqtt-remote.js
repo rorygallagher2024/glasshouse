@@ -16,7 +16,7 @@ var start = source.indexOf("  mqttClient.on('message', function(topic, payload)"
 var end = source.indexOf('\n  /*\n   * A connection attempt', start);
 assert.ok(start > 0 && end > start, 'the MQTT command handler is found in tvweb.js');
 
-var handler, keys = [], timers = [];
+var handler, keys = [], timers = [], uses = 0;
 vm.runInNewContext(source.slice(start, end), {
   mqttClient: { on: function (name, callback) { handler = callback; } },
   mqttTopics: { commands: 'test/command/' },
@@ -25,12 +25,14 @@ vm.runInNewContext(source.slice(start, end), {
   console: { log: function () {} },
   doControl: function (action, value, callback) { keys.push(action + ':' + value); callback({ ok: true }); },
   setTimeout: function (fn, delay) { timers.push(delay); },
-  publishTelemetry: function () {}
+  publishTelemetry: function () {},
+  idlePowerOff: { used: function () { uses++; } }
 });
 
 for (var i = 0; i < 20; i++) handler('test/command/rcu', i % 2 ? 'right' : 'left');
 assert.strictEqual(keys.length, 20, 'every key is sent');
 assert.strictEqual(timers.length, 0, 'no key schedules a telemetry read');
+assert.strictEqual(uses, 20, 'each command counts as someone using the TV');
 console.log('  ✓ twenty remote keys schedule no telemetry read');
 
 keys = [];

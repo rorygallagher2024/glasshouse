@@ -346,6 +346,8 @@ var SOUND_OUTPUTS = {
   ext_speaker_arc: 'HDMI ARC',
   headphone: 'Headphone / AUX',
   bt_soundbar: 'Bluetooth',
+  // The C9's volume service names the same output this way.
+  ext_speaker_bt: 'Bluetooth',
   tv_external_speaker: 'TV Speaker + Optical',
   tv_speaker_bluetooth: 'TV Speaker + Bluetooth',
   // tv_speaker_bluetooth with the Bluetooth mode on surround, as the volume
@@ -372,6 +374,13 @@ function soundOutput(raw) {
       output.replace(/_/g, ' ').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }),
     label: snakeCase(output)
   };
+}
+
+// The live state has display names, the audio service has route ids. The TV
+// can report the same Bluetooth output for headphones and speakers.
+function headphoneOutput(raw) {
+  var name = soundOutput(raw).display;
+  return /^(TV Speaker \+ )?(Headphones?( \/ AUX)?|Bluetooth|Bt Audio)$/i.test(name);
 }
 
 /*
@@ -522,6 +531,7 @@ module.exports = {
   pictureMode: pictureMode,
   SOUND_OUTPUTS: SOUND_OUTPUTS,
   soundOutput: soundOutput,
+  headphoneOutput: headphoneOutput,
   audioCodec: audioCodec,
   audioImmersive: audioImmersive,
   LOGO_DIMMING: LOGO_DIMMING,

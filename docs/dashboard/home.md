@@ -20,7 +20,14 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    Hover to focus, click to open, and rest near row edges to glide across off-screen tiles. Scroll wheel and arrow keys preserve focused tiles and scroll positions when returning from an app. **Up** and **Down** move to the tile directly above or below.
+    Hover to focus, click to open, and rest near row edges to glide across off-screen tiles. Home remembers the focused tile and scroll position when you return from an app. **Up** and **Down** move to the tile directly above or below.
+
+    Under **Behavior & startup → Navigation**, choose **Magic Remote wheel**. Minimal and uploaded launchers show **Navigation** directly. **Up and down** moves between rows, like the arrow keys. **Left and right** is the default.
+
+    With **Left and right**, turn the wheel to scroll a long row one tile per notch. When the whole row fits or the pointer is off, the highlight moves instead. It stops at either end. Press the wheel to open the highlighted tile, or move the pointer to choose another.
+
+    ![Glasshouse highlighted in the Apps row](../screenshots/home-wheel-before.jpg)
+    ![YouTube highlighted after one notch down](../screenshots/home-wheel-after.jpg)
 
 -   **Inputs & connected devices**
 
@@ -38,7 +45,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    The starred channels of your IPTV lineup, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#iptv).
+    The channels of your IPTV lineup put on Home, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#iptv).
 
 -   **Sport now**
 
@@ -134,10 +141,14 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
 ## Inputs and connected devices
 
+The standard layout fits four inputs across the screen. Each HDMI device shows its port and connection status below its name.
+
+![Four inputs on Glasshouse Home with sample apps and guide data](../screenshots/home-inputs.jpg)
+
 The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/casting sources:
 
 * **Live TV tuner:** A **TV** tile comes first on TVs with channels tuned, showing the last active channel; selecting it opens Live TV.
-* **HDMI ports and CEC devices:** Each HDMI port is listed, alongside separate tiles for connected HDMI-CEC devices discovered through an AV receiver or soundbar (for example, *"HDMI 2, through STEREO 70s"*). Selecting a CEC tile wakes the device and switches intermediary receivers to that source.
+* **HDMI ports and CEC devices:** Each HDMI port is listed, alongside separate tiles for connected HDMI-CEC devices discovered through an AV receiver or soundbar (for example, *"HDMI 2, through STEREO 70s"*). A receiver listed as both a tuner and an audio system at the same address and under the same name appears once. Selecting a CEC tile wakes the device and switches intermediary receivers to that source.
 * **Media servers, USB, AirPlay & Screen Share:** Attached USB storage, AirPlay, Screen Share, LG's All Inputs / Home Hub, and (when **Show media servers** is switched on under [Inputs](inputs.md#your-inputs)) discovered DLNA media servers are offered alongside your HDMI inputs. Screen Share opens Home Hub's guide to sharing a phone's screen, and is offered only where Home Hub has that guide: LG's Screen Share app itself opens only while a phone is connected. Where AirPlay is also on the Apps row, Glasshouse Bar shows it there only, so hiding it there hides it from the Bar.
 * **Device icons:** Each tile automatically picks an icon matching the source or device name (console, handheld, streaming box, soundbar, disc player, PC, cable box, media server, USB, AirPlay, Screen Share, or HDMI plug).
 * **Customising inputs:** Renaming, showing/hiding, reordering, and **Hide inputs with nothing connected** live on the [Inputs tab](inputs.md#your-inputs) so they can be arranged whether a Glasshouse launcher or the [Glasshouse Input bar](inputs.md#glasshouse-input-bar) is in use. Inputs can also be reordered and hidden directly in arrange mode on Glasshouse Home. An input keeps its name, place and hiding when the TV starts or stops listing the device on it, as many consoles and boxes drop off that list when switched off; where a port has two devices, such as a console behind a receiver, each keeps its own.
@@ -156,12 +167,14 @@ The **Recommended** row surfaces content cards provided by installed streaming a
 
 When Glasshouse is connected to Home Assistant and at least one entity is configured in the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar) on the **Home Assistant** tab, a **Home Assistant** row toggle appears under **Rows and tiles** on the web dashboard and under **Rows** on the TV app (off by default).
 
+The selected tile has a light background, like the Home Assistant bar. Device names and readings line up across the row, with level indicators along the bottom.
+
 * **Shared entity list:** Displays and controls the same entities configured for the control bar (`habar.json`), without maintaining a separate list.
 * **Sensors:** a temperature, humidity, power or other sensor shows its reading, with an icon for what it measures, and is not toggled.
 * **Inline control:** **OK** or clicking a tile toggles a switch, light, climate device, cover, or lock, or runs a scene, script, or button (a climate device switched back on returns to the mode it was in, such as drying, and its tile names it as a state, **Drying**, where the card's buttons say what each mode does, **Dry**); clickable step buttons on focused adjustable tiles (**−** and **+**, or **▼** and **▲** on a cover, here and on the Home Assistant bar) or **Ch +** / **Ch -** on the remote adjust brightness, fan percentage, cover state, or target temperature while leaving **Up** and **Down** for row navigation. Where **Ch +** and **Ch -** are set to **Brightness up** and **Brightness down** on the [Remote](remote.md) tab, they step the tile in focus instead while one that steps has focus, and set the TV's brightness everywhere else. A tile gives its state first and then how far, as **Closed · 0%** on a cover and **On · 64%** or **Off · 0%** on a dimmable light or a fan, and a climate device what it is doing and the room's temperature, **Heating · 21.0°**, with its target under them.
 * **Entity card:** Holding **OK** on a tile (with the arrows or the Magic Remote pointer), or clicking a light's colour dot, opens the entity's card in the middle of the screen, as Home Assistant's own card does: its name and state, its last 24 hours from Home Assistant's history (a line for a reading in numbers, and for a climate device its room temperature with the target set as a dashed line, the scale on the left and the values now above it; bands of state for anything else), and its choices. A light offers brightness and saturation as sliders the height of the card on its left, and to their right its history, brightness presets, a colour slider with colour swatches, a white slider within the bulb's Kelvin range with white presets, and on and off; a climate device its modes, with a target temperature slider the height of the card on its left in the entity's own steps and range, with **−** and **+** under it (two, heat to and cool to, where it keeps a range), and, where the entity has them, its fan modes, vertical and horizontal swing, a target humidity slider and, last, its presets (named air direction where they are a Mitsubishi i-See sensor's), with what it is doing and the room's humidity under its reading; a cover open, stop and close, with a position slider the height of the card on its left, **−** and **+** under it, and position presets of 0 to 100%, where its position can be set (on a climate device and a cover the arrows only move between the tall slider and the **−** and **+** under it, which change it with **OK**, while the pointer, the wheel and, with the slider in focus, **Ch +** and **Ch -** move the slider itself; a light's tall sliders move with **Up** and **Down**, and every slider with **Ch +** and **Ch -** while it has focus; **Left** and **Right** go between the tall sliders and the rest); a fan on and off and a speed slider; a switch on and off; a lock lock and unlock; a scene or script runs. **Left** and **Right** move a slider, faster while held, and the value goes to Home Assistant once they rest; the pointer sets it where it clicks, and the Magic Remote's wheel moves a slider while the pointer is over it, a step a notch. While Home Assistant is asked, a choice on its way or the history coming, a green bar pulses under the card's icon, and the tile under the card stays as it is. The card has its tile's ground and border, as the tile has them on, off or failed. A sensor, or an entity with control withheld, shows its state and history only. Its hint line follows **Button hints** on the Home Assistant tab. The day's history is read from Home Assistant at most every five minutes per entity, a sensor's from its 5-minute statistics where it has them. **Back** closes it. The [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar) opens the same card. Holding **OK** on a camera still opens Arrange mode, as **OK** already opens its card.
 
-![Home Assistant row on Glasshouse Home showing interactive light, thermostat, switch, fan, blinds, lock and scene tiles](../screenshots/home-ha-row.png)
+![Home Assistant row with a light selected beside a thermostat, switch, fan, blinds and lock](../screenshots/home-ha-row.png)
 
 ## Search
 
@@ -334,14 +347,15 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
 
 ![Home customisation on a C2, grouped under Starting up, Layout, Shown on Home, Live preview, Search and Animations](../screenshots/home-customisation.png)
 
+* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
-    * **Starting up:** Open Home at power-on, Let LG's Home open at power-on, Unresponsive remote control after a wake, Hide LG's Home while the TV starts.
     * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Clock position, Icon shape.
-    * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, Card transparency, Pulse on the app in focus, Sound when moving with the buttons, Sound when moving with the pointer, Weather, Remote battery, Picture details, CEC addresses.
+    * **Navigation:** Magic Remote pointer, wheel direction and sounds for pointer and button navigation.
+    * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, Card transparency, Pulse on the app in focus, Weather, Remote battery, Picture details, CEC addresses.
     * **Live preview:** Live preview, with Preview sound, Keep the preview on, Preview in the tile and Preview size once it is on.
     * **Search.**
     * **Animations:** Fade in and out, Wallpaper drift, Wallpaper cross-fade, Smooth scrolling, Sliding panels.
-* While LG's Home is: **Open Home at power-on**, **Home screen layout** and **Hide home screen system apps**.
+* While LG's Home is: **Home screen layout** and **Hide home screen system apps** (with **Open Home at power-on** in **Starting up** above).
 
 Each appears where the TV has it. A TV Glasshouse Home is not offered on, such as a webOS 8 TV, still has the Home tab for these; there it holds Open Home at power-on and whichever of LG's Home options the TV has. The TV app's Home section has the same rows.
 
@@ -398,8 +412,9 @@ Each kind of motion has its own switch:
 * **Fade in and out (off by default):** Fades Glasshouse Home out before an app, input, channel, or recent app opens, and back in when returning. **Notifications** and **Search** open over Home without fading. Switching the TV off and on does not fade: Home is back as it was left.
 * **Wallpaper drift (on by default):** The picture shifts sideways by one display pixel every 3.75 seconds without zooming, to reduce image retention on OLED panels.
 * **Wallpaper cross-fade (on by default):** Cross-fades smoothly from one part of the day's background to the next.
-* **Smooth scrolling (on by default):** Rows glide smoothly to the focused tile rather than jumping abruptly.
+* **Smooth scrolling (on by default):** Rows glide to the focused tile. Turning the wheel up or down changes direction mid-glide. The fade at the top returns when the wheel stops. Turn this off to move straight to the focused tile.
 * **Sliding panels (on by default):** Slides Recent apps, Search, and More apps smoothly in and out.
+* **Snow (off by default):** Snowflakes drift down over Home, each at its own size, speed and sway: **In December** only, **When it snows**, or **Always**. **When it snows** follows the weather Glasshouse Home shows, from Home Assistant's weather entity or the internet (see **Weather**): the flakes start when its condition becomes snowy, or snow and rain, and stop when it changes, so the weather must be on. **Snow settles on the tiles** (on by default, shown once Snow is on): while it snows on Home, a little snow builds up on the app icons and the tops of the tiles in four steps over about five minutes, unevenly from tile to tile and never over their names, also while the screen saver is over Home, and melts a step a minute once it stops falling. Leaving Home for an app, an input or a channel, or switching Snow or its settling off, clears it. Once the snow lies two steps deep and the weather on Home is −5° or colder, icicles grow under the app icons, short of their names. The flakes are taken off the page under the screen saver and while Home is hidden, and hidden while a channel, the guide, Search, a folder or Recent apps is open.
 
 ### Behavior & startup
 
@@ -419,21 +434,39 @@ Shown only while Quick Start+ is off, the only time it changes anything. Off by 
 
 While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, from Home Assistant say, opens Home as the remote's power button does. LG's software otherwise starts the last input under it, and a console or set-top box on that input can wake with the TV over HDMI-CEC. This applies from the TV's next start.
 
+#### Start on Glasshouse Home (experimental)
+
+Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
+
+Without it, the TV starts on its last input, and **Open Home at power-on** can only switch to Glasshouse Home once Glasshouse has started, 25 to 35 seconds in. Until then the last input, LG's Home, or a black screen is on screen. With it, Glasshouse Home is one of the TV's inputs and the one the TV starts on, so the TV opens it itself, about 20 seconds after a cold start. The Glasshouse logo shows on black until Glasshouse Home is ready, 35 to 45 seconds after power-on. A wake from Quick Start+ opens it straight away.
+
+Glasshouse makes it the TV's last input again each time the TV is switched off, whatever was on screen. A device on an HDMI input is then no longer switched on with the TV over HDMI-CEC.
+
+LG's own input list (Home Hub on webOS 9) shows it as an input, named after the launcher it opens: Glasshouse Home, or the launcher chosen in its place. Choosing it there opens that launcher. Glasshouse's own lists of inputs and apps leave it out.
+
+Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2).
+
+#### Navigation
+
+![Magic Remote pointer, wheel direction and sound controls](../screenshots/home-wheel-direction.png)
+
+* **Magic Remote pointer:** On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and moving the remote no longer moves the focus, so use the arrow keys or wheel to move and OK to open the highlighted tile. Apps, inputs and LG's menus keep the pointer.
+* **Magic Remote wheel:** Glasshouse Home moves along a row or between rows. Glasshouse Minimal switches between Apps and Inputs with **Left and right**, or moves through the list with **Up and down**. Glasshouse Bar always moves along its single row. Prism 3D 1.1.2 moves between tiles or between its Apps, Inputs and Home Assistant rows. Other installed launchers can use the same preference through the launcher API. External pages handle the wheel themselves.
+* **Sound when moving with the pointer:** The same choices for focus moved by the Magic Remote's pointer or wheel, and for a click. It is unavailable while Magic Remote pointer is off, and not shown with no Magic Remote paired. Until Home's settings are first saved after updating, it takes the buttons' sound; **Your own** is the file uploaded above.
+* **Sound when moving with the buttons:** Off by default. A sound plays through the TV each time an arrow key moves focus to another tile, and each time OK or Back is pressed (once, however long it is held), or Left or Right opens or closes the channel list while playing, in Home's rows, the TV guide and the channel list while playing: **Click** or **Rollover**, from Kenney's UI Audio (CC0), at half their recorded volume, or **Your own**. The play button beside the choice plays it in the browser. With **Your own** chosen, **Upload a sound** takes an OGG, WAV or MP3 file of up to 512 KB, played as it is, and **Remove** deletes it; Home uses a new one within a few seconds. It is kept on the TV as `/var/lib/tvweb/home-sounds/nav.ogg` (or `nav.wav`, `nav.mp3`), so it can also be copied there over SSH.
+
 #### Badges and labels
 
 Individual toggles in the **Shown on Home** section control informative badges across the interface:
 
 * **Last watched:** Displays the most recently active source in the top strip and highlights its tile. Behind an AV receiver, Last watched names the specific active downstream device (e.g. the console rather than the receiver) whenever recorded by the TV; if unrecorded, all connected devices on the port are named. The top strip stays empty until the saved layout loads. Switching it off leaves the clock in place.
 * **App count:** Displays the count of visible vs total apps (e.g. *"4 of 18 shown"*) next to the Apps row header. (Hidden in Alternative View).
-* **App labels:** Shows or hides app names beneath app icons on Glasshouse Home and Glasshouse Bar. Switched off, only the icons appear. Individual apps can also be renamed inline under **Rows and tiles** → **Apps** on the web dashboard, applying across Glasshouse Home, Glasshouse Minimal, and Glasshouse Bar (clearing a custom name restores the TV's own title).
+* **App labels:** Shows names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar. When using Glasshouse Bar, find **App labels** beside **Clock**. Input names stay visible. Individual apps can also be renamed inline under **Rows and tiles** → **Apps** on the web dashboard, applying across Glasshouse Home, Glasshouse Minimal, and Glasshouse Bar (clearing a custom name restores the TV's own title).
 * **Apps as cards:** Off by default. Switched on, apps show as wide dark cards rather than square icons, with a logo of your own on each where you add one (see [Card icons](#card-icons)); the name shows under the card in focus. An app with no card icon shows its own icon on the card.
 * **Card transparency:** With apps as cards, how see-through the cards not in focus are, from Solid to 90% (20% by default). The card in focus is always solid.
 * **Pulse on the app in focus:** Off by default. The ring around the app in focus breathes, with a soft glow around it, as a card or a square tile. Both the ring and the glow take the accent of Home's colours. The frame of the channel in focus in the TV guide and in the player's channel list breathes too.
-* **Sound when moving with the buttons:** Off by default. A sound plays through the TV each time an arrow key moves focus to another tile, and each time OK or Back is pressed (once, however long it is held), or Left or Right opens or closes the channel list while playing, in Home's rows, the TV guide and the channel list while playing: **Click** or **Rollover**, from Kenney's UI Audio (CC0), at half their recorded volume, or **Your own**. The play button beside the choice plays it in the browser. With **Your own** chosen, **Upload a sound** takes an OGG, WAV or MP3 file of up to 512 KB, played as it is, and **Remove** deletes it; Home uses a new one within a few seconds. It is kept on the TV as `/var/lib/tvweb/home-sounds/nav.ogg` (or `nav.wav`, `nav.mp3`), so it can also be copied there over SSH.
-* **Sound when moving with the pointer:** The same choices for focus moved by the Magic Remote's pointer or wheel, and for a click. It is unavailable while Magic Remote pointer is off, and not shown with no Magic Remote paired. Until Home's settings are first saved after updating, it takes the buttons' sound; **Your own** is the file uploaded above.
 * **Picture details:** Displays the active picture preset, OLED light / backlight level, and signal format in the top-right corner.
 * **CEC addresses:** Displays physical HDMI-CEC port addresses (such as `1.0.0.0` or `2.1.0.0`) on each input tile.
-* **Magic Remote pointer:** On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and moving the remote no longer moves the focus, so only the arrow keys move around Home; OK opens the tile in focus. The wheel still scrolls the rows. Apps, inputs and LG's menus keep the pointer.
 
 #### Weather badge
 
@@ -531,6 +564,8 @@ For LG's own Home screen, whichever launcher is chosen.
 Hides built-in LG apps that can't be uninstalled, such as Gallery, Music, Sports, Alexa and the User Guide, from the Home screen ribbon. Each app is a tile, dimmed and marked **Hidden** while hidden; choosing one hides or shows it. The apps themselves stay on the TV, and switching the feature off brings every one back. The Web Browser is not offered: hidden, it no longer opens, and saved web pages and links from other apps open in it. A TV that had it hidden shows it again.
 
 On webOS 7, 9, 10, and 11, hidden apps come back hidden at each cold boot without restarting the app manager. On webOS 3 to 6 the app manager is restarted to read them, when a tile is hidden and at each cold boot, which can blank the screen for a moment before the active input returns, and the section says so.
+
+On webOS 2, the TV's own delete hides the app, as LG's Home does for apps that can be deleted there, so only those can be hidden: the preinstalled store apps such as Netflix, Amazon and BBC iPlayer, and not LG's built-in apps. It needs no restart, stays at every boot, and is offered without turning on the experimental feature. An app shown again comes back after the TV next restarts, or straight away with the experimental feature on, which restarts the app manager. Showing all brings back only the apps Glasshouse hid: apps deleted with LG's own menu stay deleted.
 
 It is for LG's Home, and is not offered while Glasshouse Home is on, which hides apps itself from [Arranging](#arranging) or the Apps row. Switching Glasshouse Home on switches it off, and the apps it was hiding stay hidden in Glasshouse Home, apart from any in More apps. Switching back to LG's Home, they show there again until it is switched on again.
 

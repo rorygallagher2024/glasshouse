@@ -3,7 +3,9 @@
   "version": "1.2.0",
   "runtime": "web",
   "main": "web/index.html",
-  "requires": { "webos": 10 },
+  "requires": {
+    "webos": 10
+  },
   "name": {
     "ar": "فيديو",
     "de": "Video",
@@ -12,12 +14,14 @@
     "fr": "Vidéo",
     "hu": "Videó",
     "it": "Video",
+    "lt": "Vaizdo įrašai",
     "pl": "Wideo",
     "pt": "Vídeo",
     "pt-br": "Vídeo",
     "ru": "Видео",
     "en": "Video",
     "cs": "Video",
+    "sr": "Video",
     "sv": "Video",
     "tr": "Video",
     "vi": "Video"
@@ -30,12 +34,14 @@
     "fr": "Vidéos sans son de la liste Home, avec sous-titres synchronisés lorsqu’ils sont disponibles.",
     "hu": "Némított videók a Home lejátszási listájából, időzített feliratokkal, ha vannak.",
     "it": "Video senza audio dalla playlist di Home, con sottotitoli temporizzati quando disponibili.",
+    "lt": "Nutildyti vaizdo įrašai iš Home grojaraščio, su laiku sinchronizuotais subtitrais, kur jų yra.",
     "pl": "Filmy bez dźwięku z playlisty Home, z napisami czasowymi, jeśli są dostępne.",
     "pt": "Vídeos sem som da lista do Home, com legendas sincronizadas quando disponíveis.",
     "pt-br": "Vídeos sem som da playlist do Home, com legendas sincronizadas quando disponíveis.",
     "ru": "Видео без звука из списка Home с временными подписями, если они доступны.",
     "en": "Muted videos from the Home playlist, with timed captions where available.",
     "cs": "Videa bez zvuku z playlistu Home s časovanými titulky, pokud jsou k dispozici.",
+    "sr": "Utišani video-snimci sa početne plejliste, sa titlovima gde su dostupni.",
     "sv": "Ljudlösa videor från Home-spellistan, med tidsstyrda bildtexter där de finns.",
     "tr": "Home oynatma listesindeki sessiz videolar, varsa zamanlı altyazılarla.",
     "vi": "Video tắt tiếng từ danh sách phát của Màn hình chính, kèm chú thích theo thời gian khi có sẵn."

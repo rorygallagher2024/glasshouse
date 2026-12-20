@@ -423,7 +423,7 @@ if [ -n "$stock_type" ] && [ "$stock_type" != "qml" ]; then
   luna-send -n 1 luna://com.webos.applicationManager/releaseBlockSystemApp '{"id":"com.webos.app.screensaver"}' >/dev/null 2>&1 || true
 fi
 held=0
-if [ -n "$stock_type" ] && [ "$stock_type" != "qml" ] && [ "$webos_major" != "10" ] && [ "$webos_major" != "11" ]; then
+if [ -n "$stock_type" ] && [ "$stock_type" != "qml" ] && [ "$webos_major" != "2" ] && [ "$webos_major" != "10" ] && [ "$webos_major" != "11" ]; then
   if grep -Eq '"(allowExperimentalScreensavers|allowOnWebos10)"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/config.json 2>/dev/null; then
     echo "$(date): allowExperimentalScreensavers set - custom screen saver not held back"
   else
@@ -460,6 +460,9 @@ if [ -f /var/lib/tvweb/screensaver/.tvweb-screensaver ]; then
         echo "$(date): sam read the screen saver again after a block and release, without a restart"
       elif sam_nudge && sam_reports com.webos.app.screensaver "\"type\": *\"$staged_type\""; then
         echo "$(date): sam read the screen saver again, without a restart"
+      elif [ "$webos_major" = "2" ] && { initctl restart sam >/dev/null 2>&1 || true; } &&
+           sam_reports com.webos.app.screensaver "\"type\": *\"$staged_type\""; then
+        echo "$(date): sam restarted to read the screen saver again (webOS 2)"
       else
         # sam still runs LG's: put LG's files back under it rather than restart it.
         umount "$ssapp" 2>/dev/null || true
@@ -492,7 +495,13 @@ elif { [ -z "$stock_type" ] || [ "$stock_type" = "qml" ] ||
   tile_hiding_allowed=1
 fi
 
-if [ "$tile_hiding_allowed" -ne 1 ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ]; then
+if [ -f /etc/palm/schemas/sam/deletedSystemAppList.schema ] &&
+   [ -f /etc/palm/schemas/sam/applicationManager.removeLaunchPoint.schema ] &&
+   [ ! -f /etc/palm/schemas/sam/applicationManager.blockSystemApp.schema ]; then
+  # webOS 2: sam keeps hidden tiles in its own deletedSystemAppList.json
+  # (lib/apps.js), so there is nothing to mount at boot.
+  :
+elif [ "$tile_hiding_allowed" -ne 1 ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ]; then
   echo "$(date): tile hiding disabled in config (allowTileHiding not true)"
 elif [ "$tile_hiding_allowed" -eq 1 ] && [ ! -f /var/lib/tvweb/.from-homebrew-channel ] && [ -f /var/lib/tvweb/tile_hiding_enabled ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ] && [ -f /var/lib/tvweb/hidden_apps ]; then
   mounted=0

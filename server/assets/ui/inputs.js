@@ -4,6 +4,34 @@ const INPUT_BAR = 'com.tvweb.inputbar';
 let inputsData = null;
 let inputsCat = null;
 let inputsSaving = false;
+let inputsTopView = 'inputs';
+let inputsAllowCommunity = false;
+
+function setInputsTopView(view) {
+  inputsTopView = view === 'community' && inputsAllowCommunity ? 'community' : 'inputs';
+  syncInputsTopView(inputsAllowCommunity);
+  if (inputsTopView === 'community' && typeof commState === 'object' && commState.nosignal && !commState.nosignal.loaded && typeof loadCommunity === 'function') {
+    loadCommunity('nosignal', false);
+  }
+}
+
+function syncInputsTopView(allow) {
+  inputsAllowCommunity = !!allow;
+  const pane = q('inputspane');
+  const nav = q('inputs-top-subnav');
+  const commBtn = q('inputs-top-community');
+  if (commBtn) commBtn.hidden = !inputsAllowCommunity;
+  if (!inputsAllowCommunity && inputsTopView === 'community') inputsTopView = 'inputs';
+  if (nav) {
+    nav.hidden = !inputsAllowCommunity;
+    const btns = nav.querySelectorAll('button[data-inputs-top]');
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-inputs-top') === inputsTopView);
+    }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
+  }
+  if (pane) pane.setAttribute('data-inputs-top', inputsTopView);
+}
 
 async function loadInputs() {
   // The remote keys say whether a key opens the input bar; the Apps data has them.
@@ -266,6 +294,7 @@ async function setInputKey(ours) {
  */
 let nsListKey_ = '';
 let nsCommunityPreviews = {};
+let nsCommunityUpdates = {};
 let nsCommPreviewRequested = false;
 
 function nsPreviewUrl(url) {
@@ -309,7 +338,8 @@ function noSignalScreens(ns, mode) {
       ? `<div class="ss-meta bad">${esc(s.problem)}</div>`
       : (bits ? `<div class="ss-meta">${esc(bits)}</div>` : '') + (cautions ? `<div class="ss-meta warn">${esc(cautions)}</div>` : '');
     list.push({ id: s.localId, name: s.label || s.id, desc: s.description || '', meta: meta, broken: !!s.problem,
-      preview: nsPreviewUrl(s.preview || nsCommunityPreviews[s.id] || ''), community: true });
+      preview: nsPreviewUrl(s.preview || nsCommunityPreviews[s.id] || ''),
+      updateVersion: nsCommunityUpdates[s.id] || '', community: true });
   });
   return list;
 }
@@ -321,12 +351,23 @@ function nsLastSaver() {
 
 function nsSyncCommunityPreviews(items) {
   let changed = false;
+  const nextUpdates = {};
   (items || []).forEach(it => {
-    if (it && it.id && it.previewUrl && nsCommunityPreviews[it.id] !== it.previewUrl) {
+    if (!it || !it.id) return;
+    if (it.previewUrl && nsCommunityPreviews[it.id] !== it.previewUrl) {
       nsCommunityPreviews[it.id] = it.previewUrl;
       changed = true;
     }
+    if (it.installed && it.updateAvailable && !it.revoked && it.version) {
+      nextUpdates[it.id] = it.version;
+    }
   });
+  const prevKeys = Object.keys(nsCommunityUpdates);
+  const nextKeys = Object.keys(nextUpdates);
+  if (prevKeys.length !== nextKeys.length || nextKeys.some(k => nsCommunityUpdates[k] !== nextUpdates[k])) {
+    nsCommunityUpdates = nextUpdates;
+    changed = true;
+  }
   if (changed && inputsData) renderNoSignal();
 }
 
@@ -341,28 +382,26 @@ function renderNoSignal() {
   const count = t('inputs.noSignal.count', '{n} No Signal screens', { n: screens.length });
   if (q('ns-gallery-count').textContent !== count) q('ns-gallery-count').textContent = count;
   const box = q('ns-list');
-  const key = (locked ? '1' : '0') + '|' + mode + '|' + screens.map(s => [s.id, s.preview, s.name, s.desc, s.meta || ''].join(':')).join('\n');
+  const key = (locked ? '1' : '0') + '|' + mode + '|' + screens.map(s => [s.id, s.preview, s.updateVersion || '', s.name, s.desc, s.meta || ''].join(':')).join('\n');
   if (key !== nsListKey_) {
     nsListKey_ = key;
     box.innerHTML = screens.map(s => galleryCardHtml({
       attr: 'ns', id: s.id, on: s.id === mode, disabled: locked || s.broken,
-      preview: s.preview, name: s.name, desc: s.desc, meta: s.meta
+      preview: s.preview, name: s.name, desc: s.desc, meta: s.meta, updateVersion: s.updateVersion
     })).join('');
   }
   const cur = screens.find(s => s.id === mode);
   fillGalleryHero('ns', cur
     ? { title: cur.name, desc: cur.desc, meta: cur.meta, preview: cur.preview }
     : { title: mode });
-  // A catalog screen without a picture of its own: the catalog's, once read.
-  if (!nsCommPreviewRequested && typeof loadCommunity === 'function' && screens.some(s => s.community && !s.preview)) {
+  // Check the catalog once per session whenever a community screen is installed,
+  // both for previews and to surface available updates.
+  if (!nsCommPreviewRequested && typeof loadCommunity === 'function' && screens.some(s => s.community) &&
+      (typeof commState !== 'object' || !commState.nosignal || (!commState.nosignal.loaded && !commState.nosignal.busy))) {
     nsCommPreviewRequested = true;
     loadCommunity('nosignal', false);
   }
-  const commDisc = q('disc-ns-community');
-  if (commDisc) {
-    commDisc.hidden = !ns.custom && !ns.art;
-    if (!commDisc.hidden && commDisc.open && typeof loadCommunity === 'function') loadCommunity('nosignal', false);
-  }
+  syncInputsTopView(!!(ns.custom || ns.art));
   // While the picture frame is the No Signal screen: what it shows now, and its
   // settings, shared with the Screensaver tab.
   const frame = q('inputs-frame');

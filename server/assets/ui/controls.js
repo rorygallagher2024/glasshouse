@@ -379,6 +379,11 @@ async function sendCommand(action, value) {
     } else {
       clearErr();
     }
+    // The one signal info button: lit while LG's overlay is up.
+    if (action === 'signalInfo' && typeof j.shown === 'boolean' && q('btn-signalinfo')) {
+      q('btn-signalinfo').classList.toggle('on', j.shown);
+      q('btn-signalinfo').setAttribute('aria-pressed', String(j.shown));
+    }
     setTimeout(tick, 320);
     return j;
   } catch (e) {
@@ -1022,11 +1027,14 @@ async function powerAction(a) {
   if (confirm(msg)) sendCommand(a);
 }
 
+let ctlAllowControl = true;
 // Switched off in config.json, the power buttons are not offered at all.
 fetch(api('/api/caps')).then(r => r.json()).then(cp => {
+  ctlAllowControl = cp.allowControl !== false;
   if (!cp.allowPower) q('pwset').hidden = true;
   applyPointerSettings({ enabled: cp.pointer, transport: cp.pointerTransport,
     updatesPerSecond: cp.pointerRate, allowControl: cp.allowControl });
+  if (q('tab-control') && q('tab-control').dataset.ctlView === 'channels') renderCtlChannels();
 }).catch(() => {});
 
 /*
@@ -1333,4 +1341,135 @@ function renderHuesyncSettings(hs) {
     } else if (el.tagName === 'BUTTON') renderHuesyncSettingToggle(el, value);
     else el.value = value === undefined ? '' : value;
   });
+}
+
+// Broadcast / satellite / cable channels sub-tab on Control.
+// Loaded lazily once when the Control tab opens; hidden on TVs with no tuned channels.
+let ctlChannelsState = { loaded: false, loading: false, channels: [], filter: 'all', limit: 120, tuning: '' };
+
+function setCtlSubView(view) {
+  const panel = q('tab-control');
+  const next = view === 'channels' && ctlChannelsState.channels.length ? 'channels' : 'controls';
+  if (panel) panel.dataset.ctlView = next;
+  const nav = q('ctl-subnav');
+  if (nav) {
+    nav.querySelectorAll('.subtab').forEach(b => {
+      const on = b.dataset.ctlView === next;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+  }
+  if (next === 'channels') renderCtlChannels();
+}
+
+async function loadControlChannels() {
+  if (remoteView || ctlChannelsState.loaded || ctlChannelsState.loading) return;
+  ctlChannelsState.loading = true;
+  try {
+    const res = await fetch(api('/api/home/channels'));
+    const r = await res.json();
+    ctlChannelsState.loaded = true;
+    const list = r && r.ok && r.tuner && Array.isArray(r.channels) ? r.channels : [];
+    ctlChannelsState.channels = list;
+    const nav = q('ctl-subnav');
+    if (nav) nav.hidden = !list.length;
+    if (!list.length) setCtlSubView('controls');
+    else if (q('tab-control') && q('tab-control').dataset.ctlView === 'channels') renderCtlChannels();
+  } catch (e) {
+    // Unavailable on this TV or while offline: keep the sub-tab hidden.
+  } finally {
+    ctlChannelsState.loading = false;
+  }
+}
+
+function setCtlChannelFilter(filter) {
+  ctlChannelsState.filter = filter;
+  ctlChannelsState.limit = 120;
+  renderCtlChannels();
+}
+
+function showMoreCtlChannels() {
+  ctlChannelsState.limit += 120;
+  renderCtlChannels();
+}
+
+function clearCtlChannelSearch() {
+  const input = q('ctl-ch-search');
+  if (input) { input.value = ''; input.focus(); }
+  renderCtlChannels();
+}
+
+function ctlFilteredChannels() {
+  const f = ctlChannelsState.filter;
+  const qEl = q('ctl-ch-search');
+  const term = qEl ? qEl.value.trim().toLowerCase() : '';
+  const clr = q('ctl-ch-clear');
+  if (clr) clr.hidden = !term;
+  return ctlChannelsState.channels.filter(c => {
+    if (f === 'tv' && (c.radio || c.ip)) return false;
+    if (f === 'radio' && !c.radio) return false;
+    if (f === 'ip' && !c.ip) return false;
+    if (!term) return true;
+    return String(c.name || '').toLowerCase().includes(term) || String(c.number || '').toLowerCase().includes(term);
+  });
+}
+
+function renderCtlChannelChips() {
+  const box = q('ctl-ch-chips');
+  if (!box) return;
+  const all = ctlChannelsState.channels;
+  const tvCount = all.filter(c => !c.radio && !c.ip).length;
+  const radioCount = all.filter(c => !!c.radio).length;
+  const ipCount = all.filter(c => !!c.ip).length;
+  const chips = [{ id: 'all', label: t('common.all', 'All'), count: all.length }];
+  if (tvCount && (radioCount || ipCount)) chips.push({ id: 'tv', label: t('ctl.channels.tv', 'TV'), count: tvCount });
+  if (radioCount) chips.push({ id: 'radio', label: t('home.tvm.bandRadio', 'Radio'), count: radioCount });
+  if (ipCount) chips.push({ id: 'ip', label: t('ctl.channels.lgChannels', 'LG Channels'), count: ipCount });
+  if (chips.length <= 1) { box.innerHTML = ''; return; }
+  if (!chips.some(c => c.id === ctlChannelsState.filter)) ctlChannelsState.filter = 'all';
+  box.innerHTML = chips.map(c =>
+    `<button type="button" class="chip${c.id === ctlChannelsState.filter ? ' on' : ''}" aria-pressed="${c.id === ctlChannelsState.filter ? 'true' : 'false'}" onclick="setCtlChannelFilter('${jsq(c.id)}')"><span>${esc(c.label)}</span><span class="chip-n num">${esc(c.count.toLocaleString())}</span></button>`
+  ).join('');
+}
+
+function renderCtlChannels() {
+  const grid = q('ctl-ch-grid');
+  const empty = q('ctl-ch-empty');
+  const more = q('ctl-ch-more');
+  const moreInfo = q('ctl-ch-more-info');
+  if (!grid) return;
+  renderCtlChannelChips();
+  const filtered = ctlFilteredChannels();
+  const shown = filtered.slice(0, ctlChannelsState.limit);
+  if (empty) empty.hidden = filtered.length > 0;
+  if (more) more.hidden = filtered.length <= shown.length;
+  if (moreInfo) moreInfo.textContent = t('home.tv.watchShownOf', 'Showing {n} of {total}', { n: shown.length.toLocaleString(), total: filtered.length.toLocaleString() });
+  const disabled = !ctlAllowControl || pwStandby;
+  grid.innerHTML = shown.map(c => {
+    const isOpening = ctlChannelsState.tuning === c.id;
+    const stateHtml = isOpening
+      ? `<span class="iptv-ch-st busy">${esc(t('home.tv.opening', 'Opening…'))}</span>`
+      : `<span class="iptv-ch-play" aria-hidden="true">&#9654;</span>`;
+    return `<button type="button" class="iptv-ch-card bare${isOpening ? ' opening' : ''}${pwStandby ? ' standby' : ''}" ${disabled ? 'disabled' : ''} onclick="tuneCtlChannel('${jsq(c.id)}')">
+      <div class="iptv-ch-head">
+        ${c.number ? `<span class="iptv-ch-num num">${esc(c.number)}</span>` : ''}
+        <span class="iptv-ch-name" translate="no">${esc(c.name || c.number || c.id)}</span>
+        ${stateHtml}
+      </div>
+      <div class="iptv-ch-body"></div>
+    </button>`;
+  }).join('');
+}
+
+async function tuneCtlChannel(id) {
+  if (!id || !ctlAllowControl || pwStandby) return;
+  ctlChannelsState.tuning = id;
+  renderCtlChannels();
+  try {
+    await sendCommand('openChannel', id);
+  } finally {
+    if (ctlChannelsState.tuning === id) ctlChannelsState.tuning = '';
+    renderCtlChannels();
+  }
 }

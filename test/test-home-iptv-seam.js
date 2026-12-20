@@ -100,11 +100,14 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   var noop = function () {};
   var ui = run(win, doc, h.t, noop, noop, noop, noop, { log: noop, error: noop, warn: noop });
   assert.ok(ui && typeof ui.install === 'function', 'the module sets window.TVWebHomeIptvUi');
+  win.TVWebIptvNames = require('../server/assets/iptv-names.js');
+  win.TVWebIptvFinder = { install: function () {
+    return { openFind: noop, close: noop, key: noop, click: noop, hover: noop, isTyping: noop };
+  } };
   var api = ui.install(h);
   assert.deepEqual(Object.keys(api).sort(), given, 'install() gives back what it lists');
   assert.equal(inserted.length, 3, 'its three panels go before the banner');
-  assert.ok(/Add channels/.test(holder.html) && /Find a channel/.test(holder.html), 'its markup is in the page\'s language');
-  assert.equal(typeof byIdMap.adQuery.listeners.input, 'function', 'the channel search listens for typing');
+  assert.ok(/Add channels/.test(holder.html), 'its markup is in the page\'s language');
   assert.equal(api.adder.open, false);
   console.log('  ✓ install() draws its panels and gives back its calls');
 
@@ -170,6 +173,29 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.deepEqual(grid.children.map(function (r) { return r.getAttribute('data-g'); }), ['1', '2', '3']);
   assert.ok(hasClass(grid.children[2], 'focus'));
   console.log('  ✓ guide focus moves in place within a viewport and redraws when it scrolls');
+
+  var tick = new Function('iptv', 'Date', 'document', 'renderNow', 'updateWall',
+    block(page, 'renderNow(); updateWall(); if (!document.hidden) refreshPicture();', '}, 15000)'));
+  var now = start, clock = { now: function () { return now; } }, renders = 0;
+  api.renderGuide = function () { renders++; };
+  guide.loadedAt = start;
+  guide.open = false;
+  now += api.GUIDE_CACHE_MS - 1;
+  tick(api, clock, { hidden: true }, noop, noop);
+  assert.ok(guide.byDay['tv:1'], 'Back can still reuse the schedule');
+  now++;
+  tick(api, clock, { hidden: true }, noop, noop);
+  assert.deepEqual(guide.byDay, {});
+  assert.deepEqual(guide.days, {});
+  assert.strictEqual(guide.loadedAt, 0);
+  assert.strictEqual(renders, 0, 'no redraw while closed');
+  guide.open = true;
+  guide.loadedAt = start;
+  guide.days.old = 'done';
+  tick(api, clock, { hidden: true }, noop, noop);
+  assert.deepEqual(guide.days, {});
+  assert.ok(guide.loadedAt && guide.loadedAt !== start);
+  assert.strictEqual(renders, 1, 'the open guide refreshes');
 })();
 
 console.log('ALL test-home-iptv-seam.js assertions passed!\n');

@@ -21,10 +21,10 @@
  */
 (function (root) {
   // Languages that have a file in /assets/i18n/. English needs none.
-  var LANGS = ['es', 'de', 'ru', 'hu', 'it', 'ar', 'pt', 'pt-br', 'pl', 'fr', 'sv', 'vi', 'fi', 'tr', 'cs'];
+  var LANGS = ['es', 'de', 'ru', 'hu', 'it', 'ar', 'pt', 'pt-br', 'pl', 'fr', 'sv', 'vi', 'fi', 'tr', 'cs', 'lt', 'sr'];
   // Each language in its own words, as the language list shows it, so it can
   // be found whatever the page is in.
-  var NAMES = { en: 'English', es: 'Español', de: 'Deutsch', ru: 'Русский', hu: 'Magyar', it: 'Italiano', ar: 'العربية', pt: 'Português', 'pt-br': 'Português (Brasil)', pl: 'Polski', fr: 'Français', sv: 'Svenska', vi: 'Tiếng Việt', fi: 'Suomi', tr: 'Türkçe', cs: 'Čeština' };
+  var NAMES = { en: 'English', es: 'Español', de: 'Deutsch', ru: 'Русский', hu: 'Magyar', it: 'Italiano', ar: 'العربية', pt: 'Português', 'pt-br': 'Português (Brasil)', pl: 'Polski', fr: 'Français', sv: 'Svenska', vi: 'Tiếng Việt', fi: 'Suomi', tr: 'Türkçe', cs: 'Čeština', lt: 'Lietuvių', sr: 'Srpski' };
   /*
    * Languages translated only in part, with the pages they cover in full:
    * 'web' (the dashboard), 'tv' (the TV app) and 'home' (Glasshouse Home).
@@ -140,7 +140,7 @@
   }
 
   function madeFrom(entry, english) {
-    if (!entry) return false;
+    if (!entry || typeof entry.text !== 'string' || !/\S/.test(entry.text)) return false;
     if (typeof entry.from === 'string') return entry.from === english;
     return typeof entry.h === 'string' && entry.h === englishHash(String(english));
   }

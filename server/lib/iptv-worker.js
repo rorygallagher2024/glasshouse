@@ -400,22 +400,25 @@ function xtreamStreamUrl(src, id, ext) {
 
 /*
  * index.tsv, one live channel a line:
- *   key group name number epgId logo flags dupe shift archive
+ *   key group name number epgId logo flags dupe shift archive bitrate codec
  * flags: h needs headers, d DRM, u not http(s), r a radio station. dupe: "2/3" where entries
  * share name, group and tvg-id. archive: days of past programmes the
- * provider keeps (catch-up), on Xtream.
+ * provider keeps (catch-up), on Xtream. bitrate (kbps) and codec: a radio
+ * station's, on Radio Browser.
  */
 function indexLine(e) {
   var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '');
   return [e.key, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || ''].join('\t');
+    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || '', e.bitrate || '', e.codec || ''].join('\t');
 }
 
 function readIndexLine(line) {
   var p = line.split('\t');
   if (p.length < 7) return null;
+  var br = parseInt(p[10], 10) || 0;
   return { key: p[0], group: p[1], name: p[2], number: p[3], epgId: p[4], logo: p[5], flags: p[6], dupe: p[7] || '', shift: parseFloat(p[8]) || 0,
-    archive: Math.min(ARCHIVE_DAYS_MAX, parseInt(p[9], 10) || 0) };
+    archive: Math.min(ARCHIVE_DAYS_MAX, parseInt(p[9], 10) || 0), bitrate: br >= 8 && br <= 2048 ? br : 0,
+    codec: parse.codec(p[11]) };
 }
 
 function Groups() { this.order = []; this.counts = {}; this.radio = {}; }
@@ -454,7 +457,72 @@ function playlistJob(cb) {
   if (src.kind === 'xtream') return xtreamPlaylist(src, cb);
   if (src.kind === 'enigma2') return enigma2Playlist(src, cb);
   if (src.kind === 'hdhomerun') return hdhomerunPlaylist(src, cb);
+  if (src.kind === 'radiobrowser') return radioBrowserPlaylist(src, cb);
   m3uPlaylist(src, cb);
+}
+
+var RADIO_GENRES = [
+  { name: 'News & Talk', re: /\b(news|talk|public radio|bbc|npr|speech|politics|info|current affairs|podcast|comedy)\b/i },
+  { name: 'Sport', re: /\b(sport|sports|football|soccer|cricket|racing)\b/i },
+  { name: '80s & Retro', re: /\b(50s|60s|70s|80s|90s|oldies|retro|classic hits|gold|nostalgia)\b/i },
+  { name: 'Pop & Hits', re: /\b(pop|top 40|top hits|hits|chart|charts|chr|contemporary|adult contemporary|mainstream)\b/i },
+  { name: 'Rock & Indie', re: /\b(rock|indie|alternative|metal|punk|grunge|classic rock|hard rock|britpop)\b/i },
+  { name: 'Dance & Electronic', re: /\b(dance|electronic|edm|house|techno|trance|drum and bass|dnb|club|disco|synth)\b/i },
+  { name: 'Jazz & Blues', re: /\b(jazz|blues|swing|smooth jazz|bossa)\b/i },
+  { name: 'Classical', re: /\b(classical|orchestra|opera|symphony|baroque|piano|instrumental)\b/i },
+  { name: 'Hip-Hop & R&B', re: /\b(hip[\s\-]?hop|rap|rnb|r&b|soul|funk|urban|motown|grime)\b/i },
+  { name: 'Country & Folk', re: /\b(country|folk|americana|bluegrass|acoustic|celtic)\b/i },
+  { name: 'Chill & Ambient', re: /\b(chill|chillout|ambient|lounge|lo[\s\-]?fi|lofi|relax|sleep|meditation|easy listening|smooth)\b/i },
+  { name: 'World', re: /\b(world|latin|reggae|afrobeat|bollywood|asian|arabic|salsa|kpop)\b/i }
+];
+
+function radioGenre(tags) {
+  var s = String(tags || '');
+  for (var i = 0; i < RADIO_GENRES.length; i++) {
+    if (RADIO_GENRES[i].re.test(s)) return RADIO_GENRES[i].name;
+  }
+  return 'General Radio';
+}
+
+function radioBrowserPlaylist(src, cb) {
+  var tmp = job.tmp;
+  var index = new Writer(path.join(tmp, 'index.tsv'));
+  var urls = new Writer(path.join(tmp, 'urls.tsv'));
+  var groups = new Groups(), count = 0, dropped = 0, seen = {};
+  var reader = new parse.JsonArrayReader(function (s) {
+    if (!s || typeof s !== 'object') return;
+    var url = String(s.url_resolved || s.url || '').replace(/^\s+|\s+$/g, '');
+    if (!/^https?:\/\//i.test(url)) { dropped++; return; }
+    var name = String(s.name || '').replace(/\s+/g, ' ').trim();
+    if (!name) { dropped++; return; }
+    var uuid = String(s.stationuuid || '').replace(/[^0-9a-f]/gi, '').slice(0, 12).toLowerCase();
+    var key = 'r' + (uuid || parse.sha1(url).slice(0, 12));
+    if (seen[key]) return;
+    seen[key] = true;
+    var group = radioGenre(s.tags);
+    var logo = String(s.favicon || '').replace(/^\s+|\s+$/g, '');
+    var br = parseInt(s.bitrate, 10) || 0;
+    var e = { key: key, group: group, name: name, number: '', tvgId: '', logo: logo, radio: true, bitrate: br >= 8 && br <= 2048 ? br : 0,
+      codec: parse.codec(s.codec) };
+    groups.add(e.group, true);
+    index.line(indexLine(e));
+    urls.line(e.key + '\t' + url);
+    if (++count % 500 === 0) say({ progress: { entries: count } });
+    if (count > parse.LIMITS.entries) throw parse.LimitError('limit-entries');
+  });
+  download(src.url, { maxBytes: CEIL.downloadBytes, timeoutS: 120 }, reader, function (err) {
+    index.close(); urls.close();
+    if (err) return cb(err);
+    if (reader.notArray() !== null) return cb(fail('format', { detail: 'radiobrowser' }));
+    if (!count) return cb(fail('empty'));
+    var meta = { kind: 'radiobrowser', at: Date.now(), channels: count, dropped: dropped,
+      groupsTotal: groups.order.length, groups: groups.list(200), headers: 0, drm: 0, guideInPlaylist: false };
+    var radioGroups = groups.radioNames(200);
+    if (radioGroups.length) meta.radioGroups = radioGroups;
+    writeMeta(tmp, meta);
+    writeGroups(tmp, groups);
+    cb(null, { channels: count, groups: groups.order.length });
+  });
 }
 
 function m3uPlaylist(src, cb) {
@@ -933,6 +1001,8 @@ function selectJob(cb) {
       unsupported: e.flags.indexOf('u') !== -1, dupe: e.dupe, shift: e.shift || 0 };
     if (e.archive) channels[k].archive = e.archive;
     if (e.flags.indexOf('r') !== -1) channels[k].radio = true;
+    if (e.bitrate) channels[k].bitrate = e.bitrate;
+    if (e.codec) channels[k].codec = e.codec;
     if (e.flags.indexOf('2') !== -1) channels[k].mpeg2 = true;
   });
   (job.favs || []).forEach(logoFor);
@@ -1391,6 +1461,8 @@ function entryOut(e, dupes) {
   if (e.flags.indexOf('d') !== -1) o.drm = true;
   if (e.flags.indexOf('u') !== -1) o.unsupported = true;
   if (e.dupe) o.dupe = e.dupe;
+  if (e.bitrate) o.bitrate = e.bitrate;
+  if (e.codec) o.codec = e.codec;
   return o;
 }
 
@@ -1404,18 +1476,32 @@ function writeResult(obj) {
   writeLimited(job.out, text, CEIL.resultBytes);
 }
 
+// How many channels have each quality mark, by name or a station's sound, for the filter's choices; and whether one passes it (job.quality).
+function qualityCounter() {
+  var counts = {};
+  return { counts: counts, passes: function (e) {
+    var marks = parse.marks(e.name).concat(parse.soundMarks(e.codec, e.bitrate));
+    marks.forEach(function (m) { counts[m] = (counts[m] || 0) + 1; });
+    return !job.quality || marks.indexOf(job.quality) !== -1;
+  } };
+}
+
 function browseJob(cb) {
   var size = Math.max(1, Math.min(PAGE_MAX, job.size | 0 || PAGE));
   var group = job.group, page = Math.max(0, job.page | 0), skip = page * size;
-  var n = 0, out = [];
+  var n = 0, out = [], ql = qualityCounter(), region = job.region || '', hidden = {};
+  // Across a country, the groups the owner hid are left out; one opened by name shows.
+  (job.hidden || []).forEach(function (g) { hidden[g] = true; });
   var ok = eachLine(path.join(job.snap, 'index.tsv'), function (l) {
     var e = readIndexLine(l);
     if (!e || (group !== null && group !== undefined && e.group !== group) || SEPARATOR.test(e.name)) return;
+    if (region && (parse.regionOf(e.group) !== region || hidden[e.group])) return;
+    if (!ql.passes(e)) return;
     if (n >= skip && out.length < size) out.push(entryOut(e));
     n++;
   });
   if (!ok) return cb(fail('no-snapshot'));
-  writeResult({ group: group, page: page, size: size, total: n, channels: out });
+  writeResult({ group: group, page: page, size: size, total: n, qualities: ql.counts, channels: out });
   cb(null, { total: n });
 }
 
@@ -1463,29 +1549,99 @@ function findJob(cb) {
 }
 
 /*
- * Every word of the query somewhere in the name, case and accents aside;
- * names starting with the query first.
+ * How well a channel answers the query, lower first, or -1 where it does not.
+ * Every word is in its name, among its quality marks ("4k") or starts a word of
+ * its group ("uk"), and one of them at least is in the name itself: "harbour"
+ * alone does not list every film channel of a Harbour Cinema group.
  */
-function searchJob(cb) {
-  var words = String(job.q || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
-  var whole = words.join(' ');
-  var group = job.group;
+function searchScore(q, e) {
+  var name = parse.fold(e.name), group = null, marks = null, named = 0, outside = false;
+  for (var i = 0; i < q.words.length; i++) {
+    var w = q.words[i];
+    if (name.indexOf(w.text) !== -1) { if (!w.mark) named++; continue; }
+    if (w.mark) {
+      marks = marks || parse.marks(e.name);
+      if (marks.indexOf(w.mark) !== -1) continue;
+      return -1;
+    }
+    if (group === null) group = ' ' + parse.fold(e.group).replace(/[^a-z0-9\u0100-\uffff]+/g, ' ');
+    if (group.indexOf(' ' + w.text) === -1) return -1;
+    outside = true;
+  }
+  if (q.plain && !named) return -1;
+  e.bare = parse.bareName(e.name);
+  if (outside) return 4;
+  if (e.bare === q.plain) return 0;
+  if (e.bare.indexOf(q.plain) === 0) return 1;
+  return (' ' + e.bare).indexOf(' ' + q.plain) !== -1 ? 2 : 3;
+}
+
+// What a match from a country the owner has no channels of is put back by: past any near one that has the words together.
+var FAR_SCORE = 2.5;
+var MARK_ORDER = { uhd: 0, fhd: 1, hd: 2, sd: 4 };
+// Copies of one channel stand together, the best picture first; "Sport 2" comes before "Sport 10".
+function bySearchOrder(a, b) {
+  return a.score - b.score || (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0) || a.quality - b.quality || a.at - b.at;
+}
+
+function searchQuery(text) {
+  var words = parse.fold(text).split(/\s+/).filter(Boolean).slice(0, 6).map(function (w) { return { text: w, mark: parse.wordMark(w) }; });
+  return { words: words, plain: words.filter(function (w) { return !w.mark; }).map(function (w) { return w.text; }).join(' ') };
+}
+
+// A jump deep into a search must still fit the 24 MB worker. Skip a
+// window at a time, keeping just the sort keys until the final window.
+var SEARCH_WINDOW = 6000, SEARCH_WITH_CHANNELS = 1000;
+function searchWindow(q, after, need, keepChannels) {
+  var group = job.group, region = job.region || '';
   // Groups the owner hid are left out of a search of the whole playlist.
   var hidden = {};
   (job.hidden || []).forEach(function (g) { hidden[g] = true; });
-  var first = [], rest = [], total = 0;
+  var near = {};
+  (job.near || []).forEach(function (r) { near[r] = true; });
+  var best = [], total = 0, at = 0, ql = qualityCounter();
   var ok = eachLine(path.join(job.snap, 'index.tsv'), function (l) {
     var e = readIndexLine(l);
-    if (!e || (group && e.group !== group) || (!group && hidden[e.group]) || SEPARATOR.test(e.name)) return;
-    var name = e.name.toLowerCase();
-    for (var i = 0; i < words.length; i++) if (name.indexOf(words[i]) === -1) return;
+    at++;
+    if (!e || (group && e.group !== group) || (!group && hidden[e.group]) || (region && parse.regionOf(e.group) !== region) || SEPARATOR.test(e.name)) return;
+    var score = searchScore(q, e);
+    if (score === -1 || !ql.passes(e)) return;
     total++;
-    if (name.indexOf(whole) === 0) { if (first.length < SEARCH_MAX) first.push(entryOut(e)); }
-    else if (rest.length < SEARCH_MAX) rest.push(entryOut(e));
+    // The copies of a UK channel filed under NL wait behind the UK's for an owner whose channels are the UK's.
+    if (job.near && job.near.length && !near[parse.regionOf(e.group)]) score += FAR_SCORE;
+    var quality = MARK_ORDER[parse.quality(e.name)];
+    var match = { score: score, sort: e.bare.replace(/\d+/g, function (d) { return ('00000' + d).slice(-Math.max(5, d.length)); }),
+      quality: quality === undefined ? 3 : quality, at: at };
+    if (after && bySearchOrder(match, after) <= 0) return;
+    if (keepChannels) match.out = entryOut(e);
+    best.push(match);
+    if (best.length > need * 2 + 200) best = best.sort(bySearchOrder).slice(0, need);
   });
-  if (!ok) return cb(fail('no-snapshot'));
-  writeResult({ q: whole, total: total, channels: first.concat(rest).slice(0, SEARCH_MAX) });
-  cb(null, { total: total });
+  return ok ? { best: best.sort(bySearchOrder).slice(0, need), total: total, qualities: ql.counts } : null;
+}
+
+function searchJob(cb) {
+  var q = searchQuery(job.q), size = Math.max(1, Math.min(SEARCH_MAX, job.size | 0 || SEARCH_MAX));
+  var page = Math.max(0, job.page | 0), after = job.after, skip = after ? 0 : page * size;
+  function sendPage(found, best) {
+    var last = best[best.length - 1];
+    writeResult({ q: q.words.map(function (w) { return w.text; }).join(' '), page: page, size: size, total: found.total, qualities: found.qualities,
+      channels: best.map(function (b) { return b.out; }) });
+    if (last) delete last.out;
+    cb(null, { total: found.total, after: last });
+  }
+  // The usual next page starts at the last result and needs only one pass.
+  while (skip + size > SEARCH_WITH_CHANNELS) {
+    var step = Math.min(SEARCH_WINDOW, skip);
+    var part = searchWindow(q, after, step, false);
+    if (!part) return cb(fail('no-snapshot'));
+    if (page * size >= part.total) return sendPage(part, []);
+    after = part.best[step - 1];
+    skip -= step;
+  }
+  var found = searchWindow(q, after, skip + size, true);
+  if (!found) return cb(fail('no-snapshot'));
+  sendPage(found, found.best.slice(skip));
 }
 
 /*

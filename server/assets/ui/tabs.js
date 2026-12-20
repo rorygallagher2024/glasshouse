@@ -108,6 +108,7 @@ function showTab(name) {
     if (cpuPanelOpen()) { loadProcesses(); startCpuPolling(); }
     else stopCpuPolling();
     if (typeof perfViewChanged === 'function') perfViewChanged();
+    if (typeof tvActivityViewChanged === 'function') tvActivityViewChanged();
     if (typeof storageViewChanged === 'function') storageViewChanged();
     if (typeof hdmiViewChanged === 'function') hdmiViewChanged();
   }
@@ -120,7 +121,7 @@ function showTab(name) {
   if (name === 'oledcare') loadOledCare();
   if (name === 'home') loadHome();
   if (name === 'iptv') loadIptvTab();
-  if (name === 'control') loadControlBluetooth();
+  if (name === 'control') { loadControlBluetooth(); loadControlChannels(); }
   if (name === 'audio') loadAudio();
   audioPolling(name === 'audio');
   soundbarViewChanged();

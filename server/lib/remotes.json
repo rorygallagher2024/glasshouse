@@ -2,9 +2,14 @@
   "remotes": [
     {
       "id": "MR26GA",
-      "title": "Magic Remote MR26GA",
+      "title": "Magic Remote MR26GA (Russia)",
       "names": [
         "LGE MR26GA"
+      ],
+      "countries": [
+        "ru",
+        "by",
+        "kz"
       ],
       "nameEvidence": "measured",
       "year": null,
@@ -43,6 +48,45 @@
         "As for the MR25GA: the AI key arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs"
       ],
       "notes": "Every button on the remote was pressed, and the owner confirmed on 29 November 2026 that it has no buttons beyond those in the photos."
+    },
+    {
+      "id": "MR26GABR",
+      "title": "Magic Remote MR26GA (Brazil)",
+      "names": [
+        "LGE MR26GA"
+      ],
+      "countries": [
+        "br"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": false,
+      "complete": true,
+      "keys": {
+        "netflix": "measured",
+        "amazon": "measured",
+        "disneyplus": "measured",
+        "globoplay": "measured",
+        "lgchannels": "measured",
+        "youtube": "measured",
+        "channelup": "measured",
+        "channeldown": "measured",
+        "guide": "measured",
+        "voice": "measured",
+        "homehub": "measured",
+        "multikey": "measured",
+        "screenremote": "measured",
+        "ai": "documented",
+        "multikeyhold": "assumed"
+      },
+      "labels": {},
+      "sources": [
+        "OLED55C6PSA.AWZQLJZ (Brazil), webOS 11.2.0, firmware 43.21.63, 19 December 2026 (#2279): the TV reports the remote as LGE MR26GA, the name of the Russian remote with other buttons; each button pressed and read from lginput2's NL_BUTTON_CLICK lines in /var/log/messages: Netflix (KEY_NETFLIX), Prime Video (KEY_AMAZON), Disney+ (KEY_DISNEY), Globoplay (KEY_GLOBOPLAY), LG Channels (KEY_LGCHANNELS), YouTube (KEY_YOUTUBE), 123 (KEY_SCREEN_REMOTE), the microphone (KEY_VOICE), Guide (KEY_GUIDE), the house in a circle (KEY_HOMEDASHBOARD) and the multi key (KEY_MULTIKEY); CH+ and CH- (KEY_CHANNELUP, KEY_CHANNELDOWN) from NL_NON_LIST_BUTTON_CLICK; also Home, Settings, OK, Back, the arrows and volume, which the Remote tab does not offer",
+        "The same TV's other.mapping_info names globoplay (globoplaywebos), lgchannels, youtube (youtube.leanback.v4) and LG's other hotkeys",
+        "No number keys, no red, green, yellow or blue keys; holding the multi key (multikeyhold) was not tried, and is assumed as on the MR25GA, whose multi key sends the same code held",
+        "As for the MR25GA: the microphone arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs"
+      ],
+      "notes": "Every button in the owner's photo of the remote was pressed on 19 December 2026. The TV reports it under the same name as the Russian MR26GA, so the TV's country tells the two apart."
     },
     {
       "id": "MR26GC",

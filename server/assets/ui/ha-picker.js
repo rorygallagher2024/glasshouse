@@ -7,6 +7,7 @@ let haPickerError = '';
 let haPickerLoading = false;
 // Whether this TV plays a camera's video (the server's word), for the camera tags.
 let haPickerTvVideo = false;
+let haPickerTvVideoNativeOnly = false;
 let haPickerWaiters = [];
 const haPickerResetListeners = [];
 const haPickerConfigs = Object.create(null);
@@ -103,6 +104,7 @@ async function ensureHaEntities(onLoaded) {
     const d = await r.json();
     haPickerConfigured = !!(d && d.configured);
     haPickerTvVideo = !!(d && d.tvVideo);
+    haPickerTvVideoNativeOnly = !!(d && d.tvVideoNativeOnly);
     if (d && d.ok && d.configured && Array.isArray(d.entities)) {
       haPickerEntities = d.entities.map(enrichHaEntity);
       haPickerById = new Map(haPickerEntities.map(ent => [ent.id, ent]));
@@ -420,7 +422,16 @@ function haPickerCloseAll(focusBack) {
   const cfg = key && haPickerConfigs[key];
   const inp = cfg && cfg.inputId ? document.getElementById(cfg.inputId) : null;
   if (inp) inp.setAttribute('aria-expanded', 'false');
-  if (haPickerModal) haPickerModal.hidden = true;
+  if (haPickerModal) {
+    haPickerModal.hidden = true;
+    // Scrolling can leave thousands of rows in the shared dialog. Reopening rebuilds them.
+    haPickerModal.querySelector('.ha-pk-body').textContent = '';
+    haPickerModal.querySelector('.ha-pk-areas').textContent = '';
+    haPickerModal.querySelector('.ha-pk-chips').textContent = '';
+  }
+  haPickerState.matches = [];
+  haPickerState.domainCounts = Object.create(null);
+  haPickerState.areaCounts = Object.create(null);
   document.documentElement.classList.remove('ha-pk-lock');
   haPickerState.key = '';
   haPickerState.kbIndex = -1;
@@ -530,7 +541,9 @@ function haRenderPickerBody(key, tokens) {
   const unavailLabel = t('ha.picker.unavailable', 'Unavailable');
   const videoLabel = t('ha.picker.video', 'Video');
   const stillsLabel = t('ha.picker.stills', 'Stills only');
-  const videoTitle = t('ha.picker.videoTitle', 'Plays as video on this TV');
+  const videoTitle = haPickerTvVideoNativeOnly
+    ? t('ha.picker.videoNativeTitle', 'Plays as video on this TV over WebRTC, or HLS in full screen')
+    : t('ha.picker.videoTitle', 'Plays as video on this TV');
   const stillsTitle = haPickerTvVideo
     ? t('ha.picker.stillsTitle', 'Home Assistant has no video stream for this camera, so the TV shows its pictures')
     : t('ha.picker.stillsTvTitle', 'This TV cannot play camera video, so it shows the camera\'s pictures');

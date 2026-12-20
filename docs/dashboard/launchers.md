@@ -4,7 +4,11 @@ The **Home** tab chooses what opens when you press **Home** (or **Back** at the 
 
 ## Choose your launcher
 
-Preview cards on the **Home** tab's **Launchers** sub-tab switch between the built-in launchers, any installed community launchers, and your own custom launcher on a single click:
+Go to **Home → Launchers** and select a card to switch launchers.
+
+**Prism 3D**, **Solstice** and **Meridian** are official Glasshouse launchers available as optional downloads. Select **Download** to install one without changing the current launcher. Select its card again to use it. Open **Community** to update or remove it.
+
+![Official launcher downloads under Choose your launcher](../screenshots/official-launchers.jpg)
 
 | Launcher | How it works | Availability |
 | :--- | :--- | :--- |
@@ -12,6 +16,9 @@ Preview cards on the **Home** tab's **Launchers** sub-tab switch between the bui
 | **[Glasshouse Home](home.md#what-is-on-screen)** | Full-featured replacement with live preview, wallpapers, clock, weather, Home Assistant controls, IPTV guide, and customisable rows for Apps, Recommended, Inputs, and Channels. | Every webOS version; [untried versions](../tested-tvs.md#launchers-and-overlays-by-webos-version) show a warning |
 | **[Glasshouse Minimal](#glasshouse-minimal)** | Distraction-free two-column text list of your apps and inputs plus a pixel-shifting clock on pure black. | Same as Glasshouse Home |
 | **[Glasshouse Bar](#glasshouse-bar)** | An overlay row along the bottom of the screen over whatever is playing, with your apps, inputs, and optional Home Assistant controls, keeping LG's Home in place underneath. | webOS 4–10, and 11 on a TV Glasshouse lists |
+| **Prism 3D** | Browse apps on a rotating gallery of glass tiles. | Download, requires WebGL 1 |
+| **Solstice** | A floating dock over a lake at sunset. | Download |
+| **Meridian** | A globe that turns as you browse. | Download |
 | **Installed community launchers** | Third-party launchers installed from the **Community** sub-tab appear directly alongside the built-ins as selectable cards. | Same as Glasshouse Home (filtered by `requires`) |
 | **[Custom](#custom-launcher)** | Replaces LG's Home with an uploaded `.ipk`/`.zip`/`.html` app or a full-screen web URL (such as Home Assistant). | Same as Glasshouse Home |
 
@@ -33,7 +40,7 @@ Under **Choose your launcher** on the web dashboard's **Home** tab, preview card
 * **Apps with an update waiting:** Opening one from Glasshouse Home brings up the TV's own question about the update, as LG's Home does, with Glasshouse Home under it. Answering No leaves the app unopened; it is asked again the next time. To have apps update by themselves, switch on **Update apps automatically** on the [Advanced tab](advanced.md#system-updates).
 * **Cold boot & standby:** [Open Home at power-on](home.md#open-home-at-power-on) controls whether the TV opens the Home screen when switched on or stays on the last input (LG's Home Auto Launch). With Quick Start+ (Active Standby) on, Glasshouse Home opens immediately on wake (on webOS 5 and 6 also over LG's Home, which the TV opens after some wakes in place of the last input and shows for about two seconds; and on TVs like the C4 on webOS 10.3.1 that start on their last input anyway, Glasshouse Home is opened over it when Open Home at power-on is on). On a cold boot (Quick Start+ off), Glasshouse Home takes over about 25–40 seconds after power-on; pressing Home during startup keeps the TV on the current input with a brief notice until ready.
 * **Unresponsive remote control after a wake (webOS 11):** Refocus Home by default, including on a TV that had Reopen Home before 0.166.0, as almost every TV did without choosing it; choose Reopen Home again where it is needed. Refocus Home opens a blank window just after the TV wakes and closes it a moment later, without closing Home, to hand the keyboard back. It is skipped while a question or camera card from Home Assistant is on screen, which it would otherwise close. Reopen Home closes Glasshouse Home a few seconds after the TV wakes and opens it again, which brought the remote control back on a C5 where it stopped answering after a wake. It shows as Home going away and coming back. Off leaves Home as it is, for a TV whose remote control answers after a wake without either fix.
-* **Hide LG's Home while the TV starts (webOS 9 and 11 optional setting):** Keeps LG's Home off the screen after a cold boot. On webOS 9 its layout is replaced with a blank screen for the first seconds, until Glasshouse Home takes its place. On webOS 11 a copy of Glasshouse Home's app is put where the TV's app manager looks when it starts, so Glasshouse Home is the TV's Home from the first second. On webOS 11, switching this setting or Glasshouse Home off takes effect after the next restart, and LG's Home can't be opened from Glasshouse Home while the copy is in use.
+* **Hide LG's Home while the TV starts (webOS 9 and 11 optional setting):** Keeps LG's Home off the screen after a cold boot. On webOS 9 its layout is replaced with a blank screen for the first seconds, until Glasshouse Home takes its place. On webOS 11 a copy of Glasshouse Home's app is put where the TV's app manager looks when it starts, so Glasshouse Home is the TV's Home from the first second. On webOS 11, switching this setting or Glasshouse Home off — as well as stopping Glasshouse (`tvwebctl stop`) or the watchdog giving up after repeated crashes — retires the copy so LG's Home returns after the next restart, and LG's Home can't be opened from Glasshouse Home while the copy is in use. Some webOS 11 firmware refuses to open the copy, and the Home button then does nothing: Glasshouse notices the first time the TV refuses to open Home, retires the copy, takes LG's Home's place the way it does on webOS 10 and opens Glasshouse Home, and the dashboard says LG's Home shows while the TV starts. Some TVs keep the refused copy until they restart: there Glasshouse doesn't try to open Home, and the dashboard asks for one restart, after which the Home button opens Glasshouse Home. The copy isn't put back on that webOS version. When TV software updates are not blocked, switching this setting on offers to turn on **Block TV updates** at the same time, and shows a reminder if updates are later unblocked while it stays on.
 
 > [!WARNING]
 > **If `Hide LG's Home while the TV starts` is enabled** and Glasshouse is removed manually without choosing **LG Home** or running `tvwebctl restore-glasshouse-home` (for example, if a firmware update removes root), the TV's Home will remain blank until it is put back over SSH. On webOS 9, clear LG's Home's layout cache:
@@ -51,6 +58,10 @@ Under **Choose your launcher** on the web dashboard's **Home** tab, preview card
 
 ![Glasshouse Minimal on a C2 (webOS 9.2.2): Apps and Inputs, with the apps listed as names on black](../screenshots/launcher-minimal.jpg)
 
+Under **Home customisation → Navigation**, set **Magic Remote wheel** to **Up and down** to move through the names. **Left and right** switches between Apps and Inputs.
+
+![Glasshouse Minimal wheel direction in Navigation](../screenshots/launcher-minimal-wheel.png)
+
 ## Glasshouse Bar
 
 **Glasshouse Bar**, under **Choose your launcher**, is a launcher that leaves the picture on screen. The remote's **Home** button brings up a row along the bottom, over whatever is playing: the apps of Glasshouse Home's Apps row, in the order and with the hiding set on this tab (apps in **More apps** and saved web pages are left out), the **LG Home** tile where that row has it, and the inputs and Live TV as the Inputs row has them, the input on screen marked. **Left** and **Right** move along it, **OK** opens, and **Back** or **Home** closes it. With the Magic Remote, pointing at a tile picks it and clicking opens it.
@@ -63,15 +74,37 @@ Its app, `com.tvweb.homebar`, has no tile of its own. It is kept loaded in the b
 
 The Home button on the web dashboard's remote opens it too. A phone remote app that opens LG's Home directly, rather than pressing Home, opens LG's Home, as Glasshouse Bar leaves it in place. With the Magic Remote, a notch of the scroll wheel moves the row a tile, and resting the pointer near either end of the row steps it along, as on Glasshouse Home. **Smooth scrolling**, under Animations on the Home tab, applies to the Bar too: off, the row jumps rather than glides.
 
+On Glasshouse Bar and the Home Assistant bar, moving quickly through tiles skips the zoom animation. The highlighted tile stays enlarged.
+
 **Clock**, under **Glasshouse Bar** on the Home tab and in the TV app, switches the time above the right end of Glasshouse Bar and the Home Assistant bar on or off (on by default). When the Home Assistant control bar has at least one entity, **Home Assistant bar tile**, under **Glasshouse Bar** on the Home tab and in the TV app, adds a **Home Assistant** tile at the end of Glasshouse Bar that opens the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar).
 
-![Glasshouse Bar along the bottom of the TV screen with the focused Home Assistant shortcut tile at the end and the matching clock above](../screenshots/home-bar-ha.png)
+Point at an app or move the highlight with the arrow keys to see its name above the bar. Turn off **App labels** beside **Clock** to hide app names here and on Glasshouse Home. Input names stay visible. Switch it off to return to the original bars.
+
+![Floating Glasshouse Bar with YouTube selected and a green dot under the current input](../screenshots/home-bar-floating.jpg)
 
 ## Custom launcher
 
 A home screen of your own can take Glasshouse Home's place: a launcher you have written or downloaded, or a web page such as a Home Assistant dashboard. Everything above still applies to it. The Home and Back buttons open it, it opens when the TV wakes on Home, holding **Home** opens LG's Home, and if it stops working, LG's Home takes its place by itself.
 
 Third-party launchers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) are browsed and installed on the **Home** tab's **Community** sub-tab (including installing an unlisted GitHub or `.zip` link when **Install app from a URL or file** is enabled). Once installed, each community launcher appears as its own card under **Choose your launcher** on the **Launchers** sub-tab.
+
+If the launcher [offers an accent colour](../development/WRITING-LAUNCHERS.md#accent-colour), open **Home → Home customisation → Colours**. Choose a swatch or open the square colour picker for a custom shade. The launcher reloads with the new accent. **Restore original** returns to its default. Each launcher remembers its own choice across updates.
+
+![Meridian accent controls with gold selected](../screenshots/launcher-accent.png)
+
+![Meridian with gold highlights on an LG OLED65B8SLC](../screenshots/launcher-accent-meridian.jpg)
+
+For launchers that [support wallpaper changes](../development/WRITING-LAUNCHERS.md#wallpaper), open **Home → Home customisation → Launcher wallpaper**. Choose a JPEG, PNG or WebP picture up to 25 MB, or select a colour with the swatch and press **Solid colour**. The launcher reloads within a few seconds. Prism 3D and Solstice each keep their own background across updates. **Restore original** deletes the replacement and brings back the bundled artwork.
+
+![Prism 3D wallpaper controls on the Home tab](../screenshots/launcher-wallpaper.png)
+
+![Prism 3D with Solstice’s artwork on an LG OLED65B8SLC](../screenshots/launcher-wallpaper-prism.jpg)
+
+If the launcher [has settings of its own](../development/WRITING-LAUNCHERS.md#settings), open **Home → Home customisation → Launcher settings**. Each change is saved at once and reaches the launcher within a few seconds, without reloading it. **Restore defaults** puts back the launcher's own values. Settings are kept across updates of the launcher and removed with it.
+
+Launchers that [support the wheel](../development/WRITING-LAUNCHERS.md) follow the same **Navigation** setting. In Prism 3D 1.1.2, **Left and right** moves between tiles and **Up and down** changes rows. Web pages handle scrolling themselves.
+
+![Prism 3D on a B8 with the second app highlighted after one wheel turn](../screenshots/launcher-prism-wheel.jpg)
 
 Under **Choose your launcher**, **Custom** is dedicated to your own upload or web page. Clicking it opens its settings below:
 
