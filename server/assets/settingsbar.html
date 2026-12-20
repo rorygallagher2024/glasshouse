@@ -39,7 +39,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .row:last-child{margin-bottom:0}
 .row.focus{background:#fafbfd;color:#101820;border-color:#fff;-webkit-transform:scale(1.015);transform:scale(1.015)}
 .row.greyed{opacity:.52}
-.row.busy{opacity:.76}
 .row-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between}
 .row-left{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;min-width:0;flex:1;-webkit-flex:1}
 .ico{width:38px;height:38px;border-radius:19px;margin-right:14px;flex-shrink:0;-webkit-flex-shrink:0;
@@ -56,17 +55,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .row.focus .val{color:#101820}
 .chev{font-size:24px;font-weight:600;color:rgba(255,255,255,.35);padding:0 6px;line-height:1;cursor:pointer}
 .row.focus .chev{color:#3c4f66}
-.meter{height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:12px}
-.row.focus .meter{background:rgba(16,24,32,.14)}
-.meter-fill{height:100%;border-radius:4px;background:#68b8ff}
-.row.focus .meter-fill{background:#1b6ec2}
+.meter{height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:12px}
+.row.focus .meter{background:rgba(16,24,32,.16)}
+.meter-fill{height:100%;border-radius:4px;background:rgba(255,255,255,.85)}
+.row.focus .meter-fill{background:#101820}
 .sep{height:1px;background:rgba(255,255,255,.1);margin:14px 6px}
 .row.lg-row{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
 .row.lg-row.focus{background:#fafbfd;border-color:#fff}
 #empty{padding:48px 16px;text-align:center;font-size:23px;color:#c2cddb}
-#foot{padding:14px 6px 0;border-top:1px solid rgba(255,255,255,.1);display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;font-size:18px;color:#aebacc}
-.hint-k{display:inline-block;padding:2px 8px;border-radius:7px;background:rgba(255,255,255,.12);color:#eef3fa;font-size:16px;font-weight:600;margin-right:5px}
-.hint-g{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -81,7 +77,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   </div>
   <div id="status"></div>
   <div id="list"></div>
-  <div id="foot"></div>
 </aside>
 <script>
 /*
@@ -110,7 +105,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var text = {};
   var useHour12 = false;
   var closing = false;
-  var busyId = '';
   var idleTimer = null;
   var stepTimer = null;
   var pendingStep = null;
@@ -231,17 +225,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return out;
   }
 
-  function renderFooter() {
-    $('foot').innerHTML =
-      '<span class="hint-g"><span class="hint-k">\u2191\u2193</span>' + esc(tr('settingsbar.hintMove', 'Move')) + '</span>' +
-      '<span class="hint-g"><span class="hint-k">\u2190\u2192</span>' + esc(tr('settingsbar.hintAdjust', 'Change')) + '</span>' +
-      '<span class="hint-g"><span class="hint-k">OK</span>' + esc(tr('settingsbar.hintSelect', 'Select')) + '</span>' +
-      '<span class="hint-g"><span class="hint-k">Back</span>' + esc(tr('settingsbar.hintClose', 'Close')) + '</span>';
-  }
-
   function render() {
     $('title').textContent = tr('settingsbar.title', 'Settings');
-    renderFooter();
     if (!items.length) {
       $('list').innerHTML = '<div id="empty">' + esc(tr('settingsbar.loading', 'Reading TV settings\u2026')) + '</div>';
       return;
@@ -255,7 +240,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var cls = 'row';
       if (i === focus) cls += ' focus';
       if (it.greyed) cls += ' greyed';
-      if (busyId === it.id) cls += ' busy';
       if (it.lgRow) cls += ' lg-row';
       var ico = ICONS[it.id] || ICONS.lgSettings;
       var right = '';
@@ -350,17 +334,32 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     sendAct(p.id, p.value, false);
   }
 
+  function updateRowValue(idx) {
+    var it = items[idx];
+    var row = $('list').querySelector('[data-i="' + idx + '"]');
+    if (!it || !row) return render();
+    var valEl = row.querySelector('.val');
+    if (it.type === 'choice' && valEl) {
+      valEl.textContent = choiceLabel(it);
+    } else if (it.type === 'number') {
+      var val = typeof it.value === 'number' ? it.value : 0;
+      var span = Math.max(1, it.max - it.min);
+      var pct = Math.max(0, Math.min(100, Math.round(((val - it.min) / span) * 100)));
+      if (valEl) valEl.textContent = String(val);
+      var fill = row.querySelector('.meter-fill');
+      if (fill) fill.style.width = pct + '%';
+    }
+  }
+
   function sendAct(id, value, refreshAfter) {
-    busyId = id;
     setStatus('');
-    render();
     request('POST', '/api/settingsbar/act?bar=1', { id: id, value: value }, function (r) {
-      if (busyId === id) busyId = '';
       if (!r || !r.ok) {
         setStatus((r && r.error) || tr('settingsbar.failed', 'Could not change setting'));
+        loadState(true);
+        return;
       }
-      render();
-      if (r && r.ok && refreshAfter) loadState(true);
+      if (refreshAfter) loadState(true);
     });
   }
 
@@ -376,7 +375,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       var next = (idx + dir + it.choices.length) % it.choices.length;
       it.value = it.choices[next].value;
-      render();
+      updateRowValue(focus);
       // Picture mode changes brightness/energy saving defaults too, so refresh after.
       sendAct(it.id, it.value, it.id === 'pictureMode');
     } else if (it.type === 'number') {
@@ -384,7 +383,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var val = Math.max(it.min, Math.min(it.max, cur + dir * it.step));
       if (val === cur) return;
       it.value = val;
-      render();
+      updateRowValue(focus);
       pendingStep = { id: it.id, value: val };
       clearTimeout(stepTimer);
       stepTimer = setTimeout(flushPendingStep, STEP_DEBOUNCE_MS);
