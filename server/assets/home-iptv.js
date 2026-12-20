@@ -322,6 +322,13 @@
     var cushionMemo = createCushionMemo(deps.storage);
     var tracks = createTracks(deps.storage);
     /*
+     * A channel's sound formats as the relay read them, kept for this visit: the
+     * TV's player lists a stream's tracks by language alone, so where a channel
+     * goes on there (a track Home's player refused) its list in the same order
+     * shows them too.
+     */
+    var codecMemo = {};
+    /*
      * Once a stream plays: the languages chosen before, taken where it has
      * them, and what it offers, into the log, as which TVs list tracks for
      * which streams is still being learnt.
@@ -337,6 +344,7 @@
       deps.getJson('/api/iptv/tracks?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
         if (gen !== tvStream.gen) return;
         tvStream.serverAudio = r && r.ok && r.audio ? { audio: r.audio, chosen: r.chosen } : null;
+        if (tvStream.serverAudio) codecMemo[it.pl + ':' + it.key] = tvStream.serverAudio.audio.map(function (a) { return a.codec || ''; });
         tvStream.serverText = r && r.ok && r.text ? r.text : [];
         // The subtitle language chosen last, where the channel's teletext has it.
         var want = tracks.preferredText();
@@ -1376,6 +1384,9 @@
         if (tvStream.serverTracks) {
           l.audio = serverAudioList();
           l.text = serverTextList();
+        } else {
+          var memo = tvStream.item && codecMemo[tvStream.item.pl + ':' + tvStream.item.key];
+          if (memo && memo.length === l.audio.length) l.audio.forEach(function (a, i) { if (!a.codec && memo[i]) a.codec = memo[i]; });
         }
         return l;
       },
