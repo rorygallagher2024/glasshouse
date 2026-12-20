@@ -3218,7 +3218,7 @@ button.home-look:where(:enabled):active{background:none}
 .home-look.picked .home-look-name{opacity:1;font-weight:600}
 .home-look:disabled{cursor:default;opacity:.6}
 .home-custom{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:4px 0 8px}
-#home-surface,#iptv-guideView,#iptv-guidePreview{font-size:14px;max-width:100%}
+#home-surface{font-size:14px;max-width:100%}
 .home-custom label{display:flex;align-items:center;gap:8px}
 .home-custom input[type=color]{width:40px;height:28px;padding:0;border:1px solid var(--edge);border-radius:var(--r-md);background:none}
 
@@ -3439,6 +3439,10 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-more{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}
 .iptv-more-info{font-size:13px;color:var(--w60);font-variant-numeric:tabular-nums}
 .iptv-pin-note{margin-top:12px}
+#iptvpane .iptv-guide-choice{flex-wrap:wrap;align-items:center;row-gap:6px}
+.iptv-guide-choice .prot-main{flex:1 1 144px}
+.iptv-guide-choice .prot-status{max-width:100%}
+.iptv-guide-choice .pill-sel{font-size:14px;max-width:100%}
 .iptv-sec .pv-note{margin-top:12px}
 .iptv-sec .pv-note a{color:var(--w90)}
 .iptv-subnav{margin-top:20px}

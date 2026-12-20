@@ -617,7 +617,7 @@ function iptvGuideChoices() {
   function row(field, label, options) {
     const id = 'iptv-' + field;
     const choices = follow.concat(options);
-    return `<div class="prot-row">
+    return `<div class="prot-row iptv-guide-choice">
       <div class="prot-main"><div class="prot-title"><label for="${id}">${esc(label)}</label></div></div>
       <div class="prot-status"><select id="${id}" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="saveIptvGuideChoice('${field}', this)">
         ${choices.map(([value, name]) => `<option value="${value}" ${homeLayout[field] === value ? 'selected' : ''}>${esc(name)}</option>`).join('')}
@@ -823,7 +823,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + iptvGuideChoices() + homeGuideOverlayHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (iptvGuideChoices() + homeGuideOverlayHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>
