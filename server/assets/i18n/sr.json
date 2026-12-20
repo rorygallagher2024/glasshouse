@@ -12382,49 +12382,13 @@
     "text": "Čekanje na vaš telefon…",
     "from": "Waiting for your phone…"
   },
-  "setup.net.closed": {
-    "text": "Ne, samo na ovom TV-u",
-    "from": "No, only on this TV"
-  },
-  "setup.net.closed.hint": {
-    "text": "Nijedan drugi uređaj na vašoj mreži ne može pristupiti kontrolnoj tabli. Najbezbedniji izbor, a može se uključiti kasnije u Podešavanjima.",
-    "from": "Nothing else on your network can reach the dashboard. The safest choice, and it can be switched on later in Settings."
-  },
-  "setup.net.noPassword": {
-    "text": "Nema lozinke, pa svako na toj mreži može da je koristi.",
-    "from": "There is no password, so anyone on that network can use it."
-  },
-  "setup.net.open": {
-    "text": "Da, na telefonima i računarima kod kuće",
-    "from": "Yes, on phones and computers at home"
-  },
-  "setup.net.open.hint": {
-    "text": "Potpunija verzija ove kontrolne table, sa više kontrola, koja se otvara u pregledaču na bilo kom telefonu ili računaru na vašoj kućnoj mreži.",
-    "from": "A fuller version of this dashboard, with more controls, that opens in a browser on any phone or computer on your home network."
-  },
-  "setup.net.title": {
-    "text": "Uključiti veb kontrolnu tablu?",
-    "from": "Turn on the web dashboard?"
-  },
-  "setup.net.token": {
-    "text": "Za njeno korišćenje potreban je pristupni token kontrolne table.",
-    "from": "Using it needs the dashboard’s access token."
-  },
   "setup.pageTitle": {
     "text": "Podešavanje Glasshouse-a",
     "from": "Glasshouse setup"
   },
-  "setup.pressToChoose": {
-    "text": "Pritisnite OK da izaberete",
-    "from": "Press OK to choose"
-  },
   "setup.restarting.step": {
     "text": "Samo trenutak",
     "from": "One moment"
-  },
-  "setup.restarting.title": {
-    "text": "Primena vašeg izbora…",
-    "from": "Applying your choice…"
   },
   "setup.slogan": {
     "text": "Preuzmite kontrolu nad ekranom.",
@@ -12458,14 +12422,6 @@
     "text": "Korak {n} od {total}",
     "from": "Step {n} of {total}"
   },
-  "setup.summary.change": {
-    "text": "Bilo koju od ovih stavki možete promeniti u Podešavanjima.",
-    "from": "Change any of these in Settings."
-  },
-  "setup.summary.onTv": {
-    "text": "Na ovom TV-u",
-    "from": "On this TV"
-  },
   "setup.summary.open": {
     "text": "Otvori kontrolnu tablu",
     "from": "Open dashboard"
@@ -12489,22 +12445,6 @@
   "setup.trouble.step": {
     "text": "Podešavanje",
     "from": "Setup"
-  },
-  "setup.welcome": {
-    "text": "Očitavanja, kontrole i podešavanja privatnosti za ovaj TV, direktno ovde pomoću daljinskog upravljača.",
-    "from": "Readings, controls and privacy settings for this TV, right here with the remote."
-  },
-  "setup.welcome.three": {
-    "text": "Prvo tri brza izbora, a bilo koji od njih možete promeniti kasnije.",
-    "from": "Three quick choices first, and you can change any of them later."
-  },
-  "setup.welcome.two": {
-    "text": "Prvo dva brza izbora, a oba možete promeniti kasnije.",
-    "from": "Two quick choices first, and you can change both later."
-  },
-  "setup.yes": {
-    "text": "Da",
-    "from": "Yes"
   },
   "sound.headphone": {
     "text": "Slušalice / AUX",

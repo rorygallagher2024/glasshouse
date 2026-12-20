@@ -98,6 +98,7 @@ var homebar = require('./lib/homebar');
 var barPress = require('./lib/barpress');
 var haBar = require('./lib/habar');
 var settingsBar = require('./lib/settingsbar');
+var recommended = require('./lib/recommended');
 var clockFormat = require('./lib/clock');
 var homeScreen = require('./lib/homescreen');
 /*
@@ -912,6 +913,21 @@ settingsBar.init({
   inputNames: telemetry.inputNameMap,
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; }
 });
+
+recommended.init({
+  stateDir: __dirname,
+  home: glasshouseHome,
+  homebar: homebar,
+  inputBar: inputBar,
+  settingsBar: settingsBar,
+  remoteKeys: remoteKeys,
+  privacy: privacy,
+  screensavers: screensavers,
+  controls: controls,
+  onDone: function () {
+    try { fs.unlinkSync(path.join(__dirname, '.setup-pending')); } catch (e) {}
+  }
+});
 homebar.init({
   luna: luna,
   stateDir: __dirname,
@@ -1511,6 +1527,7 @@ routes.init({
   pointer: pointer,
   inputBar: inputBar,
   settingsBar: settingsBar,
+  recommended: recommended,
   inputBanner: inputBanner,
   ask: askQuestion,
   haCamera: haCamera,

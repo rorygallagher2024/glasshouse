@@ -162,6 +162,23 @@
 </div>
 
 <main id="panels">
+<section class="rec-card" id="rec-setup-card" hidden aria-label="Start with recommended settings?" data-t-aria-label="setup.rec.cardTitle">
+  <div class="rec-head">
+    <div>
+      <div class="rec-title" data-t="setup.rec.cardTitle">Start with recommended settings?</div>
+      <div class="rec-sub" data-t="setup.rec.cardSub">Tailored to this TV&rsquo;s webOS version. Uncheck anything you&rsquo;d rather leave as LG&rsquo;s default. Everything can be changed later.</div>
+    </div>
+    <button type="button" class="rec-x" id="rec-setup-x" onclick="dismissRecommendedSetup()" aria-label="Dismiss" data-t-aria-label="common.dismiss">&times;</button>
+  </div>
+  <div class="rec-grid" id="rec-setup-list"></div>
+  <div class="rec-foot">
+    <div class="rec-actions">
+      <button type="button" class="on rec-btn" id="rec-setup-apply" onclick="applyRecommendedSetup()" data-t="setup.rec.applyBtn">Apply selected</button>
+      <button type="button" class="rec-btn" id="rec-setup-skip" onclick="dismissRecommendedSetup()" data-t="setup.rec.skipBtn">Keep LG defaults</button>
+    </div>
+    <span class="rec-msg" id="rec-setup-msg" role="status"></span>
+  </div>
+</section>
 <section class="panel" id="tab-metrics" role="tabpanel" data-metrics-view="overview" hidden>
   <div class="subtabs metrics-subnav" id="metrics-subnav" role="tablist" aria-label="Metrics" data-t-aria-label="tab.metrics">
     <button type="button" class="subtab on" role="tab" data-metrics-view="overview" aria-selected="true" onclick="setMetricsSubView('overview')" data-t="pv.overview">Overview</button>
