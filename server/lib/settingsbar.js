@@ -295,10 +295,6 @@ function barText(locale) {
     'settingsbar.sleepMin': say.textForLocale('settingsbar.sleepMin', '{n} min', locale),
     'settingsbar.screenOff': say.textForLocale('settingsbar.screenOff', 'Screen off', locale),
     'settingsbar.lgSettings': say.textForLocale('settingsbar.lgSettings', 'LG Settings', locale),
-    'settingsbar.hintMove': say.textForLocale('settingsbar.hintMove', 'Move', locale),
-    'settingsbar.hintAdjust': say.textForLocale('settingsbar.hintAdjust', 'Change', locale),
-    'settingsbar.hintSelect': say.textForLocale('settingsbar.hintSelect', 'Select', locale),
-    'settingsbar.hintClose': say.textForLocale('settingsbar.hintClose', 'Close', locale),
     'settingsbar.loading': say.textForLocale('settingsbar.loading', 'Reading TV settings\u2026', locale),
     'settingsbar.failed': say.textForLocale('settingsbar.failed', 'Could not read settings', locale)
   };

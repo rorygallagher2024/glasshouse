@@ -3056,7 +3056,7 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
   background:rgba(24,27,32,.95);border:1px solid rgba(255,255,255,.22);display:flex;flex-direction:column;gap:4px}
 .hm-setbar-panel i{height:7px;border-radius:3px;background:rgba(255,255,255,.15)}
 .hm-setbar-panel i.on{height:10px;background:#fff}
-.hm-setbar-panel i.bar{height:9px;background:linear-gradient(90deg,#68b8ff 65%,rgba(255,255,255,.15) 65%)}
+.hm-setbar-panel i.bar{height:9px;background:linear-gradient(90deg,rgba(255,255,255,.85) 65%,rgba(255,255,255,.15) 65%)}
 .hm-inpbar-tile b{flex:1;height:2.5px;border-radius:1px;background:currentColor;opacity:.75}
 .hm-inpbar-tile.focus{opacity:1;background:#fff;color:#111;border-color:#fff;transform:scale(1.06)}
 .hm-inpbar-tile.now::after{content:'';position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#30de61}
