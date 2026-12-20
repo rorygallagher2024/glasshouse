@@ -1759,7 +1759,8 @@ function enigma2EpgJob(cb) {
           failures++;
           lastErr = err2;
         }
-        setTimeout(next, REQUEST_GAP_MS);
+        if (i < todo.length) setTimeout(next, REQUEST_GAP_MS);
+        else next();
       });
     })();
   });
