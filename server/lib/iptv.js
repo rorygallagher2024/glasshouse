@@ -282,6 +282,13 @@ function refreshCache(id) {
       if (a && !a.logo) { a.logo = logos[key]; a.guideLogo = true; }
     });
   }
+  // Placeholders saved before the worker knew them: the channel shows its name.
+  var chans = cache.added[id] && cache.added[id].channels;
+  if (chans) {
+    Object.keys(chans).forEach(function (key) {
+      if (chans[key] && chans[key].logo && !logoPath(id, chans[key].logo)) delete chans[key].logo;
+    });
+  }
   markProtected(id);
   var nn = cur.nownext ? path.join(plDir(id), cur.nownext, 'nownext.json') : cur.guide ? path.join(plDir(id), cur.guide, 'nownext.json') : null;
   cache.nownext[id] = nn ? readSmall(nn, NOWNEXT_MAX) : null;
@@ -1721,6 +1728,26 @@ function setSelection(body, cb) {
   });
 }
 
+/*
+ * Whether a saved logo is an image host's "not available" picture
+ * (iptv-parse PLACEHOLDER_LOGOS). The worker drops them as it fetches, but a
+ * selection made before it did keeps them until the playlist is read again,
+ * so they are also left out here. Read once a file: a selection's files never
+ * change.
+ */
+var placeholderSeen = {};
+function isPlaceholderLogo(f) {
+  if (Object.prototype.hasOwnProperty.call(placeholderSeen, f)) return placeholderSeen[f];
+  var known = iptvParse.PLACEHOLDER_LOGOS, size = -1, out = false;
+  try { size = fs.statSync(f).size; } catch (e) { return false; }
+  for (var i = 0; i < known.length && !out; i++) {
+    if (known[i].bytes !== size) continue;
+    try { out = crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex') === known[i].sha1; } catch (e) { return false; }
+  }
+  placeholderSeen[f] = out;
+  return out;
+}
+
 // A logo the worker checked by its bytes; null where there is none.
 function logoPath(id, logoId) {
   if (!playlist(id) || typeof logoId !== 'string' || !/^[0-9a-f]{16}$/.test(logoId)) return null;
@@ -1728,7 +1755,7 @@ function logoPath(id, logoId) {
   if (!cur.sel) return null;
   var f = path.join(plDir(id), cur.sel, 'logos', logoId);
   if (!fs.existsSync(f) && cur.guide) f = path.join(plDir(id), cur.guide, 'logos', logoId);
-  return fs.existsSync(f) ? f : null;
+  return fs.existsSync(f) && !isPlaceholderLogo(f) ? f : null;
 }
 
 // Tvheadend's pass profile serves MPEG-TS at extensionless channel URLs.
@@ -3509,6 +3536,7 @@ module.exports = {
   rowStatus: rowStatus,
   nowNext: nowNext,
   logoPath: logoPath,
+  _forgetPlaceholderChecks: function () { placeholderSeen = {}; },
   streamUrl: streamUrl,
   playUrl: playUrl,
   catchupUrl: catchupUrl,
