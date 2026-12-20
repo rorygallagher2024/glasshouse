@@ -813,10 +813,10 @@
         <div class="prot-main">
           <div class="prot-title" data-t="audio.dlna.nameTitle">Player name</div>
           <div class="prot-desc" data-t="audio.dlna.nameDesc">Name shown in Music Assistant and other DLNA controllers.</div>
-        </div>
-        <div class="prot-status" style="display:flex;gap:8px;align-items:center">
-          <input type="text" id="audio-dlna-name" maxlength="60" style="width:200px" aria-label="Player name" data-t-aria-label="audio.dlna.nameTitle">
-          <button type="button" class="pill idle" id="audio-dlna-save" onclick="audioDlnaSaveName()" data-t="common.save">Save</button>
+          <form class="toast-form" onsubmit="event.preventDefault();audioDlnaSaveName();">
+            <input type="text" id="audio-dlna-name" maxlength="60" autocomplete="off" spellcheck="false" aria-label="Player name" data-t-aria-label="audio.dlna.nameTitle">
+            <button type="submit" id="audio-dlna-save" data-t="common.save">Save</button>
+          </form>
         </div>
       </div>
     </div>

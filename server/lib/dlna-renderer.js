@@ -71,9 +71,11 @@ var cfg = {
   uuid: ''
 };
 
+var BOOT_ID = Math.floor(Date.now() / 1000);
 var ssdpSocket = null;
 var aliveTimer = null;
 var appInstalled = false;
+var seenControllers = {};
 var eventSubs = { AVTransport: [], RenderingControl: [], ConnectionManager: [] };
 
 var playback = {
@@ -252,6 +254,8 @@ function sendNotify(nts) {
       'NTS: ' + nts,
       'SERVER: Linux/3.x UPnP/1.0 Glasshouse/1.0',
       'USN: ' + list[i].usn,
+      'BOOTID.UPNP.ORG: ' + BOOT_ID,
+      'CONFIGID.UPNP.ORG: 1',
       '', ''
     ];
     sendSsdpPacket(lines.join('\r\n'), SSDP_ADDR, SSDP_PORT);
@@ -265,7 +269,7 @@ function handleMSearch(text, rinfo) {
   var loc = locationUrl(null);
   var targets = ssdpTargets();
   var matched = [];
-  if (st === 'ssdp:all') matched = targets;
+  if (st.toLowerCase() === 'ssdp:all') matched = targets;
   else {
     for (var i = 0; i < targets.length; i++) {
       if (targets[i].nt === st) matched.push(targets[i]);
@@ -283,6 +287,8 @@ function handleMSearch(text, rinfo) {
       'SERVER: Linux/3.x UPnP/1.0 Glasshouse/1.0',
       'ST: ' + matched[j].nt,
       'USN: ' + matched[j].usn,
+      'BOOTID.UPNP.ORG: ' + BOOT_ID,
+      'CONFIGID.UPNP.ORG: 1',
       '', ''
     ];
     sendSsdpPacket(lines.join('\r\n'), rinfo.address, rinfo.port);
@@ -303,9 +309,19 @@ function startSsdp() {
       if (/^M-SEARCH\s+\*\s+HTTP\/1\.[01]/i.test(text)) handleMSearch(text, rinfo);
     });
     sock.bind(SSDP_PORT, function () {
-      try { sock.addMembership(SSDP_ADDR); } catch (e) {}
+      var ip = lanIpv4();
+      try {
+        if (ip && ip !== '127.0.0.1') sock.addMembership(SSDP_ADDR, ip);
+        else sock.addMembership(SSDP_ADDR);
+      } catch (e) {
+        try { sock.addMembership(SSDP_ADDR); } catch (e2) {}
+      }
+      try {
+        if (ip && ip !== '127.0.0.1' && sock.setMulticastInterface) sock.setMulticastInterface(ip);
+      } catch (e) {}
       try { sock.setMulticastTTL(4); } catch (e) {}
       sendNotify('ssdp:alive');
+      setTimeout(function () { if (cfg.enabled && ssdpSocket) sendNotify('ssdp:alive'); }, 300);
     });
     aliveTimer = setInterval(function () {
       if (cfg.enabled) sendNotify('ssdp:alive');
@@ -395,15 +411,15 @@ var SCPD_AVT = '<?xml version="1.0" encoding="utf-8"?>' +
   '</actionList><serviceStateTable>' +
   scpdVar('LastChange', 'string', true) +
   scpdVar('A_ARG_TYPE_InstanceID', 'ui4', false) +
-  scpdVar('A_ARG_TYPE_SeekMode', 'string', false) +
+  scpdVar('A_ARG_TYPE_SeekMode', 'string', false, '<allowedValueList><allowedValue>REL_TIME</allowedValue></allowedValueList>') +
   scpdVar('A_ARG_TYPE_SeekTarget', 'string', false) +
   scpdVar('AVTransportURI', 'string', false) +
   scpdVar('AVTransportURIMetaData', 'string', false) +
   scpdVar('NextAVTransportURI', 'string', false) +
   scpdVar('NextAVTransportURIMetaData', 'string', false) +
-  scpdVar('TransportState', 'string', false) +
-  scpdVar('TransportStatus', 'string', false) +
-  scpdVar('TransportPlaySpeed', 'string', false) +
+  scpdVar('TransportState', 'string', false, '<allowedValueList><allowedValue>STOPPED</allowedValue><allowedValue>PLAYING</allowedValue><allowedValue>PAUSED_PLAYBACK</allowedValue><allowedValue>TRANSITIONING</allowedValue><allowedValue>NO_MEDIA_PRESENT</allowedValue></allowedValueList>') +
+  scpdVar('TransportStatus', 'string', false, '<allowedValueList><allowedValue>OK</allowedValue><allowedValue>ERROR_OCCURRED</allowedValue></allowedValueList>') +
+  scpdVar('TransportPlaySpeed', 'string', false, '<allowedValueList><allowedValue>1</allowedValue></allowedValueList>') +
   scpdVar('NumberOfTracks', 'ui4', false) +
   scpdVar('CurrentTrack', 'ui4', false) +
   scpdVar('CurrentTrackDuration', 'string', false) +
@@ -433,7 +449,7 @@ var SCPD_RCS = '<?xml version="1.0" encoding="utf-8"?>' +
   '</actionList><serviceStateTable>' +
   scpdVar('LastChange', 'string', true) +
   scpdVar('A_ARG_TYPE_InstanceID', 'ui4', false) +
-  scpdVar('A_ARG_TYPE_Channel', 'string', false) +
+  scpdVar('A_ARG_TYPE_Channel', 'string', false, '<allowedValueList><allowedValue>Master</allowedValue></allowedValueList>') +
   scpdVar('Mute', 'boolean', false) +
   scpdVar('Volume', 'ui2', false, '<allowedValueRange><minimum>0</minimum><maximum>100</maximum><step>1</step></allowedValueRange>') +
   '</serviceStateTable></scpd>';
@@ -844,6 +860,10 @@ function handleHttp(pathname, req, res) {
   if (remote && !isLocalIp(remote)) { res.writeHead(403); res.end(); return true; }
 
   if (pathname === '/dlna/description.xml') {
+    if (remote && !seenControllers[remote]) {
+      seenControllers[remote] = true;
+      logFn('description.xml requested by ' + remote);
+    }
     var buf = util.toBuffer(descriptionXml());
     res.writeHead(200, { 'Content-Type': 'text/xml; charset="utf-8"', 'Content-Length': buf.length });
     res.end(buf);
