@@ -1133,6 +1133,25 @@ function hideApps(ids) {
   if (add.length) setLayout({ hidden: { app: have.concat(add) } }, function () {});
 }
 
+// Hide or show one app or input in the shared Home layout (Glasshouse.setHidden).
+function setHidden(body, cb) {
+  if (!body || typeof body !== 'object') return cb({ ok: false, error: msg('srv.home.layoutExpected', 'layout expected') });
+  var row = body.kind === 'app' || body.kind === 'dev' ? body.kind : null;
+  var id = typeof body.id === 'string' ? body.id : '';
+  if (!row || !id) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+  var c = readConfig();
+  var list = (c.hidden[row] || []).slice();
+  var idx = list.indexOf(id);
+  if (body.hidden) {
+    if (idx === -1) list.push(id);
+  } else {
+    if (idx !== -1) list.splice(idx, 1);
+  }
+  var patch = {};
+  patch[row] = list;
+  setLayout({ hidden: patch }, cb);
+}
+
 // The layout the dashboard and the view's arrange mode send.
 function setLayout(body, cb) {
   var c = readConfig();
@@ -6062,6 +6081,7 @@ module.exports = {
   },
   normalise: normalise,
   hideApps: hideApps,
+  setHidden: setHidden,
   layout: function () { return layoutOf(readConfig()); },
   // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },

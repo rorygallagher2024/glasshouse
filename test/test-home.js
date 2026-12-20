@@ -6625,4 +6625,36 @@ step('catalogueReply({ iptvOnly: true }) skips apps, inputs, channels, wallpaper
   }, { iptvOnly: true });
 });
 
+step('setHidden toggles one app or input without disturbing other rows, and strips a hidden app from More apps', function (done) {
+  start({ hidden: { app: ['com.promo.app'], dev: ['hdmi3'] }, folder: ['youtube.leanback.v4', 'netflix'] });
+  home.setHidden({ kind: 'app', id: 'youtube.leanback.v4', hidden: true }, function (r1) {
+    assert.strictEqual(r1.ok, true);
+    assert.deepEqual(r1.layout.hidden.app, ['com.promo.app', 'youtube.leanback.v4']);
+    assert.deepEqual(r1.layout.hidden.dev, ['hdmi3'], 'other rows kept');
+    assert.deepEqual(r1.layout.folder, ['netflix'], 'hidden app removed from More apps');
+    // Hiding again is a no-op (no duplicate).
+    home.setHidden({ kind: 'app', id: 'youtube.leanback.v4', hidden: true }, function (r2) {
+      assert.strictEqual(r2.ok, true);
+      assert.deepEqual(r2.layout.hidden.app, ['com.promo.app', 'youtube.leanback.v4']);
+      // Showing removes only that id.
+      home.setHidden({ kind: 'app', id: 'youtube.leanback.v4', hidden: false }, function (r3) {
+        assert.strictEqual(r3.ok, true);
+        assert.deepEqual(r3.layout.hidden.app, ['com.promo.app']);
+        // Inputs work via kind 'dev'.
+        home.setHidden({ kind: 'dev', id: 'hdmi3', hidden: false }, function (r4) {
+          assert.strictEqual(r4.ok, true);
+          assert.deepEqual(r4.layout.hidden.dev, []);
+          home.setHidden({ kind: 'ch', id: 'x', hidden: true }, function (badKind) {
+            assert.strictEqual(badKind.ok, false);
+            home.setHidden({ kind: 'app', id: '', hidden: true }, function (badId) {
+              assert.strictEqual(badId.ok, false);
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 next();
