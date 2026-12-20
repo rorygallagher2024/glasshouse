@@ -442,12 +442,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var visibleSince = hidden() ? 0 : Date.now();
   var lastRelaunch = 0;
 
+  function scheduleClock() {
+    clearTimeout(clockTimer);
+    updateClock();
+    var now = new Date();
+    var wait = (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50;
+    clockTimer = setTimeout(scheduleClock, wait > 200 ? wait : 1000);
+  }
+
   function openWindow() {
     closing = false;
     document.body.className = 'on';
-    updateClock();
-    clearInterval(clockTimer);
-    clockTimer = setInterval(updateClock, 15000);
+    scheduleClock();
     armIdle();
   }
 
@@ -456,7 +462,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     closing = true;
     flushPendingStep();
     clearTimeout(idleTimer);
-    clearInterval(clockTimer);
+    clearTimeout(clockTimer);
     document.body.className = '';
     tellClosed();
     setTimeout(function () { window.close(); }, 120);
