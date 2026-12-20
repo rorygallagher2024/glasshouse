@@ -5736,6 +5736,8 @@ function init(opts) {
  * switching off. The app in front is taken from these events, as
  * getForegroundAppInfo can name the one before for a moment.
  */
+var OVER_LIVE_TV = { 'com.webos.app.livehbbtv': true };
+
 function appLifeEvent(r) {
   var id = r && r.appId;
   if (!id) return;
@@ -5753,6 +5755,13 @@ function appLifeEvent(r) {
   }
   if (ev !== 'close' || overlays[id] || id !== (lifeFront || foreground)) return;
   if (id === HOME_APP || isLgHome(id) || id === SAVER_APP) return;
+  /*
+   * LG's HbbTV layer over Live TV is put in front as a channel's red-button
+   * app, and closes back to Live TV, not LG's Home. On a 43UP80006LA (webOS
+   * 6.5.3) holding Info closed it as LG's guide opened, and Glasshouse Home
+   * opened over the guide (#2224).
+   */
+  if (OVER_LIVE_TV[id]) return;
   if (r.reason === 'powerOff' || switchingOff() || powerState === 'Screen Saver') return;
   if (escaped || !powerActive || otherStarting() || !readConfig().enabled) return;
   console.log('home: ' + id + ' closed (' + (r.reason || 'no reason') + '); opening Glasshouse Home before LG\'s Home');

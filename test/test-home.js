@@ -3056,6 +3056,9 @@ step('on webOS 5 and 6, a close while another app starts, the TV switches off or
 
     front('com.webos.app.screensaver');
     assert.ok(!closeOpens('com.webos.app.screensaver'), 'not for the screen saver ending');
+    front('com.webos.app.livetv');
+    front('com.webos.app.livehbbtv');
+    assert.ok(!closeOpens('com.webos.app.livehbbtv'), 'not for LG\'s HbbTV layer, which closes back to Live TV (#2224)');
     front('netflix');
     powerState('Screen Saver');
     assert.ok(!closeOpens('netflix'), 'not while the screen saver is up');
