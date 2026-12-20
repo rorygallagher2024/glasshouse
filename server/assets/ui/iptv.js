@@ -676,6 +676,112 @@ function homeGuideOverlayHtml() {
   </div>`;
 }
 
+let iptvGuideTabsOpen = false;
+
+function iptvGuideTabsAvailable() {
+  const chans = (homeTvLineup && homeTvLineup.channels || []).filter(c => !c.unplayable);
+  if (!chans.length) return [];
+  const base = [{ key: '~all', label: t('home.tv.guideAll', 'All'), count: chans.length }];
+  const favCount = chans.filter(c => c.fav).length;
+  if (favCount > 0 && favCount < chans.length) base.push({ key: '*', label: t('tv.iptv.onHome', 'On Home'), count: favCount });
+  const radioCount = chans.filter(c => c.radio).length;
+  if (radioCount > 0 && radioCount < chans.length) base.push({ key: '~radio', label: t('home.tvm.bandRadio', 'Radio'), count: radioCount });
+  const ownKeys = new Set();
+  (homeTvLineup.lists || []).forEach(l => {
+    const ids = new Set(l.ids || []);
+    const n = chans.filter(c => ids.has(c.id)).length;
+    if (!n) return;
+    ownKeys.add(l.id);
+    base.push({ key: l.id, label: l.name, count: n, custom: true });
+  });
+  const bySec = {};
+  (homeTvLineup.sections || []).forEach(s => { bySec[s.id] = s; });
+  const seen = new Set(base.map(x => x.key));
+  chans.forEach(c => {
+    const key = c.sid || c.group || '';
+    const sec = bySec[key];
+    if (!key || seen.has(key) || (sec && sec.kind !== 'group' && !sec.name)) return;
+    seen.add(key);
+    const label = sec ? (sec.name || sec.group || key) : key;
+    const count = chans.filter(x => (x.sid || x.group || '') === key).length;
+    base.push({ key, label, count, custom: true });
+  });
+  if (base.length === 2 && !ownKeys.has(base[1].key) && base[1].count === chans.length) base.pop();
+  if (homeTvOwn && homeTvOwn.recordings && homeTvOwn.recordings.length) base.push({ key: 'R', label: t('home.tv.recordings', 'Recordings'), count: homeTvOwn.recordings.length });
+  if (base.length <= 1) return [];
+
+  const order = (homeLayout && homeLayout.guideTabOrder) || [];
+  const hidden = new Set((homeLayout && homeLayout.guideTabHidden) || []);
+  const byKey = {};
+  base.forEach(x => { byKey[x.key] = x; });
+  const ordered = [];
+  order.forEach(k => { if (byKey[k] && !ordered.includes(byKey[k])) ordered.push(byKey[k]); });
+  base.forEach(x => { if (!ordered.includes(x)) ordered.push(x); });
+  const anyVisible = ordered.some(x => !hidden.has(x.key));
+  return ordered.map(x => ({ ...x, hidden: anyVisible && hidden.has(x.key) }));
+}
+
+function homeGuideTabsHtml() {
+  const tabs = iptvGuideTabsAvailable();
+  if (!tabs.length) return '';
+  const usable = iptvWritable();
+  const visibleCount = tabs.filter(x => !x.hidden).length;
+  const firstShown = tabs.find(x => !x.hidden) || tabs[0];
+  const customised = !!((homeLayout && homeLayout.guideTabOrder && homeLayout.guideTabOrder.length) ||
+    (homeLayout && homeLayout.guideTabHidden && homeLayout.guideTabHidden.length));
+  const rows = tabs.map((tab, i) => `<div class="iptv-gtab-row${tab.hidden ? ' is-hidden' : ''}">
+    <div class="iptv-gtab-name"><span${tab.custom ? ' translate="no"' : ''}>${esc(tab.label)}</span><b>${tab.count}</b></div>
+    <div class="iptv-gtab-acts">
+      <button type="button" class="pill idle home-move" ${usable && i > 0 ? '' : 'disabled'} onclick="iptvMoveGuideTab('${jsq(tab.key)}', -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
+      <button type="button" class="pill idle home-move" ${usable && i < tabs.length - 1 ? '' : 'disabled'} onclick="iptvMoveGuideTab('${jsq(tab.key)}', 1)" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
+      <button type="button" class="pill pill-toggle ${tab.hidden ? 'idle' : 'good'}" ${usable && (tab.hidden || visibleCount > 1) ? '' : 'disabled'} onclick="iptvToggleGuideTab('${jsq(tab.key)}')">${esc(tab.hidden ? t('home.hidden', 'Hidden') : t('home.shown', 'Shown'))}</button>
+    </div>
+  </div>`).join('');
+  return `<details class="iptv-gtab-fold" id="iptv-guide-tabs-fold"${iptvGuideTabsOpen ? ' open' : ''} ontoggle="iptvGuideTabsOpen = this.open">
+    <summary>
+      <div class="prot-main">
+        <div class="prot-title">${esc(t('home.tv.guideTabs', 'Guide filters'))}</div>
+        <div class="prot-desc">${esc(t('home.tv.guideTabsDesc', 'Starts on {name}. Reorder or hide the filter tabs at the top of the TV guide.', { name: firstShown.label }))}</div>
+      </div>
+    </summary>
+    <div class="iptv-gtab-list">${rows}</div>
+    ${customised ? `<div class="iptv-gtab-foot"><button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="iptvResetGuideTabs()">${esc(t('home.tv.guideTabsReset', 'Reset to default'))}</button></div>` : ''}
+  </details>`;
+}
+
+async function iptvSaveGuideTabs(patch) {
+  if (!iptvWritable() || !homeLayout) return;
+  try {
+    const r = await homePost('/api/home/layout', patch);
+    if (r && r.layout) homeLayout = r.layout;
+  } catch (e) { showErr(e.message); }
+  renderHomeTv();
+}
+
+function iptvMoveGuideTab(key, delta) {
+  const tabs = iptvGuideTabsAvailable();
+  const keys = tabs.map(x => x.key);
+  const i = keys.indexOf(key), j = i + delta;
+  if (i < 0 || j < 0 || j >= keys.length) return;
+  [keys[i], keys[j]] = [keys[j], keys[i]];
+  iptvSaveGuideTabs({ guideTabOrder: keys });
+}
+
+function iptvToggleGuideTab(key) {
+  const tabs = iptvGuideTabsAvailable();
+  const hidden = new Set(tabs.filter(x => x.hidden).map(x => x.key));
+  if (hidden.has(key)) hidden.delete(key);
+  else {
+    if (tabs.length - hidden.size <= 1) return;
+    hidden.add(key);
+  }
+  iptvSaveGuideTabs({ guideTabHidden: [...hidden] });
+}
+
+function iptvResetGuideTabs() {
+  iptvSaveGuideTabs({ guideTabOrder: [], guideTabHidden: [] });
+}
+
 function homeTvRadioScreenHtml() {
   const rawCur = (homeLayout && homeLayout.radioScreen) || 'nowPlaying';
   const cur = rawCur === 'glow' ? 'nowPlaying' : rawCur;
@@ -850,7 +956,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (iptvPlaybackChoices() + homeGuideOverlayHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (iptvPlaybackChoices() + homeGuideOverlayHtml() + homeGuideTabsHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>

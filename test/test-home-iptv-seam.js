@@ -250,6 +250,26 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   fakeStream.state.radio = false;
   console.log('  ✓ keepBehindGuide keeps radio playing even when guideOverlay is off');
 
+  // Configurable guide filter tabs: order, hiding, and fallback when all hidden.
+  var sampleAll = [
+    { id: 'tv:1', name: 'BBC One', group: 'UK', radio: false },
+    { id: 'rad:1', name: 'BBC Radio 1', group: 'Dance', radio: true }
+  ];
+  lay.guideTabOrder = [];
+  lay.guideTabHidden = [];
+  assert.deepEqual(api.guideGroupsOf(sampleAll), ['', '~radio', 'UK', 'Dance'], 'default guide tab order');
+  assert.strictEqual(api.guideTabName(''), 'All');
+  assert.strictEqual(api.guideTabName('~radio'), 'Radio');
+  lay.guideTabOrder = ['~radio', '~all'];
+  assert.deepEqual(api.guideGroupsOf(sampleAll), ['~radio', '', 'UK', 'Dance'], 'Radio moved ahead of All');
+  lay.guideTabHidden = ['~all', 'Dance'];
+  assert.deepEqual(api.guideGroupsOf(sampleAll), ['~radio', 'UK'], 'hidden tabs omitted while respecting order');
+  lay.guideTabHidden = ['~all', '~radio', 'UK', 'Dance'];
+  assert.deepEqual(api.guideGroupsOf(sampleAll), ['~radio', '', 'UK', 'Dance'], 'hiding every tab falls back to keeping all tabs');
+  lay.guideTabOrder = [];
+  lay.guideTabHidden = [];
+  console.log('  ✓ guideGroupsOf respects guideTabOrder, guideTabHidden, and all-hidden fallback');
+
   guide.open = false;
   api.player.open = true;
   api.player.idx = 0;
