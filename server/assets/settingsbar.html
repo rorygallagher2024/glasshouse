@@ -23,6 +23,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55)}
 .blue-grey #panel{background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
 .on #panel{opacity:1;-webkit-transform:none;transform:none}
+.on #shade,.on #panel{-webkit-transition:none;transition:none}
 #head{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;-webkit-justify-content:space-between;justify-content:space-between;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
 #title{font-size:32px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
 #ctx{font-size:19px;color:#b7c3d3;margin-top:5px;min-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}
@@ -462,7 +463,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
 
   function openOrRefresh() {
-    if (items.length) openWindow();
+    if (!items.length) render();
+    openWindow();
     loadState(false);
   }
 
