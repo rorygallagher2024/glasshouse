@@ -3653,6 +3653,7 @@
   },
  "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Додатни водич {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Додатни водичи за канале који недостају"},
+ "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Настави репродукцију канала у позадини водича"},
   "home.alternative": {
     "text": "Alternativni prikaz",
     "from": "Alternative View"

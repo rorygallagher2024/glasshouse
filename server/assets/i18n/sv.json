@@ -20,6 +20,7 @@
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Enfärgad"},
  "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Extra programguide {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Fler programguider för kanaler som saknas"},
+ "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Fortsätt spela kanalen bakom programguiden"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Återställ originalet"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG eller WebP upp till 25 MB. Bilden sparas bara för det här startprogrammet."},
  "srv.home.wallUploadChanged": {"from": "The launcher changed. Choose the picture again.", "text": "Startprogrammet har ändrats. Välj bilden igen."},

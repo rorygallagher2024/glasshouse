@@ -20,6 +20,7 @@
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Màu đơn sắc"},
  "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Hướng dẫn bổ sung {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Hướng dẫn bổ sung cho các kênh còn thiếu"},
+ "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Tiếp tục phát kênh phía sau hướng dẫn chương trình"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Khôi phục ảnh gốc"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG hoặc WebP tối đa 25 MB. Ảnh chỉ được lưu cho trình khởi chạy này."},
  "srv.home.wallUploadChanged": {"from": "The launcher changed. Choose the picture again.", "text": "Trình khởi chạy đã thay đổi. Hãy chọn lại ảnh."},
