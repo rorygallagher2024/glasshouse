@@ -362,6 +362,23 @@ function canRereadApp() {
   return fs.existsSync(blockSchema);
 }
 
+/*
+ * Whether sam's binary names profile.blockedAppList, so that it watches the
+ * list and a nudge can make it scan: true on a 65UQ801C0SB (webOS 7.6.0), not
+ * on an A2 (OLED55A26LA, webOS 7.3.0, #1698). null where the binary cannot be
+ * read.
+ */
+function readsList() {
+  if (samReadsKey === null) {
+    try {
+      samReadsKey = fs.readFileSync(samBin).toString('binary').indexOf(KEY) !== -1;
+    } catch (e) {
+      return null;
+    }
+  }
+  return samReadsKey;
+}
+
 function rereadApps(ids, makeCheck, cb) {
   if (!Array.isArray(ids) || !ids.length) return cb(false);
   var i = 0;
@@ -458,6 +475,7 @@ module.exports = {
   refresh: refresh,
   canNudge: canNudge,
   canRereadApp: canRereadApp,
+  readsList: readsList,
   rereadApp: rereadApp,
   rereadApps: rereadApps,
   restart: restart,
