@@ -64,7 +64,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .row.lg-row.focus{background:#fafbfd;border-color:#fff}
 #empty{padding:48px 16px;text-align:center;font-size:23px;color:#c2cddb}
 </style>
-<script src="/assets/overlay-nav.js"></script>
 </head>
 <body>
 <div id="shade"></div>
@@ -420,7 +419,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
 
   function launchInfo() {
-    if (window.GlasshouseOverlay) return window.GlasshouseOverlay.readParams();
     try { return JSON.parse((window.PalmSystem && window.PalmSystem.launchParams) || '{}') || {}; } catch (e) { return {}; }
   }
   function hidden() { return document.hidden === true || document.webkitHidden === true; }
@@ -486,7 +484,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   document.addEventListener('webOSRelaunch', function (ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.preload) return;
-    if (window.GlasshouseOverlay && window.GlasshouseOverlay.route(detail, 'settingsbar')) return;
     var at = Date.now();
     if (detail.press) {
       if (detail.press === seenPress) {
