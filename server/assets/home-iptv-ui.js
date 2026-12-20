@@ -429,7 +429,8 @@
       return out;
     }
     var BAND_MS = 5000, LIST_IDLE_MS = 10000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
-    var zapTimer = null;
+    var ZAP_RELEASE_MS = 180;
+    var zapTimer = null, zapKey = null, zapAt = 0;
 
     function tvItems() {
       var out = [];
@@ -841,6 +842,7 @@
       clearTimeout(player.bandTimer);
       clearTimeout(player.listTimer);
       clearTimeout(zapTimer);
+      zapKey = null;
       clearDigits();
       endAskLive();
       renderPmsg();
@@ -1168,14 +1170,32 @@
       if (!list || !cur || indexIn(list, cur.id) === -1) { player.scope = null; return player.items; }
       return list;
     }
-    function zapStep(dir) {
+    function zapStep(dir, key) {
       if (!player.items.length || !playerChannel()) return;
       var list = scopeItems(), at = indexIn(list, playerChannel().id);
-      zapTo(indexIn(player.items, list[(at + dir + list.length) % list.length].id));
+      zapTo(indexIn(player.items, list[(at + dir + list.length) % list.length].id), false, key);
     }
 
-    // The channel a channel up, down or number reaches, after a short dwell.
-    function zapTo(idx, confirmed) {
+    function tuneSelectedChannel() {
+      zapKey = null;
+      zapTimer = null;
+      if (!player.open) return;
+      if (player.stale) freshenPlayer();
+      postJson('/api/home/open', { kind: 'iptv', id: playerChannel().id });
+      startPlayerStream();
+    }
+
+    // Wait briefly for another tap after release. Remotes without keyup
+    // still tune after the last repeat, even if no release ever arrives.
+    function playerKeyUp(key) {
+      if (zapKey !== key || zapTimer === null) return;
+      zapKey = null;
+      if (Date.now() - zapAt >= ZAP_DWELL_MS - ZAP_RELEASE_MS) return;
+      clearTimeout(zapTimer);
+      zapTimer = setTimeout(tuneSelectedChannel, ZAP_RELEASE_MS);
+    }
+
+    function zapTo(idx, confirmed, key) {
       if (!player.items.length) return;
       idx = (idx + player.items.length) % player.items.length;
       // Behind live, the picture the recording holds goes with the channel.
@@ -1196,12 +1216,11 @@
       showBand();
       if (player.list) { player.lcol = indexIn(groupItems(), playerChannel().id); renderList(); }
       clearTimeout(zapTimer);
-      zapTimer = setTimeout(function () {
-        if (!player.open) return;
-        if (player.stale) freshenPlayer();
-        postJson('/api/home/open', { kind: 'iptv', id: playerChannel().id });
-        startPlayerStream();
-      }, ZAP_DWELL_MS);
+      // A selection from a list or a completed channel number is already final.
+      if (!key) return tuneSelectedChannel();
+      zapKey = key;
+      zapAt = Date.now();
+      zapTimer = setTimeout(tuneSelectedChannel, ZAP_DWELL_MS);
     }
 
     // The list's pages: the lineup's sections, in their order.
@@ -1347,8 +1366,8 @@
         navTick();
         return renderList();
       }
-      if (k === KEY.chUp) return zapStep(1);
-      if (k === KEY.chDown) return zapStep(-1);
+      if (k === KEY.chUp) return zapStep(1, k);
+      if (k === KEY.chDown) return zapStep(-1, k);
       if (k === KEY.info) return showBand();
       // Pause on the remote is play too, on a remote with one button for both.
       if (k === KEY.pause) return tvStream.paused ? tsPlay() : tsPause();
@@ -1411,8 +1430,8 @@
         return toggleBand();
       }
       // Up and down change channel, as channel up and down do.
-      if (k === KEY.up) return zapStep(1);
-      if (k === KEY.down) return zapStep(-1);
+      if (k === KEY.up) return zapStep(1, k);
+      if (k === KEY.down) return zapStep(-1, k);
       // In a recording, left and right go back and forward; OK opens the list.
       if ((k === KEY.left || k === KEY.right) && tsCanSeek()) return tsSeek(k === KEY.left ? TS_STEP_S : -TS_STEP_S);
       if (k === KEY.left) { navTick(); return openList(); }
@@ -2275,7 +2294,7 @@
           if (Object.prototype.toString.call(r) !== '[object Array]') {
             // No file for that day is an answer; anything else is tried again.
             guide.days[key] = status === 404 ? 'done' : Date.now();
-            return guide.open && renderGuide();
+            return scheduleReady(it);
           }
           guide.days[key] = 'done';
           var list = [];
@@ -2283,7 +2302,7 @@
             if (p && typeof p[0] === 'number' && typeof p[1] === 'number') list.push({ start: p[0], end: p[1], title: String(p[2] || ''), desc: String(p[3] || '') });
           });
           (guide.byDay[it.id] = guide.byDay[it.id] || {})[day] = list;
-          if (guide.open) renderGuide();
+          scheduleReady(it);
         });
       });
     }
@@ -2303,8 +2322,8 @@
     }
 
     // The programme in focus on a row: the one on at the time in focus, else the nearest.
-    function guideFocus(it) {
-      var list = guideProgs(it), best = null;
+    function guideFocus(it, programmes) {
+      var list = programmes || guideProgs(it), best = null;
       for (var i = 0; i < list.length; i++) {
         if (list[i].start <= guide.at && guide.at < list[i].end) return list[i];
         if (!best || Math.abs(list[i].start - guide.at) < Math.abs(best.start - guide.at)) best = list[i];
@@ -2351,49 +2370,84 @@
       $('gTimes').innerHTML = plain ? '' : times;
       if (guide.row < guide.top) guide.top = guide.row;
       if (guide.row >= guide.top + visible) guide.top = guide.row - visible + 1;
-      // Where every channel is of one group, the tab has said so.
-      var mixed = guide.list.some(function (it) { return it.group !== guide.list[0].group; });
+      guidePlain = plain;
+      guideMixed = plain && guide.list.some(function (it) { return it.group !== guide.list[0].group; });
       var html = '';
-      guide.list.slice(guide.top, guide.top + visible).forEach(function (it, n) {
-        var r = guide.top + n, focusRow = r === guide.row && !guide.tabs;
-        var cells = '';
-        if (!plain) {
-          needSchedule(it);
-          var progs = guideProgs(it), focus = focusRow ? guideFocus(it) : null;
-          progs.forEach(function (p) {
-            var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
-            var cls = 'gc' + (p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
-              (recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
-            cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
-              '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i></div>';
-          });
-          if (!progs.length) {
-            var loading = guide.days[it.id + '@' + utcDay(guide.start)] === 'loading';
-            cells = '<div class="gc none' + (focusRow ? ' focus' : '') + '" style="left:0;width:' + (GUIDE_LANE_PX - 4) + 'px"><b>' +
-              esc(loading ? '\u2026' : t('home.tv.noListings', 'No listings')) + '</b></div>';
-          }
-        }
-        var from = plain && it.group && mixed ? '<span class="rgrp">' + esc(it.group) + '</span>' : '';
-        // The quality tells two copies of a channel apart, whose names are the same once tidied.
-        var under = (it.number ? '<em>' + esc(it.number) + '</em>' : '') + esc(tagText(it.tags)) + (it.locked ? '<em class="lk">PIN</em>' : '');
-        html += '<div class="gr' + (focusRow ? ' focus' : '') + '" data-g="' + r + '"><div class="gch"><span class="glyph">' + glyphHtml(it) + '</span>' +
-          '<span class="gtx"><span class="gnm">' + esc(it.name) + '</span><span class="gsub">' + under + '</span></span>' + from + '</div><div class="lane">' + cells + '</div></div>';
-      });
+      for (var r = guide.top; r < Math.min(guide.list.length, guide.top + visible); r++) {
+        html += guideRowHtml(r, now, k, r === guide.row && !guide.tabs);
+      }
       body.innerHTML = html;
       wireGlyphs(body);
       return true;
     }
 
-    // A focus-only move leaves the channel logos and programme cells in place.
-    // Render fully if the selected row slid out of the viewport or the tabs
-    // had focus and no row has a highlight yet.
-    function updateGuideHighlight(body, visible) {
+    var guidePlain = false, guideMixed = false;
+    function guideCells(it, focusRow, now, k) {
+      var cells = '';
+      var progs = guideProgs(it), focus = focusRow ? guideFocus(it, progs) : null;
+      progs.forEach(function (p) {
+        var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
+        var cls = 'gc' + (p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
+          (recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
+        cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
+          '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i></div>';
+      });
+      if (!progs.length) {
+        var loading = guide.days[it.id + '@' + utcDay(guide.start)] === 'loading';
+        cells = '<div class="gc none' + (focusRow ? ' focus' : '') + '" style="left:0;width:' + (GUIDE_LANE_PX - 4) + 'px"><b>' +
+          esc(loading ? '\u2026' : t('home.tv.noListings', 'No listings')) + '</b></div>';
+      }
+      return cells;
+    }
+
+    function guideRowHtml(r, now, k, focusRow) {
+      var it = guide.list[r];
+      if (!guidePlain) needSchedule(it);
+      var cells = guidePlain ? '' : guideCells(it, focusRow, now, k);
+      var from = guideMixed && it.group ? '<span class="rgrp">' + esc(it.group) + '</span>' : '';
+      // The quality tells two copies of a channel apart, whose names are the same once tidied.
+      var under = (it.number ? '<em>' + esc(it.number) + '</em>' : '') + esc(tagText(it.tags)) + (it.locked ? '<em class="lk">PIN</em>' : '');
+      return '<div class="gr' + (focusRow ? ' focus' : '') + '" data-g="' + r + '"><div class="gch"><span class="glyph">' + glyphHtml(it) + '</span>' +
+        '<span class="gtx"><span class="gnm">' + esc(it.name) + '</span><span class="gsub">' + under + '</span></span>' + from + '</div><div class="lane">' + cells + '</div></div>';
+    }
+
+    // A schedule can arrive after the channel has scrolled away. Keep its
+    // cached data, but only repaint a lane still on screen.
+    function scheduleReady(it) {
+      if (!guide.open || onRecTab()) return;
+      if (guidePlain) {
+        if (!guideIsPlainList()) renderGuide();
+        return;
+      }
+      var rows = $('gBody').children;
+      for (var i = 0; i < rows.length; i++) {
+        var r = guide.top + i;
+        if (!guide.list[r] || guide.list[r].id !== it.id) continue;
+        var focus = r === guide.row && !guide.tabs;
+        rows[i].querySelector('.lane').innerHTML = guideCells(guide.list[r], focus, Date.now(), GUIDE_LANE_PX / GUIDE_SPAN_MS);
+        if (focus) { renderNow(); armLongTitles(); }
+      }
+    }
+
+    // At either edge only one channel changes. Leave the other rows and
+    // their decoded logos in place, even while the new schedule loads.
+    function updateGuideHighlight(body, visible, now, k) {
       if (guide.tabs || onRecTab() || body.children.length !== Math.min(guide.list.length - guide.top, visible)) return false;
-      var offset = guide.row - guide.top;
-      var row = offset >= 0 && offset < visible ? body.children[offset] : null;
       var previous = body.querySelector('.gr.focus');
-      if (!previous || !row || +row.getAttribute('data-g') !== guide.row) return false;
-      if (guideIsPlainList()) {
+      if (!previous) return false;
+      var offset = guide.row - guide.top;
+      if (offset === -1 || offset === visible) {
+        if (visible < 2 || body.children.length !== visible) return false;
+        var up = offset === -1;
+        body.removeChild(body.children[up ? visible - 1 : 0]);
+        guide.top += up ? -1 : 1;
+        offset = up ? 0 : visible - 1;
+        body.insertAdjacentHTML(up ? 'afterbegin' : 'beforeend', guideRowHtml(guide.row, now, k, false));
+        wireGlyphs(body.children[offset]);
+      }
+      var row = offset >= 0 && offset < visible ? body.children[offset] : null;
+      if (!row || +row.getAttribute('data-g') !== guide.row) return false;
+      if (guidePlain) {
         previous.classList.remove('focus');
         row.classList.add('focus');
         return true;
@@ -2419,9 +2473,9 @@
     function renderGuide(keepRows) {
       var now = Date.now(), k = GUIDE_LANE_PX / GUIDE_SPAN_MS;
       var body = $('gBody'), visible = guideRowsShown();
-      if (!(keepRows && updateGuideHighlight(body, visible)) && !renderGuideRows(body, visible, now, k)) return;
+      if (!(keepRows && updateGuideHighlight(body, visible, now, k)) && !renderGuideRows(body, visible, now, k)) return;
       var nowX = (now - guide.start) * k;
-      $('gNow').style.display = !guideIsPlainList() && nowX >= 0 && nowX <= GUIDE_LANE_PX ? 'block' : 'none';
+      $('gNow').style.display = !guidePlain && nowX >= 0 && nowX <= GUIDE_LANE_PX ? 'block' : 'none';
       $('gNow').style.left = Math.round(112 + GUIDE_NAME_PX + nowX) + 'px';
       renderNow();
       followPreview();
@@ -2607,7 +2661,7 @@
         guide.at += guide.start - was;
       } else if (k === KEY.left || k === KEY.right) {
         if (guideIsPlainList()) return;
-        var list = it ? guideProgs(it) : [], cur = it ? guideFocus(it) : null, i = cur ? list.indexOf(cur) : -1;
+        var list = it ? guideProgs(it) : [], cur = it ? guideFocus(it, list) : null, i = cur ? list.indexOf(cur) : -1;
         var next = k === KEY.right ? list[i + 1] : list[i - 1];
         if (next) {
           guide.at = Math.max(next.start, guide.start);
@@ -3301,6 +3355,7 @@
       player: player,
       playerClick: playerClick,
       playerKey: playerKey,
+      playerKeyUp: playerKeyUp,
       playerPointer: playerPointer,
       refreshTvGuide: refreshTvGuide,
       releaseMse: releaseMse,
