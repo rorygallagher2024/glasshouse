@@ -321,6 +321,8 @@
  "apps.remoteKeys.elsewhere": {"text": "Nút trên điều khiển bán ở thị trường khác ({n})", "from": "Buttons on remotes sold elsewhere ({n})"},
  "apps.remoteKeys.failed": {"text": "Không thể thay đổi: {error}", "from": "Could not change it: {error}"},
  "apps.remoteKeys.guideNative": {"text": "Trên TV này, phím Guide cần thay đổi trình xử lý phím của LG. Khi thiết lập, màn hình TV sẽ khởi động lại một lần và lặp lại mỗi khi bật TV.", "from": "On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts."},
+ "apps.remoteKeys.guideInputs": {"text": "Khi đang xem truyền hình trực tiếp hoặc một cổng HDMI, TV sẽ mở hướng dẫn riêng của nó thay vào đó.", "from": "While Live TV or an HDMI input is on screen, the TV opens its own guide instead."},
+ "apps.remoteKeys.guideInputsIptv": {"text": "Khi đang xem truyền hình trực tiếp hoặc một cổng HDMI, TV sẽ mở hướng dẫn riêng của nó thay vào đó, trừ khi phím này mở hướng dẫn IPTV của Glasshouse.", "from": "While Live TV or an HDMI input is on screen, the TV opens its own guide instead, unless this key opens the Glasshouse IPTV guide."},
  "apps.remoteKeys.inputNative": {"text": "Trên TV này, phím Input cần thay đổi trình xử lý phím của LG. Khi thiết lập hoặc đặt lại về danh sách của LG, màn hình TV sẽ khởi động lại một lần và thay đổi sẽ được áp dụng lại mỗi khi bật TV.", "from": "On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts."},
  "apps.remoteKeys.inputSwitcher": {"text": "Trình chuyển đầu vào", "from": "Input switcher"},
  "apps.remoteKeys.inputs": {"text": "Đầu vào", "from": "Inputs"},

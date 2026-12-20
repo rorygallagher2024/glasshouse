@@ -93,6 +93,8 @@ var LIBRARIES = {
       },
       '073cd8ac469145092b5b6513d6077343ea1c5e28d7c1cb0ccb088ab56cdddd67': {
         tv: 'OLED65C35LA, webOS 11.2.0, firmware 43.21.71',
+        // The guide set also keeps the key from an input in front (below).
+        guideOnInputs: true,
         sets: {
           guide: [
             // The same three changes, 0x7c8 on. .rodata has no room at its end here, so the text
@@ -318,7 +320,9 @@ function status() {
       bar: !!(ui && ui.found.on.bar),
       blocked: pre && pre.found.on.channel ? readBlocked() : []
     },
-    tv: any ? any.found.build.tv : ''
+    tv: any ? any.found.build.tv : '',
+    // Whether the Guide key set to the IPTV guide also opens it over Live TV and HDMI.
+    guideOnInputs: !!(app && app.found.build.guideOnInputs)
   };
   return cached;
 }

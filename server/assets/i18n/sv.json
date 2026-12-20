@@ -321,6 +321,8 @@
  "apps.remoteKeys.elsewhere": {"from": "Buttons on remotes sold elsewhere ({n})", "text": "Knappar på fjärrkontroller som säljs på andra håll ({n})"},
  "apps.remoteKeys.failed": {"from": "Could not change it: {error}", "text": "Kunde inte ändra det: {error}"},
  "apps.remoteKeys.guideNative": {"from": "On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.", "text": "På den här TV:n kräver Guide-knappen en ändring i LG:s knapphanterare. När den ställs in startar TV:ns skärm om en gång, och igen varje gång TV:n startar."},
+ "apps.remoteKeys.guideInputs": {"text": "Medan direktsänd tv eller en HDMI-ingång visas öppnar tv:n sin egen guide i stället.", "from": "While Live TV or an HDMI input is on screen, the TV opens its own guide instead."},
+ "apps.remoteKeys.guideInputsIptv": {"text": "Medan direktsänd tv eller en HDMI-ingång visas öppnar tv:n sin egen guide i stället, om inte den här knappen öppnar Glasshouses IPTV-guide.", "from": "While Live TV or an HDMI input is on screen, the TV opens its own guide instead, unless this key opens the Glasshouse IPTV guide."},
  "apps.remoteKeys.inputNative": {"from": "On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts.", "text": "På den här TV:n kräver Input-knappen en ändring i LG:s knapphanterare. När den ställs in, eller återställs till LG:s lista, startar TV:ns skärm om en gång, och ändringen görs igen varje gång TV:n startar."},
  "apps.remoteKeys.inputSwitcher": {"from": "Input switcher", "text": "Ingångsväljare"},
  "apps.remoteKeys.inputs": {"from": "Inputs", "text": "Ingångar"},
