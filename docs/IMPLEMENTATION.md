@@ -179,6 +179,21 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   until the next starts, so one cut short comes whole from the next
   connection. Timestamps more than a minute back mean the channel started
   again: the response ends and Home reopens it.
+- **One connection per channel**: an account may allow one connection,
+  and a panel seen dropping every stream of an account about every 20 s
+  while more were open. The TV's player opens a channel up to three times
+  at once, and Home's preview and player overlap, so a channel's relays
+  share one request to the provider (`sharedRequest`, keyed by the channel,
+  so one joining after the panel's redirect joins the stream behind it). A
+  relay that holds the shared stream back for 10 s while another reads is
+  closed. Where the Xtream login names `max_connections`, a relay for a
+  channel beyond that many closes the oldest other channel's relays before
+  it connects. The TV's player reads a provider's MPEG-TS channel through
+  the relay as well (`native=1`: no `Splice`, the stream as it comes, as
+  that player reconnects itself), where it took the provider's link before.
+  The recording for paused live TV reads the provider on a connection of
+  its own, which counts against `max_connections` as the oldest
+  (`timeshift.recording`); archive programmes are not counted.
 - **Stream events go to the log**: Home posts each start, stall, error,
   skipped hole, reconnect, recovery and give-up to `/api/iptv/event`, which
   writes one `iptv: stream` line each (at most 120 an hour) with the

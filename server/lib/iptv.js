@@ -2641,29 +2641,41 @@ var relayStallMs = RELAY_STALL_MS;
 /*
  * A receiver's encoder serves one transcoded stream at a time: a second
  * request takes it, and the first is answered 502 (seen on the receiver
- * tried, with the second asked a second after the first). The TV's player
- * opens a channel a second time while the first plays (relayTracks), so a
- * transcoded channel's relays share one request to the encoder: each gets
- * its own view of the response, the stream from the moment it joined, and
- * the request ends when the last of them goes. lib.request's part the relay
- * uses: on('error'), end(), abort(), and of the response statusCode,
- * headers, data, end, error and close, pause() and resume().
+ * tried, with the second asked a second after the first). A provider's
+ * account may allow one connection, and drops every stream of it about
+ * every 20 s while more are open. The TV's player opens a channel a second
+ * time while the first plays (relayTracks; three at a time seen on a C4),
+ * and Home's preview and player can overlap, so a channel's relays share
+ * one request: each gets its own view of the response, the stream from the
+ * moment it joined, and the request ends when the last of them goes. The
+ * feed is keyed by the channel, not the link, so a relay joining after a
+ * panel's redirect joins the stream behind it rather than asking for a new
+ * token. lib.request's part the relay uses: on('error'), end(), abort(), and
+ * of the response statusCode, headers, data, end, error and close, pause()
+ * and resume().
  */
-var encoderFeeds = {};
-function encoderRequest(url, options, onResponse) {
-  var feed = encoderFeeds[url], req = /** @type {any} */ (new EventEmitter());
-  var sub = { req: req, up: null, onResponse: onResponse, paused: false };
+var sharedFeeds = {};
+/*
+ * A relay that holds the shared stream back that long while another reads
+ * is closed: a connection the TV's player stopped reading but kept open
+ * would otherwise stall the one it plays.
+ */
+var SHARE_STUCK_MS = 10000;
+var shareStuckMs = SHARE_STUCK_MS;
+function sharedRequest(feedKey, lib, onStuck, options, onResponse) {
+  var feed = sharedFeeds[feedKey], req = /** @type {any} */ (new EventEmitter());
+  var sub = { req: req, up: null, onResponse: onResponse, onStuck: onStuck, paused: false };
   if (!feed) {
-    feed = encoderFeeds[url] = { subs: [], up: null };
-    var forget = function () { if (encoderFeeds[url] === feed) delete encoderFeeds[url]; };
+    feed = sharedFeeds[feedKey] = { subs: [], up: null, stuckTimer: null };
+    var forget = function () { if (sharedFeeds[feedKey] === feed) delete sharedFeeds[feedKey]; };
     var each = function (ev, arg) {
       feed.subs.slice().forEach(function (x) {
         var to = x.up || (ev === 'error' ? x.req : null);
         if (to && (ev !== 'error' || to.listeners('error').length)) to.emit(ev, arg);
       });
     };
-    feed.real = http.request(options, function (up) {
-      // Not streaming: the next relay asks the encoder afresh.
+    feed.real = lib.request(options, function (up) {
+      // Not streaming (a redirect, a refusal): the next relay asks afresh.
       if (up.statusCode !== 200) forget();
       feed.up = up;
       up.socket.setTimeout(RELAY_IDLE_MS, function () { feed.real.abort(); });
@@ -2671,7 +2683,7 @@ function encoderRequest(url, options, onResponse) {
       up.on('data', function (chunk) { each('data', chunk); });
       up.on('end', function () { forget(); each('end'); });
       up.on('error', function (e) { forget(); each('error', e); });
-      up.on('close', function () { forget(); each('close'); });
+      up.on('close', function () { forget(); clearTimeout(feed.stuckTimer); each('close'); });
     });
     feed.real.on('error', function (e) { forget(); each('error', e); });
     feed.real.end();
@@ -2684,30 +2696,71 @@ function encoderRequest(url, options, onResponse) {
     if (at === -1) return;
     feed.subs.splice(at, 1);
     if (!feed.subs.length) {
-      if (encoderFeeds[url] === feed) delete encoderFeeds[url];
+      if (sharedFeeds[feedKey] === feed) delete sharedFeeds[feedKey];
+      clearTimeout(feed.stuckTimer);
       feed.real.abort();
-    } else if (sub.paused) pauseFeed(feed);
+    } else pauseFeed(feed);
   };
   return req;
 }
 
-// One relay's view of the encoder's response.
+// One relay's view of the shared response.
 function answerFeed(feed, sub) {
   if (sub.up) return;
   var up = sub.up = /** @type {any} */ (new EventEmitter());
   up.statusCode = feed.up.statusCode;
   up.headers = feed.up.headers;
   up.socket = { setTimeout: function () {} };
-  up.pause = function () { sub.paused = true; pauseFeed(feed); };
+  up.pause = function () { if (!sub.paused) { sub.paused = true; sub.pausedAt = nowMs(); } pauseFeed(feed); };
   up.resume = function () { sub.paused = false; pauseFeed(feed); };
   sub.onResponse(up);
 }
 
-// Held while any relay of it waits for its player to drain.
+// Held while any relay of it waits for its player to drain; one that holds it while another reads is closed in time.
 function pauseFeed(feed) {
   if (!feed.up) return;
-  if (feed.subs.some(function (x) { return x.paused; })) feed.up.pause();
-  else feed.up.resume();
+  var held = feed.subs.filter(function (x) { return x.paused; });
+  clearTimeout(feed.stuckTimer);
+  feed.stuckTimer = null;
+  if (!held.length) return feed.up.resume();
+  feed.up.pause();
+  if (held.length === feed.subs.length) return;
+  var since = Math.min.apply(null, held.map(function (x) { return x.pausedAt; }));
+  feed.stuckTimer = setTimeout(function () {
+    feed.stuckTimer = null;
+    feed.subs.filter(function (x) { return x.paused && nowMs() - x.pausedAt >= shareStuckMs; }).forEach(function (x) {
+      if (x.onStuck) x.onStuck(); else x.req.abort();
+    });
+    pauseFeed(feed);
+  }, Math.max(0, since + shareStuckMs - nowMs()));
+}
+
+/*
+ * A provider's relays open now, per playlist: { chan, since, stop }. An
+ * account that allows N connections has at most N channels relayed: a new
+ * channel closes the oldest other before it connects, so the panel never
+ * sees one more than it allows.
+ */
+var accountRelays = {};
+function makeRoomFor(id, chan, limit) {
+  var open = accountRelays[id] || [];
+  var others = [];
+  open.forEach(function (r) { if (r.chan !== chan && others.indexOf(r.chan) === -1) others.push(r.chan); });
+  // The recording for Pause reads its channel on a connection of its own, which counts as the oldest.
+  var rec = timeshift.recording(), recChan = rec && rec.indexOf(id + ':') === 0 ? rec.slice(id.length + 1) : null;
+  if (recChan !== null && recChan !== chan && others.indexOf(recChan) === -1) others.unshift(recChan);
+  while (others.length >= limit) {
+    var oldest = others.shift();
+    if (oldest === recChan) {
+      console.log('iptv: relay for ' + id + ' ended the recording of an older channel: the account allows ' + limit);
+      timeshift.release(id + ':' + chan);
+      continue;
+    }
+    open.filter(function (r) { return r.chan === oldest; }).forEach(function (r) {
+      console.log('iptv: relay for ' + id + ' closed an older channel: the account allows ' + limit);
+      r.stop();
+    });
+  }
 }
 
 function relayStream(id, key, req, res, as, pick) {
@@ -2731,7 +2784,9 @@ function relayStream(id, key, req, res, as, pick) {
   // Tvheadend pass streams can trip the restart detector mid-broadcast.
   // Forward the original packets and let the native player handle the timestamps.
   var login = tvheadendLogin(p, s.url);
-  var splice = tuner || login ? null : new Splice();
+  // native=1: the TV's own player reads it (deliverStream), the stream as it comes; it reconnects itself.
+  var forNative = /[?&]native=1(&|$)/.test(String(req && req.url || ''));
+  var splice = tuner || login || forNative ? null : new Splice();
   // A tuner's channel: its sound tracks read, and the one chosen kept (lib/iptv-tsaudio).
   // The encoder's stream has a program of its own (1), not the channel's.
   var sound = tuner ? new TsAudio(pick, p.kind === 'hdhomerun' || s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
@@ -2752,6 +2807,24 @@ function relayStream(id, key, req, res, as, pick) {
   var radio = tuner && s.radio ? new RadioMux(sound) : null;
   var sentAt = 0, keepAlive = null;
   function stopKeepAlive() { clearInterval(keepAlive); keepAlive = null; }
+  var feedKey = tuner ? (s.output === 'transcode' ? s.url : null) : id + ':' + key;
+  // Closed from here: an older channel of an account that allows no more, or a connection holding the shared stream back.
+  function stopOwn() {
+    if (closed) return;
+    hangUp();
+    if (res.headersSent) res.end(); else refuse(409, 'replaced');
+  }
+  var account = !tuner && cache.meta[id] && cache.meta[id].account;
+  var mark = { chan: key, since: nowMs(), stop: stopOwn };
+  if (!tuner) {
+    if (account && account.maxConnections > 0) makeRoomFor(id, key, account.maxConnections);
+    (accountRelays[id] = accountRelays[id] || []).push(mark);
+  }
+  function unmark() {
+    var open = accountRelays[id], at = open ? open.indexOf(mark) : -1;
+    if (at !== -1) open.splice(at, 1);
+    if (open && !open.length) delete accountRelays[id];
+  }
 
   // Before the stream has started, Home hears why; after, the stream is asked for again.
   function fail(code, why) {
@@ -2803,8 +2876,8 @@ function relayStream(id, key, req, res, as, pick) {
       if (upstream === mine) fail(code, why);
     }
     // Each hop its own request: a late timeout or error on one that redirected must not touch the next.
-    // A transcoded channel's relays share the one request its encoder serves (encoderRequest).
-    var mine = (tuner && s.output === 'transcode' ? encoderRequest.bind(null, link) : lib.request.bind(lib))(options, function (up) {
+    // A transcoded channel's relays share the one request its encoder serves, a provider's the one its account allows (sharedRequest).
+    var mine = (feedKey ? sharedRequest.bind(null, feedKey, lib, stopOwn) : lib.request.bind(lib))(options, function (up) {
       clearTimeout(connectTimer);
       if (tune) { tune.headersMs = nowMs() - requestedAt; tune.code = up.statusCode; }
       var to = up.headers.location;
@@ -2912,6 +2985,7 @@ function relayStream(id, key, req, res, as, pick) {
   function hangUp() {
     reportTune('closed');
     stopKeepAlive();
+    unmark();
     if (reader) releaseTracks(id + ':' + key, reader);
     if (closed) return;
     closed = true;
@@ -2921,7 +2995,7 @@ function relayStream(id, key, req, res, as, pick) {
   req.on('close', hangUp);
   res.on('close', hangUp);
   // Ended from this side (the tuner's stream over): no 'close' follows on every node.
-  res.on('finish', function () { stopKeepAlive(); if (reader) releaseTracks(id + ':' + key, reader); });
+  res.on('finish', function () { stopKeepAlive(); unmark(); if (reader) releaseTracks(id + ':' + key, reader); });
   ask(s.url, 0);
 }
 
@@ -2999,8 +3073,13 @@ function deliverStream(id, key, full, s, cb) {
   }
   var local = timeshift.current(at);
   if (local) { s.url = local; s.timeshift = true; return cb(s); }
-  // Home's own player reads MPEG-TS through the relay (relayStream); the TV's player takes s.url.
-  if (s.format === 'ts' && !(owner && owner.kind === 'enigma2') && (RELAY_HTTPS || !/^https:/i.test(s.url))) s.relay = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + (s.as ? '&as=' + s.as : '');
+  // Home's own player reads MPEG-TS through the relay (relayStream), and so does the TV's (native=1):
+  // the relays of a channel share one connection, and an account's limit is kept (makeRoomFor).
+  var direct = s.url;
+  if (s.format === 'ts' && !(owner && owner.kind === 'enigma2') && (RELAY_HTTPS || !/^https:/i.test(s.url))) {
+    s.relay = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + (s.as ? '&as=' + s.as : '');
+    if (!(owner && owner.kind === 'hdhomerun')) s.url = s.relay + '&native=1';
+  }
   function live() {
     if (owner && owner.kind === 'hdhomerun') {
       s.hdhomerun = true;
@@ -3013,7 +3092,10 @@ function deliverStream(id, key, full, s, cb) {
     cb(s);
   }
   if (!full || config.timeshift !== true || s.format !== 'ts') return live();
-  timeshift.open(at, s.url, function (r) {
+  // The recording reads the provider itself: room made for it as for a relay.
+  var account = cache.meta[id] && cache.meta[id].account;
+  if (account && account.maxConnections > 0) makeRoomFor(id, key, account.maxConnections);
+  timeshift.open(at, direct, function (r) {
     if (!r) return live();
     s.url = r.url; s.timeshift = true; delete s.relay;
     cb(s);
@@ -3500,7 +3582,7 @@ function fireReminder(r) {
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
  *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
- *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number,
+ *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void }} opts
  */
 function init(opts) {
@@ -3516,6 +3598,7 @@ function init(opts) {
   if (opts.probeFn !== undefined) probeFn = opts.probeFn;
   relayRetryMs = opts.relayRetryMs || RELAY_RETRY_MS;
   relayStallMs = opts.relayStallMs || RELAY_STALL_MS;
+  shareStuckMs = opts.shareStuckMs || SHARE_STUCK_MS;
   if (opts.onChange) changedFn = opts.onChange;
   if (opts.onFront) frontFn = opts.onFront;
   if (opts.onReminder) reminderFn = opts.onReminder;
@@ -3671,5 +3754,8 @@ module.exports = {
   _catchUp: catchUp,
   _gc: gc,
   _isLoopbackHost: isLoopbackHost,
+  _sharedRequest: sharedRequest,
+  _makeRoomFor: makeRoomFor,
+  _accountRelays: function () { return accountRelays; },
   BUDGET: BUDGET
 };
