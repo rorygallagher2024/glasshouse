@@ -5075,12 +5075,16 @@ step('IPTV guide choices are independent of Home and survive a launcher change',
   assert.strictEqual(home.layout().guideView, 'compact');
   assert.strictEqual(home.layout().guidePreview, 'off');
   assert.strictEqual(home.normalise({ guideView: 'home' }).guideView, 'compact');
-  home.setLayout({ guideView: 'detailed', guidePreview: 'on' }, function (r) {
+  assert.strictEqual(home.layout().playbackBanner, 'standard');
+  assert.strictEqual(home.normalise({ playbackBanner: 'other' }).playbackBanner, 'standard');
+  home.setLayout({ guideView: 'detailed', guidePreview: 'on', playbackBanner: 'black' }, function (r) {
+    assert.strictEqual(r.layout.playbackBanner, 'black');
     assert.strictEqual(r.layout.guidePreview, 'on');
     home.setLayout({ view: 'standard', livePreview: false }, function (updated) {
       assert.strictEqual(updated.layout.guideView, 'detailed');
       assert.strictEqual(updated.layout.guidePreview, 'on');
       var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
+      assert.strictEqual(saved.playbackBanner, 'black');
       assert.strictEqual(saved.guideView, 'detailed');
       assert.strictEqual(saved.guidePreview, 'on');
       done();

@@ -710,6 +710,7 @@ function defaults() {
     showAppLabels: true,
     showCec: true,
     showTvLogos: true,
+    playbackBanner: 'standard',
     guideView: 'compact',
     guidePreview: 'home',
     // IPTV logos in their own colours rather than warm white, as chosen.
@@ -919,6 +920,7 @@ function normalise(raw) {
   d.centerRows = raw.centerRows === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
+  if (raw.playbackBanner === 'black') d.playbackBanner = 'black';
   if (raw.guideView === 'detailed') d.guideView = raw.guideView;
   if (raw.guidePreview === 'on' || raw.guidePreview === 'off') d.guidePreview = raw.guidePreview;
   d.guideOverlay = raw.guideOverlay === true;
@@ -1211,6 +1213,7 @@ function setLayout(body, cb) {
     showAppLabels: typeof body.showAppLabels === 'boolean' ? body.showAppLabels : c.showAppLabels,
     showCec: typeof body.showCec === 'boolean' ? body.showCec : c.showCec,
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
+    playbackBanner: body.playbackBanner === undefined ? c.playbackBanner : body.playbackBanner,
     guideView: body.guideView === undefined ? c.guideView : body.guideView,
     guidePreview: body.guidePreview === undefined ? c.guidePreview : body.guidePreview,
     tvLogoColours: typeof body.tvLogoColours === 'boolean' ? body.tvLogoColours : c.tvLogoColours,
@@ -1401,6 +1404,7 @@ function layoutOf(c) {
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     guideHome: guideHome,
+    playbackBanner: c.playbackBanner,
     guideView: c.guideView,
     guidePreview: !guideHome && c.guidePreview === 'home' ? 'off' : c.guidePreview,
     surfaceTone: c.surfaceTone,

@@ -46,6 +46,7 @@
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);opacity:0;visibility:hidden;
   -webkit-transition:opacity .2s,visibility 0s .2s;transition:opacity .2s,visibility 0s .2s}
 .blue-grey #band{background:#181f29}
+#band.black{background:#000;box-shadow:none}
 #player.band #band{opacity:1;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
 #band .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 #bdHead,#bdLine,#bdNext{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;white-space:nowrap}

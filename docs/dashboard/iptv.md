@@ -121,7 +121,9 @@ Multiple channels and groups can be selected across searches and filters:
 
 Opening a channel from the IPTV row or a live preview fills the screen in every clock position, including the centred clock in the **Bottom Dock** layout.
 
-The playback banner shows the current programme, its progress and what’s next. Without listings, the channel or station name takes the lead. The bottom line shows the channel’s position in its group, the stream format and available remote shortcuts. The banner uses the same graphite or blue-grey finish as the guide.
+The playback banner shows the current programme, its progress and what’s next. Without listings, the channel or station name takes the lead. The bottom line shows the channel’s position in its group, the stream format and available remote shortcuts. Under **IPTV & Radio → Settings → Guide and playback → Playback banner**, **Standard** uses the guide’s graphite or blue-grey finish. **Black** gives the same information a pure black background without a border.
+
+The banner disappears after five seconds during playback or 30 seconds when paused or after a stream fails. Press **Info** to bring it back. Hiding the banner leaves playback paused or the retry message on screen.
 
 ![IPTV playback banner showing Wild Atlantic and the next programme on a sample channel](../screenshots/iptv-playback-banner.jpg)
 
