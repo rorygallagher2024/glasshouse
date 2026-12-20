@@ -2435,7 +2435,8 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .home-card-btn:where(:not(:disabled)):hover,.home-card-btn:focus-visible{border-color:var(--w80)}
 .home-card-btn:disabled{cursor:default}
 .home-card-btn img{width:100%;height:100%;object-fit:contain}
-.home-card-btn img.home-card-own,.home-card-modal-preview img.home-card-own{width:44%;height:auto;max-height:70%}
+.home-card-btn:has(.home-card-own),.home-card-modal-preview:has(.home-card-own){background:linear-gradient(145deg,#303c49,#101822)}
+.home-card-btn img.home-card-own,.home-card-modal-preview img.home-card-own{height:67%;width:auto;max-width:100%;border-radius:21%}
 .home-card-modal{max-width:520px;border-color:var(--w25)}
 .home-card-modal-title{font-size:20px;font-weight:500;color:var(--w100)}
 .home-card-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
