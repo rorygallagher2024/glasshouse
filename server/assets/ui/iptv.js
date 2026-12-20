@@ -634,7 +634,7 @@ function homeTvLogosHtml() {
   </div>`;
 }
 
-function iptvGuideChoices() {
+function iptvPlaybackChoices() {
   if (!homeLayout) return '';
   const follow = homeLayout.guideHome ? [['home', t('home.tv.followHome', 'Follow Glasshouse Home')]] : [];
   function row(field, label, options) {
@@ -642,7 +642,7 @@ function iptvGuideChoices() {
     const choices = field === 'guidePreview' ? follow.concat(options) : options;
     return `<div class="prot-row iptv-guide-choice">
       <div class="prot-main"><div class="prot-title"><label for="${id}">${esc(label)}</label></div></div>
-      <div class="prot-status"><select id="${id}" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="saveIptvGuideChoice('${field}', this)">
+      <div class="prot-status"><select id="${id}" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="saveIptvPlaybackChoice('${field}', this)">
         ${choices.map(([value, name]) => `<option value="${value}" ${homeLayout[field] === value ? 'selected' : ''}>${esc(name)}</option>`).join('')}
       </select></div>
     </div>`;
@@ -651,10 +651,12 @@ function iptvGuideChoices() {
     ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
   ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
     ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
+  ]) + row('playbackBanner', t('home.tv.playbackBanner', 'Playback banner'), [
+    ['standard', t('home.tv.bannerStandard', 'Standard')], ['black', t('home.tv.bannerBlack', 'Black')]
   ]);
 }
 
-async function saveIptvGuideChoice(field, select) {
+async function saveIptvPlaybackChoice(field, select) {
   if (!iptvWritable() || !homeLayout) return;
   select.disabled = true;
   try {
@@ -846,7 +848,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (iptvGuideChoices() + homeGuideOverlayHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (iptvPlaybackChoices() + homeGuideOverlayHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>

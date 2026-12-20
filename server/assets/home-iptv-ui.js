@@ -438,7 +438,7 @@
       });
       return out;
     }
-    var BAND_MS = 5000, LIST_IDLE_MS = 10000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
+    var BAND_MS = 5000, BAND_IDLE_MS = 30000, LIST_IDLE_MS = 10000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
     var ZAP_RELEASE_MS = 180;
     var zapTimer = null, zapKey = null, zapAt = 0;
 
@@ -897,17 +897,17 @@
       renderBand();
       $('player').className = 'band';
       clearTimeout(player.bandTimer);
-      if (stay && (player.failed || tvStream.paused || tvStream.seekTarget !== null)) return;
+      var idle = stay && (player.failed || tvStream.paused || tvStream.seekTarget !== null);
       player.bandTimer = setTimeout(function () {
         if (player.open && !player.list) $('player').className = '';
-      }, BAND_MS);
+      }, idle ? BAND_IDLE_MS : BAND_MS);
     }
 
     function toggleBand() {
       if (/\bband\b/.test($('player').className)) {
         clearTimeout(player.bandTimer);
         $('player').className = '';
-      } else showBand();
+      } else showBand(true);
     }
 
     // Picons draw their logo anywhere on a transparent canvas (a 220x132 one at its left, a 400x170 one
@@ -976,7 +976,8 @@
           fitBandLogo();
         }
       }
-      var cls = programme ? '' : 'station';
+      var layout = h.layout(), cls = programme ? '' : 'station';
+      if (layout && layout.playbackBanner === 'black') cls = programme ? 'black' : 'station black';
       if ($('band').className !== cls) $('band').className = cls;
       bandText('bdName', it.name);
       bandText('bdNum', String(it.number || player.idx + 1));
@@ -1378,7 +1379,7 @@
       }
       if (k === KEY.chUp) return zapStep(1, k);
       if (k === KEY.chDown) return zapStep(-1, k);
-      if (k === KEY.info) return showBand();
+      if (k === KEY.info) return showBand(true);
       // Pause on the remote is play too, on a remote with one button for both.
       if (k === KEY.pause) return tvStream.paused ? tsPlay() : tsPause();
       if (k === KEY.play) return tsPlay();
