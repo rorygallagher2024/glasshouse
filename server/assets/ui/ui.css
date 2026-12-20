@@ -3056,7 +3056,7 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
   background:rgba(24,27,32,.95);border:1px solid rgba(255,255,255,.22);display:flex;flex-direction:column;gap:4px}
 .hm-setbar-panel i{height:7px;border-radius:3px;background:rgba(255,255,255,.15)}
 .hm-setbar-panel i.on{height:10px;background:#fff}
-.hm-setbar-panel i.bar{height:9px;background:linear-gradient(90deg,#68b8ff 65%,rgba(255,255,255,.15) 65%)}
+.hm-setbar-panel i.bar{height:9px;background:linear-gradient(90deg,rgba(255,255,255,.85) 65%,rgba(255,255,255,.15) 65%)}
 .rec-card{margin:0 0 28px;padding:22px 24px;border-radius:var(--r-lg);background:rgba(var(--fg),.04);border:1px solid var(--w25)}
 [data-theme="light"] .rec-card{background:#fff;border-color:rgba(var(--fg),.16);box-shadow:0 1px 4px rgba(0,0,0,.045)}
 .rec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
