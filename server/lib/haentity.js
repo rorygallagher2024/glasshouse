@@ -9,6 +9,8 @@
  * Strict ES5: runs on node 0.12.
  */
 var msg = require('./say').msg;
+var fs = require('fs');
+var path = require('path');
 var http = require('http');
 var https = require('https');
 var url = require('url');
@@ -90,10 +92,11 @@ var wsCalls = {};
 var WS_CALL_MS = 10000;
 
 function init(opts) {
-  areaCache = null;
-  areaRefused = null;
-  areaWaiting = null;
   opts = opts || {};
+  areaCache = null;
+  areaWaiting = null;
+  refusedFile = opts.stateDir ? path.join(opts.stateDir, 'ha-areas-refused.json') : '';
+  areaRefused = readRefusal();
   var ha = (opts.config && opts.config.homeAssistant) || {};
   cfg = {
     enabled: ha.enabled !== false,
@@ -1180,14 +1183,34 @@ function status() {
  * (#2272). So a refusal is kept for that address and token, and not asked
  * again until either changes; the list comes without areas. Loads made while
  * one request is out share its answer, so they add no request of their own.
+ *
+ * The refusal is kept on disk too, as a hash of the address and token (never
+ * the token), so a restart (a reboot, LG's daily restart, an update) does not
+ * ask again: each start cost one failed login and one Home Assistant
+ * notification (#2327). It is asked again after AREA_REFUSED_MS, should the
+ * same token's user have been made an admin.
  */
+var AREA_REFUSED_MS = 7 * 24 * 3600 * 1000;
+var refusedFile = '';
+function readRefusal() {
+  if (!refusedFile) return null;
+  try {
+    var r = JSON.parse(fs.readFileSync(refusedFile, 'utf8'));
+    if (r && typeof r.key === 'string' && typeof r.at === 'number' && Date.now() - r.at < AREA_REFUSED_MS && r.at <= Date.now()) return r.key;
+  } catch (e) {}
+  return null;
+}
+function keepRefusal(key) {
+  if (!refusedFile) return;
+  try { fs.writeFileSync(refusedFile, JSON.stringify({ key: key, at: Date.now() }), { mode: 384 }); } catch (e) {}
+}
 var AREA_CACHE_MS = 10 * 60 * 1000;
 var AREA_TEMPLATE = '[{% for s in states %}{% set a = area_name(s.entity_id) %}' +
   '{% if a %}{{ [s.entity_id, a] | to_json }},{% endif %}{% endfor %}null]';
 var areaCache = null;
 var areaRefused = null;
 var areaWaiting = null;
-function areaKey() { return cfg.url + '\n' + cfg.token; }
+function areaKey() { return crypto.createHash('sha256').update(cfg.url + '\n' + cfg.token).digest('hex'); }
 function areasFor(cb) {
   var key = areaKey();
   if (areaRefused === key) return cb({});
@@ -1207,6 +1230,7 @@ function areasFor(cb) {
     } else if (r.status === 401 || r.status === 403) {
       if (areaRefused !== key) console.log('haentity: areas need an admin token (Home Assistant refused /api/template); the entity list comes without them');
       areaRefused = key;
+      keepRefusal(key);
     }
     waiting.cbs.forEach(function (fn) { fn(areas); });
   });
