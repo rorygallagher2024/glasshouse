@@ -3747,6 +3747,7 @@ module.exports = {
   opensHomeBar: opensHomeBar,
   opensHaBar: opensHaBar,
   opensSettingsBar: opensSettingsBar,
+  hasCustomKeys: function () { return Object.keys(readMap()).length > 0; },
   dropInputBar: dropInputBar,
   availabilityChanged: availabilityChanged,
   getRemoteKeys: getRemoteKeys,
