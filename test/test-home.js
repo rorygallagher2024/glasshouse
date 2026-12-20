@@ -5322,6 +5322,49 @@ step('Unresponsive remote control after a wake off skips the reopening', functio
   });
 });
 
+// Hidden while the TV starts (webOS 11), Home is the copy sam started with and nothing is mounted (#2228).
+step('webOS 11: Home run from the copy sam started with gets the blank window after a wake', function (done) {
+  var copyDir = path.join(dir, 'system-apps-2228', LG_HOME);
+  start({}, { webosVersion: '11.2.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group') });
+  fs.mkdirSync(path.dirname(copyDir));
+  tv.nudgeIgnored = true;
+  home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function () {
+    home.enable(function (r) {
+      assert.ok(r.ok, r.error);
+      // The TV restarts: sam starts with the copy, and nothing is mounted.
+      home.stop();
+      fs.unlinkSync(appDir);
+      fs.symlinkSync(lgFiles, appDir);
+      tv.samType = 'web';
+      tv.samFolder = copyDir;
+      tv.samRefuses = true;
+      home.init(lastInit);
+      home.start(function () {
+        foreground(LG_HOME);
+        power(false);
+        tv.running = [{ id: 'com.tvweb.wakefocus' }];
+        tv.events = [];
+        tv.launched = [];
+        power(true);
+        wait(600, function () {
+          assert.deepEqual(tv.launched, ['com.tvweb.wakefocus'], 'the fix runs with nothing mounted');
+          // sam runs LG's Home again: no fix, as Glasshouse Home is not in its place.
+          tv.samType = 'native';
+          tv.samFolder = null;
+          power(false);
+          tv.launched = [];
+          power(true);
+          wait(600, function () {
+            assert.deepEqual(tv.launched, [], 'nothing for LG\'s own Home');
+            tv.samRefuses = false;
+            done();
+          });
+        });
+      });
+    });
+  });
+});
+
 step('a question or camera card showing at the wake keeps it, with no blank window', function (done) {
   var opts = webos11();
   var showing = true;
