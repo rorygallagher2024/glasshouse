@@ -103,8 +103,8 @@
      * provider, which may allow only one.
      */
     var tvGuide = {}, tvGuideTimer = null, tvGuideRead = false;
-    // logo2: judged again since a two-tone logo keeps its colours (#2087).
-    var LOGO_KEY = 'glasshouse.iptv.logo2.';
+    // logo3: judged again since a two-tone logo keeps its colours (#2087), and black lettering beside colour is lifted.
+    var LOGO_KEY = 'glasshouse.iptv.logo3.';
 
     /*
      * A channel's logo as type. Its look is decided once, from its pixels, and
@@ -134,7 +134,11 @@
       var look = null;
       try { look = window.localStorage.getItem(LOGO_KEY + it.logo); } catch (e) {}
       if (!look && /[?&]look=plate$/.test(it.logo)) look = 'plate';
-      return '<img src="' + esc(it.logo) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
+      var src = it.logo;
+      if (look === 'lit') {
+        try { src = window.localStorage.getItem(LOGO_KEY + 'lit.' + it.logo) || it.logo; } catch (e) {}
+      }
+      return '<img src="' + esc(src) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
         (look ? ' class="' + look + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
     }
 
@@ -163,21 +167,45 @@
       }
     }
 
+    // Black or grey, not colour: what a logo made for a white page writes in.
+    function isInk(px, i) {
+      var r = px[i], g = px[i + 1], b = px[i + 2];
+      return 0.299 * r + 0.587 * g + 0.114 * b < 100 && Math.max(r, g, b) - Math.min(r, g, b) < 40;
+    }
+    // The logo with its black or grey parts in warm white, as a PNG address, or null.
+    function litCopy(img) {
+      try {
+        var w = Math.min(img.naturalWidth, 320), h = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth));
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var g = c.getContext('2d');
+        g.drawImage(img, 0, 0, w, h);
+        var data = g.getImageData(0, 0, w, h), px = data.data;
+        for (var p = 0; p < px.length; p += 4) {
+          if (px[p + 3] <= 32 || !isInk(px, p)) continue;
+          px[p] = 237; px[p + 1] = 233; px[p + 2] = 225;
+        }
+        g.putImageData(data, 0, 0);
+        return c.toDataURL('image/png');
+      } catch (e) { return null; }
+    }
+
     function judgeLogo(img) {
-      var look = 'mark';
+      var look = 'mark', lit = null;
       try {
         var w = 64, h = Math.max(1, Math.round(64 * img.naturalHeight / img.naturalWidth));
         var c = document.createElement('canvas');
         c.width = w; c.height = h;
         var g = c.getContext('2d');
         g.drawImage(img, 0, 0, w, h);
-        var px = g.getImageData(0, 0, w, h).data, opaque = 0, light = 0, dark = 0;
+        var px = g.getImageData(0, 0, w, h).data, opaque = 0, light = 0, dark = 0, ink = 0;
         for (var p = 3; p < px.length; p += 4) {
           if (px[p] <= 32) continue;
           opaque++;
           var lum = 0.299 * px[p - 3] + 0.587 * px[p - 2] + 0.114 * px[p - 1];
           if (lum > 200) light++;
           else if (lum < 140) dark++;
+          if (isInk(px, p - 3)) ink++;
         }
         if (opaque / (w * h) > 0.6) look = 'plate';
         /*
@@ -188,17 +216,31 @@
         else if (light > opaque * 0.1 && dark > opaque * 0.1) look = 'plate';
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
+        /*
+         * Black or grey lettering beside colour, on nothing, as Sky News's
+         * "sky" beside its red box: kept as it is, it went into Home's black,
+         * so that lettering is drawn warm white and the colour kept.
+         */
+        if (look === 'plate' && opaque / (w * h) < 0.95 && ink > opaque * 0.08) {
+          lit = litCopy(img);
+          if (lit) look = 'lit';
+        }
       } catch (e) {}
+      if (look === 'lit') {
+        try { window.localStorage.setItem(LOGO_KEY + 'lit.' + img.getAttribute('src'), lit); } catch (e) { look = 'plate'; }
+      }
       try { window.localStorage.setItem(LOGO_KEY + img.getAttribute('src'), look); } catch (e) {}
-      // Every copy of this logo on the page, at once.
+      // Every copy of this logo on the page, at once: by its address as judged, as a lit one's changes.
+      var judged = img.getAttribute('src');
       var same = /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('.glyph img[data-judge]'));
       for (var i = 0; i < same.length; i++) {
-        if (same[i].getAttribute('src') !== img.getAttribute('src')) continue;
+        if (same[i].getAttribute('src') !== judged) continue;
         for (var up = same[i].parentElement; up; up = up.parentElement) {
           if (up.tagName === 'SECTION' && up.getAttribute('data-key')) { rowChanged(up.getAttribute('data-key')); break; }
         }
         if (look === 'none') { /** @type {any} */ (same[i]).onerror(); continue; }
         same[i].className = look;
+        if (look === 'lit') same[i].src = lit;
         same[i].removeAttribute('data-judge');
         same[i].style.visibility = '';
       }
