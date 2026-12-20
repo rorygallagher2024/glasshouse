@@ -51,6 +51,7 @@
       '<section id="guide">' +
       '  <div id="gTabs"></div>' +
       '  <div id="gHint">' + esc(t('home.tv.guideHint', 'Hold OK for the menu')) + '</div>' +
+      '  <div id="gWhen"><span id="gClock"></span><span id="gDate"></span></div>' +
       '  <div id="gTimes"></div>' +
       '  <div id="gBody"></div>' +
       '  <div id="gNow"></div>' +

@@ -125,11 +125,14 @@
 .cl.pk.focus .glyph svg{stroke:#ece7df}
 .cl.pk.focus .glyph .bd{border-color:#ece7df;color:#ece7df}
 
-/* The guide: IPTV's channels against time, in the rows' place, with
-   Home's top strip above it naming the programme in focus and previewing its
-   channel. The playlist's groups are its tabs; the line marks the current time. */
+/* The guide shares the preview with Home. Its own clock sits beside the timeline. */
 #guide{position:absolute;left:0;right:0;top:282px;bottom:0;padding:0 112px;background:#000;display:none}
 .guiding #guide{display:block}
+.guide-compact #guide{top:202px}
+.guiding #when{display:none}
+#gWhen{position:absolute;left:112px;top:66px;width:354px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;white-space:nowrap}
+#gClock{font-family:'Outfit',sans-serif;font-size:29px;line-height:34px;font-weight:500}
+#gDate{margin-left:18px;font-size:20px;color:#b3b5b9;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* Keep the programme details beside the preview, even with Home widgets enabled. */
 .guiding #weather,.guiding #info,.guiding #board,.guiding #plate,.guiding #wxCredit,.guiding #news{display:none}
 
@@ -139,10 +142,8 @@
 .playing.guiding #guide{z-index:5;background:rgba(0,0,0,.68)}
 .playing.guiding #now:after{content:"";position:absolute;left:0;right:0;top:0;height:282px;z-index:2;pointer-events:none;
   background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.68) 52%,rgba(0,0,0,.56))}
-/* Only the player is full-screen. Keep the guide's normal clock and
-   programme layout above it, including the centred clock from Home. */
-.playing.guiding #source:not(.none),.playing.guiding:not(.no-clock) #when{visibility:visible;z-index:3}
-.playing.guiding #source,.playing.guiding:not(.clock-center) #when{position:relative}
+.playing.guide-compact #now:after{height:202px}
+.playing.guiding #source:not(.none){visibility:visible;z-index:3}
 .playing.guiding #guide .gc:not(.focus),.playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,25,27,.55)}
 .blue-grey .playing.guiding #guide .gc:not(.focus),.blue-grey .playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,31,41,.55)}
 .guiding #rows,.guiding #rail{visibility:hidden}
@@ -158,7 +159,6 @@
 #gBody{position:absolute;left:112px;right:112px;top:108px;bottom:24px;overflow:hidden}
 /* A tab with no listings at all (guideIsPlainList): its channels as a list, without the hours. */
 #guide.plain #gTimes,#guide.plain #gNow{display:none}
-#guide.plain #gBody{top:68px}
 #guide.plain .gr{border-top:0;margin:4px 0;padding:0 18px;border-radius:12px;background:#18191b}
 #guide.plain .gr.focus{background:#303236;box-shadow:inset 0 0 0 2px #e9ad55}
 #guide.plain .gr .gch{width:100%;padding:0;margin:0}
@@ -247,10 +247,19 @@
 #gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#e9ad55;opacity:.7;pointer-events:none;display:none}
 #gNow:before{content:"";position:absolute;left:-5px;top:-6px;width:12px;height:12px;border-radius:50%;background:#e9ad55}
 #srcDesc{font-size:22px;color:#bbb7b1;margin-top:8px;max-height:58px;overflow:hidden;display:none;max-width:680px;line-height:1.3}
-.guiding #srcDesc{display:block}
-.guiding #srcTitle{font-size:58px;line-height:64px}
+.guiding #source{position:relative;padding:0;border:0}
+.guiding #srcDesc:not(:empty){display:block;max-width:none;font-size:23px;line-height:30px;max-height:90px;color:#d5d5d5}
+.guiding #srcTitle{font-size:64px;line-height:70px}
+.guide-detailed #preview:not(.full){width:416px;height:234px;margin-left:52px}
+.guide-detailed #preview:not(.full) #pvNote{line-height:234px}
+.guide-compact #now{height:184px}
+.guide-compact #srcTitle{font-size:54px;line-height:60px;font-weight:500}
+.guide-compact #srcTitle,.guide-compact #srcKind,.guide-compact #srcVia{max-width:49%}
+.guide-compact #srcDesc:not(:empty){position:absolute;right:0;top:12px;line-height:34px;font-size:25px;max-height:102px;width:48%}
+.guide-compact #preview:not(.full){width:256px;height:144px;margin-left:40px}
+.guide-compact #preview:not(.full) #pvNote{line-height:144px}
 .guiding #srcVia{font-size:24px;color:#ddd9d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.guiding #srcKind{font-size:22px;font-weight:600}
+.guiding #srcKind{font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .guiding #source.on-air #srcKind:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#5af4ac;margin-right:12px;vertical-align:2px}
 .guiding #preview.info #pvInfo{display:none}
 

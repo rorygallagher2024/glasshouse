@@ -28,6 +28,8 @@
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Weitere Programmführer für fehlende Sender"},
  "home.alternative": {"from": "Alternative View", "text": "Alternative Ansicht"},
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Wie in Glasshouse Home"},
+ "home.tv.compact": {"from": "Compact", "text": "Kompakt"},
+ "home.tv.detailed": {"from": "Detailed", "text": "Detailliert"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Ansicht des Programmführers"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Live-Vorschau im Programmführer"},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Sender im Hintergrund des Programmführers weiterlaufen lassen"},

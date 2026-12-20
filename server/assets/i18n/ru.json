@@ -21,6 +21,8 @@
  "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Дополнительный телегид {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Дополнительные телегиды для недостающих каналов"},
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Как в Glasshouse Home"},
+ "home.tv.compact": {"from": "Compact", "text": "Компактный"},
+ "home.tv.detailed": {"from": "Detailed", "text": "Подробный"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Вид телегида"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Прямой эфир в телегиде"},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Продолжать показ канала на фоне телегида"},

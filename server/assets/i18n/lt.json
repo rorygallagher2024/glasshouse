@@ -21,6 +21,8 @@
  "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Papildomas programų gidas {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Daugiau programų gidų trūkstamiems kanalams"},
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Kaip „Glasshouse Home“"},
+ "home.tv.compact": {"from": "Compact", "text": "Kompaktiškas"},
+ "home.tv.detailed": {"from": "Detailed", "text": "Išsamus"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Gido išdėstymas"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Tiesioginė peržiūra gide"},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Toliau rodyti kanalą programų gido fone"},

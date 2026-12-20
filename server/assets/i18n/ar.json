@@ -21,6 +21,8 @@
  "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "دليل إضافي {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "أدلة إضافية للقنوات المفقودة"},
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "اتباع Glasshouse Home"},
+ "home.tv.compact": {"from": "Compact", "text": "مضغوط"},
+ "home.tv.detailed": {"from": "Detailed", "text": "مفصّل"},
  "home.tv.guideView": {"from": "Guide layout", "text": "تخطيط الدليل"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "المعاينة المباشرة في الدليل"},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "متابعة تشغيل القناة خلف الدليل"},

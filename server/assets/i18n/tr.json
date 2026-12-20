@@ -21,6 +21,8 @@
  "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Ek rehber {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Eksik kanallar için ek rehberler"},
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Glasshouse Home ayarını kullan"},
+ "home.tv.compact": {"from": "Compact", "text": "Kompakt"},
+ "home.tv.detailed": {"from": "Detailed", "text": "Ayrıntılı"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Rehber düzeni"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Rehberde canlı önizleme"},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Rehberin arkasında kanalı oynatmaya devam et"},

@@ -710,7 +710,7 @@ function defaults() {
     showAppLabels: true,
     showCec: true,
     showTvLogos: true,
-    guideView: 'home',
+    guideView: 'compact',
     guidePreview: 'home',
     guideOverlay: false,
     radioScreen: 'glow',
@@ -917,7 +917,7 @@ function normalise(raw) {
   d.centerRows = raw.centerRows === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
-  if (raw.guideView === 'standard' || raw.guideView === 'alternative') d.guideView = raw.guideView;
+  if (raw.guideView === 'detailed') d.guideView = raw.guideView;
   if (raw.guidePreview === 'on' || raw.guidePreview === 'off') d.guidePreview = raw.guidePreview;
   d.guideOverlay = raw.guideOverlay === true;
   d.radioScreen = typeof raw.radioScreen === 'string' && RADIO_SCREENS[raw.radioScreen] ? raw.radioScreen : 'glow';
@@ -1397,7 +1397,7 @@ function layoutOf(c) {
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     guideHome: guideHome,
-    guideView: !guideHome && c.guideView === 'home' ? 'standard' : c.guideView,
+    guideView: c.guideView,
     guidePreview: !guideHome && c.guidePreview === 'home' ? 'off' : c.guidePreview,
     surfaceTone: c.surfaceTone,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,

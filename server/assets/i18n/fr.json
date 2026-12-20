@@ -21,6 +21,8 @@
  "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Guide supplémentaire {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Autres guides pour les chaînes manquantes"},
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Comme dans Glasshouse Home"},
+ "home.tv.compact": {"from": "Compact", "text": "Compacte"},
+ "home.tv.detailed": {"from": "Detailed", "text": "Détaillée"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Disposition du guide"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Aperçu en direct dans le guide"},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Continuer à regarder la chaîne en arrière-plan du guide"},

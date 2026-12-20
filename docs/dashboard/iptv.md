@@ -152,11 +152,11 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 ## Electronic Programme Guide (EPG)
 
-Under **IPTV & Radio → Settings → Guide and playback**, choose **Guide layout** and **Guide live preview** separately. **Classic** puts the clock on the left. **Alternative View** puts a smaller clock on the right. The same layout applies over a playing channel or radio station. **On** previews the highlighted channel silently. **Off** waits until you select a channel.
+Under **IPTV & Radio → Settings → Guide and playback**, choose **Guide layout**. **Compact** shows nine channels with the description beside the programme title. **Detailed** shows eight channels with more room for the title, description and live preview. Both show the current time and date beside the timeline, whichever launcher is active.
 
-![Guide layout and Guide live preview both set to Follow Glasshouse Home](../screenshots/iptv-guide-options.png)
+![Guide layout set to Compact and Guide live preview set to Follow Glasshouse Home](../screenshots/iptv-guide-options.png)
 
-Each setting can **Follow Glasshouse Home** when it is the active launcher. If you switch to another launcher, linked settings fall back to Classic and preview off until you switch back. Explicit IPTV choices still apply. The guide leaves out Home’s weather, news and widgets to give programme details more room.
+**Guide live preview** can preview the highlighted channel silently (**On**) or wait until you select it (**Off**). **Follow Glasshouse Home** is available when Glasshouse Home is the active launcher. If you switch launchers, linked previews stay off until you switch back.
 
 To keep watching while browsing, turn on **IPTV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide**. It is off by default. Radio stations always keep playing while the guide is open, even with the toggle off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
 
@@ -164,7 +164,9 @@ Moving the highlight within the visible rows updates the programme and preview i
 
 Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible on the IPTV row (even if none are on it):
 
-![IPTV Guide with sample channels and Wild Atlantic selected](../screenshots/iptv-home-guide.jpg)
+![Compact guide with nine sample channels and Wild Atlantic selected](../screenshots/iptv-home-guide.jpg)
+
+![Detailed guide with the programme description below the title and eight sample channels](../screenshots/iptv-guide-detailed.jpg)
 
 * **EPG grid view:** Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. A vertical line in the chosen accent colour marks the current time. Programmes on now have a brighter background. A light selection highlights the programme in focus, with a matching mark beside its channel. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
 * **Navigation:**

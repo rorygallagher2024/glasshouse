@@ -21,6 +21,8 @@
  "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Lisäohjelmaopas {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Lisää ohjelmaoppaita puuttuville kanaville"},
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Kuten Glasshouse Homessa"},
+ "home.tv.compact": {"from": "Compact", "text": "Tiivis"},
+ "home.tv.detailed": {"from": "Detailed", "text": "Yksityiskohtainen"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Ohjelmaoppaan asettelu"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Suora esikatselu ohjelmaoppaassa"},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Jatka kanavan toistoa ohjelmaoppaan taustalla"},

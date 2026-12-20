@@ -616,7 +616,7 @@ function iptvGuideChoices() {
   const follow = homeLayout.guideHome ? [['home', t('home.tv.followHome', 'Follow Glasshouse Home')]] : [];
   function row(field, label, options) {
     const id = 'iptv-' + field;
-    const choices = follow.concat(options);
+    const choices = field === 'guidePreview' ? follow.concat(options) : options;
     return `<div class="prot-row iptv-guide-choice">
       <div class="prot-main"><div class="prot-title"><label for="${id}">${esc(label)}</label></div></div>
       <div class="prot-status"><select id="${id}" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="saveIptvGuideChoice('${field}', this)">
@@ -625,7 +625,7 @@ function iptvGuideChoices() {
     </div>`;
   }
   return row('guideView', t('home.tv.guideView', 'Guide layout'), [
-    ['standard', t('home.preset.classic', 'Classic')], ['alternative', t('home.alternative', 'Alternative View')]
+    ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
   ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
     ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
   ]);

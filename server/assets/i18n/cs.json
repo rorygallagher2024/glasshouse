@@ -21,6 +21,8 @@
  "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Další průvodce {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Další průvodci pro chybějící kanály"},
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Podle Glasshouse Home"},
+ "home.tv.compact": {"from": "Compact", "text": "Kompaktní"},
+ "home.tv.detailed": {"from": "Detailed", "text": "Podrobné"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Rozložení průvodce"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Živý náhled v průvodci"},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Přehrávat kanál na pozadí průvodce"},

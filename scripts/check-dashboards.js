@@ -4765,7 +4765,7 @@ async function visitHomeInternetTv(browser, base, problems) {
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
-  let guidePreview = 'home', guideView = 'home';
+  let guidePreview = 'home', guideView = 'compact';
   let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
@@ -4826,8 +4826,9 @@ async function visitHomeInternetTv(browser, base, problems) {
   };
   const playing = () => page.locator('#pvVideo').dispatchEvent('playing');
   // The player can have the full class and still inherit a preview's width (#2104).
-  const checkFullScreen = async () => {
-    const video = page.locator('#stage.clock-' + clockPosition + '.playing #preview.full #pvVideo');
+  const checkFullScreen = async (guiding = false) => {
+    const stage = guiding ? '#stage.guiding' : '#stage.clock-' + clockPosition;
+    const video = page.locator(stage + '.playing #preview.full #pvVideo');
     const screen = await page.locator('#stage').boundingBox();
     let frame;
     const filled = await waitUntil(page, async () => {
@@ -5006,7 +5007,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     await playing();
     if (await page.locator('#srcTitle').evaluate(el => el.clientWidth) < 500) fail('the guide reserved space for hidden picture details');
     if (await page.locator('.tile #preview').count() || !await page.locator('#now #preview').isVisible()) fail('the guide left its preview in a hidden tile');
-    guideView = 'alternative';
+    guideView = 'detailed';
     guidePreview = 'off';
     favourites = false;
     const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/api/iptv/lineup');
@@ -5015,7 +5016,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     await page.waitForSelector('.row[data-key="iptv"] .tile');
     if (await page.locator('.row[data-key="iptv"] .tile .nm').first().textContent() !== 'IPTV Guide') fail('a lineup without favourites has no IPTV Guide tile');
     await key(13);
-    await page.waitForSelector('#stage.guiding.alternative .gr');
+    await page.waitForSelector('#stage.guide-detailed .gr');
     if (await page.locator('#preview.on').count()) fail('an independent guide preview set to Off followed Home');
     await key(13);
     await page.waitForSelector('#stage.playing');
@@ -5025,14 +5026,14 @@ async function visitHomeInternetTv(browser, base, problems) {
     if (/playing/.test(await page.locator('#stage').getAttribute('class'))) fail('pressing Home did not close the player');
 
     // Preview the guide without enabling previews on the Home row.
-    guideView = 'home';
+    guideView = 'compact';
     guidePreview = 'on';
     livePreview = false;
     favourites = true;
     await page.goto(base + '/assets/home.html');
     await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
     await key(457);
-    await page.waitForSelector('#stage.guiding:not(.alternative) #preview.on');
+    await page.waitForSelector('#stage.guide-compact #preview.on');
     const hiddenWidgets = await page.evaluate(() => ['weather', 'info', 'board', 'news'].every(id => {
       const el = document.getElementById(id);
       el.classList.remove('none');
@@ -5069,7 +5070,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     });
     await page.waitForTimeout(250);
     await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 3000 });
-    await checkFullScreen();
+    await checkFullScreen(true);
     await key(40);
     if (await guideRow() !== '1') fail('Down did not browse over the playing channel');
     await key(461);
@@ -5092,7 +5093,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     guidePreview = 'off';
     // The last channel from the previous playback can be either station.
     tv.forEach(station => { station.radio = true; });
-    for (const view of ['standard', 'alternative']) {
+    for (const view of ['compact', 'detailed']) {
       guideView = view;
       await page.goto(base + '/assets/home.html?mode=iptv');
       await page.waitForSelector('#stage.guiding .gr.focus', { timeout: 4000 });
@@ -5102,14 +5103,14 @@ async function visitHomeInternetTv(browser, base, problems) {
       await guideKey();
       await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 4000 });
       const header = await page.evaluate(() => {
-        const clock = document.getElementById('when'), source = document.getElementById('source');
-        const c = clock.getBoundingClientRect(), s = source.getBoundingClientRect();
-        return { visible: getComputedStyle(clock).visibility === 'visible' && !!document.getElementById('hm').textContent,
-          left: c.right <= s.left, right: c.left >= s.right };
+        const clock = document.getElementById('gClock'), body = document.getElementById('gBody');
+        const c = clock.getBoundingClientRect();
+        return { visible: !!c.width && !!clock.textContent && c.bottom <= body.getBoundingClientRect().top,
+          rows: Math.floor(body.clientHeight / 79) };
       });
-      if (!header.visible || !(view === 'standard' ? header.left : header.right)) fail('wrong clock over radio in ' + view);
+      if (!header.visible || header.rows !== (view === 'compact' ? 9 : 8)) fail('wrong guide header over radio in ' + view);
       await key(461);
-      if (await page.locator('#when').isVisible()) fail('the guide clock remained over playback');
+      if (await page.locator('#gClock').isVisible()) fail('the guide clock remained over playback');
     }
   } finally {
     await page.close();
