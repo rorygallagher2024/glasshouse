@@ -2021,7 +2021,7 @@ async function visitHomeVisibility(browser, base, problems) {
     if (pathname === '/api/home/catalogue') {
       const body = { ok: true, layout, layoutVersion: String(version),
         apps: [{ id: 'airplay', title: 'AirPlay', icon: '/api/home/icon?id=airplay' },
-          { id: 'opaque', title: 'Opaque', icon: '/api/home/icon?id=opaque' }],
+          { id: 'opaque', title: 'Opaque', icon: '/api/home/icon?id=opaque', card: '/api/home/icon?id=wide' }],
         devices: [{ id: 'player', name: 'Player', port: 1, address: '1.0.0.0' }], channels: [],
         sources: { channels: 0 }, order: { app: ['airplay', 'opaque', 'lg-home'], dev: ['player'], ch: [] } };
       const snapshot = JSON.parse(JSON.stringify(body));
@@ -2140,6 +2140,19 @@ async function visitHomeVisibility(browser, base, problems) {
       return { cls: stage.classList.contains('no-app-labels'), h: nm ? nm.offsetHeight : -1 };
     });
     if (!labelBox.cls || labelBox.h !== 0) problems.push('Home visibility: App labels off left app titles visible: ' + JSON.stringify(labelBox));
+    layout.appCards = true;
+    version++;
+    await page.clock.fastForward(5000);
+    await release();
+    await page.waitForSelector('.card img.dark-ico');
+    const cards = await page.evaluate(() => {
+      const icon = document.querySelector('.card img.dark-ico'), logo = document.querySelector('.card img.logo');
+      const card = getComputedStyle(logo.parentNode);
+      return icon.offsetWidth === 104 && getComputedStyle(icon.parentNode).backgroundImage.includes('gradient') &&
+        card.backgroundImage === 'none' && card.backgroundColor === 'rgb(0, 0, 0)' &&
+        logo.offsetWidth === logo.parentNode.offsetWidth && !document.querySelector('.tile.app .nm').offsetHeight;
+    });
+    if (!cards) problems.push('Home visibility: fallback icons, wide artwork or hidden labels changed in card view');
   } finally { await page.close(); }
 }
 
@@ -3155,6 +3168,9 @@ async function visitHomeFolderKeys(browser, base, problems) {
     await page.waitForSelector('#rows .tile.focus');
     await press('Enter');
     await page.waitForSelector('#folderGrid .tile.focus');
+    if (!await waitUntil(page, () => page.locator('#folderGrid .tile.focus').evaluate(t => getComputedStyle(t).outlineColor !== 'rgba(0, 0, 0, 0)'))) {
+      problems.push('Home More apps keys: focus disappeared inside the folder in card view');
+    }
     await press('ArrowRight');
     const above = await focused();
     await press('ArrowDown');

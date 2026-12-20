@@ -491,18 +491,20 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
    from the card icon folder, or its own icon centred where it has none. The
    ring and the lift are on the card; the name shows under the one in focus. */
 .cards .app{width:300px;padding:12px 12px 10px}
-.cards .tile.app,.cards .tile.app.focus{background:none;outline-color:transparent}
+.cards .row .tile.app,.cards .row .tile.app.focus{background:none;outline-color:transparent}
 .cards .app .card{position:relative;width:276px;height:155px;margin:0 auto;border-radius:18px;background:#000;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
   -webkit-transition:-webkit-transform .15s;transition:transform .15s}
 /* The ring is a rounded border on a layer just outside the card, not an
    outline: an outline's offset corner is tighter than the card's and drew
    rough on a G3 (webOS 10.3). 24px is the card's 18px plus the 6px gap. */
-.cards .app .card:after{content:'';position:absolute;top:-6px;left:-6px;right:-6px;bottom:-6px;border:3px solid transparent;
+.cards .app .card:after{content:'';position:absolute;top:-6px;left:-6px;right:-6px;bottom:-6px;border:4px solid transparent;
   border-radius:24px;pointer-events:none;-webkit-transition:border-color .12s;transition:border-color .12s}
 .cards .app .card img.logo{width:100%;height:100%;margin:0;border-radius:18px;object-fit:contain}
-.cards .app .card img,.cards .app .card .mono{width:92px;height:92px;line-height:92px;font-size:38px}
-.cards .app.focus .card{-webkit-transform:scale(1.06);transform:scale(1.06)}
+/* Wide artwork can be transparent and is composed for a black card. */
+.cards .app .card.fallback{background:linear-gradient(145deg,#303c49,#101822);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.cards .app .card>img:not(.logo),.cards .app .card>.mono{width:104px;height:104px;border-radius:22px;line-height:104px;font-size:42px}
+.cards .app.focus .card{-webkit-transform:scale(1.04);transform:scale(1.04)}
 .cards .app.focus .card:after{border-color:#ece7df}
 /* Room for the focus glow above and below the cards: the row's box hides what
    is outside it, which cut the glow off square. The negative margin keeps the
@@ -518,7 +520,7 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .cards .row[data-key="app"] .wrap .edge.r{background:radial-gradient(ellipse 50% 40% at 50% 50%,rgba(0,0,0,.6),rgba(0,0,0,.3) 50%,rgba(0,0,0,.08) 80%,rgba(0,0,0,0))}
 .cards .row[data-key="app"] .wrap .edge.l:after{left:76px}
 .cards .row[data-key="app"] .wrap .edge.r:after{right:76px}
-.cards .app .nm{font-size:24px;margin-top:14px;opacity:0;-webkit-transition:opacity .12s;transition:opacity .12s}
+.cards .app .nm{font-size:22px;margin-top:17px;opacity:0;-webkit-transition:opacity .12s;transition:opacity .12s}
 .cards .app.focus .nm,.arranging.cards .app .nm{opacity:1}
 .no-app-labels.cards .app{width:300px}
 .alternative.cards .app{width:268px}
@@ -1632,7 +1634,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var p = el.parentNode;
     if (!p) return false;
     var c = p.className || '';
-    if (/(^| )app( |$)|(^| )chip( |$)/.test(c)) return true;
+    if (/(^| )(app|chip|fallback)( |$)/.test(c)) return true;
     return !!(p.parentNode && /(^| )fold( |$)/.test(p.parentNode.className || ''));
   }
   document.addEventListener('load', function (e) {
@@ -1656,7 +1658,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // As a card, its logo from the card icon folder, or its own icon on the card.
   function appArt(a) {
     if (!cardsOn()) return appIcon(a);
-    return '<div class="card">' + (a.card ? '<img class="logo" src="' + esc(a.card) + '" alt="">' : appIcon(a)) + '</div>';
+    if (a.card) return '<div class="card"><img class="logo" src="' + esc(a.card) + '" alt=""></div>';
+    return '<div class="card fallback">' + appIcon(a) + '</div>';
   }
   // The first four of the folder's icons, as the tile that opens it.
   function folderIcon(inside) {
@@ -1692,7 +1695,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     app: function (a, i) {
       if (a.folder) {
         var fold = folderIcon(a.folder);
-        return '<div class="tile app" data-c="' + i + '">' + (cardsOn() ? '<div class="card">' + fold + '</div>' : fold) +
+        return '<div class="tile app" data-c="' + i + '">' + (cardsOn() ? '<div class="card fallback">' + fold + '</div>' : fold) +
           '<div class="nm">' + esc(a.title) + '</div></div>';
       }
       var cls = 'tile app' + (hidden('app', a.id) ? ' hidden' : inFolder('app', a.id) ? ' folded' : '');
