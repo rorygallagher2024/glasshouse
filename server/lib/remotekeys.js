@@ -373,6 +373,8 @@ var KEYS = [
   { key: 'textoption', lg: 'IR_KEY_TEXTOPTION', symbol: 'WebOS.Key_webOS_TextOption', title: 'T.Opt', filterOnly: true, fromPlugin: true },
   { key: 'livezoom', lg: 'IR_KEY_LIVE_ZOOM', symbol: 'WebOS.Key_webOS_LiveZoom', title: 'Live Zoom', filterOnly: true, fromPlugin: true },
   { key: 'ad', lg: 'IR_KEY_AD', symbol: 'WebOS.Key_webOS_AudioDescription', title: 'AD', filterOnly: true, fromPlugin: true },
+  // List / Guide beside 0 on remotes such as the MR21GC (Linux 787, XKB 795).
+  { key: 'programlist', lg: 'IR_KEY_PRLIST', symbol: 'WebOS.Key_webOS_ProgramList', title: 'List / Guide', filterOnly: true, fromPlugin: true },
   // The number keys. LG's own filter (systemUi.js handleMagicNumber) times
   // each: a press is passed on as the digit, and a 1 s hold opens what Quick
   // Access sets for it. Set here, the filter takes the key before LG's, so it

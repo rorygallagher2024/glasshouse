@@ -44,6 +44,7 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | T.Opt | yes (incl. webOS 4) | – | – | MR18 |
 | Live Zoom | yes (incl. webOS 4) | – | – | MR18 |
 | AD | yes (incl. webOS 4) | – | – | – |
+| List / Guide | yes (incl. webOS 4) | – | – | – |
 | 1 | yes | – | – | MR23, MR22N, MR20, MR18 |
 | 2 | yes | – | – | MR23, MR22N, MR20, MR18 |
 | 3 | yes | – | – | MR23, MR22N, MR20, MR18 |
@@ -133,6 +134,7 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `textoption` | `IR_KEY_TEXTOPTION` | 788 (780) | `Key_webOS_TextOption` | – | – |
 | `livezoom` | `IR_KEY_LIVE_ZOOM` | 1035 (1027) | `Key_webOS_LiveZoom` | – | – |
 | `ad` | `IR_KEY_AD` | 837 (829) | `Key_webOS_AudioDescription` | – | – |
+| `programlist` | `IR_KEY_PRLIST` | 795 (787) | `Key_webOS_ProgramList` | – | – |
 | `num1` | – | – | `Key_1` | – | – |
 | `num2` | – | – | `Key_2` | – | – |
 | `num3` | – | – | `Key_3` | – | – |
