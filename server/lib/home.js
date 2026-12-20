@@ -709,6 +709,8 @@ function defaults() {
     showAppLabels: true,
     showCec: true,
     showTvLogos: true,
+    // IPTV logos in their own colours rather than warm white, as chosen.
+    tvLogoColours: false,
     guideOverlay: false,
     radioScreen: 'glow',
     // The Magic Remote's pointer on the view (#1212).
@@ -916,6 +918,7 @@ function normalise(raw) {
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
   d.guideOverlay = raw.guideOverlay === true;
   d.radioScreen = typeof raw.radioScreen === 'string' && RADIO_SCREENS[raw.radioScreen] ? raw.radioScreen : 'glow';
+  d.tvLogoColours = raw.tvLogoColours === true;
   /*
    * Before 0.164.0 every save stored the switch before it, reopenAfterWake,
    * as true, its default, so true says nothing of a choice; false was one and
@@ -1203,6 +1206,7 @@ function setLayout(body, cb) {
     showAppLabels: typeof body.showAppLabels === 'boolean' ? body.showAppLabels : c.showAppLabels,
     showCec: typeof body.showCec === 'boolean' ? body.showCec : c.showCec,
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
+    tvLogoColours: typeof body.tvLogoColours === 'boolean' ? body.tvLogoColours : c.tvLogoColours,
     guideOverlay: typeof body.guideOverlay === 'boolean' ? body.guideOverlay : c.guideOverlay,
     radioScreen: typeof body.radioScreen === 'string' && RADIO_SCREENS[body.radioScreen] ? body.radioScreen : c.radioScreen,
     wheelDirection: ['horizontal', 'vertical'].indexOf(body.wheelDirection) !== -1 ? body.wheelDirection : c.wheelDirection,
@@ -1383,7 +1387,7 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, guideOverlay: c.guideOverlay, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     surfaceTone: c.surfaceTone,

@@ -1402,6 +1402,8 @@
  "home.showPointerDesc": {"from": "With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.", "text": "İşaretçi kapalıyken gezinmek için okları veya tekerleği, vurgulanan kutucuğu açmak için OK tuşunu kullanın."},
  "home.showTvLogos": {"from": "Channel logos", "text": "Kanal logoları"},
  "home.showTvLogosDescName": {"from": "On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.", "text": "IPTV'de: her kanal için oynatma listesinin logosu. Kapalıyken yerine kanalın adı gösterilir."},
+ "home.tvLogoColours": {"text": "Logolar kendi renklerinde", "from": "Logos in their own colours"},
+ "home.tvLogoColoursDesc": {"text": "Kapalı, her logoyu uyumlu olmaları için tek bir açık renkte çizer. Açık, kendi renklerini korur. Koyu bir logo her iki durumda da açık kalır, çünkü siyah üzerinde görünmez.", "from": "Off draws each logo in one light colour, so they match. On keeps their own colours. A dark logo stays light either way, as it would not show on black."},
  "home.shown": {"from": "Shown", "text": "Gösterilen"},
  "home.sort": {"from": "Order", "text": "Sıra"},
  "home.sortCustom": {"from": "Your order", "text": "Sizin sıranız"},
