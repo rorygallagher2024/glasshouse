@@ -236,4 +236,38 @@ step(function (next) {
   });
 });
 
+// The input's app with a server that answers or not: what it launches, over ms of its own clock.
+function runPage(answers, ms) {
+  var html = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home-input-app', 'index.html'), 'utf8');
+  var now = 0, timer = null, launched = [];
+  function Xhr() {}
+  Xhr.prototype = {
+    open: function () {}, setRequestHeader: function () {},
+    send: function () {
+      var x = this;
+      timer = function () {
+        if (!answers) return x.onerror();
+        x.responseText = '{"ok":true,"wait":true}';
+        x.onload();
+      };
+    }
+  };
+  function Bridge() {}
+  Bridge.prototype.call = function (uri, params) { launched.push(JSON.parse(params).id); };
+  var document = { hidden: false, addEventListener: function () {} };
+  var window = { performance: { now: function () { return now; } }, PalmServiceBridge: Bridge };
+  new Function('window', 'document', 'XMLHttpRequest', 'setTimeout', 'clearTimeout', /<script>([\s\S]*)<\/script>/.exec(html)[1])(
+    window, document, Xhr, function (fn) { timer = fn; return 1; }, function () { timer = null; });
+  while (timer && now < ms) { var fn = timer; timer = null; now += 350; fn(); }
+  return launched;
+}
+
+step(function (next) {
+  assert.deepEqual(runPage(false, 110000), [], 'a slow start is waited out');
+  assert.deepEqual(runPage(false, 130000), ['com.webos.app.home'], 'no answer for two minutes opens the TV\'s Home');
+  assert.deepEqual(runPage(true, 300000), [], 'never while the server answers, though Home has not its place yet');
+  console.log('  \u2713 the input\'s app opens the TV\'s Home where the server stays silent for two minutes');
+  next();
+});
+
 run();

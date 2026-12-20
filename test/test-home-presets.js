@@ -73,7 +73,7 @@ function runAll(done) {
     deviceNames: { hdmi2: 'Console' },
     infoLines: [{ entity: 'sensor.temp', label: 'Temp' }],
     remoteWakeFix: 'off',
-    hideLgHomeAtStart: true,
+    hideLgHome: true,
     darkening: 85,
     showAppLabels: false,
     hiddenRows: ['rec', 'ha'],

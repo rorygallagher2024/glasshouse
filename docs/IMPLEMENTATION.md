@@ -2282,19 +2282,23 @@ Glasshouse Home only while auto launch is on, so there the owner's value is
 put back; Quick Start+ is read at server start and at each switch on or off,
 and an unreadable value, as just after a wake, changes nothing. A C4 (webOS
 10.3.1) started on its last input with auto launch on, so where nothing is
-held the hook and the wake path read LG's value instead, with the same checks. Where the owner chooses **Hide LG's Home while the TV
-starts** (`hideLgHomeAtStart` in `home.json`, off by default, since it outlives
-Glasshouse), LG's layout files in `/mnt/lg/cmn_data/manifest` hold an empty
-layout while Glasshouse Home has the place, which LG's Home reads when it
-starts 5 s into boot and draws as a black screen. A home.json without the key
-takes it as chosen where an earlier build left that layout. The files
-there before, LG's or the Home screen layout feature's, are kept in
-`/var/lib/tvweb/home-takeover-lg-layout` and put back, with LG's Home's
-checkpoints deleted so it starts fresh on them, before LG's Home gets its
-place back by any route or the option is switched off; `lib/homescreen-webos9.js`
-refuses to change the layout while the empty one is in place. With the option
-off, a layout that cannot be put back stays kept aside and the place is still
-taken. The Home key itself is answered
+held the hook and the wake path read LG's value instead, with the same checks. Where the owner chooses **Hide LG's Home**
+(`hideLgHome` in `home.json`, off by default), the TV starts on the Glasshouse
+Home input (`lib/homeinput.js`), and auto launch is held off with Quick Start+
+on too once the TV lists that input, as bootd would otherwise open LG's Home at
+a cold start. A held Home is then ignored, and `reopenView` closes and opens a
+view that does not answer, three times at most, where `recoverView` would give
+LG's Home the place. The input's app opens the TV's Home itself after two
+minutes without an answer from the server, for a TV where Glasshouse no longer
+runs. Releases up to 0.183.0 hid LG's Home at start by changing what it starts
+with: an empty layout in `/mnt/lg/cmn_data/manifest` on webOS 9, and a copy of
+Glasshouse Home's app in LG's system-app folder on webOS 11. Where one is
+found, `clearStartChanges` in `lib/home-takeover.js` puts LG's layout back from
+`/var/lib/tvweb/home-takeover-lg-layout`, with LG's Home's checkpoints deleted
+so it starts fresh on it, and versions the copy below LG's Home. The earlier
+`hideLgHomeAtStart` is read as `hideLgHome`, and a home.json with neither takes
+it as chosen where the empty layout is found. `lib/homescreen-webos9.js`
+refuses to change the layout while the empty one is in place. The Home key itself is answered
 earlier still, by the remote key filter (`lib/remotekeys.js`), which the
 compositor loads from configd before any startup hook: while
 `glasshouse.remoteKeys` carries `starting`, a Home press is kept from LG's

@@ -24,24 +24,30 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
  * brings it to the front, as it does on a wake or when Home is left for it.
  *
  * A server that does not come back is the watchdog's to undo: tvwebctl takes
- * the input away and opens the TV's last physical input in its place.
+ * the input away and opens the TV's last physical input in its place. Where
+ * nothing of Glasshouse runs any more, as after a firmware update that removes
+ * root, no answer for SILENT_MS opens the TV's Home, which is then LG's.
  */
 (function () {
   // Filled in with the dashboard's port when the server stages this page.
   var PORT = 8080;                // tvweb:port
   var BASE = 'http://localhost:' + PORT;
   var RETRY_MS = 700;
+  var SILENT_MS = 120000;
   var timer = null;
+  var silentSince = null;         // when the server first did not answer, on the page's own clock
+  var bridge = null;              // kept, or it can be collected before it answers
 
   function ask() {
     clearTimeout(timer);
     timer = null;
-    if (document.hidden) return;
+    if (document.hidden) { silentSince = null; return; }
     var x = new XMLHttpRequest();
     x.open('POST', BASE + '/api/home/from-input', true);
     x.setRequestHeader('Content-Type', 'application/json');
     x.timeout = 2000;
     x.onload = function () {
+      silentSince = null;
       var r = null;
       try { r = JSON.parse(x.responseText); } catch (e) {}
       // Opened, or Home switched off: nothing more to ask until shown again.
@@ -49,8 +55,27 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
       if (r && r.off) return;
       later();
     };
-    x.onerror = x.ontimeout = later;
+    x.onerror = x.ontimeout = silent;
     x.send('{}');
+  }
+
+  // The clock is set during a start, so the time waited is not taken from it.
+  function silent() {
+    var now = window.performance.now();
+    if (silentSince === null) silentSince = now;
+    if (now - silentSince >= SILENT_MS) {
+      silentSince = now;
+      openHome();
+    }
+    later();
+  }
+
+  function openHome() {
+    try {
+      bridge = new window.PalmServiceBridge();
+      bridge.onservicecallback = function () {};
+      bridge.call('luna://com.webos.applicationManager/launch', JSON.stringify({ id: 'com.webos.app.home' }));
+    } catch (e) { /* tried again after another SILENT_MS */ }
   }
 
   function later() {

@@ -1956,6 +1956,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-autolaunch" onclick="toggleHomeAutoLaunch('home-autolaunch')">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="home-hide-lg-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.hideLg">Hide LG’s Home</div>
+        <div class="prot-desc" data-t="home.hideLgDesc">LG’s Home then opens only when you choose LG Home. The TV starts on Glasshouse Home, or the chosen launcher, so a device on an HDMI input is no longer switched on with it. Holding Home does nothing, and if Glasshouse Home stops answering, it is opened again. If Glasshouse itself does not start, LG’s Home opens after two minutes.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
+    </div>
     <div class="prot-row" id="home-keep-lg-auto-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.letLgHome">Let LG’s Home open at power-on</div>
@@ -1980,28 +1987,6 @@
         <option value="reopen" data-t="home.reopenWake.reopen">Reopen Home</option>
         <option value="focus" data-t="home.reopenWake.refocus">Refocus Home</option>
       </select></div>
-    </div>
-    <div class="prot-row" id="home-hide-lg-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="home.hideLg">Hide LG’s Home while the TV starts</div>
-        <div class="prot-desc" data-t="home.hideLgDesc">After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart.</div>
-        <div class="pv-note warn" data-t="home.hideLgWarn">Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH.</div>
-        <div class="pv-note warn" id="home-hide-lg-upd-confirm" hidden>
-          <div data-t="home.hideLgUpdatesPrompt">TV software updates are currently allowed. A firmware update could remove root while LG’s Home is hidden.</div>
-          <div class="pv-note-acts">
-            <button type="button" class="pill good" id="home-hide-lg-block-enable" onclick="homeHideLgApply(true)" data-t="home.hideLgBlockAndEnable">Block TV updates and enable</button>
-            <button type="button" class="pill idle" id="home-hide-lg-enable-only" onclick="homeHideLgApply(false)" data-t="home.hideLgEnableAnyway">Enable without blocking</button>
-            <button type="button" class="pill idle" id="home-hide-lg-cancel" onclick="homeHideLgCancel()" data-t="common.cancel">Cancel</button>
-          </div>
-        </div>
-        <div class="pv-note warn" id="home-hide-lg-upd-warn" hidden>
-          <div data-t="home.hideLgUpdatesOff">TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden.</div>
-          <div class="pv-note-acts">
-            <button type="button" class="pill good" id="home-hide-lg-block-btn" onclick="homeBlockTvUpdates()" data-t="home.hideLgBlockUpdates">Block TV updates</button>
-          </div>
-        </div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
     </div>
   </div>
   </div>

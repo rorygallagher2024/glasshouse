@@ -347,7 +347,7 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
 
 ![Home customisation on a C2, grouped under Starting up, Layout, Shown on Home, Live preview, Search and Animations](../screenshots/home-customisation.png)
 
-* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
+* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Hide LG's Home, Let LG's Home open at power-on and Unresponsive remote control after a wake while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
     * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Clock position, Icon shape.
     * **Navigation:** Magic Remote pointer, wheel direction and sounds for pointer and button navigation.
@@ -428,15 +428,29 @@ For Glasshouse Home as soon as the TV is switched on, turn on Quick Start+ in LG
 
 On webOS 5 and 6, Glasshouse Home runs beside LG's Home, and after some wakes from Quick Start+ the TV puts LG's Home in front by itself rather than its last input. Glasshouse Home is then opened over it, with LG's Home showing for about two seconds.
 
+#### Hide LG's Home
+
+Off by default, and offered on webOS 7 and later while Glasshouse Home, or a launcher in its place, is on. LG's Home then opens only when you choose it, from the **LG Home** tile or **Choose your launcher**:
+
+* **As the TV starts:** The TV starts on Glasshouse Home, as with [Start on Glasshouse Home](#start-on-glasshouse-home-experimental), whatever **Open Home at power-on** says. The Glasshouse logo shows until Home is ready. A device on an HDMI input is no longer switched on with the TV over HDMI-CEC. **Home** pressed before Glasshouse has started can still show LG's Home on some TVs, until Glasshouse Home takes its place.
+* **Holding Home** does nothing.
+* **If Glasshouse Home does not open or stops answering**, it is closed and opened again rather than LG's Home, up to three times. After that the screen is left as it is, which can be black, until you open an app or restart the TV. Ten minutes without a failure allow three more tries.
+
+None of LG's files are changed for it. LG's own setting that opens its Home at power-on is held off, and put back when this is switched off. If the Glasshouse server stops, LG's Home takes its place back. If Glasshouse does not run at all, as after a firmware update that removes root, the logo shows for two minutes and LG's Home then opens; choose another input and the TV starts on that one from then on.
+
+Up to 0.183.0 this was **Hide LG's Home while the TV starts**, on webOS 9 and 11, which changed what LG's Home starts with and could leave the TV without a Home until it was put back over SSH. A TV that had it on has **Hide LG's Home** on after the update, and LG's own files are put back. On webOS 11, the TV has to restart once before LG's Home can open again.
+
+Tried as Start on Glasshouse Home on webOS 4 and 9. Not yet tried on webOS 7, 10 and 11.
+
 #### Let LG's Home open at power-on
 
-Shown only while Quick Start+ is off, the only time it changes anything. Off by default: Glasshouse stops LG's Home opening when the TV is switched on (see above), and the TV starts on its last input. With an HDMI input as the last input, the TV can switch on the device on it over HDMI-CEC at every power-on. On, Glasshouse leaves LG's Open Home at power-on as you have it, as it does with Quick Start+ on: LG's Home opens first, and Glasshouse Home takes its place once it is ready, about 25 seconds after power-on. Changes made in LG's own settings are kept while this is on.
+Shown only while Quick Start+ is off, the only time it changes anything, and not with [Hide LG's Home](#hide-lgs-home) on. Off by default: Glasshouse stops LG's Home opening when the TV is switched on (see above), and the TV starts on its last input. With an HDMI input as the last input, the TV can switch on the device on it over HDMI-CEC at every power-on. On, Glasshouse leaves LG's Open Home at power-on as you have it, as it does with Quick Start+ on: LG's Home opens first, and Glasshouse Home takes its place once it is ready, about 25 seconds after power-on. Changes made in LG's own settings are kept while this is on.
 
 While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, from Home Assistant say, opens Home as the remote's power button does. LG's software otherwise starts the last input under it, and a console or set-top box on that input can wake with the TV over HDMI-CEC. This applies from the TV's next start.
 
 #### Start on Glasshouse Home (experimental)
 
-Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
+Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. [Hide LG's Home](#hide-lgs-home) includes it, so it is not shown with that on. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
 
 Without it, the TV starts on its last input, and **Open Home at power-on** can only switch to Glasshouse Home once Glasshouse has started, 25 to 35 seconds in. Until then the last input, LG's Home, or a black screen is on screen. With it, Glasshouse Home is one of the TV's inputs and the one the TV starts on, so the TV opens it itself, about 20 seconds after a cold start. The Glasshouse logo shows on black until Glasshouse Home is ready, 35 to 45 seconds after power-on. A wake from Quick Start+ opens it straight away.
 

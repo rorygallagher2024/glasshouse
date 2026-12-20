@@ -36,7 +36,10 @@
  * over and over. The watchdog takes it away too (tvwebctl, release_home), so a
  * server that does not come back leaves the TV starting on its last input as
  * before. That is in shell, with no node needed; the marker file says there is
- * one to take away.
+ * one to take away. Where not even the watchdog runs, the input's app opens the
+ * TV's Home after two minutes without an answer.
+ *
+ * Hide LG's Home (home.js) has the TV start on it too.
  *
  * Strict ES5: runs on node 0.12.
  */
