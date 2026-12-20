@@ -26,7 +26,7 @@ var msg = say.msg;
 var APP = 'com.tvweb.settingsbar';
 var LG_SETTINGS_APP = 'com.palm.app.settings';
 var SLEEP_VALUES = ['off', '10', '30', '60', '90', '120'];
-var SIMPLE_IDS = ['pictureMode', 'backlight', 'energySaving', 'soundOutput'];
+var SIMPLE_IDS = ['pictureMode', 'backlight', 'energySaving', 'eyeComfortMode', 'soundOutput'];
 
 var AFTER_CLOSE_MS = 1200;
 var AFTER_START_MS = 5000;
@@ -193,14 +193,20 @@ function state(cb) {
     for (var j = 0; j < SIMPLE_IDS.length; j++) {
       var r = byId[SIMPLE_IDS[j]];
       if (!r) continue;
+      var isSwitch = r.type === 'switch';
       var entry = {
         id: r.id,
         title: r.title,
-        type: r.type || 'choice',
-        value: r.value,
-        greyed: !!r.greyed
+        type: isSwitch ? 'choice' : (r.type || 'choice'),
+        value: isSwitch ? !!r.on : r.value,
+        greyed: !!r.greyed || r.active === false
       };
-      if (entry.type === 'number') {
+      if (isSwitch) {
+        entry.choices = [
+          { value: false, label: msg('common.off', 'Off') },
+          { value: true, label: msg('common.on', 'On') }
+        ];
+      } else if (entry.type === 'number') {
         entry.min = typeof r.min === 'number' ? r.min : 0;
         entry.max = typeof r.max === 'number' ? r.max : 100;
         entry.step = 5;
