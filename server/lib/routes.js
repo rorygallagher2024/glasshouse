@@ -1871,7 +1871,7 @@ function handleHomeRoute(req, res, u, pathname) {
     }
     return readJsonBody(req, res, function (body) {
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
-      if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
+      if (pathname === '/api/home/hide-lg-home') return homeModule.setHideLgHome(body, reply);
       if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
       if (pathname === '/api/home/start-on-home') return homeModule.setStartOnHome(body, reply);
       // Glasshouse Bar leaves LG's Home its place, so it is switched off. On

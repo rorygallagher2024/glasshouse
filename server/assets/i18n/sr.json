@@ -4500,44 +4500,12 @@
     "from": "Hidden"
   },
   "home.hideLg": {
-    "text": "Sakrij LG-jev početni ekran dok se TV pokreće",
-    "from": "Hide LG’s Home while the TV starts"
-  },
-  "home.hideLgBlockAndEnable": {
-    "text": "Blokiraj ažuriranja TV-a i omogući",
-    "from": "Block TV updates and enable"
-  },
-  "home.hideLgBlockUpdates": {
-    "text": "Blokiraj ažuriranja TV-a",
-    "from": "Block TV updates"
-  },
-  "home.hideLgConfirm": {
-    "text": "Pritisnite ponovo da biste ga sakrili",
-    "from": "Press again to hide it"
+    "text": "Sakrij LG-jev početni ekran",
+    "from": "Hide LG’s Home"
   },
   "home.hideLgDesc": {
-    "text": "Nakon hladnog pokretanja, LG-jev početni ekran se ne prikazuje na ekranu dok se ne otvori Glasshouse Home: kao crni ekran oko 25 sekundi na sistemu webOS 9, a sa Glasshouse Home-om na njegovom mestu od samog početka na sistemu webOS 11. Na sistemu webOS 11 isključivanje ove opcije ili Glasshouse Home-a stupa na snagu nakon sledećeg ponovnog pokretanja.",
-    "from": "After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart."
-  },
-  "home.hideLgEnableAnyway": {
-    "text": "Omogući bez blokiranja",
-    "from": "Enable without blocking"
-  },
-  "home.hideLgUpdatesOff": {
-    "text": "Ažuriranja softvera TV-a nisu blokirana. Blokirajte ih kako ažuriranje firmvera ne bi uklonilo root pristup dok je LG-jev početni ekran sakriven.",
-    "from": "TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden."
-  },
-  "home.hideLgUpdatesPrompt": {
-    "text": "Ažuriranja softvera TV-a su trenutno dozvoljena. Ažuriranje firmvera bi moglo da ukloni root pristup dok je LG-jev početni ekran sakriven.",
-    "from": "TV software updates are currently allowed. A firmware update could remove root while LG’s Home is hidden."
-  },
-  "home.hideLgWarn": {
-    "text": "Upozorenje: Ako Glasshouse prestane da radi (na primer, nakon što ažuriranje firmvera ukloni root pristup), početni ekran TV-a će ostati crn dok se ne vrati putem SSH-a.",
-    "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH."
-  },
-  "home.hideLgWarnUpdatesOff": {
-    "text": "Upozorenje: Ažuriranja softvera TV-a nisu blokirana (uključite „Blokiraj ažuriranja TV-a“ pod Server). Ako ažuriranje firmvera ukloni root pristup, početni ekran TV-a će ostati crn dok se ne vrati putem SSH-a.",
-    "from": "Warning: TV software updates are not blocked (switch on Block TV updates under Server). If a firmware update removes root, the TV’s Home will stay black until it is put back over SSH."
+    "text": "LG-jev početni ekran se tada otvara samo kada izaberete LG početni ekran. TV se pokreće na Glasshouse Home ili izabranom pokretaču, pa se uređaj na HDMI ulazu više ne uključuje zajedno s njim. Držanje tastera Home ne radi ništa, a ako Glasshouse Home prestane da odgovara, ponovo se otvara. Ako se sam Glasshouse ne pokrene, LG-jev početni ekran se otvara posle dva minuta.",
+    "from": "LG’s Home then opens only when you choose LG Home. The TV starts on Glasshouse Home, or the chosen launcher, so a device on an HDMI input is no longer switched on with it. Holding Home does nothing, and if Glasshouse Home stops answering, it is opened again. If Glasshouse itself does not start, LG’s Home opens after two minutes."
   },
   "home.hideUnused": {
     "text": "Sakrij ulaze na koje ništa nije povezano",
@@ -13838,10 +13806,6 @@
     "text": "{devices} — {port}",
     "from": "{devices} — {port}"
   },
-  "srv.home.hideAtStartVersions": {
-    "text": "LG-jev početni ekran može biti sakriven pri pokretanju samo na sistemima webOS 9 i 11.",
-    "from": "LG's Home can be hidden at start on webOS 9 and 11 only."
-  },
   "srv.home.installFailed": {
     "text": "nije moguće instalirati aplikaciju Glasshouse Home",
     "from": "could not install Glasshouse Home app"
@@ -13979,8 +13943,8 @@
     "from": "LG's Home layout could not be put back: {error}"
   },
   "srv.home.lgHomeHidden": {
-    "text": "LG-jev početni ekran ne može da se otvori dok je sakriven pri pokretanju. Isključite opciju „Sakrij LG-jev početni ekran dok se TV pokreće“, a zatim ponovo pokrenite TV.",
-    "from": "LG’s Home cannot open while it is hidden at start. Switch off Hide LG’s Home while the TV starts, then restart the TV."
+    "text": "LG-jev početni ekran ne može da se otvori dok se TV ponovo ne pokrene.",
+    "from": "LG’s Home cannot open until the TV has restarted."
   },
   "srv.home.mountHeld": {
     "text": "LG-jev početni ekran nije mogao biti vraćen: tačka montiranja je zauzeta",
@@ -14013,10 +13977,6 @@
   "srv.home.notAnswering": {
     "text": "Glasshouse još uvek ne odgovara. LG-jev početni ekran se vraća ako nastavi da ćuti.",
     "from": "Glasshouse is not answering yet. LG’s Home comes back if it stays silent."
-  },
-  "srv.home.notAnsweringRestart": {
-    "text": "Glasshouse još uvek ne odgovara. Ako nastavi da ćuti, ponovo pokrenite TV.",
-    "from": "Glasshouse is not answering yet. If it stays silent, restart the TV."
   },
   "srv.home.notInUse": {
     "text": "Glasshouse Home nije u upotrebi",
@@ -14109,10 +14069,6 @@
   "srv.home.sideIcons.desc": {
     "text": "Dugmad za profil, obaveštenja, podešavanja i pretragu pored banera. Podešavanja i pretraga ostaju na sopstvenim tasterima daljinskog upravljača.",
     "from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons."
-  },
-  "srv.home.startLayoutFailed": {
-    "text": "TV nije hteo da promeni raspored LG-jevog početnog ekrana",
-    "from": "the TV would not change LG's Home's layout"
   },
   "srv.home.startingToast": {
     "text": "Glasshouse Home se pokreće. Otvoriće se za nekoliko sekundi.",
@@ -18829,10 +18785,6 @@
   "tv.home.head.reset": {
     "text": "Resetuj",
     "from": "Reset"
-  },
-  "tv.home.hideLg.on": {
-    "text": "Pritisnite OK, pa ponovo, da sakrijete",
-    "from": "Press OK, then again, to hide it"
   },
   "tv.home.inputsHint": {
     "text": "Koje ulaze red prikazuje i kojim redosledom, kao i HDMI-CEC adresu na svakoj pločici.",

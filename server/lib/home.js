@@ -824,8 +824,9 @@ function defaults() {
     colours: { text: '#ffffff', accent: '#ffffff' },
     // Tile highlight fill colour as #rrggbb, or null for the view's own fill.
     tileHighlight: null,
-    // null until chosen: the first start keeps an empty layout an earlier build left.
-    hideLgHomeAtStart: null,
+    // LG's Home opens only when chosen: not as the TV starts, on holding Home, or in
+    // place of a view that is not answering. null until chosen (start, below).
+    hideLgHome: null,
     // Let LG's Home open at power-on: LG's own Open Home at power-on left as the owner has it, with Quick Start+ off too (#895).
     keepLgAutoLaunch: false,
     // Start on Glasshouse Home: it is one of the TV's inputs and its last one (lib/homeinput). Experimental.
@@ -971,7 +972,9 @@ function normalise(raw) {
   // null, saved, is the view's own look; none saved keeps the default.
   if (Object.prototype.hasOwnProperty.call(raw, 'colours')) d.colours = validColours(raw.colours);
   d.tileHighlight = validHexColour(raw.tileHighlight);
-  if (typeof raw.hideLgHomeAtStart === 'boolean') d.hideLgHomeAtStart = raw.hideLgHomeAtStart;
+  // Up to 0.183.0 a choice for the TV's start alone, hideLgHomeAtStart.
+  var hideLg = raw.hideLgHome === undefined ? raw.hideLgHomeAtStart : raw.hideLgHome;
+  if (typeof hideLg === 'boolean') d.hideLgHome = hideLg;
   if (typeof raw.keepLgAutoLaunch === 'boolean') d.keepLgAutoLaunch = raw.keepLgAutoLaunch;
   if (typeof raw.startOnHome === 'boolean') d.startOnHome = raw.startOnHome;
   if (typeof raw.lgAutoLaunch === 'string' && raw.lgAutoLaunch) d.lgAutoLaunch = raw.lgAutoLaunch;
@@ -1150,7 +1153,7 @@ function setLayout(body, cb) {
     enabled: c.enabled,
     restorePending: c.restorePending,
     snapshot: c.snapshot,
-    hideLgHomeAtStart: c.hideLgHomeAtStart,
+    hideLgHome: c.hideLgHome,
     keepLgAutoLaunch: c.keepLgAutoLaunch,
     startOnHome: c.startOnHome,
     lgAutoLaunch: c.lgAutoLaunch,
@@ -3204,7 +3207,7 @@ function open(body, cb) {
      * (4.4.3) the page opened at boot before the server, and the escape put
      * LG's ribbon over it as the server came up.
      */
-    if (body.recovery && (isStandalone() || !viewInFront())) return cb({ ok: true, done: false });
+    if (body.recovery && (isStandalone() || lgHomeHidden() || !viewInFront())) return cb({ ok: true, done: false });
     return toLgHome('tile', cb);
   }
   if (kind === 'app') {
@@ -3338,7 +3341,7 @@ function toLgHome(why, cb) {
   takeover.runsStartCopy(function (runsCopy) {
     if (runsCopy) {
       console.log('home: LG\'s Home cannot open while sam runs Glasshouse Home in its place');
-      return cb({ ok: false, error: msg('srv.home.lgHomeHidden', 'LG\u2019s Home cannot open while it is hidden at start. Switch off Hide LG\u2019s Home while the TV starts, then restart the TV.') });
+      return cb({ ok: false, error: msg('srv.home.lgHomeHidden', 'LG\u2019s Home cannot open until the TV has restarted.') });
     }
     escapeToLgHome(cb);
   });
@@ -3755,14 +3758,25 @@ function startOnHomeOffered() {
   return !!homeInputAppFn && supported().ok && /^(4|5|6|7|8|9|10)\./.test(String(webosVersion || ''));
 }
 
+/*
+ * Hide LG's Home, not offered where Glasshouse Home runs beside LG's: holding
+ * Home there opens LG's by the TV itself. The TV starts on the Home input for
+ * it too, on webOS 11 as well, where the input has not been tried.
+ */
+function hideLgHomeOffered() { return supported().ok && !isStandalone(); }
+function lgHomeHidden() { return readConfig().hideLgHome === true && hideLgHomeOffered(); }
+
 function homeInputWanted() {
   var c = readConfig();
-  return c.enabled === true && c.startOnHome === true && startOnHomeOffered();
+  if (c.enabled !== true) return false;
+  return (c.startOnHome === true && startOnHomeOffered()) || (lgHomeHidden() && !!homeInputAppFn);
 }
 
 function syncHomeInput(cb) {
   homeInput.sync(homeInputWanted(), function (r) {
     if (!r.ok) console.error('home: Start on Glasshouse Home: ' + r.error);
+    // Held off with Quick Start+ on too, once the TV has the input to start on.
+    else if (lgHomeHidden()) syncLgAutoLaunch();
     if (cb) cb(r);
   });
 }
@@ -3829,43 +3843,26 @@ function openFromInput(cb) {
   });
 }
 
-function setHideLgHomeAtStart(body, cb) {
-  if (!body || typeof body.hideLgHomeAtStart !== 'boolean') return cb({ ok: false, error: 'hideLgHomeAtStart expected' });
-  if (!hideAtStartAvailable()) return cb({ ok: false, error: msg('srv.home.hideAtStartVersions', 'LG\'s Home can be hidden at start on webOS 9 and 11 only.') });
+function setHideLgHome(body, cb) {
+  if (!body || typeof body.hideLgHome !== 'boolean') return cb({ ok: false, error: 'hideLgHome expected' });
+  if (body.hideLgHome && !hideLgHomeOffered()) return cb({ ok: false, error: msg('srv.home.startOnHomeUnsupported', 'not offered on this TV') });
   var c = readConfig();
-  var before = c.hideLgHomeAtStart;
-  c.hideLgHomeAtStart = body.hideLgHomeAtStart;
+  var before = c.hideLgHome;
+  c.hideLgHome = body.hideLgHome;
   if (!saveConfig()) {
-    c.hideLgHomeAtStart = before;
+    c.hideLgHome = before;
     return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
   }
-  if (!startLayoutAvailable()) {
-    // webOS 11: the app sam starts with put in place, or taken out, for the next start.
-    if (!c.hideLgHomeAtStart) {
-      takeover.retireStartCopy();
-      return cb({ ok: true });
+  syncHomeInput(function (r) {
+    if (!r.ok && body.hideLgHome) {
+      c = readConfig();
+      c.hideLgHome = false;
+      saveConfig();
+      return cb({ ok: false, error: msg('srv.home.startOnHomeFailed', 'the TV would not take Glasshouse Home as an input') });
     }
-    // Glasshouse Home holds the place, mounted or started by sam from the copy.
-    if (!c.enabled) return cb({ ok: true });
-    var placed = takeover.placeStartCopy();
-    if (placed.ok) return cb({ ok: true });
-    console.error('home: ' + placed.error);
-    c = readConfig();
-    c.hideLgHomeAtStart = before;
-    saveConfig();
-    return cb({ ok: false, error: msg('srv.home.startLayoutFailed', 'the TV would not change LG\'s Home\'s layout') + ' (' + placed.error + ')' });
-  }
-  if (!takeover.mounted()) return cb({ ok: true });
-  var r = takeover.startLayout();
-  if (r.ok) {
-    console.log('home: LG\'s Home ' + (r.blank ? 'starts on an empty layout' : 'has its own layout back'));
-    return cb({ ok: true });
-  }
-  console.error('home: ' + r.error);
-  c = readConfig();
-  c.hideLgHomeAtStart = before;
-  saveConfig();
-  cb({ ok: false, error: msg('srv.home.startLayoutFailed', 'the TV would not change LG\'s Home\'s layout') + ' (' + r.error + ')' });
+    console.log('home: LG\'s Home ' + (body.hideLgHome ? 'hidden' : 'no longer hidden'));
+    syncLgAutoLaunch(function () { cb({ ok: true }); });
+  });
 }
 
 /*
@@ -3894,6 +3891,12 @@ function setHideLgHomeAtStart(body, cb) {
  * device on it over HDMI-CEC (#895). The boot hook and the wake then read
  * LG's own value, as with Quick Start+ on.
  */
+function holdsLgAutoLaunch(quickStart) {
+  // Hidden, LG's Home is not opened by bootd at all: the TV starts and wakes on the Home input.
+  if (lgHomeHidden() && homeInput.added()) return true;
+  return quickStart === 'off' && (lgHomeHidden() || !readConfig().keepLgAutoLaunch);
+}
+
 function syncLgAutoLaunch(cb) {
   if (cb) autoLaunchWaiting.push(cb);
   if (autoLaunchBusy) {
@@ -3915,8 +3918,8 @@ function syncLgAutoLaunch(cb) {
   luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (r) {
     var quickStart = r && r.settings && typeof r.settings.quickStartMode === 'string' ? r.settings.quickStartMode : '';
     if (!readConfig().enabled || (!escaped && !isHomeInPlace())) return restoreLgAutoLaunch(done);
-    if (quickStart === 'on' || (quickStart === 'off' && readConfig().keepLgAutoLaunch)) return restoreLgAutoLaunch(done);
-    if (quickStart === 'off') return holdLgAutoLaunch(done);
+    if (holdsLgAutoLaunch(quickStart)) return holdLgAutoLaunch(done);
+    if (quickStart === 'on' || quickStart === 'off') return restoreLgAutoLaunch(done);
     // Unread, as just after a wake from Quick Start+ (a G3, webOS 9.2.2):
     // changing nothing keeps a Quick Start+ TV waking on Home.
     console.error('home: could not read Quick Start+; LG\'s Home auto launch left as it is');
@@ -4102,7 +4105,7 @@ function setAutoLaunch(on, cb) {
   luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (r) {
     var quickStart = r && r.settings && typeof r.settings.quickStartMode === 'string' ? r.settings.quickStartMode : '';
     var cur = readConfig();
-    if (cur.enabled && (escaped || isHomeInPlace()) && quickStart === 'off' && !cur.keepLgAutoLaunch) {
+    if (cur.enabled && (escaped || isHomeInPlace()) && holdsLgAutoLaunch(quickStart)) {
       // Off is kept as off, not as no choice, so LG's setting read at the next start does not replace it.
       cur.lgAutoLaunch = want ? 'on' : 'off';
       cur.lgAutoLaunchCheck = null;
@@ -4813,6 +4816,7 @@ function homeKey(down, from) {
   if (escaped) return;
   holdTimer = setTimeout(function () {
     holdTimer = null;
+    if (lgHomeHidden()) return console.log('home: Home held; LG\'s Home is hidden');
     toLgHome('Home held');
   }, holdMs);
 }
@@ -4917,6 +4921,7 @@ function lgCovering(cb) {
  */
 function recoverView(why, retried, running) {
   if (recovering) return;
+  if (lgHomeHidden()) return reopenView(why);
   if (retried) return toLgHome(why);
   /*
    * webOS 4 has no WebAppMgr unit to start: sam starts it with the app. On a
@@ -4957,6 +4962,38 @@ function recoverView(why, retried, running) {
       watchOpen(true, FIRST_BEAT_GRACE_MS);
     });
   });
+}
+
+/*
+ * recoverView with LG's Home hidden: the view is closed and opened
+ * afresh, WebAppMgr started first where it is not running. After
+ * REOPEN_TRIES in a row the screen is left as it is until REOPEN_REST_MS has
+ * passed without a failure, so a view that cannot load is not opened for ever.
+ */
+var REOPEN_TRIES = 3;
+var REOPEN_REST_MS = 10 * 60 * 1000;
+var reopenTries = 0, reopenFailedAt = 0;
+function reopenView(why) {
+  var now = nowMs();
+  if (now - reopenFailedAt > REOPEN_REST_MS) reopenTries = 0;
+  reopenFailedAt = now;
+  if (reopenTries >= REOPEN_TRIES) {
+    return console.error('home: ' + why + '; opened again ' + REOPEN_TRIES + ' times already, and LG\'s Home is hidden');
+  }
+  reopenTries++;
+  recovering = true;
+  console.error('home: ' + why + '; opening it again, try ' + reopenTries);
+  function reopen() {
+    luna('com.palm.webappmanager/killApp', { appId: LG_HOME }, function () {
+      launch(LG_HOME, null, function () {
+        recovering = false;
+        stopBeatWatch();
+        watchOpen(true, firstBeatGraceMs);
+      });
+    });
+  }
+  if (webAppMgrRunning() === false) return startWebAppMgr(reopen);
+  reopen();
 }
 
 function stopOpenWatch() {
@@ -5423,13 +5460,14 @@ function statusNow(cb) {
         // In LG's Home's place now; false while one of the ways back has LG's Home open.
         active: isHomeInPlace() && (isStandalone() ? true : type === 'web'),
         lgHomeOpen: escaped,
-        hideLgHomeAtStart: c.hideLgHomeAtStart === true,
-        hideLgHomeAtStartAvailable: hideAtStartAvailable(),
+        hideLgHome: c.hideLgHome === true,
+        hideLgHomeAvailable: hideLgHomeOffered(),
         keepLgAutoLaunch: c.keepLgAutoLaunch === true,
         // The choice matters only with Quick Start+ off, so the dashboards offer it only then.
-        keepLgAutoLaunchAvailable: quickStart === 'off',
+        keepLgAutoLaunchAvailable: quickStart === 'off' && !lgHomeHidden(),
         startOnHome: c.startOnHome === true,
-        startOnHomeAvailable: startOnHomeOffered(),
+        // Hide LG's Home starts the TV on Glasshouse Home itself.
+        startOnHomeAvailable: startOnHomeOffered() && !lgHomeHidden(),
         // webOS 2 and 3 with a Magic Remote: its Home taken before LG's ribbon (lib/homerelay).
         magicRemoteRelay: homeKeyRead() ? homeRelayModule.status().state : null,
         remoteBatteryAvailable: remoteBatteryAvailable(),
@@ -5458,17 +5496,6 @@ function viewStatus() {
   var c = readConfig();
   return { layout: layoutOf(c), enabled: c.enabled, supported: supported(), wallpapers: wallpapers.status() };
 }
-
-// LG's Home reads its layout from /mnt/lg/cmn_data/manifest on webOS 9 only;
-// webOS 10 and 11 have no writable layout path (TV-RESEARCH).
-function startLayoutAvailable() { return /^9\./.test(String(webosVersion || '')); }
-
-/*
- * Where LG's Home can be kept off the screen while the TV starts: an empty
- * layout on webOS 9, and on webOS 11 Glasshouse Home's app in LG's
- * system-app folder, which sam starts in its place (lib/home-takeover.js).
- */
-function hideAtStartAvailable() { return startLayoutAvailable() || flutterHome(); }
 
 function init(opts) {
   opts = opts || {};
@@ -5508,10 +5535,7 @@ function init(opts) {
     checkpointDirs: opts.checkpointDirs,
     exec: opts.exec,
     kill: opts.kill,
-    blankAtStart: function () { return startLayoutAvailable() && readConfig().hideLgHomeAtStart === true; },
-    startCopy: function () { return flutterHome() && readConfig().hideLgHomeAtStart === true; },
     sysAppDir: opts.lgSysAppDir,
-    groupFile: opts.groupFile,
     blockFirst: function () { return /^1[01]\./.test(String(webosVersion || '')); },
     restartAllowed: function () { return /^7\./.test(String(webosVersion || '')); }
   });
@@ -5745,8 +5769,9 @@ function start(done) {
     if (!cleaned) return done();
     var c = readConfig();
     // Saved only where it differs from the default, so a start writes nothing otherwise.
-    if (c.hideLgHomeAtStart === null && takeover.blankKept()) {
-      c.hideLgHomeAtStart = true;
+    // An early release hid LG's Home as the TV started without a choice for it.
+    if (c.hideLgHome === null && takeover.blankKept()) {
+      c.hideLgHome = true;
       saveConfig();
     }
     /*
@@ -5916,7 +5941,7 @@ module.exports = {
   weather: weather,
   open: open,
   setLayout: function (body, cb) { change(function (done) { setLayout(body, done); }, cb); },
-  setHideLgHomeAtStart: function (body, cb) { change(function (done) { setHideLgHomeAtStart(body, done); }, cb); },
+  setHideLgHome: function (body, cb) { change(function (done) { setHideLgHome(body, done); }, cb); },
   setKeepLgAutoLaunch: function (body, cb) { change(function (done) { setKeepLgAutoLaunch(body, done); }, cb); },
   enable: function (cb) {
     change(function (done) {
