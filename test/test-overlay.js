@@ -14,7 +14,8 @@ var barPress = require('../server/lib/barpress');
 
 console.log('Running test-overlay.js ...');
 
-var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-overlay-'));
+var tmp = path.join(os.tmpdir(), 'gh-overlay-' + process.pid + '-' + Date.now());
+fs.mkdirSync(tmp);
 fs.mkdirSync(path.join(tmp, 'com.tvweb.homebar'));
 fs.mkdirSync(path.join(tmp, 'com.tvweb.settingsbar'));
 
@@ -94,7 +95,11 @@ overlay.cleanupLegacy(function (removed) {
           assert.strictEqual(calls.length, 1);
           assert.deepEqual(calls[0], { uri: 'com.webos.applicationManager/launch', payload: { id: 'com.tvweb.overlay', preload: 'full' } });
           console.log('  ✓ runningChanged preloads com.tvweb.overlay when wanted and stopped');
-          try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+          try {
+            fs.rmdirSync(path.join(tmp, 'com.tvweb.homebar'));
+            fs.rmdirSync(path.join(tmp, 'com.tvweb.settingsbar'));
+            fs.rmdirSync(tmp);
+          } catch (e) {}
           console.log('ALL test-overlay.js assertions passed!\n');
           process.exit(0);
         }, 50);
