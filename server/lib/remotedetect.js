@@ -163,8 +163,13 @@ function inputDevices() {
   return out;
 }
 
+// The TV's country as privacy.js learns it, or '' before it has; picks between remotes LG gives one name.
+function country() {
+  try { return fs.readFileSync(path.join(stateDir, 'country'), 'utf8').trim().toLowerCase(); } catch (e) { return ''; }
+}
+
 function describe(name, found) {
-  var remote = remotes.find(name);
+  var remote = remotes.find(name, country());
   return {
     name: name,
     id: remote ? remote.id : null,
@@ -229,9 +234,9 @@ var AUTO_WINDOW_MS = 30 * 24 * 3600 * 1000;
  * catalogue lacks. detected is detect()'s answer.
  */
 function autoSelected(detected, now) {
-  var out = [];
+  var out = [], cc = country();
   ((detected && detected.remotes) || []).forEach(function (r) {
-    if (r.current || (r.lastSeen !== null && now - r.lastSeen <= AUTO_WINDOW_MS)) out.push(remotes.find(r.name));
+    if (r.current || (r.lastSeen !== null && now - r.lastSeen <= AUTO_WINDOW_MS)) out.push(remotes.find(r.name, cc));
   });
   return out;
 }

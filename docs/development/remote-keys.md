@@ -10,36 +10,36 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 
 | Remote tab key | webOS 4–10 | webOS 11 | Home Assistant | Remotes |
 | :------------- | :--------- | :------- | :------------- | :------ |
-| Netflix | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
-| Prime Video | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
-| Disney+ | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N |
-| LG Channels | yes | yes (where listed) | yes | MR26GA, MR26GC, MR25GA, MR23 |
+| Netflix | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Prime Video | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Disney+ | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR23, MR22N |
+| LG Channels | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23 |
 | Rakuten TV | yes | yes (where listed) | yes | MR25GA, MR23, MR22N |
 | Movies | yes | yes (where listed) | yes | MR20 |
 | Hulu | yes | yes (where listed) | – | – |
 | BBC iPlayer | yes | yes (where listed) | – | – |
 | Freeview Play | yes | yes (where listed) | – | – |
 | Sling TV | yes | yes (where listed) | – | – |
-| Globoplay | yes | yes (where listed) | – | – |
+| Globoplay | yes | yes (where listed) | – | MR26GABR |
 | Shahid | yes | yes (where listed) | – | – |
 | Ivi | yes | yes (where listed) | – | MR26GA |
 | Okko | yes | yes (where listed) | – | MR26GA |
 | Kinopoisk | yes | yes (where listed) | – | – |
 | LG Shop | yes | yes (where listed) | – | MR26GA |
 | Stan | – | yes (where listed) | – | MR26GC |
-| YouTube | – | yes (where listed) | – | MR26GC |
+| YouTube | – | yes (where listed) | – | MR26GABR, MR26GC |
 | VK Video | – | yes (where listed) | – | MR26GA |
 | Premier | – | yes (where listed) | – | MR26GA |
 | Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR23, MR22N |
 | Google Assistant | yes | yes (where listed) | yes | MR22N |
 | Yandex Alice | yes | yes (where listed) | – | – |
-| Microphone | yes | yes (where listed) | yes | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Microphone | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Apps | yes | yes (where listed) | – | – |
-| Home Hub | yes (key table checked) | yes | – | MR26GA, MR26GC, MR25GA |
-| AI | – | yes (turns off voice) | – | MR26GA, MR26GC, MR25GA, MR23 |
-| ? button | yes | yes | – | MR26GA, MR26GC, MR25GA |
-| ? button, held | – | yes | – | MR26GA, MR26GC, MR25GA |
-| 123 button | yes (incl. webOS 4) | – | – | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Home Hub | yes (key table checked) | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
+| AI | – | yes (turns off voice) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23 |
+| ? button | yes | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
+| ? button, held | – | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
+| 123 button | yes (incl. webOS 4) | – | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Text | yes (incl. webOS 4) | – | – | MR18 |
 | T.Opt | yes (incl. webOS 4) | – | – | MR18 |
 | Live Zoom | yes (incl. webOS 4) | – | – | MR18 |
@@ -54,9 +54,9 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | 8 | yes | – | – | MR23, MR22N, MR20, MR18 |
 | 9 | yes | – | – | MR23, MR22N, MR20, MR18 |
 | 0 | yes | – | – | MR23, MR22N, MR20, MR18 |
-| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
-| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
-| Guide | yes | yes | – | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Guide | yes | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Input | yes | yes (key handler patch) | – | MR23, MR22N, MR20, MR18 |
 | TV | yes | yes (where listed) | – | – |
 | Search | yes | yes (where listed) | – | – |

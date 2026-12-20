@@ -767,6 +767,10 @@ function renderHome() {
     hide.disabled = !homeWritable();
     const updConfirm = q('home-hide-lg-upd-confirm');
     if (updConfirm) updConfirm.hidden = !armedUpd || !!st.hideLgHomeAtStart;
+    const refused = q('home-hide-lg-refused');
+    if (refused) refused.hidden = !st.hideLgHomeAtStart || st.startCopyRefused !== true;
+    const restart = q('home-hide-lg-restart');
+    if (restart) restart.hidden = !st.hideLgHomeAtStart || st.startCopyRestartNeeded !== true;
     const updWarn = q('home-hide-lg-upd-warn');
     if (updWarn) updWarn.hidden = !st.hideLgHomeAtStart || st.tvUpdatesBlocked !== false;
     const disableActs = !homeWritable();

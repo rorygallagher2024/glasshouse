@@ -1254,6 +1254,12 @@ at 43 s, over HDMI 1, which bootd had put in front at 20.5 s. LG's own Home
 stays hidden when launched that way; Glasshouse Home's page opened as a card
 window over the input. A 48C11LB (6.5.3) showed the same (#1231).
 
+## The app named in front at a wake (OLED55B7V-Z, webOS 3.5)
+
+- Switched off from Quick Start+ with Glasshouse Home (`com.tvweb.home`) in front, the B7 still named it in front when the wake began: the wake was decided 1 ms in, before `Suspend -> Active`, with `com.tvweb.home` as both the first and the current foreground. The TV then put back the last input, HDMI 1, so Home was not opened (#2138).
+- Switched off with HDMI 1 in front, the wake named HDMI 1 and Glasshouse Home opened over it 4.5 s later. The screen saver mattered only because it runs while Home is in front.
+- Where Home is an app of its own (webOS 2 to 4), a wake that starts with Home named in front now waits for the input the TV puts back, and opens Home over it.
+
 ## LG's Home at a wake from Quick Start+ (webOS 6.4.0)
 
 On a 50NANO776PA (webOS 6.4.0, firmware 03.40.82) with Quick Start+ and Open
@@ -2603,6 +2609,12 @@ read on this TV.
 
 Glasshouse picks between these by the app in front; docs/IMPLEMENTATION.md has
 the order.
+
+## A refused start copy of Home (OLED65C66LB, webOS 11.0.0)
+
+- With Glasshouse Home's copy in `/media/system/apps/usr/palm/applications/com.webos.app.home`, `sam` ran it as Home, but every launch stopped at prelaunch: `APP_LAUNCH_ERR ... "where":"handle_drm_status"`, `-302 Failed to identify a proper DRM file` (#2242).
+- While it ran the copy, `sam` refused the reread: `blockSystemApp` answered "this app is not system app: com.webos.app.home". The copy's type is `web`, as Glasshouse Home's is, so a check by type alone passes. `getAppInfo` kept `folderPath` at the copy and `version` `99.0.0` after the copy was retired and the bind mount was in place, and Home still answered `-302` until the TV restarted.
+- At the next start, `getAppInfo` gave `/usr/palm/applications/com.webos.app.home`, `1.0.0`, `vendor: tvweb`, and Home opened.
 
 ## LG's Home started again behind Glasshouse Home (G3, webOS 11.2.0)
 

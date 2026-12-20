@@ -3111,6 +3111,13 @@ function describeKeys(keys, inChain, cb, native) {
           else if (CHANNEL_EVDEV_CODES[k.key]) { key.observedChannel = true; key.noNothing = true; }
         }
         if (nativeChoices(k, native).length) key[k.key === 'guide' ? 'homeGuide' : 'nativeInput'] = true;
+        /*
+         * webOS 11: with Live TV or an HDMI input in front, LG's filter hands
+         * the Guide key to the input, which opens LG's guide, before the key's
+         * setting is read (a C3 and a C2 on 11.2.0, #1615). Only the IPTV
+         * guide, on a build whose change keeps the key from the input, opens.
+         */
+        if (native && k.key === 'guide') key.guideInputs = key.homeGuide && guidePatch.status().guideOnInputs ? 'iptv' : 'lg';
         // The Input key's launch holds an id of so many characters, and cannot do nothing or send a media key.
         if (key.nativeInput) { key.noNothing = true; key.maxIdLength = guidePatch.MAX_ID; }
         if (!native && homeAssistantOn() && reported(k.key)) key.homeAssistant = true;

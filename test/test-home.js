@@ -109,6 +109,8 @@ function samScan() {
   if (tv.samRefusesWeb && info.type === 'web') return;
   tv.samType = info.type;
   tv.samCategory = info.appCategory || null;
+  // Reread, sam opens the app from its own folder, not a start copy.
+  tv.samFolder = null;
 }
 
 // webOS 10 ignores the nudge and rereads one app on a block and release;
@@ -1864,6 +1866,64 @@ step('a webOS 3 wake logs a missing input once, even after a screen saver', func
   });
 });
 
+step('a webOS 3 wake with Home named in front from before the switch-off opens Home over the input the TV puts back (#2138)', function (done) {
+  start(null, { webosVersion: '3.5.0', allowExperimental: function () { return true; },
+    readsHomeKey: function () { return true; }, wakeSettleMs: 40 });
+  tv.settings.quickStartMode = 'on';
+  tv.settings.homeAutoLaunch = 'on';
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    powerState('Active');
+    foreground(OLD_APP);
+    powerState('Suspend');
+    power(false);
+    tv.launched = [];
+    powerState('Active');
+    power(true);
+    foreground('com.webos.app.hdmi1');
+    wait(120, function () {
+      assert.deepEqual(tv.launched, [OLD_APP], 'opened over HDMI 1, which the B7 put back');
+      // Home really in front after the wake: nothing is opened, and the skip says why.
+      foreground(OLD_APP);
+      powerState('Suspend');
+      power(false);
+      tv.launched = [];
+      var log = console.log, prefix = 'home: wake skipped ', lines = [];
+      console.log = function (line) {
+        if (line.indexOf(prefix) === 0) lines.push(JSON.parse(line.slice(prefix.length)));
+      };
+      powerState('Active');
+      power(true);
+      wait(120, function () {
+        console.log = log;
+        assert.deepEqual(tv.launched, [], 'Home stayed in front');
+        assert.strictEqual(lines.length, 1);
+        assert.strictEqual(lines[0].why, 'Home already in front');
+        home.disable(function () { done(); });
+      });
+    });
+  });
+});
+
+step('on webOS 9, Home in front at a wake is skipped at once, and leaving it is the owner\'s move', function (done) {
+  start(null, { wakeSettleMs: 40 });
+  tv.settings.homeAutoLaunch = 'on';
+  tv.settings.quickStartMode = 'on';
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    foreground(LG_HOME);
+    powerState('Active');
+    powerState('Active Standby');
+    tv.launched = [];
+    powerState('Active');
+    foreground('com.webos.app.hdmi1');
+    wait(120, function () {
+      assert.deepEqual(tv.launched, [], 'not reopened over the input the owner chose');
+      home.disable(function () { done(); });
+    });
+  });
+});
+
 step('woken from Active Standby with auto launch held off, Glasshouse Home opens over the input, as LG would have', function (done) {
   start(null);
   tv.settings.homeAutoLaunch = 'on';
@@ -2996,6 +3056,9 @@ step('on webOS 5 and 6, a close while another app starts, the TV switches off or
 
     front('com.webos.app.screensaver');
     assert.ok(!closeOpens('com.webos.app.screensaver'), 'not for the screen saver ending');
+    front('com.webos.app.livetv');
+    front('com.webos.app.livehbbtv');
+    assert.ok(!closeOpens('com.webos.app.livehbbtv'), 'not for LG\'s HbbTV layer, which closes back to Live TV (#2224)');
     front('netflix');
     powerState('Screen Saver');
     assert.ok(!closeOpens('netflix'), 'not while the screen saver is up');
@@ -3601,6 +3664,186 @@ step('webOS 11: hidden while the TV starts, Glasshouse Home is what sam starts a
                 });
               });
             });
+          });
+        });
+      });
+    });
+  });
+});
+
+/*
+ * #2242: on a C6 (webOS 11.0.0) sam ran the copy but refused every launch of
+ * Home with handle_drm_status, so the Home key did nothing. Glasshouse reads
+ * that from the log at its start, retires the copy for good on that webOS
+ * version and mounts over LG's Home instead.
+ */
+step('webOS 11: a TV that refuses to open the start copy goes back to the mount (#2242)', function (done) {
+  var sysApps = path.join(dir, 'system-apps');
+  var copyDir = path.join(sysApps, LG_HOME);
+  var log = path.join(dir, 'messages');
+  function copyInfo() { return JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')); }
+  function samStarts() {
+    var info = fs.existsSync(path.join(copyDir, 'appinfo.json')) ? copyInfo() : null;
+    var runs = info && parseInt(String(info.version), 10) >= 2;
+    tv.samType = runs ? info.type : 'native';
+    tv.samCategory = runs ? info.appCategory : null;
+    tv.samFolder = runs ? copyDir : null;
+    tv.samRefuses = !!runs;
+  }
+  function restart(logText, cb) {
+    home.stop();
+    fs.unlinkSync(appDir);
+    fs.symlinkSync(lgFiles, appDir);
+    samStarts();
+    lgRunning(false);
+    tv.events = [];
+    fs.writeFileSync(log, logText);
+    home.init(lastInit);
+    home.start(cb);
+  }
+  var REFUSED = '2026-12-18T21:00:14.1Z [14.1] user.info sam [] SAM APP_LAUNCH_ERR {"app_id":"com.webos.app.home","reason":"return_false","where":"handle_drm_status"} err: Failed to identify a proper DRM file\n';
+  fs.writeFileSync(log, '');
+  start(null, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log });
+  fs.mkdirSync(sysApps);
+  tv.nudgeIgnored = true;
+  home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r0) {
+    assert.ok(r0.ok, r0.error);
+    home.enable(function (r) {
+      assert.ok(r.ok, r.error);
+      assert.strictEqual(copyInfo().version, '99.0.0');
+      // A start where sam opened the copy fine: nothing changes.
+      restart('SAM APP_LAUNCH {"app_id":"com.webos.app.home","status":"launched"}\n', function () {
+        assert.strictEqual(tv.samFolder, copyDir, 'sam started with the copy');
+        assert.strictEqual(copyInfo().version, '99.0.0', 'kept where sam opens it');
+        // A start where sam refused it.
+        restart(REFUSED, function () {
+          assert.strictEqual(copyInfo().version, '0.0.1', 'retired, so sam starts LG\'s Home next time');
+          assert.strictEqual(fs.readFileSync(path.join(dir, 'home-start-copy-refused'), 'utf8').trim(), '11.0.0');
+          home.status(function (st) {
+            assert.strictEqual(st.startCopyRefused, true, 'the dashboard says so');
+            assert.strictEqual(st.hideLgHomeAtStart, true, 'the choice is kept');
+            restart('', function () {
+              assert.strictEqual(tv.samType, 'web', 'mounted over LG\'s Home and reread, as before webOS 11');
+              assert.ok(taken(), 'mounted');
+              assert.ok(!fs.existsSync(copyDir) || copyInfo().version !== '99.0.0', 'and no copy put back on this webOS version');
+              home.status(function (st2) {
+                assert.strictEqual(st2.active, true, 'Glasshouse Home in LG\'s Home\'s place');
+                fs.unlinkSync(log);
+                done();
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+/*
+ * #2242, as the C6 had it: Home was never opened as the TV started, only at
+ * a press, after Glasshouse's start, and the log rotated within a minute.
+ */
+step('webOS 11: a refusal at a press of Home, later in the start, falls back in that start (#2242)', function (done) {
+  var sysApps = path.join(dir, 'system-apps');
+  var copyDir = path.join(sysApps, LG_HOME);
+  var log = path.join(dir, 'messages');
+  function copyInfo() { return JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')); }
+  var REFUSED = '2026-12-19T07:47:01.1Z [61.1] user.info sam [] SAM APP_LAUNCH_ERR {"app_id":"com.webos.app.home","reason":"return_false","where":"handle_drm_status"} err: Failed to identify a proper DRM file\n';
+  fs.writeFileSync(log, '');
+  start(null, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log, refusalPollMs: 1000 });
+  fs.mkdirSync(sysApps);
+  tv.nudgeIgnored = true;
+  home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r0) {
+    assert.ok(r0.ok, r0.error);
+    home.enable(function (r) {
+      assert.ok(r.ok, r.error);
+      // The TV restarts on Live TV: sam runs the copy, and nothing has opened Home.
+      home.stop();
+      fs.unlinkSync(appDir);
+      fs.symlinkSync(lgFiles, appDir);
+      tv.samType = 'web';
+      tv.samCategory = copyInfo().appCategory;
+      tv.samFolder = copyDir;
+      tv.samRefuses = false;
+      lgRunning(false);
+      tv.events = [];
+      fs.writeFileSync(log, 'SAM APP_LAUNCH {"app_id":"com.webos.app.livetv"}\n');
+      home.init(lastInit);
+      home.start(function () {
+        assert.strictEqual(copyInfo().version, '99.0.0', 'nothing refused yet');
+        // A line split across two reads, then the log rotated before the rest.
+        fs.appendFileSync(log, REFUSED.slice(0, 40));
+        wait(1500, function () {
+          fs.renameSync(log, log + '.0');
+          fs.appendFileSync(log + '.0', REFUSED.slice(40));
+          fs.writeFileSync(log, 'after the rotation\n');
+          tv.launched = [];
+          wait(1500, function () {
+            assert.strictEqual(copyInfo().version, '0.0.1', 'retired once the press was refused');
+            assert.strictEqual(fs.readFileSync(path.join(dir, 'home-start-copy-refused'), 'utf8').trim(), '11.0.0');
+            wait(3000, function () {
+              assert.ok(taken(), 'mounted over LG\'s Home in the same start');
+              assert.ok(tv.launched.indexOf(LG_HOME) !== -1, 'and Home opened, as was asked for');
+              home.status(function (st) {
+                assert.strictEqual(st.startCopyRefused, true);
+                assert.strictEqual(st.active, true);
+                fs.unlinkSync(log);
+                fs.unlinkSync(log + '.0');
+                done();
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+/*
+ * #2242, v0.182.91 on the C6: sam refused the reread while it ran the copy
+ * ("this app is not system app"), so it kept the copy's manifest and every
+ * launch of Home was refused until the TV restarted.
+ */
+step('webOS 11: where sam keeps the refused copy for the rest of the start, Home is not launched and a restart is asked for (#2242)', function (done) {
+  var sysApps = path.join(dir, 'system-apps');
+  var copyDir = path.join(sysApps, LG_HOME);
+  var log = path.join(dir, 'messages');
+  function copyInfo() { return JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')); }
+  var REFUSED = '2026-12-19T17:11:53.9Z [61.1] user.info sam [] SAM APP_LAUNCH_ERR {"app_id":"com.webos.app.home","reason":"return_false","where":"handle_drm_status"} err: Failed to identify a proper DRM file\n';
+  fs.writeFileSync(log, '');
+  start(null, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log, refusalPollMs: 1000 });
+  fs.mkdirSync(sysApps);
+  tv.nudgeIgnored = true;
+  home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r0) {
+    assert.ok(r0.ok, r0.error);
+    home.enable(function (r) {
+      assert.ok(r.ok, r.error);
+      home.stop();
+      fs.unlinkSync(appDir);
+      fs.symlinkSync(lgFiles, appDir);
+      tv.samType = 'web';
+      tv.samCategory = copyInfo().appCategory;
+      tv.samFolder = copyDir;
+      tv.samRefuses = false;
+      lgRunning(false);
+      fs.writeFileSync(log, 'SAM APP_LAUNCH {"app_id":"com.webos.app.livetv"}\n');
+      home.init(lastInit);
+      home.start(function () {
+        // sam will not reread while it runs the copy, whose type is web too,
+        // so the takeover's check is met and it reports Home in its place.
+        tv.samRefuses = true;
+        tv.launched = [];
+        fs.appendFileSync(log, REFUSED);
+        wait(5000, function () {
+          assert.strictEqual(copyInfo().version, '0.0.1', 'retired once the press was refused');
+          assert.strictEqual(tv.samFolder, copyDir, 'sam still runs the copy');
+          assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'no launch that sam would refuse again');
+          home.status(function (st) {
+            assert.strictEqual(st.startCopyRefused, true);
+            assert.strictEqual(st.startCopyRestartNeeded, true, 'the dashboard asks for one restart');
+            tv.samRefuses = false;
+            fs.unlinkSync(log);
+            done();
           });
         });
       });
@@ -5076,6 +5319,49 @@ step('Unresponsive remote control after a wake off skips the reopening', functio
         wait(4500, function () {
           assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'skipped when chosen off');
           home.disable(function () { done(); });
+        });
+      });
+    });
+  });
+});
+
+// Hidden while the TV starts (webOS 11), Home is the copy sam started with and nothing is mounted (#2228).
+step('webOS 11: Home run from the copy sam started with gets the blank window after a wake', function (done) {
+  var copyDir = path.join(dir, 'system-apps-2228', LG_HOME);
+  start({}, { webosVersion: '11.2.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group') });
+  fs.mkdirSync(path.dirname(copyDir));
+  tv.nudgeIgnored = true;
+  home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function () {
+    home.enable(function (r) {
+      assert.ok(r.ok, r.error);
+      // The TV restarts: sam starts with the copy, and nothing is mounted.
+      home.stop();
+      fs.unlinkSync(appDir);
+      fs.symlinkSync(lgFiles, appDir);
+      tv.samType = 'web';
+      tv.samFolder = copyDir;
+      tv.samRefuses = true;
+      home.init(lastInit);
+      home.start(function () {
+        foreground(LG_HOME);
+        power(false);
+        tv.running = [{ id: 'com.tvweb.wakefocus' }];
+        tv.events = [];
+        tv.launched = [];
+        power(true);
+        wait(600, function () {
+          assert.deepEqual(tv.launched, ['com.tvweb.wakefocus'], 'the fix runs with nothing mounted');
+          // sam runs LG's Home again: no fix, as Glasshouse Home is not in its place.
+          tv.samType = 'native';
+          tv.samFolder = null;
+          power(false);
+          tv.launched = [];
+          power(true);
+          wait(600, function () {
+            assert.deepEqual(tv.launched, [], 'nothing for LG\'s own Home');
+            tv.samRefuses = false;
+            done();
+          });
         });
       });
     });
