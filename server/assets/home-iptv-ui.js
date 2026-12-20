@@ -83,8 +83,8 @@
       '      <div id="bdLine"><span id="bdNow"></span><span id="bdTime"></span></div>' +
       '      <div class="bar"><i id="bdBar"></i></div>' +
       '      <div id="bdNext"></div>' +
+      '      <div id="bdFmt"></div>' +
       '    </div>' +
-      '    <div id="bdFmt"></div>' +
       '  </div>' +
       '  <div id="chlist">' +
       '    <div id="clHead"><span id="clGroup">&mdash;</span><span id="clCount"></span></div>' +
@@ -712,17 +712,18 @@
     function radioArt() {
       var box = $('radioArt'), it = playerChannel();
       var mode = (h.layout() && h.layout().radioScreen) || 'glow';
-      var withLogo = mode !== 'text' && hasRadioLogo(it);
-      var withText = !withLogo && (mode === 'text' || mode === 'logo' || mode === 'glow');
       var on = mode !== 'black' && player.open && !guide.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
       if (!on) {
+        if (!box.getAttribute('data-for')) return;
         stopRadioRoam();
-        if (box.getAttribute('data-for')) h.radioGlow.stop();
+        h.radioGlow.stop();
         box.className = '';
         box.innerHTML = '';
         box.removeAttribute('data-for');
         return;
       }
+      var withLogo = mode !== 'text' && hasRadioLogo(it);
+      var withText = !withLogo && (mode === 'text' || mode === 'logo' || mode === 'glow');
       var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : ':' + (it.name || ''));
       if (box.getAttribute('data-for') !== key) {
         stopRadioRoam();
@@ -829,6 +830,7 @@
     // shrinks back to the preview and goes on playing there.
     function closePlayer(toGuide) {
       if (!player.open) return;
+      bandLogo = null;
       var it = playerChannel();
       var back = toGuide ? player.fromGuide : null;
       if (it) { player.lastId = it.id; try { window.localStorage.setItem(LAST_KEY, it.id); } catch (e) {} }
@@ -924,6 +926,7 @@
       var box = $('bdGlyph'), img = /** @type {HTMLImageElement} */ (box.querySelector('img'));
       if (!img) return;
       var apply = function () {
+        if (img.parentNode !== box) return;
         var src = img.getAttribute('src') || '';
         if (!(src in logoBounds)) logoBounds[src] = drawnBounds(img);
         var b = logoBounds[src];
@@ -939,31 +942,57 @@
       else img.addEventListener('load', apply);
     }
 
+    // Stream status and timeshift ticks can refresh the same programme many times.
+    // Keep its fitted image and avoid reparsing unchanged markup on older TVs.
+    var bandMarkup = {}, bandLogo = null;
+    function bandHtml(id, html) {
+      if (bandMarkup[id] === html) return;
+      $(id).innerHTML = html;
+      bandMarkup[id] = html;
+    }
+    function bandText(id, text) {
+      var el = $(id);
+      if (el.textContent !== text) el.textContent = text;
+    }
+    function bandChannel(it, programme) {
+      var logo = logosShown() ? it.logo || '' : '', box = $('bdGlyph');
+      if (logo !== bandLogo) {
+        bandLogo = logo;
+        box.innerHTML = logo ? glyphHtml(it) : '';
+        if (box.firstChild) {
+          wireGlyphs(box);
+          fitBandLogo();
+        }
+      }
+      var cls = programme ? '' : 'station';
+      if ($('band').className !== cls) $('band').className = cls;
+      bandText('bdName', it.name);
+      bandText('bdNum', String(it.number || player.idx + 1));
+    }
+
     function renderBand() {
       var it = playerChannel();
       radioArt();
       if (!it) return;
       if (player.catchup) return renderCatchupBand(it);
-      $('bdGlyph').innerHTML = glyphHtml(it);
-      wireGlyphs($('bdGlyph'));
-      fitBandLogo();
-      $('band').className = logosShown() ? '' : 'nologo';
-      $('bdName').textContent = it.name;
-      $('bdNum').textContent = it.number || String(indexIn(player.items, it.id) + 1);
       var now = tvNow(it.id), next = tvNext(it.id);
-      $('bdNow').innerHTML = now ? esc(now.title) : '<span class="t">' + esc(it.group || '') + '</span>';
-      $('bdTime').textContent = now ? hm(new Date(now.start)) + '\u2013' + hm(new Date(now.end)) : '';
-      $('bdNext').innerHTML = next ? '<span class="nx"><b>' + esc(t('home.tv.next', 'Next')) + '</b>' + esc(next.title) + '</span><span class="at">' + esc(hm(new Date(next.start))) + '</span>' : '';
+      bandChannel(it, !!now);
+      bandText('bdNow', now ? now.title : it.group || '');
+      bandText('bdTime', now ? hm(new Date(now.start)) + '\u2013' + hm(new Date(now.end)) : '');
+      bandHtml('bdNext', next ? '<span class="nx"><b>' + esc(t('home.tv.next', 'Next')) + '</b>' + esc(next.title) + '</span><span class="at">' + esc(hm(new Date(next.start))) + '</span>' : '');
       $('bdBar').style.width = now ? Math.round(pctOf(now) * 10) / 10 + '%' : '0';
       $('bdBar').parentNode.style.visibility = now ? '' : 'hidden';
       var fmt = formatText();
       if (it.tags && it.tags.length && !fmt.length) fmt = it.tags;
       // What is playing first, then the keys.
       var details = [];
-      if (player.idx + 1) details.push(t('home.tv.position', '{n} of {total}', { n: indexIn(scopeItems(), playerChannel().id) + 1, total: scopeItems().length }));
+      if (player.idx + 1) {
+        var scope = scopeItems();
+        details.push(t('home.tv.position', '{n} of {total}', { n: indexIn(scope, it.id) + 1, total: scope.length }));
+      }
       if (fmt.length) details.push(fmt.join('\u2002\u2002'));
       if (tvStream.item === it && tsText()) details.push(tsText());
-      $('bdFmt').innerHTML = spans(details.concat(keyHints(it)));
+      bandHtml('bdFmt', spans(details.concat(keyHints(it))));
     }
 
     // Minutes and seconds, or hours too, for how long a pause can last and how far behind live.
@@ -1746,21 +1775,16 @@
     function renderCatchupBand(it) {
       var cu = player.catchup, p = cu.prog, len = Math.max(1, (p.end - p.start) / 1000), at = Math.min(len, catchupAt());
       var day = guideDay(p.start);
-      $('bdGlyph').innerHTML = glyphHtml(it);
-      wireGlyphs($('bdGlyph'));
-      fitBandLogo();
-      $('band').className = logosShown() ? '' : 'nologo';
-      $('bdName').textContent = it.name;
-      $('bdNum').textContent = it.number || String(indexIn(player.items, it.id) + 1);
-      $('bdNow').textContent = p.title;
-      $('bdNext').innerHTML = '<b>' + esc(p.rid ? t('home.tv.recorded', 'Recording') : t('home.tv.archive', 'Archive')) + '</b>' +
+      bandChannel(it, true);
+      bandText('bdNow', p.title);
+      bandHtml('bdNext', '<b>' + esc(p.rid ? t('home.tv.recorded', 'Recording') : t('home.tv.archive', 'Archive')) + '</b>' +
         (tvStream.paused ? '<b>' + esc(t('home.tv.paused', 'Paused')) + '</b>' : '') +
-        '<span class="t">' + esc(playClock(at) + ' / ' + playClock(len)) + '</span>';
-      $('bdTime').textContent = (day ? day + ' ' : '') + hm(new Date(p.start)) + '\u2013' + hm(new Date(p.end));
+        '<span class="t">' + esc(playClock(at) + ' / ' + playClock(len)) + '</span>');
+      bandText('bdTime', (day ? day + ' ' : '') + hm(new Date(p.start)) + '\u2013' + hm(new Date(p.end)));
       $('bdBar').style.width = Math.round(at / len * 1000) / 10 + '%';
       $('bdBar').parentNode.style.visibility = '';
       var fmt = formatText();
-      $('bdFmt').innerHTML = spans((fmt.length ? [fmt.join('\u2002\u2002')] : []).concat(keyHints(null, t('home.tv.archiveKeys', 'Left and right: 30 s back and on'))));
+      bandHtml('bdFmt', spans((fmt.length ? [fmt.join('\u2002\u2002')] : []).concat(keyHints(null, t('home.tv.archiveKeys', 'Left and right: 30 s back and on')))));
     }
 
     // Left and right: presses within a moment add up, then the picture moves there.
