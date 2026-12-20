@@ -7166,6 +7166,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
   }, true);
   document.addEventListener('click', onClick);
+  var GUIDE_TOGGLE_GAP_MS = 600, guideToggledAt = 0, keysPressed = 0, keysAtToggle = -1;
+  document.addEventListener('keydown', function () { keysPressed++; }, true);
   // Home pressed with the view already open reaches it as a relaunch.
   document.addEventListener('webOSRelaunch', function () {
     // The Glasshouse IPTV app handles its relaunch (appinfo.json), so it
@@ -7180,6 +7182,17 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Home relaunch resets the view and gives up the decoder.
     if (guideAsked && iptv.keepBehindGuide()) {
       guideAsked = false;
+      /*
+       * One launch can reach the page as two relaunches: on an OLED65B8SLC
+       * (webOS 4.4.3) the Glasshouse IPTV app got both 100 ms apart, and the
+       * second closed the guide the first had opened over a radio station.
+       * A second within GUIDE_TOGGLE_GAP_MS, with no key pressed between, is
+       * the same press; Back and Guide in quick succession are two.
+       */
+      var at = Date.now();
+      if (at - guideToggledAt < GUIDE_TOGGLE_GAP_MS && keysPressed === keysAtToggle) return;
+      guideToggledAt = at;
+      keysAtToggle = keysPressed;
       if (!iptv.pinpad.open && !iptv.lmenu.open) iptv.togglePlayerGuide();
       return;
     }
