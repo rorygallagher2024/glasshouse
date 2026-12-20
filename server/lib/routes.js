@@ -134,6 +134,8 @@ var volumeOverlayModule = require('./volumeoverlay');
 var haBarModule = null;
 /** @type {typeof import('./settingsbar') | null} */
 var settingsBarModule = null;
+/** @type {typeof import('./recommended') | null} */
+var recommendedModule = null;
 /** @type {typeof import('./inputbar')} */
 var inputBarModule = null;
 /** @type {typeof import('./inputbanner')} */
@@ -716,7 +718,14 @@ function isSetupEmulated(query, body) {
   return false;
 }
 
-function setupState(isDemo) {
+function checkAlwaysOnSupport(cb) {
+  if (telemetryModule && typeof telemetryModule.alwaysOnSupported === 'function') {
+    return telemetryModule.alwaysOnSupported(cb);
+  }
+  cb(false);
+}
+
+function setupState(isDemo, hasAlwaysOn) {
   var m = config.mqtt || {};
   var mqttStat = getMqttStatus();
   var open = networkOpen();
@@ -727,15 +736,22 @@ function setupState(isDemo) {
   var name = telemetryModule ? telemetryModule.localName(ip4, ip6) : null;
   // The TV app shows the address and the name each with the port, as a
   // browser on a phone would open them.
+  var addr = ip4 ? hostPort(ip4, config.port) : (isDemo ? hostPort('192.168.1.131', config.port || 8080) : null);
+  var devInfo = (config && config.device) || null;
+  var devLabel = devInfo && (devInfo.name || devInfo.model);
   var st = {
     ok: true,
     needed: setupPending(),
     writable: config.allowControl,
     network: open,
     token: !!config.token,
-    address: ip4 ? hostPort(ip4, config.port) : (isDemo ? hostPort('192.168.1.131', config.port || 8080) : null),
+    address: addr,
     address6: ip6 ? hostPort(ip6, config.port) : null,
     hostname: name ? hostPort(name, config.port) : null,
+    dashboardUrl: open && addr ? 'http://' + addr + '/' : null,
+    model: (devLabel && devLabel !== 'webOS TV' ? devLabel : null) || (isDemo ? 'LG OLED' : null),
+    webos: telemetryModule && typeof telemetryModule.detectWebosVersion === 'function' ? telemetryModule.detectWebosVersion() : null,
+    recommended: recommendedModule ? recommendedModule.status(isDemo, !!hasAlwaysOn) : null,
     homeAssistant: (isDemo && simulatedSetupState.homeAssistant) ? simulatedSetupState.homeAssistant : { configured: !!(m.enabled && m.host), state: mqttStat.state },
     handoff: HANDOFF.server ? handoffUrl() : (isDemo ? 'http://' + hostPort(ip4 || '192.168.1.131', config.port || 8080) + '/?c=demo' : null)
   };
@@ -3202,6 +3218,36 @@ function handleRequest(req, res) {
     return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
   }
 
+  if (pathname === '/api/setup/recommended' && recommendedModule) {
+    var recDemo = isSetupEmulated(u.query);
+    if (!fromTV(req) && !authed(u.query, req) && !recDemo) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (req.method === 'GET') {
+      return checkAlwaysOnSupport(function (hasAR) {
+        var rst = recommendedModule.status(recDemo, hasAR || recDemo);
+        rst.writable = !!config.allowControl;
+        send(res, 200, JSON.stringify(rst));
+      });
+    }
+    if (req.method === 'POST') {
+      if (!recDemo && !config.allowControl) {
+        return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+      }
+      return readJsonBody(req, res, function (body) {
+        var bDemo = recDemo || isSetupEmulated(u.query, body);
+        if (body && body.dismiss) {
+          if (bDemo) return send(res, 200, JSON.stringify({ ok: true, demo: true }));
+          return recommendedModule.dismiss(function (r) { send(res, 200, JSON.stringify(r || { ok: true })); });
+        }
+        return checkAlwaysOnSupport(function (hasAR) {
+          recommendedModule.apply(body && Array.isArray(body.ids) ? body.ids : null, function (r) {
+            send(res, r && r.ok ? 200 : 500, JSON.stringify(r || { ok: false, error: 'failed' }));
+          }, bDemo, hasAR || bDemo);
+        });
+      });
+    }
+    return send(res, 405, JSON.stringify({ ok: false, error: 'GET or POST' }));
+  }
+
   // First-run setup and the TV's own settings. The TV only: see fromTV.
   if (pathname === '/api/setup') {
     var isDemo = isSetupEmulated(u.query);
@@ -3212,14 +3258,11 @@ function handleRequest(req, res) {
        * does, a B8 on 4.4 does not). A B8 still answers for the alwaysOn value,
        * so whether the TV has the feature is telemetry's alwaysOnSupported.
        */
-      var checkAR = (telemetryModule && typeof telemetryModule.alwaysOnSupported === 'function')
-        ? telemetryModule.alwaysOnSupported
-        : function (cb) { cb(false); };
-      return checkAR(function (has) {
-        var st = setupState(isDemo);
+      return checkAlwaysOnSupport(function (has) {
+        var st = setupState(isDemo, has || isDemo);
         if (!has && !isDemo) return send(res, 200, JSON.stringify(st));
         if (isDemo) {
-          if (st.alwaysReady === undefined) st.alwaysReady = false;
+          if (st.alwaysReady === undefined) st.alwaysReady = true;
           return send(res, 200, JSON.stringify(st));
         }
         luna('com.webos.service.settings/getSystemSettings',
@@ -3256,6 +3299,18 @@ function handleRequest(req, res) {
           return send(res, 200, JSON.stringify({ ok: true, url: dummyUrl, demo: true }));
         }
         if (a.action === 'handoffStop') {
+          return send(res, 200, JSON.stringify({ ok: true, demo: true }));
+        }
+        if (a.action === 'recommended') {
+          if (!recommendedModule) return send(res, 200, JSON.stringify({ ok: true, applied: [], failed: [], demo: true }));
+          return checkAlwaysOnSupport(function (hasAR) {
+            recommendedModule.apply(Array.isArray(a.ids) ? a.ids : null, function (r) {
+              if (r && r.applied && r.applied.indexOf('alwaysReady') !== -1) simulatedSetupState.alwaysReady = true;
+              send(res, 200, JSON.stringify(r));
+            }, true, hasAR || true);
+          });
+        }
+        if (a.action === 'recommendedDismiss') {
           return send(res, 200, JSON.stringify({ ok: true, demo: true }));
         }
         if (a.action === 'done') {
@@ -3295,6 +3350,18 @@ function handleRequest(req, res) {
       if (a.action === 'handoffStop') {
         stopHandoff();
         return send(res, 200, JSON.stringify({ ok: true }));
+      }
+      if (a.action === 'recommended' && recommendedModule) {
+        return checkAlwaysOnSupport(function (hasAR) {
+          recommendedModule.apply(Array.isArray(a.ids) ? a.ids : null, function (r) {
+            send(res, r && r.ok ? 200 : 500, JSON.stringify(r || { ok: false, error: 'failed' }));
+          }, false, hasAR);
+        });
+      }
+      if (a.action === 'recommendedDismiss' && recommendedModule) {
+        return recommendedModule.dismiss(function (r) {
+          send(res, 200, JSON.stringify(r || { ok: true }));
+        });
       }
       if (a.action === 'done') {
         unlinkQuiet(SETUP_PENDING);
@@ -4388,6 +4455,7 @@ function init(opts) {
   if (opts.haEntity) haEntityModule = opts.haEntity;
   if (opts.haBar) haBarModule = opts.haBar;
   if (opts.settingsBar) settingsBarModule = opts.settingsBar;
+  if (opts.recommended) recommendedModule = opts.recommended;
   if (opts.inputBar) inputBarModule = opts.inputBar;
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
   if (opts.ask) askModule = opts.ask;
