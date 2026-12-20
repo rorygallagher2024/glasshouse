@@ -97,6 +97,7 @@ function compatTv() {
 var homebar = require('./lib/homebar');
 var barPress = require('./lib/barpress');
 var haBar = require('./lib/habar');
+var settingsBar = require('./lib/settingsbar');
 var clockFormat = require('./lib/clock');
 var homeScreen = require('./lib/homescreen');
 /*
@@ -815,6 +816,9 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, screenshots: function () { return sc
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
   },
   onHaBarKey: function () { haBar.keySet(); },
+  settingsBarAllowed: function () { return settingsBar.allowed(); },
+  settingsBarApp: function (action, cb) { tvApp(action, cb, 'settingsbar-app'); },
+  onSettingsBarKey: function () { settingsBar.poke(); },
   // The receiver's volume bar switched on or off on the Remote tab.
   speakerBarChanged: function () { speakerBar.refresh(); },
   speakerOverlay: function (level, cb) { volumeOverlay.show(level, false, cb); },
@@ -893,6 +897,19 @@ inputBar.init({
   native: remoteKeys.nativeInputBar,
   tvInfo: compatTv,
   // liveState is set up further on; the bar only asks once started.
+  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; }
+});
+
+settingsBar.init({
+  luna: luna,
+  lgsettings: lgSettings,
+  controls: controls,
+  home: glasshouseHome,
+  webosVersion: telemetry.detectWebosVersion(),
+  wanted: remoteKeys.opensSettingsBar,
+  tvInfo: compatTv,
+  clockHour12: clockFormat.hour12,
+  inputNames: telemetry.inputNameMap,
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; }
 });
 homebar.init({
@@ -1493,6 +1510,7 @@ routes.init({
   audioLevels: audioLevels,
   pointer: pointer,
   inputBar: inputBar,
+  settingsBar: settingsBar,
   inputBanner: inputBanner,
   ask: askQuestion,
   haCamera: haCamera,
@@ -1742,6 +1760,10 @@ if (CLI_MODE) {
                 if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
                 tvApp('refresh', function (r7) {
                   if (r7 && r7.refreshed && r7.ok) console.log('iptv: standalone app refreshed to current release');
+                  tvApp('refresh', function (r8) {
+                    if (r8 && r8.refreshed && r8.ok) console.log('settingsbar: app refreshed to current release');
+                    settingsBar.poke();
+                  }, 'settingsbar-app');
                 }, 'iptv-app');
               }, 'wakefocus-app');
             }, 'hacamera-app');
@@ -3058,8 +3080,9 @@ if (!CLI_MODE) {
   inputBar.start();
   homebar.start();
   haBar.start();
+  settingsBar.start();
   liveState.state.onChange(function (ev) {
-    if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) { inputBar.poke(); homebar.poke(); haBar.poke(); }
+    if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) { inputBar.poke(); homebar.poke(); haBar.poke(); settingsBar.poke(); }
   });
 
   telemetry.detectDeviceInfo(function() {

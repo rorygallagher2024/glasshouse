@@ -28,6 +28,7 @@
     <IR_KEY_SCREEN_REMOTE>     = 1002; // Qt::Key_webOS_ScreenRemote=0x01200032
     <IR_KEY_SHAHID>            = 1100; // Qt::Key_webOS_Shahid=0x0120005e
     <IR_KEY_SLINGTV>           = 1115; // Qt::Key_webOS_SlingTV=0x0120004f
+    <IR_KEY_MENU>              =  147; // Qt::Key_webOS_Settings=0x01200004
     <IR_KEY_GUIDE>             =  370; // Qt::Key_webOS_TVGuide=0x01200039
     <IR_KEY_USP>               = 1091; // Qt::Key_webOS_USP=0x0120002d
     <RF_KEY_VOICE>             =  436; // Qt::Key_webOS_Voice=0x01200034

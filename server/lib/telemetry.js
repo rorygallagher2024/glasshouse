@@ -1669,6 +1669,7 @@ var GLASSHOUSE_PROCESSES = {
   'com.tvweb.home': 'Glasshouse Home',
   'com.tvweb.homebar': 'Glasshouse Bar',
   'com.tvweb.habar': 'Glasshouse Home Assistant Bar',
+  'com.tvweb.settingsbar': 'Glasshouse Settings',
   'com.tvweb.inputbar': 'Glasshouse Input Bar',
   'com.tvweb.iptv': 'Glasshouse IPTV',
   'com.tvweb.hacamera': 'Glasshouse Camera',

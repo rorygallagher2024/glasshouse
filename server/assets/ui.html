@@ -952,6 +952,17 @@
 
 <section class="priv panel" id="advpane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.system">System</div>
+  <div id="adv-settingsbar" hidden style="margin-bottom:20px">
+    <div class="pv-sec" data-t="adv.settingsBar.title">Glasshouse Settings</div>
+    <div class="pv-sub apps-grp-d" data-t="adv.settingsBar.desc">A simple settings drawer over the picture for picture mode, brightness, energy saving, reduce blue light, sound out, sleep timer and screen off, with a button for LG&rsquo;s Settings. Hold the Settings key at any time to open LG&rsquo;s Settings directly.</div>
+    <div id="settings-bar-compat"></div>
+    <div class="pv-g" data-t="adv.settingsBar.key">The Settings key opens</div>
+    <div class="hm-grid hm-grid-2" id="settings-bar-choice">
+      <button type="button" class="hm-card" id="settings-bar-lg" onclick="setSettingsKey(false)">&mdash;</button>
+      <button type="button" class="hm-card" id="settings-bar-ours" onclick="setSettingsKey(true)">&mdash;</button>
+    </div>
+    <div class="pv-sub" id="settings-bar-choice-note" hidden></div>
+  </div>
   <div class="pv-sec" data-t="adv.powerStandby">Power &amp; standby</div>
   <div class="prot-table">
     <div class="prot-row" id="row-quickboot" hidden>

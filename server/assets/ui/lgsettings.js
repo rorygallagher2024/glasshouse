@@ -163,7 +163,83 @@ async function loadRemotePointer() {
 // The Advanced tab's HDMI inputs and the SIMPLINK rows in Devices. Sound, and
 // each input's audio format, are on the Audio tab.
 var advLgsDevices = false;   // read by tick(), which can run before this line on the first load
+const SETTINGS_BAR = 'com.tvweb.settingsbar';
+let settingsBarInfo = null;
+
+function renderSettingsBarPreview(kind) {
+  if (kind === 'setlg') {
+    return `<span class="hm-s hm-s-setlg">
+      <span class="hm-bar-scene"></span>
+      <span class="hm-setlg-strip"><i class="on"></i><i></i><i></i><i></i><i></i></span>
+    </span>`;
+  }
+  return `<span class="hm-s hm-s-setbar">
+    <span class="hm-bar-scene"></span>
+    <span class="hm-setbar-panel"><i class="on"></i><i class="bar"></i><i></i><i></i></span>
+  </span>`;
+}
+
+function setSettingsBarCard(btn, kind, title, sub, active, disabled) {
+  if (!btn) return;
+  btn.className = 'hm-card' + (active ? ' on' : '');
+  btn.disabled = !!disabled;
+  btn.setAttribute('aria-pressed', String(!!active));
+  const badge = active ? t('ss.inUse', 'In use') : '';
+  btn.innerHTML = `<span class="hm-screen">
+      ${renderSettingsBarPreview(kind)}
+      <span class="hm-badge"${badge ? '' : ' hidden'}>${esc(badge)}</span>
+    </span>
+    <span class="hm-meta">
+      <span class="hm-name">${esc(title)}</span>
+      <span class="hm-sub">${esc(sub)}</span>
+    </span>`;
+}
+
+function renderSettingsBar() {
+  const grp = q('adv-settingsbar');
+  if (!grp) return;
+  const rk = typeof appsData !== 'undefined' && appsData && appsData.remoteKeys;
+  const bar = settingsBarInfo && settingsBarInfo.settingsBar;
+  const opens = k => k.action === 'open' && k.id === SETTINGS_BAR;
+  const key = rk && rk.keys && rk.keys.find(k => k.key === 'settings');
+  const offered = !!(rk && key && bar && (bar.allowed || opens(key)));
+  grp.hidden = !offered;
+  if (!offered) return;
+  const writable = !!(appsData.writable && settingsBarInfo.writable);
+  q('settings-bar-compat').innerHTML = bar.standing === 'untried' && bar.report
+    ? homeCompatNote(t('adv.settingsBar.untried', 'Glasshouse Settings has not yet been reported working on webOS {version}. If it misbehaves, set the Settings key back to LG\u2019s Settings.', { version: bar.webos || '?' }), bar.report)
+    : '';
+  const ours = opens(key), lg = key.action === 'lg';
+  setSettingsBarCard(q('settings-bar-lg'), 'setlg', t('adv.settingsBar.lg', 'LG\u2019s Settings'),
+    t('adv.settingsBar.isLg', 'LG\u2019s own quick settings menu, as the TV came.'), lg, !writable);
+  setSettingsBarCard(q('settings-bar-ours'), 'setbar', t('adv.settingsBar.title', 'Glasshouse Settings'),
+    t('adv.settingsBar.isOurs', 'Simple picture, sound, sleep and screen-off controls over the picture.'), ours, !writable);
+  const note = q('settings-bar-choice-note');
+  note.hidden = lg || ours;
+  note.textContent = lg || ours ? ''
+    : t('inputs.bar.isOther', 'Set to something else on the Remote tab: {opens}.', { opens: key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') });
+}
+
+async function loadSettingsBar() {
+  if (typeof appsData !== 'undefined' && !appsData && typeof loadApps === 'function') loadApps();
+  try {
+    const r = await (await fetch(api('/api/settingsbar'), { cache: 'no-store' })).json();
+    settingsBarInfo = r && r.ok ? r : null;
+  } catch (e) { settingsBarInfo = null; }
+  renderSettingsBar();
+}
+
+async function setSettingsKey(ours) {
+  q('settings-bar-lg').disabled = q('settings-bar-ours').disabled = true;
+  try {
+    await homePost('/api/remotekeys', ours ? { key: 'settings', action: 'open', id: SETTINGS_BAR } : { key: 'settings', action: 'lg' });
+  } catch (e) { showErr(e.message); }
+  if (typeof loadApps === 'function') await loadApps();
+  loadSettingsBar();
+}
+
 async function loadAdvSettings() {
+  loadSettingsBar();
   let d;
   try { d = await (await fetch(api('/api/lgsettings?section=hdmi,devices'), { cache: 'no-store' })).json(); } catch (e) { return; }
   const devices = (d.rows || []).filter(r => r.section === 'devices');
