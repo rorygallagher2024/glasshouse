@@ -48,6 +48,14 @@ img.ico{object-fit:contain}
 .ico.letter{line-height:142px;font-size:66px;font-weight:600;color:#fff;background:#3a3a3a}
 .ico.habar{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:none}
 .ico.habar svg{width:104px;height:104px;display:block}
+/* More apps folder tile: 2x2 grid of the folder's first four icons. */
+.fgrid{width:100%;height:100%;padding:18px;font-size:0;text-align:left}
+.fico{display:inline-block;vertical-align:top;width:48px;height:48px;margin:0 10px 10px 0;border-radius:12px;object-fit:contain;background:#222428}
+.fico:nth-child(2n){margin-right:0}
+.fico:nth-child(n+3){margin-bottom:0}
+.fico.letter{line-height:48px;font-size:24px;font-weight:600;text-align:center;color:#fff;background:#3a3a3a}
+.fico.dark{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
+.cap-dir{color:rgba(255,255,255,.58)}
 .input .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
 .dico svg{display:block;width:100%;height:100%}
 /* The input on screen now. */
@@ -101,7 +109,8 @@ img.ico{object-fit:contain}
   var KEY = { left: 37, right: 39, ok: 13, back: 461, backspace: 8 };
   var LG_HOME = 'com.webos.app.home';
   var LG_HOME_TILE = 'lg-home';
-  var list = [], focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false, showClock = true;
+  var list = [], mainList = [], folderOpen = false, folderReturnFocus = 0, folderName = 'More apps';
+  var focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false, showClock = true;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -203,14 +212,32 @@ img.ico{object-fit:contain}
       '<circle cx="75.1" cy="59.6" r="8.3" fill="#f6f8fa"/>' +
     '</g></svg>';
 
+  function appTile(id, byId, layout, words, catEnabled) {
+    if (id === LG_HOME_TILE) {
+      // Beside Glasshouse Home (opened by a remote key, #1499), Home opens it
+      // and a held Home LG's, and launching LG's Home would open Glasshouse Home.
+      if (catEnabled) return null;
+      var lgName = (layout.appNames && layout.appNames[id]) || words.lgHome || 'LG Home';
+      return { kind: 'lg', id: id, name: lgName, letter: lgName.slice(0, 2).toUpperCase() || 'LG' };
+    }
+    var a = byId[id];
+    // Saved web pages are left out: their addresses are not sent out by the
+    // server (#1268), and its POSTs, which open one, refuse this page.
+    if (!a || id.indexOf('page:') === 0) return null;
+    var kind = id === 'airplay' ? 'airplay' : 'app';
+    return { kind: kind, id: id, name: a.title, icon: a.icon ? BASE + a.icon : '',
+             letter: String(a.title || id).charAt(0).toUpperCase() };
+  }
+
   /*
    * The row: the apps of Glasshouse Home's Apps row, less those hidden or in
-   * its More apps folder, with LG's Home where that row has its tile, then
+   * its More apps folder (with a More apps folder tile after the apps when
+   * the folder is non-empty), LG's Home where that row has its tile, then
    * the inputs as its Inputs row has them, Live TV among them, and optionally
    * the Home Assistant bar shortcut at the end.
    */
   function tilesFrom(cat) {
-    var out = [], byId = {}, layout = cat.layout || {};
+    var out = [], folderApps = [], byId = {}, layout = cat.layout || {};
     // The catalogue's text, in the TV's language (lib/home.js catalogueText).
     var words = cat.text || {};
     var hidden = layout.hidden || {}, folder = layout.folder || [];
@@ -218,22 +245,15 @@ img.ico{object-fit:contain}
     (cat.apps || []).forEach(function (a) { byId[a.id] = a; });
     var order = (cat.order && cat.order.app) || (cat.apps || []).map(function (a) { return a.id; });
     order.forEach(function (id) {
-      if (hiddenApps.indexOf(id) !== -1 || folder.indexOf(id) !== -1) return;
-      if (id === LG_HOME_TILE) {
-        // Beside Glasshouse Home (opened by a remote key, #1499), Home opens it
-        // and a held Home LG's, and launching LG's Home would open Glasshouse Home.
-        if (cat.enabled) return;
-        var lgName = (layout.appNames && layout.appNames[id]) || words.lgHome || 'LG Home';
-        return out.push({ kind: 'lg', id: id, name: lgName, letter: lgName.slice(0, 2).toUpperCase() || 'LG' });
-      }
-      var a = byId[id];
-      // Saved web pages are left out: their addresses are not sent out by the
-      // server (#1268), and its POSTs, which open one, refuse this page.
-      if (!a || id.indexOf('page:') === 0) return;
-      var kind = id === 'airplay' ? 'airplay' : 'app';
-      out.push({ kind: kind, id: id, name: a.title, icon: a.icon ? BASE + a.icon : '',
-                 letter: String(a.title || id).charAt(0).toUpperCase() });
+      if (hiddenApps.indexOf(id) !== -1) return;
+      var tile = appTile(id, byId, layout, words, cat.enabled);
+      if (!tile) return;
+      if (folder.indexOf(id) !== -1) folderApps.push(tile);
+      else out.push(tile);
     });
+    if (folderApps.length) {
+      out.push({ kind: 'folder', id: 'more-apps', name: words.moreApps || 'More apps', apps: folderApps });
+    }
     var devById = {};
     (cat.devices || []).forEach(function (d) { devById[d.id] = d; });
     var devOrder = (cat.order && cat.order.dev) || (cat.devices || []).map(function (d) { return d.id; });
@@ -262,6 +282,19 @@ img.ico{object-fit:contain}
       (e.kind === 'input' && e.port && e.port === onPort ? ' now' : '');
     var start = '<div class="' + cls + '" data-i="' + i + '" aria-label="' + esc(e.name) + '">';
     if (e.habar) return start + '<span class="ico habar">' + HA_SVG + '</span></div>';
+    if (e.kind === 'folder') {
+      var grid = '', apps = e.apps || [];
+      for (var k = 0; k < 4 && k < apps.length; k++) {
+        var a = apps[k];
+        if (a.icon) {
+          var tcls = iconTone[a.icon] === 'dark' ? ' dark' : '';
+          grid += '<img class="fico' + tcls + '" src="' + esc(iconSrc(a.icon)) + '" decoding="sync" alt="">';
+        } else {
+          grid += '<span class="fico letter">' + esc(a.letter || '?') + '</span>';
+        }
+      }
+      return start + '<div class="fgrid">' + grid + '</div></div>';
+    }
     if (isDev) {
       var icon = e.dicon || '<span class="ico letter">' + esc(e.name.slice(0, 1)) + '</span>';
       return start + '<div class="head">' + icon + '</div></div>';
@@ -308,9 +341,15 @@ img.ico{object-fit:contain}
   function caption() {
     var item = list[focus];
     if (!item) return;
-    var label = item.dev || !labelsOff ? item.name : '';
+    var label = item.dev || item.kind === 'folder' || !labelsOff ? item.name : '';
     if (item.kind === 'input' && item.port && label !== 'HDMI ' + item.port) label += '  ·  HDMI ' + item.port;
-    $('caption').textContent = label;
+    if (folderOpen) {
+      $('caption').innerHTML = label
+        ? '<span class="cap-dir">' + esc(folderName) + '  ·  </span>' + esc(label)
+        : esc(folderName);
+    } else {
+      $('caption').textContent = label;
+    }
   }
   function measureRow() {
     rightEdges = [];
@@ -405,9 +444,34 @@ img.ico{object-fit:contain}
     else caption();
     if (!byPointer) scrollTo();
   }
+  function enterFolder(e) {
+    if (!e || !e.apps || !e.apps.length) return;
+    stopEdge();
+    folderOpen = true;
+    folderReturnFocus = focus;
+    folderName = e.name || 'More apps';
+    list = e.apps;
+    focus = 0;
+    shift = 0;
+    moved = false;
+    applyShift();
+    render();
+  }
+  function exitFolder() {
+    if (!folderOpen) return;
+    stopEdge();
+    folderOpen = false;
+    list = mainList;
+    focus = Math.max(0, Math.min(folderReturnFocus, list.length - 1));
+    shift = 0;
+    moved = false;
+    applyShift();
+    render();
+  }
   function choose() {
     var e = list[focus];
     if (!e) return close();
+    if (e.kind === 'folder') return enterFolder(e);
     /*
      * Said before the app opens, not after: on a B8 (webOS 4.4.3) the TV
      * closed the Bar first, and a Glasshouse app takes longer than the
@@ -425,7 +489,10 @@ img.ico{object-fit:contain}
     if (k === KEY.right) setFocus(focus + 1);
     else if (k === KEY.left) setFocus(focus - 1);
     else if (k === KEY.ok) choose();
-    else if (k === KEY.back || k === KEY.backspace) close();
+    else if (k === KEY.back || k === KEY.backspace) {
+      if (folderOpen) exitFolder();
+      else close();
+    }
     else return;
     ev.preventDefault();
   }, true);
@@ -528,9 +595,18 @@ img.ico{object-fit:contain}
   }
 
   // Keep decoded app icons in memory while hidden so opening does not paint blank boxes first.
+  function allIconUrls(items) {
+    var urls = [];
+    items.forEach(function (e) {
+      if (e.icon) urls.push(e.icon);
+      if (e.apps) e.apps.forEach(function (a) { if (a.icon) urls.push(a.icon); });
+    });
+    return urls;
+  }
   function warmIcons(items) {
+    var urls = allIconUrls(items);
     var used = {};
-    items.forEach(function (e) { if (e.icon) used[e.icon] = true; });
+    urls.forEach(function (u) { used[u] = true; });
     var dropped = false;
     for (var url in iconData) {
       if (iconData.hasOwnProperty(url) && !used[url]) { delete iconData[url]; dropped = true; }
@@ -541,14 +617,14 @@ img.ico{object-fit:contain}
       if (iconTone.hasOwnProperty(t) && !used[t]) { delete iconTone[t]; toneDropped = true; }
     }
     if (toneDropped) saveTones();
-    items.forEach(function (e) {
-      if (e.icon && !warmed[e.icon + '#kept']) { warmed[e.icon + '#kept'] = true; keepIcon(e.icon); }
+    urls.forEach(function (u) {
+      if (!warmed[u + '#kept']) { warmed[u + '#kept'] = true; keepIcon(u); }
     });
-    items.forEach(function (e) {
-      if (!e.icon || warmed[e.icon]) return;
+    urls.forEach(function (u) {
+      if (warmed[u]) return;
       var img = new Image();
-      warmed[e.icon] = img;
-      img.src = e.icon;
+      warmed[u] = img;
+      img.src = u;
       if (typeof img.decode === 'function') img.decode().then(null, function () {});
     });
   }
@@ -581,13 +657,26 @@ img.ico{object-fit:contain}
     labelsOff = nextLabelsOff;
     if (nextJson !== renderedJson) {
       var keepId = moved && list[focus] ? list[focus].id : null;
-      list = nextList;
+      mainList = nextList;
+      if (folderOpen) {
+        var folderTile = null;
+        for (var f = 0; f < mainList.length; f++) if (mainList[f].kind === 'folder') { folderTile = mainList[f]; break; }
+        if (folderTile && folderTile.apps && folderTile.apps.length) {
+          folderName = folderTile.name || folderName;
+          list = folderTile.apps;
+        } else {
+          folderOpen = false;
+          list = mainList;
+        }
+      } else {
+        list = mainList;
+      }
       onPort = port;
       focus = 0;
       if (keepId) for (var i = 0; i < list.length; i++) if (list[i].id === keepId) focus = i;
       renderedJson = nextJson;
       render();
-      warmIcons(list);
+      warmIcons(mainList);
       return;
     }
     if (port !== onPort) {
@@ -708,6 +797,14 @@ img.ico{object-fit:contain}
     closeTimer = null;
     closing = false;
     var mySeq = ++seq;
+    if (folderOpen) {
+      folderOpen = false;
+      list = mainList;
+      focus = 0;
+      shift = 0;
+      applyShift();
+      if (list.length) render();
+    }
     if (!renderedJson) hydrateFromCache();
     else if (focus) setFocus(0);
     else scrollTo();
