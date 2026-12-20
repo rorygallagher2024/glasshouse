@@ -77,7 +77,14 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     Object.defineProperty(holder, 'firstChild', { configurable: true, get: function () { return left[0]; } });
     body.insertBefore = function (c) { inserted.push(c); left.shift(); };
   } });
-  var fakeStream = { state: { radio: false }, stop: function () {}, release: function () {} };
+  var starts = [], timers = [];
+  function schedule(fn, delay) {
+    var timer = { fn: fn, delay: delay };
+    timers.push(timer);
+    return timer;
+  }
+  function cancel(timer) { if (timer) timer.cancelled = true; }
+  var fakeStream = { play: function (it) { starts.push(it.id); }, state: { radio: false, seekTarget: null }, stop: function () {}, release: function () {} };
   var win = {
     TVWebHomeIptv: { create: function () { return fakeStream; },
       bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
@@ -93,13 +100,14 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   host.forEach(function (n) { h[n] = function () {}; });
   h.$ = function (id) { return byIdMap[id] || (byIdMap[id] = id === 'banner' ? banner : el(id)); };
   h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461 };
+  h.$('bdBar').parentNode = el();
   h.state = {}; h.tilePreview = {}; h.previewState = {};
   h.t = function (k, en) { return en; };
   h.esc = function (s) { return String(s); };
   var run = new Function('window', 'document', 't', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'console',
     mod + '\nreturn window.TVWebHomeIptvUi;');
   var noop = function () {};
-  var ui = run(win, doc, h.t, noop, noop, noop, noop, { log: noop, error: noop, warn: noop });
+  var ui = run(win, doc, h.t, schedule, cancel, noop, noop, { log: noop, error: noop, warn: noop });
   assert.ok(ui && typeof ui.install === 'function', 'the module sets window.TVWebHomeIptvUi');
   win.TVWebIptvNames = require('../server/assets/iptv-names.js');
   win.TVWebIptvFinder = { install: function () {
@@ -128,9 +136,8 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     return item;
   }
   function hasClass(item, cls) { return item.className.split(' ').indexOf(cls) !== -1; }
-  Object.defineProperty(grid, 'innerHTML', { set: function (html) {
-    draws++;
-    grid.children = html.split(/(?=<div class="gr(?: focus)?" data-g=)/).filter(Boolean).map(function (part) {
+  function parseRows(html) {
+    return html.split(/(?=<div class="gr(?: focus)?" data-g=)/).filter(Boolean).map(function (part) {
       var r = /class="([^"]+)" data-g="(\d+)"/.exec(part);
       var row = node(r[1], 'data-g', r[2]), match;
       var cells = /class="(gc(?: [^"]*)?)"(?: data-s="(\d+)")?/g;
@@ -144,7 +151,18 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
       };
       return row;
     });
+  }
+  Object.defineProperty(grid, 'innerHTML', { set: function (html) {
+    draws++;
+    grid.children = parseRows(html);
   } });
+  grid.removeChild = function (child) { grid.children.splice(grid.children.indexOf(child), 1); };
+  grid.insertAdjacentHTML = function (where, html) {
+    var rows = parseRows(html);
+    assert.strictEqual(rows.length, 1);
+    if (where === 'afterbegin') grid.children.unshift(rows[0]);
+    else grid.children.push(rows[0]);
+  };
   grid.querySelector = function (selector) {
     if (selector === '.gr.focus') return grid.children.filter(function (r) { return hasClass(r, 'focus'); })[0] || null;
     return null;
@@ -160,7 +178,7 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   ] };
   api.renderGuide();
   assert.ok(hasClass(h.$('guide'), 'light-fill'), 'the default guide uses dark text on a light selection');
-  var original = grid.children;
+  var original = grid.children, retained = original[1];
   api.guideKey(h.KEY.down);
   assert.strictEqual(grid.children, original, 'moving within the rows keeps the existing elements');
   assert.ok(hasClass(grid.children[1], 'focus') && !hasClass(grid.children[0], 'focus'));
@@ -171,13 +189,21 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   api.guideKey(h.KEY.down);
   assert.ok(hasClass(grid.children[2].querySelector('.gc.none'), 'focus'), 'a channel with no listings still has a highlight');
   api.guideKey(h.KEY.down);
-  assert.strictEqual(draws, 2, 'scrolling draws the new visible rows');
+  assert.strictEqual(draws, 1, 'scrolling keeps the visible rows');
+  assert.strictEqual(grid.children[0], retained);
   assert.deepEqual(grid.children.map(function (r) { return r.getAttribute('data-g'); }), ['1', '2', '3']);
   assert.ok(hasClass(grid.children[2], 'focus'));
+  api.guideKey(h.KEY.up);
+  api.guideKey(h.KEY.up);
+  api.guideKey(h.KEY.up);
+  assert.strictEqual(grid.children[1], retained);
+  assert.deepEqual(grid.children.map(function (r) { return r.getAttribute('data-g'); }), ['0', '1', '2']);
+  assert.strictEqual(grid.children.filter(function (r) { return hasClass(r, 'focus'); }).length, 1);
+  assert.ok(hasClass(grid.children[0], 'focus'));
   h.layout = function () { return { tileHighlight: '#1c4f82' }; };
   api.renderGuide();
   assert.ok(hasClass(h.$('guide'), 'custom-fill'), 'a custom tile highlight replaces the light selection');
-  console.log('  ✓ guide focus moves in place within a viewport and redraws when it scrolls');
+  console.log('  ✓ guide scrolling only inserts the incoming row in either direction');
 
   var tick = new Function('iptv', 'Date', 'document', 'renderNow', 'updateWall',
     block(page, 'renderNow(); updateWall(); if (!document.hidden) refreshPicture();', '}, 15000)'));
@@ -223,6 +249,31 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   api.player.open = false;
   fakeStream.state.radio = false;
   console.log('  ✓ keepBehindGuide keeps radio playing even when guideOverlay is off');
+
+  guide.open = false;
+  api.player.open = true;
+  api.player.idx = 0;
+  api.playerKey(h.KEY.up);
+  var held = timers[timers.length - 1];
+  assert.strictEqual(held.delay, 600);
+  api.playerKeyUp(h.KEY.down);
+  assert.ok(!held.cancelled, 'unrelated releases leave the held key alone');
+  api.playerKeyUp(h.KEY.up);
+  var tap = timers[timers.length - 1];
+  assert.ok(held.cancelled);
+  assert.strictEqual(tap.delay, 180);
+  api.playerKey(h.KEY.up);
+  assert.ok(tap.cancelled);
+  api.playerKey(h.KEY.up);
+  api.playerKeyUp(h.KEY.up);
+  assert.deepEqual(starts, []);
+  timers[timers.length - 1].fn();
+  assert.deepEqual(starts, ['rad:1'], 'only the final selection starts');
+  api.playerKey(h.KEY.down);
+  timers[timers.length - 1].fn();
+  api.playerKeyUp(h.KEY.down);
+  assert.deepEqual(starts, ['rad:1', 'tv:1'], 'without keyup, the fallback still tunes');
+  console.log('  ✓ single taps, repeated steps and missing key releases');
 })();
 
 console.log('ALL test-home-iptv-seam.js assertions passed!\n');

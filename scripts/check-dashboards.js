@@ -4945,7 +4945,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     await leavePlayer();
     await page.waitForTimeout(300);
     await key(457);
-    await page.waitForSelector('#guide .gc b');
+    await page.waitForSelector('#guide .gc[data-s] b');
     if (await page.locator('#guide .gc b').first().textContent() !== 'The World This Weekend') fail('the guide did not show the schedule');
     await page.waitForSelector('#stage.guiding #preview.on');
     if (!await page.evaluate(() => {

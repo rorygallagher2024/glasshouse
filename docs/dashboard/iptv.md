@@ -127,7 +127,7 @@ The playback banner shows the current programme, its progress and what’s next.
 * **Remote navigation:**
     * **OK:** Shows or hides the playback banner.
     * **Left:** Opens the channel list, seven channels of one section running down the left side of the screen with the focus on the middle one. The programme band is hidden while the list is open. **Up** / **Down** scroll the list under the focus, which moves only when the list reaches the first or last channel. **OK** tunes the focused channel, **Right** or **Back** closes the list, and **CH+** / **CH−** switch sections.
-    * **Up / Down / CH+ / CH−:** Steps through the channels of the group the channel was picked from: the section or list chosen in the channel list or the guide, or the favourites when it was opened from Home's row. The band's "3 of 12" counts within that group. A channel reached by its number, the search or Sport now is outside it, and the keys then step through the entire lineup. With the channel list open, CH+ and CH− switch sections.
+    * **Up / Down / CH+ / CH−:** Tap to change channel. Hold to skip through channels without starting each stream. The keys stay within the group the channel was picked from, the section or list chosen in the channel list or the guide, or the favourites when it was opened from Home's row. The band's "3 of 12" counts within that group. A channel reached by its number, the search or Sport now is outside it, and the keys then step through the entire lineup. With the channel list open, CH+ and CH− switch sections.
     * **Number keys:** Directly jumps to a channel by its lineup number.
     * **Info:** Displays the programme banner showing what is on now and next (also appears automatically for 5 seconds on each channel change).
     * **Yellow button:** Lists the stream formats, **MPEG-TS** and **HLS**, for a provider account's channel or a satellite tuner's that serves HLS, and **Transcoding** for a satellite tuner's that can transcode, the one playing marked: **OK** on another switches to it. The TV remembers the selected stream format for each channel. A channel switched to **Transcoding** stays transcoded, where the others may switch between MPEG-TS and HLS on their own.
@@ -164,7 +164,7 @@ Under **IPTV & Radio → Settings → Guide and playback**, choose **Guide layou
 
 To keep watching while browsing, turn on **IPTV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide**. It is off by default. Radio stations always keep playing while the guide is open, even with the toggle off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
 
-Moving the highlight within the visible rows updates the programme and preview in place. Scrolling brings the next channels into view.
+Moving the highlight within the visible rows updates the programme and preview in place. Scrolling one channel at a time keeps the other rows and their logos in place while new listings load.
 
 Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible on the IPTV row (even if none are on it):
 
