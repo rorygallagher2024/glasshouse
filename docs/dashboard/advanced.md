@@ -28,6 +28,10 @@ When **Nightly refresh reboot** is enabled, Glasshouse adjusts the TV's in-memor
 
 Switching off puts the TV into a light sleep rather than shutting it down completely, so it starts up faster. LG calls this Quick Start+.
 
+### Bluetooth off while the TV is off
+
+Experimental, off by default, and offered on webOS 11 with Quick Boot on. On some TVs, LG's own Bluetooth services don't answer when the TV goes to sleep, so the TV restarts instead, and later starts from cold with LG's Home ([#1995](https://github.com/rorygallagher2024/glasshouse/issues/1995)). With this on, Glasshouse stops them as the TV is switched off and starts them again as it comes on. The remote still switches the TV on, with its pointer working straight away. While the TV is off, Bluetooth headphones, soundbars and gamepads are disconnected and can't switch it on, and they reconnect when it comes on.
+
 ### Wake-on-LAN
 
 Lets Home Assistant, a mobile app, or another network device switch the TV on from deep sleep using a Wake-on-LAN magic packet. LG refers to this as Mobile TV On.

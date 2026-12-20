@@ -383,6 +383,8 @@ async function tick() {
       // Each setting shows only where the TV has it; Display only when it has any.
       const qbVal = getLease('quickBoot', d.quickBoot);
       advPill('quickboot', 'btn_quickboot', qbVal !== undefined ? qbVal : d.quickBoot);
+      const btsVal = getLease('btStandby', d.btStandby);
+      advPill('btstandby', 'btn_btstandby', btsVal !== undefined ? btsVal : d.btStandby);
       const halVal = getLease('homeAutoLaunch', d.homeAutoLaunch);
       const halNow = halVal !== undefined ? halVal : d.homeAutoLaunch;
       if (typeof halNow === 'boolean' && typeof homeStatus === 'object' && homeStatus && homeStatus.homeAutoLaunch !== halNow) {

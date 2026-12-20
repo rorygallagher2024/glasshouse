@@ -42,6 +42,7 @@ var configObj = null;
 var oledModule = null;
 /** @type {typeof import('./privacy')} */
 var privacyModule = null;
+var btStandbyModule = null;
 /** @type {typeof import('./screensavers')} */
 var screensaversModule = null;
 /** @type {typeof import('./game')} */
@@ -266,6 +267,7 @@ function init(opts) {
   configObj = opts.config;
   oledModule = opts.oled;
   privacyModule = opts.privacy;
+  btStandbyModule = opts.btStandby || null;
   screensaversModule = opts.screensavers;
   gameModule = opts.game;
   powerModule = opts.power || null;
@@ -2347,6 +2349,8 @@ function readSystemAndDisplayStats(out, done) {
       if (os.quickStartMode !== undefined) {
         out.quickBoot = os.quickStartMode === 'on';
       }
+      // Stopping LG's Bluetooth services while off is for Quick Start+'s suspend (#1995).
+      if (btStandbyModule && btStandbyModule.offered() && out.quickBoot) out.btStandby = btStandbyModule.enabled();
       var gpuHz = gpuClockHz();
       out.gpuMhz = gpuClockMhz(gpuHz);
       out.gpuHz = gpuHz;

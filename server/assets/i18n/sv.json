@@ -91,6 +91,8 @@
  "adv.powerStandby": {"from": "Power & standby", "text": "Ström och standby"},
  "adv.quickBoot": {"from": "Quick Boot", "text": "Snabbstart"},
  "adv.quickBoot.desc": {"from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+.", "text": "Avstängning försätter TV:n i lätt viloläge i stället för att stänga ner den, så den startar snabbare. LG kallar detta Quick Start+."},
+ "adv.btStandby": {"text": "Bluetooth av medan tv:n är avstängd (experimentell)", "from": "Bluetooth off while the TV is off (experimental)"},
+ "adv.btStandby.desc": {"text": "För tv-apparater som startar om i stället för att vila när Snabbstart är på. Stoppar LG:s Bluetooth medan tv:n är avstängd och startar det igen när tv:n slås på. Bluetooth-hörlurar, soundbars och handkontroller kopplas från medan tv:n är avstängd, och kan inte slå på den.", "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."},
  "adv.screenTime": {"from": "Screen time", "text": "Skärmtid"},
  "adv.screenTime.action": {"from": "At the daily limit or bedtime", "text": "Vid daglig gräns eller läggdags"},
  "adv.screenTime.add": {"from": "Add a limit", "text": "Lägg till en gräns"},

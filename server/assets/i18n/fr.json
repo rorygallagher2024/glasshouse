@@ -66,6 +66,8 @@
  "adv.powerStandby": {"from": "Power & standby", "text": "Alimentation et veille"},
  "adv.quickBoot": {"from": "Quick Boot", "text": "Démarrage rapide"},
  "adv.quickBoot.desc": {"from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+.", "text": "Éteindre met la TV en veille légère plutôt que de l'arrêter, pour qu'elle se rallume plus vite. LG appelle cela Quick Start+."},
+ "adv.btStandby": {"text": "Bluetooth coupé quand le téléviseur est éteint (expérimental)", "from": "Bluetooth off while the TV is off (experimental)"},
+ "adv.btStandby.desc": {"text": "Pour les téléviseurs qui redémarrent au lieu de se mettre en veille avec le Démarrage rapide activé. Arrête le Bluetooth de LG quand le téléviseur est éteint, et le relance quand il s'allume. Les casques, barres de son et manettes Bluetooth se déconnectent quand le téléviseur est éteint, et ne peuvent pas l'allumer.", "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."},
  "adv.screenTime": {"from": "Screen time", "text": "Temps d'écran"},
  "adv.screenTime.action": {"from": "At the daily limit or bedtime", "text": "À la limite quotidienne ou au coucher"},
  "adv.screenTime.add": {"from": "Add a limit", "text": "Ajouter une limite"},

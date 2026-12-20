@@ -235,6 +235,14 @@
     "text": "Isključivanje stavlja TV u lagani režim mirovanja umesto potpunog gašenja, tako da se brže ponovo uključuje. LG ovu funkciju naziva „Quick Start+“.",
     "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."
   },
+  "adv.btStandby": {
+    "text": "Bluetooth isključen dok je TV isključen (eksperimentalno)",
+    "from": "Bluetooth off while the TV is off (experimental)"
+  },
+  "adv.btStandby.desc": {
+    "text": "Za televizore koji se, kada je Brzo pokretanje uključeno, ponovo pokreću umesto da odu u stanje mirovanja. Zaustavlja LG-jev Bluetooth dok je TV isključen i ponovo ga pokreće kada se TV uključi. Bluetooth slušalice, saundbarovi i gejmpedovi se prekidaju dok je TV isključen, i ne mogu da ga uključe.",
+    "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."
+  },
   "adv.screenTime": {
     "text": "Vreme ispred ekrana",
     "from": "Screen time"
