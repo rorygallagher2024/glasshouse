@@ -11,7 +11,13 @@ var recommended = require('../server/lib/recommended');
 
 console.log('Running test-recommended.js ...');
 
-var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tvweb-rec-'));
+function makeTempDir(prefix) {
+  var d = path.join(os.tmpdir(), prefix + process.pid + '-' + Date.now() + '-' + Math.floor(Math.random() * 1e6));
+  fs.mkdirSync(d);
+  return d;
+}
+
+var dir = makeTempDir('tvweb-rec-');
 var calls = [];
 var doneCount = 0;
 
@@ -105,7 +111,7 @@ assert.strictEqual(recommended.status(false).eligible, false, 'not eligible agai
 console.log('  ✓ apply runs items sequentially and marks setup complete');
 
 // 6. Dismiss permanently hides recommended setup on a fresh dir.
-var dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tvweb-rec2-'));
+var dir2 = makeTempDir('tvweb-rec2-');
 var o2 = makeOpts();
 o2.stateDir = dir2;
 recommended.init(o2);
