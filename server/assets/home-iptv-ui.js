@@ -172,6 +172,28 @@
       var r = px[i], g = px[i + 1], b = px[i + 2];
       return 0.299 * r + 0.587 * g + 0.114 * b < 100 && Math.max(r, g, b) - Math.min(r, g, b) < 40;
     }
+    /*
+     * Whether its black or grey parts are lettering on nothing, not a box
+     * behind white lettering, as BBC News's: their edges meet the
+     * see-through background far more than they meet white.
+     */
+    function inkOnNothing(px, w, h) {
+      var clear = 0, white = 0;
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          var i = (y * w + x) * 4;
+          if (px[i + 3] <= 32 || !isInk(px, i)) continue;
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+            var nx = x + d[0], ny = y + d[1];
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) { clear++; return; }
+            var j = (ny * w + nx) * 4;
+            if (px[j + 3] <= 32) clear++;
+            else if (0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2] > 200) white++;
+          });
+        }
+      }
+      return clear > 0 && white < clear * 0.2;
+    }
     // The logo with its black or grey parts in warm white, as a PNG address, or null.
     function litCopy(img) {
       try {
@@ -221,7 +243,7 @@
          * "sky" beside its red box: kept as it is, it went into Home's black,
          * so that lettering is drawn warm white and the colour kept.
          */
-        if (look === 'plate' && opaque / (w * h) < 0.95 && ink > opaque * 0.08) {
+        if (look === 'plate' && opaque / (w * h) < 0.95 && ink > opaque * 0.08 && inkOnNothing(px, w, h)) {
           lit = litCopy(img);
           if (lit) look = 'lit';
         }
