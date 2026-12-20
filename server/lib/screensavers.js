@@ -2614,7 +2614,8 @@ function preview(saverId, cb) {
     env.QML2_IMPORT_PATH = env.QML2_IMPORT_PATH || '/usr/lib/qt5/qml';
     var proc;
     try {
-      proc = spawn(qmlRunnerBin, ['--main', mainQml], { stdio: 'ignore', env: env });
+      var run = require('./children').withoutInherited(qmlRunnerBin, ['--main', mainQml]);
+      proc = spawn(run.cmd, run.args, { stdio: 'ignore', env: env });
     } catch (e) {
       return fail(msg('srv.saver.previewLaunchFailed', 'The TV could not open the screen saver preview.'));
     }

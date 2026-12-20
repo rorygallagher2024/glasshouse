@@ -95,6 +95,8 @@ function retire(h) {
 }
 
 function available() { return !!load(); }
+// Whether a handle may have been opened and can be retired, closing its sockets (lib/children).
+function retires() { return !!lib && !keepOnTimeout; }
 function unavailableReason() { return load() ? '' : why; }
 
 /**
@@ -205,6 +207,7 @@ function subscribe(uri, payload, onMessage, onClose) {
 module.exports = {
   // For test/test-palmbus.js, which runs both ways on every Node.
   setKeepOnTimeout: function (keep) { keepOnTimeout = !!keep; },
+  retires: retires,
   available: available,
   unavailableReason: unavailableReason,
   call: call,

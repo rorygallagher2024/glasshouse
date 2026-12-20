@@ -837,7 +837,8 @@ Subscription.prototype._spawn = function () {
   self.buffer = '';
   noteCall('subscribe ' + resolveUri(self.uri));
   countStart('subscriptions', resolveUri(self.uri));
-  self.child = spawn(LUNA_SEND, args);
+  var run = children.withoutInherited(LUNA_SEND, args);
+  self.child = spawn(run.cmd, run.args);
 
   self.child.stdout.on('data', function (chunk) {
     self._consume(String(chunk));
