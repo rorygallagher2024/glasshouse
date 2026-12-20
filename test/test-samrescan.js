@@ -461,4 +461,20 @@ step(function () {
   }));
 });
 
+// readsList: whether sam's binary names the list (#1698), and null where it cannot be read.
+step(function () {
+  var watches = samFiles('...profile.blockedAppList...', {}, false);
+  samrescan.init({ luna: null, samBin: watches.samBin, blockSchema: watches.blockSchema });
+  assert.strictEqual(samrescan.readsList(), true, 'a 7.6.0 sam names the list');
+  var a2 = samFiles('no such key here', {}, false);
+  samrescan.init({ luna: null, samBin: a2.samBin, blockSchema: a2.blockSchema });
+  assert.strictEqual(samrescan.readsList(), false, 'a 7.3.0 sam does not');
+  assert.strictEqual(samrescan.canRereadApp(), false, 'and has no blockSystemApp');
+  samrescan.init({ luna: null, samBin: '/nonexistent/sam' });
+  assert.strictEqual(samrescan.readsList(), null, 'an unreadable binary says nothing');
+  removeSamFiles();
+  console.log('  \u2713 readsList tells whether sam watches profile.blockedAppList');
+  next();
+});
+
 next();

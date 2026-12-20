@@ -2400,6 +2400,34 @@ step('webOS 7 uses takeover, but a webOS TV Lite build runs standalone and keeps
   });
 });
 
+step('webOS 7 runs standalone where sam can be made to reread only by a restart (#1698)', function (done) {
+  function rescan(reads, schema) {
+    var r = {};
+    for (var k in samrescan) r[k] = samrescan[k];
+    r.readsList = function () { return reads; };
+    r.canRereadApp = function () { return schema; };
+    return r;
+  }
+  start(null, { webosVersion: '7.3.0', samrescan: rescan(false, false) });
+  home.status(function (a2) {
+    assert.strictEqual(a2.supported.standalone, true, 'an A2 (7.3.0) has neither the nudge nor the block and release');
+    assert.strictEqual(a2.supported.lgHomeOnClose, true, 'closing an app opens LG\'s Home, so Glasshouse Home comes back over it');
+    start(null, { webosVersion: '7.6.0', samrescan: rescan(true, false) });
+    home.status(function (uq) {
+      assert.strictEqual(uq.supported.standalone, undefined, 'sam watches the list on 7.6.0, so takeover without a restart');
+      start(null, { webosVersion: '7.3.0', samrescan: rescan(null, false) });
+      home.status(function (unread) {
+        assert.strictEqual(unread.supported.standalone, undefined, 'sam\'s binary unread: takeover as before');
+        start(null, { webosVersion: '9.2.2', samrescan: rescan(false, false) });
+        home.status(function (nine) {
+          assert.strictEqual(nine.supported.standalone, undefined, 'only webOS 7 restarts sam for the takeover');
+          done();
+        });
+      });
+    });
+  });
+});
+
 step('webOS 8, untried, is offered and uses takeover', function (done) {
   start(null, { webosVersion: '8.3.1' });
   home.status(function (st) {
