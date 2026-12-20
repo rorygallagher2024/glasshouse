@@ -23,7 +23,7 @@
 var fs = require('fs');
 var path = require('path');
 
-var APP = 'com.tvweb.inputbar';
+var APP = 'com.tvweb.overlay';
 var OSD_KEY = 'com.webos.surfacemanager.volumeOSD';
 var MARKER = 'volume-osd-hidden';
 // The app closes 1.8 s after its last level; loaded again once it has.

@@ -538,7 +538,7 @@ step('the Input key opens an app, an input or the input bar where LG\'s key hand
             set('input', 'open', 'netflix', function () {
               assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(false, 'netflix')), 'an app, with the text made again');
               set('input', 'open', 'com.tvweb.inputbar', function () {
-                assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(false, 'com.tvweb.inputbar')));
+                assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(false, 'com.tvweb.overlay')));
                 assert.deepEqual(lab.barApp, ['install'], 'its app is put on the TV first');
                 assert.strictEqual(lab.barKeys, 1, 'and kept loaded');
                 assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], TV_GUIDE);
@@ -547,9 +547,9 @@ step('the Input key opens an app, an input or the input bar where LG\'s key hand
                   assert.deepEqual([again.action, again.id, again.opens], ['open', 'com.tvweb.inputbar', 'Input bar']);
                   // The Guide key on top of it keeps the Input key's change.
                   set('guide', 'open', 'action:homeGuide', function () {
-                    assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(true, 'com.tvweb.inputbar')));
+                    assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(true, 'com.tvweb.overlay')));
                     set('guide', 'lg', '', function () {
-                      assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(false, 'com.tvweb.inputbar')), 'the Input key\'s change stays');
+                      assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(false, 'com.tvweb.overlay')), 'the Input key\'s change stays');
                       set('input', 'lg', '', function () {
                         assert.ok(lab.sameBytes(fs.readFileSync(lab.lib), lab.make(false, '')), 'LG\'s list is back');
                         assert.strictEqual(lab.stack.length, 0, 'nothing mounted on LG\'s library');

@@ -27,6 +27,8 @@ var compat = require('./compat');
 var runningApps = require('./running');
 
 var APP = 'com.tvweb.inputbar';
+var preloadEnabled = true;
+var onPokeFn = null;
 // After a close. Short: a press 1.5 s after a close found it not yet loaded
 // again and took 1.1 s, and a hidden preload never gets in the way.
 var AFTER_CLOSE_MS = 300;
@@ -92,6 +94,8 @@ function init(opts) {
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.native === 'function') nativeFn = opts.native;
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
+  if (typeof opts.preload === 'boolean') preloadEnabled = opts.preload;
+  if (typeof opts.onPoke === 'function') onPokeFn = opts.onPoke;
 }
 
 // 'tried', 'untried' or 'unsupported' on this TV's webOS (lib/compat).
@@ -121,6 +125,7 @@ function summary() {
 
 
 function start() {
+  if (!preloadEnabled) return;
   if (sub || !lunaFn) return;
   // One subscription shared with the other bars (lib/running.js).
   sub = runningApps.watch(runningChanged);
@@ -129,6 +134,7 @@ function start() {
 
 // The TV switched on, or a key was set to open the bar.
 function poke() {
+  if (!preloadEnabled) { if (onPokeFn) onPokeFn(); return; }
   schedule(AFTER_SWITCH_ON_MS);
 }
 

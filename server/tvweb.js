@@ -98,6 +98,7 @@ var homebar = require('./lib/homebar');
 var barPress = require('./lib/barpress');
 var haBar = require('./lib/habar');
 var settingsBar = require('./lib/settingsbar');
+var overlay = require('./lib/overlay');
 var recommended = require('./lib/recommended');
 var clockFormat = require('./lib/clock');
 var homeScreen = require('./lib/homescreen');
@@ -747,7 +748,7 @@ quickAccess.init({
   luna: luna,
   inputNames: telemetry.inputNameMap,
   haBarAllowed: function () { return haBar.available(); },
-  haBarApp: function (action, cb) { tvApp(action, cb, 'habar-app'); },
+  haBarApp: function (action, cb) { overlay.manageApp(action, cb); },
   onHaBarKey: function () { haBar.keySet(); }
 });
 remoteDetect.init({ pairing: telemetry.remoteInfo, stateDir: __dirname });
@@ -803,23 +804,23 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, screenshots: function () { return sc
   // The input bar: offered where lib/inputbar.js allows it, its app installed
   // when a key is set to it, and preloaded from then on.
   inputBarAllowed: function () { return inputBar.allowed(); },
-  inputBarApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); },
-  onInputBarKey: function () { inputBar.poke(); },
+  inputBarApp: function (action, cb) { overlay.manageApp(action, cb); },
+  onInputBarKey: function () { overlay.poke(); },
   // Glasshouse Bar on a key beside Glasshouse Home (#1499): offered where the
   // Bar is, its app installed for the key unless the Bar is the launcher.
   homeBarAllowed: function () { return inputBar.allowed(); },
-  homeBarApp: function (action, cb) { tvApp(action, cb, 'homebar-app'); },
+  homeBarApp: function (action, cb) { overlay.manageApp(action, cb); },
   homeBarLauncher: function () { return homebar.enabled(); },
   onHomeBarKey: function () { homebar.keySet(); },
   haBarAllowed: function () { return haBar.available(); },
-  haBarApp: function (action, cb) { tvApp(action, cb, 'habar-app'); },
+  haBarApp: function (action, cb) { overlay.manageApp(action, cb); },
   haBarKept: function () {
     return quickAccess.opensHaBar() ||
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
   },
   onHaBarKey: function () { haBar.keySet(); },
   settingsBarAllowed: function () { return settingsBar.allowed(); },
-  settingsBarApp: function (action, cb) { tvApp(action, cb, 'settingsbar-app'); },
+  settingsBarApp: function (action, cb) { overlay.manageApp(action, cb); },
   onSettingsBarKey: function () { settingsBar.poke(); },
   // The receiver's volume bar switched on or off on the Remote tab.
   speakerBarChanged: function () { speakerBar.refresh(); },
@@ -836,7 +837,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, screenshots: function () { return sc
 // On webOS 11, where that bar cannot be drawn, the input bar's app draws the
 // level in an overlay (lib/volumeoverlay.js), with LG's bar hidden for as long.
 volumeOverlay.init({ luna: luna, stateDir: __dirname,
-  installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
+  installApp: function (action, cb) { overlay.manageApp(action, cb); } });
 speakerBar.init({ cecVolume: cecVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level) { remoteKeys.setSpeakerVolume(level); },
   enabled: remoteKeys.speakerBarWanted,
@@ -899,7 +900,9 @@ inputBar.init({
   native: remoteKeys.nativeInputBar,
   tvInfo: compatTv,
   // liveState is set up further on; the bar only asks once started.
-  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; }
+  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
+  preload: false,
+  onPoke: function () { overlay.poke(); }
 });
 
 settingsBar.init({
@@ -912,7 +915,9 @@ settingsBar.init({
   tvInfo: compatTv,
   clockHour12: clockFormat.hour12,
   inputNames: telemetry.inputNameMap,
-  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; }
+  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
+  preload: false,
+  onPoke: function () { overlay.poke(); }
 });
 
 recommended.init({
@@ -932,7 +937,9 @@ recommended.init({
 homebar.init({
   luna: luna,
   stateDir: __dirname,
-  app: function (action, cb) { tvApp(action, cb, 'homebar-app'); },
+  app: function (action, cb) { overlay.manageApp(action, cb); },
+  preload: false,
+  onPoke: function () { overlay.poke(); },
   setHomeKey: remoteKeys.setHome,
   allowed: function () { return inputBar.allowed(); },
   native: remoteKeys.nativeHomeBar,
@@ -968,12 +975,27 @@ haBar.init({
   haEntity: haEntity,
   hour12: clockFormat.hour12,
   showClock: function () { return !glasshouseHome || glasshouseHome.layout().homeBarClock !== false; },
-  app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
+  app: function (action, cb) { overlay.manageApp(action, cb); },
+  preload: false,
+  onPoke: function () { overlay.poke(); },
   camera: haCamera,
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
   byKey: function () {
     return remoteKeys.opensHaBar() || quickAccess.opensHaBar() ||
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
+  }
+});
+overlay.init({
+  luna: luna,
+  app: function (action, cb) { tvApp(action, cb, 'overlay-app'); },
+  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
+  wanted: function () {
+    return !!(remoteKeys.opensInputBar() || homebar.wanted() || haBar.wanted() || remoteKeys.opensSettingsBar() || remoteKeys.speakerOverlayOn());
+  },
+  defaultMode: function () {
+    if (remoteKeys.nativeInputBar() && remoteKeys.opensInputBar()) return 'inputbar';
+    if (quickAccess.opensHaBar()) return 'habar';
+    return 'homebar';
   }
 });
 screensavers.init({
@@ -1580,6 +1602,7 @@ routes.init({
   screensavers: screensavers,
   haEntity: haEntity,
   haBar: haBar,
+  overlay: overlay,
   updater: updater,
   tvApp: tvApp,
   restartSelf: restartSelf,
@@ -1614,6 +1637,7 @@ backupParts.init({
   home: glasshouseHome,
   resettime: resettime,
   haBar: haBar,
+  overlay: overlay,
   addons: addons,
   alwaysOnSupported: telemetry.alwaysOnSupported
 });
@@ -1722,44 +1746,32 @@ if (CLI_MODE) {
         if (r && r.refreshed && r.ok) console.log('tvapp: refreshed to current release');
       });
     }
-    // The input bar's app carries its page, so it is brought up to this
-    // release however Glasshouse was updated. One that is not installed is
-    // left alone: it is installed when a key is set to it.
-    tvApp('refresh', function (r) {
-      if (r && r.refreshed && r.ok) console.log('inputbar: app refreshed to current release');
-      inputBar.poke();
-      // One at a time: the installer takes one job.
-      tvApp('refresh', function (r2) {
-        if (r2 && r2.refreshed && r2.ok) console.log('homebar: app refreshed to current release');
-        // A reinstall closes the copy kept loaded, so it is loaded again now
-        // rather than at the first press.
-        homebar.poke();
+    // One shared overlay app serves Glasshouse Bar, HA Bar, Settings, and
+    // Input/OSD/Voice. Install or refresh it when any bar is active, then
+    // clean up any legacy separate bar apps left from older releases.
+    var overlayWanted = !!(remoteKeys.opensInputBar() || homebar.wanted() || haBar.wanted() || remoteKeys.opensSettingsBar() || remoteKeys.speakerOverlayOn());
+    tvApp(overlayWanted ? 'install' : 'refresh', function (r) {
+      if (r && r.refreshed && r.ok) console.log('overlay: app refreshed to current release');
+      overlay.cleanupLegacy(function () {
+        overlay.poke();
         // The question app, installed at the first question.
         tvApp('refresh', function (r3) {
           if (r3 && r3.refreshed && r3.ok) console.log('ask: app refreshed to current release');
           if (r3 && r3.refreshed) askQuestion.forgetInstalled();
-          tvApp('refresh', function (r4) {
-            if (r4 && r4.refreshed && r4.ok) console.log('habar: app refreshed to current release');
-            haBar.poke();
-            // The camera app, installed at the first camera card.
-            tvApp('refresh', function (r5) {
-              if (r5 && r5.refreshed && r5.ok) console.log('hacamera: app refreshed to current release');
-              if (r5 && r5.refreshed) haCamera.forgetInstalled();
-              tvApp('refresh', function (r6) {
-                if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
-                tvApp('refresh', function (r7) {
-                  if (r7 && r7.refreshed && r7.ok) console.log('iptv: standalone app refreshed to current release');
-                  tvApp('refresh', function (r8) {
-                    if (r8 && r8.refreshed && r8.ok) console.log('settingsbar: app refreshed to current release');
-                    settingsBar.poke();
-                  }, 'settingsbar-app');
-                }, 'iptv-app');
-              }, 'wakefocus-app');
-            }, 'hacamera-app');
-          }, 'habar-app');
+          // The camera app, installed at the first camera card.
+          tvApp('refresh', function (r5) {
+            if (r5 && r5.refreshed && r5.ok) console.log('hacamera: app refreshed to current release');
+            if (r5 && r5.refreshed) haCamera.forgetInstalled();
+            tvApp('refresh', function (r6) {
+              if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
+              tvApp('refresh', function (r7) {
+                if (r7 && r7.refreshed && r7.ok) console.log('iptv: standalone app refreshed to current release');
+              }, 'iptv-app');
+            }, 'wakefocus-app');
+          }, 'hacamera-app');
         }, 'ask-app');
-      }, 'homebar-app');
-    }, 'inputbar-app');
+      });
+    }, 'overlay-app');
   });
 } else {
   console.log('server: web dashboard disabled (web.enabled: false) - mqtt bridge only');
@@ -1957,6 +1969,7 @@ function startGlasshouseHome() {
     news: news,
     haEntity: haEntity,
     haBar: haBar,
+  overlay: overlay,
     ensureHaBarApp: function () { tvApp('install', function () {}, 'habar-app'); },
     ensureWakeFocusApp: function () { tvApp('install', function () {}, 'wakefocus-app'); },
     cardShowing: function () { return askQuestion.busy() || haCamera.busy(); },
@@ -2160,13 +2173,10 @@ if (!CLI_MODE) {
       privacy.reapplyHeld();
     }
   });
-  // The input bar is preloaded while a remote key opens it and the TV is on.
-  inputBar.start();
-  homebar.start();
-  haBar.start();
-  settingsBar.start();
+  // One shared overlay app is preloaded while any bar is active and the TV is on.
+  overlay.start();
   liveState.state.onChange(function (ev) {
-    if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) { inputBar.poke(); homebar.poke(); haBar.poke(); settingsBar.poke(); }
+    if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) { overlay.poke(); }
   });
 
   telemetry.detectDeviceInfo(function() {

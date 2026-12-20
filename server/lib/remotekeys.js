@@ -105,10 +105,17 @@ var LIVE_TV = 'com.webos.app.livetv';
 // on the Home screen, so not among the apps, and offered on its own.
 var HOME_APP = 'com.webos.app.home';
 // Glasshouse's input bar, an overlay app (assets/inputbar-app/).
+var OVERLAY_APP = 'com.tvweb.overlay';
 var INPUT_BAR = 'com.tvweb.inputbar';
 var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
 var SETTINGS_BAR = 'com.tvweb.settingsbar';
+var OVERLAY_MODE_FOR = {
+  'com.tvweb.homebar': 'homebar',
+  'com.tvweb.habar': 'habar',
+  'com.tvweb.settingsbar': 'settingsbar',
+  'com.tvweb.inputbar': 'inputbar'
+};
 var IPTV_APP = 'com.tvweb.iptv';
 var INPUT_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + INPUT_BAR;
 // The separate app earlier Glasshouse Home builds installed, now removed; a key
@@ -1099,7 +1106,7 @@ function filterSource() {
     'var glasshouseGuideApp = "";',
     'var glasshouseChannelCodes = {};',
     'var glasshousePiccapRun = 0;',
-    voiceCard.filterSource(serverPort, INPUT_BAR),
+    voiceCard.filterSource(serverPort, OVERLAY_APP),
     '',
     '// Key code by name; a name this firmware lacks is left out.',
     'function glasshouseKeyCodes() {',
@@ -1144,10 +1151,11 @@ function filterSource() {
     // Whether the input bar is the window in front, by the compositor's own
     // helpers as LG's appLaunch.js uses them on webOS 6. Where they are missing
     // the bar is opened again, and the page moves on at the relaunch instead.
+    'var glasshouseOverlayMode = "";',
     'function glasshouseBarInFront() {',
     '    try {',
     '        return typeof global !== "undefined" && typeof global.isForegroundApp === "function" &&',
-    '            typeof global.sendKeyToFocusWindow === "function" && global.isForegroundApp(' + JSON.stringify(INPUT_BAR) + ') === true;',
+    '            typeof global.sendKeyToFocusWindow === "function" && global.isForegroundApp(' + JSON.stringify(OVERLAY_APP) + ') === true;',
     '    } catch (e) {',
     '        return false;',
     '    }',
@@ -1179,7 +1187,7 @@ function filterSource() {
     // On webOS 4 the server holds the key (brightnessHoldFromFilter), as the filter never hears its answers.
     'var glasshouseBrightnessServer = false;',
     // The bar's app shows the new level (assets/inputbar-app), opened once for each press (lib/levelbar.js):
-    levelBar.filterShow(INPUT_BAR),
+    levelBar.filterShow(OVERLAY_APP),
     'function glasshouseBrightnessKey(direction, pressed, autoRepeat) {',
     '    if (glasshouseBrightnessServer) return glasshouseBrightnessTell(direction, pressed, autoRepeat);',
     '    if (!pressed) { glasshouseBrightnessHeld = 0; glasshouseBrightnessLevel = -1; return; }',
@@ -1486,7 +1494,7 @@ function filterSource() {
     '                delete glasshousePowerOffArmed[key];',
     '                lunaCall.send("com.webos.service.tvpower", "/power/powerOff", JSON.stringify({ "reason": "remoteKey" }), function () {});',
     '            }',
-    '        } else if (id === ' + JSON.stringify(INPUT_BAR) + ' && glasshouseBarInFront()) {',
+    '        } else if (id === ' + JSON.stringify(INPUT_BAR) + ' && glasshouseBarInFront() && glasshouseOverlayMode === "inputbar") {',
     // Relaunching a window already on screen redraws it, which shows as a
     // flash, so a further press goes to the bar as Right (Linux KEY_RIGHT 106,
     // as LG's appLaunch.js names it), which moves it to the next input.
@@ -1494,12 +1502,19 @@ function filterSource() {
     '        } else if (pressed && !autoRepeat && id) {',
     '            console.info("glasshouse keyfilter: key", key, "opens", id);',
     // Home opened as the Home key opens it, so Glasshouse Home opens as Home;
-    // Glasshouse Bar carries a per-press sequence number so duplicate relaunches
-    // can be dropped without swallowing rapid open/close toggles.
+    // Glasshouse Bar, HA Bar, Settings and Input bar share com.tvweb.overlay,
+    // passing their mode in glasshouse and a per-press sequence number where
+    // barpress tracks missed launches.
+    '            var overlayModes = ' + JSON.stringify(OVERLAY_MODE_FOR) + ';',
+    '            var overlayMode = overlayModes[id] || "";',
     '            var glasshouseBar = id === ' + JSON.stringify(HOME_BAR) + ' || id === ' + JSON.stringify(HA_BAR) + ' || id === ' + JSON.stringify(SETTINGS_BAR) + ';',
-    '            applicationManager.launch(id, id === ' + JSON.stringify(HOME_APP),
+    '            if (overlayMode) glasshouseOverlayMode = overlayMode;',
+    '            var launchId = overlayMode ? ' + JSON.stringify(OVERLAY_APP) + ' : id;',
+    '            var launchParams = id === ' + JSON.stringify(HOME_APP),
     '                ? JSON.stringify({ "activateType": "home", "launchType": "homeKey" })',
-    '                : (glasshouseBar ? JSON.stringify({ "glasshouse": "bar", "press": ++glasshouseBarPress }) : "{}"));',
+    '                : (glasshouseBar ? JSON.stringify({ "glasshouse": overlayMode, "press": ++glasshouseBarPress })',
+    '                    : (overlayMode ? JSON.stringify({ "glasshouse": overlayMode }) : "{}"));',
+    '            applicationManager.launch(launchId, launchParams);',
     '            if (glasshouseBar) glasshouseTellBarPress(id, glasshouseBarPress);',
     '        }',
     '        return KeyPolicy.Accepted;',
@@ -1976,7 +1991,7 @@ function applyNativeNow(cb, mapOverride, refresh) {
   Object.keys(map).forEach(function (k) { if (map[k] !== HOME_GUIDE) rest[k] = map[k]; });
   var st = guidePatch.status();
   if (!st.supported && !st.bar && !st.channel) return applyNativeMap(cb, rest, refresh);
-  var want = { guide: st.supported && wantGuide, input: st.supported && guidePatch.validId(map.input) ? map.input : '',
+  var want = { guide: st.supported && wantGuide, input: st.supported && guidePatch.validId(map.input) ? (map.input === INPUT_BAR ? OVERLAY_APP : map.input) : '',
     bar: st.bar && !mapOverride && homeBarLauncherFn(), blocked: st.channel ? blockedCodes(map) : [] };
   guidePatch.apply(want, function (r) {
     if (!r.ok) console.log('remotekeys: LG\'s key handler could not be changed: ' + r.error);
@@ -2611,7 +2626,7 @@ function holdStep(h) {
 function holdShow(h) {
   if (h.shown || !levelBarShown() || !barAvailable()) return;
   h.shown = true;
-  lunaFn('com.webos.applicationManager/launch', { id: INPUT_BAR, params: { glasshouse: 'osd', kind: 'brightness', level: h.level, style: brightnessBarStyle() } }, function (r) {
+  lunaFn('com.webos.applicationManager/launch', { id: OVERLAY_APP, params: { glasshouse: 'osd', kind: 'brightness', level: h.level, style: brightnessBarStyle() } }, function (r) {
     if (!(r && r.returnValue)) console.log('remotekeys: the brightness bar could not be opened');
   });
 }
@@ -2950,7 +2965,7 @@ function appChoices(apps) {
   var seen = {};
   return (apps || []).filter(function (a) {
     if (!a || !a.id || seen[a.id] || a.visible === false) return false;
-    if (a.id === LIVE_TV || a.id === HA_BAR || a.id === SETTINGS_BAR || a.id === IPTV_APP || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
+    if (a.id === LIVE_TV || a.id === OVERLAY_APP || a.id === HA_BAR || a.id === SETTINGS_BAR || a.id === IPTV_APP || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
     // An add-on is offered as one (addonChoices), which a revoked one is not.
     if (a.id.indexOf(ADDON_APP_PREFIX) === 0) return false;
     seen[a.id] = true;
