@@ -57,6 +57,8 @@
  "adv.powerStandby": {"text": "Tápellátás és készenlét", "from": "Power & standby"},
  "adv.quickBoot": {"text": "Gyorsindítás", "from": "Quick Boot"},
  "adv.quickBoot.desc": {"text": "Kikapcsoláskor a TV teljes leállás helyett alvó állapotba kerül, így gyorsabban bekapcsol. Az LG ezt Quick Start+ néven jelöli.", "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."},
+ "adv.btStandby": {"text": "Bluetooth kikapcsolva, amíg a tévé ki van kapcsolva (kísérleti)", "from": "Bluetooth off while the TV is off (experimental)"},
+ "adv.btStandby.desc": {"text": "Olyan tévékhez, amelyek bekapcsolt Gyorsindítással alvás helyett újraindulnak. Leállítja az LG Bluetooth-át, amíg a tévé ki van kapcsolva, és bekapcsoláskor újraindítja. A Bluetooth-fejhallgatók, hangprojektorok és játékvezérlők lecsatlakoznak, amíg a tévé ki van kapcsolva, és nem tudják bekapcsolni.", "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."},
  "adv.screenTime": {"text": "Képernyőidő", "from": "Screen time"},
  "adv.screenTime.action": {"text": "A napi korlát elérésekor vagy lefekvéskor", "from": "At the daily limit or bedtime"},
  "adv.screenTime.add": {"text": "Korlát hozzáadása", "from": "Add a limit"},

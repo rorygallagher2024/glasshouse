@@ -136,6 +136,7 @@ var backupModule = null;
 var resettimeModule = null;
 /** @type {typeof import('./home')} */
 var homeModule = null;
+var btStandbyModule = null;
 /** @type {typeof import('./homebar')} */
 var homeBarModule = null;
 var republishDiscoveryFn = null;
@@ -966,6 +967,13 @@ function doControl(action, value, cb, verifyRouting) {
                     telemetry.clearCache();
                     cb({ ok: !!(r && r.returnValue) });
                   });
+
+    case 'btStandby':
+      if (!btStandbyModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return btStandbyModule.setEnabled(value === true || value === 'on' || value === 'ON' || value === 'true', function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
 
     case 'homeAutoLaunch':
       var halOn = (value === true || value === 'on' || value === 'ON' || value === 'true');
@@ -1815,6 +1823,7 @@ function init(opts) {
   if (opts.backup) backupModule = opts.backup;
   if (opts.resettime) resettimeModule = opts.resettime;
   if (opts.home) homeModule = opts.home;
+  if (opts.btStandby) btStandbyModule = opts.btStandby;
   if (opts.homeBar) homeBarModule = opts.homeBar;
   if (opts.republishDiscovery) republishDiscoveryFn = opts.republishDiscovery;
   if (opts.deviceNameChanged) deviceNameChangedFn = opts.deviceNameChanged;

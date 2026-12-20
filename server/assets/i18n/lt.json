@@ -75,6 +75,8 @@
  "adv.powerStandby": {"from": "Power & standby", "text": "Maitinimas ir budėjimas"},
  "adv.quickBoot": {"from": "Quick Boot", "text": "Greitas paleidimas"},
  "adv.quickBoot.desc": {"from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+.", "text": "Išjungiamas televizorius ne išsijungia, o lengvai užmiega, todėl įsijungia greičiau. LG tai vadina Quick Start+."},
+ "adv.btStandby": {"text": "Bluetooth išjungtas, kai televizorius išjungtas (eksperimentinis)", "from": "Bluetooth off while the TV is off (experimental)"},
+ "adv.btStandby.desc": {"text": "Televizoriams, kurie, įjungus greitąjį paleidimą, paleidžiami iš naujo, užuot užmigę. Sustabdo LG Bluetooth, kai televizorius išjungtas, ir vėl jį paleidžia, kai televizorius įjungiamas. Bluetooth ausinės, garso juostos ir žaidimų pultai atsijungia, kol televizorius išjungtas, ir negali jo įjungti.", "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."},
  "adv.screenTime": {"from": "Screen time", "text": "Ekrano laikas"},
  "adv.screenTime.action": {"from": "At the daily limit or bedtime", "text": "Pasiekus dienos ribą ar miego laiką"},
  "adv.screenTime.add": {"from": "Add a limit", "text": "Pridėti ribą"},

@@ -63,6 +63,8 @@
  "adv.powerStandby": {"text": "Zasilanie i czuwanie", "from": "Power & standby"},
  "adv.quickBoot": {"text": "Szybki start", "from": "Quick Boot"},
  "adv.quickBoot.desc": {"text": "Wyłączenie wprowadza telewizor w płytki sen zamiast go zamykać, więc szybciej się włącza. LG nazywa to Quick Start+.", "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."},
+ "adv.btStandby": {"text": "Bluetooth wyłączony, gdy telewizor jest wyłączony (eksperymentalne)", "from": "Bluetooth off while the TV is off (experimental)"},
+ "adv.btStandby.desc": {"text": "Dla telewizorów, które przy włączonym Szybkim starcie uruchamiają się ponownie zamiast usypiać. Zatrzymuje Bluetooth LG, gdy telewizor jest wyłączony, i uruchamia go ponownie po włączeniu. Słuchawki, soundbary i pady Bluetooth rozłączają się, gdy telewizor jest wyłączony, i nie mogą go włączyć.", "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."},
  "adv.screenTime": {"text": "Czas przed ekranem", "from": "Screen time"},
  "adv.screenTime.action": {"text": "Po dziennym limicie lub w porze snu", "from": "At the daily limit or bedtime"},
  "adv.screenTime.add": {"text": "Dodaj limit", "from": "Add a limit"},

@@ -57,6 +57,8 @@
  "adv.powerStandby": {"text": "Питание и ожидание", "from": "Power & standby"},
  "adv.quickBoot": {"text": "Быстрая Загрузка +", "from": "Quick Boot"},
  "adv.quickBoot.desc": {"text": "При выключении телевизор переходит в легкий сон, а не выключается полностью, поэтому включается быстрее. В меню LG называется «Быстрая Загрузка +» (Quick Start+).", "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."},
+ "adv.btStandby": {"text": "Bluetooth выключен, пока телевизор выключен (экспериментально)", "from": "Bluetooth off while the TV is off (experimental)"},
+ "adv.btStandby.desc": {"text": "Для телевизоров, которые при включённом быстром запуске перезагружаются вместо перехода в сон. Останавливает Bluetooth LG, пока телевизор выключен, и запускает его снова при включении. Bluetooth-наушники, саундбары и геймпады отключаются, пока телевизор выключен, и не могут его включить.", "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."},
  "adv.screenTime": {"text": "Экранное время", "from": "Screen time"},
  "adv.screenTime.action": {"text": "При достижении дневного лимита или времени сна", "from": "At the daily limit or bedtime"},
  "adv.screenTime.add": {"text": "Добавить лимит", "from": "Add a limit"},

@@ -59,6 +59,7 @@ var idlesaver = require('./lib/idlesaver');
 var nosignal = require('./lib/nosignal');
 var appsModule = require('./lib/apps');
 var pushedApps = require('./lib/pushedapps');
+var btStandby = require('./lib/btstandby');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
@@ -974,7 +975,9 @@ nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap,
   // A folder an update left behind under an old name is not offered, as the Screensaver tab leaves it out.
   skipSavers: Object.keys(screensavers.RENAMED).concat(screensavers.RETIRED_BUILTINS) });
 nosignal.apply();
+btStandby.init({ stateDir: __dirname, webosVersion: telemetry.detectWebosVersion() });
 telemetry.init({
+  btStandby: btStandby,
   // The sound system's own level in place of the TV's count, while it is followed.
   soundSystemLevel: function () { return speakerBar.level(); },
   luna: luna,
@@ -1109,6 +1112,7 @@ if (!CLI_MODE) remoteKeys.startChannelButtons();
 
 controls.init({
   luna: luna,
+  btStandby: btStandby,
   relayHolds: function () { return homerelay.running(); },
   inputBar: inputBar,
   homeBar: homebar,
@@ -2964,6 +2968,7 @@ if (!CLI_MODE) {
     if (homePicture && ev.group === 'power' && ev.key === 'systemOn') homePicture.want('tv', ev.value !== false);
     // LG puts its own streaming buttons back around each change, not always announced.
     if (ev.group === 'power' && ev.key === 'state') remoteKeys.powerChanged(ev.value);
+    if (ev.group === 'power' && ev.key === 'state') btStandby.powerChanged(ev.value);
     if (ev.group === 'surface' && ev.key === 'control_app_id' && ev.value === 'com.webos.app.home') refreshHomeTitles();
   });
 
