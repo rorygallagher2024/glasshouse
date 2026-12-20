@@ -2,6 +2,14 @@
 
 The **System** tab, `/?tab=advanced` (called Advanced before 0.133), surfaces system settings that LG places several menus deep. Settings are grouped by category and appear only on TV models that support them. On the TV itself, they are located under **System**.
 
+## Glasshouse Settings
+
+![Glasshouse Settings picker on the System tab](../screenshots/advanced-settingsbar.png)
+
+On webOS 4 to 10 (where Glasshouse's remote key filter can intercept the Settings button), **Glasshouse Settings** can replace LG's quick settings strip with a simple side drawer over the picture: picture mode, panel brightness, energy saving, sound out, sleep timer and screen off, plus a button at the bottom to open LG's full Settings app. Hold the remote's Settings button at any time to open LG's Settings directly. Glasshouse Settings can also be assigned to any other button on the [Remote](remote.md) tab.
+
+![Glasshouse Settings drawer over HDMI 4 on an LG C2 (webOS 9.2.2) with Panel brightness selected](../screenshots/settings-bar.jpg)
+
 ## Power and standby
 
 ![Power and standby: Quick Boot, Stay connected when off, Always Ready, Nightly power-down and Wake-on-LAN](../screenshots/advanced-power.png)

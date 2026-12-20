@@ -3047,6 +3047,16 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .hm-inpbar-tile{position:relative;width:44px;height:18px;border-radius:3.5px;padding:0 5px;background:#222;
   border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;gap:4px;opacity:.75}
 .hm-inpbar-tile i{width:7px;height:7px;border-radius:1.5px;border:1.2px solid currentColor;flex:none;opacity:.85}
+.hm-s-setlg,.hm-s-setbar{padding:0;background:#0d1118}
+.hm-setlg-strip{position:absolute;top:12px;left:10px;bottom:12px;width:16%;border-radius:10px;padding:5px 3px;
+  background:rgba(18,22,30,.9);border:1px solid rgba(255,255,255,.15);display:flex;flex-direction:column;align-items:center;gap:4px}
+.hm-setlg-strip i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
+.hm-setlg-strip i.on{background:#fff}
+.hm-setbar-panel{position:absolute;top:8px;right:8px;bottom:8px;width:40%;border-radius:7px;padding:6px;
+  background:rgba(24,27,32,.95);border:1px solid rgba(255,255,255,.22);display:flex;flex-direction:column;gap:4px}
+.hm-setbar-panel i{height:7px;border-radius:3px;background:rgba(255,255,255,.15)}
+.hm-setbar-panel i.on{height:10px;background:#fff}
+.hm-setbar-panel i.bar{height:9px;background:linear-gradient(90deg,#68b8ff 65%,rgba(255,255,255,.15) 65%)}
 .hm-inpbar-tile b{flex:1;height:2.5px;border-radius:1px;background:currentColor;opacity:.75}
 .hm-inpbar-tile.focus{opacity:1;background:#fff;color:#111;border-color:#fff;transform:scale(1.06)}
 .hm-inpbar-tile.now::after{content:'';position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#30de61}

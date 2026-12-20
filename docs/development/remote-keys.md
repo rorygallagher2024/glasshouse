@@ -58,6 +58,7 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Guide | yes | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Input | yes | yes (key handler patch) | – | MR23, MR22N, MR20, MR18 |
+| Settings | yes | yes (where listed) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | TV | yes | yes (where listed) | – | – |
 | Search | yes | yes (where listed) | – | – |
 | Info | yes | yes (where listed) | – | – |
@@ -146,6 +147,7 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `channeldown` | `IR_KEY_CH_DOWN` | 411 (403) | `Key_webOS_ChannelDown` | `KEY_CHANNELDOWN` | key handler (`lib/guidepatch`), or observed evdev press |
 | `guide` | `IR_KEY_GUIDE` | 370 (362) | `Key_webOS_TVGuide` | `KEY_GUIDE` | key action `tvGuide` |
 | `input` | `IR_KEY_TV_VIDEO` | 249 (241) | `Key_webOS_InputSource` | – | key handler (`lib/guidepatch`) |
+| `settings` | `IR_KEY_MENU` | 147 (139) | `Key_webOS_Settings` | – | `mapping_info` |
 | `livetv` | `IR_KEY_TV` | 385 (377) | `Key_webOS_InputTV` | – | `mapping_info` |
 | `search` | `IR_KEY_SEARCH` | 225 (217) | `Key_Search` | – | `mapping_info` |
 | `info` | `IR_KEY_INFO` | 366 (358) | `Key_webOS_Info` | – | `mapping_info` |

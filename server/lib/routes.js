@@ -132,6 +132,8 @@ var haVoiceModule = require('./havoice');
 var volumeOverlayModule = require('./volumeoverlay');
 /** @type {typeof import('./habar') | null} */
 var haBarModule = null;
+/** @type {typeof import('./settingsbar') | null} */
+var settingsBarModule = null;
 /** @type {typeof import('./inputbar')} */
 var inputBarModule = null;
 /** @type {typeof import('./inputbanner')} */
@@ -3050,6 +3052,48 @@ function handleRequest(req, res) {
     });
   }
 
+  if (pathname === '/api/settingsbar' && req.method === 'GET' && settingsBarModule) {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return send(res, 200, JSON.stringify({
+      ok: true,
+      settingsBar: settingsBarModule.summary(),
+      writable: !!config.allowControl
+    }));
+  }
+  if (pathname === '/api/settingsbar/page' && req.method === 'GET' && settingsBarModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return send(res, 200, JSON.stringify({ ok: true, page: settingsBarModule.pageVersion() }));
+  }
+  if (pathname === '/api/settingsbar/state' && req.method === 'GET' && settingsBarModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    var sbLocale = barAsks(u, res);
+    return settingsBarModule.state(function (r) {
+      if (r && sbLocale !== null) r.text = settingsBarModule.barText(sbLocale);
+      send(res, 200, JSON.stringify(r || { ok: false, error: 'failed' }));
+    });
+  }
+  if (pathname === '/api/settingsbar/act' && req.method === 'POST' && settingsBarModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!fromTV(req) && !config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    barAsks(u, res);
+    return readJsonBody(req, res, function (body) {
+      settingsBarModule.act(body, function (r) {
+        send(res, r && r.ok ? 200 : 502, JSON.stringify(r || { ok: false, error: 'failed' }));
+      });
+    });
+  }
+  if (pathname === '/api/settingsbar/open' && req.method === 'POST' && settingsBarModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!fromTV(req) && !config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return settingsBarModule.open(function (r) {
+      send(res, r && r.ok ? 200 : 502, JSON.stringify(r || { ok: false, error: 'failed' }));
+    });
+  }
+
   if (pathname === '/api/hdmi') {
     return telemetryModule.hdmiInputs(function (r) { send(res, 200, JSON.stringify(r)); });
   }
@@ -4342,6 +4386,7 @@ function init(opts) {
   if (opts.audioLevels) audioLevelsModule = opts.audioLevels;
   if (opts.haEntity) haEntityModule = opts.haEntity;
   if (opts.haBar) haBarModule = opts.haBar;
+  if (opts.settingsBar) settingsBarModule = opts.settingsBar;
   if (opts.inputBar) inputBarModule = opts.inputBar;
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
   if (opts.ask) askModule = opts.ask;
