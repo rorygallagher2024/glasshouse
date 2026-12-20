@@ -103,7 +103,8 @@
      * provider, which may allow only one.
      */
     var tvGuide = {}, tvGuideTimer = null, tvGuideRead = false;
-    var LOGO_KEY = 'glasshouse.iptv.logo.';
+    // logo2: judged again since a two-tone logo keeps its colours (#2087).
+    var LOGO_KEY = 'glasshouse.iptv.logo2.';
 
     /*
      * A channel's logo as type. Its look is decided once, from its pixels, and
@@ -170,9 +171,21 @@
         c.width = w; c.height = h;
         var g = c.getContext('2d');
         g.drawImage(img, 0, 0, w, h);
-        var px = g.getImageData(0, 0, w, h).data, opaque = 0;
-        for (var p = 3; p < px.length; p += 4) if (px[p] > 32) opaque++;
+        var px = g.getImageData(0, 0, w, h).data, opaque = 0, light = 0, dark = 0;
+        for (var p = 3; p < px.length; p += 4) {
+          if (px[p] <= 32) continue;
+          opaque++;
+          var lum = 0.299 * px[p - 3] + 0.587 * px[p - 2] + 0.114 * px[p - 1];
+          if (lum > 200) light++;
+          else if (lum < 140) dark++;
+        }
         if (opaque / (w * h) > 0.6) look = 'plate';
+        /*
+         * Light and dark parts both, as Sky Sports' white word in a coloured
+         * box: drawn as one flat colour, the word went into the box (#2087),
+         * so it keeps its own colours.
+         */
+        else if (light > opaque * 0.1 && dark > opaque * 0.1) look = 'plate';
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
       } catch (e) {}
