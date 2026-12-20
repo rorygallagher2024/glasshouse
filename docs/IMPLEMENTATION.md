@@ -353,8 +353,9 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   ms the relay sends seven null packets: it sends a station in 3 s bursts,
   and the TV's player asks again after 3 s with nothing. Why sound alone,
   layer II alone and fewer frames do not play on webOS 11.2 is in
-  TV-RESEARCH.md. Home shows such a station with Glow in its logo's colour
-  (`radioArt` in home-iptv-ui.js, `radioGlow` in home.html).
+  TV-RESEARCH.md. Home shows such a station on pure black with a drifting
+  Clock + Now Playing view (`radioArt` in home-iptv-ui.js, reading live ICY
+  `StreamTitle` metadata via `lib/iptv-icy.js` and `/api/iptv/radiometa`).
   The playlist's `transcodePort` replaces 8002 where set, for a
   receiver whose encoder is on another port. Nothing asks the port before a
   channel is played on it, as a request there starts the encoder. `transcode`

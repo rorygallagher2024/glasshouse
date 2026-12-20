@@ -2086,6 +2086,14 @@ function handleIptvRoute(req, res, u, pathname) {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify(subs ? { ok: true, cues: subs.cues, base: subs.base, latest: subs.latest, run: subs.run } : { ok: false, error: 'not-yet' }));
     }
+    if (pathname === '/api/iptv/radiometa') {
+      // ICY Now Playing metadata (Artist - Track) for an internet radio station (lib/iptv-icy).
+      if (!fromTV(req) && !authed(qs, req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+      return iptvModule.radioMeta(String(qs.pl || ''), String(qs.key || ''), function (meta) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(meta || { ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 }));
+      });
+    }
     if (pathname === '/api/iptv/catchup') {
       // A programme from the channel's archive: its address carries the login, as the play link's does.
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));

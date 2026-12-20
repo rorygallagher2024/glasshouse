@@ -4870,8 +4870,6 @@
   "ha.voice.briefDesc": {"text": "Ẩn thẻ trên màn hình sau vài giây trong khi loa tiếp tục đọc hết câu trả lời.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Trình phát đa phương tiện đó không hợp lệ", "from": "That media player is not valid"},
   "home.tv.radioScreen": {"text": "Màn hình radio", "from": "Radio screen"},
-  "home.tv.radioScreenDesc": {"text": "Nội dung TV hiển thị khi nghe radio. Logo di chuyển khắp màn hình để bảo vệ tấm nền OLED; Màn hình đen giữ màn hình tối.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
-  "home.tv.radioScreenGlow": {"text": "Ánh sáng và logo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Chỉ logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Màn hình đen", "from": "Black screen"},
   "srv.iptv.unplayableChannel": {"text": "Không thể phát kênh này trên TV", "from": "This channel cannot be played on the TV"},
@@ -5111,5 +5109,7 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Quét để tinh chỉnh trình khởi chạy, IPTV, hình ảnh, âm thanh và quyền riêng tư từ điện thoại hoặc máy tính."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Đề xuất"},
  "setup.summary.stock": {"from": "LG defaults", "text": "Mặc định LG"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Thanh nổi gọn gàng, kiểm soát quyền riêng tư, trình bảo vệ màn hình tùy chỉnh, IPTV và Home Assistant cho TV của bạn."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Thanh nổi gọn gàng, kiểm soát quyền riêng tư, trình bảo vệ màn hình tùy chỉnh, IPTV và Home Assistant cho TV của bạn."},
+ "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Nội dung TV hiển thị khi nghe đài phát thanh. Di chuyển chậm trên nền đen thuần để bảo vệ màn hình OLED, kèm tên bài hát khi đài có phát; Màn hình đen giữ màn hình tối."},
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Đang phát (đồng hồ và radio)"}
 }

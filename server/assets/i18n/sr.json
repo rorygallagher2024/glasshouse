@@ -6933,14 +6933,6 @@
     "text": "Crni ekran",
     "from": "Black screen"
   },
-  "home.tv.radioScreenDesc": {
-    "text": "Šta TV prikazuje tokom slušanja radio-stanice. Logotip se pomera po ekranu radi zaštite OLED panela; Crni ekran drži ekran tamnim.",
-    "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."
-  },
-  "home.tv.radioScreenGlow": {
-    "text": "Sjaj i logotip",
-    "from": "Glow and logo"
-  },
   "home.tv.radioScreenLogo": {
     "text": "Samo logotip",
     "from": "Logo only"
@@ -20344,5 +20336,7 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Skenirajte da podesite pokretače, IPTV, sliku, zvuk i privatnost sa telefona ili računara."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Preporučeno"},
  "setup.summary.stock": {"from": "LG defaults", "text": "LG podrazumevano"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Čiste trake, kontrola privatnosti, prilagođeni čuvari ekrana, IPTV i Home Assistant za vaš TV."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Čiste trake, kontrola privatnosti, prilagođeni čuvari ekrana, IPTV i Home Assistant za vaš TV."},
+ "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Šta televizor prikazuje tokom slušanja radija. Lagano se pomera po potpuno crnoj pozadini radi zaštite OLED ekrana, uz naziv pesme kada ga stanica šalje; Crni ekran drži ekran tamnim."},
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Sada svira (sat i radio)"}
 }

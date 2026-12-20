@@ -537,7 +537,8 @@ async function homeToggleGuideOverlay() {
 function renderIptvRadioScreen() {
   const sel = q('home-radio-screen');
   if (!sel) return;
-  sel.value = (homeLayout && homeLayout.radioScreen) || 'glow';
+  const raw = (homeLayout && homeLayout.radioScreen) || 'nowPlaying';
+  sel.value = raw === 'glow' ? 'nowPlaying' : raw;
   sel.disabled = !iptvWritable();
 }
 
@@ -676,12 +677,13 @@ function homeGuideOverlayHtml() {
 }
 
 function homeTvRadioScreenHtml() {
-  const cur = (homeLayout && homeLayout.radioScreen) || 'glow';
+  const rawCur = (homeLayout && homeLayout.radioScreen) || 'nowPlaying';
+  const cur = rawCur === 'glow' ? 'nowPlaying' : rawCur;
   return `<div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioScreen', 'Radio screen'))}</div>
-      <div class="prot-desc">${esc(t('home.tv.radioScreenDesc', 'What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark.'))}</div></div>
+      <div class="prot-desc">${esc(t('home.tv.radioScreenDesc', 'What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.'))}</div></div>
     <div class="prot-status"><select class="pill-sel" id="home-radio-screen" aria-label="${esc(t('home.tv.radioScreen', 'Radio screen'))}" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetRadioScreen(this.value)">
-      <option value="glow"${cur === 'glow' ? ' selected' : ''}>${esc(t('home.tv.radioScreenGlow', 'Glow and logo'))}</option>
+      <option value="nowPlaying"${cur === 'nowPlaying' ? ' selected' : ''}>${esc(t('home.tv.radioScreenNowPlaying', 'Now playing (clock and radio)'))}</option>
       <option value="logo"${cur === 'logo' ? ' selected' : ''}>${esc(t('home.tv.radioScreenLogo', 'Logo only'))}</option>
       <option value="text"${cur === 'text' ? ' selected' : ''}>${esc(t('home.tv.radioScreenText', 'Station name'))}</option>
       <option value="black"${cur === 'black' ? ' selected' : ''}>${esc(t('home.tv.radioScreenBlack', 'Black screen'))}</option>

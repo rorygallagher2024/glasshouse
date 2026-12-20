@@ -44,6 +44,7 @@ var timeshift = require('./iptv-timeshift');
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
 var radioSound = require('./iptv-radiosound');
+var iptvIcy = require('./iptv-icy');
 var Splice = require('./iptv-splice').Splice;
 var TsAudio = require('./iptv-tsaudio').TsAudio;
 var RadioMux = require('./iptv-tsaudio').RadioMux;
@@ -3509,6 +3510,12 @@ function woke() {
   resumeGuide();
 }
 
+function radioMeta(id, key, cb) {
+  var s = streamUrl(id, key);
+  if (!s || !s.radio || !s.url) return cb({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 });
+  iptvIcy.probe(s.url, cb);
+}
+
 module.exports = {
   checkStream: checkStream,
   checkLineup: checkLineup,
@@ -3558,6 +3565,7 @@ module.exports = {
   relay: relayStream,
   tracks: tracksOf,
   subtitles: subtitlesOf,
+  radioMeta: radioMeta,
   soundPick: soundPick,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,

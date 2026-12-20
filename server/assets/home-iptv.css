@@ -265,15 +265,32 @@
 #adder #ivAsk.at #ivQuery{color:#000}
 #adder .iv.focus .ivdo.on.at{color:#000}
 /* A tuner channel's teletext subtitles over the picture, as a TV shows them. */
-/* Radio screen: optional colour glow and a crisp station logo roaming the full screen for OLED wear levelling, hidden while the band or list is open. */
+/* Radio screen: OLED-safe drifting Clock + Now Playing, station logo, or station name on pure #000 black, hidden while the band or list is open. */
 #radioArt{position:absolute;left:0;right:0;top:0;bottom:0;display:none;overflow:hidden;pointer-events:none;z-index:1;background:#000}
 #radioArt.on{display:block}
 #player.band #radioArt.on,#player.list #radioArt.on{display:none}
-#radioArt .glow{position:absolute;left:0;top:0;width:100%;height:100%}
-#radioArt .soft{position:absolute;left:50%;top:50%;width:340px;height:204px;margin:-102px 0 0 -170px;background:center/contain no-repeat;opacity:.92;
+#radioArt .soft{position:absolute;left:50%;top:50%;width:520px;margin:-140px 0 0 -260px;text-align:center;
   -webkit-transition:-webkit-transform 75s ease-in-out;transition:transform 75s ease-in-out}
-#radioArt .soft.rtxt{width:720px;height:140px;margin:-70px 0 0 -360px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
-  font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:52px;line-height:1.15;letter-spacing:.01em;color:rgba(255,255,255,.88);text-align:center;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#radioArt .rlogo-img{width:340px;height:204px;margin:0 auto;background:center/contain no-repeat;opacity:.92}
+#radioArt .rtxt-name{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:52px;line-height:1.15;letter-spacing:.01em;
+  color:rgba(255,255,255,.88);text-align:center}
+#radioArt .rsub{margin-top:20px;font-size:24px;line-height:1.35;color:rgba(255,255,255,.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radioArt .rsub:empty{display:none}
+#radioArt .soft.rnp{width:860px;margin:-190px 0 0 -430px;text-align:center}
+#radioArt .rnp-clock{font-family:'Outfit','Onest',sans-serif;font-weight:200;font-size:132px;line-height:1;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;color:rgba(255,255,255,.86)}
+#radioArt .rnp-station{margin-top:26px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+#radioArt .rnp-logo{display:inline-block;width:44px;height:44px;margin-right:16px;background:center/contain no-repeat;opacity:.88;flex-shrink:0;-webkit-flex-shrink:0}
+#radioArt .rnp-name{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:30px;line-height:1.2;color:rgba(255,255,255,.74);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:740px}
+#radioArt .rnp-track{margin-top:22px}
+#radioArt .rnp-track:empty{display:none}
+#radioArt .rnp-title{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:32px;line-height:1.25;color:rgba(255,255,255,.92);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radioArt .rnp-artist{margin-top:6px;font-size:23px;line-height:1.3;color:rgba(255,255,255,.56);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radioArt .rnp-meta{margin-top:16px;font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.36)}
+#radioArt .rnp-meta:empty{display:none}
 #tvsubs{position:absolute;left:0;right:0;bottom:84px;text-align:center;pointer-events:none;display:none;z-index:2}
 #tvsubs.on{display:block}
 #tvsubs span{display:inline-block;margin-top:6px;padding:2px 18px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;

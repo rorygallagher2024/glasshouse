@@ -1669,8 +1669,6 @@
   "ha.voice.briefDesc": {"text": "Blendet die Karte nach wenigen Sekunden aus, während der Lautsprecher die Antwort weiter vorliest.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Dieser Mediaplayer ist ungültig", "from": "That media player is not valid"},
   "home.tv.radioScreen": {"text": "Radio-Bildschirm", "from": "Radio screen"},
-  "home.tv.radioScreenDesc": {"text": "Was der Fernseher beim Radiohören zeigt. Das Logo wandert zum Schutz von OLED-Panels über den Bildschirm; Schwarzer Bildschirm lässt das Display dunkel.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
-  "home.tv.radioScreenGlow": {"text": "Leuchten und Logo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Nur Logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Schwarzer Bildschirm", "from": "Black screen"},
   "srv.iptv.unplayableChannel": {"text": "Dieser Sender kann auf dem Fernseher nicht abgespielt werden", "from": "This channel cannot be played on the TV"},
@@ -1921,5 +1919,7 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Scannen, um Launcher, IPTV, Bild, Ton und Datenschutz vom Smartphone oder Computer aus anzupassen."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Empfohlen"},
  "setup.summary.stock": {"from": "LG defaults", "text": "LG-Standard"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Aufgeräumte Overlays, Datenschutz, eigene Bildschirmschoner, IPTV und Home Assistant für Ihren Fernseher."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Aufgeräumte Overlays, Datenschutz, eigene Bildschirmschoner, IPTV und Home Assistant für Ihren Fernseher."},
+ "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Was der Fernseher beim Radiohören anzeigt. Wandert über echtes Schwarz zum Schutz von OLED-Panels, mit Live-Titelinfos sofern der Sender sie liefert; Schwarzer Bildschirm hält das Display dunkel."},
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Aktuelle Wiedergabe (Uhr und Radio)"}
 }
