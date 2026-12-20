@@ -5025,7 +5025,13 @@ async function visitHomeInternetTv(browser, base, problems) {
       document.dispatchEvent(new Event('webOSRelaunch'));
     });
     const starts = streams.length, releases = await page.evaluate(() => window.released);
-    await guideKey();
+    // One press reaches the page as two relaunches 100 ms apart on an OLED65B8SLC (webOS 4.4.3).
+    await page.evaluate(() => {
+      window.PalmSystem = { launchParams: JSON.stringify({ glasshouse: 'guide' }) };
+      document.dispatchEvent(new Event('webOSRelaunch'));
+      setTimeout(() => document.dispatchEvent(new Event('webOSRelaunch')), 100);
+    });
+    await page.waitForTimeout(250);
     await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 3000 });
     await checkFullScreen();
     await key(40);
