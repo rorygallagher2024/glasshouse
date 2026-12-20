@@ -796,6 +796,7 @@
  "home.hideLgBlockAndEnable": {"text":"Chặn cập nhật TV và bật","from":"Block TV updates and enable"},
  "home.hideLgEnableAnyway": {"text":"Bật mà không chặn","from":"Enable without blocking"},
  "home.hideLgRefused": {"from":"This TV would not open Glasshouse Home that early in its start, so LG’s Home shows while the TV starts, until Glasshouse Home takes its place.","text":"TV này không mở Glasshouse Home sớm như vậy khi khởi động, nên Màn hình chính LG hiện ra trong lúc TV khởi động, cho đến khi Glasshouse Home thay thế nó."},
+ "home.hideLgRefusedRestart": {"from":"Restart the TV once for the Home button to open Glasshouse Home again.","text":"Khởi động lại TV một lần để nút Trang chủ mở lại Glasshouse Home."},
  "home.hideLgUpdatesOff": {"text":"Cập nhật phần mềm TV chưa bị chặn. Hãy chặn để bản cập nhật firmware không xóa root trong khi Màn hình chính LG đang bị ẩn.","from":"TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden."},
  "home.hideLgBlockUpdates": {"text":"Chặn cập nhật TV","from":"Block TV updates"},
  "home.hideLgWarnUpdatesOff": {"text":"Cảnh báo: Cập nhật phần mềm TV chưa bị chặn (bật Chặn cập nhật TV trong mục Máy chủ). Nếu cập nhật xóa root, màn hình chính sẽ đen cho đến khi khôi phục qua SSH.","from":"Warning: TV software updates are not blocked (switch on Block TV updates under Server). If a firmware update removes root, the TV’s Home will stay black until it is put back over SSH."},

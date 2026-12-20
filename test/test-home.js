@@ -109,6 +109,8 @@ function samScan() {
   if (tv.samRefusesWeb && info.type === 'web') return;
   tv.samType = info.type;
   tv.samCategory = info.appCategory || null;
+  // Reread, sam opens the app from its own folder, not a start copy.
+  tv.samFolder = null;
 }
 
 // webOS 10 ignores the nudge and rereads one app on a block and release;
@@ -3729,6 +3731,58 @@ step('webOS 11: a refusal at a press of Home, later in the start, falls back in 
                 done();
               });
             });
+          });
+        });
+      });
+    });
+  });
+});
+
+/*
+ * #2242, v0.182.91 on the C6: sam refused the reread while it ran the copy
+ * ("this app is not system app"), so it kept the copy's manifest and every
+ * launch of Home was refused until the TV restarted.
+ */
+step('webOS 11: where sam keeps the refused copy for the rest of the start, Home is not launched and a restart is asked for (#2242)', function (done) {
+  var sysApps = path.join(dir, 'system-apps');
+  var copyDir = path.join(sysApps, LG_HOME);
+  var log = path.join(dir, 'messages');
+  function copyInfo() { return JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')); }
+  var REFUSED = '2026-12-19T17:11:53.9Z [61.1] user.info sam [] SAM APP_LAUNCH_ERR {"app_id":"com.webos.app.home","reason":"return_false","where":"handle_drm_status"} err: Failed to identify a proper DRM file\n';
+  fs.writeFileSync(log, '');
+  start(null, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log, refusalPollMs: 1000 });
+  fs.mkdirSync(sysApps);
+  tv.nudgeIgnored = true;
+  home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r0) {
+    assert.ok(r0.ok, r0.error);
+    home.enable(function (r) {
+      assert.ok(r.ok, r.error);
+      home.stop();
+      fs.unlinkSync(appDir);
+      fs.symlinkSync(lgFiles, appDir);
+      tv.samType = 'web';
+      tv.samCategory = copyInfo().appCategory;
+      tv.samFolder = copyDir;
+      tv.samRefuses = false;
+      lgRunning(false);
+      fs.writeFileSync(log, 'SAM APP_LAUNCH {"app_id":"com.webos.app.livetv"}\n');
+      home.init(lastInit);
+      home.start(function () {
+        // sam will not reread while it runs the copy, whose type is web too,
+        // so the takeover's check is met and it reports Home in its place.
+        tv.samRefuses = true;
+        tv.launched = [];
+        fs.appendFileSync(log, REFUSED);
+        wait(5000, function () {
+          assert.strictEqual(copyInfo().version, '0.0.1', 'retired once the press was refused');
+          assert.strictEqual(tv.samFolder, copyDir, 'sam still runs the copy');
+          assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'no launch that sam would refuse again');
+          home.status(function (st) {
+            assert.strictEqual(st.startCopyRefused, true);
+            assert.strictEqual(st.startCopyRestartNeeded, true, 'the dashboard asks for one restart');
+            tv.samRefuses = false;
+            fs.unlinkSync(log);
+            done();
           });
         });
       });

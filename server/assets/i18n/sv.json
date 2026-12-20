@@ -796,6 +796,7 @@
  "home.hideLgBlockAndEnable": {"text":"Blockera TV-uppdateringar och aktivera","from":"Block TV updates and enable"},
  "home.hideLgEnableAnyway": {"text":"Aktivera utan att blockera","from":"Enable without blocking"},
  "home.hideLgRefused": {"from":"This TV would not open Glasshouse Home that early in its start, so LG’s Home shows while the TV starts, until Glasshouse Home takes its place.","text":"Den här TV:n öppnade inte Glasshouse Home så tidigt i starten, så LG:s hemskärm visas medan TV:n startar, tills Glasshouse Home tar dess plats."},
+ "home.hideLgRefusedRestart": {"from":"Restart the TV once for the Home button to open Glasshouse Home again.","text":"Starta om tv:n en gång så att hemknappen öppnar Glasshouse Home igen."},
  "home.hideLgUpdatesOff": {"text":"TV:ns programuppdateringar är inte blockerade. Blockera dem så att en firmwareuppdatering inte kan ta bort root medan LG:s hemskärm är dold.","from":"TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden."},
  "home.hideLgBlockUpdates": {"text":"Blockera TV-uppdateringar","from":"Block TV updates"},
  "home.hideLgWarnUpdatesOff": {"text":"Varning: TV:ns programuppdateringar är inte blockerade (slå på under Server). Om en uppdatering tar bort root förblir hemskärmen svart tills den återställs via SSH.","from":"Warning: TV software updates are not blocked (switch on Block TV updates under Server). If a firmware update removes root, the TV’s Home will stay black until it is put back over SSH."},

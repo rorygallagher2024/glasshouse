@@ -4523,6 +4523,10 @@
     "from": "This TV would not open Glasshouse Home that early in its start, so LG’s Home shows while the TV starts, until Glasshouse Home takes its place.",
     "text": "Ovaj TV nije otvorio Glasshouse Home tako rano pri pokretanju, pa se LG-jev početni ekran prikazuje dok se TV pokreće, dok Glasshouse Home ne zauzme njegovo mesto."
   },
+  "home.hideLgRefusedRestart": {
+    "from": "Restart the TV once for the Home button to open Glasshouse Home again.",
+    "text": "Restartujte TV jednom da bi dugme Početna ponovo otvaralo Glasshouse Home."
+  },
   "home.hideLgUpdatesOff": {
     "text": "Ažuriranja softvera TV-a nisu blokirana. Blokirajte ih kako ažuriranje firmvera ne bi uklonilo root pristup dok je LG-jev početni ekran sakriven.",
     "from": "TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden."
