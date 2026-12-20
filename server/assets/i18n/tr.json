@@ -1185,7 +1185,7 @@
  "home.launcher.uploading": {"from": "Uploading {name}…", "text": "Yükleniyor: {name}…"},
  "home.layout": {"from": "Rows and tiles", "text": "Satırlar ve kutucuklar"},
  "home.layoutDesc": {"from": "Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV.", "text": "Uygulamalar ve girişler TV'den gelir: istenmeyenleri gizleyin. Kanallar yalnızca burada eklenenlerdir. Glasshouse Home'da OK'u basılı tutmak aynı düzeni TV'de düzenler."},
- "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps are left out of it.", "text": "Glasshouse Bar'ın TV’nin hangi uygulamalarını ve girişlerini hangi sırayla gösterdiği. Diğer uygulamalardaki uygulamalar dışarıda bırakılır."},
+ "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps open from a More apps tile at the end of the apps.", "text": "Glasshouse Bar’ın TV’nin hangi uygulamalarını ve girişlerini hangi sırayla gösterdiği. Diğer uygulamalardaki uygulamalar, uygulamaların sonundaki Diğer uygulamalar kutucuğundan açılır."},
  "home.layoutDescLaunchers": {"from": "Which of the TV’s apps and inputs Minimal shows, and in what order. A launcher of your own follows this where it was written to.", "text": "Minimal'in TV’nin hangi uygulamalarını ve girişlerini hangi sırayla gösterdiği. Size ait bir başlatıcı, buna uyacak şekilde yazıldıysa bunu izler."},
  "home.leftOut": {"from": "Left out", "text": "Dışarıda bırakılanlar"},
  "home.lgHome": {"from": "LG Home", "text": "LG Home"},

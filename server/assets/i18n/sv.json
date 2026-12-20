@@ -861,7 +861,7 @@
  "home.launcher.uploading": {"from": "Uploading {name}…", "text": "Laddar upp {name}…"},
  "home.layout": {"from": "Rows and tiles", "text": "Rader och rutor"},
  "home.layoutDesc": {"from": "Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV.", "text": "Appar och ingångar kommer från TV:n: dölj de du inte vill ha. Kanaler är bara de som läggs till här. Att hålla in OK på Glasshouse Home arrangerar samma layout på TV:n."},
- "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps are left out of it.", "text": "Vilka av TV:ns appar och ingångar Glasshouse Bar visar, och i vilken ordning. Appar i Fler appar utelämnas."},
+ "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps open from a More apps tile at the end of the apps.", "text": "Vilka av TV:ns appar och ingångar Glasshouse Bar visar, och i vilken ordning. Appar i Fler appar öppnas från rutan Fler appar i slutet av apparna."},
  "home.layoutDescLaunchers": {"from": "Which of the TV’s apps and inputs Minimal shows, and in what order. A launcher of your own follows this where it was written to.", "text": "Vilka av TV:ns appar och ingångar Minimal visar, och i vilken ordning. En egen startskärm följer detta där den är skriven för det."},
  "home.leftOut": {"from": "Left out", "text": "Utelämnad"},
  "home.lgHome": {"from": "LG Home", "text": "LG Home"},

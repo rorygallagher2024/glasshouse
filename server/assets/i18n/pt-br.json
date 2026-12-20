@@ -3633,7 +3633,7 @@
  "srv.homebar.install": {"text": "Não foi possível instalar o app do Glasshouse Bar.", "from": "Could not install Glasshouse Bar's app."},
  "srv.homebar.key": {"text": "Não foi possível atribuir o botão Home ao Glasshouse Bar.", "from": "Could not give the Home key to Glasshouse Bar."},
  "srv.homebar.keyBack": {"text": "Não foi possível devolver o botão Home à LG.", "from": "Could not give the Home key back to LG."},
- "home.layoutDescBar": {"text": "Quais apps e entradas da TV o Glasshouse Bar mostra, e em que ordem. Os apps em Mais apps ficam de fora.", "from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps are left out of it."},
+ "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps open from a More apps tile at the end of the apps.", "text": "Quais apps e entradas da TV o Glasshouse Bar mostra, e em que ordem. Os apps em Mais apps abrem pelo bloco Mais apps no final dos apps."},
  "inputs.noSignal.lg": {"text": "A tela da LG", "from": "LG’s screen"},
  "inputs.noSignal.lgDesc": {"text": "Imagem e dica com “Sem sinal”.", "from": "Picture and advice with “No Signal”."},
  "inputs.noSignal.icon": {"text": "Cabo desconectado", "from": "Disconnected cable"},

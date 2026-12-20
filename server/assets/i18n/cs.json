@@ -1185,7 +1185,7 @@
  "home.launcher.uploading": {"from": "Uploading {name}…", "text": "Nahrává se {name}…"},
  "home.layout": {"from": "Rows and tiles", "text": "Řádky a dlaždice"},
  "home.layoutDesc": {"from": "Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV.", "text": "Aplikace a vstupy přicházejí z televize: skryjte ty, které nechcete. Kanály jsou jen ty, které sem přidáte. Podržením OK v Glasshouse Home upravíte stejné rozvržení přímo v televizi."},
- "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps are left out of it.", "text": "Které aplikace a vstupy televize Glasshouse Bar zobrazuje a v jakém pořadí. Aplikace ve složce Další aplikace se v něm vynechávají."},
+ "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps open from a More apps tile at the end of the apps.", "text": "Které aplikace a vstupy televize Glasshouse Bar zobrazuje a v jakém pořadí. Aplikace ve složce Další aplikace se otevírají z dlaždice Další aplikace na konci aplikací."},
  "home.layoutDescLaunchers": {"from": "Which of the TV’s apps and inputs Minimal shows, and in what order. A launcher of your own follows this where it was written to.", "text": "Které aplikace a vstupy televize Minimal zobrazuje a v jakém pořadí. Vlastní spouštěč toto nastavení respektuje, pokud byl pro to napsán."},
  "home.leftOut": {"from": "Left out", "text": "Vynecháno"},
  "home.lgHome": {"from": "LG Home", "text": "LG Home"},

@@ -861,7 +861,7 @@
  "home.launcher.uploading": {"text": "Đang tải lên {name}…", "from": "Uploading {name}…"},
  "home.layout": {"text": "Hàng và ô", "from": "Rows and tiles"},
  "home.layoutDesc": {"text": "Ứng dụng và đầu vào được lấy từ TV: hãy ẩn những mục không muốn dùng. Kênh chỉ gồm các kênh được thêm tại đây. Giữ phím OK trên Glasshouse Home cũng sắp xếp chính bố cục này ngay trên TV.", "from": "Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV."},
- "home.layoutDescBar": {"text": "Chọn ứng dụng và đầu vào nào của TV được hiển thị trên Glasshouse Bar, cùng thứ tự của chúng. Các ứng dụng trong Ứng dụng khác sẽ không xuất hiện trên thanh này.", "from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps are left out of it."},
+ "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps open from a More apps tile at the end of the apps.", "text": "Chọn ứng dụng và đầu vào nào của TV được hiển thị trên Glasshouse Bar, cùng thứ tự của chúng. Các ứng dụng trong Ứng dụng khác được mở từ ô Ứng dụng khác ở cuối danh sách ứng dụng."},
  "home.layoutDescLaunchers": {"text": "Chọn ứng dụng và đầu vào nào của TV được hiển thị trên Minimal, cùng thứ tự của chúng. Trình khởi chạy riêng của bạn cũng sẽ dùng thiết lập này nếu được viết để hỗ trợ.", "from": "Which of the TV’s apps and inputs Minimal shows, and in what order. A launcher of your own follows this where it was written to."},
  "home.leftOut": {"text": "Bỏ khỏi hàng", "from": "Left out"},
  "home.lgHome": {"text": "Màn hình chính LG", "from": "LG Home"},
