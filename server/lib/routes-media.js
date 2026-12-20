@@ -1,4 +1,3 @@
-'use strict';
 /*
  * lib/routes-media.js - Audio, media, screensaver, art, community, picture, game, and privacy HTTP routes.
  * Strict ES5: runs on Node 0.10 / 0.12.

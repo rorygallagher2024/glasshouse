@@ -1,4 +1,3 @@
-'use strict';
 /*
  * lib/routes-apps.js - Apps, services, voice, homescreen, ask, and camera HTTP routes.
  * Strict ES5: runs on Node 0.10 / 0.12.

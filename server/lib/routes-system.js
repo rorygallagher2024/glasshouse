@@ -1,4 +1,3 @@
-'use strict';
 /*
  * lib/routes-system.js - Diagnostics, setup, remotes, stats, backup, settings, and control HTTP routes.
  * Strict ES5: runs on Node 0.10 / 0.12.

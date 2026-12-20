@@ -1,4 +1,3 @@
-'use strict';
 /*
  * lib/routes-ha.js - Home Assistant, MQTT, bar, and settings bar HTTP routes.
  * Strict ES5: runs on Node 0.10 / 0.12.

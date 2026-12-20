@@ -1,4 +1,3 @@
-'use strict';
 /*
  * lib/routes-home.js - Home, IPTV, and package install HTTP routes.
  * Strict ES5: runs on Node 0.10 / 0.12.
