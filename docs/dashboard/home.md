@@ -137,6 +137,8 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     **Home tiles and bars** switches between **Graphite** (the default) and **Blue-grey**. It colours the tiles in Alternative View, app cards without artwork, the Home Assistant row and all three bars. Find it under **Appearance & wallpaper**, or above the bar settings when Glasshouse Bar is the launcher. **Use the default colours** also restores Graphite.
 
+    ![Graphite in Alternative View with app labels, inputs and channels](../screenshots/home-graphite.jpg)
+
     Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the default fill, and can also be stepped through presets on the TV app.
 
 </div>
