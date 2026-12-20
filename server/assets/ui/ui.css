@@ -2430,7 +2430,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .rk-ico-svg .dico,.rk-ico-svg svg{display:block;width:100%;height:100%}
 /* An app's card icon on the Home tab, on the dark card it is drawn for. */
 /* An app's card in its row, in its icon's place: a button that opens its card icon dialog. */
-.home-card-btn{position:relative;width:64px;height:36px;padding:0;border-radius:7px;background:#000;border:1px solid var(--w25);
+.home-card-btn{position:relative;width:36px;height:36px;min-height:0;padding:0;border-radius:7px;background:#000;border:1px solid var(--w25);
   flex:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;margin-right:2px}
 .home-card-btn:where(:not(:disabled)):hover,.home-card-btn:focus-visible{border-color:var(--w80)}
 .home-card-btn:disabled{cursor:default}
@@ -2442,7 +2442,6 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .home-card-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .home-card-modal-preview{aspect-ratio:16/9;border-radius:18px;background:#000;border:1px solid var(--w25);display:flex;
   align-items:center;justify-content:center;overflow:hidden;cursor:pointer;margin-bottom:10px}
-.home-card-btn.home-icon-square{width:36px}
 .home-card-modal-preview.home-icon-square{aspect-ratio:1;width:min(100%,220px);margin:auto}
 .home-icon-square.shape-square{border-radius:4%}
 .home-icon-square.shape-squircle{border-radius:34%}
