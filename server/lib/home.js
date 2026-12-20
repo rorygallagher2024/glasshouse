@@ -2230,7 +2230,8 @@ function catalogueText() {
     screenShare: say.textForLocale('inputs.kind.screenshare', 'Screen Share', locale),
     component: say.textForLocale('inputs.kind.component', 'Component', locale),
     mediaServer: say.textForLocale('inputs.kind.dms', 'Media server', locale),
-    lgHome: say.textForLocale('home.lgHome', 'LG Home', locale)
+    lgHome: say.textForLocale('home.lgHome', 'LG Home', locale),
+    moreApps: say.textForLocale('home.folder.title', 'More apps', locale)
   };
 }
 

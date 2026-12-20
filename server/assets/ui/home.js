@@ -1106,7 +1106,7 @@ function renderHomeRows() {
       const titleHtml = kind === 'app'
         ? `<input type="text" class="inp-name inp-name-in home-app-name" translate="no" maxlength="60" value="${esc(it.title)}" placeholder="${esc(it.defTitle)}" data-app-name="${esc(id)}" data-cur="${esc(it.title)}" data-def="${esc(it.defTitle)}" aria-label="${esc(t('home.appNameLabel', 'App name'))}" ${editable ? '' : 'disabled'} onkeydown="homeAppNameKey(event, this)" onblur="homeRenameApp(this)">`
         : `<span translate="no">${esc(it.title)}</span>`;
-      return `<div class="prot-row home-tile${hidden || folded ? ' home-hidden' : ''}"${kind === 'app' ? ` data-home-app="${esc(id)}"` : ''}>
+      return `<div class="prot-row home-tile${hidden ? ' home-hidden' : ''}"${kind === 'app' ? ` data-home-app="${esc(id)}"` : ''}>
         <div class="prot-main"><div class="prot-title">${icon}${titleHtml}</div>
           ${it.sub ? `<div class="prot-desc">${esc(it.sub)}</div>` : ''}</div>
         <div class="prot-status">

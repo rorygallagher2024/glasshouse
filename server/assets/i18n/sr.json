@@ -4971,10 +4971,7 @@
     "text": "Aplikacije i ulazi dolaze sa TV-a: sakrijte one koje ne želite. Kanali su samo oni koji su ovde dodati. Držanje tastera OK na početnom ekranu Glasshouse-a uređuje isti raspored na TV-u.",
     "from": "Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV."
   },
-  "home.layoutDescBar": {
-    "text": "Koje aplikacije i ulaze sa TV-a prikazuje Glasshouse traka i kojim redosledom. Aplikacije u Više aplikacija su izostavljene iz nje.",
-    "from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps are left out of it."
-  },
+  "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps open from a More apps tile at the end of the apps.", "text": "Које апликације и улазе телевизора Glasshouse Bar приказује и којим редоследом. Апликације у „Још апликација“ отварају се из плочице „Још апликација“ на крају апликација."},
   "home.layoutDescLaunchers": {
     "text": "Koje aplikacije i ulaze sa TV-a prikazuje Minimal i kojim redosledom. Vaš sopstveni pokretač poštuje ovaj raspored ako je tako napisan.",
     "from": "Which of the TV’s apps and inputs Minimal shows, and in what order. A launcher of your own follows this where it was written to."

@@ -1263,7 +1263,7 @@
  "home.launcher.uploading": {"from": "Uploading {name}…", "text": "Įkeliama: {name}…"},
  "home.layout": {"from": "Rows and tiles", "text": "Eilės ir plytelės"},
  "home.layoutDesc": {"from": "Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV.", "text": "Programos ir įvestys gaunamos iš televizoriaus: paslėpkite nereikalingas. Kanalai – tik tie, kurie pridėti čia. Palaikius OK Glasshouse Home ekrane, tas pats išdėstymas tvarkomas televizoriuje."},
- "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps are left out of it.", "text": "Kurias televizoriaus programas ir įvestis rodo Glasshouse Bar ir kokia tvarka. Programos iš „Daugiau programų“ į ją neįtraukiamos."},
+ "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps open from a More apps tile at the end of the apps.", "text": "Kurias televizoriaus programas ir įvestis rodo Glasshouse Bar ir kokia tvarka. Programos iš „Daugiau programų“ atveriamos per „Daugiau programų“ plytelę programų pabaigoje."},
  "home.layoutDescLaunchers": {"from": "Which of the TV’s apps and inputs Minimal shows, and in what order. A launcher of your own follows this where it was written to.", "text": "Kurias televizoriaus programas ir įvestis rodo Minimal ir kokia tvarka. Jūsų pačių paleidyklė to laikosi, jei taip parašyta."},
  "home.leftOut": {"from": "Left out", "text": "Neįtraukta"},
  "home.letLgHome": {"from": "Let LG’s Home open at power-on", "text": "Leisti LG pradžios ekranui atsidaryti įjungus"},

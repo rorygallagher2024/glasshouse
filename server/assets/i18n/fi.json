@@ -1170,7 +1170,7 @@
  "home.launcher.uploading": {"from": "Uploading {name}…", "text": "Lähetetään {name}…"},
  "home.layout": {"from": "Rows and tiles", "text": "Rivit ja ruudut"},
  "home.layoutDesc": {"from": "Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV.", "text": "Sovellukset ja tulot tulevat TV:stä: piilota ne, joita et halua. Kanavia ovat vain täällä lisätyt. OK-painikkeen pitkä painallus Glasshouse Homessa järjestää saman asettelun TV:ssä."},
- "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps are left out of it.", "text": "Mitkä TV:n sovelluksista ja tuloista Glasshouse Bar näyttää ja missä järjestyksessä. Lisää sovelluksia -kansiossa olevat sovellukset jätetään siitä pois."},
+ "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps open from a More apps tile at the end of the apps.", "text": "Mitkä TV:n sovelluksista ja tuloista Glasshouse Bar näyttää ja missä järjestyksessä. Lisää sovelluksia -kansion sovellukset avautuvat sovellusten lopussa olevasta Lisää sovelluksia -ruudusta."},
  "home.layoutDescLaunchers": {"from": "Which of the TV’s apps and inputs Minimal shows, and in what order. A launcher of your own follows this where it was written to.", "text": "Mitkä TV:n sovelluksista ja tuloista Minimal näyttää ja missä järjestyksessä. Oma käynnistimesi noudattaa tätä, jos se on tehty niin."},
  "home.leftOut": {"from": "Left out", "text": "Jätetty pois"},
  "home.lgHome": {"from": "LG Home", "text": "LG Home"},
