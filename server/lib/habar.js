@@ -25,9 +25,6 @@ var say = require('./say');
 var msg = say.msg;
 
 var APP = 'com.tvweb.habar';
-var OVERLAY_APP = 'com.tvweb.overlay';
-var preloadEnabled = true;
-var onPokeFn = null;
 var MAX_ENTITIES = 16;
 var MAX_LABEL = 40;
 var AFTER_CLOSE_MS = 1200;
@@ -246,8 +243,6 @@ function init(opts) {
   if (opts.Subscription) Subscription = opts.Subscription;
   if (opts.delaysMs) afterCloseMs = afterStartMs = afterSwitchOnMs = confirmRetryMs = opts.delaysMs;
   if (opts.pageFile) { pageFile = opts.pageFile; pageHash = null; }
-  if (typeof opts.preload === 'boolean') preloadEnabled = opts.preload;
-  if (typeof opts.onPoke === 'function') onPokeFn = opts.onPoke;
 }
 
 function lightSupportsBrightness(attrs) {
@@ -1246,7 +1241,7 @@ function open(cb) {
     if (!r || !r.ok) {
       return cb({ ok: false, error: (r && r.error) || msg('srv.habar.installFailed', 'Could not install the Home Assistant bar app.') });
     }
-    lunaFn('com.webos.applicationManager/launch', { id: OVERLAY_APP, params: { glasshouse: 'habar', t: Date.now() } }, function (lr) {
+    lunaFn('com.webos.applicationManager/launch', { id: APP, params: { glasshouse: 'habar', t: Date.now() } }, function (lr) {
       if (!lr || lr.returnValue === false) {
         return cb({ ok: false, error: (lr && (lr.errorText || lr.errorCode)) || msg('srv.habar.openFailed', 'Could not open the Home Assistant bar.') });
       }
@@ -1256,7 +1251,6 @@ function open(cb) {
 }
 
 function start() {
-  if (!preloadEnabled) return;
   if (sub || !lunaFn || !wanted()) return;
   // One subscription shared with the other bars (lib/running.js).
   sub = runningApps.watch(runningChanged, Subscription);
@@ -1265,7 +1259,6 @@ function start() {
 
 function poke() {
   if (!wanted()) return;
-  if (!preloadEnabled) { if (onPokeFn) onPokeFn(); return; }
   if (!sub) return start();
   schedule(afterSwitchOnMs);
 }
@@ -1293,7 +1286,6 @@ module.exports = {
   poke: poke,
   keySet: keySet,
   sync: sync,
-  wanted: wanted,
   available: available,
   listConfig: listConfig,
   saveConfig: saveConfig,

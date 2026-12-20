@@ -29,8 +29,6 @@ var KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 var LIVE_TV = 'com.webos.app.livetv';
 var APP_PREFIX = 'com.webos.app.';
 var HA_BAR = 'com.tvweb.habar';
-var OVERLAY_APP = 'com.tvweb.overlay';
-function isHaBarId(id) { return id === HA_BAR || id === OVERLAY_APP; }
 
 var lunaFn = null;
 var inputNames = null;
@@ -107,7 +105,7 @@ function appChoices(apps) {
   var seen = {};
   return (apps || []).filter(function (a) {
     if (!a || !a.id || seen[a.id] || a.visible === false) return false;
-    if (a.id === LIVE_TV || isHaBarId(a.id) || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
+    if (a.id === LIVE_TV || a.id === HA_BAR || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
     seen[a.id] = true;
     return true;
   }).map(function (a) { return { id: a.id, title: a.title || a.id, kind: 'app' }; })
@@ -115,7 +113,7 @@ function appChoices(apps) {
 }
 
 function hasOtherHaBar(settings, skipKey) {
-  return KEYS.some(function (k) { return k !== skipKey && isHaBarId(settings[settingKey(k)].id); });
+  return KEYS.some(function (k) { return k !== skipKey && settings[settingKey(k)].id === HA_BAR; });
 }
 
 /*
@@ -130,7 +128,7 @@ function readKeys(cb) {
       var v = s[settingKey(n)];
       return !!v && typeof v === 'object' && typeof v.id === 'string';
     });
-    if (whole) usesHaBar = KEYS.some(function (n) { return isHaBarId(s[settingKey(n)].id); });
+    if (whole) usesHaBar = KEYS.some(function (n) { return s[settingKey(n)].id === HA_BAR; });
     cb(whole ? s : null);
   });
 }
@@ -173,10 +171,9 @@ function getQuickAccess(cb) {
       inputs.forEach(function (c) { titles[c.id] = c.title; });
       var bar = haBarChoices();
       titles[HA_BAR] = msg('srv.remoteKeys.haBar', 'Home Assistant bar');
-      titles[OVERLAY_APP] = msg('srv.remoteKeys.haBar', 'Home Assistant bar');
       var keys = KEYS.map(function (n) {
         var v = settings[settingKey(n)] || {};
-        var id = typeof v.id === 'string' ? (v.id === OVERLAY_APP ? HA_BAR : v.id) : '';
+        var id = typeof v.id === 'string' ? v.id : '';
         var params = v.params && typeof v.params === 'object' ? v.params : {};
         // LG presets keys for its region's apps whether or not they are
         // installed (BBC iPlayer and others on a UK C2 without them).
@@ -233,7 +230,7 @@ function resetQuickAccess(n, cb) {
     var kept = lg[n];
     var current = settings[settingKey(n)].id;
     var otherHaBar = hasOtherHaBar(settings, n);
-    var keptHaBar = !kept || kept.override ? false : isHaBarId(kept.id);
+    var keptHaBar = !kept || kept.override ? false : kept.id === HA_BAR;
     var done = function (r) {
       if (r.ok) {
         usesHaBar = keptHaBar || otherHaBar;
@@ -299,12 +296,11 @@ function setTo(n, id, clearFirst, before, otherHaBar, cb) {
         }
         cb(r);
       };
-      var writeId = id === HA_BAR ? OVERLAY_APP : id;
-      if (!clearFirst) return writeKey(n, writeId, finish);
+      if (!clearFirst) return writeKey(n, id, finish);
       writeKey(n, '', function (r) {
         if (!r.ok) return cb(r);
         usesHaBar = otherHaBar;
-        setTimeout(function () { writeKey(n, writeId, finish); }, clearFirstMs);
+        setTimeout(function () { writeKey(n, id, finish); }, clearFirstMs);
       });
     }
     if (id === HA_BAR && haBarAppFn) {

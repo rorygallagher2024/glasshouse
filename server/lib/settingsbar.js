@@ -24,9 +24,6 @@ var say = require('./say');
 var msg = say.msg;
 
 var APP = 'com.tvweb.settingsbar';
-var OVERLAY_APP = 'com.tvweb.overlay';
-var preloadEnabled = true;
-var onPokeFn = null;
 var LG_SETTINGS_APP = 'com.palm.app.settings';
 var SLEEP_VALUES = ['off', '10', '30', '60', '90', '120'];
 var SIMPLE_IDS = ['pictureMode', 'backlight', 'energySaving', 'eyeComfortMode', 'soundOutput'];
@@ -117,8 +114,6 @@ function init(opts) {
   if (typeof opts.delaysMs === 'number') {
     afterCloseMs = afterStartMs = afterSwitchOnMs = opts.delaysMs;
   }
-  if (typeof opts.preload === 'boolean') preloadEnabled = opts.preload;
-  if (typeof opts.onPoke === 'function') onPokeFn = opts.onPoke;
   failures = 0;
   running = null;
 }
@@ -140,14 +135,12 @@ function summary() {
 }
 
 function start() {
-  if (!preloadEnabled) return;
   if (sub || !lunaFn) return;
   sub = runningApps.watch(runningChanged);
   schedule(afterStartMs);
 }
 
 function poke() {
-  if (!preloadEnabled) { if (onPokeFn) onPokeFn(); return; }
   failures = 0;
   schedule(afterSwitchOnMs);
 }
@@ -289,7 +282,7 @@ function act(body, cb) {
 
 function open(cb) {
   if (!lunaFn) return cb({ ok: false, error: 'unavailable' });
-  lunaFn('com.webos.applicationManager/launch', { id: OVERLAY_APP, params: { glasshouse: 'settingsbar' } }, function (r) {
+  lunaFn('com.webos.applicationManager/launch', { id: APP, params: { glasshouse: 'settingsbar' } }, function (r) {
     cb({ ok: !!(r && r.returnValue), error: r && r.returnValue ? undefined : (r && r.errorText) || 'failed' });
   });
 }

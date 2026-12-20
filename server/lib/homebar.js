@@ -32,8 +32,6 @@ var util = require('./util');
 var msg = require('./say').msg;
 
 var APP = 'com.tvweb.homebar';
-var preloadEnabled = true;
-var onPokeFn = null;
 var AFTER_CLOSE_MS = 1200;
 var AFTER_START_MS = 5000;
 var AFTER_SWITCH_ON_MS = 5000;
@@ -41,7 +39,7 @@ var afterCloseMs = AFTER_CLOSE_MS, afterStartMs = AFTER_START_MS, afterSwitchOnM
 var LEAVE_POLL_MS = 100, LEAVE_WAIT_MS = 1500;
 var leavePollMs = LEAVE_POLL_MS, leaveWaitMs = LEAVE_WAIT_MS;
 var SKIP_CARD_APPS = {
-  'com.webos.app.home': true, 'com.tvweb.home': true, 'com.tvweb.overlay': true, 'com.tvweb.homebar': true,
+  'com.webos.app.home': true, 'com.tvweb.home': true, 'com.tvweb.homebar': true,
   'com.tvweb.inputbar': true, 'com.tvweb.habar': true, 'com.tvweb.settingsbar': true, 'com.tvweb.ask': true, 'com.tvweb.hacamera': true,
   'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true, 'com.tvweb.homeinput': true
 };
@@ -130,8 +128,6 @@ function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
   if (opts.stateDir) stateDir = opts.stateDir;
-  if (typeof opts.preload === 'boolean') preloadEnabled = opts.preload;
-  if (typeof opts.onPoke === 'function') onPokeFn = opts.onPoke;
   if (typeof opts.app === 'function') appFn = opts.app;
   if (typeof opts.setHomeKey === 'function') setHomeKeyFn = opts.setHomeKey;
   if (typeof opts.allowed === 'function') allowedFn = opts.allowed;
@@ -280,7 +276,6 @@ function disable(cb) {
 }
 
 function start() {
-  if (!preloadEnabled) return;
   if (sub || !lunaFn || !wanted()) return;
   // One subscription shared with the other bars (lib/running.js).
   sub = runningApps.watch(runningChanged, Subscription);
@@ -290,7 +285,6 @@ function start() {
 // The TV switched on.
 function poke() {
   if (!wanted()) return;
-  if (!preloadEnabled) { if (onPokeFn) onPokeFn(); return; }
   if (!sub) return start();
   schedule(afterSwitchOnMs);
 }
@@ -302,4 +296,4 @@ function keySet() {
 }
 
 module.exports = { init: init, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable,
-  enabled: enabled, wanted: wanted, status: status, runningChanged: runningChanged, APP: APP };
+  enabled: enabled, status: status, runningChanged: runningChanged, APP: APP };

@@ -549,7 +549,7 @@ step(function (next) {
       setTimeout(guard(function () {
         assert.strictEqual(tv.backlight, 60, 'the press steps at once');
         assert.strictEqual(launches.length, 1, 'the bar opens');
-        assert.strictEqual(launches[0].id, 'com.tvweb.overlay');
+        assert.strictEqual(launches[0].id, 'com.tvweb.inputbar');
         assert.deepEqual(launches[0].params, { glasshouse: 'osd', kind: 'brightness', level: 60, style: 'lg' });
         setTimeout(guard(function () {
           assert.ok(tv.backlight >= 80, 'held, it repeats: ' + tv.backlight);
@@ -997,7 +997,7 @@ step(function (next) {
   rk.setRemoteKey('netflix', 'open', 'com.webos.app.home', guard(function (s) {
     assert.ok(s.ok, s.error);
     assert.ok(rk.filterSource().indexOf('"activateType": "home", "launchType": "homeKey"') !== -1, 'opened as the Home key opens it');
-    assert.ok(rk.filterSource().indexOf('"glasshouse": overlayMode, "press": ++glasshouseBarPress') !== -1, 'homebar launch carries a per-press sequence number');
+    assert.ok(rk.filterSource().indexOf('"glasshouse": "bar", "press": ++glasshouseBarPress') !== -1, 'homebar launch carries a per-press sequence number');
     rk.setRemoteKey('netflix', 'lg', '', guard(function () {
       console.log('  ✓ a key can be set to Home, which the filter opens as the Home key does');
       rk.restore(guard(function () { next(); }));
@@ -1355,13 +1355,13 @@ step(function (next) {
              Key_webOS_USP: 1005, Key_webOS_InputSource: 1006 },
     Qt: { Key_Super_L: 2001, Key_Right: 3001 },
     global: {
-      isForegroundApp: function (id) { return front && id === 'com.tvweb.overlay'; },
+      isForegroundApp: function (id) { return front && id === 'com.tvweb.inputbar'; },
       sendKeyToFocusWindow: function (key, pressed, code) { focusKeys.push([key, pressed, code]); }
     }
   });
   assert.strictEqual(f.handle(1006, true, false), 'accepted');
   f.handle(1006, false, false);
-  assert.deepEqual(f.launched.map(function (l) { return l.id; }), ['com.tvweb.overlay'], 'opened while not in front');
+  assert.deepEqual(f.launched.map(function (l) { return l.id; }), ['com.tvweb.inputbar'], 'opened while not in front');
   front = true;
   f.handle(1006, true, false);
   f.handle(1006, true, true);
@@ -1451,9 +1451,9 @@ step(function (next) {
   f.handle(1006, true, false);
   f.handle(1006, false, false);
   f.handle(1006, true, false);
-  assert.deepEqual(f.launched.map(function (l) { return l.id; }), ['com.tvweb.overlay', 'com.tvweb.overlay']);
+  assert.deepEqual(f.launched.map(function (l) { return l.id; }), ['com.tvweb.homebar', 'com.tvweb.homebar']);
   var p1 = JSON.parse(f.launched[0].params), p2 = JSON.parse(f.launched[1].params);
-  assert.strictEqual(p1.glasshouse, 'homebar');
+  assert.strictEqual(p1.glasshouse, 'bar');
   assert.ok(p2.press > p1.press, 'each press numbered, as the Home key opens it, so a second press closes it');
   console.log('  ✓ the key opens Glasshouse Bar as the Home key does, a number for each press');
   assert.deepEqual(told.map(function (t) { return [t.method, t.url.replace(/:\d+\//, ':PORT/'), t.body.app, t.body.press]; }),
@@ -1522,7 +1522,7 @@ step(function (next) {
       f.timers.length = 0;
       tv.backlight = 50;
       f.handle(1004, true, false);
-      var opened = f.launched.filter(function (l) { return l.id === 'com.tvweb.overlay'; });
+      var opened = f.launched.filter(function (l) { return l.id === 'com.tvweb.inputbar'; });
       assert.strictEqual(opened.length, 1, 'the bar opens on the press');
       assert.deepEqual(JSON.parse(opened[0].params), { glasshouse: 'osd', kind: 'brightness', level: 60, style: 'lg' });
       tick();
@@ -1571,7 +1571,7 @@ step(function (next) {
             var f = loadFilter();
             tv.backlight = 50;
             f.handle(1004, true, false);
-            var opened = f.launched.filter(function (l) { return l.id === 'com.tvweb.overlay'; });
+            var opened = f.launched.filter(function (l) { return l.id === 'com.tvweb.inputbar'; });
             assert.strictEqual(JSON.parse(opened[0].params).style, 'horizontal', 'each press opens the bar in that style');
             f.handle(1004, false, false);
             rk.setBrightnessBarStyle('vertical', guard(function (v) {
@@ -1580,7 +1580,7 @@ step(function (next) {
               var f2 = loadFilter();
               tv.backlight = 50;
               f2.handle(1004, true, false);
-              var opened2 = f2.launched.filter(function (l) { return l.id === 'com.tvweb.overlay'; });
+              var opened2 = f2.launched.filter(function (l) { return l.id === 'com.tvweb.inputbar'; });
               assert.strictEqual(JSON.parse(opened2[0].params).style, 'vertical', 'and each press opens the bar in it');
               f2.handle(1004, false, false);
               rk.setBrightnessBarStyle('lg', guard(function (back) {
@@ -1742,7 +1742,7 @@ step(function (next) {
 
 // 'No bar': the keys still change the brightness, and nothing opens or stays on the TV for them.
 step(function (next) {
-  var barOpened = function (f) { return f.launched.filter(function (l) { return l.id === 'com.tvweb.overlay'; }); };
+  var barOpened = function (f) { return f.launched.filter(function (l) { return l.id === 'com.tvweb.inputbar'; }); };
   bar.calls.length = 0;
   bar.pokes = 0;
   bar.allowed = true;
@@ -1811,7 +1811,7 @@ step(function (next) {
 // webOS 4's filter reaches no view to draw the voice card in, so the press opens the input bar's app for it.
 step(function (next) {
   var src = rk.filterSource();
-  assert.ok(src.indexOf('applicationManager.launch("com.tvweb.overlay", JSON.stringify({ "glasshouse": "voice" }))') !== -1,
+  assert.ok(src.indexOf('applicationManager.launch("com.tvweb.inputbar", JSON.stringify({ "glasshouse": "voice" }))') !== -1,
     'with no card made, the press opens the bar\'s app to draw it');
   console.log('  \u2713 where no voice card can be made, the press opens the input bar\'s app for it');
   next();
