@@ -10,7 +10,9 @@
  * current, and a song is news only when it changes between two polls, so a
  * screen saver that starts in the middle of a song shows nothing until the
  * next one. A Sonos group plays the same song on each of its players: it is
- * shown once.
+ * shown once. A new song is shown only once it has played for CONFIRM_MS: a
+ * Sonos speaker reports a song as playing while Spotify hands it over, before
+ * anything plays, and at position 0.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -28,6 +30,8 @@ var FRESH_MS = 15000;
 // The same song from another player of a group within this is not news again.
 var SAME_MS = 15000;
 var COVER_WAIT_MS = 4000;
+// How long a new song must stay playing, its position moving, before it is shown.
+var CONFIRM_MS = 4000;
 
 var ha = null;
 var settingsFile = '';
@@ -37,6 +41,8 @@ var nowFn = Date.now;
 
 // The song each player was last seen playing, by entity id.
 var seen = {};
+// A new song not yet confirmed, by entity id: { key, since, rawPos, rawAt }.
+var pending = {};
 var lastPollAt = 0;
 var polling = false;
 var waiting = [];
@@ -52,6 +58,7 @@ function init(opts) {
   onChanged = opts.onChanged || function (on) { return on; };
   nowFn = opts.now || Date.now;
   seen = {};
+  pending = {};
   lastPollAt = 0;
   polling = false;
   waiting = [];
@@ -126,6 +133,7 @@ function save(patch, cb) {
     return cb({ ok: false, error: 'could not save: ' + e.message });
   }
   seen = {};
+  pending = {};
   if (active() !== wasActive) onChanged(active());
   cb(status());
 }
@@ -156,7 +164,9 @@ function songOf(id, r) {
     source: spotify ? 'spotify' : /sonos/i.test(id + ' ' + (a.device_class || '') + ' ' + (a.app_name || '')) ? 'sonos' : 'speaker',
     picture: !!(a.entity_picture || a.entity_picture_local),
     duration: duration > 0 ? duration : 0,
-    position: duration > 0 ? Math.min(position, duration) : 0
+    position: duration > 0 ? Math.min(position, duration) : 0,
+    rawPos: typeof a.media_position === 'number' ? a.media_position : null,
+    rawAt: posAt > 0 ? posAt : null
   };
 }
 
@@ -191,10 +201,13 @@ function announce(id, song, done) {
 function answer() {
   var out = { ok: true, enabled: active(), seconds: settings.seconds };
   if (current && nowFn() - current.at < FRESH_MS) {
+    var age = nowFn() - current.at;
     out.item = {
       id: current.id, title: current.title, artist: current.artist, album: current.album, where: current.where,
-      source: current.source, cover: current.cover, duration: current.duration, position: current.position,
-      age: nowFn() - current.at
+      source: current.source, cover: current.cover, duration: current.duration,
+      // Where the song is now, not where it was when it was announced.
+      position: current.duration > 0 ? Math.min(current.duration, current.position + age / 1000) : 0,
+      age: age
     };
   }
   return out;
@@ -225,10 +238,25 @@ function poll(cb) {
   function compare() {
     var news = null;
     for (var i = 0; i < ids.length; i++) {
-      var song = songOf(ids[i], results[ids[i]]);
-      var was = seen[ids[i]];
-      seen[ids[i]] = song ? song.key : '';
-      if (!fresh && song && was !== undefined && was !== song.key && !news) news = { id: ids[i], song: song };
+      var id = ids[i];
+      var song = songOf(id, results[id]);
+      var was = seen[id];
+      if (!song || fresh || was === undefined || was === song.key) {
+        seen[id] = song ? song.key : '';
+        delete pending[id];
+        continue;
+      }
+      var wait = pending[id];
+      if (!wait || wait.key !== song.key || stalled(wait, song)) {
+        pending[id] = { key: song.key, since: now, rawPos: song.rawPos, rawAt: song.rawAt };
+        continue;
+      }
+      wait.rawPos = song.rawPos;
+      wait.rawAt = song.rawAt;
+      if (now - wait.since < CONFIRM_MS) continue;
+      seen[id] = song.key;
+      delete pending[id];
+      if (!news) news = { id: id, song: song };
     }
     if (news) announce(news.id, news.song, reply);
     else reply();
@@ -240,6 +268,13 @@ function poll(cb) {
     waiting = [];
     for (var j = 0; j < list.length; j++) list[j](out);
   }
+}
+
+// A player that reported a new position no further on than before is not
+// playing, whatever its state says.
+function stalled(wait, song) {
+  return wait.rawPos !== null && song.rawPos !== null && wait.rawAt !== null && song.rawAt !== null &&
+    song.rawAt !== wait.rawAt && song.rawPos <= wait.rawPos;
 }
 
 // The cover of the song with this id, while it is the last one: { body, type } or null.

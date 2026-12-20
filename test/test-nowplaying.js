@@ -75,10 +75,15 @@ var steps = [
       assert.strictEqual(r.enabled, true);
       assert.strictEqual(r.item, undefined, 'a song already playing is not news');
       clock += 2500;
-      states['media_player.living_room'] = playing('Second', 'Artist B', { media_duration: 200, media_position: 10,
+      states['media_player.living_room'] = playing('Second', 'Artist B', { media_duration: 200, media_position: 6,
         media_position_updated_at: new Date(clock - 2000).toISOString() });
-      np.poll(function (r2) {
-        assert.ok(r2.item, 'a new song is news');
+      np.poll(function (r1) {
+        assert.strictEqual(r1.item, undefined, 'a new song is not news until it has played a while');
+        clock += 4000;
+        states['media_player.living_room'] = playing('Second', 'Artist B', { media_duration: 200, media_position: 10,
+          media_position_updated_at: new Date(clock - 2000).toISOString() });
+        np.poll(function (r2) {
+        assert.ok(r2.item, 'a new song is news once it has played');
         assert.strictEqual(r2.item.title, 'Second');
         assert.strictEqual(r2.item.artist, 'Artist B');
         assert.strictEqual(r2.item.where, 'Living room');
@@ -87,7 +92,12 @@ var steps = [
         var c = np.coverFor(r2.item.id);
         assert.ok(c && c.type === 'image/jpeg' && c.body.length === 4);
         assert.strictEqual(np.coverFor(r2.item.id + 1), null);
-        done();
+        clock += 3000;
+        np.poll(function (r3) {
+          assert.ok(Math.abs(r3.item.position - 15) < 0.01, 'the card is told where the song is now');
+          done();
+        });
+        });
       });
     });
   },
@@ -103,6 +113,33 @@ var steps = [
         assert.strictEqual(r.item.where, 'Living room', 'still the first');
         assert.strictEqual(pictures, before, 'no second cover fetched');
         done();
+      });
+    });
+  },
+  // A Sonos speaker reports a song as playing for a moment while Spotify
+  // hands it over, then paused: not news. Nor is one whose position, when
+  // the speaker reports it again, has not moved.
+  function (done) {
+    clock += 5000;
+    states['media_player.living_room'] = playing('Queued', 'Artist Q', { media_duration: 120, media_position: 0,
+      media_position_updated_at: new Date(clock).toISOString() });
+    np.poll(function (r) {
+      assert.ok(!r.item || r.item.title !== 'Queued');
+      clock += 2500;
+      states['media_player.living_room'] = { state: 'paused', attributes: { media_title: 'Queued', media_artist: 'Artist Q' } };
+      np.poll(function (r2) {
+        assert.ok(!r2.item || r2.item.title !== 'Queued', 'a song handed over but not started is not shown');
+        var step = 0;
+        (function next() {
+          clock += 2500;
+          states['media_player.living_room'] = playing('Stuck', 'Artist S', { media_duration: 120, media_position: 0,
+            media_position_updated_at: new Date(clock).toISOString() });
+          np.poll(function (r3) {
+            assert.ok(!r3.item || r3.item.title !== 'Stuck', 'a song whose position does not move is not shown');
+            if (++step < 4) return next();
+            done();
+          });
+        })();
       });
     });
   },
@@ -127,6 +164,8 @@ var steps = [
       np.poll(function () {
         clock += 2500;
         states['media_player.spotify_mathias'] = playing('Fifth', 'Artist D', { source: 'Living room', friendly_name: 'Spotify Mathias' });
+        np.poll(function () {
+        clock += 4000;
         np.poll(function (r) {
           assert.strictEqual(r.item.title, 'Fifth');
           assert.strictEqual(r.item.where, 'Spotify · Living room');
@@ -137,6 +176,7 @@ var steps = [
             assert.strictEqual(r2.item, undefined, 'after a long gap the song is learnt again, not shown');
             done();
           });
+        });
         });
       });
     });
