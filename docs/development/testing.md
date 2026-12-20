@@ -14,7 +14,7 @@ a redacted diagnostics download when the memory sample fails.
 
 `test-ha.js` also checks that Home Assistant receives the TV display state, wake reason, and live IPTV programme metadata. It checks every known power state against the display enum, unknown readings, empty IPTV values and removal of retained sensor discovery when the media player is published.
 
-`test-home-iptv-seam.js` checks that moving between visible guide programmes reuses their rows, that a channel with no listings still gets a highlight, and that scrolling brings in new rows. It also checks that expired listings are released while the guide is closed and refreshed while open.
+`test-home-iptv-seam.js` checks that moving between visible guide programmes reuses their rows, that a channel with no listings still gets a highlight, and that scrolling brings in new rows. It checks the default and custom selection styles. The browser check measures the 1324 px timeline and checks the selected title and time against the light fill. The seam test also checks that expired listings are released while the guide is closed and refreshed while open.
 
 `test-screensaver-preview.js` checks that gallery previews leave the selection in place, refuse to start in standby, dismiss an idle saver before launching, and remove the temporary copy when dismissed.
 

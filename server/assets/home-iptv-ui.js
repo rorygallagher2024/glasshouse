@@ -2320,9 +2320,9 @@
         var day = t0 === guide.start || new Date(t0).getHours() + new Date(t0).getMinutes() === 0 ? guideDay(t0) : '';
         times += '<span style="left:' + Math.round((t0 - guide.start) * k) + 'px">' + esc((day ? day + ' ' : '') + hm(new Date(t0))) + '</span>';
       }
-      if (onRecTab()) { $('guide').className = ''; renderRecordings(); return false; }
-      var plain = guideIsPlainList();
-      $('guide').className = plain ? 'plain' : '';
+      var plain = guideIsPlainList(), layout = h.layout() || {};
+      $('guide').className = (plain ? 'plain ' : '') + (layout.tileHighlight ? 'custom-fill' : 'light-fill');
+      if (onRecTab()) { renderRecordings(); return false; }
       $('gTimes').innerHTML = plain ? '' : times;
       if (guide.row < guide.top) guide.top = guide.row;
       if (guide.row >= guide.top + visible) guide.top = guide.row - visible + 1;
@@ -2469,8 +2469,9 @@
     function renderGuideStrip() {
       if (onRecTab()) return renderRecStrip();
       var it = guide.list[guide.row], p = it && !guide.tabs ? guideFocus(it) : null;
-      $('source').className = it ? '' : 'none';
-      $('srcKind').textContent = p && p.start <= Date.now() && Date.now() < p.end ? t('home.tv.onNow', 'On now')
+      var now = Date.now(), live = p && p.start <= now && now < p.end;
+      $('source').className = !it ? 'none' : live ? 'on-air' : '';
+      $('srcKind').textContent = live ? t('home.tv.onNow', 'On now')
         : inArchive(it, p) ? t('home.tv.archiveKind', 'From the archive: OK plays it')
         : p && p.start > Date.now() ? (hasReminder(it, p) ? t('home.tv.reminderKind', 'Reminder set: OK takes it off') : t('home.tv.remindKind', 'Still to come: OK sets a reminder'))
         : it && it.radio ? t('home.tvm.bandRadio', 'Radio')

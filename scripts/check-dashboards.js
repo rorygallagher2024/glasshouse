@@ -4937,6 +4937,12 @@ async function visitHomeInternetTv(browser, base, problems) {
     await key(457);
     await page.waitForSelector('#guide .gc b');
     if (await page.locator('#guide .gc b').first().textContent() !== 'The World This Weekend') fail('the guide did not show the schedule');
+    const guideFocus = await page.locator('#gBody .gc.focus').evaluate(el => ({
+      fill: getComputedStyle(el).backgroundColor, title: getComputedStyle(el.querySelector('b')).color,
+      time: getComputedStyle(el.querySelector('i')).color, lane: el.parentElement.offsetWidth
+    }));
+    if (guideFocus.fill !== 'rgb(245, 246, 247)' || guideFocus.title !== 'rgb(17, 18, 20)' ||
+        guideFocus.time !== 'rgb(64, 67, 73)' || guideFocus.lane !== 1324) fail('guide selection or timeline changed: ' + JSON.stringify(guideFocus));
     const guideRow = () => page.locator('#gBody .gr.focus').getAttribute('data-g');
     await key(34);
     await waitUntil(page, async () => await guideRow() === '1');

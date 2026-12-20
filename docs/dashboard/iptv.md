@@ -158,9 +158,9 @@ Moving the highlight within the visible rows updates the programme and preview i
 
 Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible on the IPTV row (even if none are on it):
 
-![The guide on a C2: BBC News on BBC Two in focus and previewing at the top, and the lineup's channels with their logos down the left over two and a half hours](../screenshots/iptv-home-guide.jpg)
+![IPTV Guide with sample channels and Wild Atlantic selected](../screenshots/iptv-guide-graphite.jpg)
 
-* **EPG grid view:** Selecting **IPTV Guide** (or pressing **Info** while on the IPTV row) displays a 2.5-hour programme timeline starting 30 minutes before the current time, marked with an amber vertical line at the current time. A channel without listings says **No listings**. Under each channel's name are its number and picture quality, which tell two copies of a channel apart. Where none of a tab's channels has listings, such as radio stations or pay-per-view events, the guide hides the time ruler and lists the channels alone, full width. A title too long for its cell or for the top strip runs along to its end and back once its programme has stood in focus for a moment.
+* **EPG grid view:** Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The green line marks the current time. Programmes on now have a brighter background. A light selection highlights the programme in focus, with a matching mark beside its channel. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
 * **Navigation:**
     * **Up / Down:** Moves through channels at the current time slot. The Magic Remote's wheel does the same, a row a notch.
     * **Left / Right:** Scrolls horizontally through time (from 2 hours in the past up to 24 hours ahead, or further back where a channel has an archive, below).

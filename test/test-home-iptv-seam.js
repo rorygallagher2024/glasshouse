@@ -159,6 +159,7 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     { title: 'Two', start: start + 1800000, end: start + 3600000 }
   ] };
   api.renderGuide();
+  assert.ok(hasClass(h.$('guide'), 'light-fill'), 'the default guide uses dark text on a light selection');
   var original = grid.children;
   api.guideKey(h.KEY.down);
   assert.strictEqual(grid.children, original, 'moving within the rows keeps the existing elements');
@@ -173,6 +174,9 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.strictEqual(draws, 2, 'scrolling draws the new visible rows');
   assert.deepEqual(grid.children.map(function (r) { return r.getAttribute('data-g'); }), ['1', '2', '3']);
   assert.ok(hasClass(grid.children[2], 'focus'));
+  h.layout = function () { return { tileHighlight: '#1c4f82' }; };
+  api.renderGuide();
+  assert.ok(hasClass(h.$('guide'), 'custom-fill'), 'a custom tile highlight replaces the light selection');
   console.log('  ✓ guide focus moves in place within a viewport and redraws when it scrolls');
 
   var tick = new Function('iptv', 'Date', 'document', 'renderNow', 'updateWall',
