@@ -16,6 +16,10 @@
  * elsewhere. The page asks every second whether its question still stands,
  * and closes when it does not.
  *
+ * "look": "corner" draws it as a smaller card in the bottom right corner,
+ * with Glasshouse's mark, as the update question does; the card in the
+ * middle of the screen otherwise.
+ *
  * "keyDelay": 2 has the card ignore the remote for its first 2 seconds (up
  * to 10), so a key pressed just as it comes up, meant for the app behind it,
  * neither answers nor dismisses it. Without it the card takes keys at once.
@@ -107,7 +111,8 @@ function parse(raw) {
       options: options,
       focus: focus,
       timeout: timeout,
-      keyDelay: keyDelay
+      keyDelay: keyDelay,
+      look: q.look === 'corner' ? 'corner' : 'middle'
     }
   };
 }
@@ -201,7 +206,8 @@ function current(token) {
   return {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message,
     options: pending.options, focus: pending.focus, timeout: pending.timeout,
-    keyDelay: pending.keyDelay || 0
+    keyDelay: pending.keyDelay || 0,
+    look: pending.look || 'middle'
   };
 }
 
