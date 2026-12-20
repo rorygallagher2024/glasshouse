@@ -42,10 +42,10 @@
 #player{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:5;display:none}
 .playing #player{display:block}
 #band{position:absolute;left:76px;right:76px;bottom:52px;z-index:1;padding:28px 40px 24px;border-radius:24px;
-  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;background:linear-gradient(110deg,rgba(34,35,38,.97),rgba(13,14,16,.96));
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;background:#18191b;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);opacity:0;visibility:hidden;
   -webkit-transition:opacity .2s,visibility 0s .2s;transition:opacity .2s,visibility 0s .2s}
-.blue-grey #band{background:linear-gradient(110deg,rgba(42,54,69,.97),rgba(15,21,30,.96))}
+.blue-grey #band{background:#181f29}
 #player.band #band{opacity:1;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
 #band .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 #bdHead,#bdLine,#bdNext{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;white-space:nowrap}
