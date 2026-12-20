@@ -35,6 +35,8 @@ var hits = {};
 // Two transport stream packets: sync byte, then filler.
 var TS_BYTES = Buffer.concat([0, 1].map(function () { var b = Buffer.alloc ? Buffer.alloc(188, 0xff) : new Buffer(188); b.fill(0xff); b[0] = 0x47; return b; }));
 var goQuiet = false, goQuietRest = false;
+// A provider's channel with two sound tracks, sent in place of TS_BYTES while set.
+var TOKEN_BODY = null;
 // "NEXT | HARBOUR - QUAY | Sat 05 Dec 12:10 UTC | XX: PPV 3": an event channel's name, its start in UTC.
 function eventName(start) {
   var d = new Date(start), two = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -185,6 +187,7 @@ var provider = http.createServer(function (req, res) {
     res.writeHead(200, { 'Content-Type': 'video/mp2t' });
     // A provider going quiet without closing: the first packet, then nothing.
     if (goQuiet) { goQuiet = false; return res.write(TS_BYTES.slice(0, 188)); }
+    if (TOKEN_BODY) return res.end(TOKEN_BODY);
     return res.end(goQuietRest ? TS_BYTES.slice(188) : TS_BYTES);
   }
   if (/^\/xmltv\.php/.test(u) && u.indexOf('username=canary-user&password=canary-pass') === -1) { res.writeHead(401); return res.end('no'); }
@@ -1033,6 +1036,75 @@ step('an MPEG-TS channel is relayed for Home\'s own player, following the panel\
               done();
             });
           });
+        });
+      });
+    });
+  });
+});
+
+// A provider's MPEG-TS channel: PAT, a PMT with H.264, German AAC and English AC-3, then a packet of each.
+function twoSoundStream() {
+  var tsaudio = require('../server/lib/iptv-tsaudio');
+  var blank = function () { var b = Buffer.alloc ? Buffer.alloc(188) : new Buffer(188); b.fill(0xff); b[0] = 0x47; return b; };
+  var section = function (pid, body) {
+    var b = blank();
+    b[1] = 0x40 | (pid >> 8); b[2] = pid & 0xff; b[3] = 0x10; b[4] = 0;
+    var bytes = body.slice(), length = bytes.length - 3 + 4;
+    bytes[1] = 0xb0 | (length >> 8); bytes[2] = length & 0xff;
+    for (var i = 0; i < bytes.length; i++) b[5 + i] = bytes[i];
+    b.writeUInt32BE(tsaudio.crc32(b, 5, 5 + bytes.length), 5 + bytes.length);
+    return b;
+  };
+  var es = function (type, pid, d) { return [type, 0xe0 | (pid >> 8), pid & 0xff, 0xf0, d.length].concat(d); };
+  var lang = function (c) { return [0x0a, 4, c.charCodeAt(0), c.charCodeAt(1), c.charCodeAt(2), 0]; };
+  var data = function (pid, fill) { var b = blank(); b[1] = 0x40 | (pid >> 8); b[2] = pid & 0xff; b[3] = 0x10; b.fill(fill, 4); return b; };
+  var pat = section(0, [0x00, 0, 0, 0, 1, 0xc1, 0, 0, 0, 1, 0xe1, 0x00]);
+  var pmt = section(0x100, [0x02, 0, 0, 0, 1, 0xc1, 0, 0, 0xe1, 0x01, 0xf0, 0]
+    .concat(es(0x1b, 0x101, [])).concat(es(0x0f, 0x102, lang('deu'))).concat(es(0x81, 0x103, lang('eng'))));
+  // Two of each: the relay holds a stream's latest PES until the next starts (lib/iptv-splice).
+  return Buffer.concat([pat, pmt, data(0x101, 1), data(0x102, 2), data(0x103, 3), data(0x101, 1), data(0x102, 2), data(0x103, 3)]);
+}
+
+step('a provider\'s MPEG-TS channel offers its sound tracks to Home\'s player, and sends the one chosen alone', function (done) {
+  iptv.search(xc, 'harbour sport 1', '', function (s) {
+    var c = s.channels[0];
+    assert.equal(iptv.setOutput({ pl: xc, key: c.key, output: 'ts' }).ok, true);
+    TOKEN_BODY = twoSoundStream();
+    var relayServer = http.createServer(function (req, res) {
+      var q = urlLib.parse(req.url, true).query;
+      iptv.relay(String(q.pl || ''), String(q.key || ''), req, res, '', iptv.soundPick({ audio: q.audio, lang: q.lang }));
+    });
+    function get(p, cb) {
+      http.get({ host: '127.0.0.1', port: relayServer.address().port, path: p, agent: false }, function (res) {
+        var parts = [];
+        res.on('data', function (d) { parts.push(d); });
+        res.on('end', function () { cb(res.statusCode, Buffer.concat(parts)); });
+      });
+    }
+    function pidsOf(buf) {
+      var out = [];
+      for (var i = 0; i + 188 <= buf.length; i += 188) out.push(((buf[i + 1] & 0x1f) << 8) | buf[i + 2]);
+      return out;
+    }
+    iptv.playUrl(xc, c.key, false, function (stream) {
+      assert.strictEqual(stream.tracks, 'mse', 'Home\'s player lists the relay\'s tracks');
+      assert.ok(/\.ts$/.test(stream.url), 'the TV\'s player keeps the provider\'s link');
+      relayServer.listen(0, '127.0.0.1', function () {
+        get(stream.relay, function (code, body) {
+          assert.equal(code, 200);
+          assert.deepEqual(pidsOf(body), [0, 0x100, 0x101, 0x102, 0x103], 'nothing chosen, every track as sent');
+          iptv.playUrl(xc, c.key, false, function (picked) {
+            assert.equal(picked.relay, stream.relay + '&audio=259', 'the track chosen goes in the relay\'s link');
+            get(picked.relay, function (code2, body2) {
+              assert.equal(code2, 200);
+              assert.deepEqual(pidsOf(body2), [0, 0x100, 0x101, 0x103], 'German left out, English kept');
+              var t = iptv.tracks(xc, c.key);
+              assert.ok(!t || !t.audio || t.audio.length === 2, 'the tracks read, while a relay holds them');
+              TOKEN_BODY = null;
+              relayServer.close();
+              done();
+            });
+          }, '', { audio: '259' });
         });
       });
     });

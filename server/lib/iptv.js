@@ -2734,7 +2734,9 @@ function relayStream(id, key, req, res, as, pick) {
   var splice = tuner || login ? null : new Splice();
   // A tuner's channel: its sound tracks read, and the one chosen kept (lib/iptv-tsaudio).
   // The encoder's stream has a program of its own (1), not the channel's.
-  var sound = tuner ? new TsAudio(pick, p.kind === 'hdhomerun' || s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
+  // A provider's MPEG-TS channel for Home's own player too, which plays one sound track:
+  // the one chosen is all it is sent. A provider's stream carries one program.
+  var sound = tuner ? new TsAudio(pick, p.kind === 'hdhomerun' || s.output === 'transcode' ? 0 : enigma2Program(s.url)) : login ? null : new TsAudio(pick, 0);
   var reader = sound ? relayTracks(id + ':' + key, sound) : null;
   // One bounded log entry per tune. Separate waiting for HTTP, transport
   // bytes and the first packets ready for the TV's player.
@@ -2867,6 +2869,8 @@ function relayStream(id, key, req, res, as, pick) {
         if (upstream !== mine || closed) return;
         if (tune && tune.firstMs === undefined) tune.firstMs = nowMs() - requestedAt;
         var out = splice ? splice.feed(chunk) : sound ? sound.feed(chunk) : chunk;
+        // After the join, which passes whole packets: a reconnect leaves the sound tracks' reader nothing half read.
+        if (splice && sound && out && out.length) out = sound.feed(out);
         if (radio) out = out && out.length ? radio.feed(out) : null;
         if (out && out.length) {
           sentAt = nowMs();
@@ -3001,6 +3005,16 @@ function deliverStream(id, key, full, s, cb) {
   if (local) { s.url = local; s.timeshift = true; return cb(s); }
   // Home's own player reads MPEG-TS through the relay (relayStream); the TV's player takes s.url.
   if (s.format === 'ts' && !(owner && owner.kind === 'enigma2') && (RELAY_HTTPS || !/^https:/i.test(s.url))) s.relay = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + (s.as ? '&as=' + s.as : '');
+  /*
+   * A provider's MPEG-TS channel: Home's own player plays one sound track, so
+   * the relay reads them and sends the one chosen alone (lib/iptv-tsaudio).
+   * tracks 'mse': the relay's list holds only while Home's player reads it;
+   * the TV's player, given the provider's own link, lists them itself.
+   */
+  if (s.relay && !(owner && owner.kind === 'hdhomerun')) {
+    s.relay += soundQuery(s.pick);
+    s.tracks = 'mse';
+  }
   function live() {
     if (owner && owner.kind === 'hdhomerun') {
       s.hdhomerun = true;

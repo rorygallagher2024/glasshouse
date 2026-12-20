@@ -845,12 +845,16 @@
         };
         var openNative = function () {
           tvStream.engine = 'native';
+          // The TV's player takes the provider's own link and lists its sound tracks itself.
+          if (r.tracks === 'mse') tvStream.serverTracks = false;
           v.src = src;
           v.load();
           playNow();
         };
         var openMse = function () {
           tvStream.engine = 'mse';
+          // A provider's MPEG-TS channel: the relay's sound tracks, as Home's player reads the relay.
+          if (r.tracks === 'mse') tvStream.serverTracks = true;
           var gotData = false;
           var mpegts = /** @type {any} */ (window).mpegts;
           var m = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: location.protocol + '//' + location.host + r.relay }, {
