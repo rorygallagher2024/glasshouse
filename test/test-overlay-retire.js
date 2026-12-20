@@ -7,8 +7,11 @@ var retire = require('../server/lib/overlay-retire');
 
 console.log('Running test-overlay-retire.js ...');
 
+var made = 0;
 function appsDir(ids) {
-  var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'overlay-retire-'));
+  // mkdtempSync is newer than node 0.12.
+  var dir = path.join(os.tmpdir(), 'overlay-retire-' + process.pid + '-' + (++made));
+  fs.mkdirSync(dir);
   ids.forEach(function (id) { fs.mkdirSync(path.join(dir, id)); });
   return dir;
 }
