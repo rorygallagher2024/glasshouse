@@ -944,6 +944,8 @@
  "home.showLastDesc": {"from": "At the top of Glasshouse Home and on the input it was on: what the TV last showed.", "text": "En haut de Glasshouse Home et sur l'entrée où c'était affiché : ce que la TV a montré en dernier."},
  "home.showTvLogos": {"from": "Channel logos", "text": "Logos des chaînes"},
  "home.showTvLogosDescName": {"from": "On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.", "text": "Sur IPTV : le logo de chaque chaîne fourni par la playlist. Désactivé affiche le nom de la chaîne à sa place."},
+ "home.tvLogoColours": {"text": "Logos dans leurs propres couleurs", "from": "Logos in their own colours"},
+ "home.tvLogoColoursDesc": {"text": "Désactivé dessine chaque logo d'une seule couleur claire, pour qu'ils s'accordent. Activé garde leurs propres couleurs. Un logo sombre reste clair dans les deux cas, car il ne se verrait pas sur du noir.", "from": "Off draws each logo in one light colour, so they match. On keeps their own colours. A dark logo stays light either way, as it would not show on black."},
  "home.shown": {"from": "Shown", "text": "Affichée"},
  "home.sort": {"from": "Order", "text": "Ordre"},
  "home.sortCustom": {"from": "Your order", "text": "Votre ordre"},
