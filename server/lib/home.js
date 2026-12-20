@@ -447,6 +447,7 @@ var stateDir = '/var/lib/tvweb';
 var webosVersion = null;
 // A webOS TV Lite build (os_info.json's webos_name), where the takeover is refused.
 var webosLite = false;
+var samrescanMod = null;
 /*
  * LG's Flutter Home (webOS 11) kept from coming back while Glasshouse
  * Home has its place. On a G3 (webOS 11.2.0, #1042) the preload manager started
@@ -3587,12 +3588,31 @@ function copy(o) { return JSON.parse(JSON.stringify(o)); }
 // of its full-screen card the moment the web app under LG's id is launched
 // (StarfishViewStateController.qml, closeByAppId reason windowPolicy), before
 // the page loads, so the takeover never shows.
+// And webOS 7 where sam can be made to read its apps again only by restarting
+// it (an A2, OLED55A26LA, on 7.3.0: no profile.blockedAppList in its binary
+// and no blockSystemApp). After that restart LG's video output service no
+// longer follows the app in front, so each input's picture settings stopped
+// being applied until a reboot (#1698).
 function isStandalone() {
-  return /^[23456]\./.test(String(webosVersion || '')) || liteSeven();
+  return /^[23456]\./.test(String(webosVersion || '')) || sevenStandalone();
 }
 
-function liteSeven() {
-  return webosLite && /^7\./.test(String(webosVersion || ''));
+function sevenStandalone() {
+  if (!/^7\./.test(String(webosVersion || ''))) return false;
+  return webosLite || samCannotReread();
+}
+
+// Whether sam has neither the nudge nor the block and release (lib/samrescan),
+// read once. false where that cannot be told.
+var cannotReread = null;
+function samCannotReread() {
+  if (cannotReread !== null) return cannotReread;
+  var r = samrescanMod;
+  if (!r || typeof r.canRereadApp !== 'function' || typeof r.readsList !== 'function') return false;
+  var reads = r.readsList();
+  if (reads === null) return false;
+  cannotReread = !reads && !r.canRereadApp();
+  return cannotReread;
 }
 
 /*
@@ -3613,7 +3633,7 @@ function homeKeyRead() {
  * Home after every app (#1454).
  */
 function lgHomeOpensOnClose() {
-  return /^[56]\./.test(String(webosVersion || '')) || liteSeven();
+  return /^[56]\./.test(String(webosVersion || '')) || sevenStandalone();
 }
 
 
@@ -5621,6 +5641,8 @@ function init(opts) {
   });
   webosVersion = opts.webosVersion || null;
   webosLite = opts.webosLite === true;
+  samrescanMod = opts.samrescan || null;
+  cannotReread = null;
   lgHomeWatchMs = opts.lgHomeWatchMs || LG_HOME_WATCH_MS;
   wakeSettleMs = typeof opts.wakeSettleMs === 'number' ? opts.wakeSettleMs : WAKE_SETTLE_MS;
   lgHomeWakeMs = typeof opts.lgHomeWakeMs === 'number' ? opts.lgHomeWakeMs : LG_HOME_WAKE_MS;
