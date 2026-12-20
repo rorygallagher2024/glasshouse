@@ -59,6 +59,7 @@ var GUIDE_LINEUP_DESC = 160;
 // nownext.json: from an hour back, for a programme still running, to this far ahead.
 var NOWNEXT_AHEAD_MS = 6 * 3600000;
 var NOWNEXT_BACK_MS = 3600000;
+var NOWNEXT_LIMIT = 12;
 // The guide's window: what the grid can show.
 var GUIDE_BACK_MS = 2 * 3600000;
 // A channel with an archive keeps its past programmes as far back as the provider keeps them, to this many days.
@@ -1140,25 +1141,39 @@ function writeSchedule(dir, progs, now, carried) {
 
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
+// Keep recent history separate so a run of short shows cannot crowd out
+// the current programme or the next one. One extra entry signals a refresh.
+function nowNextWindow(programmes, now, history, ahead) {
+  var past = [], upcoming = [];
+  programmes.forEach(function (p) {
+    if (p.stop <= now) {
+      if (p.stop > now - NOWNEXT_BACK_MS) past.push(p);
+    } else if (p.start < now + NOWNEXT_AHEAD_MS && upcoming.length <= ahead) upcoming.push(p);
+  });
+  return { past: past.slice(Math.max(0, past.length - history)), upcoming: upcoming };
+}
+
 function writeNowNext(dir, progs, now) {
-  var to = now + NOWNEXT_AHEAD_MS;
-  var perChannel = 12, text;
+  var from = now - NOWNEXT_BACK_MS, to = now + NOWNEXT_AHEAD_MS;
+  var history = NOWNEXT_LIMIT, perChannel = NOWNEXT_LIMIT, text;
   for (;;) {
     var ch = {}, refreshAt = to - 3600000;
     Object.keys(progs).forEach(function (key) {
-      var list = progs[key].filter(function (p) { return p.stop > now && p.start < to; });
+      var window = nowNextWindow(progs[key], now, history, perChannel);
       // A dozen short programmes may cover far less than the six-hour window.
       // Rebuild from disk before the last cached programme starts, even after
       // the byte limit has reduced the number kept for each channel.
-      if (list.length > perChannel) {
-        list.length = perChannel;
-        refreshAt = Math.min(refreshAt, Math.max(now + 60000, list[perChannel - 1].start - 120000));
+      if (window.upcoming.length > perChannel) {
+        window.upcoming.pop();
+        refreshAt = Math.min(refreshAt, Math.max(now + 60000, window.upcoming[perChannel - 1].start - 120000));
       }
+      var list = window.past.concat(window.upcoming);
       if (list.length) ch[key] = list.map(function (p) { return [p.start, p.stop, parse.clip(p.title, 80)]; });
     });
-    text = JSON.stringify({ at: now, from: now, to: to, refreshAt: refreshAt, ch: ch });
+    text = JSON.stringify({ at: now, from: from, to: to, refreshAt: refreshAt, ch: ch });
     if (Buffer.byteLength(text, 'utf8') <= CEIL.nownextBytes || perChannel <= 2) break;
-    perChannel = Math.max(2, Math.floor(perChannel / 2));
+    if (history) history = Math.floor(history / 2);
+    else perChannel = Math.max(2, Math.floor(perChannel / 2));
   }
   writeLimited(path.join(dir, 'nownext.json'), text, CEIL.nownextBytes);
 }
@@ -1686,7 +1701,8 @@ function enigma2EpgJob(cb) {
       own = tidy(own, shiftOf[key] || 0);
       if (!own.length) return;
       writeChannelDays(job.tmp, key, own);
-      nn[key] = own.filter(function (p) { return p.stop > now && p.start < now + NOWNEXT_AHEAD_MS; }).slice(0, 13);
+      var window = nowNextWindow(own, now, NOWNEXT_LIMIT, NOWNEXT_LIMIT);
+      nn[key] = window.past.concat(window.upcoming);
     });
   }
 

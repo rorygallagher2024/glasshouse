@@ -18,6 +18,7 @@
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Käynnistimen taustakuva"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Valitse kuva"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Yksivärinen"},
+ "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Lisäohjelmaopas {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Lisää ohjelmaoppaita puuttuville kanaville"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Palauta alkuperäinen"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG tai WebP, enintään 25 Mt. Kuva tallennetaan vain tälle käynnistimelle."},

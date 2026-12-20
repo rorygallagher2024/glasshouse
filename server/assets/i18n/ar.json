@@ -18,6 +18,7 @@
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "خلفية المشغّل"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "اختيار صورة"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "لون موحّد"},
+ "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "دليل إضافي {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "أدلة إضافية للقنوات المفقودة"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "استعادة الخلفية الأصلية"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "صورة JPEG أو PNG أو WebP بحجم يصل إلى 25 ميغابايت. تُحفظ الصورة لهذا المشغّل فقط."},

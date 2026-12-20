@@ -1039,7 +1039,7 @@ function homeTvFormHtml() {
       <summary>${esc(t('home.tv.fallbackGuides', 'More guides for missing channels'))}</summary>
       ${[0, 1, 2].map(i => {
         const saved = p && p.extraGuides && p.extraGuides[i];
-        return field('home-tv-extra-' + i, t('home.tv.guideLink', 'Guide link (optional)') + ' ' + (i + 2), 'url', saved ? keep : 'XMLTV') +
+        return field('home-tv-extra-' + i, t('home.tv.extraGuide', 'Extra guide {n}', { n: i + 1 }), 'url', saved ? keep : 'XMLTV') +
           (saved ? `<label><input type="checkbox" id="home-tv-remove-${i}"> ${esc(t('home.tv.remove', 'Remove'))} ${i + 2}</label>` : '');
       }).join('')}
     </details>` : ''}

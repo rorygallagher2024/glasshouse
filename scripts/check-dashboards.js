@@ -4993,6 +4993,8 @@ async function visitIptvFirstRun(browser, base, problems) {
     await page.fill('#home-tv-server', '192.0.2.10');
     await page.fill('#home-tv-guide', 'https://example.org/main.xml');
     await page.locator('details.home-tv-field summary').click();
+    const labels = await page.locator('details.home-tv-field label.home-tv-field > span').allTextContents();
+    if (labels.join('|') !== 'Extra guide 1|Extra guide 2|Extra guide 3') fail('unexpected guide labels: ' + labels);
     await page.fill('#home-tv-extra-0', 'https://example.org/extra.xml.gz');
     await page.locator('#iptvpane button:has-text("Add and read it")').click();
     if (!await waitUntil(page, () => posts.length > 1) || posts[1].guide !== 'https://example.org/main.xml' ||

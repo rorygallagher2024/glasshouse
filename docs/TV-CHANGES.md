@@ -289,7 +289,9 @@ plays it. When a channel won't play, the server reads that stream's playlist,
 and its first variant's, once an hour at most, to see whether it is protected.
 
 For a source with extra XMLTV guides, the TV reads those links in order.
-It saves them with the playlist, outside settings backups. For channels
+It saves them with the playlist, outside settings backups. The Now and next
+cache keeps the previous hour separately from upcoming listings and trims
+history first when space runs low. For channels
 without a playlist logo, the TV can fetch an image from an address in
 the guide. Only numeric image cache paths on the same Tvheadend server
 can receive the guide login, and those requests cannot follow redirects.

@@ -36,7 +36,8 @@ function programme(id, start, stop, title) {
   return '<programme start="' + stamp(start) + '" stop="' + stamp(stop) + '" channel="' + id +
     '"><title>' + title + '</title></programme>\n';
 }
-var shorts = channel('short', 'U and Dave HD') + programme('short', now - hour, now - 60000, 'Finished');
+var shorts = channel('short', 'U and Dave HD') + programme('short', now - 2 * hour, now - hour, 'Too old') +
+  programme('short', now - hour, now - 60000, 'Finished');
 for (var i = 0; i < 15; i++) {
   shorts += programme('short', now + i * 300000, now + (i + 1) * 300000, 'Short ' + i);
 }
@@ -94,9 +95,12 @@ provider.listen(0, '127.0.0.1', function () {
     var nn = JSON.parse(fs.readFileSync(path.join(candidate, 'nownext.json'), 'utf8'));
     assert.equal(nn.ch.c1[0][2], 'Now', 'the programme on now is written');
     assert.equal(nn.ch.c2[0][2], 'Later channel on now', 'the guide includes channels defined after programmes');
-    assert.equal(nn.ch.c4.length, 12);
-    assert.equal(nn.ch.c4[0][2], 'Short 0', 'finished shows do not use cache slots');
-    assert.ok(nn.refreshAt > now && nn.refreshAt < nn.ch.c4[11][0], 'refresh before the last saved show starts');
+    assert.equal(nn.from, nn.at - hour);
+    assert.equal(nn.ch.c4.length, 13);
+    assert.equal(nn.ch.c4[0][2], 'Finished', 'the past hour stays available for delayed playback');
+    assert.equal(nn.ch.c4[1][2], 'Short 0');
+    assert.equal(nn.ch.c4[12][2], 'Short 11', 'history does not displace upcoming programmes');
+    assert.equal(nn.refreshAt, nn.ch.c4[12][0] - 120000, 'refresh before the last saved show starts');
     assert.ok(!nn.ch.c3, 'a later duplicate name removes the provisional match');
     console.log('  ✓ an authenticated interleaved guide imports late channels and rejects ambiguous names');
 

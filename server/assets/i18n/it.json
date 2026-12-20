@@ -18,6 +18,7 @@
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Sfondo del launcher"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Scegli immagine"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Tinta unita"},
+ "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Guida aggiuntiva {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Altre guide per i canali mancanti"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Ripristina originale"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG o WebP fino a 25 MB. L’immagine viene salvata solo per questo launcher."},

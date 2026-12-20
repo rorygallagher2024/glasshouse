@@ -18,6 +18,7 @@
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Hình nền trình khởi chạy"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Chọn ảnh"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Màu đơn sắc"},
+ "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Hướng dẫn bổ sung {n}"},
  "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Hướng dẫn bổ sung cho các kênh còn thiếu"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Khôi phục ảnh gốc"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG hoặc WebP tối đa 25 MB. Ảnh chỉ được lưu cho trình khởi chạy này."},
