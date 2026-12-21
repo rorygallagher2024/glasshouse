@@ -43,15 +43,6 @@ for OK a second time. It cannot be undone; **Export JSON** beforehand keeps a
 record of the values. A mode locked by an ISF calibration is not reset here,
 as LG's menu asks for the calibrator's PIN first.
 
-## Dim the picture while muted
-
-**Dim the picture while muted**, off by default, darkens the screen when
-the sound is muted, so commercials take less attention, and brings the
-brightness back with the sound. It lowers the TV's own panel brightness to 1, so
-everything on screen dims, LG's menus included, and the dashboards and Home
-Assistant show the lowered value meanwhile. Set the brightness while it is
-dimmed and yours is kept.
-
 ## Export current settings
 
 On the web dashboard, **Export JSON** downloads the picture settings for what is on screen now, as the TV reports them, including aspect ratio, Just Scan and TruMotion for that app or input. Nothing on the TV changes. The file is for keeping or comparing; it cannot be loaded back.

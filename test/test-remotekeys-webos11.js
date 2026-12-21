@@ -227,7 +227,7 @@ Subscription.prototype.stop = function () { this.running = false; };
 function liveSubs() { return subs.filter(function (x) { return x.running; }); }
 
 // No KeyFilters directory, as on the TV.
-var initOpts = { luna: luna, subscription: Subscription, services: servicesMock, messagesPath: LOG, reapplyDelayMs: 5, muteToastsMs: 100, powerRechecksMs: [30, 120], inputNames: { hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: path.join(dir, 'KeyFilters') };
+var initOpts = { muteDim: function () { return true; }, luna: luna, subscription: Subscription, services: servicesMock, messagesPath: LOG, reapplyDelayMs: 5, muteToastsMs: 100, powerRechecksMs: [30, 120], inputNames: { hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: path.join(dir, 'KeyFilters') };
 rk.init(initOpts);
 
 function exists(p) { try { fs.statSync(p); return true; } catch (e) { return false; } }
@@ -258,6 +258,8 @@ step('offers Guide and the streaming buttons LG has switched on, with no filter 
   rk.getRemoteKeys(function (r) {
     assert.ok(r.supported);
     assert.strictEqual(r.inChain, false);
+    assert.strictEqual(r.volumeStyleOffered, false);
+    assert.strictEqual(r.muteDim, true, 'Dim the picture while muted is offered without a filter chain too');
     var keys = r.keys.map(function (k) { return k.key; });
     assert.deepEqual(keys, ['netflix', 'amazon', 'disneyplus', 'movies', 'hulu', 'alexa', 'apps', 'homehub', 'ai', 'multikey', 'multikeyhold', 'guide']);
     assert.strictEqual(r.keys.filter(function (k) { return k.key === 'alexa'; })[0].blocksApp, true);

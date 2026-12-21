@@ -887,7 +887,13 @@ function renderRemoteKeys(d) {
         <div class="prot-desc">${esc(t('apps.remoteKeys.volumeHdrDimDesc', 'Draws it darker while HDR video plays, when white is much brighter.'))}</div></div>
       <div class="prot-status">${renderToggle({ cls: volDim ? 'good' : 'idle', label: volDim ? t('common.on', 'On') : t('common.off', 'Off'),
         on: volDim, disabled: !rkWritable, onclick: 'rkSetVolume({ volumeHdrDim: this.dataset.on !== \'1\' }, this)' })}</div></div>` : ''}</div>` : '';
-  list.innerHTML = groups + more + other + keyboard + brightness + speaker + volume;
+  // The picture dimmed while muted (lib/mutedim): on every webOS version, also where Volume display is not.
+  const muteDim = typeof rk.muteDim === 'boolean' ? `<div class="rk-grp">${esc(t('pic.group.muted', 'While muted'))}</div><div class="prot-table"><div class="prot-row">
+      <div class="prot-main"><div class="prot-title">${esc(t('pic.muteDim', 'Dim the picture while muted'))}</div>
+        <div class="prot-desc">${esc(t('pic.muteDimDesc', 'Darkens the screen when the sound is muted, for commercials, and brings the brightness back with the sound. A brightness set meanwhile is kept.'))}</div></div>
+      <div class="prot-status">${renderToggle({ id: 'apps-rk-mute-dim', cls: rk.muteDim ? 'good' : 'idle', label: rk.muteDim ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: rk.muteDim, disabled: !rkWritable, onclick: 'rkSetMuteDim(this)', attrs: `aria-label="${esc(t('pic.muteDim', 'Dim the picture while muted'))}"` })}</div></div></div>` : '';
+  list.innerHTML = groups + more + other + keyboard + brightness + speaker + volume + muteDim;
   rkDirty = false;
   if (rkOpen) {
     const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
@@ -1157,6 +1163,12 @@ async function rkSetSpeakerBar(btn) {
     error = e.message;
   }
   if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
+  await refreshRemoteKeys();
+}
+
+async function rkSetMuteDim(btn) {
+  btn.disabled = true;
+  await sendCommand('muteDim', btn.dataset.on === '1' ? 'off' : 'on');
   await refreshRemoteKeys();
 }
 
