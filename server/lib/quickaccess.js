@@ -21,6 +21,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
+var listApps = require('./util').listApps;
 var path = require('path');
 var msg = require('./say').msg;
 
@@ -133,13 +134,6 @@ function readKeys(cb) {
   });
 }
 
-// The TV's apps, or null where it did not answer with any.
-function listApps(cb) {
-  lunaFn('com.webos.applicationManager/listApps', {}, function (r) {
-    cb((r && Array.isArray(r.apps) && r.apps.length) ? r.apps : null);
-  });
-}
-
 function isSupported(cb) {
   if (!lunaFn) return cb(false);
   readKeys(function (settings) { cb(!!settings); });
@@ -155,12 +149,12 @@ function haBarChoices() {
   return [{ id: HA_BAR, title: msg('srv.remoteKeys.haBar', 'Home Assistant bar'), kind: 'app' }];
 }
 
-function getQuickAccess(cb) {
+function getQuickAccess(cb, snapshot) {
   if (!lunaFn) return cb({ ok: true, supported: false });
   readKeys(function (settings) {
     if (!settings) return cb({ ok: true, supported: false });
     var lg = readLg();
-    listApps(function (apps) {
+    listApps(lunaFn, snapshot, function (apps) {
       // Without the app list nothing can be called not installed: the keys
       // show their ids, and nothing is offered to set them to but the inputs.
       var known = !!apps;
@@ -283,7 +277,7 @@ var CLEAR_FIRST_MS = 500;
 var clearFirstMs = CLEAR_FIRST_MS;
 
 function setTo(n, id, clearFirst, before, otherHaBar, cb) {
-  listApps(function (apps) {
+  listApps(lunaFn, null, function (apps) {
     if (!apps) return cb({ ok: false, error: msg('srv.quickAccess.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
     var allowed = inputChoices().concat(haBarChoices(), appChoices(apps)).some(function (c) { return c.id === id; });
     if (!allowed) return cb({ ok: false, error: msg('srv.quickAccess.unknownApp', 'That app is not on this TV') });

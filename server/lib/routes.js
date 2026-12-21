@@ -908,7 +908,7 @@ function missingAssetsPage() {
  * The apps LG keeps ready, each marked noIcon where it has none to show, such
  * as Yandex Alice on a C2, so the page does not ask for one and get a 404.
  */
-function preloadWithIcons(cb) {
+function preloadWithIcons(cb, snapshot) {
   preloadModule.getPreload(function (pRes) {
     var apps = (pRes && pRes.apps) || [];
     var left = apps.length;
@@ -919,7 +919,7 @@ function preloadWithIcons(cb) {
         if (--left === 0) cb(pRes);
       });
     });
-  });
+  }, snapshot);
 }
 
 /*

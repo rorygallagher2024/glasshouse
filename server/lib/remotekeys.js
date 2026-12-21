@@ -77,6 +77,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
+var listApps = require('./util').listApps;
 var path = require('path');
 var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
@@ -3016,12 +3017,6 @@ function appChoices(apps) {
     .sort(function (x, y) { return x.title.toLowerCase() < y.title.toLowerCase() ? -1 : 1; });
 }
 
-function listApps(cb) {
-  lunaFn('com.webos.applicationManager/listApps', {}, function (r) {
-    cb((r && Array.isArray(r.apps) && r.apps.length) ? r.apps : null);
-  });
-}
-
 function isSupported(cb) {
   if (!lunaFn) return cb(false);
   offeredKeys(function (keys) { cb(!!(keys && keys.length)); });
@@ -3032,14 +3027,14 @@ function isSupported(cb) {
  * inChain }). A key's action is 'lg', 'nothing' or 'open' with the id and its
  * title; inChain says whether the compositor has the filter right now.
  */
-function getRemoteKeys(cb) {
+function getRemoteKeys(cb, snapshot) {
   if (!lunaFn) return cb({ ok: true, supported: false });
   offeredKeys(function (keys, kind) {
     if (!keys) return cb({ ok: true, supported: false });
-    if (kind === 'native') return describeKeys(keys, false, cb, true);
+    if (kind === 'native') return describeKeys(keys, false, cb, snapshot, true);
     readChain(function (list) {
       if (!list) return cb({ ok: true, supported: false });
-      describeKeys(keys, list.some(ours), cb);
+      describeKeys(keys, list.some(ours), cb, snapshot);
     });
   });
 }
@@ -3139,9 +3134,9 @@ function withDetectedRemotes(cb) {
   }
 }
 
-function describeKeys(keys, inChain, cb, native) {
+function describeKeys(keys, inChain, cb, snapshot, native) {
   switcherChoices(function (switchers) {
-    listApps(function (apps) {
+    listApps(lunaFn, snapshot, function (apps) {
       var map = readMap();
       var guide = nativeChoices({ key: 'guide' }, native).concat(nativeChoices({ key: 'input' }, native));
       var loggedBar = loggedBarChoices({ key: 'ai' }, native);
@@ -3300,7 +3295,7 @@ function setOfferedKey(def, action, id, kind, cb) {
   }
   if (action !== 'open' || !id) return cb({ ok: false, error: 'lg, nothing or open expected' });
   switcherChoices(function (switchers) {
-    listApps(function (apps) {
+    listApps(lunaFn, null, function (apps) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
       var media = kind === 'filter'
         ? actionChoices().concat(mediaChoices(), screenshotsOn() && canCaptureKey(def.key) ? captureChoices() : [])
