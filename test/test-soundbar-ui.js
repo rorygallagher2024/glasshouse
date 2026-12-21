@@ -65,4 +65,5 @@ assert.strictEqual(context.soundbarChoice('i_curr_eq', 5), 'User');
 assert.strictEqual(context.soundbarChoice('i_curr_eq', 12), 'Adaptive Sound Control');
 assert.strictEqual(context.soundbarChoice('i_curr_eq', 13), 'Movie');
 assert.strictEqual(context.soundbarChoice('i_curr_func', 2), 'Portable');
+assert.strictEqual(context.soundbarChoice('i_curr_func', 21), 'LG WOWCAST');
 console.log('test-soundbar-ui.js passed');
