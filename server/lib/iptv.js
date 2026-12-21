@@ -1960,10 +1960,16 @@ function setChannelHealth(id, key, reason, hmap, pkeys) {
   return changedAny;
 }
 
+// Strip a leading UTF-8 BOM so line-start checks match BOM-prefixed manifests.
+function stripBom(text) {
+  var s = String(text || '');
+  return s.charCodeAt(0) === 0xfeff ? s.slice(1) : s;
+}
+
 // An #EXT-X-KEY or #EXT-X-SESSION-KEY that the TV's player cannot use: any
 // method but AES-128, or a key system other than plain identity.
 function hlsProtected(text) {
-  var lines = String(text || '').split(/\r?\n/);
+  var lines = stripBom(text).split(/\r?\n/);
   for (var i = 0; i < lines.length; i++) {
     var m = /^#EXT-X-(?:SESSION-)?KEY:(.*)$/.exec(lines[i]);
     if (!m) continue;
@@ -1978,7 +1984,7 @@ function hlsProtected(text) {
 
 // The first variant of a master playlist, resolved against the master's URL.
 function firstVariant(text, base) {
-  var lines = String(text || '').split(/\r?\n/), inf = false;
+  var lines = stripBom(text).split(/\r?\n/), inf = false;
   for (var i = 0; i < lines.length; i++) {
     var l = lines[i].replace(/^\s+|\s+$/g, '');
     if (/^#EXT-X-STREAM-INF:/.test(l)) { inf = true; continue; }
@@ -2032,7 +2038,9 @@ function defaultProbeUrl(targetUrl, cb) {
   if (!bins.length || !/^https?:\/\//i.test(targetUrl)) {
     return cb({ status: 0, contentType: '', url: targetUrl, body: '' });
   }
-  var bin = bins[0], ua = 'Glasshouse/' + version;
+  // Match the player's User-Agent (VLC) rather than Glasshouse/<ver>, which
+  // Cloudflare and many IPTV panels reject with 403/461 (#2383).
+  var bin = bins[0], ua = timeshift.UA;
   var isWget = /wget$/.test(bin);
   var args = isWget
     ? ['-q', '-S', '-T', String(Math.ceil(CHECK_MS / 1000)), '-U', ua, '-O', '-', '--', targetUrl]
@@ -2082,12 +2090,22 @@ function defaultProbeUrl(targetUrl, cb) {
 
 function classifyHttp(res) {
   if (!res || !res.status) return 'offline';
+  // Rate limits are transient and must not mark a working channel unavailable (#2383).
+  if (res.status === 429) return 'ratelimited';
   if (res.status === 401 || res.status === 403) return 'blocked';
   if (res.status >= 400) return 'gone';
   var ct = res.contentType || '';
-  var body = String(res.body || '');
+  var body = stripBom(res.body);
   if (/^text\/html\b/i.test(ct) || /^\s*(?:<!doctype\s+html|<html\b)/i.test(body)) return 'format';
   return 'ok';
+}
+
+// Append the master URL's query string when a relative variant omitted one.
+function variantWithBaseQuery(variantUrl, baseUrl) {
+  if (!variantUrl || variantUrl.indexOf('?') !== -1) return null;
+  var qIdx = String(baseUrl || '').indexOf('?');
+  if (qIdx === -1) return null;
+  return variantUrl + String(baseUrl).slice(qIdx);
 }
 
 /* Probe a stream URL (master + first HLS variant when applicable); cb({ reason, status }). */
@@ -2096,17 +2114,23 @@ function probeStream(targetUrl, cb) {
   run(targetUrl, function (res) {
     var kind = classifyHttp(res);
     if (kind !== 'ok') return cb({ reason: kind, status: res ? res.status : 0 });
-    var body = String(res.body || '');
+    var body = stripBom(res.body);
     if (body.indexOf('#EXTM3U') === -1) return cb({ reason: 'ok', status: res.status });
     if (hlsProtected(body)) return cb({ reason: 'drm', status: res.status });
-    var v = firstVariant(body, res.url || targetUrl);
+    var base = res.url || targetUrl;
+    var v = firstVariant(body, base);
     if (!v) return cb({ reason: 'ok', status: res.status });
-    run(v, function (vres) {
+    function finishVariant(vres, allowRetry) {
       var vkind = classifyHttp(vres);
+      if (allowRetry && vkind === 'blocked') {
+        var withQ = variantWithBaseQuery(v, base);
+        if (withQ) return run(withQ, function (r2) { finishVariant(r2, false); });
+      }
       if (vkind !== 'ok') return cb({ reason: vkind, status: vres ? vres.status : 0 });
       if (hlsProtected(vres.body)) return cb({ reason: 'drm', status: vres.status });
       cb({ reason: 'ok', status: vres.status });
-    });
+    }
+    run(v, function (vres) { finishVariant(vres, true); });
   });
 }
 
@@ -2201,7 +2225,19 @@ function checkLineup(cb) {
     lineupChanged();
     changed();
   }
-  var idx = 0, active = 0;
+  var active = 0;
+  var activeHosts = {};
+  var pending = queue.slice();
+  function hostOf(u) {
+    try { return (urlLib.parse(u).host || '').toLowerCase(); } catch (e) { return ''; }
+  }
+  function takeNext() {
+    for (var i = 0; i < pending.length; i++) {
+      var h = hostOf(pending[i].url);
+      if (!h || !activeHosts[h]) return pending.splice(i, 1)[0];
+    }
+    return null;
+  }
   changed();
   cb({ ok: true, health: healthStatus() });
   function next() {
@@ -2209,13 +2245,17 @@ function checkLineup(cb) {
       if (active === 0) { healthJob.running = false; flushDirty(); changed(); }
       return;
     }
-    while (active < HEALTH_CONCURRENCY && idx < queue.length && !healthJob.cancel) {
-      (function (item) {
+    while (active < HEALTH_CONCURRENCY && pending.length && !healthJob.cancel) {
+      var item = takeNext();
+      if (!item) break;
+      (function (item, host) {
         active++;
+        if (host) activeHosts[host] = true;
         probeStream(item.url, function (res) {
           active--;
+          if (host) delete activeHosts[host];
           var reason = res && res.reason ? res.reason : 'ok';
-          if (reason === 'ok') okCount++;
+          if (reason === 'ok' || reason === 'ratelimited') okCount++;
           else {
             healthJob.issues++;
             if (reason === 'offline') offlineCount++;
@@ -2229,7 +2269,7 @@ function checkLineup(cb) {
             console.log('iptv: health check aborted (all ' + offlineCount + ' streams unreachable; network may be offline)');
           } else {
             checkedAt[item.pl + ':' + item.key] = nowMs();
-            if (setChannelHealth(item.pl, item.key, reason, mapFor(item.pl), plistFor(item.pl))) {
+            if (reason !== 'ratelimited' && setChannelHealth(item.pl, item.key, reason, mapFor(item.pl), plistFor(item.pl))) {
               dirtyPl[item.pl] = true;
             }
             if (okCount > 0 && healthJob.checked % 8 === 0) {
@@ -2250,7 +2290,7 @@ function checkLineup(cb) {
             next();
           }
         });
-      })(queue[idx++]);
+      })(item, hostOf(item.url));
     }
   }
   next();
