@@ -922,7 +922,7 @@ function toggleRemoteKey(tile) {
   // Installed add-ons, and each way one can be opened, where the key filter can open them.
   const addons = rkData.choices.filter(c => c.kind === 'addon');
   const optLabel = text => `<span class="rk-opt-label" translate="no">${esc(text)}</span>`;
-  // webOS 11's Input key, and the AI and Alexa buttons: Glasshouse's input bar among their choices.
+  // webOS 11's Input key, and the AI, Alexa and Home Hub buttons: Glasshouse's input bar among their choices.
   const barChoice = nativeInput || k.inputBar ? rkData.choices.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
   const captures = k.noCapture ? [] : rkData.choices.filter(c => c.kind === 'capture');
   const capture = captures.find(c => c.id === cur);
