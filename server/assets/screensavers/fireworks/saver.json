@@ -19,7 +19,8 @@
     "sr": "Vatromet",
     "sv": "Fyrverkeri",
     "tr": "Havai fişek",
-    "vi": "Pháo hoa"
+    "vi": "Pháo hoa",
+    "nl": "Vuurwerk"
   },
   "description": {
     "en": "Rockets burst into rings, golden willows and showers of sparks in 3D.",
@@ -39,7 +40,8 @@
     "sr": "Rakete se rasprskavaju u 3D prstenove, zlatne vrbe i pljuskove varnica.",
     "sv": "Raketerna exploderar i ringar, gyllene tårpilar och gnistregn i 3D.",
     "tr": "Roketler patlayarak üç boyutlu halkalar, altın renkli söğütler ve kıvılcım yağmurları oluşturur.",
-    "vi": "Pháo hoa nở thành những vòng tròn, tán liễu vàng và mưa tia lửa trong không gian 3D."
+    "vi": "Pháo hoa nở thành những vòng tròn, tán liễu vàng và mưa tia lửa trong không gian 3D.",
+    "nl": "Kleurrijke vuurwerkexplosies op zwart, om de paar seconden."
   },
   "license": "MIT",
   "uses": [

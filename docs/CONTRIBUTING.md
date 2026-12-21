@@ -58,7 +58,7 @@ change: a docs-only change needs no TV testing or translation.
 * **All checks pass:** `scripts/check-all.sh`.
 * **Translated.** Every new or changed string has its translation in each
   language file in `server/assets/i18n/` that covers the page it is on: Arabic,
-  Czech, Finnish, French, Hungarian, Italian, Lithuanian, Polish, European and
+  Czech, Dutch, Finnish, French, Hungarian, Italian, Lithuanian, Polish, European and
   Brazilian Portuguese, Russian, Serbian, Spanish, Swedish, Turkish and Vietnamese for the
   dashboards, and German too for Glasshouse Home.
   Omit untranslated entries from partial translations. Blank text fails the
