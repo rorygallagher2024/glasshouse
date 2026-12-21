@@ -264,11 +264,17 @@ function renderInputBar() {
   const layout = (inputsCat && inputsCat.layout) || {};
   const transparent = layout.inputBarTransparent === true;
   const onOk = layout.inputBarSwitchOnOk === true;
+  const previous = layout.inputBarPrevious === true;
   q('inputs-bar-opts').innerHTML = `<div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('inputs.bar.switchOnOk', 'Switch only on OK'))}</div>
       <div class="prot-desc">${esc(t('inputs.bar.switchOnOkDesc', 'Moving along the bar only picks an input, and OK switches to it. Off, the TV switches a second after the last press.'))}</div></div>
     <div class="prot-status">${renderToggle({ id: 'inputs-bar-switch-on-ok', cls: onOk ? 'good' : 'idle', label: onOk ? t('common.on', 'On') : t('common.off', 'Off'),
       on: onOk, disabled: !writable, onclick: `inputsSave({ inputBarSwitchOnOk: ${onOk ? 'false' : 'true'} })` })}</div></div>
+    <div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('inputs.bar.previous', 'Back to previous app or input'))}</div>
+      <div class="prot-desc">${esc(t('inputs.bar.previousDesc', 'Focus the previous app or input when the bar opens. Press OK to go back.'))}</div></div>
+    <div class="prot-status">${renderToggle({ id: 'inputs-bar-previous', cls: previous ? 'good' : 'idle', label: previous ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: previous, disabled: !writable, onclick: `inputsSave({ inputBarPrevious: ${!previous} })` })}</div></div>
     <div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('home.transparentBars', 'Transparent bars'))}</div>
       <div class="prot-desc">${esc(t('home.transparentBarsDesc', 'Let the picture show through Glasshouse Bar, the Input bar, the Home Assistant bar and Glasshouse Settings.'))}</div></div>

@@ -8419,6 +8419,9 @@
     "text": "LG-jeva lista",
     "from": "LG’s list"
   },
+  "inputs.bar.backTo": {"text": "Nazad na", "from": "Back to"},
+  "inputs.bar.previous": {"text": "Nazad na prethodnu aplikaciju ili ulaz", "from": "Back to previous app or input"},
+  "inputs.bar.previousDesc": {"text": "Kada otvorite traku, označena je prethodna aplikacija ili ulaz. Pritisnite OK za povratak.", "from": "Focus the previous app or input when the bar opens. Press OK to go back."},
   "inputs.bar.switchOnOk": {
     "text": "Prebaci tek na OK",
     "from": "Switch only on OK"

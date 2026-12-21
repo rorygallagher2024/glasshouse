@@ -361,6 +361,53 @@ async function visitInputBarSwitchOnOk(browser, base, problems) {
   }
 }
 
+async function visitPreviousInput(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Previous input: ' + e.message));
+  await page.clock.install();
+  await page.addInitScript(() => {
+    window.launches = [];
+    window.PalmServiceBridge = function () {};
+    window.PalmServiceBridge.prototype.call = (uri, body) => window.launches.push(JSON.parse(body).id);
+    window.close = () => {};
+  });
+  let previousCard = 'player';
+  await page.route('http://localhost:8080/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + url.pathname });
+    if (url.pathname === '/api/home/now' && url.searchParams.get('inputbar') === '1')
+      return route.fulfill({ json: { kind: 'app', appId: 'other', previousCard } });
+    return route.fulfill({ json: { layout: { inputBarPrevious: true, hidden: { dev: ['hdmi2'] } },
+      apps: [{ id: 'player', title: 'Music & TV' }], devices: [
+        { id: 'hdmi1', input: 'hdmi1', port: 1, name: 'Console' },
+        { id: 'hdmi2', input: 'hdmi2', port: 2, name: 'Hidden' }
+      ] } });
+  });
+  try {
+    for (const [id, title] of [['player', 'Music & TV'], ['com.webos.app.hdmi1', 'Console'], ['com.webos.app.hdmi2', null]]) {
+      previousCard = id;
+      await page.goto(base + '/assets/inputbar-app/index.html');
+      await page.waitForSelector('.tile.focus');
+      const first = page.locator('.tile').first();
+      if (!title) {
+        if (await page.locator('.tile').count() !== 1) problems.push('Previous input revealed a hidden input');
+        continue;
+      }
+      if (await first.locator('.selected .nm').textContent() !== title || await first.locator('.selected .path').textContent() !== 'Back to')
+        problems.push('Wrong previous destination for ' + id);
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowLeft');
+      await page.clock.runFor(1500);
+      if (await page.evaluate(() => window.launches.length || localStorage.getItem('glasshouse.inputbar')))
+        problems.push('Previous input opened automatically or was cached');
+      await page.keyboard.press('Enter');
+      if (await page.evaluate(() => window.launches.join()) !== id) problems.push('OK did not open ' + id);
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitInputBarBehindHome(browser, base, problems) {
   for (const behindHome of [true, false]) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -5468,6 +5515,7 @@ async function visitInputsAndRemote(browser, base, problems) {
       writes.push(patch);
       if (patch.hidden) layout.hidden = patch.hidden;
       if (typeof patch.hideUnused === 'boolean') layout.hideUnused = patch.hideUnused;
+      if (typeof patch.inputBarPrevious === 'boolean') layout.inputBarPrevious = patch.inputBarPrevious;
       if (typeof patch.inputBarTransparent === 'boolean') layout.inputBarTransparent = patch.inputBarTransparent;
       if (patch.deviceNames) Object.assign(layout.deviceNames, patch.deviceNames);
       await route.fulfill({ json: { ok: true } });
@@ -5530,6 +5578,9 @@ async function visitInputsAndRemote(browser, base, problems) {
     await page.locator('#inputs-bar-lg').click();
     await page.locator('#inputs-bar-lg.on').waitFor();
     if (writes[writes.length - 1].action !== 'lg') fail('choosing LG\'s list did not put the Input key back');
+    await page.locator('#inputs-bar-previous').click();
+    await page.locator('#inputs-bar-previous.good').waitFor();
+    if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarPrevious: true })) fail('the previous app or input switch did not save');
     await page.locator('#inputs-bar-transparent').click();
     await page.locator('#inputs-bar-transparent.good').waitFor();
     if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarTransparent: true })) fail('the Transparent bars switch did not save inputBarTransparent');
@@ -6780,7 +6831,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitSettingsBarFocus, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitSettingsBarFocus, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce] },

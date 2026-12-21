@@ -552,6 +552,7 @@ var SKIP_CARD_APPS = {
   'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true, 'com.tvweb.homeinput': true
 };
 var lastCard = '';
+var previousCard = '';
 // What ha.js's 'weather' text entity last received over MQTT (setWeather
 // below), kept in home-weather.json so a restart does not hide it.
 var weatherPush = null;
@@ -892,6 +893,7 @@ function defaults() {
     // Stepping through the input bar only picks an input, and OK switches to
     // it, rather than the TV switching a second after the last step (#1532).
     inputBarSwitchOnOk: false,
+    inputBarPrevious: false,
     // How strongly the wallpaper is darkened behind the text and rows, in
     // percent of the view's own darkening; 0 leaves the picture as it is.
     darkening: 100,
@@ -1052,6 +1054,7 @@ function normalise(raw) {
   d.appIcons = validAppIcons(raw.appIcons);
   d.inputBarTransparent = raw.inputBarTransparent === true;
   d.inputBarSwitchOnOk = raw.inputBarSwitchOnOk === true;
+  d.inputBarPrevious = raw.inputBarPrevious === true;
   // null, saved, is the view's own look; none saved keeps the default.
   if (Object.prototype.hasOwnProperty.call(raw, 'colours')) d.colours = validColours(raw.colours);
   d.tileHighlight = validHexColour(raw.tileHighlight);
@@ -1343,6 +1346,7 @@ function setLayout(body, cb) {
     cardFade: body.cardFade !== undefined ? body.cardFade : c.cardFade,
     appIcons: body.appIcons !== undefined ? validAppIcons(body.appIcons, c.appIcons) : c.appIcons,
     inputBarTransparent: typeof body.inputBarTransparent === 'boolean' ? body.inputBarTransparent : c.inputBarTransparent,
+    inputBarPrevious: typeof body.inputBarPrevious === 'boolean' ? body.inputBarPrevious : c.inputBarPrevious,
     inputBarSwitchOnOk: typeof body.inputBarSwitchOnOk === 'boolean' ? body.inputBarSwitchOnOk : c.inputBarSwitchOnOk,
     // null puts the view's own colours back.
     colours: body.colours !== undefined ? body.colours : c.colours,
@@ -1365,6 +1369,7 @@ function setLayout(body, cb) {
     config = c;
     return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
   }
+  if (!config.inputBarPrevious) previousCard = '';
   if (c.picture !== config.picture) pictureDetailsFn(config.picture);
   if (JSON.stringify(c.deviceNames) !== JSON.stringify(config.deviceNames)) onDeviceNamesFn();
   if (config.weather === 'internet') setTimeout(internetWeatherTick, 0);
@@ -1471,7 +1476,7 @@ function layoutOf(c) {
     searchHintSeen: c.searchHintSeen, picture: c.picture, livePreview: c.livePreview, search: c.search, recommended: c.recommended,
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
-    darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
+    darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
     showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
@@ -2294,6 +2299,7 @@ function catalogueReply(cb, opts) {
 function catalogueText() {
   var locale = clock.qtLocale();
   return {
+    backTo: say.textForLocale('inputs.bar.backTo', 'Back to', locale),
     allInputs: say.textForLocale('inputs.kind.allinputs', 'All inputs', locale),
     screenShare: say.textForLocale('inputs.kind.screenshare', 'Screen Share', locale),
     component: say.textForLocale('inputs.kind.component', 'Component', locale),
@@ -4905,7 +4911,13 @@ function foregroundChanged(id) {
   }
   if (legacyAppPending) tryRemoveLegacyApp();
   if (appRefreshPending && id !== HOME_APP) tryRefreshApp();
-  if (id && !SKIP_CARD_APPS[id]) lastCard = id;
+  var settings = readConfig();
+  // Home and overlays can appear between two sources. Keep only the last
+  // distinct card in memory, even when the owner uses a different launcher.
+  if (id && id !== lastCard && !SKIP_CARD_APPS[id]) {
+    previousCard = settings.inputBarPrevious ? lastCard : '';
+    lastCard = id;
+  }
   if (iptvModule && was === IPTV_APP && id !== IPTV_APP && !viewInFront()) iptvModule.front(false);
   if (id !== HOME_APP && id !== LG_HOME && id !== homeInput.APP && id) lastSource = { appId: id, at: nowMs() };
   // Live TV left, even with Glasshouse Home off: its channel may have changed,
@@ -4916,7 +4928,7 @@ function foregroundChanged(id) {
     lastChannelGen++;
   }
   if (id === LIVE_TV && was !== LIVE_TV && lastChannel) lastChannel = { id: lastChannel.id };
-  if (!readConfig().enabled) return;
+  if (!settings.enabled) return;
   if (id === LIVE_TV) followLiveChannel(true);
   noteForeground(was, id);
   if (id === homeId) {
@@ -5831,6 +5843,7 @@ function init(opts) {
   foreground = '';
   lastSource = null;
   lastCard = '';
+  previousCard = '';
   powerActive = true;
   powerState = null;
   viewOpenedAt = 0;
@@ -6259,6 +6272,12 @@ module.exports = {
   iptvAppAction: iptvAppAction,
   HOME_APP: HOME_APP,
   IPTV_APP: IPTV_APP,
+  previousInputBarCard: function () {
+    if (!previousCard || foreground !== lastCard) return '';
+    var c = readConfig();
+    return c.inputBarPrevious && c.excludedRecents.indexOf(previousCard) < 0 &&
+      c.hidden.app.indexOf(previousCard) < 0 ? previousCard : '';
+  },
   lastCardApp: function () { return lastCard; },
   haBarInHomeBar: haBarInHomeBar,
   portName: portName,

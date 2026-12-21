@@ -6394,6 +6394,34 @@ step('AV and Component inputs are listed beside HDMI and open through their own 
   });
 });
 
+step('the Input bar remembers one previous source only while enabled', function (done) {
+  start(null);
+  foreground('player');
+  foreground('com.webos.app.hdmi2');
+  assert.strictEqual(home.previousInputBarCard(), '');
+  home.setLayout({ inputBarPrevious: true }, function (r) {
+    assert.strictEqual(r.layout.inputBarPrevious, true);
+    assert.strictEqual(home.previousInputBarCard(), '');
+    foreground('com.tvweb.settingsbar');
+    foreground('player');
+    foreground('com.tvweb.home');
+    assert.strictEqual(home.previousInputBarCard(), '');
+    foreground('player');
+    assert.strictEqual(home.previousInputBarCard(), 'com.webos.app.hdmi2');
+    foreground('com.webos.app.hdmi2');
+    assert.strictEqual(home.previousInputBarCard(), 'player');
+    home.setLayout({ excludedRecents: ['player'] }, function () {
+      assert.strictEqual(home.previousInputBarCard(), '');
+      home.setLayout({ inputBarPrevious: false, excludedRecents: [] }, function () {
+        home.setLayout({ inputBarPrevious: true }, function () {
+          assert.strictEqual(home.previousInputBarCard(), '');
+          done();
+        });
+      });
+    });
+  });
+});
+
 step('the input bar\'s Switch only on OK is off until switched on, and kept (#1532)', function (done) {
   start(null);
   assert.strictEqual(home.layout().inputBarSwitchOnOk, false);
