@@ -82,7 +82,9 @@ On Glasshouse Bar and the Home Assistant bar, moving quickly through tiles skips
 
 Point at an app or move the highlight with the arrow keys to see its name above the bar. Turn off **App labels** beside **Clock** to hide app names here and on Glasshouse Home. Input names stay visible. Switch it off to return to the original bars.
 
-![Floating Glasshouse Bar with YouTube selected and a green dot under the current input](../screenshots/home-bar-floating.jpg)
+| Default | Transparent bars |
+| --- | --- |
+| ![Floating Glasshouse Bar with YouTube selected and a green dot under the current input](../screenshots/home-bar-floating.jpg) | ![Glasshouse Bar with the picture visible through the background](../screenshots/home-bar-transparent.jpg) |
 
 ## Custom launcher
 
