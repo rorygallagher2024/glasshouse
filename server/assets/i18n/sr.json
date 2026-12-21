@@ -5460,10 +5460,6 @@
     "text": "Ništa nije otvoreno",
     "from": "Nothing is open"
   },
-  "home.recents.noneDesc": {
-    "text": "Aplikacije ostaju ovde dok su otvorene.",
-    "from": "Apps stay here while they are open."
-  },
   "home.recents.title": {
     "text": "Nedavne aplikacije",
     "from": "Recent apps"
@@ -16183,6 +16179,7 @@
     "text": "Home Assistant",
     "from": "Home Assistant"
   },
+  "srv.remoteKeys.recent": {"text": "Nedavno", "from": "Recent"},
   "srv.remoteKeys.appSwitcher": {"text": "Prebacivanje između aplikacija", "from": "App switcher"},
   "srv.remoteKeys.homeBar": {
     "text": "Glasshouse traka",

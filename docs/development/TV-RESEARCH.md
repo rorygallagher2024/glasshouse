@@ -1686,7 +1686,13 @@ Measured with `scripts/tv.sh <tv> frames` (testing.md), in Alternative View:
 
 The B8 reports that `com.webos.service.recent` does not exist. Its running list gives app IDs and window types without snapshot paths. The snapshots are PNG files directly in `/tmp/snapshots`, named like `spotify-beehive_Mon_Dec_21_13_57_00_2026.PNG`. The app switcher matches the ID against visible apps and uses the file modification time for ordering.
 
-## Recent apps and the remote (C2, webOS 9.2.2)
+## Recent apps and the remote
+
+On the B8 (webOS 4.4.3), the system key filter sends separate
+`recentPressed` and `recentReleased` signals for `WebOS.Key_webOS_Recent`.
+The symbol in the firmware does not establish that the handset has that key.
+
+### C2 (webOS 9.2.2)
 
 In LG Home’s `MainView_M.qml`, Back calls `uiController.showRecents()`
 only when `isHomeRecentsCondition` holds. This depends on the active shelf

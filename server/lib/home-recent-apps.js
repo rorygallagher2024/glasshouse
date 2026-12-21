@@ -177,6 +177,6 @@ module.exports = {
   open: open,
   close: close,
   running: running,
-  stop: function (id, cb) { closeListed([id], cb, true); },
+  closeListed: closeListed,
   closeAll: closeAll
 };

@@ -4918,7 +4918,10 @@ function foregroundChanged(id) {
   if (id && id !== lastCard && !SKIP_CARD_APPS[id]) {
     previousCard = settings.inputBarPrevious ? lastCard : '';
     lastCard = id;
-    appSwitcher.note(id);
+  }
+  // Once Home is in front the app it replaced is a background card.
+  if (id === homeId || (id && !SKIP_CARD_APPS[id])) {
+    appSwitcher.note(id === homeId ? '' : id, settings.enabled);
   }
   if (iptvModule && was === IPTV_APP && id !== IPTV_APP && !viewInFront()) iptvModule.front(false);
   if (id !== HOME_APP && id !== LG_HOME && id !== homeInput.APP && id) lastSource = { appId: id, at: nowMs() };

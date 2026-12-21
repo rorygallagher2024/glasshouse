@@ -1,5 +1,4 @@
-/* The Input Bar's app also hosts the switcher. Only a mapped key needs
- * history. Snapshots belong to webOS and are read on demand, never copied. */
+/* Home and the Input Bar share a short in-memory history. Snapshots belong to webOS and are read on demand, never copied. */
 var fs = require('fs');
 var recent = require('./home-recent-apps');
 var say = require('./say');
@@ -24,9 +23,9 @@ function configure(keys) {
   }
 }
 
-function note(id) {
+function note(id, homeEnabled) {
   current = id;
-  if (!mapped) return;
+  if (!id || (!mapped && !homeEnabled)) return;
   omitted = omitted.filter(function (item) { return item !== id; });
   history = [id].concat(history.filter(function (item) { return item !== id; })).slice(0, limit + 1);
 }
@@ -64,14 +63,16 @@ function list(opts, cb) {
     else inputs[id] = d;
   });
   var locale = clock.qtLocale();
-  if (opts.hidden.indexOf('tv') < 0) inputs['com.webos.app.livetv'] = { name: say.textForLocale('ctl.liveTv', 'Live TV', locale), tuner: true };
-  var left = 2, recents = [], alive = [];
+  if (opts.hidden.indexOf('tv') < 0) inputs['com.webos.app.livetv'] = { id: 'tv', name: say.textForLocale('ctl.liveTv', 'Live TV', locale), tuner: true };
+  var left = 2, recents = [], alive = [], service = false;
   function finish() {
     if (--left) return;
     var cards = [], seen = Object.create(null), shots = Object.create(null), legacy = Object.create(null);
     snapshots = Object.create(null);
     closable = Object.create(null);
+    var listed = Object.create(null);
     recents.forEach(function (r) {
+      listed[r.id] = true;
       if (r.path && !legacy[r.id]) legacy[r.id] = r.path;
       if (r.image) shots[r.id] = '/api/home/recents/image?id=' + encodeURIComponent(r.id) + '&v=' + r.imageVersion;
     });
@@ -84,12 +85,13 @@ function list(opts, cb) {
       seen[id] = true;
       var app = apps[id], input = inputs[id];
       if (input) {
-        cards.push({ id: id, name: input.name, input: true, port: input.port || 0, tuner: !!input.tuner });
+        cards.push({ id: id, name: input.name, deviceId: input.id, input: true, port: input.port || 0, tuner: !!input.tuner });
       } else if (app) {
         if (legacy[id]) snapshots[id] = legacy[id];
         var image = snapshots[id] ? '/api/home/switcher/image?id=' + encodeURIComponent(id) : shots[id];
-        var canClose = !!running[id] && opts.canClose(running[id]);
-        if (canClose) closable[id] = true;
+        // webOS can retain a recent card after unloading its app.
+        var canClose = !!(running[id] || (service && listed[id])) && opts.canClose(running[id] || { id: id });
+        if (canClose) closable[id] = service ? 'remove' : 'stop';
         cards.push({ id: id, name: layout.appNames[id] || app.title, image: image || '',
           icon: app.icon ? '/api/home/icon?id=' + encodeURIComponent(id) : '', canClose: canClose });
       }
@@ -97,6 +99,7 @@ function list(opts, cb) {
     cb({ ok: true, cards: cards, surfaceTone: layout.surfaceTone, transparent: layout.inputBarTransparent,
       title: say.textForLocale('srv.remoteKeys.appSwitcher', 'App switcher', locale),
       empty: say.textForLocale('home.recents.none', 'Nothing is open', locale),
+      closeAll: say.textForLocale('home.recents.closeAll', 'Close all', locale),
       close: say.textForLocale('home.recents.close', 'Close', locale),
       failed: say.textForLocale('home.recents.closeFailed', 'That did not close', locale) });
   }
@@ -104,19 +107,24 @@ function list(opts, cb) {
   if (opts.legacy) {
     recents = legacyPictures(opts.dir || '/tmp/snapshots', apps);
     finish();
-  } else recent.list(function (r) { recents = r.apps || []; finish(); });
+  } else recent.list(function (r) { service = !!r.ok; recents = r.apps || []; finish(); });
 }
 
-function close(id, cb) {
-  if (typeof id !== 'string' || !closable[id] || current === id) return cb({ ok: false });
-  recent.stop(id, function (result) {
-    if (result.ok) {
+// Close only cards the caller actually saw, even if a second window
+// refreshed the list or another app came to the front in the meantime.
+function close(selection, cb) {
+  var ids = Array.isArray(selection) ? selection : [selection];
+  if (!ids.length || ids.length > limit || ids.some(function (id, i) {
+    return typeof id !== 'string' || !closable[id] || current === id || ids.indexOf(id) !== i;
+  })) return cb({ ok: false });
+  recent.closeListed(ids, function (result) {
+    if (result.ok) ids.forEach(function (id) {
       delete closable[id];
       delete snapshots[id];
       omitted = [id].concat(omitted).slice(0, limit);
-    }
-    cb(result);
-  });
+    });
+    cb({ ok: !!result.ok });
+  }, closable[ids[0]] === 'stop');
 }
 
 module.exports = {

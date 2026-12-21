@@ -7,7 +7,7 @@ var switcher = require('../server/lib/app-switcher');
 var recent = require('../server/lib/home-recent-apps');
 var dir = path.join(os.tmpdir(), 'glasshouse-switcher-' + process.pid);
 var active = [{ id: 'player', appType: 'web' }, { id: 'private' }, { id: 'overlay', defaultWindowType: 'overlay' }];
-var stops = [];
+var stops = [], removed = [];
 fs.mkdirSync(dir);
 function snapshot(id) { return path.join(dir, id + '_Mon_Dec_21_13_57_00_2026.PNG'); }
 var opts = {
@@ -19,11 +19,12 @@ var opts = {
   running: function (cb) { cb(active); }, canClose: function () { return true; }
 };
 recent.init({ luna: function (uri, body, cb) {
-  if (/listRecents$/.test(uri)) return cb({ recentsAppList: [{ appId: 'video', cardSnapShotFilePath: snapshot('video') }] });
+  if (/removeRecent$/.test(uri)) { removed.push(body.appId); return cb({ returnValue: true }); }
+  if (/listRecents$/.test(uri)) return cb({ recentsAppList: removed.length ? [] : [{ appId: 'video', cardSnapShotFilePath: snapshot('video') }] });
   if (/running$/.test(uri)) return cb({ running: active });
   assert.strictEqual(uri, 'com.palm.webappmanager/killApp');
   stops.push(body.appId);
-  active = [];
+  active = active.filter(function (a) { return a.id !== body.appId; });
   cb({ returnValue: true });
 } });
 function list() {
@@ -48,12 +49,27 @@ try {
   switcher.close('player', function (r) { assert.ok(!r.ok); });
   assert.deepEqual(stops, []);
   switcher.note(opts.front);
-  switcher.close('player', function (r) { assert.ok(r.ok); });
+  switcher.close(['player', 'private'], function (r) { assert.ok(!r.ok); });
+  switcher.close(['player', cards[1].id], function (r) { assert.ok(!r.ok); });
+  assert.deepEqual(stops, []);
+  switcher.close(['player'], function (r) { assert.ok(r.ok); });
   assert.deepEqual(stops, ['player']);
   assert.deepEqual(list().map(function (c) { return c.name; }), ['Port 1']);
   switcher.configure({});
   opts.legacy = false;
   assert.ok(list()[0].image.indexOf('/api/home/recents/image?id=video') === 0);
+  switcher.note('video', true);
+  switcher.note('player', true);
+  switcher.note('', true);
+  active.push({ id: 'player', appType: 'web' });
+  cards = list();
+  assert.deepEqual(cards.map(function (c) { return c.id; }), ['player', 'video']);
+  assert.ok(cards[0].canClose && cards[1].canClose);
+  switcher.close(['player', 'video'], function (r) { assert.ok(r.ok); });
+  assert.deepEqual(removed, ['video'], 'remove the unloaded recent without killing it');
+  assert.deepEqual(stops, ['player', 'player']);
+  assert.deepEqual(active.map(function (a) { return a.id; }), ['private', 'overlay']);
+  assert.deepEqual(list(), []);
   console.log('App switcher tests passed');
 } finally {
   fs.readdirSync(dir).forEach(function (f) { fs.unlinkSync(path.join(dir, f)); });
