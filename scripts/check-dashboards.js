@@ -5395,8 +5395,8 @@ async function visitInputsAndRemote(browser, base, problems) {
   const fail = message => problems.push('Inputs and Remote: ' + message);
   page.on('pageerror', error => fail(error.message));
   const noSignal = { ok: true, available: true, on: false, mode: 'lg', applied: false, restartPending: false,
-    savers: [{ id: 'saver-bokeh', saver: 'bokeh', label: 'Bokeh', preview: '/assets/screensaver-previews/bokeh.jpg' },
-      { id: 'saver-veils', saver: 'veils', label: 'Veils', preview: '/assets/screensaver-previews/veils.jpg' }] };
+    savers: [{ id: 'saver-bokeh', saver: 'bokeh', label: 'Bokeh', preview: '/assets/screensaver-previews/bokeh.webp' },
+      { id: 'saver-veils', saver: 'veils', label: 'Veils', preview: '/assets/screensaver-previews/veils.webp' }] };
   const layout = { hidden: { dev: [] }, hideUnused: false, deviceNames: {} };
   const devices = [{ id: 'TV', name: 'Live TV', tuner: true }, { id: 'HDMI_1', name: 'Console', port: 1 }, { id: 'HDMI_2', name: 'HDMI 2', port: 2, unused: true }];
   const keys = [{ key: 'input', title: 'Input', action: 'lg' }, { key: 'netflix', title: 'Netflix', action: 'open', id: 'com.tvweb.inputbar', opens: 'Input bar' }];
