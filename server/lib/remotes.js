@@ -71,6 +71,8 @@ function keysOf(remote) {
 }
 
 function hasKey(remote, key) {
+  // Every LG remote has a Settings button, so it is never folded away.
+  if (key === 'settings') return true;
   // The number keys go with numberKeys rather than ten entries each.
   if (/^num[0-9]$/.test(key)) return !!(remote && remote.numberKeys === true);
   return !!(remote && remote.keys && Object.prototype.hasOwnProperty.call(remote.keys, key));

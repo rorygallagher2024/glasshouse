@@ -14,10 +14,11 @@ var overlay = require('../server/lib/volumeoverlay');
 
 console.log('Running test-volumeoverlay.js ...');
 
-var dir, calls, installs, timers, installed, installOk, tvOn;
+var dir, calls, installs, timers, installed, installOk, tvOn, runs = 0;
 function luna(uri, payload, cb) { calls.push({ uri: uri, payload: payload }); cb({ returnValue: true }); }
 function start() {
-  dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'gh-volov-')) : path.join(os.tmpdir(), 'gh-volov-' + process.pid + '-' + Date.now());
+  // Node 0.10 and 0.12 have no mkdtempSync: a count, as two steps can start in one millisecond and share a folder.
+  dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'gh-volov-')) : path.join(os.tmpdir(), 'gh-volov-' + process.pid + '-' + Date.now() + '-' + (++runs));
   if (!fs.existsSync(dir)) fs.mkdirSync(dir);
   calls = []; installs = []; timers = []; installed = false; installOk = true; tvOn = true;
   overlay.init({ luna: luna, stateDir: dir, on: function () { return tvOn; },

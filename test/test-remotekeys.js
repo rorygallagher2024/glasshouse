@@ -869,6 +869,10 @@ step(function (next) {
       assert.strictEqual(prepared, 2);
       assert.strictEqual(tv.keys.guideApp, 'com.tvweb.home', 'the filter is told which app');
       var f = loadFilter();
+      var active = loadFilter(null, { global: { isForegroundApp: function (id) { return id === 'com.tvweb.iptv'; } } });
+      active.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
+      active.handle(1003, true, false);
+      assert.strictEqual(active.launched[0].id, 'com.tvweb.iptv');
       f.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
       f.handle(1003, true, false);
       assert.strictEqual(f.launched[0].id, 'com.tvweb.home', 'Home\'s app, not the Home key\'s Glasshouse Bar');
@@ -2026,13 +2030,13 @@ step(function (next) {
 // them; one that is set is taken and opens what it is set to.
 step(function (next) {
   var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote'];
+  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList'];
   fs.writeFileSync(plugin, 'x\u0000' + KEYS_SRC.map(function (n) { return 'Key_webOS_' + n; }).join('\u0000') + '\u0000');
   var numbers = path.join(filtersDir, 'numbers.js');
   rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
   rk.getRemoteKeys(guard(function (r) {
     var keys = r.keys.map(function (k) { return k.key; });
-    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
+    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
     assert.ok(keys.indexOf('num1') === -1, 'no number keys where LG\'s filters do not handle them');
     fs.writeFileSync(numbers, 'if (key >= Qt.Key_1 && key <= Qt.Key_9 || key === Qt.Key_0) {}');
     rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });

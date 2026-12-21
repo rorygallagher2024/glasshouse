@@ -130,8 +130,8 @@ console.log('  ✓ short EPG text is decoded only when it is base64 of real UTF-
 // ---------------------------------------------------------------- XMLTV
 
 var XML = '<?xml version="1.0"?>\n<!DOCTYPE tv SYSTEM "xmltv.dtd" [<!ENTITY boom "x">]>\n<tv>' +
-  '<channel id="hs1.uk"><display-name>Harbour Sport 1</display-name></channel>' +
-  '<channel id="other"><display-name lang="en">World &amp; Today</display-name></channel>' +
+  '<channel id="hs1.uk"><display-name>Harbour Sport 1</display-name><icon src="https://img.test/a?x=1&amp;y=2"/></channel>' +
+  '<channel id="other"><display-name lang="en">World &amp; Today</display-name><icon src="http://user:pass@img.test/a"/></channel>' +
   '<programme start="20261031150000 +0000" stop="20261031170000 +0000" channel="hs1.uk">' +
   '<title lang="de">Fussball</title><title lang="en">Leeds v Fulham &#8211; Live</title><desc>&boom; &lt;b&gt;</desc></programme>' +
   '<programme start="202610311700 +0100" channel="hs1.uk"><title><![CDATA[Final <Score>]]></title></programme>' +
@@ -141,6 +141,8 @@ var XML = '<?xml version="1.0"?>\n<!DOCTYPE tv SYSTEM "xmltv.dtd" [<!ENTITY boom
   var chans = [], progs = [];
   feed(new parse.XmltvReader(function (c) { chans.push(c); }, function (p) { progs.push(p); }), XML, size);
   assert.equal(chans.length, 2, 'chunks of ' + size);
+  assert.equal(chans[0].icon, 'https://img.test/a?x=1&y=2');
+  assert.strictEqual(chans[1].icon, undefined);
   assert.deepEqual(chans[1].names, ['World & Today']);
   assert.equal(progs.length, 3, 'chunks of ' + size);
   assert.equal(progs[0].title, 'Leeds v Fulham – Live');
@@ -172,6 +174,30 @@ assert.deepEqual(parse.matchGuide([
   { key: 'd', epgId: 'nothing', name: 'Nothing' }
 ], guide), { a: 'hs1.uk', b: 'wt.uk' });
 console.log('  ✓ a guide id is matched exactly, or loosely only where one guide channel matches');
+
+// epgshare01's UK guide lists Channel.5.uk with no programmes and Channel.5.HD.uk with them.
+var twins = { ids: { 'S4C.uk': true },
+  byNorm: { channel5uk: ['Channel.5.uk', 'Channel.5.HD.uk'], s4cuk: ['S4C.uk', 'S4C.HD.uk'], news: ['news.a', 'news.b'] } };
+var twinWanted = [
+  { key: 'a', epgId: 'Channel5.uk', name: 'Channel 5' },
+  { key: 'b', epgId: 'S4C.uk', name: 'S4C' },
+  { key: 'c', epgId: '', name: 'News' }
+];
+assert.deepEqual(parse.guideVariants(twinWanted, twins, parse.matchGuide(twinWanted, twins)),
+  { a: ['Channel.5.uk', 'Channel.5.HD.uk'], b: ['S4C.HD.uk'] });
+console.log('  ✓ a channel\'s other entries in a guide are the same ID apart from HD, never two channels that share a name');
+
+var variants = { ids: {}, names: {}, aliases: {}, byNorm: {} };
+variants.aliases[parse.guideAlias('Channel 5 HD')] = ['hd'];
+variants.aliases[parse.guideAlias('Channel 5+1')] = ['later'];
+variants.aliases[parse.guideAlias('U and W')] = ['west', 'east'];
+assert.deepEqual(parse.matchGuide([
+  { key: 'a', name: '5 HD' }, { key: 'b', name: '5 +1' }, { key: 'c', name: 'U&W' }, { key: 'd', name: '5' }
+], variants), { a: 'hd', b: 'later' });
+assert.equal(parse.guideAlias('U&DaveJaVu'), parse.guideAlias('U and Dave ja vu'));
+assert.notEqual(parse.guideAlias('5Drama'), parse.guideAlias('Channel 5'));
+variants.names['5hd'] = ['exact'];
+assert.deepEqual(parse.matchGuide([{ key: 'a', name: '5 HD' }], variants), { a: 'exact' });
 
 // ---------------------------------------------------------------- identity
 

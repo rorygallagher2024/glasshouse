@@ -80,6 +80,13 @@ function reopening() {
               });
               after(450, function () {
                 assert.deepEqual(launched, []);
+                assert.strictEqual(barPress.anyShown(), true, 'bar currently open reports anyShown true');
+                barPress.closed('com.tvweb.habar', 33);
+                assert.strictEqual(barPress.anyShown(), false, 'closing the bar clears anyShown');
+                barPress.seen('com.tvweb.settingsbar', 40);
+                assert.strictEqual(barPress.anyShown(), true, 'settingsbar reports anyShown true');
+                barPress.closed('com.tvweb.settingsbar', 40);
+                assert.strictEqual(barPress.anyShown(), false, 'closing settingsbar clears anyShown');
                 console.log('  ✓ switching directly from one bar to the other does not reopen the first');
                 console.log('ALL test-barpress.js assertions passed!\n');
                 process.exit(0);

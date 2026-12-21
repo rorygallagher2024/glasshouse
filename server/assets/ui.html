@@ -162,6 +162,23 @@
 </div>
 
 <main id="panels">
+<section class="rec-card" id="rec-setup-card" hidden aria-label="Start with recommended settings?" data-t-aria-label="setup.rec.cardTitle">
+  <div class="rec-head">
+    <div>
+      <div class="rec-title" data-t="setup.rec.cardTitle">Start with recommended settings?</div>
+      <div class="rec-sub" data-t="setup.rec.cardSub">Tailored to this TV&rsquo;s webOS version. Uncheck anything you&rsquo;d rather leave as LG&rsquo;s default. Everything can be changed later.</div>
+    </div>
+    <button type="button" class="rec-x" id="rec-setup-x" onclick="dismissRecommendedSetup()" aria-label="Dismiss" data-t-aria-label="common.dismiss">&times;</button>
+  </div>
+  <div class="rec-grid" id="rec-setup-list"></div>
+  <div class="rec-foot">
+    <div class="rec-actions">
+      <button type="button" class="on rec-btn" id="rec-setup-apply" onclick="applyRecommendedSetup()" data-t="setup.rec.applyBtn">Apply selected</button>
+      <button type="button" class="rec-btn" id="rec-setup-skip" onclick="dismissRecommendedSetup()" data-t="setup.rec.skipBtn">Keep LG defaults</button>
+    </div>
+    <span class="rec-msg" id="rec-setup-msg" role="status"></span>
+  </div>
+</section>
 <section class="panel" id="tab-metrics" role="tabpanel" data-metrics-view="overview" hidden>
   <div class="subtabs metrics-subnav" id="metrics-subnav" role="tablist" aria-label="Metrics" data-t-aria-label="tab.metrics">
     <button type="button" class="subtab on" role="tab" data-metrics-view="overview" aria-selected="true" onclick="setMetricsSubView('overview')" data-t="pv.overview">Overview</button>
@@ -952,6 +969,17 @@
 
 <section class="priv panel" id="advpane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.system">System</div>
+  <div id="adv-settingsbar" hidden style="margin-bottom:20px">
+    <div class="pv-sec" data-t="adv.settingsBar.title">Glasshouse Settings</div>
+    <div class="pv-sub apps-grp-d" data-t="adv.settingsBar.desc">A simple settings drawer over the picture for picture mode, brightness, energy saving, reduce blue light, sound out, sleep timer and screen off, with a button for LG&rsquo;s Settings. Hold the Settings key at any time to open LG&rsquo;s Settings directly.</div>
+    <div id="settings-bar-compat"></div>
+    <div class="pv-g" data-t="adv.settingsBar.key">The Settings key opens</div>
+    <div class="hm-grid hm-grid-2" id="settings-bar-choice">
+      <button type="button" class="hm-card" id="settings-bar-lg" onclick="setSettingsKey(false)">&mdash;</button>
+      <button type="button" class="hm-card" id="settings-bar-ours" onclick="setSettingsKey(true)">&mdash;</button>
+    </div>
+    <div class="pv-sub" id="settings-bar-choice-note" hidden></div>
+  </div>
   <div class="pv-sec" data-t="adv.powerStandby">Power &amp; standby</div>
   <div class="prot-table">
     <div class="prot-row" id="row-quickboot" hidden>
@@ -961,6 +989,13 @@
           comes back on faster. LG calls this Quick Start+.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_quickboot" onclick="toggleQuickBoot()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="row-btstandby" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.btStandby">Bluetooth off while the TV is off (experimental)</div>
+        <div class="prot-desc" data-t="adv.btStandby.desc">For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="btn_btstandby" onclick="toggleBtStandby()">&mdash;</button></div>
     </div>
     <div class="prot-row" id="row-ar" hidden>
       <div class="prot-main">
@@ -1896,9 +1931,9 @@
       <div class="comm-upd-bar" id="home-comm-update-bar" hidden></div>
       <div class="ss-grid home-launcher-grid" id="home-mode-btns">
         <button type="button" id="home-mode-lg" onclick="homeChooseMode(false)">&mdash;</button>
+        <button type="button" id="home-mode-bar" onclick="homeChooseBar(true)" hidden>&mdash;</button>
         <button type="button" id="home-switch" onclick="homeChooseMode(true)">&mdash;</button>
         <button type="button" id="home-mode-minimal" onclick="homeLauncherUse('minimal')">&mdash;</button>
-        <button type="button" id="home-mode-bar" onclick="homeChooseBar(true)" hidden>&mdash;</button>
         <button type="button" id="home-mode-launcher" onclick="homeChooseLauncher()">&mdash;</button>
       </div>
       <div id="home-compat"></div>
@@ -2025,6 +2060,13 @@
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
   </div>
+  <div class="home-custom home-gh-row home-bar-row" data-home-sub="appearance">
+    <label for="home-surface" data-t="home.surface">Home tiles and bars</label>
+    <select class="pill-sel" id="home-surface" onchange="homeSaveLayout({surfaceTone:this.value})">
+      <option value="graphite" data-t="home.surface.graphite">Graphite</option>
+      <option value="blue-grey" data-t="home.surface.blueGrey">Blue-grey</option>
+    </select>
+  </div>
   <div class="home-group" id="home-g-bar" data-home-sub="appearance">
   <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
   <div class="prot-table home-custom-table">
@@ -2120,7 +2162,7 @@
         <button type="button" id="home-card-modal-remove" onclick="homeCardIconRemove()" data-t="home.cardIconRemove">Remove</button>
       </div>
       <div class="sub" id="home-card-modal-note" role="status" aria-live="polite"></div>
-      <ul class="home-card-specs">
+      <ul class="home-card-specs" id="home-card-modal-specs">
         <li data-t="home.cardIconSpec.shape">16:9, like the card. 640 × 360 suits it; up to 1280 × 720.</li>
         <li data-t="home.cardIconSpec.look">The card is black: a white or full-colour logo on a transparent background looks best.</li>
         <li data-t="home.cardIconSpec.files">PNG, JPEG, WebP or SVG up to 10 MB, or drop one on the card. Another shape is fitted whole, never cropped.</li>
@@ -2622,7 +2664,7 @@
   <!-- .home-arrange: also shown while a custom launcher is the TV's Home, whose apps and inputs it orders and hides -->
   <div class="pv-g home-arrange" id="home-layout-title" data-home-sub="rows" data-t="home.layout">Rows and tiles</div>
   <div class="sub home-arrange home-gh-only" data-home-sub="rows" data-t="home.layoutDesc">Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV.</div>
-  <div class="sub home-arrange home-bar-only" data-home-sub="rows" data-t="home.layoutDescBar">Which of the TV&rsquo;s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps are left out of it.</div>
+  <div class="sub home-arrange home-bar-only" data-home-sub="rows" data-t="home.layoutDescBar">Which of the TV&rsquo;s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps open from a More apps tile at the end of the apps.</div>
   <div class="sub home-arrange home-launcher-only" data-home-sub="rows" data-t="home.layoutDescLaunchers">Which of the TV&rsquo;s apps and inputs Minimal shows, and in what order. A launcher of your own follows this where it was written to.</div>
   <div class="pv-note home-arrange" id="home-history-note" data-home-sub="rows" hidden data-t="home.historyNote">Apps are in LG's order. With History switched on in Advanced, new apps are placed by how much each is used.</div>
   <div class="home-arrange" id="home-rows" data-home-sub="rows"></div>
@@ -2637,7 +2679,7 @@
     <label><input type="color" id="home-col-text" onchange="homeCustomColours()"> <span data-t="home.colours.text">Text</span></label>
     <label><input type="color" id="home-col-accent" onchange="homeCustomColours()"> <span data-t="home.colours.accent">Accent</span></label>
     <label><input type="color" id="home-col-highlight" onchange="homeCustomHighlight()"> <span data-t="home.colours.highlight">Tile highlight</span></label>
-    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null })" data-t="home.colours.reset">Use the default colours</button>
+    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null, surfaceTone: 'graphite' })" data-t="home.colours.reset">Use the default colours</button>
   </div>
 
   <div class="pv-g" data-home-sub="appearance" data-t="home.bg.title">Background</div>
@@ -2803,7 +2845,8 @@
   <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
     <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
     <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
-    <div class="hm-grid hm-grid-3" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
+    <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.</div>
+    <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
       <button type="button" class="hm-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
       <button type="button" class="hm-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
       <button type="button" class="hm-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>

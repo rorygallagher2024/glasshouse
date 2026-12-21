@@ -284,7 +284,8 @@ function start() {
   // stdio value, and refuses it in the list (#1256).
   try {
     if (pyBin && fs.existsSync(pyScript)) {
-      child = child_process.spawn(pyBin, [pyScript], {
+      var run = require('./children').withoutInherited(pyBin, [pyScript]);
+      child = child_process.spawn(run.cmd, run.args, {
         stdio: ['pipe', 'pipe', 2]
       });
     } else {
@@ -292,7 +293,8 @@ function start() {
       var env = {};
       for (var k in process.env) env[k] = process.env[k];
       env.UV_THREADPOOL_SIZE = '16';
-      child = child_process.spawn(process.execPath, [__filename, '--worker'], {
+      var runWorker = require('./children').withoutInherited(process.execPath, [__filename, '--worker']);
+      child = child_process.spawn(runWorker.cmd, runWorker.args, {
         env: env,
         stdio: ['pipe', 'pipe', 2]
       });
