@@ -458,6 +458,32 @@ function argvConfigPath() {
  */
 var CONFIG_FILE = '/var/lib/tvweb/config.json';
 
+var configUnavailable = false;
+
+function configObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+// Only a missing default file means a fresh install. In particular, existsSync
+// also returns false for permission errors. A broken link is still a saved choice.
+function readStartupConfig(file, optional) {
+  try { fs.lstatSync(file); } catch (err) {
+    if (optional && err.code === 'ENOENT') return null;
+    throw err;
+  }
+  var cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!configObject(cfg) ||
+      (cfg.host !== undefined && (typeof cfg.host !== 'string' || !cfg.host.trim())) ||
+      (cfg.token !== undefined && typeof cfg.token !== 'string') ||
+      (cfg.allowControl !== undefined && typeof cfg.allowControl !== 'boolean') ||
+      (cfg.allowPower !== undefined && typeof cfg.allowPower !== 'boolean') ||
+      (cfg.web !== undefined && (!configObject(cfg.web) ||
+        (cfg.web.enabled !== undefined && typeof cfg.web.enabled !== 'boolean')))) {
+    throw new Error('invalid access settings');
+  }
+  return cfg;
+}
+
 function normalizeReadToken(cfg) {
   var reason = null;
   if (typeof cfg.readToken !== 'string') reason = 'not a string';
@@ -477,11 +503,10 @@ function loadConfig() {
   if (override) CONFIG_FILE = override;
   for (var i = 0; i < paths.length; i++) {
     try {
-      if (fs.existsSync(paths[i])) {
-        var raw = fs.readFileSync(paths[i], 'utf8');
-        var userConf = JSON.parse(raw);
+      var userConf = readStartupConfig(paths[i], !override);
+      if (userConf) {
         for (var k in userConf) {
-          if (typeof userConf[k] === 'object' && userConf[k] !== null && !Array.isArray(userConf[k])) {
+          if (configObject(userConf[k])) {
             CONFIG[k] = CONFIG[k] || {};
             for (var sk in userConf[k]) {
               CONFIG[k][sk] = userConf[k][sk];
@@ -520,7 +545,11 @@ function loadConfig() {
         break;
       }
     } catch (e) {
-      console.warn('config: error reading ' + paths[i] + ': ' + e.message);
+      // A parser error can quote the file, including credentials.
+      CONFIG_FILE = paths[i];
+      configUnavailable = true;
+      console.error('config: cannot load ' + CONFIG_FILE + '. Dashboard restricted to this TV. Correct the file and restart Glasshouse.');
+      return;
     }
   }
   normalizeReadToken(CONFIG);
@@ -528,6 +557,7 @@ function loadConfig() {
 loadConfig();
 // Old config keys folded or preserved on upgrade.
 (function migrateConfigFile() {
+  if (configUnavailable) return;
   var raw = readJson(CONFIG_FILE, null);
   if (!raw) return;
   try {
@@ -588,6 +618,12 @@ loadConfig();
     }
   }
 })();
+// Keep Home and the watchdog running, even if a preview supplied --host.
+if (configUnavailable) {
+  CONFIG.host = '127.0.0.1';
+  CONFIG.allowControl = false;
+  CONFIG.allowPower = false;
+}
 // At the debug level each luna call is logged as it starts and ends, flushed
 // to disk, for a TV that restarts itself (#746).
 lunaTransport.setDebug(getActiveLogLevel() === 'debug', logsModule.sampleDebugCall);
@@ -1558,6 +1594,7 @@ routes.init({
   idlePowerOff: idlePowerOff,
   backup: backup,
   configFile: CONFIG_FILE,
+  configUnavailable: configUnavailable,
   controls: controls,
   telemetry: telemetry,
   oled: oled,

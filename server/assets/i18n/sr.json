@@ -1,4 +1,8 @@
 {
+  "tv.configUnreadable": {
+    "text": "Postoji problem sa datotekom podešavanja za Glasshouse, pa su kontrole isključene, a telefoni i računari ne mogu da se povežu. Da biste to rešili, ispravite {file} i ponovo pokrenite televizor.",
+    "from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV."
+  },
   "home.tvm.rowEmptyLine": {
     "text": "Zvezdica pored kanala stavlja ga u IPTV red ekrana Glasshouse Home.",
     "from": "The star beside a channel puts it on Glasshouse Home’s IPTV row."

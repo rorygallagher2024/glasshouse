@@ -353,6 +353,10 @@ The state-push suite checks `keyboard_visible` from the window list: pushed on c
 
 `test-compat.js` checks `lib/compat.js`: each webOS version tried, untried or not offered, the report links filled in with the TV's webOS, model, firmware and Glasshouse version, and the table in docs/tested-tvs.md saying the same as the code.
 
+`test-config-startup.js` checks that a fresh install can start without settings,
+while an unreadable or invalid file keeps the dashboard on the TV and disables
+controls until the file is repaired and the server restarted.
+
 `test-config-unreadable.js` checks that a setting saved while `config.json` cannot be read, as after a hand edit left a trailing comma, is refused and leaves the file as it was, where it used to replace the file with that one setting.
 
 `test-remotes.js` checks `lib/remotes.json` and `lib/remotes.js`: every key in the catalogue is one the Remote tab can set with known evidence, every named image exists, names find their remote regardless of prefix or spacing, and off-remote keys fold only when every detected remote is catalogued with a finished list. `test-remotedetect.js` checks `lib/remotedetect.js`: reading the paired remote and `lginput2` presses from the tail of `/var/log/messages` (including classic syslog dates), remembering seen names without addresses, the 30 s cache, input device family hints, and the 30-day automatic selection window.

@@ -1,4 +1,5 @@
 {
+ "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Tệp cài đặt của Glasshouse có vấn đề nên các điều khiển đang tắt, điện thoại và máy tính không thể kết nối. Để khắc phục, hãy sửa {file} rồi khởi động lại TV."},
  "home.official": {"from": "Official", "text": "Chính thức"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Thư viện ô kính 3D. Yêu cầu WebGL 1."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Thanh ứng dụng lơ lửng trên mặt hồ lúc hoàng hôn."},

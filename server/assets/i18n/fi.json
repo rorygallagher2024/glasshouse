@@ -1,4 +1,5 @@
 {
+ "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Glasshousen asetustiedostossa on ongelma, joten ohjaus on pois käytöstä eivätkä puhelimet ja tietokoneet voi muodostaa yhteyttä. Korjaa {file} ja käynnistä televisio uudelleen."},
  "home.official": {"from": "Official", "text": "Virallinen"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Kolmiulotteinen lasiruudukko. Vaatii WebGL 1:n."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Kelluva sovelluspalkki järven yllä auringonlaskussa."},

@@ -1,4 +1,5 @@
 {
+ "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Glasshouse ayar dosyasında bir sorun var; bu yüzden kontroller kapalı ve telefonlar ile bilgisayarlar bağlanamıyor. Düzeltmek için {file} dosyasını düzeltip TV'yi yeniden başlatın."},
  "home.official": {"from": "Official", "text": "Resmî"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Cam kutucuklardan oluşan 3B galeri. WebGL 1 gerektirir."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Gün batımında gölün üzerinde süzülen uygulama çubuğu."},
