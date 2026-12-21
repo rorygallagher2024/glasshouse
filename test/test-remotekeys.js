@@ -1736,63 +1736,6 @@ step(function (next) {
   }));
 });
 
-// The picture darkened while muted: off until switched on, puts the filter in with no key set,
-// and is kept apart from the volume looks saved beside it.
-step(function (next) {
-  freshTv();
-  var starfish = path.join(dir, 'StarfishVolume.qml');
-  bar.allowed = true;
-  var init = function () {
-    rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
-      starfishVolume: starfish,
-      inputBarAllowed: function () { return bar.allowed; },
-      inputBarApp: function (action, cb) {
-        bar.calls.push(action);
-        process.nextTick(function () { cb({ ok: action !== 'install' || bar.installs }); });
-      },
-      onInputBarKey: function () { bar.pokes++; } });
-  };
-  try { fs.unlinkSync(MAP); } catch (e) {}
-  init();
-  var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
-  rk.setMuteDim(true, guard(function (refused) {
-    assert.strictEqual(refused.ok, false, 'not where LG\'s volume view is not found (a B8, webOS 11)');
-    fs.writeFileSync(starfish, 'BaseView { property int v: LS.audioService.volume }');
-    init();
-    rk.setMuteDim('yes', guard(function (bad) {
-      assert.strictEqual(bad.ok, false, 'only true or false');
-      rk.getRemoteKeys(guard(function (before) {
-        assert.strictEqual(before.muteDim, false, 'off until switched on');
-        assert.strictEqual(before.muteDimOffered, true);
-        rk.setMuteDim(true, guard(function (on) {
-          assert.ok(on.ok, on.error);
-          assert.ok(ours(), 'the filter goes in with no key set');
-          assert.strictEqual(tv.keys.muteDim, true, 'and is told');
-          rk.setVolumeStyle('dial', guard(function () {
-            rk.setVolumeHdrDim(false, guard(function () {
-              assert.strictEqual(tv.keys.muteDim, true, 'kept as the volume look changes');
-              rk.setMuteDim(false, guard(function (off) {
-                assert.ok(off.ok, off.error);
-                assert.strictEqual(tv.keys.muteDim, undefined, 'off, the filter is told');
-                assert.strictEqual(tv.keys.volumeStyle, 'dial', 'and the volume look stays');
-                rk.setVolumeHdrDim(true, guard(function () {
-                  rk.setVolumeStyle('lg', guard(function () {
-                    assert.strictEqual(fs.existsSync(MAP), false, 'nothing is kept once all is off');
-                    console.log('  \u2713 darkening while muted is off by default, puts the filter in, and is kept apart from the volume looks');
-                    fs.unlinkSync(starfish);
-                    init();
-                    next();
-                  }));
-                }));
-              }));
-            }));
-          }));
-        }));
-      }));
-    }));
-  }));
-});
-
 // 'No bar': the keys still change the brightness, and nothing opens or stays on the TV for them.
 step(function (next) {
   var barOpened = function (f) { return f.launched.filter(function (l) { return l.id === 'com.tvweb.inputbar'; }); };

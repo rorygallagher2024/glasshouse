@@ -58,7 +58,6 @@ use modern JavaScript.
   that sends each query on over HTTPS, for `appdns`), `screensavers`, `idlesaver` (lifting
   panel care's hold on LG's idle screen saver), `updater` and `fetch`
   (self-update over curl or wget), `piccap`, `say` (server-side strings),
-  `mutedim` (the picture darkened while muted, drawn by the key filter),
   `names` (raw TV values as display strings and Prometheus labels),
   `util` (small shared helpers).
 - `server/assets/ui.html` - the web dashboard's markup; its CSS and script

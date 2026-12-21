@@ -2655,17 +2655,6 @@ bar, with no app window or launch (no `NL_APP_LAUNCH_BEGIN` or `NL_VSC` in
 `/var/log/messages`). The item outlives the filter: configd handing the
 compositor a new chain destroys the loader, not what it made.
 
-That parent is the root of every view, apps included (`StarfishViewsRoot.qml`, an
-OLED65B4AUA on webOS 10.3.2): the views are siblings, stacked in the order they
-are declared, so an item there covers LG's Home, menus and mute icon too, and one
-with a negative `z` is behind the apps. `views.fullscreen` holds only the apps and
-inputs in front. An item made in it with a `z` above its containers' (3 at most)
-darkens a browser's full-screen video and stays under the rest.
-`LS.audioService.muted` turns true on a mute with the sound going out over ARC
-too. The compositor's own output goes to `/dev/null`, so a filter's
-`console.warn` is not in `/var/log/messages`, and `executeOneShot` leaves the video
-out, so a capture shows black where the darkened video is.
-
 ## Native key filters (C5, webOS 11.2.0)
 
 - **No JavaScript filters.** `surface-manager` runs on Weston
