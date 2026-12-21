@@ -2,6 +2,8 @@
 
 Contributions are welcome. This guide outlines how to propose changes, write compatible code, and review pull requests.
 
+For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
+
 ## Core principles
 
 * **You own the glass:** The project exists to give owners direct control over their TV without vendor lock-in, cloud dependencies, or tracking. No telemetry or analytics are collected.

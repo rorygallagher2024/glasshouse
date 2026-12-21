@@ -1,6 +1,6 @@
 {
   "manifest": 1,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "name": {
     "en": "Panel vitals",
     "cs": "Stav panelu",
@@ -38,6 +38,7 @@
   "license": "MIT",
   "uses": [
     "level",
+    "color",
     "stats"
   ],
   "order": 140
