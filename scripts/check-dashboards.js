@@ -4928,10 +4928,11 @@ async function visitHomeInternetTv(browser, base, problems) {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
-      layout: { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
+      layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
         channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
+    if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
     if (url.pathname.endsWith('/now')) return reply({ kind: null });
     return reply({ ok: true, build: 'tv', layoutVersion: 1 });
   });
@@ -4939,6 +4940,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     const req = route.request();
+    if (url.pathname.endsWith('/find')) return reply({ ok: true, channels: ['p1:x1'] });
     if (url.pathname.endsWith('/lineup')) return reply({ ok: true, revision: 1, channels: tv,
       sections: [{ id: 'news', kind: 'pick', name: 'News' }], favourites: favourites ? tv.map(c => c.id) : [] });
     if (url.pathname.endsWith('/guide')) return reply({ ok: true, guide: { 'p1:x1': [{ start: at, end: at + half * 2, title: 'The World This Weekend' }] } });
@@ -5173,12 +5175,36 @@ async function visitHomeInternetTv(browser, base, problems) {
     guideView = 'detailed';
     guidePreview = 'off';
     favourites = false;
-    const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/api/iptv/lineup');
-    await page.goto(base + '/assets/home.html');
-    await loaded;
-    await page.waitForSelector('.row[data-key="iptv"] .tile');
-    if (await page.locator('.row[data-key="iptv"] .tile .nm').first().textContent() !== 'IPTV Guide') fail('a lineup without favourites has no IPTV Guide tile');
-    await key(13);
+    // A guide-only row can take keys before the player scripts arrive.
+    async function withPlayerHeld(check) {
+      let releasePlayer;
+      const held = new Promise(resolve => { releasePlayer = resolve; });
+      await page.route('**/assets/home-iptv-ui.js', async route => {
+        await held;
+        await route.continue();
+      }, { times: 1 });
+      const requested = page.waitForRequest('**/assets/home-iptv-ui.js');
+      try {
+        await page.goto(base + '/assets/home.html', { waitUntil: 'domcontentloaded' });
+        await requested;
+        await page.waitForSelector('.row[data-key="iptv"] .tile.focus', { timeout: 2000 });
+        await check();
+      } finally { releasePlayer(); }
+    }
+    await withPlayerHeld(async () => {
+      await keys([13, 40]);
+      if (!await page.locator('.row[data-key="app"] .tile.focus').count()) fail('Home waited for the player before taking keys');
+      await keys([37, 13]);
+      const sent = page.waitForRequest('**/api/home/search');
+      await page.locator('#query').fill('BBC');
+      await sent;
+    });
+    await page.waitForSelector('#hits .tvhit', { timeout: 3000 });
+    if (await page.locator('#guide').isVisible()) fail('the guide opened after moving away');
+    await withPlayerHeld(async () => {
+      if (await page.locator('.row[data-key="iptv"] .tile .nm').first().textContent() !== 'IPTV Guide') fail('a lineup without favourites has no IPTV Guide tile');
+      await key(13);
+    });
     await page.waitForSelector('#stage.guide-detailed .gr');
     if (await page.locator('#preview.on').count()) fail('an independent guide preview set to Off followed Home');
     await key(13);
