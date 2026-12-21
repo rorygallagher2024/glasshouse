@@ -371,7 +371,8 @@ function settle(job, parsed, stdout, startedAt, endedAt, again) {
  *
  * palmbus is switched off for this TV, until Glasshouse's next version, when
  * five calls in a row get no answer on the bus, or when the server stops
- * without exiting twice in one boot while it is on: LG's binding is native
+ * without exiting twice, the TV on throughout each time, while it is on (a
+ * TV unplugged ends the server too, util.tvStartId): LG's binding is native
  * code, and one that crashes or hangs the server on a TV nobody has tried
  * would otherwise do so at every start.
  */

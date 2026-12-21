@@ -6,6 +6,7 @@ var fs = require('fs');
 var path = require('path');
 var os = require('os');
 var tls = require('tls');
+var crypto = require('crypto');
 
 // Node 0.12 and 8.x force prime256v1 when ecdhCurve is unset. Node 0.10 has
 // no ecdhCurve handling and offers only P-256 from OpenSSL 1.0.1. A server
@@ -41,6 +42,33 @@ function mkdirp(dir) {
 function readTrimmed(filePath) {
   try { return fs.readFileSync(filePath, 'utf8').trim(); }
   catch (e) { return null; }
+}
+
+/*
+ * Which start of the TV this is: the kernel's boot id and an id of our own,
+ * kept in /var/run, which is in memory and so is gone once the power is cut.
+ * The boot id alone does not do: a 55NANO756PR (webOS 6.5.3) resumes from a
+ * saved image and has the same one at every start (#2438). The boot id alone
+ * where the marker cannot be kept, and '' where neither can be read.
+ */
+var BOOT_ID_FILE = '/proc/sys/kernel/random/boot_id';
+var START_MARKER = '/var/run/tvweb.start';
+function tvStartId(bootFile, markerFile) {
+  var boot = readTrimmed(bootFile || BOOT_ID_FILE) || '';
+  var marker = markerFile || START_MARKER;
+  var own = readTrimmed(marker);
+  if (!own) {
+    own = crypto.randomBytes(8).toString('hex');
+    try { fs.writeFileSync(marker, own + '\n', 'utf8'); } catch (e) { own = ''; }
+  }
+  return own ? boot + ' ' + own : boot;
+}
+
+// Whether a kept tvStartId is this start's. One kept before Glasshouse had its
+// own marker is the boot id alone.
+function sameTvStart(kept, now) {
+  if (typeof kept !== 'string') return false;
+  return kept === now || (!!kept && kept.indexOf(' ') < 0 && now.indexOf(kept + ' ') === 0);
 }
 
 function interfaces() {
@@ -277,6 +305,8 @@ module.exports = {
   toInt: toInt,
   mkdirp: mkdirp,
   readTrimmed: readTrimmed,
+  tvStartId: tvStartId,
+  sameTvStart: sameTvStart,
   localAddress4: localAddress4,
   localAddress6: localAddress6,
   monotonicMs: monotonicMs,
