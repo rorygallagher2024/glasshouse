@@ -20,7 +20,8 @@ function rmrf(p) {
   }
 }
 
-var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-home-preload-'));
+var tmp = path.join(os.tmpdir(), 'gh-home-preload-' + process.pid + '-' + Date.now());
+fs.mkdirSync(tmp);
 var launched = [];
 var subs = [];
 
