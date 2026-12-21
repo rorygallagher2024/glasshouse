@@ -3771,6 +3771,17 @@ function guideWithoutHome() {
   return isStandalone() && !lgHomeOpensOnClose();
 }
 
+/*
+ * Whether Back on Home closes it, for the input it was opened over (webOS 2
+ * to 4). Not where the TV's last input is Home's own, as after switching on
+ * with Start on Glasshouse Home: the TV then opens that input, and it opens
+ * Home again (a B8, webOS 4.4.3). Back opens the app switcher there instead.
+ */
+function backLeaves(cb) {
+  if (!isStandalone() || lgHomeOpensOnClose()) return cb(false);
+  homeInput.isLast(function (last) { cb(!last); });
+}
+
 // Home's own app for that fallback, installing it first where Home is off
 // and it was never put on the TV. cb(ok).
 function ensureGuideApp(cb) {
@@ -6282,6 +6293,7 @@ module.exports = {
   isStandalone: isStandalone,
   replacesLgHome: function () { return !isStandalone() && takeover.mounted(); },
   guideWithoutHome: guideWithoutHome,
+  backLeaves: backLeaves,
   homeViewInUse: homeViewInUse,
   ensureGuideApp: ensureGuideApp,
   ensureIptvApp: ensureIptvApp,

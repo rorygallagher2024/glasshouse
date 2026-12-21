@@ -4454,6 +4454,49 @@ async function visitHomeRecents(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// webOS 2 to 4: Back closes Home for the input behind it, or opens the switcher
+// where the TV would open Home again.
+async function visitHomeBackLeaves(browser, base, problems) {
+  for (const c of [
+    { name: 'an input behind', answer: { ok: true, leave: true }, closes: true },
+    { name: 'Home as the last input', answer: { ok: true, cards: [{ id: 'one', name: 'One' }] }, closes: false },
+    { name: 'no answer', answer: null, closes: true }
+  ]) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    page.on('pageerror', e => problems.push('Home Back: ' + e.message));
+    let asked = '';
+    await page.addInitScript(() => { window.close = () => { window.__closed = true; }; });
+    await page.route('**/api/home/**', route => {
+      const url = new URL(route.request().url());
+      const reply = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+      if (url.pathname === '/api/home/catalogue') return reply({
+        ok: true, supported: { ok: true, webos: '4.4.3', standalone: true },
+        apps: [], devices: [], channels: [], sources: {}, order: { app: ['lg-home'], dev: [], ch: [] },
+        layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true }
+      });
+      if (url.pathname === '/api/home/switcher') {
+        asked = url.searchParams.get('back');
+        return c.answer ? reply(c.answer) : undefined;
+      }
+      return reply({ ok: true, kind: null, build: 'one' });
+    });
+    try {
+      await page.goto(base + '/assets/home.html');
+      await page.waitForSelector('#rows .tile');
+      await page.evaluate(() => {
+        for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461 }));
+      });
+      if (c.closes) await page.waitForFunction(() => window.__closed, null, { timeout: 5000 });
+      else await page.waitForSelector('#stage.recents', { timeout: 5000 });
+      // Past the wait for an answer, which must not close the open switcher.
+      if (!c.closes) await page.waitForTimeout(1200);
+      if (asked !== '1') problems.push('Home Back: did not ask whether to leave, with ' + c.name);
+      if (!!(await page.evaluate(() => window.__closed)) !== c.closes) problems.push('Home Back: wrong with ' + c.name);
+    } catch (e) { problems.push('Home Back: ' + c.name + ': ' + e.message); }
+    finally { await page.close(); }
+  }
+}
+
 // Search requests and launches through the real view, including delayed replies.
 async function visitHomeSearch(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -6913,7 +6956,7 @@ function groups(web, tv) {
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
-      visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeGuide,
+      visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce] },
     { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun] },
     /*
