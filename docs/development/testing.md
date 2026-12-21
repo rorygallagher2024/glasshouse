@@ -7,6 +7,11 @@ something is wrong, and Home Assistant and the TV's own browser fail quietly.
 
 ## On every pull request
 
+`test-benchmark-home.js` runs Python tests with sample webOS events and CPU
+counters. They check launch pairing, incomplete runs, server restarts and
+units. The [Home benchmark](performance.md#measure-from-a-computer) itself
+runs separately against a TV.
+
 `test-process-owners.js` checks WebAppMgr renderer IDs, shared processes,
 reused PIDs and missing running-app data. The dashboard check
 `visitProcessOwners` checks app labels in both Performance lists and

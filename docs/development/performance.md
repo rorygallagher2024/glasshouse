@@ -50,6 +50,26 @@ the sequence across builds.
 | B8 | Glasshouse Home | 7.3% (6.8–8.1) | 1.4% (1.3–1.9) | 52.6 MiB (52.3–53.0) |
 | B8 | Minimal | 4.4% (4.1–5.2) | 0.6% (0.4–0.9) | 58.5 MiB (58.5–58.7) |
 
+### CX on Glasshouse 0.188.0
+
+Measured on 21 December 2026 on an OLED55CX6LA, webOS 5.6.2, firmware
+04.64.00, with the upstream server and pages at `47c20937`. This run used
+a different release from the B8 and C2 above. Compare builds on the same TV.
+
+The [computer script](#measure-from-a-computer) opened `com.tvweb.home`
+directly from the dashboard. Home ran first and Minimal second in the same
+server process. MQTT, Home Assistant and the Home Assistant row were on.
+Snow, wallpaper animation, drift, live preview and the frame trace were off.
+The Home key was mapped to Home and no remote key was assigned to either bar.
+
+| Launcher | First return (ms) | Next six (ms) | TV CPU | Server CPU | Server RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Glasshouse Home | 31.6 | 30.5 (22.7–36.4) | 7.8% (7.5–8.2) | 1.0% (0.6–1.2) | 42.4 (41.6–42.4) |
+| Minimal | 35.2 | 27.5 (17.2–37.2) | 6.9% (6.2–7.4) | 1.0% (0.4–1.1) | 41.9 (41.5–42.0) |
+
+The first return was warm. The other columns show medians and ranges,
+using the same three 10-second idle intervals as above for CPU and RSS.
+
 ## Repeat the comparison
 
 1. Record the build, TV firmware, active launcher, bar settings, power
@@ -78,6 +98,34 @@ the sequence across builds.
 
 For first frame timing, scrolling and long tasks, see
 [Measuring Glasshouse Home on a TV](testing.md#measuring-glasshouse-home-on-a-tv).
+
+### Measure from a computer
+
+With Python 3.8 or later and SSH access to a rooted TV, the following
+command opens the Glasshouse dashboard and returns to the selected launcher
+seven times. It leaves Home in front. It installs nothing and changes no
+settings. Use it when nobody else is using the TV.
+
+1. Record the settings in step 1 above. Open Glasshouse Home on the TV and
+   check that the Glasshouse dashboard app is installed. Use an SSH target
+   that works without a password prompt.
+2. Run `python3 scripts/benchmark-home.py root@tv > home-benchmark.json`, replacing
+   `root@tv` with the SSH target. For Glasshouse Home in place of LG Home
+   on a TV that reports it as `com.webos.app.home`, add
+   `--app com.webos.app.home`.
+3. Leave the TV alone throughout the run. Select Minimal, wait for it
+   to open and repeat the command with `> minimal-benchmark.json`. Restore the
+   original launcher and settings.
+
+The script requests Home directly through the TV's application manager.
+This skips the remote and measures from the same launch event as the
+manual procedure. The first return can already be warm. The JSON gives
+the individual readings, medians and ranges. The TV needs the launch and
+visibility events in `/var/log/messages`, the foreground app ID and
+`getconf CLK_TCK`. The script checks the foreground app between switches
+and before and after idle sampling. Discard a run interrupted by a
+notification or screen saver. A missing event or unexpected app stops the
+run. Check the TV before retrying.
 
 ### Idle sampler
 
