@@ -659,6 +659,14 @@ with the rows rather than as layers of their own, `noglow` takes the glow off th
 shadow off the rows, and `under` puts the flakes behind the rows. `base` is
 the snow as it is, at the start and the end.
 
+### Streaming app retention
+
+The [retention benchmark](performance.md#streaming-app-retention) follows
+the streaming app through a visit to standalone Home. `test-benchmark-retention.js`
+runs the Python tests with simulated app lists, process counters and window
+events. They cover reused PIDs, shared renderers, missing samples and a
+failed Home reset without connecting to a TV.
+
 ## Local TV emulation
 
 `scripts/emulate-tv.js` runs the server inside a simulated TV environment with procfs, sysfs, Luna calls, installed apps, remote key filters, and recent apps mocked. It serves the web dashboard, the TV app dashboard, and Glasshouse Home locally for development and visual testing without physical TV hardware:

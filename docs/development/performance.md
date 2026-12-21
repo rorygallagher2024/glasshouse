@@ -161,3 +161,76 @@ Mean time between animation frames during sustained focus movement, in milliseco
 | C2, webOS 9.2.2 | 44.1 | 16.7 | 30.1 | 16.7 |
 
 A temporary overlay ran each view with five settings rows or six simulated HDMI inputs. After eight warm-up frames, it moved focus forward once per animation frame for 72 steps, wrapping at the end. Each figure averages four runs covering graphite and blue-grey with transparency on and off. The test excludes opening the overlay, remote latency and switching inputs.
+
+## Streaming app retention
+
+Does a streaming app keep its process while Glasshouse Home is in front?
+A process change is evidence of a restart. A surviving process can still
+reload a page, lose its place or start buffering.
+
+On a computer with Python 3.8 or later, use an SSH target that works
+without a password prompt. The TV needs standalone Glasshouse Home
+(`com.tvweb.home`). The script installs nothing. It leaves the streaming
+app in front after a successful run.
+
+1. Open the app and wait for a stable screen. Avoid playback and unsaved
+   work. A visit to Home may interrupt the app. Record the app version,
+   TV, firmware, Glasshouse build, Home layout and other running apps.
+2. Run `python3 scripts/benchmark-retention.py root@tv youtube.leanback.v4`,
+   replacing the SSH target and app ID. The script checks the foreground
+   app, opens Home, waits five seconds, returns to the app and waits
+   another five seconds. Check that both screens actually appear.
+3. To measure the first visit after closing Home, add `--reset-home`. This
+   closes only the background Home app and waits six seconds for automatic
+   preloading. It can discard Home's navigation state. It does not toggle
+   preloading. Check `home_running_before` to see whether Home was running
+   just before the visit. Compare the same app and starting screen on the
+   same TV, alternating the order of the builds under test.
+
+The JSON result compares the app's PID and Linux process start time before,
+during and after the visit. For a web app it follows the renderer. A shared
+renderer or missing process ID stops the trial. A different process on
+return counts as `replaced`. If the same process appears at all three
+points it counts as `retained`. Other results are `unknown`.
+
+`app_pss_kib` gives the three proportional memory readings for that process.
+`home_pss_kib` covers the Home renderer just before opening it. PSS divides
+shared pages between processes. The two visibility times run from the
+webOS launch event to the window becoming visible. They exclude key latency
+and can end before the app is usable. Missing timing pairs or unavailable
+memory counters give `null`.
+
+### LG CX results
+
+On an OLED55CX6LA (webOS 5.6.2, firmware 04.64.00), all 20 short visits
+kept the same streaming app process. With Home preloaded, its window
+appeared in a median of 64.2 ms, compared with 272.1 ms
+without preloading. The preloaded renderer used a median of 23.3 MiB PSS
+(range 20.8–27.2 MiB) before the visit. That reading covers one
+renderer and cannot establish the change in total TV memory.
+
+Times below are medians in milliseconds, with two visits per setting per
+app. The last two columns measure the streaming app window reappearing.
+
+| App | Retained off | Retained on | Home off | Home on | Return off | Return on |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| YouTube 1.62.2 | 2/2 | 2/2 | 326.5 | 75.6 | 28.6 | 34.1 |
+| Plex 5.2.1 | 2/2 | 2/2 | 206.5 | 80.3 | 36.9 | 48.0 |
+| Netflix 1.5.6 | 2/2 | 2/2 | 424.8 | 61.7 | 61.6 | 86.2 |
+| Prime Video 5.3.11 | 2/2 | 2/2 | 272.1 | 63.3 | 127.6 | 172.8 |
+| BBC iPlayer 1.0.8 | 2/2 | 2/2 | 329.6 | 96.6 | 47.3 | 44.8 |
+
+The test used Glasshouse 0.188.0 (`47c20937`) with the Aquarium animation
+on and live preview off. A temporary test switch made
+`shouldPreloadHome()` in `server/lib/home.js` return false for the off
+runs. The on runs used the normal decision. The switch is separate from
+the benchmark script.
+
+Apps ran in table order, without closing earlier apps between trials.
+Each visit used `--reset-home` after the app was in front. YouTube, Netflix and BBC iPlayer ran on,
+off, off, on. Plex and Prime Video ran the reverse order. Home was present
+before all ten on visits and absent before all ten off visits.
+
+No video was selected. These short visits do not establish whether playback
+resumes, whether a page reloads inside a surviving process, or what happens
+after a longer absence or under sustained memory pressure.
