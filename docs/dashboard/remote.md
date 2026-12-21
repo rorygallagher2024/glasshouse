@@ -94,7 +94,11 @@ While the setting follows a sound system over ARC, on any webOS, the volume on t
 
 ### Dim the picture while muted
 
+![Dim the picture while muted, switched on, under Volume display](../screenshots/remote-mute-dim.png)
+
 **Dim the picture while muted**, below Volume display and off by default, darkens the screen when the sound is muted, so commercials take less attention, and brings the brightness back with the sound. It lowers the TV's own panel brightness to 1, so everything on screen dims, LG's menus included, and the dashboards and Home Assistant show the lowered value meanwhile. Set the brightness while it is dimmed and yours is kept. In the TV app it is on the Picture tab.
+
+![The same switch in the TV app, near the end of the Picture tab](../screenshots/picture-mute-dim-tv.png)
 
 ### Channel keys
 
