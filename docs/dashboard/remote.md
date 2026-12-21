@@ -42,7 +42,7 @@ Home, Back, volume, mute and power cannot be changed.
 | **Brightness up** / **Brightness down** | Steps the panel brightness, and shows a level bar. See [Brightness keys](#brightness-keys). |
 | **Power off** | Puts the TV in standby when the button is let go. On a Magic Remote's radio buttons, this turns one TV off without the infrared reaching another beside it. |
 | **Ambient light** | Turns [PicCap](../piccap.md)'s capture on or off. Offered where PicCap is installed. |
-| **Buttons** | Acts as **OK**, or sends **Play**, **Pause**, **Stop**, **Rewind**, **Fast forward**, **Volume up**, **Volume down** or **Mute**. Volume repeats while held, and works a soundbar on HDMI ARC. |
+| **Buttons** | Acts as **OK**, or sends **Play**, **Pause**, **Stop**, **Rewind**, **Fast forward**, **Volume up**, **Volume down**, **Mute**, or **Red**, **Green**, **Yellow** or **Blue**. Volume repeats while held, and works a soundbar on HDMI ARC. |
 | **Home Assistant** | Does nothing on the TV, and leaves the button to your [Home Assistant automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md). |
 | **Home Assistant voice** | Hold the button and speak to ask Home Assistant's Assist, with its answer shown at the top of the screen. See [Home Assistant voice](../HOME-ASSISTANT.md#home-assistant-voice). Offered where Home Assistant is connected and the TV can read the remote's microphone. |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one (such as a C5 on webOS 11). |
@@ -59,7 +59,7 @@ The tab lists the buttons the TV's software knows, which can be more than your r
 * **Display only buttons for your remote** (on by default) hides the buttons none of your remotes have. It shows where every remote paired with the TV, or used in the last 30 days, is one Glasshouse knows fully ([Remotes](../development/remotes.md)). Off, those buttons come back under **Buttons on other remotes**. A button you have changed always shows.
 * **Buttons on remotes sold elsewhere** holds buttons only sold on remotes in other countries, such as Hulu in the US or BBC iPlayer in the UK.
 * A button goes by the name printed on your remote: with an MR25GA, the microphone key is listed as **AI**.
-* Where none of your remotes has number keys, **Quick Access** starts closed.
+* Where none of your remotes has number keys and **Display only buttons for your remote** is on, **Quick Access** is hidden unless a slot is already set (in which case it starts closed).
 
 ### Brightness keys
 
@@ -119,7 +119,7 @@ Glasshouse puts its own filter first in the TV's key handling, so a button it ha
 On webOS 11 (LG's webOS 26), LG keeps the button settings itself, and allows less:
 
 * **Can be changed:** the streaming buttons, Apps, Guide, Home Hub (MR25 remotes), AI, Alexa and **?** (press and hold separately). On some TVs also **Input**, **Channel up** and **Channel down**. Search, Info, Home and 123 cannot.
-* **Choices:** mostly opening an app or an input. **Screen off**, **Brightness** and **Ambient light** are offered on Netflix, Prime Video, Home Hub and, where they can be changed, the channel keys. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off**, **Home Assistant** and add-ons are not offered.
+* **Choices:** mostly opening an app or an input. **Screen off**, **Brightness**, **Ambient light**, and **Red** / **Green** / **Yellow** / **Blue** are offered on Netflix, Prime Video, Home Hub and, where they can be changed, the channel keys. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off**, **Home Assistant** and add-ons are not offered.
 * **Color keys** can open an app, an input or the input switcher while Glasshouse runs. The key still reaches the app on screen too, so **Nothing** is not offered.
 * **Guide** works on Home and in apps. While Live TV or an HDMI input is on screen, the TV opens its own guide instead, except on one known TV build when the key opens the Glasshouse IPTV guide.
 * **Guide**, **Input** and the **channel keys** need a small change to LG's key handling on the TVs Glasshouse knows. Setting one restarts the TV's screen once, about 35 seconds, and again each time the TV starts.

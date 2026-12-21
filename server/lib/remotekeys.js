@@ -139,9 +139,15 @@ var MEDIA_PREFIX = 'media:';
 var MEDIA_CODES = {
   ok: 28,
   play: 207, pause: 119, stop: 128, rewind: 168, fastForward: 208,
-  volumeUp: 115, volumeDown: 114, mute: 113
+  volumeUp: 115, volumeDown: 114, mute: 113,
+  red: 398, green: 399, yellow: 400, blue: 401
 };
-var MEDIA_ACTIONS = ['ok', 'play', 'pause', 'stop', 'rewind', 'fastForward', 'volumeUp', 'volumeDown', 'mute'];
+var MEDIA_ACTIONS = ['ok', 'play', 'pause', 'stop', 'rewind', 'fastForward', 'volumeUp', 'volumeDown', 'mute', 'red', 'green', 'yellow', 'blue'];
+var COLOR_MEDIA_ACTIONS = ['red', 'green', 'yellow', 'blue'];
+function isColorMedia(id) {
+  return typeof id === 'string' && id.indexOf(MEDIA_PREFIX) === 0 &&
+    COLOR_MEDIA_ACTIONS.indexOf(id.substring(MEDIA_PREFIX.length)) !== -1;
+}
 var MEDIA_REPEATS = { volumeUp: true, volumeDown: true };
 /*
  * Screen off, as the dashboard's: tvpower's turnOffScreen blanks the panel and
@@ -176,7 +182,7 @@ function isBrightnessAction(id) {
 var PICCAP_TOGGLE = 'action:piccap';
 // The actions webOS 11 answers from the log: LG's own action for the key is off.
 function isLoggedAction(id) {
-  return id === SCREEN_OFF || id === PICCAP_TOGGLE || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id);
+  return id === SCREEN_OFF || id === PICCAP_TOGGLE || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id) || isColorMedia(id);
 }
 // Wait for release to avoid sending more key events as standby starts.
 var POWER_OFF = 'action:powerOff';
@@ -1079,6 +1085,7 @@ function filterSource() {
     ' * configd value ' + MAP_KEY + '. First in ' + CONFIG_KEY + ',',
     ' * so a key set there never reaches LG\'s filters. */',
     'var glasshouseKeyIds = {};',
+    'var glasshouseCodes = {};',
     '// Glasshouse Home: the toast for Home until it is in place, and whether it is.',
     'var glasshouseStarting = "";',
     'var glasshouseHomeReady = false;',
@@ -1125,6 +1132,7 @@ function filterSource() {
     '        // Home, only while Glasshouse Home sets it.',
     '        if (typeof value.home === "string" && value.home) ids[Qt.Key_Super_L] = value.home;',
     '        glasshouseKeyIds = ids;',
+    '        glasshouseCodes = codes;',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
     '        glasshouseGuideApp = typeof value.guideApp === "string" ? value.guideApp : "";',
     '        glasshouseChannelCodes = {};',
@@ -1365,13 +1373,21 @@ function filterSource() {
     '    });',
     '}',
     '',
+    'var glasshousePassCode = 0;',
+    'var glasshousePassUntil = 0;',
     'function glasshouseSendKey(code) {',
     '    lunaCall.send("com.webos.service.networkinput", "/test/sendKeyCode", JSON.stringify({ "keyCode": code }), function () {});',
     '}',
     '',
     '// Sends the media key a key is set to, by its name after ' + JSON.stringify(MEDIA_PREFIX) + '.',
     'function glasshouseMedia(name) {',
-    '    if (glasshouseMediaCodes.hasOwnProperty(name)) glasshouseSendKey(glasshouseMediaCodes[name]);',
+    '    if (!glasshouseMediaCodes.hasOwnProperty(name)) return;',
+    '    // Colour keys can also be in glasshouseKeyIds; pass the injected key through once.',
+    '    if (glasshouseCodes && glasshouseCodes.hasOwnProperty(name)) {',
+    '        glasshousePassCode = glasshouseCodes[name];',
+    '        glasshousePassUntil = Date.now() + 500;',
+    '    }',
+    '    glasshouseSendKey(glasshouseMediaCodes[name]);',
     '}',
     '',
     '// Opens Home once the app manager runs Glasshouse Home under its id, and',
@@ -1430,6 +1446,10 @@ function filterSource() {
     '            glasshouseHoldingHome = true;',
     '            if (!autoRepeat) glasshouseHomePressed();',
     '            return KeyPolicy.Accepted;',
+    '        }',
+    '        if (glasshousePassCode && key === glasshousePassCode && Date.now() < glasshousePassUntil) {',
+    '            if (!pressed) glasshousePassCode = 0;',
+    '            return KeyPolicy.NextPolicy;',
     '        }',
     '        if (!glasshouseKeyIds.hasOwnProperty(key)) return KeyPolicy.NextPolicy;',
     '        var id = glasshouseKeyIds[key];',
@@ -2488,6 +2508,11 @@ function buttonPressed(button) {
     if (homeAdjustPress(button, BRIGHTNESS_DELTAS[id])) return;
     return stepBrightness(BRIGHTNESS_DELTAS[id] * brightnessStep());
   }
+  if (isColorMedia(id)) {
+    var colorCode = MEDIA_CODES[id.substring(MEDIA_PREFIX.length)];
+    lunaFn('com.webos.service.networkinput/test/sendKeyCode', { keyCode: colorCode }, function () {});
+    return;
+  }
   lunaFn('com.webos.applicationManager/launch', { id: id }, function (r) {
     if (!(r && r.returnValue)) console.log('remotekeys: ' + button + ' could not open ' + id);
   });
@@ -2820,8 +2845,18 @@ function switcherChoices(cb) {
   });
 }
 
+function colorMediaTitles() {
+  return {
+    red: msg('srv.remoteKeys.red', 'Red'),
+    green: msg('srv.remoteKeys.green', 'Green'),
+    yellow: msg('srv.remoteKeys.yellow', 'Yellow'),
+    blue: msg('srv.remoteKeys.blue', 'Blue')
+  };
+}
+
 // The media controls a key can send, where the JavaScript filter runs.
 function mediaChoices() {
+  var colorTitles = colorMediaTitles();
   var titles = {
     ok: msg('srv.remoteKeys.ok', 'OK'),
     play: msg('srv.remoteKeys.play', 'Play'),
@@ -2831,7 +2866,11 @@ function mediaChoices() {
     fastForward: msg('srv.remoteKeys.fastForward', 'Fast forward'),
     volumeUp: msg('srv.remoteKeys.volumeUp', 'Volume up'),
     volumeDown: msg('srv.remoteKeys.volumeDown', 'Volume down'),
-    mute: msg('srv.remoteKeys.mute', 'Mute')
+    mute: msg('srv.remoteKeys.mute', 'Mute'),
+    red: colorTitles.red,
+    green: colorTitles.green,
+    yellow: colorTitles.yellow,
+    blue: colorTitles.blue
   };
   return MEDIA_ACTIONS.map(function (a) { return { id: MEDIA_PREFIX + a, title: titles[a], kind: 'media' }; });
 }
@@ -2860,6 +2899,10 @@ function loggedActionChoices() {
     { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' }
   ];
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
+  var colorTitles = colorMediaTitles();
+  COLOR_MEDIA_ACTIONS.forEach(function (c) {
+    out.push({ id: MEDIA_PREFIX + c, title: colorTitles[c], kind: 'action' });
+  });
   return out;
 }
 
