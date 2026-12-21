@@ -6614,6 +6614,7 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
   assert.strictEqual(home.layout().haRow, false);
   assert.strictEqual(home.layout().haBarInHomeBar, false);
   assert.strictEqual(home.layout().homeBarClock, true);
+  assert.strictEqual(home.layout().homeBarInputs, true);
   assert.strictEqual(home.haBarInHomeBar(), false);
   home.status(function (stOff) {
     assert.strictEqual(stOff.haBarAvailable, false);
@@ -6629,17 +6630,19 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
       home.status(function (stOn) {
         assert.strictEqual(stOn.haBarAvailable, true);
         assert.strictEqual(stOn.haBarCount, 1);
-        home.setLayout({ hiddenRows: ['ha'], haRow: true, haBarInHomeBar: true, homeBarClock: false }, function (r) {
+        home.setLayout({ hiddenRows: ['ha'], haRow: true, haBarInHomeBar: true, homeBarClock: false, homeBarInputs: false }, function (r) {
           assert.strictEqual(r.ok, true);
           assert.strictEqual(r.layout.haRow, true);
           assert.strictEqual(r.layout.haBarInHomeBar, true);
           assert.strictEqual(r.layout.homeBarClock, false);
+          assert.strictEqual(r.layout.homeBarInputs, false);
           assert.deepEqual(r.layout.hiddenRows, []);
           assert.strictEqual(home.haBarInHomeBar(), true);
           assert.strictEqual(haAppInstalls, 1, 'enabling shortcut installs habar-app');
           assert.strictEqual(haSyncs, 1, 'enabling shortcut syncs habar preload');
           home.catalogue(function (cOn) {
             assert.strictEqual(home.layout().homeBarClock, false);
+            assert.strictEqual(home.layout().homeBarInputs, false);
             assert.strictEqual(cOn.haBarAvailable, true);
             assert.strictEqual(cOn.haBarCount, 1);
             assert.strictEqual(cOn.haBar, true);

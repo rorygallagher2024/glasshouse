@@ -4364,6 +4364,8 @@
  "srv.habar.tooMany": {"from": "too many entities (max {max})", "text": "túl sok entitás (max {max})"},
  "srv.remoteKeys.haBar": {"from": "Home Assistant bar", "text": "Home Assistant sáv"},
  "srv.remoteKeys.haBarInstall": {"text": "A Home Assistant sávot nem sikerült a TV-re tenni. Próbálja meg újra egy pillanat múlva.", "from": "The Home Assistant bar could not be put on the TV. Try again in a moment."},
+ "home.bar.inputs": {"from": "Inputs", "text": "Bemenetek"},
+ "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "A bemeneteket az alkalmazások után mutatja a Glasshouse Baron. A Glasshouse Home és a bemeneti sáv megtartja a sajátját."},
  "home.bar.haTile": {"from": "Home Assistant bar tile", "text": "Home Assistant sáv csempe"},
  "home.bar.haTileDesc": {"from": "Adds a Home Assistant tile at the end of Glasshouse Bar to open the Home Assistant control bar.", "text": "Hozzáad egy Home Assistant csempét a Glasshouse Bar végéhez a Home Assistant vezérlősáv megnyitásához."},
  "home.ha.activated": {"from": "Activated", "text": "Aktiválva"},

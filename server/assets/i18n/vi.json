@@ -4344,6 +4344,8 @@
  "srv.habar.tooMany": {"from": "too many entities (max {max})", "text": "quá nhiều thực thể (tối đa {max})"},
  "srv.remoteKeys.haBar": {"from": "Home Assistant bar", "text": "Thanh Home Assistant"},
  "srv.remoteKeys.haBarInstall": {"from": "The Home Assistant bar could not be put on the TV. Try again in a moment.", "text": "Không thể đưa thanh Home Assistant lên TV. Vui lòng thử lại sau giây lát."},
+ "home.bar.inputs": {"from": "Inputs", "text": "Đầu vào"},
+ "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "Hiển thị các đầu vào sau ứng dụng trên Glasshouse Bar. Glasshouse Home và thanh đầu vào vẫn giữ nguyên."},
  "home.bar.haTile": {"from": "Home Assistant bar tile", "text": "Ô thanh Home Assistant"},
  "home.bar.haTileDesc": {"from": "Adds a Home Assistant tile at the end of Glasshouse Bar to open the Home Assistant control bar.", "text": "Thêm ô Home Assistant ở cuối Glasshouse Bar để mở thanh điều khiển Home Assistant."},
  "home.ha.activated": {"from": "Activated", "text": "Đã kích hoạt"},

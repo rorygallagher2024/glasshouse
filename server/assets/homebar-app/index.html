@@ -237,8 +237,9 @@ img.ico{object-fit:contain}
    * The row: the apps of Glasshouse Home's Apps row, less those hidden or in
    * its More apps folder (with a More apps folder tile after the apps when
    * the folder is non-empty), LG's Home where that row has its tile, then
-   * the inputs as its Inputs row has them, Live TV among them, and optionally
-   * the Home Assistant bar shortcut at the end.
+   * the inputs as its Inputs row has them, Live TV among them, unless Inputs
+   * is off for the bar, and optionally the Home Assistant bar shortcut at the
+   * end.
    */
   function tilesFrom(cat) {
     var out = [], folderApps = [], byId = {}, layout = cat.layout || {};
@@ -267,7 +268,7 @@ img.ico{object-fit:contain}
       // it, its app tile is the one shown or hidden; the input is not shown
       // as well, whichever way it was set (#1500, #1502).
       if (!d || hiddenDevs.indexOf(id) !== -1 || byId[id]) return;
-      if (d.unused && layout.hideUnused === true) return;
+      if (layout.homeBarInputs === false || d.unused && layout.hideUnused === true) return;
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
       out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
                  uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
