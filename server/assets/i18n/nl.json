@@ -1622,6 +1622,8 @@
   "home.tv.guideKeyOther": {"text": "Ingesteld op het tabblad Afstandsbediening om {name} te openen.", "from": "Set on the Remote tab to open {name}."},
   "home.tv.guideKeyOtherShort": {"text": "Iets anders", "from": "Something else"},
   "home.tv.guideLink": {"text": "Tv-gidslink (optioneel)", "from": "Guide link (optional)"},
+  "home.tv.openLast": {"from": "Open on the last channel", "text": "Openen op de laatste zender"},
+  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide. Back shows the guide.", "text": "De Glasshouse IPTV-app start de zender die je er het laatst in hebt bekeken in plaats van de tv-gids. Terug toont de tv-gids."},
   "home.tv.guideOverlay": {"text": "Zender op de achtergrond blijven afspelen terwijl de tv-gids geopend is", "from": "Keep the channel playing behind the guide"},
   "home.tv.guidePh": {"text": "XMLTV-link, als de afspeellijst er geen bevat", "from": "XMLTV link, if the playlist has none"},
   "home.tv.guidePhX": {"text": "Niet nodig: de gids komt via de aanmelding", "from": "Not needed: the guide comes from the login"},

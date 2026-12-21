@@ -3739,6 +3739,14 @@
     "from": "Guide live preview",
     "text": "Pregled uživo u vodiču"
   },
+  "home.tv.openLast": {
+    "from": "Open on the last channel",
+    "text": "Отвори на последњем каналу"
+  },
+  "home.tv.openLastDesc": {
+    "from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide. Back shows the guide.",
+    "text": "Апликација Glasshouse IPTV уместо водича покреће канал који сте у њој последњи гледали. Назад приказује водич."
+  },
   "home.tv.guideOverlay": {
     "from": "Keep the channel playing behind the guide",
     "text": "Настави репродукцију канала у позадини водича"

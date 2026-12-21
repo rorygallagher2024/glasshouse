@@ -28,6 +28,8 @@
  "home.tv.bannerBlack": {"from": "Black", "text": "Svart"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Guidens layout"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Direktförhandsvisning i guiden"},
+ "home.tv.openLast": {"from": "Open on the last channel", "text": "Öppna på den senaste kanalen"},
+ "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide. Back shows the guide.", "text": "Appen Glasshouse IPTV startar kanalen du senast såg i den i stället för programguiden. Bakåt visar programguiden."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Fortsätt spela kanalen bakom programguiden"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Återställ originalet"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG eller WebP upp till 25 MB. Bilden sparas bara för det här startprogrammet."},

@@ -28,6 +28,8 @@
  "home.tv.bannerBlack": {"from": "Black", "text": "Musta"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Ohjelmaoppaan asettelu"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Suora esikatselu ohjelmaoppaassa"},
+ "home.tv.openLast": {"from": "Open on the last channel", "text": "Avaa viimeisimmältä kanavalta"},
+ "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide. Back shows the guide.", "text": "Glasshouse IPTV -sovellus käynnistää ohjelmaoppaan sijaan kanavan, jota katsoit siinä viimeksi. Takaisin näyttää ohjelmaoppaan."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Jatka kanavan toistoa ohjelmaoppaan taustalla"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Palauta alkuperäinen"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG tai WebP, enintään 25 Mt. Kuva tallennetaan vain tälle käynnistimelle."},
