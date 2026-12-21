@@ -504,6 +504,16 @@ change is merged.
 
 ## Releases
 
+Run `npm ci` before `python3 scripts/build-ipk.py`. Terser removes comments
+and extra spaces from the package's `server/lib/*.js` and escapes non-ASCII
+characters so the TV can keep the source in less memory. The build checks
+that the result is ES5. It keeps function names and leaves the version line
+in `tvweb.js` intact. To look up a stack trace, rebuild the same revision
+and use the source maps in `dist/server-maps/`. They stay off the TV.
+To try the same formatting over SSH, run
+`GLASSHOUSE_COMPACT=1 server/deploy.sh <tv-ip>` after `npm ci`. A normal
+deployment or source update puts the original files back.
+
 Publishing a release runs [`homebrew-channel.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/homebrew-channel.yml), which checks
 that the tag matches `TVWEB_VERSION`, verifies the release notes have a plain
 summary above `## Details`, builds the `.ipk`, attaches it and the Homebrew
