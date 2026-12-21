@@ -2735,6 +2735,8 @@ span.pic-tick{cursor:default}
 #home-hero+#home-custom{margin-top:clamp(34px,4.5vw,48px)}
 #home-hero+#home-launcher{margin-top:clamp(34px,4.5vw,48px)}
 #home-launcher+#home-start-sec,#home-hero+#home-start-sec,#home-start-sec+#home-custom,#home-launcher+#home-custom{margin-top:clamp(34px,4.5vw,48px)}
+#home-instant-row{flex-wrap:wrap;gap:8px}
+#home-instant-row .prot-status{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
 #home-launchers .prot-status{display:flex;gap:8px}
 /* With a custom launcher or Glasshouse Bar in Glasshouse Home's place, only its apps stay here. */
 #home-more.for-launcher > :not(.home-arrange), #home-more.for-launcher .home-gh-only,

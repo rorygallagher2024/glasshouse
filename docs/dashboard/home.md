@@ -438,7 +438,7 @@ On the tested LG OLED55CX6LA (webOS 5.6.2, firmware 04.64.00), open Glasshouse H
 
 Changing this closes apps and can blank the screen for several minutes. When Home reopens, try moving between tiles. Choose **Keep** in the web dashboard within 90 seconds or the TV restores its usual transition. **Undo** ends the trial early. Once kept, select **On** to switch it off. You only need to choose **Keep** once.
 
-After a full TV restart the first visit to the built-in Glasshouse Home uses the normal transition. Home then closes web apps, restarts the display and reopens automatically. Expect a blank screen during this step. Standby does not require another restart. If Home fails to return and regain focus within 90 seconds, the TV restores the normal transition and forgets the preference. A firmware or display file change also disables automatic activation.
+After a full TV restart the first visit to the built-in Glasshouse Home uses the normal transition. Home then closes web apps, restarts the display and reopens automatically. On the tested CX this took about **16 seconds**, with a blank screen for part of that time. Waking from standby skips this step. If Home fails to return and regain focus within 90 seconds, the TV restores the normal transition and forgets the preference. A firmware or display file change also disables automatic activation.
 
 This affects the standalone Home app, including other launchers that use it. It does not turn off the wallpaper or change how other apps open.
 

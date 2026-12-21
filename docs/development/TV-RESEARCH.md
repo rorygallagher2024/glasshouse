@@ -4,6 +4,24 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## Home transition on the OLED55CX6LA (webOS 5.6.2, firmware 04.64.00)
+
+The fullscreen delegate runs a 500 ms wipe when switching apps. Excluding
+the incoming standalone Home app from this decision let a preloaded Home
+respond to a simulated Right sooner. The median time from launch to tile
+movement fell from 652 ms (two runs) to 194 ms (three runs). A cold launch
+still took 950 ms in one trial.
+
+The compositor is part of the LG startup snapshot. On a full reboot it was
+ready at 6.06 seconds, before snapshot resume at 13.88 seconds. An environment
+marker in the optional service file reached the web app manager but the
+compositor missed its own marker. An early webOSbrew hook ran at 29.43 seconds.
+
+[Instant Home](../dashboard/home.md#instant-home) waits for Home to be in
+front before reloading the display. On this CX activation took 16.49 seconds
+after a full reboot. Stopping web apps before restarting the compositor
+avoided a shutdown delay of about six minutes.
+
 ## Node ecdhCurve limits on webOS TVs (OLED48C11LB, webOS 6.5.3)
 
 The [tv-specs](tv-specs/index.md) table documents the node version per webOS
