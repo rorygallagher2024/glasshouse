@@ -181,13 +181,13 @@ A four-dimensional hypercube turning through the fourth dimension, rendered in f
 
 ### Panel vitals
 
-![Panel vitals showing the time and date beside panel hours and the countdown to the next short clean](../screenshots/screensaver-vitals.png)
+![Panel vitals with a clock beside six groups of TV readings](../screenshots/screensaver-vitals.png)
 
-A dot marks the seconds around the clock. Every 11 seconds a new set of readings appears beside it. On OLED TVs the first set shows panel hours and the time until the next short clean, with the pixel refresher countdown below when available.
+Panel vitals shows up to six groups of readings beside the clock. They include panel hours, processor temperature, memory, network activity, picture details and remote battery level, depending on what the TV reports. The model, webOS version and uptime appear below the clock.
 
-**Value colour** changes the weekday, seconds marker and trail, pulse icon and progress bar. The time and readings stay neutral.
+When more than six groups are available, one changes every four seconds. Every 24 seconds the whole display fades out, swaps sides and moves instead. Readings refresh once a minute.
 
-The other readings depend on the TV and include processor temperature, memory, network activity and remote battery. Panel vitals reads them from the TV once a minute. The clock and readings fade out, swap sides and move to a new position every 22 seconds.
+**Value colour** changes the weekday, seconds marker and trail, icons and CPU bars. The time and readings stay neutral.
 
 ## Community screen savers
 
