@@ -2,10 +2,15 @@
 var assert = require('assert');
 var fs = require('fs');
 var path = require('path');
-var vm = require('vm');
 var qml = fs.readFileSync(path.join(__dirname, '../server/assets/screensavers/vitals/main.qml'), 'utf8');
-var state = { pages: [], changing: 0 };
-vm.runInNewContext(qml.slice(qml.indexOf('function known('), qml.indexOf('function poll(')), state);
+// Node 0.10 copies vm globals. Keep the functions and the list they replace
+// in one closure so the assertions see each refresh.
+var readings = qml.slice(qml.indexOf('function known('), qml.indexOf('function poll('));
+var state = new Function(
+  'var pages = [], changing = 0, modelName, runtime;\n' + readings +
+  '\nreturn { collect: collect, get pages() { return pages; },' +
+  ' rotate: function (slot) { changing = slot; rotateReading(); } };'
+)();
 function titles() {
   return state.pages.map(function (page) { return page.title; }).join(',');
 }
@@ -15,9 +20,8 @@ assert.strictEqual(titles().split(',').slice(0, 6).join(','), 'OLED panel,Proces
 var size = state.pages.length;
 assert.ok(size > 6);
 for (var i = 0; i < size * 6; i++) {
-  state.changing = i % 6;
   var before = titles().split(',');
-  state.rotateReading();
+  state.rotate(i % 6);
   var after = titles();
   assert.strictEqual(after.split(',')[i % 6], before[6]);
   assert.strictEqual(after.split(',').sort().join(','), before.sort().join(','));
@@ -27,7 +31,7 @@ for (var i = 0; i < size * 6; i++) {
 state.collect({});
 assert.strictEqual(state.pages.length, 0);
 state.collect({ load: 0, volume: 0, remote: { battery: 0 } });
-state.rotateReading();
+state.rotate(0);
 assert.strictEqual(titles(), 'Processor,Remote battery');
 assert.strictEqual(state.pages[1].value, '0%');
 state.collect(require('./fixtures/stats-b8-webos4.json'));
