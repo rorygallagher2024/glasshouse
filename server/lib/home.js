@@ -43,6 +43,7 @@ var recent = require('./home-recent');
 var recentApps = require('./home-recent-apps');
 var search = require('./home-search');
 var recommended = require('./home-recommended');
+var runningApps = require('./running');
 var screensaversModule = null;
 
 // The separate app earlier builds installed: removed, and its settings undone.
@@ -632,6 +633,68 @@ var appRefreshing = false;
 var appRefreshTimer = null;
 var APP_REFRESH_RETRY_MS = 60000;
 var appRefreshRetryMs = APP_REFRESH_RETRY_MS;
+/*
+ * Standalone Home (com.tvweb.home, webOS 2-6 and webOS 7/10 TVs that cannot
+ * use takeover) is kept loaded in the background while Glasshouse Home is on
+ * and the TV is on, as the bars are, so the first Home press after a boot or
+ * close opens it without a cold web-app start (#1698).
+ */
+var HOME_PRELOAD_AFTER_CLOSE_MS = 1200;
+var HOME_PRELOAD_AFTER_START_MS = 5000;
+var HOME_PRELOAD_AFTER_SWITCH_ON_MS = 5000;
+var HOME_PRELOAD_MAX_FAILURES = 5;
+var homePreloadAfterCloseMs = HOME_PRELOAD_AFTER_CLOSE_MS;
+var homePreloadAfterStartMs = HOME_PRELOAD_AFTER_START_MS;
+var homePreloadAfterSwitchOnMs = HOME_PRELOAD_AFTER_SWITCH_ON_MS;
+var homeRunning = null;
+var homeRunningSub = null;
+var homePreloadTimer = null;
+var homePreloadFailures = 0;
+
+function shouldPreloadHome() {
+  return isStandalone() && readConfig().enabled && powerActive && !appRefreshPending && !appRefreshing;
+}
+
+function stopHomePreload() {
+  clearTimeout(homePreloadTimer);
+  homePreloadTimer = null;
+}
+
+function scheduleHomePreload(ms) {
+  stopHomePreload();
+  if (!shouldPreloadHome() || homePreloadFailures >= HOME_PRELOAD_MAX_FAILURES) return;
+  homePreloadTimer = setTimeout(ensureHomePreload, ms);
+  if (homePreloadTimer.unref) homePreloadTimer.unref();
+}
+
+function ensureHomePreload() {
+  homePreloadTimer = null;
+  if (homePreloadFailures >= HOME_PRELOAD_MAX_FAILURES || homeRunning !== false || !shouldPreloadHome()) return;
+  luna('com.webos.applicationManager/launch', { id: HOME_APP, preload: 'full', params: { preload: true } }, function (r) {
+    if (r && r.returnValue) { homePreloadFailures = 0; return; }
+    homePreloadFailures++;
+    console.log('home: preload refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer') +
+      (homePreloadFailures >= HOME_PRELOAD_MAX_FAILURES ? '; not trying again' : ''));
+    if (homePreloadFailures < HOME_PRELOAD_MAX_FAILURES) scheduleHomePreload(2000 * homePreloadFailures * 5);
+  });
+}
+
+function homeRunningChanged(r) {
+  if (!r || !Array.isArray(r.running)) return;
+  var now = r.running.some(function (a) { return a && a.id === HOME_APP; });
+  var was = homeRunning;
+  homeRunning = now;
+  if (now) {
+    stopHomePreload();
+  } else if (was !== false) {
+    scheduleHomePreload(homePreloadAfterCloseMs);
+  }
+}
+
+function watchHomeRunning() {
+  if (homeRunningSub || !Subscription || !isStandalone()) return;
+  homeRunningSub = runningApps.watch(homeRunningChanged, Subscription);
+}
 // The input app a device tile opened last, and when: { app, at }.
 var tileInput = null;
 // While the channel Live TV was left on is read, what waits for it; null otherwise.
@@ -3797,6 +3860,11 @@ function enable(cb) {
     if (flutterHome() && c.remoteWakeFix === 'focus') ensureWakeFocusApp();
     if (viewInFront() && powerActive) watchBeat(firstBeatGraceMs);
     syncHomeInput();
+    if (isStandalone()) {
+      homePreloadFailures = 0;
+      watchHomeRunning();
+      scheduleHomePreload(homePreloadAfterStartMs);
+    }
     console.log('home: Glasshouse Home switched on');
     cb({ ok: true });
   });
@@ -3824,6 +3892,7 @@ function disable(cb) {
   cancelCompositorReopen();
   stopNothingWatch();
   stopBeatWatch();
+  stopHomePreload();
   syncWakeHome();
   switchTo(false, function (r) {
     if (!r.ok) return cb({ ok: false, error: msg('srv.home.restoreFailed', 'the TV would not take its earlier Home settings back') + ' (' + r.error + ')' });
@@ -4400,6 +4469,7 @@ function tryRefreshApp() {
       appRefreshing = false;
       appRefreshPending = false;
       if (r && r.refreshed && r.ok) console.log('home: app refreshed to current release');
+      if (shouldPreloadHome() && homeRunning === false) scheduleHomePreload(homePreloadAfterCloseMs);
     });
   });
 }
@@ -5527,6 +5597,12 @@ function powerChanged(active) {
   // Off, the view need not beat. A check its beats set in Active Standby is
   // caught as late when a suspend holds it up (watchBeat).
   if (was && !active) stopBeatWatch();
+  if (!active) stopHomePreload();
+  else if (!was && isStandalone() && readConfig().enabled) {
+    homePreloadFailures = 0;
+    watchHomeRunning();
+    scheduleHomePreload(homePreloadAfterSwitchOnMs);
+  }
   if (was && !active) preloadWakeFocus();
   // The TV starts on its last input: Home's, whatever was in front.
   if (was && !active && homeInputWanted() && homeInput.added()) homeInput.keepLast();
@@ -5800,6 +5876,13 @@ function init(opts) {
   clearTimeout(appRefreshTimer);
   appRefreshTimer = null;
   appRefreshRetryMs = opts.appRefreshRetryMs || APP_REFRESH_RETRY_MS;
+  stopHomePreload();
+  homeRunning = null;
+  homeRunningSub = null;
+  homePreloadFailures = 0;
+  homePreloadAfterCloseMs = typeof opts.preloadDelayMs === 'number' ? opts.preloadDelayMs : HOME_PRELOAD_AFTER_CLOSE_MS;
+  homePreloadAfterStartMs = typeof opts.preloadDelayMs === 'number' ? opts.preloadDelayMs : HOME_PRELOAD_AFTER_START_MS;
+  homePreloadAfterSwitchOnMs = typeof opts.preloadDelayMs === 'number' ? opts.preloadDelayMs : HOME_PRELOAD_AFTER_SWITCH_ON_MS;
   tileInput = null;
   channelReading = null;
   if (liveState) {
@@ -5961,13 +6044,20 @@ function start(done) {
       wasEnabled = true;
       switchTo(true, function (r) {
         if (!r.ok) console.error('home: could not ' + (isStandalone() ? 'enable Glasshouse Home' : 'take LG\'s Home\'s place') + ': ' + r.error);
+        if (r.ok) {
+          watchBootOpen();
+          if (isStandalone()) {
+            homePreloadFailures = 0;
+            watchHomeRunning();
+            scheduleHomePreload(homePreloadAfterStartMs);
+          }
+        }
         var left = 3;
         function synced() { if (--left === 0) done(); }
         syncLgAutoLaunch(synced);
         syncDefaultHome(synced);
         syncWakeHome(synced);
         syncHomeInput();
-        if (r.ok) watchBootOpen();
       });
     });
   });

@@ -39,12 +39,13 @@ html,body{height:100%;background:#000;color:#ece7df;overflow:hidden;font-family:
   var started = Date.now();
   var done = false;
 
-  // Launched with { wall } or { hour }, the view shows that wallpaper slot,
-  // to check each one on the panel.
+  // Launched with { preload } it stays idle until shown; { wall } or { hour }
+  // previews a wallpaper slot on the panel.
   function preview() {
     var p = {};
-    try { p = JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) {}
+    try { p = JSON.parse((window.PalmSystem && window.PalmSystem.launchParams) || '{}') || {}; } catch (e) {}
     var out = '';
+    if (p.preload) out += '&preload=1';
     if (/^[a-z]+$/.test(String(p.wall || ''))) out += '&wall=' + p.wall;
     if (/^\d{1,2}$/.test(String(p.hour || ''))) out += '&hour=' + p.hour;
     return out;

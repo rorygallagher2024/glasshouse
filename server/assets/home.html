@@ -1985,7 +1985,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Covered, hidden or shown again: the channel keys follow.
     syncHaKeys();
     if (haTimer) { clearInterval(haTimer); haTimer = null; }
-    if (iptvAppMode || !haRowActive() || document.hidden || document.documentElement.classList.contains('resting')) {
+    if (iptvAppMode || !haRowActive() || isUnseen() || document.documentElement.classList.contains('resting')) {
       if (!haRowActive() && haTiles.length) {
         haTiles = [];
         if (!state.arranging && data) renderWhenStill();
@@ -3454,7 +3454,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Loaded when Home opens or a choice changes, so the first move already sounds.
   function preloadNavSounds() {
     try {
-      if (!layout) return;
+      if (!layout || isUnseen()) return;
       navSoundBuffer(layout.navSound);
       navSoundBuffer(layout.pointerSound);
     } catch (e) {}
@@ -3800,6 +3800,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function followPreview() {
     // The player has the <video> while it is open.
     if (iptv.player.open) return;
+    if (isUnseen()) { stopPreview(); return; }
     var next = previewTarget();
     // Avoid calling load() on an empty video on every focus change.
     if (!next && !tilePreview.target && !iptv.tvStream.item && !$('preview').className && !previewHoldsVideo()) return;
@@ -5295,8 +5296,22 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return m ? decodeURIComponent(m[1]) : '';
   }
   // The page loaded again, for a new build. Where the guide or a channel was just asked for, or the guide is up, the load after it honours that launch as its own.
+  // Preloaded unseen in the background (standalone app): stay quiet until
+  // Home is actually shown or relaunched.
+  var preloaded = !iptvAppMode && /[?&]preload=1/.test(location.search);
+  function isUnseen() { return document.hidden || preloaded; }
+  function wakeFromPreload() {
+    if (!preloaded) return;
+    preloaded = false;
+    preloadNavSounds();
+  }
+
   function reloadPage() {
     if (guideAsked || playAsked || iptv.guide.open) try { window.sessionStorage.removeItem(LOADED_KEY); } catch (e) {}
+    if (isUnseen() && !iptvAppMode) {
+      location.replace(location.pathname + '?t=' + Date.now() + '&preload=1');
+      return;
+    }
     location.reload();
   }
   function guideLaunch(atLoad) {
@@ -5494,7 +5509,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if ($('wallShade')) $('wallShade').style.display = wallChoice === 'video' && anim.style === 'off' ? 'block' : 'none';
     if (wallChoice === 'video') {
       var videoLayers = $('wall').querySelectorAll('.layer');
-      if (anim.style !== 'off' || !wallAvailable || !wallVideoSources.length || document.hidden ||
+      if (anim.style !== 'off' || !wallAvailable || !wallVideoSources.length || isUnseen() ||
           document.documentElement.classList.contains('resting') || previewHoldsVideo() || wallVideoIdle()) {
         unloadWallVideo();
         if (anim.style !== 'off' || !wallVideoSources.length) wallVideoKey = '';
@@ -6367,7 +6382,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // Runs while Home is on screen; with reduced motion asked for, one still frame.
   function animRun() {
-    if (iptvAppMode || anim.style === 'off' || anim.raf || document.hidden || document.documentElement.classList.contains('resting')) return;
+    if (iptvAppMode || anim.style === 'off' || anim.raf || isUnseen() || document.documentElement.classList.contains('resting')) return;
     anim.still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (anim.still) { anim.t = 20; animDraw(0); return; }
     anim.raf = window.requestAnimationFrame(animFrame);
@@ -7036,6 +7051,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     wallVideoInputAt = Date.now();
     scheduleWallVideoIdle();
     updateWall();
+    followPreview();
+    animRun();
+    syncHaPolling(true);
     // Back from an app, Home is as it was left: the same tile in focus and
     // every row where it was scrolled, brought to rest where it was headed.
     state.bar = -1;
@@ -7141,7 +7159,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var GUIDE_TOGGLE_GAP_MS = 600, guideToggledAt = 0, keysPressed = 0, keysAtToggle = -1;
   document.addEventListener('keydown', function () { keysPressed++; }, true);
   // Home pressed with the view already open reaches it as a relaunch.
-  document.addEventListener('webOSRelaunch', function () {
+  document.addEventListener('webOSRelaunch', function (ev) {
+    var detail = (ev && ev.detail) || {};
+    if (detail.preload) return;
+    wakeFromPreload();
     // The Glasshouse IPTV app handles its relaunch (appinfo.json), so it
     // comes forward only when it asks: opened again in the moment before it
     // closes itself behind another app, it would otherwise stay hidden.
@@ -7176,6 +7197,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (document.hidden) { hiddenGen++; if (trace) trace.last = 0; animStop(); leaveScreen(); unloadWallVideo(); syncHaPolling(); }
     // Shown again: the first gap counts from here, so the work of the return is in it.
     else {
+      wakeFromPreload();
       cancelDarken();
       if (trace) trace.last = performance.now();
       if (returnedGen !== hiddenGen || returnedBy !== 'relaunch') returned('shown');
