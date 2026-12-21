@@ -887,8 +887,7 @@ function defaults() {
     // The card icon chosen for an app, by name, keyed by app id: in place of
     // the one matched by its title.
     appIcons: {},
-    // Transparent tiles on the Glasshouse Input bar: off by default so stepping
-    // through inputs does not repaint translucent tiles over the picture.
+    // All bars share the original Input Bar key so existing preferences survive upgrades.
     inputBarTransparent: false,
     // Stepping through the input bar only picks an input, and OK switches to
     // it, rather than the TV switching a second after the last step (#1532).
@@ -6246,6 +6245,7 @@ module.exports = {
   setHidden: setHidden,
   layout: function () { return layoutOf(readConfig()); },
   // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
+  transparentBars: function () { return (config || readConfig()).inputBarTransparent; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
   programme: programme,
   enabled: function () { return readConfig().enabled; },

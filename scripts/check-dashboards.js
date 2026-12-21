@@ -504,7 +504,7 @@ async function visitHomeBarPrewarm(browser, base, problems) {
       return route.fulfill({
         json: {
           ok: true,
-          layout: {},
+          layout: { inputBarTransparent: port === 1 },
           order: { app: ['app1'], dev: ['hdmi1', 'hdmi2'] },
           apps: [{ id: 'app1', title: 'Test App', icon: '/api/home/icon?id=app1' }],
           devices: [
@@ -524,6 +524,8 @@ async function visitHomeBarPrewarm(browser, base, problems) {
       window.__icoNode = document.querySelector('#row .ico');
       return { on: document.body.classList.contains('on'), tiles: document.querySelectorAll('#row .tile').length };
     });
+    if (!await page.evaluate(() => getComputedStyle(document.getElementById('bar')).backgroundColor === 'rgba(17, 18, 20, 0.38)' &&
+      JSON.parse(localStorage.getItem('glasshouse.homebar')).transparent)) problems.push('Glasshouse Bar: transparent dock was not preloaded and cached');
     if (pre.on) problems.push('Glasshouse Bar: showed window during preload');
     if (pre.tiles !== 3 || iconHits < 1 || catHits < 1) problems.push('Glasshouse Bar: did not prewarm row and icons while hidden');
     port = 2;
@@ -536,6 +538,7 @@ async function visitHomeBarPrewarm(browser, base, problems) {
       nowNames: Array.from(document.querySelectorAll('#row .tile.now')).map(el => el.getAttribute('aria-label')),
       closed: !!window.closed
     }));
+    if (await page.locator('html.transparent').count()) problems.push('Glasshouse Bar: transparency stayed on after a settings change');
     if (!post.sameNode) problems.push('Glasshouse Bar: redrew icon DOM node when opened with changed active input');
     if (post.nowNames.length !== 1 || post.nowNames[0] !== 'HDMI 2') problems.push('Glasshouse Bar: active input dot was ' + JSON.stringify(post.nowNames));
     if (post.closed) problems.push('Glasshouse Bar: closed on first open');
@@ -963,6 +966,7 @@ async function visitHaBar(browser, base, problems) {
           configured: true,
           hour12: false,
           surfaceTone: 'blue-grey',
+          transparentBars: showHints,
           showHints: showHints,
           tiles: [
             { id: 'light.desk', domain: 'light', label: 'Desk Lamp', state: 'on', active: true, adjustable: true, pct: pct, valueText: pct + '%', subText: '' },
@@ -989,6 +993,9 @@ async function visitHaBar(browser, base, problems) {
   try {
     await page.goto(base + '/assets/habar.html');
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 3 && document.body.className === 'on');
+    if (!await page.locator('#bar').evaluate(el => getComputedStyle(el).backgroundColor === 'rgba(12, 18, 27, 0.38)' &&
+      getComputedStyle(el.querySelector('.tile:not(.active)')).backgroundColor === 'rgba(37, 46, 57, 0.72)' &&
+      getComputedStyle(el.querySelector('.tile.dom-climate')).backgroundImage !== 'none')) fail('transparent HA dock or active state styling missing');
     const hintOn = await page.textContent('#hint');
     if (hintOn.indexOf('OK to toggle') === -1) fail('expected hint text when showHints=true, got ' + hintOn);
     const focusStyle = await page.evaluate(() => {
@@ -3777,6 +3784,9 @@ async function visitHomeLauncher(browser, base, problems) {
       barEnabled = Boolean(req.on);
       if (barEnabled) enabled = false;
       body = { ok: true };
+    } else if (pathname === '/api/home/layout') {
+      Object.assign(layout, route.request().postDataJSON());
+      body = { ok: true, layout };
     } else if (pathname === '/api/home') {
       body = { ok: true, supported: { ok: true }, installed: true, enabled, active: enabled, writable: true, layout,
         bar: barOffered ? { offered: true, enabled: barEnabled, standing: 'supported' } : { offered: false, enabled: false },
@@ -3873,6 +3883,9 @@ async function visitHomeLauncher(browser, base, problems) {
     await page.locator('#home-mode-bar').click();
     await page.waitForFunction(() => /\bon\b/.test(document.getElementById('home-mode-bar').className));
     if (sent.join() !== 'bar:true') problems.push('Home launcher: single-click Glasshouse Bar sent ' + sent.join());
+    await page.locator('#home-transparent-bars').click();
+    await page.locator('#home-transparent-bars.good').waitFor();
+    if (layout.inputBarTransparent !== true) problems.push('Home launcher: Transparent bars did not use the Input Bar preference');
     sent.length = 0;
     await page.locator('#home-mode-minimal').click();
     await page.waitForFunction(() => /\bon\b/.test(document.getElementById('home-mode-minimal').className));
@@ -5478,7 +5491,7 @@ async function visitInputsAndRemote(browser, base, problems) {
     if (writes[writes.length - 1].action !== 'lg') fail('choosing LG\'s list did not put the Input key back');
     await page.locator('#inputs-bar-transparent').click();
     await page.locator('#inputs-bar-transparent.good').waitFor();
-    if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarTransparent: true })) fail('the Transparent tiles switch did not save inputBarTransparent');
+    if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarTransparent: true })) fail('the Transparent bars switch did not save inputBarTransparent');
     await page.locator('#ns-list [data-ns="lg"].on').waitFor();
     if (await page.locator('#ns-list .ss-card img.ss-preview').count() < 3) fail('the No Signal cards have no pictures');
     if (await page.locator('#ns-hero-title').textContent() !== 'LG\u2019s screen') fail('the No Signal stage does not show the screen in use');

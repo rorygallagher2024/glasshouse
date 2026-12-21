@@ -8427,13 +8427,13 @@
     "text": "Kretanje duž trake samo bira ulaz, a OK prebacuje na njega. Kada je isključeno, TV se prebacuje sekundu nakon poslednjeg pritiska.",
     "from": "Moving along the bar only picks an input, and OK switches to it. Off, the TV switches a second after the last press."
   },
-  "inputs.bar.transparent": {
-    "text": "Providne pločice",
-    "from": "Transparent tiles"
+  "home.transparentBars": {
+    "text": "Providne trake",
+    "from": "Transparent bars"
   },
-  "inputs.bar.transparentDesc": {
-    "text": "Omogućava da se slika vidi kroz pločice trake.",
-    "from": "Lets the picture show through the bar’s tiles."
+  "home.transparentBarsDesc": {
+    "text": "Slika se vidi kroz trake za Glasshouse, ulaze i Home Assistant, kao i kroz podešavanja za Glasshouse.",
+    "from": "Let the picture show through Glasshouse Bar, the Input bar, the Home Assistant bar and Glasshouse Settings."
   },
   "inputs.compat.untried": {
     "text": "Još uvek nije potvrđeno da traka ulaza radi na sistemu webOS {version}. Ako se ponaša neispravno, vratite taster Input na LG-jevu listu.",

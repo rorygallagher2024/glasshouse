@@ -8,6 +8,8 @@ The **System** tab, `/?tab=advanced` (called Advanced before 0.133), surfaces sy
 
 On webOS 4 to 10 (where Glasshouse's remote key filter can intercept the Settings button), **Glasshouse Settings** can replace LG's quick settings strip with a simple side drawer over the picture: picture mode, panel brightness, energy saving, reduce blue light (eye comfort), sound out, sleep timer and screen off, plus a button at the bottom to open LG's full Settings app. Hold the remote's Settings button at any time to open LG's Settings directly. Glasshouse Settings can also be assigned to any other button on the [Remote](remote.md) tab.
 
+**Transparent bars** on the [Home tab](home.md#home-customisation) also applies to this drawer.
+
 ![Glasshouse Settings drawer over HDMI 4 on an LG C2 (webOS 9.2.2) with Panel brightness selected](../screenshots/settings-bar.jpg)
 
 ## Power and standby

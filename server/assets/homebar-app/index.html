@@ -65,6 +65,10 @@ img.ico{object-fit:contain}
 #bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
 .blue-grey #bar{background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
+.transparent #bar{background:rgba(17,18,20,.38)}
+.blue-grey.transparent #bar{background:rgba(12,18,27,.38)}
+.transparent .tile:not(.focus){background:rgba(35,37,40,.72)}
+.blue-grey.transparent .tile:not(.focus){background:rgba(37,46,57,.72)}
 
 #caption{display:none;bottom:278px;position:absolute;padding:6px 18px;background:rgba(17,18,20,.86);font:32px 'Manrope',sans-serif;
   border-radius:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -327,6 +331,7 @@ img.ico{object-fit:contain}
    */
   function applyBarLook(layout) {
     document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
+    document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true);
     var t = layout && layout.smoothScroll === false ? 'none' : '';
     var row = $('row');
     if (row.style.transition !== t) row.style.webkitTransition = row.style.transition = t;
@@ -709,6 +714,7 @@ img.ico{object-fit:contain}
       var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
       if (kept && kept.list && kept.list.length) {
         document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
+        document.documentElement.classList.toggle('transparent', kept.transparent === true);
         applyHour12(kept.hour12);
         applyShowClock(kept.showClock !== false);
         applyRow(kept.list, kept.onPort, !!kept.labelsOff);
@@ -721,7 +727,8 @@ img.ico{object-fit:contain}
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
   function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'), labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'),
+      transparent: document.documentElement.classList.contains('transparent'), labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 
   /*

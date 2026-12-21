@@ -82,7 +82,7 @@ settingsBar.init({
   luna: fakeLuna,
   lgsettings: fakeLgs,
   controls: fakeControls,
-  home: { surfaceTone: function () { return 'blue-grey'; } },
+  home: { surfaceTone: function () { return 'blue-grey'; }, transparentBars: function () { return true; } },
   webosVersion: '9.2.2',
   wanted: function () { return wanted; },
   on: function () { return tvOn; },
@@ -106,6 +106,7 @@ assert.strictEqual(st.sleepTimer.values.indexOf('15'), -1, 'LG rejects 15 min sl
 assert.strictEqual(st.screenOff, true);
 assert.strictEqual(st.clockHour12, true);
 assert.strictEqual(st.surfaceTone, 'blue-grey');
+assert.strictEqual(st.transparentBars, true);
 assert.ok(typeof st.page === 'string' && st.page.length > 0);
 console.log('  ✓ state() returns simple rows (without contrast), sleep timer, context, and tone');
 
