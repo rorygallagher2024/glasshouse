@@ -34,11 +34,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #status:empty{display:none}
 #list{flex:1;-webkit-flex:1;overflow:hidden;margin:8px -8px 0;padding:6px 8px}
 .row{position:relative;border-radius:22px;padding:16px 20px;margin-bottom:12px;
-  background:#232528;border:2px solid rgba(255,255,255,.08);color:#fff;
-  -webkit-transition:-webkit-transform .1s ease-out,background .1s ease-out;
-  transition:transform .1s ease-out,background .1s ease-out}
+  background:#232528;border:2px solid rgba(255,255,255,.08);color:#fff}
 .blue-grey .row{background:#252e39}
 .row:last-child{margin-bottom:0}
+/* Keep the background out of focus repaints without holding layers during preload. */
+.on .row{will-change:transform}
 .row.focus{background:#fafbfd;color:#101820;border-color:#fff;-webkit-transform:scale(1.015);transform:scale(1.015)}
 .row.greyed{opacity:.52}
 .row-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between}
@@ -104,6 +104,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   var items = [];
   var focus = 0;
+  var rowNodes = [];
   var text = {};
   var useHour12 = false;
   var closing = false;
@@ -280,6 +281,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       '</div>';
     }
     $('list').innerHTML = html;
+    rowNodes = $('list').querySelectorAll('.row');
   }
 
   function applyLook(state) {
@@ -339,7 +341,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   function updateRowValue(idx) {
     var it = items[idx];
-    var row = $('list').querySelector('[data-i="' + idx + '"]');
+    var row = rowNodes[idx];
     if (!it || !row) return render();
     var valEl = row.querySelector('.val');
     if (it.type === 'choice' && valEl) {
@@ -413,12 +415,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
   }
 
-  function moveFocus(dir) {
-    if (!items.length) return;
+  function focusRow(next) {
+    if (next === focus) return;
     flushPendingStep();
-    focus = (focus + dir + items.length) % items.length;
+    rowNodes[focus].classList.remove('focus');
+    focus = next;
+    rowNodes[focus].classList.add('focus');
     armIdle();
-    render();
+  }
+
+  function moveFocus(dir) {
+    if (items.length) focusRow((focus + dir + items.length) % items.length);
   }
 
   function launchInfo() {
@@ -554,8 +561,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var el = e.target;
     while (el && el !== this && el.getAttribute('data-i') === null) el = el.parentNode;
     if (el && el !== this) {
-      var idx = +el.getAttribute('data-i');
-      if (idx !== focus) { focus = idx; armIdle(); render(); }
+      focusRow(+el.getAttribute('data-i'));
     }
   });
 
@@ -565,7 +571,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var el = e.target;
     while (el && el !== this && el.getAttribute('data-i') === null) el = el.parentNode;
     if (!el || el === this) return;
-    focus = +el.getAttribute('data-i');
+    focusRow(+el.getAttribute('data-i'));
     if (stepEl && stepEl !== this) {
       stepItem(+stepEl.getAttribute('data-step'));
     } else {

@@ -150,3 +150,14 @@ During a burst, Home dims the track and asks the browser to composite
 the last selected tile in each row separately. Inputs, app cards and
 Arrange keep their own dimming rules. The B8 still had individual gaps
 as long as 83 ms.
+
+## Settings and Input Bar navigation
+
+Mean time between animation frames during sustained focus movement, in milliseconds. Lower is better. At 60 Hz a frame is about 16.7 ms.
+
+| TV | Glasshouse Settings at e092a2e7 | Reused rows | Input Bar at e092a2e7 | Separate highlight |
+| --- | ---: | ---: | ---: | ---: |
+| B8, webOS 4.4.3 | 49.7 | 20.0 | 27.2 | 17.4 |
+| C2, webOS 9.2.2 | 44.1 | 16.7 | 30.1 | 16.7 |
+
+A temporary overlay ran each view with five settings rows or six simulated HDMI inputs. After eight warm-up frames, it moved focus forward once per animation frame for 72 steps, wrapping at the end. Each figure averages four runs covering graphite and blue-grey with transparency on and off. The test excludes opening the overlay, remote latency and switching inputs.
