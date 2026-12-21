@@ -228,6 +228,19 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.ok(guide.loadedAt && guide.loadedAt !== start);
   assert.strictEqual(renders, 1, 'the open guide refreshes');
 
+  h.layout = function () { return { rows: [] }; };
+  guide.days.sample = 'done';
+  guide.byDay['tv:1'] = { sample: [] };
+  api.player.open = true;
+  api.closeGuide();
+  assert.ok(guide.byDay['tv:1'], 'closing over a player keeps its listings');
+  guide.open = true;
+  api.player.open = false;
+  api.closeGuide();
+  assert.deepEqual(guide.byDay, {}, 'a normal reopen will fetch fresh listings');
+  assert.deepEqual(guide.days, {});
+  assert.strictEqual(guide.loadedAt, 0, 'old replies no longer belong to this guide');
+
   // Radio always keeps playing behind the guide; TV follows layout.guideOverlay.
   var lay = { guideOverlay: false };
   h.layout = function () { return lay; };
