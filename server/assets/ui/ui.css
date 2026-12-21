@@ -1701,6 +1701,14 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .ha-bar-preview{text-decoration:none}
 @media (max-width:560px){.ha-bar-row{grid-template-columns:1fr}}
+.sb-ctl-sub{font-size:14px;margin-bottom:10px}
+.sb-ctl-list{border:1px solid var(--w06);border-radius:var(--r-sm);padding:2px 14px;max-width:640px}
+.sb-ctl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--w06)}
+.sb-ctl-row:last-child{border-bottom:0}
+.sb-ctl-name{min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.sb-ctl-name span{display:block;margin-top:2px;font-weight:400;color:var(--w80)}
+.sb-ctl-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.sb-ctl-add select{max-width:100%;font-size:14px}
 .mqtt-net.off .mqtt-net-node{opacity:.6}
 .mqtt-net.off .mqtt-net-link{opacity:.5}
 .mqtt-net.off .mqtt-dot{background:var(--w20)!important;border-color:var(--edge)!important;box-shadow:none!important}

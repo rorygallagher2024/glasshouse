@@ -20862,8 +20862,28 @@
     "text": "LG info o signalu (VRR, HDMI)"
   },
   "adv.settingsBar.desc": {
-    "from": "A simple settings drawer over the picture for picture mode, brightness, energy saving, reduce blue light, sound out, sleep timer and screen off, with a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
-    "text": "Jednostavna tabla podešavanja preko slike za režim slike, osvetljenost, uštedu energije, smanjenje plavog svetla, izlaz zvuka, tajmer za spavanje i isključivanje ekrana, sa dugmetom za LG podešavanja. Držite taster Podešavanja u bilo kom trenutku da direktno otvorite LG podešavanja."
+    "from": "A simple settings drawer over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
+    "text": "Jednostavna tabla podešavanja preko slike, sa kontrolama koje izaberete i dugmetom za LG podešavanja. Držite taster Podešavanja u bilo kom trenutku da direktno otvorite LG podešavanja."
+  },
+  "adv.settingsBar.controls": {
+    "from": "Controls in the drawer",
+    "text": "Kontrole na tabli"
+  },
+  "adv.settingsBar.controls.desc": {
+    "from": "Shown from top to bottom. LG’s Settings always comes last.",
+    "text": "Prikazuju se odozgo nadole. LG podešavanja su uvek poslednja."
+  },
+  "adv.settingsBar.add": {
+    "from": "Add a control",
+    "text": "Dodaj kontrolu"
+  },
+  "adv.settingsBar.notNow": {
+    "from": "Not available right now, so the drawer leaves it out.",
+    "text": "Trenutno nije dostupno, pa ga tabla izostavlja."
+  },
+  "srv.settingsBar.badControls": {
+    "from": "Those controls could not be read.",
+    "text": "Te kontrole nije bilo moguće pročitati."
   },
   "adv.settingsBar.isLg": {
     "from": "LG’s own quick settings menu, as the TV came.",

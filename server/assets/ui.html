@@ -971,7 +971,7 @@
   <div class="lbl" data-t="tab.system">System</div>
   <div id="adv-settingsbar" hidden style="margin-bottom:20px">
     <div class="pv-sec" data-t="adv.settingsBar.title">Glasshouse Settings</div>
-    <div class="pv-sub apps-grp-d" data-t="adv.settingsBar.desc">A simple settings drawer over the picture for picture mode, brightness, energy saving, reduce blue light, sound out, sleep timer and screen off, with a button for LG&rsquo;s Settings. Hold the Settings key at any time to open LG&rsquo;s Settings directly.</div>
+    <div class="pv-sub apps-grp-d" data-t="adv.settingsBar.desc">A simple settings drawer over the picture, with the controls you choose and a button for LG&rsquo;s Settings. Hold the Settings key at any time to open LG&rsquo;s Settings directly.</div>
     <div id="settings-bar-compat"></div>
     <div class="pv-g" data-t="adv.settingsBar.key">The Settings key opens</div>
     <div class="hm-grid hm-grid-2" id="settings-bar-choice">
@@ -979,6 +979,15 @@
       <button type="button" class="hm-card" id="settings-bar-ours" onclick="setSettingsKey(true)">&mdash;</button>
     </div>
     <div class="pv-sub" id="settings-bar-choice-note" hidden></div>
+    <div id="settings-bar-controls" hidden>
+      <div class="pv-g" data-t="adv.settingsBar.controls">Controls in the drawer</div>
+      <div class="pv-sub sb-ctl-sub" data-t="adv.settingsBar.controls.desc">Shown from top to bottom. LG&rsquo;s Settings always comes last.</div>
+      <div class="sb-ctl-list" id="settings-bar-list"></div>
+      <div class="sb-ctl-add">
+        <select class="pill-sel" id="settings-bar-add" aria-label="Add a control" data-t-aria-label="adv.settingsBar.add" onchange="settingsBarAdd(this.value)"></select>
+        <button type="button" class="pill idle" id="settings-bar-reset" onclick="saveSettingsBarControls(null)" data-t="home.arrange.reset">Reset</button>
+      </div>
+    </div>
   </div>
   <div class="pv-sec" data-t="adv.powerStandby">Power &amp; standby</div>
   <div class="prot-table">

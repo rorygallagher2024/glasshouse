@@ -227,6 +227,77 @@ async function loadSettingsBar() {
     settingsBarInfo = r && r.ok ? r : null;
   } catch (e) { settingsBarInfo = null; }
   renderSettingsBar();
+  if (settingsBarInfo && settingsBarInfo.settingsBar && settingsBarInfo.settingsBar.allowed) loadSettingsBarControls();
+}
+
+// What the drawer shows: { controls, shown, own }, from /api/settingsbar/controls.
+let settingsBarChoice = null;
+let settingsBarSaving = false;
+
+function renderSettingsBarControls() {
+  const box = q('settings-bar-controls');
+  if (!box) return;
+  const c = settingsBarChoice;
+  box.hidden = !c;
+  if (!c) return;
+  const off = settingsBarSaving || !(settingsBarInfo && settingsBarInfo.writable);
+  const dis = no => (off || no ? ' disabled' : '');
+  const acts = [[t('ss.entityList.moveUp', 'Move up'), -1, '&uarr;'], [t('ss.entityList.moveDown', 'Move down'), 1, '&darr;'],
+    [t('ss.entityList.remove', 'Remove'), 0, '&times;']];
+  q('settings-bar-list').innerHTML = c.shown.map((id, i) => {
+    const ctl = c.controls.find(x => x.id === id) || { title: id, now: true };
+    return '<div class="sb-ctl-row"><div class="sb-ctl-name">' + esc(ctl.title) +
+      (ctl.now ? '' : '<span>' + esc(t('adv.settingsBar.notNow', 'Not available right now, so the drawer leaves it out.')) + '</span>') +
+      '</div><div class="ss-li-acts">' + acts.map(([name, dir, sign]) => {
+        return '<button type="button" aria-label="' + esc(name + ': ' + ctl.title) + '" title="' + esc(name) + '" onclick="settingsBarMove(' + i + ',' + dir + ')"' +
+          dis(dir && !c.shown[i + dir]) + '>' + sign + '</button>';
+      }).join('') + '</div></div>';
+  }).join('') + '<div class="sb-ctl-row"><div class="sb-ctl-name">' + esc(t('settingsbar.lgSettings', 'LG Settings')) + '</div></div>';
+  const groups = [['picture', t('tab.picture', 'Picture')], ['sound', t('tab.audio', 'Audio')], ['tv', t('ctl.channels.tv', 'TV')]];
+  const add = q('settings-bar-add');
+  const left = c.controls.filter(x => c.shown.indexOf(x.id) === -1);
+  add.innerHTML = '<option value="">' + esc(t('adv.settingsBar.add', 'Add a control')) + '</option>' + groups.map(([id, title]) => {
+    const own = left.filter(x => x.section === id);
+    return own.length ? '<optgroup label="' + esc(title) + '">' +
+      own.map(x => '<option value="' + esc(x.id) + '">' + esc(x.title) + '</option>').join('') + '</optgroup>' : '';
+  }).join('');
+  add.disabled = off || !left.length;
+  const reset = q('settings-bar-reset');
+  reset.hidden = !c.own;
+  reset.disabled = off;
+}
+
+async function loadSettingsBarControls() {
+  try {
+    const r = await (await fetch(api('/api/settingsbar/controls'), { cache: 'no-store' })).json();
+    if (!settingsBarSaving) settingsBarChoice = r && r.ok ? r : null;
+  } catch (e) { if (!settingsBarSaving) settingsBarChoice = null; }
+  renderSettingsBarControls();
+}
+
+// The controls to show, in order, or null for the ones it comes with.
+async function saveSettingsBarControls(ids) {
+  if (settingsBarSaving) return;
+  const before = settingsBarChoice;
+  settingsBarSaving = true;
+  if (ids) settingsBarChoice = Object.assign({}, before, { shown: ids });
+  renderSettingsBarControls();
+  try { settingsBarChoice = await homePost('/api/settingsbar/controls', { controls: ids }); }
+  catch (e) { settingsBarChoice = before; showErr(e.message); }
+  settingsBarSaving = false;
+  renderSettingsBarControls();
+}
+
+// One place up (-1) or down (1), or out of the drawer (0).
+function settingsBarMove(i, dir) {
+  const ids = settingsBarChoice.shown.slice();
+  const id = ids.splice(i, 1)[0];
+  if (dir) ids.splice(i + dir, 0, id);
+  saveSettingsBarControls(ids);
+}
+
+function settingsBarAdd(id) {
+  if (id) saveSettingsBarControls(settingsBarChoice.shown.concat(id));
 }
 
 async function setSettingsKey(ours) {
