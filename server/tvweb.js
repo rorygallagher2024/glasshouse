@@ -1046,6 +1046,7 @@ var liveState = stateModule.init({
     if (ev.group === 'application' && ev.key === 'app_id') {
       game.appChanged(ev.value);
       inputBanner.onAppChanged(ev.value, ev.snapshot);
+      remoteKeys.foregroundChanged(ev.value);
     }
     if (ev.group === 'power' && ev.key === 'state') {
       screensavers.onPowerChange(ev.value);

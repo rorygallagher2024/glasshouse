@@ -72,7 +72,8 @@ function freshTv() {
     alexaPoint: { hidden: true },
     configWrites: [],
     profile: {},
-    rescans: 0
+    rescans: 0,
+    foreground: ''
   };
 }
 freshTv();
@@ -111,6 +112,8 @@ function luna(uri, params, cb) {
     panel.writes++;
   } else if (uri === 'com.webos.applicationManager/listApps') {
     r.apps = APPS;
+  } else if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
+    r.appId = tv.foreground || '';
   } else if (uri === 'com.webos.applicationManager/launch') {
     launched.push(params.id);
   } else if (uri === 'com.webos.notification/disable' || uri === 'com.webos.notification/enable') {
@@ -1299,6 +1302,35 @@ step('where the TV will not block Alexa\'s app even forced, the write stands, th
         });
       });
     });
+  });
+});
+
+step('guidepatch defers mounting and restarting the compositor while Live TV is in front (#2422)', function (next) {
+  freshTv();
+  var lab = fakeLibrary();
+  tv.foreground = 'com.webos.app.livetv';
+  set('input', 'open', 'youtube.leanback.v4', function () {
+    assert.deepEqual(lab.execs, [], 'no mount or compositor restart while Live TV is in front');
+    assert.strictEqual(lab.restarts, 0);
+    // Staying on Live TV keeps the restart deferred.
+    rk.foregroundChanged('com.webos.app.livetv');
+    setTimeout(function () {
+      assert.deepEqual(lab.execs, [], 'still deferred on Live TV');
+      // Leaving Live TV applies the patch and restarts the compositor once.
+      tv.foreground = 'com.webos.app.hdmi2';
+      rk.foregroundChanged('com.webos.app.hdmi2');
+      until(function () { return lab.execs.length === 2; }, 2000, function () {
+        assert.deepEqual(lab.execs, ['mount', 'systemctl']);
+        assert.strictEqual(lab.restarts, 1);
+        // restore() still puts LG's library back even if Live TV is in front (uninstall).
+        tv.foreground = 'com.webos.app.livetv';
+        rk.restore(function (ok) {
+          assert.ok(ok);
+          assert.deepEqual(lab.execs, ['mount', 'systemctl', 'umount', 'systemctl']);
+          lab.finish(next);
+        });
+      });
+    }, 30);
   });
 });
 

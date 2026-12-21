@@ -635,6 +635,8 @@ function init(opts) {
   powerTimers.forEach(function (t) { clearTimeout(t); });
   powerTimers = [];
   lastPowerState = null;
+  guidePatchDeferred = false;
+  guidePatchDeferLogged = false;
   powerRechecksMs = opts.powerRechecksMs || POWER_RECHECKS_MS;
   if (lunaFn && fs.existsSync(toastsMarker())) unmuteToasts();
 }
@@ -1992,6 +1994,28 @@ function applyNext() {
 }
 
 /*
+ * On webOS 11, restarting surface-manager while Live TV is in front restarts
+ * legacy-broadcast-dvb without closing hardware audio decoder 1, locking out
+ * audio decoding across apps until a reboot (#2422). Defer the patch and
+ * restart until the TV leaves Live TV (foregroundChanged or the next check).
+ */
+var guidePatchDeferred = false;
+var guidePatchDeferLogged = false;
+
+function withForeground(cb) {
+  if (!lunaFn) return cb('');
+  lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
+    cb(fg && typeof fg.appId === 'string' ? fg.appId : '');
+  });
+}
+
+function foregroundChanged(appId) {
+  if (!guidePatchDeferred || typeof appId !== 'string' || appId === LIVE_TV) return;
+  guidePatchDeferred = false;
+  recheckNative();
+}
+
+/*
  * A Guide key set to Glasshouse Home's guide and an Input key set to an app,
  * an input or the input bar need LG's key handler changed first (lib/guidepatch), which
  * restarts the compositor once, and again when one is set back. Where it
@@ -2006,11 +2030,27 @@ function applyNativeNow(cb, mapOverride, refresh) {
   if (!st.supported && !st.bar && !st.channel) return applyNativeMap(cb, rest, refresh);
   var want = { guide: st.supported && wantGuide, input: st.supported && guidePatch.validId(map.input) ? map.input : '',
     bar: st.bar && !mapOverride && homeBarLauncherFn(), blocked: st.channel ? blockedCodes(map) : [] };
-  guidePatch.apply(want, function (r) {
-    if (!r.ok) console.log('remotekeys: LG\'s key handler could not be changed: ' + r.error);
-    if (r.restarted) compositorRestartedFn();
-    if (r.ok && want.guide) rest.guide = HOME_GUIDE;
-    applyNativeMap(cb, rest, refresh);
+  function runGuidePatch() {
+    guidePatch.apply(want, function (r) {
+      if (!r.ok) console.log('remotekeys: LG\'s key handler could not be changed: ' + r.error);
+      if (r.restarted) compositorRestartedFn();
+      if (r.ok && want.guide) rest.guide = HOME_GUIDE;
+      applyNativeMap(cb, rest, refresh);
+    });
+  }
+  if (mapOverride || !guidePatch.needsApply(want)) return runGuidePatch();
+  withForeground(function (front) {
+    if (front === LIVE_TV) {
+      guidePatchDeferred = true;
+      if (!guidePatchDeferLogged) {
+        guidePatchDeferLogged = true;
+        console.log('remotekeys: Live TV is in front; deferring LG key handler restart until Live TV closes (#2422)');
+      }
+      return applyNativeMap(cb, rest, refresh);
+    }
+    guidePatchDeferred = false;
+    guidePatchDeferLogged = false;
+    runGuidePatch();
   });
 }
 
@@ -3843,6 +3883,7 @@ module.exports = {
   ensure: ensure,
   recheckNative: recheckNative,
   powerChanged: powerChanged,
+  foregroundChanged: foregroundChanged,
   isFollowingLog: function () { return following; },
   RECHECK_MS: RECHECK_MS,
   restore: restore,
