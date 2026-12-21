@@ -123,6 +123,21 @@ function regionPrefixes() {
   return ADBLOCK_REGION_PREFIXES.concat(countryPrefixes());
 }
 
+/*
+ * Each name once, in order. Looked up rather than searched for: the full
+ * tier's 392 names took a B8 (webOS 4.4) 14 ms, and the stats, Home's
+ * heartbeat and its Home Assistant row all ask for a tier.
+ */
+function unique(list) {
+  var seen = Object.create(null), out = [];
+  for (var i = 0; i < list.length; i++) {
+    if (seen[list[i]]) continue;
+    seen[list[i]] = true;
+    out.push(list[i]);
+  }
+  return out;
+}
+
 /**
  * @param {string[]} names
  * @param {string[]} [prefixes]
@@ -133,16 +148,14 @@ function withPrefixes(names, prefixes, separator) {
   separator = separator || '.';
   var out = [];
   names.forEach(function (name) {
-    [name].concat(prefixes.map(function (p) { return p + separator + name; }))
-      .forEach(function (h) { if (out.indexOf(h) === -1) out.push(h); });
+    out.push(name);
+    for (var i = 0; i < prefixes.length; i++) out.push(prefixes[i] + separator + name);
   });
-  return out;
+  return unique(out);
 }
 
 function adBlockAds() {
-  var list = ADBLOCK_ADS.slice();
-  withPrefixes(ADBLOCK_REGIONAL).forEach(function (h) { if (list.indexOf(h) === -1) list.push(h); });
-  return list;
+  return unique(ADBLOCK_ADS.concat(withPrefixes(ADBLOCK_REGIONAL)));
 }
 
 var ADBLOCK_PLATFORM = [
@@ -607,9 +620,7 @@ function adBlockPlatform() {
   if (host && isSdpName(host)) later.push(host);
   else if (host) list.push(host);
   if (!isSdpGracePeriodActive()) list = list.concat(later);
-  var out = [];
-  list.forEach(function (h) { if (out.indexOf(h) === -1) out.push(h); });
-  return out;
+  return unique(list);
 }
 
 // This version's own names for a tier, without the owner's list.
