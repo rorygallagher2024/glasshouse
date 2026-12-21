@@ -2596,6 +2596,13 @@ function pictureRows(d) {
     r.push(head(grp[1]));
     list.forEach(function (g) { r.push(pictureDefault(g, lgRow(g))); });
   });
+  // Glasshouse's own (lib/mutedim), beside LG's.
+  if (ls.length) {
+    r.push(head(t('pic.group.muted', 'While muted')));
+    r.push({ label: t('pic.muteDim', 'Dim the picture while muted'), value: d.muteDim ? t('common.on', 'On') : t('common.off', 'Off'),
+      cls: 'act', act: 'muteDim', on: d.muteDim === true,
+      hint: t('pic.muteDimDesc', 'Darkens the screen when the sound is muted, for commercials, and brings the brightness back with the sound. A brightness set meanwhile is kept.') });
+  }
   // LG's own Reset, for the mode and input on screen, where any setting has a default.
   if (ls.some(function (g) { return g.def !== undefined; })) {
     r.push(head(t('pic.group.reset', 'Reset')));
@@ -4156,6 +4163,9 @@ function activate() {
       return startAdjust();
     case 'lgValue':
       return send({ action: 'lgSetting', value: { id: r.key, value: r.next } });
+    case 'muteDim':
+      return send({ action: 'muteDim', value: !r.on },
+                  r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
     case 'pictureReset':
       if (confirmFirst(r, t('tv.pic.reset.again', 'Press OK again to reset this picture mode'))) return;
       return send({ action: 'pictureReset' }, t('tv.pic.reset.done', 'Picture mode reset'));

@@ -41,6 +41,7 @@ var context = {
   esc: function (text) { return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); },
   confirm: function (text) { confirms.push(text); return confirmAnswer; },
   sendCommand: function (action, value) { sent.push({ action: action, value: value }); return Promise.resolve({ ok: true }); },
+  flip: function (id) { return els[id].on ? 'off' : 'on'; },
   setLgs: function (el, value) { lgsSet.push({ id: el.dataset.lgs, value: value }); },
   lgsNumber: function (min, v, fmt) { return fmt === 'temperature' && v < 0 ? 'Warm ' + -v : String(v); },
   lgsControl: function (r) { return stubControl(r); },
@@ -152,5 +153,15 @@ context.resetPicture().then(function () {
   assert.strictEqual(els['pic-wb-reset'].disabled, false);
   assert.strictEqual(loads, 2);
   console.log('  ✓ White balance Reset asks first, then sends whiteBalanceReset and reads the tab again');
+  // Glasshouse's own switch: sends the other state, then reads the tab again.
+  assert.ok(/id="pic-mute-dim"[^>]*onclick="toggleMuteDim\(\)"/.test(html), 'the switch calls the tested handler');
+  els['pic-mute-dim'] = { disabled: false };
+  sent = [];
+  return context.toggleMuteDim();
+}).then(function () {
+  assert.deepEqual(sent, [{ action: 'muteDim', value: 'on' }]);
+  assert.strictEqual(els['pic-mute-dim'].disabled, false);
+  assert.strictEqual(loads, 3);
+  console.log('  ✓ Dim the picture while muted sends muteDim and reads the tab again');
   console.log('ALL test-picture-reset-ui.js assertions passed!\n');
 }).catch(function (e) { console.error(e); process.exit(1); });

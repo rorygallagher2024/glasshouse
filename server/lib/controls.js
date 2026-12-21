@@ -9,6 +9,7 @@ var execFile = require('child_process').execFile;
 var msg = require('./say').msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
+var muteDim = require('./mutedim');
 var nosignal = require('./nosignal');
 var clock = require('./clock');
 var names = require('./names');
@@ -1520,6 +1521,17 @@ function doControl(action, value, cb, verifyRouting) {
     // LG's No Signal screen: as LG made it, plain "No Signal", a disconnected cable icon, or Art's pictures.
     case 'plainNoSignal':
       return nosignal.set(value, cb);
+
+    // The picture darkened while the sound is muted.
+    case 'muteDim':
+      var dimOn = value === true || value === 'on' || value === 'true';
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ muteDim: dimOn || undefined }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.muteDim = dimOn;
+        muteDim.apply();
+        cb({ ok: true, on: dimOn });
+      });
 
     // Poweroff after: minutes of screen saver before standby, 0 or blank for off.
     case 'screensaverPowerOff':

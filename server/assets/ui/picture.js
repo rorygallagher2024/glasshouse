@@ -112,7 +112,7 @@ function renderPicture(d, fromPoll) {
   if (d.available === false) return;
   // A poll that finds nothing new leaves the page alone, and one that does
   // waits while a control is in use, so a slider is not redrawn under a drag.
-  const shown = JSON.stringify([d.rows, d.dimension, d.writable]);
+  const shown = JSON.stringify([d.rows, d.dimension, d.writable, d.muteDim]);
   if (fromPoll && shown === pictureShown) return;
   if (fromPoll && document.activeElement && document.activeElement.closest('#picpane select, #picpane input')) return;
   pictureShown = shown;
@@ -123,6 +123,8 @@ function renderPicture(d, fromPoll) {
   const rows = d.rows || [];
   // Shown once the settings are on the page, not alone while they load.
   if (q('pic-export-table')) q('pic-export-table').hidden = !rows.length;
+  advPill('mute-dim', 'pic-mute-dim', d.muteDim === true);
+  if (q('pic-mute-dim')) q('pic-mute-dim').disabled = !d.writable;
   // Reset only where it would change something the tab shows, and can.
   if (q('pic-reset-row')) q('pic-reset-row').hidden = !d.writable || !rows.some(r => r.def !== undefined);
   const mode = rows.find(r => r.id === 'pictureMode');
@@ -220,6 +222,15 @@ document.addEventListener('click', e => {
   const el = { dataset: { lgs: b.dataset.lgsDef }, closest: () => q('pic-groups') };
   setLgs(el, value);
 });
+
+async function toggleMuteDim() {
+  const button = q('pic-mute-dim');
+  if (button.disabled) return;
+  button.disabled = true;
+  await sendCommand('muteDim', flip('pic-mute-dim'));
+  button.disabled = !pictureWritable;
+  loadPicture();
+}
 
 // The Reset in LG's Picture menu: every setting of this picture mode, for this
 // input, back to LG's.
