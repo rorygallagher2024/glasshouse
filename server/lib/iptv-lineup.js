@@ -28,7 +28,7 @@
  */
 var crypto = require('crypto');
 
-var LIMITS = { favourites: 60, lineup: 2000, sections: 100, picks: 2000, name: 60, hidden: 4000, except: 4000, names: 4000,
+var LIMITS = { favourites: 60, lineup: 4000, group: 2000, sections: 100, picks: 4000, name: 60, hidden: 4000, except: 4000, names: 4000,
   lists: 20, listChannels: 300 };
 var KEY_RE = /^[a-z][0-9a-z]{1,24}$/;
 var PL_RE = /^p[0-9a-f]{6,12}$/;
@@ -277,13 +277,13 @@ function inOwnerOrder(keys, order) {
 }
 
 function compute(sel, ctx) {
-  var sections = [], channels = [], byId = {}, next = 1, cut = false;
+  var sections = [], channels = [], byId = {}, next = 1, cut = false, hitLineup = false;
   var favs = {};
   sel.favourites.forEach(function (c) { favs[idOf(c)] = true; });
   function push(sec, pl, key, hint) {
     var id = pl + ':' + key;
     if (byId[id]) return false;
-    if (channels.length >= LIMITS.lineup) { cut = true; return false; }
+    if (channels.length >= LIMITS.lineup) { cut = true; hitLineup = true; return false; }
     var added = ctx.added(pl);
     var a = added && added.channels && added.channels[key];
     var c = { id: id, pl: pl, key: key, sid: sec.id, number: next++,
@@ -316,6 +316,7 @@ function compute(sel, ctx) {
     var out = { id: s.id, kind: s.kind, name: s.name, from: s.from, start: start, count: 0, state: 'ready' };
     if (s.from > 0 && s.from < next) out.clash = true;
     next = start;
+    hitLineup = false;
     if (s.kind === 'group') {
       out.pl = s.pl;
       out.group = s.group;
@@ -330,10 +331,14 @@ function compute(sel, ctx) {
         var except = {};
         s.except.forEach(function (k) { except[k] = true; });
         inOwnerOrder(keys, s.order).forEach(function (k) { if (!except[k] && push(s, s.pl, k, null)) out.count++; });
-        if (added.groupsCut && added.groupsCut[s.id]) out.cut = true;
+        var gc = added.groupsCut && added.groupsCut[s.id];
+        if (hitLineup || gc === 'lineup') { cut = true; out.cut = 'lineup'; }
+        else if (gc) out.cut = 'group';
+        if (added.lineupCut) cut = true;
       }
     } else {
       s.channels.forEach(function (c) { if (push(s, c.pl, c.key, c)) out.count++; });
+      if (hitLineup) out.cut = 'lineup';
     }
     out.end = out.count ? next - 1 : start;
     sections.push(out);
@@ -438,7 +443,8 @@ function run(sel, action, body, ctx) {
       }
       first = first || s.id;
     }
-    return { ok: true, section: first };
+    var lineupFull = ctx.lineup().channels.length >= LIMITS.lineup;
+    return { ok: true, section: first, full: lineupFull };
   }
   if (action === 'add') {
     var list = (isArray(body.channels) ? body.channels : []).map(channelRef);
