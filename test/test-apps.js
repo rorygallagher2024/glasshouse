@@ -235,7 +235,8 @@ test('getApps segregates removable apps and built-in system tiles', function (do
     config: { allowControl: true }
   });
 
-  apps.getApps(function (res) {
+  apps.getApps(function (res, snapshot) {
+    assert.strictEqual(snapshot, mockAppsList);
     assert.strictEqual(res.ok, true);
     assert.strictEqual(res.writable, true);
 
@@ -281,6 +282,30 @@ test('findAllAppinfoPaths discovers apps across multiple bases', function () {
     delete mockEnv.files[p1];
     delete mockEnv.files[p2];
   }
+});
+
+test('an unavailable app list lets another section retry, and the next request reads afresh', function (done) {
+  var reads = 0;
+  function luna(uri, params, cb) {
+    if (uri !== 'com.webos.applicationManager/listApps') return cb(null);
+    reads++;
+    if (reads === 1) return cb({ launchPoints: [{ id: 'tile' }] });
+    cb({ apps: [{ id: 'app' + reads }] });
+  }
+  init({ luna: luna, config: {} });
+  apps.getApps(function (res, snapshot) {
+    assert.strictEqual(snapshot, null);
+    require('../server/lib/util').listApps(luna, snapshot, function (installed) {
+      assert.strictEqual(installed[0].id, 'app2');
+      require('../server/lib/util').listApps(luna, installed, function (shared) {
+        assert.strictEqual(shared, installed);
+        apps.getApps(function (next, fresh) {
+          assert.strictEqual(fresh[0].id, 'app3');
+          done();
+        });
+      });
+    });
+  });
 });
 
 test('getApps categorizes /media/system apps as built-in system tiles', function (done) {

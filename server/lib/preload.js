@@ -142,17 +142,17 @@ function setLiveAll(changes, cb) {
  * requiredMemory, what the app takes once loaded, not its size on disk.
  * cb({ ok, supported, apps }).
  */
-function getPreload(cb) {
+function getPreload(cb, snapshot) {
   if (!lunaFn) return cb({ ok: true, supported: false, apps: [] });
   readList(function (list) {
     if (!list) return cb({ ok: true, supported: false, apps: [] });
     var state = readState();
-    lunaFn('com.webos.applicationManager/listApps', {}, function (la) {
+    util.listApps(lunaFn, snapshot, function (installed) {
      lunaFn('com.webos.applicationManager/running', {}, function (rn) {
       var loaded = {};
       ((rn && rn.running) || []).forEach(function (a) { if (a && a.id) loaded[a.id] = true; });
       var titles = {};
-      ((la && la.apps) || []).forEach(function (a) { if (a && a.id) titles[a.id] = a.title || a.id; });
+      (installed || []).forEach(function (a) { if (a && a.id) titles[a.id] = a.title || a.id; });
       var lgById = {};
       (state.lg || list).forEach(function (e) { if (e && e.id) lgById[e.id] = e; });
       var apps = [];

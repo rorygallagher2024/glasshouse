@@ -263,7 +263,17 @@ function signalInfoSupported(dir) {
   return found;
 }
 
+// Share one list within an Apps response. Standalone reads and changes
+// still ask the TV, as do sections following a failed initial read.
+function listApps(luna, snapshot, cb) {
+  if (snapshot) return cb(snapshot);
+  luna('com.webos.applicationManager/listApps', {}, function (r) {
+    cb((r && Array.isArray(r.apps) && r.apps.length) ? r.apps : null);
+  });
+}
+
 module.exports = {
+  listApps: listApps,
   toInt: toInt,
   mkdirp: mkdirp,
   readTrimmed: readTrimmed,

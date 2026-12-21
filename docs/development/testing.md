@@ -249,6 +249,9 @@ through `execSync`, `test-module-calls.js`, `test-tvwebctl.js` and
 
 `test-apps.js` checks that the QML and web screen saver preview helpers stay
 out of the app lists and that Glasshouse refuses to uninstall either one.
+It also checks that another section can retry a missing app list and that a
+refresh reads it again. `test-apps-route.js` checks that all four sections
+share the list without sending the raw app metadata to the dashboard.
 
 For temporary debug logging, `test-logs.js` checks expiry, early stop and
 the service log rate limit. `test-routes.js` checks write permissions and
