@@ -603,6 +603,21 @@ The server fetches both with the [Home Assistant API](#reading-home-assistant-en
 
 ---
 
+### 11. Send a message to an add-on
+An [add-on](dashboard/addons.md) that can receive messages from Home Assistant shows what an automation sends to `<topicPrefix>/command/addon`: `id` is the add-on, `message` is what to show, in the form the add-on's own page describes, and `open` opens it. Only that add-on can read the message, and nothing comes back to Home Assistant. Like the other commands, it is refused when control is switched off in `config.json`. A message that is not taken leaves a line in the TV's log saying why.
+
+```yaml
+action:
+  - action: mqtt.publish
+    data:
+      topic: lgtv/command/addon
+      payload: >-
+        {{ {'id': 'football', 'name': 'goal', 'open': true, 'minutes': 5,
+            'message': {'title': 'Goal', 'score': '2–1'}} | to_json }}
+```
+
+The fields are listed in [Messages from Home Assistant](development/WRITING-ADDONS.md#messages-from-home-assistant).
+
 ## Universal Media Player Setup
 
 Home Assistant's own MQTT discovery has no `media_player` platform, so Glasshouse cannot create one through discovery alone. Two ways to still get one media control card:

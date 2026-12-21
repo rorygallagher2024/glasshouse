@@ -5296,5 +5296,6 @@
   "tv.update.serverHealth.hint": {"text": "Geheugengebruik en looptijd van het Glasshouse-achtergrondproces op deze tv.", "from": "Memory footprint and uptime of the Glasshouse background process on this TV."},
   "tv.update.slow": {"text": "Opnieuw opstarten duurt langer dan verwacht", "from": "Restart is taking longer than expected"},
   "tv.update.whatsNew.more.hint": {"text": "De releaseopmerkingen staan op GitHub bij de releases van Glasshouse.", "from": "Their notes are on GitHub, under Glasshouse’s releases."},
-  "tv.viewOnly": {"text": "Alleen bekijken", "from": "View only"}
+  "tv.viewOnly": {"text": "Alleen bekijken", "from": "View only"},
+ "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Berichten van Home Assistant ontvangen"}
 }

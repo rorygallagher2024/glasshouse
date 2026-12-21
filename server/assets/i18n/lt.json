@@ -5284,5 +5284,6 @@
  "setup.summary.stock": {"from": "LG defaults", "text": "LG numatytieji"},
  "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Tvarkingos perdangos, privatumo valdymas, tinkintos ekrano užsklandos, IPTV ir Home Assistant jūsų televizoriui."},
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Ką televizorius rodo klausantis radijo stoties. Lėtai juda grynai juodame fone OLED ekranui apsaugoti, rodant kūrinio pavadinimą, jei stotis jį siunčia; Juodas ekranas palieka ekraną tamsų."},
- "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Dabar groja (laikrodis ir radijas)"}
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Dabar groja (laikrodis ir radijas)"},
+ "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Gauti pranešimus iš „Home Assistant“"}
 }

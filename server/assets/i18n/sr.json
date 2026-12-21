@@ -21142,5 +21142,6 @@
   "home.tv.radioScreenNowPlaying": {
     "from": "Now playing (clock and radio)",
     "text": "Sada svira (sat i radio)"
-  }
+  },
+ "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Prima poruke iz Home Assistant-a"}
 }

@@ -5129,5 +5129,6 @@
  "setup.summary.stock": {"from": "LG defaults", "text": "Valores de LG"},
  "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Paneles limpios, control de privacidad, salvapantallas personalizados, IPTV y Home Assistant para tu televisor."},
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Qué muestra el televisor al escuchar una emisora de radio. Se desplaza sobre negro puro para proteger paneles OLED, con información en vivo de la canción cuando la emisora la envía; Pantalla negra mantiene la pantalla oscura."},
- "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "En reproducción (reloj y radio)"}
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "En reproducción (reloj y radio)"},
+ "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Recibir mensajes de Home Assistant"}
 }

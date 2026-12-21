@@ -438,6 +438,18 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
       });
     });
   }
+  // Add-on API level 3: what Home Assistant sent the add-on asking (addons.receive), for one with the messages permission.
+  if (pathname === '/api/addons/messages' && req.method === 'GET' && addonsModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    var messagesAddon = u.query && typeof u.query.addon === 'string' ? u.query.addon : '';
+    return addonsModule.allowed(messagesAddon, 'messages', function (ok) {
+      if (!ok) {
+        return send(res, 403, JSON.stringify({ ok: false, reason: 'permission',
+          error: msg('srv.addons.notAllowed', 'Only an add-on with that permission can do that, while it is on the screen.') }));
+      }
+      send(res, 200, JSON.stringify({ ok: true, messages: addonsModule.readMessages(messagesAddon) }));
+    });
+  }
   if ((pathname === '/api/addons/settings' || pathname === '/api/addons/open') && req.method === 'POST' && addonsModule) {
     if (!postGuard(req, res, 'application/json', false)) return;
     if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));

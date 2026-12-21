@@ -39,6 +39,7 @@ var iconServer = null;
 var updater = null;
 var askQuestion = null;
 var haCamera = null;
+var addons = null;
 var glasshouseHome = null;
 var iptv = null;
 var playingChannel = function (_c) { return null; };
@@ -886,6 +887,16 @@ function setupHomeAssistant() {
       return;
     }
 
+    // A message to an add-on (lib/addons.js). Refused with controls off, as
+    // ask is: it can open one.
+    if (action === 'addon') {
+      if (!CONFIG.allowControl) return console.error('mqtt: addon failed: ' + msg('srv.controlsOff', 'controls disabled in config'));
+      addons.receive(val, function (r) {
+        if (!r || !r.ok) console.error('mqtt: addon failed: ' + ((r && r.error) || 'unknown error'));
+      });
+      return;
+    }
+
     // notify/<type>, the text optionally opening with ":icon:".
     if (action === 'notify' || action.indexOf('notify/') === 0) {
       doControl('toast', { type: action.substring(7) || 'standard', text: val }, function (r) {
@@ -1022,6 +1033,7 @@ function init(deps) {
   updater = deps.updater || null;
   askQuestion = deps.askQuestion || null;
   haCamera = deps.haCamera || null;
+  addons = deps.addons || null;
   glasshouseHome = deps.glasshouseHome || null;
   iptv = deps.iptv || null;
   if (deps.playingChannel) playingChannel = deps.playingChannel;

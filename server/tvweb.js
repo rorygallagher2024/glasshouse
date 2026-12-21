@@ -1848,6 +1848,7 @@ function setupHomeAssistant() {
     updater: updater,
     askQuestion: askQuestion,
     haCamera: haCamera,
+    addons: addons,
     glasshouseHome: glasshouseHome,
     iptv: iptv,
     playingChannel: playingChannel,

@@ -5236,5 +5236,6 @@
  "setup.summary.stock": {"from": "LG defaults", "text": "Výchozí LG"},
  "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Čisté překryvné lišty, ochrana soukromí, vlastní spořiče, IPTV a Home Assistant pro vaši televizi."},
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Co televize zobrazuje při poslechu rádia. Pomalu se posouvá po čistě černé obrazovce pro ochranu OLED panelu, včetně názvu skladby, pokud jej stanice posílá; Černá obrazovka nechá displej zhasnutý."},
- "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Právě hraje (hodiny a rádio)"}
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Právě hraje (hodiny a rádio)"},
+ "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Přijímat zprávy z Home Assistant"}
 }
