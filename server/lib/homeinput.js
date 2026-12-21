@@ -147,6 +147,15 @@ function keepLast(cb) {
   });
 }
 
+// cb(true) where the TV's last input is the Home input, so that closing Home
+// opens it again. false where it was never added or eim does not answer.
+function isLast(cb) {
+  if (!added()) return cb(false);
+  luna(EIM + 'getLastInput', {}, function (last) {
+    cb(!!last && last.lastSourceAppId === APP);
+  });
+}
+
 // The last input back to the last physical one, where it is the Home input.
 function restoreLast(cb) {
   luna(EIM + 'getLastInput', {}, function (last) {
@@ -295,6 +304,7 @@ module.exports = {
   init: init,
   sync: sync,
   keepLast: keepLast,
+  isLast: isLast,
   added: added,
   APP: APP,
   DEVICE: DEVICE

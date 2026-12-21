@@ -252,6 +252,13 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(!msIds.gpu_clock, true, 'hasGpuClock:false withholds gpu_clock');
   assert.strictEqual(msIds.on_timer && msIds.off_timer, true, 'timers not yet read keeps both timer switches');
 
+  // Home Assistant warns about a sensor with a device class and no unit (#2342).
+  getEntities().forEach(function (e) {
+    if (e.type !== 'sensor' || !e.payload.device_class || /^(timestamp|enum|date)$/.test(e.payload.device_class)) return;
+    assert.ok(e.payload.unit_of_measurement, e.id + ' has device class ' + e.payload.device_class + ' and needs a unit');
+  });
+  assert.strictEqual(getEntities().filter(function (e) { return e.id === 'ambient_light'; })[0].payload.unit_of_measurement, 'lx');
+
   // A TV with an On Timer and no Off Timer, once its settings have been read
   var timerIds = {};
   ha.filterWithholds(getEntities(), { capabilities: { isOled: true, hasOnTimer: true, hasOffTimer: false } })

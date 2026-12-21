@@ -3,7 +3,7 @@
 Use these measurements to check whether a change affects opening Home or
 leaving it on screen. Compare the base commit and the PR on the **same TV**
 with the same settings. The figures below are reference points.
-Repeat an unexpected result before drawing conclusions.
+Repeat an unexpected result before drawing conclusions. See [Home and the bars](home-design.md) for colour, focus and motion conventions.
 
 ## Results
 
@@ -50,6 +50,26 @@ the sequence across builds.
 | B8 | Glasshouse Home | 7.3% (6.8–8.1) | 1.4% (1.3–1.9) | 52.6 MiB (52.3–53.0) |
 | B8 | Minimal | 4.4% (4.1–5.2) | 0.6% (0.4–0.9) | 58.5 MiB (58.5–58.7) |
 
+### CX on Glasshouse 0.188.0
+
+Measured on 21 December 2026 on an OLED55CX6LA, webOS 5.6.2, firmware
+04.64.00, with the upstream server and pages at `47c20937`. This run used
+a different release from the B8 and C2 above. Compare builds on the same TV.
+
+The [computer script](#measure-from-a-computer) opened `com.tvweb.home`
+directly from the dashboard. Home ran first and Minimal second in the same
+server process. MQTT, Home Assistant and the Home Assistant row were on.
+Snow, wallpaper animation, drift, live preview and the frame trace were off.
+The Home key was mapped to Home and no remote key was assigned to either bar.
+
+| Launcher | First return (ms) | Next six (ms) | TV CPU | Server CPU | Server RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Glasshouse Home | 31.6 | 30.5 (22.7–36.4) | 7.8% (7.5–8.2) | 1.0% (0.6–1.2) | 42.4 (41.6–42.4) |
+| Minimal | 35.2 | 27.5 (17.2–37.2) | 6.9% (6.2–7.4) | 1.0% (0.4–1.1) | 41.9 (41.5–42.0) |
+
+The first return was warm. The other columns show medians and ranges,
+using the same three 10-second idle intervals as above for CPU and RSS.
+
 ## Repeat the comparison
 
 1. Record the build, TV firmware, active launcher, bar settings, power
@@ -78,6 +98,34 @@ the sequence across builds.
 
 For first frame timing, scrolling and long tasks, see
 [Measuring Glasshouse Home on a TV](testing.md#measuring-glasshouse-home-on-a-tv).
+
+### Measure from a computer
+
+With Python 3.8 or later and SSH access to a rooted TV, the following
+command opens the Glasshouse dashboard and returns to the selected launcher
+seven times. It leaves Home in front. It installs nothing and changes no
+settings. Use it when nobody else is using the TV.
+
+1. Record the settings in step 1 above. Open Glasshouse Home on the TV and
+   check that the Glasshouse dashboard app is installed. Use an SSH target
+   that works without a password prompt.
+2. Run `python3 scripts/benchmark-home.py root@tv > home-benchmark.json`, replacing
+   `root@tv` with the SSH target. For Glasshouse Home in place of LG Home
+   on a TV that reports it as `com.webos.app.home`, add
+   `--app com.webos.app.home`.
+3. Leave the TV alone throughout the run. Select Minimal, wait for it
+   to open and repeat the command with `> minimal-benchmark.json`. Restore the
+   original launcher and settings.
+
+The script requests Home directly through the TV's application manager.
+This skips the remote and measures from the same launch event as the
+manual procedure. The first return can already be warm. The JSON gives
+the individual readings, medians and ranges. The TV needs the launch and
+visibility events in `/var/log/messages`, the foreground app ID and
+`getconf CLK_TCK`. The script checks the foreground app between switches
+and before and after idle sampling. Discard a run interrupted by a
+notification or screen saver. A missing event or unexpected app stops the
+run. Check the TV before retrying.
 
 ### Idle sampler
 
@@ -115,6 +163,94 @@ var timer = setInterval(function () {
 JS
 ```
 
+## Cold Home startup and first focus movement
+
+On an LG OLED55CX6LA (webOS 5.6.2, firmware 04.64.00), a fresh Home
+launch took a median **428 ms** to show its window and **1,172 ms** to
+move tile focus in response to Right. The TV and server stayed on.
+Only the standalone Home app started cold. Caches stayed intact.
+
+| Milliseconds from launch | Median | Range |
+| --- | ---: | ---: |
+| Window visible | 428 | 226–462 |
+| First tile focus change | 1,172 | 987–1,247 |
+| Time between the two in each run | 781 | 701–969 |
+
+Seven launches from the TV dashboard used Glasshouse 0.188.0
+(`e751e709`) with the Aquarium animation and a temporary observer in
+Home. Right requests were 153–165 ms apart. The first observed move can
+come later than the earliest possible response. It measures a change in
+the page, excluding the physical remote link and the wait for the panel
+to display the new frame.
+
+### B8 with IPTV Guide on Home
+
+On the OLED65B8SLC (webOS 4.4.3), Home drew the Guide tile before loading
+the IPTV player when no channels were pinned. The median first response
+to Right came **233 ms earlier** across seven launches per version.
+
+| Milliseconds from a fresh Home launch | Previous median (range) | Guide tile first, median (range) |
+| --- | ---: | ---: |
+| Window visible | 343 (292–559) | 322 (307–725) |
+| First tile focus change | 1,387 (1,330–1,897) | 1,154 (1,119–1,678) |
+
+The TV and Glasshouse server stayed on. The two pages ran in alternating
+pairs from the dashboard, using the same server and the Home page from
+`e936c16a` as the control. Both used the startup observer below in temporary
+copies that could stay open with Glasshouse Bar selected. The control
+prefetched IPTV as on a repeat launch with a playlist. The lineup had
+78 channels, with the Apps row first, live preview and animation off.
+This comparison covers a fresh launcher process with no pinned channels.
+It does not measure power-on time or opening the guide itself.
+
+The warm-return check ran once per version, Guide tile first, then the
+control. Each median covers six returns or three ten-second idle intervals.
+
+| B8, median (range) | Previous | Guide tile first |
+| --- | ---: | ---: |
+| Warm window return | 33 ms (30–126) | 47 ms (31–68) |
+| Idle TV CPU | 7.1% (6.1–9.4) | 5.9% (5.5–6.2) |
+| Idle server CPU | 2.2% (1.6–2.2) | 1.4% (1.1–1.4) |
+| Server RSS | 98.8 MiB (98.7–98.9) | 97.3 MiB (97.2–97.4) |
+
+The same server cached the test pages across runs. These short samples
+do not establish a memory saving or a consistent change in warm returns.
+
+### Repeat on a test TV
+
+Use standalone Glasshouse Home (`com.tvweb.home`) with at least two tiles
+in the starting row. Save the original build and settings first. In a
+disposable checkout, generate the test page, then deploy that checkout
+using the normal test deployment procedure.
+
+```sh
+node scripts/benchmark-startup.js --page > home-test.html &&
+  mv home-test.html server/assets/home.html
+```
+
+Open the Glasshouse TV dashboard and leave the remote alone. Run once
+per launch from the computer, replacing the SSH target. Return to the
+dashboard and wait three seconds between launches.
+
+```sh
+ssh root@tv 'cd /var/lib/tvweb && node - --trial' < scripts/benchmark-startup.js
+```
+
+The script closes background Home, checks it is absent and launches it.
+While Home is in front it requests Right through webOS network input,
+waiting 100 ms after each reply before checking the foreground again.
+It stops after a report, 20 requests or ten seconds. The test page reports
+the first Right that changes the focused tile to a temporary listener
+on the TV's loopback port 18149. It sends only a timestamp. Restore the
+original build after testing and reopen Home to unload the observer.
+
+The JSON times start at the webOS Home launch event. `visible_ms` uses
+the window visibility event. `focus_ms` uses the TV clock sampled just
+after the key handler changes focus. `right_ms` lists request times,
+including any queued while the page was reporting. These cannot identify
+which request moved focus. Discard incomplete runs and check the layout,
+foreground app and event log before retrying.
+
 ## Vertical wheel scrolling
 
 On the OLED65B8SLC (webOS 4.4.3), use Alternative View with five visible
@@ -150,3 +286,87 @@ During a burst, Home dims the track and asks the browser to composite
 the last selected tile in each row separately. Inputs, app cards and
 Arrange keep their own dimming rules. The B8 still had individual gaps
 as long as 83 ms.
+
+## Settings and Input Bar navigation
+
+Mean time between animation frames during sustained focus movement, in milliseconds. Lower is better. At 60 Hz a frame is about 16.7 ms.
+
+| TV | Glasshouse Settings at e092a2e7 | Reused rows | Input Bar at e092a2e7 | Separate highlight |
+| --- | ---: | ---: | ---: | ---: |
+| B8, webOS 4.4.3 | 49.7 | 20.0 | 27.2 | 17.4 |
+| C2, webOS 9.2.2 | 44.1 | 16.7 | 30.1 | 16.7 |
+
+A temporary overlay ran each view with five settings rows or six simulated HDMI inputs. After eight warm-up frames, it moved focus forward once per animation frame for 72 steps, wrapping at the end. Each figure averages four runs covering graphite and blue-grey with transparency on and off. The test excludes opening the overlay, remote latency and switching inputs.
+
+## Streaming app retention
+
+Does a streaming app keep its process while Glasshouse Home is in front?
+A process change is evidence of a restart. A surviving process can still
+reload a page, lose its place or start buffering.
+
+On a computer with Python 3.8 or later, use an SSH target that works
+without a password prompt. The TV needs standalone Glasshouse Home
+(`com.tvweb.home`). The script installs nothing. It leaves the streaming
+app in front after a successful run.
+
+1. Open the app and wait for a stable screen. Avoid playback and unsaved
+   work. A visit to Home may interrupt the app. Record the app version,
+   TV, firmware, Glasshouse build, Home layout and other running apps.
+2. Run `python3 scripts/benchmark-retention.py root@tv youtube.leanback.v4`,
+   replacing the SSH target and app ID. The script checks the foreground
+   app, opens Home, waits five seconds, returns to the app and waits
+   another five seconds. Check that both screens actually appear.
+3. To measure the first visit after closing Home, add `--reset-home`. This
+   closes only the background Home app and waits six seconds for automatic
+   preloading. It can discard Home's navigation state. It does not toggle
+   preloading. Check `home_running_before` to see whether Home was running
+   just before the visit. Compare the same app and starting screen on the
+   same TV, alternating the order of the builds under test.
+
+The JSON result compares the app's PID and Linux process start time before,
+during and after the visit. For a web app it follows the renderer. A shared
+renderer or missing process ID stops the trial. A different process on
+return counts as `replaced`. If the same process appears at all three
+points it counts as `retained`. Other results are `unknown`.
+
+`app_pss_kib` gives the three proportional memory readings for that process.
+`home_pss_kib` covers the Home renderer just before opening it. PSS divides
+shared pages between processes. The two visibility times run from the
+webOS launch event to the window becoming visible. They exclude key latency
+and can end before the app is usable. Missing timing pairs or unavailable
+memory counters give `null`.
+
+### LG CX results
+
+On an OLED55CX6LA (webOS 5.6.2, firmware 04.64.00), all 20 short visits
+kept the same streaming app process. With Home preloaded, its window
+appeared in a median of 64.2 ms, compared with 272.1 ms
+without preloading. The preloaded renderer used a median of 23.3 MiB PSS
+(range 20.8–27.2 MiB) before the visit. That reading covers one
+renderer and cannot establish the change in total TV memory.
+
+Times below are medians in milliseconds, with two visits per setting per
+app. The last two columns measure the streaming app window reappearing.
+
+| App | Retained off | Retained on | Home off | Home on | Return off | Return on |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| YouTube 1.62.2 | 2/2 | 2/2 | 326.5 | 75.6 | 28.6 | 34.1 |
+| Plex 5.2.1 | 2/2 | 2/2 | 206.5 | 80.3 | 36.9 | 48.0 |
+| Netflix 1.5.6 | 2/2 | 2/2 | 424.8 | 61.7 | 61.6 | 86.2 |
+| Prime Video 5.3.11 | 2/2 | 2/2 | 272.1 | 63.3 | 127.6 | 172.8 |
+| BBC iPlayer 1.0.8 | 2/2 | 2/2 | 329.6 | 96.6 | 47.3 | 44.8 |
+
+The test used Glasshouse 0.188.0 (`47c20937`) with the Aquarium animation
+on and live preview off. A temporary test switch made
+`shouldPreloadHome()` in `server/lib/home.js` return false for the off
+runs. The on runs used the normal decision. The switch is separate from
+the benchmark script.
+
+Apps ran in table order, without closing earlier apps between trials.
+Each visit used `--reset-home` after the app was in front. YouTube, Netflix and BBC iPlayer ran on,
+off, off, on. Plex and Prime Video ran the reverse order. Home was present
+before all ten on visits and absent before all ten off visits.
+
+No video was selected. These short visits do not establish whether playback
+resumes, whether a page reloads inside a surviving process, or what happens
+after a longer absence or under sustained memory pressure.

@@ -419,6 +419,13 @@ var PARTS = [
     write: function (v, cb) { control('audioOutputPreference', v, cb); }
   },
   {
+    id: 'muteDim',
+    action: 'muteDim',
+    valid: isBool,
+    read: function (cb) { cb(!!config && config.muteDim === true); },
+    write: function (v, cb) { control('muteDim', v, cb); }
+  },
+  {
     // Minutes of screen saver before the TV switches off, 0 for never.
     id: 'screensaverPowerOff',
     action: 'screensaverPowerOff',

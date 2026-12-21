@@ -88,7 +88,10 @@ nav:
       - Log forwarding (syslog): syslog.md
       - Experimental features: experimental.md
   - Development:
+      - Roadmap: ROADMAP.md
       - Contributing: CONTRIBUTING.md
+      - Glasshouse design language: development/design-language.md
+      - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md

@@ -235,6 +235,20 @@ behind them may change.
 :   The tuner's channels, as `{ id, number, title, radio }`, in the TV's order.
     Empty on a TV without a tuner or with no channels tuned.
 
+`Glasshouse.setHidden(kind, id, hidden, cb)`
+:   Hides (`true`) or shows (`false`) one app or input in Glasshouse Home's
+    shared layout, so changes made on the TV and on the dashboard's Home tab
+    stay in step. `kind` is `'app'` or `'input'`, and `id` is an id from
+    `catalogue()`. Hiding an app that was in More apps removes it from More
+    apps. Whole-row visibility and "hide unused inputs" on the Home tab are
+    left as they are. Version 7 added `setHidden`.
+
+`Glasshouse.setOrder(kind, ids, cb)`
+:   Sets the order of apps or inputs in Glasshouse Home's shared layout and
+    switches that row to custom order (**Your order** on the dashboard).
+    `kind` is `'app'` or `'input'`, and `ids` is an array of ids from
+    `catalogue()` in the desired order. Version 7 added `setOrder`.
+
 `Glasshouse.open(kind, id, cb)`
 :   Opens an app, input or channel: `kind` is `'app'`, `'input'` or
     `'channel'`, and `id` one from `catalogue()` or `channels()`, or `kind` is
@@ -389,11 +403,12 @@ behind them may change.
     check for it before registering.
 
 `Glasshouse.version`
-:   6. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
+:   7. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
     added `onWheel`, version 5 added `onBeat`, `setIptv`, `iptv`, opening
-    IPTV channels with `open`, and `storage.onChange`, and version 6 added
+    IPTV channels with `open`, and `storage.onChange`, version 6 added
     media players' `media` and their `play`, `pause`, `play_pause`, `next`
-    and `previous` actions. Raised if a call is added.
+    and `previous` actions, and version 7 added `setHidden` and `setOrder`.
+    Raised if a call is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`
 are there too, for a launcher that already uses them. Glasshouse's calls work

@@ -394,6 +394,10 @@ const RK_PICK_SVGS = {
   'media:volumeUp': '<polygon points="3,9 7,9 12,5 12,19 7,15 3,15"/><path d="M16 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',
   'media:volumeDown': '<polygon points="4,9 8,9 13,5 13,19 8,15 4,15"/><path d="M17 9.5a4 4 0 0 1 0 5"/>',
   'media:mute': '<polygon points="3,9 7,9 12,5 12,19 7,15 3,15"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  'media:red': '<circle cx="12" cy="12" r="6" fill="var(--red)" stroke="none"/>',
+  'media:green': '<circle cx="12" cy="12" r="6" fill="var(--green)" stroke="none"/>',
+  'media:yellow': '<circle cx="12" cy="12" r="6" fill="#f2c230" stroke="none"/>',
+  'media:blue': '<circle cx="12" cy="12" r="6" fill="var(--blue)" stroke="none"/>',
   // webOS 11: the Glasshouse IPTV guide on the Guide key, and the input bar on the Input key.
   guide: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9"/>',
   // LG's Home: a plain house, where Home Assistant's has a dot inside.
@@ -430,7 +434,7 @@ function qaDevSvg(dev) {
 }
 
 // Choices that are Glasshouse's own show its icon: its Home, the IPTV guide.
-const RK_GLASSHOUSE_IDS = { 'action:homeGuide': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true };
+const RK_GLASSHOUSE_IDS = { 'action:appSwitcher': true, 'action:homeGuide': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true, 'com.tvweb.settingsbar': true };
 function rkChoiceIconHint(id) {
   const lists = [typeof rkData !== 'undefined' && rkData && rkData.choices, typeof qaData !== 'undefined' && qaData && qaData.choices];
   for (const list of lists) {
@@ -441,7 +445,7 @@ function rkChoiceIconHint(id) {
 }
 // Glasshouse's own choices, in their own group in this order: its Home, Home's
 // guide, its bars and the dashboard. A choice not listed here keeps its group.
-const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'action:homeGuide', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'com.tvweb.dashboard'];
+const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'action:homeGuide', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'action:appSwitcher', 'com.tvweb.settingsbar', 'com.tvweb.dashboard'];
 function rkIsGlasshouse(c) {
   if (c.id === 'com.webos.app.home') return c.icon === 'glasshouse';
   return RK_GLASSHOUSE_ORDER.indexOf(c.id) !== -1 || /^com\.tvweb\./.test(c.id);
@@ -499,6 +503,7 @@ function renderQuickAccess(d) {
   if (q('apps-qa-summary')) q('apps-qa-summary').textContent = t('apps.quickAccess.count', '{n} of 9 set', { n: set });
   qaData = qa;
   qaWritable = !!d.writable;
+  foldQuickAccess(rkData && rkData.remotes);
   // Left alone while a choice is being made in it.
   if (!list || (qaOpen && list.contains(document.activeElement))) {
     if (list && qaOpen) qaDirty = true;
@@ -737,13 +742,17 @@ function renderRemoteChoice(rk) {
   }
 }
 
-// Quick Access is for holding a number key, so it starts closed where every remote in use is known to
-// have none. Only a change of remote opens or closes it again: one opened by hand stays open.
+// Quick Access is for holding a number key: hide it while folding for remotes known to have no
+// number keys (unless slots are already set), and start it closed when shown with slots set.
 function foldQuickAccess(remotes) {
   const disc = q('disc-quickaccess');
+  const qa = typeof qaData !== 'undefined' ? qaData : null;
+  if (!disc || !qa) return;
   const selected = (remotes && remotes.selected) || [];
   const noNumbers = !!(remotes && remotes.folding && selected.length && selected.every(r => r.numberKeys === false));
-  if (!disc || noNumbers === qaClosedForRemote) return;
+  const hasSet = (qa.keys || []).some(k => k.id);
+  disc.hidden = noNumbers && !hasSet;
+  if (noNumbers === qaClosedForRemote) return;
   qaClosedForRemote = noNumbers;
   disc.open = !noNumbers;
 }
@@ -770,6 +779,7 @@ function renderRemoteKeys(d) {
   foldQuickAccess(rk.remotes);
   renderRemoteChoice(rk);
   renderInputs();
+  if (typeof renderSettingsBar === 'function') renderSettingsBar();
   // Left alone while a choice is being made in it.
   if (!list || (rkOpen && list.contains(document.activeElement))) {
     if (list && rkOpen) rkDirty = true;
@@ -877,7 +887,13 @@ function renderRemoteKeys(d) {
         <div class="prot-desc">${esc(t('apps.remoteKeys.volumeHdrDimDesc', 'Draws it darker while HDR video plays, when white is much brighter.'))}</div></div>
       <div class="prot-status">${renderToggle({ cls: volDim ? 'good' : 'idle', label: volDim ? t('common.on', 'On') : t('common.off', 'Off'),
         on: volDim, disabled: !rkWritable, onclick: 'rkSetVolume({ volumeHdrDim: this.dataset.on !== \'1\' }, this)' })}</div></div>` : ''}</div>` : '';
-  list.innerHTML = groups + more + other + keyboard + brightness + speaker + volume;
+  // The picture dimmed while muted (lib/mutedim): on every webOS version, also where Volume display is not.
+  const muteDim = typeof rk.muteDim === 'boolean' ? `<div class="rk-grp">${esc(t('pic.group.muted', 'While muted'))}</div><div class="prot-table"><div class="prot-row">
+      <div class="prot-main"><div class="prot-title">${esc(t('pic.muteDim', 'Dim the picture while muted'))}</div>
+        <div class="prot-desc">${esc(t('pic.muteDimDesc', 'Darkens the screen when the sound is muted, for commercials, and brings the brightness back with the sound. A brightness set meanwhile is kept.'))}</div></div>
+      <div class="prot-status">${renderToggle({ id: 'apps-rk-mute-dim', cls: rk.muteDim ? 'good' : 'idle', label: rk.muteDim ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: rk.muteDim, disabled: !rkWritable, onclick: 'rkSetMuteDim(this)', attrs: `aria-label="${esc(t('pic.muteDim', 'Dim the picture while muted'))}"` })}</div></div></div>` : '';
+  list.innerHTML = groups + more + other + keyboard + brightness + speaker + volume + muteDim;
   rkDirty = false;
   if (rkOpen) {
     const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
@@ -921,7 +937,7 @@ function toggleRemoteKey(tile) {
   // Installed add-ons, and each way one can be opened, where the key filter can open them.
   const addons = rkData.choices.filter(c => c.kind === 'addon');
   const optLabel = text => `<span class="rk-opt-label" translate="no">${esc(text)}</span>`;
-  // webOS 11's Input key, and the AI and Alexa buttons: Glasshouse's input bar among their choices.
+  // webOS 11's Input key, and the AI, Alexa and Home Hub buttons: Glasshouse's input bar among their choices.
   const barChoice = nativeInput || k.inputBar ? rkData.choices.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
   const captures = k.noCapture ? [] : rkData.choices.filter(c => c.kind === 'capture');
   const capture = captures.find(c => c.id === cur);
@@ -949,6 +965,9 @@ function toggleRemoteKey(tile) {
     ${k.observedColor ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedColor', 'Glasshouse must be running for this shortcut. The key may still perform its original action in the current app.'))}</div>` : ''}
     ${k.replacesVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.replacesVoice', 'Set to anything else, this button no longer starts voice control. Default brings it back.'))}</div>` : ''}
     ${k.homeGuide ? `<div class="pv-note">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}
+    ${k.guideInputs ? `<div class="pv-note">${esc(k.guideInputs === 'iptv'
+      ? t('apps.remoteKeys.guideInputsIptv', 'While Live TV or an HDMI input is on screen, the TV opens its own guide instead, unless this key opens the Glasshouse IPTV guide.')
+      : t('apps.remoteKeys.guideInputs', 'While Live TV or an HDMI input is on screen, the TV opens its own guide instead.'))}</div>` : ''}
     ${k.nativeInput ? `<div class="pv-note">${esc(t('apps.remoteKeys.inputNative', 'On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>` : ''}
     ${k.channelNative ? `<div class="pv-note">${esc(t('apps.remoteKeys.channelNative', 'On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel.'))}</div>` : ''}
     ${k.observedChannel ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedChannel', 'Glasshouse must be running for this shortcut. The key may still change the channel.'))}</div>` : ''}
@@ -1146,6 +1165,12 @@ async function rkSetSpeakerBar(btn) {
     error = e.message;
   }
   if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
+  await refreshRemoteKeys();
+}
+
+async function rkSetMuteDim(btn) {
+  btn.disabled = true;
+  await sendCommand('muteDim', btn.dataset.on === '1' ? 'off' : 'on');
   await refreshRemoteKeys();
 }
 

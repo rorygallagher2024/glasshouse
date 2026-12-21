@@ -40,6 +40,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     var els = {};
     var document = {
       hidden: true,
+      documentElement: { classList: { toggle: function (name, enabled) { this[name] = enabled; } } },
       body: element(),
       getElementById: function (id) { return els[id] || (els[id] = element()); },
       addEventListener: function (type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
@@ -105,7 +106,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   }
 
   function state(pageHash) {
-    return { ok: true, configured: true, showHints: true, refreshMs: 1000, page: pageHash,
+    return { ok: true, configured: true, surfaceTone: 'blue-grey', showHints: true, refreshMs: 1000, page: pageHash,
       tiles: [{ id: 'light.desk', domain: 'light', label: 'Desk', state: 'on', valueText: 'On' }] };
   }
 
@@ -113,6 +114,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   // same page served again after a watchdog restart changes nothing.
   var p = page('?t=1&preload=1');
   assert.ok(p.answer('/api/ha/bar/state', state('aaa')), 'a preloaded page reads the state once');
+  assert.strictEqual(p.document.documentElement.classList['blue-grey'], true);
   p.advance(60000);
   assert.ok(p.answer('/api/ha/bar/page', { ok: true, page: 'aaa' }), 'checked each minute while hidden');
   assert.deepEqual(p.replaced, [], 'the same page served: no reload');

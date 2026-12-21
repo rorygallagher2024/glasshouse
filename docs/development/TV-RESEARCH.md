@@ -4,6 +4,30 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## Node memory reclamation on the B8 (OLED65B8SLC, webOS 4.4.3)
+
+Keep `--optimize_for_size --max_semi_space_size=1` on Node 0.12.2.
+During a burst of Apps requests, the JavaScript heap in use fell from
+76.9 to 18.5 MiB while resident memory (RSS) stayed near 96 MiB. Node
+kept the space for reuse. A high RSS reading alone cannot establish a leak.
+
+With the [shared app list](https://github.com/rorygallagher2024/glasshouse/pull/2425),
+each run started a fresh server on the same running TV. Beginning 30 seconds
+after startup, a local client made 88 sequential `GET /api/apps` requests,
+paused briefly, then made 96 more. It sampled `/api/update` after each
+response and waited 50 ms before the next request. Neither run forced
+garbage collection.
+
+| Node flags | Mean sampled RSS | Peak RSS | Server CPU time | Median Apps response | 95th percentile |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Current | 75.4 MiB | 98.2 MiB | 63.9 s | 566 ms | 716 ms |
+| Current plus `--always_compact` | 73.2 MiB | 97.3 MiB | 62.3 s | 553 ms | 722 ms |
+
+Compacting on every full collection saved less than 1 MiB at peak in
+this comparison. The small differences do not justify changing the defaults.
+These are stress measurements on one TV. For typical use see the
+[idle measurements](performance.md#idle-cpu-and-memory).
+
 ## Node ecdhCurve limits on webOS TVs (OLED48C11LB, webOS 6.5.3)
 
 The [tv-specs](tv-specs/index.md) table documents the node version per webOS
@@ -33,6 +57,23 @@ in0 nor getAudioInputProperty supplied a channel count. The TV reported
 Pass-Through with eARC on. An Atmos sample retained the Atmos flag at the
 ARC node, and a DTS:X sample showed DTS-HD MA there on repeat. These are
 TV observations. The receiver's active decoding mode remains unknown.
+
+## DNS-only connectivity checks (webOS 9 and 10)
+
+ConnMan 1.35 on an OLED55C22LB (webOS 10.3.1, executable build ID
+`23cc9b42236b20dcb07b3a74f2bc1f56088d30f6`) selects a DNS-only online check
+when `TakeDnsIpResolutionAsOnline=true` is set under `[General]` in
+`/etc/connman/main.conf`. Disassembly showed separate DNS-only and HTTP paths,
+with the setting read at daemon startup. The Luna `checkinternetstatus`
+request sets the service's `RunOnlineCheck` property, but in DNS-only mode no
+HTTP request is sent. An OLED42C24LA (webOS 9.2.2) has the same setting.
+
+Bind-mounting a copy of `main.conf` with the setting false and restarting
+ConnMan brings the HTTP check back, and simulation then confirmed within 5
+seconds on the OLED42C24LA. The mount does not survive a reboot, so it would
+need a ConnMan restart, and a few seconds offline, at every start. As these
+TVs already count themselves online whenever the lookup succeeds, which the
+alternatives need anyway, Glasshouse does not offer the check on them.
 
 ## AirPlay and the ConnMan probe (OLED65C68LA, webOS 11)
 
@@ -1009,6 +1050,14 @@ dynamicRange: 'sdr'}` answers. Inputs are `hdmi1` to `hdmi4`, `dtv`, `ip` and
 picture mode, `dimension: {input, pictureMode}`, and adding `dynamicRange` to
 that answers `no result from DB`.
 
+`setSystemSettings` takes the same `dimension: {input, pictureMode}` for
+`backlight` and `contrast`, which is kept the same way, and writes them for an
+input that is not on screen: on a B4 (webOS 10.3.2) with HDMI 4 on screen,
+`default` in Filmmaker Mode went from 9 to 30 and HDMI 4 kept its own. For the
+picture on screen the TV takes such a write as one without a dimension, in 64
+to 131 ms each through `luna-send`. The energy saving steps `auto` and `min` leave the
+stored `backlight` as it is, and writable.
+
 `luna://com.webos.service.capture/executeOneShot` with `method: DISPLAY`
 writes a PNG of the screen, web apps included, at the size asked for.
 
@@ -1241,6 +1290,12 @@ at 43 s, over HDMI 1, which bootd had put in front at 20.5 s. LG's own Home
 stays hidden when launched that way; Glasshouse Home's page opened as a card
 window over the input. A 48C11LB (6.5.3) showed the same (#1231).
 
+## The app named in front at a wake (OLED55B7V-Z, webOS 3.5)
+
+- Switched off from Quick Start+ with Glasshouse Home (`com.tvweb.home`) in front, the B7 still named it in front when the wake began: the wake was decided 1 ms in, before `Suspend -> Active`, with `com.tvweb.home` as both the first and the current foreground. The TV then put back the last input, HDMI 1, so Home was not opened (#2138).
+- Switched off with HDMI 1 in front, the wake named HDMI 1 and Glasshouse Home opened over it 4.5 s later. The screen saver mattered only because it runs while Home is in front.
+- Where Home is an app of its own (webOS 2 to 4), a wake that starts with Home named in front now waits for the input the TV puts back, and opens Home over it.
+
 ## LG's Home at a wake from Quick Start+ (webOS 6.4.0)
 
 On a 50NANO776PA (webOS 6.4.0, firmware 03.40.82) with Quick Start+ and Open
@@ -1469,6 +1524,23 @@ Measured on 22 October 2026 on an LCD 65UQ801C0SB, firmware 04.60.90.
   in front about 6 s later, against 2 to 3 s on a G3; the screen is black
   meanwhile.
 
+## Glasshouse Home on webOS 10 TV Lite (43UT80006LA, webOS 10.3.0)
+
+Seen on an LCD 43UT80006LA, firmware 33.31.23, webOS 10.3.0-2503, a webOS TV
+Lite build (codename `ponytail-papikonda`).
+
+- **The takeover view never opens.** Mounted in LG's Home's place and opened,
+  it timed out after 20 s with Live TV still in front: the only window was
+  `com.webos.app.livetv`'s card, no heartbeat had come, and WebAppMgr was
+  running. `setPreloadPolicy` for LG's Home failed, both off and back on. Why
+  the view does not open was not traced; it is not known whether the
+  compositor closes it as on webOS 7 Lite.
+- **The standalone app opens.** `com.tvweb.home`, with the key filter's Home
+  pointed at it, opened from the Home button, as did community launchers, and
+  still did after a full restart.
+- A 55UA75006LA on webOS 10.3.2 opened apps from the takeover view (#1316); whether
+  that build is Lite was not recorded.
+
 ## The screen saver's runner (OLED55A19LA, webOS 6.5.3)
 
 - `qml-runner` runs a QML screen saver with its standard output and error on
@@ -1505,6 +1577,12 @@ Checked on an OLED42C24LA, webOS 9.2.2, with the screen saver started by tvpower
 - LG's own screen saver (`com.webos.app.screensaver`, QML) ends when the pointer moves. Its `UIController` handles every key, including the `webOS.Key_webOS_CursorShow` the pointer appearing sends, by calling `com.webos.service.tvpower/power/turnOnScreen` through `WebOSServices`' `Service`; it has no `MouseArea`.
 - A screen saver mounted in its place with no key handler is not ended by the pointer moving. tvpower ends it on a remote key and, on this TV, on a click; on a C3 with webOS 11.2.0 a click did not end it either.
 - The pointer device (`ClickableMouse`, `/dev/input/event8` here) sends `EV_REL` movement and `BTN_LEFT` (272), which an evdev reader such as `remotebuttons.py` sees whatever is in front.
+
+## Picture settings after a sam restart (OLED55A26LA, webOS 7.3.0)
+
+- `sam` on this A2 can be made to read its apps again only by restarting it: `grep -c -a 'profile.blockedAppList' /usr/sbin/sam` gives 0, and `/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema` is missing, although `blockedAppList/AUT.json` is present (#1698).
+- After Glasshouse Home took LG's Home's place through that restart, each input's own picture settings were no longer applied: HDMI inputs and Live TV kept the settings in use before the restart, whether opened from Home or by a Quick Access key, until a reboot. Glasshouse Bar, which never restarts `sam`, left them working.
+- That fits LG's video output service following the app in front through a subscription to `sam` made at boot and not made again when `sam` restarts. Glasshouse Home therefore runs as its own app on webOS 7 where `sam` has neither way to reread, as on webOS 2 to 6.
 
 ## Methods and keys a TV does not have (webOS 6, A1; webOS 9.2, C2)
 
@@ -1606,6 +1684,10 @@ Measured with `scripts/tv.sh <tv> frames` (testing.md), in Alternative View:
 - **The TV's storage manager lists media servers in a new order at each
   read** (`attachedstoragemanager/listDevices`, eight Sonos speakers on the
   office network, G3, webOS 9.2.2).
+- **Home can be visible before the server hears it is in front.** On an
+  OLED55CX6LA (webOS 5.6.2), the first heartbeat on three returns from Plex
+  said Home was still covered. The selector worked but Aquarium resumed
+  only at the next heartbeat, 5.00 to 5.02 seconds after the page became visible.
 - **Closing Home does not reload it.** `applicationManager/closeByAppId` for
   `com.webos.app.home` on the G3, then a launch, reached the page as a
   `webOSRelaunch`: the page was not loaded again. `tv.sh frames cold` reloads
@@ -1631,6 +1713,28 @@ Measured with `scripts/tv.sh <tv> frames` (testing.md), in Alternative View:
   from the server and a press of Home.
 - **`com.palm.webappmanager/killApp` closes it,** and the next launch loads its
   `index.html` afresh. HDMI 2 opened normally straight after.
+
+## Recent app pictures on webOS 4.4.3 (B8)
+
+The B8 reports that `com.webos.service.recent` does not exist. Its running list gives app IDs and window types without snapshot paths. The snapshots are PNG files directly in `/tmp/snapshots`, named like `spotify-beehive_Mon_Dec_21_13_57_00_2026.PNG`. The app switcher matches the ID against visible apps and uses the file modification time for ordering.
+
+## Recent apps and the remote
+
+On the B8 (webOS 4.4.3), the system key filter sends separate
+`recentPressed` and `recentReleased` signals for `WebOS.Key_webOS_Recent`.
+The symbol in the firmware does not establish that the handset has that key.
+
+### C2 (webOS 9.2.2)
+
+In LG Home’s `MainView_M.qml`, Back calls `uiController.showRecents()`
+only when `isHomeRecentsCondition` holds. This depends on the active shelf
+and overlay state. The same key elsewhere can navigate back. The system
+key filter (`systemUi.js`) handles `Key_webOS_Recent` separately through
+`runFlashBack`, which switches to a previous app. Holding Home starts the
+magnifier timer. None of these gestures launches a separate Recent Apps app.
+
+The Glasshouse switcher decoded two 672 × 378 previews from the TV’s
+recent apps service, including YouTube.
 
 ## LG Home's recent apps (G3, webOS 9.2.2)
 
@@ -2591,6 +2695,12 @@ read on this TV.
 Glasshouse picks between these by the app in front; docs/IMPLEMENTATION.md has
 the order.
 
+## A refused start copy of Home (OLED65C66LB, webOS 11.0.0)
+
+- With Glasshouse Home's copy in `/media/system/apps/usr/palm/applications/com.webos.app.home`, `sam` ran it as Home, but every launch stopped at prelaunch: `APP_LAUNCH_ERR ... "where":"handle_drm_status"`, `-302 Failed to identify a proper DRM file` (#2242).
+- While it ran the copy, `sam` refused the reread: `blockSystemApp` answered "this app is not system app: com.webos.app.home". The copy's type is `web`, as Glasshouse Home's is, so a check by type alone passes. `getAppInfo` kept `folderPath` at the copy and `version` `99.0.0` after the copy was retired and the bind mount was in place, and Home still answered `-302` until the TV restarted.
+- At the next start, `getAppInfo` gave `/usr/palm/applications/com.webos.app.home`, `1.0.0`, `vendor: tvweb`, and Home opened.
+
 ## LG's Home started again behind Glasshouse Home (G3, webOS 11.2.0)
 
 Reported in #1042 by BlueSink from an OLED77G3PUA, firmware 43.21.71. A minute
@@ -2811,6 +2921,17 @@ compositor a new chain destroys the loader, not what it made.
   segmentation fault in `libweston-10.so.0` (`surface-manager`, the boot's pid)
   was in `/var/log/reports/librdx` after the restart that loaded the copy; the
   compositor came back and kept running.
+
+## The Guide key on a C2 (webOS 11.2.0, firmware 11.2.0-3704)
+
+- **The OLED65C35LA's code, 0x13c on.** From a copy of `libappLaunch.so.1`
+  an owner shared (#1615), 392,300 bytes, SHA-256 `a4ebfa7d…`. The `bne` after
+  `isForegroundApp` is at 0x2fbaa, the `bne` on `isInputAppId` at 0x2fb68 and
+  the Guide launch's literal at 0x303a0, read by an `add r1, pc` at 0x2fc82, all
+  with the C35's bytes. `.eh_frame` ends at 0x5d538, where the first `PT_LOAD`
+  ends too, and the rest of its last page is zeros, so the text goes there.
+- **Not yet tried on the TV.** The four changes are the C35's, found by its
+  bytes and checked by disassembly, not run.
 
 ## The Input key's launch, native key filters (OLED48C31LA, webOS 11.2.0, firmware 44.00.92)
 
@@ -5339,6 +5460,11 @@ that file and restarting sam brings the tile back. LG's built-in apps answer
 "It's not removable"; an id already deleted answers "cannot find launch point
 info". `appInstallService/remove` on those preinstalled apps is accepted and
 does nothing.
+
+Those schemas do not mean webOS 2: an OLED65B8SLC (webOS 4.4.3) has both and no
+`blockSystemApp` schema either, and so does a 55NANO756PR (webOS 6.5.3, #2434),
+where all six built-in apps offered were marked not removable. An OLED42C24LA
+(webOS 9.2.2) has them beside `blockSystemApp`.
 
 ## Custom screen savers (49UF850V, webOS 2.2.3)
 

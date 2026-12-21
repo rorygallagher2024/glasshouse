@@ -71,6 +71,9 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#fff;
 .h-warn{display:none;font-family:'Manrope',sans-serif;font-weight:400;font-size:2vh;line-height:1.6;
   color:rgba(255,255,255,.78);border-left:2px solid #ff9800;padding-left:1.2vw;margin-top:1.8vh}
 .h-warn.on{display:block}
+#config-note{flex:0 0 auto;-webkit-flex:0 0 auto;font-family:'Manrope',sans-serif;font-weight:400;font-size:2.2vh;line-height:1.5;
+  color:rgba(255,255,255,.86);border-left:2px solid #ff9800;padding-left:1.2vw;margin:-.6vh 4vw 3.4vh 0}
+#config-note[hidden]{display:none}
 /* A row's entry lists what the row holds, in its order on Glasshouse Home,
    so what is inside is known before opening it. */
 .h-peek{display:none;margin-top:2.2vh}
@@ -197,6 +200,7 @@ body.light .h-title{color:#000}
 body.light .h-body{color:rgba(0,0,0,.78)}
 body.light .h-peek span{color:rgba(0,0,0,.85)}
 body.light .h-peek .peek-more{color:rgba(0,0,0,.5)}
+body.light #config-note{color:rgba(0,0,0,.86);border-left-color:#b45309}
 body.light .h-warn{color:rgba(0,0,0,.82);border-left-color:#b45309}
 body.light .h-act{color:#15803d}
 body.light .h-act.ro{color:rgba(0,0,0,.50)}
@@ -244,6 +248,7 @@ body.light #flash{color:rgba(0,0,0,.88)}
     <!-- docs/logo/glasshouse.svg without its tile. -->
     <svg id="mark" viewBox="124 104 264 302" role="img" aria-label="Glasshouse" translate="no"><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </div>
+  <div id="config-note" role="status" hidden></div>
   <nav id="tabs"></nav>
   <div id="main">
     <div id="list">
@@ -529,6 +534,13 @@ var pageVersion = null;
 function reloadPage() {
   location.replace(location.pathname + '?tab=' + T().key + '&t=' + Date.now());
 }
+// The settings file the server could not load at startup, '' when it did.
+var configUnreadable = '';
+function renderConfigNote() {
+  var el = document.getElementById('config-note');
+  el.hidden = !configUnreadable;
+  el.textContent = configUnreadable ? t('tv.configUnreadable', 'There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.', { file: configUnreadable }) : '';
+}
 function refreshCaps() {
   fetch('/api/caps', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
@@ -544,6 +556,8 @@ function refreshCaps() {
       if (d && ((d.setupNeeded && window.PalmSystem) || emulateParam)) {
         return location.replace('/assets/setup.html' + (d.setupNeeded ? '' : '?demo=1'));
       }
+      configUnreadable = (d && d.configUnreadable) || '';
+      renderConfigNote();
       lanOrigin = (d && d.origin) || null;
       lanKey = (d && d.key) || null;
       var couldPower = allowPower;
@@ -2154,8 +2168,9 @@ function tvCheckRows() {
   if (next === 1 && s.customSupported === false) next = 2;
   var pending = tvCheckWriting || s.pending || s.probing;
   var failed = s.enabled && (s.error || (s.custom && s.result && !s.result.ok));
-  var online = n.state === 'online' && n.http === true && (!s.enabled || (s.ready && s.last));
-  var retry = n.checking && n.http === false;
+  var reachable = n.http == null ? n.internet : n.http;
+  var online = n.state === 'online' && reachable === true && (!s.enabled || (s.ready && s.last));
+  var retry = n.checking && reachable === false;
   var wait = pending || (!failed && !online && s.starting);
   var value = t('pv.connectivity.unknown', 'No data'), cls = 'st note';
   if (!tvCheckState || wait) {
@@ -2175,7 +2190,7 @@ function tvCheckRows() {
   } else if (s.enabled && !s.last) {
     value = s.custom ? t('pv.customCheck.unverified', 'Custom check not confirmed') : t('pv.connectivity.unverified', 'Simulation not confirmed');
     cls = 'st hold';
-  } else if (n.http === false || n.state === 'offline' || n.state === 'idle') {
+  } else if (reachable === false || n.state === 'offline' || n.state === 'idle') {
     value = t('pv.connectivity.offline', 'Offline');
     cls = 'st bad';
   }
@@ -2232,8 +2247,9 @@ function refreshTvCheck(body) {
     if (!state && body) flash(t('tv.failed', 'That did not work'));
     paintTvCheck();
     if (state && state.supported === false) return;
+    var network = state && state.network;
     var fast = state && (body || state.pending || state.probing || (state.starting && !state.last) ||
-      (state.network.checking && state.network.http === false));
+      (network && network.checking && (network.http == null ? network.internet : network.http) === false));
     tvCheckTimer = setTimeout(function () { refreshTvCheck(); }, fast ? 2000 : 10000);
   }
   var opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -2594,6 +2610,13 @@ function pictureRows(d) {
     r.push(head(grp[1]));
     list.forEach(function (g) { r.push(pictureDefault(g, lgRow(g))); });
   });
+  // Glasshouse's own (lib/mutedim), beside LG's.
+  if (ls.length) {
+    r.push(head(t('pic.group.muted', 'While muted')));
+    r.push({ label: t('pic.muteDim', 'Dim the picture while muted'), value: d.muteDim ? t('common.on', 'On') : t('common.off', 'Off'),
+      cls: 'act', act: 'muteDim', on: d.muteDim === true,
+      hint: t('pic.muteDimDesc', 'Darkens the screen when the sound is muted, for commercials, and brings the brightness back with the sound. A brightness set meanwhile is kept.') });
+  }
   // LG's own Reset, for the mode and input on screen, where any setting has a default.
   if (ls.some(function (g) { return g.def !== undefined; })) {
     r.push(head(t('pic.group.reset', 'Reset')));
@@ -3354,6 +3377,8 @@ function subLines(r) { return r && r.sub ? [].concat(r.sub) : []; }
 function isTall(r) { return subLines(r).length > 1; }
 
 function render() {
+  // Again here, for the language's strings, which can come after the caps.
+  renderConfigNote();
   var box = document.getElementById('rows'), msg = document.getElementById('msg');
   if (!rows.length) {
     renderScreenshotPreview(null);
@@ -4154,6 +4179,9 @@ function activate() {
       return startAdjust();
     case 'lgValue':
       return send({ action: 'lgSetting', value: { id: r.key, value: r.next } });
+    case 'muteDim':
+      return send({ action: 'muteDim', value: !r.on },
+                  r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
     case 'pictureReset':
       if (confirmFirst(r, t('tv.pic.reset.again', 'Press OK again to reset this picture mode'))) return;
       return send({ action: 'pictureReset' }, t('tv.pic.reset.done', 'Picture mode reset'));

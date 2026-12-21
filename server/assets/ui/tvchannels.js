@@ -178,7 +178,7 @@ async function tvmUndo() {
 }
 
 function tvmError(code) {
-  const max = tvm.lineup ? tvm.lineup.max : 2000;
+  const max = tvm.lineup ? tvm.lineup.max : 4000;
   return {
     full: t('home.tvm.err.full', 'Home’s row holds {n} channels. Take one off first.', { n: tvm.lineup ? tvm.lineup.maxFavourites : 60 }),
     'lineup-full': t('home.tvm.err.lineupFull', 'The lineup holds {n} channels. Take a section or some channels out first.', { n: max.toLocaleString() }),
@@ -558,7 +558,9 @@ async function tvmBarAction(act) {
     if (act === 'groups-add') {
       const names = list.filter(g => !g.section).map(g => g.name);
       const r = await tvmEdit({ action: 'add-group', pl: tvm.pl, groups: names }, false,
-        () => names.length === 1 ? t('home.tvm.said.addedGroup', 'Added {name}. The TV is reading its channels.', { name: tvmPlain(names[0]) })
+        res => res && res.full
+          ? t('home.tvm.said.addedGroupFull', 'Added, but the lineup is full ({n} channels). Remove a section or move it up to show it on the TV.', { n: (tvm.lineup ? tvm.lineup.max : 4000).toLocaleString() })
+          : names.length === 1 ? t('home.tvm.said.addedGroup', 'Added {name}. The TV is reading its channels.', { name: tvmPlain(names[0]) })
           : t('home.tvm.said.addedGroups', 'Added {n} groups. The TV is reading their channels.', { n: names.length }));
       if (r && r.section) { tvm.collapsed[r.section] = false; tvmScrollTo(r.section); }
     } else if (act === 'groups-remove') {
@@ -988,7 +990,9 @@ function tvmAddShown() {
 
 async function tvmAddGroup(group) {
   const r = await tvmEdit({ action: 'add-group', pl: tvm.pl, group }, false,
-    () => t('home.tvm.said.addedGroup', 'Added {name}. The TV is reading its channels.', { name: tvmPlain(group) }));
+    res => res && res.full
+      ? t('home.tvm.said.addedGroupFull', 'Added, but the lineup is full ({n} channels). Remove a section or move it up to show it on the TV.', { n: (tvm.lineup ? tvm.lineup.max : 4000).toLocaleString() })
+      : t('home.tvm.said.addedGroup', 'Added {name}. The TV is reading its channels.', { name: tvmPlain(group) }));
   if (r && r.section) { tvm.collapsed[r.section] = false; tvmScrollTo(r.section); }
 }
 
@@ -1008,10 +1012,15 @@ function tvmSectionTitle(s) {
 function tvmSectionNote(s) {
   if (s.state === 'gone') return t('home.tvm.secGone', 'Its playlist was removed.');
   if (s.state === 'pending') return t('home.tvm.secPending', 'The TV is reading its channels…');
-  if (s.kind === 'pick') return t('home.tvm.secPick', 'Picked one by one');
+  if (s.kind === 'pick') {
+    const pickParts = [t('home.tvm.secPick', 'Picked one by one')];
+    if (s.cut === 'lineup') pickParts.push(s.count ? t('home.tvm.secCutLineup', 'trimmed (lineup full)') : t('home.tvm.secCutLineupEmpty', 'not on the TV (lineup full)'));
+    return pickParts.join(', ');
+  }
   const parts = [t('home.tvm.secGroup', 'Follows {name}’s group', { name: s.playlist || '' })];
   if (s.except) parts.push(t('home.tvm.secExcept', '{n} taken out', { n: s.except }));
-  if (s.cut) parts.push(t('home.tvm.secCut', 'only its first 1,000'));
+  if (s.cut === 'lineup') parts.push(s.count ? t('home.tvm.secCutLineup', 'trimmed (lineup full)') : t('home.tvm.secCutLineupEmpty', 'not on the TV (lineup full)'));
+  else if (s.cut) parts.push(t('home.tvm.secCutGroup', 'only its first {n}', { n: (tvm.lineup && tvm.lineup.maxGroup ? tvm.lineup.maxGroup : 2000).toLocaleString() }));
   return parts.join(', ');
 }
 
@@ -1138,8 +1147,8 @@ function renderTvmLineup() {
     </section>`;
   }).join('');
 
-  box.innerHTML = favHtml + (secHtml || `<div class="tvm-empty tvm-start"><p>${esc(t('home.tvm.lineupEmpty', 'The lineup is empty. Add a whole group, or pick channels from the middle.'))}</p></div>`) +
-    (lu.cut ? `<div class="tvm-note">${esc(t('home.tvm.cut', 'The lineup stops at {n} channels: the sections after that are not on the TV.', { n: lu.max.toLocaleString() }))}</div>` : '');
+  box.innerHTML = (lu.cut ? `<div class="tvm-note warn" role="status">${esc(t('home.tvm.cut', 'The lineup stops at {n} channels: the sections after that are not on the TV.', { n: lu.max.toLocaleString() }))}</div>` : '') +
+    favHtml + (secHtml || `<div class="tvm-empty tvm-start"><p>${esc(t('home.tvm.lineupEmpty', 'The lineup is empty. Add a whole group, or pick channels from the middle.'))}</p></div>`);
   box.scrollTop = top;
   tvmSyncSel();
   const inp = q('tvm-rename') || q('tvm-secname') || q('tvm-from');
@@ -1333,7 +1342,7 @@ function renderTvmHead() {
   const p = tvm.playlists.find(x => x.id === tvm.pl);
   const parts = [];
   if (p && p.channels !== null) parts.push(t('home.tvm.subCount', '{name} lists {n} channels in {g} groups', { name: p.label, n: p.channels.toLocaleString(), g: (p.groups || 0).toLocaleString() }));
-  if (lu) parts.push(t('home.tvm.lineupCount', '{n} in the lineup, {f} on Home’s row', { n: lu.channels.length.toLocaleString(), f: lu.favourites.length }));
+  if (lu) parts.push(t('home.tvm.lineupCountMax', '{n} of {max} in the lineup, {f} on Home’s row', { n: lu.channels.length.toLocaleString(), max: (lu.max || 4000).toLocaleString(), f: lu.favourites.length }));
   box.textContent = parts.join('. ') + (parts.length ? '.' : '');
   const undo = q('tvm-undo');
   if (undo) undo.disabled = !tvmWritable();

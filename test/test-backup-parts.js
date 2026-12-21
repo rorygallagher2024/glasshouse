@@ -186,6 +186,7 @@ step('a backup holds LG\'s own switches, privacy, apps, keys and the screen save
       quickAccess: { 1: 'netflix', 2: '' },
       screensaver: { mode: 'aquarium', level: 'bright' },
       screensaverPowerOff: 120,
+      muteDim: false,
       haBar: []
     });
     done();

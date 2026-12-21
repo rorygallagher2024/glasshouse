@@ -45,6 +45,21 @@
  * longer wanted is not deleted but versioned below LG's Home, which sam then
  * starts again; the copy left over goes once sam no longer runs it.
  *
+ * Some firmware refuses to open the copy: on a C6 (webOS 11.0.0, #2242) sam
+ * ran it from the folder but every launch of Home stopped at prelaunch, with
+ * "APP_LAUNCH_ERR ... handle_drm_status" ("Failed to identify a proper DRM
+ * file") in the system log, so the Home key did nothing. That TV never
+ * opened Home as it started, only at a press of Home, and its log rotates
+ * within a minute, so the line is looked for both when take() finds sam
+ * running the copy and, from then on, in each new line of the log, read every
+ * 3 s (the file open before a rotation read to its end first). Where it is
+ * found, the copy is retired, the webOS version is kept in refusedFile so no
+ * copy is put there again on it, and onCopyRefused() is called, for the
+ * caller to take() again: Glasshouse Home is then mounted over LG's app as on
+ * webOS 10, which sam took within the same start on that C6. Where sam still
+ * refuses the reread, the mount takes from the next start, which opens LG's
+ * Home as before.
+ *
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
@@ -52,6 +67,7 @@ var path = require('path');
 var execFile = require('child_process').execFile;
 var mkdirp = require('./util').mkdirp;
 var toBuffer = require('./util').toBuffer;
+var allocBuffer = require('./util').allocBuffer;
 var say = require('./say');
 var msg = say.msg;
 var clock = require('./clock');
@@ -85,6 +101,14 @@ var COPY_VERSION = '99.0.0';
 var RETIRED_VERSION = '0.0.1';
 var groupFile = '/etc/group';
 var startCopyWanted = function () { return false; };
+// The webOS version that refused the copy, and the log that says so.
+var refusedFile = '/var/lib/tvweb/home-start-copy-refused';
+var systemLog = '/var/log/messages';
+var osVersion = function () { return ''; };
+var onCopyRefused = function () {};
+var REFUSAL_POLL_MS = 3000;
+var refusalWatch = null;
+var DRM_REFUSAL = /APP_LAUNCH_ERR[^\n]*"app_id":\s*"com\.webos\.app\.home"[^\n]*handle_drm_status/;
 var procDir = '/proc';
 var layoutDir = '/mnt/lg/cmn_data/manifest';
 var keptDir = '/var/lib/tvweb/home-takeover-lg-layout';
@@ -116,6 +140,11 @@ function init(opts) {
   if (opts.sysAppDir) sysAppDir = opts.sysAppDir;
   if (opts.groupFile) groupFile = opts.groupFile;
   if (opts.startCopy) startCopyWanted = opts.startCopy;
+  if (opts.refusedFile) refusedFile = opts.refusedFile;
+  if (opts.systemLog) systemLog = opts.systemLog;
+  if (opts.osVersion) osVersion = opts.osVersion;
+  if (opts.onCopyRefused) onCopyRefused = opts.onCopyRefused;
+  if (opts.refusalPollMs) REFUSAL_POLL_MS = opts.refusalPollMs;
 }
 
 function luna(uri, payload, cb) {
@@ -322,6 +351,115 @@ function copyVersion() {
 // A copy sam takes over LG's Home at its next start.
 function hasStartCopy() { return ownCopy() && copyVersion() === COPY_VERSION; }
 
+// Whether this webOS version has refused to open the copy (#2242).
+function copyRefused() {
+  var v = String(osVersion() || '');
+  return !!v && (readText(refusedFile) || '').trim() === v;
+}
+
+// Whether this start's system log has sam refusing to open Home (the last 1 MB).
+function refusalLogged() {
+  var text = '';
+  try {
+    var fd = fs.openSync(systemLog, 'r');
+    try {
+      var size = fs.fstatSync(fd).size, len = Math.min(size, 1024 * 1024);
+      var buf = allocBuffer(len);
+      fs.readSync(fd, buf, 0, len, size - len);
+      text = buf.toString('utf8');
+    } finally { fs.closeSync(fd); }
+  } catch (e) { return false; }
+  return DRM_REFUSAL.test(text);
+}
+
+// The copy given up on this webOS version: retired, and not put there again.
+function refuseCopy() {
+  console.error('home: the TV would not open Glasshouse Home from where sam starts it (handle_drm_status), so it is mounted over LG\'s Home instead, as it is before webOS 11');
+  try { fs.writeFileSync(refusedFile, String(osVersion() || '') + '\n'); } catch (e) {}
+  retireStartCopy();
+}
+
+/*
+ * The system log followed while sam runs the copy, from its end: what was
+ * there already, refusalLogged() has read. A rotation is noticed by the path
+ * naming another file; the one open is read to its end, then the new one from
+ * its start. A line split between two reads is kept until it is whole.
+ */
+function openLog(atEnd) {
+  var w = refusalWatch;
+  try {
+    var fd = fs.openSync(systemLog, 'r');
+    var st = fs.fstatSync(fd);
+    w.fd = fd;
+    w.ino = st.ino;
+    w.pos = atEnd ? st.size : 0;
+  } catch (e) {
+    w.fd = null;
+    w.ino = null;
+  }
+}
+
+function readNew() {
+  var w = refusalWatch, out = '';
+  if (w.fd === null) return out;
+  var size = fs.fstatSync(w.fd).size;
+  if (size < w.pos) w.pos = 0;
+  while (w.pos < size) {
+    var len = Math.min(size - w.pos, 256 * 1024);
+    var buf = allocBuffer(len);
+    var n = fs.readSync(w.fd, buf, 0, len, w.pos);
+    if (n <= 0) break;
+    w.pos += n;
+    out += buf.toString('utf8', 0, n);
+  }
+  return out;
+}
+
+function pollRefusal() {
+  var w = refusalWatch;
+  if (!w) return;
+  var text = '';
+  try {
+    text = readNew();
+    var ino = null;
+    try { ino = fs.statSync(systemLog).ino; } catch (e) {}
+    if (ino !== w.ino) {
+      if (w.fd !== null) { try { fs.closeSync(w.fd); } catch (e) {} }
+      w.fd = null;
+      if (ino !== null) {
+        openLog(false);
+        text += readNew();
+      }
+    }
+  } catch (e) {}
+  var lines = w.carry + text;
+  if (DRM_REFUSAL.test(lines)) {
+    stopRefusalWatch();
+    refuseCopy();
+    onCopyRefused();
+    return;
+  }
+  var nl = lines.lastIndexOf('\n');
+  w.carry = (nl === -1 ? lines : lines.slice(nl + 1)).slice(-4096);
+}
+
+function startRefusalWatch() {
+  if (refusalWatch || copyRefused()) return;
+  refusalWatch = { fd: null, ino: null, pos: 0, carry: '', timer: null };
+  openLog(true);
+  var timer = setInterval(pollRefusal, REFUSAL_POLL_MS);
+  if (timer && timer.unref) timer.unref();
+  refusalWatch.timer = timer;
+}
+
+function stopRefusalWatch() {
+  var w = refusalWatch;
+  if (!w) return;
+  refusalWatch = null;
+  clearInterval(w.timer);
+  if (w.fd !== null) { try { fs.closeSync(w.fd); } catch (e) {} }
+}
+
 // The jailer group the TV's web apps run under, or null where there is none.
 function jailerGid() {
   var m = /^jailer:[^:]*:(\d+):/m.exec(readText(groupFile) || '');
@@ -347,6 +485,7 @@ function copyTree(from, to, gid) {
 function placeStartCopy() {
   // Not wanted, or no longer: one left from before is retired.
   if (!startCopyWanted()) { retireStartCopy(); return { ok: true, placed: false }; }
+  if (copyRefused()) { retireStartCopy(); return { ok: true, placed: false, refused: true }; }
   var parent = path.dirname(sysAppDir);
   try {
     if (!fs.statSync(parent).isDirectory()) return { ok: true, placed: false };
@@ -549,10 +688,16 @@ function take(cb) {
   // sam started with the copy: it is the Home already, and would refuse the reread.
   samRunsCopy(function (runs) {
     clearRetiredCopy(runs);
-    if (!runs) return mountAndSettle();
+    if (runs && !copyRefused() && refusalLogged()) refuseCopy();
+    // Refused now or earlier in this start: sam still runs the copy, until the reread.
+    if (!runs || copyRefused()) {
+      stopRefusalWatch();
+      return mountAndSettle();
+    }
     var layout = layoutForTake();
     if (!layout.ok) return giveBack(layout.error);
     stopLgHome();
+    startRefusalWatch();
     placed({ ok: true, already: true, startCopy: true });
   });
   function mountAndSettle() {
@@ -587,6 +732,7 @@ function unmount(cb) {
  * once sam has LG's manifest: where it was in front, the TV opens LG's Home.
  */
 function release(cb) {
+  stopRefusalWatch();
   var restored = restoreLayout();
   if (!restored.ok) return cb(restored);
   samRunsCopy(function (runsCopy) {
@@ -632,6 +778,8 @@ module.exports = {
   retireStartCopy: retireStartCopy,
   dropStartCopy: dropStartCopy,
   runsStartCopy: samRunsCopy,
+  startCopyRefused: copyRefused,
+  stopRefusalWatch: stopRefusalWatch,
   stopLgHome: stopLgHome,
   startLayout: startLayout,
   blankKept: blankKept,

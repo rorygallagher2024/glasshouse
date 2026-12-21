@@ -47,4 +47,41 @@ context.renderRemoteKeys(context.appsData);
 html = node('apps-rk-list').innerHTML;
 assert.ok(html.indexOf('aria-label="Red key: Opens Weather: Vue compacte"') >= 0, html);
 assert.ok(html.indexOf('Weather: Vue compacte</span>') >= 0);
-console.log('test-remotekeys-ui.js passed');
+
+// Quick Access hides when folding for a remote without number keys and 0 slots set (#2164).
+context.qaData = { keys: [{ key: 1, id: '' }, { key: 2, id: '' }] };
+context.foldQuickAccess({ folding: true, selected: [{ id: 'mr25ga', numberKeys: false }] });
+assert.strictEqual(node('disc-quickaccess').hidden, true);
+context.foldQuickAccess({ folding: false, selected: [{ id: 'mr25ga', numberKeys: false }] });
+assert.strictEqual(node('disc-quickaccess').hidden, false);
+context.qaData = { keys: [{ key: 1, id: 'netflix' }] };
+context.foldQuickAccess({ folding: true, selected: [{ id: 'mr25ga', numberKeys: false }] });
+assert.strictEqual(node('disc-quickaccess').hidden, false);
+assert.strictEqual(node('disc-quickaccess').open, false);
+
+// Dim the picture while muted: under Volume display, and on its own where a TV has none (webOS 4 and 11).
+function muteDimHtml(rk) {
+  rk.keys = [];
+  rk.choices = [];
+  context.renderRemoteKeys({ writable: true, remoteKeys: rk });
+  return node('apps-rk-list').innerHTML;
+}
+html = muteDimHtml({ muteDim: false, volumeStyleOffered: true, volumeStyle: 'lg' });
+assert.ok(html.indexOf('id="apps-rk-mute-dim"') > html.indexOf('id="apps-rk-volume-style"'), html);
+assert.ok(/id="apps-rk-mute-dim" data-on="" onclick="rkSetMuteDim\(this\)"[^>]*>Off</.test(html), html);
+html = muteDimHtml({ muteDim: true, volumeStyleOffered: false });
+assert.ok(html.indexOf('apps-rk-volume-style') < 0);
+assert.ok(/id="apps-rk-mute-dim" data-on="1"[^>]*>On</.test(html), html);
+
+from = full.indexOf('async function rkSetMuteDim');
+vm.runInContext(full.slice(from, full.indexOf('function toggleRemoteOnly', from)), context);
+var sent = [], reads = 0;
+context.sendCommand = function (action, value) { sent.push([action, value]); return Promise.resolve(); };
+context.refreshRemoteKeys = function () { reads++; return Promise.resolve(); };
+context.rkSetMuteDim({ dataset: { on: '' } }).then(function () {
+  return context.rkSetMuteDim({ dataset: { on: '1' } });
+}).then(function () {
+  assert.deepEqual(sent, [['muteDim', 'on'], ['muteDim', 'off']]);
+  assert.strictEqual(reads, 2, 'the tab reads the setting again');
+  console.log('test-remotekeys-ui.js passed');
+}).catch(function (e) { console.error(e); process.exit(1); });
