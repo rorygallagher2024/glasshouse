@@ -1334,15 +1334,42 @@ function installOwnPackage(file, version, cb) {
  * A package already checked by its caller - an add-on, by lib/addons.js - put
  * in place without a preview, as installOwnPackage does. info is
  * inspectIpk's answer. cb(errText|null).
+ *
+ * The TV's installer is given a copy in the staging directory, named
+ * <package>.ipk, as for every other install: a webOS 10 TV answered "IPK
+ * Extraction Failure" to an add-on handed over from Glasshouse's own state
+ * directory under another name (#2376).
  */
 function installPackage(file, info, cb) {
   if (isBusy()) return cb(busyText());
   if (updaterBusy()) return cb(busyText());
+  if (!info || !NAME_RE.test(String(info.package || ''))) return cb(installFailed(unknownError()));
   ownPackageInstalling = true;
-  runInstall({ file: file, info: info }, function (err) {
+  var staged = path.join(stagingDir, info.package + '.ipk');
+  function done(err) {
+    if (path.resolve(staged) !== path.resolve(file)) unlinkQuiet(staged);
     ownPackageInstalling = false;
     cb(err || null);
+  }
+  stageCopy(file, staged, function (copyErr) {
+    if (copyErr) return done(installFailed(errText(copyErr)));
+    runInstall({ file: staged, info: info }, done);
   });
+}
+
+// file copied to dest, which is replaced. cb(err|null).
+function stageCopy(file, dest, cb) {
+  if (path.resolve(file) === path.resolve(dest)) return cb(null);
+  var settled = false;
+  function end(err) { if (!settled) { settled = true; cb(err || null); } }
+  try { mkdirp(path.dirname(dest)); } catch (e) { return end(e); }
+  unlinkQuiet(dest);
+  var from = fs.createReadStream(file);
+  var to = fs.createWriteStream(dest);
+  from.on('error', function (e) { to.destroy(); unlinkQuiet(dest); end(e); });
+  to.on('error', function (e) { from.destroy(); unlinkQuiet(dest); end(e); });
+  to.on('close', function () { end(null); });
+  from.pipe(to);
 }
 
 function init(opts) {

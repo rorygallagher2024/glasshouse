@@ -317,7 +317,7 @@ function noSignalScreens(ns, mode) {
   if (ns.art || mode === 'art') {
     list.push({ id: 'art', name: t('inputs.noSignal.art', 'Picture frame'),
       desc: t('inputs.noSignal.artDesc2', 'The picture frame’s pictures, with “No Signal” on each picture’s label.'),
-      preview: '/assets/screensaver-previews/art.jpg' });
+      preview: '/assets/screensaver-previews/art.webp' });
   }
   // One card for Glasshouse's own screen savers; which one is picked beside the stage.
   const savers = Array.isArray(ns.savers) ? ns.savers : [];

@@ -546,7 +546,7 @@ var LAUNCH_GRACE_MS = 30000;
 var launchedAt = 0;
 var lastSource = null;
 var SKIP_CARD_APPS = {
-  'com.webos.app.home': true, 'com.tvweb.home': true, 'com.tvweb.overlay': true, 'com.tvweb.homebar': true,
+  'com.webos.app.home': true, 'com.tvweb.home': true, 'com.tvweb.homebar': true,
   'com.tvweb.inputbar': true, 'com.tvweb.habar': true, 'com.tvweb.settingsbar': true, 'com.tvweb.ask': true, 'com.tvweb.hacamera': true,
   'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true, 'com.tvweb.homeinput': true
 };

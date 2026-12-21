@@ -742,6 +742,8 @@ function validateFolder(dir, name) {
 function catalog() { return scanSavers().list; }
 
 var BUILTIN_PREVIEW_DIR = path.join(__dirname, '..', 'assets', 'screensaver-previews');
+// Built-in previews are WebP: the web dashboard shows them, never the TV's QML.
+var BUILTIN_PREVIEW_EXT = '.webp';
 var PREVIEW_EXTS = [
   { name: 'preview.jpg', mime: 'image/jpeg' },
   { name: 'preview.jpeg', mime: 'image/jpeg' },
@@ -766,14 +768,14 @@ function findLocalPreview(dir) {
 function previewFile(id) {
   if (typeof id !== 'string' || !id) return null;
   if (id === 'random' || id === 'stock') {
-    var special = path.join(BUILTIN_PREVIEW_DIR, id + '.jpg');
-    return fs.existsSync(special) ? { file: special, mime: 'image/jpeg' } : null;
+    var special = path.join(BUILTIN_PREVIEW_DIR, id + BUILTIN_PREVIEW_EXT);
+    return fs.existsSync(special) ? { file: special, mime: 'image/webp' } : null;
   }
   var e = saverById(id);
   if (!e) return null;
   if (e.builtin) {
-    var builtinPath = path.join(BUILTIN_PREVIEW_DIR, e.id + '.jpg');
-    return fs.existsSync(builtinPath) ? { file: builtinPath, mime: 'image/jpeg' } : null;
+    var builtinPath = path.join(BUILTIN_PREVIEW_DIR, e.id + BUILTIN_PREVIEW_EXT);
+    return fs.existsSync(builtinPath) ? { file: builtinPath, mime: 'image/webp' } : null;
   }
   return findLocalPreview(e.dir);
 }
@@ -781,8 +783,8 @@ function previewFile(id) {
 function previewUrlForEntry(e) {
   if (!e || !e.id) return undefined;
   if (e.builtin || e.id === 'stock' || e.id === 'random') {
-    return fs.existsSync(path.join(BUILTIN_PREVIEW_DIR, e.id + '.jpg'))
-      ? '/assets/screensaver-previews/' + e.id + '.jpg'
+    return fs.existsSync(path.join(BUILTIN_PREVIEW_DIR, e.id + BUILTIN_PREVIEW_EXT))
+      ? '/assets/screensaver-previews/' + e.id + BUILTIN_PREVIEW_EXT
       : undefined;
   }
   if (findLocalPreview(e.dir)) {

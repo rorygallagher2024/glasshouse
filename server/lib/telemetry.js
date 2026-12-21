@@ -1667,7 +1667,6 @@ function procName(comm, args) {
 // window open. Only a renderer with one current owner gets an app name.
 var GLASSHOUSE_PROCESSES = {
   'com.tvweb.home': 'Glasshouse Home',
-  'com.tvweb.overlay': 'Glasshouse Overlay',
   'com.tvweb.homebar': 'Glasshouse Bar',
   'com.tvweb.habar': 'Glasshouse Home Assistant Bar',
   'com.tvweb.settingsbar': 'Glasshouse Settings',

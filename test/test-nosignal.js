@@ -166,7 +166,7 @@ assert.deepEqual(st0, { ok: true, available: true, art: true, custom: true, cust
 console.log('  ✓ LG\'s file is patched only where the expected lines are there once');
 
 // Glasshouse's own screen savers as the No Signal screen: those that take only their level.
-assert.deepEqual(saverIds, ['bokeh', 'currents', 'filament', 'fireworks', 'harmonograph', 'incense', 'murmuration', 'neo', 'starfield', 'tesseract', 'veils', 'vortex'],
+assert.deepEqual(saverIds, ['bokeh', 'currents', 'filament', 'fireworks', 'harmonograph', 'incense', 'murmuration', 'neo', 'pelagia', 'starfield', 'tesseract', 'veils', 'vortex'],
   'the savers that need nothing but their level, not the clock, news, Home Assistant, the picture frame or video');
 var veils = nosignal.resolve('saver-veils', 'main.qml');
 assert.ok(veils && typeof veils.text === 'string', 'the saver\'s file is sent changed');

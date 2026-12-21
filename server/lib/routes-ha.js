@@ -36,8 +36,6 @@ var screensaversModule = null;
 var send = null;
 /** @type {typeof import('./settingsbar') | null} */
 var settingsBarModule = null;
-/** @type {typeof import('./overlay') | null} */
-var overlayModule = null;
 var validateHaSettings = null;
 var writeSettings = null;
 
@@ -63,7 +61,6 @@ function init(ctx) {
   if (ctx.screensaversModule !== undefined) screensaversModule = ctx.screensaversModule;
   if (ctx.send !== undefined) send = ctx.send;
   if (ctx.settingsBarModule !== undefined) settingsBarModule = ctx.settingsBarModule;
-  if (ctx.overlayModule !== undefined) overlayModule = ctx.overlayModule;
   if (ctx.validateHaSettings !== undefined) validateHaSettings = ctx.validateHaSettings;
   if (ctx.writeSettings !== undefined) writeSettings = ctx.writeSettings;
 }
@@ -404,22 +401,6 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     }
     return settingsBarModule.open(function (r) {
       send(res, r && r.ok ? 200 : 502, JSON.stringify(r || { ok: false, error: 'failed' }));
-    });
-  }
-
-  if (pathname === '/api/overlay/page' && req.method === 'GET' && overlayModule) {
-    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
-    return send(res, 200, JSON.stringify({ ok: true, defaultMode: overlayModule.defaultMode() }));
-  }
-  if (pathname === '/api/overlay/launch' && req.method === 'POST' && overlayModule) {
-    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
-    if (!fromTV(req) && !config.allowControl) {
-      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
-    }
-    return readJsonBody(req, res, function (body) {
-      overlayModule.launchTarget(body, function (r) {
-        send(res, r && r.ok ? 200 : 502, JSON.stringify(r || { ok: false, error: 'failed' }));
-      });
     });
   }
 
