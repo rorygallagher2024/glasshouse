@@ -23,10 +23,10 @@ WebOSWindow {
     property string strong: medium.status === FontLoader.Ready ? medium.name : face
     property string numberFace: thinDigits.status === FontLoader.Ready ? thinDigits.name
                                : digits.status === FontLoader.Ready ? digits.name : face
-    property color ink: "#eff1f3"
-    property color secondary: "#adb2ba"
-    property color accent: Qt.hsla(tint, 0.72, 0.73, 1)
-    property real tint: 0.43 + Math.random() * 0.10
+    property color ink: level ? "#f5f6f7" : "#9fa0a1"
+    property color secondary: level ? "#b4b5b7" : "#757677"
+    // Glasshouse supplies the accent at the selected brightness.
+    property color accent: "__TVWEB_COLOR__"
     property date now: new Date()
     property int second: now.getSeconds()
     property string tvLocale: "__TVWEB_LOCALE__"
@@ -160,7 +160,6 @@ WebOSWindow {
         stage.x = 64 + Math.round(Math.random() * (width - stage.width - 128))
         stage.y = 56 + Math.round((stage.y - 56 + step) % range)
         reversed = !reversed
-        tint = 0.43 + Math.random() * 0.10
     }
 
     Item {
@@ -168,7 +167,7 @@ WebOSWindow {
         width: 1160
         height: 408
         property real fade: 1
-        opacity: fade * (win.level ? 1 : 0.65)
+        opacity: fade
 
         Item {
             id: dial
@@ -178,6 +177,7 @@ WebOSWindow {
 
             // Draw the graduation once. Only the seconds marker moves.
             Canvas {
+                opacity: win.level ? 1 : 0.65
                 anchors.fill: parent
                 onPaint: {
                     var c = getContext("2d")
@@ -333,7 +333,7 @@ WebOSWindow {
                 y: 225
                 height: 3
                 width: parent.width
-                color: "#303337"
+                color: win.level ? "#303236" : "#1f2123"
                 Rectangle {
                     width: win.current && win.current.fill > 0 ? Math.round(parent.width * win.current.fill) : 0
                     height: parent.height

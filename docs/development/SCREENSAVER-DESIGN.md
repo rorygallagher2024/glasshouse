@@ -14,7 +14,9 @@ rest. Over hours, every pixel should be lit for about the same time.
 * Nothing stays still. A clock or a card moves; Clock moves every minute.
 * No fixed center. Tunnels and radial bursts wear the middle of the panel, so
   their center wanders over the whole screen.
-* Colors turn. Blue subpixels age fastest, and LG's WRGB panels wear the white
+* For clocks and readings, move the whole display and respect the selected
+  color. See the [Glasshouse design language](design-language.md#screen-savers).
+* In generative artwork, colors turn. Blue subpixels age fastest, and LG's WRGB panels wear the white
   subpixel on bright or near-white areas held in place. Filament, Currents and
   Veils turn the whole color wheel every five minutes, slowly enough not to be
   seen moving.

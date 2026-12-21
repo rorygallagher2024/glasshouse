@@ -38,6 +38,7 @@
   "license": "MIT",
   "uses": [
     "level",
+    "color",
     "stats"
   ],
   "order": 140
