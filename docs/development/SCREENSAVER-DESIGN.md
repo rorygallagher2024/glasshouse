@@ -94,6 +94,11 @@ hours.
   that the JavaScript moving blocks and sparks. Half-rings cut by `clip`
   inside an item rotating with the road ended the screen saver 18 s in there,
   and a 512×512 layer per ring made it lag; shapes are drawn by shaders.
+* Fireworks reconstructs a star's trail from its 3D flight path. Each
+  vertex samples a different instant along the path. The stars in one
+  burst share a grid, and the drifting embers share a second grid.
+  Smoke is shaded on a 32 × 32 grid around the burst. There is no
+  full-screen blur or history buffer.
 * Pelagia draws the bell, six oral arms and 24 tentacles of each jellyfish
   with vertex shaders. Each set of tentacles shares one grid. Pinching both
   edges together between strands keeps the triangles joining them invisible.
