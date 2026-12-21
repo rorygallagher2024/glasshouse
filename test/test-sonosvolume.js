@@ -1,0 +1,288 @@
+/**
+ * test/test-sonosvolume.js - a paired Sonos's volume where the TV keeps no CEC
+ * log, against a simulated soundbar: read only after a volume key and only over
+ * ARC, until it settles; given up at once where the soundbar does not answer;
+ * and left for the CEC log where there is one
+ *
+ * Strict ES5: runs on node 0.12.
+ */
+var assert = require('assert');
+var EventEmitter = require('events').EventEmitter;
+var http = require('http');
+var clock = require('./fake-clock');
+clock.install();
+var sonos = require('../server/lib/sonos');
+var sonosVolume = require('../server/lib/sonosvolume');
+var speakerBar = require('../server/lib/speakerbar');
+
+console.log('Running test-sonosvolume.js ...');
+
+var ID = 'uuid:RINCON_AABBCCDDEEFF01400';
+var bar;       // the simulated soundbar
+var asked;     // the actions it was asked, in order
+var pending, mostPending;
+
+http.request = function (options, onResponse) {
+  var req = new EventEmitter();
+  req.abort = function () {};
+  req.end = function (data) {
+    var action = (/#(\w+)/.exec(options.headers.SOAPACTION) || [])[1] || 'identity';
+    asked.push(action);
+    assert.strictEqual(options.host, paired.host);
+    if (action !== 'identity') {
+      assert.strictEqual(options.path, '/MediaRenderer/RenderingControl/Control');
+      assert(/<InstanceID>0<\/InstanceID><Channel>Master<\/Channel>/.test(data));
+    }
+    if (bar.gone) return;
+    pending++;
+    mostPending = Math.max(mostPending, pending);
+    setTimeout(function () {
+      pending--;
+      var res = new EventEmitter();
+      res.statusCode = bar.status;
+      res.setEncoding = function () {};
+      onResponse(res);
+      res.emit('data', action === 'identity' ? '<root><UDN>' + bar.id + '</UDN><modelName>Sonos Arc</modelName></root>'
+        : action === 'GetVolume' ? '<CurrentVolume>' + bar.volume + '</CurrentVolume>'
+          : '<CurrentMute>' + bar.mute + '</CurrentMute>');
+      res.emit('end');
+    }, bar.delay);
+  };
+  return req;
+};
+
+var subs = [];
+function FakeSub(uri, payload, appId, handlers) {
+  this.uri = uri; this.payload = payload; this.handlers = handlers; this.running = false;
+  subs.push(this);
+}
+FakeSub.prototype.start = function () { this.running = true; };
+FakeSub.prototype.stop = function () { this.running = false; };
+
+var cec = {
+  log: false, following: false, onLevel: null,
+  hasLog: function () { return this.log; },
+  keySeen: function () { return false; },
+  start: function (opts) { this.following = true; this.onLevel = opts.onLevel; },
+  stop: function () { this.following = false; }
+};
+
+var levels, muted, lost, on, paired;
+function start() {
+  bar = { id: ID, volume: 20, mute: 0, delay: 20, gone: false, status: 200 };
+  asked = []; pending = 0; mostPending = 0;
+  subs = []; levels = []; muted = []; lost = 0; on = true;
+  cec.log = false; cec.following = false;
+  paired = { host: '192.168.1.6', id: ID };
+  sonos.forget();
+  speakerBar.init({ cecVolume: cec, sonosVolume: sonosVolume, subscription: FakeSub, enabled: function () { return on; },
+    setLevel: function (l) { levels.push(l); }, muted: function (l) { muted.push(l); }, lost: function () { lost++; } });
+  sonosVolume.init({ sonos: sonos, subscription: FakeSub, target: function () { return paired; } });
+  speakerBar.refresh();
+}
+function output(value) { subs[0].handlers.message({ returnValue: true, settings: { soundOutput: value } }); }
+function audio() { return subs[subs.length - 1]; }
+function status(changes) {
+  var vs = { soundOutput: 'external_arc', volume: 5, muteStatus: false };
+  for (var k in changes) vs[k] = changes[k];
+  return vs;
+}
+function audioSays(changes) { audio().handlers.message({ returnValue: true, volumeStatus: status(changes) }); }
+function overArc() {
+  start();
+  output('external_arc');
+  audioSays({});
+}
+// A key the TV tells of, which the soundbar answers a moment later.
+function press(by) {
+  audioSays({ cause: by > 0 ? 'volumeUp' : 'volumeDown' });
+  setTimeout(function () { bar.volume += by; }, 300);
+}
+
+var steps = [];
+function step(name, fn) { steps.push({ name: name, fn: fn }); }
+
+step('nothing is asked of the soundbar until a key is pressed, nor followed off ARC', function (next) {
+  start();
+  assert.strictEqual(subs.length, 1, 'the sound output only');
+  output('tv_speaker');
+  assert.strictEqual(subs.length, 1);
+  output('external_arc');
+  assert.strictEqual(audio().uri, 'com.webos.service.audio/master/getVolume');
+  assert.deepEqual(audio().payload, { subscribe: true });
+  assert.strictEqual(audio().running, true);
+  audioSays({});
+  setTimeout(function () {
+    assert.deepEqual(asked, [], 'the first message is no key');
+    output('tv_speaker');
+    assert.strictEqual(audio().running, false);
+    next();
+  }, 60000);
+});
+
+step('a key is followed to the level it ends at, and the reads then stop', function (next) {
+  overArc();
+  press(2);
+  setTimeout(function () {
+    assert.deepEqual(levels, [20, 22]);
+    assert.strictEqual(speakerBar.level(), 22, 'for the dashboards');
+    assert.strictEqual(speakerBar.keySeen(), true);
+    var n = asked.length;
+    assert(n <= 13, n + ' requests for one key');
+    setTimeout(function () {
+      assert.strictEqual(asked.length, n, 'none while no key is pressed');
+      next();
+    }, 60000);
+  }, 3000);
+});
+
+step('a held key is read one at a time, and the last level is reached', function (next) {
+  overArc();
+  for (var i = 0; i < 20; i++) setTimeout(function () { press(1); }, i * 50);
+  setTimeout(function () {
+    assert.strictEqual(levels[levels.length - 1], 40);
+    assert(mostPending <= 2, 'the level and the mute of one read');
+    next();
+  }, 5000);
+});
+
+step('a key at the end of the scale hands the same level on again', function (next) {
+  overArc();
+  bar.volume = 100;
+  press(0);
+  setTimeout(function () {
+    press(0);
+    setTimeout(function () { assert.deepEqual(levels, [100, 100]); next(); }, 3000);
+  }, 3000);
+});
+
+step('without a cause a level that moved, or the same message again, is a key; another change is not', function (next) {
+  overArc();
+  audioSays({ activeStatus: true });
+  audioSays({ activeStatus: true, soundOutput: 'external_optical', volume: 9 });
+  setTimeout(function () {
+    assert.deepEqual(asked, []);
+    audioSays({ volume: 6 });
+    setTimeout(function () {
+      assert.deepEqual(levels, [20]);
+      audioSays({ volume: 6 });
+      setTimeout(function () { assert.deepEqual(levels, [20, 20]); next(); }, 3000);
+    }, 3000);
+  }, 3000);
+  audioSays({ activeStatus: true, volume: 9, soundOutput: 'external_arc' });
+});
+
+step('a muted soundbar is handed on as muted, and its level again once it is not', function (next) {
+  overArc();
+  bar.mute = 1;
+  audioSays({ muteStatus: true });
+  setTimeout(function () {
+    assert.deepEqual(levels, []);
+    assert.deepEqual(muted, [20]);
+    bar.mute = 0;
+    audioSays({ muteStatus: false });
+    setTimeout(function () { assert.deepEqual(levels, [20]); next(); }, 3000);
+  }, 3000);
+});
+
+step('a soundbar that does not answer has its level cleared, and is left alone for a while', function (next) {
+  overArc();
+  press(1);
+  setTimeout(function () {
+    bar.gone = true;
+    asked = [];
+    press(1);
+    setTimeout(function () {
+      assert.deepEqual(levels, [20, 21, -1], 'LG\'s bar is back');
+      assert.strictEqual(lost, 1);
+      assert.strictEqual(speakerBar.level(), -1);
+      var n = asked.length;
+      assert(n <= 2, 'one read');
+      bar.gone = false;
+      press(1);
+      setTimeout(function () {
+        assert.strictEqual(asked.length, n, 'not asked again yet');
+        setTimeout(function () {
+          press(1);
+          setTimeout(function () {
+            assert.deepEqual(levels.slice(3), [23, 24], 'and followed again after it');
+            next();
+          }, 3000);
+        }, sonosVolume.RETRY_MS);
+      }, 3000);
+    }, sonosVolume.ANSWER_MS + 200);
+  }, 3000);
+});
+
+step('an answer later than the wait is dropped', function (next) {
+  overArc();
+  bar.delay = sonosVolume.ANSWER_MS;
+  press(1);
+  setTimeout(function () { assert.deepEqual(levels, [-1]); next(); }, 10000);
+});
+
+[['another soundbar at the address', function () { bar.id = 'uuid:RINCON_00000000000001400'; }],
+  ['an error status', function () { bar.status = 500; }],
+  ['a level that is none', function () { bar.volume = 'loud'; }],
+  ['a level over 100', function () { bar.volume = 101; }],
+  ['no mute state', function () { bar.mute = ''; }]].forEach(function (c) {
+  step(c[0] + ' gives no level', function (next) {
+    overArc();
+    c[1]();
+    audioSays({ cause: 'volumeUp' });
+    setTimeout(function () { assert.deepEqual(levels, [-1]); assert.strictEqual(lost, 1); next(); }, 3000);
+  });
+});
+
+step('leaving ARC, or switching off, during a read hands nothing on', function (next) {
+  overArc();
+  press(1);
+  setTimeout(function () {
+    output('tv_speaker');
+    setTimeout(function () {
+      assert.deepEqual(levels, [-1]);
+      on = false;
+      speakerBar.refresh();
+      assert.strictEqual(subs[0].running, false);
+      next();
+    }, 3000);
+  }, 160);
+});
+
+step('the CEC log is the source where there is one, also once it turns up later', function (next) {
+  overArc();
+  cec.log = true;
+  press(1);
+  setTimeout(function () {
+    assert.strictEqual(cec.following, true);
+    assert.strictEqual(audio().running, false);
+    assert.strictEqual(speakerBar.keySeen(), false, 'the log\'s own answer');
+    assert.deepEqual(levels, []);
+    cec.onLevel({ level: 33, muted: false });
+    assert.deepEqual(levels, [33]);
+    next();
+  }, 3000);
+});
+
+step('a Sonos paired while the setting is followed takes over, and removed is let go', function (next) {
+  start();
+  var kept = paired;
+  paired = null;
+  speakerBar.refresh();
+  assert.strictEqual(cec.following, true);
+  output('external_arc');
+  paired = kept;
+  speakerBar.refresh();
+  assert.strictEqual(cec.following, false);
+  assert.strictEqual(audio().running, true, 'already over ARC');
+  paired = null;
+  speakerBar.refresh();
+  assert.strictEqual(audio().running, false);
+  next();
+});
+
+(function run() {
+  var s = steps.shift();
+  if (!s) { speakerBar.stop(); return console.log('test-sonosvolume.js passed'); }
+  s.fn(function () { console.log('  ✓ ' + s.name); run(); });
+})();

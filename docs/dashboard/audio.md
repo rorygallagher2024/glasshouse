@@ -201,4 +201,8 @@ Both dashboards show the TV audio format the soundbar reports. **Night Sound**,
 **Speech Enhancement** and **Loudness** appear when the device reports an
 on/off value. Use the Sonos app for the Arc Ultra's four speech levels.
 
+With the soundbar connected, **Show the sound system's volume** on the
+[Remote tab](remote.md#sound-system-volume) can show its level on the TV as the
+volume buttons are pressed, also where the TV itself is not told the level.
+
 Use **Connect** again if the address changes. **Remove** forgets the connection.
