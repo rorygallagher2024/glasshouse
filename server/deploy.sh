@@ -70,7 +70,7 @@ assets/dashboard-app/packageinfo.json assets/dashboard-app/install-app.sh \
 assets/dashboard-app/assets/icon80.png assets/dashboard-app/assets/icon130.png assets/dashboard-app/assets/splash.png \
 assets/home.html assets/home-iptv.js assets/home-iptv-ui.js assets/home-iptv.css assets/iptv-names.js assets/iptv-finder.js assets/iptv-finder.css assets/dashboard-iptv.js assets/ha-card.js assets/ha-card.css assets/home-kit.js assets/home-web.html assets/home-minimal.html assets/devicons.js \
 assets/vendor/mpegts.js assets/vendor/mpegts-LICENSE.txt assets/vendor/mpegts-TiviBro-LICENSE.txt \
-assets/inputbar-app/appinfo.json assets/inputbar-app/index.html assets/inputbar-app/packageinfo.json \
+assets/inputbar-app/appinfo.json assets/inputbar-app/index.html assets/inputbar-app/switcher.js assets/inputbar-app/switcher.css assets/inputbar-app/packageinfo.json \
 assets/homebar-app/appinfo.json assets/homebar-app/index.html assets/homebar-app/packageinfo.json \
 assets/homebar-app/assets/icon80.png assets/homebar-app/assets/icon130.png \
 assets/inputbar-app/assets/icon80.png assets/inputbar-app/assets/icon130.png \

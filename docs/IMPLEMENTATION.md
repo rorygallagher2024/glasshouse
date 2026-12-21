@@ -2397,9 +2397,10 @@ bars, and a redraw replaces only the rows whose markup changed: on a G3
 (webOS 9.2.2) every row replaced took 130 ms, at each programme change in the
 guide.
 
-Back on the view opens its Recent apps panel. LG's own is a view inside LG's
-Home with no way in from outside, so `lib/home-recent-apps.js` reads the same
-list, `com.webos.service.recent/listRecents`. Removing a card stops its app on
+Where Back stays on Home, it opens the same app switcher as the remote
+shortcut. Home and the Input bar share the view in `assets/inputbar-app/switcher.js`.
+`lib/app-switcher.js` combines recent destinations and running apps with
+`com.webos.service.recent/listRecents` or the webOS 4 snapshot directory. Removing a card stops its app on
 webOS 9.2 but not on webOS 10.3, so Glasshouse first stops the selected apps:
 `closeByAppId` for native apps, WebAppMgr's `killApp` for web apps. It checks
 that they have left `running` before removing their cards with `removeRecent`;

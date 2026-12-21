@@ -407,6 +407,7 @@ var KEYS = [
   // no channel key though every LG remote has them.
   { key: 'channelup', lg: 'IR_KEY_CH_UP', log: 'KEY_CHANNELUP', symbol: 'WebOS.Key_webOS_ChannelUp', title: 'Channel up', blockCode: 402, fromPlugin: true },
   { key: 'channeldown', lg: 'IR_KEY_CH_DOWN', log: 'KEY_CHANNELDOWN', symbol: 'WebOS.Key_webOS_ChannelDown', title: 'Channel down', blockCode: 403, fromPlugin: true },
+  { key: 'recent', symbol: 'WebOS.Key_webOS_Recent', title: 'Recent', filterOnly: true },
   { key: 'guide', lg: 'IR_KEY_GUIDE', log: 'KEY_GUIDE', symbol: 'WebOS.Key_webOS_TVGuide', title: 'Guide' },
   { key: 'input', lg: 'IR_KEY_TV_VIDEO', symbol: 'WebOS.Key_webOS_InputSource', title: 'Input' },
   { key: 'settings', lg: 'IR_KEY_MENU', symbol: 'WebOS.Key_webOS_Settings', title: 'Settings' },
@@ -3164,7 +3165,7 @@ function describeKeys(keys, inChain, cb, native) {
         var id = set ? map[k.key] : null;
         var key = {
           key: k.key,
-          title: k.title,
+          title: k.key === 'recent' ? msg('srv.remoteKeys.recent', 'Recent') : k.title,
           action: !set ? 'lg' : (id ? 'open' : 'nothing'),
           id: id || '',
           opens: id ? (titles[id] || id) : '',

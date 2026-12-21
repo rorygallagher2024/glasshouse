@@ -25,7 +25,7 @@ fs.mkdirSync(stateDir);
 fs.mkdirSync(filtersDir);
 // A TV's filters name Netflix, Prime Video, the Movies button, Guide and two
 // colour keys (as webOS 4 names only Yellow and Blue); no Disney+ key.
-fs.writeFileSync(path.join(filtersDir, 'systemUi.js'), 'case Qt.Key_Super_L: case WebOS.Key_webOS_Yellow: case WebOS.Key_webOS_Blue:');
+fs.writeFileSync(path.join(filtersDir, 'systemUi.js'), 'case Qt.Key_Super_L: case WebOS.Key_webOS_Yellow: case WebOS.Key_webOS_Blue: case WebOS.Key_webOS_Recent:');
 fs.writeFileSync(path.join(filtersDir, 'appLaunch.js'), 'case WebOS.Key_webOS_Netflix: case WebOS.Key_webOS_Amazon: case WebOS.Key_webOS_USP: case WebOS.Key_webOS_TVGuide:');
 fs.writeFileSync(path.join(filtersDir, 'notes.txt'), 'WebOS.Key_webOS_Disneyplus');
 
@@ -173,7 +173,7 @@ function guard(fn) {
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
     assert.strictEqual(r.supported, true);
-    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'guide', 'red', 'green', 'yellow', 'blue',
+    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'recent', 'guide', 'red', 'green', 'yellow', 'blue',
       'kbdF1', 'kbdF2', 'kbdF3', 'kbdF4', 'kbdF5', 'kbdF6', 'kbdF7', 'kbdF8', 'kbdF9', 'kbdF10', 'kbdF11', 'kbdF12']);
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
@@ -258,7 +258,7 @@ step(function (next) {
 
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
-    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'nothing:',
+    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'lg:', 'nothing:',
       'lg:', 'lg:', 'lg:', 'lg:',
       'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:']);
     assert.strictEqual(r.inChain, true);
@@ -1356,22 +1356,25 @@ step(function (next) {
   }));
 });
 
-step(function (next) {
-  rk.setRemoteKey('blue', 'open', 'action:appSwitcher', guard(function (r) {
-    assert.ok(r.ok, r.error);
-    var f = loadFilter(null, { WebOS: { Key_webOS_Blue: 2005 } });
-    f.handle(2005, true, false);
-    f.handle(2005, true, true);
-    f.handle(2005, false, false);
-    assert.strictEqual(f.launched.length, 1);
-    assert.strictEqual(f.launched[0].id, 'com.tvweb.inputbar');
-    assert.strictEqual(JSON.parse(f.launched[0].params).glasshouse, 'switcher');
-    rk.setRemoteKey('blue', 'lg', '', guard(function (reset) {
-      assert.ok(reset.ok);
-      assert.ok(rk.opensInputBar());
-      next();
+['blue', 'recent'].forEach(function (key) {
+  step(function (next) {
+    rk.setRemoteKey(key, 'open', 'action:appSwitcher', guard(function (r) {
+      assert.ok(r.ok, r.error);
+      var f = loadFilter(null, { WebOS: { Key_webOS_Blue: 2005, Key_webOS_Recent: 2006 } });
+      var code = key === 'blue' ? 2005 : 2006;
+      f.handle(code, true, false);
+      f.handle(code, true, true);
+      f.handle(code, false, false);
+      assert.strictEqual(f.launched.length, 1);
+      assert.strictEqual(f.launched[0].id, 'com.tvweb.inputbar');
+      assert.strictEqual(JSON.parse(f.launched[0].params).glasshouse, 'switcher');
+      rk.setRemoteKey(key, 'lg', '', guard(function (reset) {
+        assert.ok(reset.ok);
+        assert.ok(rk.opensInputBar());
+        next();
+      }));
     }));
-  }));
+  });
 });
 
 step(function (next) {

@@ -48,7 +48,10 @@ try {
   switcher.close('player', function (r) { assert.ok(!r.ok); });
   assert.deepEqual(stops, []);
   switcher.note(opts.front);
-  switcher.close('player', function (r) { assert.ok(r.ok); });
+  switcher.close(['player', 'private'], function (r) { assert.ok(!r.ok); });
+  switcher.close(['player', cards[1].id], function (r) { assert.ok(!r.ok); });
+  assert.deepEqual(stops, []);
+  switcher.close(['player'], function (r) { assert.ok(r.ok); });
   assert.deepEqual(stops, ['player']);
   assert.deepEqual(list().map(function (c) { return c.name; }), ['Port 1']);
   switcher.configure({});

@@ -2307,7 +2307,7 @@ async function visitHomeVisibility(browser, base, problems) {
 // The Magic Remote's pointer on a row of 30 apps: hover only focuses, resting
 // at the screen's side glides the row, a click opens the tile under the
 // pointer, the wheel scrolls, the keys go on from what is in view, and
-// closing Recent apps while its cards glide leaves the rows scrolling.
+// closing the app switcher leaves the rows scrolling.
 async function visitHomeScrolling(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('Home scrolling: ' + e.message));
@@ -2324,7 +2324,7 @@ async function visitHomeScrolling(browser, base, problems) {
     }
     if (url.pathname.endsWith('/now')) return reply({ kind: null });
     if (url.pathname.endsWith('/open')) { opened.push(JSON.parse(route.request().postData() || '{}')); return reply({ ok: true }); }
-    if (url.pathname.endsWith('/recents')) return reply({ ok: true, apps: apps.slice(0, 12).map(a => ({ id: a.id, title: a.title })) });
+    if (url.pathname.endsWith('/switcher')) return reply({ ok: true, cards: apps.slice(0, 10).map(a => ({ id: a.id, name: a.title })) });
     return reply({ ok: true, build: 'one' });
   });
   const x = sel => page.evaluate(sel => {
@@ -2401,24 +2401,20 @@ async function visitHomeScrolling(browser, base, problems) {
     if (Math.abs(await x(apps0) - before) > 200) problems.push('Home scrolling: the keys pulled a scrolled row back');
     if (!(await page.evaluate(() => { const f = document.querySelector('.row .tile.focus'), w = f.parentNode.parentNode.getBoundingClientRect(), r = f.getBoundingClientRect(); return r.right > w.left && r.left < w.right; })))
       problems.push('Home scrolling: the keys focused a tile out of view');
-    // Recent apps: glide its cards, close it, and the rows still glide.
+    // The switcher takes the wheel until a pointer click opens a card.
     await page.keyboard.press('Backspace');
     await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 461, bubbles: true })));
     await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keyup', { keyCode: 461, bubbles: true })));
-    await page.waitForSelector('#recents .tile.rc');
-    await page.waitForTimeout(400);
-    const cards = await page.evaluate(() => { const r = document.querySelector('#recents .wrap').getBoundingClientRect(); return { y: r.top + r.height / 2, x: r.right - 60 }; });
-    // Over a card in the panel's end zone, the cards glide; a click there
-    // opens that app and the panel closes while the cards are still moving.
-    await page.mouse.move(cards.x, cards.y, { steps: 3 });
-    await page.waitForTimeout(300);
-    await page.mouse.down();
-    await page.mouse.up();
-    await page.waitForTimeout(500);
+    await page.waitForSelector('#switchRow .picked');
+    await page.mouse.wheel(0, 120);
+    await page.waitForSelector('#switchRow .picked[data-i="1"]');
+    await page.click('#switchRow .sc[data-i="2"]');
+    await page.waitForSelector('#switcher', { state: 'hidden' });
+    if (opened[opened.length - 1].id !== 'app2') problems.push('Home scrolling: wrong switcher card opened');
     const rowsAt = await x(apps0);
     await page.mouse.move(1870, rowY, { steps: 3 });
     await page.waitForTimeout(500);
-    if (await x(apps0) <= rowsAt) problems.push('Home scrolling: after Recent apps closed mid-glide, the rows no longer glide');
+    if (await x(apps0) <= rowsAt) problems.push('Home scrolling: after the switcher closed, the rows no longer glide');
 
     // With no overflow the tiles stay still. The pointer stays over App 1
     // while the wheel moves focus to App 2.
@@ -4358,7 +4354,7 @@ async function visitHomeSaverWake(browser, base, problems) {
       layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true }
     });
     if (pathname === '/api/home/beat') { beats++; return reply(route, { ok: true, covered: saver, saver, build: 'one' }); }
-    if (pathname === '/api/home/recents') return reply(route, { ok: true, apps: [] });
+    if (pathname === '/api/home/switcher') return reply(route, { ok: true, cards: [] });
     return reply(route, { ok: true, kind: null, build: 'one' });
   });
   const back = () => page.evaluate(() => {
@@ -4384,7 +4380,9 @@ async function visitHomeSaverWake(browser, base, problems) {
 async function visitHomeRecents(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('Home recents: ' + e.message));
-  let apps = [{ id: 'first', title: 'First' }, { id: 'second', title: 'Second' }];
+  let apps = [{ id: 'first', name: 'First', canClose: true }, { id: 'second', name: 'Second', canClose: true },
+    { id: 'hdmi', name: 'HDMI', input: true, deviceId: 'hdmi1' }];
+  let bulk;
   let posts = 0, fail = false, hold = false, release = null;
   const reply = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   await page.route('**/api/home/**', async route => {
@@ -4393,14 +4391,15 @@ async function visitHomeRecents(browser, base, problems) {
       ok: true, apps: [], devices: [], channels: [], sources: {}, order: { app: ['lg-home'], dev: [], ch: [] },
       layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true }
     });
-    if (pathname === '/api/home/recents') {
+    if (pathname === '/api/home/switcher' || pathname === '/api/home/switcher/close' || pathname === '/api/home/open') {
       if (route.request().method() === 'POST') {
         posts++;
         if (fail) return reply(route, { ok: false }, 400);
         const body = route.request().postDataJSON();
+        bulk = body.ids;
         apps = apps.filter(a => a.id !== body.id);
       } else if (hold) await new Promise(resolve => { release = resolve; });
-      return reply(route, { ok: true, apps });
+      return reply(route, { ok: true, cards: apps, closeAll: 'Close all', close: 'Close' });
     }
     return reply(route, { ok: true, kind: null, build: 'one' });
   });
@@ -4420,7 +4419,7 @@ async function visitHomeRecents(browser, base, problems) {
     await page.waitForTimeout(150);
     if (posts) problems.push('Home recents: held OK acted before release');
     await page.keyboard.up('Enter');
-    await page.waitForFunction(() => document.querySelectorAll('#recentsTrack .rc').length === 1);
+    await page.waitForFunction(() => document.querySelectorAll('#switchRow .sc').length === 2);
     if (posts !== 1) problems.push('Home recents: held OK closed more than one card');
     fail = true;
     await page.keyboard.press('Enter');
@@ -4430,7 +4429,12 @@ async function visitHomeRecents(browser, base, problems) {
       return toast.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
     });
     if (!visibleError) problems.push('Home recents: the panel covered its close error');
-    await back();
+    fail = false;
+    await page.keyboard.press('ArrowUp');
+    await page.waitForSelector('#switchAll.picked');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#switcher', { state: 'hidden' });
+    if (JSON.stringify(bulk) !== '["second"]') problems.push('Home switcher: Close all included an input or missed an app');
     for (const cancel of ['back', 'relaunch']) {
       hold = true; release = null;
       await back();
@@ -4439,7 +4443,7 @@ async function visitHomeRecents(browser, base, problems) {
       if (!release) throw new Error('Home recents: no panel request to delay');
       if (cancel === 'back') await back();
       else await page.evaluate(() => document.dispatchEvent(new Event('webOSRelaunch')));
-      const answered = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/recents');
+      const answered = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/switcher');
       hold = false; release();
       await answered;
       await page.waitForTimeout(100);

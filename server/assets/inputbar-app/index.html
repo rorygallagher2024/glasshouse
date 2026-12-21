@@ -140,42 +140,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .vend #vheard{margin-top:22px;font-size:34px;color:#b8b8bc}
 #vreply{margin:18px auto 0;max-width:1560px;font-size:46px;line-height:1.25;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
-#switcher{display:none;position:absolute;bottom:64px;left:50%;padding:24px 24px 16px;
-  -webkit-transform:translateX(-50%);transform:translateX(-50%);border-radius:40px;
-  background:linear-gradient(160deg,#303236,#111214 58%,#18191b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
-.switching #switcher{display:block}
 .switching #bar{display:none}
 .switching #shade{opacity:1;height:580px}
-.blue-grey #switcher{background:linear-gradient(160deg,#2a3540,#0c121b 58%,#181f29)}
-.switching.transparent #switcher{background:rgba(17,18,20,.78)}
-.blue-grey .switching.transparent #switcher{background:rgba(12,18,27,.78)}
-#switchTitle{margin:0 10px 12px;font-size:27px;line-height:36px;font-weight:600}
-#switchCount{float:right;color:#c6ccd3;font-size:22px;font-weight:400}
-#switchView{overflow:hidden;min-width:400px}
-#switchRow{white-space:nowrap;font-size:0;will-change:transform}
-.sc{display:inline-block;position:relative;vertical-align:top;width:380px;margin:10px;border-radius:24px;
-  background:#25272a;color:white;overflow:hidden;border:3px solid rgba(255,255,255,.12)}
-.sc.picked{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.025);transform:scale(1.025)}
-.sc-picture{position:relative;height:210px;background:linear-gradient(140deg,#383b40,#17181b);overflow:hidden}
-.blue-grey .sc-picture{background:linear-gradient(140deg,#354558,#171f2b)}
-.sc-picture>img,.sc-symbol{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
-.sc-symbol{text-align:center;font-size:74px;line-height:210px;color:white}
-.sc-symbol .dico,.sc-symbol img{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:16px}
-.sc-name{font-size:25px;font-weight:600;line-height:60px;padding:0 18px;text-overflow:ellipsis;overflow:hidden}
-.sc-close{position:absolute;top:12px;right:12px;width:48px;height:48px;line-height:45px;text-align:center;
-  font-size:36px;color:white;background:rgba(0,0,0,.82);border-radius:24px}
-.sc-close.armed{width:auto;padding:0 18px;color:#111;background:white;font-size:23px;line-height:48px;font-weight:600}
-#switchNote{font-size:24px;padding:22px 10px;color:#eee}
-#switchNote:empty{display:none}
 </style>
+<link rel="stylesheet" href="switcher.css">
 </head>
 <body>
 <div id="shade"></div>
-<div id="switcher">
-  <div id="switchTitle"><span id="switchCount"></span><span id="switchLabel"></span></div>
-  <div id="switchView"><div id="switchRow"></div></div>
-  <div id="switchNote"></div>
-</div>
+<script src="switcher.js"></script>
 
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
@@ -592,64 +564,21 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       });
     }, VOICE_POLL_MS);
   }
-  // Use the existing overlay window. No list requests or image loads until
-  // a switcher press, and no snapshots kept in the preloaded page.
-  var switching = false, switchData = null, selected = 0, armed = false, busy = false;
+  var switching = false;
+  var strip = window.GlasshouseSwitcher({
+    base: BASE, esc: esc, close: close, activity: stillThere,
+    pause: function () { clearTimeout(idle); },
+    launch: function (card) {
+      close();
+      callService('luna://com.webos.applicationManager/launch', { id: card.id, params: {} }, function () {});
+    }
+  });
   function clearSwitcher() {
     switching = false;
-    switchData = null;
-    $('switchRow').innerHTML = '';
-    $('switchNote').textContent = '';
-  }
-  function switchFocus(index, closingApp) {
-    if (!switchData || busy) return;
-    var cards = switchData.cards, nodes = $('switchRow').children;
-    if (!cards.length) return;
-    var old = nodes[selected];
-    if (old) {
-      old.className = 'sc';
-      if (armed) {
-        old.lastChild.textContent = '\u00d7';
-        old.lastChild.className = 'sc-close';
-      }
-    }
-    selected = (index + cards.length) % cards.length;
-    armed = !!closingApp && !!cards[selected].canClose;
-    var node = nodes[selected];
-    node.className = 'sc picked';
-    if (armed) {
-      node.lastChild.textContent = switchData.close;
-      node.lastChild.className = 'sc-close armed';
-    }
-    $('switchCount').textContent = (selected + 1) + ' / ' + cards.length;
-    var offset = -400 * Math.max(0, Math.min(selected - 1, cards.length - 4));
-    $('switchRow').style.webkitTransform = $('switchRow').style.transform = 'translateX(' + offset + 'px)';
-    $('switchNote').textContent = '';
-    stillThere();
-  }
-  function drawSwitcher() {
-    var cards = switchData.cards;
-    $('switchLabel').textContent = switchData.title;
-    $('switchNote').textContent = cards.length ? '' : switchData.empty;
-    $('switchCount').textContent = '';
-    $('switchView').style.width = Math.min(4, cards.length) * 400 + 'px';
-    $('switchRow').innerHTML = cards.map(function (card, i) {
-      var symbol = card.input && window.glasshouseDevIcon ? window.glasshouseDevIcon(card) :
-        card.icon ? '<img src="' + BASE + esc(card.icon) + '">' : esc(card.name.charAt(0));
-      return '<div class="sc" data-i="' + i + '"><div class="sc-picture">' +
-        '<div class="sc-symbol">' + symbol + '</div>' +
-        (card.image ? '<img src="' + BASE + esc(card.image) + '">' : '') +
-        '</div><div class="sc-name">' + esc(card.name) + '</div>' +
-        (card.canClose ? '<div class="sc-close" data-close="1">\u00d7</div>' : '') + '</div>';
-    }).join('');
-    document.documentElement.classList.toggle('blue-grey', switchData.surfaceTone === 'blue-grey');
-    document.body.className = 'switching' + (switchData.transparent ? ' transparent' : '');
-    armed = false;
-    switchFocus(Math.min(selected, cards.length - 1), false);
-    stillThere();
+    strip.clear();
   }
   function showSwitcher() {
-    if (switching) return switchFocus(selected + 1, false);
+    if (switching) return strip.step(1);
     clearTimeout(idle);
     clearTimeout(switchTimer);
     clearTimeout(osdCloseTimer);
@@ -657,84 +586,28 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(osdPoll);
     clearTimeout(vTimer);
     clearInterval(vPoll);
-    osdOpen = vOpen = closing = busy = false;
+    osdOpen = vOpen = closing = false;
     switching = true;
-    selected = 0;
+    strip.clear();
     var seq = ++openSequence;
     document.body.className = '';
     getJson(BASE + '/api/home/switcher', function (data) {
       if (!switching || seq !== openSequence) return;
       if (!data || !data.ok) return close();
-      switchData = data;
-      drawSwitcher();
+      document.documentElement.classList.toggle('blue-grey', data.surfaceTone === 'blue-grey');
+      document.body.className = 'switching' + (data.transparent ? ' transparent' : '');
+      strip.show(data);
     });
   }
-  function switchChoose() {
-    if (!switchData || busy) return;
-    var card = switchData.cards[selected];
-    if (!card) return close();
-    if (!armed) {
-      var id = card.id;
-      close();
-      callService('luna://com.webos.applicationManager/launch', { id: id, params: {} }, function () {});
-      return;
-    }
-    var data = switchData;
-    busy = true;
-    clearTimeout(idle);
-    var x = new XMLHttpRequest();
-    x.open('POST', BASE + '/api/home/switcher/close', true);
-    x.timeout = 6000;
-    x.setRequestHeader('Content-Type', 'application/json');
-    x.onload = x.onerror = x.ontimeout = function () {
-      if (switchData !== data) return;
-      busy = false;
-      var result;
-      try { result = JSON.parse(x.responseText); } catch (e) {}
-      if (result && result.ok) {
-        data.cards.splice(selected, 1);
-        if (!data.cards.length) return close();
-        drawSwitcher();
-      } else {
-        switchFocus(selected, false);
-        $('switchNote').textContent = data.failed;
-      }
-    };
-    x.send(JSON.stringify({ id: card.id }));
-  }
-  function switchKey(key) {
-    if (key === KEY.back || key === KEY.backspace || key === 27) {
-      if (armed && !busy) switchFocus(selected, false);
-      else close();
-    } else if (key === KEY.right || key === KEY.left) switchFocus(selected + (key === KEY.right ? 1 : -1), false);
-    else if (key === KEY.down || key === KEY.up) switchFocus(selected, key === KEY.down);
-    else if (key === KEY.ok) switchChoose();
-  }
-  $('switchRow').addEventListener('error', function (e) {
-    if (e.target.tagName !== 'IMG') return;
-    e.target.style.display = 'none';
-    var parent = e.target.parentNode;
-    if (parent && parent.className === 'sc-symbol') parent.textContent = parent.parentNode.nextSibling.textContent.charAt(0);
-  }, true);
-  function switchPointer(e) {
-    if (!switching || busy) return;
-    var idx = tileIndex(e.target, $('switchRow'));
-    if (idx === null) return;
-    var onClose = e.target.getAttribute('data-close') === '1';
-    if (idx !== selected || onClose !== armed) switchFocus(idx, onClose);
-    if (e.type === 'click') switchChoose();
-  }
-  $('switchRow').addEventListener('mouseover', switchPointer);
-  $('switchRow').addEventListener('click', switchPointer);
   document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (e) {
     if (!switching) return;
     var step = e.deltaY !== undefined ? e.deltaY : -e.wheelDelta;
-    if (step) switchFocus(selected + (step > 0 ? 1 : -1), false);
+    if (step) strip.step(step);
     e.preventDefault();
   });
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
-    if (switching) { e.preventDefault(); switchKey(k); return; }
+    if (switching) { e.preventDefault(); strip.key(k); return; }
     // The voice card takes no keys: Back closes it, the rest are left alone.
     if (vOpen) {
       if (k === KEY.back || k === KEY.backspace) voiceClose();

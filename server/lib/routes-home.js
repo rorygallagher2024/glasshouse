@@ -434,7 +434,7 @@ function handleHomeRoute(req, res, u, pathname) {
     return readJsonBody(req, res, function (body) {
       if (pathname === '/api/home/switcher/close') {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
-        return appSwitcher.close(body && body.id, reply);
+        return appSwitcher.close(body && (body.ids || body.id), reply);
       }
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/hidden') return homeModule.setHidden(body, reply);

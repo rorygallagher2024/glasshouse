@@ -55,11 +55,11 @@ On webOS 11 fewer choices are offered: see [webOS 11](#webos-11).
 
 ### App switcher
 
-On supported TVs with webOS 4 to 10, choose a button under **Remote keys**, then **Glasshouse → App switcher**. It works with any launcher. The most recent available destination is selected first. Press the same button again to step through the strip, use **Left** and **Right**, or turn the wheel. **OK** opens the selection. **Back** dismisses the strip.
+On supported TVs with webOS 4 to 10, choose a button under **Remote keys**, then **Glasshouse → App switcher**. It works with any launcher, including Minimal, Meridian, Prism 3D and Solstice. If the TV lists **Recent**, it can be assigned like any other button. This leaves **Home** and **Back** alone. The most recent available destination is selected first. Press the same button again to step through the strip, use **Left** and **Right**, or turn the wheel. **OK** opens the selection. **Back** dismisses the strip.
 
 ![App switcher with sample previews and an Apple TV input](../screenshots/app-switcher.png)
 
-For a running app marked **×**, press **Down** to select **Close** and **OK** to confirm, or click **×** with the pointer. **Back** cancels the selection. Inputs and the app on screen cannot be closed here.
+For an app marked **×**, press **Down** to select **Close** and **OK** to confirm, or click **×** with the pointer. Press **Up** from the cards and **OK** for **Close all**. This closes only apps marked **×** in the strip. **Back** cancels the selection. Inputs and the app on screen cannot be closed here.
 
 Previews use the last picture webOS saved. An icon or initial takes its place when there is no picture. Apps hidden from Home or Recent apps and hidden inputs are omitted.
 

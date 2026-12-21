@@ -104,7 +104,7 @@ not inject keys into other apps.
 | Transparent bars | The three bars and Glasshouse Settings share the existing `inputBarTransparent` preference in `home.json`. | Switch off **Transparent bars** on Home or Inputs. |
 | Glasshouse Bar app | A web app with no tile, `com.tvweb.homebar`, installed when **Glasshouse Bar** is chosen under **Choose your launcher**, opened as an overlay window over the picture by the Home key, which the remote key filter points at it, and kept loaded in the background (`preload: full`) while chosen and the TV is on. Chosen in `/var/lib/tvweb/homebar.json` | Choosing another launcher, which gives the Home key back and removes the app, switching off the input bar's experimental switch where it is experimental, or uninstalling |
 | Back to previous app or input | With the option enabled, Glasshouse remembers one previous app or input ID in memory. The Input bar reads it over the TV’s loopback connection. | Switch it off under **Inputs** to forget the previous destination. Restarting Glasshouse also clears it. |
-| App switcher | Uses the Input bar app. While a remote button is assigned, Glasshouse remembers the last 11 distinct destination IDs in memory to offer up to 10 alternatives. It reads existing webOS snapshots when opened. Closing an app stops it. | Reassign the last switcher button under **Remote** to clear the list. The Input bar app stays if another feature needs it. |
+| App switcher | Home shows the switcher directly. A remote shortcut uses the Input bar app. With Home enabled or a shortcut assigned, Glasshouse remembers the last 11 distinct destination IDs in memory to offer up to 10 alternatives. It reads existing webOS snapshots when opened. Closing an app stops it. | Restarting Glasshouse clears the history. Reassign **Recent** or any other shortcut to **Default** to restore LG’s action. The Input bar app stays if another feature needs it. |
 | Input bar app | A web app with no tile, `com.tvweb.inputbar`, installed when a remote key is set to **Input bar**, opened as an overlay window over the picture, and kept loaded in the background (`preload: full`) while a key opens it and the TV is on | Setting the last key that uses it to anything else, switching off its experimental switch, `tvwebctl restore-keys`, or uninstalling |
 | Glasshouse Settings app | A web app with no tile, `com.tvweb.settingsbar`, installed when the Settings key or another remote key is set to **Glasshouse Settings**, opened as an overlay window over the picture, and kept loaded in the background (`preload: full`) while a key opens it and the TV is on | Setting the last key that uses it back to LG's Settings (or anything else), `tvwebctl restore-keys`, or uninstalling |
 | Question app | A web app with no tile, `com.tvweb.ask`, installed the first time Home Assistant sends a question to `command/ask`, and opened as an overlay window over the picture for each question until it is answered, dismissed, closed by `command/askClose` or times out. It opens the card from the server with the question's random token, needed to read the question and to answer it | Uninstalling |
@@ -216,13 +216,13 @@ Glasshouse Home's **Last watched**, **App count** and **CEC addresses** switches
 
 While Glasshouse Home and its picture details (off by default) are on and the TV is out of standby, a read-only `videooutput/getStatus` subscription records the last video each app plays for the plate. It starts before the first Home visit and stops when either is switched off or the TV goes into standby. Recorded videos stay in memory until the server restarts. HDMI signal and picture-mode reads change no TV settings.
 
-Back on Glasshouse Home reads the TV's recent-app list and its snapshots.
+The shared switcher reads the TV's recent apps and available snapshots.
 The saved `excludedRecents` list in `home.json` omits selected apps from this
 panel and blocks their preview images through Glasshouse's recent-image endpoint.
 It does not stop webOS taking snapshots or change LG's native Recents.
-Close and Close all stop only the selected listed apps, through
+Close and Close all skip the active picture, hidden apps and inputs. They stop the selected apps through
 `applicationManager/closeByAppId` for native apps and WebAppMgr's `killApp`
-for web apps, and confirm they have stopped before removing their cards with
+for web apps, and confirm they have stopped before removing their cards where supported with
 `com.webos.service.recent/removeRecent`. A stop that cannot be confirmed keeps
 the cards for retry. Home and apps running without a card are left alone.
 Snapshot responses are private and must not be cached.
