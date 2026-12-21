@@ -5000,13 +5000,13 @@ async function visitHomeInternetTv(browser, base, problems) {
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
   let guidePreview = 'home', guideView = 'compact';
-  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, iptvOpenLast = false, clockPosition = 'left';
+  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, iptvOpenLast, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
@@ -5385,7 +5385,10 @@ async function visitHomeInternetTv(browser, base, problems) {
       window.PalmSystem = { launchParams: '{}' };
       document.dispatchEvent(new Event('webOSRelaunch'));
     });
-    const recent = ids => page.evaluate(ids => localStorage.setItem('gh-iptv-recent', JSON.stringify(ids)), ids);
+    const recent = ids => page.evaluate(ids => {
+      localStorage.setItem('gh-iptv-recent', JSON.stringify(ids));
+      localStorage.setItem('gh-iptv-last', ids[0] || '');
+    }, ids);
     const lastId = await page.evaluate(() => JSON.parse(localStorage.getItem('gh-iptv-recent'))[0]);
     let started = streams.length;
     await page.goto(base + '/assets/home.html?mode=iptv');
@@ -5413,6 +5416,61 @@ async function visitHomeInternetTv(browser, base, problems) {
     await recent([lastId]);
     await page.goto(base + '/assets/home.html?mode=iptv');
     await page.waitForSelector('#stage.guiding:not(.playing) .gr.focus', { timeout: 4000 });
+
+    // Back between the last two channels, and from the guide to the channel.
+    iptvBackPrevious = true;
+    guideOverlay = false;
+    const other = lastId === 'p1:x1' ? 'p1:x2' : 'p1:x1';
+    const tuned = async (id, what) => {
+      if (!await waitUntil(page, () => streams[streams.length - 1] === id.slice(3))) fail(what + ' played ' + streams[streams.length - 1]);
+      await page.waitForSelector('#stage.playing:not(.guiding)', { timeout: 4000 });
+      await playing();
+    };
+    await page.goto(base + '/assets/home.html?mode=iptv');
+    await page.waitForSelector('#stage.guiding:not(.playing) .gr.focus', { timeout: 4000 });
+    await key(461);
+    await tuned(lastId, 'Back in the guide');
+    // None watched before it yet: the guide, as without the setting.
+    if ((await page.evaluate(() => JSON.parse(localStorage.getItem('gh-iptv-recent')))).length === 1) {
+      await leavePlayer();
+      await page.waitForSelector('#stage.guiding .gr.focus', { timeout: 4000 });
+    } else fail('more than one channel was noted as watched');
+    await recent([lastId, other]);
+    await page.goto(base + '/assets/home.html?mode=iptv');
+    await page.waitForSelector('#stage.guiding:not(.playing) .gr.focus', { timeout: 4000 });
+    await page.evaluate(() => { window.closes = 0; window.close = () => { window.closes++; }; });
+    await key(461);
+    await tuned(lastId, 'Back in the guide');
+    // The channel list closes first, on the same channel.
+    started = streams.length;
+    if (/band/.test(await page.locator('#player').getAttribute('class'))) await key(461);
+    await key(37);
+    await page.waitForSelector('#player.list', { timeout: 4000 });
+    await key(461);
+    await page.waitForSelector('#player:not(.list)');
+    if (streams.length !== started) fail('Back changed channel with the list open');
+    await leavePlayer();
+    await tuned(other, 'Back');
+    await leavePlayer();
+    await tuned(lastId, 'Back again');
+    // The guide is in the menu.
+    if (/band/.test(await page.locator('#player').getAttribute('class'))) await key(461);
+    await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 13, bubbles: true })));
+    await page.waitForTimeout(900);
+    await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keyup', { keyCode: 13, bubbles: true })));
+    const row = page.locator('#clItems .cl', { hasText: 'TV guide' });
+    if (!await row.count()) fail('the menu has no guide');
+    else await row.click();
+    await page.waitForSelector('#stage.guiding .gr.focus', { timeout: 4000 });
+    if (await page.evaluate(() => window.closes)) fail('the app closed');
+    // Glasshouse Home keeps its own Back.
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
+    await key(13);
+    await playing();
+    await leavePlayer();
+    await page.waitForSelector('#stage:not(.playing):not(.guiding)', { timeout: 4000 });
+    iptvBackPrevious = false;
   } finally {
     await page.close();
   }
@@ -5482,7 +5540,7 @@ async function visitIptvFirstRun(browser, base, problems) {
   await page.close();
 }
 
-// Open on the last channel is offered only with the Glasshouse IPTV app on the TV, and is saved.
+// The Glasshouse IPTV app's settings are offered only with it on the TV, and are saved.
 async function visitIptvOpenLast(browser, base, problems) {
   const fail = m => problems.push('IPTV open on the last channel: ' + m);
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -5517,6 +5575,9 @@ async function visitIptvOpenLast(browser, base, problems) {
     await page.click('#iptv-open-last');
     if (!await waitUntil(page, async () => await page.locator('#iptv-open-last').textContent() === 'On')) fail('the switch did not turn on');
     if (JSON.stringify(posts) !== '[{"iptvOpenLast":true}]') fail('sent ' + JSON.stringify(posts));
+    await page.click('#iptv-back-previous');
+    if (!await waitUntil(page, async () => await page.locator('#iptv-back-previous').textContent() === 'On')) fail('Back goes to the previous channel did not turn on');
+    if (JSON.stringify(posts[1]) !== '{"iptvBackPrevious":true}') fail('sent ' + JSON.stringify(posts[1]));
   } catch (e) {
     fail(e.message);
   }
