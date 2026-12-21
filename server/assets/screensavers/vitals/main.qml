@@ -34,8 +34,10 @@ WebOSWindow {
         return tvLocale ? now.toLocaleDateString(Qt.locale(tvLocale), format) : Qt.formatDate(now, format)
     }
     property var pages: []
-    property int page: 0
-    property var current: pages[page] || null
+    property string modelName: ""
+    property string runtime: ""
+    property int nextSlot: 0
+    property int changing: -1
     property bool reversed: Math.random() < 0.5
     property int turns: 0
 
@@ -70,77 +72,106 @@ WebOSWindow {
         return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB/s" : Math.round(bytes / 1024) + " KB/s"
     }
     function info(a, b) {
-        return a && b ? a + "    ·    " + b : a || b || ""
+        return a && b ? a + " · " + b : a || b || ""
     }
 
-    // Keep related values together. A missing sensor leaves no placeholder
-    // reading or invented countdown on a TV that cannot report it.
+    // The first six entries are on screen. Exchange one with the head of
+    // the queue, keeping every reading visible for a full turn.
+    function rotateReading() {
+        if (pages.length <= 6) return
+        var queue = pages.slice()
+        queue.push(queue[changing])
+        queue[changing] = queue.splice(6, 1)[0]
+        pages = queue
+    }
+
     function collect(d) {
         var list = []
-        function add(title, first, label, second, other, detail, fraction) {
-            if (!first && !second) return
-            list.push({title: title, values: [first || second, first ? second || "" : ""],
-                       labels: [first ? label : other, other], detail: detail || "",
-                       fill: known(fraction) ? Math.max(0, Math.min(1, fraction)) : -1})
+        function add(title, value, line, extra, bars) {
+            if (value) list.push({title: title, value: value, line: line || extra || "",
+                                  extra: line ? extra || "" : "", bars: bars || []})
         }
         var oled = d.oled || {}, system = d.system || {}, hw = d.hardware || {}
         var model = String((d.device && d.device.model) || d.model || "").split(".")[0]
+        modelName = info(model, system.webos ? "webOS " + system.webos : "")
+        runtime = known(d.uptime) ? "Uptime " + uptime(d.uptime) : ""
         var due = oled.hours_until_comp
-        var clean = known(due) ? (due <= 0 ? "Due" : hours(due * 60)) : ""
+        var clean = known(due) ? (due <= 0 ? "Short clean due" : "Short clean in " + hours(due * 60)) : ""
+        var cycles = known(oled.comp_cycles) ? grouped(oled.comp_cycles) + " short cleans" : ""
+        if (!cycles && known(oled.hours_since_comp)) cycles = hours(oled.hours_since_comp * 60) + " since clean"
         var longClean = oled.hours_until_refresher
-        var detail = known(longClean) ? (longClean <= 0 ? "Pixel refresher due" : "Pixel refresher in " + grouped(longClean) + " h") : ""
-        add("OLED panel", known(oled.panel_hours) ? grouped(oled.panel_hours) + " h" : "", "Panel hours",
-            clean, "Until short clean", info(detail, known(oled.comp_cycles) ? grouped(oled.comp_cycles) + " short cleans" : ""),
-            known(due) && oled.comp_interval_hours > 0 ? 1 - due / oled.comp_interval_hours : null)
+        var panel = known(oled.panel_hours) ? grouped(oled.panel_hours) + " h" : ""
+        add("OLED panel", panel || clean, panel ? clean : "", cycles)
 
-        add("Processor", known(d.temp) && d.temp > 0 ? Math.round(d.temp) + "°C" : "", "Temperature",
-            known(d.load) ? Math.round(d.load) + "%" : "", "CPU load",
-            hw.soc_arch, known(d.load) ? d.load / 100 : null)
+        var cores = (d.cores || []).filter(known).slice(0, 8)
+        var coreCount = d.coresTotal || cores.length
+        var temp = known(d.temp) && d.temp > 0 ? Math.round(d.temp) + "°C" : ""
+        var load = known(d.load) ? Math.round(d.load) + "%" : ""
+        var freq = d.mhz > 0 ? d.mhz + " MHz" : ""
+        add("Processor", temp || load, info(temp && load ? load + " load" : "", freq),
+            info(coreCount ? coreCount + " cores" : "", hw.soc_arch), cores)
+
         var mem = d.mem || {}, swap = d.swap || {}, disk = d.appStorage || {}
         if (mem.total > 0 && known(mem.avail)) {
-            var used = 1 - mem.avail / mem.total
-            add("Memory", Math.round(used * 100) + "%", "In use", Math.round(mem.avail / 1024) + " MB", "Available",
-                info((mem.total / 1048576).toFixed(1) + " GB RAM", swap.total && known(swap.free) ?
-                     Math.round((1 - swap.free / swap.total) * 100) + "% swap in use" : ""), used)
+            add("Memory", Math.round((1 - mem.avail / mem.total) * 100) + "%",
+                Math.round(mem.avail / 1024) + " MB available", info((mem.total / 1048576).toFixed(1) + " GB RAM",
+                swap.total && known(swap.free) ? Math.round((1 - swap.free / swap.total) * 100) + "% swap" : ""))
         }
-        var net = d.net || {}, wifi = d.wifi || {}, privacy = d.privacy && d.privacy.adblock
-        add("Network", rate(net.rx), "Download", rate(net.tx), "Upload",
-            info(known(wifi.level) ? "Wi-Fi   " + wifi.level + " dBm" : (d.netTotal && d.netTotal.iface),
-                 privacy && privacy.enabled && known(privacy.count) ? grouped(privacy.count) + " blocked" : ""))
-        var remote = d.remote || {}, sound = d.sound || {}
-        add(known(remote.battery) ? "Remote & sound" : "Sound", known(remote.battery) ? remote.battery + "%" : "", "Remote battery",
-            d.muted ? "Muted" : known(d.volume) ? String(d.volume) : "", "Volume",
-            info(info(remote.model, remote.connected ? "Connected" : remote.paired ? "Paired" : ""), sound.output || d.audio_output), known(remote.battery) ? remote.battery / 100 : null)
+        var net = d.net || {}, wifi = d.wifi || {}, totals = d.netTotal || {}
+        var link = known(wifi.level) ? wifi.level + " dBm" : totals.iface
+        add("Network", known(net.rx) ? rate(net.rx) + " ↓" : known(net.tx) ? rate(net.tx) + " ↑" : "",
+            info(known(net.rx) && known(net.tx) ? rate(net.tx) + " ↑" : "", link),
+            known(totals.rx) ? traffic(totals.rx) + " received" : "")
+
         var picture = d.picture || {}, hdmi = d.hdmi_diag || {}
-        var colour = info(d.colorimetry, hdmi.chroma)
-        if (hdmi.allm) colour = info(colour, "ALLM")
-        if (hdmi.vrr) colour = info(colour, "VRR")
-        add("Picture", d.signal ? String(d.signal).replace("x", "×") : picture.mode, d.signal ? "Input signal" : "Picture mode",
-            "", "", info(d.signal ? picture.mode : picture.dynamicRange, colour))
+        var signal = String(d.signal || "").replace("x", "×")
+        var parts = signal.split(/ *@ */)
+        var features = info(hdmi.allm === true || hdmi.allm === "ON" ? "ALLM" : "",
+                            hdmi.vrr === true || hdmi.vrr === "ON" ? "VRR" : "")
+        var source = info(hdmi.port ? "HDMI " + hdmi.port : "", parts[1])
+        var format = String(picture.dynamicRange || d.colorimetry || hdmi.chroma || "").split(" · ")[0]
+        var mode = signal ? picture.mode : ""
+        if (format && picture.mode && String(picture.mode).indexOf(format) === 0) format = d.colorimetry || hdmi.chroma || ""
+        add("Picture", parts[0] || picture.mode, info(source, features), info(mode, format))
+
+        var remote = d.remote || {}, sound = d.sound || {}
+        var volume = d.muted ? "Muted" : known(d.volume) ? "Volume " + d.volume : ""
+        var output = sound.output || d.audio_output
+        if (known(remote.battery)) {
+            add("Remote battery", remote.battery + "%", info(remote.model, remote.connected ? "Connected" : remote.paired ? "Paired" : ""),
+                info(volume, output))
+        } else add("Sound", volume || output, volume ? output : "", remote.model)
+
         var flash = d.emmc || {}
-        add("Storage", known(disk.pct) ? Math.round(disk.pct) + "%" : "", "In use",
-            known(disk.freeMb) ? (disk.freeMb >= 1024 ? (disk.freeMb / 1024).toFixed(1) + " GB" : grouped(disk.freeMb) + " MB") : "",
-            "Available", info(flash.wear ? "eMMC wear   " + flash.wear : "", flash.eol), known(disk.pct) ? disk.pct / 100 : null)
-        add("System", uptime(d.uptime), "Since restart", uptime(d.powerState && d.powerState.onTime && d.powerState.onTime.ontime),
-            "Screen on", info(system.webos ? "webOS " + system.webos : "", system.firmware ? "Firmware " + system.firmware : ""))
-        if (oled.screen_shift || oled.logo_dimming) {
-            add("OLED care", setting(oled.screen_shift), "Screen shift", setting(oled.logo_dimming), "Logo dimming",
-                info(known(oled.hours_since_comp) ? hours(oled.hours_since_comp * 60) + " since short clean" : "",
-                     known(oled.comp_interval_hours) ? oled.comp_interval_hours + " h interval" : ""))
+        var free = known(disk.freeMb) ? (disk.freeMb >= 1024 ? (disk.freeMb / 1024).toFixed(1) + " GB" : grouped(disk.freeMb) + " MB") : ""
+        add("Storage", known(disk.pct) ? Math.round(disk.pct) + "%" : free,
+            free ? (known(disk.pct) ? free + " available" : "Available") : "", info(flash.wear ? "eMMC wear " + flash.wear : "", flash.eol))
+        var onTime = uptime(d.powerState && d.powerState.onTime && d.powerState.onTime.ontime)
+        add("System", onTime || uptime(d.uptime), onTime ? "Screen on" : "Since restart", system.firmware ? "Firmware " + system.firmware : "")
+        var care = info(oled.screen_shift ? "Shift " + setting(oled.screen_shift) : "", oled.logo_dimming ? "Logo " + setting(oled.logo_dimming) : "")
+        if (known(longClean)) {
+            add("OLED care", longClean <= 0 ? "Due" : grouped(longClean) + " h", "Pixel refresher", care)
+        } else if (known(oled.hours_since_comp)) {
+            add("OLED care", hours(oled.hours_since_comp * 60), "Since short clean", care)
+        } else if (care) {
+            add("OLED care", setting(oled.screen_shift) || setting(oled.logo_dimming),
+                oled.screen_shift ? "Screen shift" : "Logo dimming",
+                oled.screen_shift && oled.logo_dimming ? "Logo dimming " + setting(oled.logo_dimming) : "")
         }
-        if (d.cores && d.cores.length) {
-            var cores = []
-            for (var n = 0; n < d.cores.length; n++) {
-                if (known(d.cores[n])) cores.push(Math.round(d.cores[n]) + "%")
+        if (cores.length) add("CPU cores", known(d.loadPeak) ? Math.round(d.loadPeak) + "%" : freq,
+            known(d.loadPeak) ? "Peak load" : "Frequency", cores.map(function(v) { return Math.round(v) + "%" }).join("  "), cores)
+        var privacy = d.privacy && d.privacy.adblock
+        add("Network totals", traffic(totals.rx), info("Received", known(totals.tx) ? traffic(totals.tx) + " sent" : ""),
+            info(totals.iface, privacy && privacy.enabled && known(privacy.count) ? grouped(privacy.count) + " blocked" : ""))
+
+        // Refresh values in place so polling cannot restart the rotation.
+        var ordered = []
+        pages.forEach(function(old) {
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].title === old.title) { ordered.push(list.splice(i, 1)[0]); break }
             }
-            add("CPU cores", known(d.loadPeak) ? Math.round(d.loadPeak) + "%" : "", "Peak load",
-                d.mhz > 0 ? d.mhz + " MHz" : "", "Frequency", cores.join("    ·    "))
-        }
-        var totals = d.netTotal || {}
-        add("Network totals", traffic(totals.rx), "Received", traffic(totals.tx), "Sent", totals.iface)
-        for (var i = 0; i < list.length; i++) list[i].model = model
-        pages = list
-        if (page >= list.length) page = 0
+        })
+        pages = ordered.concat(list)
     }
 
     function poll() {
@@ -164,14 +195,15 @@ WebOSWindow {
 
     Item {
         id: stage
-        width: 1160
-        height: 408
+        width: 1696
+        height: 604
         property real fade: 1
         opacity: fade
 
         Item {
             id: dial
-            x: !win.current ? (stage.width - width) / 2 : win.reversed ? stage.width - width : 0
+            x: !win.pages.length ? (stage.width - width) / 2 : win.reversed ? stage.width - width : 0
+            y: win.modelName || win.runtime ? 24 : 98
             width: 408
             height: width
 
@@ -226,7 +258,7 @@ WebOSWindow {
                 minimumPixelSize: 16
                 color: win.accent
                 font.family: win.strong
-                font.pixelSize: 21
+                font.pixelSize: 26
                 font.letterSpacing: 4
                 text: win.dateText("ddd").toUpperCase()
             }
@@ -253,116 +285,148 @@ WebOSWindow {
                 font.pixelSize: 25
                 text: win.dateText("d MMMM") + (win.hour12 ? "   " + Qt.formatTime(win.now, "AP") : "")
             }
+
+            Text {
+                y: 440; width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                font.family: win.face; font.pixelSize: 26
+                fontSizeMode: Text.HorizontalFit; minimumPixelSize: 18
+                color: win.secondary
+                text: win.modelName
+            }
+            Text {
+                y: 482; width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                font.family: win.face; font.pixelSize: 26
+                color: win.secondary
+                text: win.runtime
+            }
         }
 
         Item {
             id: readings
-            visible: !!win.current
-            x: win.reversed ? 0 : 500
-            width: 660
-            height: 300
-            anchors.verticalCenter: parent.verticalCenter
-            Canvas {
-                width: 54
-                height: 42
-                onPaint: {
-                    var c = getContext("2d")
-                    c.clearRect(0, 0, width, height)
-                    c.strokeStyle = stroke
-                    c.lineWidth = 3
-                    c.lineJoin = "round"
-                    c.lineCap = "round"
-                    c.beginPath()
-                    c.moveTo(2, 23); c.lineTo(13, 23); c.lineTo(20, 6); c.lineTo(29, 36)
-                    c.lineTo(36, 17); c.lineTo(40, 23); c.lineTo(52, 23)
-                    c.stroke()
-                }
-                property color stroke: win.accent
-                onStrokeChanged: requestPaint()
-            }
-            Text {
-                x: 74
-                height: 42
-                verticalAlignment: Text.AlignVCenter
-                color: win.ink
-                font.family: win.strong
-                font.pixelSize: 30
-                text: win.current ? win.current.title : ""
-            }
-            Text {
-                anchors.right: parent.right
-                height: 42
-                width: 315
-                verticalAlignment: Text.AlignVCenter
-                horizontalAlignment: Text.AlignRight
-                elide: Text.ElideRight
-                color: win.secondary
-                font.family: win.face
-                font.pixelSize: 23
-                text: win.current ? win.current.model : ""
+            width: 1182; height: parent.height
+            x: win.reversed ? 0 : stage.width - width
+            property int count: Math.min(6, win.pages.length)
+            property int columns: Math.min(3, Math.max(1, count))
+            property color rule: win.level ? "#303236" : "#202124"
+            Rectangle {
+                visible: readings.count > 3
+                width: parent.width; height: 1; y: 302; color: readings.rule
             }
             Repeater {
-                model: 2
+                model: readings.count
                 Item {
-                    x: index * 350
-                    width: win.current && win.current.values[1] ? 310 : 660
-                    visible: !!win.current && !!win.current.values[index]
-                    Text {
-                        width: parent.width
-                        y: 68
-                        height: 94
-                        verticalAlignment: Text.AlignVCenter
-                        font.family: win.numberFace
-                        font.pixelSize: 81
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: 26
-                        elide: Text.ElideRight
-                        color: win.ink
-                        text: win.current ? win.current.values[index] : ""
+                    id: cell
+                    property var item: win.pages[index]
+                    property int row: Math.floor(index / 3)
+                    property int across: row ? readings.count - 3 : readings.columns
+                    width: 394; height: 302
+                    x: (index % 3) * width + (3 - across) * width / 2
+                    y: readings.count > 3 ? row * height : height / 2
+                    Rectangle {
+                        visible: index % 3 !== 0
+                        width: 1; height: parent.height; color: readings.rule
                     }
-                    Text {
-                        y: 164
-                        color: win.secondary
-                        font.family: win.face
-                        font.pixelSize: 26
-                        text: win.current ? win.current.labels[index] : ""
+                    Item {
+                        anchors.fill: parent
+                        opacity: win.changing === index ? win.transitionOpacity : 1
+                        Canvas {
+                            x: 36; y: 51; width: 34; height: 34
+                            property string icon: cell.item ? cell.item.title : ""
+                            onIconChanged: requestPaint()
+                            onPaint: {
+                                var c = getContext("2d")
+                                c.clearRect(0, 0, width, height)
+                                c.strokeStyle = win.accent
+                                c.lineWidth = 2
+                                c.lineCap = "round"
+                                c.lineJoin = "round"
+                                c.beginPath()
+                                if (icon === "Processor" || icon === "CPU cores") {
+                                    c.moveTo(2,18); c.lineTo(10,18); c.lineTo(14,5); c.lineTo(20,29); c.lineTo(24,18); c.lineTo(32,18)
+                                } else if (icon === "Memory") {
+                                    c.rect(2,7,30,18)
+                                    for (var m = 8; m < 29; m += 6) {
+                                        c.moveTo(m,25); c.lineTo(m,29); c.moveTo(m,14); c.lineTo(m,18)
+                                    }
+                                } else if (icon === "Remote battery") {
+                                    c.rect(2,9,26,16); c.moveTo(32,14); c.lineTo(32,20)
+                                    for (var b = 8; b < 21; b += 6) { c.moveTo(b,14); c.lineTo(b,20) }
+                                } else if (icon.indexOf("Network") === 0) {
+                                    for (var n = 0; n < 3; n++) {
+                                        c.moveTo(2+n*5,12+n*5); c.quadraticCurveTo(17,0+n*9,32-n*5,12+n*5)
+                                    }
+                                    c.moveTo(19,27); c.arc(17,27,2,0,Math.PI*2)
+                                } else if (icon === "Picture") {
+                                    c.rect(3,6,28,22); c.rect(10,12,14,10)
+                                } else if (icon === "Storage") {
+                                    c.rect(3,5,28,24); c.moveTo(3,19); c.lineTo(31,19); c.moveTo(22,24); c.lineTo(26,24)
+                                } else if (icon === "Sound") {
+                                    c.moveTo(3,12); c.lineTo(9,12); c.lineTo(17,5); c.lineTo(17,29); c.lineTo(9,22); c.lineTo(3,22); c.closePath()
+                                    c.moveTo(23,11); c.quadraticCurveTo(30,17,23,23)
+                                } else {
+                                    c.rect(2,6,30,19); c.moveTo(11,29); c.lineTo(23,29)
+                                }
+                                c.stroke()
+                            }
+                        }
+                        Text {
+                            x: 84; y: 46; height: 44; width: 280
+                            verticalAlignment: Text.AlignVCenter
+                            color: win.ink
+                            font.family: win.strong; font.pixelSize: 29
+                            text: cell.item ? cell.item.title : ""
+                        }
+                        Text {
+                            x: 36; y: 99; height: 78; width: 322 - bars.width
+                            verticalAlignment: Text.AlignVCenter
+                            font.family: win.numberFace; font.pixelSize: 62
+                            fontSizeMode: Text.HorizontalFit; minimumPixelSize: 28
+                            color: win.ink
+                            text: cell.item ? cell.item.value : ""
+                        }
+                        Row {
+                            id: bars
+                            anchors.right: parent.right; anchors.rightMargin: 38
+                            y: 117; spacing: 6
+                            Repeater {
+                                model: cell.item ? cell.item.bars : []
+                                Rectangle {
+                                    width: 7; height: Math.max(3, Math.min(40, 4 * Math.sqrt(Math.max(0, modelData))))
+                                    y: 40 - height; radius: 2; color: win.accent
+                                }
+                            }
+                        }
+                        Repeater {
+                            model: 2
+                            Text {
+                                x: 36; y: 188 + 40 * index; width: 322
+                                font.family: win.face; font.pixelSize: 26
+                                fontSizeMode: Text.HorizontalFit; minimumPixelSize: 19
+                                elide: Text.ElideRight
+                                color: win.secondary
+                                text: cell.item ? (index ? cell.item.extra : cell.item.line) : ""
+                            }
+                        }
                     }
                 }
-            }
-            Rectangle {
-                y: 225
-                height: 3
-                width: parent.width
-                color: win.level ? "#303236" : "#1f2123"
-                Rectangle {
-                    width: win.current && win.current.fill > 0 ? Math.round(parent.width * win.current.fill) : 0
-                    height: parent.height
-                    color: win.accent
-                }
-            }
-            Text {
-                y: 252
-                width: parent.width
-                elide: Text.ElideRight
-                font.family: win.face
-                font.pixelSize: 24
-                color: win.secondary
-                text: win.current ? win.current.detail : ""
             }
         }
     }
 
+    property real transitionOpacity: 1
     SequentialAnimation {
         id: change
-        property bool moving: false
-        NumberAnimation { target: change.moving ? stage : readings; property: change.moving ? "fade" : "opacity"; to: 0; duration: 480 }
-        ScriptAction {
-            script: {
-                if (change.moving) win.relocate()
-                if (win.pages.length) win.page = (win.page + 1) % win.pages.length
-            }
-        }
-        NumberAnimation { target: change.moving ? stage : readings; property: change.moving ? "fade" : "opacity"; to: 1; duration: 620 }
+        NumberAnimation { target: win; property: "transitionOpacity"; to: 0; duration: 320 }
+        ScriptAction { script: win.rotateReading() }
+        NumberAnimation { target: win; property: "transitionOpacity"; to: 1; duration: 420 }
+    }
+    SequentialAnimation {
+        id: move
+        NumberAnimation { target: stage; property: "fade"; to: 0; duration: 480 }
+        ScriptAction { script: win.relocate() }
+        NumberAnimation { target: stage; property: "fade"; to: 1; duration: 620 }
     }
     Timer {
         interval: 1000; running: true; repeat: true
@@ -373,10 +437,14 @@ WebOSWindow {
         }
     }
     Timer {
-        interval: 11000; running: true; repeat: true
+        interval: 4000; running: true; repeat: true
         onTriggered: {
-            change.moving = (++win.turns % 2 === 0)
-            change.restart()
+            if (++win.turns % 6 === 0) move.restart()
+            else if (win.pages.length > 6) {
+                win.changing = win.nextSlot
+                win.nextSlot = (win.nextSlot + 1) % 6
+                change.restart()
+            }
         }
     }
     Timer { interval: 60000; running: true; repeat: true; onTriggered: win.poll() }
