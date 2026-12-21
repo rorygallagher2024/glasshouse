@@ -667,14 +667,12 @@ updater.init({ config: CONFIG, version: TVWEB_VERSION, displayVersion: TVWEB_DIS
  * newer and would be taken for a server that stopped without exiting.
  */
 if (!CLI_MODE) {
-  var palmbusBoot = '';
-  try { palmbusBoot = fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(); } catch (e) {}
   var palmbusOn = lunaTransport.configurePalmbus({
     setting: typeof CONFIG.lunaViaPalmbus === 'boolean' ? CONFIG.lunaViaPalmbus : null,
     tried: compat.standing('palmbus', telemetry.detectWebosVersion()) === 'tried',
     stateDir: __dirname,
     version: TVWEB_DISPLAY_VERSION,
-    boot: palmbusBoot
+    boot: require('./lib/util').tvStartId()
   });
   if (palmbusOn) {
     console.log('luna: one-shot calls through palmbus (' +

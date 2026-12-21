@@ -40,7 +40,7 @@ Each one is logged (`luna: ... goes through luna-send`) and kept in `/var/lib/tv
 
 It switches itself off for the TV, until the next Glasshouse version or until it is switched on again, when:
 * five calls in a row go unanswered;
-* the server stops without exiting twice in one boot while palmbus is on.
+* the server stops without exiting twice while palmbus is on. Unplugging or restarting the TV is not counted.
 
 LG's binding is native code, and one that crashed or hung the server would otherwise do so at every start.
 

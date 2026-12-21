@@ -943,10 +943,13 @@ its 30-second schedule.
 
 The System info view counts the power-ons by reason, in
 `/var/lib/tvweb/power-ons.json`. tvpower gives only the last reason, and
-Glasshouse reads it again at every start, so a power-on is known by the boot
-(`/proc/sys/kernel/random/boot_id`) and the second after boot it came on
-(`uptime - ontime`); a reading within 10 seconds of the last in the same boot
-is the same power-on. An `ontime` of 0 is standby and counts nothing. When
+Glasshouse reads it again at every start, so a power-on is known by the start
+of the TV (`tvStartId` in `lib/util.js`) and the second after boot it came on
+(`uptime - ontime`); a reading within 10 seconds of the last in the same start
+is the same power-on. A start is known by `/proc/sys/kernel/random/boot_id` and
+a random id in `/var/run/tvweb.start`, which is in memory and goes with the
+power: a 55NANO756PR (webOS 6.5.3) resumes from a saved image with the same
+boot ID every time. The palmbus guard tells starts apart the same way. An `ontime` of 0 is standby and counts nothing. When
 there is no file, the counts start from Glasshouse's log (`tvweb.log.1`, then
 `tvweb.log`): each transition line ending `on by`, and each start line just
 after a boot (up 300 s or less); a start later than that is Glasshouse
