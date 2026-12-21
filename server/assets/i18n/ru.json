@@ -4364,6 +4364,8 @@
  "srv.habar.tooMany": {"from": "too many entities (max {max})", "text": "слишком много объектов (макс. {max})"},
  "srv.remoteKeys.haBar": {"from": "Home Assistant bar", "text": "Панель Home Assistant"},
  "srv.remoteKeys.haBarInstall": {"from": "The Home Assistant bar could not be put on the TV. Try again in a moment.", "text": "Не удалось установить панель Home Assistant на ТВ. Повторите попытку через мгновение."},
+ "home.bar.inputs": {"from": "Inputs", "text": "Входы"},
+ "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "Показывает входы после приложений на Glasshouse Bar. В Glasshouse Home и на панели входов они остаются."},
  "home.bar.haTile": {"from": "Home Assistant bar tile", "text": "Плитка панели Home Assistant"},
  "home.bar.haTileDesc": {"from": "Adds a Home Assistant tile at the end of Glasshouse Bar to open the Home Assistant control bar.", "text": "Добавляет плитку Home Assistant в конец Glasshouse Bar для открытия панели управления Home Assistant."},
  "home.ha.activated": {"from": "Activated", "text": "Активировано"},

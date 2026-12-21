@@ -780,8 +780,13 @@ async function visitHomeBarScroll(browser, base, problems) {
       return el ? el.getAttribute('data-i') : null;
     });
     if (wrappedStart !== '0' || await shift() !== 0) fail('Right from end did not wrap to start (focus ' + wrappedStart + ', shift ' + await shift() + ')');
-    // Input names stay visible with app labels off.
     devices = [{ id: 'hdmi1', name: 'HDMI 1', port: 1 }];
+    // Inputs off for the bar: the row is the apps alone.
+    layout = { smoothScroll: false, homeBarInputs: false };
+    await page.goto(base + '/assets/homebar-app/index.html');
+    await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 16, null, { timeout: 3000 })
+      .catch(() => fail('Inputs switched off left the inputs on the bar'));
+    // Input names stay visible with app labels off.
     layout = { smoothScroll: false, showAppLabels: false };
     await page.goto(base + '/assets/homebar-app/index.html');
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 17 && !document.getElementById('caption').textContent);

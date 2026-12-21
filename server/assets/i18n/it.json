@@ -4364,6 +4364,8 @@
  "srv.habar.tooMany": {"from": "too many entities (max {max})", "text": "troppe entità (max {max})"},
  "srv.remoteKeys.haBar": {"from": "Home Assistant bar", "text": "Barra Home Assistant"},
  "srv.remoteKeys.haBarInstall": {"from": "The Home Assistant bar could not be put on the TV. Try again in a moment.", "text": "Impossibile installare la barra Home Assistant sul TV. Riprova tra poco."},
+ "home.bar.inputs": {"from": "Inputs", "text": "Ingressi"},
+ "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "Mostra i tuoi ingressi dopo le app in Glasshouse Bar. Glasshouse Home e la barra degli ingressi mantengono i propri."},
  "home.bar.haTile": {"from": "Home Assistant bar tile", "text": "Riquadro barra Home Assistant"},
  "home.bar.haTileDesc": {"from": "Adds a Home Assistant tile at the end of Glasshouse Bar to open the Home Assistant control bar.", "text": "Aggiunge un riquadro Home Assistant alla fine di Glasshouse Bar per aprire la barra di controllo di Home Assistant."},
  "home.ha.activated": {"from": "Activated", "text": "Attivata"},

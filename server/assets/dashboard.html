@@ -1394,6 +1394,9 @@ function glasshouseHomeRows(d) {
       r.push(homeSwitchRow(d, 'homeBarClock', t('home.bar.clock', 'Clock'),
         t('home.bar.clockDesc', 'Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.'),
         'homeBarClock', d.layout.homeBarClock !== false));
+      r.push(homeSwitchRow(d, 'homeBarInputs', t('home.bar.inputs', 'Inputs'),
+        t('home.bar.inputsDesc', 'Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.'),
+        'homeBarInputs', d.layout.homeBarInputs !== false));
     }
     if (barOn && d.haBarAvailable && d.layout) {
       r.push(homeSwitchRow(d, 'haBarInHomeBar', t('home.bar.haTile', 'Home Assistant bar tile'),
@@ -3976,6 +3979,8 @@ function activate() {
       return homeLayout({ haRow: !r.on });
     case 'homeBarClock':
       return homeLayout({ homeBarClock: !r.on });
+    case 'homeBarInputs':
+      return homeLayout({ homeBarInputs: !r.on });
     case 'homeBarHaTile':
       return homeLayout({ haBarInHomeBar: !r.on });
     case 'homeHideUnused':
