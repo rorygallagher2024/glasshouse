@@ -710,9 +710,10 @@ function setupHomeAssistant() {
     idlePowerOff.used();
     var action = topic.substring(mqttTopics.commands.length);
     var val = payload ? payload.trim() : '';
-    // Typed text can be a password, so only its length is logged.
+    // Typed text can be a password, and what an add-on is sent is between it
+    // and Home Assistant, so only their length is logged.
     console.log('mqtt: command received: ' + action + ' -> ' +
-                (action === 'keyboardText' ? (payload || '').length + ' characters' : val));
+                (action === 'keyboardText' || action === 'addon' ? (payload || '').length + ' characters' : val));
     if (action === 'input' && val) {
       pendingInput = { id: val, until: Date.now() + 10000 };
       /*
