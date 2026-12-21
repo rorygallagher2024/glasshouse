@@ -2,6 +2,8 @@
 
 Contributions are welcome. This guide outlines how to propose changes, write compatible code, and review pull requests.
 
+For larger changes, please discuss the scope in an issue first. Ideas on the [roadmap](ROADMAP.md) may change or be dropped, and listing an idea does not guarantee acceptance of a pull request.
+
 For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
 
 ## Core principles
