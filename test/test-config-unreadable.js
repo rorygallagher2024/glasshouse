@@ -43,6 +43,13 @@ routes.writeSettings({ update: { check: true } }, function (err) {
       assert.ok(err3, 'refused');
       assert.ok(/could not be read/.test(err3.message), err3.message);
       assert.strictEqual(fs.readFileSync(CFG, 'utf8'), broken, 'left as it was');
+      // Even a file repaired on disk stays untouched until the next start.
+      fs.writeFileSync(CFG, '{}');
+      routes.init({ configFile: CFG, configUnavailable: true });
+      routes.writeSettings({ update: { check: true } }, function (err4) {
+        assert.ok(err4);
+        assert.strictEqual(fs.readFileSync(CFG, 'utf8'), '{}');
+      });
       fs.unlinkSync(CFG);
       fs.rmdirSync(dir);
       console.log('ALL test-config-unreadable.js assertions passed!');

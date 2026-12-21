@@ -5,6 +5,14 @@ This server has **no authentication by default**, and binds dual-stack to
 your network. Anyone who can reach the port can use every enabled control. On a home LAN that is usually the point; understand
 it before exposing it more widely.
 
+## A configuration error at startup
+
+If Glasshouse cannot read an existing configuration or the file named by
+`--config`, the dashboard answers only on the TV. Controls, power commands
+and settings saves stay disabled. Check `tvweb.log`, correct the file and
+restart Glasshouse. A new installation without a configuration still uses
+the defaults above.
+
 ## The basics
 
 - **Set a token.** Put `"token": "something-long"` in `config.json` and every

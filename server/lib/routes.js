@@ -73,6 +73,7 @@ function parseUrl(reqUrl) {
 
 var config = {};
 var configFilePath = '';
+var configUnavailable = false;
 /** @type {typeof import('./controls')} */
 var controlsModule = null;
 /** @type {typeof import('./pointer')} */
@@ -303,11 +304,12 @@ function setupPending() {
  * into {} would replace the whole file with that one setting.
  */
 function readConfigFile() {
+  if (configUnavailable) return null;
   if (!configFilePath || !fs.existsSync(configFilePath)) return {};
   try {
     return JSON.parse(fs.readFileSync(configFilePath, 'utf8'));
   } catch (e) {
-    console.error('config: could not read ' + configFilePath + ': ' + e.message);
+    console.error('config: could not read ' + configFilePath);
     return null;
   }
 }
@@ -1894,6 +1896,7 @@ function init(opts) {
   opts = opts || {};
   if (opts.config) config = opts.config;
   if (opts.configFile) configFilePath = opts.configFile;
+  configUnavailable = !!opts.configUnavailable;
   if (opts.controls) controlsModule = opts.controls;
   if (opts.pointer) pointerModule = opts.pointer;
   if (opts.telemetry) telemetryModule = opts.telemetry;
