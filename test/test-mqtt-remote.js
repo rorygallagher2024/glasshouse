@@ -11,10 +11,10 @@ var vm = require('vm');
 
 console.log('Running test-mqtt-remote.js ...');
 
-var source = fs.readFileSync(path.join(__dirname, '../server/tvweb.js'), 'utf8');
+var source = fs.readFileSync(path.join(__dirname, '../server/lib/mqtt-bridge.js'), 'utf8');
 var start = source.indexOf("  mqttClient.on('message', function(topic, payload)");
 var end = source.indexOf('\n  /*\n   * A connection attempt', start);
-assert.ok(start > 0 && end > start, 'the MQTT command handler is found in tvweb.js');
+assert.ok(start > 0 && end > start, 'the MQTT command handler is found in mqtt-bridge.js');
 
 var handler, keys = [], timers = [], uses = 0;
 vm.runInNewContext(source.slice(start, end), {

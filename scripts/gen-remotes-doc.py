@@ -60,6 +60,8 @@ def render():
         w('<a id="%s"></a>' % r['id'].lower())
         w('')
         facts = ['Reported by the TV as %s (%s).' % (', '.join('`%s`' % n for n in r['names']), r['nameEvidence'])]
+        if r.get('countries'):
+            facts.append('This entry is for TVs set to %s; the TV\'s country picks between remotes reported under the same name.' % ', '.join('`%s`' % c for c in r['countries']))
         if r['year']:
             facts.append('From %s.' % r['year'])
         if r['numberKeys'] is True:

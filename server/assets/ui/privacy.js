@@ -275,7 +275,9 @@ async function loadLocalCheck(change) {
       st=await resp.json();
       if(id!==localCheckRequest) return;
       box.hidden=st.supported===false;
-      if(box.hidden) return;
+      q('local-check-dns-only').hidden=st.dnsOnly!==true;
+      ['local-check-modes','local-check-row','local-check-details'].forEach(id=>{ const el=q(id); if(el) el.hidden=st.supported===false; });
+      if(st.supported===false) return;
       q('local-check-custom').hidden=st.customSupported===false;
     } finally {clearTimeout(timeout);}
     if(animation) await animation;
@@ -295,12 +297,13 @@ async function loadLocalCheck(change) {
     const warning=q('local-check-dns-warning');
     if(warning) warning.hidden=!(st.enabled && !custom && st.dnsIssue);
     const n=st.network || {};
+    const reachable=n.http==null?n.internet:n.http;
     const busy=!!st.pending;
     const background=!busy && !!n.checking;
-    const retrying=background && n.http===false;
+    const retrying=background && reachable===false;
     const time=ts=>ts ? new Date(ts).toLocaleTimeString(I18N.lang()) : '—';
     const badge=(text,cls)=>'<span class="pill '+cls+'">'+esc(text)+'</span>';
-    const online=n.state==='online' && n.http===true;
+    const online=n.state==='online' && reachable===true;
     const local=st.enabled && st.ready && st.last && st.recent!==false && online;
     const active=st.enabled && st.ready && online && st.last && !local;
     const checkFailed=custom && st.result && !st.result.ok;
@@ -316,7 +319,7 @@ async function loadLocalCheck(change) {
     const detail=checkFailed?urlMessage(st.result):custom && st.error && !st.dnsIssue?t('pv.customCheck.unavailable', 'Check unavailable. Check your network settings.'):st.enabled && st.dnsIssue?t('pv.connectivity.dnsError', 'Unable to resolve the LG test address.'):
       st.enabled && st.error?t('pv.connectivity.error', 'Simulation unavailable. Check your network connection.'):
       waiting?t('pv.connectivity.waiting', 'Waiting for webOS to confirm the connection…'):unverified?t('pv.connectivity.tryAgain', 'webOS has not confirmed the connection. Select “Check now” to try again.'):background?t('pv.connectivity.background', 'webOS is checking the connection in the background.'):when;
-    const mode=custom && (local || active)?'online':waiting || retrying?'retry':unverified?'failed':busy?'unknown':local?'local':active?'active':online?'online':n.http===false?'failed':'unknown';
+    const mode=custom && (local || active)?'online':waiting || retrying?'retry':unverified?'failed':busy?'unknown':local?'local':active?'active':online?'online':reachable===false?'failed':'unknown';
     const success=mode==='local' || mode==='online' || mode==='active';
     const result=success?'<span style="color:#30de61">OK · '+esc(status)+'</span>':
       waiting || unverified || n.state==='ready'?'<span style="color:var(--cand)">'+esc(status)+'</span>':esc(status);

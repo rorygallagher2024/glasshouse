@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glasshouse Settings</title>
+<style>html,body{margin:0;background:transparent}</style>
+</head>
+<body>
+<script>
+/*
+ * Glasshouse Settings app wrapper (lib/settingsbar.js): loads
+ * assets/settingsbar.html from the Glasshouse server so POST actions stay
+ * same-origin and can use the bundled font and server-side translations.
+ * Strict ES5: the TV's own browser runs it.
+ */
+(function () {
+  var PORT = 8080;                // tvweb:port
+  var BASE = 'http://localhost:' + PORT;
+  var tries = 0;
+  var launch = {};
+  try { launch = JSON.parse((window.PalmSystem && window.PalmSystem.launchParams) || '{}') || {}; } catch (e) {}
+  var preloadQ = launch.preload ? '&preload=1' : '';
+
+  function probe() {
+    tries++;
+    var x = new XMLHttpRequest();
+    x.open('GET', BASE + '/api/settingsbar/page?t=' + Date.now(), true);
+    x.timeout = 2500;
+    x.onload = function () {
+      if (x.status === 200) {
+        location.replace(BASE + '/assets/settingsbar.html?t=' + Date.now() + preloadQ);
+      } else if (tries < 6) {
+        setTimeout(probe, 400);
+      } else if (!document.hidden) {
+        window.close();
+      }
+    };
+    x.onerror = x.ontimeout = function () {
+      if (tries < 6) setTimeout(probe, 400);
+      else if (!document.hidden) window.close();
+    };
+    x.send();
+  }
+  probe();
+})();
+</script>
+</body>
+</html>

@@ -480,6 +480,8 @@ step('Guide opens Glasshouse Home\'s guide where LG\'s key handler can be change
   rk.getRemoteKeys(function (r) {
     var guide = r.keys.filter(function (k) { return k.key === 'guide'; })[0];
     assert.strictEqual(guide.homeGuide, true);
+    assert.strictEqual(guide.guideInputs, 'lg', 'on Live TV and HDMI the TV opens its own guide, on a build without that change (#1615)');
+    assert.ok(r.keys.every(function (k) { return k.key === 'guide' || !k.guideInputs; }), 'a note for the Guide key only');
     assert.ok(r.keys.every(function (k) { return k.key === 'guide' || k.key === 'input' || !k.homeGuide; }), 'only the Guide key');
     assert.deepEqual(r.choices.filter(function (c) { return c.kind === 'guide'; }).map(function (c) { return c.id; }), ['action:homeGuide']);
     set('guide', 'open', 'action:homeGuide', function () {
@@ -500,6 +502,7 @@ step('Guide opens Glasshouse Home\'s guide where LG\'s key handler can be change
           lab.homeOn = false;
           rk.getRemoteKeys(function (r2) {
             assert.strictEqual(r2.keys.filter(function (k) { return k.key === 'guide'; })[0].homeGuide, undefined);
+            assert.strictEqual(r2.keys.filter(function (k) { return k.key === 'guide'; })[0].guideInputs, 'lg', 'and without the IPTV guide');
             assert.strictEqual(r2.choices.filter(function (c) { return c.kind === 'guide'; }).length, 0);
             rk.ensure(function () {
               assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], TV_GUIDE);
@@ -1224,7 +1227,7 @@ step('the JavaScript filter leaves out the keys only webOS 11 offers, and has ?,
   next();
 });
 
-step('the AI and Alexa buttons can open the input bar, which a press launches', function (next) {
+step('the AI, Alexa and Home Hub buttons can open the input bar, which a press launches', function (next) {
   freshTv();
   var barApp = [];
   var opts = {};
@@ -1235,7 +1238,7 @@ step('the AI and Alexa buttons can open the input bar, which a press launches', 
   rk.init(opts);
   rk.getRemoteKeys(function (r) {
     var offered = r.keys.filter(function (k) { return k.inputBar; }).map(function (k) { return k.key; }).sort();
-    assert.deepEqual(offered, ['ai', 'alexa']);
+    assert.deepEqual(offered, ['ai', 'alexa', 'homehub']);
     assert.ok(r.choices.some(function (c) { return c.id === 'com.tvweb.inputbar' && c.kind === 'inputbar'; }));
     set('ai', 'open', 'com.tvweb.inputbar', function () {
       assert.deepEqual(barApp, ['install']);
@@ -1243,11 +1246,17 @@ step('the AI and Alexa buttons can open the input bar, which a press launches', 
       logLine(AI_LINE);
       until(function () { return launched.length > 0; }, 2000, function () {
         assert.deepEqual(launched, ['com.tvweb.inputbar']);
-        rk.setRemoteKey('netflix', 'open', 'com.tvweb.inputbar', function (res) {
-          assert.ok(!res.ok, 'a streaming button is not offered the bar');
-          set('ai', 'lg', '', function () {
-            rk.init(initOpts);
-            next();
+        set('homehub', 'open', 'com.tvweb.inputbar', function () {
+          assert.deepEqual(tv.configs['com.webos.keyaction.inputHub'], { action: 'launch', id: 'com.tvweb.inputbar' });
+          rk.setRemoteKey('netflix', 'open', 'com.tvweb.inputbar', function (res) {
+            assert.ok(!res.ok, 'a streaming button is not offered the bar');
+            set('ai', 'lg', '', function () {
+              set('homehub', 'lg', '', function () {
+                assert.strictEqual(barApp[barApp.length - 1], 'remove');
+                rk.init(initOpts);
+                next();
+              });
+            });
           });
         });
       });

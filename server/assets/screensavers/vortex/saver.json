@@ -16,7 +16,8 @@
     "sr": "Vrtlog",
     "sv": "Virvel",
     "tr": "Girdap",
-    "vi": "Xoáy sáng"
+    "vi": "Xoáy sáng",
+    "nl": "Draaikolk"
   },
   "description": {
     "en": "Whirlwinds of light spiraling up swaying funnels on black.",
@@ -33,7 +34,8 @@
     "sr": "Svetlosni vihori koji se spiralno podižu uz lelujave levke na crnoj pozadini.",
     "sv": "Virvelvindar av ljus som spiralar upp i svajande trattar på svart.",
     "tr": "Siyah üzerinde sallanan hunilerden yukarı sarmallanan ışık hortumları.",
-    "vi": "Những cơn lốc ánh sáng xoắn ốc bay lên trong các phễu chao đảo trên nền đen."
+    "vi": "Những cơn lốc ánh sáng xoắn ốc bay lên trong các phễu chao đảo trên nền đen.",
+    "nl": "Wervelwinden van licht die spiraalsgewijs omhoog draaien langs wiegende trechters op zwart."
   },
   "license": "MIT",
   "uses": [

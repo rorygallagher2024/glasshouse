@@ -35,7 +35,7 @@ var FEATURES = {
   // a report names the one it came from.
   inputBar: {
     title: 'Glasshouse Bar and the input bar',
-    parts: ['The input bar', 'Glasshouse Bar'],
+    parts: ['The input bar', 'Glasshouse Bar', 'Glasshouse Settings'],
     tried: [4, 5, 6, 7, 9, 10],
     from: 4,
     upTo: 10,

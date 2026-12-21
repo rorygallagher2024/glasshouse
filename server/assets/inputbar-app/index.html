@@ -17,21 +17,32 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
 #tiles{display:inline-block;white-space:nowrap;font-size:0;padding:14px 16px;border-radius:52px;
-  background:linear-gradient(160deg,#2a3540,#0c121b 58%,#181f29);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+  background:linear-gradient(160deg,#303236,#111214 58%,#18191b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
 .tile{display:inline-block;vertical-align:top;position:relative;width:322px;height:120px;margin:10px;padding:0 20px;
-  border-radius:28px;text-align:left;background:#252e39;color:#fff;border:2px solid rgba(255,255,255,.08);
+  border-radius:28px;text-align:left;background:#232528;color:#fff;border:2px solid rgba(255,255,255,.08);
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
-.tile.focus{background:#fafbfd;color:#101820;border-color:#fff;-webkit-transform:scale(1.04);transform:scale(1.04)}
+.blue-grey #tiles{background:linear-gradient(160deg,#2a3540,#0c121b 58%,#181f29)}
+.blue-grey .tile{background:#252e39}
+/* The B8 repaints the icon and text on every colour change. Composite the
+   two appearances while the bar is open instead. */
+.on .tile{will-change:transform}
+.on .selected{will-change:opacity}
+.tile.focus{-webkit-transform:scale(1.04);transform:scale(1.04)}
 #tiles.fast .tile{-webkit-transition:none;transition:none}
-.transparent #tiles{background:rgba(12,18,27,.38)}
-.transparent .tile:not(.focus){background:rgba(37,46,57,.72)}
+.transparent #tiles{background:rgba(17,18,20,.38)}
+.transparent .tile{background:rgba(35,37,40,.72)}
+.blue-grey .transparent #tiles{background:rgba(12,18,27,.38)}
+.blue-grey .transparent .tile{background:rgba(37,46,57,.72)}
 .tile .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
 .dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:52px;height:52px;margin-right:18px}
 .dico svg{display:block;width:100%;height:100%}
 .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 .nm{font-size:26px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .path{font-size:20px;color:#d0d9e6;margin-top:4px;white-space:nowrap}
-.focus .path{color:#2c4053}
+.tile .selected{position:absolute;left:-2px;top:-2px;right:-2px;bottom:-2px;height:auto;
+  border:2px solid #fff;border-radius:inherit;padding:0 20px;background:#fafbfd;color:#101820;opacity:0;pointer-events:none}
+.focus .selected{opacity:1}
+.selected .path{color:#2c4053}
 .tile.now:after{content:"";position:absolute;left:50%;bottom:8px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
 .tile.now.focus:after{background:#007953}
 .tworow #shade{height:560px}
@@ -129,10 +140,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .vend #vheard{margin-top:22px;font-size:34px;color:#b8b8bc}
 #vreply{margin:18px auto 0;max-width:1560px;font-size:46px;line-height:1.25;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.switching #bar{display:none}
+.switching #shade{opacity:1;height:580px}
 </style>
+<link rel="stylesheet" href="switcher.css">
 </head>
 <body>
 <div id="shade"></div>
+<script src="switcher.js"></script>
+
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
 <div id="osd"><div class="oico"><svg class="ovol" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="owave" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="omute" d="M31 19l10 10M41 19l-10 10"/></svg><svg class="osun" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
@@ -345,6 +361,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function close() {
     if (closing) return;
     closing = true;
+    if (switching) clearSwitcher();
     clearTimeout(switchTimer);
     document.body.className = bodyClass(false);
     setTimeout(function () { if (closing) window.close(); }, 160);
@@ -352,7 +369,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function stillThere() {
     clearTimeout(idle);
     var onNow = isSoleOn(list[focus]);
-    idle = setTimeout(close, onNow ? IDLE_ON_NOW_MS : IDLE_MS);
+    idle = setTimeout(close, switching ? 12000 : onNow ? IDLE_ON_NOW_MS : IDLE_MS);
   }
 
   // The inputs as Glasshouse Home's Inputs row has them: its order, less the
@@ -382,6 +399,26 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
              kind: d.kind || null, appId: d.appId || null, deviceId: d.deviceId || null,
              icon: window.glasshouseDevIcon(d) };
   }
+  function previousTile(current, inputs, apps, words) {
+    var id = current && current.previousCard;
+    if (!id || id === current.appId || current.behindHome || current.homeInFront) return null;
+    var match = /^com\.webos\.app\.(hdmi[0-9]+)$/.exec(id);
+    var target;
+    if (match || id === 'com.webos.app.livetv') {
+      var found = inputs.filter(function (d) { return match ? d.input === match[1] : d.tuner; });
+      // A port shared by receiver devices does not identify which one was used.
+      if (found.length !== 1) return null;
+      target = found[0].name;
+    } else {
+      (apps || []).forEach(function (a) {
+        if (a.id === id && !a.overlay) target = a.title;
+      });
+    }
+    if (!target) return null;
+    return { id: 'previous:' + id, appId: id, previous: true, name: target,
+      kindText: words.backTo || 'Back to',
+      icon: '<i class="dico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 10l6 6M3 10h12a5 5 0 0 1 0 10h-3"/></svg></i>' };
+  }
   var tileNodes = [], lastMove = 0;
   function tileClass(i) {
     return 'tile' + (i === focus ? ' focus' : '') + (isOn(list[i]) ? ' now' : '');
@@ -394,14 +431,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     list.forEach(function (e, i) {
       if (twoRow && i === cols) html += '<br>';
       var cls = tileClass(i);
-      var sub = e.kind === 'dms' || e.kind === 'component' ? e.kindText
+      var sub = e.previous || e.kind === 'dms' || e.kind === 'component' ? e.kindText
         : e.kind === 'usb' ? 'USB'
         : e.kind === 'av' ? 'AV'
         : (e.tuner || e.kind) ? ''
         : 'HDMI ' + e.port;
-      html += '<div class="' + cls + '" data-i="' + i + '"' + style + '><div class="head">' + e.icon +
-        '<div class="txt"><div class="nm">' + esc(e.name) + '</div>' +
-        (sub ? '<div class="path">' + esc(sub) + '</div>' : '') + '</div></div></div>';
+      var name = '<div class="nm">' + esc(e.name) + '</div>';
+      var detail = sub ? '<div class="path">' + esc(sub) + '</div>' : '';
+      var label = e.icon + '<div class="txt">' + (e.previous ? detail + name : name + detail) + '</div>';
+      html += '<div class="' + cls + '" data-i="' + i + '"' + style + '>' +
+        '<div class="head">' + label + '</div>' +
+        '<div class="head selected" aria-hidden="true">' + label + '</div></div>';
     });
     $('tiles').innerHTML = html;
     tileNodes = $('tiles').querySelectorAll('.tile');
@@ -426,7 +466,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     stillThere();
     // Switch on OK (Inputs tab): stepping only picks an input (#1532).
-    if (byKey && !switchOnOk && !isSoleOn(list[focus])) switchTimer = setTimeout(choose, SWITCH_MS);
+    if (byKey && !switchOnOk && !list[focus].previous && !isSoleOn(list[focus])) switchTimer = setTimeout(choose, SWITCH_MS);
   }
   function choose() {
     clearTimeout(switchTimer);
@@ -524,8 +564,50 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       });
     }, VOICE_POLL_MS);
   }
+  var switching = false;
+  var strip = window.GlasshouseSwitcher({
+    base: BASE, esc: esc, close: close, activity: stillThere,
+    pause: function () { clearTimeout(idle); },
+    launch: function (card) {
+      close();
+      callService('luna://com.webos.applicationManager/launch', { id: card.id, params: {} }, function () {});
+    }
+  });
+  function clearSwitcher() {
+    switching = false;
+    strip.clear();
+  }
+  function showSwitcher() {
+    if (switching) return strip.step(1);
+    clearTimeout(idle);
+    clearTimeout(switchTimer);
+    clearTimeout(osdCloseTimer);
+    clearTimeout(osdTimer);
+    clearInterval(osdPoll);
+    clearTimeout(vTimer);
+    clearInterval(vPoll);
+    osdOpen = vOpen = closing = false;
+    switching = true;
+    strip.clear();
+    var seq = ++openSequence;
+    document.body.className = '';
+    getJson(BASE + '/api/home/switcher', function (data) {
+      if (!switching || seq !== openSequence) return;
+      if (!data || !data.ok) return close();
+      document.documentElement.classList.toggle('blue-grey', data.surfaceTone === 'blue-grey');
+      document.body.className = 'switching' + (data.transparent ? ' transparent' : '');
+      strip.show(data);
+    });
+  }
+  document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (e) {
+    if (!switching) return;
+    var step = e.deltaY !== undefined ? e.deltaY : -e.wheelDelta;
+    if (step) strip.step(step);
+    e.preventDefault();
+  });
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    if (switching) { e.preventDefault(); strip.key(k); return; }
     // The voice card takes no keys: Back closes it, the rest are left alone.
     if (vOpen) {
       if (k === KEY.back || k === KEY.backspace) voiceClose();
@@ -578,9 +660,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     choose();
   });
   var CACHE = 'glasshouse.inputbar';
-  var moved = false, waiting = 0, now = null, cat = null;
+  var moved = false, waiting = 0, now = null, cat = null, openSequence = 0;
   function focusOn() {
     focus = 0;
+    if (list[0] && list[0].previous) return;
     for (var i = 0; i < list.length; i++) if (isLast(list[i])) { focus = i; break; }
   }
   function show(reuse) {
@@ -598,14 +681,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (!cat || !window.glasshouseDevIcon) { if (!list.length) close(); return; }
     var words = cat.text || {};
     var fresh = inputsFrom(cat).map(function (d) { return entry(d, words); });
+    var previousEnabled = !!(cat.layout && cat.layout.inputBarPrevious);
+    var back = previousEnabled && previousTile(now, fresh, cat.apps, words);
+    if (back) fresh.unshift(back);
     if (!fresh.length) return close();
     var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : null);
     var devs = now && now.kind === 'input' && Array.isArray(now.devices) ? now.devices : null;
     var under = !!now && now.behindHome === true;
+    var blueGrey = !!cat.layout && cat.layout.surfaceTone === 'blue-grey';
+    document.documentElement.classList.toggle('blue-grey', blueGrey);
     var trans = !!(cat.layout && cat.layout.inputBarTransparent);
     switchOnOk = !!(cat.layout && cat.layout.inputBarSwitchOnOk);
     var same = JSON.stringify(fresh) === JSON.stringify(list) && port === onPort && JSON.stringify(devs) === JSON.stringify(onDevs) && under === underHome && trans === isTransparent;
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, switchOnOk: switchOnOk })); } catch (e) {}
+    // Never persist a viewing destination or accept OK on a stale shortcut.
+    try {
+      if (previousEnabled) window.localStorage.removeItem(CACHE);
+      else window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, blueGrey: blueGrey, switchOnOk: switchOnOk }));
+    } catch (e) {}
     if (same && /\bon\b/.test(document.body.className)) return;
     // Moved already: the focus stays on the same input where it is still there.
     var keepId = moved && list[focus] ? list[focus].id : null;
@@ -616,6 +708,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     isTransparent = trans;
     focusOn();
     if (keepId) for (var i = 0; i < list.length; i++) if (list[i].id === keepId) focus = i;
+    if (list[focus].previous) clearTimeout(switchTimer);
     show();
   }
 
@@ -625,11 +718,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
    * time the kept-alive app is opened after closing.
    */
   function start() {
+    var sequence = ++openSequence;
     clearTimeout(switchTimer);
     closing = false;
     moved = false;
     // The kept-alive window already has the most recent row and its icons.
-    if (tileNodes.length) {
+    if (cat && cat.layout && cat.layout.inputBarPrevious) {
+      list = [];
+      tileNodes = [];
+      $('tiles').innerHTML = '';
+      document.body.className = '';
+    } else if (tileNodes.length) {
       var previous = focus;
       focusOn();
       if (previous !== focus) {
@@ -645,6 +744,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           onPort = kept.onPort;
           onDevs = Array.isArray(kept.onDevs) ? kept.onDevs : null;
           underHome = kept.underHome === true;
+          document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
           isTransparent = kept.transparent === true;
           switchOnOk = kept.switchOnOk === true;
           focusOn();
@@ -658,12 +758,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     waiting = window.glasshouseDevIcon ? 2 : 3;
     if (!window.glasshouseDevIcon) {
       var icons = document.createElement('script');
-      icons.onload = icons.onerror = ready;
+      icons.onload = icons.onerror = function () { if (sequence === openSequence) ready(); };
       icons.src = BASE + '/assets/devicons.js';
       document.head.appendChild(icons);
     }
-    getJson(BASE + '/api/home/now', function (j) { now = j; ready(); });
-    getJson(BASE + '/api/home/catalogue', function (j) { cat = j; ready(); });
+    getJson(BASE + '/api/home/now?inputbar=1', function (j) { if (sequence === openSequence) { now = j; ready(); } });
+    getJson(BASE + '/api/home/catalogue', function (j) { if (sequence === openSequence) { cat = j; ready(); } });
   }
 
   /*
@@ -683,6 +783,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // key's, which draws the level bar instead.
   document.addEventListener('webOSRelaunch', function (e) {
     var p = launchParamsNow(e);
+    if (p.glasshouse === 'switcher') { idleUntilOpened = false; return showSwitcher(); }
+    if (switching) { clearSwitcher(); idleUntilOpened = true; }
     if (p.glasshouse === 'osd') { idleUntilOpened = false; return osdShow(p); }
     if (p.glasshouse === 'voice') { idleUntilOpened = false; return voiceShow(); }
     // The Input key pressed while the level bar is up: the level bar goes, the input bar opens.
@@ -699,7 +801,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     else setFocus(focus + 1, true);
   });
   var firstParams = launchParamsNow(null);
-  if (firstParams.glasshouse === 'osd') {
+  if (firstParams.glasshouse === 'switcher') {
+    idleUntilOpened = false;
+    showSwitcher();
+  } else if (firstParams.glasshouse === 'osd') {
     idleUntilOpened = false;
     osdShow(firstParams);
   } else if (firstParams.glasshouse === 'voice') {

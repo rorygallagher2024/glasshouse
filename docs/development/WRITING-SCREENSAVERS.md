@@ -153,7 +153,7 @@ for a picture that can run for hours on an OLED:
 
 * mostly black, with small bright parts;
 * always moving, over the whole screen, with nothing in a fixed place;
-* colors that turn over time, and a random start each run;
+* a random start each run, with changing colors for generative art or a [chosen color](design-language.md#screen-savers) for clocks and readings.
 * dim enough at 65% for a dark room;
 * no sound and no network;
 * light on the TV: about 20% of one CPU core, 30 updates a second from a

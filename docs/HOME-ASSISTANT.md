@@ -189,7 +189,11 @@ Custom QML screen savers added on the TV can read Home Assistant entities too. E
 
 The bar shows a centred row of cards. The selected card turns white. Coloured bars show levels such as brightness and blind position.
 
-![Floating Home Assistant bar with a lamp selected and its brightness at 70%](screenshots/ha-bar-floating.jpg)
+The [Home tab](dashboard/home.md#home-customisation) has a shared **Transparent bars** switch. Active devices keep their state colours.
+
+| Default | Transparent bars |
+| --- | --- |
+| ![Floating Home Assistant bar with a lamp selected and its brightness at 70%](screenshots/ha-bar-floating.jpg) | ![Home Assistant bar with the picture visible through the background](screenshots/ha-bar-transparent.jpg) |
 
 ![Home Assistant control bar settings on the Home Assistant tab: adding an entity, Open on TV and Preview, and Button hints on the left, and the five entities on the bar, with their labels and order, on the right](screenshots/ha-bar-settings.png)
 
@@ -456,7 +460,7 @@ action:
 ```
 
 ### 8. Ask a question on the TV
-`<topicPrefix>/command/ask` shows a question over the picture with a button for each answer, chosen with the remote's arrows and OK or with the pointer. Back dismisses it, and it goes away by itself after `timeout` seconds (30 unless given, at most 600). The question's app is put on the TV the first time one is asked, which takes a few seconds; after that it opens at once. A question with no `options` gets Yes and No in the TV's language. `keyDelay`, in seconds up to 10, has it ignore the remote for that long after it comes up, so a key pressed for the app behind it neither answers nor dismisses it. A ring in the card's corner fills up meanwhile and the buttons stay dimmed; then the ring goes. Like the other commands, it is refused when control is switched off in `config.json`.
+`<topicPrefix>/command/ask` shows a question over the picture with a button for each answer, chosen with the remote's arrows and OK or with the pointer. Back dismisses it, and it goes away by itself after `timeout` seconds (30 unless given, at most 600). The question's app is put on the TV the first time one is asked, which takes a few seconds; after that it opens at once. A question with no `options` gets Yes and No in the TV's language. `keyDelay`, in seconds up to 10, has it ignore the remote for that long after it comes up, so a key pressed for the app behind it neither answers nor dismisses it. A ring in the card's corner fills up meanwhile and the buttons stay dimmed; then the ring goes. `"look": "corner"` draws it as a smaller card in the bottom right corner with Glasshouse's mark, as the question about a new release is, instead of the card in the middle of the screen. Like the other commands, it is refused when control is switched off in `config.json`.
 
 ![A question over the TV's picture, Turn the lights on?, with Yes focused, No beside it, and the time left as a bar under them](screenshots/ha-question.jpg)
 

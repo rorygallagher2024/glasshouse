@@ -1,0 +1,215 @@
+'use strict';
+/*
+ * lib/iptv-icy.js - lightweight on-demand ICY (Shoutcast/Icecast) Now Playing
+ * metadata probe for internet radio streams.
+ *
+ * Sends a single short-lived GET with Icy-MetaData: 1, reads at most one
+ * icy-metaint audio interval + its metadata block (~16 KB), parses
+ * StreamTitle='Artist - Track', and aborts the socket immediately. Stations
+ * that do not advertise icy-metaint (e.g. HLS) are remembered as unsupported
+ * for 10 minutes so they are not probed repeatedly.
+ *
+ * Strict ES5: runs on node 0.10 / 0.12.
+ */
+var http = require('http');
+var https = require('https');
+var urlLib = require('url');
+var util = require('./util');
+
+var CACHE_TTL_MS = 12000;
+var UNSUPPORTED_TTL_MS = 10 * 60 * 1000;
+var DEFAULT_TIMEOUT_MS = 4000;
+var MAX_METAINT = 131072;
+var MAX_HOPS = 3;
+
+var cache = {};
+var inFlight = {};
+var nowFn = function () { return util.monotonicMs(); };
+var timeoutMs = DEFAULT_TIMEOUT_MS;
+
+function init(opts) {
+  opts = opts || {};
+  if (typeof opts.now === 'function') nowFn = opts.now;
+  if (typeof opts.timeoutMs === 'number') timeoutMs = opts.timeoutMs;
+}
+
+function clearCache() {
+  cache = {};
+}
+
+function decodeTitle(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, '\'')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function parseIcyMeta(buf) {
+  if (!buf || !buf.length) return { raw: '', artist: '', title: '' };
+  var s = buf.toString('utf8').replace(/\0+$/g, '').trim();
+  if (!s) return { raw: '', artist: '', title: '' };
+  var m = /StreamTitle='([\s\S]*?)'(?:;|$)/i.exec(s);
+  if (!m) return { raw: '', artist: '', title: '' };
+  var raw = decodeTitle(m[1]);
+  if (!raw || raw === '-' || /^unknown$/i.test(raw)) return { raw: '', artist: '', title: '' };
+  var sep = raw.indexOf(' - ');
+  if (sep > 0 && sep + 3 < raw.length) {
+    var artist = raw.slice(0, sep).trim();
+    var title = raw.slice(sep + 3).trim();
+    if (artist && title) return { raw: raw, artist: artist, title: title };
+  }
+  return { raw: raw, artist: '', title: raw };
+}
+
+function probe(url, cb) {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || /\.m3u8(\?|$)/i.test(url)) {
+    return cb({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 });
+  }
+  var now = nowFn();
+  var hit = Object.prototype.hasOwnProperty.call(cache, url) ? cache[url] : null;
+  if (hit) {
+    var ttl = hit.data.supported ? CACHE_TTL_MS : UNSUPPORTED_TTL_MS;
+    if (now - hit.at < ttl) return cb(hit.data);
+  }
+  if (Object.prototype.hasOwnProperty.call(inFlight, url)) {
+    inFlight[url].push(cb);
+    return;
+  }
+  inFlight[url] = [cb];
+
+  function finish(data, save) {
+    if (save !== false) cache[url] = { at: nowFn(), data: data };
+    var waiters = inFlight[url] || [];
+    delete inFlight[url];
+    for (var i = 0; i < waiters.length; i++) waiters[i](data);
+  }
+
+  function requestHop(link, hops) {
+    var u = urlLib.parse(link);
+    var lib = u.protocol === 'https:' ? https : u.protocol === 'http:' ? http : null;
+    if (!lib || !u.hostname) {
+      return finish({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 }, false);
+    }
+    var settled = false;
+    var req = null;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      try { if (req) req.abort(); } catch (e) {}
+      finish({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 }, false);
+    }, timeoutMs);
+    if (timer.unref) timer.unref();
+
+    function stop(data, save) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { if (req) req.abort(); } catch (e) {}
+      finish(data, save);
+    }
+
+    var opts = {
+      hostname: u.hostname,
+      port: u.port || (lib === https ? 443 : 80),
+      path: u.path || '/',
+      method: 'GET',
+      agent: false,
+      headers: {
+        'Icy-MetaData': '1',
+        'User-Agent': 'Glasshouse',
+        'Connection': 'close'
+      }
+    };
+    if (lib === https) {
+      opts.servername = u.hostname;
+      // Node 0.10/0.12 on webOS 2-5 lacks modern roots (ISRG Root X1); ICY probes send no credentials.
+      if (parseInt(process.versions.node, 10) < 12) opts.rejectUnauthorized = false;
+    }
+
+    req = lib.request(opts, function (res) {
+      if (settled) { res.resume(); return; }
+      var loc = res.headers && res.headers.location;
+      if (res.statusCode >= 300 && res.statusCode < 400 && loc && hops < MAX_HOPS) {
+        settled = true;
+        clearTimeout(timer);
+        res.resume();
+        return requestHop(urlLib.resolve(link, String(loc)), hops + 1);
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return stop({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 }, false);
+      }
+      var br = parseInt(String(res.headers['icy-br'] || ''), 10);
+      if (isNaN(br) || br < 0 || br > 10000) br = 0;
+      var metaint = parseInt(String(res.headers['icy-metaint'] || ''), 10);
+      if (isNaN(metaint) || metaint <= 0 || metaint > MAX_METAINT) {
+        res.resume();
+        return stop({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: br }, true);
+      }
+
+      var skipped = 0;
+      var metaNeed = -1;
+      var metaChunks = [];
+      var metaGot = 0;
+
+      res.on('data', function (chunk) {
+        if (settled || !chunk || !chunk.length) return;
+        var off = 0;
+        if (skipped < metaint) {
+          var take = Math.min(chunk.length, metaint - skipped);
+          skipped += take;
+          off += take;
+          if (off >= chunk.length) return;
+        }
+        if (metaNeed === -1) {
+          metaNeed = chunk[off] * 16;
+          off += 1;
+          if (metaNeed === 0) {
+            return stop({ ok: true, supported: true, raw: '', artist: '', title: '', bitrate: br }, true);
+          }
+          if (off >= chunk.length) return;
+        }
+        var want = Math.min(chunk.length - off, metaNeed - metaGot);
+        if (want > 0) {
+          metaChunks.push(chunk.slice(off, off + want));
+          metaGot += want;
+        }
+        if (metaGot >= metaNeed) {
+          var parsed = parseIcyMeta(Buffer.concat(metaChunks, metaNeed));
+          return stop({
+            ok: true,
+            supported: true,
+            raw: parsed.raw,
+            artist: parsed.artist,
+            title: parsed.title,
+            bitrate: br
+          }, true);
+        }
+      });
+      res.on('end', function () {
+        stop({ ok: true, supported: true, raw: '', artist: '', title: '', bitrate: br }, false);
+      });
+      res.on('error', function () {
+        stop({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: br }, false);
+      });
+    });
+
+    req.on('error', function () {
+      stop({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 }, false);
+    });
+    req.end();
+  }
+
+  requestHop(url, 0);
+}
+
+module.exports = {
+  init: init,
+  clearCache: clearCache,
+  parseIcyMeta: parseIcyMeta,
+  probe: probe
+};

@@ -105,9 +105,11 @@ var LIVE_TV = 'com.webos.app.livetv';
 // on the Home screen, so not among the apps, and offered on its own.
 var HOME_APP = 'com.webos.app.home';
 // Glasshouse's input bar, an overlay app (assets/inputbar-app/).
+var appSwitcher = require('./app-switcher');
 var INPUT_BAR = 'com.tvweb.inputbar';
 var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
+var SETTINGS_BAR = 'com.tvweb.settingsbar';
 var IPTV_APP = 'com.tvweb.iptv';
 var INPUT_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + INPUT_BAR;
 // The separate app earlier Glasshouse Home builds installed, now removed; a key
@@ -138,9 +140,15 @@ var MEDIA_PREFIX = 'media:';
 var MEDIA_CODES = {
   ok: 28,
   play: 207, pause: 119, stop: 128, rewind: 168, fastForward: 208,
-  volumeUp: 115, volumeDown: 114, mute: 113
+  volumeUp: 115, volumeDown: 114, mute: 113,
+  red: 398, green: 399, yellow: 400, blue: 401
 };
-var MEDIA_ACTIONS = ['ok', 'play', 'pause', 'stop', 'rewind', 'fastForward', 'volumeUp', 'volumeDown', 'mute'];
+var MEDIA_ACTIONS = ['ok', 'play', 'pause', 'stop', 'rewind', 'fastForward', 'volumeUp', 'volumeDown', 'mute', 'red', 'green', 'yellow', 'blue'];
+var COLOR_MEDIA_ACTIONS = ['red', 'green', 'yellow', 'blue'];
+function isColorMedia(id) {
+  return typeof id === 'string' && id.indexOf(MEDIA_PREFIX) === 0 &&
+    COLOR_MEDIA_ACTIONS.indexOf(id.substring(MEDIA_PREFIX.length)) !== -1;
+}
 var MEDIA_REPEATS = { volumeUp: true, volumeDown: true };
 /*
  * Screen off, as the dashboard's: tvpower's turnOffScreen blanks the panel and
@@ -175,7 +183,7 @@ function isBrightnessAction(id) {
 var PICCAP_TOGGLE = 'action:piccap';
 // The actions webOS 11 answers from the log: LG's own action for the key is off.
 function isLoggedAction(id) {
-  return id === SCREEN_OFF || id === PICCAP_TOGGLE || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id);
+  return id === SCREEN_OFF || id === PICCAP_TOGGLE || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id) || isColorMedia(id);
 }
 // Wait for release to avoid sending more key events as standby starts.
 var POWER_OFF = 'action:powerOff';
@@ -372,6 +380,8 @@ var KEYS = [
   { key: 'textoption', lg: 'IR_KEY_TEXTOPTION', symbol: 'WebOS.Key_webOS_TextOption', title: 'T.Opt', filterOnly: true, fromPlugin: true },
   { key: 'livezoom', lg: 'IR_KEY_LIVE_ZOOM', symbol: 'WebOS.Key_webOS_LiveZoom', title: 'Live Zoom', filterOnly: true, fromPlugin: true },
   { key: 'ad', lg: 'IR_KEY_AD', symbol: 'WebOS.Key_webOS_AudioDescription', title: 'AD', filterOnly: true, fromPlugin: true },
+  // List / Guide beside 0 on remotes such as the MR21GC (Linux 787, XKB 795).
+  { key: 'programlist', lg: 'IR_KEY_PRLIST', symbol: 'WebOS.Key_webOS_ProgramList', title: 'List / Guide', filterOnly: true, fromPlugin: true },
   // The number keys. LG's own filter (systemUi.js handleMagicNumber) times
   // each: a press is passed on as the digit, and a 1 s hold opens what Quick
   // Access sets for it. Set here, the filter takes the key before LG's, so it
@@ -397,8 +407,10 @@ var KEYS = [
   // no channel key though every LG remote has them.
   { key: 'channelup', lg: 'IR_KEY_CH_UP', log: 'KEY_CHANNELUP', symbol: 'WebOS.Key_webOS_ChannelUp', title: 'Channel up', blockCode: 402, fromPlugin: true },
   { key: 'channeldown', lg: 'IR_KEY_CH_DOWN', log: 'KEY_CHANNELDOWN', symbol: 'WebOS.Key_webOS_ChannelDown', title: 'Channel down', blockCode: 403, fromPlugin: true },
+  { key: 'recent', symbol: 'WebOS.Key_webOS_Recent', title: 'Recent', filterOnly: true },
   { key: 'guide', lg: 'IR_KEY_GUIDE', log: 'KEY_GUIDE', symbol: 'WebOS.Key_webOS_TVGuide', title: 'Guide' },
   { key: 'input', lg: 'IR_KEY_TV_VIDEO', symbol: 'WebOS.Key_webOS_InputSource', title: 'Input' },
+  { key: 'settings', lg: 'IR_KEY_MENU', symbol: 'WebOS.Key_webOS_Settings', title: 'Settings' },
   { key: 'livetv', lg: 'IR_KEY_TV', symbol: 'WebOS.Key_webOS_InputTV', title: 'TV' },
   { key: 'search', lg: 'IR_KEY_SEARCH', symbol: 'Qt.Key_Search', title: 'Search' },
   { key: 'info', lg: 'IR_KEY_INFO', symbol: 'WebOS.Key_webOS_Info', title: 'Info' },
@@ -472,6 +484,9 @@ var haBarAppFn = null;
 var haBarAllowedFn = function () { return false; };
 var haBarKeySetFn = null;
 var haBarKeptFn = function () { return false; };
+var settingsBarAppFn = null;
+var settingsBarAllowedFn = function () { return false; };
+var settingsBarKeySetFn = null;
 // Whether the bar's app can be put on this TV and kept loaded, which the brightness keys' on-screen level needs.
 function barAvailable() { return !!barAppFn && barAllowedFn(); }
 var inputNames = null;
@@ -568,8 +583,12 @@ function init(opts) {
   haBarAllowedFn = typeof opts.haBarAllowed === 'function' ? opts.haBarAllowed : function () { return false; };
   haBarKeySetFn = typeof opts.onHaBarKey === 'function' ? opts.onHaBarKey : null;
   haBarKeptFn = typeof opts.haBarKept === 'function' ? opts.haBarKept : function () { return false; };
+  settingsBarAppFn = typeof opts.settingsBarApp === 'function' ? opts.settingsBarApp : null;
+  settingsBarAllowedFn = typeof opts.settingsBarAllowed === 'function' ? opts.settingsBarAllowed : function () { return false; };
+  settingsBarKeySetFn = typeof opts.onSettingsBarKey === 'function' ? opts.onSettingsBarKey : null;
   inputNames = opts.inputNames || {};
   if (opts.stateDir) stateDir = opts.stateDir;
+  appSwitcher.configure(readMap());
   guidePatch.init({ stateDir: stateDir, library: opts.guideLibrary, systemUiLibrary: opts.systemUiLibrary, preProcessLibrary: opts.preProcessLibrary,
     exec: opts.guideExec, mounts: opts.guideMounts, mountInfo: opts.guideMountInfo, luna: lunaFn,
     profileOverrideDir: opts.profileOverrideDir, profileWaitMs: opts.profileWaitMs, profilePollMs: opts.profilePollMs });
@@ -959,7 +978,7 @@ function levelBarShown() {
 // Whether a key set to id needs the bar's app: it opens the bar, or shows a
 // level bar, which only a TV offered the input bar shows (not webOS 11).
 function needsBarApp(id) {
-  return id === INPUT_BAR || (isBrightnessAction(id) && levelBarShown() && barAvailable()) ||
+  return id === INPUT_BAR || id === appSwitcher.action || (isBrightnessAction(id) && levelBarShown() && barAvailable()) ||
     // webOS 4's filter cannot draw the voice card, so the bar's app does (lib/voicecard).
     (id === HA_VOICE && webosMajor === 4);
 }
@@ -1043,6 +1062,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar &&
       !volume.style && volume.hdrDim) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    appSwitcher.configure({});
     return;
   }
   var j = { keys: map, updated: new Date().toISOString() };
@@ -1055,6 +1075,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (volume.style) j.volumeStyle = volume.style;
   if (!volume.hdrDim) j.volumeHdrDim = false;
   fs.writeFileSync(mapFile(), JSON.stringify(j, null, 2) + '\n', 'utf8');
+  appSwitcher.configure(map);
 }
 
 /*
@@ -1069,6 +1090,7 @@ function filterSource() {
     ' * configd value ' + MAP_KEY + '. First in ' + CONFIG_KEY + ',',
     ' * so a key set there never reaches LG\'s filters. */',
     'var glasshouseKeyIds = {};',
+    'var glasshouseCodes = {};',
     '// Glasshouse Home: the toast for Home until it is in place, and whether it is.',
     'var glasshouseStarting = "";',
     'var glasshouseHomeReady = false;',
@@ -1115,6 +1137,7 @@ function filterSource() {
     '        // Home, only while Glasshouse Home sets it.',
     '        if (typeof value.home === "string" && value.home) ids[Qt.Key_Super_L] = value.home;',
     '        glasshouseKeyIds = ids;',
+    '        glasshouseCodes = codes;',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
     '        glasshouseGuideApp = typeof value.guideApp === "string" ? value.guideApp : "";',
     '        glasshouseChannelCodes = {};',
@@ -1144,10 +1167,10 @@ function filterSource() {
     '}',
     '',
     // Glasshouse Home in front: LG's Home's id where it runs under it, or its own app's on webOS 4.
-    'function glasshouseHomeInFront() {',
+    'function glasshouseHomeInFront(id) {',
     '    try {',
     '        return typeof global !== "undefined" && typeof global.isForegroundApp === "function" &&',
-    '            global.isForegroundApp(glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ') === true;',
+    '            global.isForegroundApp(id || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ') === true;',
     '    } catch (e) {',
     '        return false;',
     '    }',
@@ -1355,13 +1378,21 @@ function filterSource() {
     '    });',
     '}',
     '',
+    'var glasshousePassCode = 0;',
+    'var glasshousePassUntil = 0;',
     'function glasshouseSendKey(code) {',
     '    lunaCall.send("com.webos.service.networkinput", "/test/sendKeyCode", JSON.stringify({ "keyCode": code }), function () {});',
     '}',
     '',
     '// Sends the media key a key is set to, by its name after ' + JSON.stringify(MEDIA_PREFIX) + '.',
     'function glasshouseMedia(name) {',
-    '    if (glasshouseMediaCodes.hasOwnProperty(name)) glasshouseSendKey(glasshouseMediaCodes[name]);',
+    '    if (!glasshouseMediaCodes.hasOwnProperty(name)) return;',
+    '    // Colour keys can also be in glasshouseKeyIds; pass the injected key through once.',
+    '    if (glasshouseCodes && glasshouseCodes.hasOwnProperty(name)) {',
+    '        glasshousePassCode = glasshouseCodes[name];',
+    '        glasshousePassUntil = Date.now() + 500;',
+    '    }',
+    '    glasshouseSendKey(glasshouseMediaCodes[name]);',
     '}',
     '',
     '// Opens Home once the app manager runs Glasshouse Home under its id, and',
@@ -1421,6 +1452,10 @@ function filterSource() {
     '            if (!autoRepeat) glasshouseHomePressed();',
     '            return KeyPolicy.Accepted;',
     '        }',
+    '        if (glasshousePassCode && key === glasshousePassCode && Date.now() < glasshousePassUntil) {',
+    '            if (!pressed) glasshousePassCode = 0;',
+    '            return KeyPolicy.NextPolicy;',
+    '        }',
     '        if (!glasshouseKeyIds.hasOwnProperty(key)) return KeyPolicy.NextPolicy;',
     '        var id = glasshouseKeyIds[key];',
     '        if (id.indexOf(' + JSON.stringify(MEDIA_PREFIX) + ') === 0) {',
@@ -1445,7 +1480,9 @@ function filterSource() {
     '                console.info("glasshouse keyfilter: key", key, "opens Glasshouse Home\'s guide");',
     // webOS 4 uses Glasshouse Home's standalone app, named by the server, as
     // the Home key may open Glasshouse Bar or LG's Home instead.
-    '                applicationManager.launch(glasshouseGuideApp || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
+    // Keep Guide in the standalone IPTV app when it already owns the picture.
+    '                var guideTarget = glasshouseHomeInFront("com.tvweb.iptv") ? "com.tvweb.iptv" : glasshouseGuideApp;',
+    '                applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
     '            }',
     '        } else if (id === ' + JSON.stringify(SIGNAL_INFO_ACTION) + ') {',
     '            if (pressed && !autoRepeat) {',
@@ -1474,6 +1511,8 @@ function filterSource() {
     '                delete glasshousePowerOffArmed[key];',
     '                lunaCall.send("com.webos.service.tvpower", "/power/powerOff", JSON.stringify({ "reason": "remoteKey" }), function () {});',
     '            }',
+    '        } else if (id === ' + JSON.stringify(appSwitcher.action) + ') {',
+    '            if (pressed && !autoRepeat) applicationManager.launch(' + JSON.stringify(INPUT_BAR) + ', JSON.stringify({ "glasshouse": "switcher" }));',
     '        } else if (id === ' + JSON.stringify(INPUT_BAR) + ' && glasshouseBarInFront()) {',
     // Relaunching a window already on screen redraws it, which shows as a
     // flash, so a further press goes to the bar as Right (Linux KEY_RIGHT 106,
@@ -1484,7 +1523,7 @@ function filterSource() {
     // Home opened as the Home key opens it, so Glasshouse Home opens as Home;
     // Glasshouse Bar carries a per-press sequence number so duplicate relaunches
     // can be dropped without swallowing rapid open/close toggles.
-    '            var glasshouseBar = id === ' + JSON.stringify(HOME_BAR) + ' || id === ' + JSON.stringify(HA_BAR) + ';',
+    '            var glasshouseBar = id === ' + JSON.stringify(HOME_BAR) + ' || id === ' + JSON.stringify(HA_BAR) + ' || id === ' + JSON.stringify(SETTINGS_BAR) + ';',
     '            applicationManager.launch(id, id === ' + JSON.stringify(HOME_APP),
     '                ? JSON.stringify({ "activateType": "home", "launchType": "homeKey" })',
     '                : (glasshouseBar ? JSON.stringify({ "glasshouse": "bar", "press": ++glasshouseBarPress }) : "{}"));',
@@ -2476,6 +2515,11 @@ function buttonPressed(button) {
     if (homeAdjustPress(button, BRIGHTNESS_DELTAS[id])) return;
     return stepBrightness(BRIGHTNESS_DELTAS[id] * brightnessStep());
   }
+  if (isColorMedia(id)) {
+    var colorCode = MEDIA_CODES[id.substring(MEDIA_PREFIX.length)];
+    lunaFn('com.webos.service.networkinput/test/sendKeyCode', { keyCode: colorCode }, function () {});
+    return;
+  }
   lunaFn('com.webos.applicationManager/launch', { id: id }, function (r) {
     if (!(r && r.returnValue)) console.log('remotekeys: ' + button + ' could not open ' + id);
   });
@@ -2808,8 +2852,18 @@ function switcherChoices(cb) {
   });
 }
 
+function colorMediaTitles() {
+  return {
+    red: msg('srv.remoteKeys.red', 'Red'),
+    green: msg('srv.remoteKeys.green', 'Green'),
+    yellow: msg('srv.remoteKeys.yellow', 'Yellow'),
+    blue: msg('srv.remoteKeys.blue', 'Blue')
+  };
+}
+
 // The media controls a key can send, where the JavaScript filter runs.
 function mediaChoices() {
+  var colorTitles = colorMediaTitles();
   var titles = {
     ok: msg('srv.remoteKeys.ok', 'OK'),
     play: msg('srv.remoteKeys.play', 'Play'),
@@ -2819,7 +2873,11 @@ function mediaChoices() {
     fastForward: msg('srv.remoteKeys.fastForward', 'Fast forward'),
     volumeUp: msg('srv.remoteKeys.volumeUp', 'Volume up'),
     volumeDown: msg('srv.remoteKeys.volumeDown', 'Volume down'),
-    mute: msg('srv.remoteKeys.mute', 'Mute')
+    mute: msg('srv.remoteKeys.mute', 'Mute'),
+    red: colorTitles.red,
+    green: colorTitles.green,
+    yellow: colorTitles.yellow,
+    blue: colorTitles.blue
   };
   return MEDIA_ACTIONS.map(function (a) { return { id: MEDIA_PREFIX + a, title: titles[a], kind: 'media' }; });
 }
@@ -2848,6 +2906,10 @@ function loggedActionChoices() {
     { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' }
   ];
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
+  var colorTitles = colorMediaTitles();
+  COLOR_MEDIA_ACTIONS.forEach(function (c) {
+    out.push({ id: MEDIA_PREFIX + c, title: colorTitles[c], kind: 'action' });
+  });
   return out;
 }
 
@@ -2874,9 +2936,13 @@ function homeChoices(native) {
  */
 function barChoices(native) {
   var out = [];
-  if (!native && !!barAppFn && barAllowedFn()) out.push({ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'app' });
+  if (!native && !!barAppFn && barAllowedFn()) {
+    out.push({ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'app' });
+    out.push({ id: appSwitcher.action, title: msg('srv.remoteKeys.appSwitcher', 'App switcher'), kind: 'app' });
+  }
   // Opened as the Home key opens it when it is the launcher, with a press number.
   if (!native && !!homeBarAppFn && homeBarAllowedFn()) out.push({ id: HOME_BAR, title: msg('srv.remoteKeys.homeBar', 'Glasshouse Bar'), kind: 'app' });
+  if (!native && !!settingsBarAppFn && (settingsBarAllowedFn() || opensSettingsBar())) out.push({ id: SETTINGS_BAR, title: msg('srv.remoteKeys.settingsBar', 'Glasshouse Settings'), kind: 'app' });
   if (!!haBarAppFn && (haBarAllowedFn() || opensHaBar())) out.push({ id: HA_BAR, title: msg('srv.remoteKeys.haBar', 'Home Assistant bar'), kind: 'app' });
   return out;
 }
@@ -2924,12 +2990,20 @@ function dropHaBarIfUnused(hadBar) {
   });
 }
 
+// Glasshouse Settings' app, removed once no key opens it.
+function dropSettingsBarIfUnused(hadBar) {
+  if (!hadBar || opensSettingsBar() || !settingsBarAppFn) return;
+  settingsBarAppFn('remove', function (r) {
+    if (!r || !r.ok) console.log('remotekeys: could not remove Glasshouse Settings\' app: ' + ((r && r.error) || 'no answer'));
+  });
+}
+
 // The apps a key can open: those on the Home screen, by title.
 function appChoices(apps) {
   var seen = {};
   return (apps || []).filter(function (a) {
     if (!a || !a.id || seen[a.id] || a.visible === false) return false;
-    if (a.id === LIVE_TV || a.id === HA_BAR || a.id === IPTV_APP || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
+    if (a.id === LIVE_TV || a.id === HA_BAR || a.id === SETTINGS_BAR || a.id === IPTV_APP || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
     // An add-on is offered as one (addonChoices), which a revoked one is not.
     if (a.id.indexOf(ADDON_APP_PREFIX) === 0) return false;
     seen[a.id] = true;
@@ -3039,12 +3113,13 @@ function nativeChoices(def, native) {
 
 /*
  * webOS 11's AI and Alexa buttons are answered from the log by the server's
- * own launch of their target (LOGGED_BUTTONS), so they can open the input bar
- * where no key filter can (barAllowedFn is false from webOS 11): a plain
- * launch of its app shows it (a G5, 11.2.0).
+ * own launch of their target (LOGGED_BUTTONS), and Home Hub launches its
+ * configured app id via com.webos.keyaction.inputHub (NATIVE_ACTIONS), so all
+ * three can open the input bar where no key filter can (barAllowedFn is false
+ * from webOS 11): a plain launch of its app shows it (a G5, 11.2.0).
  */
 function loggedBarChoices(def, native) {
-  if (!native || !LOGGED_BUTTONS[def.key] || !barAppFn) return [];
+  if (!native || (!LOGGED_BUTTONS[def.key] && def.key !== 'homehub') || !barAppFn) return [];
   return [{ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'inputbar' }];
 }
 
@@ -3090,7 +3165,7 @@ function describeKeys(keys, inChain, cb, native) {
         var id = set ? map[k.key] : null;
         var key = {
           key: k.key,
-          title: k.title,
+          title: k.key === 'recent' ? msg('srv.remoteKeys.recent', 'Recent') : k.title,
           action: !set ? 'lg' : (id ? 'open' : 'nothing'),
           id: id || '',
           opens: id ? (titles[id] || id) : '',
@@ -3111,6 +3186,13 @@ function describeKeys(keys, inChain, cb, native) {
           else if (CHANNEL_EVDEV_CODES[k.key]) { key.observedChannel = true; key.noNothing = true; }
         }
         if (nativeChoices(k, native).length) key[k.key === 'guide' ? 'homeGuide' : 'nativeInput'] = true;
+        /*
+         * webOS 11: with Live TV or an HDMI input in front, LG's filter hands
+         * the Guide key to the input, which opens LG's guide, before the key's
+         * setting is read (a C3 and a C2 on 11.2.0, #1615). Only the IPTV
+         * guide, on a build whose change keeps the key from the input, opens.
+         */
+        if (native && k.key === 'guide') key.guideInputs = key.homeGuide && guidePatch.status().guideOnInputs ? 'iptv' : 'lg';
         // The Input key's launch holds an id of so many characters, and cannot do nothing or send a media key.
         if (key.nativeInput) { key.noNothing = true; key.maxIdLength = guidePatch.MAX_ID; }
         if (!native && homeAssistantOn() && reported(k.key)) key.homeAssistant = true;
@@ -3196,9 +3278,9 @@ function setRemoteKey(key, action, id, cb) {
 
 function setOfferedKey(def, action, id, kind, cb) {
   var map = readMap();
-  var hadBar = needsBarApp(map[def.key]), hadHomeBar = map[def.key] === HOME_BAR, hadHaBar = map[def.key] === HA_BAR;
+  var hadBar = needsBarApp(map[def.key]), hadHomeBar = map[def.key] === HOME_BAR, hadHaBar = map[def.key] === HA_BAR, hadSettingsBar = map[def.key] === SETTINGS_BAR;
   function saved(r) {
-    if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); }
+    if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); dropSettingsBarIfUnused(hadSettingsBar); }
     cb(r);
   }
   if (action === 'lg') {
@@ -3244,16 +3326,18 @@ function setOfferedKey(def, action, id, kind, cb) {
       }
       if (!allowed) return cb({ ok: false, error: msg('srv.remoteKeys.unknownApp', 'That app is not on this TV') });
       // The bar's app also shows the level a Brightness key has set, where the filter can open it.
-      var wantsBar = id === INPUT_BAR || (isBrightnessAction(id) && kind === 'filter' && barAvailable() && levelBarShown());
+      var wantsBar = id === INPUT_BAR || id === appSwitcher.action || (isBrightnessAction(id) && kind === 'filter' && barAvailable() && levelBarShown());
       function store() {
         map[def.key] = id;
         save(map, function (r) {
           if (r && r.ok && wantsBar && keySetFn) keySetFn();
           if (r && r.ok && id === HOME_BAR && homeBarKeySetFn) homeBarKeySetFn();
           if (r && r.ok && id === HA_BAR && haBarKeySetFn) haBarKeySetFn();
-          if (wantsBar) { if (r && r.ok) { dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); } return cb(r); }
-          if (id === HOME_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHaBarIfUnused(hadHaBar); } return cb(r); }
-          if (id === HA_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); } return cb(r); }
+          if (r && r.ok && id === SETTINGS_BAR && settingsBarKeySetFn) settingsBarKeySetFn();
+          if (wantsBar) { if (r && r.ok) { dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); dropSettingsBarIfUnused(hadSettingsBar); } return cb(r); }
+          if (id === HOME_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHaBarIfUnused(hadHaBar); dropSettingsBarIfUnused(hadSettingsBar); } return cb(r); }
+          if (id === HA_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropSettingsBarIfUnused(hadSettingsBar); } return cb(r); }
+          if (id === SETTINGS_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); } return cb(r); }
           saved(r);
         });
       }
@@ -3273,6 +3357,12 @@ function setOfferedKey(def, action, id, kind, cb) {
       if (id === HA_BAR && haBarAppFn) {
         return haBarAppFn('install', function (r) {
           if (!r || !r.ok) return cb({ ok: false, error: msg('srv.remoteKeys.haBarInstall', 'The Home Assistant bar could not be put on the TV. Try again in a moment.') });
+          store();
+        });
+      }
+      if (id === SETTINGS_BAR && settingsBarAppFn) {
+        return settingsBarAppFn('install', function (r) {
+          if (!r || !r.ok) return cb({ ok: false, error: msg('srv.remoteKeys.settingsBarInstall', 'Glasshouse Settings could not be put on the TV. Try again in a moment.') });
           store();
         });
       }
@@ -3610,23 +3700,26 @@ function restoreKeys(done, native) {
   // Glasshouse Bar's app stays while it is the launcher: lib/homebar removes it then.
   var homeBarGoes = opensHomeBar() && !homeBarLauncherFn();
   var haBarGoes = opensHaBar() && !haBarKeptFn();
+  var settingsBarGoes = opensSettingsBar();
   function cb(ok) {
     if (ok) {
       followColorButtons({});
       followChannelButtons({});
     }
-    if (!lunaFn || (!barThere && !homeBarGoes && !haBarGoes)) return done(ok);
-    var left = (barThere ? 1 : 0) + (homeBarGoes ? 1 : 0) + (haBarGoes ? 1 : 0);
+    if (!lunaFn || (!barThere && !homeBarGoes && !haBarGoes && !settingsBarGoes)) return done(ok);
+    var left = (barThere ? 1 : 0) + (homeBarGoes ? 1 : 0) + (haBarGoes ? 1 : 0) + (settingsBarGoes ? 1 : 0);
     var one = function () { if (--left === 0) done(ok); };
     if (barThere) lunaFn('com.webos.appInstallService/dev/remove', { id: INPUT_BAR }, one);
     if (homeBarGoes) lunaFn('com.webos.appInstallService/dev/remove', { id: HOME_BAR }, one);
     if (haBarGoes) lunaFn('com.webos.appInstallService/dev/remove', { id: HA_BAR }, one);
+    if (settingsBarGoes) lunaFn('com.webos.appInstallService/dev/remove', { id: SETTINGS_BAR }, one);
   }
   if (native || fs.existsSync(lgFile()) || guidePatch.holdsKeys()) {
     if (!lunaFn) return cb(false);
     return (keysOnTv() ? applyFilterTable : applyNative)(function (ok) {
       if (!ok) return cb(false);
       try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') return cb(false); }
+      appSwitcher.configure({});
       if (!fs.existsSync(filterFile())) return cb(true);
       restoreFilter(cb);
     }, {});
@@ -3638,6 +3731,7 @@ function restoreKeys(done, native) {
 }
 
 function restoreFilter(cb) {
+  appSwitcher.configure({});
   try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') return cb(false); }
   followScreenshotKeys({});
   writeKeys({}, function (okKeys) {
@@ -3663,7 +3757,7 @@ function restoreFilter(cb) {
  */
 function dropInputBar(cb) {
   var map = readMap();
-  var keys = Object.keys(map).filter(function (k) { return map[k] === INPUT_BAR; });
+  var keys = Object.keys(map).filter(function (k) { return map[k] === INPUT_BAR || map[k] === appSwitcher.action; });
   if (!keys.length) {
     if (barAppFn) return barAppFn('remove', function () { cb(true); });
     return cb(true);
@@ -3694,6 +3788,12 @@ function opensHaBar() {
   return Object.keys(map).some(function (k) { return map[k] === HA_BAR; });
 }
 
+// Whether a key is set to open Glasshouse Settings, which lib/settingsbar.js keeps loaded.
+function opensSettingsBar() {
+  var map = readMap();
+  return Object.keys(map).some(function (k) { return map[k] === SETTINGS_BAR; });
+}
+
 module.exports = {
   init: init,
   screenshotsChanged: screenshotsChanged,
@@ -3704,6 +3804,8 @@ module.exports = {
   nativeHomeBarOn: function () { return guidePatch.status().applied.bar; },
   opensHomeBar: opensHomeBar,
   opensHaBar: opensHaBar,
+  opensSettingsBar: opensSettingsBar,
+  hasCustomKeys: function () { return Object.keys(readMap()).length > 0; },
   dropInputBar: dropInputBar,
   availabilityChanged: availabilityChanged,
   getRemoteKeys: getRemoteKeys,

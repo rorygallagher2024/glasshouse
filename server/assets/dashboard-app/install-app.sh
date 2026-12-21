@@ -133,7 +133,7 @@ if [ "$ACTION" = refresh ]; then
   installed || { echo '{"ok":true,"installed":false,"refreshed":false}'; exit 0; }
   from_hbc && { echo '{"ok":true,"installed":true,"refreshed":false}'; exit 0; }
   stale=""
-  for f in appinfo.json index.html main.qml assets/icon80.png assets/icon130.png assets/splash.png; do
+  for f in appinfo.json index.html main.qml switcher.js switcher.css assets/icon80.png assets/icon130.png assets/splash.png; do
     src=$(src_file "$f")
     [ -n "$src" ] || continue
     if [ "$f" = index.html ]; then
@@ -186,7 +186,7 @@ if [ -f "$SRC/main.qml" ]; then
 else
   ported "$SRC/index.html" > "$APP/index.html" || exit 0
 fi
-for icon in assets/icon80.png assets/icon130.png; do
+for icon in assets/icon80.png assets/icon130.png switcher.js switcher.css; do
   src=$(src_file "$icon")
   if [ -n "$src" ]; then cp "$src" "$APP/$icon" 2>/dev/null; fi
 done

@@ -25,7 +25,7 @@ fs.mkdirSync(stateDir);
 fs.mkdirSync(filtersDir);
 // A TV's filters name Netflix, Prime Video, the Movies button, Guide and two
 // colour keys (as webOS 4 names only Yellow and Blue); no Disney+ key.
-fs.writeFileSync(path.join(filtersDir, 'systemUi.js'), 'case Qt.Key_Super_L: case WebOS.Key_webOS_Yellow: case WebOS.Key_webOS_Blue:');
+fs.writeFileSync(path.join(filtersDir, 'systemUi.js'), 'case Qt.Key_Super_L: case WebOS.Key_webOS_Yellow: case WebOS.Key_webOS_Blue: case WebOS.Key_webOS_Recent:');
 fs.writeFileSync(path.join(filtersDir, 'appLaunch.js'), 'case WebOS.Key_webOS_Netflix: case WebOS.Key_webOS_Amazon: case WebOS.Key_webOS_USP: case WebOS.Key_webOS_TVGuide:');
 fs.writeFileSync(path.join(filtersDir, 'notes.txt'), 'WebOS.Key_webOS_Disneyplus');
 
@@ -173,13 +173,13 @@ function guard(fn) {
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
     assert.strictEqual(r.supported, true);
-    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'guide', 'red', 'green', 'yellow', 'blue',
+    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'recent', 'guide', 'red', 'green', 'yellow', 'blue',
       'kbdF1', 'kbdF2', 'kbdF3', 'kbdF4', 'kbdF5', 'kbdF6', 'kbdF7', 'kbdF8', 'kbdF9', 'kbdF10', 'kbdF11', 'kbdF12']);
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
       ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
-       'media:volumeUp', 'media:volumeDown', 'media:mute',
+       'media:volumeUp', 'media:volumeDown', 'media:mute', 'media:red', 'media:green', 'media:yellow', 'media:blue',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);
     console.log('  ✓ only the keys the TV\'s filters name are offered, each as LG has it, with the media controls, inputs, Home and apps a key can open');
@@ -258,7 +258,7 @@ step(function (next) {
 
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
-    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'nothing:',
+    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'lg:', 'nothing:',
       'lg:', 'lg:', 'lg:', 'lg:',
       'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:']);
     assert.strictEqual(r.inChain, true);
@@ -307,6 +307,14 @@ step(function (next) {
         f.handle(1004, true, true);
         f.handle(1004, false, false);
         assert.deepEqual(keyCodes(f).slice(5), [28]);
+        // Colour key target (#2164): sends evdev code (398-401) and passes the injected key through once
+        // even when that colour key itself is remapped.
+        f.tell({ keys: { amazon: 'media:red', red: 'media:blue' } });
+        assert.strictEqual(f.handle(1002, true, false), 'accepted');
+        assert.deepEqual(keyCodes(f).slice(6), [398]);
+        assert.strictEqual(f.handle(1004, true, false), 'next');
+        assert.strictEqual(f.handle(1004, false, false), 'next');
+        assert.deepEqual(keyCodes(f).slice(6), [398]);
         rk.getRemoteKeys(guard(function (r) {
           var red = r.keys.filter(function (k) { return k.key === 'red'; })[0];
           assert.strictEqual(red.action, 'open');
@@ -869,6 +877,10 @@ step(function (next) {
       assert.strictEqual(prepared, 2);
       assert.strictEqual(tv.keys.guideApp, 'com.tvweb.home', 'the filter is told which app');
       var f = loadFilter();
+      var active = loadFilter(null, { global: { isForegroundApp: function (id) { return id === 'com.tvweb.iptv'; } } });
+      active.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
+      active.handle(1003, true, false);
+      assert.strictEqual(active.launched[0].id, 'com.tvweb.iptv');
       f.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
       f.handle(1003, true, false);
       assert.strictEqual(f.launched[0].id, 'com.tvweb.home', 'Home\'s app, not the Home key\'s Glasshouse Bar');
@@ -1342,6 +1354,27 @@ step(function (next) {
       next();
     }));
   }));
+});
+
+['blue', 'recent'].forEach(function (key) {
+  step(function (next) {
+    rk.setRemoteKey(key, 'open', 'action:appSwitcher', guard(function (r) {
+      assert.ok(r.ok, r.error);
+      var f = loadFilter(null, { WebOS: { Key_webOS_Blue: 2005, Key_webOS_Recent: 2006 } });
+      var code = key === 'blue' ? 2005 : 2006;
+      f.handle(code, true, false);
+      f.handle(code, true, true);
+      f.handle(code, false, false);
+      assert.strictEqual(f.launched.length, 1);
+      assert.strictEqual(f.launched[0].id, 'com.tvweb.inputbar');
+      assert.strictEqual(JSON.parse(f.launched[0].params).glasshouse, 'switcher');
+      rk.setRemoteKey(key, 'lg', '', guard(function (reset) {
+        assert.ok(reset.ok);
+        assert.ok(rk.opensInputBar());
+        next();
+      }));
+    }));
+  });
 });
 
 step(function (next) {
@@ -2026,13 +2059,13 @@ step(function (next) {
 // them; one that is set is taken and opens what it is set to.
 step(function (next) {
   var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote'];
+  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList'];
   fs.writeFileSync(plugin, 'x\u0000' + KEYS_SRC.map(function (n) { return 'Key_webOS_' + n; }).join('\u0000') + '\u0000');
   var numbers = path.join(filtersDir, 'numbers.js');
   rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
   rk.getRemoteKeys(guard(function (r) {
     var keys = r.keys.map(function (k) { return k.key; });
-    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
+    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
     assert.ok(keys.indexOf('num1') === -1, 'no number keys where LG\'s filters do not handle them');
     fs.writeFileSync(numbers, 'if (key >= Qt.Key_1 && key <= Qt.Key_9 || key === Qt.Key_0) {}');
     rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });

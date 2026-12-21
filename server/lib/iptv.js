@@ -44,6 +44,7 @@ var timeshift = require('./iptv-timeshift');
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
 var radioSound = require('./iptv-radiosound');
+var iptvIcy = require('./iptv-icy');
 var Splice = require('./iptv-splice').Splice;
 var TsAudio = require('./iptv-tsaudio').TsAudio;
 var RadioMux = require('./iptv-tsaudio').RadioMux;
@@ -274,6 +275,21 @@ function refreshCache(id) {
   var cur = current[id] || {};
   cache.meta[id] = cur.snap ? readSmall(path.join(plDir(id), cur.snap, 'meta.json'), 16 * 1024) : null;
   cache.added[id] = cur.sel ? readSmall(path.join(plDir(id), cur.sel, 'added.json'), ADDED_MAX) : null;
+  if (cur.guide && cache.added[id]) {
+    var logos = readSmall(path.join(plDir(id), cur.guide, 'logos.json'), MB) || {};
+    var channels = cache.added[id].channels;
+    Object.keys(logos).forEach(function (key) {
+      var a = channels[key];
+      if (a && !a.logo) { a.logo = logos[key]; a.guideLogo = true; }
+    });
+  }
+  // Placeholders saved before the worker knew them: the channel shows its name.
+  var chans = cache.added[id] && cache.added[id].channels;
+  if (chans) {
+    Object.keys(chans).forEach(function (key) {
+      if (chans[key] && chans[key].logo && !logoPath(id, chans[key].logo)) delete chans[key].logo;
+    });
+  }
   markProtected(id);
   var nn = cur.nownext ? path.join(plDir(id), cur.nownext, 'nownext.json') : cur.guide ? path.join(plDir(id), cur.guide, 'nownext.json') : null;
   cache.nownext[id] = nn ? readSmall(nn, NOWNEXT_MAX) : null;
@@ -400,7 +416,8 @@ function runWorker(job, lane, cb) {
     if (niceBin) { args = ['-n', '19', nodePath].concat(args); bin = niceBin; }
     var child;
     try {
-      child = spawn(bin, args, { detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
+      var run = require('./children').withoutInherited(bin, args);
+      child = spawn(run.cmd, run.args, { detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) { return end({ code: 'spawn' }); }
     w.proc = child;
     w.pids = [child.pid];
@@ -584,6 +601,21 @@ function sourceOf(p) {
  * channel) is read every half hour, or while the panel answers none of those
  * requests (epgDown): one gave a 500 to each, with its XMLTV guide in order.
  */
+// Empty fields keep saved links on edit. An explicit empty string removes
+// a slot. Only the presence of each link goes back to the dashboard.
+function extraGuideLinks(body, p) {
+  var links = p && p.extraGuides ? p.extraGuides.slice() : [];
+  if (body.extraGuides === undefined) return links;
+  if (!Array.isArray(body.extraGuides) || body.extraGuides.length > 3) return null;
+  for (var i = 0; i < body.extraGuides.length; i++) {
+    var value = body.extraGuides[i];
+    if (value === null) continue;
+    if (typeof value !== 'string' || value.length > 2048 || (value && !httpUrl(value))) return null;
+    links[i] = value;
+  }
+  return links;
+}
+
 function guideUrls(p) {
   var out = [];
   if (p.guide) out.push(p.guide);
@@ -598,7 +630,8 @@ function guideUrls(p) {
       });
     } catch (e) {}
   }
-  return out;
+  var extra = (p.extraGuides || []).filter(function (url) { return !!url; });
+  return out.slice(0, 4 - extra.length).concat(extra).filter(function (url, i, list) { return list.indexOf(url) === i; });
 }
 
 function epgDown(p) { return p.kind === 'xtream' && !p.guide && !!(p.state && p.state.epgDown); }
@@ -639,7 +672,7 @@ function makeJob(type, p) {
     var inLineup = lineupOf(p.id).filter(function (c) { return added.channels[c.key]; });
     var asJob = function (c) {
       var a = added.channels[c.key];
-      return { key: c.key, epgId: a.epgId || '', name: a.name || '', group: a.group || '', shift: a.shift || 0, fav: !!c.fav };
+      return { key: c.key, logo: !!a.logo && !a.guideLogo, epgId: a.epgId || '', name: a.name || '', group: a.group || '', shift: a.shift || 0, fav: !!c.fav };
     };
     job.prevGuide = cur.guide ? path.join(plDir(p.id), cur.guide) : null;
     // Days of archive by channel: their guide keeps the past programmes that can still be played.
@@ -877,7 +910,7 @@ function finished(job, err, result, item) {
      * more logos, or a daily refresh that changed nothing, leaves the guide
      * to its schedule: an XMLTV guide can take twenty minutes to read.
      */
-    var newChannels = !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
+    var newChannels = !p.due.guide || !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
     if (newChannels || !cur.guide) {
       if (hasEpg(p) && !epgDown(p)) enqueue('epg', p.id);
       if (guideUrls(p).length) enqueue('guide', p.id);
@@ -1014,7 +1047,7 @@ function tick() {
     if (guideUrls(p).length && (!due.guide || t >= due.guide)) enqueue('guide', p.id);
     if (hasEpg(p) && (!due.epg || t >= due.epg)) enqueue('epg', p.id);
     var nn = cache.nownext[p.id];
-    if (cur.guide && (!nn || nn.to - t < HOUR)) enqueue('nownext', p.id);
+    if (cur.guide && (!nn || t >= (nn.refreshAt || nn.to - HOUR))) enqueue('nownext', p.id);
   });
 }
 
@@ -1134,7 +1167,7 @@ function itemOf(c) {
     item.logo = '/api/iptv/logo?pl=' + encodeURIComponent(c.pl) + '&id=' + encodeURIComponent(a.logo);
     // A receiver's picons are full-colour pictures on a transparent box, which Home would draw as white shapes.
     var owner = playlist(c.pl);
-    if (owner && owner.kind === 'enigma2') item.logo += '&look=plate';
+    if (a.guideLogo || (owner && owner.kind === 'enigma2')) item.logo += '&look=plate';
   }
   if (c.sid) item.sid = c.sid;
   if (c.fav) item.fav = true;
@@ -1221,6 +1254,7 @@ function publicPlaylist(p) {
     transcoding: p.kind === 'enigma2' && transcodes(p.id),
     host: hostOf(p.kind === 'm3u' ? p.url : p.server),
     hasGuideLink: !!p.guide,
+    extraGuides: (p.extraGuides || []).map(function (url) { return !!url; }),
     channels: meta ? meta.channels : null,
     groups: meta ? meta.groupsTotal : null,
     headers: meta ? meta.headers : 0,
@@ -1344,6 +1378,9 @@ function playlistsAction(body, cb) {
       next.guide = body.guide === '' || body.guide === null ? '' : httpUrl(body.guide);
       if (body.guide && !next.guide) return cb({ ok: false, error: 'guide' });
     } else next.guide = p ? p.guide || '' : '';
+    var links = extraGuideLinks(body, p);
+    if (!links) return cb({ ok: false, error: 'guide' });
+    if (links.some(Boolean)) next.extraGuides = links;
     if (p) {
       config.playlists[config.playlists.indexOf(p)] = next;
       queue = queue.filter(function (q) { return q.pl !== next.id; });
@@ -1692,13 +1729,34 @@ function setSelection(body, cb) {
   });
 }
 
+/*
+ * Whether a saved logo is an image host's "not available" picture
+ * (iptv-parse PLACEHOLDER_LOGOS). The worker drops them as it fetches, but a
+ * selection made before it did keeps them until the playlist is read again,
+ * so they are also left out here. Read once a file: a selection's files never
+ * change.
+ */
+var placeholderSeen = {};
+function isPlaceholderLogo(f) {
+  if (Object.prototype.hasOwnProperty.call(placeholderSeen, f)) return placeholderSeen[f];
+  var known = iptvParse.PLACEHOLDER_LOGOS, size = -1, out = false;
+  try { size = fs.statSync(f).size; } catch (e) { return false; }
+  for (var i = 0; i < known.length && !out; i++) {
+    if (known[i].bytes !== size) continue;
+    try { out = crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex') === known[i].sha1; } catch (e) { return false; }
+  }
+  placeholderSeen[f] = out;
+  return out;
+}
+
 // A logo the worker checked by its bytes; null where there is none.
 function logoPath(id, logoId) {
   if (!playlist(id) || typeof logoId !== 'string' || !/^[0-9a-f]{16}$/.test(logoId)) return null;
   var cur = current[id] || {};
   if (!cur.sel) return null;
   var f = path.join(plDir(id), cur.sel, 'logos', logoId);
-  return fs.existsSync(f) ? f : null;
+  if (!fs.existsSync(f) && cur.guide) f = path.join(plDir(id), cur.guide, 'logos', logoId);
+  return fs.existsSync(f) && !isPlaceholderLogo(f) ? f : null;
 }
 
 // Tvheadend's pass profile serves MPEG-TS at extensionless channel URLs.
@@ -1902,10 +1960,16 @@ function setChannelHealth(id, key, reason, hmap, pkeys) {
   return changedAny;
 }
 
+// Strip a leading UTF-8 BOM so line-start checks match BOM-prefixed manifests.
+function stripBom(text) {
+  var s = String(text || '');
+  return s.charCodeAt(0) === 0xfeff ? s.slice(1) : s;
+}
+
 // An #EXT-X-KEY or #EXT-X-SESSION-KEY that the TV's player cannot use: any
 // method but AES-128, or a key system other than plain identity.
 function hlsProtected(text) {
-  var lines = String(text || '').split(/\r?\n/);
+  var lines = stripBom(text).split(/\r?\n/);
   for (var i = 0; i < lines.length; i++) {
     var m = /^#EXT-X-(?:SESSION-)?KEY:(.*)$/.exec(lines[i]);
     if (!m) continue;
@@ -1920,7 +1984,7 @@ function hlsProtected(text) {
 
 // The first variant of a master playlist, resolved against the master's URL.
 function firstVariant(text, base) {
-  var lines = String(text || '').split(/\r?\n/), inf = false;
+  var lines = stripBom(text).split(/\r?\n/), inf = false;
   for (var i = 0; i < lines.length; i++) {
     var l = lines[i].replace(/^\s+|\s+$/g, '');
     if (/^#EXT-X-STREAM-INF:/.test(l)) { inf = true; continue; }
@@ -1974,7 +2038,9 @@ function defaultProbeUrl(targetUrl, cb) {
   if (!bins.length || !/^https?:\/\//i.test(targetUrl)) {
     return cb({ status: 0, contentType: '', url: targetUrl, body: '' });
   }
-  var bin = bins[0], ua = 'Glasshouse/' + version;
+  // Match the player's User-Agent (VLC) rather than Glasshouse/<ver>, which
+  // Cloudflare and many IPTV panels reject with 403/461 (#2383).
+  var bin = bins[0], ua = timeshift.UA;
   var isWget = /wget$/.test(bin);
   var args = isWget
     ? ['-q', '-S', '-T', String(Math.ceil(CHECK_MS / 1000)), '-U', ua, '-O', '-', '--', targetUrl]
@@ -2024,12 +2090,22 @@ function defaultProbeUrl(targetUrl, cb) {
 
 function classifyHttp(res) {
   if (!res || !res.status) return 'offline';
+  // Rate limits are transient and must not mark a working channel unavailable (#2383).
+  if (res.status === 429) return 'ratelimited';
   if (res.status === 401 || res.status === 403) return 'blocked';
   if (res.status >= 400) return 'gone';
   var ct = res.contentType || '';
-  var body = String(res.body || '');
+  var body = stripBom(res.body);
   if (/^text\/html\b/i.test(ct) || /^\s*(?:<!doctype\s+html|<html\b)/i.test(body)) return 'format';
   return 'ok';
+}
+
+// Append the master URL's query string when a relative variant omitted one.
+function variantWithBaseQuery(variantUrl, baseUrl) {
+  if (!variantUrl || variantUrl.indexOf('?') !== -1) return null;
+  var qIdx = String(baseUrl || '').indexOf('?');
+  if (qIdx === -1) return null;
+  return variantUrl + String(baseUrl).slice(qIdx);
 }
 
 /* Probe a stream URL (master + first HLS variant when applicable); cb({ reason, status }). */
@@ -2038,17 +2114,23 @@ function probeStream(targetUrl, cb) {
   run(targetUrl, function (res) {
     var kind = classifyHttp(res);
     if (kind !== 'ok') return cb({ reason: kind, status: res ? res.status : 0 });
-    var body = String(res.body || '');
+    var body = stripBom(res.body);
     if (body.indexOf('#EXTM3U') === -1) return cb({ reason: 'ok', status: res.status });
     if (hlsProtected(body)) return cb({ reason: 'drm', status: res.status });
-    var v = firstVariant(body, res.url || targetUrl);
+    var base = res.url || targetUrl;
+    var v = firstVariant(body, base);
     if (!v) return cb({ reason: 'ok', status: res.status });
-    run(v, function (vres) {
+    function finishVariant(vres, allowRetry) {
       var vkind = classifyHttp(vres);
+      if (allowRetry && vkind === 'blocked') {
+        var withQ = variantWithBaseQuery(v, base);
+        if (withQ) return run(withQ, function (r2) { finishVariant(r2, false); });
+      }
       if (vkind !== 'ok') return cb({ reason: vkind, status: vres ? vres.status : 0 });
       if (hlsProtected(vres.body)) return cb({ reason: 'drm', status: vres.status });
       cb({ reason: 'ok', status: vres.status });
-    });
+    }
+    run(v, function (vres) { finishVariant(vres, true); });
   });
 }
 
@@ -2143,7 +2225,19 @@ function checkLineup(cb) {
     lineupChanged();
     changed();
   }
-  var idx = 0, active = 0;
+  var active = 0;
+  var activeHosts = {};
+  var pending = queue.slice();
+  function hostOf(u) {
+    try { return (urlLib.parse(u).host || '').toLowerCase(); } catch (e) { return ''; }
+  }
+  function takeNext() {
+    for (var i = 0; i < pending.length; i++) {
+      var h = hostOf(pending[i].url);
+      if (!h || !activeHosts[h]) return pending.splice(i, 1)[0];
+    }
+    return null;
+  }
   changed();
   cb({ ok: true, health: healthStatus() });
   function next() {
@@ -2151,13 +2245,17 @@ function checkLineup(cb) {
       if (active === 0) { healthJob.running = false; flushDirty(); changed(); }
       return;
     }
-    while (active < HEALTH_CONCURRENCY && idx < queue.length && !healthJob.cancel) {
-      (function (item) {
+    while (active < HEALTH_CONCURRENCY && pending.length && !healthJob.cancel) {
+      var item = takeNext();
+      if (!item) break;
+      (function (item, host) {
         active++;
+        if (host) activeHosts[host] = true;
         probeStream(item.url, function (res) {
           active--;
+          if (host) delete activeHosts[host];
           var reason = res && res.reason ? res.reason : 'ok';
-          if (reason === 'ok') okCount++;
+          if (reason === 'ok' || reason === 'ratelimited') okCount++;
           else {
             healthJob.issues++;
             if (reason === 'offline') offlineCount++;
@@ -2171,7 +2269,7 @@ function checkLineup(cb) {
             console.log('iptv: health check aborted (all ' + offlineCount + ' streams unreachable; network may be offline)');
           } else {
             checkedAt[item.pl + ':' + item.key] = nowMs();
-            if (setChannelHealth(item.pl, item.key, reason, mapFor(item.pl), plistFor(item.pl))) {
+            if (reason !== 'ratelimited' && setChannelHealth(item.pl, item.key, reason, mapFor(item.pl), plistFor(item.pl))) {
               dirtyPl[item.pl] = true;
             }
             if (okCount > 0 && healthJob.checked % 8 === 0) {
@@ -2192,7 +2290,7 @@ function checkLineup(cb) {
             next();
           }
         });
-      })(queue[idx++]);
+      })(item, hostOf(item.url));
     }
   }
   next();
@@ -2594,6 +2692,18 @@ function relayStream(id, key, req, res, as, pick) {
   // The encoder's stream has a program of its own (1), not the channel's.
   var sound = tuner ? new TsAudio(pick, p.kind === 'hdhomerun' || s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
   var reader = sound ? relayTracks(id + ':' + key, sound) : null;
+  // One bounded log entry per tune. Separate waiting for HTTP, transport
+  // bytes and the first packets ready for the TV's player.
+  var tune = p.kind === 'hdhomerun' ? { event: 'tuner-start', pl: id, key: key } : null;
+  var requestedAt = tune ? nowMs() : 0;
+  function reportTune(reason, code) {
+    if (!tune) return;
+    tune.why = reason;
+    tune.after = nowMs() - requestedAt;
+    if (code) tune.code = code;
+    streamEvent(tune);
+    tune = null;
+  }
   // A radio station goes out with a black picture, which the TV's player takes where it refuses one with no video.
   var radio = tuner && s.radio ? new RadioMux(sound) : null;
   var sentAt = 0, keepAlive = null;
@@ -2602,6 +2712,7 @@ function relayStream(id, key, req, res, as, pick) {
   // Before the stream has started, Home hears why; after, the stream is asked for again.
   function fail(code, why) {
     if (closed) return;
+    reportTune(why, code);
     if (!res.headersSent) { stopKeepAlive(); return refuse(code, why); }
     if (!splice) { stopKeepAlive(); return res.end(); }
     if (flowingSince && nowMs() - flowingSince > RELAY_STEADY_MS) tries = 0;
@@ -2651,6 +2762,7 @@ function relayStream(id, key, req, res, as, pick) {
     // A transcoded channel's relays share the one request its encoder serves (encoderRequest).
     var mine = (tuner && s.output === 'transcode' ? encoderRequest.bind(null, link) : lib.request.bind(lib))(options, function (up) {
       clearTimeout(connectTimer);
+      if (tune) { tune.headersMs = nowMs() - requestedAt; tune.code = up.statusCode; }
       var to = up.headers.location;
       if (!tuner && up.statusCode >= 300 && up.statusCode < 400 && to && hops < RELAY_HOPS) {
         var nextUrl = urlLib.resolve(link, String(to));
@@ -2709,9 +2821,13 @@ function relayStream(id, key, req, res, as, pick) {
       up.on('data', function (chunk) {
         clearTimeout(stallTimer);
         if (upstream !== mine || closed) return;
+        if (tune && tune.firstMs === undefined) tune.firstMs = nowMs() - requestedAt;
         var out = splice ? splice.feed(chunk) : sound ? sound.feed(chunk) : chunk;
         if (radio) out = out && out.length ? radio.feed(out) : null;
-        if (out && out.length) sentAt = nowMs();
+        if (out && out.length) {
+          sentAt = nowMs();
+          if (tune) reportTune('packets');
+        }
         /*
          * The channel started again from new timestamps (a provider seen doing so,
          * refusing and repeating meanwhile): ended here, Home opens it again at once
@@ -2750,6 +2866,7 @@ function relayStream(id, key, req, res, as, pick) {
   }
   // A channel change hangs up at once: an account may allow one connection.
   function hangUp() {
+    reportTune('closed');
     stopKeepAlive();
     if (reader) releaseTracks(id + ':' + key, reader);
     if (closed) return;
@@ -2842,6 +2959,7 @@ function deliverStream(id, key, full, s, cb) {
   if (s.format === 'ts' && !(owner && owner.kind === 'enigma2') && (RELAY_HTTPS || !/^https:/i.test(s.url))) s.relay = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + (s.as ? '&as=' + s.as : '');
   function live() {
     if (owner && owner.kind === 'hdhomerun') {
+      s.hdhomerun = true;
       // Use one relay for either player. MPEG-2 needs the native decoder from the start.
       s.url = s.relay + soundQuery(s.pick);
       s.tracks = 'relay';
@@ -3143,7 +3261,7 @@ function setTunerOutput(p, key, output) {
  * most 120 an hour, so a stream failing in a loop cannot fill the log.
  */
 var EVENTS_PER_HOUR = 120;
-var EVENT_FIELDS = ['why', 'after', 'lostFor', 'still', 'ahead', 'gap', 'wait', 'tries', 'code', 'state', 'net', 'size', 'dropped', 'format', 'engine', 'held', 'to', 'detail', 'audio', 'text', 'listed', 'at'];
+var EVENT_FIELDS = ['why', 'after', 'headersMs', 'firstMs', 'lostFor', 'still', 'ahead', 'gap', 'wait', 'tries', 'code', 'state', 'net', 'size', 'dropped', 'format', 'engine', 'held', 'to', 'detail', 'audio', 'text', 'listed', 'at'];
 var events = { hour: 0, count: 0 };
 function streamEvent(body) {
   var name = body && str(body.event, 20);
@@ -3154,7 +3272,7 @@ function streamEvent(body) {
   if (hour !== events.hour) { events.hour = hour; events.count = 0; }
   if (++events.count > EVENTS_PER_HOUR) return { ok: true };
   var key = str(body.key, 25), p = playlist(str(body.pl, 20));
-  var parts = ['iptv: stream ' + name + ' ' + (p ? p.id : '-') + ':' + (/^[a-z][0-9a-z]{1,24}$/.test(key) ? key : '-') + (body.full ? ' full' : ' preview')];
+  var parts = ['iptv: stream ' + name + ' ' + (p ? p.id : '-') + ':' + (/^[a-z][0-9a-z]{1,24}$/.test(key) ? key : '-') + (name === 'tuner-start' ? ' relay' : body.full ? ' full' : ' preview')];
   EVENT_FIELDS.forEach(function (k) {
     var v = body[k];
     if (typeof v === 'number' && isFinite(v)) parts.push(k + '=' + Math.round(v * 10) / 10);
@@ -3432,6 +3550,12 @@ function woke() {
   resumeGuide();
 }
 
+function radioMeta(id, key, cb) {
+  var s = streamUrl(id, key);
+  if (!s || !s.radio || !s.url) return cb({ ok: true, supported: false, raw: '', artist: '', title: '', bitrate: 0 });
+  iptvIcy.probe(s.url, cb);
+}
+
 module.exports = {
   checkStream: checkStream,
   checkLineup: checkLineup,
@@ -3459,6 +3583,7 @@ module.exports = {
   rowStatus: rowStatus,
   nowNext: nowNext,
   logoPath: logoPath,
+  _forgetPlaceholderChecks: function () { placeholderSeen = {}; },
   streamUrl: streamUrl,
   playUrl: playUrl,
   catchupUrl: catchupUrl,
@@ -3480,6 +3605,7 @@ module.exports = {
   relay: relayStream,
   tracks: tracksOf,
   subtitles: subtitlesOf,
+  radioMeta: radioMeta,
   soundPick: soundPick,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,

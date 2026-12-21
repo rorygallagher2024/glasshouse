@@ -235,6 +235,14 @@
     "text": "Isključivanje stavlja TV u lagani režim mirovanja umesto potpunog gašenja, tako da se brže ponovo uključuje. LG ovu funkciju naziva „Quick Start+“.",
     "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."
   },
+  "adv.btStandby": {
+    "text": "Bluetooth isključen dok je TV isključen (eksperimentalno)",
+    "from": "Bluetooth off while the TV is off (experimental)"
+  },
+  "adv.btStandby.desc": {
+    "text": "Za televizore koji se, kada je Brzo pokretanje uključeno, ponovo pokreću umesto da odu u stanje mirovanja. Zaustavlja LG-jev Bluetooth dok je TV isključen i ponovo ga pokreće kada se TV uključi. Bluetooth slušalice, saundbarovi i gejmpedovi se prekidaju dok je TV isključen, i ne mogu da ga uključe.",
+    "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."
+  },
   "adv.screenTime": {
     "text": "Vreme ispred ekrana",
     "from": "Screen time"
@@ -1242,6 +1250,14 @@
   "apps.remoteKeys.guideNative": {
     "text": "Na ovom TV-u taster Guide zahteva izmenu LG-jevog sistema za obradu tastera. Njegovo podešavanje jednom ponovo pokreće ekran TV-a, kao i svaki put kada se TV uključi.",
     "from": "On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts."
+  },
+  "apps.remoteKeys.guideInputs": {
+    "text": "Dok je na ekranu TV uživo ili HDMI ulaz, TV umesto toga otvara sopstveni vodič.",
+    "from": "While Live TV or an HDMI input is on screen, the TV opens its own guide instead."
+  },
+  "apps.remoteKeys.guideInputsIptv": {
+    "text": "Dok je na ekranu TV uživo ili HDMI ulaz, TV umesto toga otvara sopstveni vodič, osim ako ovaj taster otvara Glasshouse IPTV vodič.",
+    "from": "While Live TV or an HDMI input is on screen, the TV opens its own guide instead, unless this key opens the Glasshouse IPTV guide."
   },
   "apps.remoteKeys.inputNative": {
     "text": "Na ovom TV-u taster Input zahteva izmenu LG-jevog sistema za obradu tastera. Podešavanje tastera ili vraćanje na LG-jevu listu jednom ponovo pokreće ekran TV-a, a izmena se ponovo primenjuje pri svakom uključivanju TV-a.",
@@ -3635,6 +3651,17 @@
     "text": "Promeni ulaz",
     "from": "Switch input"
   },
+ "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Додатни водич {n}"},
+ "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Додатни водичи за канале који недостају"},
+ "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Kao u Glasshouse Home"},
+ "home.tv.compact": {"from": "Compact", "text": "Kompaktan"},
+ "home.tv.detailed": {"from": "Detailed", "text": "Detaljan"},
+ "home.tv.playbackBanner": {"from": "Playback banner", "text": "Traka za reprodukciju"},
+ "home.tv.bannerStandard": {"from": "Standard", "text": "Standardna"},
+ "home.tv.bannerBlack": {"from": "Black", "text": "Crna"},
+ "home.tv.guideView": {"from": "Guide layout", "text": "Raspored vodiča"},
+ "home.tv.guidePreview": {"from": "Guide live preview", "text": "Pregled uživo u vodiču"},
+ "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Настави репродукцију канала у позадини водича"},
   "home.alternative": {
     "text": "Alternativni prikaz",
     "from": "Alternative View"
@@ -3975,6 +4002,7 @@
     "text": "Promeni ikonicu kartice",
     "from": "Change the card icon"
   },
+ "home.appIconEditFor": {"text": "Икона за {app}", "from": "Icon for {app}"},
   "home.cardIconEditFor": {
     "text": "Ikonica kartice za {app}",
     "from": "Card icon for {app}"
@@ -4166,6 +4194,18 @@
   "home.colours.rose": {
     "text": "Ružičasta",
     "from": "Rose"
+  },
+  "home.surface": {
+    "text": "Pločice početnog ekrana i trake",
+    "from": "Home tiles and bars"
+  },
+  "home.surface.graphite": {
+    "text": "Grafitna",
+    "from": "Graphite"
+  },
+  "home.surface.blueGrey": {
+    "text": "Plavosiva",
+    "from": "Blue-grey"
   },
   "home.colours.text": {
     "text": "Tekst",
@@ -4522,6 +4562,14 @@
   "home.hideLgEnableAnyway": {
     "text": "Omogući bez blokiranja",
     "from": "Enable without blocking"
+  },
+  "home.hideLgRefused": {
+    "from": "This TV would not open Glasshouse Home that early in its start, so LG’s Home shows while the TV starts, until Glasshouse Home takes its place.",
+    "text": "Ovaj TV nije otvorio Glasshouse Home tako rano pri pokretanju, pa se LG-jev početni ekran prikazuje dok se TV pokreće, dok Glasshouse Home ne zauzme njegovo mesto."
+  },
+  "home.hideLgRefusedRestart": {
+    "from": "Restart the TV once for the Home button to open Glasshouse Home again.",
+    "text": "Restartujte TV jednom da bi dugme Početna ponovo otvaralo Glasshouse Home."
   },
   "home.hideLgUpdatesOff": {
     "text": "Ažuriranja softvera TV-a nisu blokirana. Blokirajte ih kako ažuriranje firmvera ne bi uklonilo root pristup dok je LG-jev početni ekran sakriven.",
@@ -4923,10 +4971,7 @@
     "text": "Aplikacije i ulazi dolaze sa TV-a: sakrijte one koje ne želite. Kanali su samo oni koji su ovde dodati. Držanje tastera OK na početnom ekranu Glasshouse-a uređuje isti raspored na TV-u.",
     "from": "Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV."
   },
-  "home.layoutDescBar": {
-    "text": "Koje aplikacije i ulaze sa TV-a prikazuje Glasshouse traka i kojim redosledom. Aplikacije u Više aplikacija su izostavljene iz nje.",
-    "from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps are left out of it."
-  },
+  "home.layoutDescBar": {"from": "Which of the TV’s apps and inputs Glasshouse Bar shows, and in what order. Apps in More apps open from a More apps tile at the end of the apps.", "text": "Које апликације и улазе телевизора Glasshouse Bar приказује и којим редоследом. Апликације у „Још апликација“ отварају се из плочице „Још апликација“ на крају апликација."},
   "home.layoutDescLaunchers": {
     "text": "Koje aplikacije i ulaze sa TV-a prikazuje Minimal i kojim redosledom. Vaš sopstveni pokretač poštuje ovaj raspored ako je tako napisan.",
     "from": "Which of the TV’s apps and inputs Minimal shows, and in what order. A launcher of your own follows this where it was written to."
@@ -5415,10 +5460,6 @@
     "text": "Ništa nije otvoreno",
     "from": "Nothing is open"
   },
-  "home.recents.noneDesc": {
-    "text": "Aplikacije ostaju ovde dok su otvorene.",
-    "from": "Apps stay here while they are open."
-  },
   "home.recents.title": {
     "text": "Nedavne aplikacije",
     "from": "Recent apps"
@@ -5819,6 +5860,14 @@
   "home.showTvLogosDescName": {
     "text": "Na IPTV-u: logotip svakog kanala iz plejliste. Isključeno prikazuje naziv kanala umesto njega.",
     "from": "On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place."
+  },
+  "home.tvLogoColours": {
+    "text": "Logotipi u sopstvenim bojama",
+    "from": "Logos in their own colours"
+  },
+  "home.tvLogoColoursDesc": {
+    "text": "Isključeno crta svaki logotip jednom svetlom bojom, da bi se slagali. Uključeno zadržava njihove boje. Taman logotip ostaje svetao u oba slučaja, jer se na crnoj ne bi video.",
+    "from": "Off draws each logo in one light colour, so they match. On keeps their own colours. A dark logo stays light either way, as it would not show on black."
   },
   "home.shown": {
     "text": "Prikazano",
@@ -6876,14 +6925,6 @@
   "home.tv.radioScreenBlack": {
     "text": "Crni ekran",
     "from": "Black screen"
-  },
-  "home.tv.radioScreenDesc": {
-    "text": "Šta TV prikazuje tokom slušanja radio-stanice. Logotip se pomera po ekranu radi zaštite OLED panela; Crni ekran drži ekran tamnim.",
-    "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."
-  },
-  "home.tv.radioScreenGlow": {
-    "text": "Sjaj i logotip",
-    "from": "Glow and logo"
   },
   "home.tv.radioScreenLogo": {
     "text": "Samo logotip",
@@ -8374,6 +8415,9 @@
     "text": "LG-jeva lista",
     "from": "LG’s list"
   },
+  "inputs.bar.backTo": {"text": "Nazad na", "from": "Back to"},
+  "inputs.bar.previous": {"text": "Nazad na prethodnu aplikaciju ili ulaz", "from": "Back to previous app or input"},
+  "inputs.bar.previousDesc": {"text": "Kada otvorite traku, označena je prethodna aplikacija ili ulaz. Pritisnite OK za povratak.", "from": "Focus the previous app or input when the bar opens. Press OK to go back."},
   "inputs.bar.switchOnOk": {
     "text": "Prebaci tek na OK",
     "from": "Switch only on OK"
@@ -8382,13 +8426,13 @@
     "text": "Kretanje duž trake samo bira ulaz, a OK prebacuje na njega. Kada je isključeno, TV se prebacuje sekundu nakon poslednjeg pritiska.",
     "from": "Moving along the bar only picks an input, and OK switches to it. Off, the TV switches a second after the last press."
   },
-  "inputs.bar.transparent": {
-    "text": "Providne pločice",
-    "from": "Transparent tiles"
+  "home.transparentBars": {
+    "text": "Providne trake",
+    "from": "Transparent bars"
   },
-  "inputs.bar.transparentDesc": {
-    "text": "Omogućava da se slika vidi kroz pločice trake.",
-    "from": "Lets the picture show through the bar’s tiles."
+  "home.transparentBarsDesc": {
+    "text": "Slika se vidi kroz trake za Glasshouse, ulaze i Home Assistant, kao i kroz podešavanja za Glasshouse.",
+    "from": "Let the picture show through Glasshouse Bar, the Input bar, the Home Assistant bar and Glasshouse Settings."
   },
   "inputs.compat.untried": {
     "text": "Još uvek nije potvrđeno da traka ulaza radi na sistemu webOS {version}. Ako se ponaša neispravno, vratite taster Input na LG-jevu listu.",
@@ -10994,6 +11038,7 @@
     "text": "Ako Pi-hole ili drugi DNS filter blokira lgtvonline.lge.com, dozvolite DNS upite za ovaj domen kako bi simulacija mogla da radi. Pristup internetu možete i dalje držati blokiranim na ruteru.",
     "from": "If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router."
   },
+  "pv.connectivity.dnsOnly": {"from": "This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.", "text": "Подешавања овог телевизора наводе само DNS проверу, али неки фирмвери и даље шаљу HTTP проверу. Ако се AirPlay не повезује, проверите да ли рутер одговара на DNS упите или користите Симулирај приступ интернету."},
   "pv.connectivity.error": {
     "text": "Simulacija nije dostupna. Proverite mrežnu vezu.",
     "from": "Simulation unavailable. Check your network connection."
@@ -12338,49 +12383,13 @@
     "text": "Čekanje na vaš telefon…",
     "from": "Waiting for your phone…"
   },
-  "setup.net.closed": {
-    "text": "Ne, samo na ovom TV-u",
-    "from": "No, only on this TV"
-  },
-  "setup.net.closed.hint": {
-    "text": "Nijedan drugi uređaj na vašoj mreži ne može pristupiti kontrolnoj tabli. Najbezbedniji izbor, a može se uključiti kasnije u Podešavanjima.",
-    "from": "Nothing else on your network can reach the dashboard. The safest choice, and it can be switched on later in Settings."
-  },
-  "setup.net.noPassword": {
-    "text": "Nema lozinke, pa svako na toj mreži može da je koristi.",
-    "from": "There is no password, so anyone on that network can use it."
-  },
-  "setup.net.open": {
-    "text": "Da, na telefonima i računarima kod kuće",
-    "from": "Yes, on phones and computers at home"
-  },
-  "setup.net.open.hint": {
-    "text": "Potpunija verzija ove kontrolne table, sa više kontrola, koja se otvara u pregledaču na bilo kom telefonu ili računaru na vašoj kućnoj mreži.",
-    "from": "A fuller version of this dashboard, with more controls, that opens in a browser on any phone or computer on your home network."
-  },
-  "setup.net.title": {
-    "text": "Uključiti veb kontrolnu tablu?",
-    "from": "Turn on the web dashboard?"
-  },
-  "setup.net.token": {
-    "text": "Za njeno korišćenje potreban je pristupni token kontrolne table.",
-    "from": "Using it needs the dashboard’s access token."
-  },
   "setup.pageTitle": {
     "text": "Podešavanje Glasshouse-a",
     "from": "Glasshouse setup"
   },
-  "setup.pressToChoose": {
-    "text": "Pritisnite OK da izaberete",
-    "from": "Press OK to choose"
-  },
   "setup.restarting.step": {
     "text": "Samo trenutak",
     "from": "One moment"
-  },
-  "setup.restarting.title": {
-    "text": "Primena vašeg izbora…",
-    "from": "Applying your choice…"
   },
   "setup.slogan": {
     "text": "Preuzmite kontrolu nad ekranom.",
@@ -12410,18 +12419,6 @@
     "text": "Započni",
     "from": "Get started"
   },
-  "setup.step": {
-    "text": "Korak {n} od {total}",
-    "from": "Step {n} of {total}"
-  },
-  "setup.summary.change": {
-    "text": "Bilo koju od ovih stavki možete promeniti u Podešavanjima.",
-    "from": "Change any of these in Settings."
-  },
-  "setup.summary.onTv": {
-    "text": "Na ovom TV-u",
-    "from": "On this TV"
-  },
   "setup.summary.open": {
     "text": "Otvori kontrolnu tablu",
     "from": "Open dashboard"
@@ -12445,22 +12442,6 @@
   "setup.trouble.step": {
     "text": "Podešavanje",
     "from": "Setup"
-  },
-  "setup.welcome": {
-    "text": "Očitavanja, kontrole i podešavanja privatnosti za ovaj TV, direktno ovde pomoću daljinskog upravljača.",
-    "from": "Readings, controls and privacy settings for this TV, right here with the remote."
-  },
-  "setup.welcome.three": {
-    "text": "Prvo tri brza izbora, a bilo koji od njih možete promeniti kasnije.",
-    "from": "Three quick choices first, and you can change any of them later."
-  },
-  "setup.welcome.two": {
-    "text": "Prvo dva brza izbora, a oba možete promeniti kasnije.",
-    "from": "Two quick choices first, and you can change both later."
-  },
-  "setup.yes": {
-    "text": "Da",
-    "from": "Yes"
   },
   "sound.headphone": {
     "text": "Slušalice / AUX",
@@ -16198,6 +16179,8 @@
     "text": "Home Assistant",
     "from": "Home Assistant"
   },
+  "srv.remoteKeys.recent": {"text": "Nedavno", "from": "Recent"},
+  "srv.remoteKeys.appSwitcher": {"text": "Prebacivanje između aplikacija", "from": "App switcher"},
   "srv.remoteKeys.homeBar": {
     "text": "Glasshouse traka",
     "from": "Glasshouse Bar"
@@ -20279,5 +20262,76 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "To može samo dodatak sa tom dozvolom, dok je na ekranu."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Videti sliku ekrana niske rezolucije"},
   "ctl.signalInfo": {"from": "LG signal info", "text": "LG info o signalu"},
-  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG info o signalu (VRR, HDMI)"}
+  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG info o signalu (VRR, HDMI)"},
+ "adv.settingsBar.desc": {"from": "A simple settings drawer over the picture for picture mode, brightness, energy saving, reduce blue light, sound out, sleep timer and screen off, with a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.", "text": "Jednostavna tabla podešavanja preko slike za režim slike, osvetljenost, uštedu energije, smanjenje plavog svetla, izlaz zvuka, tajmer za spavanje i isključivanje ekrana, sa dugmetom za LG podešavanja. Držite taster Podešavanja u bilo kom trenutku da direktno otvorite LG podešavanja."},
+ "adv.settingsBar.isLg": {"from": "LG’s own quick settings menu, as the TV came.", "text": "LG-jev brzi meni podešavanja, kao što je stigao uz TV."},
+ "adv.settingsBar.isOurs": {"from": "Simple picture, sound, sleep and screen-off controls over the picture.", "text": "Jednostavne kontrole slike, zvuka, tajmera i isključivanja ekrana preko slike."},
+ "adv.settingsBar.key": {"from": "The Settings key opens", "text": "Taster Podešavanja otvara"},
+ "adv.settingsBar.lg": {"from": "LG’s Settings", "text": "LG podešavanja"},
+ "adv.settingsBar.title": {"from": "Glasshouse Settings", "text": "Glasshouse podešavanja"},
+ "adv.settingsBar.untried": {"from": "Glasshouse Settings has not yet been reported working on webOS {version}. If it misbehaves, set the Settings key back to LG’s Settings.", "text": "Još nije potvrđeno da Glasshouse podešavanja rade na webOS {version}. Ako bude problema, vratite taster na LG podešavanja."},
+ "settingsbar.failed": {"from": "Could not read settings", "text": "Nije moguće učitati podešavanja"},
+ "settingsbar.lgSettings": {"from": "LG Settings", "text": "LG podešavanja"},
+ "settingsbar.loading": {"from": "Reading TV settings…", "text": "Učitavanje podešavanja TV-a…"},
+ "settingsbar.screenOff": {"from": "Screen off", "text": "Isključi ekran"},
+ "settingsbar.sleepMin": {"from": "{n} min", "text": "{n} min"},
+ "settingsbar.sleepOff": {"from": "Off", "text": "Isključeno"},
+ "settingsbar.sleepTimer": {"from": "Sleep timer", "text": "Tajmer za spavanje"},
+ "settingsbar.title": {"from": "Settings", "text": "Podešavanja"},
+ "srv.remoteKeys.settingsBar": {"from": "Glasshouse Settings", "text": "Glasshouse podešavanja"},
+ "srv.remoteKeys.settingsBarInstall": {"from": "Glasshouse Settings could not be put on the TV. Try again in a moment.", "text": "Glasshouse podešavanja nisu mogla biti instalirana na TV. Pokušajte ponovo za trenutak."},
+ "srv.settingsBar.badAction": {"from": "action expected", "text": "očekivana radnja"},
+ "srv.settingsBar.unknown": {"from": "unknown setting", "text": "nepoznato podešavanje"},
+ "common.dismiss": {"from": "Dismiss", "text": "Zatvori"},
+ "common.failed": {"from": "That did not work.", "text": "Nije uspelo."},
+ "setup.finishOnPhone": {"from": "I’ll set it up on my phone", "text": "Podesiću na telefonu"},
+ "setup.finishOnPhone.sub": {"from": "Scan the QR code to open the full web dashboard and close this screen.", "text": "Skenirajte QR kod da otvorite punu veb kontrolnu tablu i zatvorite ovaj ekran."},
+ "setup.ha.later.sub": {"from": "Skip for now; set up any time in the web dashboard or TV Settings.", "text": "Preskoči za sada; možete podesiti bilo kada na veb tabli ili u podešavanjima TV-a."},
+ "setup.ha.phone.sub": {"from": "Scan a code to enter your MQTT broker details.", "text": "Skenirajte kod da unesete podatke za MQTT broker."},
+ "setup.ha.sub": {"from": "Optional smart-home integration to automate your TV and view Home Assistant sensors, controls, or cameras on screen. Skip this if you don’t use Home Assistant.", "text": "Opciona integracija pametnog doma za automatizaciju TV-a i prikaz Home Assistant senzora, kontrola ili kamera na ekranu. Preskočite ako ne koristite Home Assistant."},
+ "setup.handoff.scanShort": {"from": "Enter your MQTT broker details on your phone.", "text": "Unesite podatke za MQTT broker na telefonu."},
+ "setup.hint.back": {"from": "Back", "text": "Nazad"},
+ "setup.hint.move": {"from": "Move", "text": "Pomeri"},
+ "setup.hint.select": {"from": "Select", "text": "Izaberi"},
+ "setup.qr.sub": {"from": "Scan with your phone to configure everything from a browser.", "text": "Skenirajte telefonom da sve podesite iz pregledača."},
+ "setup.qr.title": {"from": "Web dashboard", "text": "Veb kontrolna tabla"},
+ "setup.rec.alwaysReady": {"from": "Stay connected when off", "text": "Ostani povezan kad je isključen"},
+ "setup.rec.alwaysReady.desc": {"from": "Keeps the dashboard and Home Assistant reachable while off (~12 W). Sleeps fully for five hours each night.", "text": "Drži kontrolnu tablu i Home Assistant dostupnim dok je ekran isključen (~12 W). Svake noći potpuno spava pet sati."},
+ "setup.rec.applyBtn": {"from": "Apply selected", "text": "Primeni izabrano"},
+ "setup.rec.applying": {"from": "Applying recommended setup…", "text": "Primenjivanje preporučenih podešavanja…"},
+ "setup.rec.applying.sub": {"from": "Installing overlays, turning off tracking and ads, and setting the Clock screen saver.", "text": "Instaliraju se trake, isključuju praćenje i reklame i postavlja čuvar ekrana Sat."},
+ "setup.rec.cardSub": {"from": "Tailored to this TV’s webOS version. Uncheck anything you’d rather leave as LG’s default. Everything can be changed later.", "text": "Prilagođeno verziji webOS-a ovog TV-a. Isključite sve što radije ostavljate na LG podrazumevanim vrednostima. Sve se može promeniti kasnije."},
+ "setup.rec.cardTitle": {"from": "Start with recommended settings?", "text": "Početi sa preporučenim podešavanjima?"},
+ "setup.rec.done": {"from": "Recommended settings applied.", "text": "Preporučena podešavanja su primenjena."},
+ "setup.rec.escapeNote": {"from": "Hold Home, Input or Settings at any time for LG’s original menu. Everything can be changed later.", "text": "Držite Početna, Ulaz ili Podešavanja bilo kada za originalni LG meni. Sve se može promeniti kasnije."},
+ "setup.rec.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse traka"},
+ "setup.rec.homeBar.desc": {"from": "Replaces the Home button with a fast floating app & input dock. Hold Home for LG’s Home.", "text": "Menja dugme Početna brzom plutajućom trakom aplikacija i ulaza. Držite Početna za LG Početnu."},
+ "setup.rec.included": {"from": "Included for this TV", "text": "Uključeno za ovaj TV"},
+ "setup.rec.inputBar": {"from": "Glasshouse Input bar", "text": "Glasshouse traka ulaza"},
+ "setup.rec.inputBar.desc": {"from": "Replaces the Input button with a clean input strip over the picture.", "text": "Menja dugme Ulaz čistom trakom ulaza preko slike."},
+ "setup.rec.manual": {"from": "Decide myself", "text": "Sam ću odlučiti"},
+ "setup.rec.manual.hint": {"from": "Nothing is changed on your TV yet. Turn on overlays, privacy, screen savers and launchers whenever you like from the web dashboard.", "text": "Ništa još nije promenjeno na TV-u. Trake, privatnost, čuvare ekrana i pokretače možete uključiti kad god želite sa veb table."},
+ "setup.rec.manual.sub": {"from": "Keep LG’s stock screens and settings for now.", "text": "Za sada zadrži LG fabričke ekrane i podešavanja."},
+ "setup.rec.privacy": {"from": "Tracking & ads off", "text": "Praćenje i reklame isključeni"},
+ "setup.rec.privacy.desc": {"from": "Turns off LG tracking consents and blocks LG’s ad and telemetry servers while keeping apps working.", "text": "Isključuje LG saglasnosti za praćenje i blokira LG servere za reklame i telemetriju dok aplikacije normalno rade."},
+ "setup.rec.screensaver": {"from": "Clock screen saver", "text": "Čuvar ekrana Sat"},
+ "setup.rec.screensaver.desc": {"from": "OLED-safe moving digital clock in place of LG’s stock screen saver.", "text": "Pokretni digitalni sat bezbedan za OLED umesto LG čuvara ekrana."},
+ "setup.rec.settingsBar": {"from": "Glasshouse Settings", "text": "Glasshouse podešavanja"},
+ "setup.rec.settingsBar.desc": {"from": "Simple picture, brightness, sound, sleep and screen-off drawer on the Settings button. Hold for LG’s Settings.", "text": "Jednostavna tabla slike, osvetljenosti, zvuka, tajmera i isključivanja ekrana na dugmetu Podešavanja. Držite za LG podešavanja."},
+ "setup.rec.skipBtn": {"from": "Keep LG defaults", "text": "Zadrži LG podrazumevano"},
+ "setup.rec.sub": {"from": "Recommended settings are tailored to your webOS version and can all be changed later.", "text": "Preporučena podešavanja su prilagođena vašoj verziji webOS-a i sve se može promeniti kasnije."},
+ "setup.rec.title": {"from": "Start with recommended settings?", "text": "Početi sa preporučenim podešavanjima?"},
+ "setup.rec.use": {"from": "Use recommended setup", "text": "Koristi preporučeno podešavanje"},
+ "setup.rec.use.sub": {"from": "Turns on the best Glasshouse defaults for this TV in one step.", "text": "Uključuje najbolje Glasshouse podrazumevane opcije za ovaj TV u jednom koraku."},
+ "setup.rec.working": {"from": "Configuring this TV…", "text": "Podešavanje ovog TV-a…"},
+ "setup.standby.off.sub": {"from": "Uses almost no power when switched off.", "text": "Troši gotovo nula struje kad je isključen."},
+ "setup.standby.on.sub": {"from": "Dashboard and Home Assistant stay reachable while off (~12 W).", "text": "Kontrolna tabla i Home Assistant ostaju dostupni dok je isključen (~12 W)."},
+ "setup.start.sub": {"from": "Set up recommended options right here with the remote.", "text": "Podesite preporučene opcije direktno ovde daljinskim upravljačem."},
+ "setup.summary.preset": {"from": "Setup style", "text": "Stil podešavanja"},
+ "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Skenirajte da podesite pokretače, IPTV, sliku, zvuk i privatnost sa telefona ili računara."},
+ "setup.summary.recommended": {"from": "Recommended", "text": "Preporučeno"},
+ "setup.summary.stock": {"from": "LG defaults", "text": "LG podrazumevano"},
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Čiste trake, kontrola privatnosti, prilagođeni čuvari ekrana, IPTV i Home Assistant za vaš TV."},
+ "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Šta televizor prikazuje tokom slušanja radija. Lagano se pomera po potpuno crnoj pozadini radi zaštite OLED ekrana, uz naziv pesme kada ga stanica šalje; Crni ekran drži ekran tamnim."},
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Sada svira (sat i radio)"}
 }

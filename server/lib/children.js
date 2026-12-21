@@ -39,6 +39,8 @@ var STARTUP_MS = 30000;
  * with it, while the heartbeat carried on.
  */
 var monotonicMs = require('./util').monotonicMs;
+var fs = require('fs');
+var palmbus = require('./palmbus');
 var bornAt = monotonicMs();
 // { fn, level }: urgent starts (a remote key press, 2) wait at the front, then
 // the first ones (what the start needs soonest, 1), then the rest, each in turn.
@@ -108,8 +110,52 @@ function setGaps(gap, startupGap) {
   STARTUP_GAP_MS = startupGap;
 }
 
+/*
+ * palmbus's sockets are opened without close-on-exec, so every child started
+ * while a handle is open holds copies of them. When the handle is retired
+ * (lib/palmbus) the server closes its own, but a closed socket stays in the
+ * event loop's epoll set while a copy is open elsewhere, under a number the
+ * server no longer owns. Once it turns readable, as with a late answer to the
+ * call that timed out, epoll wakes the loop without end: an OLED65B4AUA
+ * (webOS 10.3.2) ran at 95% of a core for 50 minutes, with 15 such sockets
+ * held by luna-send subscriptions and remotebuttons.py (#2340). A child that
+ * stays running is started through sh, which closes all but stdin, stdout and
+ * stderr and then becomes the program, with the same pid. Short-lived children
+ * let go of their copies as they exit.
+ */
+var CLOSE_INHERITED = 'for f in /proc/$$/fd/*; do n=${f##*/}; [ "$n" -gt 2 ] 2>/dev/null && eval "exec $n>&-"; done; exec "$0" "$@"';
+
+// The program's path, looked up in PATH as spawn would, or '' where it is not found.
+function whereIs(cmd) {
+  if (cmd.indexOf('/') !== -1) return fs.existsSync(cmd) ? cmd : '';
+  var dirs = String(process.env.PATH || '').split(':');
+  for (var i = 0; i < dirs.length; i++) {
+    if (dirs[i] && fs.existsSync(dirs[i] + '/' + cmd)) return dirs[i] + '/' + cmd;
+  }
+  return '';
+}
+
+/**
+ * The command and arguments to start a long-lived child with, so it holds
+ * none of the server's sockets. Unchanged where no palmbus handle can be
+ * retired (no palmbus, or Node 0.x), and where the program or sh is missing,
+ * so spawn reports that as before.
+ * @param {string} cmd
+ * @param {Array<string>} args
+ * @param {boolean} [always] for tests
+ * @returns {{cmd: string, args: Array<string>}}
+ */
+function withoutInherited(cmd, args, always) {
+  var unchanged = { cmd: cmd, args: args };
+  if (!always && !palmbus.retires()) return unchanged;
+  var full = whereIs(cmd);
+  if (!full || !fs.existsSync('/bin/sh')) return unchanged;
+  return { cmd: '/bin/sh', args: ['-c', CLOSE_INHERITED, full].concat(args) };
+}
+
 module.exports = {
   OLD_NODE: OLD_NODE,
+  withoutInherited: withoutInherited,
   launch: launch,
   diedEarly: diedEarly,
   setGaps: setGaps
