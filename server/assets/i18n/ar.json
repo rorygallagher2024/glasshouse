@@ -3295,6 +3295,7 @@
  "home.tvm.unstarAll": {"from": "Take all off", "text": "إخراج الكل"},
  "home.tvm.was": {"text": "مُدرج باسم {name}", "from": "Listed as {name}"},
  "home.tvm.wholeGroup": {"text": "المجموعة كاملة", "from": "Whole group"},
+ "srv.remoteKeys.iptvOnly": {"text": "الدليل في Glasshouse IPTV فقط", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "دليل Glasshouse IPTV", "from": "Glasshouse IPTV guide"},
  "tv.tvm.backHint": {"text": "الرجوع إلى القائمة السابقة.", "from": "Back one list."},
  "tv.tvm.followOn": {"text": "يستمر الترقيم من {n}", "from": "Follows on, at {n}"},

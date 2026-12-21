@@ -16373,7 +16373,8 @@
     "text": "Glasshouse traka nije mogla biti postavljena na TV. Pokušajte ponovo za trenutak.",
     "from": "Glasshouse Bar could not be put on the TV. Try again in a moment."
   },
-  "srv.remoteKeys.homeGuide": {
+  "srv.remoteKeys.iptvOnly": {"text": "Водич само у Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
+ "srv.remoteKeys.homeGuide": {
     "text": "Glasshouse IPTV vodič",
     "from": "Glasshouse IPTV guide"
   },

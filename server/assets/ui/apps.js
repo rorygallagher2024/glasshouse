@@ -434,7 +434,7 @@ function qaDevSvg(dev) {
 }
 
 // Choices that are Glasshouse's own show its icon: its Home, the IPTV guide.
-const RK_GLASSHOUSE_IDS = { 'action:appSwitcher': true, 'action:homeGuide': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true, 'com.tvweb.settingsbar': true };
+const RK_GLASSHOUSE_IDS = { 'action:appSwitcher': true, 'action:iptvGuideOnly': true, 'action:homeGuide': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true, 'com.tvweb.settingsbar': true };
 function rkChoiceIconHint(id) {
   const lists = [typeof rkData !== 'undefined' && rkData && rkData.choices, typeof qaData !== 'undefined' && qaData && qaData.choices];
   for (const list of lists) {
@@ -445,7 +445,7 @@ function rkChoiceIconHint(id) {
 }
 // Glasshouse's own choices, in their own group in this order: its Home, Home's
 // guide, its bars and the dashboard. A choice not listed here keeps its group.
-const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'action:homeGuide', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'action:appSwitcher', 'com.tvweb.settingsbar', 'com.tvweb.dashboard'];
+const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'action:homeGuide', 'action:iptvGuideOnly', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'action:appSwitcher', 'com.tvweb.settingsbar', 'com.tvweb.dashboard'];
 function rkIsGlasshouse(c) {
   if (c.id === 'com.webos.app.home') return c.icon === 'glasshouse';
   return RK_GLASSHOUSE_ORDER.indexOf(c.id) !== -1 || /^com\.tvweb\./.test(c.id);
@@ -931,7 +931,7 @@ function toggleRemoteKey(tile) {
   const fits = c => !nativeInput || c.id.length <= k.maxIdLength;
   const media = rkData.choices.filter(c => c.kind === 'media');
   const inputs = rkData.choices.filter(c => c.kind === 'input' && fits(c));
-  const offered = c => c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
+  const offered = c => c.id === 'action:iptvGuideOnly' ? k.key === 'guide' : c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
   const ghs = rkGlasshouseFirst(rkData.choices.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
   const apps = rkData.choices.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
   // Installed add-ons, and each way one can be opened, where the key filter can open them.

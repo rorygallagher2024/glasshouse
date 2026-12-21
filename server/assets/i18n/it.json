@@ -3326,6 +3326,7 @@
  "home.tvm.unstarAll": {"from": "Take all off", "text": "Togli tutti"},
  "home.tvm.was": {"text": "Nome del fornitore: {name}", "from": "Listed as {name}"},
  "home.tvm.wholeGroup": {"text": "Gruppo intero", "from": "Whole group"},
+ "srv.remoteKeys.iptvOnly": {"text": "Guida solo in Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Guida Glasshouse IPTV", "from": "Glasshouse IPTV guide"},
  "tv.tvm.backHint": {"text": "Torna all’elenco precedente.", "from": "Back one list."},
  "tv.tvm.followOn": {"text": "Prosegue dal {n}", "from": "Follows on, at {n}"},

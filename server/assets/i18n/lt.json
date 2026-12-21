@@ -4094,6 +4094,7 @@
  "srv.remoteKeys.appSwitcher": {"text": "Programėlių perjungiklis", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse Bar"},
  "srv.remoteKeys.homeBarInstall": {"from": "Glasshouse Bar could not be put on the TV. Try again in a moment.", "text": "Nepavyko įdiegti Glasshouse Bar į televizorių. Netrukus bandykite dar kartą."},
+ "srv.remoteKeys.iptvOnly": {"text": "Gidas tik „Glasshouse IPTV“", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"from": "Glasshouse IPTV guide", "text": "Glasshouse IPTV programų gidas"},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment.", "text": "Nepavyko įdiegti Glasshouse IPTV programų gido į televizorių. Netrukus bandykite dar kartą."},
  "srv.remoteKeys.inputBar": {"from": "Input bar", "text": "Įvesčių juosta"},

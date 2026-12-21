@@ -1567,6 +1567,7 @@
  "srv.iptv.unknownChannel": {"text": "Sender nicht in der Liste", "from": "channel not in lineup"},
  "home.tv.watchStandby": {"text": "Der TV befindet sich im Standby. Schalten Sie ihn ein, um einen Sender anzusehen.", "from": "The TV is in standby. Switch it on to watch a channel."},
  "srv.iptv.tvStandby": {"text": "Der TV befindet sich im Standby", "from": "The TV is in standby"},
+ "srv.remoteKeys.iptvOnly": {"text": "Programmführer nur in Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
  "home.tv.guideKeyHome": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
  "home.tv.guideKeyDesc": {"text": "LGs Programmführer listet Antennen- und Satellitensender; der Glasshouse-IPTV-Guide listet die hier hinzugefügten IPTV-Sender. Info in der IPTV-Reihe öffnet ihn in beiden Fällen.", "from": "LG’s guide lists the aerial and satellite channels; Glasshouse IPTV guide lists the IPTV channels added here. Info on the IPTV row opens it either way."},

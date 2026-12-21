@@ -3794,6 +3794,7 @@
  "srv.remoteKeys.appSwitcher": {"text": "Uygulama değiştirici", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse Bar"},
  "srv.remoteKeys.homeBarInstall": {"from": "Glasshouse Bar could not be put on the TV. Try again in a moment.", "text": "Glasshouse Bar TV'ye yüklenemedi. Birazdan tekrar deneyin."},
+ "srv.remoteKeys.iptvOnly": {"text": "Rehber yalnızca Glasshouse IPTV’de", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"from": "Glasshouse IPTV guide", "text": "Glasshouse IPTV rehberi"},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment.", "text": "Glasshouse IPTV rehberi TV'ye yüklenemedi. Birazdan tekrar deneyin."},
  "srv.remoteKeys.inputBar": {"from": "Input bar", "text": "Giriş çubuğu"},
