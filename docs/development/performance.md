@@ -183,6 +183,39 @@ come later than the earliest possible response. It measures a change in
 the page, excluding the physical remote link and the wait for the panel
 to display the new frame.
 
+### B8 with IPTV Guide on Home
+
+On the OLED65B8SLC (webOS 4.4.3), Home drew the Guide tile before loading
+the IPTV player when no channels were pinned. The median first response
+to Right came **233 ms earlier** across seven launches per version.
+
+| Milliseconds from a fresh Home launch | Previous median (range) | Guide tile first, median (range) |
+| --- | ---: | ---: |
+| Window visible | 343 (292–559) | 322 (307–725) |
+| First tile focus change | 1,387 (1,330–1,897) | 1,154 (1,119–1,678) |
+
+The TV and Glasshouse server stayed on. The two pages ran in alternating
+pairs from the dashboard, using the same server and the Home page from
+`e936c16a` as the control. Both used the startup observer below in temporary
+copies that could stay open with Glasshouse Bar selected. The control
+prefetched IPTV as on a repeat launch with a playlist. The lineup had
+78 channels, with the Apps row first, live preview and animation off.
+This comparison covers a fresh launcher process with no pinned channels.
+It does not measure power-on time or opening the guide itself.
+
+The warm-return check ran once per version, Guide tile first, then the
+control. Each median covers six returns or three ten-second idle intervals.
+
+| B8, median (range) | Previous | Guide tile first |
+| --- | ---: | ---: |
+| Warm window return | 33 ms (30–126) | 47 ms (31–68) |
+| Idle TV CPU | 7.1% (6.1–9.4) | 5.9% (5.5–6.2) |
+| Idle server CPU | 2.2% (1.6–2.2) | 1.4% (1.1–1.4) |
+| Server RSS | 98.8 MiB (98.7–98.9) | 97.3 MiB (97.2–97.4) |
+
+The same server cached the test pages across runs. These short samples
+do not establish a memory saving or a consistent change in warm returns.
+
 ### Repeat on a test TV
 
 Use standalone Glasshouse Home (`com.tvweb.home`) with at least two tiles
