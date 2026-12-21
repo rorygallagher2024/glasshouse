@@ -58,6 +58,11 @@ var BUTTON_CODES = {
 // IR_KEY_HOME in /usr/share/X11/xkb/keycodes/lg (781) less the 8 xkb adds; the
 // same on a G3 (webOS 9.2) and a B4 (webOS 10.3).
 var HOME_CODE = 773;
+// KEY_LGE_CURSOR_HIDE (1207 in /usr/share/X11/xkb/keycodes/lg, less 8): the
+// Magic Remote sends it by itself when its pointer times out, about a minute
+// after the remote last moved (a G2, webOS 7.3.1, #1628). No one pressed a key,
+// so it neither closes a screen saver nor counts as use.
+var CURSOR_HIDE_CODE = 1199;
 
 var onButtonFn = null;
 var onPhysicalKeyFn = null;
@@ -114,6 +119,10 @@ function handlePhysicalKey(code, name) {
   }
 }
 
+function reportKey(code) {
+  if (onAnyKeyFn && code !== CURSOR_HIDE_CODE) onAnyKeyFn(code);
+}
+
 function handleParsedEvent(type, code, val, deviceName) {
   // Linux REL_WHEEL is positive upwards, opposite to the browser's deltaY.
   if (type === 2 && code === 8 && val) {
@@ -123,8 +132,8 @@ function handleParsedEvent(type, code, val, deviceName) {
     } else if (onWheelFn) onWheelFn(step);
     return;
   }
-  if (type === EV_KEY && val === KEY_PRESS && process.argv.indexOf('--worker') === -1 && onAnyKeyFn) {
-    onAnyKeyFn(code);
+  if (type === EV_KEY && val === KEY_PRESS && process.argv.indexOf('--worker') === -1) {
+    reportKey(code);
   }
   if (type === EV_KEY && code === HOME_CODE && (val === 0 || val === 1)) {
     if (process.argv.indexOf('--worker') !== -1) {
@@ -325,12 +334,12 @@ function start() {
           continue;
         }
         if (parts[0] === 'home') {
-          if (parts[1] === '1' && onAnyKeyFn) onAnyKeyFn(HOME_CODE);
+          if (parts[1] === '1') reportKey(HOME_CODE);
           if (onHomeKeyFn) onHomeKeyFn(parts[1] === '1');
           continue;
         }
         if (parts[0] === 'key') {
-          if (onAnyKeyFn) onAnyKeyFn(parseInt(parts[1], 10));
+          reportKey(parseInt(parts[1], 10));
           continue;
         }
         if (parts[0] === 'wheel') {
@@ -344,7 +353,7 @@ function start() {
         var color = parts[0];
         var code = parseInt(parts[1], 10);
         if (BUTTON_CODES[code]) {
-          if (onAnyKeyFn) onAnyKeyFn(code);
+          reportKey(code);
           if (onButtonFn) onButtonFn(color, code);
         }
       }
