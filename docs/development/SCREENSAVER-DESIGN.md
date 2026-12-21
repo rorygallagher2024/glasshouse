@@ -94,10 +94,12 @@ hours.
   that the JavaScript moving blocks and sparks. Half-rings cut by `clip`
   inside an item rotating with the road ended the screen saver 18 s in there,
   and a 512×512 layer per ring made it lag; shapes are drawn by shaders.
-* Shader screen savers have run on a CX and nothing older. On a B8 (4×
-  Cortex-A53 at up to 1 GHz, 32-bit; Mali-T820 MP2) they are expected to load,
-  as nothing they use is newer than Qt 5.6, but how fast they run there has not
-  been measured.
+* Pelagia draws the bell, six oral arms and 24 tentacles of each jellyfish
+  with vertex shaders. Each set of tentacles shares one grid. Pinching both
+  edges together between strands keeps the triangles joining them invisible.
+  Distant jellyfish use fewer vertices. On an OLED65B8SLC (webOS 4.4.3),
+  two 14-second samples at bright and dim measured 58.5 to 60 fps.
+  Its dashboard preview used 15% of one CPU core over 10 seconds.
 
 ### Resolution
 

@@ -149,6 +149,12 @@ Thin, delicate plumes of tinted smoke rising and curling upward in drifting eddi
 
 Flocks of light points sweeping, banking, and swooping across the display in coordinated flocking dynamics behind leader paths.
 
+### Pelagia
+
+![Four translucent jellyfish trailing light through dark water](../screenshots/screensaver-pelagia.png)
+
+Four jellyfish pulse and turn as particles drift past. The TV draws the scene in 3D, starting at a different point each time. Pelagia also works as a [No Signal screen](inputs.md).
+
 ### Vortex
 
 ![Vortex screen saver: whirlwinds of light spiraling up swaying funnels](../screenshots/screensaver-vortex.png)
