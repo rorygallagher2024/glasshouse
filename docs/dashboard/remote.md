@@ -92,6 +92,14 @@ While the setting follows a sound system over ARC, on any webOS, the volume on t
 
 **Volume display**, below the sound system setting, changes how the TV's volume looks when you turn it up or down: **LG's own** bar, a **Dial** at the right edge, or a **Slim bar** low on the screen, in the same grey as Glasshouse's brightness bar. LG's mute icon stays as it is. With a sound system's volume shown, it uses the same look. **Dimmer in HDR** draws the dial or slim bar darker while HDR video plays, where white is much brighter; it is on unless you switch it off. Shown only on TVs where it can take the place of LG's volume bar, which the TV is checked for; not on webOS 4 or 11.
 
+### Dim the picture while muted
+
+![Dim the picture while muted, switched on, under Volume display](../screenshots/remote-mute-dim.png)
+
+**Dim the picture while muted**, below Volume display and off by default, darkens the screen when the sound is muted, so commercials take less attention, and brings the brightness back with the sound. It lowers the TV's own panel brightness to 1, so everything on screen dims, LG's menus included, and the dashboards and Home Assistant show the lowered value meanwhile. Set the brightness while it is dimmed and yours is kept. In the TV app it is on the Picture tab.
+
+![The same switch in the TV app, near the end of the Picture tab](../screenshots/picture-mute-dim-tv.png)
+
 ### Channel keys
 
 **Channel up** and **Channel down** can be changed on webOS 4 to 10, and on some webOS 11 TVs. While set, the key no longer changes the channel anywhere, Live TV included; **Default** brings that back.

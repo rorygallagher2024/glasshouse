@@ -531,6 +531,7 @@ var piccapOn = function () { return false; };
 /** @type {typeof import('./addons') | null} */
 var addonsModule = null;
 var screenshotsOn = function () { return false; };
+var muteDimOn = function () { return false; };
 var takeScreenshot = function (id) {};
 /** @type {function(boolean): void} */
 var watchScreenshotKeys = function () {};
@@ -616,6 +617,7 @@ function init(opts) {
   addonsModule = opts.addons || null;
   // Screenshots are off until switched on on the Tools tab (lib/screenshots.js).
   screenshotsOn = typeof opts.screenshots === 'function' ? opts.screenshots : function () { return false; };
+  muteDimOn = typeof opts.muteDim === 'function' ? opts.muteDim : function () { return false; };
   takeScreenshot = opts.takeScreenshot || function () {};
   watchScreenshotKeys = opts.watchScreenshotKeys || function () {};
   screenshotCodes = null;
@@ -3266,6 +3268,8 @@ function describeKeys(keys, inChain, cb, snapshot, native) {
           volumeStyle: volumeStyle(),
           volumeHdrDim: readStoredVolume().hdrDim,
           volumeStyleOffered: !native && volumeStyleOffered(),
+          // Set through /api/control, and shown on the Remote tab beside the volume's look.
+          muteDim: muteDimOn(),
           choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), native ? [] : addons, appChoices(apps)),
           inChain: inChain,
           remotes: {

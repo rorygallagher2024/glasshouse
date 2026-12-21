@@ -197,6 +197,8 @@ Selection and is greyed out in Game mode. Sound settings read again by name
 win over the whole category's, only keys the whole read returned are named,
 and a failed named read leaves the category's values.
 
+`test-mutedim.js` checks Dim the picture while muted against a TV that keeps a brightness for each input and picture mode: it is lowered on muting and put back on unmuting, for each input shown meanwhile, also where the TV only takes a write for the picture on screen; one set while dimmed is kept; and what a stopped server or a TV switched off left dimmed is put back.
+
 `test-volume.js` checks that the C9's `mastervolume_ext_speaker_bt` reads as
 Bluetooth. `test-names.js` checks its label and `test-ha.js` checks that the
 one Bluetooth choice still sends the setting key `bt_soundbar`.
@@ -1113,7 +1115,7 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-screenshots.js` checks the capture payload, timestamp filename, notices, legacy-service fallback and clearing images after an in-flight capture. Retention checks cover immediate oldest-first deletion after a capture, overlapping writes and scans, budget fallback, keeping the newest capture even above the budget, and preservation of unrelated files.
 
-`test-remotekeys.js` checks stored screenshot assignments, lookup from the existing evdev codes and LG key table, and removal when switched off. The remote-button tests feed the same Blue code from IR, Magic Remote and paired network devices and check that only the physical key-downs reach capture. `test-remotekeys-ui.js` checks the visible and accessible labels, including an add-on action's label in the page's language.
+`test-remotekeys.js` checks stored screenshot assignments, lookup from the existing evdev codes and LG key table, and removal when switched off. The remote-button tests feed the same Blue code from IR, Magic Remote and paired network devices and check that only the physical key-downs reach capture. `test-remotekeys-ui.js` checks the visible and accessible labels, including an add-on action's label in the page's language, and that Dim the picture while muted shows with or without Volume display and sends the other state.
 
 `test-remotekeys-addons.js` checks the Open add-on choice: each installed add-on and each declared action offered, and the add-on's app not offered on its own; the filter launching the app with the action as its parameters once per press; an add-on not installed, an undeclared action or the bare app refused; and a key set to a revoked or removed add-on left to LG, read back as not set, and acting again once the add-on is back.
 

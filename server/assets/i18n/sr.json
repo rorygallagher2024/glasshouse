@@ -10755,6 +10755,18 @@
     "text": "Vraća svako podešavanje ovog režima slike, za ovaj ulaz, na LG-jeve podrazumevane vrednosti, baš kao opcija Resetuj u LG-jevom meniju Slike.",
     "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does."
   },
+  "pic.group.muted": {
+    "from": "While muted",
+    "text": "Dok je zvuk utišan"
+  },
+  "pic.muteDim": {
+    "from": "Dim the picture while muted",
+    "text": "Zatamni sliku dok je zvuk utišan"
+  },
+  "pic.muteDimDesc": {
+    "from": "Darkens the screen when the sound is muted, for commercials, and brings the brightness back with the sound. A brightness set meanwhile is kept.",
+    "text": "Zatamnjuje ekran kada se zvuk utiša, za vreme reklama, i vraća osvetljenost zajedno sa zvukom. Osvetljenost podešena u međuvremenu se zadržava."
+  },
   "pic.resetTitle": {
     "text": "Resetuj režim slike",
     "from": "Reset picture mode"

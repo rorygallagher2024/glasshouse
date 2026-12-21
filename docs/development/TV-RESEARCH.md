@@ -1050,6 +1050,14 @@ dynamicRange: 'sdr'}` answers. Inputs are `hdmi1` to `hdmi4`, `dtv`, `ip` and
 picture mode, `dimension: {input, pictureMode}`, and adding `dynamicRange` to
 that answers `no result from DB`.
 
+`setSystemSettings` takes the same `dimension: {input, pictureMode}` for
+`backlight` and `contrast`, which is kept the same way, and writes them for an
+input that is not on screen: on a B4 (webOS 10.3.2) with HDMI 4 on screen,
+`default` in Filmmaker Mode went from 9 to 30 and HDMI 4 kept its own. For the
+picture on screen the TV takes such a write as one without a dimension, in 64
+to 131 ms each through `luna-send`. The energy saving steps `auto` and `min` leave the
+stored `backlight` as it is, and writable.
+
 `luna://com.webos.service.capture/executeOneShot` with `method: DISPLAY`
 writes a PNG of the screen, web apps included, at the size asked for.
 
