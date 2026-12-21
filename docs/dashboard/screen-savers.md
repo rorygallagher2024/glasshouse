@@ -175,9 +175,11 @@ A four-dimensional hypercube turning through the fourth dimension, rendered in f
 
 ### Panel vitals
 
-![Panel vitals screen saver: OLED hours, refresher countdown, silicon and network readings](../screenshots/screensaver-vitals.png)
+![Panel vitals showing the time and date beside panel hours and the countdown to the next short clean](../screenshots/screensaver-vitals.png)
 
-A live panel diagnostics dashboard on black, showing the TV's cumulative panel hours, short clean and refresher countdowns, processor silicon, Wi-Fi link quality, and remote battery. The card cluster periodically moves to protect the panel.
+A dot marks the seconds around the clock. Every 11 seconds a new set of readings appears beside it. On OLED TVs the first set shows panel hours and the time until the next short clean, with the pixel refresher countdown below when available.
+
+The other readings depend on the TV and include processor temperature, memory, network activity and remote battery. Panel vitals reads them from the TV once a minute. The clock and readings fade out, swap sides and move to a new position every 22 seconds.
 
 ## Community screen savers
 
