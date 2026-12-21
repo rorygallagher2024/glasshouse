@@ -589,7 +589,39 @@ function validateHaSettings(haObj) {
     if (haTok || haObj.clearToken) out.token = haTok;
   }
   if (typeof haObj.tlsRejectUnauthorized === 'boolean') out.tlsRejectUnauthorized = haObj.tlsRejectUnauthorized;
+  // The saved token goes only to the address it was saved for: another one
+  // brings its own, as a test of it does (lib/haentity test).
+  var savedHa = config.homeAssistant || {};
+  if (out.url && out.token === undefined && savedHa.token && out.url !== savedHaUrl()) {
+    errors.push(msg('srv.ha.tokenForNewAddress', 'Enter the token too when you change the Home Assistant address.'));
+  }
   return { errors: errors, value: out };
+}
+
+function savedHaUrl() {
+  return trimmedString((config.homeAssistant || {}).url).replace(/\/+$/, '');
+}
+
+/*
+ * What Home Assistant holds is not for every app on the TV, such as an
+ * add-on: none of Glasshouse's own screens there reads the whole list of
+ * entities or changes the connection, so those are refused to the TV, by
+ * localhost or its own network address. The dashboard's token does not change
+ * that: /api/caps gives it to the TV, for its QR codes.
+ */
+function madeOnTv(req) {
+  var c = (req && (req.connection || req.socket)) || {};
+  return fromTV(req) || (!!c.remoteAddress && c.remoteAddress === c.localAddress);
+}
+// A changed address, token or certificate check; the switch alone is not one.
+function changesHaConnection(value) {
+  if (!value) return false;
+  var saved = config.homeAssistant || {};
+  return (value.url !== undefined && value.url !== savedHaUrl()) || value.token !== undefined ||
+    (value.tlsRejectUnauthorized !== undefined && value.tlsRejectUnauthorized !== (saved.tlsRejectUnauthorized !== false));
+}
+function refuseHaOnTv(res) {
+  send(res, 403, JSON.stringify({ ok: false, error: msg('srv.ha.notOnTv', 'Open the dashboard on a phone or computer to do this.') }));
 }
 
 function applyHaConfig(haPatch) {
@@ -2106,6 +2138,9 @@ function init(opts) {
     unlinkQuiet: unlinkQuiet,
     updateSummary: updateSummary,
     validateHaSettings: validateHaSettings,
+    madeOnTv: madeOnTv,
+    changesHaConnection: changesHaConnection,
+    refuseHaOnTv: refuseHaOnTv,
     validateSettings: validateSettings,
     versionStr: versionStr,
     volumeOverlayModule: volumeOverlayModule,

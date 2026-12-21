@@ -5293,5 +5293,7 @@
  "setup.summary.stock": {"from": "LG defaults", "text": "LG:s standard"},
  "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Rena överlägg, integritetskontroller, egna skärmsläckare, IPTV och Home Assistant för din TV."},
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Vad TV:n visar medan du lyssnar på radio. Rör sig över äkta svart för att skydda OLED-paneler, med låtinformation när stationen skickar den; Svart skärm håller skärmen mörk."},
- "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Spelas nu (klocka och radio)"}
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Spelas nu (klocka och radio)"},
+ "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Ange även token när du ändrar adressen till Home Assistant."},
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Öppna kontrollpanelen på en mobil eller dator för att göra detta."}
 }

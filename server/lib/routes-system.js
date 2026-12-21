@@ -13,6 +13,9 @@ var SETUP_PENDING = null;
 /** @type {typeof import('./appdns') | null} */
 var appDnsModule = null;
 var applyHaConfig = null;
+var changesHaConnection = null;
+var madeOnTv = null;
+var refuseHaOnTv = null;
 /** @type {typeof import('./audiolevels') | null} */
 var audioLevelsModule = null;
 var authed = null;
@@ -111,6 +114,9 @@ function init(ctx) {
   if (ctx.SETUP_PENDING !== undefined) SETUP_PENDING = ctx.SETUP_PENDING;
   if (ctx.appDnsModule !== undefined) appDnsModule = ctx.appDnsModule;
   if (ctx.applyHaConfig !== undefined) applyHaConfig = ctx.applyHaConfig;
+  if (ctx.changesHaConnection !== undefined) changesHaConnection = ctx.changesHaConnection;
+  if (ctx.madeOnTv !== undefined) madeOnTv = ctx.madeOnTv;
+  if (ctx.refuseHaOnTv !== undefined) refuseHaOnTv = ctx.refuseHaOnTv;
   if (ctx.audioLevelsModule !== undefined) audioLevelsModule = ctx.audioLevelsModule;
   if (ctx.authed !== undefined) authed = ctx.authed;
   if (ctx.backupModule !== undefined) backupModule = ctx.backupModule;
@@ -912,6 +918,7 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       if (v.errors.length) {
         return send(res, 400, JSON.stringify({ ok: false, error: v.errors.join('; ') }));
       }
+      if (changesHaConnection(v.value.homeAssistant) && madeOnTv(req)) return refuseHaOnTv(res);
       if (installBusyRefusal(res)) return;
       writeSettings(v.value, function (err) {
         if (err) {
