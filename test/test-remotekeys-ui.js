@@ -47,4 +47,16 @@ context.renderRemoteKeys(context.appsData);
 html = node('apps-rk-list').innerHTML;
 assert.ok(html.indexOf('aria-label="Red key: Opens Weather: Vue compacte"') >= 0, html);
 assert.ok(html.indexOf('Weather: Vue compacte</span>') >= 0);
+
+// Quick Access hides when folding for a remote without number keys and 0 slots set (#2164).
+context.qaData = { keys: [{ key: 1, id: '' }, { key: 2, id: '' }] };
+context.foldQuickAccess({ folding: true, selected: [{ id: 'mr25ga', numberKeys: false }] });
+assert.strictEqual(node('disc-quickaccess').hidden, true);
+context.foldQuickAccess({ folding: false, selected: [{ id: 'mr25ga', numberKeys: false }] });
+assert.strictEqual(node('disc-quickaccess').hidden, false);
+context.qaData = { keys: [{ key: 1, id: 'netflix' }] };
+context.foldQuickAccess({ folding: true, selected: [{ id: 'mr25ga', numberKeys: false }] });
+assert.strictEqual(node('disc-quickaccess').hidden, false);
+assert.strictEqual(node('disc-quickaccess').open, false);
+
 console.log('test-remotekeys-ui.js passed');

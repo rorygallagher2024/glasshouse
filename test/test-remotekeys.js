@@ -179,7 +179,7 @@ step(function (next) {
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
       ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
-       'media:volumeUp', 'media:volumeDown', 'media:mute',
+       'media:volumeUp', 'media:volumeDown', 'media:mute', 'media:red', 'media:green', 'media:yellow', 'media:blue',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);
     console.log('  ✓ only the keys the TV\'s filters name are offered, each as LG has it, with the media controls, inputs, Home and apps a key can open');
@@ -307,6 +307,14 @@ step(function (next) {
         f.handle(1004, true, true);
         f.handle(1004, false, false);
         assert.deepEqual(keyCodes(f).slice(5), [28]);
+        // Colour key target (#2164): sends evdev code (398-401) and passes the injected key through once
+        // even when that colour key itself is remapped.
+        f.tell({ keys: { amazon: 'media:red', red: 'media:blue' } });
+        assert.strictEqual(f.handle(1002, true, false), 'accepted');
+        assert.deepEqual(keyCodes(f).slice(6), [398]);
+        assert.strictEqual(f.handle(1004, true, false), 'next');
+        assert.strictEqual(f.handle(1004, false, false), 'next');
+        assert.deepEqual(keyCodes(f).slice(6), [398]);
         rk.getRemoteKeys(guard(function (r) {
           var red = r.keys.filter(function (k) { return k.key === 'red'; })[0];
           assert.strictEqual(red.action, 'open');

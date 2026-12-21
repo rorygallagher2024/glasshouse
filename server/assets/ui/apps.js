@@ -394,6 +394,10 @@ const RK_PICK_SVGS = {
   'media:volumeUp': '<polygon points="3,9 7,9 12,5 12,19 7,15 3,15"/><path d="M16 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',
   'media:volumeDown': '<polygon points="4,9 8,9 13,5 13,19 8,15 4,15"/><path d="M17 9.5a4 4 0 0 1 0 5"/>',
   'media:mute': '<polygon points="3,9 7,9 12,5 12,19 7,15 3,15"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  'media:red': '<circle cx="12" cy="12" r="6" fill="var(--red)" stroke="none"/>',
+  'media:green': '<circle cx="12" cy="12" r="6" fill="var(--green)" stroke="none"/>',
+  'media:yellow': '<circle cx="12" cy="12" r="6" fill="#f2c230" stroke="none"/>',
+  'media:blue': '<circle cx="12" cy="12" r="6" fill="var(--blue)" stroke="none"/>',
   // webOS 11: the Glasshouse IPTV guide on the Guide key, and the input bar on the Input key.
   guide: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9"/>',
   // LG's Home: a plain house, where Home Assistant's has a dot inside.
@@ -499,6 +503,7 @@ function renderQuickAccess(d) {
   if (q('apps-qa-summary')) q('apps-qa-summary').textContent = t('apps.quickAccess.count', '{n} of 9 set', { n: set });
   qaData = qa;
   qaWritable = !!d.writable;
+  foldQuickAccess(rkData && rkData.remotes);
   // Left alone while a choice is being made in it.
   if (!list || (qaOpen && list.contains(document.activeElement))) {
     if (list && qaOpen) qaDirty = true;
@@ -737,13 +742,17 @@ function renderRemoteChoice(rk) {
   }
 }
 
-// Quick Access is for holding a number key, so it starts closed where every remote in use is known to
-// have none. Only a change of remote opens or closes it again: one opened by hand stays open.
+// Quick Access is for holding a number key: hide it while folding for remotes known to have no
+// number keys (unless slots are already set), and start it closed when shown with slots set.
 function foldQuickAccess(remotes) {
   const disc = q('disc-quickaccess');
+  const qa = typeof qaData !== 'undefined' ? qaData : null;
+  if (!disc || !qa) return;
   const selected = (remotes && remotes.selected) || [];
   const noNumbers = !!(remotes && remotes.folding && selected.length && selected.every(r => r.numberKeys === false));
-  if (!disc || noNumbers === qaClosedForRemote) return;
+  const hasSet = (qa.keys || []).some(k => k.id);
+  disc.hidden = noNumbers && !hasSet;
+  if (noNumbers === qaClosedForRemote) return;
   qaClosedForRemote = noNumbers;
   disc.open = !noNumbers;
 }
