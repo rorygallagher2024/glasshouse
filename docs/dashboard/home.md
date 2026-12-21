@@ -69,7 +69,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    Press **Back** on Glasshouse Home for the [app switcher](remote.md#app-switcher). It shows recent apps and inputs with the last preview webOS saved. Press **OK** to switch, **Down** then **OK** to close one app, or **Up** then **OK** to close all eligible apps in the strip. Where **Back** returns directly to the picture, assign a remote button to open the switcher. The key that ends the screen saver over Home only wakes the screen, so **Back** there leaves the strip closed and **OK** opens nothing.
+    Press **Back** on Glasshouse Home for the [app switcher](remote.md#app-switcher). It shows recent apps and inputs with the last preview webOS saved. Press **OK** to switch, **Down** then **OK** to close one app, or **Up** then **OK** to close all eligible apps in the strip. On webOS 2 to 4, **Back** closes Home and returns to the input behind it, and opens the switcher only where there is none, such as after switching the TV on with **Start on Glasshouse Home**. A remote button can open the switcher at any time. The key that ends the screen saver over Home only wakes the screen, so **Back** there leaves the strip closed and **OK** opens nothing.
 
 -   **Picture details plate**
 

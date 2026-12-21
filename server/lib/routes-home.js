@@ -321,7 +321,14 @@ function handleHomeRoute(req, res, u, pathname) {
     }
     if (pathname === '/api/home/switcher' || pathname === '/api/home/switcher/image') {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
-      if (pathname === '/api/home/switcher') return homeModule.switcher(reply);
+      if (pathname === '/api/home/switcher') {
+        if (!(u.query && u.query.back)) return homeModule.switcher(reply);
+        // Back on Home: the switcher, or word to close for the input behind.
+        return homeModule.backLeaves(function (leave) {
+          if (leave) return reply({ ok: true, leave: true });
+          homeModule.switcher(reply);
+        });
+      }
       var picture = appSwitcher.image(u.query && u.query.id);
       if (!picture) return send(res, 404, JSON.stringify({ ok: false }));
       return sendIconFile(req, res, picture, function (status, error) {

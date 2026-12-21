@@ -4136,14 +4136,31 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // ---------------------------------------------------------------- recent apps
 
-  var recents = { open: false, loading: false, revision: 0 };
+  var recents = { open: false, loading: false, leaving: false, revision: 0 };
   var strip;
+
+  /*
+   * Back where closing Home shows the input behind it (webOS 2 to 4). The
+   * server says to leave, or sends the switcher's cards where the TV would
+   * open Home again (home.js, backLeaves). No answer in time leaves as well.
+   */
+  var LEAVE_WAIT_MS = 1000;
+  function leaveOrRecents() {
+    recents.leaving = true;
+    openRecents();
+    var revision = recents.revision;
+    setTimeout(function () {
+      if (recents.leaving && revision === recents.revision) window.close();
+    }, LEAVE_WAIT_MS);
+  }
+
   function openRecents() {
     recents.loading = true;
     var revision = ++recents.revision;
-    getJson('/api/home/switcher', function (r) {
+    getJson('/api/home/switcher' + (recents.leaving ? '?back=1' : ''), function (r) {
       if (revision !== recents.revision) return;
-      recents.loading = false;
+      if (recents.leaving && (!r || !r.ok || r.leave)) return window.close();
+      recents.loading = recents.leaving = false;
       if (!r || !r.ok || !window.GlasshouseSwitcher) {
         state.row = nextShown(0, 1); state.col[rowKey()] = 0;
         return applyFocus();
@@ -4161,7 +4178,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function closeRecents(allClosed) {
     recents.revision++;
-    recents.loading = recents.open = false;
+    recents.loading = recents.leaving = recents.open = false;
     if (strip) strip.clear();
     stageClass();
     if (allClosed === true) toast(t('home.recents.allClosed', 'Recent apps closed'));
@@ -4950,13 +4967,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       backDown = true;
       if (haCard.isOpen()) return haCard.close();
       if (folder.open) return closeFolder();
+      if (recents.leaving) return;
       if (recents.loading) return closeRecents();
       if (recents.open) return strip.key(k);
       if (state.arranging && state.held) { state.held = false; return toggleHidden(); }
       if (state.arranging) return setArranging(false);
       if (iptvAppMode) return window.close();
       if (data && data.supported && data.supported.standalone && !data.supported.lgHomeOnClose) {
-        return window.close();
+        return leaveOrRecents();
       }
       return openRecents();
     }
