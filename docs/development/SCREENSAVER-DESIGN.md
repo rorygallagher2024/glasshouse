@@ -98,8 +98,9 @@ hours.
   with vertex shaders. Each set of tentacles shares one grid. Pinching both
   edges together between strands keeps the triangles joining them invisible.
   Distant jellyfish use fewer vertices. On an OLED65B8SLC (webOS 4.4.3),
-  two 14-second samples at bright and dim measured 58.5 to 60 fps.
-  Its dashboard preview used 15% of one CPU core over 10 seconds.
+  Pelagia averaged 59.4 fps over 90 seconds and used 15.3% of one CPU core
+  over 96 seconds in a standalone QML window. The dim setting averaged
+  59.3 fps over a separate 14 seconds.
 
 ### Resolution
 

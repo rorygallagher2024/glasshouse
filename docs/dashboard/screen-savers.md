@@ -1,6 +1,6 @@
 # Screen savers
 
-The **Screensaver** tab, `/?tab=screensaver`, provides seventeen alternatives to LG's default screen saver, alongside a **Random** rotation mode, support for screen savers added on the TV or bundled with homebrew applications.
+On the **Screensaver** tab, choose LG's default screen saver, a built-in Glasshouse design or one installed on the TV. **Random** rotates through a selection.
 
 ![Screensaver tab: active screen saver controls above the visual screen saver gallery](../screenshots/screensaver.png)
 
