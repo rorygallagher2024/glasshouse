@@ -7,7 +7,7 @@
 #
 #   SSH     when key-based login works - the recommended setup, see "Moving
 #           from telnet to SSH" in docs/SECURITY.md.
-#   telnet  otherwise, through the Homebrew Channel's root shell. Telnet has no
+#   telnet  only with --telnet, through the Homebrew Channel's root shell. Telnet has no
 #           file transfer, so the bundle is sent down the connection as text
 #           and decoded on the TV.
 #
@@ -17,7 +17,7 @@
 # Usage: ./deploy.sh <tv-ip> [--no-persist] [--telnet] [--app|--no-app]
 #   --no-persist  skip the boot hook, so the server does not come back after
 #                 the TV restarts
-#   --telnet      use telnet even when SSH works
+#   --telnet      use unencrypted telnet without a local configuration file
 #   --app         add the dashboard app to the TV's home screen
 #   --no-app      leave the home screen alone
 # By default a first install adds the app and an update leaves the home screen
@@ -27,7 +27,7 @@ set -e
 
 TV=""
 PERSIST=1
-# The telnet fallback opens its socket through nc, or bash's /dev/tcp where nc
+# Telnet opens its socket through nc, or bash's /dev/tcp where nc
 # can't reach the TV, so another shell cannot run this script. Checked before
 # the first bash-only line, which a POSIX shell would otherwise report as a
 # syntax error.
@@ -159,10 +159,14 @@ if commit=$(git -C "$DIR" rev-parse --short HEAD 2>/dev/null); then
 fi
 # A config for this particular TV wins over the general one. Either is only
 # used where the TV has none yet: its own holds its device id and topics.
-if [ -f "$DIR/config.$TV.json" ]; then
-  cp "$DIR/config.$TV.json" "$WORK/b/config.seed.json"
-elif [ -f "$DIR/config.json" ]; then
-  cp "$DIR/config.json" "$WORK/b/config.seed.json"
+seed="$DIR/config.$TV.json"
+if [ ! -f "$seed" ]; then seed="$DIR/config.json"; fi
+if [ -f "$seed" ]; then
+  if [ -n "$FORCE_TELNET" ]; then
+    echo "The local configuration may contain credentials. Use SSH to transfer it. Telnet is unencrypted." >&2
+    exit 1
+  fi
+  cp "$seed" "$WORK/b/config.seed.json"
 fi
 # ustar is the plainest format, and both the GNU tar on webOS 4 and the BusyBox
 # tar on webOS 9 read it. COPYFILE_DISABLE stops macOS adding its ._ files.
@@ -251,16 +255,13 @@ EOF
 }
 
 # ---------------------------------------------------------------- SSH
-use_ssh() {
-  [ -n "$FORCE_TELNET" ] && return 1
-  command -v ssh >/dev/null 2>&1 || return 1
-  ssh "${SSH_OPTS[@]}" "root@$TV" true >/dev/null 2>&1
-}
-
 deploy_ssh() {
   echo "installing on $TV over SSH ..."
   # shellcheck disable=SC2029  # $STAGE is a fixed path, meant to be filled in here
-  ssh "${SSH_OPTS[@]}" "root@$TV" "mkdir -p $STAGE && cat > $STAGE/bundle.tar" < "$WORK/bundle.tar"
+  if ! ssh "${SSH_OPTS[@]}" "root@$TV" "mkdir -p $STAGE && cat > $STAGE/bundle.tar" < "$WORK/bundle.tar"; then
+    echo "SSH transfer failed. Check the TV address, host key and SSH login. See docs/SECURITY.md." >&2
+    exit 1
+  fi
   install_script | ssh "${SSH_OPTS[@]}" "root@$TV" 'sh -s' > "$WORK/out" 2>&1 || true
 }
 
@@ -294,23 +295,8 @@ answers() {
   return 1
 }
 
-# SSH that answers but would not log in: deploy.sh logs in with a key only.
-ssh_needs_key() {
-  [ -z "$FORCE_TELNET" ] && command -v ssh >/dev/null 2>&1 && answers 22
-}
-
 deploy_telnet() {
   if ! answers 23; then
-    if ssh_needs_key; then
-      cat >&2 <<EOF
-
-The TV answers SSH, but wouldn't let this computer log in without a password,
-which deploy.sh can't type. Add this computer's key to the TV: see "Moving
-from telnet to SSH" in docs/SECURITY.md, or paste it under the Server tab's
-SSH keys. Then run this again.
-EOF
-      exit 1
-    fi
     cat >&2 <<EOF
 
 Couldn't reach the TV. Check that it is on and that $TV is its address
@@ -325,15 +311,6 @@ System Settings > Privacy & Security > Local Network.
 EOF
     fi
     exit 1
-  fi
-  if [ -z "$FORCE_TELNET" ]; then
-    if ssh_needs_key; then
-      echo "The TV answers SSH, but not without a password, so installing over telnet instead."
-      echo "(Add this computer's key to use SSH - see \"Moving from telnet to SSH\" in docs/SECURITY.md.)"
-    else
-      echo "SSH isn't set up on this TV, so installing over telnet instead."
-      echo "(SSH is safer - see \"Moving from telnet to SSH\" in docs/SECURITY.md.)"
-    fi
   fi
   echo "installing on $TV over telnet ..."
 
@@ -379,10 +356,10 @@ EOF
 }
 
 # ---------------------------------------------------------------- go
-if use_ssh; then
-  deploy_ssh
-else
+if [ -n "$FORCE_TELNET" ]; then
   deploy_telnet
+else
+  deploy_ssh
 fi
 
 grep -v '^TVWEB_' "$WORK/out" | grep -v '^$' || true

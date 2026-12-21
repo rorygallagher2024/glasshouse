@@ -275,8 +275,9 @@ reached through a rebinding name, or any app on the TV, also connects from the
 TV. Without a token it only lists them, by fingerprint. Its **Delete the key file** puts the `alpine` password back from
 the next reboot, for a TV whose keys are lost; add a key again straight after.
 
-`deploy.sh` prefers SSH and falls back to telnet automatically, so it keeps
-working throughout. `--telnet` forces the old path if you need it.
+`deploy.sh` uses SSH unless you explicitly pass `--telnet`. Keep telnet to
+initial setup on an isolated network. Its traffic is unencrypted, so the
+installer refuses telnet when a local configuration file would be sent.
 
 ---
 

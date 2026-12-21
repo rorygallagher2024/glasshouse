@@ -4,7 +4,7 @@
 
 1. Root the TV and install the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel).
 2. Clone this repository on a computer on the same network as the TV.
-3. Run `./deploy.sh <tv-ip>` from the `server/` directory.
+3. [Set up SSH with a key](SECURITY.md#moving-from-telnet-to-ssh) and run `./deploy.sh <tv-ip>` from the `server/` directory.
 4. Open `http://<tv-ip>:8080/` in a browser.
 
 That's it. The dashboard is ready to use.
@@ -12,7 +12,7 @@ That's it. The dashboard is ready to use.
 ## Requirements
 
 * A rooted LG webOS TV ([Root tool here](https://github.com/throwaway96/dejavuln-autoroot/)) with the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel).
-* A computer on the same network to install from: a Mac, a Linux machine, or a Windows PC. The installation uses Git and requires no other software on the computer. The TV does not need internet access.
+* A computer on the same network to install from: a Mac, a Linux machine, or a Windows PC. The installer uses Git, Bash and SSH. The TV does not need internet access.
 
 The MQTT bridge also needs an MQTT broker on the network. Home Assistant's Mosquitto add-on is one option, but any compatible MQTT broker works.
 
@@ -34,7 +34,7 @@ cd glasshouse/server
 
 ### 2. Install the dashboard
 
-Find the TV's address under Settings → Network on the TV, or in the router's list of devices. The installer automatically uses SSH if the TV has it, and falls back to the Homebrew Channel's telnet if not.
+Find the TV's address under Settings → Network on the TV, or in the router's list of devices. The installer uses SSH with a key. If SSH fails, installation stops.
 
 > [!CAUTION]
 > Rooting an LG TV will often open an unauthenticated telnet server by default, leaving a root shell open on the local network. It is good practice to turn telnet off and turn SSH on, for more secure access — [moving from telnet to SSH](SECURITY.md#moving-from-telnet-to-ssh) takes about five minutes and is strongly recommended.
@@ -86,7 +86,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 
     For headless installs, multi-TV households, or users who prefer configuring files directly, Glasshouse reads its settings from `/var/lib/tvweb/config.json` on the TV.
 
-    To pre-configure a TV before installation, create a `server/config.json` file (or `server/config.<tv-ip>.json` if deploying to multiple TVs) in your cloned repository before running `./deploy.sh`. The installer automatically seeds the TV with that configuration on first deploy.
+    To pre-configure a TV before installation, create a `server/config.json` file (or `server/config.<tv-ip>.json` if deploying to multiple TVs) in your cloned repository before running `./deploy.sh`. The installer sends this configuration over SSH for the first installation.
 
     #### Core settings
 
@@ -148,7 +148,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 
     * `--app`: Ensure the Glasshouse app tile is installed on the TV home screen.
     * `--no-app`: Omit installing the TV app tile (runs the background server only).
-    * `--telnet`: Force connection over telnet even if SSH is available.
+    * `--telnet`: Use unencrypted telnet for initial setup on an isolated network. A local configuration file requires SSH.
     * `--no-persist`: Run the server only until the next TV reboot (skips the boot persistence hook).
 
     **Server flags (`node tvweb.js [flags]`)**:
@@ -165,7 +165,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 
 ## Troubleshooting
 
-* **Connection refused or password prompt during install.** The installer tries passwordless SSH first, then telnet. If SSH prompts for a password, make sure telnet is toggled **ON** in the TV's Homebrew Channel app settings, or run `./deploy.sh <tv-ip> --telnet` to connect directly over telnet. The installer can't type a password, so to use SSH, add your computer's key first: see [moving from telnet to SSH](SECURITY.md#moving-from-telnet-to-ssh).
+* **SSH transfer failed.** Check the address and the SSH host key, then make sure the computer can [log in with a key](SECURITY.md#moving-from-telnet-to-ssh). If the TV only has telnet, use `./deploy.sh <tv-ip> --telnet` on an isolated network without a local configuration file.
 * **"Couldn't reach the TV" on a Mac, though the TV is on.** macOS lets an app reach devices on your home network only once you have allowed it. Switch on your terminal app under System Settings → Privacy & Security → Local Network, then run the installer again.
 * **Nothing on port 8080.** On the TV, `/var/lib/tvweb/tvwebctl status` says whether the server is running and `/var/lib/tvweb/tvweb.log` says why it is not.
 * **Panel hours and OLED Care missing on an OLED TV**, or showing on an LCD one. Panel detection went the wrong way: set `"panel": "oled"` or `"panel": "lcd"` in `server/config.json` before a first deploy, or in `/var/lib/tvweb/config.json` on a TV that already has one.

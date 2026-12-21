@@ -7,6 +7,9 @@ something is wrong, and Home Assistant and the TV's own browser fail quietly.
 
 ## On every pull request
 
+`test-deploy.js` checks the installer with stub transports. SSH failures stop
+the transfer, and explicit telnet refuses both kinds of local configuration.
+
 `test-benchmark-home.js` runs Python tests with sample webOS events and CPU
 counters. They check launch pairing, incomplete runs, server restarts and
 units. The [Home benchmark](performance.md#measure-from-a-computer) itself
