@@ -277,6 +277,44 @@ async function visitHomePicture(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+async function visitSettingsBarFocus(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Glasshouse Settings: ' + e.message));
+  const writes = [];
+  await page.route('**/api/settingsbar/state**', route => route.fulfill({ json: {
+    ok: true, rows: [{ id: 'backlight', title: 'Brightness', type: 'number', value: 55, step: 5 }]
+  } }));
+  await page.route('**/api/settingsbar/act**', route => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ok: true } });
+  });
+  try {
+    await page.goto(base + '/assets/settingsbar.html');
+    await page.waitForSelector('.row.focus');
+    const saved = page.waitForResponse(response => response.url().includes('/api/settingsbar/act'));
+    const result = await page.evaluate(() => {
+      const rows = Array.from(document.querySelectorAll('.row'));
+      const focus = () => rows.indexOf(document.querySelector('.row.focus'));
+      const key = keyCode => document.dispatchEvent(new KeyboardEvent('keydown', { keyCode }));
+      key(39);
+      key(38);
+      const wrapped = focus();
+      document.dispatchEvent(new WheelEvent('wheel', { deltaY: 1 }));
+      const wheel = focus();
+      rows[1].querySelector('.nm').dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 20 }));
+      return { wrapped, wheel, hover: focus(), count: document.querySelectorAll('.row.focus').length,
+        reused: rows.every(row => document.body.contains(row)), value: rows[0].querySelector('.val').textContent };
+    });
+    if (result.wrapped !== 2 || result.wheel !== 0 || result.hover !== 1 || result.count !== 1 ||
+        !result.reused || result.value !== '60') problems.push('Glasshouse Settings focus: ' + JSON.stringify(result));
+    await saved;
+    if (writes.length !== 1 || writes[0].id !== 'backlight' || writes[0].value !== 60)
+      problems.push('Glasshouse Settings brightness: ' + JSON.stringify(writes));
+  } finally {
+    await page.close();
+  }
+}
+
 // The weather badge: Home Assistant's last push or Open-Meteo's, brought by the heartbeat.
 // The input bar over a Home screen: the input last watched is under it, not
 // on screen, so OK on it switches to it rather than closing the bar.
@@ -345,7 +383,7 @@ async function visitInputBarBehindHome(browser, base, problems) {
     try {
       await page.goto(base + '/assets/inputbar-app/index.html');
       await page.waitForSelector('.tile.focus');
-      if (await page.locator('.tile').count() !== 3 || await page.locator('.tile').first().locator('.nm').textContent() !== 'Live TV') problems.push(name + 'Live TV was not shown');
+      if (await page.locator('.tile').count() !== 3 || await page.locator('.tile').first().locator('.head:not([aria-hidden]) .nm').textContent() !== 'Live TV') problems.push(name + 'Live TV was not shown');
       if (await page.locator('.tile').first().locator('.path').count() !== 0) problems.push(name + 'Live TV showed an HDMI path');
       const visual = await page.evaluate(() => {
         const unfocused = document.querySelector('.tile:not(.focus)');
@@ -463,6 +501,9 @@ async function visitInputBarBehindHome(browser, base, problems) {
     if (!warm.fast || warm.writes !== 2 || !warm.reused) problems.push('Input bar: focus and warm reopen ' + JSON.stringify(warm));
     // Focus starts on HDMI 1 (index 1); Down jumps to AirPlay (index 4), Right moves to All Inputs (index 5).
     await page.keyboard.press('ArrowDown');
+    const visibleLabels = await page.evaluate(() => Array.from(document.querySelectorAll('.tile .selected'))
+      .filter(face => getComputedStyle(face).opacity === '1').map(face => face.querySelector('.nm').textContent));
+    if (visibleLabels.join(',') !== 'AirPlay') problems.push('Input bar highlight: ' + JSON.stringify(visibleLabels));
     const afterDown = await page.textContent('.tile.focus .nm');
     if (afterDown !== 'AirPlay') problems.push('Input bar: ArrowDown moved to ' + afterDown + ' instead of AirPlay');
     await page.keyboard.press('ArrowUp');
@@ -6739,7 +6780,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitSettingsBarFocus, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce] },
