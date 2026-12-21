@@ -109,9 +109,9 @@ A cosmic starscape of drifting multi-depth stars with occasional meteors leaving
 
 ### Fireworks
 
-![Fireworks screen saver: bursts of colour on black](../screenshots/screensaver-fireworks.png)
+![A blue and violet burst beside tilted golden rings](../screenshots/screensaver-fireworks.png)
 
-Bursts of colour erupting on black every few seconds, launching with bright trails before crackling and showering expanding particle bursts.
+Rockets rise in singles and pairs. Some open into rings or layered spheres, others split into smaller bursts or fall in long golden trails like willow branches. The TV draws the fireworks in 3D.
 
 ### Bokeh
 
