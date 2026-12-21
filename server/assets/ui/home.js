@@ -475,8 +475,8 @@ function renderInstantHome() {
   if (!info) return;
   const state = info.state;
   const pending = state === 'pending';
-  const busy = state === 'starting' || state === 'restoring' || (pending && !info.ready);
-  const on = state === 'on';
+  const busy = state === 'checking' || state === 'starting' || state === 'restoring' || (pending && !info.ready);
+  const on = state === 'on' || state === 'waiting';
   const btn = q('home-instant');
   const undo = q('home-instant-undo');
   const label = busy ? '…' : pending ? t('home.instant.keep', 'Keep') : on ? t('common.on', 'On') : t('common.off', 'Off');
@@ -502,8 +502,8 @@ async function refreshInstantHome() {
 async function instantHomeAction(undo) {
   const info = homeStatus.instant;
   if (!info || !homeWritable()) return;
-  const action = undo || info.state === 'on' ? 'off' : info.state === 'pending' ? 'keep' : 'try';
-  if (info.state !== 'pending' && !window.confirm(q('home-instant-desc').textContent)) return;
+  const action = undo || info.state === 'on' || info.state === 'waiting' ? 'off' : info.state === 'pending' ? 'keep' : 'try';
+  if (info.state !== 'pending' && info.state !== 'waiting' && !window.confirm(q('home-instant-desc').textContent)) return;
   clearTimeout(instantHomeTimer);
   q('home-instant').disabled = true;
   q('home-instant-undo').disabled = true;

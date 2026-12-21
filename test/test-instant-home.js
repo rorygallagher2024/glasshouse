@@ -71,3 +71,47 @@ files[dir + '/state'] = 'on';
 delete files['/proc/123/comm'];
 assert.strictEqual(instant.status(config).state, 'off');
 assert.deepEqual(running, ['try', 'off', 'try']);
+
+// A saved preference can be cancelled before Home appears. No restart
+// while another app is visible, while watching IPTV or without firmware.
+var saved = '/var/lib/tvweb/instant-home.enabled';
+function reboot() {
+  Object.keys(files).forEach(function (key) {
+    if (key.indexOf(dir) === 0) delete files[key];
+  });
+}
+var beat = { focused: true, visible: 'visible' };
+reboot();
+files[saved] = good;
+assert.strictEqual(instant.status(config).state, 'waiting');
+change('off', '', false, true);
+assert.strictEqual(files[saved], undefined);
+files[saved] = good;
+instant.noteFrame(beat, config, false);
+instant.noteFrame({ focused: true, visible: 'visible', iptv: true }, config, true);
+instant.noteFrame(beat, {}, true);
+assert.strictEqual(files[saved], good);
+instant.noteFrame(beat, { device: { model: 'OLED55CX6LA', sw_version: 'other' } }, true);
+assert.strictEqual(files[saved], undefined);
+files[saved] = good;
+digest = 'changed';
+instant.noteFrame(beat, config, true);
+assert.strictEqual(files[saved], undefined);
+digest = good;
+files[saved] = good;
+instant.noteFrame(beat, config, true);
+assert.strictEqual(files[saved], undefined);
+reboot();
+instant.noteFrame(beat, config, true);
+assert.deepEqual(running, ['try', 'off', 'try', 'resume']);
+files[saved] = good;
+instant.noteFrame(beat, config, true);
+instant.noteFrame({ boot: { firstFrame: 45 } }, config, true);
+files[dir + '/state'] = 'checking';
+instant.noteFrame(beat, config, true);
+assert.strictEqual(files[dir + '/keep'], undefined);
+instant.noteFrame({ boot: { firstFrame: 45 } }, config, false);
+assert.strictEqual(files[dir + '/keep'], undefined);
+instant.noteFrame(beat, config, true);
+assert.strictEqual(files[dir + '/keep'], '1');
+assert.deepEqual(running, ['try', 'off', 'try', 'resume', 'resume']);

@@ -426,7 +426,8 @@ function handleHomeRoute(req, res, u, pathname) {
       return readJsonBody(req, res, function (body) {
         // The hour cycle the view's clock draws, which follows the TV's setting.
         var beatBody = homeModule.beat(body);
-        if (fromTV(req)) instantHome.noteFrame(body);
+        if (fromTV(req)) instantHome.noteFrame(body, config, beatBody.standalone && !beatBody.covered &&
+          homeModule.viewInFront() && !(homeLauncherModule && homeLauncherModule.chosen()));
         beatBody.clockHour12 = clockHour12();
         // Which page belongs in Home's place: the page in it reloads when this changes.
         beatBody.launcher = homeLauncherModule ? homeLauncherModule.revision() : '';

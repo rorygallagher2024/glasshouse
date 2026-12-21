@@ -1,7 +1,7 @@
 {
  "home.instant": {"from": "Instant Home", "text": "Inicio instantáneo"},
  "home.instant.keep": {"from": "Keep", "text": "Mantener"},
- "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Omite la transición a Inicio hasta que se reinicie el televisor. Abre Inicio primero. El cambio cierra las aplicaciones y la pantalla puede quedar en negro varios minutos. Elige Mantener en los 90 segundos siguientes a la reapertura de Inicio o se deshará el cambio."},
+ "home.instant.desc": {"from": "Skip the transition into Home. After each full restart, opening Home for the first time closes apps and briefly blanks the screen again. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Omite la transición a Inicio. Tras cada reinicio completo, abrir Inicio por primera vez cierra las aplicaciones y la pantalla se queda en negro unos instantes. Abre Inicio primero. El cambio cierra las aplicaciones y la pantalla puede quedar en negro varios minutos. Elige Mantener en los 90 segundos siguientes a la reapertura de Inicio o se deshará el cambio."},
  "home.official": {"from": "Official", "text": "Oficial"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Una galería 3D de mosaicos de cristal. Requiere WebGL 1."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Una barra flotante sobre un lago al atardecer."},

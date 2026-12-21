@@ -1,7 +1,7 @@
 {
  "home.instant": {"from": "Instant Home", "text": "Direkt till hemskärmen"},
  "home.instant.keep": {"from": "Keep", "text": "Behåll"},
- "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Hoppa över övergången till hemskärmen tills tv:n startas om. Öppna hemskärmen först. Ändringen stänger appar och skärmen kan bli svart i flera minuter. Välj Behåll inom 90 sekunder efter att hemskärmen öppnats igen, annars återställs inställningen."},
+ "home.instant.desc": {"from": "Skip the transition into Home. After each full restart, opening Home for the first time closes apps and briefly blanks the screen again. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Hoppa över övergången till hemskärmen. Första gången du öppnar hemskärmen efter en fullständig omstart stängs appar och skärmen blir svart en kort stund. Öppna hemskärmen först. Ändringen stänger appar och skärmen kan bli svart i flera minuter. Välj Behåll inom 90 sekunder efter att hemskärmen öppnats igen, annars återställs inställningen."},
  "home.official": {"from": "Official", "text": "Officiell"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Ett 3D-galleri med glasplattor. Kräver WebGL 1."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "En svävande docka över en sjö i solnedgången."},

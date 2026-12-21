@@ -7,7 +7,7 @@ something is wrong, and Home Assistant and the TV's own browser fail quietly.
 
 ## Instant Home
 
-`test-instant-home.js` checks the model and firmware gates, unknown file hashes, duplicate or stale actions, first-frame confirmation, cancellation and compositor replacement with simulated files and commands. ShellCheck covers the rollback worker. On a supported test TV, let one trial expire with the browser closed. In another trial keep the setting, compare Home and dashboard transitions, then switch it off and verify the original display file and both services.
+`test-instant-home.js` checks the model and firmware gates, unknown file hashes, duplicate or stale actions, first-frame confirmation, cancellation and compositor replacement with simulated files and commands. ShellCheck covers the rollback worker. On a supported test TV, let one trial expire with the browser closed. In another trial keep the setting, perform a full reboot, verify one automatic reactivation without Keep, compare Home and dashboard transitions, then switch it off and verify the original display file and both services.
 
 ## On every pull request
 

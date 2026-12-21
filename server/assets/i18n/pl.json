@@ -1,7 +1,7 @@
 {
  "home.instant": {"from": "Instant Home", "text": "Błyskawiczny ekran główny"},
  "home.instant.keep": {"from": "Keep", "text": "Zachowaj"},
- "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Pomija przejście do ekranu głównego do ponownego uruchomienia telewizora. Najpierw otwórz ekran główny. Zmiana zamyka aplikacje i ekran może być czarny przez kilka minut. Wybierz Zachowaj w ciągu 90 sekund od ponownego otwarcia ekranu głównego, inaczej zmiana zostanie cofnięta."},
+ "home.instant.desc": {"from": "Skip the transition into Home. After each full restart, opening Home for the first time closes apps and briefly blanks the screen again. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Pomija przejście do ekranu głównego. Po każdym pełnym restarcie pierwsze otwarcie ekranu głównego zamyka aplikacje i na chwilę wygasza ekran. Najpierw otwórz ekran główny. Zmiana zamyka aplikacje i ekran może być czarny przez kilka minut. Wybierz Zachowaj w ciągu 90 sekund od ponownego otwarcia ekranu głównego, inaczej zmiana zostanie cofnięta."},
  "home.official": {"from": "Official", "text": "Oficjalny"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Galeria 3D szklanych kafelków. Wymaga WebGL 1."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Pasek aplikacji unoszący się nad jeziorem o zachodzie słońca."},

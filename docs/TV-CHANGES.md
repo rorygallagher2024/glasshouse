@@ -4,7 +4,7 @@
 
 [Instant Home](dashboard/home.md#instant-home) is off by default. A temporary systemd service in the tested CX session stops web apps, bind-mounts a copy of the verified fullscreen delegate and restarts the compositor. Only the incoming standalone Home ID takes the existing immediate-display path. The mount comes off before confirmation. LG's original file remains on disk.
 
-Trial state lives under `/run/tvweb-instant`. A failed start, Undo or a missing confirmation triggers recovery using the original compositor. Keep requires a fresh Home frame and Home in front. If the display cannot recover, a full TV reboot clears the temporary state and mount. No boot hook reapplies it. Backups exclude this hardware-specific session setting.
+Trial state lives under `/run/tvweb-instant`. A failed start, Undo or a missing confirmation triggers recovery using the original compositor. Keep requires a fresh Home frame and Home in front. If the display cannot recover, a full TV reboot clears the temporary state and mount. Keep stores the verified delegate hash in `/var/lib/tvweb/instant-home.enabled`, outside the portable backup. On a fresh boot, a visible, focused built-in Home heartbeat triggers the same worker after compatibility checks. The worker syncs the removal of the preference before restarting the display. Only a fresh frame and foreground focus after restart allow it to save the preference again. Failure or interruption leaves automatic activation disabled. There is no additional boot hook. To prevent activation before Home opens, remove the preference file or turn the option off in the dashboard.
 
 ## Audio capabilities and DTS forwarding
 

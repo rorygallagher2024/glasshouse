@@ -6,7 +6,9 @@ umask 077
 dir=/run/tvweb-instant
 file=/usr/lib/qml/WebOSCompositor/views/fullscreen/StarfishFullscreenDelegate.qml
 service=surface-manager-daemon.service
+saved=/var/lib/tvweb/instant-home.enabled
 cd "$dir"
+sync
 
 state() {
   printf '%s\n' "$1" >next
@@ -34,6 +36,7 @@ rollback() {
   trap - EXIT HUP INT TERM
   set +e
   cd "$dir" || exit 1
+  rm -f "$saved" "$saved.next"
   state restoring
   if mounted; then umount "$file" || umount "$file"; fi
   systemctl stop webapp-mgr.service
@@ -72,7 +75,7 @@ umount "$file"
 original
 rm -f trial.qml
 echo "$pid" >pid
-state pending
+if [ "$1" = resume ]; then state checking; else state pending; fi
 open_home
 for _ in $(seq 1 90); do
   sleep 1
@@ -81,6 +84,8 @@ for _ in $(seq 1 90); do
   if [ -f keep ]; then
     alive
     test "$(pidof surface-manager)" = "$pid"
+    printf '%s\n' '12daabfa2e0f36f0f478e340214fd79d6278cf2fcfe1aa905983fa0acbcd43eb' >"$saved.next"
+    mv "$saved.next" "$saved"
     state on
     trap - EXIT HUP INT TERM
     exit 0

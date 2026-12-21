@@ -1,7 +1,7 @@
 {
  "home.instant": {"from": "Instant Home", "text": "Välitön aloitusnäyttö"},
  "home.instant.keep": {"from": "Keep", "text": "Säilytä"},
- "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Ohita siirtymä aloitusnäyttöön, kunnes televisio käynnistetään uudelleen. Avaa ensin aloitusnäyttö. Muutos sulkee sovellukset ja näyttö voi olla musta useita minuutteja. Valitse Säilytä 90 sekunnin kuluessa aloitusnäytön avautumisesta uudelleen tai muutos perutaan."},
+ "home.instant.desc": {"from": "Skip the transition into Home. After each full restart, opening Home for the first time closes apps and briefly blanks the screen again. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Ohita siirtymä aloitusnäyttöön. Kun avaat aloitusnäytön ensimmäisen kerran täyden uudelleenkäynnistyksen jälkeen, sovellukset sulkeutuvat ja näyttö pimenee hetkeksi. Avaa ensin aloitusnäyttö. Muutos sulkee sovellukset ja näyttö voi olla musta useita minuutteja. Valitse Säilytä 90 sekunnin kuluessa aloitusnäytön avautumisesta uudelleen tai muutos perutaan."},
  "home.official": {"from": "Official", "text": "Virallinen"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Kolmiulotteinen lasiruudukko. Vaatii WebGL 1:n."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Kelluva sovelluspalkki järven yllä auringonlaskussa."},
