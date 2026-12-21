@@ -1045,6 +1045,7 @@ function init(opts) {
   closeCallbacks = [];
   stopFrontWatch();
   frontPollMs = opts.frontPollMs !== undefined ? opts.frontPollMs : FRONT_POLL_MS;
+  launchSettleMs = opts.launchSettleMs !== undefined ? opts.launchSettleMs : LAUNCH_SETTLE_MS;
   randomConfigFile = (opts && opts.randomConfigFile) ? opts.randomConfigFile : RANDOM_CONFIG_FILE;
   wasInScreenSaver = false;
   saverStartedAt = 0;
@@ -2201,6 +2202,23 @@ function screensaverRunning(cb) {
 }
 
 /*
+ * sam answers a launch before it lists the app as running: on a G3 (webOS
+ * 10.3) a look at its list 14 ms after the Video screen saver was launched
+ * again directly did not have it, so it was taken as closed, and the remote
+ * then no longer closed it (and the next start was asked of tvpower over it,
+ * which left tvpower in "Screen Saver Ready" until a restart). For this long
+ * after a launch, an answer that it is not running is not believed.
+ */
+var LAUNCH_SETTLE_MS = 5000;
+var launchSettleMs = LAUNCH_SETTLE_MS;
+var launchedAt = 0;
+
+// The screen saver launched directly has closed: not running, and launched long enough ago to be listed.
+function launchedGone(running) {
+  return running === false && Date.now() - launchedAt >= launchSettleMs;
+}
+
+/*
  * Whether a screen saver started by launching its app is showing, as last
  * seen. Answers at once, for the stats, and checks sam behind it so it clears
  * a poll after the screen saver closes, whether by the remote or the dashboard.
@@ -2209,7 +2227,7 @@ function launchedShowing() {
   if (launchedDirectly && lunaFn) {
     var generation = launchGeneration;
     screensaverRunning(function (running) {
-      if (running === false && generation === launchGeneration) setLaunched(false);
+      if (launchedGone(running) && generation === launchGeneration) setLaunched(false);
     });
   }
   return launchedDirectly;
@@ -2293,6 +2311,7 @@ function setLaunched(on) {
   }
   if (launchedDirectly === on) return;
   launchedDirectly = on;
+  if (on) launchedAt = Date.now();
   launchGeneration++;
   watchKeysFn(on || !!(previewSession && previewSession.shown));
   if (on) startFrontWatch();
@@ -2453,7 +2472,7 @@ function trigger(cb) {
     if (launchedDirectly) {
       return screensaverRunning(function (running) {
         // Closed already: start one. No answer is not closed.
-        if (running === false) {
+        if (launchedGone(running)) {
           setLaunched(false);
           return trigger(cb);
         }
