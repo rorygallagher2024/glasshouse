@@ -28,6 +28,8 @@
  "home.tv.bannerBlack": {"from": "Black", "text": "Negra"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Diseño de la guía"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Vista previa en directo en la guía"},
+ "home.tv.openLast": {"from": "Open on the last channel", "text": "Abrir en el último canal"},
+ "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide. Back shows the guide.", "text": "La aplicación Glasshouse IPTV inicia el último canal que viste en ella en lugar de la guía. Atrás muestra la guía."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Seguir reproduciendo el canal detrás de la guía"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Restaurar original"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG o WebP de hasta 25 MB. La imagen se guarda solo para este lanzador."},

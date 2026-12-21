@@ -980,6 +980,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     openGuide: noop,
     keepBehindGuide: function () { return false; },
     togglePlayerGuide: noop,
+    openLast: function () { return false; },
     openPlayer: noop,
     openPlayerMenu: noop,
     pctOf: function () { return 0; },
@@ -5191,6 +5192,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
   // A channel Home Assistant or the IPTV tab asked to play: { pl, key, at }, opened once the lineup has it.
   var playAsked = null;
+  // When the Glasshouse IPTV app was opened with nothing asked for, 0 otherwise:
+  // on the channel last watched, where that is switched on (layout.iptvOpenLast).
+  var lastAsked = 0;
+  function openingLast() { return !!lastAsked && !!(layout && layout.iptvOpenLast); }
   var LOADED_KEY = 'glasshouse.home.loaded';
   /*
    * Each launch replaces the last one's request, so a Home press after Guide
@@ -5234,12 +5239,19 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     playAsked = /^[0-9A-Za-z_-]{1,40}$/.test(pl) && /^[a-z][0-9a-z]{1,24}$/.test(key)
       ? { pl: pl, key: key, at: Date.now() } : null;
     guideAsked = p.glasshouse === 'guide' || (iptvAppMode && !playAsked);
+    lastAsked = iptvAppMode && !playAsked && p.glasshouse !== 'guide' && !(atLoad && queryParam('guide') === '1') ? Date.now() : 0;
     // Opened for the guide: black until it is drawn, rather than the rows a
     // moment before it, and the rows after all should it not come.
     if (atLoad && (guideAsked || playAsked)) {
       document.documentElement.classList.add('guidewait');
       setTimeout(guideShown, GUIDE_WAIT_MS);
     }
+  }
+  function clearForPlayer() {
+    hideIptvEmpty();
+    if (iptv.adder.open) iptv.closeAdder();
+    if (iptv.guide.open) iptv.closeGuide();
+    if (finder.open) { closeSearch(); state.rail = false; }
   }
   function openAskedPlay() {
     var want = playAsked;
@@ -5253,10 +5265,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return setTimeout(openAskedPlay, 700);
     }
     playAsked = null;
-    hideIptvEmpty();
-    if (iptv.adder.open) iptv.closeAdder();
-    if (iptv.guide.open) iptv.closeGuide();
-    if (finder.open) { closeSearch(); state.rail = false; }
+    clearForPlayer();
     iptv.openPlayer(found);
     guideShown();
   }
@@ -5280,6 +5289,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       iptv.openAdder();
       guideShown();
       return;
+    }
+    if (openingLast()) {
+      // The lineup may still be on its way, with only the row's channels here.
+      if (!iptv.lineupReady() && Date.now() - lastAsked < 20000) return setTimeout(openAskedGuide, 700);
+      lastAsked = 0;
+      clearForPlayer();
+      if (iptv.openLast()) {
+        guideAsked = false;
+        return guideShown();
+      }
     }
     guideAsked = false;
     hideIptvEmpty();
@@ -7094,6 +7113,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       try { if (sys && sys.activate) sys.activate(); } catch (e) {}
     }
     guideLaunch();
+    // Opened again over the channel playing: it stays, without the guide over it.
+    if (openingLast() && iptv.player.open) {
+      guideAsked = false;
+      lastAsked = 0;
+      if (iptv.guide.open) iptv.closeGuide();
+    }
     // A Guide press over the player belongs to this session. The normal
     // Home relaunch resets the view and gives up the decoder.
     if (guideAsked && iptv.keepBehindGuide()) {

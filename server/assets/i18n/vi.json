@@ -28,6 +28,8 @@
  "home.tv.bannerBlack": {"from": "Black", "text": "Đen"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Bố cục lịch phát sóng"},
  "home.tv.guidePreview": {"from": "Guide live preview", "text": "Xem trước trực tiếp trong lịch phát sóng"},
+ "home.tv.openLast": {"from": "Open on the last channel", "text": "Mở ở kênh gần nhất"},
+ "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide. Back shows the guide.", "text": "Ứng dụng Glasshouse IPTV phát kênh bạn xem gần nhất trong ứng dụng thay vì hướng dẫn chương trình. Nút Quay lại hiển thị hướng dẫn chương trình."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Tiếp tục phát kênh phía sau hướng dẫn chương trình"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Khôi phục ảnh gốc"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG hoặc WebP tối đa 25 MB. Ảnh chỉ được lưu cho trình khởi chạy này."},

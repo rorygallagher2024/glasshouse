@@ -35,6 +35,7 @@ With no source yet, the **IPTV** tab says what IPTV adds to the TV and offers th
 
     ![The IPTV tab on Watch: 55 UK channels from Free-TV in the lineup, five of them starred, as cards with their numbers and logos](../screenshots/iptv-watch.jpg)
 * **Glasshouse IPTV app:** Installs a standalone **Glasshouse IPTV** app (`com.tvweb.iptv`) on the TV so IPTV appears as a regular app tile in LG's Home, Glasshouse Bar, Quick Access and Remote button remapping, and works with the remote's **Guide** button across all supported webOS versions even with Glasshouse Home switched off. It is not preloaded and closes itself when you exit the guide or switch apps, using no memory while closed.
+* **Open on the last channel:** Off by default. The Glasshouse IPTV app then starts the channel last watched in it when it is opened from its tile or a remote button, instead of the guide. **Back** shows the guide, and so does the remote's **Guide** button where it is mapped to Glasshouse. The guide opens as usual where no channel has been watched yet or the last one is no longer in the lineup, and a locked channel still asks for its PIN. The switch is under **Opening IPTV** on the **IPTV & Radio** tab once the app is on the TV.
 * **Failure handling:** If a playlist is temporarily unreachable, the previous channel list is retained. If login authentication is refused, automatic retries pause until edited or refreshed manually, preventing account lockouts from repeated failed attempts.
 
 ## Choosing channels

@@ -4966,13 +4966,13 @@ async function visitHomeInternetTv(browser, base, problems) {
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
   let guidePreview = 'home', guideView = 'compact';
-  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, clockPosition = 'left';
+  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, iptvOpenLast = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, iptvOpenLast, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
@@ -5344,6 +5344,41 @@ async function visitHomeInternetTv(browser, base, problems) {
       await key(461);
       if (await page.locator('#gClock').isVisible()) fail('the guide clock remained over playback');
     }
+
+    // The app opened on the channel last watched in it. Back shows the guide.
+    iptvOpenLast = true;
+    const relaunch = () => page.evaluate(() => {
+      window.PalmSystem = { launchParams: '{}' };
+      document.dispatchEvent(new Event('webOSRelaunch'));
+    });
+    const recent = ids => page.evaluate(ids => localStorage.setItem('gh-iptv-recent', JSON.stringify(ids)), ids);
+    const lastId = await page.evaluate(() => JSON.parse(localStorage.getItem('gh-iptv-recent'))[0]);
+    let started = streams.length;
+    await page.goto(base + '/assets/home.html?mode=iptv');
+    await page.waitForSelector('#stage.playing:not(.guiding)', { timeout: 4000 });
+    if (!await waitUntil(page, () => streams.length > started)) fail('the last channel did not start');
+    await playing();
+    started = streams.length;
+    await relaunch();
+    await page.waitForTimeout(250);
+    if (streams.length !== started || await page.locator('#guide').isVisible()) fail('opening the app again disturbed the channel playing');
+    await leavePlayer();
+    await page.waitForSelector('#stage.guiding .gr.focus', { timeout: 4000 });
+    await relaunch();
+    await page.waitForSelector('#stage.playing:not(.guiding)', { timeout: 4000 });
+    // The Guide button still opens the guide, as does an app with nothing to go back to.
+    await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
+    await page.waitForSelector('#stage.guiding:not(.playing) .gr.focus', { timeout: 4000 });
+    for (const ids of [[], ['gone']]) {
+      await recent(ids);
+      await page.goto(base + '/assets/home.html?mode=iptv');
+      await page.waitForSelector('#stage.guiding:not(.playing) .gr.focus', { timeout: 4000 });
+    }
+    // Switched off, the guide opens whatever was watched.
+    iptvOpenLast = false;
+    await recent([lastId]);
+    await page.goto(base + '/assets/home.html?mode=iptv');
+    await page.waitForSelector('#stage.guiding:not(.playing) .gr.focus', { timeout: 4000 });
   } finally {
     await page.close();
   }
@@ -5407,6 +5442,47 @@ async function visitIptvFirstRun(browser, base, problems) {
     await page.locator('#iptvpane button:has-text("Add and read it")').click();
     if (!await waitUntil(page, () => posts.length > 1) || posts[1].guide !== 'https://example.org/main.xml' ||
         posts[1].extraGuides[0] !== 'https://example.org/extra.xml.gz') fail('the tuner lost its guide order');
+  } catch (e) {
+    fail(e.message);
+  }
+  await page.close();
+}
+
+// Open on the last channel is offered only with the Glasshouse IPTV app on the TV, and is saved.
+async function visitIptvOpenLast(browser, base, problems) {
+  const fail = m => problems.push('IPTV open on the last channel: ' + m);
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', e => fail(e.message));
+  const posts = [];
+  let installed = false;
+  const channel = { id: 'p1:x1', pl: 'p1', key: 'x1', sid: 's00000001', number: '101', name: 'Harbour News', group: 'News' };
+  await page.route('**/api/iptv/**', r => {
+    const pathname = new URL(r.request().url()).pathname;
+    const reply = body => r.fulfill({ json: body });
+    if (pathname.endsWith('/app')) return reply({ ok: true, supported: true, installed });
+    if (pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: 1, playlists: [{ id: 'p1', label: 'Harbour TV', ready: true, channels: 1 }] });
+    if (pathname.endsWith('/lineup')) return reply({ ok: true, channels: [channel], favourites: [], lists: [],
+      sections: [{ id: 's00000001', kind: 'group', pl: 'p1', group: 'News', name: '', from: 101, start: 101, end: 101, count: 1, state: 'ready' }] });
+    return reply({ ok: true, reminders: [], recordings: [] });
+  });
+  await page.route('**/api/home/layout', async r => {
+    if (r.request().method() !== 'POST') return r.fallback();
+    const body = JSON.parse(r.request().postData() || '{}');
+    posts.push(body);
+    return r.fulfill({ json: { ok: true, layout: body } });
+  });
+  try {
+    for (installed of [false, true]) {
+      await page.goto(base + '/?tab=iptv');
+      const settings = page.locator('#iptvpane button:text-is("Settings")');
+      await page.waitForSelector('#iptv-app-btn, #iptvpane button:text-is("Settings")', { state: 'attached' });
+      if (await settings.count()) await settings.first().click();
+      await page.waitForSelector('#iptv-app-btn');
+      if (await page.locator('#iptv-open-last').count() !== (installed ? 1 : 0)) fail('offered wrongly with the app ' + (installed ? 'on' : 'off') + ' the TV');
+    }
+    await page.click('#iptv-open-last');
+    if (!await waitUntil(page, async () => await page.locator('#iptv-open-last').textContent() === 'On')) fail('the switch did not turn on');
+    if (JSON.stringify(posts) !== '[{"iptvOpenLast":true}]') fail('sent ' + JSON.stringify(posts));
   } catch (e) {
     fail(e.message);
   }
@@ -6958,7 +7034,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun, visitIptvOpenLast] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

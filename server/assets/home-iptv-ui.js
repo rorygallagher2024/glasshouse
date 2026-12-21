@@ -553,6 +553,20 @@
       return tvLineup ? tvLineup.lists.filter(function (l) { return l.ids.length; }).map(function (l) { return 'L' + l.id; }) : [];
     }
 
+    /*
+     * The channel last watched, for the Glasshouse IPTV app opened on it
+     * (home.html, openAskedGuide). Back from it shows the guide on it, as from
+     * a channel picked there: a remote may have no other key for the guide.
+     * false where none has been watched or the lineup no longer has it.
+     */
+    function openLast() {
+      var items = lineupItems(), i = recent.length ? indexIn(items, recent[0]) : -1;
+      if (i === -1) return false;
+      openPlayer(items[i]);
+      player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0 };
+      return true;
+    }
+
     // prog: a programme from the channel's archive to play, rather than the channel live.
     function openPlayer(it, prog, scope) {
       player.fromGuide = null;
@@ -3488,6 +3502,7 @@
       openGuide: openGuide,
       keepBehindGuide: keepBehindGuide,
       togglePlayerGuide: togglePlayerGuide,
+      openLast: openLast,
       openPlayer: openPlayer,
       openPlayerMenu: openPlayerMenu,
       pctOf: pctOf,
