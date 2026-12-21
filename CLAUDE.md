@@ -77,6 +77,11 @@ check-module-calls.py follows it.
 Tests follow "Tests" in docs/CONTRIBUTING.md: wait for events, not fixed times;
 take timings and commands through `init`; keep a new test under a second.
 
+When forwarding auth headers, tokens or query parameters onto a derived or
+redirected URL, verify same-origin (scheme, hostname and effective port), keep
+redirects same-origin while carrying them, and add cross-origin regression
+tests.
+
 # Working with a TV
 
 `scripts/tv.sh <address> version|app|luna|log|capture` covers the usual looks
