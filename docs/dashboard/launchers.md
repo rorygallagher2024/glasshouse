@@ -74,6 +74,8 @@ Its app, `com.tvweb.homebar`, has no tile of its own. It is kept loaded in the b
 
 The Home button on the web dashboard's remote opens it too. A phone remote app that opens LG's Home directly, rather than pressing Home, opens LG's Home, as Glasshouse Bar leaves it in place. With the Magic Remote, a notch of the scroll wheel moves the row a tile, and resting the pointer near either end of the row steps it along, as on Glasshouse Home. **Smooth scrolling**, under Animations on the Home tab, applies to the Bar too: off, the row jumps rather than glides.
 
+Turn on **Transparent bars** under [Home customisation](home.md#home-customisation) to see more of the picture behind the bar.
+
 On Glasshouse Bar and the Home Assistant bar, moving quickly through tiles skips the zoom animation. The highlighted tile stays enlarged.
 
 **Clock**, under **Glasshouse Bar** on the Home tab and in the TV app, switches the time above the right end of Glasshouse Bar and the Home Assistant bar on or off (on by default). When the Home Assistant control bar has at least one entity, **Home Assistant bar tile**, under **Glasshouse Bar** on the Home tab and in the TV app, adds a **Home Assistant** tile at the end of Glasshouse Bar that opens the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar).

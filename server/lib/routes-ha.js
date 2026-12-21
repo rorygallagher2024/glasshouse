@@ -281,6 +281,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     var barLocale = barAsks(u, res);
     return haBarModule.state(function (r) {
       if (r && homeModule && homeModule.surfaceTone) r.surfaceTone = homeModule.surfaceTone();
+      if (r && homeModule && homeModule.transparentBars) r.transparentBars = homeModule.transparentBars();
       if (r && barLocale !== null) r.text = haBarModule.barText(barLocale);
       send(res, 200, JSON.stringify(r || { ok: false, error: 'failed' }));
     });

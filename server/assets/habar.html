@@ -64,6 +64,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
 .blue-grey #bar{background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
+.transparent #bar{background:rgba(17,18,20,.38)}
+.blue-grey.transparent #bar{background:rgba(12,18,27,.38)}
+.transparent .tile:not(.focus):not(.active):not(.err):not(.flash){background:rgba(35,37,40,.72)}
+.blue-grey.transparent .tile:not(.focus):not(.active):not(.err):not(.flash){background:rgba(37,46,57,.72)}
 .blue-grey .tile{background:#252e39}
 #hint:empty{padding:0}
 .tile.active{background:linear-gradient(135deg,#193d36,#1d2930)}
@@ -535,6 +539,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       useHour12 = !!j.hour12;
       document.documentElement.classList.toggle('blue-grey', j.surfaceTone === 'blue-grey');
+      document.documentElement.classList.toggle('transparent', j.transparentBars === true);
       showClock = j.showClock !== false;
       showHints = j.showHints !== false;
       notePage(j.page);

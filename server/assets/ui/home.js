@@ -614,7 +614,7 @@ function renderHome() {
     const el = q(id);
     if (!el) return;
     const on = !!st.layout && st.layout[key] === true;
-    updateToggle(el, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
+    updateToggle(el, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     el.disabled = !homeWritable();
   });
   const soundSel = q('home-nav-sound-sel');
@@ -2434,8 +2434,7 @@ function homeShow(key) {
   homeSaveLayout({ [key]: homeLayout[key] === false });
 }
 
-// Off until switched on: apps as cards and the pulse on the one in focus.
-const HOME_OPT_IN = [['appCards', 'home-app-cards'], ['focusPulse', 'home-focus-pulse']];
+const HOME_OPT_IN = [['inputBarTransparent', 'home-transparent-bars'], ['appCards', 'home-app-cards'], ['focusPulse', 'home-focus-pulse']];
 function homeOptIn(key) {
   homeSaveLayout({ [key]: homeLayout[key] !== true });
 }

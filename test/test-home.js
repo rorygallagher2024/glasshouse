@@ -5234,6 +5234,19 @@ step('only #rrggbb colours are kept, since the view writes them into its stylesh
   rejectNext();
 });
 
+step('all bars inherit the saved Input Bar transparency independently of tone', function (done) {
+  start({ inputBarTransparent: true });
+  assert.strictEqual(home.transparentBars(), true);
+  home.setLayout({ surfaceTone: 'blue-grey' }, function (r) {
+    assert.strictEqual(r.layout.inputBarTransparent, true);
+    home.setLayout({ inputBarTransparent: false }, function (r2) {
+      assert.strictEqual(r2.layout.surfaceTone, 'blue-grey');
+      assert.strictEqual(home.transparentBars(), false);
+      done();
+    });
+  });
+});
+
 step('tile highlight accepts #rrggbb only, stays independent of colours presets, and resets to null', function (done) {
   start(null);
   home.status(function (st) {

@@ -222,6 +222,7 @@ function state(cb) {
       sleepTimer: { value: sleepVal, values: SLEEP_VALUES },
       screenOff: true,
       clockHour12: !!clockHour12Fn(),
+      transparentBars: !!(homeModule && homeModule.transparentBars && homeModule.transparentBars()),
       surfaceTone: homeModule && typeof homeModule.surfaceTone === 'function' ? homeModule.surfaceTone() : 'dark',
       page: pageVersion()
     });

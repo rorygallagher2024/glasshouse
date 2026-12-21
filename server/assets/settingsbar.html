@@ -22,6 +22,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55)}
 .blue-grey #panel{background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
+.transparent #panel{background:rgba(17,18,20,.72)}
+.blue-grey.transparent #panel{background:rgba(12,18,27,.72)}
 .on #panel{opacity:1;-webkit-transform:none;transform:none}
 .on #shade,.on #panel{-webkit-transition:none;transition:none}
 #head{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;-webkit-justify-content:space-between;justify-content:space-between;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
@@ -280,8 +282,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     $('list').innerHTML = html;
   }
 
-  function applyTone(tone) {
-    document.documentElement.className = tone === 'blue-grey' ? 'blue-grey' : '';
+  function applyLook(state) {
+    document.documentElement.classList.toggle('blue-grey', state.surfaceTone === 'blue-grey');
+    document.documentElement.classList.toggle('transparent', state.transparentBars === true);
   }
 
   function loadState(silent) {
@@ -309,7 +312,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       if (r.text) text = r.text;
       useHour12 = !!r.clockHour12;
-      applyTone(r.surfaceTone);
+      applyLook(r);
       $('ctx').textContent = r.context || '';
       var keepId = items[focus] ? items[focus].id : null;
       items = buildItems(r);
