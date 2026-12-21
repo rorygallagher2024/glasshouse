@@ -16,7 +16,8 @@
     "sr": "Nit",
     "sv": "Glödtråd",
     "tr": "Filaman",
-    "vi": "Sợi sáng"
+    "vi": "Sợi sáng",
+    "nl": "Filament"
   },
   "description": {
     "en": "Swarms of light circling and trailing across black, slowly changing color.",
@@ -33,7 +34,8 @@
     "sr": "Rojevi svetlosti koji kruže i ostavljaju trag po crnoj pozadini, lagano menjajući boju.",
     "sv": "Ljussvärmar som cirklar och drar spår över svart, med långsamt skiftande färg.",
     "tr": "Siyah üzerinde dönüp iz bırakan, rengi yavaşça değişen ışık sürüleri.",
-    "vi": "Những luồng sáng xoay vòng và kéo vệt trên nền đen, chậm rãi chuyển màu."
+    "vi": "Những luồng sáng xoay vòng và kéo vệt trên nền đen, chậm rãi chuyển màu.",
+    "nl": "Zwermen licht die over zwart cirkelen en sporen achterlaten, terwijl ze langzaam van kleur veranderen."
   },
   "license": "MIT",
   "uses": [

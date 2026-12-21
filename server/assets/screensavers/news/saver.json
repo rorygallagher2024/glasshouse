@@ -19,7 +19,8 @@
     "sr": "Vesti",
     "sv": "Nyheter",
     "tr": "Haberler",
-    "vi": "Tin tức"
+    "vi": "Tin tức",
+    "nl": "Nieuws"
   },
   "description": {
     "en": "The time and date, with the headlines of the news feeds you add running along the bottom.",
@@ -39,7 +40,8 @@
     "sr": "Vreme i datum, uz naslove iz izvora vesti koje dodate koji se kreću pri dnu.",
     "sv": "Tid och datum, med rubrikerna från de nyhetsflöden du lägger till rullande längst ner.",
     "tr": "Saat ve tarih; eklediğiniz haber akışlarının başlıkları altta kayar.",
-    "vi": "Giờ và ngày, với tiêu đề từ các nguồn tin bạn thêm chạy ở phía dưới."
+    "vi": "Giờ và ngày, với tiêu đề từ các nguồn tin bạn thêm chạy ở phía dưới.",
+    "nl": "De tijd en datum, met onderaan de koppen van de nieuwsfeeds die je toevoegt."
   },
   "license": "MIT",
   "uses": [
@@ -66,7 +68,8 @@
       "sr": "Naslovi",
       "sv": "Rubriker",
       "tr": "Başlıklar",
-      "vi": "Tiêu đề"
+      "vi": "Tiêu đề",
+      "nl": "Nieuwskoppen"
     },
     "default": "left",
     "options": [
@@ -90,7 +93,8 @@
           "sr": "Dole levo",
           "sv": "Nere till vänster",
           "tr": "Sol alt",
-          "vi": "Dưới bên trái"
+          "vi": "Dưới bên trái",
+          "nl": "Linksonder"
         },
         "value": "left"
       },
@@ -114,7 +118,8 @@
           "sr": "Dole u sredini",
           "sv": "Nere i mitten",
           "tr": "Orta alt",
-          "vi": "Dưới ở giữa"
+          "vi": "Dưới ở giữa",
+          "nl": "Middenonder"
         },
         "value": "center"
       },
@@ -138,7 +143,8 @@
           "sr": "Dole desno",
           "sv": "Nere till höger",
           "tr": "Sağ alt",
-          "vi": "Dưới bên phải"
+          "vi": "Dưới bên phải",
+          "nl": "Rechtsonder"
         },
         "value": "right"
       },
@@ -162,7 +168,8 @@
           "sr": "Ispod sata, pomera se sa njim",
           "sv": "Under klockan, följer med den",
           "tr": "Saatin altında, onunla birlikte",
-          "vi": "Dưới đồng hồ, di chuyển cùng nó"
+          "vi": "Dưới đồng hồ, di chuyển cùng nó",
+          "nl": "Onder de klok, meebewegend"
         },
         "value": "clock"
       }
