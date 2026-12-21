@@ -3743,13 +3743,29 @@
     "from": "Guide live preview",
     "text": "Pregled uživo u vodiču"
   },
+  "home.tv.backPrevious": {
+    "from": "Back goes to the previous channel",
+    "text": "Назад иде на претходни канал"
+  },
+  "home.tv.backPreviousDesc": {
+    "from": "In the Glasshouse IPTV app, Back switches between the last two channels, and goes from the guide to the channel you last watched. Press Home to leave the app.",
+    "text": "У апликацији Glasshouse IPTV дугме Назад пребацује између последња два канала, а из водича враћа на канал који сте последњи гледали. Притисните Почетна да изађете из апликације."
+  },
+  "home.tv.menuGuide": {
+    "from": "TV guide",
+    "text": "TV vodič"
+  },
+  "home.tv.menuGuideDesc": {
+    "from": "What is on now and later, on every channel",
+    "text": "Шта је сада и касније на свим каналима"
+  },
   "home.tv.openLast": {
     "from": "Open on the last channel",
     "text": "Отвори на последњем каналу"
   },
   "home.tv.openLastDesc": {
-    "from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide. Back shows the guide.",
-    "text": "Апликација Glasshouse IPTV уместо водича покреће канал који сте у њој последњи гледали. Назад приказује водич."
+    "from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.",
+    "text": "Апликација Glasshouse IPTV уместо водича покреће канал који сте у њој последњи гледали."
   },
   "home.tv.guideOverlay": {
     "from": "Keep the channel playing behind the guide",

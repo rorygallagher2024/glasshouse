@@ -560,11 +560,43 @@
      * false where none has been watched or the lineup no longer has it.
      */
     function openLast() {
-      var items = lineupItems(), i = recent.length ? indexIn(items, recent[0]) : -1;
-      if (i === -1) return false;
-      openPlayer(items[i]);
+      var it = lastWatched();
+      if (!it) return false;
+      openPlayer(it);
+      // The one before it, from before the app was last closed.
+      if (!player.prevId && recent.length > 1) player.prevId = recent[1];
       player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0 };
       return true;
+    }
+    function lastWatched() {
+      var items = lineupItems(), i = recent.length ? indexIn(items, recent[0]) : -1;
+      return i === -1 ? null : items[i];
+    }
+
+    /*
+     * Back in the Glasshouse IPTV app as on a television, where that is switched
+     * on (layout.iptvBackPrevious): between the last two channels, and from the
+     * guide to the channel last watched. Home leaves the app. With no channel
+     * to go to, Back does what it does otherwise.
+     */
+    function backPrevious() {
+      return h.iptvApp() && !!(h.layout() && h.layout().iptvBackPrevious);
+    }
+    function hasPrevious() {
+      return !!player.prevId && indexIn(player.items, player.prevId) !== -1;
+    }
+    function guideBack() {
+      if (player.open || !backPrevious() || !lastWatched()) return closeGuide();
+      guide.open = false; stopLongTitles();
+      clearGuideDom();
+      stageClass();
+      openLast();
+    }
+    // The guide from the player's menu, for a remote with no Guide key once Back no longer shows it.
+    function playerToGuide() {
+      if (keepBehindGuide()) return togglePlayerGuide();
+      if (!player.fromGuide) player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0 };
+      closePlayer(true);
     }
 
     // prog: a programme from the channel's archive to play, rather than the channel live.
@@ -1472,6 +1504,7 @@
         if (/\bband\b/.test($('player').className)) return toggleBand();
         if (tsBehindLive()) return askLive();
         if (player.catchup && player.catchup.prog.over) return backToLive();
+        if (!player.catchup && backPrevious() && hasPrevious()) return previousChannel();
         if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide();
         return closePlayer(true);
       }
@@ -1648,6 +1681,7 @@
         closeList();
         if (row.act === 'pause') return playerKey(KEY.pause);
         if (row.act === 'prev') return previousChannel();
+        if (row.act === 'guide') return playerToGuide();
         if (row.act === 'restart') return startOver();
         if (row.act === 'live') return backToLive();
         return;
@@ -1716,6 +1750,7 @@
           : outs === 'ts transcode' ? t('home.tv.menuStreamDescTc', 'Choose the MPEG-TS or transcoded stream') : t('home.tv.menuStreamDesc', 'Choose the MPEG-TS or HLS stream') });
       }
       if (!player.catchup) rows.push({ act: 'list', label: t('home.tv.menuList', 'Channel list'), sub: t('home.tv.menuListDesc', 'Another channel from the list') });
+      if (backPrevious()) rows.push({ act: 'guide', label: t('home.tv.menuGuide', 'TV guide'), sub: t('home.tv.menuGuideDesc', 'What is on now and later, on every channel') });
       if (sportTiles().length) rows.push({ act: 'sport', label: t('home.sport.menu', 'Sport now'), sub: t('home.sport.menuDesc', 'Sport on now and later, with reminders') });
       return rows;
     }
@@ -1734,6 +1769,8 @@
       // A broadcast: a dot with waves either side.
       format: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
       list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+      // A grid of programmes.
+      guide: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9M9 14.5h12"/>',
       pause: '<path d="M9 5v14M15 5v14"/>',
       play: '<path d="M7 5l12 7-12 7z"/>',
       // To the beginning: a bar and an arrowhead pointing at it.
@@ -2782,7 +2819,7 @@
     }
 
     function guideKey(k) {
-      if (k === KEY.back) return closeGuide();
+      if (k === KEY.back) return guideBack();
       var placed = guidePlace(), start = guide.start;
       if (k === KEY.chUp || k === KEY.chDown) {
         if (!guide.list.length || onRecTab()) return;
