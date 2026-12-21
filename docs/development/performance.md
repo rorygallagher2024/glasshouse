@@ -117,6 +117,12 @@ settings. Use it when nobody else is using the TV.
    to open and repeat the command with `> minimal-benchmark.json`. Restore the
    original launcher and settings.
 
+If the dashboard is installed through Homebrew Channel instead of the
+script, pass `--dashboard io.github.rorygallagher2024.lg-webos-dashboard`.
+If the dashboard cannot switch back to Home reliably, use `--idle-only`
+with Home already visible. This launches no apps and reports both return
+times as null. Discard the readings if Home closed during the run.
+
 The script requests Home directly through the TV's application manager.
 This skips the remote and measures from the same launch event as the
 manual procedure. The first return can already be warm. The JSON gives

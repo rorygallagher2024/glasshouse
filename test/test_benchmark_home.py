@@ -44,7 +44,8 @@ class BenchmarkTests(unittest.TestCase):
                 app = calls[-1] if calls else benchmark.HOME
                 return '{"returnValue":true,"appId":"%s"}' % app
             if '/launch ' in cmd:
-                calls.append(benchmark.HOME if benchmark.HOME in cmd else benchmark.DASHBOARD)
+                calls.append(benchmark.HOME if benchmark.HOME in cmd else
+                             benchmark.PACKAGED if benchmark.PACKAGED in cmd else benchmark.DASHBOARD)
                 return '{"returnValue":true}'
             if cmd.startswith('test '):
                 return ''
@@ -63,6 +64,35 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(calls, [benchmark.DASHBOARD, benchmark.HOME] * 7)
         self.assertEqual(result['first_ms'], 250)
         self.assertEqual(result['repeat_ms']['samples'], [61] * 6)
+        calls.clear()
+        with patch.object(benchmark.subprocess, 'check_output', side_effect=reply), patch.object(benchmark.time, 'sleep'):
+            benchmark.measure('tv', benchmark.HOME, benchmark.PACKAGED)
+        self.assertEqual(calls, [benchmark.PACKAGED, benchmark.HOME] * 7)
+
+    def test_idle_only_does_not_launch_or_report_return_times(self):
+        since = 14
+        def reply(command, **kwargs):
+            cmd = command[-1]
+            if 'getForegroundAppInfo' in cmd:
+                return '{"returnValue":true,"appId":"com.tvweb.home"}'
+            if cmd.startswith('test '):
+                return ''
+            if cmd == 'cat /proc/uptime':
+                return '%s 0' % since
+            if cmd == benchmark.SAMPLE:
+                return counters()
+            if cmd.startswith('grep '):
+                return BEGIN + '\n' + VISIBLE
+            self.fail('Unexpected command ' + cmd)
+
+        with patch.object(benchmark.subprocess, 'check_output', side_effect=reply), patch.object(benchmark.time, 'sleep'):
+            result = benchmark.measure('tv', benchmark.HOME, idle_only=True)
+            since = 12
+            with self.assertRaisesRegex(ValueError, 'Home changed'):
+                benchmark.measure('tv', benchmark.HOME, idle_only=True)
+        self.assertIsNone(result['first_ms'])
+        self.assertIsNone(result['repeat_ms'])
+        self.assertEqual(result['server_rss_mib']['median'], 50)
 
     def test_idle_units(self):
         self.assertEqual(benchmark.idle_samples(counters()), [[5, 0.1, 50]] * 3)
