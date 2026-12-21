@@ -1856,7 +1856,7 @@ var HEALTH_TRANSIENT_MS = 24 * HOUR;
 var HEALTH_REASONS = { drm: true, offline: true, blocked: true, gone: true, format: true };
 var HEALTH_PERMANENT = { drm: true, format: true };
 var checkedAt = {};
-/** @type {null | function(string, function({ status: number, contentType: string, url: string, body: string }): void): void} */
+/** @type {null | function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void} */
 var probeFn = null;
 var healthJob = { running: false, checked: 0, total: 0, issues: 0, checkedAt: 0, cancel: false };
 
@@ -2031,61 +2031,101 @@ function parseHttpProbe(raw, origUrl) {
   return { status: status, contentType: contentType, url: effUrl, body: text.slice(pos) };
 }
 
+function urlOrigin(u) {
+  try {
+    var p = urlLib.parse(String(u || ''));
+    var proto = String(p.protocol || '').toLowerCase();
+    if (proto !== 'http:' && proto !== 'https:') return '';
+    var host = String(p.hostname || '').toLowerCase();
+    if (!host) return '';
+    var port = p.port ? String(p.port) : (proto === 'https:' ? '443' : '80');
+    return proto + '//' + host + ':' + port;
+  } catch (e) {
+    return '';
+  }
+}
+
+function sameOrigin(a, b) {
+  var oa = urlOrigin(a), ob = urlOrigin(b);
+  return !!(oa && ob && oa === ob);
+}
+
 // Fetch headers + up to CHECK_BYTES of a stream URL via curl/wget, stopping
 // early so infinite live streams finish quickly.
-function defaultProbeUrl(targetUrl, cb) {
-  var bins = clientsFn().filter(function (b) { try { return fs.statSync(b).isFile(); } catch (e) { return false; } });
-  if (!bins.length || !/^https?:\/\//i.test(targetUrl)) {
-    return cb({ status: 0, contentType: '', url: targetUrl, body: '' });
-  }
-  // Match the player's User-Agent (VLC) rather than Glasshouse/<ver>, which
-  // Cloudflare and many IPTV panels reject with 403/461 (#2383).
-  var bin = bins[0], ua = timeshift.UA;
-  var isWget = /wget$/.test(bin);
-  var args = isWget
-    ? ['-q', '-S', '-T', String(Math.ceil(CHECK_MS / 1000)), '-U', ua, '-O', '-', '--', targetUrl]
-    : ['-sS', '-L', '-i', '--proto', '=http,https', '--proto-redir', '=http,https',
-      '--max-time', String(Math.ceil(CHECK_MS / 1000)), '-A', ua, '--', targetUrl];
-  var done = false;
-  var chunks = [];
-  var total = 0;
-  var errBuf = '';
-  var child;
-  function finish() {
-    if (done) return;
-    done = true;
-    clearTimeout(timer);
-    var out = Buffer.concat(chunks).toString('utf8');
-    if (isWget) {
-      var parsed = parseHttpProbe(errBuf.replace(/^\s+/gm, '') + '\r\n\r\n', targetUrl);
-      parsed.body = out;
-      return cb(parsed);
+// opts.sameOriginOnly: follow redirects manually and only within targetUrl's origin.
+function defaultProbeUrl(targetUrl, cb, opts) {
+  var sameOriginOnly = !!(opts && opts.sameOriginOnly);
+  var origOrigin = sameOriginOnly ? urlOrigin(targetUrl) : '';
+  var maxRedirects = 5;
+  function fetchOnce(currentUrl, hops) {
+    var bins = clientsFn().filter(function (b) { try { return fs.statSync(b).isFile(); } catch (e) { return false; } });
+    if (!bins.length || !/^https?:\/\//i.test(currentUrl)) {
+      return cb({ status: 0, contentType: '', url: currentUrl, body: '' });
     }
-    cb(parseHttpProbe(out, targetUrl));
-  }
-  try {
-    child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (e) {
-    return cb({ status: 0, contentType: '', url: targetUrl, body: '' });
-  }
-  var timer = setTimeout(function () {
-    try { child.kill('SIGTERM'); } catch (e) {}
-    finish();
-  }, CHECK_MS + 1500);
-  child.stdout.on('data', function (d) {
-    if (done) return;
-    chunks.push(d);
-    total += d.length;
-    if (total >= CHECK_BYTES) {
+    // Match the player's User-Agent (VLC) rather than Glasshouse/<ver>, which
+    // Cloudflare and many IPTV panels reject with 403/461 (#2383).
+    var bin = bins[0], ua = timeshift.UA;
+    var isWget = /wget$/.test(bin);
+    var timeoutS = String(Math.ceil(CHECK_MS / 1000));
+    var args = isWget
+      ? (sameOriginOnly
+        ? ['-q', '-S', '--max-redirect=0', '-T', timeoutS, '-U', ua, '-O', '-', '--', currentUrl]
+        : ['-q', '-S', '-T', timeoutS, '-U', ua, '-O', '-', '--', currentUrl])
+      : (sameOriginOnly
+        ? ['-sS', '-i', '--proto', '=http,https', '--max-time', timeoutS, '-A', ua, '--', currentUrl]
+        : ['-sS', '-L', '-i', '--proto', '=http,https', '--proto-redir', '=http,https',
+          '--max-time', timeoutS, '-A', ua, '--', currentUrl]);
+    var done = false;
+    var chunks = [];
+    var total = 0;
+    var errBuf = '';
+    var child;
+    function finish() {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      var out = Buffer.concat(chunks).toString('utf8');
+      var parsed;
+      if (isWget) {
+        parsed = parseHttpProbe(errBuf.replace(/^\s+/gm, '') + '\r\n\r\n', currentUrl);
+        parsed.body = out;
+      } else {
+        parsed = parseHttpProbe(out, currentUrl);
+      }
+      if (sameOriginOnly && parsed.status >= 300 && parsed.status < 400 && parsed.url && parsed.url !== currentUrl) {
+        if (hops < maxRedirects && origOrigin && urlOrigin(parsed.url) === origOrigin) {
+          return fetchOnce(parsed.url, hops + 1);
+        }
+        // Refuse to follow a redirect across origins when carrying inherited query parameters.
+        return cb({ status: 403, contentType: '', url: currentUrl, body: '' });
+      }
+      cb(parsed);
+    }
+    try {
+      child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (e) {
+      return cb({ status: 0, contentType: '', url: currentUrl, body: '' });
+    }
+    var timer = setTimeout(function () {
       try { child.kill('SIGTERM'); } catch (e) {}
       finish();
-    }
-  });
-  child.stderr.on('data', function (d) {
-    if (isWget && errBuf.length < 16384) errBuf += d.toString('utf8');
-  });
-  child.on('error', finish);
-  child.on('close', finish);
+    }, CHECK_MS + 1500);
+    child.stdout.on('data', function (d) {
+      if (done) return;
+      chunks.push(d);
+      total += d.length;
+      if (total >= CHECK_BYTES) {
+        try { child.kill('SIGTERM'); } catch (e) {}
+        finish();
+      }
+    });
+    child.stderr.on('data', function (d) {
+      if (isWget && errBuf.length < 16384) errBuf += d.toString('utf8');
+    });
+    child.on('error', finish);
+    child.on('close', finish);
+  }
+  fetchOnce(targetUrl, 0);
 }
 
 function classifyHttp(res) {
@@ -2100,12 +2140,16 @@ function classifyHttp(res) {
   return 'ok';
 }
 
-// Append the master URL's query string when a relative variant omitted one.
-function variantWithBaseQuery(variantUrl, baseUrl) {
-  if (!variantUrl || variantUrl.indexOf('?') !== -1) return null;
+// Append the master URL's query string only when the variant has no query of
+// its own and shares the exact origin (scheme, host and port) of both the
+// original playlist URL and its resolved base URL.
+function variantWithBaseQuery(variantUrl, baseUrl, origUrl) {
+  if (!variantUrl || variantUrl.indexOf('?') !== -1 || variantUrl.indexOf('#') !== -1) return null;
+  if (!sameOrigin(variantUrl, origUrl) || !sameOrigin(variantUrl, baseUrl)) return null;
   var qIdx = String(baseUrl || '').indexOf('?');
   if (qIdx === -1) return null;
-  return variantUrl + String(baseUrl).slice(qIdx);
+  var query = String(baseUrl).slice(qIdx).split('#')[0];
+  return query.length > 1 ? variantUrl + query : null;
 }
 
 /* Probe a stream URL (master + first HLS variant when applicable); cb({ reason, status }). */
@@ -2123,8 +2167,8 @@ function probeStream(targetUrl, cb) {
     function finishVariant(vres, allowRetry) {
       var vkind = classifyHttp(vres);
       if (allowRetry && vkind === 'blocked') {
-        var withQ = variantWithBaseQuery(v, base);
-        if (withQ) return run(withQ, function (r2) { finishVariant(r2, false); });
+        var withQ = variantWithBaseQuery(v, base, targetUrl);
+        if (withQ) return run(withQ, function (r2) { finishVariant(r2, false); }, { sameOriginOnly: true });
       }
       if (vkind !== 'ok') return cb({ reason: vkind, status: vres ? vres.status : 0 });
       if (hlsProtected(vres.body)) return cb({ reason: 'drm', status: vres.status });
@@ -3457,7 +3501,7 @@ function fireReminder(r) {
  *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number,
- *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void): void }} opts
+ *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void }} opts
  */
 function init(opts) {
   opts = opts || {};
