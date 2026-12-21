@@ -64,13 +64,14 @@ routes.init({
   fromHomebrewChannel: function () { return false; }
 });
 
+var fromAddress = '192.168.1.50';
 function request(method, url, jsonBody, done) {
   var req = new events.EventEmitter();
   req.url = url;
   req.method = method;
   req.headers = { host: '192.168.1.131:8080' };
   if (method === 'POST') req.headers['content-type'] = 'application/json';
-  req.connection = { remoteAddress: '192.168.1.50' };
+  req.connection = { remoteAddress: fromAddress, localAddress: '192.168.1.131' };
   req.setEncoding = function () {};
   req.destroy = function () {};
   var res = {
@@ -180,8 +181,7 @@ get('/api/entity/sensor.example_daylight?k=tok', function (status, body) {
                                   assert.strictEqual(d12.entities.length, 1);
                                   console.log('  \u2713 /api/ha/save updates credentials live and /api/ha/entities returns entities');
 
-                                  env.restore();
-                                  console.log('ALL test-entity-route.js assertions passed!\n');
+                                  newAddress();
                                 });
                               });
                             });
@@ -200,3 +200,80 @@ get('/api/entity/sensor.example_daylight?k=tok', function (status, body) {
   });
 });
 });
+
+// What the MQTT form's save sends, with the Home Assistant settings beside it.
+function settings(ha) {
+  return { mqtt: { enabled: false, host: '', port: 1883, topicPrefix: 'lgtv', discoveryPrefix: 'homeassistant', telemetryIntervalMs: 10000 },
+    device: { id: 'lg_tv' }, homeAssistant: ha };
+}
+
+// 8. The saved token goes only to the address it was saved for.
+function newAddress() {
+  updatedCfg = null;
+  post('/api/ha/save?k=tok', { url: 'http://elsewhere:8123' }, function (status, body) {
+    assert.strictEqual(status, 400, body);
+    assert.ok(/token/.test(JSON.parse(body).error));
+    assert.strictEqual(updatedCfg, null, 'nothing applied');
+    assert.strictEqual(testCfg.homeAssistant.url, 'http://good:8123');
+    post('/api/settings?k=tok', settings({ url: 'http://elsewhere:8123' }), function (s2, b2) {
+      assert.strictEqual(s2, 400);
+      assert.strictEqual(JSON.parse(b2).error, JSON.parse(body).error, 'the settings save the same, and nothing else wrong');
+      post('/api/ha/save?k=tok', { url: 'http://good:8123/', enabled: true }, function (s3, b3) {
+        assert.strictEqual(s3, 200, 'the same address keeps it: ' + b3);
+        assert.strictEqual(testCfg.homeAssistant.token, 'my-secret');
+        post('/api/ha/save?k=tok', { url: 'http://elsewhere:8123', token: 'other' }, function (s4, b4) {
+          assert.strictEqual(s4, 200, b4);
+          assert.strictEqual(testCfg.homeAssistant.token, 'other');
+          post('/api/ha/save?k=tok', { url: '', clearToken: true }, function (s5, b5) {
+            assert.strictEqual(s5, 200, 'cleared: ' + b5);
+            post('/api/ha/save?k=tok', { url: 'http://good:8123', token: 'my-secret' }, function (s6) {
+              assert.strictEqual(s6, 200);
+              console.log('  \u2713 a new Home Assistant address needs its token');
+              onTheTv(['127.0.0.1', '::ffff:127.0.0.1', '192.168.1.131']);
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
+// 9. An app on the TV, by localhost or the TV's own address.
+function onTheTv(addresses) {
+  if (!addresses.length) {
+    fromAddress = '192.168.1.50';
+    testCfg.token = '';
+    return get('/api/ha/entities', function (s) {
+      assert.strictEqual(s, 200, 'no token set: another device as before');
+      env.restore();
+      console.log('  \u2713 an app on the TV cannot list the entities or change the connection');
+      console.log('ALL test-entity-route.js assertions passed!\n');
+    });
+  }
+  fromAddress = addresses.shift();
+  testCfg.token = '';
+  get('/api/ha/entities', function (s1) {
+    assert.strictEqual(s1, 403, 'no token set, from ' + fromAddress);
+    post('/api/ha/save', { url: 'http://elsewhere:8123', token: 'x' }, function (s2) {
+      assert.strictEqual(s2, 403);
+      post('/api/ha/save', { tlsRejectUnauthorized: false }, function (s3) {
+        assert.strictEqual(s3, 403);
+        post('/api/settings', settings({ url: 'http://elsewhere:8123', token: 'x' }), function (s4, b4) {
+          assert.strictEqual(s4, 403, b4);
+          assert.strictEqual(testCfg.homeAssistant.url, 'http://good:8123');
+          post('/api/ha/save', { enabled: true }, function (s5) {
+            assert.strictEqual(s5, 200, 'the switch alone');
+            testCfg.token = 'tok';
+            get('/api/ha/entities?k=tok', function (s6) {
+              assert.strictEqual(s6, 403, 'the token is no way round it');
+              get('/api/ha/entities', function (s7) {
+                assert.ok(s7 === 403 || s7 === 401, 'a token set, not given');
+                onTheTv(addresses);
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+}

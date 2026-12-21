@@ -9,6 +9,9 @@ var url = require('url');
 
 var NOT_HANDLED = null;
 var applyHaConfig = null;
+var changesHaConnection = null;
+var madeOnTv = null;
+var refuseHaOnTv = null;
 var authed = null;
 var barAsks = null;
 /** @type {typeof import('./barpress') | null} */
@@ -43,6 +46,9 @@ function init(ctx) {
   ctx = ctx || {};
   if (ctx.NOT_HANDLED !== undefined) NOT_HANDLED = ctx.NOT_HANDLED;
   if (ctx.applyHaConfig !== undefined) applyHaConfig = ctx.applyHaConfig;
+  if (ctx.changesHaConnection !== undefined) changesHaConnection = ctx.changesHaConnection;
+  if (ctx.madeOnTv !== undefined) madeOnTv = ctx.madeOnTv;
+  if (ctx.refuseHaOnTv !== undefined) refuseHaOnTv = ctx.refuseHaOnTv;
   if (ctx.authed !== undefined) authed = ctx.authed;
   if (ctx.barAsks !== undefined) barAsks = ctx.barAsks;
   if (ctx.barPressModule !== undefined) barPressModule = ctx.barPressModule;
@@ -193,6 +199,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
       if (haSaved.errors.length) {
         return send(res, 400, JSON.stringify({ ok: false, error: haSaved.errors.join('; ') }));
       }
+      if (changesHaConnection(haSaved.value) && madeOnTv(req)) return refuseHaOnTv(res);
       if (installBusyRefusal(res)) return;
       writeSettings({ homeAssistant: haSaved.value }, function (err) {
         if (err) {
@@ -215,6 +222,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
 
   if (pathname === '/api/ha/entities' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (madeOnTv(req)) return refuseHaOnTv(res);
     if (!haEntityModule || !haEntityModule.configured()) {
       return send(res, 200, JSON.stringify({ ok: true, configured: false, entities: [] }));
     }

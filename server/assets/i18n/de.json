@@ -1932,5 +1932,7 @@
  "setup.summary.stock": {"from": "LG defaults", "text": "LG-Standard"},
  "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Aufgeräumte Overlays, Datenschutz, eigene Bildschirmschoner, IPTV und Home Assistant für Ihren Fernseher."},
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Was der Fernseher beim Radiohören anzeigt. Wandert über echtes Schwarz zum Schutz von OLED-Panels, mit Live-Titelinfos sofern der Sender sie liefert; Schwarzer Bildschirm hält das Display dunkel."},
- "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Aktuelle Wiedergabe (Uhr und Radio)"}
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Aktuelle Wiedergabe (Uhr und Radio)"},
+ "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Geben Sie auch das Token ein, wenn Sie die Adresse von Home Assistant ändern."},
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Öffnen Sie dafür das Dashboard auf einem Handy oder Computer."}
 }
