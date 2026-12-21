@@ -135,8 +135,35 @@ function readNow(appId) {
   game.read(HDMI4, function (r) { got = r; });
   fire(1500);
   assert.strictEqual(got, null);
-  game.stop();
   console.log('  ✓ the bind is held only while an input is on screen');
+})();
+
+// 3a. A TV that lets the wait run out (a B8, webOS 4.4) is not waited for at
+// every read after it, until it answers
+(function testSilentBind() {
+  assert.strictEqual(readNow(HDMI4), null, 'the next read does not wait');
+  assert.strictEqual(timers.filter(function (t) { return t.ms === 1500; }).length, 0);
+  assert.strictEqual(running(BIND).length, 1, 'the bind stays open for a late answer');
+
+  // Nor does the first read of a new bind, after leaving the input.
+  game.appChanged('com.webos.app.netflix');
+  assert.strictEqual(readNow(HDMI4), null);
+  assert.strictEqual(running(BIND).length, 1);
+
+  cache.forget();
+  replies.late = { returnValue: true, port: 'HDMI4', vrrInfo: { frameRate: 50, vrrType: 'off' } };
+  running(BIND)[0].handlers.message({ returnValue: true, broadcastId: 'late' });
+  assert.deepEqual(readNow(HDMI4), { frameRate: 50, vrrType: 'off', port: 'HDMI4' }, 'a late answer is used');
+
+  // It answered, so the next bind is waited for again.
+  game.appChanged('com.webos.app.netflix');
+  var got = 'pending';
+  game.read(HDMI4, function (r) { got = r; });
+  assert.strictEqual(got, 'pending');
+  running(BIND)[0].handlers.message({ returnValue: true, broadcastId: 'late' });
+  assert.strictEqual(got.frameRate, 50);
+  game.stop();
+  console.log('  ✓ a TV that never answers the bind is waited for once');
 })();
 
 // 3b. An input change disconnects the old pipeline and announces no new one:

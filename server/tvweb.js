@@ -1393,7 +1393,11 @@ function tvApp(action, cb, appDir) {
     if (!dir) return cb({ ok: true, supported: false, installed: false });
     args.push(path.dirname(dir));
   }
-  execFile('/bin/sh', args, { timeout: 90000 }, function (err, stdout) {
+  // Spares the script a start of Node to read it from config.json.
+  var env = {};
+  Object.keys(process.env).forEach(function (k) { env[k] = process.env[k]; });
+  env.TVWEB_PORT = String(CONFIG.port);
+  execFile('/bin/sh', args, { timeout: 90000, env: env }, function (err, stdout) {
     var out = String(stdout || '').trim();
     var last = out.split('\n').pop();
     try { return cb(JSON.parse(last)); }
