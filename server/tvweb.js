@@ -750,7 +750,7 @@ privacy.init({ stateDir: __dirname, luna: luna, lunaCached: lunaCached, config: 
 oled.init({ luna: luna, lunaFirst: lunaTransport.callFirst, config: CONFIG });
 screenColour.init({ luna: luna });
 samrescan.init({ luna: luna });
-appsModule.init({ luna: luna, config: CONFIG });
+appsModule.init({ luna: luna, config: CONFIG, webosVersion: telemetry.detectWebosVersion() });
 iconServer.init({ config: CONFIG, apps: appsModule, iptv: iptv });
 
 // The IPTV channel playing full screen, as the media player shows it.

@@ -453,6 +453,84 @@ test('setTileHidingEnabled toggles flag file, requires allowControl, and restart
   });
 });
 
+/*
+ * webOS 4 and 6 have the schemas webOS 2 deletes a tile with, and refuse it for
+ * LG's built-in apps (#2434). An app 0.175.0 to 0.188.2 hid that way there is
+ * still shown again.
+ */
+test('only webOS 2 hides with removeLaunchPoint, though later versions have its schemas', function (done) {
+  var dir = '/etc/palm/schemas/sam/';
+  var schemas = [dir + 'deletedSystemAppList.schema', dir + 'applicationManager.removeLaunchPoint.schema'];
+  var deleted = '/var/preferences/com.webos.applicationManager/deletedSystemAppList.json';
+  var removed = '/var/lib/tvweb/launch_points_removed';
+  var gallery = 'com.webos.app.gallery';
+  var appJson = '/usr/palm/applications/' + gallery + '/appinfo.json';
+  schemas.forEach(function (f) { mockEnv.files[f] = '{}'; });
+  mockEnv.files[dir + 'applicationManager.blockSystemApp.schema'] = null;
+  mockEnv.files[appJson] = '{"id":"' + gallery + '","title":"Gallery","visible":true}';
+  mockEnv.files[deleted] = '{"deletedList":["by.lg.menu"]}';
+  apps.writeHiddenAppsList({});
+  var calls = [];
+  function luna(uri, params, cb) {
+    if (/removeLaunchPoint$/.test(uri)) calls.push(params.launchPointId);
+    if (/getConfigs$/.test(uri)) return cb({ returnValue: true, configs: {}, missingConfigs: [samrescan.KEY] });
+    cb({ returnValue: true, launchPoints: [{ id: 'netflix' }] });
+  }
+  function tv(version, allow) {
+    init({ luna: luna, webosVersion: version, config: { allowControl: true, allowTileHiding: allow } });
+    samrescan.init({ luna: luna, nudgeMs: 5, pollMs: 5, blockSchema: dir + 'applicationManager.blockSystemApp.schema' });
+    ran = [];
+  }
+  function list() { return JSON.parse(mockEnv.files[deleted]).deletedList; }
+  function restarts() { return ran.filter(function (c) { return /initctl restart sam/.test(c); }).length; }
+  function mounts() { return ran.filter(function (c) { return /^\/bin\/mount --bind/.test(c); }).length; }
+
+  tv('2.2.3', false);
+  assert.strictEqual(apps.tileHidingAllowed(), true, 'webOS 2 needs no experimental switch');
+  apps.hideTile('netflix', function (two) {
+    assert.strictEqual(two.ok, true, two.error);
+    assert.deepEqual(calls, ['netflix_default']);
+    assert.strictEqual(mounts(), 0);
+
+    ['4.4.3', '6.5.3', ''].forEach(function (v) {
+      tv(v, false);
+      assert.strictEqual(apps.tileHidingAllowed(), false, 'held behind the experimental switch on webOS ' + v);
+    });
+
+    tv('6.5.3', true);
+    apps.hideTile(gallery, function (six) {
+      assert.strictEqual(six.ok, true, six.error);
+      assert.strictEqual(calls.length, 1, 'webOS 6 is not asked to remove the tile');
+      assert.strictEqual(mounts(), 1);
+      assert.strictEqual(restarts(), 1);
+
+      // Netflix stands for an app hidden through sam's list before the update.
+      mockEnv.files[deleted] = '{"deletedList":["by.lg.menu","netflix"]}';
+      apps.unhideTile('netflix', function (shown) {
+        assert.strictEqual(shown.ok, true, shown.error);
+        assert.strictEqual(shown.afterRestart, false);
+        assert.deepEqual(list(), ['by.lg.menu']);
+        assert.strictEqual(restarts(), 2, 'sam reads its list when it starts');
+        assert.deepEqual(Object.keys(apps.readHiddenAppsList()), [gallery]);
+
+        // One hidden each way, all shown at once.
+        mockEnv.files[deleted] = '{"deletedList":["by.lg.menu","netflix"]}';
+        mockEnv.files[removed] = 'netflix\n';
+        apps.writeHiddenAppsList({ netflix: true, 'com.webos.app.gallery': true });
+        apps.setTileHidingEnabled(false, function (off) {
+          assert.strictEqual(off.ok, true, off.error);
+          assert.deepEqual(list(), ['by.lg.menu']);
+          assert.deepEqual(Object.keys(apps.readHiddenAppsList()), []);
+          assert.strictEqual(restarts(), 3, 'one restart for both');
+          schemas.concat([appJson, deleted, removed]).forEach(function (f) { delete mockEnv.files[f]; });
+          delete mockEnv.files[dir + 'applicationManager.blockSystemApp.schema'];
+          done();
+        });
+      });
+    });
+  });
+});
+
 test('tile hiding on webOS 10-11 uses blockSystemApp, settles launchPoints, and rolls back refused hides', function (done) {
   var blockSchema = '/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema';
   var galleryJson = '/usr/palm/applications/com.webos.app.gallery/appinfo.json';
