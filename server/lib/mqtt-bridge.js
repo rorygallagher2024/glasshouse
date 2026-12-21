@@ -39,6 +39,7 @@ var iconServer = null;
 var updater = null;
 var askQuestion = null;
 var haCamera = null;
+var addons = null;
 var glasshouseHome = null;
 var iptv = null;
 var playingChannel = function (_c) { return null; };
@@ -709,9 +710,10 @@ function setupHomeAssistant() {
     idlePowerOff.used();
     var action = topic.substring(mqttTopics.commands.length);
     var val = payload ? payload.trim() : '';
-    // Typed text can be a password, so only its length is logged.
+    // Typed text can be a password, and what an add-on is sent is between it
+    // and Home Assistant, so only their length is logged.
     console.log('mqtt: command received: ' + action + ' -> ' +
-                (action === 'keyboardText' ? (payload || '').length + ' characters' : val));
+                (action === 'keyboardText' || action === 'addon' ? (payload || '').length + ' characters' : val));
     if (action === 'input' && val) {
       pendingInput = { id: val, until: Date.now() + 10000 };
       /*
@@ -886,6 +888,16 @@ function setupHomeAssistant() {
       return;
     }
 
+    // A message to an add-on (lib/addons.js). Refused with controls off, as
+    // ask is: it can open one.
+    if (action === 'addon') {
+      if (!CONFIG.allowControl) return console.error('mqtt: addon failed: ' + msg('srv.controlsOff', 'controls disabled in config'));
+      addons.receive(val, function (r) {
+        if (!r || !r.ok) console.error('mqtt: addon failed: ' + ((r && r.error) || 'unknown error'));
+      });
+      return;
+    }
+
     // notify/<type>, the text optionally opening with ":icon:".
     if (action === 'notify' || action.indexOf('notify/') === 0) {
       doControl('toast', { type: action.substring(7) || 'standard', text: val }, function (r) {
@@ -1022,6 +1034,7 @@ function init(deps) {
   updater = deps.updater || null;
   askQuestion = deps.askQuestion || null;
   haCamera = deps.haCamera || null;
+  addons = deps.addons || null;
   glasshouseHome = deps.glasshouseHome || null;
   iptv = deps.iptv || null;
   if (deps.playingChannel) playingChannel = deps.playingChannel;

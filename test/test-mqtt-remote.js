@@ -16,13 +16,16 @@ var start = source.indexOf("  mqttClient.on('message', function(topic, payload)"
 var end = source.indexOf('\n  /*\n   * A connection attempt', start);
 assert.ok(start > 0 && end > start, 'the MQTT command handler is found in mqtt-bridge.js');
 
-var handler, keys = [], timers = [], uses = 0;
+var handler, keys = [], timers = [], uses = 0, lines = [], sent = [];
 vm.runInNewContext(source.slice(start, end), {
   mqttClient: { on: function (name, callback) { handler = callback; } },
   mqttTopics: { commands: 'test/command/' },
   piccap: { handleMqttCommand: function () { return false; } },
   huesync: { handleMqttCommand: function () { return false; } },
-  console: { log: function () {} },
+  console: { log: function (l) { lines.push(l); }, error: function (l) { lines.push(l); } },
+  CONFIG: { allowControl: true },
+  msg: function (key, text) { return text; },
+  addons: { receive: function (raw, cb) { sent.push(raw); cb({ ok: false, error: 'no' }); } },
   doControl: function (action, value, callback) { keys.push(action + ':' + value); callback({ ok: true }); },
   setTimeout: function (fn, delay) { timers.push(delay); },
   publishTelemetry: function () {},
@@ -45,5 +48,12 @@ console.log('  ✓ typed text keeps its spaces and schedules no telemetry read')
 handler('test/command/launch', 'example.app');
 assert.strictEqual(timers.length, 1, 'other commands keep their telemetry refresh');
 console.log('  ✓ another command still schedules one');
+
+lines = [];
+handler('test/command/addon', '{"id":"weather","message":"private"}');
+assert.deepEqual(sent, ['{"id":"weather","message":"private"}']);
+assert.ok(lines.length === 2 && lines.join().indexOf('private') === -1, 'a refusal is logged, the message is not');
+assert.strictEqual(timers.length, 1, 'a message schedules no telemetry read');
+console.log('  ✓ a message for an add-on is handed on, and kept out of the log');
 
 console.log('ALL test-mqtt-remote.js assertions passed!\n');

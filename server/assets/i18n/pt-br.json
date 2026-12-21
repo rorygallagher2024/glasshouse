@@ -5130,6 +5130,7 @@
  "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Barras limpas, controles de privacidade, protetores de tela personalizados, IPTV e Home Assistant para sua TV."},
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "O que a TV mostra ao ouvir uma estação de rádio. Move-se sobre preto puro para proteger painéis OLED, com informações da música ao vivo quando a estação envia; Tela preta mantém a tela escura."},
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Tocando agora (relógio e rádio)"},
+ "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Receber mensagens do Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Informe também o token ao mudar o endereço do Home Assistant."},
  "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Abra o painel em um celular ou computador para fazer isso."}
 }
