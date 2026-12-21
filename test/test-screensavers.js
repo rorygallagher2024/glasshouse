@@ -483,9 +483,9 @@ function testPreviews() {
   var stock = list.modes.filter(function (m) { return m.id === 'stock'; })[0];
   var rnd = list.modes.filter(function (m) { return m.id === 'random'; })[0];
   var custom = list.modes.filter(function (m) { return m.id === 'user-my-custom'; })[0];
-  assert.strictEqual(clock.preview, '/assets/screensaver-previews/clock.jpg');
-  assert.strictEqual(stock.preview, '/assets/screensaver-previews/stock.jpg');
-  assert.strictEqual(rnd.preview, '/assets/screensaver-previews/random.jpg');
+  assert.strictEqual(clock.preview, '/assets/screensaver-previews/clock.webp');
+  assert.strictEqual(stock.preview, '/assets/screensaver-previews/stock.webp');
+  assert.strictEqual(rnd.preview, '/assets/screensaver-previews/random.webp');
   assert.strictEqual(custom.preview, '/api/screensaver/preview?id=user-my-custom');
   assert.ok(screensavers.previewFile('clock'));
   assert.ok(screensavers.previewFile('random'));

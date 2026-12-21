@@ -93,13 +93,13 @@ assets/fonts/Outfit-Light.ttf assets/fonts/Outfit-Regular.ttf \
 assets/fonts/Manrope-Regular.ttf assets/fonts/Manrope-SemiBold.ttf \
 assets/fonts/OFL-Outfit.txt assets/fonts/OFL-Onest.txt assets/fonts/OFL-Manrope.txt \
 assets/sounds/click.wav assets/sounds/rollover.wav assets/sounds/LICENSE-Kenney.txt \
-assets/screensaver-previews/ambient.jpg assets/screensaver-previews/art.jpg assets/screensaver-previews/bokeh.jpg \
-assets/screensaver-previews/clock.jpg assets/screensaver-previews/currents.jpg assets/screensaver-previews/filament.jpg \
-assets/screensaver-previews/fireworks.jpg assets/screensaver-previews/ha-display.jpg assets/screensaver-previews/harmonograph.jpg \
-assets/screensaver-previews/incense.jpg assets/screensaver-previews/murmuration.jpg assets/screensaver-previews/neo.jpg \
-assets/screensaver-previews/news.jpg assets/screensaver-previews/pelagia.jpg assets/screensaver-previews/random.jpg assets/screensaver-previews/starfield.jpg \
-assets/screensaver-previews/stock.jpg assets/screensaver-previews/tesseract.jpg assets/screensaver-previews/veils.jpg \
-assets/screensaver-previews/video.jpg assets/screensaver-previews/vitals.jpg assets/screensaver-previews/vortex.jpg \
+assets/screensaver-previews/ambient.webp assets/screensaver-previews/art.webp assets/screensaver-previews/bokeh.webp \
+assets/screensaver-previews/clock.webp assets/screensaver-previews/currents.webp assets/screensaver-previews/filament.webp \
+assets/screensaver-previews/fireworks.webp assets/screensaver-previews/ha-display.webp assets/screensaver-previews/harmonograph.webp \
+assets/screensaver-previews/incense.webp assets/screensaver-previews/murmuration.webp assets/screensaver-previews/neo.webp \
+assets/screensaver-previews/news.webp assets/screensaver-previews/pelagia.webp assets/screensaver-previews/random.webp assets/screensaver-previews/starfield.webp \
+assets/screensaver-previews/stock.webp assets/screensaver-previews/tesseract.webp assets/screensaver-previews/veils.webp \
+assets/screensaver-previews/video.webp assets/screensaver-previews/vitals.webp assets/screensaver-previews/vortex.webp \
 assets/launcher-previews/prism-3d.webp assets/launcher-previews/solstice.webp assets/launcher-previews/meridian.webp \
 assets/nosignal-previews/lg.jpg assets/nosignal-previews/plain.jpg assets/nosignal-previews/icon.jpg \
 assets/screensavers/ambient/main.qml assets/screensavers/ambient/saver.json \
