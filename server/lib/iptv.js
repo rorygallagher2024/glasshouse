@@ -75,8 +75,8 @@ var MINUTE = 60000;
 var HOUR = 60 * MINUTE;
 var MAX_PLAYLISTS = 8;
 // Published files the server reads, as the worker limits them.
-var ADDED_MAX = MB;
-var NOWNEXT_MAX = 512 * 1024;
+var ADDED_MAX = 2 * MB;
+var NOWNEXT_MAX = MB;
 var GROUPS_MAX = 384 * 1024;
 /*
  * Each lane's share of memory, measured by the server over the worker's whole
@@ -1199,13 +1199,13 @@ function rowItems() {
 function lineupDoc() {
   var lu = getLineup();
   return {
-    ok: true, revision: lineupRevision, cut: lu.cut, max: lineupLib.LIMITS.lineup, maxFavourites: lineupLib.LIMITS.favourites, undo: undoStack.length,
+    ok: true, revision: lineupRevision, cut: lu.cut, max: lineupLib.LIMITS.lineup, maxGroup: lineupLib.LIMITS.group, maxFavourites: lineupLib.LIMITS.favourites, undo: undoStack.length,
     sections: lu.sections.map(function (s) {
       var p = s.pl ? playlist(s.pl) : null;
       var out = { id: s.id, kind: s.kind, name: s.name, from: s.from, start: s.start, end: s.end, count: s.count, state: s.state };
       if (s.kind === 'group') { out.pl = s.pl; out.group = s.group; out.except = s.except; out.playlist = p ? p.label : ''; }
       if (s.clash) out.clash = true;
-      if (s.cut) out.cut = true;
+      if (s.cut) out.cut = s.cut;
       return out;
     }),
     channels: lu.channels.map(itemOf),
