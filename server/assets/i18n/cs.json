@@ -1,4 +1,7 @@
 {
+ "home.instant": {"from": "Instant Home", "text": "Okamžitá domovská obrazovka"},
+ "home.instant.keep": {"from": "Keep", "text": "Ponechat"},
+ "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Přeskočí přechod na domovskou obrazovku do restartu televizoru. Nejprve otevřete domovskou obrazovku. Změna zavře aplikace a obrazovka může na několik minut zčernat. Do 90 sekund od opětovného otevření domovské obrazovky zvolte Ponechat, jinak se změna zruší."},
  "home.official": {"from": "Official", "text": "Oficiální"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "3D galerie skleněných dlaždic. Vyžaduje WebGL 1."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Plovoucí lišta nad jezerem při západu slunce."},

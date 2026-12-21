@@ -1,4 +1,7 @@
 {
+ "home.instant": {"from": "Instant Home", "text": "Direct startscherm"},
+ "home.instant.keep": {"from": "Keep", "text": "Behouden"},
+ "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Sla de overgang naar het startscherm over tot de tv opnieuw opstart. Open eerst het startscherm. Bij een wijziging sluiten apps en kan het scherm enkele minuten zwart blijven. Kies Behouden binnen 90 seconden nadat het startscherm weer verschijnt, anders wordt de wijziging teruggedraaid."},
   "addons.catalog": {"text": "Uitbreidingen uit de catalogus", "from": "Add-ons from the catalog"},
   "addons.catalog.desc": {"text": "Uitbreidingen zijn tv-apps die functies toevoegen aan Glasshouse. Elke uitbreiding is gecontroleerd voordat deze werd vermeld, heeft geen achtergronddienst of native code en wordt verwijderd wanneer Glasshouse wordt verwijderd.", "from": "Add-ons are TV apps that add features to Glasshouse. Each one was reviewed before it was listed, has no background service or native code, and is removed when Glasshouse is."},
   "addons.failed": {"text": "Dat werkte niet.", "from": "That did not work."},

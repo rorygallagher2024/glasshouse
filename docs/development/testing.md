@@ -5,6 +5,10 @@ the checks exist because a mistake of that kind once reached a release, or
 could have without anyone noticing: the TV gives little feedback when
 something is wrong, and Home Assistant and the TV's own browser fail quietly.
 
+## Instant Home
+
+`test-instant-home.js` checks the model and firmware gates, unknown file hashes, duplicate or stale actions, first-frame confirmation, cancellation and compositor replacement with simulated files and commands. ShellCheck covers the rollback worker. On a supported test TV, let one trial expire with the browser closed. In another trial keep the setting, compare Home and dashboard transitions, then switch it off and verify the original display file and both services.
+
 ## On every pull request
 
 `test-benchmark-home.js` runs Python tests with sample webOS events and CPU

@@ -1,5 +1,11 @@
 # What the dashboard changes on the TV
 
+## Instant Home
+
+[Instant Home](dashboard/home.md#instant-home) is off by default. A temporary systemd service in the tested CX session stops web apps, bind-mounts a copy of the verified fullscreen delegate and restarts the compositor. Only the incoming standalone Home ID takes the existing immediate-display path. The mount comes off before confirmation. LG's original file remains on disk.
+
+Trial state lives under `/run/tvweb-instant`. A failed start, Undo or a missing confirmation triggers recovery using the original compositor. Keep requires a fresh Home frame and Home in front. If the display cannot recover, a full TV reboot clears the temporary state and mount. No boot hook reapplies it. Backups exclude this hardware-specific session setting.
+
 ## Audio capabilities and DTS forwarding
 
 The Audio tabs read LG's capability, settings and ARC services, the current

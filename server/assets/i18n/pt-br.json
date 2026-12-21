@@ -1,4 +1,7 @@
 {
+ "home.instant": {"from": "Instant Home", "text": "Início instantâneo"},
+ "home.instant.keep": {"from": "Keep", "text": "Manter"},
+ "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Pula a transição para o Início até a TV reiniciar. Abra o Início primeiro. A alteração fecha os aplicativos e a tela pode ficar preta por vários minutos. Escolha Manter em até 90 segundos após o Início reabrir ou a alteração será desfeita."},
  "home.official": {"from": "Official", "text": "Oficial"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Uma galeria 3D de blocos de vidro. Requer WebGL 1."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Uma barra flutuante sobre um lago ao pôr do sol."},

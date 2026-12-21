@@ -1984,6 +1984,17 @@
   <div id="home-start-sec" hidden>
   <div class="pv-sec" data-t="home.group.start">Starting up</div>
   <div class="prot-table home-custom-table" id="home-g-start">
+    <div class="prot-row" id="home-instant-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.instant">Instant Home</div>
+        <div class="prot-desc" id="home-instant-desc" data-t="home.instant.desc">Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.</div>
+        <div class="sub" id="home-instant-note" role="status"></div>
+      </div>
+      <div class="prot-status">
+        <button type="button" class="pill idle" id="home-instant-undo" onclick="instantHomeAction(true)" data-t="home.presets.undo" hidden>Undo</button>
+        <button type="button" class="pill idle" id="home-instant" onclick="instantHomeAction(false)">&mdash;</button>
+      </div>
+    </div>
     <div class="prot-row" id="home-autolaunch-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="adv.homeAutoLaunch">Open Home at power-on</div>

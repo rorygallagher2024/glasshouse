@@ -1,4 +1,7 @@
 {
+ "home.instant": {"from": "Instant Home", "text": "Trenutni početni ekran"},
+ "home.instant.keep": {"from": "Keep", "text": "Zadrži"},
+ "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Preskače prelaz na početni ekran do ponovnog pokretanja televizora. Prvo otvorite početni ekran. Promena zatvara aplikacije i ekran može ostati crn nekoliko minuta. Izaberite Zadrži u roku od 90 sekundi nakon ponovnog otvaranja početnog ekrana ili će promena biti poništena."},
   "home.tvm.rowEmptyLine": {
     "text": "Zvezdica pored kanala stavlja ga u IPTV red ekrana Glasshouse Home.",
     "from": "The star beside a channel puts it on Glasshouse Home’s IPTV row."

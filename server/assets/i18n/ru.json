@@ -1,4 +1,7 @@
 {
+ "home.instant": {"from": "Instant Home", "text": "Мгновенный главный экран"},
+ "home.instant.keep": {"from": "Keep", "text": "Оставить"},
+ "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Пропускает анимацию перехода на главный экран до перезапуска телевизора. Сначала откройте главный экран. При изменении настройки приложения закроются, экран может погаснуть на несколько минут. Выберите «Оставить» в течение 90 секунд после повторного открытия главного экрана, иначе изменение будет отменено."},
  "home.official": {"from": "Official", "text": "Официальный"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Трёхмерная галерея стеклянных плиток. Требуется WebGL 1."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Парящая панель приложений над озером на закате."},

@@ -466,6 +466,53 @@ function renderLauncherPreview(kind, st) {
   </span>`;
 }
 
+let instantHomeTimer;
+function renderInstantHome() {
+  clearTimeout(instantHomeTimer);
+  const row = q('home-instant-row');
+  const info = homeStatus.instant;
+  row.hidden = !info;
+  if (!info) return;
+  const state = info.state;
+  const pending = state === 'pending';
+  const busy = state === 'starting' || state === 'restoring' || (pending && !info.ready);
+  const on = state === 'on';
+  const btn = q('home-instant');
+  const undo = q('home-instant-undo');
+  const label = busy ? '…' : pending ? t('home.instant.keep', 'Keep') : on ? t('common.on', 'On') : t('common.off', 'Off');
+  updateToggle(btn, { cls: pending ? 'warn' : on ? 'good' : 'idle', label });
+  btn.disabled = busy || !homeWritable();
+  undo.hidden = !pending;
+  undo.disabled = !homeWritable();
+  q('home-instant-note').textContent = state === 'failed' ? t('common.failed', 'That did not work.') : '';
+  if (busy || pending) instantHomeTimer = setTimeout(refreshInstantHome, 1500);
+}
+
+async function refreshInstantHome() {
+  try {
+    const r = await homeGet('/api/home/instant');
+    homeStatus.instant = r.instant;
+    renderInstantHome();
+  } catch (e) {
+    q('home-instant-note').textContent = t('common.unreachable', 'Can’t reach the TV');
+    instantHomeTimer = setTimeout(refreshInstantHome, 3000);
+  }
+}
+
+async function instantHomeAction(undo) {
+  const info = homeStatus.instant;
+  if (!info || !homeWritable()) return;
+  const action = undo || info.state === 'on' ? 'off' : info.state === 'pending' ? 'keep' : 'try';
+  if (info.state !== 'pending' && !window.confirm(q('home-instant-desc').textContent)) return;
+  clearTimeout(instantHomeTimer);
+  q('home-instant').disabled = true;
+  q('home-instant-undo').disabled = true;
+  try {
+    await homePost('/api/home/instant', { action, trial: info.trial });
+  } catch (e) { showErr(t('common.failed', 'That did not work.')); }
+  await refreshInstantHome();
+}
+
 function renderHome() {
   const st = homeStatus;
   const desc = q('home-state-desc');
@@ -912,6 +959,7 @@ function renderHome() {
   const darkWrap = q('home-dark-wrap');
   if (darkWrap) darkWrap.classList.toggle('disabled', !homeWritable());
   q('home-reset').disabled = !homeWritable();
+  renderInstantHome();
   homeGroupsShown();
 }
 

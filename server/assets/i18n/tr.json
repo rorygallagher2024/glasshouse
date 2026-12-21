@@ -1,4 +1,7 @@
 {
+ "home.instant": {"from": "Instant Home", "text": "Anında Ana Ekran"},
+ "home.instant.keep": {"from": "Keep", "text": "Koru"},
+ "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "TV yeniden başlatılana kadar Ana Ekran geçişini atlar. Önce Ana Ekranı açın. Değişiklik uygulamaları kapatır ve ekran birkaç dakika kararabilir. Ana Ekran yeniden açıldıktan sonra 90 saniye içinde Koru seçeneğini seçmezseniz değişiklik geri alınır."},
  "home.official": {"from": "Official", "text": "Resmî"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Cam kutucuklardan oluşan 3B galeri. WebGL 1 gerektirir."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Gün batımında gölün üzerinde süzülen uygulama çubuğu."},

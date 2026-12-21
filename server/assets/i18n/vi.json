@@ -1,4 +1,7 @@
 {
+ "home.instant": {"from": "Instant Home", "text": "Màn hình chính tức thì"},
+ "home.instant.keep": {"from": "Keep", "text": "Giữ"},
+ "home.instant.desc": {"from": "Skip the transition into Home until the TV restarts. Open Home first. Changing this closes apps and may blank the screen for several minutes. Choose Keep within 90 seconds of Home reopening or the change will be undone.", "text": "Bỏ qua hiệu ứng chuyển sang màn hình chính cho đến khi TV khởi động lại. Hãy mở màn hình chính trước. Thay đổi sẽ đóng các ứng dụng và màn hình có thể tối đen vài phút. Chọn Giữ trong vòng 90 giây sau khi màn hình chính mở lại, nếu không thay đổi sẽ bị hoàn tác."},
  "home.official": {"from": "Official", "text": "Chính thức"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Thư viện ô kính 3D. Yêu cầu WebGL 1."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Thanh ứng dụng lơ lửng trên mặt hồ lúc hoàng hôn."},

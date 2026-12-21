@@ -208,9 +208,18 @@ function handleInstallRoute(req, res, u, pathname) {
   return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
 }
 
+var instantHome = require('./instant-home');
+
+function instantStatus() {
+  var st = instantHome.status(config);
+  if (st && st.state === 'off' && (!homeModule.enabled() || (homeLauncherModule && homeLauncherModule.chosen()))) return null;
+  return st;
+}
+
 function handleHomeRoute(req, res, u, pathname) {
   function reply(r) { send(res, r && r.ok === false ? 400 : 200, JSON.stringify(r)); }
   if (req.method === 'GET') {
+    if (pathname === '/api/home/instant') return reply({ ok: true, instant: instantStatus() });
     if (pathname === '/api/home/wheel') {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
       if (wheelStream) wheelStream.end();
@@ -225,6 +234,7 @@ function handleHomeRoute(req, res, u, pathname) {
     if (pathname === '/api/home') {
       var wants = String((u.query && u.query['with']) || '').split(',');
       return homeModule.status(function (st) {
+        st.instant = instantStatus();
         st.writable = !!config.allowControl || fromTV(req);
         st.tvUpdatesBlocked = !!(privacyModule && privacyModule.tvUpdatesBlocked && privacyModule.tvUpdatesBlocked());
         st.launchers = homeLauncherModule ? homeLauncherModule.status() : null;
@@ -416,6 +426,7 @@ function handleHomeRoute(req, res, u, pathname) {
       return readJsonBody(req, res, function (body) {
         // The hour cycle the view's clock draws, which follows the TV's setting.
         var beatBody = homeModule.beat(body);
+        if (fromTV(req)) instantHome.noteFrame(body);
         beatBody.clockHour12 = clockHour12();
         // Which page belongs in Home's place: the page in it reloads when this changes.
         beatBody.launcher = homeLauncherModule ? homeLauncherModule.revision() : '';
@@ -432,6 +443,11 @@ function handleHomeRoute(req, res, u, pathname) {
       return readJsonBody(req, res, function (body) { homeModule.setWallpapers(body, reply); }, 128 * 1024);
     }
     return readJsonBody(req, res, function (body) {
+      if (pathname === '/api/home/instant') {
+        var front = homeModule.isStandalone() && homeModule.viewInFront();
+        if (body && body.action === 'try' && homeLauncherModule && homeLauncherModule.chosen()) return reply({ ok: false });
+        return instantHome.change(config, body, front, reply);
+      }
       if (pathname === '/api/home/switcher/close') {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
         return appSwitcher.close(body && (body.ids || body.id), reply);

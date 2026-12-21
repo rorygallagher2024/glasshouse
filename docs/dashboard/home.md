@@ -432,6 +432,14 @@ Each kind of motion has its own switch:
 
 ### Behavior & startup
 
+#### Instant Home
+
+On the tested LG OLED55CX6LA (webOS 5.6.2, firmware 04.64.00), open Glasshouse Home on the TV. On a computer or phone go to **Home → Starting up → Instant Home** and select **Off** to try skipping the transition into Home.
+
+Changing this closes apps and can blank the screen for several minutes. When Home reopens, try moving between tiles. Choose **Keep** in the web dashboard within 90 seconds or the TV restores its usual transition. **Undo** ends the trial early. Once kept, select **On** to switch it off. A full restart of the TV or its display service also clears it.
+
+This affects the standalone Home app, including other launchers that use it. It does not turn off the wallpaper or change how other apps open.
+
 #### Open Home at power-on
 
 Opens the Home screen when the TV is switched on, rather than staying on the last input. LG calls this Home Auto Launch (`general.homeAutoLaunch`). While Glasshouse Home is on, the Home it opens is Glasshouse Home (see [Switching it on and off](launchers.md#switching-it-on-and-off)).
