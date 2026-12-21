@@ -288,6 +288,9 @@ function handleHomeRoute(req, res, u, pathname) {
       // homeInFront: Glasshouse Bar, opened by a remote key, does nothing over Glasshouse Home (#1499).
       return homeModule.now(function (r) {
         if (r && typeof r === 'object' && typeof homeModule.viewInFront === 'function') r.homeInFront = homeModule.viewInFront();
+        if (r && u.query && u.query.inputbar === '1' && fromTV(req)) {
+          r.previousCard = homeModule.previousInputBarCard();
+        }
         reply(r);
       });
     }
