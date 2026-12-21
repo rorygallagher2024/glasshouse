@@ -5453,6 +5453,11 @@ that file and restarting sam brings the tile back. LG's built-in apps answer
 info". `appInstallService/remove` on those preinstalled apps is accepted and
 does nothing.
 
+Those schemas do not mean webOS 2: an OLED65B8SLC (webOS 4.4.3) has both and no
+`blockSystemApp` schema either, and so does a 55NANO756PR (webOS 6.5.3, #2434),
+where all six built-in apps offered were marked not removable. An OLED42C24LA
+(webOS 9.2.2) has them beside `blockSystemApp`.
+
 ## Custom screen savers (49UF850V, webOS 2.2.3)
 
 LG's screen saver is `com.webos.app.screensaver` with `"type": "native_builtin"`

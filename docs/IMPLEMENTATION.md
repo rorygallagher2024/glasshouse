@@ -2133,8 +2133,12 @@ mounted. Showing it takes it out of that list, which sam reads only when it
 starts: the tile comes back at the next restart of the TV, or straight away
 with `allowTileHiding` on, which restarts sam. The ids Glasshouse removed are
 kept in `/var/lib/tvweb/launch_points_removed`, and showing all brings back
-only those, so an app deleted with LG's own menu stays deleted. Told apart by
-sam's schemas (`lib/apps.js`, `launchPointHiding`).
+only those, so an app deleted with LG's own menu stays deleted. It is used by
+webOS version, with sam's schemas checked as well (`lib/apps.js`,
+`launchPointHiding`): webOS 4 and 6 have the same schemas, but sam does not
+remove a built-in app's tile there. 0.175.0 to 0.188.2 went by the schemas
+alone, so an app those versions hid this way on a later webOS is still shown
+again through that list.
 
 Home screen bloatware tile hiding allows built-in or preloaded system apps (which lack uninstallation mechanisms on the Luna bus) to be removed from the launcher view without modifying the read-only rootfs (`/`).
 
