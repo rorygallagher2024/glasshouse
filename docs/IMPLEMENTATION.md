@@ -125,18 +125,14 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   300. In either mode a job also needs 70 MB free where the snapshots live (`df`). Its output is not known before it runs, so the
   worker counts every byte it writes and stops with `disk` once only 50 MB
   would be left.
-- **Home loads its IPTV part only where a playlist is set up.** The
-  row's channels, the player, the guide and adding channels are in
-  `assets/home-iptv-ui.js` and `assets/home-iptv.css`, beside the stream
-  player `assets/home-iptv.js`. `home.html` starts on all three once the
-  catalogue says a playlist is set up (`sources.iptv`), or at once where the
-  last load said so (`glasshouse.iptv.on` in local storage), and draws that
-  catalogue when they are in. Until then, and for good if they fail to load
-  in 10 s, `iptv` in `home.html` holds stand-ins that do nothing, so a TV
-  without a playlist never fetches or parses them. `install(h)` is handed what
-  the module uses of the page and returns what the page calls. The three are
-  served `no-cache`, as `home.html` is, so a new Home never meets a day-old
-  module.
+- **Home can draw the IPTV Guide tile from the catalogue alone.** With
+  channels in the lineup and none pinned, Home draws its rows before loading
+  the player and guide. An early OK on the guide tile waits for the lineup
+  unless the user moves away. Pinned channels need the IPTV renderer, so
+  Home remembers to fetch it early on the next launch. The standalone IPTV
+  app and direct guide or playback requests start loading it immediately.
+  `home.html` keeps stand-ins for the IPTV module until its files load or
+  the ten-second timeout expires.
 - **A stream that fails** is reconnected with a fresh URL, which opens a live
   channel at the live point. A stall is the picture's `currentTime` not
   moving for 8 s, whatever events the `<video>` sent, or for 3 s with under
@@ -463,7 +459,7 @@ and from a real one:
 ## Platform constraints
 
 - **Node.js v0.12 (2015)**: webOS 4.x ships Node v0.12.2. All code in `tvweb.js` is written in strict ES5 (no `let`/`const`, no arrow functions, no template literals, no `async`/`await`).
-- **Node 0.x keeps its heap at its peak.** On a B8 the server's live objects are about 20 MB, but its heap grew to 57 MB and stayed there, 73 MB resident. `tvwebctl` starts node 0.x with `--optimize_for_size --max_semi_space_size=1`, with which it rises from about 30 MB to 67 MB and falls back after each full collection, 47 MB on average, for the same CPU time.
+- **Node 0.x can retain unused heap space.** On a B8 the server's live objects are about 20 MB, but its heap grew to 57 MB and stayed there, 73 MB resident. `tvwebctl` starts node 0.x with `--optimize_for_size --max_semi_space_size=1`, with which it rises from about 30 MB to 67 MB and falls back after each full collection, 47 MB on average, for the same CPU time. The [B8 memory tests](development/TV-RESEARCH.md#node-memory-reclamation-on-the-b8-oled65b8slc-webos-443) compare these flags with compaction on every full collection.
 - **BusyBox `run-parts` Hook Naming**: The webosbrew startup system invokes user hooks with `run-parts /var/lib/webosbrew/init.d`. BusyBox `run-parts` strictly ignores any filename containing a dot (`.`), so the boot hook must be named `50-tvweb` without `.sh`.
 - **Luna Bus Introspection**: Control commands interact with webOS via native `luna-send` calls (`com.webos.audio`, `com.webos.service.tvpower`, `com.webos.applicationManager`, `com.webos.notification`, `com.webos.service.settings`, `com.webos.service.eim`).
 
@@ -2058,6 +2054,13 @@ A custom client path can also be configured in `config.json` via `"update": { "c
 3. **Rollback Backup**: A complete copy of the replaced version is retained in `/var/lib/tvweb/.previous/`. Running `tvwebctl rollback` (or manually copying `.previous/.` back to `/var/lib/tvweb/`) restores the previous version without redeploying.
 
 ---
+
+## Reading installed apps
+
+Each `GET /api/apps` shares one successful `listApps` reply across preloading,
+Quick Access, remote buttons and app DNS. These need the original app names
+and visibility, which can differ from the launch points. The list lasts for
+one request. A missing or empty reply lets each section ask again.
 
 ## Installing apps from the catalog
 

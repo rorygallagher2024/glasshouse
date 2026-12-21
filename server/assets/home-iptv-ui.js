@@ -2394,6 +2394,9 @@
         return;
       }
       stopPreview();
+      // A fresh open discards these listings anyway. Drop them now and
+      // invalidate replies still in flight. Playback above can reuse them.
+      clearGuideCache();
       var ri = h.layout().rows.indexOf('iptv');
       if (ri !== -1 && it) {
         state.row = ri;

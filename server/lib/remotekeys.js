@@ -77,6 +77,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
+var listApps = require('./util').listApps;
 var path = require('path');
 var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
@@ -634,6 +635,8 @@ function init(opts) {
   powerTimers.forEach(function (t) { clearTimeout(t); });
   powerTimers = [];
   lastPowerState = null;
+  guidePatchDeferred = false;
+  guidePatchDeferLogged = false;
   powerRechecksMs = opts.powerRechecksMs || POWER_RECHECKS_MS;
   if (lunaFn && fs.existsSync(toastsMarker())) unmuteToasts();
 }
@@ -1991,6 +1994,28 @@ function applyNext() {
 }
 
 /*
+ * On webOS 11, restarting surface-manager while Live TV is in front restarts
+ * legacy-broadcast-dvb without closing hardware audio decoder 1, locking out
+ * audio decoding across apps until a reboot (#2422). Defer the patch and
+ * restart until the TV leaves Live TV (foregroundChanged or the next check).
+ */
+var guidePatchDeferred = false;
+var guidePatchDeferLogged = false;
+
+function withForeground(cb) {
+  if (!lunaFn) return cb('');
+  lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
+    cb(fg && typeof fg.appId === 'string' ? fg.appId : '');
+  });
+}
+
+function foregroundChanged(appId) {
+  if (!guidePatchDeferred || typeof appId !== 'string' || appId === LIVE_TV) return;
+  guidePatchDeferred = false;
+  recheckNative();
+}
+
+/*
  * A Guide key set to Glasshouse Home's guide and an Input key set to an app,
  * an input or the input bar need LG's key handler changed first (lib/guidepatch), which
  * restarts the compositor once, and again when one is set back. Where it
@@ -2005,11 +2030,27 @@ function applyNativeNow(cb, mapOverride, refresh) {
   if (!st.supported && !st.bar && !st.channel) return applyNativeMap(cb, rest, refresh);
   var want = { guide: st.supported && wantGuide, input: st.supported && guidePatch.validId(map.input) ? map.input : '',
     bar: st.bar && !mapOverride && homeBarLauncherFn(), blocked: st.channel ? blockedCodes(map) : [] };
-  guidePatch.apply(want, function (r) {
-    if (!r.ok) console.log('remotekeys: LG\'s key handler could not be changed: ' + r.error);
-    if (r.restarted) compositorRestartedFn();
-    if (r.ok && want.guide) rest.guide = HOME_GUIDE;
-    applyNativeMap(cb, rest, refresh);
+  function runGuidePatch() {
+    guidePatch.apply(want, function (r) {
+      if (!r.ok) console.log('remotekeys: LG\'s key handler could not be changed: ' + r.error);
+      if (r.restarted) compositorRestartedFn();
+      if (r.ok && want.guide) rest.guide = HOME_GUIDE;
+      applyNativeMap(cb, rest, refresh);
+    });
+  }
+  if (mapOverride || !guidePatch.needsApply(want)) return runGuidePatch();
+  withForeground(function (front) {
+    if (front === LIVE_TV) {
+      guidePatchDeferred = true;
+      if (!guidePatchDeferLogged) {
+        guidePatchDeferLogged = true;
+        console.log('remotekeys: Live TV is in front; deferring LG key handler restart until Live TV closes (#2422)');
+      }
+      return applyNativeMap(cb, rest, refresh);
+    }
+    guidePatchDeferred = false;
+    guidePatchDeferLogged = false;
+    runGuidePatch();
   });
 }
 
@@ -3016,12 +3057,6 @@ function appChoices(apps) {
     .sort(function (x, y) { return x.title.toLowerCase() < y.title.toLowerCase() ? -1 : 1; });
 }
 
-function listApps(cb) {
-  lunaFn('com.webos.applicationManager/listApps', {}, function (r) {
-    cb((r && Array.isArray(r.apps) && r.apps.length) ? r.apps : null);
-  });
-}
-
 function isSupported(cb) {
   if (!lunaFn) return cb(false);
   offeredKeys(function (keys) { cb(!!(keys && keys.length)); });
@@ -3032,14 +3067,14 @@ function isSupported(cb) {
  * inChain }). A key's action is 'lg', 'nothing' or 'open' with the id and its
  * title; inChain says whether the compositor has the filter right now.
  */
-function getRemoteKeys(cb) {
+function getRemoteKeys(cb, snapshot) {
   if (!lunaFn) return cb({ ok: true, supported: false });
   offeredKeys(function (keys, kind) {
     if (!keys) return cb({ ok: true, supported: false });
-    if (kind === 'native') return describeKeys(keys, false, cb, true);
+    if (kind === 'native') return describeKeys(keys, false, cb, snapshot, true);
     readChain(function (list) {
       if (!list) return cb({ ok: true, supported: false });
-      describeKeys(keys, list.some(ours), cb);
+      describeKeys(keys, list.some(ours), cb, snapshot);
     });
   });
 }
@@ -3139,9 +3174,9 @@ function withDetectedRemotes(cb) {
   }
 }
 
-function describeKeys(keys, inChain, cb, native) {
+function describeKeys(keys, inChain, cb, snapshot, native) {
   switcherChoices(function (switchers) {
-    listApps(function (apps) {
+    listApps(lunaFn, snapshot, function (apps) {
       var map = readMap();
       var guide = nativeChoices({ key: 'guide' }, native).concat(nativeChoices({ key: 'input' }, native));
       var loggedBar = loggedBarChoices({ key: 'ai' }, native);
@@ -3300,7 +3335,7 @@ function setOfferedKey(def, action, id, kind, cb) {
   }
   if (action !== 'open' || !id) return cb({ ok: false, error: 'lg, nothing or open expected' });
   switcherChoices(function (switchers) {
-    listApps(function (apps) {
+    listApps(lunaFn, null, function (apps) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
       var media = kind === 'filter'
         ? actionChoices().concat(mediaChoices(), screenshotsOn() && canCaptureKey(def.key) ? captureChoices() : [])
@@ -3848,6 +3883,7 @@ module.exports = {
   ensure: ensure,
   recheckNative: recheckNative,
   powerChanged: powerChanged,
+  foregroundChanged: foregroundChanged,
   isFollowingLog: function () { return following; },
   RECHECK_MS: RECHECK_MS,
   restore: restore,

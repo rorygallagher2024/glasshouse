@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.188.0';
+var TVWEB_VERSION = '0.188.2';
 
 var http = require('http');
 var fs = require('fs');
@@ -1047,6 +1047,7 @@ var liveState = stateModule.init({
     if (ev.group === 'application' && ev.key === 'app_id') {
       game.appChanged(ev.value);
       inputBanner.onAppChanged(ev.value, ev.snapshot);
+      remoteKeys.foregroundChanged(ev.value);
     }
     if (ev.group === 'power' && ev.key === 'state') {
       screensavers.onPowerChange(ev.value);

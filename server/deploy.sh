@@ -146,6 +146,9 @@ for f in $FILES; do
   cp "$DIR/$f" "$WORK/b/$f"
 done
 cp "$DIR/50-tvweb.sh" "$WORK/b/50-tvweb.sh"
+if [ "${GLASSHOUSE_COMPACT:-0}" = 1 ]; then
+  node "$DIR/../scripts/compact-server.js" "$WORK/b/lib"
+fi
 # From a git clone, the commit the server is built from, which it shows after
 # its version as 0.80.1+55e51e5. Dirty means uncommitted changes under server/
 # only: nothing outside it reaches the TV. With the version it was made for, so

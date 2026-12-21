@@ -107,6 +107,11 @@ starting set, added to as reviews turn up more.
   `server/lib/backup-parts.js` or listed in its `NOT_CARRIED` with the reason,
   and the backup table in `docs/dashboard/server.md` follows.
   `test/test-backup-parts.js` fails on one in neither.
+* **Keep URL credentials and query parameters on their origin.** Never copy
+  auth headers, tokens or query parameters from one URL onto a derived URL
+  without checking that both share the exact origin (scheme, hostname and
+  effective port), and keep redirect handling same-origin when carrying them.
+  Pair any such path with cross-origin variant and redirect tests.
 
 ### Tests
 

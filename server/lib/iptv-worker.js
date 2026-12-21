@@ -40,20 +40,20 @@ var CEIL = {
   // Files the server reads.
   metaBytes: 16 * 1024,
   groupsBytes: 384 * 1024,
-  // A lineup of 2,000 channels, about 250 bytes each.
-  addedBytes: 1024 * 1024,
-  nownextBytes: 512 * 1024,
+  // A lineup of 4,000 channels, about 250 bytes each.
+  addedBytes: 2 * MB,
+  nownextBytes: MB,
   resultBytes: 96 * 1024,
   streamBytes: 4 * 1024,
   logoBytes: 256 * 1024,
   logosTotal: 32 * MB
 };
 // A group section carries at most this many of its group's channels.
-var GROUP_MAX = 1000;
-var LINEUP_MAX = 2000;
+var GROUP_MAX = 2000;
+var LINEUP_MAX = 4000;
 // New logos fetched in one select job; the rest wait for the next (added.json logosLeft).
 var LOGOS_PER_RUN = 300;
-// Channels that are not favourites keep a shorter guide: the lineup can be 2,000 of them.
+// Channels that are not favourites keep a shorter guide: the lineup can be 4,000 of them.
 var GUIDE_LINEUP_AHEAD_MS = 26 * 3600000;
 var GUIDE_LINEUP_PROGS = 80;
 var GUIDE_LINEUP_DESC = 160;
@@ -926,7 +926,7 @@ function selectJob(cb) {
   var snap = job.snap, out = job.tmp;
   var wanted = {}, found = {}, missingKeys = [];
   (job.keys || []).forEach(function (w) { wanted[w.key] = w; });
-  var bySection = {}, byGroup = {}, groupsCut = {}, carried = 0;
+  var bySection = {}, byGroup = {}, groupsCut = {}, lineupCut = false, carried = 0;
   (job.groups || []).forEach(function (g) {
     bySection[g.id] = [];
     var ex = {};
@@ -948,7 +948,8 @@ function selectJob(cb) {
       secs.forEach(function (sec) {
         if (sec.except[e.key]) return;
         var list = bySection[sec.id];
-        if (list.length >= GROUP_MAX || carried >= LINEUP_MAX) { groupsCut[sec.id] = true; return; }
+        if (list.length >= GROUP_MAX) { groupsCut[sec.id] = 'group'; return; }
+        if (carried >= LINEUP_MAX) { groupsCut[sec.id] = 'lineup'; lineupCut = true; return; }
         list.push(e.key);
         carried++;
         found[e.key] = e;
@@ -1013,7 +1014,7 @@ function selectJob(cb) {
   var prev = job.prevSel ? readJsonSmall(path.join(job.prevSel, 'added.json'), CEIL.addedBytes) : null;
   fetchLogos(logoJobs, path.join(out, 'logos'), job.prevSel ? path.join(job.prevSel, 'logos') : null, prev && prev.logoFail || {}, function (got, left, logoFail) {
     Object.keys(got).forEach(function (k) { if (channels[k]) channels[k].logo = got[k]; });
-    var added = { at: Date.now(), channels: channels, groups: bySection, groupsCut: groupsCut, rematch: rematch, missing: missingKeys,
+    var added = { at: Date.now(), channels: channels, groups: bySection, groupsCut: groupsCut, lineupCut: lineupCut, rematch: rematch, missing: missingKeys,
       logosLeft: left, logoFail: logoFail };
     var text = JSON.stringify(added);
     // Names are cut before the file is refused.

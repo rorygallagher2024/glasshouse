@@ -1011,13 +1011,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     wireGlyphs: noop
   };
   var iptv = IPTV_OFF;
-  // Set while a playlist is: the next load starts on IPTV's files at once.
+  // Only prefetch IPTV when Home needed channel tiles on its last launch.
   var IPTV_ON_KEY = 'glasshouse.iptv.on';
   var iptvWaiting = null, iptvFailed = false;
   var IPTV_LOAD_MS = 10000;
   function iptvWanted(r) {
     var on = !!(r && r.sources && r.sources.iptv);
-    try { if (on) window.localStorage.setItem(IPTV_ON_KEY, '1'); else window.localStorage.removeItem(IPTV_ON_KEY); } catch (e) {}
+    try {
+      if (on && r.iptv && r.iptv.length) window.localStorage.setItem(IPTV_ON_KEY, 'tiles');
+      else window.localStorage.removeItem(IPTV_ON_KEY);
+    } catch (e) {}
     return on && iptv === IPTV_OFF && !iptvFailed;
   }
   // cb once IPTV is in, or could not be: then the page goes on without it.
@@ -1096,7 +1099,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       items: items,
       load: function () { return load.apply(null, arguments); },
       navTick: navTick,
-      openAskedGuide: openAskedGuide,
+      openAskedGuide: function () {
+        openAskedGuide();
+        // A search can start while the player and channel list are loading.
+        if (finder.open && finder.waitingForLineup === finder.revision) {
+          finder.waitingForLineup = null;
+          findTv(finder.query, finder.revision);
+        }
+      },
       openAskedPlay: openAskedPlay,
       openSearch: openSearch,
       pad: pad,
@@ -2522,6 +2532,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     wheelStep(e.target, d);
   }
   function wheelStep(target, d) {
+    guideTilePending = false;
     if (!data || !layout || layoutBusy || state.held || folder.open) return;
     soundFrom = pointerOff() ? 'key' : 'pointer';
     if (recents.open) return strip.step(d);
@@ -3213,6 +3224,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Off screen: the stream lets go of the provider at once (an account may
   // allow one), and Home goes dark so that it comes back dark and fades in.
   function leaveScreen() {
+    guideTilePending = false;
     // Home left for an app, an input or standby: locked channels ask for the PIN again.
     iptv.pin.token = '';
     if (iptv.pinpad.open) iptv.closePin();
@@ -3270,7 +3282,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (it.folder) return openFolder();
     if (kind === 'iptv') {
       if (it.add) return iptv.openAdder();
-      if (it.guide) return iptv.openGuide(null);
+      if (it.guide) {
+        if (iptv.lineupReady() || iptv.lineupItems().length) return iptv.openGuide(null);
+        // The lineup callback retries this press unless the user moves on.
+        guideTilePending = true;
+        return;
+      }
       var bad = iptv.tvUnplayable(it);
       if (bad) return toast(it.name, bad);
       // From the row: channel up and down stay among the favourites it shows.
@@ -4119,14 +4136,31 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // ---------------------------------------------------------------- recent apps
 
-  var recents = { open: false, loading: false, revision: 0 };
+  var recents = { open: false, loading: false, leaving: false, revision: 0 };
   var strip;
+
+  /*
+   * Back where closing Home shows the input behind it (webOS 2 to 4). The
+   * server says to leave, or sends the switcher's cards where the TV would
+   * open Home again (home.js, backLeaves). No answer in time leaves as well.
+   */
+  var LEAVE_WAIT_MS = 1000;
+  function leaveOrRecents() {
+    recents.leaving = true;
+    openRecents();
+    var revision = recents.revision;
+    setTimeout(function () {
+      if (recents.leaving && revision === recents.revision) window.close();
+    }, LEAVE_WAIT_MS);
+  }
+
   function openRecents() {
     recents.loading = true;
     var revision = ++recents.revision;
-    getJson('/api/home/switcher', function (r) {
+    getJson('/api/home/switcher' + (recents.leaving ? '?back=1' : ''), function (r) {
       if (revision !== recents.revision) return;
-      recents.loading = false;
+      if (recents.leaving && (!r || !r.ok || r.leave)) return window.close();
+      recents.loading = recents.leaving = false;
       if (!r || !r.ok || !window.GlasshouseSwitcher) {
         state.row = nextShown(0, 1); state.col[rowKey()] = 0;
         return applyFocus();
@@ -4144,7 +4178,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function closeRecents(allClosed) {
     recents.revision++;
-    recents.loading = recents.open = false;
+    recents.loading = recents.leaving = recents.open = false;
     if (strip) strip.clear();
     stageClass();
     if (allClosed === true) toast(t('home.recents.allClosed', 'Recent apps closed'));
@@ -4199,7 +4233,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // heartbeat's sleeps then.
   // tv: IPTV's hits, above LG's titles; tvOnly: opened from the guide, IPTV alone.
   var finder = { open: false, typing: false, commit: false, okDown: false, loading: false, opening: false, query: '', results: [], row: 0, col: 0,
-    revision: 0, timer: null, leftAt: 0, leftSleeps: null, shown: '', tv: [], tvOnly: false };
+    revision: 0, waitingForLineup: null, timer: null, leftAt: 0, leftSleeps: null, shown: '', tv: [], tvOnly: false };
 
   function readyText() {
     return finder.tvOnly ? t('home.search.tvReady', 'Channels and programmes in IPTV\u2019s guide')
@@ -4361,6 +4395,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function findTv(q, revision) {
     var all = iptv.lineupItems();
     if (!all.length) {
+      if (!iptv.lineupReady() && data.iptvStatus && data.iptvStatus.lineup > 0) finder.waitingForLineup = revision;
       if (finder.tvOnly) setStatus(t('home.search.none', 'Nothing for \u201c{query}\u201d', { query: q }));
       return;
     }
@@ -4810,6 +4845,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // ---------------------------------------------------------------- input
 
   function onKeyDown(e) {
+    guideTilePending = false;
     if (saverUp) {
       e.preventDefault();
       saverUp = false;
@@ -4931,13 +4967,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       backDown = true;
       if (haCard.isOpen()) return haCard.close();
       if (folder.open) return closeFolder();
+      if (recents.leaving) return;
       if (recents.loading) return closeRecents();
       if (recents.open) return strip.key(k);
       if (state.arranging && state.held) { state.held = false; return toggleHidden(); }
       if (state.arranging) return setArranging(false);
       if (iptvAppMode) return window.close();
       if (data && data.supported && data.supported.standalone && !data.supported.lgHomeOnClose) {
-        return window.close();
+        return leaveOrRecents();
       }
       return openRecents();
     }
@@ -5027,6 +5064,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!rowEl) return;
     var r = +rowEl.getAttribute('data-row'), c = +tile.getAttribute('data-c'), kind = layout.rows[r];
     if (state.row !== r || colOf(kind) !== c || state.bar >= 0 || state.rail) {
+      guideTilePending = false;
       state.row = r; state.col[kind] = c; state.bar = -1; state.rail = false;
       navTick();
       applyFocus(false, true);
@@ -5035,6 +5073,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function onClick(e) {
     if (!data || !layout || layoutBusy) return;
     if (pointerOff()) return clickAsOk();
+    guideTilePending = false;
     if (iptv.player.open && !iptv.guide.open) return iptv.playerClick(e.target);
     if (iptv.pinpad.open) return;
     if (iptv.lmenu.open) return iptv.listMenuClick(e.target);
@@ -5115,7 +5154,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * guide (lib/remotekeys): only a launch says so, as a return to the view
    * finds the last launch's parameters still there.
    */
-  var guideAsked = false;
+  var guideAsked = false, guideTilePending = false;
   /*
    * Opened by the Guide key while Glasshouse Home is switched off (webOS 4,
    * lib/remotekeys) or by the standalone Glasshouse IPTV app (?mode=iptv): the
@@ -5222,6 +5261,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     guideShown();
   }
   function openAskedGuide() {
+    if (guideTilePending && iptv.lineupReady()) {
+      guideTilePending = false;
+      if (!guideAsked && !playAsked && !document.hidden && rowKey() === 'iptv' && !state.arranging &&
+          !finder.open && !recents.open && !iptv.player.open && !iptv.guide.open) return iptv.openGuide(null);
+    }
     // The guide is the whole lineup, as from its tile: with nothing starred the row is empty, and the lineup may still be on its way (loadLineup asks again).
     if (!guideAsked || !data || !layout) return;
     if (!iptv.lineupItems().length) {
@@ -6488,8 +6532,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       // A reply sent before arranging or saving must not replace local edits.
       if (revision !== layoutRevision || ((layoutBusy || state.arranging) && !whileArranging)) return answer(false);
       if (data && r.rev && data.rev === r.rev && !state.arranging && !whileArranging) return sameCatalogue(r, answer);
-      // A playlist set up: IPTV's part of Home first, then this reply again.
-      if (iptvWanted(r)) return loadIptv(function () { applyCatalogue(r); });
+      // The guide tile needs only the catalogue. Draw Home first when
+      // there are no channel tiles to build and no direct IPTV launch.
+      var needIptv = iptvWanted(r);
+      var deferIptv = needIptv && !data && !iptvAppMode && !guideAsked && !playAsked &&
+        !(r.iptv && r.iptv.length) && r.iptvStatus && r.iptvStatus.lineup > 0;
+      if (needIptv && !deferIptv) return loadIptv(function () { applyCatalogue(r); });
       var firstLoad = !data;
       (r.iptv || []).forEach(iptv.tidyItem);
       data = r;
@@ -6526,6 +6574,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       syncHaPolling(true);
       if (firstLoad) { beat(); fadeIn(); }
+      if (deferIptv) loadIptv(function () {
+        if (data !== r) return;
+        iptv.loadLineup();
+        iptv.refreshTvGuide();
+        if (finder.open) iptv.loadReminders();
+      });
       if (!layout.hintSeen) {
         toast(t('home.hint.title', 'Hold OK to arrange'), t('home.hint.desc', 'Move or hide tiles and rows. LG\'s Home is the last tile in Apps.'));
         postJson('/api/home/layout', { hintSeen: true });
@@ -6859,6 +6913,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    */
   var hiddenGen = 0, returnedGen = -1, returnedBy = '', returnedAt = 0, rowsToSettle = false, keyAt = 0;
   function relaunched() {
+    guideTilePending = false;
     // A key since the return makes this a Home press of its own.
     if (returnedGen === hiddenGen && returnedBy === 'shown' && Date.now() - returnedAt < 2000 && keyAt < returnedAt) {
       returnedBy = 'both';
@@ -7093,8 +7148,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   beat();
   // A cold start by the Guide key, or by the standalone IPTV app.
   guideLaunch(true);
-  if (iptvAppMode) loadIptv();
-  else { try { if (window.localStorage.getItem(IPTV_ON_KEY) === '1') loadIptv(); } catch (e) {} }
+  if (iptvAppMode || guideAsked || playAsked) loadIptv();
+  else { try { if (window.localStorage.getItem(IPTV_ON_KEY) === 'tiles') loadIptv(); } catch (e) {} }
   load();
   if (!iptvAppMode) {
     refreshWeather();

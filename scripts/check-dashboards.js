@@ -4454,6 +4454,49 @@ async function visitHomeRecents(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// webOS 2 to 4: Back closes Home for the input behind it, or opens the switcher
+// where the TV would open Home again.
+async function visitHomeBackLeaves(browser, base, problems) {
+  for (const c of [
+    { name: 'an input behind', answer: { ok: true, leave: true }, closes: true },
+    { name: 'Home as the last input', answer: { ok: true, cards: [{ id: 'one', name: 'One' }] }, closes: false },
+    { name: 'no answer', answer: null, closes: true }
+  ]) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    page.on('pageerror', e => problems.push('Home Back: ' + e.message));
+    let asked = '';
+    await page.addInitScript(() => { window.close = () => { window.__closed = true; }; });
+    await page.route('**/api/home/**', route => {
+      const url = new URL(route.request().url());
+      const reply = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+      if (url.pathname === '/api/home/catalogue') return reply({
+        ok: true, supported: { ok: true, webos: '4.4.3', standalone: true },
+        apps: [], devices: [], channels: [], sources: {}, order: { app: ['lg-home'], dev: [], ch: [] },
+        layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true }
+      });
+      if (url.pathname === '/api/home/switcher') {
+        asked = url.searchParams.get('back');
+        return c.answer ? reply(c.answer) : undefined;
+      }
+      return reply({ ok: true, kind: null, build: 'one' });
+    });
+    try {
+      await page.goto(base + '/assets/home.html');
+      await page.waitForSelector('#rows .tile');
+      await page.evaluate(() => {
+        for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461 }));
+      });
+      if (c.closes) await page.waitForFunction(() => window.__closed, null, { timeout: 5000 });
+      else await page.waitForSelector('#stage.recents', { timeout: 5000 });
+      // Past the wait for an answer, which must not close the open switcher.
+      if (!c.closes) await page.waitForTimeout(1200);
+      if (asked !== '1') problems.push('Home Back: did not ask whether to leave, with ' + c.name);
+      if (!!(await page.evaluate(() => window.__closed)) !== c.closes) problems.push('Home Back: wrong with ' + c.name);
+    } catch (e) { problems.push('Home Back: ' + c.name + ': ' + e.message); }
+    finally { await page.close(); }
+  }
+}
+
 // Search requests and launches through the real view, including delayed replies.
 async function visitHomeSearch(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -4928,10 +4971,11 @@ async function visitHomeInternetTv(browser, base, problems) {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
-      layout: { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
+      layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
         channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
+    if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
     if (url.pathname.endsWith('/now')) return reply({ kind: null });
     return reply({ ok: true, build: 'tv', layoutVersion: 1 });
   });
@@ -4939,6 +4983,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     const req = route.request();
+    if (url.pathname.endsWith('/find')) return reply({ ok: true, channels: ['p1:x1'] });
     if (url.pathname.endsWith('/lineup')) return reply({ ok: true, revision: 1, channels: tv,
       sections: [{ id: 'news', kind: 'pick', name: 'News' }], favourites: favourites ? tv.map(c => c.id) : [] });
     if (url.pathname.endsWith('/guide')) return reply({ ok: true, guide: { 'p1:x1': [{ start: at, end: at + half * 2, title: 'The World This Weekend' }] } });
@@ -5173,12 +5218,36 @@ async function visitHomeInternetTv(browser, base, problems) {
     guideView = 'detailed';
     guidePreview = 'off';
     favourites = false;
-    const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/api/iptv/lineup');
-    await page.goto(base + '/assets/home.html');
-    await loaded;
-    await page.waitForSelector('.row[data-key="iptv"] .tile');
-    if (await page.locator('.row[data-key="iptv"] .tile .nm').first().textContent() !== 'IPTV Guide') fail('a lineup without favourites has no IPTV Guide tile');
-    await key(13);
+    // A guide-only row can take keys before the player scripts arrive.
+    async function withPlayerHeld(check) {
+      let releasePlayer;
+      const held = new Promise(resolve => { releasePlayer = resolve; });
+      await page.route('**/assets/home-iptv-ui.js', async route => {
+        await held;
+        await route.continue();
+      }, { times: 1 });
+      const requested = page.waitForRequest('**/assets/home-iptv-ui.js');
+      try {
+        await page.goto(base + '/assets/home.html', { waitUntil: 'domcontentloaded' });
+        await requested;
+        await page.waitForSelector('.row[data-key="iptv"] .tile.focus', { timeout: 2000 });
+        await check();
+      } finally { releasePlayer(); }
+    }
+    await withPlayerHeld(async () => {
+      await keys([13, 40]);
+      if (!await page.locator('.row[data-key="app"] .tile.focus').count()) fail('Home waited for the player before taking keys');
+      await keys([37, 13]);
+      const sent = page.waitForRequest('**/api/home/search');
+      await page.locator('#query').fill('BBC');
+      await sent;
+    });
+    await page.waitForSelector('#hits .tvhit', { timeout: 3000 });
+    if (await page.locator('#guide').isVisible()) fail('the guide opened after moving away');
+    await withPlayerHeld(async () => {
+      if (await page.locator('.row[data-key="iptv"] .tile .nm').first().textContent() !== 'IPTV Guide') fail('a lineup without favourites has no IPTV Guide tile');
+      await key(13);
+    });
     await page.waitForSelector('#stage.guide-detailed .gr');
     if (await page.locator('#preview.on').count()) fail('an independent guide preview set to Off followed Home');
     await key(13);
@@ -6887,7 +6956,7 @@ function groups(web, tv) {
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
-      visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeGuide,
+      visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce] },
     { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun] },
     /*

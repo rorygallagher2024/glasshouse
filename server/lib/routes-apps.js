@@ -90,7 +90,7 @@ function init(ctx) {
 
 function handleAppsAndOverlaysRoute(req, res, u, pathname) {
   if (pathname === '/api/apps' && req.method === 'GET') {
-    return appsModule.getApps(function (d) {
+    return appsModule.getApps(function (d, snapshot) {
       d.tileHidingAvailable = tileHidingAvailable();
       if (!d.tileHidingAvailable) { d.systemTiles = []; d.tileHidingEnabled = false; d.hiddenCount = 0; }
       d.tileHidingHeld = false;
@@ -112,10 +112,10 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
               appDnsModule.getAppDns(function (ad) {
                 d.appDns = ad && ad.supported ? ad.apps : null;
                 send(res, 200, JSON.stringify(d));
-              });
-            });
-          });
-        });
+              }, snapshot);
+            }, snapshot);
+          }, snapshot);
+        }, snapshot);
       });
     });
   }

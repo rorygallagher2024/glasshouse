@@ -903,6 +903,10 @@ function getApps(cb) {
   lunaFn('com.webos.applicationManager/listApps', {}, function (appsRes) {
     var rawApps = (appsRes && (appsRes.apps || appsRes.launchPoints)) || [];
 
+    // Only the original listApps result has the visibility and titles used
+    // by the other Apps sections. Launch points may rename or omit apps.
+    var snapshot = appsRes && appsRes.returnValue !== false && Array.isArray(appsRes.apps) &&
+                   appsRes.apps.length ? appsRes.apps : null;
     lunaFn('com.webos.applicationManager/listLaunchPoints', {}, function (lpRes) {
       var rawLps = (lpRes && (lpRes.launchPoints || lpRes.apps)) || [];
 
@@ -1075,7 +1079,7 @@ function getApps(cb) {
             tileHidingEnabled: isTileHidingEnabled(),
             tileHidingNudge: (nudge || samrescan.canRereadApp()) ? true : nudge,
             writable: !!(configObj && configObj.allowControl)
-          });
+          }, snapshot);
         });
       });
     });
