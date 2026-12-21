@@ -21,11 +21,12 @@ fs.writeFileSync(script, source.replace(/^FILES="[^"]*"/m, 'FILES="tvweb.js"'));
 fs.writeFileSync(path.join(tmp, 'tvweb.js'), '');
 fs.writeFileSync(path.join(tmp, '50-tvweb.sh'), '');
 
-// The TV: telnet answers and SSH does not. ANSWER is what it says about its own
+// The TV, over telnet. --telnet leaves out the look for SSH on port 22: with
+// sleep stood in for, its probe would be stopped as it starts, when a Linux bash
+// can still run the installer's own clean-up in it. ANSWER is what it says about its own
 // config.json, and every line it is sent is kept.
 var tv = [
   'sleep() { :; }',
-  'ssh() { return 255; }',
   'nc() {',
   '  if [ "$1" = -z ]; then [ "$5" = 23 ]; return; fi',
   '  while IFS= read -r line; do',
@@ -78,7 +79,7 @@ function check(item, out, next) {
   env.ANSWER = item[1];
   if (item[0]) fs.writeFileSync(path.join(tmp, item[0]), '{"token":"private-value"}');
   fs.writeFileSync(sent, '');
-  child.execFile('bash', ['-c', tv + '\nsource "$0"', script, 'fixture'], { cwd: tmp, env: env }, function (err, out, errors) {
+  child.execFile('bash', ['-c', tv + '\nsource "$0"', script, 'fixture', '--telnet'], { cwd: tmp, env: env }, function (err, out, errors) {
     if (item[0]) fs.unlinkSync(path.join(tmp, item[0]));
     assert.ok(!err, out + errors);
     check(item, out, next);
