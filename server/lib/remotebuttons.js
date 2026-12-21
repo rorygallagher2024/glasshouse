@@ -293,7 +293,9 @@ function start() {
   // stdio value, and refuses it in the list (#1256).
   try {
     if (pyBin && fs.existsSync(pyScript)) {
-      var run = require('./children').withoutInherited(pyBin, [pyScript]);
+      // This long-lived worker only uses the standard library. Skip site
+      // initialization and its extra imports on both Python 2 and 3.
+      var run = require('./children').withoutInherited(pyBin, ['-S', pyScript]);
       child = child_process.spawn(run.cmd, run.args, {
         stdio: ['pipe', 'pipe', 2]
       });
