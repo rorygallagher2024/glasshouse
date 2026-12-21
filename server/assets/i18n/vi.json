@@ -2327,6 +2327,7 @@
  "server.devtools.noFirewall": {"text": "TV này không có tường lửa nên trình gỡ lỗi vẫn mở với mạng khi Chế độ nhà phát triển đang bật.", "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on."},
  "server.devtools.off": {"text": "Không chạy", "from": "Not running"},
  "server.devtools.open": {"text": "Đang mở với mạng", "from": "Open to the network"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Chỉ đóng trên {family}"},
  "server.devtools.short": {"text": "Khi bật Chế độ nhà phát triển, cho phép các công cụ lập trình trên mạng kiểm tra ứng dụng web của TV mà không cần đường hầm SSH. webOS mặc định để mở mà không có mật khẩu, vì vậy hãy đóng lại trừ khi cần dùng.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
  "server.devtools.short.title": {"text": "Trình gỡ lỗi ứng dụng web", "from": "Web app debugger"},
  "server.experimental": {"text": "Tính năng thử nghiệm", "from": "Experimental features"},

@@ -2777,6 +2777,7 @@
  "server.devtools.noFirewall": {"from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.", "text": "Bu TV'de güvenlik duvarı yok, bu yüzden Geliştirici Modu açıkken hata ayıklayıcı ağa açık kalır."},
  "server.devtools.off": {"from": "Not running", "text": "Çalışmıyor"},
  "server.devtools.open": {"from": "Open to the network", "text": "Ağa açık"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Yalnızca {family} için kapalı"},
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "Geliştirici Modunda, ağdaki geliştirici araçlarının SSH tüneli olmadan TV'nin web uygulamalarını incelemesine izin verir. webOS bunu parolasız açık bırakır, bu yüzden gerekmedikçe kapalı tutun."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Web uygulaması hata ayıklayıcısı"},
  "server.experimental": {"from": "Experimental features", "text": "Deneysel özellikler"},

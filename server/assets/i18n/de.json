@@ -48,6 +48,7 @@
  "home.wheelHorizontal": {"from": "Left and right", "text": "Links und rechts"},
  "home.wheelVertical": {"from": "Up and down", "text": "Auf und ab"},
  "home.showPointerDesc": {"from": "With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.", "text": "Bei ausgeblendetem Zeiger mit den Pfeiltasten oder dem Rad navigieren und die markierte Kachel mit OK öffnen."},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Nur für {family} gesperrt"},
  "server.sub.general": {"from": "General", "text": "Allgemein"},
  "server.versionLabel": {"from": "Version", "text": "Version"},
  "server.health.memory": {"from": "{n} MB of memory", "text": "{n} MB Arbeitsspeicher"},

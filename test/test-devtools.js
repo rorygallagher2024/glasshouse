@@ -52,6 +52,10 @@ function run() {
 var tests = [];
 function test(name, fn) { tests.push([name, fn]); }
 
+test('the initial check is pending', function () {
+  assert.strictEqual(devtools.status(), null);
+});
+
 test('without Developer Mode nothing is touched', function () {
   tv(['/usr/sbin/iptables'], function () {
     assert.deepEqual(run(), []);
@@ -111,6 +115,14 @@ test('a kernel without ip6_tables still gets the IPv4 rule', function () {
       return (/ip6tables$/.test(file) || args[0] === '-C') ? new Error('no table') : null;
     };
     assert.deepEqual(run(), ['/usr/sbin/iptables']);
+    assert.equal(devtools.status(), 'closed4');
+  });
+});
+
+test('a TV with only the IPv6 tool confirms only IPv6', function () {
+  tv([FLAG, '/sbin/ip6tables'], function () {
+    assert.deepEqual(run(), ['/sbin/ip6tables']);
+    assert.equal(devtools.status(), 'closed6');
   });
 });
 
@@ -169,11 +181,11 @@ test('allowNetworkDebugger leaves a TV without the rule alone', function () {
   });
 });
 
-test('a rule that cannot be taken out is reported as closed', function () {
+test('a rule left in place only counts for its own family', function () {
   tv([FLAG, '/usr/sbin/iptables'], function () {
     answer = function (file, args) { return args[0] === '-D' ? new Error('not permitted') : null; };
     assert.deepEqual(runLeaveOpen(), ['/usr/sbin/iptables']);
-    assert.equal(devtools.status(), 'closed');
+    assert.equal(devtools.status(), 'closed4');
   });
 });
 
@@ -209,7 +221,7 @@ test('setNetworkDebuggerAllowed toggles the firewall rule and writes config', fu
     controls.doControl('setNetworkDebuggerAllowed', false, function (res) {
       assert.strictEqual(res.ok, true);
       assert.strictEqual(written.allowNetworkDebugger, false);
-      assert.strictEqual(devtools.status(), 'closed');
+      assert.strictEqual(devtools.status(), 'closed4');
     });
   });
 });

@@ -1034,6 +1034,7 @@
  "server.devtools.noFirewall": {"text": "Ezen a TV-n nincs tűzfal, ezért a hibakereső nyitva marad a hálózat felé, amíg a Developer Mode be van kapcsolva.", "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on."},
  "server.devtools.off": {"text": "Nem fut", "from": "Not running"},
  "server.devtools.open": {"text": "Hálózatról elérhető", "from": "Open to the network"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Csak {family} esetén zárva"},
  "server.devtools.short": {"text": "Developer Mode-ban lehetővé teszi, hogy a hálózaton lévő fejlesztői eszközök SSH-alagút nélkül vizsgálják a TV webalkalmazásait. A webOS jelszó nélkül nyitva hagyja, ezért tartsa lezárva, ha nincs rá szükség.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
  "server.devtools.short.title": {"text": "Webalkalmazás-hibakereső", "from": "Web app debugger"},
  "server.experimental": {"text": "Kísérleti funkciók", "from": "Experimental features"},

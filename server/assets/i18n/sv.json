@@ -2330,6 +2330,7 @@
  "server.devtools.noFirewall": {"from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.", "text": "Den här TV:n har ingen brandvägg, så felsökaren är öppen mot nätverket medan utvecklarläget är på."},
  "server.devtools.off": {"from": "Not running", "text": "Körs inte"},
  "server.devtools.open": {"from": "Open to the network", "text": "Öppen mot nätverket"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Stängd endast för {family}"},
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "I utvecklarläge kan utvecklarverktyg i nätverket inspektera TV:ns webbappar utan en SSH-tunnel. webOS lämnar den öppen utan lösenord, så håll den stängd om den inte behövs."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Felsökare för webbappar"},
  "server.experimental": {"from": "Experimental features", "text": "Experimentella funktioner"},

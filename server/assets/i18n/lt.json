@@ -2970,6 +2970,7 @@
  "server.devtools.noFirewall": {"from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.", "text": "Šis televizorius neturi užkardos, todėl, kol įjungtas kūrėjo režimas, derintuvė lieka atvira tinklui."},
  "server.devtools.off": {"from": "Not running", "text": "Neveikia"},
  "server.devtools.open": {"from": "Open to the network", "text": "Atvira tinklui"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Uždaryta tik per {family}"},
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "Kūrėjo režime leidžia tinklo kūrėjo įrankiams tikrinti televizoriaus žiniatinklio programas be SSH tunelio. webOS ją palieka atvirą be slaptažodžio, todėl laikykite uždarytą, kol neprireiks."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Žiniatinklio programų derintuvė"},
  "server.experimental": {"from": "Experimental features", "text": "Eksperimentinės funkcijos"},

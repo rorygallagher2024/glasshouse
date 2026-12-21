@@ -2692,6 +2692,7 @@
  "server.devtools.noFirewall": {"from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.", "text": "Tässä TV:ssä ei ole palomuuria, joten virheenjäljitin pysyy avoinna verkkoon niin kauan kuin kehittäjätila on päällä."},
  "server.devtools.off": {"from": "Not running", "text": "Ei käynnissä"},
  "server.devtools.open": {"from": "Open to the network", "text": "Avoinna verkkoon"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Suljettu vain {family}-verkossa"},
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "Kehittäjätilassa antaa verkossa olevien kehittäjätyökalujen tutkia TV:n verkkosovelluksia ilman SSH-tunnelia. webOS jättää sen avoimeksi ilman salasanaa, joten pidä se suljettuna, ellei sitä tarvita."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Verkkosovellusten virheenjäljitin"},
  "server.experimental": {"from": "Experimental features", "text": "Kokeelliset ominaisuudet"},

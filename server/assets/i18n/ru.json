@@ -1034,6 +1034,7 @@
  "server.devtools.noFirewall": {"text": "На этом телевизоре нет брандмауэра, поэтому отладчик остается открытым для сети, пока включен режим разработчика.", "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on."},
  "server.devtools.off": {"text": "Не запущен", "from": "Not running"},
  "server.devtools.open": {"text": "Открыт для сети", "from": "Open to the network"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Закрыт только для {family}"},
  "server.devtools.short": {"text": "В режиме разработчика позволяет инструментам разработчика из сети проверять веб-приложения телевизора без SSH-туннеля. webOS оставляет его открытым без пароля, поэтому лучше держать его закрытым, пока он не нужен.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
  "server.devtools.short.title": {"text": "Отладчик веб-приложений", "from": "Web app debugger"},
  "server.experimental": {"text": "Экспериментальные функции", "from": "Experimental features"},

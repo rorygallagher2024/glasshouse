@@ -105,25 +105,7 @@ function renderUpdate(d) {
     }
   }
 
-  // null until the server's first attempt ends; absent from older servers.
-  const dt = q('srv-devtools');
-  if (dt && d.devtools !== undefined) {
-    const isOff = (d.devtools === 'off');
-    // A TV with no firewall cannot close the port: no switch, and a line saying why.
-    const noFirewall = (d.devtools === 'unsupported');
-    dt.hidden = noFirewall;
-    const note = q('srv-devtools-nofw');
-    if (note) note.hidden = !noFirewall;
-    const isOpen = (d.devtools === 'open' || d.devtools === 'allowed');
-    updateToggle('srv-devtools', {
-      cls: isOff ? 'idle' : isOpen ? (d.devtools === 'open' ? 'bad' : 'warn') : 'good',
-      label: isOff ? t('server.devtools.off', 'Not running')
-        : isOpen ? t('server.devtools.open', 'Open to the network')
-        : t('server.devtools.closed', 'Closed to the network'),
-      on: isOpen,
-      disabled: !d.writable || isOff
-    });
-  }
+  renderDebugger(d.devtools, d.writable);
 
   if (typeof d.allowTileHiding === 'boolean') {
     updateToggle('exp-tilehiding', {
@@ -1046,6 +1028,35 @@ async function savePointerSettings() {
 }
 q('exp-pointer-transport').addEventListener('change', savePointerSettings);
 q('exp-pointer-rate').addEventListener('change', savePointerSettings);
+
+let debuggerStatusTimer;
+function renderDebugger(status, writable) {
+  const button = q('srv-devtools');
+  if (!button || status === undefined) return;
+  clearTimeout(debuggerStatusTimer);
+  button.hidden = status === 'unsupported';
+  q('srv-devtools-nofw').hidden = !button.hidden;
+  if (button.hidden) return;
+
+  // The first reply can arrive before the firewall checks finish.
+  if (status === null) {
+    updateToggle(button, { cls: 'idle', label: t('server.state.checking', 'checking'), disabled: true });
+    debuggerStatusTimer = setTimeout(loadUpdate, 1000);
+    return;
+  }
+  const open = status === 'open' || status === 'allowed';
+  const family = status === 'closed4' ? 'IPv4' : status === 'closed6' ? 'IPv6' : '';
+  const cls = status === 'off' ? 'idle' : status === 'closed' ? 'good' : status === 'open' ? 'bad' : 'warn';
+  updateToggle(button, {
+    cls,
+    label: status === 'off' ? t('server.devtools.off', 'Not running')
+      : status === 'closed' ? t('server.devtools.closed', 'Closed to the network')
+      : family ? t('server.devtools.partial', 'Closed on {family} only', { family })
+      : t('server.devtools.open', 'Open to the network'),
+    on: open,
+    disabled: !writable || status === 'off'
+  });
+}
 
 async function toggleNetworkDebugger() {
   const b = q('srv-devtools');
