@@ -4,6 +4,30 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## Node memory reclamation on the B8 (OLED65B8SLC, webOS 4.4.3)
+
+Keep `--optimize_for_size --max_semi_space_size=1` on Node 0.12.2.
+During a burst of Apps requests, the JavaScript heap in use fell from
+76.9 to 18.5 MiB while resident memory (RSS) stayed near 96 MiB. Node
+kept the space for reuse. A high RSS reading alone cannot establish a leak.
+
+With the [shared app list](https://github.com/rorygallagher2024/glasshouse/pull/2425),
+each run started a fresh server on the same running TV. Beginning 30 seconds
+after startup, a local client made 88 sequential `GET /api/apps` requests,
+paused briefly, then made 96 more. It sampled `/api/update` after each
+response and waited 50 ms before the next request. Neither run forced
+garbage collection.
+
+| Node flags | Mean sampled RSS | Peak RSS | Server CPU time | Median Apps response | 95th percentile |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Current | 75.4 MiB | 98.2 MiB | 63.9 s | 566 ms | 716 ms |
+| Current plus `--always_compact` | 73.2 MiB | 97.3 MiB | 62.3 s | 553 ms | 722 ms |
+
+Compacting on every full collection saved less than 1 MiB at peak in
+this comparison. The small differences do not justify changing the defaults.
+These are stress measurements on one TV. For typical use see the
+[idle measurements](performance.md#idle-cpu-and-memory).
+
 ## Node ecdhCurve limits on webOS TVs (OLED48C11LB, webOS 6.5.3)
 
 The [tv-specs](tv-specs/index.md) table documents the node version per webOS
