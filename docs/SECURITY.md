@@ -276,7 +276,9 @@ TV. Without a token it only lists them, by fingerprint. Its **Delete the key fil
 the next reboot, for a TV whose keys are lost; add a key again straight after.
 
 `deploy.sh` prefers SSH and falls back to telnet automatically, so it keeps
-working throughout. `--telnet` forces the old path if you need it.
+working throughout. `--telnet` forces the old path if you need it. Telnet is
+not encrypted: your computer's `config.json` goes over it only on a first
+install, when the TV has none of its own.
 
 ---
 

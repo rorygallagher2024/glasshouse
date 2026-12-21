@@ -86,7 +86,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 
     For headless installs, multi-TV households, or users who prefer configuring files directly, Glasshouse reads its settings from `/var/lib/tvweb/config.json` on the TV.
 
-    To pre-configure a TV before installation, create a `server/config.json` file (or `server/config.<tv-ip>.json` if deploying to multiple TVs) in your cloned repository before running `./deploy.sh`. The installer automatically seeds the TV with that configuration on first deploy.
+    To pre-configure a TV before installation, create a `server/config.json` file (or `server/config.<tv-ip>.json` if deploying to multiple TVs) in your cloned repository before running `./deploy.sh`. The installer automatically seeds the TV with that configuration on first deploy. Over telnet it goes unencrypted, so set up [SSH](SECURITY.md#moving-from-telnet-to-ssh) first if it has passwords in it. A TV that already has a `config.json` keeps its own, and yours is not sent over telnet.
 
     #### Core settings
 
