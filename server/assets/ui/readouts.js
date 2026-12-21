@@ -383,6 +383,8 @@ async function tick() {
       // Each setting shows only where the TV has it; Display only when it has any.
       const qbVal = getLease('quickBoot', d.quickBoot);
       advPill('quickboot', 'btn_quickboot', qbVal !== undefined ? qbVal : d.quickBoot);
+      const btsVal = getLease('btStandby', d.btStandby);
+      advPill('btstandby', 'btn_btstandby', btsVal !== undefined ? btsVal : d.btStandby);
       const halVal = getLease('homeAutoLaunch', d.homeAutoLaunch);
       const halNow = halVal !== undefined ? halVal : d.homeAutoLaunch;
       if (typeof halNow === 'boolean' && typeof homeStatus === 'object' && homeStatus && homeStatus.homeAutoLaunch !== halNow) {
@@ -708,6 +710,10 @@ async function tick() {
     if (q('tab-btn-oledcare')) q('tab-btn-oledcare').hidden = !isOledSet;
     // If it was showing when the set turned out not to be an OLED, leave it.
     if (!isOledSet && activeTab === 'oledcare') showTab('control');
+
+    // LG's signal info overlay, where the TV's hotkey app has it (not webOS 4).
+    const noSignalInfo = !!(d.capabilities && d.capabilities.signalInfo === false);
+    if (q('signalinfo-set')) q('signalinfo-set').hidden = noSignalInfo;
 
     ambientAvailable = !!(d.huesyncStreaming || d.piccapCapture);
     q('tab-btn-ambient').hidden = !ambientAvailable;

@@ -68,19 +68,19 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 
 === "On-screen TV setup (Recommended)"
 
-    When Glasshouse is installed, opening the app on the TV for the first time starts an interactive setup wizard designed for the remote.
+    When Glasshouse is installed, opening the app on the TV for the first time starts an interactive setup wizard designed for the remote and immediately shows a QR code for the web dashboard on your home network.
 
-    ![Network access selection in the Glasshouse TV app setup wizard](screenshots/tv-app-setup-network.png)
+    ![Welcome screen of the Glasshouse TV app setup wizard with web dashboard QR code](screenshots/tv-app-setup-welcome.png)
 
-    *Choosing whether the web dashboard is open to devices on the home network or TV-local only.*
+    *The setup wizard welcome screen with an immediate QR code for the web dashboard.*
 
     The wizard guides you through three key choices:
 
-    * **Web dashboard access**: Choose between opening the web dashboard to phones and computers on your home network, or keeping it private to this TV only (`127.0.0.1`).
+    * **Recommended setup**: Choose between Glasshouse's recommended settings for your TV's webOS version (on webOS 4 to 10: Glasshouse Bar, Glasshouse Input bar, Glasshouse Settings, Tracking & ads off, the Clock screen saver, and Stay connected when off where Always-on is supported; on webOS 11 and older webOS: Tracking & ads off, Clock screen saver, and Stay connected when off where supported) or keeping LG's defaults to decide later. Skipped automatically if you have already customised Glasshouse via the web dashboard, and also shown as a dismissible checklist card on the web dashboard for fresh installs.
+    * **Active Standby (Always-on)**: On TVs that support Always Ready / Active Standby (such as the LG C2 or G2), defaults to on so Glasshouse and Home Assistant remain connected with the screen off and can switch the TV back on over the network.
     * **Home Assistant integration**: Connect your TV to Home Assistant via MQTT. The TV displays a QR code to scan with your phone, allowing you to enter your MQTT broker credentials easily from your mobile browser without typing on the TV remote.
-    * **Active Standby (Always-on)**: On TVs that support Always Ready / Active Standby (such as the LG C2 or G2), choose whether Glasshouse and Home Assistant remain connected with the screen off so the TV can be controlled and turned back on over the network.
 
-    Any choice made during setup can be changed at any time from the TV app's **Settings** tab or the web dashboard. For a full walkthrough with screenshots, see [The TV app setup wizard](apps/tv-app.md#first-run-setup-wizard).
+    To keep the web dashboard private to the TV only, set `"host": "127.0.0.1"` in `/var/lib/tvweb/config.json`. Any choice made during setup can be changed at any time from the TV app's **Settings** tab or the web dashboard. For a full walkthrough with screenshots, see [The TV app setup wizard](apps/tv-app.md#first-run-setup-wizard).
 
 === "Configuration file & flags (Headless)"
 
@@ -97,6 +97,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     | `port` | `8080` | Port for the web dashboard and REST API. Also set under Server → Advanced → Dashboard port; the port after it (`port + 1`) and the one after that (`port + 2`) serve the phone handoff and the icons. |
     | `host` | `"::"` | Bind address. `"::"` listens dual-stack (IPv4 and IPv6), `"0.0.0.0"` listens on all IPv4 interfaces, and `"127.0.0.1"` keeps the dashboard private to the TV only. |
     | `token` | `""` | Optional access token. When set, every web dashboard visit and API request requires `?k=<token>`. The TV app automatically embeds this token into its phone pairing QR code. |
+    | `readToken` | `""` | Optional read-only token for monitoring, file-only. See [Security](SECURITY.md#the-basics). |
     | `allowControl` | `true` | When `false`, disables remote TV controls (volume, inputs, screen on/off, app launch, toast). |
     | `allowPower` | `true` | When `false`, hides and refuses power off, power on, and reboot actions. |
     | `mqtt.enabled` | `false` | Enables the Home Assistant MQTT bridge. |
@@ -136,6 +137,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     | `allowTileHiding` | `false` | Experimental: allows hiding built-in LG system tiles and apps on the home screen. |
     | `allowExperimentalScreensavers` | `false` | Experimental: allows custom QML screensavers on webOS 12 and newer, which are untried there. Named `allowOnWebos10` before 0.105; that name is still read, and renamed when the server starts. |
     | `screensaverPowerOffMinutes` | unset (off) | Puts the TV in standby once a screen saver has been on this many minutes (1 to 1440). Also set from the Screensaver tab as **Power off after**, which offers 15 minutes to 4 hours and keeps any other number set here. |
+    | `idlePowerOff` | unset (off) | Puts the TV in standby once its remote has not been used for `minutes` (1 to 1440), with a warning a minute before. `volumeCounts` (default `true`) counts the volume and mute buttons as use; `skipGame` (default `true`) keeps the TV on while the picture is in Game mode. Also set from the System tab as **Power off when the remote isn't used**. |
     | `allowNetworkDebugger` | `false` | Exposes the webOS app inspector on port `9998` over the local network for developers using `ares-inspect`. |
     | `iconServer` | `false` | Serves installed apps' icons, read-only and without a token, at `http://<tv-ip>:8082/icons/<appId>.png` (the dashboard's port plus two), for launchers on other devices. Home Assistant's Launch App select then lists each icon's address in `app_icons`. Also switched under **Advanced** on the Home Assistant tab. |
     | `update.check` | `false` | When `true`, automatically queries GitHub once daily for new Glasshouse releases. |

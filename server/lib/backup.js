@@ -9,7 +9,7 @@
  * - LG's game settings, which LG keeps per input and genre: restoring them
  *   would change whichever is current.
  * - What decides who can reach or change this server (port, host, token,
- *   allowControl and the like), so a file cannot open a TV up.
+ *   readToken, allowControl and the like), so a file cannot open a TV up.
  * - MQTT, whose topic prefix and device id must differ between TVs.
  * - The experimental switches, Glasshouse Home's among them: its layout is
  *   carried, but not whether it is on, nor the settings it would put back.
@@ -27,6 +27,7 @@ var fs = require('fs');
 var path = require('path');
 var util = require('./util');
 var screentime = require('./screentime');
+var idlePowerOff = require('./idlepoweroff');
 var browsers = require('./browsers');
 
 var msg = require('./say').msg;
@@ -63,8 +64,10 @@ var GLASSHOUSE = {
   backup: { daily: isBool },
   inputs: { closeBanner: isBool, hideBanner: isBool },
   screenTime: screentime.VALID,
+  idlePowerOff: idlePowerOff.VALID,
   prometheus: { enabled: isBool },
-  update: { check: isBool, askOnTv: isBool }
+  update: { check: isBool, askOnTv: isBool },
+  screenshots: { maxMiB: function (v) { return typeof v === 'number' && v > 0 && isFinite(v * 1024 * 1024); } }
 };
 
 /** @type {typeof import('./lgsettings')} */

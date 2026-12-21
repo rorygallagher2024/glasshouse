@@ -28,6 +28,7 @@
     <IR_KEY_SCREEN_REMOTE>     = 1002; // Qt::Key_webOS_ScreenRemote=0x01200032
     <IR_KEY_SHAHID>            = 1100; // Qt::Key_webOS_Shahid=0x0120005e
     <IR_KEY_SLINGTV>           = 1115; // Qt::Key_webOS_SlingTV=0x0120004f
+    <IR_KEY_MENU>              =  147; // Qt::Key_webOS_Settings=0x01200004
     <IR_KEY_GUIDE>             =  370; // Qt::Key_webOS_TVGuide=0x01200039
     <IR_KEY_USP>               = 1091; // Qt::Key_webOS_USP=0x0120002d
     <RF_KEY_VOICE>             =  436; // Qt::Key_webOS_Voice=0x01200034
@@ -43,3 +44,5 @@
     <IR_KEY_KINOPOISK>        = 1096; // Qt::Key_webOS_Kinopoisk=0x0120003e
     <IR_KEY_SHOP>             = 1120; // Qt::Key_webOS_Shop=0x0120004d
     <IR_KEY_YANDEX>           = 1122; // Qt::Key_webOS_Yandex=0x0120005f
+# Read on an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2) on 20 December 2026 (#2358).
+    <IR_KEY_PRLIST>           =  795; // Qt::Key_webOS_ProgramList=0x01200056

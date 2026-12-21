@@ -304,8 +304,9 @@ function start() {
     if (proc !== placeholder) return;
     var child;
     try {
-      child = opts.spawn('arecord', ['-q', '-D', device, '-f', 'S16_LE', '-c', '2',
-        '-r', String(IN_RATE), '-t', 'raw'], { stdio: ['ignore', 'pipe', 'pipe'] });
+      var run = children.withoutInherited('arecord', ['-q', '-D', device, '-f', 'S16_LE', '-c', '2',
+        '-r', String(IN_RATE), '-t', 'raw']);
+      child = opts.spawn(run.cmd, run.args, { stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e) {
       proc = null;
       lastError = 'arecord did not start: ' + e.message;
@@ -368,8 +369,14 @@ function init(o) {
   device = null;
 }
 
+function available() {
+  if (device === null) device = findDevice() || '';
+  return !!device;
+}
+
 module.exports = {
   init: init,
+  available: available,
   read: read,
   stop: stop
 };

@@ -40,6 +40,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     var els = {};
     var document = {
       hidden: true,
+      documentElement: { classList: { toggle: function (name, enabled) { this[name] = enabled; } } },
       body: element(),
       getElementById: function (id) { return els[id] || (els[id] = element()); },
       addEventListener: function (type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
@@ -105,7 +106,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   }
 
   function state(pageHash) {
-    return { ok: true, configured: true, showHints: true, refreshMs: 1000, page: pageHash,
+    return { ok: true, configured: true, surfaceTone: 'blue-grey', showHints: true, refreshMs: 1000, page: pageHash,
       tiles: [{ id: 'light.desk', domain: 'light', label: 'Desk', state: 'on', valueText: 'On' }] };
   }
 
@@ -113,6 +114,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   // same page served again after a watchdog restart changes nothing.
   var p = page('?t=1&preload=1');
   assert.ok(p.answer('/api/ha/bar/state', state('aaa')), 'a preloaded page reads the state once');
+  assert.strictEqual(p.document.documentElement.classList['blue-grey'], true);
   p.advance(60000);
   assert.ok(p.answer('/api/ha/bar/page', { ok: true, page: 'aaa' }), 'checked each minute while hidden');
   assert.deepEqual(p.replaced, [], 'the same page served: no reload');
@@ -157,6 +159,22 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.notStrictEqual(preloaded.document.body.className, 'on', 'a preload waits to be opened');
   console.log('  \u2713 a bar the server opens shows even when its page is hidden as it loads');
 
+  var live = page('?t=6', { glasshouse: 'habar' });
+  live.answer('/api/ha/bar/state', state('aaa'));
+  var row = live.document.getElementById('row');
+  var writes = 0;
+  Object.defineProperty(row, 'innerHTML', {
+    set: function () { writes++; }, configurable: true
+  });
+  live.advance(1000);
+  assert.ok(live.answer('/api/ha/bar/state', state('aaa')));
+  assert.strictEqual(writes, 0, 'an identical refresh skips rendering');
+  var translated = state('aaa');
+  translated.text = { 'habar.hint.close': 'Retour' };
+  live.advance(1000);
+  live.answer('/api/ha/bar/state', translated);
+  assert.ok(/Retour/.test(live.document.getElementById('hint').textContent), 'new words take effect on the same tiles');
+
   // OK held on a tile opens the entity card, as on Glasshouse Home, and asks
   // for the entity's day; Back closes the card, not the bar. A press toggles.
   var held = page('?t=5', { glasshouse: 'habar', t: 5 });
@@ -172,9 +190,17 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   held.fire('keydown', keyEv(461));
   assert.ok(!/\bopen\b/.test(cardEl.className), 'Back closes the card');
   assert.strictEqual(held.document.body.className, 'on', 'and leaves the bar open');
+  held.advance(500);
   held.fire('keydown', keyEv(13));
   held.fire('keyup', keyEv(13));
-  assert.ok(held.answer('/api/ha/bar/act', { ok: true }), 'a press toggles as it lets go');
+  var off = state('aaa').tiles[0];
+  off.valueText = 'Off';
+  assert.ok(held.answer('/api/ha/bar/act', { ok: true, tile: off }), 'a press toggles as it lets go');
+  assert.ok(held.answer('/api/ha/bar/state', state('aaa')), 'an earlier poll returns after the action');
+  assert.ok(/>Off</.test(held.document.getElementById('row').innerHTML), 'the stale poll cannot undo the action');
+  held.advance(1000);
+  assert.ok(held.answer('/api/ha/bar/state', state('aaa')));
+  assert.ok(/>On</.test(held.document.getElementById('row').innerHTML), 'the next poll can restore the previous state');
   console.log('  \u2713 OK held on a tile opens its card, and Back closes only the card');
 
   console.log('ALL test-habar-page.js assertions passed!');

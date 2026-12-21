@@ -1,12 +1,14 @@
 # Screen savers
 
-The **Screensaver** tab, `/?tab=screensaver`, provides seventeen alternatives to LG's default screen saver, alongside a **Random** rotation mode, support for screen savers added on the TV or bundled with homebrew applications.
+On the **Screensaver** tab, choose LG's default screen saver, a built-in Glasshouse design or one installed on the TV. **Random** rotates through a selection.
 
 ![Screensaver tab: active screen saver controls above the visual screen saver gallery](../screenshots/screensaver.png)
 
 *The Screensaver tab in the web dashboard.*
 
-Each mode can be shown from 5% to 100% brightness, designed with deep black backgrounds and continuously drifting or undulating elements to prevent OLED burn-in and image retention. Clocks and the time on Panel vitals automatically format in 12-hour or 24-hour time to match the TV's system settings. At the top of the tab, the active screen saver stage shows a preview of the selected mode alongside **Show it now**, **Power off after**, and the controls for that screen saver; below it sits a visual gallery of preview cards to switch between them, followed by **Community screen savers**.
+Use **Preview on TV** on a gallery card to try it for up to 30 seconds. If a screen saver is already showing, the TV dismisses it first. The saved screen saver and the gallery position stay the same. Press a remote button, move the Magic Remote pointer, or select **Close preview** to end it sooner. On TVs that can install the preview app, the button is available for Glasshouse screen savers and compatible add-on packages.
+
+Each mode can be shown from 5% to 100% brightness, designed with deep black backgrounds and continuously drifting or undulating elements to prevent OLED burn-in and image retention. Clocks and the time on Panel vitals automatically format in 12-hour or 24-hour time to match the TV's system settings. At the top of the tab, **Screen savers** and **Community** switch between the built-in gallery and community add-ons. Under **Screen savers**, the active screen saver stage shows a preview of the selected mode alongside **Show it now**, **Power off after**, and the controls for that screen saver; below it sits a visual gallery of preview cards to switch between them.
 
 A firmware update restores the LG default.
 
@@ -15,7 +17,7 @@ A firmware update restores the LG default.
 * **Switching while one is showing:** picking another while a screen saver is on the TV closes it first, as Back on the remote would, and starts the new one a few seconds after the switch. Changing a screen saver under one that is showing left some TVs refusing every screen saver until restarted, or restarted them. Where a TV is stuck that way anyway, **Start screen saver** says so.
 * **Brightness:** A slider from 5% to 100% in 5% steps, set when it is let go. 100% and 65% are what were **Bright** and **Dim**, each screen saver drawn as designed for them; every other step lays black over the nearer one above. An installed app's screen saver has its own settings instead. On the TV app, OK on **Brightness** gives a bar that Left and Right move, sent with OK.
 * **Options:** For a screen saver with options to pick from (its `saver.json` lists them as `choices`), a list under Brightness picks the one it shows: Clock's **Show**, or **Animation** for one with several animations. It stays picked when the brightness changes.
-* **Value colour:** For Home Assistant screen savers (**Home Assistant: Ambient** and **Home Assistant: Data Display**), picks the value colour (defaulting to **White**, with Blue, Green, Amber, Red, and Purple presets).
+* **Value colour:** Choose White (the default), Blue, Green, Amber, Red or Purple for the readings in **Home Assistant: Ambient** and **Home Assistant: Data Display** or the accents in **Panel vitals**.
 * **News feeds:** For the **News** screen saver, up to three feeds, added one at a time as on the Home tab, whose news strip uses the same ones.
 * **Home Assistant Entities:** Screen savers that pull live readings from Home Assistant (**Home Assistant: Ambient** and **Home Assistant: Data Display**) appear on the tab once Glasshouse is connected under **Connect to Home Assistant** on the **Home Assistant** tab (otherwise they stay hidden). Once ready, **Home Assistant Entities** opens an entity picker dialog with search by name, entity ID, unit or area, type and area filters with live counts down its left side, the entities in a grid grouped by area, and progressive loading for large Home Assistant setups (a screen saver's list takes several in one visit, until **Done**), alongside optional custom display labels without editing files on the TV.
 * **Random rotation:** Picking **Random** selects a different custom screen saver each time the screen saver appears on the TV. When active, the card shows which screen saver is up next, and an **Included in rotation** section lets individual screen savers be checked or unchecked from the rotation pool (with quick **Select all** and **Deselect all** buttons). Dismissing the active screen saver automatically rotates and stages the next selection in the background so it launches immediately when the TV next idles.
@@ -39,6 +41,8 @@ On this tab:
 In **Picture frame settings**:
 
 * **Your pictures:** up to 100 JPEG, PNG or WebP images, added from the browser or dropped on **Add pictures**. Each is made 1920 × 1080 or smaller before it is uploaded, and kept on the TV in `/var/lib/tvweb/art-pictures`, which an update leaves alone.
+
+  A picture of your own shows no label until it has one. **Label**, under a picture, gives it a title, an artist and a date, each optional, shown as a collection's label is and following the same **Label** setting. With **Labels from file names** on, pictures added from then on take their title from the file's name, and the artist and date too from a name such as `Vincent van Gogh - The Starry Night, 1889.jpg`. It is off at first, as a camera's names, such as `IMG_1234`, say nothing.
 * **Collections:** fourteen, in three groups, each free to show with its credit.
   * **Space:** the [James Webb](https://esawebb.org/images/) Space Telescope's Picture of the Month, nebulae and galaxies, and the [Hubble](https://esahubble.org/images/potw/) Space Telescope's Picture of the Week, from ESA. Diagrams, annotated versions and artists' impressions are left out. They are CC BY 4.0, and ESA asks for each image's credit line to be shown in full and unaltered.
   * **Photography:** Wikimedia Commons' [featured pictures](https://commons.wikimedia.org/wiki/Commons:Featured_pictures), the community's pick of its best photographs, by topic: landscapes, skies and weather, the night sky, animals, plants and flowers, and architecture. Only those in the public domain or under CC0, CC BY or CC BY-SA are shown, each credited to its photographer with its licence.
@@ -105,9 +109,9 @@ A cosmic starscape of drifting multi-depth stars with occasional meteors leaving
 
 ### Fireworks
 
-![Fireworks screen saver: bursts of colour on black](../screenshots/screensaver-fireworks.png)
+![A blue and violet burst beside tilted golden rings](../screenshots/screensaver-fireworks.png)
 
-Bursts of colour erupting on black every few seconds, launching with bright trails before crackling and showering expanding particle bursts.
+Rockets rise in singles and pairs. Some open into rings or layered spheres, others split into smaller bursts or fall in long golden trails like willow branches. The TV draws the fireworks in 3D.
 
 ### Bokeh
 
@@ -145,6 +149,12 @@ Thin, delicate plumes of tinted smoke rising and curling upward in drifting eddi
 
 Flocks of light points sweeping, banking, and swooping across the display in coordinated flocking dynamics behind leader paths.
 
+### Pelagia
+
+![Four translucent jellyfish trailing light through dark water](../screenshots/screensaver-pelagia.png)
+
+Four jellyfish pulse and turn as particles drift past. The TV draws the scene in 3D, starting at a different point each time. Pelagia also works as a [No Signal screen](inputs.md).
+
 ### Vortex
 
 ![Vortex screen saver: whirlwinds of light spiraling up swaying funnels](../screenshots/screensaver-vortex.png)
@@ -171,13 +181,17 @@ A four-dimensional hypercube turning through the fourth dimension, rendered in f
 
 ### Panel vitals
 
-![Panel vitals screen saver: OLED hours, refresher countdown, silicon and network readings](../screenshots/screensaver-vitals.png)
+![Panel vitals showing the time and date beside panel hours and the countdown to the next short clean](../screenshots/screensaver-vitals.png)
 
-A live panel diagnostics dashboard on black, showing the TV's cumulative panel hours, short clean and refresher countdowns, processor silicon, Wi-Fi link quality, and remote battery. The card cluster periodically moves to protect the panel.
+A dot marks the seconds around the clock. Every 11 seconds a new set of readings appears beside it. On OLED TVs the first set shows panel hours and the time until the next short clean, with the pixel refresher countdown below when available.
+
+**Value colour** changes the weekday, seconds marker and trail, pulse icon and progress bar. The time and readings stay neutral.
+
+The other readings depend on the TV and include processor temperature, memory, network activity and remote battery. Panel vitals reads them from the TV once a minute. The clock and readings fade out, swap sides and move to a new position every 22 seconds.
 
 ## Community screen savers
 
-Below **Choose a screen saver**, **Community screen savers** lists third-party screen savers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) (including **Pigs - Three Different Ones** by Michael Nestrud and **Music highway** by vecluu, which were previously bundled in core Glasshouse). Community add-ons are created and maintained by their authors, not by Glasshouse; each entry displays its author, licence, version, and source repository, and downloads are verified by SHA-256 before unpacking into `/var/lib/tvweb/screensavers/`. You can also test an unlisted screen saver from an `https://` GitHub repository or `.zip` link (requires **Install app from a URL or file** on the [Apps tab](apps.md#install-app-from-a-url-or-file), a token, or the TV's browser). To write your own and submit it to the catalog, see [Writing a screen saver](../development/WRITING-SCREENSAVERS.md). [Community add-ons](community.md) covers the catalog as a whole.
+The **Community** sub-tab lists third-party screen savers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) (including **Pigs - Three Different Ones** by Michael Nestrud and **Music highway** by vecluu, which were previously bundled in core Glasshouse). Community add-ons are created and maintained by their authors, not by Glasshouse; each entry displays its author, licence, version, and source repository, and downloads are verified by SHA-256 before unpacking into `/var/lib/tvweb/screensavers/`. You can also test an unlisted screen saver from an `https://` GitHub repository or `.zip` link (requires **Install app from a URL or file** on the [Apps tab](apps.md#install-app-from-a-url-or-file), a token, or the TV's browser). To write your own and submit it to the catalog, see [Writing a screen saver](../development/WRITING-SCREENSAVERS.md). [Community add-ons](community.md) covers the catalog as a whole.
 
 ## Adding your own
 

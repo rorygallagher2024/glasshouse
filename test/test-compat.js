@@ -20,6 +20,9 @@ assert.strictEqual(compat.standing('home', '1.4.0'), 'untried', 'no version is k
 assert.strictEqual(compat.standing('inputBar', '11.2.0'), 'unsupported');
 assert.strictEqual(compat.standing('inputBar', '3.9.3'), 'unsupported');
 assert.strictEqual(compat.standing('inputBar', null), 'untried', 'a version not read is untried, not refused');
+assert.strictEqual(compat.standing('palmbus', '7.6.0'), 'tried', 'palmbus on by default on webOS 7');
+assert.strictEqual(compat.standing('palmbus', '10.3.1'), 'tried', 'palmbus on by default on webOS 10');
+assert.strictEqual(compat.standing('palmbus', '8.4.0'), 'untried');
 console.log('  ✓ each version is tried, untried or not offered');
 
 var tv = { webos: '8.3.0', model: 'OLED55C34LA', firmware: '33.20.75', glasshouse: '0.151.0' };

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Glasshouse Home</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#000;overflow:hidden;cursor:none}
+#mark{position:absolute;left:50%;top:50%;width:14vh;height:14vh;margin:-7vh 0 0 -7vh}
+</style>
+</head>
+<body>
+<!-- The Glasshouse mark, as in favicon.svg: a G whose top is a roof. -->
+<svg id="mark" viewBox="0 0 512 512"><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="#ece7df" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<script>
+/*
+ * Glasshouse Home as one of the TV's inputs (lib/homeinput.js). The TV opens
+ * this app itself when it starts, as its last input, before the Glasshouse
+ * server answers: about 19 s into a cold start on a C2 (webOS 9.2.2), and the
+ * server some 15 s later. It shows the Glasshouse mark on black until then,
+ * and asks the server to open Glasshouse Home (lib/home.js, openFromInput),
+ * which answers wait until Home has its place. It asks again whenever the TV
+ * brings it to the front, as it does on a wake or when Home is left for it.
+ *
+ * A server that does not come back is the watchdog's to undo: tvwebctl takes
+ * the input away and opens the TV's last physical input in its place.
+ */
+(function () {
+  // Filled in with the dashboard's port when the server stages this page.
+  var PORT = 8080;                // tvweb:port
+  var BASE = 'http://localhost:' + PORT;
+  var RETRY_MS = 700;
+  var timer = null;
+
+  function ask() {
+    clearTimeout(timer);
+    timer = null;
+    if (document.hidden) return;
+    var x = new XMLHttpRequest();
+    x.open('POST', BASE + '/api/home/from-input', true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.timeout = 2000;
+    x.onload = function () {
+      var r = null;
+      try { r = JSON.parse(x.responseText); } catch (e) {}
+      // Opened, or Home switched off: nothing more to ask until shown again.
+      if (r && r.ok && !r.wait) return;
+      if (r && r.off) return;
+      later();
+    };
+    x.onerror = x.ontimeout = later;
+    x.send('{}');
+  }
+
+  function later() {
+    clearTimeout(timer);
+    timer = setTimeout(ask, RETRY_MS);
+  }
+
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ask(); });
+  document.addEventListener('webOSRelaunch', ask);
+  ask();
+})();
+</script>
+</body>
+</html>

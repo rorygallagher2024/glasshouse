@@ -14,10 +14,11 @@ var overlay = require('../server/lib/volumeoverlay');
 
 console.log('Running test-volumeoverlay.js ...');
 
-var dir, calls, installs, timers, installed, installOk, tvOn;
+var dir, calls, installs, timers, installed, installOk, tvOn, runs = 0;
 function luna(uri, payload, cb) { calls.push({ uri: uri, payload: payload }); cb({ returnValue: true }); }
 function start() {
-  dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'gh-volov-')) : path.join(os.tmpdir(), 'gh-volov-' + process.pid + '-' + Date.now());
+  // Node 0.10 and 0.12 have no mkdtempSync: a count, as two steps can start in one millisecond and share a folder.
+  dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'gh-volov-')) : path.join(os.tmpdir(), 'gh-volov-' + process.pid + '-' + Date.now() + '-' + (++runs));
   if (!fs.existsSync(dir)) fs.mkdirSync(dir);
   calls = []; installs = []; timers = []; installed = false; installOk = true; tvOn = true;
   overlay.init({ luna: luna, stateDir: dir, on: function () { return tvOn; },
@@ -47,13 +48,27 @@ step('nothing is drawn, hidden or installed until the sound goes out over ARC', 
   assert.strictEqual(overlay.hidden(), false);
 });
 
-step('over ARC, LG\'s bar is hidden and marked, and the app installed once', function () {
+step('over ARC, the app is installed once, and LG\'s bar is hidden and marked once the sound system reports a level', function () {
   start();
   overlay.following(true);
   overlay.following(true);
+  assert.deepEqual(installs, ['status', 'install']);
+  assert.deepEqual(configWrites(), [], 'LG\'s bar kept until a level comes (#2251)');
+  assert.strictEqual(overlay.hidden(), false);
+  overlay.show(20, false);
+  overlay.show(21, false);
   assert.deepEqual(configWrites(), [false]);
   assert.strictEqual(overlay.hidden(), true);
-  assert.deepEqual(installs, ['status', 'install']);
+});
+
+step('a sound system that reports no level leaves LG\'s bar alone', function () {
+  start();
+  installed = true;
+  overlay.following(true);
+  timers.forEach(function (t) { t.fn(); });
+  overlay.following(false);
+  assert.deepEqual(configWrites(), []);
+  assert.strictEqual(overlay.hidden(), false);
 });
 
 step('a level launches the app with it, a muted one says so, and it is loaded again after', function () {
@@ -85,11 +100,13 @@ step('leaving ARC puts LG\'s bar back and clears the marker', function () {
   start();
   installed = true;
   overlay.following(true);
+  overlay.show(30, false);
   overlay.following(false);
   assert.deepEqual(configWrites(), [false, true]);
   assert.strictEqual(overlay.hidden(), false);
+  var before = launches().length;
   overlay.show(30, false);
-  assert.deepEqual(launches(), [], 'and levels are no longer drawn');
+  assert.strictEqual(launches().length, before, 'and levels are no longer drawn');
 });
 
 step('a marker left by a server that was killed puts LG\'s bar back, by this module or the uninstall', function () {
@@ -113,8 +130,56 @@ step('an app that will not install is tried again while still wanted, and then g
   var guard = 0;
   while (timers.length && guard++ < 10) timers.shift().fn();
   assert.strictEqual(installs.filter(function (a) { return a === 'install'; }).length, 4);
-  overlay.show(10, false);
-  assert.deepEqual(launches(), []);
+});
+
+step('a busy installer, as the server brings its apps up to date, is waited out without being given up', function () {
+  start();
+  var busyFor = 6, asked = [];
+  overlay.init({ luna: luna, stateDir: dir, on: function () { return true; },
+    installApp: function (action, cb) {
+      asked.push(action);
+      if (busyFor > 0) { busyFor--; return cb({ ok: false, error: 'an install is in progress; try again when it has finished' }); }
+      if (action === 'status') return cb({ ok: true, supported: true, installed: true });
+      cb({ ok: true });
+    },
+    setTimeout: function (fn, ms) { var t = { fn: fn, ms: ms }; timers.push(t); return t; } });
+  overlay.following(true);
+  var guard = 0;
+  while (timers.length && guard++ < 20) timers.shift().fn();
+  assert.strictEqual(asked.filter(function (a) { return a === 'status'; }).length, 7, 'asked again each time, past the four tries');
+  overlay.show(20, false, function (r) { assert.strictEqual(r.ok, true); });
+});
+
+step('an installer busy for good, or a status call that keeps failing, is given up after 10 minutes', function () {
+  start();
+  var asked = 0, logged = [], log = console.log;
+  overlay.init({ luna: luna, stateDir: dir, on: function () { return true; },
+    installApp: function (action, cb) { asked++; cb(asked % 2 ? { ok: false, error: 'an install is in progress' } : null); },
+    setTimeout: function (fn, ms) { var t = { fn: fn, ms: ms }; timers.push(t); return t; } });
+  console.log = function (line) { logged.push(line); };
+  try {
+    overlay.following(true);
+    var guard = 0;
+    while (timers.length && guard++ < 100) timers.shift().fn();
+  } finally { console.log = log; }
+  assert.strictEqual(asked, 40, 'forty waits of 15 s');
+  assert.strictEqual(timers.length, 0, 'and no more');
+  assert.ok(logged.some(function (l) { return /stayed busy for 10 minutes/.test(l); }), 'with a line in the log');
+});
+
+step('a level is tried before the app is known to be there, and a refused launch has it put on the TV', function () {
+  start();
+  var refuse = true;
+  overlay.init({ luna: function (uri, payload, cb) { calls.push({ uri: uri, payload: payload }); cb({ returnValue: !(refuse && /launch$/.test(uri) && payload.params) }); },
+    stateDir: dir, on: function () { return true; },
+    installApp: function (action, cb) { installs.push(action); cb(action === 'status' ? { ok: true, supported: true, installed: false } : { ok: true }); },
+    setTimeout: function (fn, ms) { var t = { fn: fn, ms: ms }; timers.push(t); return t; } });
+  overlay.following(true);
+  installs = [];
+  overlay.show(14, false, function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(installs, ['status', 'install'], 'put on the TV after the refusal');
+  refuse = false;
+  overlay.show(16, false, function (r) { assert.strictEqual(r.ok, true); });
 });
 
 step('a key the bar took is sent on once its window is gone, and only one that moves or chooses', function () {

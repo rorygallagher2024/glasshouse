@@ -21,10 +21,11 @@
   try { launch = JSON.parse((window.PalmSystem && window.PalmSystem.launchParams) || '{}') || {}; } catch (e) {}
   var preloadQ = launch.preload ? '&preload=1' : '';
 
+  // Check readiness without asking Home Assistant for the same entities twice.
   function probe() {
     tries++;
     var x = new XMLHttpRequest();
-    x.open('GET', BASE + '/api/ha/bar/state?t=' + Date.now(), true);
+    x.open('GET', BASE + '/api/ha/bar/page?t=' + Date.now(), true);
     x.timeout = 2500;
     x.onload = function () {
       if (x.status === 200) {

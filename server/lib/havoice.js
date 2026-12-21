@@ -131,16 +131,22 @@ function available() {
 
 /*
  * The stored settings: pipeline, the Assist pipeline's id ('' for Home
- * Assistant's preferred one), and before, what the microphone button did
- * before the Voice switch set it ({ action } as lib/remotekeys keeps it:
- * null for LG's own, '' for nothing, or an id).
+ * Assistant's preferred one), mediaPlayer (a Home Assistant media_player.*
+ * entity to speak replies on, or '' for card only), briefCard (dismiss the
+ * on-screen card quickly once answered while speaking), and before, what the
+ * microphone button did before the Voice switch set it ({ action } as
+ * lib/remotekeys keeps it: null for LG's own, '' for nothing, or an id).
  */
+var MEDIA_PLAYER_ID = /^media_player\.[a-z0-9_]+$/;
+
 function readSettings() {
-  var out = { pipeline: '', before: null, hasBefore: false };
+  var out = { pipeline: '', mediaPlayer: '', briefCard: false, before: null, hasBefore: false };
   if (!settingsFile) return out;
   try {
     var j = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
     if (j && typeof j.pipeline === 'string') out.pipeline = j.pipeline;
+    if (j && typeof j.mediaPlayer === 'string' && MEDIA_PLAYER_ID.test(j.mediaPlayer)) out.mediaPlayer = j.mediaPlayer;
+    if (j && typeof j.briefCard === 'boolean') out.briefCard = j.briefCard;
     if (j && j.before && Object.prototype.hasOwnProperty.call(j.before, 'action')) {
       out.hasBefore = true;
       out.before = typeof j.before.action === 'string' ? j.before.action : null;
@@ -152,6 +158,8 @@ function readSettings() {
 function writeSettings(v) {
   if (!settingsFile) return;
   var out = { pipeline: v.pipeline || '' };
+  if (v.mediaPlayer) out.mediaPlayer = v.mediaPlayer;
+  if (v.briefCard) out.briefCard = true;
   if (v.hasBefore) out.before = { action: v.before };
   var tmp = settingsFile + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(out));
@@ -161,7 +169,8 @@ function writeSettings(v) {
 /*
  * For the dashboard's Voice section: cb({ ok, supported, configured, on,
  * keys: [names set to it], micKey, pipeline, pipelines, preferred,
- * pipelinesError }). The pipelines come from Home Assistant when it answers.
+ * pipelinesError, mediaPlayer, mediaPlayers, mediaPlayersError, briefCard }).
+ * The pipelines and media players come from Home Assistant when it answers.
  */
 function status(cb) {
   var st = readSettings();
@@ -176,14 +185,45 @@ function status(cb) {
     pipeline: st.pipeline,
     pipelines: [],
     preferred: '',
-    pipelinesError: ''
+    pipelinesError: '',
+    mediaPlayer: st.mediaPlayer,
+    mediaPlayers: [],
+    mediaPlayersError: '',
+    briefCard: !!st.briefCard
   };
-  if (!out.supported || !out.configured || !ha.assistPipelines) return cb(out);
-  ha.assistPipelines(function (err, r) {
-    if (err) out.pipelinesError = err;
-    else { out.pipelines = r.pipelines; out.preferred = r.preferred; }
-    cb(out);
-  });
+  if (!out.supported || !out.configured) return cb(out);
+  var left = 0;
+  function done() { if (--left === 0) cb(out); }
+  if (ha.assistPipelines) left++;
+  if (ha.list) left++;
+  if (!left) return cb(out);
+  if (ha.assistPipelines) {
+    ha.assistPipelines(function (err, r) {
+      if (err) out.pipelinesError = err;
+      else { out.pipelines = r.pipelines; out.preferred = r.preferred; }
+      done();
+    });
+  }
+  if (ha.list) {
+    ha.list(function (r) {
+      if (!r || !r.ok || !Array.isArray(r.entities)) {
+        out.mediaPlayersError = (r && r.error) || 'unavailable';
+      } else {
+        out.mediaPlayers = r.entities.filter(function (e) {
+          return e && typeof e.id === 'string' && MEDIA_PLAYER_ID.test(e.id) && e.playMedia && !e.unavailable;
+        }).map(function (e) {
+          var item = { id: e.id, name: e.name || e.id };
+          if (e.area) item.area = e.area;
+          return item;
+        });
+        out.mediaPlayers.sort(function (a, b) {
+          var na = a.name.toLowerCase(), nb = b.name.toLowerCase();
+          return na < nb ? -1 : na > nb ? 1 : 0;
+        });
+      }
+      done();
+    });
+  }
 }
 
 /*
@@ -245,6 +285,29 @@ function setPipeline(id, cb) {
   });
 }
 
+// A Home Assistant media_player.* entity to speak Assist's reply on, or '' for card only.
+function setMediaPlayer(entityId, cb) {
+  if (typeof entityId !== 'string' || entityId.length > 200 || (entityId && !MEDIA_PLAYER_ID.test(entityId))) {
+    return cb({ ok: false, error: msg('srv.haVoice.badMediaPlayer', 'That media player is not valid') });
+  }
+  var st = readSettings();
+  st.mediaPlayer = entityId;
+  try { writeSettings(st); } catch (e) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+  }
+  cb({ ok: true, mediaPlayer: entityId });
+}
+
+// Opt-in: dismiss the on-screen card quickly once answered while a speaker reads the reply.
+function setBriefCard(brief, cb) {
+  var st = readSettings();
+  st.briefCard = !!brief;
+  try { writeSettings(st); } catch (e) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+  }
+  cb({ ok: true, briefCard: st.briefCard });
+}
+
 /*
  * The card's state, for the filter: one setConfigs at a time, and only the
  * latest waiting behind it, so the levels while listening cannot queue up.
@@ -289,12 +352,16 @@ function press(n, cb) {
   if (!available()) return cb({ ok: false, error: msg('srv.haVoice.unavailable', 'Home Assistant voice is not available on this TV') });
   if (session && session.press === n) return cb({ ok: true });
   stopSession();
+  var st = readSettings();
   var s = session = {
     press: n,
     pressedAt: Date.now(),
     no: ++sessionNo,
     bytes: 0,
     listening: true,
+    answered: false,
+    mediaPlayer: st.mediaPlayer,
+    briefCard: !!(st.mediaPlayer && st.briefCard),
     source: micSource(),
     sub: null,
     sock: null,
@@ -309,7 +376,7 @@ function press(n, cb) {
     timers: []
   };
   show({ state: 'listening', session: s.no, level: 0 });
-  s.run = ha.assistRun({ sampleRate: SAMPLE_RATE, pipeline: readSettings().pipeline }, function (ev) { pipelineEvent(s, ev); });
+  s.run = ha.assistRun({ sampleRate: SAMPLE_RATE, pipeline: st.pipeline, tts: !!st.mediaPlayer }, function (ev) { pipelineEvent(s, ev); });
   if (!SubscriptionCtor) {
     fail(s, msg('srv.haVoice.noMic', 'The remote\'s microphone did not answer'));
     return cb({ ok: false, error: 'no luna subscriptions' });
@@ -506,13 +573,52 @@ function pipelineEvent(s, ev) {
     if (!s.listening) show({ state: 'thinking', session: s.no, heard: s.heard });
   } else if (ev.type === 'intent-end') {
     var reply = speechOf(data) || msg('srv.haVoice.done', 'Done');
-    show({ state: 'done', session: s.no, heard: s.heard, reply: reply });
+    s.answered = true;
+    var card = { state: 'done', session: s.no, heard: s.heard, reply: reply };
+    if (s.briefCard) card.brief = true;
+    show(card);
+    if (!s.mediaPlayer) endSession(s);
+  } else if (ev.type === 'tts-end') {
+    var ttsOut = data.tts_output || {};
+    var mediaId = typeof ttsOut.media_id === 'string' ? ttsOut.media_id : '';
+    var directUrl = typeof ttsOut.url === 'string' && ttsOut.url ? (ha && ha.resolveUrl ? ha.resolveUrl(ttsOut.url) : ttsOut.url) : '';
+    var contentId = mediaId || directUrl;
+    var contentType = typeof ttsOut.mime_type === 'string' && ttsOut.mime_type ? ttsOut.mime_type : 'music';
+    if (s.mediaPlayer && contentId && ha && ha.callService) {
+      var target = s.mediaPlayer;
+      ha.callService('media_player', 'play_media', {
+        entity_id: target,
+        media_content_id: contentId,
+        media_content_type: contentType,
+        announce: true
+      }, function (r) {
+        if (!r || r.ok) return;
+        // Some media players reject media-source:// or announce; retry once with the direct URL.
+        if (mediaId && directUrl && directUrl !== contentId) {
+          ha.callService('media_player', 'play_media', {
+            entity_id: target,
+            media_content_id: directUrl,
+            media_content_type: 'music'
+          }, function (r2) {
+            if (r2 && !r2.ok) console.log('havoice: TTS playback failed on ' + target + ': ' + (r2.error || 'error'));
+          });
+          return;
+        }
+        console.log('havoice: TTS playback failed on ' + target + ': ' + (r.error || 'error'));
+      });
+    }
     endSession(s);
   } else if (ev.type === 'error') {
     var code = data.code || '';
     var text = code === 'stt-no-text-recognized' ? msg('srv.haVoice.notHeard', 'Nothing was heard')
       : (data.message || ev.message || msg('srv.haVoice.noAnswer', 'Home Assistant did not answer'));
-    fail(s, text);
+    // If the written answer is already on screen, a TTS-stage failure shouldn't overwrite it.
+    if (s.answered) {
+      console.log('havoice: TTS failed: ' + text);
+      endSession(s);
+    } else {
+      fail(s, text);
+    }
   } else if (ev.type === 'run-end' && session === s) {
     endSession(s);
   }
@@ -559,6 +665,8 @@ module.exports = {
   status: status,
   setOn: setOn,
   setPipeline: setPipeline,
+  setMediaPlayer: setMediaPlayer,
+  setBriefCard: setBriefCard,
   press: press,
   release: release,
   levelOf: levelOf,

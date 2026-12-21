@@ -451,8 +451,12 @@ function linkInsideOwnId(segs, type, target) {
   return true;
 }
 
-function inspectData(file, member, cb) {
-  var apps = {}, appOrder = [], services = [], machines = [];
+/*
+ * opts.addon: also reads each app's addon.json, and looks for native code in
+ * every file of an app rather than only under bin/, as an add-on may have none.
+ */
+function inspectData(file, member, opts, cb) {
+  var apps = {}, appOrder = [], services = [], machines = [], addonJson = {};
 
   function addApp(id) {
     if (!apps[id]) { apps[id] = { id: id, title: id, version: '', icon: null }; appOrder.push(id); }
@@ -501,7 +505,15 @@ function inspectData(file, member, cb) {
       e.appId = segs[3];
       return e.size;
     }
-    if (regular && segs.length >= 6 && segs[4] === 'bin' && e.size >= 20) { e.tag = 'elf'; return 20; }
+    if (opts.addon && regular && segs.length === 5 && segs[4] === 'addon.json') {
+      if (e.size > caps.appinfoBytes) {
+        throw reject(msg('srv.install.ipk.badAddonJson', 'the ipk holds an unreadable addon.json for {id}', { id: segs[3] }));
+      }
+      e.tag = 'addonjson';
+      e.appId = segs[3];
+      return e.size;
+    }
+    if (regular && e.size >= 20 && (opts.addon || (segs.length >= 6 && segs[4] === 'bin'))) { e.tag = 'elf'; return 20; }
     return 0;
   }, function (e, body) {
     if (e.tag === 'elf') {
@@ -517,20 +529,26 @@ function inspectData(file, member, cb) {
       a.title = short(j.title) || e.appId;
       a.version = short(j.version, 64);
       a.icon = short(j.icon) || null;
+    } else if (e.tag === 'addonjson') {
+      addonJson[e.appId] = body.toString('utf8');
     }
   });
 
   streamTar(file, member.start, member.size, caps.dataBytes, walker, function (err) {
     if (err) return cb(err);
-    cb(null, { apps: appOrder.map(function (id) { return apps[id]; }), services: services, machines: machines });
+    cb(null, { apps: appOrder.map(function (id) { return apps[id]; }), services: services, machines: machines, addonJson: addonJson });
   });
 }
 
 /**
- * Reads what an ipk contains without unpacking it.
- * cb(errText|null, { package, version, apps, services, machines, cpuMismatch })
+ * Reads what an ipk contains without unpacking it. opts is optional; see
+ * inspectData for opts.addon, which adds addonJson, the text of each app's
+ * addon.json by app id.
+ * cb(errText|null, { package, version, apps, services, machines, cpuMismatch[, addonJson] })
  */
-function inspectIpk(file, cb) {
+function inspectIpk(file, opts, cb) {
+  if (typeof opts === 'function') { cb = opts; opts = {}; }
+  opts = opts || {};
   var closed = false, fd = null;
   function finish(err, info) {
     if (closed) return;
@@ -562,7 +580,7 @@ function inspectIpk(file, cb) {
           if (!control || !NAME_RE.test(control.Package || '') || !VERSION_RE.test(control.Version || '')) {
             return finish(reject(msg('srv.install.ipk.noControl', 'the ipk has no usable control file')));
           }
-          inspectData(file, members['data.tar.gz'], function (err5, data) {
+          inspectData(file, members['data.tar.gz'], opts, function (err5, data) {
             if (err5) return finish(err5);
             if (!data.apps.length && !data.services.length) {
               return finish(reject(msg('srv.install.ipk.empty', 'the ipk contains no app or service')));
@@ -572,14 +590,16 @@ function inspectIpk(file, cb) {
             if (tv && data.machines.length > 0) {
               mismatch = data.machines.indexOf(tv) < 0;
             }
-            finish(null, {
+            var info = {
               package: control.Package,
               version: control.Version,
               apps: data.apps,
               services: data.services,
               machines: data.machines,
               cpuMismatch: mismatch
-            });
+            };
+            if (opts.addon) info.addonJson = data.addonJson;
+            finish(null, info);
           });
         });
       });
@@ -1310,6 +1330,48 @@ function installOwnPackage(file, version, cb) {
     });
 }
 
+/*
+ * A package already checked by its caller - an add-on, by lib/addons.js - put
+ * in place without a preview, as installOwnPackage does. info is
+ * inspectIpk's answer. cb(errText|null).
+ *
+ * The TV's installer is given a copy in the staging directory, named
+ * <package>.ipk, as for every other install: a webOS 10 TV answered "IPK
+ * Extraction Failure" to an add-on handed over from Glasshouse's own state
+ * directory under another name (#2376).
+ */
+function installPackage(file, info, cb) {
+  if (isBusy()) return cb(busyText());
+  if (updaterBusy()) return cb(busyText());
+  if (!info || !NAME_RE.test(String(info.package || ''))) return cb(installFailed(unknownError()));
+  ownPackageInstalling = true;
+  var staged = path.join(stagingDir, info.package + '.ipk');
+  function done(err) {
+    if (path.resolve(staged) !== path.resolve(file)) unlinkQuiet(staged);
+    ownPackageInstalling = false;
+    cb(err || null);
+  }
+  stageCopy(file, staged, function (copyErr) {
+    if (copyErr) return done(installFailed(errText(copyErr)));
+    runInstall({ file: staged, info: info }, done);
+  });
+}
+
+// file copied to dest, which is replaced. cb(err|null).
+function stageCopy(file, dest, cb) {
+  if (path.resolve(file) === path.resolve(dest)) return cb(null);
+  var settled = false;
+  function end(err) { if (!settled) { settled = true; cb(err || null); } }
+  try { mkdirp(path.dirname(dest)); } catch (e) { return end(e); }
+  unlinkQuiet(dest);
+  var from = fs.createReadStream(file);
+  var to = fs.createWriteStream(dest);
+  from.on('error', function (e) { to.destroy(); unlinkQuiet(dest); end(e); });
+  to.on('error', function (e) { from.destroy(); unlinkQuiet(dest); end(e); });
+  to.on('close', function () { end(null); });
+  from.pipe(to);
+}
+
 function init(opts) {
   opts = opts || {};
   if (job && job.timer) clearTimeout(job.timer);
@@ -1352,6 +1414,7 @@ module.exports = {
   touchUpload: touchUpload,
   recover: recover,
   installOwnPackage: installOwnPackage,
+  installPackage: installPackage,
   SELF_UPDATING: SELF_UPDATING,
   NAME_RE: NAME_RE,
   cmpVer: cmpVer,

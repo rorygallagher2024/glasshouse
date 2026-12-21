@@ -17,6 +17,7 @@ The **Control** tab, `/?tab=control`, turns the TV into a locally controlled dev
 * **Media playback:** Dedicated transport controls (Play, Pause, Stop, Rewind, Fast Forward) for active media players.
 * **Volume and mute:** Volume slider, precision step buttons (`+` and `-`), and a one-click mute toggle. In the [Android app](../apps/android.md) 0.9.0 or later, the phone's volume keys step the TV's volume while this tab shows.
 * **Source selection:** One-click switching across active TV inputs, including HDMI ports and Live TV, with an active indicator marking the current display source.
+* **Channels:** On TVs with tuned broadcast, satellite or cable channels, a **Channels** sub-tab appears beside **Control** (hidden on TVs without tuned channels and omitted from the standalone remote view). Search by channel number or name, filter by **TV**, **Radio** or **LG Channels** where present, and click any channel to tune directly to it on the TV.
 
 ## The remote on its own
 
@@ -52,6 +53,7 @@ Unavailable integrations are hidden. All settings are on the
 * **Picture mode presets:** Instant switching between calibrated picture modes (such as Cinema, Filmmaker, ISF Expert, Game Optimizer). The presets offered adapt dynamically to what is currently playing, displaying Dolby Vision presets for Dolby Vision content and HDR presets for HDR signals.
 * **OLED light and backlight:** Live slider adjusting the panel luminance level for the active picture mode.
 * **Energy saving:** Quick toggles for Auto, Off, Minimum, Medium, Maximum, and Screen off energy-saving states.
+* **LG signal info:** shows LG's hidden VRR / HDMI signal info overlay on the TV, and hides it on the next press. The button is lit while the overlay is up. LG closes the overlay itself after 2 minutes. It shows only while an HDMI input is in front, and only on TVs whose software has it (not webOS 4).
 * **Sound output routing:** Switch audio output between TV Speaker, HDMI ARC, Optical, Headphone, and Bluetooth.
 * **Bluetooth device:** choose one of the headphones or speakers paired with the TV, then **Connect** or **Disconnect** it. To add a new one, use **Find devices** on the [Audio tab](audio.md#bluetooth-audio).
 

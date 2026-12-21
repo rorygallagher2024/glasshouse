@@ -118,6 +118,55 @@ console.log('Running test-updater.js ...');
   console.log('  \u2713 installUpdate and rollbackUpdate refuse while an app install runs');
 })();
 
+// The release is unpacked from memory, its server folder only (#2249).
+(function testUntarServerOnly() {
+  var fs = require('fs'), os = require('os');
+  function header(name, size, type) {
+    var h = new Buffer(512); h.fill(0);
+    h.write(name, 0, 'utf8');
+    h.write(type === '5' ? '0000755\0' : '0000644\0', 100); h.write('0000000\0', 108); h.write('0000000\0', 116);
+    h.write(('00000000000' + size.toString(8)).slice(-11) + '\0', 124);
+    h.write('00000000000\0', 136);
+    h.write('        ', 148);
+    h.write(type, 156);
+    h.write('ustar\0' + '00', 257);
+    var sum = 0;
+    for (var i = 0; i < 512; i++) sum += h[i];
+    h.write(('000000' + sum.toString(8)).slice(-6) + '\0 ', 148);
+    return h;
+  }
+  function entry(name, body, type) {
+    var data = new Buffer(body || '');
+    var pad = new Buffer((512 - data.length % 512) % 512); pad.fill(0);
+    return [header(name, data.length, type || '0'), data, pad];
+  }
+  var parts = [].concat(
+    entry('pax_global_header', '52 comment=0123456789abcdef0123456789abcdef01234567\n', 'g'),
+    entry('glasshouse-9.9.9/', '', '5'),
+    entry('glasshouse-9.9.9/docs/', '', '5'),
+    entry('glasshouse-9.9.9/docs/big.md', 'docs'),
+    entry('glasshouse-9.9.9/server/', '', '5'),
+    entry('glasshouse-9.9.9/server/tvweb.js', "var TVWEB_VERSION = '9.9.9';\n"));
+  var end = new Buffer(1024); end.fill(0);
+  var tarBuf = Buffer.concat(parts.concat([end]));
+  assert.strictEqual(updater.tarTopName(tarBuf), 'glasshouse-9.9.9');
+  assert.strictEqual(updater.tarTopName(new Buffer(0)), '');
+  var dir = path.join(os.tmpdir(), 'tvweb-untar-' + process.pid);
+  fs.mkdirSync(dir);
+  updater.untar('tar', tarBuf, dir, 'glasshouse-9.9.9', function (err) {
+    assert.ifError(err);
+    assert.ok(fs.existsSync(path.join(dir, 'glasshouse-9.9.9', 'server', 'tvweb.js')), 'the server folder');
+    assert.ok(!fs.existsSync(path.join(dir, 'glasshouse-9.9.9', 'docs')), 'and nothing else');
+    updater.untar('tar', new Buffer('not a tarball'), dir, '', function (err2) {
+      assert.ok(err2, 'a broken archive is an error');
+      // execFile, as node 0.10 has no execFileSync.
+      require('child_process').execFile('rm', ['-rf', dir], function () {
+        console.log('  \u2713 the release is unpacked from memory, its server folder only');
+      });
+    });
+  });
+})();
+
 // 100. A Homebrew Channel install with no package installer wired refuses, unless forced
 (function testHomebrewChannelBypass() {
   updater.init({
@@ -192,6 +241,14 @@ console.log('Running test-updater.js ...');
   assert.deepEqual(found.whatsNew.map(function (r) { return r.version + ' ' + r.summary; }), ['0.92.0 Second.', '0.91.0 First.']);
   assert.strictEqual(found.more, 1, 'the one without a summary is counted');
   assert.strictEqual(updater.readReleases(list, '0.92.0').whatsNew.length, 0, 'nothing new when up to date');
+  assert.deepEqual(found.recent.map(function (r) { return r.version + ' ' + r.summary; }), ['0.89.1 Installed.'],
+    'the installed release is kept with its notes');
+  var upToDate = updater.readReleases(list, '0.92.0');
+  assert.deepEqual(upToDate.recent.map(function (r) { return r.version; }), ['0.92.0', '0.91.0', '0.89.1'],
+    'up to date, the installed and earlier releases with notes are kept, a pre-release and one without notes left out');
+  assert.strictEqual(upToDate.recent[0].url, 'https://x/v0.92.0');
+  assert.deepEqual(updater.readReleases(list, '0.92.0+abc123.dirty').recent.map(function (r) { return r.version; })[0], '0.92.0',
+    'a local build of a release counts as that release');
   assert.strictEqual(updater.readReleases({ message: 'API rate limit exceeded' }, '0.89.1'), null);
   assert.strictEqual(updater.readReleases(rel('0.92.0', 'One.\n\n## Details\nx'), '0.91.0').latest, '0.92.0', 'a single release still reads');
   // Whatever GitHub sends, nothing throws, a stray tag is not the latest, and

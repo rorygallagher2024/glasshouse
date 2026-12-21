@@ -183,7 +183,14 @@ function aaudioDecoderInput(withBitrate) {
     var info = rawCodec ? names.audioCodec(rawCodec) : null;
     if (!info) continue;
     var srcLabel = codecMatch[1];
-    var chMatch = /channels=\(int\)(\d+)/.exec(srcLabel);
+    // These decoders put the codec on a working or encoded output. Only
+    // the input port can supply the source count from their graphs.
+    var channelLabel = srcLabel;
+    if (/^dec_(ddp|dtsx)_/i.test(cm[1])) {
+      var inPort = /_in0\s+\[label="in0([^"]*)"/.exec(body);
+      channelLabel = inPort ? inPort[1] : '';
+    }
+    var chMatch = /(?:^|[\s,]|\\l)channels=\(int\)(\d+)/.exec(channelLabel);
     var rateMatch = /rate=\(int\)(\d+)/.exec(srcLabel);
     var sampleRate = rateMatch ? normaliseRate(rateMatch[1]) : 0;
     var input = { codec: info.display };
@@ -592,6 +599,10 @@ function helperStatus(identity, cb) {
   });
 }
 
+function soundTestAvailable() {
+  return util.existsQuiet('/usr/palm/applications/com.webos.app.customersupport');
+}
+
 /** @returns {Object.<string, any>} */
 function build(replies, decoder) {
   var cfg = replies.config && replies.config.returnValue !== false && replies.config.configs || {};
@@ -746,7 +757,7 @@ function build(replies, decoder) {
     live: { input: liveInput, inputActive: inputActive, inputReadable: inputReadable, signal: signal, hdmi: hdmiMeta,
       output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null,
       tvDelayMs: tvDelayMs },
-    soundTestAvailable: util.existsQuiet('/usr/palm/applications/com.webos.app.customersupport')
+    soundTestAvailable: soundTestAvailable()
   };
 }
 
@@ -833,6 +844,98 @@ function setOverride(on, cb) {
   }, true);
 }
 
+// Refresh the preferred output only after a real change has had time to settle.
+var OUTPUT_SETTLE_MS = 2000;
+// Two failed or bouncing attempts within this window pause retries for a minute
+// so an unplugged or powered-off soundbar cannot cause an endless ARC loop.
+var OUTPUT_FLAP_MS = 15000;
+var OUTPUT_COOLDOWN_MS = 60000;
+var outputPreference = null;
+var outputTimer = null;
+var outputApplying = false;
+var outputRetries = 0;
+var outputLastAttempt = 0;
+var outputCooldownUntil = 0;
+
+function resetOutputBackoff() {
+  outputRetries = 0;
+  outputLastAttempt = 0;
+  outputCooldownUntil = 0;
+}
+
+function preferredMismatch() {
+  var o = outputPreference;
+  var target = o && o.config.audioOutputPreference;
+  if (!target || !o.config.allowControl) return null;
+  var snap = o.state.state.snapshot();
+  var current = snap.audio && snap.audio.output;
+  if (!snap.power || snap.power.systemOn !== true || !current || /^(unknown|unavailable|null|undefined)$/i.test(current)) return null;
+  if (o.config.audioPauseHeadphones === true && names.headphoneOutput(current)) return null;
+  return current === target || current === names.soundOutput(target).display ? null : { from: current, target: target };
+}
+
+function schedulePreferredOutput() {
+  clearTimeout(outputTimer);
+  outputTimer = null;
+  if (outputApplying || !preferredMismatch()) return;
+  var now = Date.now();
+  var delay = outputCooldownUntil > now ? Math.max(OUTPUT_SETTLE_MS, outputCooldownUntil - now) : OUTPUT_SETTLE_MS;
+  outputTimer = setTimeout(function () {
+    outputTimer = null;
+    var mismatch = preferredMismatch();
+    if (!mismatch) return;
+    var target = mismatch.target;
+    outputApplying = true;
+    outputPreference.control('soundOutput', target, function (result) {
+      outputApplying = false;
+      var doneAt = Date.now();
+      var failed = !result || !result.ok;
+      var rapid = outputLastAttempt > 0 && doneAt - outputLastAttempt < OUTPUT_FLAP_MS;
+      outputLastAttempt = doneAt;
+      if (failed || rapid) {
+        outputRetries++;
+        if (outputRetries >= 2) outputCooldownUntil = doneAt + OUTPUT_COOLDOWN_MS;
+      } else {
+        outputRetries = 1;
+        outputCooldownUntil = 0;
+      }
+      if (result && result.restored) {
+        console.log('audio: restored preferred output ' + target);
+        if (outputPreference.onRestored) outputPreference.onRestored({
+          event_type: 'restored',
+          from_output: result.fromOutput || mismatch.from,
+          to_output: names.soundOutput(target).display
+        });
+      } else if (failed) {
+        console.warn('audio: could not confirm preferred output ' + target);
+      }
+      // A new selection made during the command can still take effect.
+      if (outputPreference.config.audioOutputPreference !== target) schedulePreferredOutput();
+    }, true);
+  }, delay);
+  if (outputTimer.unref) outputTimer.unref();
+}
+
+function refreshOutputPreference() {
+  resetOutputBackoff();
+  if (outputPreference.config.audioOutputPreference) outputPreference.state.startGroup('audio');
+  schedulePreferredOutput();
+}
+
+function initOutputPreference(opts) {
+  outputPreference = opts;
+  resetOutputBackoff();
+  opts.state.state.onChange(function (ev) {
+    if (ev.group === 'power' && ev.key === 'systemOn') {
+      resetOutputBackoff();
+      schedulePreferredOutput();
+    } else if (ev.group === 'audio' && ev.key === 'output') {
+      schedulePreferredOutput();
+    }
+  });
+  refreshOutputPreference();
+}
+
 function init(opts) {
   luna = opts.luna;
   cached = opts.lunaCached;
@@ -841,4 +944,27 @@ function init(opts) {
   lastAaudioBitrate = null;
 }
 
-module.exports = { init: init, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };
+/*
+ * What add-ons are given of status(): the sound output, the link to an ARC or
+ * eARC receiver and the format sent over it, and the format coming in. No
+ * names, ports, addresses, model or firmware. Add-on API level 1
+ * (GET /api/audio/now), so its fields stay as they are.
+ */
+function summary(r) {
+  if (!r || !r.ok) return { ok: false, output: null, receiver: null, source: null };
+  var settings = r.settings || {}, live = r.live || {}, receiver = r.receiver || {};
+  var input = live.input || null, signal = live.signal || {};
+  function count(n) { return typeof n === 'number' && isFinite(n) && n > 0 ? n : null; }
+  function text(v) { return typeof v === 'string' && v ? v : null; }
+  return {
+    ok: true,
+    output: settings.soundOutput ? { id: String(settings.soundOutput), name: text(r.outputName) } : null,
+    receiver: { link: text(receiver.link) || 'unknown', format: text(live.output) },
+    source: input && input.codec ? {
+      codec: text(input.codec), immersive: text(input.immersive),
+      sampleRate: count(input.sampleRate) || count(signal.sampleRate), channels: count(signal.channels)
+    } : null
+  };
+}
+
+module.exports = { summary: summary, init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };

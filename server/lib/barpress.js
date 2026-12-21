@@ -34,7 +34,7 @@
 
 var monotonicMs = require('./util').monotonicMs;
 
-var APPS = { 'com.tvweb.homebar': true, 'com.tvweb.habar': true };
+var APPS = { 'com.tvweb.homebar': true, 'com.tvweb.habar': true, 'com.tvweb.settingsbar': true };
 // After the press: about when a page preloaded after a close is loading, and
 // past it. A press later than that would surprise.
 var RETRY_AT_MS = [700, 1500, 2500];
@@ -152,11 +152,16 @@ function waiting(app) {
   return own(pending, app) ? pending[app].press : null;
 }
 
+function anyShown() {
+  return Object.keys(shown).length > 0;
+}
+
 module.exports = {
   init: init,
   pressed: pressed,
   seen: seen,
   closed: closed,
   exited: exited,
-  waiting: waiting
+  waiting: waiting,
+  anyShown: anyShown
 };

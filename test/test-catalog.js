@@ -240,6 +240,21 @@ function run(steps, i) {
 
 run([
   function (next) {
+    // An extra catalog cannot supply an official download missing from the default one.
+    var extra = 'https://example.test/catalog.json';
+    cfg.community = { catalogs: [extra] };
+    jsonMap[extra] = { items: ['prism-3d', 'meridian', 'solstice', 'another'].map(function (id) {
+      var entry = JSON.parse(JSON.stringify(jsonMap[CAT_URL].items[1]));
+      entry.id = id;
+      return entry;
+    }) };
+    catalog.list({ kind: 'launcher' }, function (r) {
+      assert.strictEqual(r.items.map(function (item) { return item.id; }).sort().join(), 'another,neon-home');
+      delete cfg.community;
+      next();
+    });
+  },
+  function (next) {
     catalog.list({ kind: 'screensaver' }, function (r) {
       assert.strictEqual(r.ok, true);
       assert.strictEqual(r.items.length, 1);
@@ -325,6 +340,17 @@ run([
     });
   },
   function (next) {
+    var url = 'https://example.test/meridian.zip';
+    dlMap[url] = launcherZip;
+    catalog.installFromUrl('launcher', url, function (r) {
+      assert.strictEqual(r.localId, 'community-custom-meridian', r.error);
+      catalog.remove('launcher', 'custom-meridian', function (removed) {
+        assert.strictEqual(removed.ok, true);
+        next();
+      });
+    });
+  },
+  function (next) {
     // Unlisted GitHub repository URL validates QML and installs when sideloading is on.
     var badZipUrl = 'https://example.test/bad-qml.zip';
     dlMap[badZipUrl] = badQmlZip;
@@ -390,6 +416,74 @@ run([
         assert.ok(/safety/i.test(r.error), r.error);
         console.log('  ✓ refuses revoked installs and surfaces revocation warnings');
         next();
+      });
+    });
+  },
+  function (next) {
+    // Compatibility requirements hide unsupported entries from the catalog and
+    // refuse direct installs, while keeping already-installed items visible.
+    jsonMap[CAT_URL].items.push({
+      id: 'webgl2-home', kind: 'launcher',
+      name: { en: 'WebGL2 Home' }, description: { en: 'Needs webOS 5' },
+      author: 'Carol', license: 'MIT', version: '1.0.0',
+      sourceUrl: 'https://github.com/example/webgl2-home',
+      downloadUrl: LAUNCHER_URL, sha256: sha256Hex(launcherZip), size: launcherZip.length,
+      requires: { webos: 5 }
+    });
+    jsonMap[CAT_URL].items.push({
+      id: 'music-vis', kind: 'screensaver',
+      name: { en: 'Music Vis' }, description: { en: 'Needs audio capture' },
+      author: 'Dave', license: 'MIT', version: '1.0.0',
+      sourceUrl: 'https://github.com/example/music-vis',
+      downloadUrl: PIGS_URL, sha256: sha256Hex(saverV1Zip), size: saverV1Zip.length,
+      requires: { audio: true }
+    });
+    var audioAvailable = false;
+    var audioMock = { available: function () { return audioAvailable; } };
+    function reinit(ver) {
+      catalog.init({
+        config: cfg,
+        fetch: fetchMock,
+        screensavers: screensavers,
+        homeLauncher: homeLauncher,
+        nosignal: nosignal,
+        audioLevels: audioMock,
+        webosVersion: ver,
+        stateDir: stateDir,
+        userSaversDir: userSaversDir,
+        userNoSignalsDir: userNoSignalsDir,
+        now: function () { return nowMs; }
+      });
+    }
+    reinit('4.4.0');
+    catalog.list({ refresh: true }, function (l4) {
+      assert.strictEqual(l4.items.filter(function (x) { return x.id === 'webgl2-home'; }).length, 0);
+      assert.strictEqual(l4.items.filter(function (x) { return x.id === 'music-vis'; }).length, 0);
+      catalog.installFromCatalog('launcher', 'webgl2-home', function (r1) {
+        assert.strictEqual(r1.ok, false);
+        assert.ok(/webOS 5/.test(r1.error), r1.error);
+        catalog.installFromCatalog('screensaver', 'music-vis', function (r2) {
+          assert.strictEqual(r2.ok, false);
+          assert.ok(/audio/i.test(r2.error), r2.error);
+          // On webOS 5+ with audio capture, both appear.
+          audioAvailable = true;
+          reinit('5.4.0');
+          catalog.list({ refresh: true }, function (l5) {
+            assert.strictEqual(l5.items.filter(function (x) { return x.id === 'webgl2-home'; }).length, 1);
+            assert.strictEqual(l5.items.filter(function (x) { return x.id === 'music-vis'; }).length, 1);
+            // An already-installed item remains listed even if requirements no longer match.
+            catalog.installFromCatalog('launcher', 'webgl2-home', function (r3) {
+              assert.strictEqual(r3.ok, true, r3.error);
+              reinit('4.4.0');
+              catalog.list({ kind: 'launcher', refresh: true }, function (lInstalled) {
+                var kept = lInstalled.items.filter(function (x) { return x.id === 'webgl2-home'; })[0];
+                assert.ok(kept && kept.installed, 'installed item should stay visible');
+                console.log('  ✓ filters catalog entries by requires.webos and requires.audio');
+                next();
+              });
+            });
+          });
+        });
       });
     });
   }

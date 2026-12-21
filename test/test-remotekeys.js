@@ -25,7 +25,7 @@ fs.mkdirSync(stateDir);
 fs.mkdirSync(filtersDir);
 // A TV's filters name Netflix, Prime Video, the Movies button, Guide and two
 // colour keys (as webOS 4 names only Yellow and Blue); no Disney+ key.
-fs.writeFileSync(path.join(filtersDir, 'systemUi.js'), 'case Qt.Key_Super_L: case WebOS.Key_webOS_Yellow: case WebOS.Key_webOS_Blue:');
+fs.writeFileSync(path.join(filtersDir, 'systemUi.js'), 'case Qt.Key_Super_L: case WebOS.Key_webOS_Yellow: case WebOS.Key_webOS_Blue: case WebOS.Key_webOS_Recent:');
 fs.writeFileSync(path.join(filtersDir, 'appLaunch.js'), 'case WebOS.Key_webOS_Netflix: case WebOS.Key_webOS_Amazon: case WebOS.Key_webOS_USP: case WebOS.Key_webOS_TVGuide:');
 fs.writeFileSync(path.join(filtersDir, 'notes.txt'), 'WebOS.Key_webOS_Disneyplus');
 
@@ -72,7 +72,10 @@ function luna(uri, params, cb) {
   }
   process.nextTick(function () { cb(r); });
 }
-rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir });
+// Screenshots, off until switched on (lib/screenshots.js).
+var shotsOn = false;
+rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+          screenshots: function () { return shotsOn; } });
 
 function exists(p) { try { fs.statSync(p); return true; } catch (e) { return false; } }
 
@@ -170,13 +173,13 @@ function guard(fn) {
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
     assert.strictEqual(r.supported, true);
-    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'guide', 'red', 'green', 'yellow', 'blue',
+    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'recent', 'guide', 'red', 'green', 'yellow', 'blue',
       'kbdF1', 'kbdF2', 'kbdF3', 'kbdF4', 'kbdF5', 'kbdF6', 'kbdF7', 'kbdF8', 'kbdF9', 'kbdF10', 'kbdF11', 'kbdF12']);
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
       ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
-       'media:volumeUp', 'media:volumeDown', 'media:mute',
+       'media:volumeUp', 'media:volumeDown', 'media:mute', 'media:red', 'media:green', 'media:yellow', 'media:blue',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);
     console.log('  ✓ only the keys the TV\'s filters name are offered, each as LG has it, with the media controls, inputs, Home and apps a key can open');
@@ -255,7 +258,7 @@ step(function (next) {
 
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
-    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'nothing:',
+    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'lg:', 'nothing:',
       'lg:', 'lg:', 'lg:', 'lg:',
       'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:']);
     assert.strictEqual(r.inChain, true);
@@ -304,6 +307,14 @@ step(function (next) {
         f.handle(1004, true, true);
         f.handle(1004, false, false);
         assert.deepEqual(keyCodes(f).slice(5), [28]);
+        // Colour key target (#2164): sends evdev code (398-401) and passes the injected key through once
+        // even when that colour key itself is remapped.
+        f.tell({ keys: { amazon: 'media:red', red: 'media:blue' } });
+        assert.strictEqual(f.handle(1002, true, false), 'accepted');
+        assert.deepEqual(keyCodes(f).slice(6), [398]);
+        assert.strictEqual(f.handle(1004, true, false), 'next');
+        assert.strictEqual(f.handle(1004, false, false), 'next');
+        assert.deepEqual(keyCodes(f).slice(6), [398]);
         rk.getRemoteKeys(guard(function (r) {
           var red = r.keys.filter(function (k) { return k.key === 'red'; })[0];
           assert.strictEqual(red.action, 'open');
@@ -686,6 +697,53 @@ step(function (next) {
   }));
 });
 
+step(function (next) {
+  var captures = [], watching = false, keyTablePath = path.join(stateDir, 'capture-keys');
+  fs.writeFileSync(keyTablePath, '<IR_KEY_GUIDE> = 370; // Qt::Key_webOS_TVGuide=0x01200039\n');
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, keyTablePath: keyTablePath,
+    screenshots: function () { return shotsOn; },
+    takeScreenshot: function (id) { captures.push(id); },
+    watchScreenshotKeys: function (on) { watching = on; }
+  });
+  rk.getRemoteKeys(guard(function (off) {
+    assert.strictEqual(off.choices.some(function (c) { return c.kind === 'capture'; }), false);
+    shotsOn = true;
+    var red = 'capture:DISPLAY:1920x1080', guide = 'capture:VIDEO:960x540';
+    rk.setRemoteKey('red', 'open', 'capture:DISPLAY:1280x720', guard(function (invalid) {
+      assert.strictEqual(invalid.ok, false);
+      rk.setRemoteKey('red', 'open', red, guard(function (set) {
+        assert.strictEqual(set.ok, true);
+        assert.strictEqual(watching, true);
+        assert.strictEqual(JSON.parse(fs.readFileSync(MAP, 'utf8')).keys.red, red);
+        var f = loadFilter();
+        assert.strictEqual(f.handle(1004, true, false), 'accepted');
+        assert.deepEqual(f.sent, [], 'the compositor consumes the mapping without capturing');
+        rk.handleScreenshotKey(401);
+        rk.handleScreenshotKey(398);
+        assert.deepEqual(captures, [red], 'reuse the existing mapping for the color key');
+        rk.setRemoteKey('guide', 'open', guide, guard(function (setGuide) {
+          assert.strictEqual(setGuide.ok, true);
+          rk.handleScreenshotKey(362);
+          assert.deepEqual(captures, [red, guide], 'reuse the LG key table for other buttons');
+          shotsOn = false;
+          rk.screenshotsChanged(false, guard(function (disabled) {
+            assert.strictEqual(disabled.ok, true);
+            assert.strictEqual(watching, false);
+            rk.handleScreenshotKey(398);
+            assert.deepEqual(captures, [red, guide]);
+            var savedKeys = JSON.parse(fs.readFileSync(MAP, 'utf8')).keys;
+            assert.strictEqual(savedKeys.red, undefined);
+            assert.strictEqual(savedKeys.guide, undefined);
+            fs.unlinkSync(keyTablePath);
+            console.log('  ✓ physical screenshot bindings use evdev codes, consume the mapped key and stop when switched off');
+            next();
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
 // #1088: with MQTT on, a key whose presses Home Assistant receives can be set
 // to send them there; the filter keeps it from the TV and opens nothing.
 step(function (next) {
@@ -717,6 +775,35 @@ step(function (next) {
         }));
       }));
     }));
+  }));
+});
+
+// A key can open LG's signal info overlay (tvhotkey, "freesync-info"), once on the press.
+step(function (next) {
+  // Not offered where the hotkey app has no signal info, as on webOS 4.
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir, signalInfo: function () { return false; } });
+  rk.getRemoteKeys(guard(function (r) {
+    assert.ok(!r.choices.some(function (c) { return c.id === 'action:signalInfo'; }), 'not offered without the overlay');
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir, signalInfo: function () { return true; } });
+  rk.getRemoteKeys(guard(function (r2) {
+    assert.ok(r2.choices.some(function (c) { return c.id === 'action:signalInfo'; }), 'offered with it');
+  rk.setRemoteKey('red', 'open', 'action:signalInfo', guard(function (s) {
+    assert.strictEqual(s.ok, true);
+    var f = loadFilter();
+    var before = f.launched.length;
+    assert.strictEqual(f.handle(1004, true, false), 'accepted');
+    assert.strictEqual(f.handle(1004, true, true), 'accepted');
+    assert.strictEqual(f.handle(1004, false, false), 'accepted');
+    assert.strictEqual(f.launched.length, before + 1, 'once, on the press');
+    var last = f.launched[before];
+    assert.strictEqual(last.id, 'com.webos.app.tvhotkey');
+    assert.deepEqual(JSON.parse(last.params), { activateType: 'freesync-info' });
+    rk.setRemoteKey('red', 'lg', '', guard(function () {
+      console.log('  ✓ a key can open LG\'s signal info overlay, offered only where the TV has it');
+      next();
+    }));
+  }));
+  }));
   }));
 });
 
@@ -790,6 +877,10 @@ step(function (next) {
       assert.strictEqual(prepared, 2);
       assert.strictEqual(tv.keys.guideApp, 'com.tvweb.home', 'the filter is told which app');
       var f = loadFilter();
+      var active = loadFilter(null, { global: { isForegroundApp: function (id) { return id === 'com.tvweb.iptv'; } } });
+      active.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
+      active.handle(1003, true, false);
+      assert.strictEqual(active.launched[0].id, 'com.tvweb.iptv');
       f.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
       f.handle(1003, true, false);
       assert.strictEqual(f.launched[0].id, 'com.tvweb.home', 'Home\'s app, not the Home key\'s Glasshouse Bar');
@@ -1265,6 +1356,27 @@ step(function (next) {
   }));
 });
 
+['blue', 'recent'].forEach(function (key) {
+  step(function (next) {
+    rk.setRemoteKey(key, 'open', 'action:appSwitcher', guard(function (r) {
+      assert.ok(r.ok, r.error);
+      var f = loadFilter(null, { WebOS: { Key_webOS_Blue: 2005, Key_webOS_Recent: 2006 } });
+      var code = key === 'blue' ? 2005 : 2006;
+      f.handle(code, true, false);
+      f.handle(code, true, true);
+      f.handle(code, false, false);
+      assert.strictEqual(f.launched.length, 1);
+      assert.strictEqual(f.launched[0].id, 'com.tvweb.inputbar');
+      assert.strictEqual(JSON.parse(f.launched[0].params).glasshouse, 'switcher');
+      rk.setRemoteKey(key, 'lg', '', guard(function (reset) {
+        assert.ok(reset.ok);
+        assert.ok(rk.opensInputBar());
+        next();
+      }));
+    }));
+  });
+});
+
 step(function (next) {
   var front = false, focusKeys = [];
   var f = loadFilter(null, {
@@ -1550,6 +1662,36 @@ step(function (next) {
               }));
             }));
           }));
+        }));
+      }));
+    }));
+  }));
+});
+
+// Without LG's CEC log (webOS 4 on a B8, webOS 5 on a CX) there is no sound system level to show:
+// the setting is not offered, cannot be switched on, and one stored as on does nothing.
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  var log = true;
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+    cecLog: function () { return log; },
+    inputBarAllowed: function () { return bar.allowed; },
+    inputBarApp: function (action, cb) { process.nextTick(function () { cb({ ok: true }); }); },
+    onInputBarKey: function () {} });
+  rk.setSpeakerVolumeBar(true, guard(function (on) {
+    assert.ok(on.ok, on.error);
+    log = false;
+    assert.strictEqual(rk.speakerBarOn(), false, 'stored as on, it does nothing without the log');
+    rk.getRemoteKeys(guard(function (r) {
+      assert.strictEqual(r.speakerBarOffered, false, 'not offered');
+      rk.setSpeakerVolumeBar(true, guard(function (refused) {
+        assert.strictEqual(refused.ok, false, 'nor switched on');
+        log = true;
+        rk.setSpeakerVolumeBar(false, guard(function (off) {
+          assert.ok(off.ok, off.error);
+          console.log('  ✓ without LG\'s CEC log the sound system\'s volume is not offered, cannot be switched on, and does nothing if stored as on');
+          next();
         }));
       }));
     }));
@@ -1917,13 +2059,13 @@ step(function (next) {
 // them; one that is set is taken and opens what it is set to.
 step(function (next) {
   var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote'];
+  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList'];
   fs.writeFileSync(plugin, 'x\u0000' + KEYS_SRC.map(function (n) { return 'Key_webOS_' + n; }).join('\u0000') + '\u0000');
   var numbers = path.join(filtersDir, 'numbers.js');
   rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
   rk.getRemoteKeys(guard(function (r) {
     var keys = r.keys.map(function (k) { return k.key; });
-    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
+    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
     assert.ok(keys.indexOf('num1') === -1, 'no number keys where LG\'s filters do not handle them');
     fs.writeFileSync(numbers, 'if (key >= Qt.Key_1 && key <= Qt.Key_9 || key === Qt.Key_0) {}');
     rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });

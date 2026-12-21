@@ -1,5 +1,5 @@
 site_name: Glasshouse
-site_description: A dashboard, privacy controls and Home Assistant bridge for rooted LG webOS TVs.
+site_description: Local control, customisation, privacy and smart home integration for rooted LG webOS TVs.
 site_url: https://rorygallagher2024.github.io/glasshouse/
 repo_url: https://github.com/rorygallagher2024/glasshouse
 repo_name: glasshouse
@@ -54,6 +54,7 @@ nav:
       - Inputs: dashboard/inputs.md
       - Remote: dashboard/remote.md
       - Apps: dashboard/apps.md
+      - Add-ons: dashboard/addons.md
       - Ambient Light: dashboard/ambient-light.md
       - Privacy: dashboard/privacy.md
       - OLED Care: dashboard/oled-care.md
@@ -87,7 +88,10 @@ nav:
       - Log forwarding (syslog): syslog.md
       - Experimental features: experimental.md
   - Development:
+      - Roadmap: ROADMAP.md
       - Contributing: CONTRIBUTING.md
+      - Glasshouse design language: development/design-language.md
+      - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
@@ -101,11 +105,13 @@ nav:
           - LG UA73 (55UA73006LA): development/tv-specs/ua73.md
           - LG NU80 (43NU800BPSC): development/tv-specs/nu80.md
       - Testing and CI: development/testing.md
+      - Home performance baseline: development/performance.md
       - TV research: development/TV-RESEARCH.md
       - Screen saver design: development/SCREENSAVER-DESIGN.md
       - Writing a screen saver: development/WRITING-SCREENSAVERS.md
       - Writing a No Signal screen: development/WRITING-NOSIGNAL.md
       - Writing a launcher: development/WRITING-LAUNCHERS.md
+      - Writing an add-on: development/WRITING-ADDONS.md
       - Translating the dashboards: STRINGS.md
 
 # Kept until the Homebrew Channel listing is live (webosbrew/apps-repo#261).

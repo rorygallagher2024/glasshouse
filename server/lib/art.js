@@ -56,7 +56,9 @@ var PICK_TRIES = 5;
 var SECONDS = [30, 60, 120, 300, 600, 900, 1800, 3600];
 var FITS = ['fit', 'fill'];
 var CAPTIONS = ['brief', 'always', 'off'];
-var DEFAULTS = { mine: true, collections: [], folders: [], seconds: 600, fit: 'fit', caption: 'brief' };
+var DEFAULTS = { mine: true, fileNames: false, collections: [], folders: [], seconds: 600, fit: 'fit', caption: 'brief' };
+// A label of the owner's own, kept beside its picture as <id>.json: as long as a collection's.
+var LABEL_LIMITS = { title: 200, artist: 120, date: 60 };
 
 var CLEVELAND_API = 'https://openaccess-api.clevelandart.org/api/artworks/';
 var CLEVELAND_CDN = /^https:\/\/openaccess-cdn\.clevelandart\.org\/[A-Za-z0-9._\/-]+\.jpg$/;
@@ -157,6 +159,7 @@ var totals = {};          // department -> how many works the query has
 var filling = false, lastError = '', uploading = false;
 var turn = 0;             // alternates between the owner's own and the collections
 var deck = [];            // the owner's own, shuffled, still to show
+var labels = {};          // the owner's own that have a label: id -> { title, artist, date }
 var downloadFn = function (url, file, cb) { fetchMod.download(url, file, {}, cb); };
 var getJsonFn = fetchMod.getJson;
 var freeFn = function (dir, cb) {
@@ -177,6 +180,7 @@ function readSettings(raw) {
   var s = copy(DEFAULTS);
   if (!raw || typeof raw !== 'object') return s;
   if (typeof raw.mine === 'boolean') s.mine = raw.mine;
+  if (typeof raw.fileNames === 'boolean') s.fileNames = raw.fileNames;
   if (Array.isArray(raw.collections)) {
     s.collections = raw.collections.filter(function (id, i, all) {
       return collectionById(id) && all.indexOf(id) === i;
@@ -241,6 +245,7 @@ function init(opts) {
   var raw = null;
   try { raw = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch (e) {}
   settings = readSettings(raw);
+  labels = readLabels();
   readQueue();
 }
 
@@ -286,14 +291,68 @@ function pictures() {
     .sort();
 }
 
+/*
+ * A label as kept: its title, artist and date on one line each, cut to their
+ * lengths, or null where all three are empty, as a picture shows none then.
+ */
+function readLabel(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  var label = {}, any = false;
+  Object.keys(LABEL_LIMITS).forEach(function (k) {
+    label[k] = typeof raw[k] === 'string' ? raw[k].replace(/\s+/g, ' ').trim().slice(0, LABEL_LIMITS[k]) : '';
+    if (label[k]) any = true;
+  });
+  return any ? label : null;
+}
+
+function labelFile(id) { return path.join(uploadsDir, id + '.json'); }
+
+function readLabels() {
+  var found = {};
+  pictures().forEach(function (id) {
+    var label = null;
+    try { label = readLabel(JSON.parse(fs.readFileSync(labelFile(id), 'utf8'))); } catch (e) {}
+    if (label) found[id] = label;
+  });
+  return found;
+}
+
+function dropLabel(id) {
+  try { fs.unlinkSync(labelFile(id)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  delete labels[id];
+}
+
+// A file name's date at its end: ", 1889", ", c. 1503-1519" or " (1889)".
+var NAME_DATE = '(?:(?:c\\.|ca\\.|circa)\\s*)?\\d{3,4}(?:\\s*[-\u2013]\\s*\\d{2,4})?';
+var NAME_ENDS_IN_DATE = new RegExp('^(.+?)(?:,\\s*(' + NAME_DATE + ')|\\s*\\((' + NAME_DATE + ')\\))$', 'i');
+
+/*
+ * A picture's label from its file's name: "Vincent van Gogh - The Starry
+ * Night, 1889.jpg" gives all three, "The Starry Night.jpg" the title alone.
+ */
+function nameLabel(name) {
+  var words = String(name || '').slice(0, 300).replace(/\.[a-z0-9]{1,5}$/i, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  var label = { title: words, artist: '', date: '' };
+  var byWhom = /^(.+?)\s+[-\u2013\u2014]\s+(.+)$/.exec(words);
+  if (byWhom) { label.artist = byWhom[1]; label.title = byWhom[2]; }
+  var when = NAME_ENDS_IN_DATE.exec(label.title);
+  if (when) { label.title = when[1]; label.date = when[2] || when[3]; }
+  return readLabel(label);
+}
+
 /**
- * For the dashboard: the settings, the owner's pictures and the collections.
+ * For the dashboard: the settings, the owner's pictures and their labels, and
+ * the collections.
  */
 function status() {
+  var mine = pictures();
+  var mineLabels = {};
+  mine.forEach(function (id) { if (labels[id]) mineLabels[id] = labels[id]; });
   return {
     ok: true,
     settings: copy(settings),
-    pictures: pictures(),
+    pictures: mine,
+    labels: mineLabels,
     maxPictures: MAX_PICTURES,
     uploading: uploading,
     secondChoices: SECONDS.slice(),
@@ -313,7 +372,7 @@ function status() {
 function save(patch, cb) {
   if (!patch || typeof patch !== 'object') return cb({ ok: false, error: 'settings must be an object' });
   var next = copy(settings);
-  ['mine', 'collections', 'seconds', 'fit', 'caption'].forEach(function (k) {
+  ['mine', 'fileNames', 'collections', 'seconds', 'fit', 'caption'].forEach(function (k) {
     if (Object.prototype.hasOwnProperty.call(patch, k)) next[k] = patch[k];
   });
   var read = readSettings(next);
@@ -407,15 +466,17 @@ function newPictureId() {
 
 /*
  * One more picture of the owner's own, a JPEG the browser made at 1920 x 1080
- * or less, under a name made here.
+ * or less, under a name made here. name is the file's name as picked, its
+ * label where the owner asks for labels from file names.
  */
-function upload(req, cb) {
+function upload(req, name, cb) {
   function refused(text, code) { cb({ ok: false, error: text, status: code || 400 }); }
   if (uploading) return refused(msg('srv.art.uploading', 'Wait for the last picture to finish uploading.'), 409);
   if (pictures().length >= MAX_PICTURES) {
     return refused(msg('srv.art.full', 'The picture frame holds {max} of your pictures. Remove one to add another.', { max: MAX_PICTURES }), 409);
   }
   uploading = true;
+  var label = settings.fileNames ? nameLabel(name) : null;
   function finish(text, code) {
     uploading = false;
     if (text) return refused(text, code);
@@ -433,11 +494,15 @@ function upload(req, cb) {
       if (free === null || free < buf.length + 20 * 1024 * 1024) {
         return finish(msg('srv.art.space', 'The TV does not have enough free space for the picture.'), 507);
       }
-      var file = path.join(uploadsDir, newPictureId() + '.jpg'), staging = file + '.part';
+      var id = newPictureId();
+      var file = path.join(uploadsDir, id + '.jpg'), staging = file + '.part';
       fs.writeFile(staging, buf, { mode: parseInt('600', 8) }, function (err) {
         if (err) { util.unlinkQuiet(staging); return finish(err.message, 500); }
+        // The label before the picture, so the picture never shows without it.
+        try { if (label) { util.writeJsonAtomic(labelFile(id), label); labels[id] = label; } }
+        catch (e) { util.unlinkQuiet(staging); return finish(e.message, 500); }
         fs.rename(staging, file, function (err2) {
-          if (err2) util.unlinkQuiet(staging);
+          if (err2) { util.unlinkQuiet(staging); util.unlinkQuiet(labelFile(id)); delete labels[id]; }
           finish(err2 && err2.message, err2 ? 500 : null);
         });
       });
@@ -453,9 +518,30 @@ function remove(id, cb) {
   try {
     (id !== undefined ? [id] : all).forEach(function (one) {
       try { fs.unlinkSync(path.join(uploadsDir, one + '.jpg')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+      dropLabel(one);
     });
   } catch (e) { return cb({ ok: false, error: e.message }); }
   deck = [];
+  cb(status());
+}
+
+/*
+ * One of the owner's pictures given a label: { title, artist, date }, each
+ * optional. With all three empty it has none again.
+ */
+function setLabel(id, raw, cb) {
+  if (pictures().indexOf(id) === -1) return cb({ ok: false, error: 'unknown picture' });
+  var parts = Object.keys(LABEL_LIMITS);
+  if (!raw || typeof raw !== 'object' || parts.some(function (k) { return raw[k] !== undefined && typeof raw[k] !== 'string'; })) {
+    return cb({ ok: false, error: 'invalid label' });
+  }
+  var label = readLabel(raw);
+  try {
+    if (!label) dropLabel(id);
+    else { util.writeJsonAtomic(labelFile(id), label); labels[id] = label; }
+  } catch (e) { return cb({ ok: false, error: e.message }); }
+  // Previous goes back to it with its new label.
+  history.forEach(function (h) { if (h.id === 'p-' + id) h.info = label; });
   cb(status());
 }
 
@@ -1008,7 +1094,8 @@ function nextOwn() {
   if (!all.length) return null;
   deck = deck.filter(function (id) { return all.indexOf(id) !== -1; });
   if (!deck.length) deck = shuffled(all);
-  return { id: 'p-' + deck.shift(), info: null };
+  var id = deck.shift();
+  return { id: 'p-' + id, info: labels[id] || null };
 }
 
 function nextCollection() {
@@ -1145,6 +1232,8 @@ module.exports = {
   save: save,
   upload: upload,
   remove: remove,
+  setLabel: setLabel,
+  nameLabel: nameLabel,
   image: image,
   next: next,
   go: go,

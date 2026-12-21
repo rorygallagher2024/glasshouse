@@ -702,7 +702,7 @@ function saverCatalog() { return saverCache || scanSavers(); }
 
 function savers() {
   return saverCatalog().list.map(function (e) {
-    return { id: e.id, saver: e.saver, label: e.label, preview: '/assets/screensaver-previews/' + e.saver + '.jpg' };
+    return { id: e.id, saver: e.saver, label: e.label, preview: '/assets/screensaver-previews/' + e.saver + '.webp' };
   });
 }
 

@@ -408,7 +408,15 @@ step('the TV\'s own volume: a dial or slim bar in LG\'s bar\'s place only while 
   var flat = qml.replace(/\n/g, ' ');
   assert.ok(/objectName: "glasshouseVolumeDial"/.test(qml) && /objectName: "glasshouseVolumeSlim"/.test(qml), 'both looks are drawn');
   assert.ok(/visible: bar\.mode === "dial"/.test(qml) && /visible: bar\.mode === "slim"/.test(qml));
-  assert.ok(/volumeStyle !== "lg" && audio !== null && volumeBar !== null && volumeBar\.volumeBarVisible === true/.test(flat), 'only while LG\'s own bar shows a level');
+  assert.ok(/volumeStyle !== "lg" && audio !== null && volumeBar !== null && lgBarShowsLevel\(\)/.test(flat), 'only while LG\'s own bar shows a level');
+  // webOS 9 and 10 give it on LG's bar; webOS 5 (a CX, 5.6.2) only on its inner indicator, from exterior and the partial view.
+  var body = /function lgBarShowsLevel\(\) \{([\s\S]*?)\n {4}\}/.exec(qml)[1];
+  var shows = new Function('volumeBar', body);
+  assert.strictEqual(shows({ volumeBarVisible: true, exterior: true }), true, 'LG\'s own answer where it has one');
+  assert.strictEqual(shows({ volumeBarVisible: false }), false);
+  assert.strictEqual(shows({ exterior: false, partialViewState: false }), true, 'webOS 5: the TV\'s own speakers');
+  assert.strictEqual(shows({ exterior: true, partialViewState: false }), false, 'webOS 5: a sound system over ARC or optical');
+  assert.strictEqual(shows({ exterior: false, partialViewState: true }), false, 'webOS 5: the partial view');
   assert.ok(/audio\.muted !== true && audio\.disabled !== true/.test(flat), 'LG keeps its mute and not-controllable icons');
   assert.ok(/show\(audio\.volume, volumeStyle, "tv", audio\.volumeMax\)/.test(flat), 'the level and maximum are LG\'s');
   assert.ok(/onVolumeChanged: bar\.tvChanged\(\); onMutedChanged: bar\.tvChanged\(\)/.test(qml), 'it follows each change while open');

@@ -9,12 +9,15 @@
  * Strict ES5: runs on node 0.12.
  */
 var msg = require('./say').msg;
+var fs = require('fs');
+var path = require('path');
 var http = require('http');
 var https = require('https');
 var url = require('url');
 var crypto = require('crypto');
 var zlib = require('zlib');
 var allocBuffer = require('./util').allocBuffer;
+var tlsCurves = require('./util').tlsCurves;
 
 var TIMEOUT_MS = 5000;
 var LIST_TIMEOUT_MS = 8000;
@@ -89,8 +92,11 @@ var wsCalls = {};
 var WS_CALL_MS = 10000;
 
 function init(opts) {
-  areaCache = null;
   opts = opts || {};
+  areaCache = null;
+  areaWaiting = null;
+  refusedFile = opts.stateDir ? path.join(opts.stateDir, 'ha-areas-refused.json') : '';
+  areaRefused = readRefusal();
   var ha = (opts.config && opts.config.homeAssistant) || {};
   cfg = {
     enabled: ha.enabled !== false,
@@ -180,10 +186,13 @@ function requestHaJson(targetUrl, token, opts, cb) {
   var answered = false;
   var startedAt = Date.now();
 
-  function fail(error, tooLarge) {
+  function fail(error, tooLarge, status) {
     if (answered) return;
     answered = true;
-    cb(tooLarge ? { ok: false, error: error, tooLarge: true } : { ok: false, error: error });
+    var out = { ok: false, error: error };
+    if (tooLarge) out.tooLarge = true;
+    if (status) out.status = status;
+    cb(out);
   }
 
   var method = (opts && opts.method) || 'GET';
@@ -205,7 +214,10 @@ function requestHaJson(targetUrl, token, opts, cb) {
     method: method,
     headers: headers
   };
-  if (isHttps) reqOpts.rejectUnauthorized = verifyTls;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = verifyTls;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
 
   var req = lib.request(reqOpts, function (res) {
     var chunks = [];
@@ -226,7 +238,8 @@ function requestHaJson(targetUrl, token, opts, cb) {
           ? 'Home Assistant refused the token (401)'
           : (res.statusCode === 404 && opts && opts.entityId)
             ? 'no entity ' + opts.entityId + ' (404)'
-            : 'Home Assistant answered ' + res.statusCode + (opts && opts.entityId ? ' for ' + opts.entityId : ''));
+            : 'Home Assistant answered ' + res.statusCode + (opts && opts.entityId ? ' for ' + opts.entityId : ''),
+          false, res.statusCode);
       }
       if (bytes > maxBytes) return fail(label + ' answered more than ' + maxBytes + ' bytes', true);
       var body;
@@ -262,7 +275,7 @@ function requestHaJson(targetUrl, token, opts, cb) {
  * The doorbell of the first install measured (a UniFi G4 Doorbell Pro) sent
  * 2 frames a second of about 108 KB, its first byte 0.1 s after the request.
  */
-function streamCamera(entityId, req, res, cb) {
+function streamCamera(entityId, req, res, cb, onFrame) {
   cb = cb || function () {};
   if (!configured()) {
     res.writeHead(503, { 'Content-Type': 'text/plain' });
@@ -282,7 +295,10 @@ function streamCamera(entityId, req, res, cb) {
     method: 'GET',
     headers: { 'Authorization': 'Bearer ' + cfg.token }
   };
-  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
   function fail(code, text) {
     if (done) return;
     done = true;
@@ -301,10 +317,27 @@ function streamCamera(entityId, req, res, cb) {
     }
     done = true;
     upstream.setTimeout(0);
+    var ct = String(up.headers['content-type'] || 'multipart/x-mixed-replace');
     res.writeHead(200, {
-      'Content-Type': up.headers['content-type'] || 'multipart/x-mixed-replace',
+      'Content-Type': ct,
       'Cache-Control': 'no-store'
     });
+    if (typeof onFrame === 'function') {
+      var bm = /boundary=([^;\s]+)/i.exec(ct);
+      var boundary = bm ? bm[1].replace(/^"|"$/g, '') : '';
+      if (boundary) {
+        var tail = '';
+        up.on('data', function (chunk) {
+          var text = tail + chunk.toString('binary');
+          var idx = 0;
+          while ((idx = text.indexOf(boundary, idx)) !== -1) {
+            onFrame();
+            idx += boundary.length;
+          }
+          tail = text.length > boundary.length ? text.slice(text.length - boundary.length) : text;
+        });
+      }
+    }
     piped = up;
     up.pipe(res);
     cb('');
@@ -469,7 +502,7 @@ function assistRun(options, onEvent) {
     }, WS_CALL_MS)
   };
   if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
-  var run = { id: id, type: 'assist_pipeline/run', start_stage: 'stt', end_stage: 'intent',
+  var run = { id: id, type: 'assist_pipeline/run', start_stage: 'stt', end_stage: options.tts ? 'tts' : 'intent',
     input: { sample_rate: options.sampleRate || 16000 }, timeout: options.timeoutSec || 30 };
   if (options.conversationId) run.conversation_id = options.conversationId;
   if (options.pipeline) run.pipeline = options.pipeline;
@@ -508,11 +541,23 @@ function assistPipelines(cb) {
     var list = result && Array.isArray(result.pipelines) ? result.pipelines : [];
     cb('', {
       pipelines: list.filter(function (pl) { return pl && typeof pl.id === 'string'; }).map(function (pl) {
-        return { id: pl.id, name: typeof pl.name === 'string' && pl.name ? pl.name : pl.id, language: typeof pl.language === 'string' ? pl.language : '' };
+        return {
+          id: pl.id,
+          name: typeof pl.name === 'string' && pl.name ? pl.name : pl.id,
+          language: typeof pl.language === 'string' ? pl.language : '',
+          tts: !!(typeof pl.tts_engine === 'string' && pl.tts_engine)
+        };
       }),
       preferred: result && typeof result.preferred_pipeline === 'string' ? result.preferred_pipeline : ''
     });
   });
+}
+
+function resolveUrl(rel) {
+  if (typeof rel !== 'string' || !rel) return '';
+  if (/^https?:\/\//i.test(rel)) return rel;
+  if (rel.charAt(0) === '/' && cfg && cfg.url) return cfg.url + rel;
+  return rel;
 }
 
 // The TV's own ICE candidate for a session cameraWebRtc started.
@@ -523,6 +568,18 @@ function cameraWebRtcCandidate(entityId, sessionId, candidate, cb) {
 // The ICE servers and options Home Assistant gives a camera's WebRTC client.
 function cameraWebRtcConfig(entityId, cb) {
   wsCommand({ type: 'camera/webrtc/get_client_config', entity_id: entityId }, cb);
+}
+
+/*
+ * How Home Assistant's dashboard can play a camera (camera/capabilities):
+ * cb('', types), types such as ['hls', 'web_rtc'], or cb(why).
+ */
+function cameraStreamTypes(entityId, cb) {
+  wsCommand({ type: 'camera/capabilities', entity_id: entityId }, function (err, result) {
+    if (err) return cb(err);
+    var types = result && result.frontend_stream_types;
+    cb('', Array.isArray(types) ? types.filter(function (t) { return typeof t === 'string'; }) : []);
+  });
 }
 
 // The files of Home Assistant's HLS stream, as it names them in its playlists.
@@ -547,7 +604,10 @@ function relayHls(folder, file, query, req, res) {
   var isHttps = parsed.protocol === 'https:';
   /** @type {https.RequestOptions} */
   var reqOpts = { hostname: parsed.hostname, port: parsed.port || (isHttps ? 443 : 80), path: parsed.path, method: 'GET' };
-  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
   var upstream = (isHttps ? https : http).request(reqOpts, function (up) {
     upstream.setTimeout(0);
     var headers = { 'Cache-Control': 'no-store' };
@@ -720,51 +780,80 @@ function encodeWsFrame(payload, opcode) {
  * joined; it returns false once the socket is no use.
  */
 function WsFrameReader(onFrame) {
-  this.buffer = allocBuffer(0);
+  // Two header bytes, up to eight length bytes and an optional four-byte mask.
+  this.header = allocBuffer(14);
+  this.headerUsed = 0;
+  this.headerSize = 2;
+  this.payload = null;
+  this.used = 0;
   this.fragments = [];
   this.fragmentOpcode = 0;
   this.onFrame = onFrame;
 }
 
-WsFrameReader.prototype.push = function (chunk) {
-  this.buffer = Buffer.concat([this.buffer, chunk]);
-  for (;;) {
-    var b = this.buffer;
-    if (b.length < 2) return true;
-    var finalFragment = (b[0] & 0x80) !== 0;
-    var opcode = b[0] & 0x0f;
-    var masked = (b[1] & 0x80) !== 0;
-    var length = b[1] & 0x7f;
-    var offset = 2;
-    if (length === 126) {
-      if (b.length < 4) return true;
-      length = b.readUInt16BE(2);
-      offset = 4;
-    } else if (length === 127) {
-      if (b.length < 10) return true;
-      if (b.readUInt32BE(2) !== 0 || b.readUInt32BE(6) > MAX_LIST_BYTES) return false;
-      length = b.readUInt32BE(6);
-      offset = 10;
-    }
-    var maskOffset = offset;
-    if (masked) offset += 4;
-    if (b.length < offset + length) return true;
-    var payload = allocBuffer(length);
-    b.copy(payload, 0, offset, offset + length);
-    if (masked) for (var i = 0; i < length; i++) payload[i] ^= b[maskOffset + (i % 4)];
-    this.buffer = b.slice(offset + length);
-    if (opcode >= 8) {
-      if (this.onFrame(opcode, payload) === false) return false;
-    } else {
-      if (opcode !== 0) { this.fragments = []; this.fragmentOpcode = opcode; }
-      this.fragments.push(payload);
-      if (finalFragment) {
-        var whole = Buffer.concat(this.fragments);
-        this.fragments = [];
-        if (this.onFrame(this.fragmentOpcode, whole) === false) return false;
-      }
-    }
+WsFrameReader.prototype.startFrame = function () {
+  var b = this.header;
+  var length = b[1] & 0x7f;
+  if (length === 126) length = b.readUInt16BE(2);
+  else if (length === 127) {
+    if (b.readUInt32BE(2) !== 0) return false;
+    length = b.readUInt32BE(6);
   }
+  if (length > MAX_LIST_BYTES) return false;
+  this.payload = allocBuffer(length);
+  this.used = 0;
+  return true;
+};
+
+WsFrameReader.prototype.finishFrame = function () {
+  var b = this.header, payload = this.payload;
+  var finalFragment = (b[0] & 0x80) !== 0;
+  var opcode = b[0] & 0x0f;
+  if (b[1] & 0x80) {
+    var maskOffset = this.headerSize - 4;
+    for (var i = 0; i < payload.length; i++) payload[i] ^= b[maskOffset + (i % 4)];
+  }
+  this.payload = null;
+  this.headerUsed = 0;
+  this.headerSize = 2;
+
+  // Control frames can arrive between the parts of a fragmented message.
+  if (opcode >= 8) return this.onFrame(opcode, payload) !== false;
+  if (opcode !== 0) {
+    this.fragments.length = 0;
+    this.fragmentOpcode = opcode;
+    if (finalFragment) return this.onFrame(opcode, payload) !== false;
+  }
+  this.fragments.push(payload);
+  if (!finalFragment) return true;
+  var whole = Buffer.concat(this.fragments);
+  this.fragments = [];
+  return this.onFrame(this.fragmentOpcode, whole) !== false;
+};
+
+WsFrameReader.prototype.push = function (chunk) {
+  var at = 0;
+  while (at < chunk.length) {
+    if (!this.payload) {
+      while (this.headerUsed < this.headerSize) {
+        if (at === chunk.length) return true;
+        this.header[this.headerUsed++] = chunk[at++];
+        if (this.headerUsed === 2) {
+          var size = this.header[1] & 0x7f;
+          this.headerSize += size === 126 ? 2 : size === 127 ? 8 : 0;
+          if (this.header[1] & 0x80) this.headerSize += 4;
+        }
+      }
+      if (!this.startFrame()) return false;
+    }
+    // Fill one frame across reads instead of copying the prefix again on every chunk.
+    var count = Math.min(chunk.length - at, this.payload.length - this.used);
+    if (count) chunk.copy(this.payload, this.used, at, at + count);
+    this.used += count;
+    at += count;
+    if (this.used === this.payload.length && !this.finishFrame()) return false;
+  }
+  return true;
 };
 
 function wsSend(socket, message) {
@@ -946,7 +1035,10 @@ function wsConnect() {
     },
     agent: false
   };
-  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
   var openedUrl = cfg.url;
   var req = lib.request(reqOpts);
   req.on('upgrade', function (res, socket, head) {
@@ -993,13 +1085,16 @@ function wsConnect() {
       }
       return true;
     });
-    socket.on('data', function (chunk) { reader.push(chunk); });
+    function receive(chunk) {
+      if (!reader.push(chunk) && ws === socket) wsScheduleReconnect();
+    }
+    socket.on('data', receive);
     socket.on('error', wsScheduleReconnect);
     socket.on('close', wsScheduleReconnect);
     // Bytes the server wrote right after its 101 response can arrive in the
     // same packet, already consumed by the HTTP parser rather than left for
     // a 'data' event.
-    if (head && head.length) reader.push(head);
+    if (head && head.length) receive(head);
   });
   req.on('response', function (res) { res.resume(); wsScheduleReconnect(); });
   req.on('error', wsScheduleReconnect);
@@ -1082,24 +1177,62 @@ function status() {
  * entity's area, or its device's. One template request (Home Assistant's
  * REST API has no area list), kept for AREA_CACHE_MS. cb(areas) with
  * { entity_id: area name }, empty if Home Assistant would not render it.
+ *
+ * /api/template is admin-only, and Home Assistant counts its refusal of a
+ * non-admin token as a failed login, towards its IP ban where one is set
+ * (#2272). So a refusal is kept for that address and token, and not asked
+ * again until either changes; the list comes without areas. Loads made while
+ * one request is out share its answer, so they add no request of their own.
+ *
+ * The refusal is kept on disk too, as a hash of the address and token (never
+ * the token), so a restart (a reboot, LG's daily restart, an update) does not
+ * ask again: each start cost one failed login and one Home Assistant
+ * notification (#2327). It is asked again after AREA_REFUSED_MS, should the
+ * same token's user have been made an admin.
  */
+var AREA_REFUSED_MS = 7 * 24 * 3600 * 1000;
+var refusedFile = '';
+function readRefusal() {
+  if (!refusedFile) return null;
+  try {
+    var r = JSON.parse(fs.readFileSync(refusedFile, 'utf8'));
+    if (r && typeof r.key === 'string' && typeof r.at === 'number' && Date.now() - r.at < AREA_REFUSED_MS && r.at <= Date.now()) return r.key;
+  } catch (e) {}
+  return null;
+}
+function keepRefusal(key) {
+  if (!refusedFile) return;
+  try { fs.writeFileSync(refusedFile, JSON.stringify({ key: key, at: Date.now() }), { mode: 384 }); } catch (e) {}
+}
 var AREA_CACHE_MS = 10 * 60 * 1000;
 var AREA_TEMPLATE = '[{% for s in states %}{% set a = area_name(s.entity_id) %}' +
   '{% if a %}{{ [s.entity_id, a] | to_json }},{% endif %}{% endfor %}null]';
 var areaCache = null;
+var areaRefused = null;
+var areaWaiting = null;
+function areaKey() { return crypto.createHash('sha256').update(cfg.url + '\n' + cfg.token).digest('hex'); }
 function areasFor(cb) {
-  if (areaCache && Date.now() - areaCache.at < AREA_CACHE_MS) return cb(areaCache.areas);
+  var key = areaKey();
+  if (areaRefused === key) return cb({});
+  if (areaCache && areaCache.key === key && Date.now() - areaCache.at < AREA_CACHE_MS) return cb(areaCache.areas);
+  if (areaWaiting && areaWaiting.key === key) return areaWaiting.cbs.push(cb);
+  var waiting = areaWaiting = { key: key, cbs: [cb] };
   requestHaJson(cfg.url + '/api/template', cfg.token, { method: 'POST', body: { template: AREA_TEMPLATE },
     maxBytes: MAX_LIST_BYTES, timeoutMs: LIST_TIMEOUT_MS, label: 'Home Assistant' }, function (r) {
+    if (areaWaiting === waiting) areaWaiting = null;
     var areas = {};
     if (r.ok && Array.isArray(r.body)) {
       for (var i = 0; i < r.body.length; i++) {
         var pair = r.body[i];
         if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') areas[pair[0]] = pair[1];
       }
-      areaCache = { at: Date.now(), areas: areas };
+      areaCache = { key: key, at: Date.now(), areas: areas };
+    } else if (r.status === 401 || r.status === 403) {
+      if (areaRefused !== key) console.log('haentity: areas need an admin token (Home Assistant refused /api/template); the entity list comes without them');
+      areaRefused = key;
+      keepRefusal(key);
     }
-    cb(areas);
+    waiting.cbs.forEach(function (fn) { fn(areas); });
   });
 }
 
@@ -1150,6 +1283,9 @@ function finishList(r, areas, cb) {
     // A camera with a stream (CameraEntityFeature.STREAM), which the camera
     // card can play as video on a TV that can.
     if (/^camera\./.test(item.entity_id) && (Number(attrs.supported_features) & 2)) entry.video = true;
+    // A media player that can play media or announcements (PLAY_MEDIA | MEDIA_ANNOUNCE),
+    // for Home Assistant voice TTS replies.
+    if (/^media_player\./.test(item.entity_id) && (Number(attrs.supported_features) & (512 | 1048576))) entry.playMedia = true;
     if (areas[item.entity_id]) entry.area = areas[item.entity_id];
     out.push(entry);
   }
@@ -1208,7 +1344,8 @@ function callService(domain, service, data, cb) {
     label: label
   }, function (r) {
     if (!r.ok) {
-      lastStatus = { ok: false, message: '', error: r.error || 'Error', checkedAt: Date.now() };
+      // HTTP 400 means Home Assistant answered and rejected this call; don't mark HA unreachable.
+      if (r.status !== 400) lastStatus = { ok: false, message: '', error: r.error || 'Error', checkedAt: Date.now() };
       return cb(r);
     }
     // Not the link's response time: a service call answers once the device
@@ -1307,6 +1444,7 @@ function statistics(entityId, sinceMs, cb) {
 }
 
 module.exports = {
+  WsFrameReader: WsFrameReader,
   init: init,
   read: read,
   history: history,
@@ -1319,8 +1457,10 @@ module.exports = {
   cameraWebRtc: cameraWebRtc,
   assistRun: assistRun,
   assistPipelines: assistPipelines,
+  resolveUrl: resolveUrl,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,
+  cameraStreamTypes: cameraStreamTypes,
   relayHls: relayHls,
   configured: configured,
   hasCredentials: hasCredentials,

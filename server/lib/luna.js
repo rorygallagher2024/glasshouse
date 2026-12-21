@@ -179,6 +179,7 @@ var PARALLEL = children.OLD_NODE ? 2 : 4;
  * once, since a watchdog reset loses what the page cache still holds.
  */
 var debugCalls = false;
+var sampleDebugCall = null;
 
 /*
  * Every luna-send started, by URI, since the server started: one-shot calls
@@ -200,14 +201,15 @@ function setParallel(n) {
   PARALLEL = n;
 }
 
-function setDebug(on) {
+function setDebug(on, sample) {
+  sampleDebugCall = sample || null;
   debugCalls = !!on;
 }
 
 function noteCall(text) {
-  if (!debugCalls) return;
+  if (!debugCalls && !(sampleDebugCall && sampleDebugCall())) return;
   console.debug('luna: ' + text);
-  try { fs.fsyncSync(1); } catch (e) {}
+  if (debugCalls) { try { fs.fsyncSync(1); } catch (e) {} }
 }
 var running = 0;
 var waiting = [];
@@ -270,7 +272,12 @@ var MAX_REPLY = 4 * 1024 * 1024;
  * read. It is asked for without -f, whose indenting made the B8's 146
  * channels 385 KB rather than 226 KB.
  */
-var SLOW_CALLS = { 'com.webos.service.apiadapter/tv/getChannelList': true };
+var SLOW_CALLS = {
+  'com.webos.service.apiadapter/tv/getChannelList': true,
+  // A 4K screenshot can outlast the normal wait.
+  'com.webos.service.capture/executeOneShot': true,
+  'com.webos.service.tv.capture/executeOneShot': true
+};
 var WAIT_MS = 2000;
 var SLOW_WAIT_MS = 15000;
 var SLOW_MAX_REPLY = 32 * 1024 * 1024;
@@ -369,6 +376,16 @@ function settle(job, parsed, stdout, startedAt, endedAt, again) {
  * would otherwise do so at every start.
  */
 var BUS_REFUSED = /denied|not allowed|permission|was not handled/i;
+// Calls that go through luna-send, never palmbus:
+//   - com.webos.service.audio/master/* crashes audiod (libc.so.6 segfault) when
+//     called over palmbus on webOS 7 and 10 (#1874), dropping HDMI ARC back to
+//     TV speakers, and is refused or unanswered on webOS 5, 6, 7, 9 and 10;
+//   - changes that went unanswered over palmbus on a tried webOS version. A
+//     change is not sent twice, so the first on each TV would be lost:
+//     preloadmanager/setPreloadPolicy (webOS 6.5, 7.3 and 7.6: #1844, #1874,
+//     #2187), applicationManager/launch (webOS 7.3: #1873) and
+//     tvpower/power/powerOff (webOS 10.2: #1871).
+var BUS_NEVER = /^com\.webos\.service\.audio\/master\/|^com\.webos\.service\.preloadmanager\/setPreloadPolicy$|^com\.webos\.applicationManager\/launch$|^com\.webos\.service\.tvpower\/power\/powerOff$/;
 var READ_METHOD = /^(get|list|is|has|query|read|search|check|find|status|describe|count)/i;
 var SILENT_LIMIT = 5;
 var UNCLEAN_LIMIT = 2;
@@ -535,6 +552,7 @@ function sendWithLunaSend(uri, why) {
 function busFor(job) {
   if (!viaPalmbus || job.appId || job.slow) return false;
   var uri = job.args[job.args.length - 2].replace('luna://', '');
+  if (BUS_NEVER.test(uri)) return false;
   return !own(busState.lunaSend, uri);
 }
 
@@ -819,7 +837,8 @@ Subscription.prototype._spawn = function () {
   self.buffer = '';
   noteCall('subscribe ' + resolveUri(self.uri));
   countStart('subscriptions', resolveUri(self.uri));
-  self.child = spawn(LUNA_SEND, args);
+  var run = children.withoutInherited(LUNA_SEND, args);
+  self.child = spawn(run.cmd, run.args);
 
   self.child.stdout.on('data', function (chunk) {
     self._consume(String(chunk));
@@ -936,6 +955,7 @@ module.exports = {
   callUrgent: callUrgent,
   callFirst: callFirst,
   Subscription: Subscription,
+  busSubscribe: busBinding.subscribe,
   stats: stats,
   createCache: createCache
 };

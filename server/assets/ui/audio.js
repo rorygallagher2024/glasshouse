@@ -50,20 +50,107 @@ function audioPolling(on) {
   audioTimer = setTimeout(() => loadAudio(true), 8000);
 }
 
-// As the page's other error banners (.err-note): what failed in bold, then why.
-function audioError(message) {
-  const el = q('audio-error');
-  el.innerHTML = message ? `<b>${esc(t('audio.readFailed', 'The TV’s sound settings and audio readings could not be read.'))}</b>${esc(sentence(message))}` : '';
+function showAudioError(id, title, message) {
+  const el = q(id);
+  el.innerHTML = message ? `<b>${esc(title)}</b>${esc(sentence(message))}` : '';
   el.hidden = !message;
 }
 
-async function audioRequest(body) {
-  const res = await fetch(api(body ? '/api/audio' : '/api/audio?with=settings'), body ? {
+function audioError(message) {
+  showAudioError('audio-error', t('tv.audio.readFailed', 'Audio readings unavailable'), message);
+}
+
+async function audioRequest(body, settingsOnly) {
+  const url = settingsOnly ? '/api/audio?with=settings-only' : '/api/audio';
+  const res = await fetch(api(url), body ? {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   } : { cache: 'no-store' });
   const r = await res.json();
   if (!res.ok || !r || r.ok === false) throw new Error((r && r.error) || t('common.unknownError', 'unknown error'));
   return r;
+}
+
+async function loadAudioSettings(revision, fromPoll) {
+  const box = q('audio-settings');
+  const title = t('audio.settingsReadFailed', 'The TV’s sound settings could not be read.');
+  try {
+    const settings = await audioRequest(null, true);
+    if (revision !== audioRevision) return;
+    renderAudioSettings(settings, fromPoll);
+    renderAudioOutputPreference(settings);
+    showAudioError('audio-settings-error', title, '');
+  } catch (e) {
+    if (revision !== audioRevision) return;
+    q('audio-output-preference').hidden = true;
+    q('audio-sound-head').hidden = true;
+    audioSetHtml(box, '');
+    showAudioError('audio-settings-error', title, e.message);
+  } finally {
+    if (revision === audioRevision) box.setAttribute('aria-busy', 'false');
+  }
+}
+
+function renderAudioOutputPreference(st) {
+  const box = q('audio-output-preference');
+  if (!box || !Array.isArray(st.outputPreferenceChoices)) return;
+  const title = t('audio.outputPreference.title', 'Preferred sound output');
+  const options = [{id:'', title:t('common.off', 'Off')}].concat(st.outputPreferenceChoices);
+  const current = st.outputPreference || '';
+  const pause = st.pauseHeadphones === true;
+  const label = t('audio.outputPreference.pause', 'Pause while using headphones');
+  if (current && !options.some(o => o.id === current)) options.push({id:current, title:current});
+  box.hidden = false;
+  audioSetHtml(box, `<div class="prot-row"><div class="prot-main">
+      <div class="prot-title">${esc(title)}</div>
+      <div class="prot-desc">${esc(t('audio.outputPreference.desc', 'Restore this output if the TV switches to another one for more than two seconds.'))}</div></div>
+      <div class="prot-status"><select class="pill-sel" aria-label="${esc(title)}"
+        ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
+        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}
+      </select></div></div>
+    <div class="prot-row">
+      <div class="prot-main"><div class="prot-title">${esc(label)}</div>
+        <div class="prot-desc">${esc(t('audio.outputPreference.pauseDesc', 'Wait while sound goes to wired headphones or Bluetooth audio, including speakers.'))}</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill pill-toggle ${pause ? 'good' : 'idle'}"
+        role="switch" aria-label="${esc(label)}" aria-checked="${pause}" ${st.writable && current ? '' : 'disabled'}
+        onclick="saveAudioOutputPreference(this)">${esc(pause ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+    </div>`);
+}
+
+async function saveAudioOutputPreference(control) {
+  if (audioChanging) return;
+  const toggle = control.getAttribute('role') === 'switch';
+  const body = toggle ? { pauseHeadphones: control.getAttribute('aria-checked') !== 'true' } : { outputPreference: control.value };
+  audioChanging = true;
+  ++audioRevision;
+  clearTimeout(audioTimer);
+  const box = q('audio-output-preference');
+  box.querySelectorAll('select,button').forEach(el => { el.disabled = true; });
+  try {
+    await audioRequest(body);
+  } catch (e) {
+    showAudioError('audio-settings-error', t('mqtt.saveFailed', 'Save failed'), e.message);
+    box.innerHTML = box.audioHtml;
+    return;
+  } finally {
+    audioChanging = false;
+    audioPolling(activeTab === 'audio');
+  }
+  box.audioHtml = '';
+  await loadAudio(true);
+}
+
+// The audio path leads the tab but comes from the slower receiver read. Until
+// the first reading its steps show with their labels and room for a detail
+// line, so the settings below do not move when it arrives. Later reads keep
+// the last one shown.
+function renderAudioPathPending() {
+  const path = q('audio-path');
+  if (path.firstElementChild) return;
+  audioSetHtml(path, [t('audio.inputNow', 'Incoming audio'), t('audio.outputNow', 'Sound output'),
+    t('audio.receiverNow', 'Return channel')].map(label => '<li class="pending"><div class="audio-label">' + esc(label) +
+    '</div><div class="audio-value" aria-hidden="true">\u2026</div><div class="prot-desc">\u00a0</div></li>').join(''));
+  q('audio-now').hidden = false;
 }
 
 // A poll (fromPoll true) leaves the Refresh button and any shown error alone.
@@ -73,35 +160,39 @@ async function loadAudio(fromPoll) {
   audioTimer = null;
   const revision = ++audioRevision;
   const refresh = q('audio-refresh');
+  const readings = q('audio-readings');
   if (fromPoll !== true) refresh.disabled = true;
+  renderAudioPathPending();
   try {
+    // Show the settings and paired devices before asking the receiver for
+    // diagnostics. Some TVs let the ARC read reach its timeout in standby.
+    await Promise.all([
+      loadAudioSettings(revision, fromPoll === true),
+      fromPoll === true ? null : loadAudioBluetooth()
+    ]);
+    if (revision !== audioRevision || activeTab !== 'audio') return;
     const st = await audioRequest();
     if (revision !== audioRevision) return;
     audioState = st;
-    if (q('audio-now')) q('audio-now').hidden = false;
-    q('audio-readings').hidden = false;
+    q('audio-now').hidden = false;
+    readings.hidden = false;
     renderAudio();
-    renderAudioSettings(st.lgSettings || [], fromPoll === true);
-    if (fromPoll !== true) {
-      if (!audioChanging) audioError('');
-      loadAudioBluetooth();
-    }
+    audioError('');
   } catch (e) {
     if (revision === audioRevision) {
       audioState = null;
       audioArmed = false;
       clearTimeout(audioArmTimer);
       q('audio-override').disabled = true;
-      if (q('audio-now')) q('audio-now').hidden = true;
-      q('audio-readings').hidden = true;
-      q('audio-sound-head').hidden = true;
-      audioSetHtml(q('audio-settings'), '');
+      q('audio-now').hidden = true;
+      audioSetHtml(q('audio-path'), '');
+      readings.hidden = true;
       audioError(e.message);
     }
   } finally {
     if (revision === audioRevision) {
       refresh.disabled = false;
-      q('audio-readings').setAttribute('aria-busy', 'false');
+      readings.setAttribute('aria-busy', 'false');
       if (activeTab === 'audio') audioPolling(true);
     }
   }
@@ -228,8 +319,8 @@ function renderAudioSettingRow(r) {
   return lgsRow(r).replace(/<(select|button|input)\b/, '<$1 aria-label="' + esc(r.title) + '"');
 }
 
-function renderAudioSoundTestRow() {
-  if (!(audioState && audioState.soundTestAvailable)) return '';
+function renderAudioSoundTestRow(available) {
+  if (!available) return '';
   return '<div class="prot-row">' +
     '<div class="prot-main"><div class="prot-title">' + esc(t('audio.soundTest', 'Sound test')) + '</div>' +
     '<div class="prot-desc">' + esc(t('audio.soundTest.desc', 'Opens LG’s speaker test on the TV to play a test melody and confirm sound output.')) + '</div></div>' +
@@ -250,14 +341,14 @@ async function audioSoundTest(btn) {
   }
   setTimeout(() => {
     btn.textContent = orig;
-    if (audioState && audioState.writable) btn.disabled = false;
+    if (btn.isConnected) btn.disabled = false;
   }, 2500);
 }
 
 // The sound rows, grouped into core Sound, Tuning & volume, AV sync and each
-// input's audio format, live from the same read. A poll (fromPoll true) leaves
-// a setting being changed alone.
-function renderAudioSettings(rows, fromPoll) {
+// input's audio format. A poll leaves a setting being changed alone.
+function renderAudioSettings(settings, fromPoll) {
+  const rows = settings.lgSettings || [];
   const focused = document.activeElement && document.activeElement.closest('#audio-settings [data-lgs]');
   const focusedId = focused && focused.dataset.lgs;
   const soundRows = rows.filter(r => r.section === 'sound');
@@ -265,7 +356,7 @@ function renderAudioSettings(rows, fromPoll) {
   const core = soundRows.filter(r => !r.group);
   const tuning = soundRows.filter(r => r.group === 'tuning');
   const avsync = soundRows.filter(r => r.group === 'avsync');
-  const soundTestHtml = renderAudioSoundTestRow();
+  const soundTestHtml = renderAudioSoundTestRow(settings.soundTestAvailable);
   const hasAny = soundRows.length || formatRows.length || !!soundTestHtml;
   q('audio-sound-head').hidden = !hasAny;
 
@@ -285,10 +376,10 @@ function renderAudioSettings(rows, fromPoll) {
   }
 
   // A read-only TV's controls are drawn disabled, so that is part of what is compared.
-  const html = sections.join('') + (audioState.writable ? '' : '<!-- read-only -->');
+  const html = sections.join('') + (settings.writable ? '' : '<!-- read-only -->');
   if (fromPoll && q('audio-settings').audioHtml !== html && audioSettingsBusy()) return;
   if (!audioSetHtml(q('audio-settings'), html, !fromPoll)) return;
-  if (!audioState.writable) q('audio-settings').querySelectorAll('button,select,input').forEach(el => { el.disabled = true; });
+  if (!settings.writable) q('audio-settings').querySelectorAll('button,select,input').forEach(el => { el.disabled = true; });
   if (focusedId) {
     const next = q('audio-settings').querySelector('[data-lgs="' + focusedId + '"]');
     if (next && !next.disabled) next.focus({ preventScroll: true });
