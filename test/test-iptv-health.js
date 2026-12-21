@@ -120,7 +120,11 @@ var responses = {
   'http://gone.test/old.m3u8': { status: 404, contentType: 'text/plain', url: 'http://gone.test/old.m3u8', body: 'Not Found' },
   'http://html.test/page': { status: 200, contentType: 'text/html', url: 'http://html.test/page', body: '<!DOCTYPE html><html></html>' },
   'http://drm.test/master.m3u8': { status: 200, contentType: 'application/vnd.apple.mpegurl', url: 'http://drm.test/master.m3u8', body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=500000\nvar.m3u8\n' },
-  'http://drm.test/var.m3u8': { status: 200, contentType: 'application/vnd.apple.mpegurl', url: 'http://drm.test/var.m3u8', body: '#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://abc",KEYFORMAT="com.apple.streamingkeydelivery"\n' }
+  'http://drm.test/var.m3u8': { status: 200, contentType: 'application/vnd.apple.mpegurl', url: 'http://drm.test/var.m3u8', body: '#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://abc",KEYFORMAT="com.apple.streamingkeydelivery"\n' },
+  'http://limit.test/ch.m3u8': { status: 429, contentType: 'text/plain', url: 'http://limit.test/ch.m3u8', body: 'Too Many Requests' },
+  'http://aes.test/master.m3u?mode=hls&token=abc': { status: 200, contentType: 'text/plain', url: 'http://aes.test/master.m3u?mode=hls&token=abc', body: '\uFEFF#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2500000\nchunklist.m3u8\n' },
+  'http://aes.test/chunklist.m3u8': { status: 403, contentType: 'text/plain', url: 'http://aes.test/chunklist.m3u8', body: 'Forbidden' },
+  'http://aes.test/chunklist.m3u8?mode=hls&token=abc': { status: 200, contentType: 'text/plain', url: 'http://aes.test/chunklist.m3u8?mode=hls&token=abc', body: '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="key.php?token=abc"\n#EXTINF:6,\nseg0.ts\n' }
 };
 
 iptv.init({
@@ -139,7 +143,9 @@ var cases = [
   ['http://block.test/ch5.m3u8', 'blocked'],
   ['http://gone.test/old.m3u8', 'gone'],
   ['http://html.test/page', 'format'],
-  ['http://drm.test/master.m3u8', 'drm']
+  ['http://drm.test/master.m3u8', 'drm'],
+  ['http://limit.test/ch.m3u8', 'ratelimited'],
+  ['http://aes.test/master.m3u?mode=hls&token=abc', 'ok']
 ];
 
 var pending = cases.length;
