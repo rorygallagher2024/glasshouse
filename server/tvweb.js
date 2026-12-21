@@ -1394,6 +1394,7 @@ function tvApp(action, cb, appDir) {
     args.push(path.dirname(dir));
   }
   // Spares the script a start of Node to read it from config.json.
+  /** @type {any} */
   var env = {};
   Object.keys(process.env).forEach(function (k) { env[k] = process.env[k]; });
   env.TVWEB_PORT = String(CONFIG.port);

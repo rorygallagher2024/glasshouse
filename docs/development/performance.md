@@ -216,6 +216,24 @@ control. Each median covers six returns or three ten-second idle intervals.
 The same server cached the test pages across runs. These short samples
 do not establish a memory saving or a consistent change in warm returns.
 
+### What the server does for each request
+
+Measured with `/proc/<pid>/stat` over 80 requests each, from the TV itself, on
+an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2) with the ad
+blocker on Ads (187 names). Processor time of the server for one request:
+
+| Request | B8 before | B8 after | C2 before | C2 after |
+| --- | ---: | ---: | ---: | ---: |
+| `/api/ha/bar/state`, every second while Home shows its Home Assistant row | 26.6 ms | 10.0 ms | 7.4 ms | 5.0 ms |
+| `/api/home/catalogue` | 71.6 ms | 34.6 ms | 16.3 ms | 12.5 ms |
+| `/api/home/bar-open` | 18.6 ms | 3.3 ms | 5.4 ms | 3.1 ms |
+
+The cost was the ad blocker's list of names: every reader of Home's layout
+asks whether it blocks LG's search, and removing repeats searched the list once
+for every name. Everything, at 392 names, took the B8 14 ms a time against 7 ms
+for Ads. Ask for one setting (`barClock`, `surfaceTone`)
+rather than for the whole layout in anything that polls.
+
 ### Repeat on a test TV
 
 Use standalone Glasshouse Home (`com.tvweb.home`) with at least two tiles
