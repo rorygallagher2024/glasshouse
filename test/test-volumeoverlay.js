@@ -14,14 +14,14 @@ var overlay = require('../server/lib/volumeoverlay');
 
 console.log('Running test-volumeoverlay.js ...');
 
-var dir, calls, installs, timers, installed, installOk, tvOn, runs = 0;
+var dir, calls, installs, timers, installed, installOk, tvOn, keySeen, runs = 0;
 function luna(uri, payload, cb) { calls.push({ uri: uri, payload: payload }); cb({ returnValue: true }); }
 function start() {
   // Node 0.10 and 0.12 have no mkdtempSync: a count, as two steps can start in one millisecond and share a folder.
   dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'gh-volov-')) : path.join(os.tmpdir(), 'gh-volov-' + process.pid + '-' + Date.now() + '-' + (++runs));
   if (!fs.existsSync(dir)) fs.mkdirSync(dir);
-  calls = []; installs = []; timers = []; installed = false; installOk = true; tvOn = true;
-  overlay.init({ luna: luna, stateDir: dir, on: function () { return tvOn; },
+  calls = []; installs = []; timers = []; installed = false; installOk = true; tvOn = true; keySeen = true;
+  overlay.init({ luna: luna, stateDir: dir, on: function () { return tvOn; }, keySeen: function () { return keySeen; },
     installApp: function (action, cb) {
       installs.push(action);
       if (action === 'status') return cb({ ok: true, supported: true, installed: installed });
@@ -69,6 +69,20 @@ step('a sound system that reports no level leaves LG\'s bar alone', function () 
   overlay.following(false);
   assert.deepEqual(configWrites(), []);
   assert.strictEqual(overlay.hidden(), false);
+});
+
+step('a level reported before the TV has logged a volume key is drawn, and LG\'s bar kept until one is', function () {
+  start();
+  installed = true;
+  keySeen = false;
+  overlay.following(true);
+  overlay.show(10, false, function (r) { assert.strictEqual(r.ok, true); });
+  assert.deepEqual(configWrites(), [], 'one report as the TV comes on (#2296)');
+  assert.strictEqual(overlay.hidden(), false);
+  keySeen = true;
+  overlay.show(11, false);
+  assert.deepEqual(configWrites(), [false]);
+  assert.strictEqual(overlay.hidden(), true);
 });
 
 step('a level launches the app with it, a muted one says so, and it is loaded again after', function () {
@@ -119,6 +133,17 @@ step('a marker left by a server that was killed puts LG\'s bar back, by this mod
   assert.strictEqual(overlay.hidden(), true, 'kept while the TV did not take it');
   overlay.restoreLgBar(function (uri, payload, cb) { own.push(payload); cb({ returnValue: true }); }, dir, function (ok) { assert.strictEqual(ok, true); });
   assert.strictEqual(own[1].configs[overlay.OSD_KEY], true);
+  assert.strictEqual(overlay.hidden(), false);
+});
+
+step('LG\'s bar left hidden by a server that was killed is put back as following starts, until keys are seen again', function () {
+  start();
+  installed = true;
+  keySeen = false;
+  fs.writeFileSync(path.join(dir, 'volume-osd-hidden'), '');
+  overlay.following(true);
+  overlay.show(10, false);
+  assert.deepEqual(configWrites(), [true]);
   assert.strictEqual(overlay.hidden(), false);
 });
 
