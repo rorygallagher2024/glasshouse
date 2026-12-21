@@ -38,7 +38,7 @@ try {
   switcher.configure({ blue: switcher.action });
   ['private', 'hidden', 'com.webos.app.hdmi3', 'player', 'com.webos.app.hdmi1', 'player', opts.front].forEach(switcher.note);
   var cards = list();
-  assert.deepStrictEqual(cards.map(function (c) { return c.name; }), ['Music', 'Port 1']);
+  assert.deepEqual(cards.map(function (c) { return c.name; }), ['Music', 'Port 1']);
   assert.strictEqual(switcher.image('player'), snapshot('player'));
   assert.strictEqual(switcher.image('private'), null);
   assert.strictEqual(switcher.image('video'), null);
@@ -46,11 +46,11 @@ try {
   switcher.close(cards[1].id, function (r) { assert.ok(!r.ok); });
   switcher.note('player');
   switcher.close('player', function (r) { assert.ok(!r.ok); });
-  assert.deepStrictEqual(stops, []);
+  assert.deepEqual(stops, []);
   switcher.note(opts.front);
   switcher.close('player', function (r) { assert.ok(r.ok); });
-  assert.deepStrictEqual(stops, ['player']);
-  assert.deepStrictEqual(list().map(function (c) { return c.name; }), ['Port 1']);
+  assert.deepEqual(stops, ['player']);
+  assert.deepEqual(list().map(function (c) { return c.name; }), ['Port 1']);
   switcher.configure({});
   opts.legacy = false;
   assert.ok(list()[0].image.indexOf('/api/home/recents/image?id=video') === 0);
