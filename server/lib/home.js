@@ -41,6 +41,7 @@ var compat = require('./compat');
 var homeInput = require('./homeinput');
 var recent = require('./home-recent');
 var recentApps = require('./home-recent-apps');
+var appSwitcher = require('./app-switcher');
 var search = require('./home-search');
 var recommended = require('./home-recommended');
 var runningApps = require('./running');
@@ -4917,6 +4918,7 @@ function foregroundChanged(id) {
   if (id && id !== lastCard && !SKIP_CARD_APPS[id]) {
     previousCard = settings.inputBarPrevious ? lastCard : '';
     lastCard = id;
+    appSwitcher.note(id);
   }
   if (iptvModule && was === IPTV_APP && id !== IPTV_APP && !viewInFront()) iptvModule.front(false);
   if (id !== HOME_APP && id !== LG_HOME && id !== homeInput.APP && id) lastSource = { appId: id, at: nowMs() };
@@ -6225,6 +6227,18 @@ module.exports = {
   iconPath: iconPath,
   // Back on the view: the TV's recent apps (lib/home-recent-apps).
   recentApps: recentApps,
+  switcher: function (cb) {
+    launchPoints(function (apps) {
+      devices(function (devs) {
+        var c = readConfig();
+        appSwitcher.list({ apps: apps, devices: devs, layout: c, skip: SKIP_CARD_APPS,
+          front: foreground, hidden: devIdsNow(c.hidden.dev, devs || []),
+          legacy: /^4\./.test(String(webosVersion)), running: recentApps.running,
+          canClose: require('./apps').isKillableRunningEntry
+        }, cb);
+      }, true);
+    }, true);
+  },
   // The view's search: films and series on the TV's apps (lib/home-search).
   search: search,
   wallpaperPath: wallpapers.image,

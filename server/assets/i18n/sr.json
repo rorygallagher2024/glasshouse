@@ -16183,6 +16183,7 @@
     "text": "Home Assistant",
     "from": "Home Assistant"
   },
+  "srv.remoteKeys.appSwitcher": {"text": "Prebacivanje između aplikacija", "from": "App switcher"},
   "srv.remoteKeys.homeBar": {
     "text": "Glasshouse traka",
     "from": "Glasshouse Bar"

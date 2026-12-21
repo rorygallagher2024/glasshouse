@@ -3773,6 +3773,7 @@
  "home.tv.keyStream": {"text": "Amarillo: Emisión", "from": "Yellow: Stream"},
  "home.tv.transcode": {"text": "Transcodificación", "from": "Transcoding"},
  "home.tv.bad.streamPort": {"text": "El puerto de la transmisión debe ser un número del 1 al 65535.", "from": "The stream port must be a number from 1 to 65535."},
+ "srv.remoteKeys.appSwitcher": {"text": "Selector de aplicaciones", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"text": "Glasshouse Bar", "from": "Glasshouse Bar"},
  "srv.remoteKeys.homeBarInstall": {"text": "No se pudo instalar Glasshouse Bar en la TV. Inténtalo de nuevo en un momento.", "from": "Glasshouse Bar could not be put on the TV. Try again in a moment."},
  "ctl.remoteLink.full": {"text": "Panel completo", "from": "Full dashboard"},

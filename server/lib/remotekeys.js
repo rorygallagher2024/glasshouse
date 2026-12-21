@@ -105,6 +105,7 @@ var LIVE_TV = 'com.webos.app.livetv';
 // on the Home screen, so not among the apps, and offered on its own.
 var HOME_APP = 'com.webos.app.home';
 // Glasshouse's input bar, an overlay app (assets/inputbar-app/).
+var appSwitcher = require('./app-switcher');
 var INPUT_BAR = 'com.tvweb.inputbar';
 var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
@@ -586,6 +587,7 @@ function init(opts) {
   settingsBarKeySetFn = typeof opts.onSettingsBarKey === 'function' ? opts.onSettingsBarKey : null;
   inputNames = opts.inputNames || {};
   if (opts.stateDir) stateDir = opts.stateDir;
+  appSwitcher.configure(readMap());
   guidePatch.init({ stateDir: stateDir, library: opts.guideLibrary, systemUiLibrary: opts.systemUiLibrary, preProcessLibrary: opts.preProcessLibrary,
     exec: opts.guideExec, mounts: opts.guideMounts, mountInfo: opts.guideMountInfo, luna: lunaFn,
     profileOverrideDir: opts.profileOverrideDir, profileWaitMs: opts.profileWaitMs, profilePollMs: opts.profilePollMs });
@@ -975,7 +977,7 @@ function levelBarShown() {
 // Whether a key set to id needs the bar's app: it opens the bar, or shows a
 // level bar, which only a TV offered the input bar shows (not webOS 11).
 function needsBarApp(id) {
-  return id === INPUT_BAR || (isBrightnessAction(id) && levelBarShown() && barAvailable()) ||
+  return id === INPUT_BAR || id === appSwitcher.action || (isBrightnessAction(id) && levelBarShown() && barAvailable()) ||
     // webOS 4's filter cannot draw the voice card, so the bar's app does (lib/voicecard).
     (id === HA_VOICE && webosMajor === 4);
 }
@@ -1059,6 +1061,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar &&
       !volume.style && volume.hdrDim) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    appSwitcher.configure({});
     return;
   }
   var j = { keys: map, updated: new Date().toISOString() };
@@ -1071,6 +1074,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (volume.style) j.volumeStyle = volume.style;
   if (!volume.hdrDim) j.volumeHdrDim = false;
   fs.writeFileSync(mapFile(), JSON.stringify(j, null, 2) + '\n', 'utf8');
+  appSwitcher.configure(map);
 }
 
 /*
@@ -1506,6 +1510,8 @@ function filterSource() {
     '                delete glasshousePowerOffArmed[key];',
     '                lunaCall.send("com.webos.service.tvpower", "/power/powerOff", JSON.stringify({ "reason": "remoteKey" }), function () {});',
     '            }',
+    '        } else if (id === ' + JSON.stringify(appSwitcher.action) + ') {',
+    '            if (pressed && !autoRepeat) applicationManager.launch(' + JSON.stringify(INPUT_BAR) + ', JSON.stringify({ "glasshouse": "switcher" }));',
     '        } else if (id === ' + JSON.stringify(INPUT_BAR) + ' && glasshouseBarInFront()) {',
     // Relaunching a window already on screen redraws it, which shows as a
     // flash, so a further press goes to the bar as Right (Linux KEY_RIGHT 106,
@@ -2929,7 +2935,10 @@ function homeChoices(native) {
  */
 function barChoices(native) {
   var out = [];
-  if (!native && !!barAppFn && barAllowedFn()) out.push({ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'app' });
+  if (!native && !!barAppFn && barAllowedFn()) {
+    out.push({ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'app' });
+    out.push({ id: appSwitcher.action, title: msg('srv.remoteKeys.appSwitcher', 'App switcher'), kind: 'app' });
+  }
   // Opened as the Home key opens it when it is the launcher, with a press number.
   if (!native && !!homeBarAppFn && homeBarAllowedFn()) out.push({ id: HOME_BAR, title: msg('srv.remoteKeys.homeBar', 'Glasshouse Bar'), kind: 'app' });
   if (!native && !!settingsBarAppFn && (settingsBarAllowedFn() || opensSettingsBar())) out.push({ id: SETTINGS_BAR, title: msg('srv.remoteKeys.settingsBar', 'Glasshouse Settings'), kind: 'app' });
@@ -3316,7 +3325,7 @@ function setOfferedKey(def, action, id, kind, cb) {
       }
       if (!allowed) return cb({ ok: false, error: msg('srv.remoteKeys.unknownApp', 'That app is not on this TV') });
       // The bar's app also shows the level a Brightness key has set, where the filter can open it.
-      var wantsBar = id === INPUT_BAR || (isBrightnessAction(id) && kind === 'filter' && barAvailable() && levelBarShown());
+      var wantsBar = id === INPUT_BAR || id === appSwitcher.action || (isBrightnessAction(id) && kind === 'filter' && barAvailable() && levelBarShown());
       function store() {
         map[def.key] = id;
         save(map, function (r) {
@@ -3709,6 +3718,7 @@ function restoreKeys(done, native) {
     return (keysOnTv() ? applyFilterTable : applyNative)(function (ok) {
       if (!ok) return cb(false);
       try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') return cb(false); }
+      appSwitcher.configure({});
       if (!fs.existsSync(filterFile())) return cb(true);
       restoreFilter(cb);
     }, {});
@@ -3720,6 +3730,7 @@ function restoreKeys(done, native) {
 }
 
 function restoreFilter(cb) {
+  appSwitcher.configure({});
   try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') return cb(false); }
   followScreenshotKeys({});
   writeKeys({}, function (okKeys) {
@@ -3745,7 +3756,7 @@ function restoreFilter(cb) {
  */
 function dropInputBar(cb) {
   var map = readMap();
-  var keys = Object.keys(map).filter(function (k) { return map[k] === INPUT_BAR; });
+  var keys = Object.keys(map).filter(function (k) { return map[k] === INPUT_BAR || map[k] === appSwitcher.action; });
   if (!keys.length) {
     if (barAppFn) return barAppFn('remove', function () { cb(true); });
     return cb(true);

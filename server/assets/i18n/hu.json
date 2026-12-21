@@ -3787,6 +3787,7 @@
  "home.tv.keyStream": {"text": "Sárga: Adatfolyam", "from": "Yellow: Stream"},
  "home.tv.transcode": {"text": "Átkódolás", "from": "Transcoding"},
  "home.tv.bad.streamPort": {"text": "A stream portnak 1 és 65535 közötti számnak kell lennie.", "from": "The stream port must be a number from 1 to 65535."},
+ "srv.remoteKeys.appSwitcher": {"text": "Alkalmazásváltó", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"text": "Glasshouse Bar", "from": "Glasshouse Bar"},
  "srv.remoteKeys.homeBarInstall": {"text": "A Glasshouse Bart nem sikerült feltenni a TV-re. Próbálja újra egy pillanat múlva.", "from": "Glasshouse Bar could not be put on the TV. Try again in a moment."},
  "ctl.remoteLink.full": {"text": "Teljes irányítópult", "from": "Full dashboard"},

@@ -1682,6 +1682,22 @@ Measured with `scripts/tv.sh <tv> frames` (testing.md), in Alternative View:
 - **`com.palm.webappmanager/killApp` closes it,** and the next launch loads its
   `index.html` afresh. HDMI 2 opened normally straight after.
 
+## Recent app pictures on webOS 4.4.3 (B8)
+
+The B8 reports that `com.webos.service.recent` does not exist. Its running list gives app IDs and window types without snapshot paths. The snapshots are PNG files directly in `/tmp/snapshots`, named like `spotify-beehive_Mon_Dec_21_13_57_00_2026.PNG`. The app switcher matches the ID against visible apps and uses the file modification time for ordering.
+
+## Recent apps and the remote (C2, webOS 9.2.2)
+
+In LG Home’s `MainView_M.qml`, Back calls `uiController.showRecents()`
+only when `isHomeRecentsCondition` holds. This depends on the active shelf
+and overlay state. The same key elsewhere can navigate back. The system
+key filter (`systemUi.js`) handles `Key_webOS_Recent` separately through
+`runFlashBack`, which switches to a previous app. Holding Home starts the
+magnifier timer. None of these gestures launches a separate Recent Apps app.
+
+The Glasshouse switcher decoded two 672 × 378 previews from the TV’s
+recent apps service, including YouTube.
+
 ## LG Home's recent apps (G3, webOS 9.2.2)
 
 Read on 19 October 2026 from LG's Home's QML under the Glasshouse Home
