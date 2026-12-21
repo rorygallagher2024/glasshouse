@@ -1,6 +1,6 @@
 # Screen savers
 
-The **Screensaver** tab, `/?tab=screensaver`, provides seventeen alternatives to LG's default screen saver, alongside a **Random** rotation mode, support for screen savers added on the TV or bundled with homebrew applications.
+On the **Screensaver** tab, choose LG's default screen saver, a built-in Glasshouse design or one installed on the TV. **Random** rotates through a selection.
 
 ![Screensaver tab: active screen saver controls above the visual screen saver gallery](../screenshots/screensaver.png)
 
@@ -148,6 +148,12 @@ Thin, delicate plumes of tinted smoke rising and curling upward in drifting eddi
 ![Murmuration screen saver: flocks of light swooping after their leaders](../screenshots/screensaver-murmuration.png)
 
 Flocks of light points sweeping, banking, and swooping across the display in coordinated flocking dynamics behind leader paths.
+
+### Pelagia
+
+![Four translucent jellyfish trailing light through dark water](../screenshots/screensaver-pelagia.png)
+
+Four jellyfish pulse and turn as particles drift past. The TV draws the scene in 3D, starting at a different point each time. Pelagia also works as a [No Signal screen](inputs.md).
 
 ### Vortex
 
