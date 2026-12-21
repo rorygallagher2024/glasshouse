@@ -5,6 +5,7 @@
   "description": "Dashboard, remote control, OLED care, and Home Assistant MQTT bridge for LG webOS TVs",
   "devDependencies": {
     "@types/node": "^20.11.0",
+    "terser": "5.48.0",
     "typescript": "^5.3.3"
   },
   "scripts": {

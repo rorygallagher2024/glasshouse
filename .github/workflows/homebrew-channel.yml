@@ -52,7 +52,7 @@ jobs:
         run: pip install ziglang==0.14.1
 
       - name: build
-        run: python3 scripts/build-ipk.py
+        run: npm ci && python3 scripts/build-ipk.py
 
       - name: attach to the release
         env:
