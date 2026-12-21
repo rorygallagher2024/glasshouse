@@ -17,6 +17,14 @@ var dir = path.join(os.tmpdir(), 'tvweb-config-' + process.pid);
 fs.mkdirSync(dir);
 var CFG = path.join(dir, 'config.json');
 
+function caps(address) {
+  var body = '';
+  routes.handleRequest({ url: '/api/caps', method: 'GET', headers: { host: 'localhost' },
+    socket: { remoteAddress: address }, connection: { remoteAddress: address }, on: function () {} },
+  { writeHead: function () {}, setHeader: function () {}, end: function (chunk) { body += chunk || ''; } });
+  return JSON.parse(body);
+}
+
 routes.init({
   config: { web: { enabled: false }, token: '', allowControl: true },
   configFile: CFG,
@@ -45,7 +53,10 @@ routes.writeSettings({ update: { check: true } }, function (err) {
       assert.strictEqual(fs.readFileSync(CFG, 'utf8'), broken, 'left as it was');
       // Even a file repaired on disk stays untouched until the next start.
       fs.writeFileSync(CFG, '{}');
-      routes.init({ configFile: CFG, configUnavailable: true });
+      routes.init({ configFile: CFG, configUnavailable: true, fromHomebrewChannel: function () { return false; } });
+      // The TV app is told why, and which file; another device is not.
+      assert.strictEqual(caps('127.0.0.1').configUnreadable, CFG);
+      assert.strictEqual(caps('192.0.2.7').configUnreadable, undefined);
       routes.writeSettings({ update: { check: true } }, function (err4) {
         assert.ok(err4);
         assert.strictEqual(fs.readFileSync(CFG, 'utf8'), '{}');

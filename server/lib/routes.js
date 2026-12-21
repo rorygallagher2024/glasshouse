@@ -1858,6 +1858,8 @@ function handleRequest(req, res) {
     // what it opens. Only to the TV itself: whoever sees the screen holds the
     // remote, and the remote needs no token.
     if (config.token && fromTV(req)) caps.key = config.token;
+    // For the TV app to say why it is restricted.
+    if (configUnavailable && fromTV(req)) caps.configUnreadable = configFilePath;
     return send(res, 200, JSON.stringify(caps));
   }
 

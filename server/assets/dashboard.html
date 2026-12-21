@@ -71,6 +71,9 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#fff;
 .h-warn{display:none;font-family:'Manrope',sans-serif;font-weight:400;font-size:2vh;line-height:1.6;
   color:rgba(255,255,255,.78);border-left:2px solid #ff9800;padding-left:1.2vw;margin-top:1.8vh}
 .h-warn.on{display:block}
+#config-note{flex:0 0 auto;-webkit-flex:0 0 auto;font-family:'Manrope',sans-serif;font-weight:400;font-size:2.2vh;line-height:1.5;
+  color:rgba(255,255,255,.86);border-left:2px solid #ff9800;padding-left:1.2vw;margin:-.6vh 4vw 3.4vh 0}
+#config-note[hidden]{display:none}
 /* A row's entry lists what the row holds, in its order on Glasshouse Home,
    so what is inside is known before opening it. */
 .h-peek{display:none;margin-top:2.2vh}
@@ -197,6 +200,7 @@ body.light .h-title{color:#000}
 body.light .h-body{color:rgba(0,0,0,.78)}
 body.light .h-peek span{color:rgba(0,0,0,.85)}
 body.light .h-peek .peek-more{color:rgba(0,0,0,.5)}
+body.light #config-note{color:rgba(0,0,0,.86);border-left-color:#b45309}
 body.light .h-warn{color:rgba(0,0,0,.82);border-left-color:#b45309}
 body.light .h-act{color:#15803d}
 body.light .h-act.ro{color:rgba(0,0,0,.50)}
@@ -244,6 +248,7 @@ body.light #flash{color:rgba(0,0,0,.88)}
     <!-- docs/logo/glasshouse.svg without its tile. -->
     <svg id="mark" viewBox="124 104 264 302" role="img" aria-label="Glasshouse" translate="no"><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </div>
+  <div id="config-note" role="status" hidden></div>
   <nav id="tabs"></nav>
   <div id="main">
     <div id="list">
@@ -529,6 +534,13 @@ var pageVersion = null;
 function reloadPage() {
   location.replace(location.pathname + '?tab=' + T().key + '&t=' + Date.now());
 }
+// The settings file the server could not load at startup, '' when it did.
+var configUnreadable = '';
+function renderConfigNote() {
+  var el = document.getElementById('config-note');
+  el.hidden = !configUnreadable;
+  el.textContent = configUnreadable ? t('tv.configUnreadable', 'There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.', { file: configUnreadable }) : '';
+}
 function refreshCaps() {
   fetch('/api/caps', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
@@ -544,6 +556,8 @@ function refreshCaps() {
       if (d && ((d.setupNeeded && window.PalmSystem) || emulateParam)) {
         return location.replace('/assets/setup.html' + (d.setupNeeded ? '' : '?demo=1'));
       }
+      configUnreadable = (d && d.configUnreadable) || '';
+      renderConfigNote();
       lanOrigin = (d && d.origin) || null;
       lanKey = (d && d.key) || null;
       var couldPower = allowPower;
@@ -3356,6 +3370,8 @@ function subLines(r) { return r && r.sub ? [].concat(r.sub) : []; }
 function isTall(r) { return subLines(r).length > 1; }
 
 function render() {
+  // Again here, for the language's strings, which can come after the caps.
+  renderConfigNote();
   var box = document.getElementById('rows'), msg = document.getElementById('msg');
   if (!rows.length) {
     renderScreenshotPreview(null);

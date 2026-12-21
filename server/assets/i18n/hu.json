@@ -1,4 +1,5 @@
 {
+ "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Probléma van a Glasshouse beállításfájljával, ezért a vezérlés ki van kapcsolva, és a telefonok és számítógépek nem tudnak csatlakozni. A megoldáshoz javítsa ki ezt: {file}, majd indítsa újra a tévét."},
  "home.official": {"from": "Official", "text": "Hivatalos"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Üvegmozaikok 3D-s galériája. WebGL 1 szükséges."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Lebegő alkalmazássáv egy tó felett naplementekor."},

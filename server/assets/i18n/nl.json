@@ -1,4 +1,5 @@
 {
+  "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Er is een probleem met het instellingenbestand van Glasshouse. Daarom is de bediening uitgeschakeld en kunnen telefoons en computers geen verbinding maken. Corrigeer {file} en start de tv opnieuw op."},
   "addons.catalog": {"text": "Uitbreidingen uit de catalogus", "from": "Add-ons from the catalog"},
   "addons.catalog.desc": {"text": "Uitbreidingen zijn tv-apps die functies toevoegen aan Glasshouse. Elke uitbreiding is gecontroleerd voordat deze werd vermeld, heeft geen achtergronddienst of native code en wordt verwijderd wanneer Glasshouse wordt verwijderd.", "from": "Add-ons are TV apps that add features to Glasshouse. Each one was reviewed before it was listed, has no background service or native code, and is removed when Glasshouse is."},
   "addons.failed": {"text": "Dat werkte niet.", "from": "That did not work."},

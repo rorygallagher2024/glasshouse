@@ -4672,6 +4672,40 @@ async function visitTvDashboard(browser, base, problems) {
   }
 }
 
+// With settings the server could not load, the TV app says so on every tab, names the file and still fits its rows.
+async function visitTvConfigNote(browser, base, problems) {
+  const fail = m => problems.push('TV dashboard: settings notice: ' + m);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  let unreadable = null;
+  await page.route('**/api/caps', async route => {
+    const caps = await (await route.fetch()).json();
+    if (unreadable) caps.configUnreadable = unreadable;
+    await route.fulfill({ json: caps });
+  });
+  try {
+    await page.goto(base + '/assets/dashboard.html');
+    await page.waitForSelector('#rows .row');
+    if (await page.locator('#config-note').isVisible()) fail('shown with settings that loaded');
+    unreadable = '/var/lib/tvweb/config.json';
+    for (const lang of ['en', 'de']) {
+      await page.goto(base + '/assets/dashboard.html?lang=' + lang);
+      await page.waitForSelector('#rows .row');
+      await page.waitForSelector('#config-note:not([hidden])');
+      const at = await page.evaluate(() => {
+        const box = id => document.getElementById(id).getBoundingClientRect();
+        const note = document.getElementById('config-note');
+        return { text: note.textContent, size: parseFloat(getComputedStyle(note).fontSize), wide: note.scrollWidth > note.clientWidth,
+          top: box('config-note').top, bottom: box('config-note').bottom, clock: box('top').bottom, tabs: box('tabs').top, list: box('list').height };
+      });
+      if (at.text.indexOf(unreadable) === -1) fail('the file is not named: ' + at.text);
+      if (at.wide || at.size < 20 || at.top < at.clock || at.bottom > at.tabs || at.list < 400) fail('it does not fit: ' + JSON.stringify(at));
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitTvAudio(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('TV audio: ' + e.message));
@@ -6884,7 +6918,7 @@ function groups(web, tv) {
   return [
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
+      visits: [visitTvDashboard, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeGuide,
