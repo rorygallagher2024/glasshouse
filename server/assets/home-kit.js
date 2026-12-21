@@ -15,9 +15,10 @@
  */
 (function () {
   var BEAT_MS = 5000;
-  // Where Home is an app of its own (webOS 2 to 6): two minutes behind another app, the page closes itself to give
-  // its memory back, as Glasshouse Home's view does, and the server loads a
-  // fresh one ahead, which stays until it has been shown.
+  // Where Home is an app of its own (webOS 2 to 6): two minutes behind another
+  // app, the page closes itself to give its memory back, as Glasshouse Home's
+  // view does, and the server loads a fresh one ahead, which stays until it has
+  // been shown. webOS 4.4 stops a covered page's timers, so there it stays.
   var CLOSE_BEHIND_MS = 120000;
   var unseen = loadedAhead();
   var launcher = null;

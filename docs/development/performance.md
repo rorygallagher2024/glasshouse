@@ -219,12 +219,17 @@ do not establish a memory saving or a consistent change in warm returns.
 ### Loading ahead
 
 Where Home is an app of its own (`com.tvweb.home`), it is loaded ahead whenever
-it is not running, and one left behind another app closes itself after two
-minutes to give its memory back.
-From 0.188.0 to 0.188.2 the one loaded ahead closed itself too, so an
-OLED65B8SLC (webOS 4.4.3) with an HDMI input in front loaded Home afresh about
-every 127 seconds, 59 times in 2 hours 22 minutes. It now stays until it has been
-shown. `home: boot` lines at that spacing in `tvweb.log` show the fault.
+it is not running. One that has been shown and then left behind another app
+closes itself after two minutes to give its memory back, where the TV keeps its
+timers running. webOS 4.4 does not: on an OLED65B8SLC a page that was shown and
+then covered ran no timers at all, so that Home stays loaded, uses no processor
+time and is still there for the next press.
+
+A copy loaded ahead and not yet shown does keep its timers. From 0.188.0 to
+0.188.2 it closed itself after the two minutes too, so the same B8 with an HDMI
+input in front loaded Home afresh about every 127 seconds, 59 times in 2 hours
+22 minutes. It now stays until it has been shown: one load in 14 minutes.
+`home: boot` lines at that spacing in `tvweb.log` show the fault.
 
 ### Repeat on a test TV
 
