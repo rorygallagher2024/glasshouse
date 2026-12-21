@@ -115,6 +115,61 @@ var timer = setInterval(function () {
 JS
 ```
 
+## Cold Home startup and first focus movement
+
+On an LG OLED55CX6LA (webOS 5.6.2, firmware 04.64.00), a fresh Home
+launch took a median **428 ms** to show its window and **1,172 ms** to
+move tile focus in response to Right. The TV and server stayed on.
+Only the standalone Home app started cold. Caches stayed intact.
+
+| Milliseconds from launch | Median | Range |
+| --- | ---: | ---: |
+| Window visible | 428 | 226–462 |
+| First tile focus change | 1,172 | 987–1,247 |
+| Time between the two in each run | 781 | 701–969 |
+
+Seven launches from the TV dashboard used Glasshouse 0.188.0
+(`e751e709`) with the Aquarium animation and a temporary observer in
+Home. Right requests were 153–165 ms apart. The first observed move can
+come later than the earliest possible response. It measures a change in
+the page, excluding the physical remote link and the wait for the panel
+to display the new frame.
+
+### Repeat on a test TV
+
+Use standalone Glasshouse Home (`com.tvweb.home`) with at least two tiles
+in the starting row. Save the original build and settings first. In a
+disposable checkout, generate the test page, then deploy that checkout
+using the normal test deployment procedure.
+
+```sh
+node scripts/benchmark-startup.js --page > home-test.html &&
+  mv home-test.html server/assets/home.html
+```
+
+Open the Glasshouse TV dashboard and leave the remote alone. Run once
+per launch from the computer, replacing the SSH target. Return to the
+dashboard and wait three seconds between launches.
+
+```sh
+ssh root@tv 'cd /var/lib/tvweb && node - --trial' < scripts/benchmark-startup.js
+```
+
+The script closes background Home, checks it is absent and launches it.
+While Home is in front it requests Right through webOS network input,
+waiting 100 ms after each reply before checking the foreground again.
+It stops after a report, 20 requests or ten seconds. The test page reports
+the first Right that changes the focused tile to a temporary listener
+on the TV's loopback port 18149. It sends only a timestamp. Restore the
+original build after testing and reopen Home to unload the observer.
+
+The JSON times start at the webOS Home launch event. `visible_ms` uses
+the window visibility event. `focus_ms` uses the TV clock sampled just
+after the key handler changes focus. `right_ms` lists request times,
+including any queued while the page was reporting. These cannot identify
+which request moved focus. Discard incomplete runs and check the layout,
+foreground app and event log before retrying.
+
 ## Vertical wheel scrolling
 
 On the OLED65B8SLC (webOS 4.4.3), use Alternative View with five visible

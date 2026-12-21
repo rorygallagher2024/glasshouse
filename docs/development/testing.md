@@ -587,6 +587,11 @@ Use `NO_MKDOCS_2_WARNING=1 mkdocs serve` to preview the site locally at `http://
 The [Home performance baseline](performance.md) gives launch times, idle CPU
 and server memory on the C2 and B8, with steps to compare a PR against its base.
 
+The [cold startup benchmark](performance.md#cold-home-startup-and-first-focus-movement)
+checks when Right first moves tile focus after opening standalone Home.
+It needs a temporary test build. `test-benchmark-startup.js` exercises the
+generated listener and launch timing with simulated events and no TV.
+
 For a missed launch at power-on, check `home: wake skipped` in `tvweb.log`.
 The webOS 3 test in `test-home.js` covers a wake after the screen saver
 where the TV reports its input too late.
