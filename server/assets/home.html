@@ -6885,9 +6885,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         renderBoard(r.board || null);
         renderNews(r.news || null);
         renderRemoteBattery(r.remoteBattery || null);
-        // webOS 4: two minutes behind another app, not the screen saver, the
-        // view closes itself to give its memory back; Home opens it afresh.
-        coveredSince = r.covered && !r.saver ? (coveredSince || Date.now()) : 0;
+        // An app of its own (webOS 2 to 6): two minutes behind another app, not the screen saver, the
+        // view closes itself to give its memory back, and the server loads a
+        // fresh one ahead. That one stays: closing it too had Home load again
+        // every two minutes for as long as something else was watched.
+        coveredSince = r.covered && !r.saver && !preloaded ? (coveredSince || Date.now()) : 0;
         if (standalone && coveredSince && Date.now() - coveredSince > CLOSE_BEHIND_MS) return window.close();
         readWallpapers(r.wallpapers);
         renderPicture();
