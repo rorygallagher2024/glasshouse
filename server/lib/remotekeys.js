@@ -3060,12 +3060,13 @@ function nativeChoices(def, native) {
 
 /*
  * webOS 11's AI and Alexa buttons are answered from the log by the server's
- * own launch of their target (LOGGED_BUTTONS), so they can open the input bar
- * where no key filter can (barAllowedFn is false from webOS 11): a plain
- * launch of its app shows it (a G5, 11.2.0).
+ * own launch of their target (LOGGED_BUTTONS), and Home Hub launches its
+ * configured app id via com.webos.keyaction.inputHub (NATIVE_ACTIONS), so all
+ * three can open the input bar where no key filter can (barAllowedFn is false
+ * from webOS 11): a plain launch of its app shows it (a G5, 11.2.0).
  */
 function loggedBarChoices(def, native) {
-  if (!native || !LOGGED_BUTTONS[def.key] || !barAppFn) return [];
+  if (!native || (!LOGGED_BUTTONS[def.key] && def.key !== 'homehub') || !barAppFn) return [];
   return [{ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'inputbar' }];
 }
 

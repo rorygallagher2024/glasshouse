@@ -1227,7 +1227,7 @@ step('the JavaScript filter leaves out the keys only webOS 11 offers, and has ?,
   next();
 });
 
-step('the AI and Alexa buttons can open the input bar, which a press launches', function (next) {
+step('the AI, Alexa and Home Hub buttons can open the input bar, which a press launches', function (next) {
   freshTv();
   var barApp = [];
   var opts = {};
@@ -1238,7 +1238,7 @@ step('the AI and Alexa buttons can open the input bar, which a press launches', 
   rk.init(opts);
   rk.getRemoteKeys(function (r) {
     var offered = r.keys.filter(function (k) { return k.inputBar; }).map(function (k) { return k.key; }).sort();
-    assert.deepEqual(offered, ['ai', 'alexa']);
+    assert.deepEqual(offered, ['ai', 'alexa', 'homehub']);
     assert.ok(r.choices.some(function (c) { return c.id === 'com.tvweb.inputbar' && c.kind === 'inputbar'; }));
     set('ai', 'open', 'com.tvweb.inputbar', function () {
       assert.deepEqual(barApp, ['install']);
@@ -1246,11 +1246,17 @@ step('the AI and Alexa buttons can open the input bar, which a press launches', 
       logLine(AI_LINE);
       until(function () { return launched.length > 0; }, 2000, function () {
         assert.deepEqual(launched, ['com.tvweb.inputbar']);
-        rk.setRemoteKey('netflix', 'open', 'com.tvweb.inputbar', function (res) {
-          assert.ok(!res.ok, 'a streaming button is not offered the bar');
-          set('ai', 'lg', '', function () {
-            rk.init(initOpts);
-            next();
+        set('homehub', 'open', 'com.tvweb.inputbar', function () {
+          assert.deepEqual(tv.configs['com.webos.keyaction.inputHub'], { action: 'launch', id: 'com.tvweb.inputbar' });
+          rk.setRemoteKey('netflix', 'open', 'com.tvweb.inputbar', function (res) {
+            assert.ok(!res.ok, 'a streaming button is not offered the bar');
+            set('ai', 'lg', '', function () {
+              set('homehub', 'lg', '', function () {
+                assert.strictEqual(barApp[barApp.length - 1], 'remove');
+                rk.init(initOpts);
+                next();
+              });
+            });
           });
         });
       });
