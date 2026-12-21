@@ -140,10 +140,43 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .vend #vheard{margin-top:22px;font-size:34px;color:#b8b8bc}
 #vreply{margin:18px auto 0;max-width:1560px;font-size:46px;line-height:1.25;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+#switcher{display:none;position:absolute;bottom:64px;left:50%;padding:24px 24px 16px;
+  -webkit-transform:translateX(-50%);transform:translateX(-50%);border-radius:40px;
+  background:linear-gradient(160deg,#303236,#111214 58%,#18191b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+.switching #switcher{display:block}
+.switching #bar{display:none}
+.switching #shade{opacity:1;height:580px}
+.blue-grey #switcher{background:linear-gradient(160deg,#2a3540,#0c121b 58%,#181f29)}
+.switching.transparent #switcher{background:rgba(17,18,20,.78)}
+.blue-grey .switching.transparent #switcher{background:rgba(12,18,27,.78)}
+#switchTitle{margin:0 10px 12px;font-size:27px;line-height:36px;font-weight:600}
+#switchCount{float:right;color:#c6ccd3;font-size:22px;font-weight:400}
+#switchView{overflow:hidden;min-width:400px}
+#switchRow{white-space:nowrap;font-size:0;will-change:transform}
+.sc{display:inline-block;position:relative;vertical-align:top;width:380px;margin:10px;border-radius:24px;
+  background:#25272a;color:white;overflow:hidden;border:3px solid rgba(255,255,255,.12)}
+.sc.picked{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.025);transform:scale(1.025)}
+.sc-picture{position:relative;height:210px;background:linear-gradient(140deg,#383b40,#17181b);overflow:hidden}
+.blue-grey .sc-picture{background:linear-gradient(140deg,#354558,#171f2b)}
+.sc-picture>img,.sc-symbol{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.sc-symbol{text-align:center;font-size:74px;line-height:210px;color:white}
+.sc-symbol .dico,.sc-symbol img{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:16px}
+.sc-name{font-size:25px;font-weight:600;line-height:60px;padding:0 18px;text-overflow:ellipsis;overflow:hidden}
+.sc-close{position:absolute;top:12px;right:12px;width:48px;height:48px;line-height:45px;text-align:center;
+  font-size:36px;color:white;background:rgba(0,0,0,.82);border-radius:24px}
+.sc-close.armed{width:auto;padding:0 18px;color:#111;background:white;font-size:23px;line-height:48px;font-weight:600}
+#switchNote{font-size:24px;padding:22px 10px;color:#eee}
+#switchNote:empty{display:none}
 </style>
 </head>
 <body>
 <div id="shade"></div>
+<div id="switcher">
+  <div id="switchTitle"><span id="switchCount"></span><span id="switchLabel"></span></div>
+  <div id="switchView"><div id="switchRow"></div></div>
+  <div id="switchNote"></div>
+</div>
+
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
 <div id="osd"><div class="oico"><svg class="ovol" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="owave" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="omute" d="M31 19l10 10M41 19l-10 10"/></svg><svg class="osun" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
@@ -356,6 +389,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function close() {
     if (closing) return;
     closing = true;
+    if (switching) clearSwitcher();
     clearTimeout(switchTimer);
     document.body.className = bodyClass(false);
     setTimeout(function () { if (closing) window.close(); }, 160);
@@ -363,7 +397,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function stillThere() {
     clearTimeout(idle);
     var onNow = isSoleOn(list[focus]);
-    idle = setTimeout(close, onNow ? IDLE_ON_NOW_MS : IDLE_MS);
+    idle = setTimeout(close, switching ? 12000 : onNow ? IDLE_ON_NOW_MS : IDLE_MS);
   }
 
   // The inputs as Glasshouse Home's Inputs row has them: its order, less the
@@ -558,8 +592,149 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       });
     }, VOICE_POLL_MS);
   }
+  // Use the existing overlay window. No list requests or image loads until
+  // a switcher press, and no snapshots kept in the preloaded page.
+  var switching = false, switchData = null, selected = 0, armed = false, busy = false;
+  function clearSwitcher() {
+    switching = false;
+    switchData = null;
+    $('switchRow').innerHTML = '';
+    $('switchNote').textContent = '';
+  }
+  function switchFocus(index, closingApp) {
+    if (!switchData || busy) return;
+    var cards = switchData.cards, nodes = $('switchRow').children;
+    if (!cards.length) return;
+    var old = nodes[selected];
+    if (old) {
+      old.className = 'sc';
+      if (armed) {
+        old.lastChild.textContent = '\u00d7';
+        old.lastChild.className = 'sc-close';
+      }
+    }
+    selected = (index + cards.length) % cards.length;
+    armed = !!closingApp && !!cards[selected].canClose;
+    var node = nodes[selected];
+    node.className = 'sc picked';
+    if (armed) {
+      node.lastChild.textContent = switchData.close;
+      node.lastChild.className = 'sc-close armed';
+    }
+    $('switchCount').textContent = (selected + 1) + ' / ' + cards.length;
+    var offset = -400 * Math.max(0, Math.min(selected - 1, cards.length - 4));
+    $('switchRow').style.webkitTransform = $('switchRow').style.transform = 'translateX(' + offset + 'px)';
+    $('switchNote').textContent = '';
+    stillThere();
+  }
+  function drawSwitcher() {
+    var cards = switchData.cards;
+    $('switchLabel').textContent = switchData.title;
+    $('switchNote').textContent = cards.length ? '' : switchData.empty;
+    $('switchCount').textContent = '';
+    $('switchView').style.width = Math.min(4, cards.length) * 400 + 'px';
+    $('switchRow').innerHTML = cards.map(function (card, i) {
+      var symbol = card.input && window.glasshouseDevIcon ? window.glasshouseDevIcon(card) :
+        card.icon ? '<img src="' + BASE + esc(card.icon) + '">' : esc(card.name.charAt(0));
+      return '<div class="sc" data-i="' + i + '"><div class="sc-picture">' +
+        '<div class="sc-symbol">' + symbol + '</div>' +
+        (card.image ? '<img src="' + BASE + esc(card.image) + '">' : '') +
+        '</div><div class="sc-name">' + esc(card.name) + '</div>' +
+        (card.canClose ? '<div class="sc-close" data-close="1">\u00d7</div>' : '') + '</div>';
+    }).join('');
+    document.documentElement.classList.toggle('blue-grey', switchData.surfaceTone === 'blue-grey');
+    document.body.className = 'switching' + (switchData.transparent ? ' transparent' : '');
+    armed = false;
+    switchFocus(Math.min(selected, cards.length - 1), false);
+    stillThere();
+  }
+  function showSwitcher() {
+    if (switching) return switchFocus(selected + 1, false);
+    clearTimeout(idle);
+    clearTimeout(switchTimer);
+    clearTimeout(osdCloseTimer);
+    clearTimeout(osdTimer);
+    clearInterval(osdPoll);
+    clearTimeout(vTimer);
+    clearInterval(vPoll);
+    osdOpen = vOpen = closing = busy = false;
+    switching = true;
+    selected = 0;
+    var seq = ++openSequence;
+    document.body.className = '';
+    getJson(BASE + '/api/home/switcher', function (data) {
+      if (!switching || seq !== openSequence) return;
+      if (!data || !data.ok) return close();
+      switchData = data;
+      drawSwitcher();
+    });
+  }
+  function switchChoose() {
+    if (!switchData || busy) return;
+    var card = switchData.cards[selected];
+    if (!card) return close();
+    if (!armed) {
+      var id = card.id;
+      close();
+      callService('luna://com.webos.applicationManager/launch', { id: id, params: {} }, function () {});
+      return;
+    }
+    var data = switchData;
+    busy = true;
+    clearTimeout(idle);
+    var x = new XMLHttpRequest();
+    x.open('POST', BASE + '/api/home/switcher/close', true);
+    x.timeout = 6000;
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.onload = x.onerror = x.ontimeout = function () {
+      if (switchData !== data) return;
+      busy = false;
+      var result;
+      try { result = JSON.parse(x.responseText); } catch (e) {}
+      if (result && result.ok) {
+        data.cards.splice(selected, 1);
+        if (!data.cards.length) return close();
+        drawSwitcher();
+      } else {
+        switchFocus(selected, false);
+        $('switchNote').textContent = data.failed;
+      }
+    };
+    x.send(JSON.stringify({ id: card.id }));
+  }
+  function switchKey(key) {
+    if (key === KEY.back || key === KEY.backspace || key === 27) {
+      if (armed && !busy) switchFocus(selected, false);
+      else close();
+    } else if (key === KEY.right || key === KEY.left) switchFocus(selected + (key === KEY.right ? 1 : -1), false);
+    else if (key === KEY.down || key === KEY.up) switchFocus(selected, key === KEY.down);
+    else if (key === KEY.ok) switchChoose();
+  }
+  $('switchRow').addEventListener('error', function (e) {
+    if (e.target.tagName !== 'IMG') return;
+    e.target.style.display = 'none';
+    var parent = e.target.parentNode;
+    if (parent && parent.className === 'sc-symbol') parent.textContent = parent.parentNode.nextSibling.textContent.charAt(0);
+  }, true);
+  function switchPointer(e) {
+    if (!switching || busy) return;
+    var idx = tileIndex(e.target, $('switchRow'));
+    if (idx === null) return;
+    var onClose = e.target.getAttribute('data-close') === '1';
+    if (idx !== selected || onClose !== armed) switchFocus(idx, onClose);
+    if (e.type === 'click') switchChoose();
+  }
+  $('switchRow').addEventListener('mouseover', switchPointer);
+  $('switchRow').addEventListener('click', switchPointer);
+  document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (e) {
+    if (!switching) return;
+    var step = e.deltaY !== undefined ? e.deltaY : -e.wheelDelta;
+    if (step) switchFocus(selected + (step > 0 ? 1 : -1), false);
+    e.preventDefault();
+  });
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    if (switching) { e.preventDefault(); switchKey(k); return; }
     // The voice card takes no keys: Back closes it, the rest are left alone.
     if (vOpen) {
       if (k === KEY.back || k === KEY.backspace) voiceClose();
@@ -735,6 +910,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // key's, which draws the level bar instead.
   document.addEventListener('webOSRelaunch', function (e) {
     var p = launchParamsNow(e);
+    if (p.glasshouse === 'switcher') { idleUntilOpened = false; return showSwitcher(); }
+    if (switching) { clearSwitcher(); idleUntilOpened = true; }
     if (p.glasshouse === 'osd') { idleUntilOpened = false; return osdShow(p); }
     if (p.glasshouse === 'voice') { idleUntilOpened = false; return voiceShow(); }
     // The Input key pressed while the level bar is up: the level bar goes, the input bar opens.
@@ -751,7 +928,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     else setFocus(focus + 1, true);
   });
   var firstParams = launchParamsNow(null);
-  if (firstParams.glasshouse === 'osd') {
+  if (firstParams.glasshouse === 'switcher') {
+    idleUntilOpened = false;
+    showSwitcher();
+  } else if (firstParams.glasshouse === 'osd') {
     idleUntilOpened = false;
     osdShow(firstParams);
   } else if (firstParams.glasshouse === 'voice') {

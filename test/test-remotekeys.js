@@ -1357,6 +1357,24 @@ step(function (next) {
 });
 
 step(function (next) {
+  rk.setRemoteKey('blue', 'open', 'action:appSwitcher', guard(function (r) {
+    assert.ok(r.ok, r.error);
+    var f = loadFilter(null, { WebOS: { Key_webOS_Blue: 2005 } });
+    f.handle(2005, true, false);
+    f.handle(2005, true, true);
+    f.handle(2005, false, false);
+    assert.strictEqual(f.launched.length, 1);
+    assert.strictEqual(f.launched[0].id, 'com.tvweb.inputbar');
+    assert.strictEqual(JSON.parse(f.launched[0].params).glasshouse, 'switcher');
+    rk.setRemoteKey('blue', 'lg', '', guard(function (reset) {
+      assert.ok(reset.ok);
+      assert.ok(rk.opensInputBar());
+      next();
+    }));
+  }));
+});
+
+step(function (next) {
   var front = false, focusKeys = [];
   var f = loadFilter(null, {
     WebOS: { Key_webOS_Netflix: 1001, Key_webOS_Amazon: 1002, Key_webOS_TVGuide: 1003, Key_webOS_Red: 1004,

@@ -3109,6 +3109,7 @@
  "srv.remoteKeys.chainFailed": {"text": "TV không áp dụng thay đổi", "from": "The TV did not take the change"},
  "srv.remoteKeys.fastForward": {"text": "Tua tới", "from": "Fast forward"},
  "srv.remoteKeys.homeAssistant": {"text": "Home Assistant", "from": "Home Assistant"},
+ "srv.remoteKeys.appSwitcher": {"text": "Trình chuyển ứng dụng", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"text": "Glasshouse Bar", "from": "Glasshouse Bar"},
  "srv.remoteKeys.piccap": {"from": "Ambient light", "text": "Ánh sáng xung quanh"},
  "srv.remoteKeys.homeBarInstall": {"text": "Không thể đưa Glasshouse Bar lên TV. Hãy thử lại sau giây lát.", "from": "Glasshouse Bar could not be put on the TV. Try again in a moment."},

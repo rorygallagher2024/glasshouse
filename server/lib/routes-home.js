@@ -2,6 +2,7 @@
  * lib/routes-home.js - Home, IPTV, and package install HTTP routes.
  * Strict ES5: runs on Node 0.10 / 0.12.
  */
+var appSwitcher = require('./app-switcher');
 var allocBuffer = require('./util').allocBuffer;
 var fs = require('fs');
 var msg = require('./say').msg;
@@ -318,6 +319,15 @@ function handleHomeRoute(req, res, u, pathname) {
         send(res, status, JSON.stringify({ ok: false, error: error }));
       }, 'image/jpeg');
     }
+    if (pathname === '/api/home/switcher' || pathname === '/api/home/switcher/image') {
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
+      if (pathname === '/api/home/switcher') return homeModule.switcher(reply);
+      var picture = appSwitcher.image(u.query && u.query.id);
+      if (!picture) return send(res, 404, JSON.stringify({ ok: false }));
+      return sendIconFile(req, res, picture, function (status, error) {
+        send(res, status, JSON.stringify({ ok: false, error: error }));
+      }, 'image/png', 'no-store');
+    }
     if (pathname === '/api/home/recents') return homeModule.recentApps.list(reply);
     if (pathname === '/api/home/recents/image') {
       var snapshot = homeModule.recentApps.imagePath(u.query && u.query.id);
@@ -422,6 +432,10 @@ function handleHomeRoute(req, res, u, pathname) {
       return readJsonBody(req, res, function (body) { homeModule.setWallpapers(body, reply); }, 128 * 1024);
     }
     return readJsonBody(req, res, function (body) {
+      if (pathname === '/api/home/switcher/close') {
+        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
+        return appSwitcher.close(body && body.id, reply);
+      }
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/hidden') return homeModule.setHidden(body, reply);
       if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);

@@ -3156,6 +3156,7 @@
  "srv.remoteKeys.chainFailed": {"from": "The TV did not take the change", "text": "TV:n tog inte emot ändringen"},
  "srv.remoteKeys.fastForward": {"from": "Fast forward", "text": "Snabbspola framåt"},
  "srv.remoteKeys.homeAssistant": {"from": "Home Assistant", "text": "Home Assistant"},
+ "srv.remoteKeys.appSwitcher": {"text": "Appväxlare", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse Bar"},
  "srv.remoteKeys.piccap": {"from": "Ambient light", "text": "Omgivningsljus"},
  "srv.remoteKeys.homeBarInstall": {"from": "Glasshouse Bar could not be put on the TV. Try again in a moment.", "text": "Glasshouse Bar kunde inte läggas på TV:n. Försök igen om en stund."},

@@ -3787,6 +3787,7 @@
  "home.tv.keyStream": {"text": "Жёлтая: Поток", "from": "Yellow: Stream"},
  "home.tv.transcode": {"text": "Транскодирование", "from": "Transcoding"},
  "home.tv.bad.streamPort": {"text": "Порт потока должен быть числом от 1 до 65535.", "from": "The stream port must be a number from 1 to 65535."},
+ "srv.remoteKeys.appSwitcher": {"text": "Переключатель приложений", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"text": "Glasshouse Bar", "from": "Glasshouse Bar"},
  "srv.remoteKeys.homeBarInstall": {"text": "Не удалось установить Glasshouse Bar на телевизор. Повторите попытку через мгновение.", "from": "Glasshouse Bar could not be put on the TV. Try again in a moment."},
  "ctl.remoteLink.full": {"text": "Вся панель", "from": "Full dashboard"},

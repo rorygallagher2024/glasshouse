@@ -1656,6 +1656,7 @@ module.exports = {
   firstFileInside: firstFileInside,
   isProtected: isProtected,
   getApps: getApps,
+  isKillableRunningEntry: isKillableRunningEntry,
   closeRunningApp: closeRunningApp,
   getIconPath: getIconPath,
   findAllAppinfoPaths: findAllAppinfoPaths,

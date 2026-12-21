@@ -35,6 +35,7 @@ Home, Back, volume, mute and power cannot be changed.
 | **Nothing** | The button does nothing. |
 | **An app, an HDMI input or Live TV** | Opens it. |
 | **Glasshouse** | Opens one of Glasshouse's own: Glasshouse Home, the [Glasshouse IPTV guide](iptv.md#electronic-programme-guide-epg), [Glasshouse Bar](launchers.md#glasshouse-bar), the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](inputs.md#glasshouse-input-bar) or the dashboard. |
+| **[App switcher](#app-switcher)** | Shows recent apps and inputs over the picture. |
 | **Add-ons** | Opens an installed [add-on](addons.md), or one of the ways it can be opened, such as a compact view. A button set to an add-on that has since been removed, or revoked, shows **Default** and does what it does by default; it opens the add-on again should it be installed again. |
 | **Home** | Opens Glasshouse Home where it has taken LG's Home's place, and LG's Home otherwise. |
 | **Screen off** | Turns the picture off while the sound plays on. Any button turns it back on. |
@@ -51,6 +52,16 @@ Home, Back, volume, mute and power cannot be changed.
 Home Assistant hears the streaming buttons, the color keys, the microphone and Google Assistant as [remote button events](../HOME-ASSISTANT-REMOTE-BUTTONS.md) whatever they are set to, while MQTT is on.
 
 On webOS 11 fewer choices are offered: see [webOS 11](#webos-11).
+
+### App switcher
+
+On supported TVs with webOS 4 to 10, choose a button under **Remote keys**, then **Glasshouse → App switcher**. It works with any launcher. The most recent available destination is selected first. Press the same button again to step through the strip, use **Left** and **Right**, or turn the wheel. **OK** opens the selection. **Back** dismisses the strip.
+
+![App switcher with sample previews and an Apple TV input](../screenshots/app-switcher.png)
+
+For a running app marked **×**, press **Down** to select **Close** and **OK** to confirm, or click **×** with the pointer. **Back** cancels the selection. Inputs and the app on screen cannot be closed here.
+
+Previews use the last picture webOS saved. An icon or initial takes its place when there is no picture. Apps hidden from Home or Recent apps and hidden inputs are omitted.
 
 ### Which buttons are listed
 
