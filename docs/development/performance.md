@@ -271,7 +271,7 @@ foreground app and event log before retrying.
 The C2 (webOS 9.2.2) with **Start on Glasshouse Home** on, three starts of each,
 in seconds from power-on:
 
-| | Server started after Home is put in place | Before |
+| | Server started once Home is in place (old) | Both at once (new) |
 | --- | ---: | ---: |
 | Server answers | 32.6, 34.4, 36.0 | 27.9, 28.5, 31.4 |
 | Home's first picture | 34.7, 36.7, 38.5 | 30.4, 31.1, 34.3 |
