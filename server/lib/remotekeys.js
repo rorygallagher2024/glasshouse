@@ -120,7 +120,6 @@ var INPUT_BAR = 'com.tvweb.inputbar';
 var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
 var SETTINGS_BAR = 'com.tvweb.settingsbar';
-var IPTV_APP = 'com.tvweb.iptv';
 var INPUT_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + INPUT_BAR;
 // The separate app earlier Glasshouse Home builds installed, now removed; a key
 // still set to it opened nothing, and is moved to HOME_APP at start.
@@ -1707,13 +1706,8 @@ function filterSource() {
     // webOS 4 uses Glasshouse Home's standalone app, named by the server, as
     // the Home key may open Glasshouse Bar or LG's Home instead.
     // Keep Guide in the standalone IPTV app when it already owns the picture.
-    // A non-Guide key opening the standalone IPTV app from outside omits
-    // glasshouse:'guide' so "Open on the last channel" applies, while the Guide
-    // key (or pressing again with the app in front) opens/toggles the guide.
-    '            var iptvFront = glasshouseHomeInFront("com.tvweb.iptv");',
-    '            var guideTarget = iptvFront ? "com.tvweb.iptv" : glasshouseGuideApp;',
-    '            var guideParams = (!iptvFront && guideTarget === "com.tvweb.iptv" && key !== Qt.Key_Guide) ? {} : { "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" };',
-    '            applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify(guideParams));',
+    '            var guideTarget = glasshouseHomeInFront("com.tvweb.iptv") ? "com.tvweb.iptv" : glasshouseGuideApp;',
+    '            applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
     '        }',
     '    } else if (id === ' + JSON.stringify(SIGNAL_INFO_ACTION) + ') {',
     '        if (pressed && !autoRepeat) {',
@@ -3403,7 +3397,7 @@ function appChoices(apps) {
   var seen = {};
   return (apps || []).filter(function (a) {
     if (!a || !a.id || seen[a.id] || a.visible === false) return false;
-    if (a.id === LIVE_TV || a.id === HA_BAR || a.id === SETTINGS_BAR || a.id === IPTV_APP || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
+    if (a.id === LIVE_TV || a.id === HA_BAR || a.id === SETTINGS_BAR || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
     // An add-on is offered as one (addonChoices), which a revoked one is not.
     if (a.id.indexOf(ADDON_APP_PREFIX) === 0) return false;
     seen[a.id] = true;
