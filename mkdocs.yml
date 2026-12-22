@@ -43,6 +43,7 @@ nav:
   - Getting started:
       - Installing: install.md
       - Tested TVs: tested-tvs.md
+      - Performance: performance.md
       - Updating and uninstalling: managing.md
   - The dashboard:
       - dashboard/index.md

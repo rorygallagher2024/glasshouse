@@ -52,6 +52,8 @@ The satellite, aerial or cable channels tuned on the TV are in the same guide as
 * **What they cannot do:** They have no preview, and Glasshouse cannot record or pause them. The guide's search finds them by channel name, not by programme.
 * **Which TVs:** webOS 4 to 10. It was tested on an OLED65B8SLC (webOS 4.4.3) with satellite and an OLED42C24LA (webOS 9.2.2) with an aerial. LG Channels are left out. After a retune the new channels appear within an hour of opening the guide, or at once when the switch is turned off and on.
 
+[Performance](../performance.md#tv-guide) compares this guide with LG's.
+
 ## Choosing channels
 
 IPTV subscriptions often contain tens of thousands of streams. Glasshouse organizes them into two tiers:

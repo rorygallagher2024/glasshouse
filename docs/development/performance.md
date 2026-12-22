@@ -325,28 +325,21 @@ the server logged for a minute, MQTT connected and no dashboard open:
 
 ## Glasshouse's guide and LG's
 
-Measured on 22 December 2026, opened from Live TV, three times each. LG's guide
-is `com.webos.app.livemenu`; Glasshouse's is the Glasshouse IPTV app, on the
-TV's own channels on the B8 and a mixed list on the C2.
+The results and how they were measured are on [Performance](../performance.md#tv-guide),
+the page for comparisons with LG's software. Add a new comparison there, with
+LG's figure from the same TV and session, also where LG's is quicker.
 
-| | LG's guide | Glasshouse's guide |
-| --- | ---: | ---: |
-| B8 (webOS 4.4.3): processor time to open | 4.8 to 6.5 s | 2.9 to 3.6 s |
-| B8: programmes shown | not measured | 1.7 s |
-| B8: memory while open | 69 MB | 23 MB |
-| C2 (webOS 9.2.2): processor time to open | 2.4 to 4.2 s | 2.9 to 3.5 s |
-| C2: programmes shown | 0.4 to 0.5 s | 1.1 to 1.2 s |
-| C2: memory while open | 68 MB | 23 MB |
-
-- LG's opens sooner on the C2. The TV keeps a started copy of it to restore,
-  and its process stays loaded after the guide is left. Glasshouse's starts from
-  nothing and uses no memory once closed.
-- The B8's screen cannot be captured, so when LG's guide appears there is not known.
-- The memory is the guide's own process, with its share of what it shares. The
-  processor time adds up the guide, the compositor, the listings service, the
-  web app manager and Glasshouse's server over the 6.5 seconds after it is opened.
-- 24 presses of Down cost about the same in both: 4.1 to 4.4 s of processor time
-  on the C2, 5.2 to 5.6 s for LG's and 4.7 to 6.9 s for Glasshouse's on the B8.
+- LG's guide is `com.webos.app.livemenu`; Glasshouse's is `com.tvweb.iptv` with
+  `{"glasshouse":"guide"}`. Close LG's with `closeByAppId` before going back to
+  Live TV: launched again while it is open, it closes.
+- The TV keeps a checkpoint of LG's guide (`cr_zygote`, `criu`) and restores it,
+  so it does not start from nothing even after its process has gone.
+- Processor time is the difference in `/proc/<pid>/stat` for `livemenu`, `criu`,
+  `iepg`, surface-manager, WebAppMgr and the server. Memory is Pss and SwapPss
+  from the guide process's `smaps`.
+- On the C2 the page of Glasshouse's guide starts about 0.35 s after the launch,
+  and its own scripts take about 0.19 s. The rest is the browser parsing,
+  laying out and drawing it.
 
 ## What the server does for each request
 
