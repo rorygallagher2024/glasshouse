@@ -1421,6 +1421,8 @@
   "home.retryRestore": {"text": "Herstel van LG-startscherm opnieuw proberen", "from": "Retry restoring LG Home"},
   "home.row.addChannels": {"text": "Voeg zenders toe in de startscherminstellingen van Glasshouse", "from": "Add channels in Glasshouse’s Home settings"},
   "home.row.apps": {"text": "Apps", "from": "Apps"},
+  "home.early.starting": {"text": "Glasshouse is nog aan het opstarten. Deze kun je al openen.", "from": "Glasshouse is still starting. You can already open these."},
+  "home.early.refused": {"text": "De tv kon dat nog niet openen. Probeer het zo opnieuw.", "from": "The TV could not open that yet. Try again in a moment."},
   "home.row.appsNote": {"text": "{n} van {total} getoond", "from": "{n} of {total} shown"},
   "home.row.appsNoteFolder": {"text": "{n} van {total} getoond, {folder} in Meer apps", "from": "{n} of {total} shown, {folder} in More apps"},
   "home.row.channels": {"text": "Zenders", "from": "Channels"},

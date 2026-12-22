@@ -1305,6 +1305,8 @@
  "home.retryRestore": {"from": "Retry restoring LG Home", "text": "Yritä LG Homen palautusta uudelleen"},
  "home.row.addChannels": {"from": "Add channels in Glasshouse’s Home settings", "text": "Lisää kanavia Glasshousen Home-asetuksissa"},
  "home.row.apps": {"from": "Apps", "text": "Sovellukset"},
+ "home.early.starting": {"from": "Glasshouse is still starting. You can already open these.", "text": "Glasshouse käynnistyy vielä. Voit jo avata nämä."},
+ "home.early.refused": {"from": "The TV could not open that yet. Try again in a moment.", "text": "TV ei voinut vielä avata sitä. Yritä hetken kuluttua uudelleen."},
  "home.row.appsNote": {"from": "{n} of {total} shown", "text": "{n}/{total} näkyvissä"},
  "home.row.appsNoteFolder": {"from": "{n} of {total} shown, {folder} in More apps", "text": "{n}/{total} näkyvissä, {folder} Lisää sovelluksia -kansiossa"},
  "home.row.channels": {"from": "Channels", "text": "Kanavat"},
