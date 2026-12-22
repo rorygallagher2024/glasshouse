@@ -1151,6 +1151,13 @@ Screen off and Power off act. Let go sooner, the press and its release are run
 together on the way up. A key with no hold takes none of this path, so it acts
 as it goes down, as before. LG's own holds are 1 s (Quick Access) to 5 s.
 
+A Magic Remote times some buttons itself. Held, an MR22N's Guide sends List
+(`KEY_LIST` in `lginput2`'s log, `Key_webOS_ProgramList`) and its Settings
+`KEY_ADVANCE_SETTING` (`Qt.Key_Option`), with nothing of the button's own key,
+so the timer above never starts. The filter takes the key each of these sends
+(`heldSymbol` in `KEYS`) as the button's hold, unless that key has a press or
+hold of its own. Input is given the same with `Qt.Key_Video`, the Home Hub key.
+
 A short press of a key LG still has is pressed again for LG's filters, and this
 filter lets that press and release through once (`glasshousePassCode`). Codes up
 to 511 go through `networkinput/test/sendKeyCode`. It answers "invalid key" for

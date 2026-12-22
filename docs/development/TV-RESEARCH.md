@@ -2497,6 +2497,25 @@ the user manual, Sport, Quick Help and the four colour keys. That id is not an a
 (`getAppInfo` refuses it); `systemUi.js` closes it as `screenRemoteView`. Held, the button
 toggles audio description, `AD/SAP` printed under it.
 
+## Buttons a Magic Remote times itself (MR22N on a C2, webOS 9.2.2)
+
+`lginput2` logs each press as `NL_BUTTON_CLICK` with a `button_type`. For some
+buttons a hold is a key of its own, sent once the remote has been held long
+enough, with no event of the button's own key before or after:
+
+| Button | Pressed | Held |
+| --- | --- | --- |
+| Guide | `KEY_GUIDE` | `KEY_LIST`: opened `com.webos.app.livemenu` |
+| Settings | `KEY_SETTINGS` | `KEY_ADVANCE_SETTING`: opened `com.palm.app.settings` |
+
+`KEY_ADVANCE_SETTING` is `Qt.Key_Option` (1030, Linux 1022) in the xkb table,
+and LG's `appLaunch.js` opens `livemenu` for `Key_webOS_ProgramList` (795,
+Linux 787). A press written to `LGE RCU` and kept down does not show this, as
+it skips the remote. `lginput2` names a table of long keys that varies by
+country (Guide in Europe, Green and Yellow in Japan), but
+`com.webos.service.mrcu/getLongpressKeyInfo` answered "No Info". Input was not
+tried: `KEY_INPUTHUB` (`Qt.Key_Video`) is in the same list of names.
+
 ## Which Magic Remote model the TV knows (C5, webOS 10.3.0)
 
 On an OLED48C56LB (webOS 10.3.0, firmware 33.30.80) with an MR25GA, by its label, the remote's
