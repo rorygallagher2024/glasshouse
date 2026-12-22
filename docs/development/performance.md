@@ -216,6 +216,21 @@ control. Each median covers six returns or three ten-second idle intervals.
 The same server cached the test pages across runs. These short samples
 do not establish a memory saving or a consistent change in warm returns.
 
+### Loading ahead
+
+Where Home is an app of its own (`com.tvweb.home`), it is loaded ahead whenever
+it is not running. One that has been shown and then left behind another app
+closes itself after two minutes to give its memory back, where the TV keeps its
+timers running. webOS 4.4 does not: on an OLED65B8SLC a page that was shown and
+then covered ran no timers at all, so that Home stays loaded, uses no processor
+time and is still there for the next press.
+
+A copy loaded ahead and not yet shown does keep its timers. From 0.188.0 to
+0.188.2 it closed itself after the two minutes too, so the same B8 with an HDMI
+input in front loaded Home afresh about every 127 seconds, 59 times in 2 hours
+22 minutes. It now stays until it has been shown: one load in 14 minutes.
+`home: boot` lines at that spacing in `tvweb.log` show the fault.
+
 ### Repeat on a test TV
 
 Use standalone Glasshouse Home (`com.tvweb.home`) with at least two tiles
@@ -250,6 +265,168 @@ after the key handler changes focus. `right_ms` lists request times,
 including any queued while the page was reporting. These cannot identify
 which request moved focus. Discard incomplete runs and check the layout,
 foreground app and event log before retrying.
+
+## Glasshouse Home after a full power-off
+
+The C2 (webOS 9.2.2) with **Start on Glasshouse Home** on, three starts of each,
+in seconds from power-on:
+
+| | Server started once Home is in place (old) | Both at once (new) |
+| --- | ---: | ---: |
+| Server answers | 32.6, 34.4, 36.0 | 27.9, 28.5, 31.4 |
+| Home's first picture | 34.7, 36.7, 38.5 | 30.4, 31.1, 34.3 |
+
+The TV runs the boot hook at about 26 s, which Glasshouse cannot change.
+
+## Opening an input from Home
+
+From the request behind OK on an input's tile to the TV accepting the launch,
+measured on the TV with `POST /api/home/open` on 22 December 2026. The list of
+inputs was more than 30 seconds old each time, as it is once Home has been on
+screen a while. What follows, the TV bringing the input forward and the
+source's first picture, is the TV's own and not included.
+
+| TV | Reading the inputs first | From the list in memory |
+| --- | ---: | ---: |
+| B8 (webOS 4.4.3) | 566 and 682 ms | 126 and 51 ms |
+| C2 (webOS 9.2.2) | 55 and 52 ms | 57 and 31 ms |
+
+A tile for one of several devices behind a receiver still reads the inputs
+first, as the TV picks the device by an id that can change.
+
+## The frame rate on screen
+
+On a C2 (webOS 9.2.2, OLED42C24LA), on an HDMI input with an animated No Signal
+screen, 15 seconds each: the compositor used 9.5% of one core without the
+counter and 10.3% with it, and its memory rose by 0.5 MiB. The rate shown was
+made up, so reading it from the TV is not included.
+
+## What Glasshouse does while you watch
+
+Counted on 22 December 2026 with the calls, file reads, timers and processes of
+the server logged for a minute, MQTT connected and no dashboard open:
+
+| | B8 (webOS 4.4.3), Apple TV on HDMI | C2 (webOS 9.2.2), LG's Home |
+| --- | ---: | ---: |
+| Server CPU, share of one core | 2.0% | 0.8% |
+| Calls to the TV's services, a minute | about 54 (on an input with no signal) | about 51 |
+| Processes started, a minute | 3 | 6 |
+| Files written, a minute | 3, in memory | 3, in memory |
+
+- Over half of the B8's time went on the report to Home Assistant every 10
+  seconds (`mqtt.telemetryIntervalMs`). The five-second samples for the
+  Performance and HDMI charts took about a sixth. Nothing else stood out, and
+  no polling was found that could stop without losing a reading someone uses.
+- IPTV and Active Standby were not measured.
+- With no signal on the input, the B8 used 2.6%: the No Signal screen asks once
+  a second whether another has been chosen.
+- An open dashboard page is far more work than all of this. The Picture tab in a
+  visible browser tab made about 80 calls a minute on the B8.
+
+## Glasshouse's guide and LG's
+
+The results and how they were measured are on [Performance](../performance.md#tv-guide),
+the page for comparisons with LG's software. Add a new comparison there, with
+LG's figure from the same TV and session, also where LG's is quicker.
+
+- LG's guide is `com.webos.app.livemenu`; Glasshouse's is `com.tvweb.iptv` with
+  `{"glasshouse":"guide"}`. Close LG's with `closeByAppId` before going back to
+  Live TV: launched again while it is open, it closes.
+- The TV keeps a checkpoint of LG's guide (`cr_zygote`, `criu`) and restores it,
+  so it does not start from nothing even after its process has gone.
+- Processor time is the difference in `/proc/<pid>/stat` for `livemenu`, `criu`,
+  `iepg`, surface-manager, WebAppMgr and the server. Memory is Pss and SwapPss
+  from the guide process's `smaps`.
+- On the C2 the page of Glasshouse's guide starts about 0.35 s after the launch,
+  and its own scripts take about 0.19 s. The rest is the browser parsing,
+  laying out and drawing it.
+
+## Home, Inputs and Settings (B8, C1 and C2)
+
+Measured on 22 December 2026 using `/var/log/messages` (`SAM NL_APP_LAUNCH_BEGIN` to `LSM NL_VSC visible:true`, or `lginput2 NL_BUTTON_CLICK` to `LSM NL_VSC visible:true` for LG's system UI input picker on the C1) and `/proc/<pid>/status` (`VmRSS`), with each Glasshouse bar preloaded and toggled closed cleanly between trials.
+
+### LG B8 (webOS 4.4.3)
+
+[LG B8](tv-specs/b8.md) (`OLED65B8SLC`, webOS 4.4.3, firmware `05.50.70`), 5 warm trials each:
+
+| App | Median | Range | VmRSS | vs LG |
+| --- | ---: | ---: | ---: | --- |
+| Glasshouse Bar (`com.tvweb.homebar`) | 52 ms | 49 to 73 ms | 33.2 MB | <span class="perf-even">n/a</span> |
+| LG Inputs (`com.webos.app.inputmgr`) | 3,107 ms | 2,523 to 3,278 ms | 48.3 MB | |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 57 ms | 54 to 60 ms | 31.3 MB | <span class="perf-win">54x faster</span> <span class="perf-win">35% less RAM</span> |
+| LG Settings (`com.palm.app.settings`) | 1,475 ms | 1,458 to 1,538 ms | 57.5 MB | |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 49 ms | 43 to 58 ms | 33.3 MB | <span class="perf-win">30x faster</span> <span class="perf-win">42% less RAM</span> |
+
+LG's webOS 4 launcher bar is built into `surface-manager-starfish` rather than launched as a separate app, so no `SAM NL_APP_LAUNCH_BEGIN` pair is logged for LG Home.
+
+### LG C1 (webOS 6.5.3)
+
+[LG C1](tv-specs/c1.md) (`OLED48C14LB`, webOS 6.5.3, firmware `03.53.45`, 4x Cortex-A55, Chromium 79):
+
+| App | Trials | Median | Range | VmRSS | vs LG |
+| --- | ---: | ---: | ---: | ---: | --- |
+| LG Home (`com.webos.app.home`) | 5 warm | 93 ms | 72 to 102 ms | 88.9 MB | |
+| Glasshouse Bar (`com.tvweb.homebar`) | 5 warm | 291 ms | 256 to 690 ms | 26.5 MB | <span class="perf-loss">3.1x slower</span> <span class="perf-win">70% less RAM</span> |
+| LG Inputs (`com.webos.app.quickinputpicker`) | 2 key presses | 312 ms | 295 to 328 ms | system UI | |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 5 warm | 294 ms | 256 to 300 ms | 24.3 MB | <span class="perf-even">6% faster</span> |
+| LG Settings (`com.palm.app.settings`) | 5 warm | 1,710 ms | 1,641 to 1,899 ms | 47.2 MB | |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 7 warm presses | 463 ms | 387 to 570 ms | 26.5 MB | <span class="perf-win">3.7x faster</span> <span class="perf-win">44% less RAM</span> |
+
+### LG C2 (webOS 9.2.2)
+
+[LG C2](tv-specs/c2.md) (`OLED42C24LA`, webOS 9.2.2, firmware `23.25.55`), 5 warm trials each:
+
+| App | Median | Range | VmRSS | vs LG |
+| --- | ---: | ---: | ---: | --- |
+| LG Home (`com.webos.app.home`) | 98 ms | 94 to 179 ms | 54.8 MB | |
+| Glasshouse Bar (`com.tvweb.homebar`) | 27 ms | 25 to 32 ms | 32.4 MB | <span class="perf-win">3.6x faster</span> <span class="perf-win">41% less RAM</span> |
+| LG Home Hub (`com.webos.app.homeconnect`) | 1,074 ms | 506 to 1,165 ms | 84.1 MB | |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 24 ms | 20 to 29 ms | 28.7 MB | <span class="perf-win">45x faster</span> <span class="perf-win">66% less RAM</span> |
+| LG Settings (`com.palm.app.settings`) | 1,412 ms | 1,382 to 1,428 ms | 61.3 MB | |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 23 ms | 22 to 33 ms | 31.7 MB | <span class="perf-win">61x faster</span> <span class="perf-win">48% less RAM</span> |
+
+### Compositor loading ring overhead (`barspinner.js`)
+
+Re-running the same 5 warm trials per Glasshouse bar with the delayed compositor loading ring (PR #2522) active showed no measurable latency or memory regression on either TV:
+
+| TV | Bar | `main` median | With spinner median | VmRSS |
+| --- | --- | ---: | ---: | ---: |
+| B8 (webOS 4.4.3) | Glasshouse Bar | 52 ms | 52 ms (42 to 53 ms) | 33.3 MB |
+| B8 (webOS 4.4.3) | Input bar | 57 ms | 50 ms (44 to 63 ms) | 31.3 MB |
+| B8 (webOS 4.4.3) | Settings | 49 ms | 54 ms (47 to 64 ms) | 33.2 MB |
+| C2 (webOS 9.2.2) | Glasshouse Bar | 27 ms | 22 ms (19 to 28 ms) | 32.5 MB |
+| C2 (webOS 9.2.2) | Input bar | 24 ms | 24 ms (20 to 31 ms) | 28.7 MB |
+| C2 (webOS 9.2.2) | Settings | 23 ms | 29 ms (22 to 49 ms) | 31.6 MB |
+
+Notes from the C1 measurements:
+
+- **WebAppMgr relaunch floor:** Preloaded `file://` web overlays (`homebar`, `inputbar`)
+  consistently map in ~290 ms on the C1's Cortex-A55 + Chromium 79 stack, matching LG's
+  own `quickinputpicker` (~295 to 328 ms).
+- **Settings redirect cost:** `settingsbar-app` currently uses `location.replace` to
+  `http://localhost:8080/assets/settingsbar.html`, costing ~463 ms when preloaded and
+  1.5 to 2.1 s if opened cold before preload completes. Serving it directly from `file://`
+  like `homebar-app` and `inputbar-app` is the main remaining opportunity to bring
+  Settings down to ~290 ms.
+- **Server footprint:** `tvweb.js` (Node v8.12.0) sat at 30.8 MB `VmRSS` during the run.
+
+## What the server does for each request
+
+Measured with `/proc/<pid>/stat` over 80 requests each, from the TV itself, on
+an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2) with the ad
+blocker on Ads (187 names). Processor time of the server for one request:
+
+| Request | B8 before | B8 after | C2 before | C2 after |
+| --- | ---: | ---: | ---: | ---: |
+| `/api/ha/bar/state`, every second while Home shows its Home Assistant row | 26.6 ms | 10.0 ms | 7.4 ms | 5.0 ms |
+| `/api/home/catalogue` | 71.6 ms | 34.6 ms | 16.3 ms | 12.5 ms |
+| `/api/home/bar-open` | 18.6 ms | 3.3 ms | 5.4 ms | 3.1 ms |
+
+The cost was the ad blocker's list of names: every reader of Home's layout
+asks whether it blocks LG's search, and removing repeats searched the list once
+for every name. Everything, at 392 names, took the B8 14 ms a time against 7 ms
+for Ads. Ask for one setting (`barClock`, `surfaceTone`)
+rather than for the whole layout in anything that polls.
 
 ## Vertical wheel scrolling
 
@@ -297,6 +474,34 @@ Mean time between animation frames during sustained focus movement, in milliseco
 | C2, webOS 9.2.2 | 44.1 | 16.7 | 30.1 | 16.7 |
 
 A temporary overlay ran each view with five settings rows or six simulated HDMI inputs. After eight warm-up frames, it moved focus forward once per animation frame for 72 steps, wrapping at the end. Each figure averages four runs covering graphite and blue-grey with transparency on and off. The test excludes opening the overlay, remote latency and switching inputs.
+
+## Glasshouse Settings' Picture and Game pages
+
+Both are pages of the drawer already kept loaded, read only when they are opened. On an OLED42C24LA (webOS 9.2.2), five openings for each row and four runs of 72 focus steps:
+
+| | Before the pages | Game page (10 rows) | Picture page (29 rows) |
+| --- | ---: | ---: | ---: |
+| Launch to visible, median (range) | 30.5 ms (24.8–43.1) | 20.2 ms (18.2–33.8) | 19.8 ms (16.5–25.6) |
+| Time between frames while moving | 16.7 ms | 16.7 ms | 16.7 ms |
+| Drawer loaded and hidden, PSS | 12.4–12.9 MiB | 13.0 MiB | 13.0 MiB |
+| Drawer open, PSS | 15.0 MiB | 15.6 MiB | 17.6 MiB |
+
+The spread between runs is wider than the difference in opening time. Reading the Picture page took 65 ms and the Game page 48 ms. With the frame rate drawn once a second, the drawer used 2.0% of one core and the server 1.9%, against 0.5% for the server with nothing open. The hour of readings takes 21 KB, once the first is kept.
+
+On an OLED65B8SLC (webOS 4.4.3), measured the same way:
+
+| | Before the pages | Main page (9 rows) | Picture page (28 rows) |
+| --- | ---: | ---: | ---: |
+| Launch to visible, median (range) | 47.4 ms (38.0–51.2) | 50.3 ms (41.6–60.4) | 48.2 ms (39.3–54.1) |
+| Time between frames while moving | 18.7 ms | 18.7 ms | 24.0 ms |
+| Drawer loaded and hidden, PSS | 9.0–9.6 MiB | 9.5–9.6 MiB | 9.6 MiB |
+| Drawer open, PSS | 12.1 MiB | 12.4 MiB | 14.0 MiB |
+
+The first opening after an update, before the drawer has loaded, took 574 ms there and is left out.
+
+A long list has to be moved with a transform on webOS 4. Scrolled with `scrollTop`, the 28 rows took 37 ms a step, with up to 26 of the 72 steps over 33 ms; taking away the rows' own layers made it slower (41 ms). Moved with `translate3d`, with those layers kept, at most one step was over 33 ms. The C2 kept 16.7 ms either way.
+
+The drawer's PSS depends on what else the TV holds in memory. After a later restart of the C2 it read 19.1 MiB hidden and 23.9 MiB open, with 14 MiB of it the browser's own library, and the same with the build before the transform. Compare builds only within one session, each with a new process.
 
 ## Streaming app retention
 

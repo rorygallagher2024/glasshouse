@@ -17,29 +17,44 @@
   var PORT = 8080;                // tvweb:port
   var BASE = 'http://localhost:' + PORT;
   var tries = 0;
+  var retryTimer = null;
+  var cancelled = false;
   var launch = {};
   try { launch = JSON.parse((window.PalmSystem && window.PalmSystem.launchParams) || '{}') || {}; } catch (e) {}
   var preloadQ = launch.preload ? '&preload=1' : '';
+  // Wait up to ~12 s for tvweb to finish starting after a cold boot; keep preload probes brief.
+  var maxTries = preloadQ ? 6 : 30;
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.keyCode !== 461 && ev.keyCode !== 8) return;
+    cancelled = true;
+    clearTimeout(retryTimer);
+    ev.preventDefault();
+    window.close();
+  }, true);
+
+  function retry() {
+    if (cancelled) return;
+    if (tries < maxTries) retryTimer = setTimeout(probe, 400);
+    else if (!document.hidden) window.close();
+  }
 
   // Check readiness without asking Home Assistant for the same entities twice.
   function probe() {
+    if (cancelled) return;
     tries++;
     var x = new XMLHttpRequest();
     x.open('GET', BASE + '/api/ha/bar/page?t=' + Date.now(), true);
     x.timeout = 2500;
     x.onload = function () {
+      if (cancelled) return;
       if (x.status === 200) {
         location.replace(BASE + '/assets/habar.html?t=' + Date.now() + preloadQ);
-      } else if (tries < 6) {
-        setTimeout(probe, 400);
-      } else if (!document.hidden) {
-        window.close();
+      } else {
+        retry();
       }
     };
-    x.onerror = x.ontimeout = function () {
-      if (tries < 6) setTimeout(probe, 400);
-      else if (!document.hidden) window.close();
-    };
+    x.onerror = x.ontimeout = retry;
     x.send();
   }
   probe();

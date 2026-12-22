@@ -82,6 +82,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   background:rgba(34,34,36,.94);opacity:0;pointer-events:none;display:-webkit-flex;display:flex;
   -webkit-align-items:center;align-items:center;padding:0 32px;
   -webkit-transition:opacity .16s ease-out;transition:opacity .16s ease-out}
+.osdblue #osd{background:rgba(27,36,46,.94)}
 .osdon #osd{opacity:1}
 /* Opening is at once: only closing fades. */
 .osdon #osd{-webkit-transition:none;transition:none}
@@ -273,12 +274,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var osdTimer = null, osdPoll = null, osdLevel = -1, osdOpen = false, osdCloseTimer = null, osdStyle = 'osdlg', osdPainted = '';
   // A sound system's volume rather than the panel's brightness, and whether it is muted.
   var osdVolume = false, osdMuted = false;
+  // The Appearance tab's blue-grey, which comes with each launch.
+  var osdBlue = false;
   // The class the body carries while the bar is up: the LG-style bar, unless the launch or the server names another.
   function osdClass(style) {
     osdStyle = style === 'horizontal' ? 'osdh' : style === 'vertical' ? 'osdvp' : 'osdlg';
   }
   function osdBodyClass() {
-    document.body.className = 'osdon ' + osdStyle + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
+    document.body.className = 'osdon ' + osdStyle + (osdBlue ? ' osdblue' : '') + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
   }
   // Writes the level to the style on screen only; a change of style paints the other again.
   function osdPaint() {
@@ -314,7 +317,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdOpen = false;
     // Only osdon goes: without its style's class, an upright bar would fade out
     // from the horizontal one's place, low on the screen.
-    document.body.className = osdStyle + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
+    document.body.className = osdStyle + (osdBlue ? ' osdblue' : '') + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
     // Not closed for real if a press shows the bar again while it fades (osdShow).
     clearTimeout(osdCloseTimer);
     osdCloseTimer = setTimeout(function () { window.close(); }, 170);
@@ -342,6 +345,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdClass(p.style);
     osdVolume = p.what === 'volume';
     osdMuted = !!p.muted;
+    osdBlue = p.blueGrey === true;
     osdDraw(level);
     osdBodyClass();
     osdStill();
@@ -783,6 +787,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // key's, which draws the level bar instead.
   document.addEventListener('webOSRelaunch', function (e) {
     var p = launchParamsNow(e);
+    if (p.preload) return;
+    var sys = window.webOSSystem || window.PalmSystem;
+    try { if (sys && sys.activate) sys.activate(); } catch (err) {}
     if (p.glasshouse === 'switcher') { idleUntilOpened = false; return showSwitcher(); }
     if (switching) { clearSwitcher(); idleUntilOpened = true; }
     if (p.glasshouse === 'osd') { idleUntilOpened = false; return osdShow(p); }
@@ -797,7 +804,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       idleUntilOpened = false;
       return start();
     }
-    if (idleUntilOpened || closing) { idleUntilOpened = false; start(); }
+    if (idleUntilOpened || closing || document.hidden) { idleUntilOpened = false; start(); }
     else setFocus(focus + 1, true);
   });
   var firstParams = launchParamsNow(null);

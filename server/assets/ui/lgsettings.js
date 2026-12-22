@@ -46,7 +46,8 @@ function lgsControl(r) {
   const id = ' data-lgs="' + esc(r.id) + '"' + (r.active === false ? ' disabled' : '');
   if (r.type === 'choice') {
     return '<select class="pill-sel"' + id + '>' +
-      r.choices.map(c => '<option value="' + esc(c.value) + '"' + (c.value === r.value ? ' selected' : '') + '>' + esc(c.label) + '</option>').join('') +
+      r.choices.map(c => '<option value="' + esc(c.value) + '"' + (c.value === r.value ? ' selected' : '') +
+        (c.active === false ? ' disabled' : '') + '>' + esc(c.label) + '</option>').join('') +
       '</select>';
   }
   if (r.type === 'number') {
@@ -136,10 +137,12 @@ function hdmiTable(rows, dims, inputs) {
 }
 
 // One of lgsettings.js's rows, for a .prot-table.
-function lgsRow(r) {
+function lgsRow(r, note) {
   return '<div class="prot-row"><div class="prot-main"><div class="prot-title">' + esc(r.title) + '</div>' +
     '<div class="prot-desc">' + esc(r.desc) + (r.active === false ? ' ' + esc(lgsInactive(r)) : '') +
-    '</div></div><div class="prot-status">' + lgsControl(r) + '</div></div>';
+    '</div>' + (note ? '<div class="prot-desc" id="lgs-' + esc(r.id) + '-note">' +
+      esc(note.label) + '<br>' + esc(note.detail) + '</div>' : '') +
+    '</div><div class="prot-status">' + lgsControl(r) + '</div></div>';
 }
 
 // Why a setting is greyed out: colour management says which (lgsettings.js colourManagementState).
@@ -157,7 +160,7 @@ async function loadRemotePointer() {
   try { d = await (await fetch(api('/api/lgsettings?section=pointer'), { cache: 'no-store' })).json(); } catch (e) { return; }
   const rows = (d.rows || []).filter(r => r.section === 'pointer');
   q('disc-remote-pointer').hidden = !rows.length;
-  q('remote-lgs-pointer').innerHTML = rows.map(lgsRow).join('');
+  q('remote-lgs-pointer').innerHTML = rows.map(r => lgsRow(r)).join('');
 }
 
 // The Advanced tab's HDMI inputs and the SIMPLINK rows in Devices. Sound, and
@@ -195,15 +198,21 @@ function setSettingsBarCard(btn, kind, title, sub, active, disabled) {
     </span>`;
 }
 
+// The Settings panel tab, and the line about it in System, where the TV can have
+// it. null until the TV has said.
+function showSettingsPanelTab(has) {
+  q('tab-btn-settingspanel').hidden = !has;
+  if (has === false && activeTab === 'settingspanel') showTab('control');
+}
+
 function renderSettingsBar() {
-  const grp = q('adv-settingsbar');
-  if (!grp) return;
   const rk = typeof appsData !== 'undefined' && appsData && appsData.remoteKeys;
   const bar = settingsBarInfo && settingsBarInfo.settingsBar;
   const opens = k => k.action === 'open' && k.id === SETTINGS_BAR;
   const key = rk && rk.keys && rk.keys.find(k => k.key === 'settings');
-  const offered = !!(rk && key && bar && (bar.allowed || opens(key)));
-  grp.hidden = !offered;
+  if (!rk || !bar) return;
+  const offered = !!(key && (bar.allowed || opens(key)));
+  showSettingsPanelTab(offered);
   if (!offered) return;
   const writable = !!(appsData.writable && settingsBarInfo.writable);
   q('settings-bar-compat').innerHTML = bar.standing === 'untried' && bar.report
@@ -220,13 +229,93 @@ function renderSettingsBar() {
     : t('inputs.bar.isOther', 'Set to something else on the Remote tab: {opens}.', { opens: key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') });
 }
 
+// Whether the TV can have it, asked once as the page loads, without the rest.
+async function loadSettingsPanelAvailable() {
+  try {
+    const r = await (await fetch(api('/api/settingsbar'), { cache: 'no-store' })).json();
+    if (r && r.ok) showSettingsPanelTab(!!r.offered);
+  } catch (e) { /* the tab stays hidden */ }
+}
+
 async function loadSettingsBar() {
   if (typeof appsData !== 'undefined' && !appsData && typeof loadApps === 'function') loadApps();
   try {
     const r = await (await fetch(api('/api/settingsbar'), { cache: 'no-store' })).json();
     settingsBarInfo = r && r.ok ? r : null;
   } catch (e) { settingsBarInfo = null; }
+  if (settingsBarInfo) showSettingsPanelTab(!!settingsBarInfo.offered);
   renderSettingsBar();
+  if (settingsBarInfo && settingsBarInfo.settingsBar && settingsBarInfo.settingsBar.allowed) loadSettingsBarControls();
+}
+
+// What the panel shows: { controls, shown, own }, from /api/settingsbar/controls.
+let settingsBarChoice = null;
+let settingsBarSaving = false;
+
+function renderSettingsBarControls() {
+  const box = q('settings-bar-controls');
+  if (!box) return;
+  const c = settingsBarChoice;
+  box.hidden = !c;
+  if (!c) return;
+  const off = settingsBarSaving || !(settingsBarInfo && settingsBarInfo.writable);
+  const dis = no => (off || no ? ' disabled' : '');
+  const acts = [[t('ss.entityList.moveUp', 'Move up'), -1, '&uarr;'], [t('ss.entityList.moveDown', 'Move down'), 1, '&darr;'],
+    [t('ss.entityList.remove', 'Remove'), 0, '&times;']];
+  q('settings-bar-list').innerHTML = c.shown.map((id, i) => {
+    const ctl = c.controls.find(x => x.id === id) || { title: id, now: true };
+    return '<div class="sb-ctl-row"><div class="sb-ctl-name">' + esc(ctl.title) +
+      (ctl.now ? '' : '<span>' + esc(t('adv.settingsBar.notNow', 'Not available right now, so the panel leaves it out.')) + '</span>') +
+      '</div><div class="ss-li-acts">' + acts.map(([name, dir, sign]) => {
+        return '<button type="button" aria-label="' + esc(name + ': ' + ctl.title) + '" title="' + esc(name) + '" onclick="settingsBarMove(' + i + ',' + dir + ')"' +
+          dis(dir && !c.shown[i + dir]) + '>' + sign + '</button>';
+      }).join('') + '</div></div>';
+  }).join('') + '<div class="sb-ctl-row"><div class="sb-ctl-name">' + esc(t('settingsbar.lgSettings', 'LG Settings')) + '</div></div>';
+  const groups = [['picture', t('tab.picture', 'Picture')], ['sound', t('tab.audio', 'Audio')], ['tv', t('ctl.channels.tv', 'TV')]];
+  const add = q('settings-bar-add');
+  const left = c.controls.filter(x => c.shown.indexOf(x.id) === -1);
+  add.innerHTML = '<option value="">' + esc(t('adv.settingsBar.add', 'Add a control')) + '</option>' + groups.map(([id, title]) => {
+    const own = left.filter(x => x.section === id);
+    return own.length ? '<optgroup label="' + esc(title) + '">' +
+      own.map(x => '<option value="' + esc(x.id) + '">' + esc(x.title) + '</option>').join('') + '</optgroup>' : '';
+  }).join('');
+  add.disabled = off || !left.length;
+  const reset = q('settings-bar-reset');
+  reset.hidden = !c.own;
+  reset.disabled = off;
+}
+
+async function loadSettingsBarControls() {
+  try {
+    const r = await (await fetch(api('/api/settingsbar/controls'), { cache: 'no-store' })).json();
+    if (!settingsBarSaving) settingsBarChoice = r && r.ok ? r : null;
+  } catch (e) { if (!settingsBarSaving) settingsBarChoice = null; }
+  renderSettingsBarControls();
+}
+
+// The controls to show, in order, or null for the ones it comes with.
+async function saveSettingsBarControls(ids) {
+  if (settingsBarSaving) return;
+  const before = settingsBarChoice;
+  settingsBarSaving = true;
+  if (ids) settingsBarChoice = Object.assign({}, before, { shown: ids });
+  renderSettingsBarControls();
+  try { settingsBarChoice = await homePost('/api/settingsbar/controls', { controls: ids }); }
+  catch (e) { settingsBarChoice = before; showErr(e.message); }
+  settingsBarSaving = false;
+  renderSettingsBarControls();
+}
+
+// One place up (-1) or down (1), or out of the panel (0).
+function settingsBarMove(i, dir) {
+  const ids = settingsBarChoice.shown.slice();
+  const id = ids.splice(i, 1)[0];
+  if (dir) ids.splice(i + dir, 0, id);
+  saveSettingsBarControls(ids);
+}
+
+function settingsBarAdd(id) {
+  if (id) saveSettingsBarControls(settingsBarChoice.shown.concat(id));
 }
 
 async function setSettingsKey(ours) {
@@ -239,7 +328,6 @@ async function setSettingsKey(ours) {
 }
 
 async function loadAdvSettings() {
-  loadSettingsBar();
   let d;
   try { d = await (await fetch(api('/api/lgsettings?section=hdmi,devices'), { cache: 'no-store' })).json(); } catch (e) { return; }
   const devices = (d.rows || []).filter(r => r.section === 'devices');
@@ -249,5 +337,5 @@ async function loadAdvSettings() {
   q('adv-lgs-hdmi').innerHTML = hdmiHtml;
   advLgsDevices = devices.length > 0;
   if (advLgsDevices) q('adv-devices').hidden = false;
-  q('adv-lgs-devices').innerHTML = devices.map(lgsRow).join('');
+  q('adv-lgs-devices').innerHTML = devices.map(r => lgsRow(r)).join('');
 }

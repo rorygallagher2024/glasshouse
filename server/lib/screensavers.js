@@ -78,6 +78,12 @@ var SWITCH_TIMEOUT_MS = 150000;
 var CLOSE_LOOKS = 16;
 // After a switch, before the new one is asked for in place of one closed for it.
 var SHOW_AGAIN_MS = 3000;
+var showAgainTimer = null;
+// Those waiting on a start already asked of the TV, and since when. A start
+// takes about 4 s at most; past this, its answer is not coming.
+var STARTING_MS = 15000;
+var starting = null;
+var startingSince = 0;
 // screenmanager may not be up yet when the server starts at boot.
 var VIDEO_MODE_TRIES = 6;
 var videoModeRetryMs = 10000;
@@ -1992,10 +1998,13 @@ function switchTo(saver, mode, level, choice, cb) {
       r.switching = switching();
       cb(r);
       if (r.ok && wasShowing && mode !== 'stock') {
-        setTimeout(function () {
+        clearTimeout(showAgainTimer);
+        showAgainTimer = setTimeout(function () {
+          showAgainTimer = null;
+          if (previewSession) return;
           trigger(function (t) {
             if (!t.ok) console.log('screensaver: could not show the new one again: ' + (t.error || 'refused'));
-          });
+          }, true);
         }, SHOW_AGAIN_MS);
       }
     });
@@ -2442,12 +2451,21 @@ function readyLingers(pw) {
   return !!(pw && pw.processing === 'Screen Saver Ready' && !power.isScreenSaver(power.mapState(pw.state)));
 }
 
-function trigger(cb) {
+/*
+ * Starts the screen saver, or closes the one showing. With startOnly, one
+ * showing is left alone: a switch shows its new one a few seconds later, and
+ * a start pressed in between was closed by it, or closed it.
+ */
+function trigger(cb, startOnly) {
   if (!lunaFn) return cb({ ok: false, error: 'luna bus not available' });
   // Asking tvpower for a screen saver while sam is down can park it at
   // "Screen Saver Ready" until a reboot.
   if (switching()) return cb({ ok: false, error: SWITCHING_ERROR });
   if (previewSession) return closePreview(cb);
+  // Asked for now, so not again when the switch's own start is due.
+  clearTimeout(showAgainTimer);
+  showAgainTimer = null;
+  if (starting && Date.now() - startingSince < STARTING_MS) return starting.push(cb);
   lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (first) {
     if (!readyLingers(first)) return withPower(first);
     // tvpower passes through it for a moment on the way to a screen saver.
@@ -2462,6 +2480,7 @@ function trigger(cb) {
   function withPower(pw) {
     var isSS = power.isScreenSaver(power.mapState(pw && pw.state));
     if (isSS) {
+      if (startOnly) return cb({ ok: true });
       if (!injectKeyFn || !keyBackVal) {
         return cb({ ok: false, error: 'key injection not available' });
       }
@@ -2474,8 +2493,9 @@ function trigger(cb) {
         // Closed already: start one. No answer is not closed.
         if (launchedGone(running)) {
           setLaunched(false);
-          return trigger(cb);
+          return trigger(cb, startOnly);
         }
+        if (startOnly) return cb({ ok: true });
         closeLaunched(function (r) {
           cb(r && r.returnValue ? { ok: true } : {
             ok: false,
@@ -2490,6 +2510,17 @@ function trigger(cb) {
     if (minErr) return cb({ ok: false, error: minErr });
     if (saverMissingHa(activeSaver)) return cb({ ok: false, error: NEEDS_HA_ERROR });
 
+    // Another start may have come in while tvpower answered this one.
+    if (starting && Date.now() - startingSince < STARTING_MS) return starting.push(cb);
+    var waiting = starting = [cb];
+    startingSince = Date.now();
+    start(function (r) {
+      if (starting === waiting) starting = null;
+      waiting.forEach(function (fn) { fn(r); });
+    });
+  }
+
+  function start(cb) {
     lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
       var fgId = (fg && fg.appId) ? inputKeyFn(fg.appId) : '';
       if (names.isHdmiKey(fgId) || fgId === 'livetv') {

@@ -209,7 +209,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
         console.log('config: saved Home Assistant API settings to ' + configFilePath);
         send(res, 200, JSON.stringify({
           ok: true,
-          enabled: config.homeAssistant.enabled !== false,
+          enabled: typeof config.homeAssistant.enabled === 'boolean' ? config.homeAssistant.enabled : !!(config.homeAssistant.url || config.homeAssistant.token),
           url: config.homeAssistant.url || '',
           tokenSet: !!(config.homeAssistant.token),
           tlsRejectUnauthorized: config.homeAssistant.tlsRejectUnauthorized !== false,
@@ -351,6 +351,13 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return remoteKeysModule.piccapFromFilter(function (r) { send(res, 200, JSON.stringify(r)); });
   }
+  // The key filter's short press of a key with a hold set, handed back to LG. The TV only.
+  if (pathname === '/api/remotekeys/handback' && req.method === 'POST' && remoteKeysModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return readJsonBody(req, res, function (body) {
+      remoteKeysModule.handBackFromFilter(body && body.code, function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); });
+    });
+  }
   // The day behind an entity card's graph, for an entity on the bar.
   if (pathname === '/api/ha/bar/history' && req.method === 'GET' && haBarModule) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
@@ -373,11 +380,27 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
 
   if (pathname === '/api/settingsbar' && req.method === 'GET' && settingsBarModule) {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
-    return send(res, 200, JSON.stringify({
-      ok: true,
-      settingsBar: settingsBarModule.summary(),
-      writable: !!config.allowControl
-    }));
+    var bar = settingsBarModule.summary();
+    // offered: the TV can have it, and Glasshouse can change its keys.
+    var sendBar = function (keys) {
+      send(res, 200, JSON.stringify({ ok: true, settingsBar: bar, offered: !!(keys && bar.allowed), writable: !!config.allowControl }));
+    };
+    return remoteKeysModule ? remoteKeysModule.isSupported(sendBar) : sendBar(false);
+  }
+  // What the panel shows, for the Settings panel tab: every control it could, and those chosen.
+  if (pathname === '/api/settingsbar/controls' && settingsBarModule) {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    var sendControls = function () { settingsBarModule.list(function (r) { send(res, 200, JSON.stringify(r)); }); };
+    if (req.method === 'GET') return sendControls();
+    if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return readJsonBody(req, res, function (body) {
+      var saved = settingsBarModule.choose(body ? body.controls : undefined);
+      if (!saved.ok) return send(res, 400, JSON.stringify(saved));
+      sendControls();
+    });
   }
   if (pathname === '/api/settingsbar/page' && req.method === 'GET' && settingsBarModule) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
@@ -389,7 +412,12 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     return settingsBarModule.state(function (r) {
       if (r && sbLocale !== null) r.text = settingsBarModule.barText(sbLocale);
       send(res, 200, JSON.stringify(r || { ok: false, error: 'failed' }));
-    });
+    }, String(u.query.view || ''), String(u.query.was || ''));
+  }
+  // The game page's frame rate, asked once a second while it is open.
+  if (pathname === '/api/settingsbar/live' && req.method === 'GET' && settingsBarModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return settingsBarModule.live(parseInt(u.query.since, 10), function (r) { send(res, 200, JSON.stringify(r)); });
   }
   if (pathname === '/api/settingsbar/act' && req.method === 'POST' && settingsBarModule) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));

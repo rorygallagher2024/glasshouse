@@ -70,10 +70,8 @@ if (openSection === 'metrics' || openSection === 'system' || openSection === 'in
   if (typeof setServerSubView === 'function') setServerSubView('advanced', false);
 }
 
-// The Control tab's remote sections, named by ?open=, or all three in the remote view.
-['dpad', 'pointer', 'keyboard'].forEach(name => {
-  if ((remoteView || openSection === name) && q('disc-' + name)) q('disc-' + name).open = true;
-});
+// The remote on the Control tab opens on its touchpad or keyboard with ?open=.
+if (openSection === 'pointer' || openSection === 'keyboard') remoteMode(openSection === 'pointer' ? 'touch' : 'keys', true);
 
 /*
  * Fill the column containers. Runs when the number of columns changes and once
@@ -157,7 +155,6 @@ function layoutHost(host, n, force) {
 
 function relayout(force) {
   const w = window.innerWidth;
-  if (typeof updateDpadMobileDefault === 'function') updateDpadMobileDefault();
   // The remote view is one column, however wide its window.
   layoutHost(document.querySelector('.col-controls'), !remoteView && w >= 820 ? 2 : 1, force);
   // Two columns at most: the third held the HDMI ports, now a view of their own.

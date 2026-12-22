@@ -12,8 +12,9 @@ var omitted = [];
 var current = '';
 var limit = 10;
 
-function configure(keys) {
-  mapped = Object.keys(keys).some(function (key) { return keys[key] === action; });
+// ids: what the remote's keys are set to, pressed or held.
+function configure(ids) {
+  mapped = ids.indexOf(action) !== -1;
   if (mapped && !history.length && current) history.push(current);
   if (!mapped) {
     history = [];

@@ -222,10 +222,11 @@ function runningChanged(r) {
   // Closed by the TV just as it showed: lib/barpress opens it again.
   if (was === true && !now) barPress.exited(APP);
   if (now) {
+    if (was !== true) barPress.loaded(APP);
     clearTimeout(timer);
     timer = null;
   } else if (was !== false && wanted()) {
-    schedule(afterCloseMs);
+    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
@@ -1234,18 +1235,28 @@ function watchCamera(item, mode, cb) {
   });
 }
 
+/*
+ * Opens the bar, for the dashboard and a launcher (home-kit.js). The app is
+ * installed only where it is missing: a server start brings an installed one
+ * up to date, and installing it again at every opening took 1.1 to 1.4 s and
+ * threw away the page loaded ahead.
+ */
 function open(cb) {
   cb = cb || function () {};
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  appFn('install', function (r) {
-    if (!r || !r.ok) {
-      return cb({ ok: false, error: (r && r.error) || msg('srv.habar.installFailed', 'Could not install the Home Assistant bar app.') });
-    }
+  function launch() {
     lunaFn('com.webos.applicationManager/launch', { id: APP, params: { glasshouse: 'habar', t: Date.now() } }, function (lr) {
       if (!lr || lr.returnValue === false) {
         return cb({ ok: false, error: (lr && (lr.errorText || lr.errorCode)) || msg('srv.habar.openFailed', 'Could not open the Home Assistant bar.') });
       }
       cb({ ok: true });
+    });
+  }
+  appFn('status', function (st) {
+    if (st && st.installed) return launch();
+    appFn('install', function (r) {
+      if (r && r.ok) return launch();
+      cb({ ok: false, error: (r && r.error) || msg('srv.habar.installFailed', 'Could not install the Home Assistant bar app.') });
     });
   });
 }
@@ -1257,10 +1268,12 @@ function start() {
   schedule(afterStartMs);
 }
 
-function poke() {
+// The TV switched on, a key was set to open it, or, after ms, a screen saver ended.
+function poke(ms) {
+  if (!ms) barPress.fresh(APP);
   if (!wanted()) return;
   if (!sub) return start();
-  schedule(afterSwitchOnMs);
+  schedule(ms || afterSwitchOnMs);
 }
 
 function keySet() {

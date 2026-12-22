@@ -14,14 +14,14 @@ var overlay = require('../server/lib/volumeoverlay');
 
 console.log('Running test-volumeoverlay.js ...');
 
-var dir, calls, installs, timers, installed, installOk, tvOn, keySeen, runs = 0;
+var dir, calls, installs, timers, installed, installOk, tvOn, keySeen, blueGrey = false, runs = 0;
 function luna(uri, payload, cb) { calls.push({ uri: uri, payload: payload }); cb({ returnValue: true }); }
 function start() {
   // Node 0.10 and 0.12 have no mkdtempSync: a count, as two steps can start in one millisecond and share a folder.
   dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'gh-volov-')) : path.join(os.tmpdir(), 'gh-volov-' + process.pid + '-' + Date.now() + '-' + (++runs));
   if (!fs.existsSync(dir)) fs.mkdirSync(dir);
   calls = []; installs = []; timers = []; installed = false; installOk = true; tvOn = true; keySeen = true;
-  overlay.init({ luna: luna, stateDir: dir, on: function () { return tvOn; }, keySeen: function () { return keySeen; },
+  overlay.init({ luna: luna, stateDir: dir, on: function () { return tvOn; }, keySeen: function () { return keySeen; }, blueGrey: function () { return blueGrey; },
     installApp: function (action, cb) {
       installs.push(action);
       if (action === 'status') return cb({ ok: true, supported: true, installed: installed });
@@ -71,16 +71,19 @@ step('a sound system that reports no level leaves LG\'s bar alone', function () 
   assert.strictEqual(overlay.hidden(), false);
 });
 
-step('a level reported before the TV has logged a volume key is drawn, and LG\'s bar kept until one is', function () {
+step('a level reported before the TV has logged a volume key is not drawn, and LG\'s bar kept until one is', function () {
   start();
   installed = true;
   keySeen = false;
   overlay.following(true);
-  overlay.show(10, false, function (r) { assert.strictEqual(r.ok, true); });
-  assert.deepEqual(configWrites(), [], 'one report as the TV comes on (#2296)');
+  overlay.show(10, false, function (r) { assert.strictEqual(r.ok, false); });
+  overlay.show(10, true);
+  assert.deepEqual(launches(), [], 'no second bar beside LG\'s (#2296)');
+  assert.deepEqual(configWrites(), []);
   assert.strictEqual(overlay.hidden(), false);
   keySeen = true;
   overlay.show(11, false);
+  assert.strictEqual(launches().length, 1, 'drawn from the first key on');
   assert.deepEqual(configWrites(), [false]);
   assert.strictEqual(overlay.hidden(), true);
 });
@@ -94,10 +97,14 @@ step('a level launches the app with it, a muted one says so, and it is loaded ag
   var shown = launches();
   assert.deepEqual(shown[0], { id: overlay.APP, params: { glasshouse: 'osd', what: 'volume', level: 24, style: 'vertical' } });
   assert.strictEqual(shown[1].params.muted, true);
+  blueGrey = true;
+  overlay.show(25, false);
+  assert.strictEqual(launches().pop().params.blueGrey, true, 'the Appearance tab\'s colour goes with it');
+  blueGrey = false;
   timers[timers.length - 1].fn();
-  assert.deepEqual(launches()[2], { id: overlay.APP, preload: 'full' });
+  assert.deepEqual(launches()[3], { id: overlay.APP, preload: 'full' });
   overlay.show(-1, false, function (r) { assert.strictEqual(r.ok, false, 'a cleared level draws nothing'); });
-  assert.strictEqual(launches().length, 3);
+  assert.strictEqual(launches().length, 4);
 });
 
 step('with the TV off nothing is launched', function () {
@@ -205,6 +212,19 @@ step('a level is tried before the app is known to be there, and a refused launch
   assert.deepEqual(installs, ['status', 'install'], 'put on the TV after the refusal');
   refuse = false;
   overlay.show(16, false, function (r) { assert.strictEqual(r.ok, true); });
+});
+
+step('a sound system that stops answering has LG\'s bar back until it answers again', function () {
+  start();
+  overlay.following(true);
+  overlay.lost();
+  assert.strictEqual(overlay.hidden(dir), false);
+  overlay.show(14, false);
+  assert.strictEqual(overlay.hidden(dir), true);
+  overlay.lost();
+  assert.strictEqual(overlay.hidden(dir), false);
+  overlay.show(15, false);
+  assert.strictEqual(overlay.hidden(dir), true);
 });
 
 step('a key the bar took is sent on once its window is gone, and only one that moves or chooses', function () {
