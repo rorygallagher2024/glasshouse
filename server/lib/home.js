@@ -3082,7 +3082,7 @@ function internetWeatherTick() {
       return console.error('home: could not read the weather from Open-Meteo: ' + err.message);
     }
     internetFailedAt = 0;
-    internetWeather = { condition: w.condition, temp: w.temp, unit: w.unit, city: place.name, place: key, at: nowMs() };
+    internetWeather = { condition: w.condition, temp: w.temp, unit: w.unit, high: w.high, low: w.low, rain: w.rain, city: place.name, place: key, at: nowMs() };
     try { writeJsonAtomic(internetWeatherFile(), internetWeather, 384); } catch (e) {}
   });
 }
@@ -3106,20 +3106,26 @@ function weatherPlaces(query, lang, cb) {
   });
 }
 
+function numberOrNull(n) { return typeof n === 'number' && isFinite(n) ? n : null; }
+
 /*
  * The weather to show, from the chosen source: null where it is off, where
- * nothing has come, or where what came is over 3 hours old.
+ * nothing has come, or where what came is over 3 hours old. Home Assistant
+ * gives no unit and nothing of the day.
  */
 function currentWeather() {
   var c = readConfig();
   if (c.weather === 'ha') {
     if (!weatherPush || nowMs() - weatherPush.at > WEATHER_STALE_MS) return null;
-    return { condition: weatherPush.condition, temp: weatherPush.temp, city: weatherPush.city, source: 'ha' };
+    return { condition: weatherPush.condition, temp: weatherPush.temp, city: weatherPush.city, source: 'ha',
+             unit: null, high: null, low: null, rain: null };
   }
   if (c.weather === 'internet') {
     var w = internetWeather;
     if (!w || w.place !== placeKey(c.weatherPlace) || nowMs() - w.at > WEATHER_STALE_MS) return null;
-    return { condition: w.condition, temp: w.temp, city: w.city, source: 'internet' };
+    // One kept by an earlier version has only the unit.
+    return { condition: w.condition, temp: w.temp, city: w.city, source: 'internet',
+             unit: w.unit || null, high: numberOrNull(w.high), low: numberOrNull(w.low), rain: numberOrNull(w.rain) };
   }
   return null;
 }
@@ -3127,7 +3133,8 @@ function currentWeather() {
 function weather(cb) {
   var w = currentWeather();
   if (!w) return cb({ ok: false });
-  cb({ ok: true, condition: w.condition, temp: w.temp, city: w.city, source: w.source });
+  cb({ ok: true, condition: w.condition, temp: w.temp, city: w.city, source: w.source,
+       unit: w.unit, high: w.high, low: w.low, rain: w.rain });
 }
 
 /*

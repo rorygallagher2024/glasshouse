@@ -5909,6 +5909,7 @@ step('the weather Home Assistant pushes is kept across a restart, capped, hidden
   assert.strictEqual(w.temp, 9.6);
   assert.strictEqual(w.city.indexOf('Glasgow x'), 0, 'spaces folded');
   assert.strictEqual(w.city.length, 40, 'capped');
+  assert.deepEqual([w.unit, w.high, w.low, w.rain], [null, null, null, null], 'Home Assistant gives nothing of the day');
   // A restart reads it back from home-weather.json.
   home.init(lastInit);
   home.weather(function (r) {
@@ -6109,7 +6110,7 @@ step('a Weather switch saved off before the source choice stays off', function (
 step('weather from the internet: asked for only with a place and the screen on, then every 30 minutes', function (done) {
   var clock = Date.now();
   var asked = [];
-  var reply = { condition: 'cloudy', temp: 9.7, unit: 'C' };
+  var reply = { condition: 'cloudy', temp: 9.7, unit: 'C', high: 12, low: 0, rain: 35 };
   var weather = {
     current: function (place, cb) { asked.push(place.name); cb(reply ? null : new Error('offline'), reply); },
     search: function (q, lang, cb) { cb(null, [{ name: q, lat: 1, lon: 2 }]); }
@@ -6125,7 +6126,8 @@ step('weather from the internet: asked for only with a place and the screen on, 
           countryCode: 'GB', lat: 55.8652, lon: -4.2576 }, 'kept to four decimals');
         wait(20, function () {
           assert.deepEqual(asked, ['Glasgow'], 'asked once the place is chosen');
-          assert.deepEqual(home.beat().weather, { condition: 'cloudy', temp: 9.7, city: 'Glasgow', source: 'internet' });
+          assert.deepEqual(home.beat().weather, { condition: 'cloudy', temp: 9.7, city: 'Glasgow', source: 'internet',
+            unit: 'C', high: 12, low: 0, rain: 35 });
           home.weatherPlaces('Glas', 'en', function (found) {
             assert.strictEqual(found.ok, true);
             assert.strictEqual(found.places[0].name, 'Glas');

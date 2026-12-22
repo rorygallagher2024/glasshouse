@@ -105,6 +105,12 @@
     }
   }
 
+  function weatherView(w) {
+    function number(n) { return typeof n === 'number' ? n : null; }
+    return { condition: w.condition || '', temp: w.temp, city: w.city || '', unit: w.unit || null,
+      high: number(w.high), low: number(w.low), rain: number(w.rain) };
+  }
+
   // The readings a launcher may rely on, in the shape WRITING-LAUNCHERS.md gives.
   function beatView(r) {
     var w = r.weather;
@@ -128,7 +134,7 @@
       covered: !!r.covered,
       saver: !!r.saver,
       screenOff: !!r.screenOff,
-      weather: w ? { condition: w.condition || '', temp: w.temp, city: w.city || '' } : null,
+      weather: w ? weatherView(w) : null,
       info: lines,
       board: board,
       news: (r.news || []).slice(0),
@@ -208,7 +214,7 @@
   }
 
   /** @type {any} */ (window).Glasshouse = {
-    version: 7,
+    version: 8,
 
     onWheel: function (fn) {
       wheelHandler = typeof fn === 'function' ? fn : null;
@@ -385,8 +391,8 @@
     onHome: function (fn) { if (typeof fn === 'function') document.addEventListener('webOSRelaunch', function () { fn(); }); },
 
     /*
-     * Cached weather from Glasshouse Home's weather setting: cb(err, { condition, temp, city })
-     * or cb(null, null) where weather is not set up or not yet loaded.
+     * Cached weather from Glasshouse Home's weather setting:
+     * cb(err, { condition, temp, city, unit, high, low, rain }) or cb(null, null) where weather is not set up or not yet loaded.
      */
     weather: function (cb) {
       cb = done(cb);
@@ -397,7 +403,7 @@
           return cb(err, null);
         }
         if (!r || !r.ok) return cb(null, null);
-        cb(null, { condition: r.condition || '', temp: r.temp, city: r.city || '' });
+        cb(null, weatherView(r));
       });
     },
 
