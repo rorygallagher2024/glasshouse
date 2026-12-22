@@ -3684,6 +3684,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"from": "TV Speaker + Bluetooth", "text": "TV Hoparlörü + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"from": "TV Speaker + HDMI ARC", "text": "TV Hoparlörü + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"from": "TV Speaker + Headphone", "text": "TV Hoparlörü + Kulaklık"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"from": "TV Speaker + WOWCAST", "text": "TV Hoparlörü + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"from": "Digital sound output", "text": "Dijital ses çıkışı"},
  "srv.lgs.soundOutputDigital.auto": {"from": "Auto", "text": "Otomatik"},
  "srv.lgs.soundOutputDigital.desc": {"from": "The audio sent to a soundbar or receiver over HDMI ARC/eARC or optical. Pass Through requests encoded audio; PCM sends decoded audio.", "text": "HDMI ARC/eARC veya optik üzerinden ses çubuğuna ya da alıcıya gönderilen ses. Pass Through kodlanmış sesi ister; PCM çözülmüş sesi gönderir."},
@@ -5279,5 +5280,9 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Şimdi çalıyor (saat ve radyo)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Home Assistant'tan mesaj alma"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Home Assistant adresini değiştirirken belirteci de girin."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Bunu yapmak için paneli bir telefonda veya bilgisayarda açın."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Bunu yapmak için paneli bir telefonda veya bilgisayarda açın."},
+ "audio.wowCastUnavailable": {"text": "LG WOWCAST kullanılamıyor:", "from": "LG WOWCAST unavailable:"},
+ "srv.lgs.soundOutput.wowCastPair": {"text": "LG’nin Ses Çıkışı ayarlarında bir ses çubuğunu eşleştirin.", "from": "Pair a soundbar in LG’s Sound Out settings."},
+ "srv.lgs.soundOutput.wowCastUnavailable": {"text": "TV, WOWCAST’in kullanılamadığını bildiriyor.", "from": "The TV reports that WOWCAST is unavailable."},
+ "tv.audio.outputSelected": {"text": "Seçili", "from": "Selected"}
 }

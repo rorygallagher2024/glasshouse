@@ -83,6 +83,20 @@ AirPlay reported that it needed a network connection after a restart.
 A local HTTP 200 response with `X-ConnMan-Status: online` let ConnMan report
 online and AirPlay screen mirroring worked over the LAN.
 
+## WOWCAST availability (webOS 10.3.1)
+
+The settings service lists both WOWCAST output values as visible and active
+even while the wireless route is unavailable. On DFS Wi-Fi,
+`com.webos.service.wowplay/getLatestConnectionInfo` returned
+`connectable: false`, the reason `Wi-Fi is connected to 5Ghz DFS`, and a
+disconnected registered device. `device.orchestraDevice` indicates whether
+that soundbar supports the combined output. LG's Settings app reconnects a
+registered soundbar with `p2pConnect`, passing its `address` and the requested
+`soundOutput`.
+
+An LG soundbar playing over `tv_speaker_wow_cast` reported `i_curr_func: 21`
+in `FUNC_VIEW_INFO`. Its selectable `ai_func_list` omitted 21.
+
 ## LG DS90TR over Wi-Fi with HDMI eARC (webOS 10.3.1)
 
 A DS90TR connected to a TV on firmware 33.31.61 answered the LG Wi-Fi Speaker status requests on TCP port 9741 from a computer on the LAN. It advertised itself as an S90T over Google Cast and identified itself as DS90TR in the local control protocol. Its settings included Night mode, woofer, center, side, height and rear levels, bass, midrange and treble. Its woofer value was 19 with a reported range of −15 to +6. The local protocol counts levels from the minimum, giving +4. The bar also reported a calibration status.
@@ -5140,6 +5154,22 @@ unavailable and closes. On this TV, setting it to `false` removed both at
 once, without restarting anything, and `true` brought them back.
 LG has no brightness bar to copy; the level bar of a Brightness key takes this
 layout.
+
+## WOW Orchestra in the volume bar (webOS 10.3.1)
+
+With WOW Orchestra active on firmware 33.31.69, the sound settings reported
+`tv_speaker_external_arc`. The live audio service
+(`com.webos.service.audio/master/getVolume`) reported
+`volumeStatus.soundOutput: "tv_speaker_external_arc_harmony"` and
+`volumeSyncable: true`.
+
+`StarfishVolumeView.qml` sets the stock bar's `harmony` property when
+`LS.audioService.soundOutput` is `tv_speaker_external_arc_harmony` or
+`tv_speaker_wow_cast` and the country is outside Peru. `StarfishVolume.qml`
+shows the badge when `harmony` is true and the volume number is visible.
+`StarfishDefaultSettings.qml` points to `ic_wow_orchestra.png` in the
+compositor's `images/`, `images/qhd/` and `images/4k/` directories. The base
+image is 120 × 33 pixels.
 
 ## Live audio decoder state under `/proc/lg/amst0` (B8, webOS 4.4.3)
 

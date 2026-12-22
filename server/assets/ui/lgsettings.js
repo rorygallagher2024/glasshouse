@@ -46,7 +46,8 @@ function lgsControl(r) {
   const id = ' data-lgs="' + esc(r.id) + '"' + (r.active === false ? ' disabled' : '');
   if (r.type === 'choice') {
     return '<select class="pill-sel"' + id + '>' +
-      r.choices.map(c => '<option value="' + esc(c.value) + '"' + (c.value === r.value ? ' selected' : '') + '>' + esc(c.label) + '</option>').join('') +
+      r.choices.map(c => '<option value="' + esc(c.value) + '"' + (c.value === r.value ? ' selected' : '') +
+        (c.active === false ? ' disabled' : '') + '>' + esc(c.label) + '</option>').join('') +
       '</select>';
   }
   if (r.type === 'number') {
@@ -136,10 +137,12 @@ function hdmiTable(rows, dims, inputs) {
 }
 
 // One of lgsettings.js's rows, for a .prot-table.
-function lgsRow(r) {
+function lgsRow(r, note) {
   return '<div class="prot-row"><div class="prot-main"><div class="prot-title">' + esc(r.title) + '</div>' +
     '<div class="prot-desc">' + esc(r.desc) + (r.active === false ? ' ' + esc(lgsInactive(r)) : '') +
-    '</div></div><div class="prot-status">' + lgsControl(r) + '</div></div>';
+    '</div>' + (note ? '<div class="prot-desc" id="lgs-' + esc(r.id) + '-note">' +
+      esc(note.label) + '<br>' + esc(note.detail) + '</div>' : '') +
+    '</div><div class="prot-status">' + lgsControl(r) + '</div></div>';
 }
 
 // Why a setting is greyed out: colour management says which (lgsettings.js colourManagementState).

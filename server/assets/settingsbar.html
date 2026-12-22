@@ -586,16 +586,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     armIdle();
     if (it.type === 'page') { if (dir > 0) activateItem(); return; }
     if (it.type === 'choice' && it.choices && it.choices.length) {
-      flushPendingStep();
-      var idx = -1;
-      for (var i = 0; i < it.choices.length; i++) {
-        if (it.choices[i].value === it.value) { idx = i; break; }
+      var choices = it.choices;
+      var index = -1;
+      for (var i = 0; i < choices.length; i++) {
+        if (choices[i].value === it.value) { index = i; break; }
       }
-      var next = (idx + dir + it.choices.length) % it.choices.length;
-      dropRead();
-      it.value = it.choices[next].value;
-      updateRowValue(focus);
-      sendAct(it.id, it.value, CHANGES_OTHERS.indexOf(it.id) !== -1);
+      if (index < 0 && dir < 0) index = 0;
+      for (var step = 1; step <= choices.length; step++) {
+        var choice = choices[(index + dir * step + choices.length) % choices.length];
+        if (choice.active === false) continue;
+        if (choice.value === it.value) return;
+        flushPendingStep();
+        dropRead();
+        it.value = choice.value;
+        updateRowValue(focus);
+        sendAct(it.id, it.value, CHANGES_OTHERS.indexOf(it.id) !== -1);
+        return;
+      }
     } else if (it.type === 'number') {
       var cur = typeof it.value === 'number' ? it.value : it.min;
       var val = Math.max(it.min, Math.min(it.max, cur + dir * (fast && it.step === 1 && it.max - it.min > 60 ? 5 : it.step)));

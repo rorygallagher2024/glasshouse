@@ -3981,6 +3981,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"from": "TV Speaker + Bluetooth", "text": "TV garsiakalbis + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"from": "TV Speaker + HDMI ARC", "text": "TV garsiakalbis + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"from": "TV Speaker + Headphone", "text": "TV garsiakalbis + ausinės"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"from": "TV Speaker + WOWCAST", "text": "TV garsiakalbis + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"from": "Digital sound output", "text": "Skaitmeninė garso išvestis"},
  "srv.lgs.soundOutputDigital.auto": {"from": "Auto", "text": "Automatinis"},
  "srv.lgs.soundOutputDigital.desc": {"from": "The audio sent to a soundbar or receiver over HDMI ARC/eARC or optical. Pass Through requests encoded audio; PCM sends decoded audio.", "text": "Garsas, siunčiamas į garso juostą ar imtuvą per HDMI ARC/eARC arba optinę jungtį. „Pass Through“ prašo koduoto garso; PCM siunčia dekoduotą garsą."},
@@ -5327,5 +5328,9 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Dabar groja (laikrodis ir radijas)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Gauti pranešimus iš „Home Assistant“"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Keisdami „Home Assistant“ adresą įveskite ir prieigos raktą."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Norėdami tai padaryti, atidarykite valdymo skydelį telefone arba kompiuteryje."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Norėdami tai padaryti, atidarykite valdymo skydelį telefone arba kompiuteryje."},
+ "audio.wowCastUnavailable": {"text": "LG WOWCAST nepasiekiama:", "from": "LG WOWCAST unavailable:"},
+ "srv.lgs.soundOutput.wowCastPair": {"text": "Susiekite garso juostą LG garso išvesties nustatymuose.", "from": "Pair a soundbar in LG’s Sound Out settings."},
+ "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Televizorius praneša, kad WOWCAST nepasiekiama.", "from": "The TV reports that WOWCAST is unavailable."},
+ "tv.audio.outputSelected": {"text": "Pasirinkta", "from": "Selected"}
 }

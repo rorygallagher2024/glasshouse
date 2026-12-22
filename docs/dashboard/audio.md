@@ -25,11 +25,28 @@ and balance apply to the TV speakers only. Pass Through and Bitstream request
 encoded audio; PCM requests decoded audio. As in LG's menu, only the input on
 screen can have its audio format changed.
 
+The web dashboard's **Sound output** card lists **WOW Orchestra** in the
+details below the output name while the TV reports that mode over HDMI
+ARC or wireless WOWCAST. On the TV dashboard, the badge sits beside the
+output name in the Sound settings.
+
+Pair a new soundbar in LG's **Sound Out** settings to see WOWCAST in
+Glasshouse. The **Sound output** selector disables the wireless choices if
+LG reports a blocker, such as a DFS Wi-Fi channel. On the web dashboard,
+LG's reason appears on its own line below the WOWCAST status. Glasshouse can
+reconnect a paired soundbar when the wireless connection is available.
+
+A Wi-Fi 7 router can offer a 6 GHz band. LG WOWCAST is unavailable over
+6 GHz Wi-Fi or on a 5 GHz DFS channel. If LG reports either reason, connect
+the TV to 5 GHz Wi-Fi on a non-DFS channel.
+
 ## Volume display
 
 ![Volume display on the Audio tab: the look of the volume bar, the sound system's volume and dimming the picture while muted](../screenshots/audio-volume-display.png)
 
 **Look** changes how the TV's volume looks when you turn it up or down: **LG's own** bar, a **Dial** at the right edge, or a **Slim bar** low on the screen, in the same grey as Glasshouse's brightness bar. LG's mute icon stays as it is. With a sound system's volume shown, it uses the same look. **Dimmer in HDR** draws the dial or slim bar darker while HDR video plays, where white is much brighter; it is on unless you switch it off. Shown only on TVs where it can take the place of LG's volume bar, which the TV is checked for; not on webOS 4 or 11.
+
+On supported TVs, the Dial and Slim bar show the **WOW Orchestra** badge when LG's own bar would show it. WOW Orchestra uses the volume level LG reports. **Show the sound system's volume** follows the receiver or soundbar when it is selected as the sole output over HDMI ARC.
 
 ### Show the sound system's volume
 
@@ -82,6 +99,9 @@ supports, are only on the web dashboard.
 ## LG Wi-Fi soundbar
 
 On the web dashboard, open **LG Wi-Fi soundbar**, enter the local IPv4 address of the soundbar and choose **Connect**. The bar can keep playing over HDMI eARC. **Playback** holds input, volume, mute and audio delay. **Sound processing** holds the listening mode, Night mode and volume processing. **Speaker levels** adjusts individual channels and **Tone controls** adjusts bass, midrange and treble. **Device settings** holds power, display and voice feedback. The slider and mute switch use the bar’s own readings. On HDMI ARC/eARC, **TV-reported volume** appears below the slider label when the TV reports a different numeric level. It updates with the regular Glasshouse remote every two seconds. A setting the bar does not confirm returns to its last reported value. **Remove** forgets the saved connection. Use ThinQ for AI Room Calibration.
+
+When the soundbar is playing TV audio over WOWCAST, **Input** shows
+**LG WOWCAST**. Choose the wireless route under the TV's **Sound output**.
 
 The DS90TR, SK10Y and SN8Y have been tested. Other LG Wi-Fi soundbars that answer the same local protocol are untested.
 

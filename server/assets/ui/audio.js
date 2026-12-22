@@ -79,6 +79,7 @@ async function loadAudioSettings(revision, fromPoll) {
     renderAudioSettings(settings, fromPoll);
     renderAudioOutputPreference(settings);
     showAudioError('audio-settings-error', title, '');
+    return (settings.lgSettings || []).find(row => row.id === 'soundOutput');
   } catch (e) {
     if (revision !== audioRevision) return;
     q('audio-output-preference').hidden = true;
@@ -246,13 +247,14 @@ async function loadAudio(fromPoll) {
   try {
     // Show the settings and paired devices before asking the receiver for
     // diagnostics. Some TVs let the ARC read reach its timeout in standby.
-    await Promise.all([
+    const [output] = await Promise.all([
       loadAudioSettings(revision, fromPoll === true),
       fromPoll === true ? null : loadAudioBluetooth()
     ]);
     if (revision !== audioRevision || activeTab !== 'audio') return;
     const st = await audioRequest();
     if (revision !== audioRevision) return;
+    if (output && st.settings && output.value === st.settings.soundOutput) st.outputMode = output.badge;
     audioState = st;
     q('audio-now').hidden = false;
     readings.hidden = false;
@@ -367,7 +369,7 @@ function renderAudio() {
   const metadata = st.live.hdmi;
   const metadataText = metadata ? [t('audio.channels', '{count} channels', { count: metadata.channels }),
     metadata.sampleRate ? (metadata.sampleRate / 1000) + ' kHz' : null].filter(Boolean).join(' · ') : '';
-  const outDetailText = [st.live.output,
+  const outDetailText = [st.outputMode, st.live.output,
     st.live.tvDelayMs ? t('audio.tvDelay', 'TV audio delay: {ms} ms', { ms: st.live.tvDelayMs }) : null].filter(Boolean).join(' · ');
   audioSetHtml(q('audio-path'),
     item(t('audio.inputNow', 'Incoming audio'), sourceText, source && source.immersive || '', mapHtml) +
@@ -396,7 +398,10 @@ function renderAudio() {
 }
 
 function renderAudioSettingRow(r) {
-  return lgsRow(r).replace(/<(select|button|input)\b/, '<$1 aria-label="' + esc(r.title) + '"');
+  const unavailable = r.id === 'soundOutput' && r.choices.find(c => c.value === 'wow_cast' && c.active === false);
+  const note = unavailable && { label: t('audio.wowCastUnavailable', 'LG WOWCAST unavailable:'), detail: unavailable.reason };
+  const description = note ? ' aria-describedby="lgs-soundOutput-note"' : '';
+  return lgsRow(r, note).replace(/<(select|button|input)\b/, '<$1 aria-label="' + esc(r.title) + '"' + description);
 }
 
 function renderAudioSoundTestRow(available) {
@@ -533,6 +538,10 @@ async function audioOverride() {
   try {
     const result = await audioRequest({ enabled: on });
     const writable = audioState.writable;
+    const settings = result.status.settings;
+    if (settings && audioState.settings && settings.soundOutput === audioState.settings.soundOutput) {
+      result.status.outputMode = audioState.outputMode;
+    }
     audioState = result.status;
     audioState.writable = writable;
     renderAudio();
