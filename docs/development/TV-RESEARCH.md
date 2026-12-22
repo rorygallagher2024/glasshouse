@@ -3554,6 +3554,10 @@ about:blank`) in front.
   `StarfishScreenSaverView.qml`; when it ends, `StarfishViewStateController.qml`
   closes overlays, alerts, the keyboard, PIN prompts and the spinner. It does
   not start the screen saver.
+- **An overlay showing live video is closed too** (webOS 10): the close's
+  reason is `userTimeout` (`onUserActivityExpired`). The limit is read and
+  written through `com.webos.service.config`'s `getConfigs` and `setConfigs`,
+  and a written value is kept over a restart.
 - **CX:** `/usr/sbin/screenmanager` reads configd's
   `com.webos.service.nop.screenSaverTimeout`, in seconds. The base layer has
   1800; the `tvoverlay` layer sets 130 for OLED, and the screen saver came on

@@ -293,4 +293,24 @@ assert.strictEqual(holds[0].stopped, true, 'closing the card lets the screen sav
 haCamera.init({ busSubscribe: null });
 console.log('  \u2713 the screen saver waits while a camera is up');
 
+// The TV closes an overlay after two minutes without a press: the limit is
+// raised for a card that stands longer, and put back as it goes.
+var limit = 120000, limits = [];
+haCamera.init({ luna: function (uri, params, cb) {
+  if (/getConfigs$/.test(uri)) return cb({ configs: { 'com.webos.surfacemanager.userActivityTimeout': limit } });
+  if (/setConfigs$/.test(uri)) {
+    limit = params.configs['com.webos.surfacemanager.userActivityTimeout'];
+    limits.push(limit);
+  }
+  cb({ returnValue: true });
+} });
+haCamera.show({ camera: 'camera.door', timeout: 30 }, function () {});
+haCamera.close();
+assert.deepEqual(limits, [], 'a short card needs no change');
+haCamera.watch('camera.street', 'Street', true, function () {});
+assert.ok(limit > 600000);
+haCamera.close();
+assert.strictEqual(limit, 120000);
+console.log('  \u2713 a camera being watched is not closed by the TV');
+
 console.log('\nALL test-hacamera.js assertions passed!\n');
