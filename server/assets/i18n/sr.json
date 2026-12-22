@@ -1,4 +1,12 @@
 {
+  "tv.backRow.system": {
+    "text": "‹ Sistem",
+    "from": "\u2039 System"
+  },
+  "tv.backRow.system.hint": {
+    "text": "Nazad na karticu Sistem.",
+    "from": "Back to the System tab."
+  },
   "tv.configUnreadable": {
     "text": "Postoji problem sa datotekom podešavanja za Glasshouse, pa su kontrole isključene, a telefoni i računari ne mogu da se povežu. Da biste to rešili, ispravite {file} i ponovo pokrenite televizor.",
     "from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV."
@@ -10848,6 +10856,22 @@
   "pic.prof.deleteConfirm": {
     "text": "Obrisati profil {name}? Slika ostaje kakva jeste.",
     "from": "Delete the profile {name}? Your picture stays as it is."
+  },
+  "tv.options.screenshots.hint": {
+    "text": "Slike ekrana, napravljene tasterom na daljinskom.",
+    "from": "Pictures of the screen, taken with a button on the remote."
+  },
+  "tv.options.settings.hint": {
+    "text": "Veb kontrolna tabla i njena adresa, Home Assistant i tema ove aplikacije.",
+    "from": "The web dashboard and its address, Home Assistant, and this app\u2019s theme."
+  },
+  "tv.options.updates.hint": {
+    "text": "Nove verzije Glasshouse-a i prekidač koji blokira LG-ova ažuriranja softvera televizora.",
+    "from": "New versions of Glasshouse, and a switch to block LG\u2019s own TV software updates."
+  },
+  "tv.options.updates.ready": {
+    "text": "Dostupna v{version}",
+    "from": "v{version} available"
   },
   "tv.pic.prof.press": {
     "text": "Pritisnite OK da ga koristite",

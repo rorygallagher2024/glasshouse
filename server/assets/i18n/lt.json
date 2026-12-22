@@ -1,4 +1,6 @@
 {
+ "tv.backRow.system": {"text": "‹ Sistema", "from": "‹ System"},
+ "tv.backRow.system.hint": {"text": "Atgal į skirtuką „Sistema“.", "from": "Back to the System tab."},
  "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Yra problema su „Glasshouse“ nustatymų failu, todėl valdikliai išjungti, o telefonai ir kompiuteriai negali prisijungti. Kad tai išspręstumėte, pataisykite {file} ir paleiskite televizorių iš naujo."},
  "home.official": {"from": "Official", "text": "Oficiali"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "Stiklinių plytelių 3D galerija. Reikia „WebGL 1“."},
@@ -2714,6 +2716,10 @@
  "pic.prof.name": {"from": "Name for this profile, such as Night", "text": "Šio profilio pavadinimas, pavyzdžiui, Naktis"},
  "pic.prof.replace": {"from": "Replace the profile {name} with the current settings?", "text": "Pakeisti profilį {name} dabartiniais nustatymais?"},
  "pic.prof.deleteConfirm": {"from": "Delete the profile {name}? Your picture stays as it is.", "text": "Ištrinti profilį {name}? Vaizdas liks toks, koks yra."},
+ "tv.options.screenshots.hint": {"text": "Ekrano nuotraukos, padarytos pulto mygtuku.", "from": "Pictures of the screen, taken with a button on the remote."},
+ "tv.options.settings.hint": {"text": "Žiniatinklio skydelis ir jo adresas, „Home Assistant“ ir šios programos tema.", "from": "The web dashboard and its address, Home Assistant, and this app’s theme."},
+ "tv.options.updates.hint": {"text": "Naujos „Glasshouse“ versijos ir jungiklis, blokuojantis LG televizoriaus programinės įrangos naujinius.", "from": "New versions of Glasshouse, and a switch to block LG’s own TV software updates."},
+ "tv.options.updates.ready": {"text": "Yra v{version}", "from": "v{version} available"},
  "tv.pic.prof.press": {"from": "Press OK to use it", "text": "Paspauskite OK, kad naudotumėte"},
  "tv.pic.prof.hint": {"from": "Switches to the picture settings saved in this profile. Profiles are saved on the browser dashboard.", "text": "Perjungia į šiame profilyje išsaugotus vaizdo nustatymus. Profiliai išsaugomi naršyklės skydelyje."},
  "tv.pic.prof.undoHint": {"from": "Goes back to the picture settings you had before you switched to {name}.", "text": "Grąžina vaizdo nustatymus, buvusius prieš perjungiant į {name}."},
