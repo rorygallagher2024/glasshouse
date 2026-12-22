@@ -331,6 +331,19 @@ Mean time between animation frames during sustained focus movement, in milliseco
 
 A temporary overlay ran each view with five settings rows or six simulated HDMI inputs. After eight warm-up frames, it moved focus forward once per animation frame for 72 steps, wrapping at the end. Each figure averages four runs covering graphite and blue-grey with transparency on and off. The test excludes opening the overlay, remote latency and switching inputs.
 
+## Glasshouse Settings' Picture and Game pages
+
+Both are pages of the drawer already kept loaded, read only when they are opened. On an OLED42C24LA (webOS 9.2.2), five openings for each row and four runs of 72 focus steps:
+
+| | Before the pages | Game page (10 rows) | Picture page (29 rows) |
+| --- | ---: | ---: | ---: |
+| Launch to visible, median (range) | 30.5 ms (24.8–43.1) | 20.2 ms (18.2–33.8) | 19.8 ms (16.5–25.6) |
+| Time between frames while moving | 16.7 ms | 16.7 ms | 16.7 ms |
+| Drawer loaded and hidden, PSS | 12.4–12.9 MiB | 13.0 MiB | 13.0 MiB |
+| Drawer open, PSS | 15.0 MiB | 15.6 MiB | 17.6 MiB |
+
+The spread between runs is wider than the difference in opening time. Reading the Picture page took 65 ms and the Game page 48 ms. With the frame rate drawn once a second, the drawer used 2.0% of one core and the server 1.9%, against 0.5% for the server with nothing open. The hour of readings takes 21 KB, once the first is kept.
+
 ## Streaming app retention
 
 Does a streaming app keep its process while Glasshouse Home is in front?

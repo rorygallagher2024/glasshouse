@@ -18,6 +18,8 @@ var wanted = true;
 var tvOn = true;
 var asked = null;
 var extraRows = [];
+var reads = [];
+var mode = 'cinema';
 var dir = path.join(os.tmpdir(), 'settingsbar-' + process.pid);
 fs.mkdirSync(dir);
 
@@ -30,12 +32,22 @@ function fakeLuna(uri, params, cb) {
 }
 
 var fakeLgs = {
-  ROWS: [{ id: 'gamma', title: 'Gamma' }],
+  ROWS: [
+    { id: 'gamma', title: 'Gamma', section: 'picture', group: 'brightness' },
+    { id: 'pictureMode', section: 'picture', group: 'mode' },
+    { id: 'sharpness', section: 'picture', group: 'clarity' },
+    { id: 'contrast', section: 'picture', group: 'brightness' },
+    { id: 'wbRedGain', section: 'picture', group: 'whiteBalance' },
+    { id: 'cmsHueRed', section: 'picture', group: 'cms' },
+    { id: 'gameGenre', section: 'game' },
+    { id: 'blackStabilizer', section: 'game' }
+  ],
   collect: function (sections, cb, ttl, descTtl, only) {
     asked = { sections: sections, only: only };
+    reads.push(sections.join());
     cb({
       ok: true,
-      dimensions: { picture: { input: 'hdmi2', dynamicRange: 'hdr', pictureMode: 'cinema' } },
+      dimensions: { picture: { input: 'hdmi2', dynamicRange: 'hdr', pictureMode: mode } },
       rows: extraRows.concat([
         { id: 'pictureMode', title: 'Picture mode', type: 'choice', value: 'cinema',
           choices: [{ value: 'cinema', label: 'Cinema' }, { value: 'filmMaker', label: 'Filmmaker Mode' }] },
@@ -104,7 +116,9 @@ settingsBar.init({
 var st = null;
 settingsBar.state(function (r) { st = r; });
 assert.ok(st && st.ok);
-assert.deepEqual(st.rows.map(function (r) { return r.id; }), ['pictureMode', 'backlight', 'energySaving', 'eyeComfortMode', 'soundOutput', 'sleepTimer', 'screenOff']);
+assert.deepEqual(st.rows.map(function (r) { return r.id; }), ['pictureMode', 'backlight', 'energySaving', 'eyeComfortMode', 'morePicture', 'soundOutput', 'sleepTimer', 'screenOff']);
+assert.strictEqual(st.view, 'main');
+assert.strictEqual(st.rows[4].view, 'picture', 'a row that opens the Picture page');
 assert.deepEqual(asked, { sections: ['picture', 'sound'], only: ['pictureMode', 'backlight', 'energySaving', 'eyeComfortMode', 'soundOutput'] },
   'only the settings shown are read');
 assert.strictEqual(st.rows[1].step, 5);
@@ -112,8 +126,8 @@ assert.strictEqual(st.rows[3].type, 'choice');
 assert.strictEqual(st.rows[3].value, false);
 assert.strictEqual(st.rows[3].choices.length, 2);
 assert.strictEqual(st.context, 'Apple TV · HDR');
-assert.strictEqual(st.rows[5].value, '30');
-assert.strictEqual(st.rows[5].values.indexOf('15'), -1, 'LG rejects 15 min sleep timer');
+assert.strictEqual(st.rows[6].value, '30');
+assert.strictEqual(st.rows[6].values.indexOf('15'), -1, 'LG rejects 15 min sleep timer');
 assert.strictEqual(st.clockHour12, true);
 assert.strictEqual(st.surfaceTone, 'blue-grey');
 assert.strictEqual(st.transparentBars, true);
@@ -152,6 +166,69 @@ assert.strictEqual(lunaCalls[0].params.id, 'com.palm.app.settings');
 settingsBar.act({ id: 'wbPoints', value: 50 }, function (r) { res = r; });
 assert.strictEqual(res.ok, false, 'a setting the drawer never shows is not accepted');
 console.log('  ✓ act() routes all simple controls and rejects unknown ones');
+
+// 3b. The Picture and Game pages.
+var gameRows = [
+  { id: 'gameGenre', title: 'Game genre', type: 'choice', value: 'FPS', choices: [{ value: 'FPS', label: 'FPS' }] },
+  { id: 'blackStabilizer', title: 'Black stabilizer', type: 'number', value: 10, min: 0, max: 20 }
+];
+function ids(r) { return r.rows.map(function (x) { return x.id; }); }
+extraRows = [{ id: 'sharpness', title: 'Sharpness', type: 'number', value: 10, min: 0, max: 50, group: 'clarity' },
+  { id: 'gamma', title: 'Gamma', type: 'choice', value: 'medium', choices: [{ value: 'medium', label: 'Medium' }], group: 'brightness' }];
+settingsBar.state(function (r) { st = r; }, 'picture');
+assert.strictEqual(st.view, 'picture');
+assert.deepEqual(asked.only, ['pictureMode', 'gamma', 'contrast', 'sharpness'], 'by group, without white balance and colour management');
+assert.deepEqual(ids(st), ['pictureMode', 'gamma', 'contrast', 'sharpness']);
+assert.strictEqual(st.rows[2].step, 1, 'by ones, to tune by');
+assert.deepEqual(st.rows.map(function (x) { return x.group; }), [undefined, 'Brightness', undefined, 'Clarity']);
+
+// A game mode on a TV with no Game Optimizer: tried once, then not read again.
+mode = 'game';
+reads = [];
+settingsBar.state(function (r) { st = r; }, '', 'main');
+assert.strictEqual(st.view, 'main');
+assert.strictEqual(reads.length, 2);
+settingsBar.state(function (r) { st = r; }, '', 'game');
+assert.strictEqual(reads.length, 3, 'not read again');
+assert.strictEqual(ids(st)[0], 'pictureMode', 'and no row for it');
+
+// With it, the Game page comes first in a game mode, whatever was open last.
+extraRows = gameRows;
+settingsBar.state(function (r) { st = r; }, 'game');
+assert.deepEqual(ids(st), ['gameGenre', 'blackStabilizer']);
+settingsBar.state(function (r) { st = r; }, '', 'main');
+assert.strictEqual(st.view, 'game');
+reads = [];
+settingsBar.state(function (r) { st = r; }, '', 'game');
+assert.strictEqual(st.view, 'game');
+assert.deepEqual(reads, ['picture,game'], 'one read where it opened on Game last');
+settingsBar.state(function (r) { st = r; }, 'main');
+assert.strictEqual(st.view, 'main');
+assert.strictEqual(st.rows[0].view, 'game', 'a row back to it');
+settingsBar.state(function (r) { st = r; });
+assert.strictEqual(st.view, 'main', 'a page from before an update gets the page it knows');
+mode = 'cinema';
+reads = [];
+settingsBar.state(function (r) { st = r; }, '', 'main');
+assert.strictEqual(st.view, 'main');
+assert.strictEqual(ids(st).indexOf('game'), -1);
+assert.strictEqual(reads.length, 1, 'outside a game mode nothing more is read');
+settingsBar.state(function (r) { st = r; }, '', 'game');
+assert.strictEqual(st.view, 'main', 'the game over, the main page again');
+
+lgsCalls.length = 0;
+settingsBar.act({ id: 'blackStabilizer', value: 12 }, function (r) { res = r; });
+settingsBar.act({ id: 'gamma', value: 'medium' }, function (r) { res = r; });
+assert.deepEqual(lgsCalls, [{ id: 'blackStabilizer', value: 12 }, { id: 'gamma', value: 'medium' }]);
+settingsBar.act({ id: 'wbRedGain', value: 5 }, function (r) { res = r; });
+assert.strictEqual(res.ok, false, 'white balance is not on the page');
+
+settingsBar.live(-120, function (r) { res = r; });
+assert.strictEqual(res.ok, false, 'no frame rate without the reader');
+settingsBar.init({ game: { frameRate: function () {}, live: function (app, since) { return { ok: true, app: app, since: since }; } } });
+settingsBar.live(-120, function (r) { res = r; });
+assert.deepEqual(res, { ok: true, app: '', since: -120 });
+console.log('  ✓ the Picture and Game pages');
 
 // 4. The owner's own choice of controls.
 assert.strictEqual(settingsBar.hasChoice(), false);

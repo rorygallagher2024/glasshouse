@@ -404,7 +404,12 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     return settingsBarModule.state(function (r) {
       if (r && sbLocale !== null) r.text = settingsBarModule.barText(sbLocale);
       send(res, 200, JSON.stringify(r || { ok: false, error: 'failed' }));
-    });
+    }, String(u.query.view || ''), String(u.query.was || ''));
+  }
+  // The game page's frame rate, asked once a second while it is open.
+  if (pathname === '/api/settingsbar/live' && req.method === 'GET' && settingsBarModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return settingsBarModule.live(parseInt(u.query.since, 10), function (r) { send(res, 200, JSON.stringify(r)); });
   }
   if (pathname === '/api/settingsbar/act' && req.method === 'POST' && settingsBarModule) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));

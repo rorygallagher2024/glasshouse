@@ -173,7 +173,8 @@ routes.init({
     collect: function (sections, cb) { cb({ rows: [] }); }
   },
   game: {
-    frameRate: function () { return { port: null, frameRate: 0, vrrType: 'off' }; }
+    frameRate: function () { return { port: null, frameRate: 0, vrrType: 'off' }; },
+    live: function () { return { ok: true }; }
   },
   iptv: {
     healthStatus: function () { return { ok: true }; }

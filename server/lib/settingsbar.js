@@ -14,6 +14,12 @@
  * app, always last. Only what is shown is read from the TV, so the drawer
  * opens sooner. Holding the Settings key opens LG's Settings directly.
  *
+ * Two more pages open in the same drawer, so neither costs anything until it
+ * is looked at: Picture, the rest of the picture settings by group, and Game,
+ * the frame rate and LG's Game Optimizer settings, which comes first while the
+ * picture mode is a game one. White balance and colour management stay on the
+ * dashboard's Picture tab.
+ *
  * Strict ES5: runs on node 0.12.
  */
 var crypto = require('crypto');
@@ -30,16 +36,18 @@ var APP = 'com.tvweb.settingsbar';
 var LG_SETTINGS_APP = 'com.palm.app.settings';
 var SLEEP_VALUES = ['off', '10', '30', '60', '90', '120'];
 // Shown until the owner chooses.
-var DEFAULT_IDS = ['pictureMode', 'backlight', 'energySaving', 'eyeComfortMode', 'soundOutput', 'sleepTimer', 'screenOff'];
+var DEFAULT_IDS = ['pictureMode', 'backlight', 'energySaving', 'eyeComfortMode', 'morePicture', 'soundOutput', 'sleepTimer', 'screenOff'];
 // Every control the drawer can show, by the section the dashboard lists it
 // under. picture and sound are lib/lgsettings.js's rows; tv are the drawer's own.
 var CONTROLS = {
   picture: ['pictureMode', 'backlight', 'contrast', 'brightness', 'peakBrightness', 'localDimming', 'hdrDynamicToneMapping',
     'gamma', 'energySaving', 'eyeComfortMode', 'color', 'colorTemperature', 'sharpness', 'truMotionMode', 'motionProOLED', 'arcPerApp'],
   sound: ['soundOutput', 'soundMode', 'supportATMOS', 'soundOutputDigital', 'autoVolume', 'avSync', 'avSyncSpeaker'],
-  tv: ['sleepTimer', 'screenOff', 'signalInfo']
+  tv: ['morePicture', 'sleepTimer', 'screenOff', 'signalInfo']
 };
 var SECTIONS = ['picture', 'sound', 'tv'];
+// The Picture page's groups, as lib/lgsettings.js names them, in order.
+var PICTURE_GROUPS = ['mode', 'brightness', 'colour', 'clarity', 'motion', 'aspect'];
 // Colour temperature is a list under another name on TVs older than the slider.
 var OLDER = { colorTemperature: 'whiteBalanceColorTemperature' };
 
@@ -58,6 +66,10 @@ var lgSettingsModule = null;
 var controlsModule = null;
 /** @type {typeof import('./home') | null} */
 var homeModule = null;
+/** @type {typeof import('./game') | null} */
+var gameModule = null;
+// Whether this TV has Game Optimizer settings: null until they have been read.
+var gameOffered = null;
 var wantedFn = function () { return false; };
 var onFn = function () { return true; };
 var tvInfoFn = null;
@@ -121,6 +133,7 @@ function init(opts) {
   if (opts.lgsettings) lgSettingsModule = opts.lgsettings;
   if (opts.controls) controlsModule = opts.controls;
   if (opts.home) homeModule = opts.home;
+  if (opts.game) gameModule = opts.game;
   if ('webosVersion' in opts) webosVersion = opts.webosVersion;
   if (typeof opts.wanted === 'function') wantedFn = opts.wanted;
   if (typeof opts.on === 'function') onFn = opts.on;
@@ -242,11 +255,11 @@ function choose(ids) {
 
 /*
  * The rows of lib/lgsettings.js for the controls in ids, by control id, with
- * what is on screen: cb(byId, dimensions). The picture mode is read with them
- * always, as the drawer's heading comes with it.
+ * what is on screen: cb(byId, dimensions, hasPicture). The picture mode is read
+ * with them always, as the drawer's heading comes with it.
  */
 function readRows(ids, ttl, cb) {
-  if (!lgSettingsModule) return cb({}, null);
+  if (!lgSettingsModule) return cb({}, null, false);
   var only = ['pictureMode'], sections = ['picture'];
   ids.forEach(function (id) {
     var section = sectionOf(id);
@@ -262,7 +275,7 @@ function readRows(ids, ttl, cb) {
       var row = got[id] || got[OLDER[id]];
       if (row) byId[id] = row;
     });
-    cb(byId, r && r.dimensions);
+    cb(byId, r && r.dimensions, !!got.pictureMode);
   }, ttl, 30000, only);
 }
 
@@ -292,13 +305,114 @@ function entryOf(id, r) {
   return entry;
 }
 
+function morePictureTitle() { return msg('settingsbar.morePicture', 'More picture settings'); }
 function signalInfoTitle() { return msg('srv.remoteKeys.signalInfoAction', 'LG signal info (VRR, HDMI)'); }
 
-function state(cb) {
+// What every page's answer carries.
+function answer(view, dims, rows) {
+  return {
+    ok: true,
+    view: view,
+    context: formatContext(dims),
+    rows: rows,
+    clockHour12: !!clockHour12Fn(),
+    transparentBars: !!(homeModule && homeModule.transparentBars && homeModule.transparentBars()),
+    surfaceTone: homeModule && typeof homeModule.surfaceTone === 'function' ? homeModule.surfaceTone() : 'dark',
+    page: pageVersion()
+  };
+}
+
+function rowsOf(section) {
+  return ((lgSettingsModule && lgSettingsModule.ROWS) || []).filter(function (r) { return r.section === section; });
+}
+// The settings on the Picture page, and on the Game page.
+function pictureIds() {
+  var out = [];
+  PICTURE_GROUPS.forEach(function (g) {
+    rowsOf('picture').forEach(function (r) { if (r.group === g) out.push(r.id); });
+  });
+  return out;
+}
+function gameIds() { return rowsOf('game').map(function (r) { return r.id; }); }
+
+function groupTitle(group) {
+  if (group === 'brightness') return msg('pic.brightness', 'Brightness');
+  if (group === 'colour') return msg('pic.colour', 'Colour');
+  if (group === 'clarity') return msg('pic.clarity', 'Clarity');
+  if (group === 'motion') return msg('pic.motion', 'Motion');
+  if (group === 'aspect') return msg('pic.aspect', 'Aspect ratio');
+  return undefined;
+}
+
+function gameMode(dims) { return /game/i.test(String((dims && dims.picture && dims.picture.pictureMode) || '')); }
+
+// A page of its own: cb(answer, dimensions). rows in the order of ids.
+function pageState(view, section, ids, cb) {
+  if (!lgSettingsModule) return cb(answer(view, null, []), null);
+  var sections = section === 'picture' ? ['picture'] : ['picture', section];
+  var only = ids.indexOf('pictureMode') === -1 ? ['pictureMode'].concat(ids) : ids;
+  lgSettingsModule.collect(sections, function (r) {
+    var got = {}, rows = [];
+    ((r && r.rows) || []).forEach(function (row) { got[row.id] = row; });
+    ids.forEach(function (id) {
+      if (!got[id]) return;
+      var entry = entryOf(id, got[id]);
+      entry.section = section;
+      if (section === 'picture') {
+        entry.group = groupTitle(got[id].group);
+        // Fine enough to tune by; the page goes faster while the key is held.
+        if (entry.step) entry.step = 1;
+      }
+      rows.push(entry);
+    });
+    cb(answer(view, r && r.dimensions, rows), r && r.dimensions);
+  }, 3000, 30000, only);
+}
+function gameState(cb) {
+  pageState('game', 'game', gameIds(), function (r, dims) {
+    // Known only from a read that worked, which has the picture mode with it.
+    if (dims && dims.picture) gameOffered = r.rows.length > 0;
+    cb(r, dims);
+  });
+}
+
+/*
+ * What a page shows: cb(answer). view is main, picture or game, or empty for the
+ * one to open on: Game in a game picture mode, where the TV has it. was is the
+ * page it opened on last, which is then read first, so neither case reads both.
+ */
+function state(cb, view, was) {
+  if (view === 'picture') return pageState('picture', 'picture', pictureIds(), cb);
+  if (view === 'game') return gameState(cb);
+  // A page still loaded from before an update asks with neither, and knows only this one.
+  if (view === 'main' || !was) return mainState(cb);
+  if (was === 'game' && gameOffered !== false) {
+    return gameState(function (r, dims) {
+      if (r.rows.length && gameMode(dims)) return cb(r);
+      mainState(cb);
+    });
+  }
+  mainState(function (main, dims) {
+    if (gameOffered === false || !gameMode(dims)) return cb(main);
+    gameState(function (r) { cb(r.rows.length ? r : main); });
+  });
+}
+
+// The frame rate for the game page: cb(lib/game.js's live()).
+function live(since, cb) {
+  if (!gameModule || !lunaFn) return cb({ ok: false, error: 'unavailable' });
+  gameModule.frameRate();
+  lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
+    cb(gameModule.live((fg && fg.appId) || '', since));
+  });
+}
+
+function mainState(cb) {
   var ids = chosen();
   var waiting = 2;
   var byId = {};
   var dims = null;
+  var hasPicture = false;
   var sleepVal = 'off';
 
   function finish() {
@@ -306,24 +420,19 @@ function state(cb) {
     var rows = [];
     ids.forEach(function (id) {
       if (byId[id]) rows.push(entryOf(id, byId[id]));
+      else if (id === 'morePicture' && hasPicture) rows.push({ id: id, section: 'picture', type: 'page', view: 'picture', title: morePictureTitle() });
       else if (id === 'sleepTimer') rows.push({ id: id, section: 'tv', type: 'sleep', value: sleepVal, values: SLEEP_VALUES });
       else if (id === 'screenOff') rows.push({ id: id, section: 'tv', type: 'action' });
       else if (id === 'signalInfo' && signalInfoFn()) rows.push({ id: id, section: 'tv', type: 'action', title: signalInfoTitle() });
     });
-    cb({
-      ok: true,
-      context: formatContext(dims),
-      rows: rows,
-      clockHour12: !!clockHour12Fn(),
-      transparentBars: !!(homeModule && homeModule.transparentBars && homeModule.transparentBars()),
-      surfaceTone: homeModule && typeof homeModule.surfaceTone === 'function' ? homeModule.surfaceTone() : 'dark',
-      page: pageVersion()
-    });
+    if (gameOffered && gameMode(dims)) rows.unshift({ id: 'game', section: 'game', type: 'page', view: 'game', title: msg('tab.game', 'Game') });
+    cb(answer('main', dims, rows), dims);
   }
 
-  readRows(ids, 3000, function (rows, dimensions) {
+  readRows(ids, 3000, function (rows, dimensions, picture) {
     byId = rows;
     dims = dimensions;
+    hasPicture = picture;
     finish();
   });
 
@@ -350,16 +459,17 @@ function state(cb) {
 function list(cb) {
   var ids = chosen();
   var all = CONTROLS.picture.concat(CONTROLS.sound);
-  readRows(all, 30000, function (byId) {
+  readRows(all, 30000, function (byId, dims, hasPicture) {
     var titles = {};
     ((lgSettingsModule && lgSettingsModule.ROWS) || []).forEach(function (r) { titles[r.id] = r.title; });
     titles.sleepTimer = msg('settingsbar.sleepTimer', 'Sleep timer');
     titles.screenOff = msg('settingsbar.screenOff', 'Screen off');
     titles.signalInfo = signalInfoTitle();
+    titles.morePicture = morePictureTitle();
     var out = [];
     SECTIONS.forEach(function (section) {
       CONTROLS[section].forEach(function (id) {
-        var now = section === 'tv' ? id !== 'signalInfo' || !!signalInfoFn() : !!byId[id];
+        var now = section !== 'tv' ? !!byId[id] : id === 'signalInfo' ? !!signalInfoFn() : id !== 'morePicture' || hasPicture;
         if (now || ids.indexOf(id) !== -1) out.push({ id: id, section: section, title: titles[id] || id, now: now });
       });
     });
@@ -375,6 +485,8 @@ function act(body, cb) {
     if (!OLDER[id]) return set(id);
     return readRows([id], 30000, function (byId) { set(byId[id] ? byId[id].id : id); });
   }
+  // The other pages' settings.
+  if (pictureIds().indexOf(id) !== -1 || gameIds().indexOf(id) !== -1) return set(id);
   if (id === 'sleepTimer') {
     if (!controlsModule) return cb({ ok: false, error: 'unavailable' });
     return controlsModule.doControl('sleepTimer', body.value, function (r) {
@@ -424,7 +536,18 @@ function barText(locale) {
     'settingsbar.screenOff': say.textForLocale('settingsbar.screenOff', 'Screen off', locale),
     'settingsbar.lgSettings': say.textForLocale('settingsbar.lgSettings', 'LG Settings', locale),
     'settingsbar.loading': say.textForLocale('settingsbar.loading', 'Reading TV settings\u2026', locale),
-    'settingsbar.failed': say.textForLocale('settingsbar.failed', 'Could not read settings', locale)
+    'settingsbar.failed': say.textForLocale('settingsbar.failed', 'Could not read settings', locale),
+    'settingsbar.all': say.textForLocale('settingsbar.all', 'All settings', locale),
+    'tab.picture': say.textForLocale('tab.picture', 'Picture', locale),
+    'tab.game': say.textForLocale('tab.game', 'Game', locale),
+    'game.frameRate': say.textForLocale('game.frameRate', 'Frame rate', locale),
+    'game.refreshRate': say.textForLocale('game.refreshRate', 'Refresh rate', locale),
+    'game.vrr': say.textForLocale('game.vrr', 'VRR', locale),
+    'game.average': say.textForLocale('game.average', 'Average', locale),
+    'game.lowest': say.textForLocale('game.lowest', 'Lowest', locale),
+    'game.noVrr': say.textForLocale('game.noVrr', 'The frame rate shows here while a game uses VRR.', locale),
+    'game.nothing': say.textForLocale('game.nothing', 'Nothing is playing on an HDMI input.', locale),
+    'common.off': say.textForLocale('common.off', 'Off', locale)
   };
 }
 
@@ -436,6 +559,7 @@ module.exports = {
   standing: standing,
   summary: summary,
   state: state,
+  live: live,
   list: list,
   chosen: chosen,
   hasChoice: hasChoice,

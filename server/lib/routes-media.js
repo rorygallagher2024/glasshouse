@@ -525,11 +525,9 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
   // pipeline keeps running, and reporting, behind an app, so a reading counts
   // only while that input is the app on screen.
   if (pathname === '/api/game/fps') {
-    var fps = gameModule.frameRate();
+    gameModule.frameRate();
     return lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
-      var inputKey = (telemetryModule && telemetryModule.inputKey) || names.shortAppId;
-      var onScreen = !!(fps.port && fg && fg.appId && names.hdmiKeyForPortId(fps.port) === inputKey(fg.appId));
-      send(res, 200, JSON.stringify({ ok: true, fps: onScreen ? fps : { frameRate: 0, vrrType: 'off', port: null } }));
+      send(res, 200, JSON.stringify(gameModule.live((fg && fg.appId) || '', parseInt(u.query.since, 10))));
     });
   }
 

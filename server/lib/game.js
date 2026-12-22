@@ -187,6 +187,57 @@ function frameRate() {
 }
 
 /*
+ * The frame rates seen while someone was looking, a reading a second for the
+ * last hour, so a session can be looked back on. In memory only, and nothing is
+ * read from the TV for it: only the Game tab and the game page of Glasshouse
+ * Settings call live(). A rate without VRR is the signal's, not the game's, and
+ * is not kept.
+ */
+var KEEP = 3600;
+var times = null;
+var rates = null;
+var kept = 0;
+
+function keep(at, rate) {
+  if (!times) {
+    times = new Uint32Array(KEEP);
+    rates = new Uint16Array(KEEP);
+  }
+  if (kept && times[(kept - 1) % KEEP] >= at) return;
+  times[kept % KEEP] = at;
+  rates[kept % KEEP] = Math.min(65535, Math.round(rate * 10));
+  kept++;
+}
+
+// [seconds, rate, seconds, rate, ...] of the readings after since and within the hour.
+function readings(since, at) {
+  var out = [];
+  since = Math.max(since, at - KEEP);
+  for (var i = Math.max(0, kept - KEEP); i < kept; i++) {
+    var t = times[i % KEEP];
+    if (t > since) out.push(t, rates[i % KEEP] / 10);
+  }
+  return out;
+}
+
+/*
+ * For a page showing the rate, asking once a second: the reading where its
+ * input is the app on screen, and the kept ones since a time in seconds, or
+ * for that many seconds back where it is negative. Without since, none.
+ */
+function live(appId, since) {
+  var fps = onScreen(frameRate(), appId) || noReading();
+  var at = Math.floor(Date.now() / 1000);
+  if (fps.vrrType !== 'off' && fps.frameRate > 0) keep(at, fps.frameRate);
+  var out = { ok: true, fps: fps };
+  if (typeof since === 'number' && !isNaN(since)) {
+    out.at = at;
+    out.history = readings(since < 0 ? at + since : since, at);
+  }
+  return out;
+}
+
+/*
  * The stats' reading for the app on screen, cb({ frameRate, vrrType, port }),
  * or cb(null) when it is not an HDMI input or the TV gives none. An appId
  * other than an input's drops the bind, unless the stream holds it.
@@ -237,6 +288,7 @@ function stop() {
 module.exports = {
   init: init,
   frameRate: frameRate,
+  live: live,
   read: read,
   appChanged: appChanged,
   stop: stop
