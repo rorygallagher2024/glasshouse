@@ -2279,6 +2279,36 @@ On a B8 (webOS 4.4.3), `createToast` refuses `type: advanced` with "Message
 is not parsed", with or without `iconUrl`; `light` and `standard` work, `light`
 with its icon. A C2 (webOS 9.2.2) shows all three.
 
+## Silencing or restyling LG's notifications (C2, webOS 9.2.2)
+
+Neither is worth building on what LG offers. Tried on an OLED42C24LA.
+
+- **`notification/disable` is not a switch for LG's messages.** It stops
+  toasts, alerts (the dialogs with buttons, warnings among them), PIN prompts
+  and input dialogs together. There is no way to name one kind.
+- **`exceptions` lists who may still send,** by caller. A toast from a listed
+  caller was shown and one from another was refused. LG sends its own from
+  many services, so a list would have to name every one worth keeping, and one
+  that is missed is lost with nothing said.
+- **Switched off with `exceptions`, it can stay off.** `enable` was then refused
+  to any other caller ("Caller does not exist in the exceptions list."), and
+  `luna-send` is another caller each time, its name ending in its process id. A
+  second list is refused with "exceptions already set". It had not worn off
+  after 130 seconds, whatever `DisableThreasholdTimer: 120` in
+  `/usr/palm/notificationmgr/config.json` is for. The state is in
+  `/tmp/notificationmgr/status.json`, which a restart of the TV clears; killing
+  `notificationmgr` and removing the file did too.
+- **Switched off without `exceptions`, any caller can undo it.** That is what
+  Glasshouse does for 4 seconds after the Alexa button.
+- **The look is read once.** The colours, corners and sizes are in
+  `SystemUI/Notification/NotificationStyle.qml`. With a changed copy
+  bind-mounted over it, a new toast still had LG's colours: the compositor had
+  the file loaded. A theme would need the compositor restarted at every start
+  of the TV, which closes what is on screen.
+
+What Glasshouse sends itself, such as messages from Home Assistant, it could
+draw in a window of its own instead of as a toast.
+
 ## Switching off (C5, webOS 10.3.1)
 
 `power/powerOff` with reason `remoteKey` switched the TV off, going Active,
