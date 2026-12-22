@@ -5361,6 +5361,11 @@
  "home.tv.tunerRefused": {"text": "Az LG élő TV nem nyitotta meg ezt a csatornát", "from": "LG’s Live TV did not open this channel"},
  "home.tv.tunerFound": {"text": "{source}, {n} csatorna", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "A TV saját csatornái", "from": "This TV’s own channels"},
- "home.tv.tunerDesc": {"text": "A TV-n behangolt műholdas, antennás vagy kábeles csatornákat a többi csatornája mellé teszi a műsorújságban. Az OK az LG élő TV-ben nyitja meg a csatornát.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tv.tunerDesc": {"text": "A TV-n behangolt műholdas, antennás vagy kábeles csatornákat a többi csatornája mellé teszi a műsorújságban.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
+ "home.tv.tunerWhere": {"text": "TV-csatornák megnyitása itt", "from": "Open TV channels in"},
+ "home.tv.tunerWhereDesc": {"text": "A Glasshouse ugyanabban a lejátszóban játssza le őket, mint a többi csatornáját, előnézettel a műsorújságban. Az LG élő TV-ben van felirat, piros gomb, és ott érvényesek a TV-csatornák képbeállításai.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
+ "home.tv.tunerWhereLg": {"text": "LG élő TV", "from": "LG’s Live TV"},
+ "home.tv.menuLg": {"text": "Megnyitás az LG élő TV-ben", "from": "Open in LG’s Live TV"},
+ "home.tv.menuLgDesc": {"text": "Felirathoz, a piros gombhoz és az LG menüihez", "from": "For subtitles, the red button and LG’s own menus"},
  "home.tvm.secTuner": {"text": "A TV-n behangolt csatornák, a TV saját számaival", "from": "The channels tuned on this TV, with its own numbers"}
 }

@@ -5371,6 +5371,11 @@
  "home.tv.tunerRefused": {"text": "LG:s Live-TV öppnade inte den här kanalen", "from": "LG’s Live TV did not open this channel"},
  "home.tv.tunerFound": {"text": "{source}, {n} kanaler", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Den här TV:ns egna kanaler", "from": "This TV’s own channels"},
- "home.tv.tunerDesc": {"text": "Lägger satellit-, antenn- eller kabelkanalerna som är inställda på den här TV:n i guiden bredvid dina andra kanaler. OK öppnar en kanal i LG:s Live-TV.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tv.tunerDesc": {"text": "Lägger satellit-, antenn- eller kabelkanalerna som är inställda på den här TV:n i guiden bredvid dina andra kanaler.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
+ "home.tv.tunerWhere": {"text": "Öppna TV-kanaler i", "from": "Open TV channels in"},
+ "home.tv.tunerWhereDesc": {"text": "Glasshouse spelar dem i samma spelare som dina andra kanaler, med förhandsvisning i guiden. LG:s Live-TV har undertexter, den röda knappen och dina bildinställningar för TV-kanaler.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
+ "home.tv.tunerWhereLg": {"text": "LG:s Live-TV", "from": "LG’s Live TV"},
+ "home.tv.menuLg": {"text": "Öppna i LG:s Live-TV", "from": "Open in LG’s Live TV"},
+ "home.tv.menuLgDesc": {"text": "För undertexter, den röda knappen och LG:s egna menyer", "from": "For subtitles, the red button and LG’s own menus"},
  "home.tvm.secTuner": {"text": "Kanalerna som är inställda på den här TV:n, med dess egna nummer", "from": "The channels tuned on this TV, with its own numbers"}
 }

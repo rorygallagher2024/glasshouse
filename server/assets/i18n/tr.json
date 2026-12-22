@@ -5314,6 +5314,11 @@
  "home.tv.tunerRefused": {"text": "LG Canlı TV bu kanalı açmadı", "from": "LG’s Live TV did not open this channel"},
  "home.tv.tunerFound": {"text": "{source}, {n} kanal", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Bu TV’nin kendi kanalları", "from": "This TV’s own channels"},
- "home.tv.tunerDesc": {"text": "Bu TV’de ayarlı uydu, anten veya kablo kanallarını diğer kanallarınızla birlikte rehbere ekler. OK kanalı LG Canlı TV’de açar.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tv.tunerDesc": {"text": "Bu TV’de ayarlı uydu, anten veya kablo kanallarını diğer kanallarınızla birlikte rehbere ekler.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
+ "home.tv.tunerWhere": {"text": "TV kanallarını şurada aç", "from": "Open TV channels in"},
+ "home.tv.tunerWhereDesc": {"text": "Glasshouse bunları diğer kanallarınızla aynı oynatıcıda, rehberde önizlemeyle oynatır. LG Canlı TV’de altyazılar, kırmızı tuş ve TV kanalları için görüntü ayarlarınız bulunur.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
+ "home.tv.tunerWhereLg": {"text": "LG Canlı TV", "from": "LG’s Live TV"},
+ "home.tv.menuLg": {"text": "LG Canlı TV’de aç", "from": "Open in LG’s Live TV"},
+ "home.tv.menuLgDesc": {"text": "Altyazılar, kırmızı tuş ve LG menüleri için", "from": "For subtitles, the red button and LG’s own menus"},
  "home.tvm.secTuner": {"text": "Bu TV’de ayarlı kanallar, kendi numaralarıyla", "from": "The channels tuned on this TV, with its own numbers"}
 }

@@ -5208,6 +5208,11 @@
  "home.tv.tunerRefused": {"text": "A TV ao vivo da LG não abriu este canal", "from": "LG’s Live TV did not open this channel"},
  "home.tv.tunerFound": {"text": "{source}, {n} canais", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Os canais desta TV", "from": "This TV’s own channels"},
- "home.tv.tunerDesc": {"text": "Coloca no guia os canais de satélite, antena ou cabo sintonizados nesta TV junto com seus outros canais. OK abre o canal na TV ao vivo da LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tv.tunerDesc": {"text": "Coloca no guia os canais de satélite, antena ou cabo sintonizados nesta TV junto com seus outros canais.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
+ "home.tv.tunerWhere": {"text": "Abrir os canais de TV em", "from": "Open TV channels in"},
+ "home.tv.tunerWhereDesc": {"text": "O Glasshouse reproduz os canais no mesmo player dos seus outros canais, com prévia no guia. A TV ao vivo da LG tem legendas, o botão vermelho e seus ajustes de imagem para canais de TV.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
+ "home.tv.tunerWhereLg": {"text": "TV ao vivo da LG", "from": "LG’s Live TV"},
+ "home.tv.menuLg": {"text": "Abrir na TV ao vivo da LG", "from": "Open in LG’s Live TV"},
+ "home.tv.menuLgDesc": {"text": "Para legendas, o botão vermelho e os menus da LG", "from": "For subtitles, the red button and LG’s own menus"},
  "home.tvm.secTuner": {"text": "Os canais sintonizados nesta TV, com os números dela", "from": "The channels tuned on this TV, with its own numbers"}
 }

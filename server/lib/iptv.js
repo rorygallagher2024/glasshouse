@@ -243,6 +243,7 @@ function loadState() {
   });
   if (c && c.timeshift === true) config.timeshift = true;
   if (c && c.tuner === false) config.tuner = false;
+  if (c && c.tunerHere === true) config.tunerHere = true;
   if (c && typeof c.recordLead === 'number' && c.recordLead >= 0 && c.recordLead <= 15) config.recordLead = Math.floor(c.recordLead);
   if (c && typeof c.recordTail === 'number' && c.recordTail >= 0 && c.recordTail <= 60) config.recordTail = Math.floor(c.recordTail);
   if (c && typeof c.eventZone === 'number' && c.eventZone >= -720 && c.eventZone <= 840 && c.eventZone % 15 === 0) config.eventZone = c.eventZone;
@@ -352,8 +353,27 @@ function tunerChanged() {
   changed();
 }
 
+function tunerStatus() {
+  var out = tuner.status();
+  out.playsHere = config.tunerHere === true;
+  return out;
+}
+
+// Where they open: { playsHere }, true for the page's own player, false for LG's Live TV.
+function setTunerHere(here, cb) {
+  var was = config.tunerHere;
+  if (here) config.tunerHere = true; else delete config.tunerHere;
+  try { saveConfig(); } catch (e) {
+    if (was) config.tunerHere = true; else delete config.tunerHere;
+    return cb({ ok: false, error: 'save' });
+  }
+  changed();
+  cb({ ok: true, tuner: tunerStatus() });
+}
+
 // The switch on the IPTV tab: { on }.
 function setTuner(body, cb) {
+  if (body && typeof body.playsHere === 'boolean') return setTunerHere(body.playsHere, cb);
   if (!body || typeof body.on !== 'boolean') return cb({ ok: false, error: 'on' });
   var was = config.tuner;
   if (body.on) delete config.tuner; else config.tuner = false;
@@ -366,8 +386,8 @@ function setTuner(body, cb) {
   placeTuner(true);
   lineupChanged();
   changed();
-  if (!body.on) return cb({ ok: true, tuner: tuner.status() });
-  tuner.refresh(function () { cb({ ok: true, tuner: tuner.status() }); });
+  if (!body.on) return cb({ ok: true, tuner: tunerStatus() });
+  tuner.refresh(function () { cb({ ok: true, tuner: tunerStatus() }); });
 }
 
 function tunerNowNext() {
@@ -380,12 +400,32 @@ function tunerNowNext() {
   });
 }
 
-// A tuner channel in LG's Live TV. One the owner locked needs the PIN given just now.
-function openTuner(key, token, cb) {
+// Why a tuner channel may not be shown, or null. One the owner locked needs the PIN given just now.
+function tunerRefusal(key, token) {
   var c = getLineup().byId[tuner.ID + ':' + key];
-  if (!c) return cb({ ok: false, error: 'channel' });
-  if (c.locked && config.pin && !pinTokenValid(token)) return cb({ ok: false, error: 'pin' });
+  if (!c) return 'channel';
+  return c.locked && config.pin && !pinTokenValid(token) ? 'pin' : null;
+}
+
+// A tuner channel in LG's Live TV.
+function openTuner(key, token, cb) {
+  var no = tunerRefusal(key, token);
+  if (no) return cb({ ok: false, error: no });
   tuner.open(key, cb);
+}
+
+// A tuner channel for the page's own player: see tuner.tune.
+function tuneHere(body, cb) {
+  var key = String((body && body.key) || ''), no = tunerRefusal(key, body && body.token);
+  if (no) return cb({ ok: false, error: no });
+  if (body.full === true) playing = tuner.ID + ':' + key;
+  tuner.tune(key, String(body.media || ''), cb);
+}
+
+// Whether a tuner channel opens in Glasshouse's own player rather than in LG's Live TV.
+function tunerPlaysHere(key) {
+  var c = getLineup().byId[tuner.ID + ':' + key];
+  return config.tunerHere === true && !!c && !c.lg;
 }
 
 function lineupOf(pl) { return getLineup().channels.filter(function (c) { return c.pl === pl; }); }
@@ -1227,6 +1267,8 @@ function itemOf(c) {
   var item = { id: c.id, pl: c.pl, key: c.key, name: c.name, group: c.group || '', number: c.number ? String(c.number) : '' };
   if (c.tuner) {
     item.tuner = c.tuner;
+    // Never in the page: LG's Live TV alone can show it.
+    if (c.lg) item.lg = true;
     // The TV's own logos are colour pictures, as a receiver's picons are.
     if (c.logo) item.logo = '/api/iptv/logo?pl=' + tuner.ID + '&id=' + encodeURIComponent(c.logo) + '&look=plate';
   }
@@ -1288,7 +1330,7 @@ function lineupDoc() {
 function rowStatus() {
   var lu = getLineup();
   var out = { count: lu.favourites.length, lineup: lu.channels.length, lineupRevision: lineupRevision, playlists: config.playlists.length,
-    tuner: lu.channels.some(function (c) { return !!c.tuner; }),
+    tuner: lu.channels.some(function (c) { return !!c.tuner; }), tunerHere: config.tunerHere === true,
     label: null, state: null, since: null, timeshift: config.timeshift === true };
   var used = {};
   lu.channels.forEach(function (c) { used[c.pl] = true; });
@@ -1367,7 +1409,7 @@ function status() {
     disk: lastDiskCheck.ok ? null : { free: lastDiskCheck.free, need: lastDiskCheck.need },
     memory: { mode: memoryMode(), fallback: !!(lastPlan && lastPlan.fallback),
       available: memoryRead.available, needed: lastPlan ? lastPlan.needed : null },
-    tuner: tuner.status(),
+    tuner: tunerStatus(),
     timeshift: { on: config.timeshift === true, stick: timeshift.stickNow() },
     eventZone: typeof config.eventZone === 'number' ? config.eventZone : null,
     health: healthStatus(),
@@ -3752,6 +3794,9 @@ module.exports = {
   tunerId: tuner.ID,
   setTuner: setTuner,
   openTuner: openTuner,
+  tuneHere: tuneHere,
+  tunerPicture: tuner.picture,
+  tunerPlaysHere: tunerPlaysHere,
   freshenTuner: tuner.freshen,
   tunerSchedule: tuner.schedule,
   _state: function () { return { config: config, selection: selection, current: current, queue: queue, running: running, cache: cache }; },

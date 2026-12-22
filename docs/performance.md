@@ -13,6 +13,7 @@ Three TVs are used: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C
 | **TV guide: processor time to open** | B8 | 5.5 s | 3.0 s | <span class="perf-win">45% less work</span> |
 | | C2 | 3.2 s | 3.3 s | <span class="perf-even">About the same</span> |
 | **TV guide: time until programmes show** | C2 | 0.4 to 0.5 s | 1.1 to 1.2 s | <span class="perf-loss">2.6x slower</span> |
+| **Satellite: time to change channel** | B8 | 2.3 s | 2.4 s | <span class="perf-even">About the same</span> |
 | **Home: time to appear** | C1 | 93 ms | 291 ms | <span class="perf-loss">3.1x slower</span> |
 | | C2 | 98 ms | 27 ms | <span class="perf-win">3.6x faster</span> |
 | **Home: memory** | C1 | 88.9 MB | 26.5 MB | <span class="perf-win">70% less memory</span> |
@@ -46,6 +47,15 @@ LG's guide against the [Glasshouse guide](dashboard/iptv.md#the-tvs-own-channels
 | | C2 | 2.4 to 4.2 s | 2.9 to 3.5 s |
 | Processor time for 24 presses of Down | B8 | 5.2 to 5.6 s | 4.7 to 6.9 s |
 | | C2 | 4.1 to 4.4 s | 4.3 to 4.4 s |
+
+## Changing channel
+
+Satellite channels on the B8, in LG's Live TV and in Glasshouse with [Open TV channels in](dashboard/iptv.md#the-tvs-own-channels) set to **Glasshouse**. The two are level: most of the time goes on the TV's tuner finding the channel, which is the same for both.
+
+| From the change until | LG | Glasshouse |
+| --- | ---: | ---: |
+| Sound | 1.24 to 1.26 s | 1.12 to 1.26 s |
+| Picture | 2.2 to 2.3 s | 2.3 to 2.5 s |
 
 ## Home, Inputs and Settings
 
@@ -94,10 +104,6 @@ These have no figure for LG's software yet, so they are not a comparison.
 
 The first two are the time until the TV reports the window on screen, without the remote's own delay.
 
-## Still to compare with LG's
-
-* Changing channel, once Glasshouse plays the TV's own channels itself
-
 ## How it was measured
 
 The guide was measured on 22 December 2026, before the release after 0.190.0. Each guide was opened three times, in turn, and the table at the top gives the middle result. Scrolling was measured twice.
@@ -105,6 +111,8 @@ The guide was measured on 22 December 2026, before the release after 0.190.0. Ea
 * **Processor time** adds up everything that takes part: the guide, the TV's window manager, its listings service, its web browser and Glasshouse's own server, over the 6.5 seconds after the guide is opened. It can be longer than the wait, as the TV has four cores.
 * **Memory** is the guide's own process, with its share of anything it shares with others.
 * **Time until programmes show** comes from pictures of the C2's screen taken about every 0.16 seconds for LG's guide, over two openings, and from the page itself for Glasshouse's.
-* On the B8 both guides listed its 146 satellite channels. On the C2, Glasshouse's opened on internet channels for the processor time, memory and scrolling, and on the TV's five aerial channels for the time until programmes show.
+* On the B8 both guides listed its 146 satellite channels. On the C2, Glasshouse's opened on internet channels for the processor time, memory and scrolling, and on the TV's own five channels, which come over the internet, for the time until programmes show.
+
+Changing channel was measured on the same day, over 18 changes in Glasshouse's way of playing them and 12 in LG's Live TV, through the same channels. The figures are the middle result of each round of six, from the moment the TV is told to change, without the remote's own delay.
 
 The settings and method behind the rest, and how to repeat them, are in the [performance baseline](development/performance.md) for developers.

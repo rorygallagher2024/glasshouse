@@ -5202,6 +5202,11 @@
  "home.tv.tunerRefused": {"text": "Truyền hình trực tiếp của LG không mở kênh này", "from": "LG’s Live TV did not open this channel"},
  "home.tv.tunerFound": {"text": "{source}, {n} kênh", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Kênh của chính TV này", "from": "This TV’s own channels"},
- "home.tv.tunerDesc": {"text": "Đưa các kênh vệ tinh, ăng-ten hoặc cáp đã dò trên TV này vào lịch cùng các kênh khác của bạn. OK mở kênh trong Truyền hình trực tiếp của LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tv.tunerDesc": {"text": "Đưa các kênh vệ tinh, ăng-ten hoặc cáp đã dò trên TV này vào lịch cùng các kênh khác của bạn.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
+ "home.tv.tunerWhere": {"text": "Mở kênh TV trong", "from": "Open TV channels in"},
+ "home.tv.tunerWhereDesc": {"text": "Glasshouse phát các kênh này trong cùng trình phát với các kênh khác của bạn, có xem trước trong lịch. Truyền hình trực tiếp của LG có phụ đề, nút đỏ và cài đặt hình ảnh của bạn cho kênh TV.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
+ "home.tv.tunerWhereLg": {"text": "Truyền hình trực tiếp của LG", "from": "LG’s Live TV"},
+ "home.tv.menuLg": {"text": "Mở trong Truyền hình trực tiếp của LG", "from": "Open in LG’s Live TV"},
+ "home.tv.menuLgDesc": {"text": "Để có phụ đề, nút đỏ và các menu của LG", "from": "For subtitles, the red button and LG’s own menus"},
  "home.tvm.secTuner": {"text": "Các kênh đã dò trên TV này, với số kênh của TV", "from": "The channels tuned on this TV, with its own numbers"}
 }

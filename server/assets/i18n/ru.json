@@ -5340,6 +5340,11 @@
  "home.tv.tunerRefused": {"text": "Прямой эфир LG не открыл этот канал", "from": "LG’s Live TV did not open this channel"},
  "home.tv.tunerFound": {"text": "{source}, каналов: {n}", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Собственные каналы этого телевизора", "from": "This TV’s own channels"},
- "home.tv.tunerDesc": {"text": "Добавляет в программу спутниковые, эфирные или кабельные каналы, настроенные на этом телевизоре, к остальным каналам. OK открывает канал в прямом эфире LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tv.tunerDesc": {"text": "Добавляет в программу спутниковые, эфирные или кабельные каналы, настроенные на этом телевизоре, к остальным каналам.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
+ "home.tv.tunerWhere": {"text": "Открывать телеканалы в", "from": "Open TV channels in"},
+ "home.tv.tunerWhereDesc": {"text": "Glasshouse показывает их в том же плеере, что и остальные каналы, с предпросмотром в программе. В прямом эфире LG есть субтитры, красная кнопка и ваши настройки изображения для телеканалов.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
+ "home.tv.tunerWhereLg": {"text": "Прямой эфир LG", "from": "LG’s Live TV"},
+ "home.tv.menuLg": {"text": "Открыть в прямом эфире LG", "from": "Open in LG’s Live TV"},
+ "home.tv.menuLgDesc": {"text": "Для субтитров, красной кнопки и меню LG", "from": "For subtitles, the red button and LG’s own menus"},
  "home.tvm.secTuner": {"text": "Каналы, настроенные на этом телевизоре, с его номерами", "from": "The channels tuned on this TV, with its own numbers"}
 }

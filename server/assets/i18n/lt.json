@@ -5362,6 +5362,11 @@
  "home.tv.tunerRefused": {"text": "LG tiesioginė TV neatidarė šio kanalo", "from": "LG’s Live TV did not open this channel"},
  "home.tv.tunerFound": {"text": "{source}, kanalų: {n}", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Šio televizoriaus kanalai", "from": "This TV’s own channels"},
- "home.tv.tunerDesc": {"text": "Prideda šiame televizoriuje nustatytus palydovinius, antenos ar kabelinius kanalus prie kitų kanalų programoje. OK atidaro kanalą LG tiesioginėje TV.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tv.tunerDesc": {"text": "Prideda šiame televizoriuje nustatytus palydovinius, antenos ar kabelinius kanalus prie kitų kanalų programoje.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
+ "home.tv.tunerWhere": {"text": "TV kanalus atidaryti per", "from": "Open TV channels in"},
+ "home.tv.tunerWhereDesc": {"text": "Glasshouse juos rodo tame pačiame leistuve kaip ir kitus kanalus, su peržiūra programoje. LG tiesioginėje TV yra subtitrai, raudonas mygtukas ir jūsų vaizdo nustatymai TV kanalams.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
+ "home.tv.tunerWhereLg": {"text": "LG tiesioginė TV", "from": "LG’s Live TV"},
+ "home.tv.menuLg": {"text": "Atidaryti LG tiesioginėje TV", "from": "Open in LG’s Live TV"},
+ "home.tv.menuLgDesc": {"text": "Subtitrams, raudonam mygtukui ir LG meniu", "from": "For subtitles, the red button and LG’s own menus"},
  "home.tvm.secTuner": {"text": "Šiame televizoriuje nustatyti kanalai su jo numeriais", "from": "The channels tuned on this TV, with its own numbers"}
 }

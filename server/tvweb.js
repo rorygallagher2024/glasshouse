@@ -1975,7 +1975,7 @@ function onReminderAnswer(ev) {
   if (!ev || ev.id !== REMINDER_ASK) return false;
   var r = reminderAsked;
   reminderAsked = null;
-  if (r && ev.event_type === 'answer' && ev.choice === 'watch' && r.pl === iptv.tunerId) {
+  if (r && ev.event_type === 'answer' && ev.choice === 'watch' && r.pl === iptv.tunerId && !(glasshouseHome && iptv.tunerPlaysHere(r.key))) {
     // One of the TV's own channels: LG's Live TV. One locked with the PIN is opened from the guide, which asks for it.
     iptv.openTuner(r.key, '', function (res) {
       if (res && res.ok) return;

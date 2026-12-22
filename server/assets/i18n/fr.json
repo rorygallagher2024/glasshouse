@@ -5208,6 +5208,11 @@
  "home.tv.tunerRefused": {"text": "La TV en direct de LG n’a pas ouvert cette chaîne", "from": "LG’s Live TV did not open this channel"},
  "home.tv.tunerFound": {"text": "{source}, {n} chaînes", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Les chaînes de cette TV", "from": "This TV’s own channels"},
- "home.tv.tunerDesc": {"text": "Ajoute au guide les chaînes satellite, antenne ou câble réglées sur cette TV, à côté de vos autres chaînes. OK ouvre la chaîne dans la TV en direct de LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tv.tunerDesc": {"text": "Ajoute au guide les chaînes satellite, antenne ou câble réglées sur cette TV, à côté de vos autres chaînes.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
+ "home.tv.tunerWhere": {"text": "Ouvrir les chaînes TV dans", "from": "Open TV channels in"},
+ "home.tv.tunerWhereDesc": {"text": "Glasshouse les lit dans le même lecteur que vos autres chaînes, avec un aperçu dans le guide. La TV en direct de LG a les sous-titres, le bouton rouge et vos réglages d’image pour les chaînes TV.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
+ "home.tv.tunerWhereLg": {"text": "TV en direct de LG", "from": "LG’s Live TV"},
+ "home.tv.menuLg": {"text": "Ouvrir dans la TV en direct de LG", "from": "Open in LG’s Live TV"},
+ "home.tv.menuLgDesc": {"text": "Pour les sous-titres, le bouton rouge et les menus de LG", "from": "For subtitles, the red button and LG’s own menus"},
  "home.tvm.secTuner": {"text": "Les chaînes réglées sur cette TV, avec ses propres numéros", "from": "The channels tuned on this TV, with its own numbers"}
 }
