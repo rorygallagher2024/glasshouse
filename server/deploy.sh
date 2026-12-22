@@ -99,7 +99,7 @@ assets/screensaver-previews/fireworks.webp assets/screensaver-previews/ha-displa
 assets/screensaver-previews/incense.webp assets/screensaver-previews/murmuration.webp assets/screensaver-previews/neo.webp \
 assets/screensaver-previews/news.webp assets/screensaver-previews/pelagia.webp assets/screensaver-previews/random.webp assets/screensaver-previews/starfield.webp \
 assets/screensaver-previews/stock.webp assets/screensaver-previews/tesseract.webp assets/screensaver-previews/veils.webp \
-assets/screensaver-previews/video.webp assets/screensaver-previews/vitals.webp assets/screensaver-previews/vortex.webp \
+assets/screensaver-previews/video.webp assets/screensaver-previews/vitals.webp assets/screensaver-previews/vitals-tiles.webp assets/screensaver-previews/vortex.webp \
 assets/launcher-previews/prism-3d.webp assets/launcher-previews/solstice.webp assets/launcher-previews/meridian.webp \
 assets/nosignal-previews/lg.jpg assets/nosignal-previews/plain.jpg assets/nosignal-previews/icon.jpg \
 assets/screensavers/ambient/main.qml assets/screensavers/ambient/saver.json \
@@ -123,7 +123,8 @@ assets/screensavers/tesseract/saver.json assets/screensavers/tesseract/tesseract
 assets/screensavers/video/saver.json assets/screensavers/video/web/index.html \
 assets/screensavers/veils/main.qml \
 assets/screensavers/veils/saver.json assets/screensavers/vitals/main.qml \
-assets/screensavers/vitals/saver.json assets/screensavers/vortex/main.qml \
+assets/screensavers/vitals/saver.json assets/screensavers/vitals-tiles/main.qml \
+assets/screensavers/vitals-tiles/saver.json assets/screensavers/vortex/main.qml \
 assets/screensavers/vortex/saver.json \
 assets/ui/screenshots.js lib/screenshots.js \
 lib/mqtt.js lib/ha.js lib/updater.js lib/updateask.js lib/inputbanner.js lib/fetch.js lib/repo.js lib/catalog.js lib/installer.js lib/privacy.js lib/devtools.js lib/oled.js lib/screensavers.js lib/qmlcheck.js lib/haentity.js lib/havoice.js lib/voicecard.js lib/saverpoweroff.js lib/idlepoweroff.js lib/mutedim.js lib/idlesaver.js lib/nosignal.js lib/typing.js lib/pointer.js lib/telemetry.js \
