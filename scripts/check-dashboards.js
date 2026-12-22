@@ -587,6 +587,8 @@ async function visitAppearance(browser, base, problems) {
     await tv.evaluate(() => { sel = 1; activate(); });
     await tv.waitForFunction(() => rows.length === 2 && rows[1].on === false);
     if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'graphite' }, { inputBarTransparent: false }])) fail('TV app: saved ' + JSON.stringify(saved));
+    // Settings keeps the dashboard's own light and dark theme.
+    if (!await tv.evaluate(() => settingsRows({ ok: false }).some(r => r.act === 'toggleTheme'))) fail('TV app: no Theme in Settings');
     runs = false;
     await tv.goto(base + '/assets/dashboard.html?tab=apps');
     await tv.waitForFunction(() => tabIndex('appearance') === -1);

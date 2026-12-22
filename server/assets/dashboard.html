@@ -449,7 +449,7 @@ var TABS = [
   { key: 'ambient', label: t('adv.ambient', 'Ambient Light'), url: '/api/stats', build: ambientRows, poll: 5000, optional: true },
   { key: 'saver',   label: t('tv.tab.screenSaver', 'Screen Saver'), url: '/api/screensaver', build: saverRows, optional: true },
   // Left out with Home's own answer (below), rather than asking /api/home twice at the start.
-  { key: 'appearance', label: t('tab.appearance', 'Appearance'), url: '/api/home', build: appearanceRows },
+  { key: 'appearance', label: t('tab.appearance', 'Appearance'), url: '/api/home', build: barLookRows },
   { key: 'home',    label: t('tab.home', 'Home'),         url: '/api/home?with=catalogue,channels,lghome', build: homeRows, optional: true },
   { key: 'iptv',    label: t('home.row.iptv', 'IPTV'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
   { key: 'privacy', label: t('tab.privacy', 'Privacy'),      url: '/api/privacy',     build: privacyRows },
@@ -1242,7 +1242,7 @@ function homeAnims() {
 }
 
 // The colour and transparency shared by the bars and Glasshouse Settings.
-function appearanceRows(d) {
+function barLookRows(d) {
   if (!d || d.ok === false || !d.layout) return [];
   var can = d.writable !== false;
   var blueGrey = d.layout.surfaceTone === 'blue-grey', transparent = d.layout.inputBarTransparent === true;
