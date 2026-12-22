@@ -984,7 +984,14 @@ one, sections and single channels taken out in one edit, and a refused
 edit leaving the selection as it was. The owner's lists hold a channel in
 several, only from the lineup, through a restart, a moved key and a removed
 playlist, with an empty list going and no number moving. A lock follows its
-channel through a restart and a moved key, and goes with its playlist.
+channel through a restart and a moved key, and goes with its playlist. Channels
+combined into one keep every other number, the place the owner picked or the
+TV's own, and the chosen source; edits and locks reach all of them; and only
+the same name on two sources is suggested.
+
+`test-iptv-same.js` checks what the pages are given for a combined channel,
+from saved files: its sources, the one it is recorded from, another source's
+listings where its own have run out, Home Assistant's channels, and Undo.
 
 `test-iptv-icy.js` checks ICY Now Playing metadata extraction (`lib/iptv-icy.js`):
 `parseIcyMeta` parsing `Artist - Track`, apostrophes, HTML entities and blank

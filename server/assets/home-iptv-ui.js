@@ -3760,6 +3760,7 @@
       inArchive: inArchive,
       judgeLogo: judgeLogo,
       lineupItems: lineupItems,
+      indexIn: indexIn,
       lineupReady: function () { return tvLineup !== null; },
       listMenuClick: listMenuClick,
       listMenuKey: listMenuKey,

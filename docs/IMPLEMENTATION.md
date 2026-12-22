@@ -479,6 +479,20 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   **Put back** restores that selection only if the removal is still the last
   edit. After another edit it adds the channel again.
   A failed save leaves both the selection and that history unchanged.
+- **A channel on several sources** (`same` in `selection.json`: sets of up to
+  eight channels, with `use` for the source chosen). `compute()` numbers the
+  lineup as if nothing were combined, then `combineSame()` leaves one entry for
+  each set, so no other number moves. The entry is the channel of the source in
+  use (its id, and so its links, logos and listings), with the number and name
+  of the member whose place it takes: one the owner picked by hand, else the
+  TV's own, else the first. `sources` on the entry lists them all, `rec` is the
+  one a recording is made from where the entry's own has no stream, and `epg`
+  the one whose listings are shown where its own guide has nothing on or to
+  come. Edits name any of the ids and reach all of them, a lock included. The
+  actions on `POST /api/iptv/lineup` are `combine` (`ids`, or `sets` for many
+  in one edit), `separate` and `source`. `GET /api/iptv/same` suggests sets:
+  the same name on two sources once quality marks are off, television with
+  television, and never where their prefixes name two countries.
 - **Logos come in batches.** A select job the owner is waiting on fetches 12
   new logos and publishes; later jobs, a minute apart, fetch 300 each (two a
   second), carrying the rest by hard link, until none is left. One the owner

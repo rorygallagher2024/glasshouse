@@ -725,7 +725,11 @@ function handleIptvRoute(req, res, u, pathname) {
         }
         var chId = playPl + ':' + playKey;
         var luPlay = iptvModule.lineup();
-        var chPlay = (luPlay && luPlay.channels || []).filter(function (c) { return c.id === chId; })[0];
+        // By any of its sources, and played from the one the owner chose.
+        var chPlay = (luPlay && luPlay.channels || []).filter(function (c) {
+          return c.id === chId || (c.sources || []).some(function (s) { return s.id === chId; });
+        })[0];
+        if (chPlay) { playPl = chPlay.pl; playKey = chPlay.key; }
         if (!chPlay) return reply({ ok: false, error: msg('srv.iptv.unknownChannel', 'channel not in lineup') });
         // One of the TV's own channels opens in LG's Live TV, unless Glasshouse is to play it. The player asks for LG's itself with lg.
         if (chPlay.tuner && ((body && body.lg === true) || !iptvModule.tunerPlaysHere(playKey))) return iptvModule.openTuner(playKey, body && body.token, reply);

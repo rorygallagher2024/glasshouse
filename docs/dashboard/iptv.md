@@ -58,6 +58,21 @@ The satellite, aerial or cable channels tuned on the TV are in the same guide as
 
 [Performance](../performance.md#tv-guide) compares this guide with LG's.
 
+## A channel on more than one source
+
+A channel you have by satellite, aerial or cable and in a playlist too, or in two playlists, can be shown once in the guide, with one number, and you choose which source plays it.
+
+![The panel Channels on more than one source: five channels, each with its satellite and playlist versions side by side, all ticked, over the button Combine 5](../screenshots/iptv-same-channels.jpg)
+
+* **All at once:** When channels of the same name are on two sources, **Manage channels** says how many above the lineup. **Show each once…** lists them with a tick beside each: untick any that are not the same channel, then press **Combine**. Nothing is combined until you do. Only names that match exactly apart from `HD` and the like are offered, so a regional version or a **+1** channel never is.
+* **By hand:** For names that differ, such as a shortened one, hold **OK** on the channel in the guide and choose **Same channel as…**, which lists the most similar names first. On the dashboard, select the channels in the lineup and press **Combine into one**.
+* **Choosing the source:** The TV's own channel plays unless you choose otherwise. Hold **OK** on the channel, in the guide or while watching it, and choose **Source**. A channel that is playing changes over at once. In **Manage channels** the choice is under the channel's name.
+* **Number and place:** The channel takes the TV's own number and place, or the place you gave it if you had added one of them by hand. No other channel's number changes.
+* **Listings:** If the source you choose has no programme listings, another source's are shown.
+* **Recording:** The TV's own channels cannot be recorded, so a combined channel is recorded from its playlist.
+* **Favourites, lists and the PIN lock** count for the channel whichever source plays it.
+* **Separating them again:** Hold **OK** on the channel and choose **Separate these channels**, or select it in **Manage channels** and press **Separate**. **Undo** works too.
+
 ## Choosing channels
 
 IPTV subscriptions often contain tens of thousands of streams. Glasshouse organizes them into two tiers:
