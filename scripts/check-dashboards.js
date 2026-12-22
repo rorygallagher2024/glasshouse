@@ -500,6 +500,36 @@ async function visitGameHistory(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// The Server tab: Ask on the TV follows the daily check, Advanced's groups, keys without a name, and About.
+async function visitServerTab(browser, base, problems) {
+  const fail = m => problems.push('Server tab: ' + m);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.route('**/api/ssh', r => r.fulfill({ json: { ok: true, running: true, fileExists: true, writable: true, passwordNow: false, needsToken: false,
+    keys: [{ type: 'ssh-ed25519', fingerprint: 'SHA256:one', comment: '' }, { type: 'ssh-ed25519', fingerprint: 'SHA256:two', comment: 'laptop' }] } }));
+  try {
+    await page.goto(base + '/?tab=server');
+    const about = page.locator('#srv-about');
+    await about.waitFor();
+    const links = await about.locator('a').evaluateAll(as => as.map(a => ({ href: a.href, rel: a.rel, seen: a.offsetWidth > 0 })));
+    if (links.length !== 4 || links.some(l => !l.seen || !/^https:/.test(l.href) || !/noreferrer/.test(l.rel))) fail('About links: ' + JSON.stringify(links));
+    // The last thing on General, and nowhere else.
+    if (await page.locator('a[href*="buymeacoffee"]').count() !== 1) fail('the donation link is not there once');
+    for (const daily of [true, false]) {
+      await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true }), daily);
+      if (await page.locator('#upd-asktv').isVisible() !== daily) fail('Ask on the TV does not follow the daily check (' + daily + ')');
+    }
+    await page.evaluate(() => { setServerSubView('advanced', false); q('srv-touchpad').hidden = false; });
+    await page.locator('#ssh-keys .ssh-key').nth(1).waitFor();
+    const names = await page.locator('#ssh-keys .ssh-k > div:first-child').allTextContents();
+    if (names[0] === 'ssh-ed25519' || !/1/.test(names[0]) || names[1] !== 'laptop') fail('key names: ' + names.join());
+    const groups = await page.locator('#srv-adv .pv-g').evaluateAll(gs => gs.map(g => g.getAttribute('data-t')));
+    if (groups.join() !== 'server.network,rp.touchpad,server.developer,server.experimental') fail('groups: ' + groups.join());
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) fail(over + 'px too wide on a phone');
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+}
+
 // The Appearance tab and the TV app's section of the same name: the two settings the bars share.
 async function visitAppearance(browser, base, problems) {
   const fail = m => problems.push('Appearance: ' + m);
@@ -7705,7 +7735,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
