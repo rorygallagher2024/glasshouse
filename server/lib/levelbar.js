@@ -63,6 +63,7 @@ var hdrWritten = null;
 var hdrWriting = false;
 var idleTimer = null;
 var styleCache = { value: 'lg', at: 0 };
+/** @type {{level: number, at: number, muted?: boolean} | null} */
 var speakerNext = null;      // the level waiting to be written, null: none
 var speakerWriting = false;
 
@@ -183,8 +184,10 @@ function setSpeakerVolume(value, cb, muted) {
   cb = cb || function () {};
   var n = Math.round(parseFloat(value));
   if (!lunaFn || !isFinite(n)) return cb({ ok: false });
-  speakerNext = { level: n < 0 ? -1 : Math.min(100, n), at: 0 };
-  if (muted === true && n >= 0) speakerNext.muted = true;
+  /** @type {{level: number, at: number, muted?: boolean}} */
+  var next = { level: n < 0 ? -1 : Math.min(100, n), at: 0 };
+  if (muted === true && n >= 0) next.muted = true;
+  speakerNext = next;
   if (!speakerWriting) writeSpeaker();
   cb({ ok: true });
 }
