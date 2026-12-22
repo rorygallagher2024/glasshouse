@@ -337,8 +337,8 @@ var PARTS = [
     id: 'speakerVolumeBar',
     valid: function (v) { return typeof v === 'boolean'; },
     read: function (cb) {
-      remoteKeys.getRemoteKeys(function (r) {
-        cb(r && r.supported && r.speakerBarOffered ? !!r.speakerVolumeBar : undefined);
+      remoteKeys.getVolumeSettings(function (r) {
+        cb(r && r.speakerBarOffered ? !!r.speakerVolumeBar : undefined);
       });
     },
     write: function (v, cb) { remoteKeys.setSpeakerVolumeBar(v, cb); }

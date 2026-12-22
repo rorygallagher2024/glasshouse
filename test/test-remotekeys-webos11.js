@@ -258,7 +258,7 @@ step('offers Guide and the streaming buttons LG has switched on, with no filter 
   rk.getRemoteKeys(function (r) {
     assert.ok(r.supported);
     assert.strictEqual(r.inChain, false);
-    assert.strictEqual(r.volumeStyleOffered, false);
+    rk.getVolumeSettings(function (v) { assert.strictEqual(v.volumeStyleOffered, false); });
     assert.strictEqual(r.muteDim, true, 'Dim the picture while muted is offered without a filter chain too');
     var keys = r.keys.map(function (k) { return k.key; });
     assert.deepEqual(keys, ['netflix', 'amazon', 'disneyplus', 'movies', 'hulu', 'alexa', 'apps', 'homehub', 'ai', 'multikey', 'multikeyhold', 'guide']);

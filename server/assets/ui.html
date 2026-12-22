@@ -797,6 +797,10 @@
   <div class="pv-sec" id="audio-sound-head" data-t="adv.sound">Sound</div>
   <div id="audio-settings" data-reload="loadAudio" aria-busy="true"></div>
   <div class="prot-table" id="audio-output-preference" hidden></div>
+  <div id="audio-volume" data-reload="loadAudioVolume" hidden>
+    <div class="pv-sec adv-sec" id="audio-volume-head"></div>
+    <div class="prot-table" id="audio-volume-rows"></div>
+  </div>
 
   <div id="audio-bt" hidden>
     <div class="pv-sec adv-sec" data-t="audio.bt.title">Bluetooth audio</div>
@@ -994,8 +998,6 @@
 
 <section class="priv panel" id="advpane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.system">System</div>
-  <div class="pv-sub sb-moved" id="adv-settingsbar" hidden><span data-t="adv.settingsBar.moved">Glasshouse Settings now has a tab of its own.</span>
-    <button type="button" class="pill idle" onclick="showTab('settingspanel')" data-t="tab.settingsPanel">Settings panel</button></div>
   <div class="pv-sec" data-t="adv.powerStandby">Power &amp; standby</div>
   <div class="prot-table">
     <div class="prot-row" id="row-quickboot" hidden>
@@ -1905,17 +1907,12 @@
 <section class="priv panel" id="remotepane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.remote">Remote</div>
 
-  <details class="pv-d" id="disc-quickaccess" open hidden>
-    <summary><span data-t="apps.quickAccess">Quick Access</span> <span class="cur" id="apps-qa-summary"></span></summary>
-    <div class="pv-sub" data-t="apps.quickAccess.desc">Holding a number key on the remote opens the app or input set for it.</div>
-    <div id="apps-qa-list"></div>
-  </details>
-
   <details class="pv-d" id="disc-remotekeys" open hidden>
     <summary><span data-t="apps.remoteKeys">Remote keys</span> <span class="cur" id="apps-rk-summary"></span></summary>
     <div class="pv-sub" data-t="apps.remoteKeys.desc">What a key on the remote does: as LG has it, nothing, or opening an app or input instead.</div>
-    <div class="prot-table" id="apps-remote-filter" hidden>
-      <div class="prot-row">
+    <div id="apps-rk-list"></div>
+    <div class="prot-table" id="apps-remote-options">
+      <div class="prot-row" id="apps-remote-filter" hidden>
         <div class="prot-main">
           <div class="prot-title" data-t="apps.remote.only">Display only buttons for your remote</div>
           <div class="prot-desc" data-t="apps.remote.desc">Hides buttons your remote does not have. Off, the Buttons on other remotes section comes back. Keys you have changed always stay visible.</div>
@@ -1923,8 +1920,14 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="btn_remote_only" onclick="toggleRemoteOnly()">&mdash;</button></div>
       </div>
+      <div class="prot-row" id="apps-remote-reset" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="apps.remoteKeys.reset">Reset all buttons</div>
+          <div class="prot-desc" data-t="apps.remoteKeys.resetDesc">Puts every button back to Default, both pressed and held.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_remote_reset" onclick="resetRemoteKeys(this)" data-t="home.arrange.reset">Reset</button></div>
+      </div>
     </div>
-    <div id="apps-rk-list"></div>
   </details>
 
   <details class="pv-d" id="disc-remote-pointer" open hidden>
