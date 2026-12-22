@@ -1969,6 +1969,10 @@ Glasshouse IPTV app.
 - **Memory.** The page took 30 MB with a channel playing. LG's input apps
   (`com.webos.app.inputcommon`, 40 to 61 MB each, five of them) stay loaded
   whichever plays, so playing in the page frees nothing.
+- **The finished player** was run on the same TV the same evening: 7 channels
+  started 1.0 to 2.7 s after the change, with the picture's size read back. The
+  guide's preview was muted, a radio station started in 0.14 s, and channel up
+  and down crossed between internet and satellite both ways.
 - **Picture settings.** In the page the TV uses those for apps (`input:
   default`), not Live TV's (`input: dtv`).
 - **Subtitles.** `com.webos.service.utp.subtitle/getSubtitleList
