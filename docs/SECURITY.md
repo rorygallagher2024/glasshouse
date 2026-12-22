@@ -340,7 +340,10 @@ fails with "unable to get local issuer certificate". Copy the root that signs
 the broker's chain (for Let's Encrypt, ISRG Root X1) to
 `/var/lib/tvweb/mqtt-ca.pem` and restart tvweb; the broker is then verified
 against that file instead of the built-in list. The same file works for a
-broker with a self-signed certificate or a private CA.
+broker with a self-signed certificate or a private CA. It is also used by
+Home Assistant's HTTPS and WebSocket connections, covering the same Node 0.12
+and private-CA case; it replaces the built-in roots for both, so it must hold
+every root either needs.
 
 Set `"tlsRejectUnauthorized": false` only if your broker uses a self-signed
 certificate and the TV cannot be given its CA: the traffic stays

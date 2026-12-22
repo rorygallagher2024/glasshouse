@@ -18,6 +18,7 @@ var crypto = require('crypto');
 var zlib = require('zlib');
 var allocBuffer = require('./util').allocBuffer;
 var tlsCurves = require('./util').tlsCurves;
+var readTrustedCa = require('./trusted-ca').read;
 
 var TIMEOUT_MS = 5000;
 var LIST_TIMEOUT_MS = 8000;
@@ -129,6 +130,14 @@ function configured() {
   return !!(cfg.enabled && hasCredentials());
 }
 
+// The same mqtt-ca.pem MQTT uses. When present it replaces Node's built-in
+// root list, so every HTTPS call to Home Assistant (REST, camera stream, HLS
+// and WebSocket) verifies against it.
+function addTrustedCa(reqOpts) {
+  var ca = readTrustedCa();
+  if (ca) reqOpts.ca = ca;
+}
+
 /**
  * Turns a low-level Node/OpenSSL socket failure into a clear message for logs
  * and the dashboard, hiding raw file paths and cipher/record stack strings.
@@ -222,6 +231,7 @@ function requestHaJson(targetUrl, token, opts, cb) {
   };
   if (isHttps) {
     reqOpts.rejectUnauthorized = verifyTls;
+    addTrustedCa(reqOpts);
     if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
   }
 
@@ -303,6 +313,7 @@ function streamCamera(entityId, req, res, cb, onFrame) {
   };
   if (isHttps) {
     reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    addTrustedCa(reqOpts);
     if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
   }
   function fail(code, text) {
@@ -612,6 +623,7 @@ function relayHls(folder, file, query, req, res) {
   var reqOpts = { hostname: parsed.hostname, port: parsed.port || (isHttps ? 443 : 80), path: parsed.path, method: 'GET' };
   if (isHttps) {
     reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    addTrustedCa(reqOpts);
     if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
   }
   var upstream = (isHttps ? https : http).request(reqOpts, function (up) {
@@ -1044,6 +1056,7 @@ function wsConnect() {
   };
   if (isHttps) {
     reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    addTrustedCa(reqOpts);
     if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
   }
   var openedUrl = cfg.url;
