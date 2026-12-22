@@ -310,7 +310,9 @@ if [ "${webos_major:-0}" -ge 10 ] 2>/dev/null; then
 fi
 lg_home_pids() {
   pidof com.webos.app.home
-  for cmd in /proc/[0-9]*/cmdline; do
+  # One grep over every process first: two commands for each took 3.8 s here on
+  # a C2 (webOS 9.2.2), in the busiest part of its boot.
+  grep -l '^/usr/bin/flutter-client' /proc/[0-9]*/cmdline 2>/dev/null | while read -r cmd; do
     { tr '\0' ' ' < "$cmd"; } 2>/dev/null | grep -q '^/usr/bin/flutter-client .*-i com\.webos\.app\.home ' || continue
     pid=${cmd#/proc/}
     echo "${pid%/cmdline}"
