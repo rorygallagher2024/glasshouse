@@ -660,7 +660,7 @@ function renderTvmSame() {
   const n = tvm.same.filter(s => !tvm.sameOff.has(s.name)).length;
   q('tvm-same-list').innerHTML = tvm.same.map((s, i) => `<li><label><input type="checkbox" class="tvm-cb" ${tvm.sameOff.has(s.name) ? '' : 'checked'} onchange="tvmSameTick(${i}, this.checked)">
       <span class="tvm-same-name" translate="no">${esc(tvmPlain(s.name))}</span>
-      <span class="tvm-same-in">${s.channels.map(c => `<span>${esc((c.tuner ? iptvTunerName(c.tuner) : (tvm.playlists.find(p => p.id === c.pl) || {}).label || '') + ' ')}<i translate="no">${esc(c.number + ' ' + (c.provName || c.name))}</i></span>`).join('')}</span></label></li>`).join('');
+      <span class="tvm-same-in">${s.channels.map(c => `<span>${esc((c.tuner ? iptvTunerName(c.tuner) : (tvm.playlists.find(p => p.id === c.pl) || {}).label || '') + ' ')}<i translate="no">${esc(c.number + ' ' + (c.provName || c.name).replace(/[\u24b6-\u24e9]/g, '').trim())}</i></span>`).join('')}</span></label></li>`).join('');
   const save = q('tvm-same-save');
   save.textContent = t('home.tvm.same.save', 'Combine {n}', { n });
   save.disabled = !n;

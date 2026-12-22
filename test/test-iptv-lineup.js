@@ -437,11 +437,11 @@ function idsIn(lu) { return lu.channels.map(function (c) { return c.id; }); }
 
 test('one channel on two sources is offered by its name, never a +1 or two countries’ channels', function () {
   var two = twoSources();
-  assert.deepEqual(lineup.suggestSame(two.ctx.lineup()).map(function (s) { return s.ids; }), [[ONE, SAT1], [TWO, SAT2]]);
+  assert.deepEqual(lineup.suggestSame(two.ctx.lineup()).map(function (s) { return s.ids; }), [[SAT1, ONE], [SAT2, TWO]]);
   // Two countries' channels of one name, and copies within one playlist, are left to the owner.
   two.docs[PL].channels.x4.name = 'US| BBC One';
   two.docs[PL].channels.x3.name = 'Film HD';
-  assert.deepEqual(lineup.suggestSame(two.ctx.lineup()).map(function (s) { return s.ids; }), [[TWO, SAT2]]);
+  assert.deepEqual(lineup.suggestSame(two.ctx.lineup()).map(function (s) { return s.ids; }), [[SAT2, TWO]]);
   // A radio station is not the television channel of its name.
   two.docs[PL].channels.x2.radio = true;
   assert.deepEqual(lineup.suggestSame(two.ctx.lineup()), []);
@@ -480,6 +480,25 @@ test('channels combined are one entry, the TV’s own with its number and name; 
   assert.ok(lineup.apply(two.sel, { action: 'separate', id: SAT2 }, two.ctx).ok);
   assert.equal(two.sel.same, undefined);
   assert.deepEqual(two.ctx.lineup().channels.map(function (c) { return c.number; }), [1, 2, 3, 4, '101', '102']);
+});
+
+test('a channel the owner picked keeps the place and number it was given, played from the TV’s own', function () {
+  var sel = lineup.normalise({ version: 2, sections: [
+    { id: 's00000001', kind: 'pick', channels: [{ pl: PL, key: 'x9', name: 'Nine' }, { pl: PL, key: 'x1', name: 'BBC One' }] },
+    { id: 's00000002', kind: 'group', pl: OTHER, group: 'TV', from: 0, except: [] }] });
+  var docs = {};
+  docs[PL] = added({ s0: ['x1', 'x9'] });
+  docs[OTHER] = added({ s00000002: ['t1'] });
+  docs[PL].channels.x1.name = 'BBC One';
+  docs[OTHER].channels.t1 = { name: 'BBC One HD', group: 'TV', tuner: 'satellite', number: '967' };
+  var ctx = ctxFor(sel, docs);
+  assert.deepEqual(lineup.suggestSame(ctx.lineup()), [{ name: 'BBC One', ids: [ONE, SAT1] }], 'the number it keeps first');
+  assert.ok(lineup.apply(sel, { action: 'combine', ids: [ONE, SAT1] }, ctx).ok);
+  var lu = ctx.lineup();
+  assert.deepEqual(idsIn(lu), [PL + ':x9', SAT1]);
+  assert.equal(lu.byId[SAT1].number, 2);
+  assert.equal(lu.byId[SAT1].name, 'BBC One');
+  assert.equal(lu.byId[SAT1].sid, 's00000001');
 });
 
 test('a star, a list, a lock, a name and taking out are the channel’s, whichever source has them', function () {

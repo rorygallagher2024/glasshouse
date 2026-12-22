@@ -315,21 +315,34 @@ function forgetSame(sel, gone) {
 }
 
 /*
- * The channels combined, shown once each. The entry stands where its first
- * channel did, with that one's name and number, and is otherwise the source
- * chosen (use), or the first one still there: its id, playlist and key, so
+ * Which of a channel's places in the lineup it keeps: the one the owner
+ * picked it into, else the TV's own, else the first. list is in the
+ * lineup's order.
+ */
+function placeAmong(list, sections) {
+  var picked = {};
+  sections.forEach(function (s) { if (s.kind === 'pick') picked[s.id] = true; });
+  return list.filter(function (c) { return picked[c.sid]; })[0] || list.filter(function (c) { return c.tuner; })[0] || list[0];
+}
+
+/*
+ * The channels combined, shown once each. The entry stands in one's place,
+ * with that one's name and number, and is otherwise the source chosen
+ * (use), or the first one still there: its id, playlist and key, so
  * playing, recording and the rest need know nothing of the others. The
  * others leave the list, and keep their object in byId with under, the id
  * of the entry. No other channel's number changes.
  */
 function combineSame(sel, channels, byId, sections) {
   if (!sel.same) return channels;
-  var instead = {}, less = {};
+  var instead = {}, less = {}, at = {};
+  channels.forEach(function (c, i) { at[c.id] = i; });
   sel.same.forEach(function (s) {
     var here = s.channels.map(function (c) { return byId[idOf(c)]; }).filter(Boolean);
     if (here.length < 2) return;
     var there = here.filter(function (c) { return !c.missing; });
-    var place = there[0] || here[0], use = place;
+    var use = there[0] || here[0];
+    var place = placeAmong((there.length ? there : here).slice().sort(function (a, b) { return at[a.id] - at[b.id]; }), sections);
     there.forEach(function (c) { if (c.id === s.use) use = c; });
     var entry = {}, k;
     for (k in use) if (use.hasOwnProperty(k)) entry[k] = use[k];
@@ -411,7 +424,9 @@ function suggestSame(lineup) {
     });
     return list.length > 1 && list.length <= LIMITS.sameSources && Object.keys(pls).length > 1 && !clash;
   }).map(function (list) {
-    return { name: list[0].c.name, ids: list.map(function (x) { return x.c.id; }) };
+    // The one whose place and number it takes first.
+    var all = list.map(function (x) { return x.c; }), place = placeAmong(all, lineup.sections);
+    return { name: place.name, ids: [place].concat(all.filter(function (c) { return c !== place; })).map(function (c) { return c.id; }) };
   });
 }
 

@@ -3913,7 +3913,7 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 .tvm-bulk-list li{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:8px;padding:8px 2px;border-bottom:1px solid var(--w06);font-size:14px;color:var(--w60);overflow-wrap:anywhere}
 .tvm-bulk-list li.changed > :last-child{color:var(--w100)}
 /* One channel on several sources: the offer, the panel, and the choice under a channel's name. */
-.tvm-same-lead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;font-size:14px;color:var(--w80)}
+.tvm-same-lead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;padding-inline-start:20px;font-size:14px;color:var(--w80)}
 .tvm-same-desc{font-size:14px;line-height:1.5;color:var(--w80);margin:0}
 .tvm-same-list{max-height:min(420px,48vh)}
 .tvm-same-list li{display:block;padding:0}
