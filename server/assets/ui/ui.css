@@ -2673,7 +2673,8 @@ span.pic-tick{cursor:default}
 .pic-saved .prot-title{overflow-wrap:anywhere}
 .pic-at{flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--w80)}
 .pic-at .link-btn{margin-top:0}
-.pic-at .pill-sel{font-size:14px}
+/* A time, not a list: no list arrow, nor the room kept for it. */
+.pic-at input.pill-sel{font-size:14px;letter-spacing:0;width:auto;min-width:0;padding:0 10px;background-image:none}
 .pic-at-note{margin:10px 0 0;max-width:72ch}
 .pic-prof-on,.pic-prof-off{font-size:14px;min-width:116px;text-align:center;color:var(--w100)}
 .pic-prof-off{color:var(--w60)}
