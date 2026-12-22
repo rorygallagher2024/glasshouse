@@ -21310,6 +21310,11 @@
  "home.tv.tunerRefused": {"text": "LG TV uživo nije otvorio ovaj kanal", "from": "LG’s Live TV did not open this channel"},
  "home.tv.tunerFound": {"text": "{source}, kanala: {n}", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Kanali ovog televizora", "from": "This TV’s own channels"},
- "home.tv.tunerDesc": {"text": "Stavlja satelitske, antenske ili kablovske kanale podešene na ovom televizoru u vodič uz ostale kanale. OK otvara kanal u LG TV uživo.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tv.tunerDesc": {"text": "Stavlja satelitske, antenske ili kablovske kanale podešene na ovom televizoru u vodič uz ostale kanale.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
+ "home.tv.tunerWhere": {"text": "Otvaraj TV kanale u", "from": "Open TV channels in"},
+ "home.tv.tunerWhereDesc": {"text": "Glasshouse ih pušta u istom plejeru kao i ostale kanale, sa pregledom u vodiču. LG TV uživo ima titlove, crveno dugme i vaša podešavanja slike za TV kanale.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
+ "home.tv.tunerWhereLg": {"text": "LG TV uživo", "from": "LG’s Live TV"},
+ "home.tv.menuLg": {"text": "Otvori u LG TV uživo", "from": "Open in LG’s Live TV"},
+ "home.tv.menuLgDesc": {"text": "Za titlove, crveno dugme i LG menije", "from": "For subtitles, the red button and LG’s own menus"},
  "home.tvm.secTuner": {"text": "Kanali podešeni na ovom televizoru, sa njegovim brojevima", "from": "The channels tuned on this TV, with its own numbers"}
 }

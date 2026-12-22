@@ -5,7 +5,8 @@
  * lineup beside the playlists' (lib/iptv-lineup), as one group section of a
  * playlist id of their own, so the guide, the favourites, the lists, the
  * numbers and the PIN work on them as on any other. They have no stream
- * link: OK opens one in LG's Live TV.
+ * link: OK opens one in LG's Live TV, or, where the owner chose so, the page
+ * plays it through the TV's tuner (tune, picture).
  *
  * The channels are read from the TV once and kept in tv-channels.json, then again
  * only when the guide asks and the copy is old, as they change only with a
@@ -136,6 +137,9 @@ function channelsFrom(raw) {
     var ch = { id: c.channelId, key: key, name: String(c.channelName || c.channelNumber || '').replace(/^\s+|\s+$/g, '').slice(0, 120),
       number: String(c.channelNumber || '').slice(0, 12), src: sourceOf(c) };
     if (c.Radio === true) ch.radio = true;
+    // Always LG's Live TV: one locked on the TV, whose PIN LG asks for, and one the broadcaster sends over
+    // the internet, which is an app LG starts (an OLED42C24LA's BBC channels) and black in a page.
+    if (c.locked === true || c.rfIpChannel === true) ch.lg = true;
     if (typeof c.imgUrl === 'string' && logoAllowed(c.imgUrl)) ch.logo = c.imgUrl;
     if (ch.name) out.push(ch);
   });
@@ -189,7 +193,7 @@ function added(sections) {
   if (!active()) return null;
   var doc = { channels: {}, groups: {}, missing: [] }, keys = list.channels.map(function (c) { return c.key; });
   list.channels.forEach(function (c) {
-    doc.channels[c.key] = { name: c.name, group: c.src, number: c.number, radio: !!c.radio, tuner: c.src, logo: c.logo ? c.key : '' };
+    doc.channels[c.key] = { name: c.name, group: c.src, number: c.number, radio: !!c.radio, tuner: c.src, lg: !!c.lg, logo: c.logo ? c.key : '' };
   });
   sections.forEach(function (s) { if (s.kind === 'group' && s.pl === ID) doc.groups[s.id] = keys; });
   return doc;
@@ -369,13 +373,49 @@ function open(key, cb) {
   });
 }
 
+/*
+ * A channel for the page's own <video>. media is the stream it has open
+ * already (its mediaId), which the TV moves to the channel as its Live TV
+ * does: { ok, tuned: true }. With none, or where the TV refuses, the address
+ * to open: { ok, url }.
+ */
+var MEDIA_RE = /^[0-9A-Za-z-]{8,64}$/;
+function tune(key, media, cb) {
+  var c = active() ? channel(key) : null;
+  if (!c || c.lg) return cb({ ok: false, error: c ? 'lg' : 'channel' });
+  var url = 'tv://' + c.id;
+  if (!MEDIA_RE.test(media)) return cb({ ok: true, url: url });
+  lunaFn('com.webos.service.utp.broadcast/changeChannel', { broadcastId: media, channelId: c.id }, function (r) {
+    cb(r && r.returnValue ? { ok: true, tuned: true } : { ok: true, url: url });
+  });
+}
+
+/*
+ * Whether that stream shows a picture, and its size: a page's <video> says it
+ * plays on a channel that stays black. null where the TV does not say. One
+ * locked on the TV since the list was read counts as none, for LG's to ask
+ * its PIN.
+ */
+function picture(media, cb) {
+  if (!MEDIA_RE.test(media) || !supported()) return cb({ picture: null });
+  lunaFn('com.webos.service.utp.broadcast/getVideoInfo', { broadcastId: media }, function (r) {
+    var v = r && r.returnValue && r.videoInfo && r.videoInfo.video;
+    if (!v || typeof v.width !== 'number') return cb({ picture: null });
+    if (!(v.width > 0 && v.height > 0)) return cb({ picture: false });
+    lunaFn('com.webos.service.apiadapter/tv/getCurrentChannel', {}, function (now) {
+      if (now && now.isLocked === true) return cb({ picture: false });
+      cb({ picture: true, width: v.width, height: v.height });
+    });
+  });
+}
+
 function status() {
-  return { supported: supported(), on: on, channels: list.channels.length, reading: !!reading, source: list.channels.length ? list.channels[0].src : null };
+  return { supported: supported(), on: on, channels: list.channels.length, here: list.channels.filter(function (c) { return !c.lg; }).length, reading: !!reading, source: list.channels.length ? list.channels[0].src : null };
 }
 
 module.exports = {
   ID: ID, GROUP: GROUP,
   init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, channel: channel,
-  logoPath: logoPath, schedule: schedule, nowNext: nowNext, open: open, status: status,
+  logoPath: logoPath, schedule: schedule, nowNext: nowNext, open: open, tune: tune, picture: picture, status: status,
   isBlock: function (v) { return BLOCK_RE.test(v); }
 };

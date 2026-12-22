@@ -5360,6 +5360,11 @@
  "home.tv.tunerRefused": {"text": "Telewizja na żywo LG nie otworzyła tego kanału", "from": "LG’s Live TV did not open this channel"},
  "home.tv.tunerFound": {"text": "{source}, kanały: {n}", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Własne kanały tego telewizora", "from": "This TV’s own channels"},
- "home.tv.tunerDesc": {"text": "Dodaje do programu kanały satelitarne, naziemne lub kablowe dostrojone w tym telewizorze obok pozostałych kanałów. OK otwiera kanał w telewizji na żywo LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tv.tunerDesc": {"text": "Dodaje do programu kanały satelitarne, naziemne lub kablowe dostrojone w tym telewizorze obok pozostałych kanałów.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
+ "home.tv.tunerWhere": {"text": "Otwieraj kanały TV w", "from": "Open TV channels in"},
+ "home.tv.tunerWhereDesc": {"text": "Glasshouse odtwarza je w tym samym odtwarzaczu co pozostałe kanały, z podglądem w programie. Telewizja na żywo LG ma napisy, czerwony przycisk i ustawienia obrazu dla kanałów TV.", "from": "Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels."},
+ "home.tv.tunerWhereLg": {"text": "Telewizja na żywo LG", "from": "LG’s Live TV"},
+ "home.tv.menuLg": {"text": "Otwórz w telewizji na żywo LG", "from": "Open in LG’s Live TV"},
+ "home.tv.menuLgDesc": {"text": "Napisy, czerwony przycisk i menu LG", "from": "For subtitles, the red button and LG’s own menus"},
  "home.tvm.secTuner": {"text": "Kanały dostrojone w tym telewizorze, z jego numerami", "from": "The channels tuned on this TV, with its own numbers"}
 }

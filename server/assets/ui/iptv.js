@@ -1207,16 +1207,29 @@ function homeTvTunerHtml() {
   const found = u.on ? t('home.tv.tunerFound', '{source}, {n} channels', { source: iptvTunerName(u.source), n: u.channels.toLocaleString() }) : '';
   return `<div class="prot-row" id="iptv-tuner-row">
     <div class="prot-main"><div class="prot-title">${esc(t('home.tv.tunerTitle', 'This TV’s own channels'))}</div>
-      <div class="prot-desc">${esc(t('home.tv.tunerDesc', 'Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV.'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.tunerDesc', 'Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels.'))}</div>
       ${found ? `<div class="prot-desc">${esc(found)}</div>` : ''}</div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${u.on ? 'good' : 'idle'}" id="iptv-tuner" ${iptvWritable() && !iptvTunerBusy ? '' : 'disabled'} onclick="homeTvSetTuner(${u.on ? 'false' : 'true'})">${esc(u.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>${homeTvTunerWhereHtml(u)}`;
+}
+// Where OK opens them. Left out on a TV whose channels only LG's Live TV can show (lib/iptv-tuner, lg).
+function homeTvTunerWhereHtml(u) {
+  if (!u.on || !u.here) return '';
+  return `<div class="prot-row" id="iptv-tuner-where-row">
+    <div class="prot-main"><div class="prot-title"><label for="iptv-tuner-where">${esc(t('home.tv.tunerWhere', 'Open TV channels in'))}</label></div>
+      <div class="prot-desc">${esc(t('home.tv.tunerWhereDesc', 'Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels.'))}</div></div>
+    <div class="prot-status"><select id="iptv-tuner-where" class="pill-sel" ${iptvWritable() && !iptvTunerBusy ? '' : 'disabled'} onchange="homeTvSetTunerWhere(this.value === 'here')">
+      <option value="lg"${u.playsHere ? '' : ' selected'}>${esc(t('home.tv.tunerWhereLg', 'LG’s Live TV'))}</option><option value="here"${u.playsHere ? ' selected' : ''}>Glasshouse</option>
+    </select></div>
   </div>`;
 }
-async function homeTvSetTuner(on) {
+function homeTvSetTuner(on) { return homeTvPostTuner({ on }); }
+function homeTvSetTunerWhere(playsHere) { return homeTvPostTuner({ playsHere }); }
+async function homeTvPostTuner(body) {
   if (iptvTunerBusy) return;
   iptvTunerBusy = true;
   renderHomeTv();
-  try { await homePost('/api/iptv/tuner', { on }); } catch (e) { showErr(e.message); }
+  try { await homePost('/api/iptv/tuner', body); } catch (e) { showErr(e.message); }
   iptvTunerBusy = false;
   await homeTvLoad();
   renderHomeTv();

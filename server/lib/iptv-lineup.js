@@ -301,6 +301,7 @@ function compute(sel, ctx) {
     if (a && a.radio) c.radio = true;
     // Found by the TV's own tuner: it keeps the number the TV gave it, and says where it comes from.
     if (a && a.tuner) c.tuner = a.tuner;
+    if (a && a.lg) c.lg = true;
     // A radio station's sound format and bitrate, where its source lists them
     // (Radio Browser), for the dashboard's cards and the TV's banner.
     if (a && a.radio && a.codec) c.codec = a.codec;

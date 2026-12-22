@@ -98,6 +98,10 @@
   // The network down: looked at again this often, without using a reconnect.
   var OFFLINE_WAIT_MS = 3000;
   var WATCH_MS = 500;
+  // A tuner channel's picture: how often it is asked for, how long it may take, and the wait for the decoder.
+  var TUNER_LOOK_MS = 250;
+  var TUNER_PICTURE_MS = 8000;
+  var TUNER_HANDOFF_MS = 300;
 
   var SWAP_DROPS = 2;
   var SWAP_DROPS_MS = 180000;
@@ -476,6 +480,8 @@
       seekTo: null, seekTarget: null, seekTimer: null, kept: null,
       // engine: 'mse' (Home's own player, mpegts.js) or 'native' (the TV's); mse: the mpegts.js player.
       engine: '', mse: null,
+      // size: a tuner channel's picture as the TV gives it, { w, h }.
+      size: null,
       pastCache: false, account: false, switchable: false, output: '', outputs: [], radio: false, boost: 0, boostAt: 0, starved: false, trickleAt: 0,
       slowSince: 0, gapMax: 0, as: '', drops: [], swaps: [], swapFrom: '', noSwap: false, halfSwitched: false,
       // catchup: a programme from the archive playing, { start, end, title, base }; base: seconds into it the address starts at.
@@ -641,8 +647,16 @@
      * token that expires.
      */
     function playTvStream(it, muted, onState) {
+      if (it.tuner) return playTuner(it, muted, onState);
       stopTvStream();
       var gen = tvStream.gen;
+      freshStream(it, muted, onState);
+      lease(true);
+      openTvStream(gen);
+    }
+
+    // What is known of a stream, as a new one starts.
+    function freshStream(it, muted, onState) {
       tvStream.item = it;
       tvStream.tries = 0;
       tvStream.everPlayed = false;
@@ -683,8 +697,109 @@
       tvStream.muted = !!muted;
       // The full-screen player, which the server may give a recording it can pause.
       tvStream.full = !muted;
+      tvStream.size = null;
+    }
+
+    /*
+     * One of the TV's own channels (lib/iptv-tuner), through its tuner. The
+     * next one is tuned on the stream already open, as LG's Live TV does: on
+     * an OLED65B8SLC (webOS 4.4.3) its sound came after 1.1 s, against 1.5
+     * to 1.7 s with a new source. The <video> says it plays at once, with a
+     * picture or without, so the server asks the TV for the picture, and one
+     * that never comes is 'nopicture'.
+     */
+    function tunerMedia() {
+      var v = deps.videoEl();
+      return tvStream.item && tvStream.item.tuner && v && v.mediaId ? String(v.mediaId) : '';
+    }
+    // Channel up and down between two of them: the picture stays until the next one is tuned. False when it cannot.
+    function holdTuner(next) {
+      if (!next || !next.tuner || !tunerMedia()) return false;
+      tvStream.gen++;
+      clearTimeout(tvStream.retryTimer);
+      tvStream.playing = false;
+      tvStream.claim = tvStream.gen;
+      return true;
+    }
+    function playTuner(it, muted, onState) {
+      var media = tunerMedia(), v = deps.videoEl();
+      if (!holdTuner(it)) stopTvStream();
+      var gen = tvStream.gen, startedAt = Date.now(), tries = 0;
+      var mine = function () { return gen === tvStream.gen; };
+      freshStream(it, muted, onState);
+      tvStream.engine = 'tuner';
+      tvStream.format = '';
+      tvStream.radio = it.radio === true;
+      v.muted = tvStream.muted;
+      v.defaultMuted = tvStream.muted;
       lease(true);
-      openTvStream(gen);
+      var none = function () {
+        if (!mine()) return;
+        streamEvent('gave-up', { why: 'nopicture', after: Date.now() - startedAt });
+        if (tvStream.onState) tvStream.onState('nopicture');
+      };
+      var shown = function (r) {
+        tvStream.playing = tvStream.everPlayed = true;
+        tvStream.size = r && r.width ? { w: r.width, h: r.height } : null;
+        if (deps.isFullOpen()) streamEvent('started', { after: Date.now() - startedAt });
+        tvStream.onState('playing');
+      };
+      var look = function () {
+        if (!mine()) return;
+        // Sound alone is all a radio station has.
+        if (tvStream.radio) return shown(null);
+        var again = function () {
+          if (Date.now() - startedAt > TUNER_PICTURE_MS) return none();
+          tvStream.retryTimer = setTimeout(look, TUNER_LOOK_MS);
+        };
+        var id = tunerMedia();
+        if (!id) return again();
+        deps.getJson('/api/iptv/tune?media=' + encodeURIComponent(id), function (r) {
+          if (!mine()) return;
+          // null: this TV does not say, so the <video> is believed.
+          if (r && r.ok && r.picture !== false) return shown(r);
+          again();
+        });
+      };
+      var open = function (url) {
+        if (!mine()) return;
+        startedAt = Date.now();
+        var asked = tries, failed = function () {
+          if (!mine() || asked !== tries) return;
+          if (tries++) return none();
+          tvStream.playing = false;
+          clearTimeout(tvStream.retryTimer);
+          deps.releaseVideo(true);
+          tvStream.retryTimer = setTimeout(function () { open(url); }, TUNER_HANDOFF_MS);
+        };
+        var s = document.createElement('source'), looking = false;
+        s.setAttribute('type', 'service/webos-broadcast');
+        s.setAttribute('src', url);
+        s.onerror = v.onerror = failed;
+        v.onplaying = function () {
+          if (!mine() || looking) return;
+          looking = true;
+          look();
+        };
+        v.appendChild(s);
+        v.load();
+        var played = v.play();
+        if (played && played.then) played.then(null, function () {});
+        // One that never says it plays is given up as one with no picture is.
+        tvStream.retryTimer = setTimeout(function () { if (!looking) none(); }, TUNER_PICTURE_MS);
+      };
+      deps.postJson('/api/iptv/tune', { key: it.key, media: media, full: !!deps.isFullOpen(), token: deps.pinToken ? deps.pinToken() : '' }, function (r) {
+        if (!mine()) return;
+        if (!r || !r.ok) return none();
+        startedAt = Date.now();
+        if (r.tuned) return look();
+        if (media) deps.releaseVideo(true);
+        // The background video may hold the TV's decoder: a moment for it to let go.
+        var yielded = deps.wallVideoYield();
+        tvStream.claim = gen;
+        if (yielded) tvStream.retryTimer = setTimeout(function () { open(r.url); }, TUNER_HANDOFF_MS);
+        else open(r.url);
+      });
     }
 
     function openTvStream(gen) {
@@ -1379,6 +1494,7 @@
       selectText: function (i) { return tvStream.serverTracks ? selectServerText(i) : tracks.selectText(deps.videoEl(), i); },
       open: openTvStream,
       stop: stopTvStream,
+      holdTuner: holdTuner,
       releaseMse: releaseMse,
       lease: lease,
       streamEvent: streamEvent,
