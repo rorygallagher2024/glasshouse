@@ -678,6 +678,7 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/event') return reply(iptvModule.streamEvent(body));
       if (pathname === '/api/iptv/output') return reply(iptvModule.setOutput(body));
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));
+      if (pathname === '/api/iptv/tsfirst') return reply(iptvModule.setTsFirst(body));
       if (pathname === '/api/iptv/events') return reply(iptvModule.setEvents(body));
       if (pathname === '/api/iptv/check') return iptvModule.checkStream(String(body && body.pl || ''), String(body && body.key || ''), reply);
       if (pathname === '/api/iptv/health') return iptvModule.checkLineup(reply);

@@ -1,4 +1,6 @@
 {
+ "home.tv.tsFirstTitle": {"text": "Xtream-csatornák indítása MPEG-TS-ként", "from": "Start Xtream channels as MPEG-TS"},
+ "home.tv.tsFirstDesc": {"text": "Ahol a szolgáltató mindkettőt kínálja, minden csatorna MPEG-TS-ként indul HLS helyett. A sárga gomb továbbra is átvált egy csatornát, és a tévé megjegyzi.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Rendszer", "from": "‹ System"},
  "tv.backRow.system.hint": {"text": "Vissza a Rendszer lapra.", "from": "Back to the System tab."},
  "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Probléma van a Glasshouse beállításfájljával, ezért a vezérlés ki van kapcsolva, és a telefonok és számítógépek nem tudnak csatlakozni. A megoldáshoz javítsa ki ezt: {file}, majd indítsa újra a tévét."},

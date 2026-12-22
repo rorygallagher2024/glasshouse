@@ -345,6 +345,8 @@
       getJson: getJson,
       postJson: postJson,
       isFullOpen: function () { return !!player.open; },
+      // Start Xtream channels as MPEG-TS: the player does not switch one to HLS by itself.
+      tsFirst: function () { var d = h.data(); return !!(d && d.iptvStatus && d.iptvStatus.tsFirst); },
       releaseVideo: releaseVideo,
       wallVideoYield: wallVideoYield,
       checkProtected: checkProtected,

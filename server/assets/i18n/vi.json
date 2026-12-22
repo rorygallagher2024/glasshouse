@@ -1,4 +1,6 @@
 {
+ "home.tv.tsFirstTitle": {"text": "Bắt đầu kênh Xtream ở dạng MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
+ "home.tv.tsFirstDesc": {"text": "Khi nhà cung cấp có cả hai, mỗi kênh bắt đầu ở dạng MPEG-TS thay vì HLS. Nút vàng vẫn chuyển một kênh, và TV sẽ ghi nhớ.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Hệ thống", "from": "‹ System"},
  "tv.backRow.system.hint": {"text": "Quay lại tab Hệ thống.", "from": "Back to the System tab."},
  "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Tệp cài đặt của Glasshouse có vấn đề nên các điều khiển đang tắt, điện thoại và máy tính không thể kết nối. Để khắc phục, hãy sửa {file} rồi khởi động lại TV."},

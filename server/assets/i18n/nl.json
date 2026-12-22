@@ -1,4 +1,6 @@
 {
+ "home.tv.tsFirstTitle": {"text": "Xtream-zenders als MPEG-TS starten", "from": "Start Xtream channels as MPEG-TS"},
+ "home.tv.tsFirstDesc": {"text": "Waar de aanbieder beide aanbiedt, start elke zender als MPEG-TS in plaats van HLS. Geel schakelt een zender nog steeds om, en de tv onthoudt dat.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
   "tv.backRow.system": {"text": "‹ Systeem", "from": "‹ System"},
   "tv.backRow.system.hint": {"text": "Terug naar het tabblad Systeem.", "from": "Back to the System tab."},
   "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Er is een probleem met het instellingenbestand van Glasshouse. Daarom is de bediening uitgeschakeld en kunnen telefoons en computers geen verbinding maken. Corrigeer {file} en start de tv opnieuw op."},

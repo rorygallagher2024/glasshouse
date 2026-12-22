@@ -1,4 +1,6 @@
 {
+ "home.tv.tsFirstTitle": {"text": "Iniciar los canales Xtream en MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
+ "home.tv.tsFirstDesc": {"text": "Si el proveedor ofrece ambos, cada canal empieza en MPEG-TS en lugar de HLS. El botón amarillo sigue cambiando un canal, y el televisor lo recuerda.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Sistema", "from": "‹ System"},
  "tv.backRow.system.hint": {"text": "Volver a la pestaña Sistema.", "from": "Back to the System tab."},
  "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Hay un problema con el archivo de ajustes de Glasshouse, así que los controles están desactivados y los teléfonos y ordenadores no pueden conectarse. Para solucionarlo, corrige {file} y reinicia el televisor."},
