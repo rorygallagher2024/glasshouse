@@ -344,6 +344,21 @@ Both are pages of the drawer already kept loaded, read only when they are opened
 
 The spread between runs is wider than the difference in opening time. Reading the Picture page took 65 ms and the Game page 48 ms. With the frame rate drawn once a second, the drawer used 2.0% of one core and the server 1.9%, against 0.5% for the server with nothing open. The hour of readings takes 21 KB, once the first is kept.
 
+On an OLED65B8SLC (webOS 4.4.3), measured the same way:
+
+| | Before the pages | Main page (9 rows) | Picture page (28 rows) |
+| --- | ---: | ---: | ---: |
+| Launch to visible, median (range) | 47.4 ms (38.0–51.2) | 50.3 ms (41.6–60.4) | 48.2 ms (39.3–54.1) |
+| Time between frames while moving | 18.7 ms | 18.7 ms | 24.0 ms |
+| Drawer loaded and hidden, PSS | 9.0–9.6 MiB | 9.5–9.6 MiB | 9.6 MiB |
+| Drawer open, PSS | 12.1 MiB | 12.4 MiB | 14.0 MiB |
+
+The first opening after an update, before the drawer has loaded, took 574 ms there and is left out.
+
+A long list has to be moved with a transform on webOS 4. Scrolled with `scrollTop`, the 28 rows took 37 ms a step, with up to 26 of the 72 steps over 33 ms; taking away the rows' own layers made it slower (41 ms). Moved with `translate3d`, with those layers kept, at most one step was over 33 ms. The C2 kept 16.7 ms either way.
+
+The drawer's PSS depends on what else the TV holds in memory. After a later restart of the C2 it read 19.1 MiB hidden and 23.9 MiB open, with 14 MiB of it the browser's own library, and the same with the build before the transform. Compare builds only within one session, each with a new process.
+
 ## Streaming app retention
 
 Does a streaming app keep its process while Glasshouse Home is in front?
