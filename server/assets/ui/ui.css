@@ -1720,6 +1720,10 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .ha-bar-preview{text-decoration:none}
 @media (max-width:560px){.ha-bar-row{grid-template-columns:1fr}}
+/* What the Settings key opens beside the panel's controls, where both fit. */
+@media (min-width:1200px){
+  .sb-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 clamp(30px,4vw,52px);align-items:start}
+}
 .sb-ctl-sub{font-size:14px;margin-bottom:10px}
 .sb-ctl-list{border:1px solid var(--w06);border-radius:var(--r-sm);padding:2px 14px;max-width:640px}
 .sb-ctl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--w06)}
