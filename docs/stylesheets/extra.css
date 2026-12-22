@@ -72,6 +72,7 @@
 }
 .md-header, .md-tabs { border-bottom: 1px solid var(--md-default-fg-color--lightest); }
 .md-footer { border-top: 1px solid var(--md-default-fg-color--lightest); }
+.md-copyright { font-size: 0.7rem; }
 
 /* Links in white or black need more than colour to be told from the text. */
 .md-typeset a {
@@ -170,4 +171,47 @@
 }
 .js .md-typeset .tabbed-labels::before {
   background: var(--md-default-fg-color);
+}
+
+/* Performance comparison badges (docs/performance.md and development/performance.md). */
+.md-typeset .perf-win,
+.md-typeset .perf-loss,
+.md-typeset .perf-even {
+  display: inline-block;
+  padding: 0.12em 0.55em;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+[data-md-color-scheme="slate"] .md-typeset .perf-win {
+  color: #5ee29b;
+  background-color: rgba(46, 204, 113, 0.14);
+  border-color: rgba(46, 204, 113, 0.35);
+}
+[data-md-color-scheme="default"] .md-typeset .perf-win {
+  color: #0f6d3a;
+  background-color: rgba(22, 163, 74, 0.12);
+  border-color: rgba(22, 163, 74, 0.35);
+}
+[data-md-color-scheme="slate"] .md-typeset .perf-loss {
+  color: #ff8585;
+  background-color: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.38);
+}
+[data-md-color-scheme="default"] .md-typeset .perf-loss {
+  color: #b42318;
+  background-color: rgba(220, 38, 38, 0.11);
+  border-color: rgba(220, 38, 38, 0.32);
+}
+[data-md-color-scheme="slate"] .md-typeset .perf-even {
+  color: rgba(255, 255, 255, 0.72);
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+[data-md-color-scheme="default"] .md-typeset .perf-even {
+  color: rgba(0, 0, 0, 0.68);
+  background-color: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.18);
 }

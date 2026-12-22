@@ -100,6 +100,8 @@ function normalise(raw) {
   var sel = empty();
   if (!raw || typeof raw !== 'object') return sel;
   sel.generation = typeof raw.generation === 'number' ? raw.generation : 0;
+  // The TV's own channels were given a section once (lib/iptv placeTuner).
+  if (raw.tunerPlaced === true) sel.tunerPlaced = true;
   if (raw.version !== 2) {
     // Version 1: the row's channels, in its order.
     var old = isArray(raw.channels) ? raw.channels.map(channelRef).filter(Boolean).slice(0, LIMITS.favourites) : [];
@@ -280,13 +282,15 @@ function compute(sel, ctx) {
   var sections = [], channels = [], byId = {}, next = 1, cut = false, hitLineup = false;
   var favs = {};
   sel.favourites.forEach(function (c) { favs[idOf(c)] = true; });
+  // A source switched off keeps its place in the selection and is left out whole (the TV's tuner).
+  function off(pl) { return !!ctx.isOff && ctx.isOff(pl); }
   function push(sec, pl, key, hint) {
     var id = pl + ':' + key;
-    if (byId[id]) return false;
+    if (byId[id] || off(pl)) return false;
     if (channels.length >= LIMITS.lineup) { cut = true; hitLineup = true; return false; }
     var added = ctx.added(pl);
     var a = added && added.channels && added.channels[key];
-    var c = { id: id, pl: pl, key: key, sid: sec.id, number: next++,
+    var c = { id: id, pl: pl, key: key, sid: sec.id, number: a && a.tuner ? a.number : next++,
       name: sel.names[id] || (a && a.name) || (hint && hint.name) || key,
       provName: (a && a.name) || (hint && hint.name) || '', group: (a && a.group) || (hint && hint.group) || '' };
     if (sel.names[id]) c.renamed = true;
@@ -295,6 +299,9 @@ function compute(sel, ctx) {
     if (a && a.dupe) c.dupe = a.dupe;
     if (a && a.archive > 0) c.archive = a.archive;
     if (a && a.radio) c.radio = true;
+    // Found by the TV's own tuner: it keeps the number the TV gave it, and says where it comes from.
+    if (a && a.tuner) c.tuner = a.tuner;
+    if (a && a.lg) c.lg = true;
     // A radio station's sound format and bitrate, where its source lists them
     // (Radio Browser), for the dashboard's cards and the TV's banner.
     if (a && a.radio && a.codec) c.codec = a.codec;
@@ -312,6 +319,7 @@ function compute(sel, ctx) {
     return true;
   }
   sel.sections.forEach(function (s) {
+    if (s.kind === 'group' && off(s.pl)) return;
     var start = s.from > 0 ? Math.max(s.from, next) : next;
     var out = { id: s.id, kind: s.kind, name: s.name, from: s.from, start: start, count: 0, state: 'ready' };
     if (s.from > 0 && s.from < next) out.clash = true;
@@ -341,12 +349,21 @@ function compute(sel, ctx) {
       if (hitLineup) out.cut = 'lineup';
     }
     out.end = out.count ? next - 1 : start;
+    if (out.count && next === start) {
+      // The tuner's own numbers, which take none from the sections after it.
+      var nums = channels.slice(-out.count).map(function (c) { return parseInt(c.number, 10); }).filter(function (n) { return n >= 0; });
+      // Named by the first that says where it comes from: a few on an aerial may come over the internet ('tv').
+      if (s.kind === 'group') out.tuner = channels.slice(-out.count).map(function (c) { return c.tuner; }).filter(function (s) { return s !== 'tv'; })[0] || 'tv';
+      out.start = nums.length ? Math.min.apply(null, nums) : 0;
+      out.end = nums.length ? Math.max.apply(null, nums) : 0;
+    }
     sections.push(out);
   });
   var favourites = [];
   sel.favourites.forEach(function (c) {
     var id = idOf(c);
     if (byId[id]) return favourites.push(byId[id]);
+    if (off(c.pl)) return;
     // Starred, and its section not read yet: shown waiting, under its last name.
     favourites.push({ id: id, pl: c.pl, key: c.key, name: sel.names[id] || c.name || c.key, provName: c.name, group: c.group,
       fav: true, pending: ctx.hasPlaylist(c.pl), missing: !ctx.hasPlaylist(c.pl) });
@@ -744,6 +761,14 @@ function groupHas(ctx, sec, key) {
   return !!keys && keys.indexOf(key) !== -1;
 }
 
+// One group of a source as a new last section; null where there is no room.
+function addSection(sel, pl, group) {
+  if (sel.sections.length >= LIMITS.sections) return null;
+  var s = { id: newSectionId(sel), kind: 'group', pl: pl, group: group, name: '', from: 0, except: [] };
+  sel.sections.push(s);
+  return s;
+}
+
 function insertAt(sel, s, at) {
   var to = typeof at === 'number' && at >= 0 ? Math.min(Math.floor(at), sel.sections.length) : sel.sections.length;
   sel.sections.splice(to, 0, s);
@@ -794,6 +819,7 @@ module.exports = {
   dropPlaylist: dropPlaylist,
   compute: compute,
   apply: apply,
+  addSection: addSection,
   carried: carried,
   restore: restore,
   splitId: splitId

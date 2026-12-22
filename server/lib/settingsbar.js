@@ -122,10 +122,11 @@ function runningChanged(r) {
   running = now;
   if (was === true && !now) barPress.exited(APP);
   if (now) {
+    if (was !== true) barPress.loaded(APP);
     clearTimeout(timer);
     timer = null;
   } else if (was !== false) {
-    schedule(afterCloseMs);
+    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
@@ -175,9 +176,10 @@ function start() {
   schedule(afterStartMs);
 }
 
-function poke() {
+function poke(ms) {
+  if (!ms) barPress.fresh(APP);
   failures = 0;
-  schedule(afterSwitchOnMs);
+  schedule(ms || afterSwitchOnMs);
 }
 
 function formatContext(dims) {

@@ -451,7 +451,7 @@ var TABS = [
   // Left out with Home's own answer (below), rather than asking /api/home twice at the start.
   { key: 'appearance', label: t('tab.appearance', 'Appearance'), url: '/api/home', build: barLookRows },
   { key: 'home',    label: t('tab.home', 'Home'),         url: '/api/home?with=catalogue,channels,lghome', build: homeRows, optional: true },
-  { key: 'iptv',    label: t('home.row.iptv', 'IPTV'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
+  { key: 'iptv',    label: t('tab.iptv', 'TV & Radio'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
   { key: 'privacy', label: t('tab.privacy', 'Privacy'),      url: '/api/privacy',     build: privacyRows },
   { key: 'options', label: t('tv.tab.system', 'System'),       url: '/api/stats?with=settings', build: optionRows, poll: 5000 },
   // Metrics keeps the key it had as System, which the installed app asks for (see startTab).
@@ -1212,6 +1212,7 @@ function homeItemTitle(kind, id) {
     var appNames = homeData.layout && homeData.layout.appNames;
     return (appNames && appNames[id]) || t('home.lgHome', 'LG Home');
   }
+  if (kind === 'dev' && c.guideTile && c.guideTile.id === id) return t('home.tv.tvGuide', 'TV Guide');
   for (i = 0; i < list.length; i++) {
     if (list[i].id !== id) continue;
     if (kind === 'app') return list[i].title;
@@ -1466,7 +1467,7 @@ function glasshouseHomeRows(d) {
   }
   if (!d.enabled || launcherOn) {
     if (d.catalogue && d.layout && d.catalogue.sources && d.catalogue.sources.iptv) {
-      r.push(head(t('tab.iptv', 'IPTV & Radio')));
+      r.push(head(t('tab.iptv', 'TV & Radio')));
       r.push(homeRowEntry('iptv', d));
     }
     return r;
@@ -1755,7 +1756,7 @@ function homeRowEntry(kind, d) {
   // A playlist needs typing, so it is added in a browser.
   if (kind === 'iptv' && !(c.sources && c.sources.iptv)) {
     return { label: name, value: t('tv.home.tv.noPlaylist', 'No playlist'), cls: 'off', plain: true, web: '/?tab=iptv',
-             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed.'),
+             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s TV & Radio tab, where its link or login can be typed.'),
              scan: t('tv.settings.address.scan', 'Scan to open it on your phone.') };
   }
   var shown = homeRowShown(kind, d), total = homeRowTotal(kind, d);
@@ -2008,6 +2009,10 @@ function tvEdit(body, note, then) {
 }
 
 function tvSectionTitle(sec) {
+  if (sec.tuner && !sec.name) {
+    return sec.tuner === 'satellite' ? t('home.tv.fromSatellite', 'Satellite') : sec.tuner === 'aerial' ? t('home.tv.fromAerial', 'Aerial')
+      : sec.tuner === 'cable' ? t('home.tv.fromCable', 'Cable') : t('home.tv.fromTv', 'Live TV');
+  }
   return sec.name || (sec.kind === 'group' ? window.TVWebIptvNames.tidyGroup(sec.group) : t('tv.iptv.single', 'Added one by one'));
 }
 
@@ -2030,7 +2035,7 @@ function homeIptvRows(d) {
 }
 
 function tvLineupRows() {
-  var r = [{ label: t('tv.backRow.iptv', '\u2039 IPTV'), value: '', act: 'close', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'), hint: t('tv.tvm.backHint', 'Back one list.') }];
+  var r = [{ label: '\u2039 ' + t('tab.iptv', 'TV & Radio'), value: '', act: 'close', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'), hint: t('tv.tvm.backHint', 'Back one list.') }];
   var lu = tvm.lineup;
   if (!lu) { r.push({ label: t('tv.loading', 'Loading…'), value: '' }); return r; }
   r.push(head(t('tv.iptv.sections', 'Groups and numbering')));
@@ -2039,7 +2044,7 @@ function tvLineupRows() {
     r.push({ label: range + '  ' + tvSectionTitle(sec),
              value: sec.state === 'pending' ? t('tv.tvm.reading', 'Being read') : t('home.tv.channels', '{n} channels', { n: sec.count }),
              act: 'tvSection', key: sec.id, press: t('tv.tvm.sectionPress', 'Press OK to open the section'),
-             hint: sec.kind === 'group' ? t('tv.tvm.groupHint', 'The whole of {group}, as the provider changes it.', { group: tvSectionTitle(sec) }) : t('tv.tvm.pickHint', 'Channels picked one by one.') });
+             hint: sec.tuner ? t('home.tvm.secTuner', 'The channels tuned on this TV, with its own numbers') : sec.kind === 'group' ? t('tv.tvm.groupHint', 'The whole of {group}, as the provider changes it.', { group: tvSectionTitle(sec) }) : t('tv.tvm.pickHint', 'Channels picked one by one.') });
   });
   return r;
 }
@@ -2053,13 +2058,13 @@ function tvSectionRows() {
   var next = sec.from ? Math.floor(sec.from / 100) * 100 + 101 : Math.floor(sec.start / 100) * 100 + 101;
   if (next > 9901) next = 0;
   r.push(head(tvSectionTitle(sec)));
-  r.push({ label: t('tv.tvm.startAt', 'Numbers start at'), value: sec.from ? String(sec.from) : t('tv.tvm.followOn', 'Follows on, at {n}', { n: sec.start }),
+  if (!sec.tuner) r.push({ label: t('tv.tvm.startAt', 'Numbers start at'), value: sec.from ? String(sec.from) : t('tv.tvm.followOn', 'Follows on, at {n}', { n: sec.start }),
            act: 'tvFrom', next: next, press: next ? t('tv.tvm.fromPress', 'Press OK to start at {n}', { n: next }) : t('tv.tvm.followPress', 'Press OK to follow on from the section before'),
            hint: t('tv.tvm.fromHint', 'A section can start at a number of its own, as 101 Entertainment and 401 Sport do on a broadcaster’s guide. Any number can be typed on the browser dashboard.') });
   if (si > 0) r.push({ label: t('home.tvm.secUp', 'Move the section up'), value: '', act: 'tvMoveSection', to: si - 1, press: t('tv.tvm.movePress', 'Press OK to move it') });
   if (si < lu.sections.length - 1) r.push({ label: t('home.tvm.secDown', 'Move the section down'), value: '', act: 'tvMoveSection', to: si + 1, press: t('tv.tvm.movePress', 'Press OK to move it') });
   r.push({ label: t('home.tvm.removeSection', 'Remove the section'), value: '', act: 'tvRemoveSection', key: sec.id, press: t('tv.tvm.removePress', 'Press OK twice to remove it'),
-           hint: sec.kind === 'group' ? t('tv.tvm.removeGroupHint', 'Its channels leave the lineup; the group stays on the provider’s list to add again.') : t('tv.tvm.removePickHint', 'Its channels leave the lineup.') });
+           hint: sec.kind === 'group' && !sec.tuner ? t('tv.tvm.removeGroupHint', 'Its channels leave the lineup; the group stays on the provider’s list to add again.') : t('tv.tvm.removePickHint', 'Its channels leave the lineup.') });
   return r;
 }
 
@@ -2173,6 +2178,20 @@ function appsRows(d) {
               (a.loaded ? ' ' + t('tv.apps.preload.loadedNow', 'It is loaded now.') : '')
       });
     }
+  }
+
+  var ia = d.inputApps;
+  if (ia) {
+    r.push(head(t('tv.apps.head.inputApps', 'Live TV and HDMI')));
+    r.push({
+      label: t('apps.inputApps', 'Close LG\'s input apps when not in use'),
+      value: ia.on ? t('common.on', 'On') : t('common.off', 'Off'),
+      cls: ia.on ? 'good' : 'off',
+      act: 'inputApps',
+      on: ia.on,
+      hint: t('apps.inputApps.desc', 'Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse.') +
+            (ia.standing === 'untried' ? ' ' + t('apps.inputApps.untried', 'Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV.', { version: ia.webos || '?' }) : '')
+    });
   }
 
   var svcs = d.services || [];
@@ -3932,6 +3951,8 @@ function activate() {
       r.value = makeOff ? t('tv.disabling', 'Disabling…') : t('tv.enabling', 'Enabling…');
       render();
       return sendPost('/api/preload/toggle', { id: r.key, off: makeOff }, makeOff ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
+    case 'inputApps':
+      return send({ action: 'closeInputApps', value: !r.on }, r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
     case 'oled':
       return send({ action: 'oledProtection', value: { key: r.key, enabled: !r.on } },
                   r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
@@ -4447,7 +4468,7 @@ function startSaverAfterRelease() {
     if (!saverPending) return;
     clearTimeout(saverPending);
     saverPending = null;
-    setTimeout(function () { send({ action: 'screensaver' }); }, 300);
+    setTimeout(function () { send({ action: 'screensaver', value: 'start' }); }, 300);
   }
   saverPending = setTimeout(go, 1000);
   document.addEventListener('keyup', function once() {

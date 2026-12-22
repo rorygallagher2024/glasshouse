@@ -61,7 +61,8 @@ routes.init({
       cb({ ok: true, entities: [{ id: 'sensor.outdoor_temperature', name: 'Outdoor Temp', unit: 'C' }] });
     }
   },
-  fromHomebrewChannel: function () { return false; }
+  fromHomebrewChannel: function () { return false; },
+  getMqttStatus: function () { return { state: 'off' }; }
 });
 
 var fromAddress = '192.168.1.50';
@@ -164,6 +165,9 @@ get('/api/entity/sensor.example_daylight?k=tok', function (status, body) {
                             console.log('  \u2713 /api/ha/test enforces auth and forwards to haEntity.test');
 
                             // 7. POST /api/ha/save applies credentials live and GET /api/ha/entities lists them
+                            get('/api/settings?k=tok', function (statusSet, bodySet) {
+                              assert.strictEqual(statusSet, 200);
+                              assert.strictEqual(JSON.parse(bodySet).homeAssistant.enabled, false, 'HA defaults to off when unconfigured');
                             get('/api/ha/entities?k=tok', function (status10, body10) {
                               assert.strictEqual(status10, 200);
                               assert.strictEqual(JSON.parse(body10).configured, false);
@@ -171,6 +175,7 @@ get('/api/entity/sensor.example_daylight?k=tok', function (status, body) {
                                 assert.strictEqual(status11, 200, body11);
                                 var d11 = JSON.parse(body11);
                                 assert.strictEqual(d11.ok, true);
+                                assert.strictEqual(d11.enabled, true);
                                 assert.strictEqual(d11.configured, true);
                                 assert.deepEqual(updatedCfg, { url: 'http://good:8123', token: 'my-secret' });
                                 assert.strictEqual(JSON.parse(env.files['/var/lib/tvweb/config.json']).homeAssistant.url, 'http://good:8123');
@@ -184,6 +189,7 @@ get('/api/entity/sensor.example_daylight?k=tok', function (status, body) {
                                   newAddress();
                                 });
                               });
+                            });
                             });
                           });
                         });

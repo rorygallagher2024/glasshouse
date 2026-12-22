@@ -209,7 +209,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
         console.log('config: saved Home Assistant API settings to ' + configFilePath);
         send(res, 200, JSON.stringify({
           ok: true,
-          enabled: config.homeAssistant.enabled !== false,
+          enabled: typeof config.homeAssistant.enabled === 'boolean' ? config.homeAssistant.enabled : !!(config.homeAssistant.url || config.homeAssistant.token),
           url: config.homeAssistant.url || '',
           tokenSet: !!(config.homeAssistant.token),
           tlsRejectUnauthorized: config.homeAssistant.tlsRejectUnauthorized !== false,
