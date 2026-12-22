@@ -4052,13 +4052,20 @@ html.remote-view .rp [data-hold]{touch-action:none}
 .rp-colors .rp-key{min-height:44px;border-radius:22px}
 .rp-colors i{width:26px;height:8px;border-radius:4px}
 .rp-red i{background:#e5484d}.rp-green i{background:#30a46c}.rp-yellow i{background:#f5d90a}.rp-blue i{background:#3e8ef7}
-.rp-modes{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:4px;margin-top:18px;padding:4px;border:1px solid var(--w12);border-radius:24px}
-.rp-modes button{appearance:none;display:flex;align-items:center;justify-content:center;min-height:0;height:38px;margin:0;
+.rp-modes{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:4px;margin-top:18px;padding:4px;border:1px solid var(--w12);border-radius:24px;overflow:hidden}
+.rp-modes button{appearance:none;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;height:38px;margin:0;
   padding:0 6px;border:0;border-radius:19px;background:transparent;color:var(--w60);
   font:500 14px/1 'Manrope';letter-spacing:.01em;white-space:nowrap;cursor:pointer}
 .rp-modes button[hidden]{display:none}
+.rp-modes button svg{display:none;flex:none}
+/* Where the words do not fit (fitRemoteModes), icons, and the word of the one chosen. */
+.rp-modes.tight button svg{display:block}
+.rp-modes.tight button[aria-selected="true"]{gap:8px;padding:0 12px}
+.rp-modes.tight button[aria-selected="false"] span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .rp-modes button[aria-selected="true"]{background:var(--w10);color:var(--w100)}
 #remote-box .pointer-pad{min-height:min(52vh,420px)}
+/* The Control tab has its header and tabs above, and the modes stay on a phone's screen below. */
+html:not(.remote-view) #remote-box .pointer-pad{min-height:min(38vh,420px)}
 .motion-pad,html.remote-mode-motion #pointer-pad{display:none}
 html.remote-mode-motion #motion-pad{display:flex}
 /* In standby: everything but Power on dimmed, and a line saying why. */

@@ -7052,6 +7052,36 @@ async function visitRemoteMotion(browser, base, problems) {
     return page;
   };
   const offered = page => page.evaluate(() => !document.getElementById('rp-mode-motion').hidden);
+  // The Control tab in the app on a small phone: five modes in the row, and the app
+  // told to leave a drag down the touchpad to the page rather than reload it.
+  const small = await browser.newContext({ viewport: { width: 360, height: 640 }, userAgent: 'Mozilla/5.0 Glasshouse-Android/0.9.0' });
+  const phone = await small.newPage();
+  phone.on('pageerror', e => fail(e.message));
+  try {
+    await phone.addInitScript(() => {
+      window.__told = [];
+      window.GlasshouseApp = { navState() {}, tabState() {}, remoteState: v => window.__told.push(v), motionAvailable: () => true,
+        motionStart() {}, motionStop() {}, motionRead: () => '0,0' };
+    });
+    await phone.goto(base + '/?tab=control');
+    await phone.waitForFunction(() => !document.getElementById('tab-control').hidden);
+    await phone.evaluate(() => applyPointerSettings({ enabled: true, transport: 'http' }));
+    await phone.waitForFunction(() => !document.getElementById('rp-mode-motion').hidden);
+    await phone.waitForTimeout(200);
+    for (const mode of ['touch', 'motion', 'keys', 'more', 'buttons']) {
+      await phone.locator('#remote-modes [data-mode="' + mode + '"]').click();
+      await phone.waitForTimeout(80);
+      const past = await phone.evaluate(() => Array.from(document.querySelectorAll('#remote-box button')).filter(b => !b.closest('.rp-apps') &&
+        b.getBoundingClientRect().right > document.documentElement.clientWidth).map(b => b.textContent.trim()).concat(
+        document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['the page'] : []));
+      if (past.length) fail('on a small phone, ' + mode + ' runs off the side: ' + past.join());
+    }
+    await phone.locator('#rp-mode-touch').click();
+    await phone.evaluate(() => { showTab('metrics'); showTab('control'); openRemote(); closeRemote(); });
+    const told = await phone.evaluate(() => window.__told.join());
+    // Touchpad, Keyboard, then Touchpad, another tab and back: the remote over the touchpad changes nothing.
+    if (told !== 'true,false,true,false,true') fail('the app was told ' + told);
+  } finally { await small.close(); }
   for (const [label, bridge] of [['in a browser', null], ['without a gyroscope', { available: false }]]) {
     const page = await open(bridge);
     try {

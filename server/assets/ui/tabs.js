@@ -59,6 +59,7 @@ function reportNav() {
   const nav = q('sidenav');
   appBridge.navState(navIsDrawer(), cur ? cur.textContent : '', !!nav && nav.classList.contains('open'));
   if (typeof appBridge.tabState === 'function') appBridge.tabState(activeTab || '');
+  tellAppRemote();
 }
 // null until the first telemetry says either way.
 let isOledSet = null;
