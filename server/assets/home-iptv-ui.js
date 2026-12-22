@@ -604,7 +604,6 @@
       closePlayer(true);
     }
 
-    // prog: a programme from the channel's archive to play, rather than the channel live.
     /*
      * One of the TV's own channels opens in LG's Live TV, which comes to the
      * front over this page. A channel playing here is closed first, so the
@@ -622,6 +621,7 @@
       });
     }
 
+    // prog: a programme from the channel's archive to play, rather than the channel live.
     function openPlayer(it, prog, scope) {
       if (it.tuner) return openTuner(it);
       player.fromGuide = null;
@@ -2208,13 +2208,14 @@
     function openGuide(fromId, keepRead) {
       var all = guideAll();
       if (!all.length) return;
-      var explicitFrom = !!fromId;
+      var explicitFrom = !!fromId, lastTuner = false;
       // Opened on no channel in particular: on the one last watched.
       if (!fromId && player.lastId) {
         fromId = player.lastId;
         // One of the TV's own channels is found in its own list, which is seldom the first.
         var lastAt = indexIn(all, fromId);
-        explicitFrom = lastAt !== -1 && !!all[lastAt].tuner;
+        lastTuner = lastAt !== -1 && !!all[lastAt].tuner;
+        explicitFrom = lastTuner;
       }
       stopPreview();
       guide.open = true;
@@ -2225,16 +2226,22 @@
       var row = fromId ? indexIn(guide.list, fromId) : -1;
       if (explicitFrom && row === -1) {
         var fallback = guide.groups.indexOf('');
-        if (fallback !== -1) {
+        if (fallback !== -1 && !lastTuner) {
           var allList = guideTabList('');
           var allRow = indexIn(allList, fromId);
           if (allRow !== -1) { guide.group = fallback; guide.list = allList; row = allRow; }
         }
         if (row === -1) {
           for (var gi = 1; gi < guide.groups.length; gi++) {
-            if (guide.groups[gi] === REC_TAB) continue;
+            if (guide.groups[gi] === REC_TAB || (lastTuner && !guide.groups[gi])) continue;
             var gl = guideTabList(guide.groups[gi]), gr = indexIn(gl, fromId);
             if (gr !== -1) { guide.group = gi; guide.list = gl; row = gr; break; }
+          }
+          // Its own list may be hidden from the tabs: every channel then.
+          if (row === -1 && lastTuner && fallback !== -1) {
+            guide.group = fallback;
+            guide.list = guideTabList('');
+            row = indexIn(guide.list, fromId);
           }
         }
       }
