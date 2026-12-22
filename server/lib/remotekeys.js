@@ -1707,8 +1707,13 @@ function filterSource() {
     // webOS 4 uses Glasshouse Home's standalone app, named by the server, as
     // the Home key may open Glasshouse Bar or LG's Home instead.
     // Keep Guide in the standalone IPTV app when it already owns the picture.
-    '            var guideTarget = glasshouseHomeInFront("com.tvweb.iptv") ? "com.tvweb.iptv" : glasshouseGuideApp;',
-    '            applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
+    // A non-Guide key opening the standalone IPTV app from outside omits
+    // glasshouse:'guide' so "Open on the last channel" applies, while the Guide
+    // key (or pressing again with the app in front) opens/toggles the guide.
+    '            var iptvFront = glasshouseHomeInFront("com.tvweb.iptv");',
+    '            var guideTarget = iptvFront ? "com.tvweb.iptv" : glasshouseGuideApp;',
+    '            var guideParams = (!iptvFront && guideTarget === "com.tvweb.iptv" && key !== Qt.Key_Guide) ? {} : { "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" };',
+    '            applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify(guideParams));',
     '        }',
     '    } else if (id === ' + JSON.stringify(SIGNAL_INFO_ACTION) + ') {',
     '        if (pressed && !autoRepeat) {',

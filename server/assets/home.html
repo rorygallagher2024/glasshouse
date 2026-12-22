@@ -5242,11 +5242,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     playAsked = /^[0-9A-Za-z_-]{1,40}$/.test(pl) && /^[a-z][0-9a-z]{1,24}$/.test(key)
       ? { pl: pl, key: key, at: Date.now() } : null;
     guideAsked = p.glasshouse === 'guide' || (iptvAppMode && !playAsked);
-    // On a fresh launch or return from another app, honour "Open on the last channel"
-    // even when opened via a remapped remote key (action:homeGuide passes glasshouse:'guide').
-    // While the player or guide is already in front, a guide press toggles/keeps the guide.
-    var reopenLast = atLoad || document.hidden || (!iptv.player.open && !iptv.guide.open);
-    lastAsked = iptvAppMode && !playAsked && (reopenLast || p.glasshouse !== 'guide') ? Date.now() : 0;
+    lastAsked = iptvAppMode && !playAsked && p.glasshouse !== 'guide' && !(atLoad && queryParam('guide') === '1') ? Date.now() : 0;
     // Opened for the guide: black until it is drawn, rather than the rows a
     // moment before it, and the rows after all should it not come.
     if (atLoad && (guideAsked || playAsked)) {
