@@ -10,6 +10,31 @@ const VRR_NAMES = { gsync: 'G-Sync', freesync: 'FreeSync' };
 let gameHistory = [];
 let gameHistoryAt = 0;
 
+// The frame rate drawn on the TV itself (lib/framecounter), where the TV can draw it.
+function gameCounterRow(d) {
+  if (!d.counter || !d.counter.offered) return '';
+  const now = d.counter.corner || 'off';
+  return `<div class="oled-row"><div><div class="oled-name"><label for="gm-counter">${esc(t('game.counter', 'Frame rate on screen'))}</label></div>
+      <div class="oled-desc">${esc(t('game.counterDesc', 'Shows it small in a top corner of the TV while an HDMI input is in a Game picture mode. Without VRR, it shows the signal\'s refresh rate.'))}</div></div>
+    <div class="oled-ctl"><select id="gm-counter" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveGameCounter(this)">
+      ${[['off', t('common.off', 'Off')], ['left', t('home.video.topLeft', 'Top left')], ['right', t('home.video.topRight', 'Top right')]]
+        .map(o => `<option value="${o[0]}"${o[0] === now ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
+    </select></div></div>`;
+}
+
+async function saveGameCounter(control) {
+  control.disabled = true;
+  let error = null;
+  try {
+    const r = await (await fetch(api('/api/remotekeys'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ frameCounter: control.value })
+    })).json();
+    if (!r || !r.ok) error = (r && r.error) || t('common.unknownError', 'unknown error');
+  } catch (e) { error = e.message; }
+  if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
+  await loadGame();
+}
+
 // An input by the name it was given, or its port when it has none.
 function inputName(port) {
   const name = lastInputNames[port];
@@ -26,7 +51,7 @@ async function loadGame() {
   const where = d.input && d.input !== 'none' ? inputName(d.input.toLowerCase()) : '';
   q('gm-scope').textContent = (where ? t('game.scope', 'LG keeps these for each input and genre. Showing {input}.', { input: where }) : '') +
     (d.pictureMode && d.pictureMode !== 'game' ? ' ' + t('game.notGameMode', 'They apply while the picture mode is Game Optimizer.') : '');
-  q('game-rows').innerHTML = d.rows.map(r =>
+  q('game-rows').innerHTML = gameCounterRow(d) + d.rows.map(r =>
     '<div class="oled-row"><div><div class="oled-name">' + esc(r.title) + '</div>' +
     '<div class="oled-desc">' + esc(r.desc) + '</div></div><div class="oled-ctl">' + lgsControl(r) + '</div></div>').join('');
 }

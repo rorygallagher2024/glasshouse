@@ -2943,6 +2943,14 @@
     "text": "Prosek",
     "from": "Average"
   },
+  "game.counter": {
+    "text": "Broj kadrova na ekranu",
+    "from": "Frame rate on screen"
+  },
+  "game.counterDesc": {
+    "text": "Prikazuje ga sitno u gornjem uglu televizora dok je HDMI ulaz u režimu slike za igre. Bez VRR-a prikazuje učestalost osvežavanja signala.",
+    "from": "Shows it small in a top corner of the TV while an HDMI input is in a Game picture mode. Without VRR, it shows the signal's refresh rate."
+  },
   "game.frameRate": {
     "text": "Broj kadrova u sekundi",
     "from": "Frame rate"
@@ -2956,8 +2964,8 @@
     "from": "Frame rate history"
   },
   "game.history.note": {
-    "text": "Beleži se dok je otvorena ova kartica ili stranica Igre u Glasshouse podešavanjima. Poslednji sat se čuva samo u memoriji televizora.",
-    "from": "Recorded while this tab or the Game page of Glasshouse Settings is open. The last hour is kept, in the TV's memory only."
+    "text": "Beleži se dok je broj kadrova prikazan ovde, u Glasshouse podešavanjima ili na ekranu. Poslednji sat se čuva samo u memoriji televizora.",
+    "from": "Recorded while the frame rate is shown here, in Glasshouse Settings or on screen. The last hour is kept, in the TV's memory only."
   },
   "game.input": {
     "text": "Ulaz",

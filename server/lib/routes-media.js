@@ -57,6 +57,8 @@ var readJsonBody = null;
 var readSonos = null;
 var refuseUpload = null;
 /** @type {typeof import('./scopes') | null} */
+/** @type {typeof import('./remotekeys') | null} */
+var remoteKeysModule = null;
 var scopesModule = null;
 /** @type {typeof import('./screensavers') | null} */
 var screensaversModule = null;
@@ -108,6 +110,7 @@ function init(ctx) {
   if (ctx.readJsonBody !== undefined) readJsonBody = ctx.readJsonBody;
   if (ctx.readSonos !== undefined) readSonos = ctx.readSonos;
   if (ctx.refuseUpload !== undefined) refuseUpload = ctx.refuseUpload;
+  if (ctx.remoteKeysModule !== undefined) remoteKeysModule = ctx.remoteKeysModule;
   if (ctx.scopesModule !== undefined) scopesModule = ctx.scopesModule;
   if (ctx.screensaversModule !== undefined) screensaversModule = ctx.screensaversModule;
   if (ctx.send !== undefined) send = ctx.send;
@@ -476,13 +479,22 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
     return lgSettingsModule.collect('game', function (g) {
       if (!g.rows.length) return send(res, 200, JSON.stringify({ ok: true, available: false }));
       lunaFn('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: ['pictureMode'] }, function (p) {
+        if (remoteKeysModule) return remoteKeysModule.getFrameCounter(function (counter) { answer(p, counter); });
+        answer(p, { offered: false, corner: '' });
+      });
+      function answer(p, counter) {
         send(res, 200, JSON.stringify({
-          ok: true, available: true, rows: g.rows,
+          ok: true, available: true, rows: g.rows, counter: counter, writable: !!config.allowControl,
           input: g.dimensions.other ? g.dimensions.other.gameInput : null,
           pictureMode: (p && p.settings && p.settings.pictureMode) || null
         }));
-      });
+      }
     });
+  }
+
+  // For the counter drawn on the TV (lib/framecounter): the rate in a Game picture mode on an HDMI input, else 0.
+  if (pathname === '/api/game/counter') {
+    return gameModule.counter(function (r) { send(res, 200, JSON.stringify(r)); });
   }
 
   /*

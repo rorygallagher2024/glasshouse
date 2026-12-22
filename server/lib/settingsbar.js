@@ -68,6 +68,8 @@ var controlsModule = null;
 var homeModule = null;
 /** @type {typeof import('./game') | null} */
 var gameModule = null;
+/** @type {{ get: Function, set: Function } | null} */
+var frameCounter = null;
 // Whether this TV has Game Optimizer settings: null until they have been read.
 var gameOffered = null;
 var wantedFn = function () { return false; };
@@ -134,6 +136,7 @@ function init(opts) {
   if (opts.controls) controlsModule = opts.controls;
   if (opts.home) homeModule = opts.home;
   if (opts.game) gameModule = opts.game;
+  if (opts.frameCounter) frameCounter = opts.frameCounter;
   if ('webosVersion' in opts) webosVersion = opts.webosVersion;
   if (typeof opts.wanted === 'function') wantedFn = opts.wanted;
   if (typeof opts.on === 'function') onFn = opts.on;
@@ -372,8 +375,26 @@ function gameState(cb) {
   pageState('game', 'game', gameIds(), function (r, dims) {
     // Known only from a read that worked, which has the picture mode with it.
     if (dims && dims.picture) gameOffered = r.rows.length > 0;
-    cb(r, dims);
+    if (!frameCounter || !r.rows.length) return cb(r, dims);
+    frameCounter.get(function (counter) {
+      if (counter.offered) r.rows.unshift(counterRow(counter));
+      cb(r, dims);
+    });
   });
+}
+
+// The frame rate drawn over the game (lib/framecounter), first among the game page's settings.
+function counterRow(counter) {
+  return {
+    id: 'frameCounter', section: 'game', type: 'choice', greyed: false,
+    title: msg('game.counter', 'Frame rate on screen'),
+    value: counter.corner || 'off',
+    choices: [
+      { value: 'off', label: msg('common.off', 'Off') },
+      { value: 'left', label: msg('home.video.topLeft', 'Top left') },
+      { value: 'right', label: msg('home.video.topRight', 'Top right') }
+    ]
+  };
 }
 
 /*
@@ -487,6 +508,10 @@ function act(body, cb) {
   }
   // The other pages' settings.
   if (pictureIds().indexOf(id) !== -1 || gameIds().indexOf(id) !== -1) return set(id);
+  if (id === 'frameCounter') {
+    if (!frameCounter) return cb({ ok: false, error: 'unavailable' });
+    return frameCounter.set(body.value, cb);
+  }
   if (id === 'sleepTimer') {
     if (!controlsModule) return cb({ ok: false, error: 'unavailable' });
     return controlsModule.doControl('sleepTimer', body.value, function (r) {

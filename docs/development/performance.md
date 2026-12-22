@@ -282,6 +282,13 @@ source's first picture, is the TV's own and not included.
 A tile for one of several devices behind a receiver still reads the inputs
 first, as the TV picks the device by an id that can change.
 
+## The frame rate on screen
+
+On a C2 (webOS 9.2.2, OLED42C24LA), on an HDMI input with an animated No Signal
+screen, 15 seconds each: the compositor used 9.5% of one core without the
+counter and 10.3% with it, and its memory rose by 0.5 MiB. The rate shown was
+made up, so reading it from the TV is not included.
+
 ## What the server does for each request
 
 Measured with `/proc/<pid>/stat` over 80 requests each, from the TV itself, on

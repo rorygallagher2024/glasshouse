@@ -1990,10 +1990,12 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Aktuelle Wiedergabe (Uhr und Radio)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Nachrichten von Home Assistant empfangen"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Geben Sie auch das Token ein, wenn Sie die Adresse von Home Assistant ändern."},
+ "game.counter": {"text": "Bildrate auf dem Bildschirm", "from": "Frame rate on screen"},
+ "game.counterDesc": {"text": "Zeigt sie klein in einer oberen Ecke des TVs, solange ein HDMI-Eingang in einem Spiele-Bildmodus ist. Ohne VRR steht dort die Bildwiederholrate des Signals.", "from": "Shows it small in a top corner of the TV while an HDMI input is in a Game picture mode. Without VRR, it shows the signal's refresh rate."},
  "game.highest": {"text": "Höchste", "from": "Highest"},
  "game.lowest": {"text": "Niedrigste", "from": "Lowest"},
  "game.average": {"text": "Durchschnitt", "from": "Average"},
- "game.history.note": {"text": "Wird aufgezeichnet, solange dieser Tab oder die Seite „Game“ der Glasshouse-Einstellungen geöffnet ist. Nur die letzte Stunde bleibt erhalten, im Arbeitsspeicher des TVs.", "from": "Recorded while this tab or the Game page of Glasshouse Settings is open. The last hour is kept, in the TV's memory only."},
+ "game.history.note": {"text": "Wird aufgezeichnet, solange die Bildrate hier, in den Glasshouse-Einstellungen oder auf dem Bildschirm angezeigt wird. Nur die letzte Stunde bleibt erhalten, im Arbeitsspeicher des TVs.", "from": "Recorded while the frame rate is shown here, in Glasshouse Settings or on screen. The last hour is kept, in the TV's memory only."},
  "game.history": {"text": "Verlauf der Bildrate", "from": "Frame rate history"},
  "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Öffnen Sie dafür das Dashboard auf einem Handy oder Computer."}
 }

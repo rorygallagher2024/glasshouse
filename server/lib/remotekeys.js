@@ -86,6 +86,7 @@ var guidePatch = require('./guidepatch');
 var levelBar = require('./levelbar');
 var volumeOverlay = require('./volumeoverlay');
 var voiceCard = require('./voicecard');
+var frameCounter = require('./framecounter');
 var remotes = require('./remotes');
 
 var CONFIG_KEY = 'com.webos.surfacemanager.keyFilters';
@@ -971,6 +972,46 @@ function volumeDisplayOn() {
   return volumeStyle() !== 'lg' && volumeStyleOffered();
 }
 
+/*
+ * The frame rate on screen during a game (lib/framecounter): 'left' or 'right',
+ * the top corner it shows in, or '' while it is off. Kept in the file, and drawn
+ * where Glasshouse's volume looks can be. It keeps the filter in the chain, even
+ * with no key set.
+ */
+function readStoredCounter() {
+  try {
+    var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
+    return j && frameCounter.isCorner(j.frameCounter) ? j.frameCounter : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function counterOn() { return !!readStoredCounter() && volumeStyleOffered(); }
+
+// cb({ offered, corner }).
+function getFrameCounter(cb) {
+  if (!lunaFn) return cb({ offered: false, corner: '' });
+  offeredKeys(function (keys, kind) {
+    cb({ offered: !!keys && kind !== 'native' && volumeStyleOffered(), corner: readStoredCounter() });
+  });
+}
+
+// value is 'left', 'right' or 'off'. cb({ ok, error }).
+function setFrameCounter(value, cb) {
+  if (value !== 'off' && !frameCounter.isCorner(value)) return cb({ ok: false, error: 'off, left or right expected' });
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  if (value !== 'off' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
+  try {
+    writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined, undefined, value === 'off' ? '' : value);
+  } catch (e) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+  }
+  applyAny(function (ok) {
+    cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
+  });
+}
+
 // The server follows HDR only while the dial or slim bar is chosen and dimming is on.
 function followHdr() {
   levelBar.watchHdr(volumeDisplayOn() && readStoredVolume().hdrDim && readPictureFn ? readPictureFn : null);
@@ -1065,16 +1106,17 @@ function readRemoteSelection() {
   return { mode: 'auto' };
 }
 
-// step, style, selection, speakerBar and volume ({ style, hdrDim }) are kept as they were in the file unless one is given ('' for the default step or style).
-function writeMap(map, home, starting, step, style, selection, speakerBar, volume) {
+// step, style, selection, speakerBar, volume ({ style, hdrDim }) and counter are kept as they were in the file unless one is given ('' for the default step or style).
+function writeMap(map, home, starting, step, style, selection, speakerBar, volume, counter) {
   levelBar.forgetStyle();
   if (step === undefined) step = readStoredBrightnessStep();
   if (style === undefined) style = readStoredBarStyle();
   if (selection === undefined) selection = readRemoteSelection();
   if (speakerBar === undefined) speakerBar = readStoredSpeakerBar();
   if (volume === undefined) volume = readStoredVolume();
+  if (counter === undefined) counter = readStoredCounter();
   if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar &&
-      !volume.style && volume.hdrDim) {
+      !volume.style && volume.hdrDim && !counter) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     appSwitcher.configure({});
     return;
@@ -1088,6 +1130,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (speakerBar) j.speakerVolumeBar = true;
   if (volume.style) j.volumeStyle = volume.style;
   if (!volume.hdrDim) j.volumeHdrDim = false;
+  if (counter) j.frameCounter = counter;
   fs.writeFileSync(mapFile(), JSON.stringify(j, null, 2) + '\n', 'utf8');
   appSwitcher.configure(map);
 }
@@ -1126,6 +1169,7 @@ function filterSource() {
     'var glasshouseChannelCodes = {};',
     'var glasshousePiccapRun = 0;',
     voiceCard.filterSource(serverPort, INPUT_BAR),
+    frameCounter.filterSource(serverPort),
     '',
     '// Key code by name; a name this firmware lacks is left out.',
     'function glasshouseKeyCodes() {',
@@ -1161,6 +1205,7 @@ function filterSource() {
     '        glasshouseStarting = typeof value.starting === "string" ? value.starting : "";',
     levelBar.filterConfig(),
     voiceCard.filterConfig(),
+    frameCounter.filterConfig(),
     '        glasshouseBrightnessServer = value.serverHolds === true;',
     '        glasshouseBrightnessStep = typeof value.brightnessStep === "number" && value.brightnessStep >= 1 ? value.brightnessStep : ' + BRIGHTNESS_DEFAULT_STEP + ';',
     '    } catch (e) {',
@@ -1580,6 +1625,7 @@ function writeKeys(map, cb, home, starting) {
   if (speakerBarOn()) value.speakerBar = true;
   if (volumeDisplayOn()) value.volumeStyle = volumeStyle();
   if (!readStoredVolume().hdrDim) value.volumeHdrDim = false;
+  if (counterOn()) value.frameCounter = readStoredCounter();
   if (serverHolds()) value.serverHolds = true;
   if (Object.keys(value.keys).some(function (k) { return value.keys[k] === HA_VOICE; })) {
     value.voiceLabels = {
@@ -1686,7 +1732,7 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn() && !volumeDisplayOn()) {
+    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn() && !volumeDisplayOn() && !counterOn()) {
       followScreenshotKeys(map);
       return applyFilterTable(function () { cb(true); });
     }
@@ -3935,6 +3981,8 @@ module.exports = {
   keyAction: keyAction,
   HA_VOICE: HA_VOICE,
   setVolumeHdrDim: setVolumeHdrDim,
+  getFrameCounter: getFrameCounter,
+  setFrameCounter: setFrameCounter,
   volumeDisplayOn: volumeDisplayOn,
   speakerBarOn: speakerBarOn,
   speakerOverlayOn: speakerOverlayOn,
