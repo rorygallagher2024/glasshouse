@@ -1054,7 +1054,7 @@ step('a tile opens from the list in memory however old, and reads the inputs fir
       home.open({ kind: 'dev', id: 'hdmi1' }, function (r2) {
         assert.ok(r2.ok, r2.error);
         assert.strictEqual(order[0], 'launch', 'the switch comes before any read');
-        done();
+        catalogueAfterRead(function () { done(); });
       });
     });
   });
