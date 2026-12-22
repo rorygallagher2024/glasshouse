@@ -5363,5 +5363,16 @@
  "srv.lgs.soundOutput.tvSpeakerWowCast": {"from": "TV Speaker + WOWCAST", "text": "Tv-luidspreker + WOWCAST"},
  "srv.lgs.soundOutput.wowCastPair": {"from": "Pair a soundbar in LG’s Sound Out settings.", "text": "Koppel een soundbar in de geluidsuitvoerinstellingen van LG."},
  "srv.lgs.soundOutput.wowCastUnavailable": {"from": "The TV reports that WOWCAST is unavailable.", "text": "De tv meldt dat WOWCAST niet beschikbaar is."},
- "audio.wowCastUnavailable": {"from": "LG WOWCAST unavailable:", "text": "LG WOWCAST is niet beschikbaar:"}
+ "audio.wowCastUnavailable": {"from": "LG WOWCAST unavailable:", "text": "LG WOWCAST is niet beschikbaar:"},
+ "home.tv.fromSatellite": {"text": "Satelliet", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Antenne", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Kabel", "from": "Cable"},
+ "home.tv.fromTv": {"text": "Live-tv", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "Tv-gids", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "Programma’s verschijnen zodra de tv een minuut op een tv-zender heeft gestaan", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "LG’s Live-tv heeft deze zender niet geopend", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, {n} zenders", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "De eigen zenders van deze tv", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Zet de satelliet-, antenne- of kabelzenders die op deze tv zijn ingesteld in de gids bij je andere zenders. OK opent een zender in LG’s Live-tv.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "De zenders die op deze tv zijn ingesteld, met de eigen nummers van de tv", "from": "The channels tuned on this TV, with its own numbers"}
 }

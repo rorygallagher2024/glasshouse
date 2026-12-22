@@ -1898,7 +1898,8 @@ G3 in the UK.
   in UTC as `"2026,10,17,13,40,00"` and `localStartTime`/`localEndTime` in the
   TV's zone, once a channel has been tuned since the TV started; before that it
   has no programme. `tv/getChannelProgramInfo` and `iepg/getEventList` returned
-  empty programme lists throughout.
+  empty programme lists throughout; `getEventList` had been asked with
+  `channelId` as a string, and answers when it is a list (next section).
 - With the tuner's channels in use, the call can still answer with no
   programme for one of them for minutes: BBC One gave none from about 19:24 to
   19:33 on 26 November 2026 (office G3), on two builds of Glasshouse alike,
@@ -1908,6 +1909,35 @@ G3 in the UK.
 - `com.webos.service.utp.boot/getLastChannelId` names the channel Live TV is
   on, including one reached with the remote's Channel Up within Live TV, which
   changes nothing in sam's foreground. Measured on 18 October 2026.
+
+## The tuner's listings for many channels (B8, C2)
+
+Measured on 22 December 2026 on an OLED65B8SLC (webOS 4.4.3, 146 satellite
+channels) and an OLED42C24LA (webOS 9.2.2, five terrestrial ones):
+
+- `com.webos.service.iepg/getEventList { "dataType": 0, "sort": 0,
+  "localStartTime": "2026,12,22,12,00,00", "localEndTime": "...",
+  "channelId": ["<id>", ...] }` answers with `programList`: `programName`,
+  `description`, `startTime` and `endTime` in UTC, `localStartTime`, and
+  `signalChannelId`, which is the last three numbers of the channel's
+  `channelId` (`2050_6943_2` of `7_141_101_101_2050_6943_2`). `channelId` in
+  the answer is empty. A programme already on at the start is included.
+- Eight channels for six hours took 0.28 s and 108 KB on the B8; all 146 took
+  11.5 s.
+- After a restart there are none until a channel has been tuned; they then
+  fill over about a minute.
+- **Do not call `iepg/getSearchEventList` with guessed parameters.** On the B8 it
+  made the listings service restart (`Message status unknown`, then `iEPG
+  service is initializing`). It came back by itself.
+- `tv/getChannelList` gives each channel's logo as a file in `imgUrl`:
+  `/mnt/lg/cmn_data/channel_logo/` on webOS 4, `/tmp/gibbips/logo/` on webOS 9.
+  On the C2 that folder was empty, so none of the five files named was there.
+- LG's guide is `com.webos.app.livemenu` on both; `com.webos.app.tvguide` does
+  not exist on the B8.
+- A web page can play a tuner channel: `<source type="service/webos-broadcast"
+  src="tv://<channelId>">` in the Glasshouse IPTV app on the B8. The page says
+  it plays after 30 to 180 ms, and sound started after 1.2 to 1.7 s.
+  `service/webos-broadcast-preview` gives a source error there.
 
 ## IP channels and the channel on now (50NANO816PA, webOS 6.5.3)
 

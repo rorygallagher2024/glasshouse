@@ -5326,5 +5326,16 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Nyt soi (kello ja radio)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Vastaanottaa viestejä Home Assistantilta"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Anna myös tunnus, kun vaihdat Home Assistantin osoitteen."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Avaa hallintapaneeli puhelimella tai tietokoneella tehdäksesi tämän."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Avaa hallintapaneeli puhelimella tai tietokoneella tehdäksesi tämän."},
+ "home.tv.fromSatellite": {"text": "Satelliitti", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Antenni", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Kaapeli", "from": "Cable"},
+ "home.tv.fromTv": {"text": "Live-TV", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "TV-opas", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "Ohjelmatiedot tulevat, kun televisio on ollut minuutin TV-kanavalla", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "LG:n Live-TV ei avannut tätä kanavaa", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, {n} kanavaa", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "Tämän television omat kanavat", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Lisää tähän televisioon viritetyt satelliitti-, antenni- tai kaapelikanavat oppaaseen muiden kanavien rinnalle. OK avaa kanavan LG:n Live-TV:ssä.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "Tähän televisioon viritetyt kanavat sen omilla numeroilla", "from": "The channels tuned on this TV, with its own numbers"}
 }

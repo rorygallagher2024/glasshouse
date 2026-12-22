@@ -323,6 +323,24 @@ the server logged for a minute, MQTT connected and no dashboard open:
 - An open dashboard page is far more work than all of this. The Picture tab in a
   visible browser tab made about 80 calls a minute on the B8.
 
+## Glasshouse's guide and LG's
+
+The results and how they were measured are on [Performance](../performance.md#tv-guide),
+the page for comparisons with LG's software. Add a new comparison there, with
+LG's figure from the same TV and session, also where LG's is quicker.
+
+- LG's guide is `com.webos.app.livemenu`; Glasshouse's is `com.tvweb.iptv` with
+  `{"glasshouse":"guide"}`. Close LG's with `closeByAppId` before going back to
+  Live TV: launched again while it is open, it closes.
+- The TV keeps a checkpoint of LG's guide (`cr_zygote`, `criu`) and restores it,
+  so it does not start from nothing even after its process has gone.
+- Processor time is the difference in `/proc/<pid>/stat` for `livemenu`, `criu`,
+  `iepg`, surface-manager, WebAppMgr and the server. Memory is Pss and SwapPss
+  from the guide process's `smaps`.
+- On the C2 the page of Glasshouse's guide starts about 0.35 s after the launch,
+  and its own scripts take about 0.19 s. The rest is the browser parsing,
+  laying out and drawing it.
+
 ## What the server does for each request
 
 Measured with `/proc/<pid>/stat` over 80 requests each, from the TV itself, on

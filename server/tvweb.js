@@ -1975,7 +1975,14 @@ function onReminderAnswer(ev) {
   if (!ev || ev.id !== REMINDER_ASK) return false;
   var r = reminderAsked;
   reminderAsked = null;
-  if (r && ev.event_type === 'answer' && ev.choice === 'watch' && glasshouseHome) {
+  if (r && ev.event_type === 'answer' && ev.choice === 'watch' && r.pl === iptv.tunerId) {
+    // One of the TV's own channels: LG's Live TV. One locked with the PIN is opened from the guide, which asks for it.
+    iptv.openTuner(r.key, '', function (res) {
+      if (res && res.ok) return;
+      if (res && res.error === 'pin' && glasshouseHome) return glasshouseHome.openInternetTv(function () {});
+      console.error('iptv: reminder could not open ' + r.id + ': ' + ((res && res.error) || 'no answer'));
+    });
+  } else if (r && ev.event_type === 'answer' && ev.choice === 'watch' && glasshouseHome) {
     glasshouseHome.playChannel(r.pl, r.key, function (res) {
       if (!res || !res.ok) console.error('iptv: reminder could not play ' + r.id + ': ' + ((res && res.error) || 'no answer'));
     });
@@ -2012,6 +2019,8 @@ function startGlasshouseHome() {
     },
     version: TVWEB_VERSION,
     luna: luna,
+    // The TV's own channels in the IPTV guide: the versions their listings are known on, or are between.
+    tunerSupported: function () { return /^(4|5|6|7|8|9|10)\./.test(String(telemetry.detectWebosVersion() || '')); },
     Subscription: lunaTransport.Subscription,
     busSubscribe: lunaTransport.busSubscribe,
     onChange: function () { iptvLineupChanged(); },

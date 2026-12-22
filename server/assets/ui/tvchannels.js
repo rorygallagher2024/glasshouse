@@ -130,7 +130,7 @@ async function tvmLoadGroups() {
  * (a group just added has no channels until the select job has run).
  */
 async function tvmLoadLineup() {
-  try { tvm.lineup = await homeGet('/api/iptv/lineup'); } catch (e) { tvm.lineup = null; }
+  try { tvm.lineup = iptvNameTuner(await homeGet('/api/iptv/lineup')); } catch (e) { tvm.lineup = null; }
   clearTimeout(tvm.poll);
   const waiting = tvm.lineup && (tvm.lineup.sections.some(s => s.state === 'pending') || tvm.lineup.channels.some(c => c.pending));
   if (waiting && tvm.open) {
@@ -1005,6 +1005,7 @@ function tvmTakeOutGroup(group) {
 
 function tvmSectionTitle(s) {
   if (s.name) return s.name;
+  if (s.tuner) return s.group;
   if (s.kind === 'group') return s.group ? tvmGroupLabel(s.group) : t('home.tv.ungrouped', 'Channels');
   return t('home.tv.myChannels', 'My channels');
 }
@@ -1017,7 +1018,7 @@ function tvmSectionNote(s) {
     if (s.cut === 'lineup') pickParts.push(s.count ? t('home.tvm.secCutLineup', 'trimmed (lineup full)') : t('home.tvm.secCutLineupEmpty', 'not on the TV (lineup full)'));
     return pickParts.join(', ');
   }
-  const parts = [t('home.tvm.secGroup', 'Follows {name}’s group', { name: s.playlist || '' })];
+  const parts = [s.tuner ? t('home.tvm.secTuner', 'The channels tuned on this TV, with its own numbers') : t('home.tvm.secGroup', 'Follows {name}’s group', { name: s.playlist || '' })];
   if (s.except) parts.push(t('home.tvm.secExcept', '{n} taken out', { n: s.except }));
   if (s.cut === 'lineup') parts.push(s.count ? t('home.tvm.secCutLineup', 'trimmed (lineup full)') : t('home.tvm.secCutLineupEmpty', 'not on the TV (lineup full)'));
   else if (s.cut) parts.push(t('home.tvm.secCutGroup', 'only its first {n}', { n: (tvm.lineup && tvm.lineup.maxGroup ? tvm.lineup.maxGroup : 2000).toLocaleString() }));
@@ -1120,6 +1121,7 @@ function renderTvmLineup() {
         <div class="tvm-spine">${fromEdit
           ? `<input class="tvm-input tvm-from num" id="tvm-from" type="number" min="1" max="9999" value="${esc(s.from || s.start)}" aria-label="${esc(t('home.tvm.startAt', 'Numbers start at'))}"
               onkeydown="if(event.key==='Enter')tvmSetFrom(${tvmArg(s.id)}, this.value)" onblur="tvmSetFrom(${tvmArg(s.id)}, this.value)">`
+          : s.tuner ? `<span class="tvm-range num">${tvmRange(s)}</span>`
           : `<button type="button" class="tvm-range num${s.from ? ' set' : ''}" ${usable} title="${esc(t('home.tvm.startAtTip', 'Choose the number this section starts at'))}"
               onclick="tvmStartEdit('from', ${tvmArg(s.id)})">${tvmRange(s)}</button>`}</div>
         <div class="tvm-sec-main">

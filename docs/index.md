@@ -228,6 +228,8 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
 </div>
 
+See [Performance](performance.md) for how it compares with LG's own software.
+
 ---
 
 ## Disclaimer

@@ -2008,6 +2008,10 @@ function tvEdit(body, note, then) {
 }
 
 function tvSectionTitle(sec) {
+  if (sec.tuner && !sec.name) {
+    return sec.tuner === 'satellite' ? t('home.tv.fromSatellite', 'Satellite') : sec.tuner === 'aerial' ? t('home.tv.fromAerial', 'Aerial')
+      : sec.tuner === 'cable' ? t('home.tv.fromCable', 'Cable') : t('home.tv.fromTv', 'Live TV');
+  }
   return sec.name || (sec.kind === 'group' ? window.TVWebIptvNames.tidyGroup(sec.group) : t('tv.iptv.single', 'Added one by one'));
 }
 
@@ -2039,7 +2043,7 @@ function tvLineupRows() {
     r.push({ label: range + '  ' + tvSectionTitle(sec),
              value: sec.state === 'pending' ? t('tv.tvm.reading', 'Being read') : t('home.tv.channels', '{n} channels', { n: sec.count }),
              act: 'tvSection', key: sec.id, press: t('tv.tvm.sectionPress', 'Press OK to open the section'),
-             hint: sec.kind === 'group' ? t('tv.tvm.groupHint', 'The whole of {group}, as the provider changes it.', { group: tvSectionTitle(sec) }) : t('tv.tvm.pickHint', 'Channels picked one by one.') });
+             hint: sec.tuner ? t('home.tvm.secTuner', 'The channels tuned on this TV, with its own numbers') : sec.kind === 'group' ? t('tv.tvm.groupHint', 'The whole of {group}, as the provider changes it.', { group: tvSectionTitle(sec) }) : t('tv.tvm.pickHint', 'Channels picked one by one.') });
   });
   return r;
 }
@@ -2053,13 +2057,13 @@ function tvSectionRows() {
   var next = sec.from ? Math.floor(sec.from / 100) * 100 + 101 : Math.floor(sec.start / 100) * 100 + 101;
   if (next > 9901) next = 0;
   r.push(head(tvSectionTitle(sec)));
-  r.push({ label: t('tv.tvm.startAt', 'Numbers start at'), value: sec.from ? String(sec.from) : t('tv.tvm.followOn', 'Follows on, at {n}', { n: sec.start }),
+  if (!sec.tuner) r.push({ label: t('tv.tvm.startAt', 'Numbers start at'), value: sec.from ? String(sec.from) : t('tv.tvm.followOn', 'Follows on, at {n}', { n: sec.start }),
            act: 'tvFrom', next: next, press: next ? t('tv.tvm.fromPress', 'Press OK to start at {n}', { n: next }) : t('tv.tvm.followPress', 'Press OK to follow on from the section before'),
            hint: t('tv.tvm.fromHint', 'A section can start at a number of its own, as 101 Entertainment and 401 Sport do on a broadcaster’s guide. Any number can be typed on the browser dashboard.') });
   if (si > 0) r.push({ label: t('home.tvm.secUp', 'Move the section up'), value: '', act: 'tvMoveSection', to: si - 1, press: t('tv.tvm.movePress', 'Press OK to move it') });
   if (si < lu.sections.length - 1) r.push({ label: t('home.tvm.secDown', 'Move the section down'), value: '', act: 'tvMoveSection', to: si + 1, press: t('tv.tvm.movePress', 'Press OK to move it') });
   r.push({ label: t('home.tvm.removeSection', 'Remove the section'), value: '', act: 'tvRemoveSection', key: sec.id, press: t('tv.tvm.removePress', 'Press OK twice to remove it'),
-           hint: sec.kind === 'group' ? t('tv.tvm.removeGroupHint', 'Its channels leave the lineup; the group stays on the provider’s list to add again.') : t('tv.tvm.removePickHint', 'Its channels leave the lineup.') });
+           hint: sec.kind === 'group' && !sec.tuner ? t('tv.tvm.removeGroupHint', 'Its channels leave the lineup; the group stays on the provider’s list to add again.') : t('tv.tvm.removePickHint', 'Its channels leave the lineup.') });
   return r;
 }
 

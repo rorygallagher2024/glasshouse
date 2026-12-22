@@ -5197,5 +5197,16 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "En reproducción (reloj y radio)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Recibir mensajes de Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Introduce también el token al cambiar la dirección de Home Assistant."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Abre el panel en un teléfono o un ordenador para hacer esto."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Abre el panel en un teléfono o un ordenador para hacer esto."},
+ "home.tv.fromSatellite": {"text": "Satélite", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Antena", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Cable", "from": "Cable"},
+ "home.tv.fromTv": {"text": "TV en directo", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "Guía de TV", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "La programación aparece cuando el televisor lleva un minuto en un canal de TV", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "La TV en directo de LG no abrió este canal", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, {n} canales", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "Canales propios de este televisor", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Pone en la guía los canales de satélite, antena o cable sintonizados en este televisor junto con sus otros canales. OK abre el canal en la TV en directo de LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "Los canales sintonizados en este televisor, con sus propios números", "from": "The channels tuned on this TV, with its own numbers"}
 }

@@ -5197,5 +5197,16 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "قيد التشغيل (الساعة والراديو)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "استقبال الرسائل من Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "أدخل الرمز أيضًا عند تغيير عنوان Home Assistant."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "افتح لوحة التحكم على هاتف أو كمبيوتر للقيام بذلك."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "افتح لوحة التحكم على هاتف أو كمبيوتر للقيام بذلك."},
+ "home.tv.fromSatellite": {"text": "قمر صناعي", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "هوائي", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "كابل", "from": "Cable"},
+ "home.tv.fromTv": {"text": "التلفزيون المباشر", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "دليل التلفزيون", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "تظهر البرامج بعد بقاء التلفزيون على قناة تلفزيونية لمدة دقيقة", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "لم يفتح التلفزيون المباشر من LG هذه القناة", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}، {n} قناة", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "قنوات هذا التلفزيون", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "يضع قنوات القمر الصناعي أو الهوائي أو الكابل المضبوطة على هذا التلفزيون في الدليل مع قنواتك الأخرى. الضغط على OK يفتح القناة في التلفزيون المباشر من LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "القنوات المضبوطة على هذا التلفزيون، بأرقامها فيه", "from": "The channels tuned on this TV, with its own numbers"}
 }

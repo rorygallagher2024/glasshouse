@@ -18,7 +18,7 @@ Keeping Glasshouse lightweight matters more than completing this list. A shortcu
 ## More of the everyday TV experience
 
 * **Consistent startup and app exits.** Investigate where LG Home appears unexpectedly on wake, after closing an app or when a device disconnects. Return to the owner's chosen launcher or input where possible.
-* **One programme guide.** Explore browsing tuner channels, IPTV and radio together, with shared favourites, channel controls and programme information.
+* **One programme guide.** The TV's own channels are in the guide beside IPTV and radio. Next: play them in Glasshouse, and join a channel that comes both ways into one row.
 * **Local search.** Find an app, input, channel, programme or setting from any launcher. Start with information already on the TV.
 * **Devices behind a receiver.** Make [devices that share one HDMI input](https://github.com/rorygallagher2024/glasshouse/issues/1420) easier to identify and switch between.
 * **More from profiles.** Picture profiles can be applied by hand, at a time of day or from Home Assistant. Explore adding sound, such as headphones late at night, and applying a profile when a particular app or input opens.

@@ -5197,5 +5197,16 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Em reprodução (relógio e rádio)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Receber mensagens do Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Introduza também o token ao alterar o endereço do Home Assistant."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Abra o painel num telemóvel ou computador para fazer isto."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Abra o painel num telemóvel ou computador para fazer isto."},
+ "home.tv.fromSatellite": {"text": "Satélite", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Antena", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Cabo", "from": "Cable"},
+ "home.tv.fromTv": {"text": "TV em direto", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "Guia de TV", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "A programação aparece depois de a TV estar um minuto num canal de TV", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "A TV em direto da LG não abriu este canal", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, {n} canais", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "Os canais desta TV", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Coloca no guia os canais de satélite, antena ou cabo sintonizados nesta TV junto com os seus outros canais. OK abre o canal na TV em direto da LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "Os canais sintonizados nesta TV, com os números dela", "from": "The channels tuned on this TV, with its own numbers"}
 }

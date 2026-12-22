@@ -5350,5 +5350,16 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Most játszott (óra és rádió)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Üzenetek fogadása a Home Assistanttól"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "A Home Assistant címének módosításakor add meg a tokent is."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Ehhez nyisd meg az irányítópultot telefonon vagy számítógépen."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Ehhez nyisd meg az irányítópultot telefonon vagy számítógépen."},
+ "home.tv.fromSatellite": {"text": "Műhold", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Antenna", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Kábel", "from": "Cable"},
+ "home.tv.fromTv": {"text": "Élő TV", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "TV-műsorújság", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "A műsorok akkor jelennek meg, ha a TV egy percig TV-csatornán volt", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "Az LG élő TV nem nyitotta meg ezt a csatornát", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, {n} csatorna", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "A TV saját csatornái", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "A TV-n behangolt műholdas, antennás vagy kábeles csatornákat a többi csatornája mellé teszi a műsorújságban. Az OK az LG élő TV-ben nyitja meg a csatornát.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "A TV-n behangolt csatornák, a TV saját számaival", "from": "The channels tuned on this TV, with its own numbers"}
 }

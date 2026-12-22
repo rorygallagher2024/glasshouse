@@ -5351,5 +5351,16 @@
  "audio.wowCastUnavailable": {"text": "LG WOWCAST nepasiekiama:", "from": "LG WOWCAST unavailable:"},
  "srv.lgs.soundOutput.wowCastPair": {"text": "Susiekite garso juostą LG garso išvesties nustatymuose.", "from": "Pair a soundbar in LG’s Sound Out settings."},
  "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Televizorius praneša, kad WOWCAST nepasiekiama.", "from": "The TV reports that WOWCAST is unavailable."},
- "tv.audio.outputSelected": {"text": "Pasirinkta", "from": "Selected"}
+ "tv.audio.outputSelected": {"text": "Pasirinkta", "from": "Selected"},
+ "home.tv.fromSatellite": {"text": "Palydovas", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Antena", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Kabelinė", "from": "Cable"},
+ "home.tv.fromTv": {"text": "Tiesioginė TV", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "TV programa", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "Programa atsiranda televizoriui minutę pabuvus TV kanale", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "LG tiesioginė TV neatidarė šio kanalo", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, kanalų: {n}", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "Šio televizoriaus kanalai", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Prideda šiame televizoriuje nustatytus palydovinius, antenos ar kabelinius kanalus prie kitų kanalų programoje. OK atidaro kanalą LG tiesioginėje TV.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "Šiame televizoriuje nustatyti kanalai su jo numeriais", "from": "The channels tuned on this TV, with its own numbers"}
 }
