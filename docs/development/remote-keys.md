@@ -10,40 +10,41 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 
 | Remote tab key | webOS 4–10 | webOS 11 | Home Assistant | Remotes |
 | :------------- | :--------- | :------- | :------------- | :------ |
-| Netflix | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
-| Prime Video | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
-| Disney+ | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N |
-| LG Channels | yes | yes (where listed) | yes | MR26GA, MR26GC, MR25GA, MR23 |
+| Netflix | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Prime Video | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Disney+ | yes | yes (where listed) | yes | MR26GABR, MR26GC, MR25GA, MR23, MR22N |
+| LG Channels | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23 |
 | Rakuten TV | yes | yes (where listed) | yes | MR25GA, MR23, MR22N |
 | Movies | yes | yes (where listed) | yes | MR20 |
 | Hulu | yes | yes (where listed) | – | – |
 | BBC iPlayer | yes | yes (where listed) | – | – |
 | Freeview Play | yes | yes (where listed) | – | – |
 | Sling TV | yes | yes (where listed) | – | – |
-| Globoplay | yes | yes (where listed) | – | – |
+| Globoplay | yes | yes (where listed) | – | MR26GABR |
 | Shahid | yes | yes (where listed) | – | – |
 | Ivi | yes | yes (where listed) | – | MR26GA |
 | Okko | yes | yes (where listed) | – | MR26GA |
 | Kinopoisk | yes | yes (where listed) | – | – |
 | LG Shop | yes | yes (where listed) | – | MR26GA |
 | Stan | – | yes (where listed) | – | MR26GC |
-| YouTube | – | yes (where listed) | – | MR26GC |
+| YouTube | – | yes (where listed) | – | MR26GABR, MR26GC |
 | VK Video | – | yes (where listed) | – | MR26GA |
 | Premier | – | yes (where listed) | – | MR26GA |
 | Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR23, MR22N |
 | Google Assistant | yes | yes (where listed) | yes | MR22N |
 | Yandex Alice | yes | yes (where listed) | – | – |
-| Microphone | yes | yes (where listed) | yes | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Microphone | yes | yes (where listed) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Apps | yes | yes (where listed) | – | – |
-| Home Hub | yes (key table checked) | yes | – | MR26GA, MR26GC, MR25GA |
-| AI | – | yes (turns off voice) | – | MR26GA, MR26GC, MR25GA, MR23 |
-| ? button | yes | yes | – | MR26GA, MR26GC, MR25GA |
-| ? button, held | – | yes | – | MR26GA, MR26GC, MR25GA |
-| 123 button | yes (incl. webOS 4) | – | – | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Home Hub | yes (key table checked) | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
+| AI | – | yes (turns off voice) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23 |
+| ? button | yes | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
+| ? button, held | – | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA |
+| 123 button | yes (incl. webOS 4) | – | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Text | yes (incl. webOS 4) | – | – | MR18 |
 | T.Opt | yes (incl. webOS 4) | – | – | MR18 |
 | Live Zoom | yes (incl. webOS 4) | – | – | MR18 |
 | AD | yes (incl. webOS 4) | – | – | – |
+| List / Guide | yes (incl. webOS 4) | – | – | – |
 | 1 | yes | – | – | MR23, MR22N, MR20, MR18 |
 | 2 | yes | – | – | MR23, MR22N, MR20, MR18 |
 | 3 | yes | – | – | MR23, MR22N, MR20, MR18 |
@@ -54,10 +55,12 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | 8 | yes | – | – | MR23, MR22N, MR20, MR18 |
 | 9 | yes | – | – | MR23, MR22N, MR20, MR18 |
 | 0 | yes | – | – | MR23, MR22N, MR20, MR18 |
-| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
-| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
-| Guide | yes | yes | – | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Recent | yes | – | – | – |
+| Guide | yes | yes | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Input | yes | yes (key handler patch) | – | MR23, MR22N, MR20, MR18 |
+| Settings | yes | yes (where listed) | – | MR26GA, MR26GABR, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | TV | yes | yes (where listed) | – | – |
 | Search | yes | yes (where listed) | – | – |
 | Info | yes | yes (where listed) | – | – |
@@ -132,6 +135,7 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `textoption` | `IR_KEY_TEXTOPTION` | 788 (780) | `Key_webOS_TextOption` | – | – |
 | `livezoom` | `IR_KEY_LIVE_ZOOM` | 1035 (1027) | `Key_webOS_LiveZoom` | – | – |
 | `ad` | `IR_KEY_AD` | 837 (829) | `Key_webOS_AudioDescription` | – | – |
+| `programlist` | `IR_KEY_PRLIST` | 795 (787) | `Key_webOS_ProgramList` | – | – |
 | `num1` | – | – | `Key_1` | – | – |
 | `num2` | – | – | `Key_2` | – | – |
 | `num3` | – | – | `Key_3` | – | – |
@@ -144,8 +148,10 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `num0` | – | – | `Key_0` | – | – |
 | `channelup` | `IR_KEY_CH_UP` | 410 (402) | `Key_webOS_ChannelUp` | `KEY_CHANNELUP` | key handler (`lib/guidepatch`), or observed evdev press |
 | `channeldown` | `IR_KEY_CH_DOWN` | 411 (403) | `Key_webOS_ChannelDown` | `KEY_CHANNELDOWN` | key handler (`lib/guidepatch`), or observed evdev press |
+| `recent` | – | – | `Key_webOS_Recent` | – | – |
 | `guide` | `IR_KEY_GUIDE` | 370 (362) | `Key_webOS_TVGuide` | `KEY_GUIDE` | key action `tvGuide` |
 | `input` | `IR_KEY_TV_VIDEO` | 249 (241) | `Key_webOS_InputSource` | – | key handler (`lib/guidepatch`) |
+| `settings` | `IR_KEY_MENU` | 147 (139) | `Key_webOS_Settings` | – | `mapping_info` |
 | `livetv` | `IR_KEY_TV` | 385 (377) | `Key_webOS_InputTV` | – | `mapping_info` |
 | `search` | `IR_KEY_SEARCH` | 225 (217) | `Key_Search` | – | `mapping_info` |
 | `info` | `IR_KEY_INFO` | 366 (358) | `Key_webOS_Info` | – | `mapping_info` |

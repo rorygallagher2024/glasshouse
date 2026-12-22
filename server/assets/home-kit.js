@@ -4,7 +4,8 @@
  * The heartbeat: every 5 s the page tells the server it is up. A launcher
  * that stops sending it, or never loads, gives LG's Home its place back, as
  * Glasshouse Home's own view does. The reply also says when another launcher
- * has been chosen or uploaded, and the page reloads into it.
+ * has been chosen or uploaded, and the page reloads into it. onBeat hands a
+ * launcher the reply's readings, so it never needs a heartbeat of its own.
  *
  * window.Glasshouse, for the launcher's own script. Its calls are the ones
  * docs/development/WRITING-LAUNCHERS.md describes, and stay as they are
@@ -24,6 +25,11 @@
   var coveredFns = [];
   var lists = null;
   var changedFns = [];
+  var beatFns = [];
+  // undefined until the launcher calls setIptv: only then does the heartbeat say.
+  var iptvShowing;
+  var beatTimer = null, beating = false, beatAgain = false;
+  var settingsSeen = null, storeFns = [];
 
   function request(method, url, body, cb) {
     var x = new XMLHttpRequest();
@@ -84,10 +90,48 @@
     }
   }
 
+  // The readings a launcher may rely on, in the shape WRITING-LAUNCHERS.md gives.
+  function beatView(r) {
+    var w = r.weather;
+    var lines = [];
+    for (var i = 0; i < (r.info || []).length; i++) {
+      var l = r.info[i] || {};
+      lines.push({ icon: l.icon || '', label: l.label || '',
+        value: l.value !== undefined ? String(l.value) : l.v !== undefined ? String(l.v) : '',
+        unit: l.unit || '', before: l.before || '' });
+    }
+    var board = null;
+    if (r.board) {
+      board = { title: r.board.title || '', lines: [] };
+      for (var j = 0; j < (r.board.lines || []).length; j++) {
+        var b = r.board.lines[j] || {};
+        board.lines.push({ icon: b.icon || '', label: b.label || '', value: b.value || '' });
+      }
+    }
+    var rb = r.remoteBattery;
+    return {
+      covered: !!r.covered,
+      saver: !!r.saver,
+      screenOff: !!r.screenOff,
+      weather: w ? { condition: w.condition || '', temp: w.temp, city: w.city || '' } : null,
+      info: lines,
+      board: board,
+      news: (r.news || []).slice(0),
+      remoteBattery: rb ? { level: typeof rb.level === 'number' ? rb.level : null, step: rb.step || null, low: !!rb.low } : null
+    };
+  }
+
   function beat() {
+    clearTimeout(beatTimer);
+    beatTimer = null;
+    if (beating) { beatAgain = true; return; }
+    beating = true;
     var body = { focused: document.hasFocus(), visible: document.visibilityState || '' };
+    if (typeof iptvShowing === 'boolean') body.iptv = iptvShowing;
     request('POST', '/api/home/beat', body, function (err, r) {
-      setTimeout(beat, BEAT_MS);
+      beating = false;
+      if (beatAgain) { beatAgain = false; beat(); }
+      else beatTimer = setTimeout(beat, BEAT_MS);
       if (err || !r) return;
       if (launcher === null) launcher = r.launcher || '';
       else if ((r.launcher || '') !== launcher) {
@@ -106,15 +150,50 @@
         }
       }
       lists = r.layoutVersion;
+      // The owner changed the launcher's settings on the dashboard: read the store again.
+      if (settingsSeen !== null && (r.launcherSettings || '') !== settingsSeen) {
+        store = null;
+        loadStore(function (err) {
+          if (err) return;
+          for (var sf = 0; sf < storeFns.length; sf++) {
+            try { storeFns[sf](); } catch (e) {}
+          }
+        });
+      }
+      settingsSeen = r.launcherSettings || '';
       coveredSince = r.covered && !r.saver ? (coveredSince || new Date().getTime()) : 0;
-      if (r.standalone && coveredSince && new Date().getTime() - coveredSince > CLOSE_BEHIND_MS) window.close();
+      if (r.standalone && coveredSince && new Date().getTime() - coveredSince > CLOSE_BEHIND_MS) return window.close();
+      if (beatFns.length) {
+        var view = beatView(r);
+        for (var k = 0; k < beatFns.length; k++) {
+          try { beatFns[k](view); } catch (e) {}
+        }
+      }
     });
   }
 
   var KINDS = { app: 'app', input: 'dev', channel: 'ch' };
+  var LAYOUT_KINDS = { app: 'app', input: 'dev' };
+
+  // The IPTV lineup as iptv.channels() gives it: missing channels left out,
+  // and no lineup at all (Glasshouse without IPTV) an empty one.
+  function iptvLineup(cb) {
+    request('GET', '/api/iptv/lineup', null, function (err, r) {
+      if (err) return r && r.error === 'not found' ? cb(null, { channels: [], favourites: [] }) : cb(err, null);
+      var list = [];
+      for (var i = 0; i < (r.channels || []).length; i++) {
+        var c = r.channels[i];
+        if (!c || c.missing) continue;
+        list.push({ id: c.id, number: c.number || '', title: c.name || '', group: c.group || '', logo: c.logo || null,
+          favourite: c.fav === true, radio: c.radio === true, locked: c.locked === true,
+          playable: !c.unplayable && !c.pending });
+      }
+      cb(null, { channels: list, favourites: r.favourites || [] });
+    });
+  }
 
   /** @type {any} */ (window).Glasshouse = {
-    version: 4,
+    version: 7,
 
     onWheel: function (fn) {
       wheelHandler = typeof fn === 'function' ? fn : null;
@@ -181,11 +260,76 @@
       });
     },
 
-    // kind: 'app', 'input' or 'channel', with an id from catalogue() or channels().
+    /*
+     * Hide or show one app or input in Glasshouse Home's shared layout, so the
+     * launcher and the dashboard's Home tab stay in step. kind: 'app' or 'input'.
+     */
+    setHidden: function (kind, id, hidden, cb) {
+      cb = done(cb);
+      if (!LAYOUT_KINDS[kind]) return cb(new Error('kind must be app or input'));
+      var key = id == null ? '' : String(id);
+      if (!key) return cb(new Error('id is required'));
+      request('POST', '/api/home/hidden', { kind: LAYOUT_KINDS[kind], id: key, hidden: !!hidden }, function (err) { cb(err || null); });
+    },
+
+    /*
+     * Arrange apps or inputs in Glasshouse Home's shared layout and switch that
+     * row to custom order ("Your order" on the dashboard). kind: 'app' or 'input'.
+     */
+    setOrder: function (kind, ids, cb) {
+      cb = done(cb);
+      if (!LAYOUT_KINDS[kind]) return cb(new Error('kind must be app or input'));
+      if (!Array.isArray(ids)) return cb(new Error('ids must be an array'));
+      var row = LAYOUT_KINDS[kind], list = [], i;
+      for (i = 0; i < ids.length; i++) {
+        if (typeof ids[i] === 'string' && ids[i]) list.push(ids[i]);
+      }
+      var order = {}, sort = {};
+      order[row] = list;
+      sort[row] = 'custom';
+      request('POST', '/api/home/layout', { order: order, sort: sort }, function (err) { cb(err || null); });
+    },
+
+    /*
+     * kind: 'app', 'input' or 'channel', with an id from catalogue() or
+     * channels(), or 'iptv' with one from iptv.channels(). An IPTV channel
+     * plays in the Glasshouse IPTV app, which asks for the PIN where one is locked.
+     */
     open: function (kind, id, cb) {
       cb = done(cb);
-      if (!KINDS[kind]) return cb(new Error('kind must be app, input or channel'));
+      if (kind === 'iptv') {
+        return request('POST', '/api/iptv/play', { id: String(id) }, function (err) { cb(err || null); });
+      }
+      if (!KINDS[kind]) return cb(new Error('kind must be app, input, channel or iptv'));
       request('POST', '/api/home/open', { kind: KINDS[kind], id: String(id) }, function (err) { cb(err || null); });
+    },
+
+    /*
+     * IPTV, as set up on the dashboard's IPTV tab. channels(cb) answers the
+     * lineup in its numbered order, favourites(cb) the starred channels in the
+     * order of Home's IPTV row, each as { id, number, title, group, logo,
+     * favourite, radio, locked, playable }, and an empty list without IPTV.
+     * guide(cb) opens the IPTV guide.
+     */
+    iptv: {
+      channels: function (cb) {
+        cb = done(cb);
+        iptvLineup(function (err, lu) { cb(err, lu ? lu.channels : []); });
+      },
+      favourites: function (cb) {
+        cb = done(cb);
+        iptvLineup(function (err, lu) {
+          if (err) return cb(err, []);
+          var byId = {}, out = [];
+          for (var i = 0; i < lu.channels.length; i++) byId[lu.channels[i].id] = lu.channels[i];
+          for (var j = 0; j < lu.favourites.length; j++) if (byId[lu.favourites[j]]) out.push(byId[lu.favourites[j]]);
+          cb(null, out);
+        });
+      },
+      guide: function (cb) {
+        cb = done(cb);
+        request('POST', '/api/iptv/open', {}, function (err) { cb(err || null); });
+      }
     },
 
     // LG's Home, until something else is opened or Home is pressed again.
@@ -203,6 +347,24 @@
 
     // fn() when what catalogue() or channels() answer may have changed, to ask again.
     onChanged: function (fn) { if (typeof fn === 'function') changedFns.push(fn); },
+
+    /*
+     * fn(view) after each heartbeat, every 5 s: { covered, saver, screenOff,
+     * weather, info, board, news, remoteBattery }, as WRITING-LAUNCHERS.md gives them.
+     */
+    onBeat: function (fn) { if (typeof fn === 'function') beatFns.push(fn); },
+
+    /*
+     * Whether the launcher's own IPTV guide or player is showing, so Home
+     * Assistant's media player shows IPTV as the source. Said with every
+     * heartbeat from then on, and at once when it changes.
+     */
+    setIptv: function (showing) {
+      var now = !!showing;
+      if (now === iptvShowing) return;
+      iptvShowing = now;
+      beat();
+    },
 
     // fn() when Home is pressed with the launcher on screen, or it is opened again from an app.
     onHome: function (fn) { if (typeof fn === 'function') document.addEventListener('webOSRelaunch', function () { fn(); }); },
@@ -261,10 +423,14 @@
               step: typeof t.step === 'number' ? t.step : null,
               hasTemp: !!t.hasTemp,
               hasColor: !!t.hasColor,
+              colorMode: typeof t.colorMode === 'string' ? t.colorMode : '',
+              rgb: Array.isArray(t.rgb) && t.rgb.length === 3 ? t.rgb : null,
+              hs: Array.isArray(t.hs) && t.hs.length === 2 ? t.hs : null,
               kelvin: typeof t.kelvin === 'number' ? t.kelvin : null,
               minKelvin: typeof t.minKelvin === 'number' ? t.minKelvin : null,
               maxKelvin: typeof t.maxKelvin === 'number' ? t.maxKelvin : null,
               deviceClass: t.deviceClass || '',
+              media: t.media && typeof t.media === 'object' ? t.media : null,
               error: t.error || ''
             });
           }
@@ -296,7 +462,8 @@
      * where the page's own localStorage and IndexedDB may not (#1427). Up to
      * 256 KB of JSON in all. get(key, cb) answers cb(err, value), undefined
      * where nothing is kept; set(key, value, cb) keeps a JSON value, null
-     * removing it; all(cb) answers cb(err, { key: value }).
+     * removing it; all(cb) answers cb(err, { key: value }). Settings the
+     * launcher declares in launcher.json are kept here too, under their keys.
      */
     storage: {
       get: function (key, cb) {
@@ -316,7 +483,9 @@
       all: function (cb) {
         cb = done(cb);
         loadStore(function (err, values) { cb(err || null, values ? JSON.parse(JSON.stringify(values)) : {}); });
-      }
+      },
+      // fn() once the values are read again after the owner changes the launcher's settings on the dashboard.
+      onChange: function (fn) { if (typeof fn === 'function') storeFns.push(fn); }
     }
   };
 

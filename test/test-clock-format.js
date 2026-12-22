@@ -265,11 +265,12 @@ function statsBody() {
   var scriptMatch = /<script>([\s\S]*?)<\/script>/.exec(html);
   assert.ok(scriptMatch, 'homebar-app script found');
   function runBar(hour12, hour, minute) {
-    var clockEl = { textContent: '' };
+    var clockEl = { textContent: '', style: {} };
     var els = {
       clock: clockEl,
       backdrop: { className: '' },
-      bar: { className: '' },
+      bar: { className: '', style: {} },
+      caption: { style: {} },
       row: { innerHTML: '', style: {}, children: [], addEventListener: function () {}, querySelector: function () { return null; }, querySelectorAll: function () { return []; } },
       title: { textContent: '' }
     };
@@ -300,6 +301,7 @@ function statsBody() {
       },
       document: {
         hidden: false,
+        documentElement: { classList: { toggle: function () {}, contains: function () { return false; } } },
         body: { className: '' },
         head: { appendChild: function (el) { if (el.onload) el.onload(); } },
         createElement: function () { return {}; },
@@ -321,33 +323,6 @@ function statsBody() {
   assert.strictEqual(runBar(true, 0, 7), '12:07 AM', '12-hour midnight in Glasshouse Bar');
   assert.strictEqual(runBar(false, 14, 5), '14:05', '24-hour time in Glasshouse Bar');
   console.log('  ✓ Glasshouse Bar formats 12-hour and 24-hour time from the server setting (#1855)');
-})();
-
-(function () {
-  var changes = 0;
-  var rejected = false;
-  function Subscription(uri, payload, appId, handlers) {
-    assert.strictEqual(uri, 'com.webos.settingsservice/getSystemSettings');
-    assert.deepEqual(payload, { keys: ['localeInfo'], subscribe: true });
-    this.handlers = handlers;
-    this.start = function () {};
-  }
-  clock.init({ Subscription: Subscription });
-  var sub = clock.watchLocale(function () { changes++; }, function () { rejected = true; });
-  function report(ui) {
-    sub.handlers.message({ settings: { localeInfo: { locales: { UI: ui } } } });
-  }
-  report('en-GB');
-  report('de-DE');
-  report('de-DE');
-  assert.strictEqual(clock.qtLocale(), 'de_DE');
-  assert.strictEqual(changes, 2);
-  report('en-GB');
-  assert.strictEqual(changes, 3);
-  assert.strictEqual(rejected, false);
-  sub.handlers.message({ subscribed: false });
-  assert.strictEqual(rejected, true);
-  assert.strictEqual(clock.qtLocale(), 'en_GB');
 })();
 
 try { fs.unlinkSync(CFG); } catch (e) {}

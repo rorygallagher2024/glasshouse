@@ -240,6 +240,21 @@ function run(steps, i) {
 
 run([
   function (next) {
+    // An extra catalog cannot supply an official download missing from the default one.
+    var extra = 'https://example.test/catalog.json';
+    cfg.community = { catalogs: [extra] };
+    jsonMap[extra] = { items: ['prism-3d', 'meridian', 'solstice', 'another'].map(function (id) {
+      var entry = JSON.parse(JSON.stringify(jsonMap[CAT_URL].items[1]));
+      entry.id = id;
+      return entry;
+    }) };
+    catalog.list({ kind: 'launcher' }, function (r) {
+      assert.strictEqual(r.items.map(function (item) { return item.id; }).sort().join(), 'another,neon-home');
+      delete cfg.community;
+      next();
+    });
+  },
+  function (next) {
     catalog.list({ kind: 'screensaver' }, function (r) {
       assert.strictEqual(r.ok, true);
       assert.strictEqual(r.items.length, 1);
@@ -320,6 +335,17 @@ run([
         assert.strictEqual(rm.ok, true, rm.error);
         assert.strictEqual(homeLauncher.status().launchers.filter(function (l) { return l.id === 'community-neon-home'; }).length, 0);
         console.log('  ✓ installs and removes community launcher cleanly');
+        next();
+      });
+    });
+  },
+  function (next) {
+    var url = 'https://example.test/meridian.zip';
+    dlMap[url] = launcherZip;
+    catalog.installFromUrl('launcher', url, function (r) {
+      assert.strictEqual(r.localId, 'community-custom-meridian', r.error);
+      catalog.remove('launcher', 'custom-meridian', function (removed) {
+        assert.strictEqual(removed.ok, true);
         next();
       });
     });

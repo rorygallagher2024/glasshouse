@@ -2,7 +2,7 @@
 
 # Glasshouse
 
-**Own the glass.** A dashboard, privacy controls and Home Assistant bridge for rooted LG webOS TVs.
+**Own the glass.** Local control, customisation, privacy and smart home integration for rooted LG webOS TVs.
 
 > [!NOTE]
 >

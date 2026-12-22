@@ -9,6 +9,7 @@
 #   scripts/tv.sh <tv> capture <out.jpg> [--hdmi]   what is on screen, saved here
 #   scripts/tv.sh <tv> frames [key ...]     Glasshouse Home's frame timing while the keys are pressed
 #   scripts/tv.sh <tv> frames <scenario>    the same for a fixed run: scroll steps rows recents return cold, or scenarios for the first four
+#   scripts/tv.sh <tv> frames snow          the same with each part of Home's snow switched off or changed in turn
 #
 # <tv> is its address; SSH logs in as root unless TV_SSH_USER says otherwise.
 #
@@ -111,7 +112,7 @@ case "$cmd" in
     case "$port" in *[!0-9]*) echo 'TV_PORT must be a number' >&2; exit 2 ;; esac
     mode=${1:-keys}
     case "$mode" in
-      keys|cold|return|recents|scroll|steps|rows|scenarios) [ $# -gt 0 ] && shift ;;
+      keys|cold|return|recents|scroll|steps|rows|scenarios|snow) [ $# -gt 0 ] && shift ;;
       *) mode=keys ;;
     esac
     if [ "$mode" = scenarios ]; then
@@ -173,6 +174,14 @@ case "$cmd" in
         done
         sleep 10
         press home ;;
+      # Each probe for three beats: the first is reported as switching, the
+      # next two with the probe's name. "base" is the snow as it is.
+      snow)
+        for probe in base nocaps noicicles nocaps+noicicles plaincaps flatcaps noflakes halfflakes noglow noshadow under base; do
+          names=$(printf %s "$probe" | sed 's/^base$//; s/+/ /g')
+          on_tv "echo $(quote "probe $names") > $trace"
+          sleep 16
+        done ;;
       # The view reloads at its next beat; its start marks come with the first beat after its first rows.
       cold)
         on_tv "echo reload > $trace"
@@ -189,6 +198,14 @@ case "$cmd" in
         *'"homeInFront":true'*) ;;
         *) echo 'Glasshouse Home did not come back to the front' >&2; exit 1 ;;
       esac
+    fi
+    if [ "$mode" = snow ]; then
+      # One line a beat: the probe, frames in 5 s, those over 33 ms, the worst gap.
+      printf '%s\n' "$lines" | grep '^frames ' | grep -v '"probe":"switching"' |
+        sed -E 's/^frames \{"frames":([0-9]+),"over33":([0-9]+),"over100":[0-9]+,"worst":([0-9]+).*/\1 \2 \3 &/' |
+        sed -E 's/^([0-9]+ [0-9]+ [0-9]+) .*"probe":"([a-z ]+)".*/\2: frames=\1/; s/^([0-9]+ [0-9]+ [0-9]+) frames .*/base: frames=\1/' |
+        awk '{ sub(/frames=/, ""); n = split($0, a, ": "); split(a[2], v, " "); printf "%-22s frames=%s over33=%s worst=%sms\n", a[1], v[1], v[2], v[3] }'
+      exit 0
     fi
     printf '%s\n' "$lines"
     ;;

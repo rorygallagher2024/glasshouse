@@ -171,10 +171,11 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(picEntity.payload.options.indexOf('Cinema') !== -1, true);
   assert.strictEqual(picEntity.payload.options.indexOf('Game') !== -1, true);
 
-  // TV Speaker + Bluetooth's surround variant adds no option, and
-  // the option sets the setting's key.
+  // Volume service aliases must leave a single choice that sends LG's setting key.
   var outEntity = null;
   baseEntities.forEach(function (e) { if (e.id === 'sound_output') outEntity = e; });
+  assert.strictEqual(outEntity.payload.options.filter(function (o) { return o === 'Bluetooth'; }).length, 1);
+  assert.ok(outEntity.payload.command_template.indexOf('"Bluetooth":"bt_soundbar"') !== -1);
   var btOptions = outEntity.payload.options.filter(function (o) { return o === 'TV Speaker + Bluetooth'; });
   assert.strictEqual(btOptions.length, 1);
   assert.ok(outEntity.payload.command_template.indexOf('"TV Speaker + Bluetooth":"tv_speaker_bluetooth"') !== -1);
@@ -250,6 +251,13 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(!msIds.ambient_light, true, 'hasLightSensor:false withholds ambient_light');
   assert.strictEqual(!msIds.gpu_clock, true, 'hasGpuClock:false withholds gpu_clock');
   assert.strictEqual(msIds.on_timer && msIds.off_timer, true, 'timers not yet read keeps both timer switches');
+
+  // Home Assistant warns about a sensor with a device class and no unit (#2342).
+  getEntities().forEach(function (e) {
+    if (e.type !== 'sensor' || !e.payload.device_class || /^(timestamp|enum|date)$/.test(e.payload.device_class)) return;
+    assert.ok(e.payload.unit_of_measurement, e.id + ' has device class ' + e.payload.device_class + ' and needs a unit');
+  });
+  assert.strictEqual(getEntities().filter(function (e) { return e.id === 'ambient_light'; })[0].payload.unit_of_measurement, 'lx');
 
   // A TV with an On Timer and no Off Timer, once its settings have been read
   var timerIds = {};

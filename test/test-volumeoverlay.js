@@ -14,10 +14,11 @@ var overlay = require('../server/lib/volumeoverlay');
 
 console.log('Running test-volumeoverlay.js ...');
 
-var dir, calls, installs, timers, installed, installOk, tvOn;
+var dir, calls, installs, timers, installed, installOk, tvOn, runs = 0;
 function luna(uri, payload, cb) { calls.push({ uri: uri, payload: payload }); cb({ returnValue: true }); }
 function start() {
-  dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'gh-volov-')) : path.join(os.tmpdir(), 'gh-volov-' + process.pid + '-' + Date.now());
+  // Node 0.10 and 0.12 have no mkdtempSync: a count, as two steps can start in one millisecond and share a folder.
+  dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'gh-volov-')) : path.join(os.tmpdir(), 'gh-volov-' + process.pid + '-' + Date.now() + '-' + (++runs));
   if (!fs.existsSync(dir)) fs.mkdirSync(dir);
   calls = []; installs = []; timers = []; installed = false; installOk = true; tvOn = true;
   overlay.init({ luna: luna, stateDir: dir, on: function () { return tvOn; },
@@ -47,13 +48,27 @@ step('nothing is drawn, hidden or installed until the sound goes out over ARC', 
   assert.strictEqual(overlay.hidden(), false);
 });
 
-step('over ARC, LG\'s bar is hidden and marked, and the app installed once', function () {
+step('over ARC, the app is installed once, and LG\'s bar is hidden and marked once the sound system reports a level', function () {
   start();
   overlay.following(true);
   overlay.following(true);
+  assert.deepEqual(installs, ['status', 'install']);
+  assert.deepEqual(configWrites(), [], 'LG\'s bar kept until a level comes (#2251)');
+  assert.strictEqual(overlay.hidden(), false);
+  overlay.show(20, false);
+  overlay.show(21, false);
   assert.deepEqual(configWrites(), [false]);
   assert.strictEqual(overlay.hidden(), true);
-  assert.deepEqual(installs, ['status', 'install']);
+});
+
+step('a sound system that reports no level leaves LG\'s bar alone', function () {
+  start();
+  installed = true;
+  overlay.following(true);
+  timers.forEach(function (t) { t.fn(); });
+  overlay.following(false);
+  assert.deepEqual(configWrites(), []);
+  assert.strictEqual(overlay.hidden(), false);
 });
 
 step('a level launches the app with it, a muted one says so, and it is loaded again after', function () {
@@ -85,11 +100,13 @@ step('leaving ARC puts LG\'s bar back and clears the marker', function () {
   start();
   installed = true;
   overlay.following(true);
+  overlay.show(30, false);
   overlay.following(false);
   assert.deepEqual(configWrites(), [false, true]);
   assert.strictEqual(overlay.hidden(), false);
+  var before = launches().length;
   overlay.show(30, false);
-  assert.deepEqual(launches(), [], 'and levels are no longer drawn');
+  assert.strictEqual(launches().length, before, 'and levels are no longer drawn');
 });
 
 step('a marker left by a server that was killed puts LG\'s bar back, by this module or the uninstall', function () {

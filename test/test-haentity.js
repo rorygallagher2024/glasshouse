@@ -11,6 +11,7 @@ var EventEmitter = require('events').EventEmitter;
 var waitFor = require('./wait-for').waitFor;
 
 var haEntity = require('../server/lib/haentity');
+var tlsCurves = require('../server/lib/util').tlsCurves;
 
 console.log('Running test-haentity.js ...');
 
@@ -951,6 +952,8 @@ server.listen(0, '127.0.0.1', function () {
                                     haEntity.read('sensor.outdoor_temperature', function (h1) {
                                       assert.strictEqual(h1.ok, true);
                                       assert.strictEqual(httpsOpts[0].rejectUnauthorized, true, 'verify certificate defaults to true');
+                                      if (tlsCurves) assert.strictEqual(httpsOpts[0].ecdhCurve, tlsCurves, 'the gated curve list is offered');
+                                      else assert.strictEqual(httpsOpts[0].ecdhCurve, undefined, 'the node keeps its default curves');
 
                                       haEntity.update({ tlsRejectUnauthorized: false });
                                       haEntity.read('sensor.outdoor_temperature', function (h2) {

@@ -1281,9 +1281,22 @@ function setUpdateCheck(enabled, cb) {
   });
 }
 
-// At start: blocking on, LG's update check off too, as an older Homebrew Channel left it.
+/*
+ * At start: blocking on, LG's update check off too, as an older Homebrew
+ * Channel left it, and LG's cached update details gone. Cached before the
+ * block, they kept LG's update message coming up at every start on a
+ * 55NANO796PC (webOS 5), its update check already off (#1363); the Homebrew
+ * Channel 0.8.0 discards them at each boot too. Gone, the next start has no
+ * update to tell of, and the block keeps LG from finding a new one.
+ */
 function checkUpdateSetting() {
-  if (!luna || !tvUpdatesBlocked()) return;
+  if (!tvUpdatesBlocked()) return;
+  var dropped = 0;
+  SW_UPDATE_CACHE.forEach(function (f) {
+    try { fs.unlinkSync(f); dropped++; } catch (e) { /* not there */ }
+  });
+  if (dropped) console.log('privacy: TV updates are blocked; LG\'s cached update details discarded');
+  if (!luna) return;
   luna('com.webos.settingsservice/getSystemSettings', { category: 'support', keys: ['softwareUpdateEnable'] }, function (r) {
     var v = r && r.settings && r.settings.softwareUpdateEnable;
     if (v === true || v === 'true') {

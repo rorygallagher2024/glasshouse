@@ -2,6 +2,10 @@
 
 Contributions are welcome. This guide outlines how to propose changes, write compatible code, and review pull requests.
 
+For larger changes, please discuss the scope in an issue first. Ideas on the [roadmap](ROADMAP.md) may change or be dropped, and listing an idea does not guarantee acceptance of a pull request.
+
+For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
+
 ## Core principles
 
 * **You own the glass:** The project exists to give owners direct control over their TV without vendor lock-in, cloud dependencies, or tracking. No telemetry or analytics are collected.
@@ -56,9 +60,11 @@ change: a docs-only change needs no TV testing or translation.
 * **All checks pass:** `scripts/check-all.sh`.
 * **Translated.** Every new or changed string has its translation in each
   language file in `server/assets/i18n/` that covers the page it is on: Arabic,
-  Czech, Finnish, French, Hungarian, Italian, Polish, European and Brazilian
-  Portuguese, Russian, Spanish, Swedish, Turkish and Vietnamese for the
+  Czech, Dutch, Finnish, French, Hungarian, Italian, Lithuanian, Polish, European and
+  Brazilian Portuguese, Russian, Serbian, Spanish, Swedish, Turkish and Vietnamese for the
   dashboards, and German too for Glasshouse Home.
+  Omit untranslated entries from partial translations. Blank text fails the
+  checks, including in screen saver names, descriptions and choices.
   `python3 scripts/check-strings.py --missing` lists what is left.
 * **Docs updated:** the pages that describe what it changes, as in
   [Docs](#docs).

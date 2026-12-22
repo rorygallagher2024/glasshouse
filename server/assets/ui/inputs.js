@@ -264,14 +264,20 @@ function renderInputBar() {
   const layout = (inputsCat && inputsCat.layout) || {};
   const transparent = layout.inputBarTransparent === true;
   const onOk = layout.inputBarSwitchOnOk === true;
+  const previous = layout.inputBarPrevious === true;
   q('inputs-bar-opts').innerHTML = `<div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('inputs.bar.switchOnOk', 'Switch only on OK'))}</div>
       <div class="prot-desc">${esc(t('inputs.bar.switchOnOkDesc', 'Moving along the bar only picks an input, and OK switches to it. Off, the TV switches a second after the last press.'))}</div></div>
     <div class="prot-status">${renderToggle({ id: 'inputs-bar-switch-on-ok', cls: onOk ? 'good' : 'idle', label: onOk ? t('common.on', 'On') : t('common.off', 'Off'),
       on: onOk, disabled: !writable, onclick: `inputsSave({ inputBarSwitchOnOk: ${onOk ? 'false' : 'true'} })` })}</div></div>
     <div class="prot-row">
-    <div class="prot-main"><div class="prot-title">${esc(t('inputs.bar.transparent', 'Transparent tiles'))}</div>
-      <div class="prot-desc">${esc(t('inputs.bar.transparentDesc', 'Lets the picture show through the bar\u2019s tiles.'))}</div></div>
+    <div class="prot-main"><div class="prot-title">${esc(t('inputs.bar.previous', 'Back to previous app or input'))}</div>
+      <div class="prot-desc">${esc(t('inputs.bar.previousDesc', 'Focus the previous app or input when the bar opens. Press OK to go back.'))}</div></div>
+    <div class="prot-status">${renderToggle({ id: 'inputs-bar-previous', cls: previous ? 'good' : 'idle', label: previous ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: previous, disabled: !writable, onclick: `inputsSave({ inputBarPrevious: ${!previous} })` })}</div></div>
+    <div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.transparentBars', 'Transparent bars'))}</div>
+      <div class="prot-desc">${esc(t('home.transparentBarsDesc', 'Let the picture show through Glasshouse Bar, the Input bar, the Home Assistant bar and Glasshouse Settings.'))}</div></div>
     <div class="prot-status">${renderToggle({ id: 'inputs-bar-transparent', cls: transparent ? 'good' : 'idle', label: transparent ? t('common.on', 'On') : t('common.off', 'Off'),
       on: transparent, disabled: !writable, onclick: `inputsSave({ inputBarTransparent: ${transparent ? 'false' : 'true'} })` })}</div></div>`;
   return true;
@@ -317,7 +323,7 @@ function noSignalScreens(ns, mode) {
   if (ns.art || mode === 'art') {
     list.push({ id: 'art', name: t('inputs.noSignal.art', 'Picture frame'),
       desc: t('inputs.noSignal.artDesc2', 'The picture frame’s pictures, with “No Signal” on each picture’s label.'),
-      preview: '/assets/screensaver-previews/art.jpg' });
+      preview: '/assets/screensaver-previews/art.webp' });
   }
   // One card for Glasshouse's own screen savers; which one is picked beside the stage.
   const savers = Array.isArray(ns.savers) ? ns.savers : [];
