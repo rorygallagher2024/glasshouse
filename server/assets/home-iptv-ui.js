@@ -614,8 +614,11 @@
       if (lockedNow(it) && !token) return askPin('check', function () { openTuner(it, pin.token); });
       if (player.open) closePlayer();
       stopPreview();
+      // Where the guide opens next.
+      player.lastId = it.id;
+      try { window.localStorage.setItem(LAST_KEY, it.id); } catch (e) {}
       postJson('/api/iptv/play', { id: it.id, token: token || pin.token || '' }, function (r) {
-        if (!r || !r.ok) toast(it.name, t('home.tv.tunerRefused', 'LG\u2019s Live TV did not open this channel'));
+        if (!r || !r.ok) return toast(it.name, t('home.tv.tunerRefused', 'LG\u2019s Live TV did not open this channel'));
       });
     }
 
@@ -2207,7 +2210,12 @@
       if (!all.length) return;
       var explicitFrom = !!fromId;
       // Opened on no channel in particular: on the one last watched.
-      if (!fromId && player.lastId) fromId = player.lastId;
+      if (!fromId && player.lastId) {
+        fromId = player.lastId;
+        // One of the TV's own channels is found in its own list, which is seldom the first.
+        var lastAt = indexIn(all, fromId);
+        explicitFrom = lastAt !== -1 && !!all[lastAt].tuner;
+      }
       stopPreview();
       guide.open = true;
       guide.tabs = false;
