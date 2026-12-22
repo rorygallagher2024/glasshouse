@@ -155,7 +155,7 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 /* Room above and below the line for tall accents and descenders, which overflow:hidden cut at line-height 1 ("g" in "Logik"); the padding makes room while keeping the baseline unchanged. */
 #srcTitle{font-family:'Outfit',sans-serif;font-size:70px;line-height:1;font-weight:400;letter-spacing:-1px;margin:-4px 0 4px;padding:12px 0 8px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#srcVia{font-size:26px;color:#a39d93}
+#srcVia{font-size:26px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* The plate: the picture of what was last on, right-aligned in three rows
    that mirror the source's: the signal level with its kind, the mode, read
@@ -164,7 +164,7 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
    still lines up with the source beside it. The mode's margins put its
    smaller type on the title's baseline. */
 #plate{-webkit-flex:0 0 auto;flex:0 0 auto;max-width:640px;margin-left:56px;text-align:right;padding-bottom:2px;white-space:nowrap}
-#plate.none{display:none}
+#plate.none,#plate.noroom{display:none}
 #plSig{font-size:23px;height:32px;line-height:32px;color:#a39d93}
 #plSig span+span{margin-left:22px}
 #plMode{font-family:'Outfit',sans-serif;font-size:52px;height:70px;line-height:70px;font-weight:400;letter-spacing:-.5px;margin:15px 0 5px;
@@ -2710,6 +2710,21 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     $('plMode').textContent = p.mode ? (p.mode.name || p.mode.display) : '';
     $('plStrip').innerHTML = lightHtml(p);
     $('plate').className = '';
+    fitPlate();
+  }
+
+  /*
+   * The plate gives way when the line is full: beside a long picture mode the
+   * weather and Home Assistant's lines ran off the screen, and what was last
+   * on was squeezed to a word a line.
+   */
+  var SOURCE_MIN_PX = 260;
+  function fitPlate() {
+    var plate = $('plate'), now = $('now'), source = $('source');
+    if (plate.className === 'none') return;
+    plate.className = '';
+    var squeezed = source.className !== 'none' && source.offsetWidth < SOURCE_MIN_PX;
+    if (squeezed || now.scrollWidth > now.clientWidth) plate.className = 'noroom';
   }
 
   function signalParts(s) {
@@ -2834,6 +2849,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Open-Meteo's data is CC BY 4.0: credited wherever it is shown.
     $('wxCredit').textContent = w.source === 'internet' ? t('home.weather.credit', 'Weather data by Open-Meteo.com') : '';
     $('weather').className = '';
+    fitPlate();
   }
 
   function refreshWeather() {
@@ -2939,9 +2955,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var key = lines && lines.length ? JSON.stringify(lines) + new Date().toDateString() : '';
     if (key === shownInfo) return;
     shownInfo = key;
-    if (!key) { $('info').className = 'none'; $('info').innerHTML = ''; return; }
+    if (!key) { $('info').className = 'none'; $('info').innerHTML = ''; fitPlate(); return; }
     $('info').innerHTML = infoLinesHtml(lines, 0, lines.length);
     $('info').className = '';
+    fitPlate();
   }
 
   // The board: BOARD_PAGE lines at a time, the next ones every BOARD_TURN_MS.
