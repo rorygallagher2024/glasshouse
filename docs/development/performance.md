@@ -323,6 +323,93 @@ the server logged for a minute, MQTT connected and no dashboard open:
 - An open dashboard page is far more work than all of this. The Picture tab in a
   visible browser tab made about 80 calls a minute on the B8.
 
+## Glasshouse's guide and LG's
+
+The results and how they were measured are on [Performance](../performance.md#tv-guide),
+the page for comparisons with LG's software. Add a new comparison there, with
+LG's figure from the same TV and session, also where LG's is quicker.
+
+- LG's guide is `com.webos.app.livemenu`; Glasshouse's is `com.tvweb.iptv` with
+  `{"glasshouse":"guide"}`. Close LG's with `closeByAppId` before going back to
+  Live TV: launched again while it is open, it closes.
+- The TV keeps a checkpoint of LG's guide (`cr_zygote`, `criu`) and restores it,
+  so it does not start from nothing even after its process has gone.
+- Processor time is the difference in `/proc/<pid>/stat` for `livemenu`, `criu`,
+  `iepg`, surface-manager, WebAppMgr and the server. Memory is Pss and SwapPss
+  from the guide process's `smaps`.
+- On the C2 the page of Glasshouse's guide starts about 0.35 s after the launch,
+  and its own scripts take about 0.19 s. The rest is the browser parsing,
+  laying out and drawing it.
+
+## Home, Inputs and Settings (B8, C1 and C2)
+
+Measured on 22 December 2026 using `/var/log/messages` (`SAM NL_APP_LAUNCH_BEGIN` to `LSM NL_VSC visible:true`, or `lginput2 NL_BUTTON_CLICK` to `LSM NL_VSC visible:true` for LG's system UI input picker on the C1) and `/proc/<pid>/status` (`VmRSS`), with each Glasshouse bar preloaded and toggled closed cleanly between trials.
+
+### LG B8 (webOS 4.4.3)
+
+[LG B8](tv-specs/b8.md) (`OLED65B8SLC`, webOS 4.4.3, firmware `05.50.70`), 5 warm trials each:
+
+| App | Median | Range | VmRSS | vs LG |
+| --- | ---: | ---: | ---: | --- |
+| Glasshouse Bar (`com.tvweb.homebar`) | 52 ms | 49 to 73 ms | 33.2 MB | <span class="perf-even">n/a</span> |
+| LG Inputs (`com.webos.app.inputmgr`) | 3,107 ms | 2,523 to 3,278 ms | 48.3 MB | |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 57 ms | 54 to 60 ms | 31.3 MB | <span class="perf-win">54x faster</span> <span class="perf-win">35% less RAM</span> |
+| LG Settings (`com.palm.app.settings`) | 1,475 ms | 1,458 to 1,538 ms | 57.5 MB | |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 49 ms | 43 to 58 ms | 33.3 MB | <span class="perf-win">30x faster</span> <span class="perf-win">42% less RAM</span> |
+
+LG's webOS 4 launcher bar is built into `surface-manager-starfish` rather than launched as a separate app, so no `SAM NL_APP_LAUNCH_BEGIN` pair is logged for LG Home.
+
+### LG C1 (webOS 6.5.3)
+
+[LG C1](tv-specs/c1.md) (`OLED48C14LB`, webOS 6.5.3, firmware `03.53.45`, 4x Cortex-A55, Chromium 79):
+
+| App | Trials | Median | Range | VmRSS | vs LG |
+| --- | ---: | ---: | ---: | ---: | --- |
+| LG Home (`com.webos.app.home`) | 5 warm | 93 ms | 72 to 102 ms | 88.9 MB | |
+| Glasshouse Bar (`com.tvweb.homebar`) | 5 warm | 291 ms | 256 to 690 ms | 26.5 MB | <span class="perf-loss">3.1x slower</span> <span class="perf-win">70% less RAM</span> |
+| LG Inputs (`com.webos.app.quickinputpicker`) | 2 key presses | 312 ms | 295 to 328 ms | system UI | |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 5 warm | 294 ms | 256 to 300 ms | 24.3 MB | <span class="perf-even">6% faster</span> |
+| LG Settings (`com.palm.app.settings`) | 5 warm | 1,710 ms | 1,641 to 1,899 ms | 47.2 MB | |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 7 warm presses | 463 ms | 387 to 570 ms | 26.5 MB | <span class="perf-win">3.7x faster</span> <span class="perf-win">44% less RAM</span> |
+
+### LG C2 (webOS 9.2.2)
+
+[LG C2](tv-specs/c2.md) (`OLED42C24LA`, webOS 9.2.2, firmware `23.25.55`), 5 warm trials each:
+
+| App | Median | Range | VmRSS | vs LG |
+| --- | ---: | ---: | ---: | --- |
+| LG Home (`com.webos.app.home`) | 98 ms | 94 to 179 ms | 54.8 MB | |
+| Glasshouse Bar (`com.tvweb.homebar`) | 27 ms | 25 to 32 ms | 32.4 MB | <span class="perf-win">3.6x faster</span> <span class="perf-win">41% less RAM</span> |
+| LG Home Hub (`com.webos.app.homeconnect`) | 1,074 ms | 506 to 1,165 ms | 84.1 MB | |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 24 ms | 20 to 29 ms | 28.7 MB | <span class="perf-win">45x faster</span> <span class="perf-win">66% less RAM</span> |
+| LG Settings (`com.palm.app.settings`) | 1,412 ms | 1,382 to 1,428 ms | 61.3 MB | |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 23 ms | 22 to 33 ms | 31.7 MB | <span class="perf-win">61x faster</span> <span class="perf-win">48% less RAM</span> |
+
+### Compositor loading ring overhead (`barspinner.js`)
+
+Re-running the same 5 warm trials per Glasshouse bar with the delayed compositor loading ring (PR #2522) active showed no measurable latency or memory regression on either TV:
+
+| TV | Bar | `main` median | With spinner median | VmRSS |
+| --- | --- | ---: | ---: | ---: |
+| B8 (webOS 4.4.3) | Glasshouse Bar | 52 ms | 52 ms (42 to 53 ms) | 33.3 MB |
+| B8 (webOS 4.4.3) | Input bar | 57 ms | 50 ms (44 to 63 ms) | 31.3 MB |
+| B8 (webOS 4.4.3) | Settings | 49 ms | 54 ms (47 to 64 ms) | 33.2 MB |
+| C2 (webOS 9.2.2) | Glasshouse Bar | 27 ms | 22 ms (19 to 28 ms) | 32.5 MB |
+| C2 (webOS 9.2.2) | Input bar | 24 ms | 24 ms (20 to 31 ms) | 28.7 MB |
+| C2 (webOS 9.2.2) | Settings | 23 ms | 29 ms (22 to 49 ms) | 31.6 MB |
+
+Notes from the C1 measurements:
+
+- **WebAppMgr relaunch floor:** Preloaded `file://` web overlays (`homebar`, `inputbar`)
+  consistently map in ~290 ms on the C1's Cortex-A55 + Chromium 79 stack, matching LG's
+  own `quickinputpicker` (~295 to 328 ms).
+- **Settings redirect cost:** `settingsbar-app` currently uses `location.replace` to
+  `http://localhost:8080/assets/settingsbar.html`, costing ~463 ms when preloaded and
+  1.5 to 2.1 s if opened cold before preload completes. Serving it directly from `file://`
+  like `homebar-app` and `inputbar-app` is the main remaining opportunity to bring
+  Settings down to ~290 ms.
+- **Server footprint:** `tvweb.js` (Node v8.12.0) sat at 30.8 MB `VmRSS` during the run.
+
 ## What the server does for each request
 
 Measured with `/proc/<pid>/stat` over 80 requests each, from the TV itself, on

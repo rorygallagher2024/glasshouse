@@ -148,6 +148,8 @@ var recommendedModule = null;
 var inputBarModule = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBannerModule = null;
+/** @type {typeof import('./inputapps') | null} */
+var inputAppsModule = null;
 /** @type {typeof import('./ask')} */
 var askModule = null;
 /** @type {typeof import('./hacamera')} */
@@ -1510,7 +1512,7 @@ function getSettingsPayload() {
     configFile: configFilePath,
     iconServer: config.iconServer === true,
     homeAssistant: {
-      enabled: haCfg.enabled !== false,
+      enabled: typeof haCfg.enabled === 'boolean' ? haCfg.enabled : !!(haCfg.url || haCfg.token),
       url: haCfg.url || '',
       tokenSet: !!haCfg.token,
       tlsRejectUnauthorized: haCfg.tlsRejectUnauthorized !== false,
@@ -1975,6 +1977,7 @@ function init(opts) {
   if (opts.recommended) recommendedModule = opts.recommended;
   if (opts.inputBar) inputBarModule = opts.inputBar;
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
+  if (opts.inputApps) inputAppsModule = opts.inputApps;
   if (opts.ask) askModule = opts.ask;
   if (opts.haCamera) haCameraModule = opts.haCamera;
   if (opts.updater) updaterModule = opts.updater;
@@ -2068,6 +2071,7 @@ function init(opts) {
     huesyncStatusFn: huesyncStatusFn,
     idlePowerOffModule: idlePowerOffModule,
     inputBannerModule: inputBannerModule,
+    inputAppsModule: inputAppsModule,
     inputBarModule: inputBarModule,
     installBusyRefusal: installBusyRefusal,
     installError: installError,

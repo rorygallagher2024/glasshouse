@@ -26,9 +26,9 @@ The **Picture** tab has the same settings as the web dashboard's
 slider starts adjusting it: Left and Right change it, faster while held, Up and
 Down take bigger steps, and OK or Back finish.
 
-### IPTV
+### TV & Radio
 
-The **IPTV** tab opens the guide, finds channels by name, country and picture
+The **TV & Radio** tab opens the guide, finds channels by name, country and picture
 quality, and adds, removes and reorders them. See
 [Choosing channels](../dashboard/iptv.md#choosing-channels).
 

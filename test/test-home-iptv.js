@@ -138,6 +138,7 @@ setTimeout(function () {
     getJson: function (url, cb) {
       calls.gets.push(url);
       if (url.indexOf('key=gone') >= 0) return cb(null, 404, { ok: false, error: 'no-stream' });
+      if (url.indexOf('key=prov') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=prov&native=1', format: 'ts' });
       if (url.indexOf('key=tvh') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=tvh', format: 'ts' });
       cb({ ok: true, url: 'http://cdn.example/live.m3u8', format: 'hls', account: true, switchable: true, timeshift: false });
     },
@@ -181,8 +182,55 @@ setTimeout(function () {
   player.stop();
   console.log('  \u2713 create() wires play, native playback, events, lease, and stop cleanly');
 
+  // One of the TV's own channels: opened by its address, then the next tuned on the same stream.
+  (function () {
+    var asked = [], gets = [], releases = 0, seen = [], answer = null, look = { ok: true, picture: true, width: 1920, height: 1080 };
+    var v = { mediaId: '', kids: [], loads: 0, appendChild: function (s) { this.kids.push(s); }, load: function () { this.loads++; }, play: function () {} };
+    var docWas = global.document;
+    global.document = { createElement: function () { return { setAttribute: function (k, x) { this[k] = x; } }; } };
+    var p = homeIptv.create({ storage: mockStorage, videoEl: function () { return v; }, holdEl: function () { return null; },
+      getJson: function (url, cb) { gets.push(url); cb(look); },
+      postJson: function (url, body, cb) { if (/tune$/.test(url)) { asked.push(body); cb(answer); } },
+      isFullOpen: function () { return true; }, releaseVideo: function () { releases++; }, wallVideoYield: function () {}, pinToken: function () { return 'tok'; } });
+    var a = { pl: 'p0', key: 't1', tuner: 'satellite' }, b = { pl: 'p0', key: 't2', tuner: 'satellite' }, on = function (s) { seen.push(s); };
+    answer = { ok: true, url: 'tv://7_1' };
+    p.play(a, false, on);
+    assert.deepEqual(asked[0], { key: 't1', media: '', full: true, token: 'tok' });
+    assert.strictEqual(v.kids[0].type, 'service/webos-broadcast');
+    assert.strictEqual(v.kids[0].src, 'tv://7_1');
+    assert.deepEqual(seen, [], 'not playing until the TV has a picture');
+    v.mediaId = 'abcdef0123456789';
+    v.onplaying();
+    assert.deepEqual(seen, ['playing']);
+    assert.ok(/tune\?media=abcdef0123456789$/.test(gets[0]));
+    assert.deepEqual(p.state.size, { w: 1920, h: 1080 });
+    var before = releases;
+    answer = { ok: true, tuned: true };
+    p.play(b, false, on);
+    assert.strictEqual(asked[1].media, 'abcdef0123456789');
+    assert.strictEqual(releases, before, 'the stream stays open');
+    assert.strictEqual(v.loads, 1);
+    assert.deepEqual(seen, ['playing', 'playing']);
+    assert.strictEqual(p.holdTuner({ pl: 'pl1', key: 'x' }), false, 'an internet channel needs its own');
+    answer = { ok: false, error: 'lg' };
+    p.play(a, false, on);
+    assert.strictEqual(seen[2], 'nopicture');
+    p.stop();
+    assert.strictEqual(p.holdTuner(a), false, 'nothing left to tune on');
+    global.document = docWas;
+    console.log('  \u2713 the TV\'s own channels open by their address and change on the open stream');
+  })();
+
   fakeHold.getContext = function () { return { fillRect: function () {} }; };
   states = [];
+  // A provider's channel through the relay plays from its first picture, as over the provider's own link.
+  player.play({ pl: 'pl1', key: 'prov' }, false, function (s) { states.push(s); });
+  assert.strictEqual(fakeHold.className, '', 'no black cover over a provider\'s channel');
+  fakeVideo.onplaying();
+  assert.deepEqual(states, ['playing'], 'playing at once, not once the clock moves');
+  player.stop();
+  states.length = 0;
+
   player.play({ pl: 'pl1', key: 'tvh' }, false, function (s) { states.push(s); });
   fakeVideo.readyState = 4;
   fakeVideo.onplaying();
