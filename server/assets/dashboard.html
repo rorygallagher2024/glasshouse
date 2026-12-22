@@ -451,7 +451,7 @@ var TABS = [
   // Left out with Home's own answer (below), rather than asking /api/home twice at the start.
   { key: 'appearance', label: t('tab.appearance', 'Appearance'), url: '/api/home', build: barLookRows },
   { key: 'home',    label: t('tab.home', 'Home'),         url: '/api/home?with=catalogue,channels,lghome', build: homeRows, optional: true },
-  { key: 'iptv',    label: t('home.row.iptv', 'IPTV'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
+  { key: 'iptv',    label: t('tab.iptv', 'TV & Radio'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
   { key: 'privacy', label: t('tab.privacy', 'Privacy'),      url: '/api/privacy',     build: privacyRows },
   { key: 'options', label: t('tv.tab.system', 'System'),       url: '/api/stats?with=settings', build: optionRows, poll: 5000 },
   // Metrics keeps the key it had as System, which the installed app asks for (see startTab).
@@ -1467,7 +1467,7 @@ function glasshouseHomeRows(d) {
   }
   if (!d.enabled || launcherOn) {
     if (d.catalogue && d.layout && d.catalogue.sources && d.catalogue.sources.iptv) {
-      r.push(head(t('tab.iptv', 'IPTV & Radio')));
+      r.push(head(t('tab.iptv', 'TV & Radio')));
       r.push(homeRowEntry('iptv', d));
     }
     return r;
@@ -1756,7 +1756,7 @@ function homeRowEntry(kind, d) {
   // A playlist needs typing, so it is added in a browser.
   if (kind === 'iptv' && !(c.sources && c.sources.iptv)) {
     return { label: name, value: t('tv.home.tv.noPlaylist', 'No playlist'), cls: 'off', plain: true, web: '/?tab=iptv',
-             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed.'),
+             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s TV & Radio tab, where its link or login can be typed.'),
              scan: t('tv.settings.address.scan', 'Scan to open it on your phone.') };
   }
   var shown = homeRowShown(kind, d), total = homeRowTotal(kind, d);
@@ -2035,7 +2035,7 @@ function homeIptvRows(d) {
 }
 
 function tvLineupRows() {
-  var r = [{ label: t('tv.backRow.iptv', '\u2039 IPTV'), value: '', act: 'close', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'), hint: t('tv.tvm.backHint', 'Back one list.') }];
+  var r = [{ label: '\u2039 ' + t('tab.iptv', 'TV & Radio'), value: '', act: 'close', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'), hint: t('tv.tvm.backHint', 'Back one list.') }];
   var lu = tvm.lineup;
   if (!lu) { r.push({ label: t('tv.loading', 'Loading…'), value: '' }); return r; }
   r.push(head(t('tv.iptv.sections', 'Groups and numbering')));

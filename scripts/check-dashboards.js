@@ -6074,7 +6074,8 @@ async function visitTvChannels(browser, base, problems) {
   const tunerSection = { id: 's0000000a', kind: 'group', pl: 'p0000000000', group: 'tuner', name: '', tuner: 'satellite', start: 101, end: 102, count: 2, state: 'ready' };
   const webSection = { id: 's00000001', kind: 'group', pl: 'p1', group: 'News', name: '', start: 1, end: 1, count: 1, state: 'ready' };
   const asked = [];
-  let starred = false, playsHere = false;
+  let starred = false, playsHere = false, mixed = false;
+  const cards = [];
   const route = page => page.route('**/api/iptv/**', r => {
     const url = new URL(r.request().url()), reply = body => r.fulfill({ json: body });
     const post = r.request().method() === 'POST' ? JSON.parse(r.request().postData() || '{}') : null;
@@ -6088,9 +6089,13 @@ async function visitTvChannels(browser, base, problems) {
     if (url.pathname.endsWith('/play')) { posts.push(post); return reply({ ok: true }); }
     if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: tuner.on ? 2 : 0, playlists: [], tuner });
     if (url.pathname.endsWith('/lineup')) {
-      const guide = page.url().includes('/assets/home.html');
+      const guide = mixed || page.url().includes('/assets/home.html');
       return reply({ ok: true, revision: 1, channels: guide ? [web].concat(own) : tuner.on ? own : [], favourites: [], lists: [], max: 4000, maxFavourites: 60,
         sections: guide ? [webSection, tunerSection] : tuner.on ? [tunerSection] : [] });
+    }
+    if (url.pathname.endsWith('/guide') && url.searchParams.get('tv')) {
+      cards.push(url.searchParams.get('tv'));
+      return reply({ ok: true, guide: { 'p0000000000:t1': [{ start: at, end: at + half * 2, title: 'The Lighthouse' }] } });
     }
     if (url.pathname.endsWith('/schedule')) {
       asked.push(url.searchParams.get('pl') + ' ' + url.searchParams.get('day'));
@@ -6108,7 +6113,7 @@ async function visitTvChannels(browser, base, problems) {
     await settings.first().click();
     const row = page.locator('#iptv-tuner-row');
     await row.waitFor();
-    if (!/Satellite, 2 channels/.test(await row.textContent())) fail('the switch does not say what was found: ' + await row.textContent());
+    if (!/Satellite\s+2 channels/.test(await row.textContent())) fail('the switch does not say what was found: ' + await row.textContent());
     await page.click('#iptv-tuner');
     if (!await waitUntil(page, async () => await page.locator('#iptv-tuner').count() === 1 && await page.locator('#iptv-tuner').textContent() === 'Off')) fail('the switch did not turn off, or went with its channels');
     if (!await page.locator('#iptvpane .iptv-hero-empty').count()) fail('with nothing left, the ways to add a source are not shown');
@@ -6124,6 +6129,18 @@ async function visitTvChannels(browser, base, problems) {
     await page.reload();
     await page.waitForSelector('#iptv-tuner', { state: 'attached' });
     if (await where.count()) fail('a choice of player where only LG\'s can show the channels');
+    // On cards: what is on, read for them alone, and Satellite by the name while other channels are listed too.
+    const card = id => page.locator(`.iptv-ch-card[data-id="${id}"]`);
+    if (!await waitUntil(page, async () => /The Lighthouse/.test(await card('p0000000000:t1').textContent()))) fail('a satellite card does not say what is on');
+    if (cards[0] !== 't1,t2') fail('the cards asked for the listings of ' + cards[0]);
+    if (/Satellite/.test(await card('p0000000000:t1').textContent())) fail('Satellite is said on each card where nothing else is listed');
+    mixed = true;
+    await page.reload();
+    await card('p1:x1').waitFor();
+    if (!/Satellite/.test(await card('p0000000000:t2').textContent()) || /Satellite/.test(await card('p1:x1').textContent())) fail('Satellite is not on the satellite cards alone');
+    await page.locator('#iptv-watch-chips .chip', { hasText: 'Satellite' }).click();
+    if (/Satellite/.test(await card('p0000000000:t2').textContent())) fail('Satellite is said on each card under its own filter');
+    mixed = false;
     tuner = { supported: true, on: true, channels: 0, reading: false, source: null };
     await page.reload();
     await page.waitForSelector('#iptvpane .iptv-hero');

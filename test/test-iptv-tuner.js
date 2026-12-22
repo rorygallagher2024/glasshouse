@@ -212,6 +212,28 @@ test('now and next for Home\'s row, read again only when due', function (done) {
   });
 });
 
+test('now and next for the dashboard\'s cards: the channels asked for, each read once', function (done) {
+  var one = key('BBC One'), two = key('BBC Two'), radio = key('Radio 1'), was = clock;
+  calls = [];
+  tuner.nowNextOf([one, one, 'tnone', radio], function (map) {
+    assert.deepEqual(Object.keys(map), [one], 'nothing for one without listings, or not known');
+    assert.equal(map[one][0][2], 'Film');
+    assert.deepEqual(calls.map(function (c) { return c.params.channelId.length; }), [2]);
+    calls = [];
+    tuner.nowNextOf([one, two, radio], function (both) {
+      assert.equal(Object.keys(both).length, 2);
+      assert.deepEqual(calls.map(function (c) { return c.params.channelId; }), [['7_141_102_102_2050_7002_2']], 'only the one not read yet');
+      clock += 31 * 60000;
+      calls = [];
+      tuner.nowNextOf([one], function () {
+        assert.equal(calls.length, 1, 'read again after a while');
+        clock = was;
+        done();
+      });
+    });
+  });
+});
+
 test('OK opens the channel in LG\'s Live TV', function (done) {
   calls = [];
   tuner.open(key('BBC One'), function (r) {

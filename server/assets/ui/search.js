@@ -25,7 +25,7 @@
       case 'apps': return t('tab.apps', 'Apps');
       case 'appearance': return t('tab.appearance', 'Appearance');
       case 'home': return t('tab.home', 'Home');
-      case 'iptv': return t('tab.iptv', 'IPTV & Radio');
+      case 'iptv': return t('tab.iptv', 'TV & Radio');
       case 'inputs': return t('tab.inputs', 'Inputs');
       case 'settingspanel': return t('tab.settingsPanel', 'Settings panel');
       case 'remote': return t('tab.remote', 'Remote');

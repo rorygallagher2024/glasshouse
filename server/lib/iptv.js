@@ -1223,26 +1223,44 @@ function gc() {
  * published window, with a timer at the next programme boundary so Home is
  * told to redraw on time.
  */
+// [now or null, next] of a channel's programmes, or null where neither is known.
+function nowAndNext(list, t) {
+  var now = null, next = null;
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i];
+    if (p[1] <= t) continue;
+    if (p[0] <= t) { now = p; continue; }
+    if (!next) { next = p; }
+  }
+  if (!now && !next) return null;
+  var entry = [];
+  entry.push(now ? { start: now[0], end: now[1], title: now[2] } : null);
+  if (next) entry.push({ start: next[0], end: next[1], title: next[2] });
+  return entry;
+}
+
+// The same for the TV's own channels on the dashboard's cards, by key: read from the TV when asked for.
+function tunerGuide(keys, cb) {
+  tuner.nowNextOf(keys, function (ch) {
+    var t = nowMs(), out = {};
+    Object.keys(ch).forEach(function (key) {
+      var entry = nowAndNext(ch[key], t);
+      if (entry) out[tuner.ID + ':' + key] = entry;
+    });
+    cb({ ok: true, guide: out });
+  });
+}
+
 function nowNext() {
   var t = nowMs(), out = {}, nextChange = null;
   var lu = getLineup();
   lu.channels.concat(lu.favourites.filter(function (c) { return !lu.byId[c.id]; })).forEach(function (c) {
     var nn = cache.nownext[c.pl];
     var list = nn && nn.ch && nn.ch[c.key];
-    if (!list) return;
-    var now = null, next = null;
-    for (var i = 0; i < list.length; i++) {
-      var p = list[i];
-      if (p[1] <= t) continue;
-      if (p[0] <= t) { now = p; continue; }
-      if (!next) { next = p; }
-    }
-    if (!now && !next) return;
-    var entry = [];
-    entry.push(now ? { start: now[0], end: now[1], title: now[2] } : null);
-    if (next) entry.push({ start: next[0], end: next[1], title: next[2] });
+    var entry = list && nowAndNext(list, t);
+    if (!entry) return;
     out[c.pl + ':' + c.key] = entry;
-    var boundary = now ? now[1] : next ? next[0] : null;
+    var boundary = entry[0] ? entry[0].end : entry[1].start;
     if (boundary && (!nextChange || boundary < nextChange)) nextChange = boundary;
   });
   return { guide: out, nextChange: nextChange };
@@ -3799,6 +3817,7 @@ module.exports = {
   tunerPlaysHere: tunerPlaysHere,
   freshenTuner: tuner.freshen,
   tunerSchedule: tuner.schedule,
+  tunerGuide: tunerGuide,
   _state: function () { return { config: config, selection: selection, current: current, queue: queue, running: running, cache: cache }; },
   _tick: tick,
   _catchUp: catchUp,

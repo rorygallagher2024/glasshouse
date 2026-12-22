@@ -6436,8 +6436,8 @@
     "from": "The remote’s Guide button"
   },
   "home.tv.guideKeyDesc": {
-    "text": "LG-jev vodič prikazuje zemaljske i satelitske kanale; Glasshouse IPTV vodič prikazuje IPTV kanale dodate ovde. Taster Info u IPTV redu ga otvara u oba slučaja.",
-    "from": "LG’s guide lists the aerial and satellite channels; Glasshouse IPTV guide lists the IPTV channels added here. Info on the IPTV row opens it either way."
+    "text": "LG-ov vodič prikazuje kanale samog televizora. Glasshouse vodič prikazuje te kanale i one koje dodate ovde. Info u IPTV redu na početnom ekranu ga otvara u svakom slučaju.",
+    "from": "LG’s guide lists the TV’s own channels. Glasshouse’s lists those and the channels you add here. Info on Home’s IPTV row opens it either way."
   },
   "home.tv.guideKeyHome": {
     "text": "Glasshouse IPTV vodič",
@@ -6832,8 +6832,8 @@
     "from": "This channel can’t pause now"
   },
   "home.tv.noPlaylists": {
-    "text": "Prvo dodajte plejlistu na kartici IPTV na kontrolnoj tabli.",
-    "from": "Add a playlist on the dashboard’s IPTV tab first."
+    "text": "Prvo dodajte plejlistu na kartici TV i radio na kontrolnoj tabli.",
+    "from": "Add a playlist on the dashboard’s TV & Radio tab first."
   },
   "home.tv.noPrevious": {
     "text": "Još uvek nije gledan nijedan drugi kanal",
@@ -7248,8 +7248,8 @@
     "from": "Remove it and its channels"
   },
   "home.tv.rowEmpty": {
-    "text": "Još nema kanala. Dodajte ih na kartici IPTV ili iz samog reda na TV-u.",
-    "from": "No channels yet. Add them on the IPTV tab, or from the row on the TV."
+    "text": "Još nema kanala. Dodajte ih na kartici TV i radio ili iz samog reda na TV-u.",
+    "from": "No channels yet. Add them on the TV & Radio tab, or from the row on the TV."
   },
   "home.tv.rowFailed": {
     "text": "Nije moguće povezivanje sa: {name}",
@@ -7268,8 +7268,8 @@
     "from": "{name} refused the login: check it on the dashboard"
   },
   "home.tv.rowNone": {
-    "text": "Dodajte svoju IPTV plejlistu na kartici IPTV na kontrolnoj tabli",
-    "from": "Add your IPTV playlist on the dashboard’s IPTV tab"
+    "text": "Dodajte svoju IPTV plejlistu na kartici TV i radio na kontrolnoj tabli",
+    "from": "Add your IPTV playlist on the dashboard’s TV & Radio tab"
   },
   "home.tv.rowUpdating": {
     "text": "Ažuriranje",
@@ -7295,9 +7295,9 @@
     "text": "Na TV-u",
     "from": "On the TV"
   },
-  "home.tv.secOpening": {
-    "text": "Otvaranje IPTV-a",
-    "from": "Opening IPTV"
+  "home.tv.secGuideOpen": {
+    "text": "Otvaranje vodiča",
+    "from": "Opening the guide"
   },
   "home.tv.secPlayback": {
     "text": "Vodič i reprodukcija",
@@ -7900,8 +7900,8 @@
     "from": "New section"
   },
   "home.tvm.noPlaylist": {
-    "text": "Prvo dodajte plejlistu na kartici IPTV.",
-    "from": "Add a playlist on the IPTV tab first."
+    "text": "Prvo dodajte plejlistu na kartici TV i radio.",
+    "from": "Add a playlist on the TV & Radio tab first."
   },
   "home.tvm.onlyIn": {
     "text": "Samo u {group}",
@@ -8134,10 +8134,6 @@
   "home.tvm.takeOutN": {
     "text": "Izbaci {n} sa liste",
     "from": "Take {n} out of the lineup"
-  },
-  "home.tvm.title": {
-    "text": "IPTV kanali",
-    "from": "IPTV channels"
   },
   "home.tvm.undo": {
     "text": "Opozovi",
@@ -18035,8 +18031,8 @@
     "from": "Inputs"
   },
   "tab.iptv": {
-    "text": "IPTV i radio",
-    "from": "IPTV & Radio"
+    "text": "TV i radio",
+    "from": "TV & Radio"
   },
   "tab.metrics": {
     "text": "Metrika",
@@ -19279,8 +19275,8 @@
     "from": "Press OK to show it"
   },
   "tv.home.tv.addOnWeb": {
-    "text": "Plejlista se dodaje na kartici IPTV i radio na kontrolnoj tabli u pregledaču, gde se može uneti njen link ili prijava.",
-    "from": "A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed."
+    "text": "Plejlista se dodaje na kartici TV i radio na kontrolnoj tabli u pregledaču, gde se može uneti njen link ili prijava.",
+    "from": "A playlist is added on the browser dashboard’s TV & Radio tab, where its link or login can be typed."
   },
   "tv.home.tv.noPlaylist": {
     "text": "Nema plejliste",
@@ -20467,8 +20463,8 @@
     "text": "Pritisnite OK da ponovo očitate"
   },
   "tv.iptv.pl.loginWarn": {
-    "from": "The provider refused the login. Change it on the web dashboard’s IPTV tab.",
-    "text": "Provajder je odbio prijavu. Promenite je na kartici IPTV na veb-panelu."
+    "from": "The provider refused the login. Change it on the web dashboard’s TV & Radio tab.",
+    "text": "Provajder je odbio prijavu. Promenite je na kartici TV i radio na veb-panelu."
   },
   "tv.iptv.listings": {
     "from": "Programme listings",
@@ -20511,8 +20507,8 @@
     "text": "Pritisnite OK da otvorite vodič"
   },
   "tv.iptv.guide.hint": {
-    "from": "Your channels and what is on them. The remote’s Guide button can open it too: set that on the web dashboard’s IPTV tab.",
-    "text": "Vaši kanali i šta se na njima emituje. Vodič može da otvori i taster Guide na daljinskom: podesite to na kartici IPTV na veb-panelu."
+    "from": "Your channels and what is on them. The remote’s Guide button can open it too: set that on the web dashboard’s TV & Radio tab.",
+    "text": "Vaši kanali i šta se na njima emituje. Vodič može da otvori i taster Guide na daljinskom: podesite to na kartici TV i radio na veb-panelu."
   },
   "tv.iptv.guide.empty": {
     "from": "No channels yet",
@@ -20590,10 +20586,6 @@
     "from": "Channels on this row",
     "text": "Kanali u ovom redu"
   },
-  "tv.backRow.iptv": {
-    "from": "‹ IPTV",
-    "text": "‹ IPTV"
-  },
   "home.tv.noListings": {
     "from": "No listings",
     "text": "Nema programa"
@@ -20647,8 +20639,8 @@
     "text": "Pretraga u „Moji kanali“"
   },
   "tv.iptv.unread": {
-    "from": "{name} couldn’t be read. The dashboard’s IPTV tab says why.",
-    "text": "Nije uspelo očitavanje: {name}. Razlog je na kartici IPTV na panelu."
+    "from": "{name} couldn’t be read. The dashboard’s TV & Radio tab says why.",
+    "text": "Nije uspelo očitavanje: {name}. Razlog je na kartici TV i radio na panelu."
   },
   "tv.iptv.wholeRegion": {
     "from": "All of {name}",
@@ -21308,7 +21300,6 @@
  "home.tv.tvGuide": {"text": "TV vodič", "from": "TV Guide"},
  "home.tv.tunerNoListings": {"text": "Program se pojavljuje kad televizor bude minut na TV kanalu", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
  "home.tv.tunerRefused": {"text": "LG TV uživo nije otvorio ovaj kanal", "from": "LG’s Live TV did not open this channel"},
- "home.tv.tunerFound": {"text": "{source}, kanala: {n}", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Kanali ovog televizora", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Stavlja satelitske, antenske ili kablovske kanale podešene na ovom televizoru u vodič uz ostale kanale.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels."},
  "home.tv.tunerWhere": {"text": "Otvaraj TV kanale u", "from": "Open TV channels in"},
