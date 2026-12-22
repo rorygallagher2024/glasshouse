@@ -138,6 +138,7 @@ setTimeout(function () {
     getJson: function (url, cb) {
       calls.gets.push(url);
       if (url.indexOf('key=gone') >= 0) return cb(null, 404, { ok: false, error: 'no-stream' });
+      if (url.indexOf('key=prov') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=prov&native=1', format: 'ts' });
       if (url.indexOf('key=tvh') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=tvh', format: 'ts' });
       cb({ ok: true, url: 'http://cdn.example/live.m3u8', format: 'hls', account: true, switchable: true, timeshift: false });
     },
@@ -222,6 +223,14 @@ setTimeout(function () {
 
   fakeHold.getContext = function () { return { fillRect: function () {} }; };
   states = [];
+  // A provider's channel through the relay plays from its first picture, as over the provider's own link.
+  player.play({ pl: 'pl1', key: 'prov' }, false, function (s) { states.push(s); });
+  assert.strictEqual(fakeHold.className, '', 'no black cover over a provider\'s channel');
+  fakeVideo.onplaying();
+  assert.deepEqual(states, ['playing'], 'playing at once, not once the clock moves');
+  player.stop();
+  states.length = 0;
+
   player.play({ pl: 'pl1', key: 'tvh' }, false, function (s) { states.push(s); });
   fakeVideo.readyState = 4;
   fakeVideo.onplaying();

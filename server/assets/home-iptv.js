@@ -876,8 +876,9 @@
         };
         // The CX reports playing on the first still, then waits at time zero.
         // Keep Connecting over the native Tvheadend relay until its clock moves.
+        // A provider's channel (native=1) starts as it did over the provider's link.
         var waitForMotion = tvStream.full && !tvStream.everPlayed && !tvStream.serverTracks &&
-          r.format === 'ts' && r.url.indexOf('/api/iptv/relay?') === 0;
+          r.format === 'ts' && r.url.indexOf('/api/iptv/relay?') === 0 && !/[?&]native=1(&|$)/.test(r.url);
         if (waitForMotion && deps.holdEl) {
           var cover = deps.holdEl();
           if (cover) {
