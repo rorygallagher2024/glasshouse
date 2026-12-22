@@ -43,4 +43,7 @@ function after(fn, opts) {
   })();
 }
 
-module.exports = { after: after };
+// Whether it is still at work, for what a caller would rather not start meanwhile.
+function busy() { return fs.existsSync(FILE); }
+
+module.exports = { after: after, busy: busy };
