@@ -1,4 +1,6 @@
 {
+ "home.tv.trying": {"text": "{name} deneniyor", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Kaynağı çalışmıyor. Şimdilik buradan oynatılıyor: {name}", "from": "Its source isn’t working. Played from {name} for now"},
  "home.tv.sourceNet": {"text": "İnternet", "from": "Internet"},
  "home.tv.source": {"text": "Kaynak", "from": "Source"},
  "home.tv.sourceRow": {"text": "Kaynak: {name}", "from": "Source: {name}"},

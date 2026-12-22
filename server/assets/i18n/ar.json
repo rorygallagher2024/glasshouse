@@ -1,4 +1,6 @@
 {
+ "home.tv.trying": {"text": "تجربة {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "مصدرها لا يعمل. تُشغَّل مؤقتًا من {name}", "from": "Its source isn’t working. Played from {name} for now"},
  "home.tv.sourceNet": {"text": "الإنترنت", "from": "Internet"},
  "home.tv.source": {"text": "المصدر", "from": "Source"},
  "home.tv.sourceRow": {"text": "المصدر: {name}", "from": "Source: {name}"},

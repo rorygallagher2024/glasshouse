@@ -632,7 +632,7 @@ function tvmSourceHtml(c, usable) {
   const labels = c.sources.map(tvmSourceName);
   return `<label class="tvm-source"><span>${esc(t('home.tv.source', 'Source'))}</span>
     <select class="pill-sel" ${usable} aria-label="${esc(t('home.tvm.sourceOf', 'Source of {name}', { name: c.name }))}" onchange="tvmEdit({ action: 'source', id: ${tvmArg(c.id)}, use: this.value }, true)">${c.sources.map((s, i) =>
-      `<option value="${esc(s.id)}"${s.id === c.id ? ' selected' : ''}>${esc(labels[i] + (labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i]) ? ': ' + s.name : ''))}</option>`).join('')}</select></label>`;
+      `<option value="${esc(s.id)}"${s.id === c.id ? ' selected' : s.off ? ' disabled' : ''}>${esc(labels[i] + (labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i]) ? ': ' + s.name : ''))}</option>`).join('')}</select></label>`;
 }
 
 // The channels found on more than one source, offered above the lineup.

@@ -501,6 +501,23 @@ test('a channel the owner picked keeps the place and number it was given, played
   assert.equal(lu.byId[SAT1].sid, 's00000001');
 });
 
+test('a source that cannot play here gives way to another, and is still the one chosen', function () {
+  var two = twoSources(), sel = two.sel, ctx = two.ctx;
+  assert.ok(lineup.apply(sel, { action: 'combine', ids: [ONE, SAT1] }, ctx).ok);
+  assert.ok(lineup.apply(sel, { action: 'source', id: SAT1, use: ONE }, ctx).ok);
+  two.docs[PL].channels.x1.drm = true;
+  var lu = ctx.lineup();
+  assert.equal(lu.byId[SAT1].number, 101);
+  assert.ok(idsIn(lu).indexOf(SAT1) !== -1 && idsIn(lu).indexOf(ONE) === -1);
+  assert.deepEqual(lu.byId[SAT1].sources.map(function (s) { return !!s.off; }), [false, true]);
+  delete two.docs[PL].channels.x1.drm;
+  assert.ok(idsIn(ctx.lineup()).indexOf(ONE) !== -1);
+  // With none that plays, the one chosen says why.
+  two.docs[PL].channels.x1.drm = true;
+  two.docs[OTHER].channels.t1.unsupported = true;
+  assert.equal(ctx.lineup().byId[ONE].unplayable, 'drm');
+});
+
 test('a star, a list, a lock, a name and taking out are the channel’s, whichever source has them', function () {
   var two = twoSources(), sel = two.sel, ctx = two.ctx;
   function edit(body) { var r = lineup.apply(sel, body, ctx); assert.ok(r.ok, body.action + ' ' + r.error); }

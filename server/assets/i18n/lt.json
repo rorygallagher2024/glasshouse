@@ -1,4 +1,6 @@
 {
+ "home.tv.trying": {"text": "Bandoma: {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Šaltinis neveikia. Kol kas leidžiama iš: {name}", "from": "Its source isn’t working. Played from {name} for now"},
  "home.tv.sourceNet": {"text": "Internetas", "from": "Internet"},
  "home.tv.source": {"text": "Šaltinis", "from": "Source"},
  "home.tv.sourceRow": {"text": "Šaltinis: {name}", "from": "Source: {name}"},

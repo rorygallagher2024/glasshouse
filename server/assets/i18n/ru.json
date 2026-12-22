@@ -1,4 +1,6 @@
 {
+ "home.tv.trying": {"text": "Пробуем: {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Источник не работает. Пока воспроизводится из источника: {name}", "from": "Its source isn’t working. Played from {name} for now"},
  "home.tv.sourceNet": {"text": "Интернет", "from": "Internet"},
  "home.tv.source": {"text": "Источник", "from": "Source"},
  "home.tv.sourceRow": {"text": "Источник: {name}", "from": "Source: {name}"},
