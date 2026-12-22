@@ -1095,7 +1095,7 @@ keys to set.
 Ambient Light dashboard checks cover the web page below OLED Care, the TV menu
 between Audio and Screen Saver, every Hue Sync setting directly accessible, and
 independent PicCap/Hue Sync switches. The
-web Control shortcuts stay below Playback and share state and write permissions
+web Control shortcuts stay below Volume and share state and write permissions
 with Ambient Light. Checks cover narrow/light and wide/dark layouts, native
 command types, duplicate area names, failed writes, read-only/busy states and
 disappearing integrations. Both dashboards check separate integration categories,

@@ -155,7 +155,7 @@ control on the Server tab.
 | `channel` | `up` or `down` |
 | `toast` | A message to show on the TV |
 | `sendText` | Text typed into the field in focus |
-| `rcu` | A remote key: `up`, `down`, `left`, `right`, `ok`, `back`, `home` or `settings` |
+| `rcu` | A remote key: `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `settings`, `0` to `9`, `red`, `green`, `yellow`, `blue`, `channelup`, `channeldown`, `guide` or `info` |
 | `keyboardKey` | `enter` or `backspace` |
 
 ### The signal
