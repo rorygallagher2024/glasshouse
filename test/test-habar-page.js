@@ -203,5 +203,36 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.ok(/>On</.test(held.document.getElementById('row').innerHTML), 'the next poll can restore the previous state');
   console.log('  \u2713 OK held on a tile opens its card, and Back closes only the card');
 
+  // A short OK on a reading opens its card. Left and right change the time,
+  // up and down go between a temperature and the humidity beside it.
+  var humid = { id: 'sensor.hall_humidity', domain: 'sensor', label: 'Hall', state: '45', valueText: '45 %', readOnly: true };
+  var readings = state('aaa');
+  readings.tiles = [{ id: 'sensor.hall_temperature', domain: 'sensor', label: 'Hall', state: '21.3', valueText: '21.3 \u00b0C',
+    readOnly: true, deviceClass: 'temperature', also: humid }];
+  var r = page('?t=7', { glasshouse: 'habar', t: 7 });
+  r.answer('/api/ha/bar/state', readings);
+  assert.ok(/21\.3 \u00b0C \u00b7 45 %/.test(r.document.getElementById('row').innerHTML), 'the tile shows both');
+  assert.ok(/OK for its history/.test(r.document.getElementById('hint').textContent));
+  r.fire('keydown', keyEv(13));
+  r.fire('keyup', keyEv(13));
+  var card = r.document.getElementById('haCard');
+  assert.ok(/\bopen\b.*\bhc-tall\b/.test(card.className), 'a short press opens it: ' + card.className);
+  var none = { ok: true, numeric: true, since: 0, until: 1, points: [] };
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=24', none));
+  assert.ok(/Temperature \u00b7 \u2039 Last 24 hours \u203a/.test(card.innerHTML), 'the heading names what and how long');
+  assert.ok(/Left\/Right for time range.*Up\/Down for humidity/.test(card.innerHTML), 'the hint names the keys');
+  r.fire('keydown', keyEv(39));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', none), 'right: longer');
+  r.fire('keydown', keyEv(40));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=72', none), 'down: the humidity');
+  assert.ok(/Humidity \u00b7 /.test(card.innerHTML) && /Up\/Down for temperature/.test(card.innerHTML));
+  r.fire('keydown', keyEv(38));
+  r.fire('keydown', keyEv(37));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=24', none), 'up and back, then shorter');
+  r.fire('keydown', keyEv(13));
+  r.fire('keyup', keyEv(13));
+  assert.ok(!/\bopen\b/.test(card.className), 'OK closes it');
+  console.log('  \u2713 a reading\'s card opens at a press, and the arrows choose its graph');
+
   console.log('ALL test-habar-page.js assertions passed!');
 }

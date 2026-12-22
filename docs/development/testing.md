@@ -779,6 +779,8 @@ unchanged one keeps its address and is answered with a 304. The browser
 check covers held OK acting once on release, close errors above the panel,
 and Back or a Home relaunch cancelling a delayed panel reply.
 
+`test-habar.js` also checks that a temperature sensor brings the humidity named beside it, but not one with a tile of its own, and that history covers only the spans the card offers. `test-habar-page.js` opens a reading's card with a press and drives it with the arrows.
+
 `test-home-date.js` runs Glasshouse Home's date with the browser's default locale at en-US, as on webOS 10: a Russian page gets Russian words with the month as it follows a number (`24 октября`), and the line starts with a capital, an English page is unchanged, a browser without `formatToParts` still uses the page's language, and so does a page in a language with its region. It is skipped on a node without full ICU.
 
 `test-home-search.js` feeds a G3's real answer for "Dune" to Glasshouse

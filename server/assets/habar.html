@@ -314,7 +314,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (cur && cur.adjustable) {
       parts.push(cur.domain === 'climate' ? t('habar.hint.temp', 'Up/Down for temperature') : t('habar.hint.adjust', 'Up/Down to adjust'));
     }
-    if (cur && card.canOpen(cur)) parts.push(t('habar.hint.card', 'Hold OK to open the card'));
+    // A reading's card opens at a press, having nothing else to do with one.
+    if (cur && card.canOpen(cur)) parts.push(cur.readOnly && !cur.error ? t('habar.hint.read', 'OK for its history') : t('habar.hint.card', 'Hold OK to open the card'));
     parts.push(t('habar.hint.close', 'Back to close'));
     var hint = parts.join('  ·  ');
     if ($('hint').textContent !== hint) $('hint').textContent = hint;
@@ -338,7 +339,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return '<div class="nm">' + esc(tile.label) + '</div><div class="val">' + esc(tile.valueText) + '</div>';
     }
     var flashed = isFlashed(tile);
-    var valText = flashed ? flashUntil[tile.id].text : tile.valueText;
+    var valText = flashed ? flashUntil[tile.id].text : HaCard.valueText(tile);
     var tint = tileTint(tile);
     var icoStyle = tint ? ' style="color:' + tint + '"' : '';
     var fillStyle = 'width:' + Math.max(0, Math.min(100, tile.pct)) + '%' + (tint ? ';background:' + tint : '');
@@ -580,8 +581,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var cur = explicitId ? findTile(explicitId) : tiles[focus];
     if (!cur || cur.empty) return close();
     if (action === 'step' && !cur.adjustable) return;
-    // A reading: nothing to do.
-    if (cur.readOnly) return;
+    // A reading has nothing to switch: its card, with its history.
+    if (cur.readOnly) {
+      if (card.canOpen(cur)) card.openFor(cur);
+      return;
+    }
     if (busyId === cur.id) return;
     var targetId = cur.id;
     var targetDomain = cur.domain;

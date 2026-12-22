@@ -21,7 +21,7 @@ console.log('Running test-habar.js ...');
   var say = require('../server/lib/say');
   say.init(path.join(__dirname, '..', 'server', 'assets', 'i18n'));
   var en = haBar.barText('');
-  assert.strictEqual(Object.keys(en).length, 54);
+  assert.strictEqual(Object.keys(en).length, 63);
   // The bar shows the entity card Glasshouse Home does: every word the card
   // asks for comes with the bar's, in the English it asks with.
   var cardSrc = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ha-card.js'), 'utf8');
@@ -430,6 +430,53 @@ function testHistory(done) {
   });
 }
 
+function testReadings(done) {
+  // A temperature sensor brings the humidity named beside it, and its graph
+  // covers the hours asked for.
+  var reading = function (value, unit, deviceClass) {
+    return { state: value, attributes: { unit_of_measurement: unit, device_class: deviceClass } };
+  };
+  states['sensor.hall_temperature'] = reading('21.3', '\u00b0C', 'temperature');
+  states['sensor.hall_humidity'] = reading('45', '%', 'humidity');
+  states['sensor.attic_temperature'] = reading('17', '\u00b0C', 'temperature');
+  histories['sensor.hall_humidity'] = [{ entity_id: 'sensor.hall_humidity', state: '45', last_changed: new Date(Date.now() - 3600000).toISOString() }];
+  haBar.saveConfig([{ id: 'sensor.hall_temperature', label: 'Hall' }, { id: 'sensor.attic_temperature', label: '' }]);
+  var spanHours = function (r) { return (r.until - r.since) / 3600000; };
+  haBar.state(function (r) {
+    assert.strictEqual(r.tiles[0].also.id, 'sensor.hall_humidity');
+    assert.strictEqual(r.tiles[0].also.valueText, '45 %');
+    assert.strictEqual(r.tiles[0].also.label, 'Hall');
+    assert.strictEqual(r.tiles[1].also, undefined, 'no humidity by that name');
+    var asked = reads['sensor.attic_humidity'];
+    haBar.state(function () {
+      assert.strictEqual(reads['sensor.attic_humidity'], asked, 'one that is not there is not asked for each time');
+      haBar.history('sensor.hall_humidity', function (rWeek) {
+        assert.strictEqual(rWeek.ok, true, rWeek.error);
+        assert.strictEqual(spanHours(rWeek), 168);
+        haBar.history('sensor.hall_humidity', function (rOdd) {
+          assert.strictEqual(spanHours(rOdd), 24, 'only the spans the card offers');
+          haBar.history('sensor.attic_temperature_x', function (rNo) {
+            assert.strictEqual(rNo.ok, false);
+            haBar.saveConfig([{ id: 'sensor.hall_temperature', label: '' }, { id: 'sensor.hall_humidity', label: '' }]);
+            haBar.state(function (rBoth) {
+              assert.strictEqual(rBoth.tiles[0].also, undefined, 'a listed humidity keeps its own tile');
+              haBar.saveConfig([{ id: 'climate.living', label: '' }]);
+              haBar.history('climate.living', function (rClim) {
+                assert.strictEqual(spanHours(rClim), 24, 'a climate device keeps its day');
+                haBar.history('sensor.hall_humidity', function (rGone) {
+                  assert.strictEqual(rGone.ok, false, 'no history for a humidity whose temperature is not listed');
+                  console.log('  \u2713 a temperature shows its humidity, and history covers the hours asked for');
+                  done();
+                });
+              }, 720);
+            });
+          });
+        }, 5);
+      }, 168);
+    });
+  });
+}
+
 function testCamera(done) {
   // A camera opens the camera card to watch, in a window or full screen, and
   // whether or not control is withheld, as watching changes nothing.
@@ -834,12 +881,14 @@ server.listen(0, '127.0.0.1', function () {
                                                 // Clearing entities removes habar.json
                                                 testCamera(function () {
                                                 testCard(function () {
+                                                testReadings(function () {
                                                 var cleared = haBar.saveConfig([]);
                                                 assert.strictEqual(cleared.ok, true);
                                                 assert.strictEqual(fs.existsSync(path.join(dir, 'habar.json')), false);
                                                 server.close(function () {
                                                   cleanup();
                                                   console.log('ALL test-habar.js assertions passed!');
+                                                });
                                                 });
                                                 });
                                                 });

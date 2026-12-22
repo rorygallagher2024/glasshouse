@@ -1906,7 +1906,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return null;
   }
   function haTileInner(h) {
-    var valText = haFlashed(h) ? haFlash[h.id].text : (h.valueText || '');
+    var valText = haFlashed(h) ? haFlash[h.id].text : HaCard.valueText(h);
     var tint = haTileTint(h);
     var colBtn = !h.readOnly && !h.error && h.domain === 'light' && (h.hasColor || h.hasTemp)
       ? '<button type="button" class="ha-col" data-halight="1" aria-label="' + esc(t('habar.light.controls', 'Light colour and warmth')) + '"><i' + (tint ? ' style="background:' + tint + '"' : '') + '></i></button>'
@@ -2009,7 +2009,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var parts = [];
     if (it.camera) parts.push(t('home.row.haHintWatch', 'OK to watch'));
     else if (!it.readOnly && !it.error) parts.push(haIsOneShot(it.domain) ? t('home.row.haHintRun', 'OK to run') : t('home.row.haHintToggle', 'OK to toggle'));
-    if (haCard.canOpen(it)) parts.push(t('home.row.haHintCard', 'hold OK to open the card'));
+    // A reading's card opens at a press, having nothing else to do with one.
+    if (haCard.canOpen(it)) parts.push(it.readOnly && !it.error ? t('home.row.haHintRead', 'OK for its history') : t('home.row.haHintCard', 'hold OK to open the card'));
     // The remote's channel keys, named as the bar names its Up and Down: a
     // drawn arrow reads as the arrow keys, whose arrows differ.
     if (it.adjustable) parts.push(t('home.row.haHintAdjust', 'CH Up/Down to adjust'));
@@ -3323,7 +3324,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return iptv.openPlayer(it.item);
     }
     if (kind === 'ha') {
-      if (it.readOnly || it.domain === 'sensor' || it.domain === 'binary_sensor') return;
+      // A reading has nothing to switch: its card, with its history.
+      if (it.readOnly || it.domain === 'sensor' || it.domain === 'binary_sensor') {
+        if (haCard.canOpen(it)) haCard.openFor(it);
+        return;
+      }
       return actHa(it, 'toggle');
     }
     if (kind === 'dev' && it.kind === 'guide') {

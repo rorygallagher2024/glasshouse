@@ -94,6 +94,9 @@
 .hc-none{height:60px;line-height:60px;text-align:center;font-size:21px;color:#a39d93;border-radius:10px;background:rgba(236,231,223,.04)}
 /* As high as the line it waits for, where a reading's day is a line (a climate device's or a sensor's). */
 #haCard.dom-climate .hc-none,#haCard.dom-sensor .hc-none{height:84px;line-height:84px}
+/* A reading in numbers is all graph (ha-card.js HA_GRAPH_TALL). */
+#haCard.hc-tall .hc-plot:not(.bands),#haCard.hc-tall .hc-scale,#haCard.hc-tall .hc-none{height:260px}
+#haCard.hc-tall .hc-none{line-height:260px}
 .hc-axis{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;font-size:20px;color:#a39d93;margin-top:10px;padding-right:4px}
 .hc-slhead{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:baseline;align-items:baseline}
 .hc-sval{font-size:24px;font-weight:600;color:#ece7df}

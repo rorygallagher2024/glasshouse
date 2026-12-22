@@ -1422,20 +1422,21 @@ function history(entityId, sinceMs, attributes, cb, untilMs) {
 }
 
 /*
- * statistics(entityId, sinceMs, cb) - a reading's 5-minute means from Home
+ * statistics(entityId, sinceMs, cb, period) - a reading's means from Home
  * Assistant's long-term statistics (recorder/statistics_during_period, over
- * the socket): cb({ ok: true, changes: [[ms, value], ...] }), 288 for a day,
+ * the socket), 5-minute unless period says 'hour':
+ * cb({ ok: true, changes: [[ms, value], ...] }), 288 for a day,
  * where history() would bring every reading. Only an entity with a
  * state_class has them: cb({ ok: false }) otherwise, and without the socket.
  */
-function statistics(entityId, sinceMs, cb) {
+function statistics(entityId, sinceMs, cb, period) {
   cb = cb || function () {};
   if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(entityId || ''))) return cb({ ok: false, error: 'not an entity id' });
   wsCommand({
     type: 'recorder/statistics_during_period',
     start_time: new Date(sinceMs).toISOString(),
     statistic_ids: [entityId],
-    period: '5minute',
+    period: period || '5minute',
     types: ['mean']
   }, function (err, result) {
     var rows = !err && result && Array.isArray(result[entityId]) ? result[entityId] : [];
