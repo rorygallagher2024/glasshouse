@@ -281,7 +281,7 @@ step('what holding a button does comes back, for the buttons this TV can hold', 
   tv.keys = { netflix: 'youtube.leanback.v4', red: '' };
   tv.holds = { netflix: 'com.webos.app.hdmi1', red: null };
   tv.use();
-  backup.build(function (b) {
+  backup.create(function (b) {
     assert.deepEqual((b.settings || b).remoteHolds, { netflix: 'com.webos.app.hdmi1', red: null });
     tv.holds = { netflix: null };
     backup.restore({ format: 'glasshouse-backup', version: 1, settings: { remoteHolds: { netflix: 'com.webos.app.hdmi1', red: 'netflix' } } }, function (r) {
