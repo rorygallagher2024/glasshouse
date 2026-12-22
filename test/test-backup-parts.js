@@ -99,7 +99,9 @@ function fakeTv(opts) {
       getRemoteKeys: function (cb) {
         cb({ ok: true, supported: true, brightnessStep: tv.step, brightnessBarStyle: tv.barStyle, keys: Object.keys(tv.keys).map(function (k) {
           var v = tv.keys[k];
-          return { key: k, action: v === null ? 'lg' : v === '' ? 'nothing' : 'open', id: v || '' };
+          var key = { key: k, action: v === null ? 'lg' : v === '' ? 'nothing' : 'open', id: v || '' };
+          if (tv.holds && tv.holds.hasOwnProperty(k)) key.hold = { id: tv.holds[k] || '', opens: '' };
+          return key;
         }), remotes: { mode: tv.selection.mode } });
       },
       getVolumeSettings: function (cb) { cb({ ok: true, speakerBarOffered: false, speakerVolumeBar: false }); },
@@ -110,7 +112,8 @@ function fakeTv(opts) {
       },
       setBrightnessStep: function (n, cb) { tv.controls.push(['brightnessStep', n]); tv.step = n; cb({ ok: true }); },
       setBrightnessBarStyle: function (v, cb) { tv.controls.push(['brightnessBarStyle', v]); tv.barStyle = v; cb({ ok: true }); },
-      setRemoteKey: function (key, action, id, cb) {
+      setRemoteKey: function (key, action, id, cb, hold) {
+        if (hold) { tv.controls.push(['remoteHold', key, action, id]); tv.holds[key] = action === 'lg' ? null : id; return cb({ ok: true }); }
         tv.controls.push(['remoteKey', key, action, id]);
         if (id === 'missing.app') return cb({ ok: false, error: 'not installed' });
         tv.keys[key] = action === 'lg' ? null : action === 'nothing' ? '' : id;
@@ -270,6 +273,22 @@ step('a restore sets each through its control, only where this TV has it', funct
     assert.deepEqual(tv.custom, { mode: 'add', names: ['ads.example.com'], enabled: false }, 'the list, switched off as it was');
     assert.ok(!tv.controls.some(function (c) { return c[0] === 'acr'; }), 'ACR is never switched on');
     done();
+  });
+});
+
+step('what holding a button does comes back, for the buttons this TV can hold', function (done) {
+  var tv = fakeTv(C2);
+  tv.keys = { netflix: 'youtube.leanback.v4', red: '' };
+  tv.holds = { netflix: 'com.webos.app.hdmi1', red: null };
+  tv.use();
+  backup.create(function (b) {
+    assert.deepEqual((b.settings || b).remoteHolds, { netflix: 'com.webos.app.hdmi1', red: null });
+    tv.holds = { netflix: null };
+    backup.restore({ format: 'glasshouse-backup', version: 1, settings: { remoteHolds: { netflix: 'com.webos.app.hdmi1', red: 'netflix' } } }, function (r) {
+      assert.deepEqual(r.lg.applied, ['remoteHolds']);
+      assert.deepEqual(tv.holds, { netflix: 'com.webos.app.hdmi1' });
+      done();
+    });
   });
 });
 

@@ -818,6 +818,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   port: CONFIG.port,
+  injectKey: controls.injectKey,
   webosVersion: telemetry.detectWebosVersion(),
   takeScreenshot: screenshots.take,
   watchScreenshotKeys: function (on) { remotebuttons.want('screenshots', on); },
@@ -1174,6 +1175,7 @@ homerelay.init({
 remotebuttons.init({
   onPhysicalKey: remoteKeys.handleScreenshotKey,
   onButton: function (button, code) {
+    if (remoteKeys.wasHandedBack(code)) return;
     remoteKeys.handleColorButton(button, code);
     remoteKeys.handleChannelButton(button, code);
     onRemoteButton(button, code);

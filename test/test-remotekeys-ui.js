@@ -26,7 +26,7 @@ context.appsData = { writable: true, remoteKeys: {
 } };
 context.renderRemoteKeys(context.appsData);
 var html = node('apps-rk-list').innerHTML;
-assert.ok(html.indexOf('aria-label="Netflix key: Captura &lt;pantalla&gt; · 1920×1080"') >= 0);
+assert.ok(html.indexOf('aria-label="Netflix key, Press: Captura &lt;pantalla&gt; · 1920×1080"') >= 0);
 assert.ok(html.indexOf('<span class="rk-does">Captura &lt;pantalla&gt; · 1920×1080</span>') >= 0);
 assert.ok(html.indexOf('Screenshot · Full screen') < 0);
 assert.strictEqual(key.opens, 'Screenshot · Full screen · 1920×1080', 'rendering leaves the API response intact');
@@ -45,10 +45,10 @@ context.appsData = { writable: true, remoteKeys: {
 } };
 context.renderRemoteKeys(context.appsData);
 html = node('apps-rk-list').innerHTML;
-assert.ok(html.indexOf('aria-label="Red key: Opens Weather: Vue compacte"') >= 0, html);
+assert.ok(html.indexOf('aria-label="Red key, Press: Opens Weather: Vue compacte"') >= 0, html);
 assert.ok(html.indexOf('Weather: Vue compacte</span>') >= 0);
 
-// The number pad: a press and a hold for each number, the hold off once the press is set.
+// The number pad: a press and a hold for each number, Quick Access's hold gone once the press is set.
 context.qaChoiceKind = function () { return 'app'; };
 function pad(keys, qa, remotes) {
   context.renderRemoteKeys({ writable: true, quickAccess: qa, remoteKeys: { keys: keys, choices: [], remotes: remotes } });
@@ -59,8 +59,34 @@ var holds = { choices: [], keys: [{ key: 1, id: 'netflix', title: 'Netflix', ins
 html = pad([press(1), press(2, true)], holds);
 assert.ok(html.indexOf('aria-label="1 key, Press: Default"') >= 0, html);
 assert.ok(/data-key="hold:1"[^>]*aria-label="1 key, Hold: Netflix"/.test(html.replace(/\s+/g, ' ')), html);
-assert.ok(/aria-label="2 key, Hold: Off" disabled/.test(html.replace(/\s+/g, ' ')), html);
+assert.ok(html.indexOf('data-key="hold:2"') < 0 && html.indexOf('data-key="held:num2"') < 0, html);
 assert.strictEqual(node('apps-rk-summary').textContent, '2 changed', 'presses and holds are counted together');
+// Where the TV tells a hold apart, a number whose press is set has one of its own.
+var held = press(2, true);
+held.hold = { id: 'youtube', opens: 'YouTube' };
+html = pad([press(1), held], holds);
+assert.ok(/data-key="held:num2"[^>]*aria-label="2 key, Hold: Opens YouTube"/.test(html.replace(/\s+/g, ' ')), html);
+assert.strictEqual(node('apps-rk-summary').textContent, '3 changed');
+// Any button: a row for its press and one for its hold, LG's own while the press is, none once it is changed.
+function button(action, holdId) {
+  return { key: 'netflix', title: 'Netflix', action: action, id: '', opens: '', hold: { id: holdId || '', opens: holdId || '' } };
+}
+assert.ok(pad([button('lg')], null).indexOf('aria-label="Netflix key, Hold: Default"') >= 0);
+assert.ok(pad([button('nothing')], null).indexOf('aria-label="Netflix key, Hold: None"') >= 0);
+html = pad([{ key: 'netflix', title: 'Netflix', action: 'lg' }], null);
+assert.ok(html.indexOf('data-key="netflix"') >= 0 && html.indexOf('Hold') < 0, 'no hold, and no row for one');
+// A button of another remote stays in sight once its hold is set.
+var away = button('lg', 'youtube');
+away.offRemote = true;
+assert.ok(pad([away], null, { mode: 'auto', folding: true, selected: [] }).indexOf('data-key="held:netflix"') >= 0);
+// webOS 11: the ? button's two keys in one box, and a line saying which buttons can be held.
+context.renderRemoteKeys({ writable: true, quickAccess: holds, remoteKeys: { native: true, choices: [], keys: [
+  { key: 'multikey', title: '? button', action: 'lg' }, { key: 'multikeyhold', title: '? button, held', action: 'nothing' }, { key: 'netflix', title: 'Netflix', action: 'lg' }
+] } });
+html = node('apps-rk-list').innerHTML;
+assert.ok(html.indexOf('only the number keys and the ? button') >= 0, html);
+assert.ok(html.indexOf('aria-label="? button key, Hold: Does nothing"') >= 0, html);
+assert.ok(html.indexOf('? button, held') < 0, html);
 // Quick Access on a TV whose keys cannot be set.
 context.renderRemoteKeys({ writable: true, quickAccess: holds, remoteKeys: null });
 assert.strictEqual(node('disc-remotekeys').hidden, false);
@@ -71,7 +97,7 @@ assert.strictEqual(node('disc-remotekeys').hidden, true);
 var noNumbers = { mode: 'auto', folding: true, selected: [{ id: 'mr25ga', numberKeys: false }] };
 html = pad([], holds, noNumbers);
 assert.ok(html.indexOf('data-key="hold:1"') >= 0 && html.indexOf('data-key="hold:2"') < 0, html);
-assert.ok(pad([], { choices: [], keys: [{ key: 9, id: 'help', title: 'Help', installed: true, lgDefault: true }] }, noNumbers).indexOf('rk-num') < 0,
+assert.ok(pad([], { choices: [], keys: [{ key: 9, id: 'help', title: 'Help', installed: true, lgDefault: true }] }, noNumbers).indexOf('rk-box') < 0,
   'one LG set itself does not count');
 assert.ok(pad([], holds, { mode: 'all', folding: false, selected: [] }).indexOf('data-key="hold:2"') >= 0);
 // Remotes print only three dots on this button.
