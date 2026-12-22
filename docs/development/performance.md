@@ -278,6 +278,22 @@ in seconds from power-on:
 
 The TV runs the boot hook at about 26 s, which Glasshouse cannot change.
 
+## Opening an input from Home
+
+From the request behind OK on an input's tile to the TV accepting the launch,
+measured on the TV with `POST /api/home/open` on 22 December 2026. The list of
+inputs was more than 30 seconds old each time, as it is once Home has been on
+screen a while. What follows, the TV bringing the input forward and the
+source's first picture, is the TV's own and not included.
+
+| TV | Reading the inputs first | From the list in memory |
+| --- | ---: | ---: |
+| B8 (webOS 4.4.3) | 566 and 682 ms | 126 and 51 ms |
+| C2 (webOS 9.2.2) | 55 and 52 ms | 57 and 31 ms |
+
+A tile for one of several devices behind a receiver still reads the inputs
+first, as the TV picks the device by an id that can change.
+
 ## What the server does for each request
 
 Measured with `/proc/<pid>/stat` over 80 requests each, from the TV itself, on

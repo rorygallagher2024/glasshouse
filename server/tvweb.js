@@ -861,7 +861,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, muteDim: function () { return CONFIG
   settingsBarAllowed: function () { return settingsBar.allowed(); },
   settingsBarApp: function (action, cb) { tvApp(action, cb, 'settingsbar-app'); },
   onSettingsBarKey: function () { settingsBar.poke(); },
-  // The receiver's volume bar switched on or off on the Remote tab.
+  // The receiver's volume bar switched on or off on the Audio tab.
   speakerBarChanged: function () { speakerBar.refresh(); },
   speakerOverlay: function (level, cb) { volumeOverlay.show(level, false, cb); },
   // Home Assistant voice: offered where it can work, and the microphone kept on while a key is set to it.

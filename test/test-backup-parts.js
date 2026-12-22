@@ -102,6 +102,7 @@ function fakeTv(opts) {
           return { key: k, action: v === null ? 'lg' : v === '' ? 'nothing' : 'open', id: v || '' };
         }), remotes: { mode: tv.selection.mode } });
       },
+      getVolumeSettings: function (cb) { cb({ ok: true, speakerBarOffered: false, speakerVolumeBar: false }); },
       setRemoteSelection: function (mode, cb) {
         tv.controls.push(['remoteSelection', mode]);
         tv.selection = { mode: mode };
