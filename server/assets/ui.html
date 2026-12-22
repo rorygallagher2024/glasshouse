@@ -1783,6 +1783,19 @@
       <div id="apps-preload-list"></div>
     </div>
 
+    <div class="apps-sec" id="disc-input-apps" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" id="apps-input-apps-title" data-t="apps.inputApps">Close LG's input apps when not in use</div>
+        </div>
+        <div class="apps-sec-acts">
+          <button type="button" class="pill idle" id="btn-input-apps" aria-describedby="apps-input-apps-title" onclick="toggleInputApps()">&mdash;</button>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.inputApps.desc">Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse.</div>
+      <div id="apps-input-apps-compat"></div>
+    </div>
+
     <div class="apps-sec" id="disc-system-services" hidden>
       <div class="apps-sec-head">
         <div class="apps-sec-title-wrap">

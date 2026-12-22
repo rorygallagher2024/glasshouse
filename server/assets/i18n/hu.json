@@ -5364,5 +5364,10 @@
  "home.tv.tunerWhereLg": {"text": "LG élő TV", "from": "LG’s Live TV"},
  "home.tv.menuLg": {"text": "Megnyitás az LG élő TV-ben", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Felirathoz, a piros gombhoz és az LG menüihez", "from": "For subtitles, the red button and LG’s own menus"},
- "home.tvm.secTuner": {"text": "A TV-n behangolt csatornák, a TV saját számaival", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "A TV-n behangolt csatornák, a TV saját számaival", "from": "The channels tuned on this TV, with its own numbers"},
+  "apps.inputApps": {"text": "Az LG bemeneti alkalmazásainak bezárása, ha nincsenek használatban", "from": "Close LG's input apps when not in use"},
+  "apps.inputApps.desc": {"text": "Az élő TV és minden HDMI-bemenet betöltve marad, miután egyszer megnyitották. Ez a beállítás mindegyiket bezárja, ha 5 perce nincs a képernyőn, ezzel memóriát szabadít fel. A következő átváltás körülbelül fél másodperccel tovább tart. Az élő TV csak akkor záródik be, ha a TV-csatornák a Glasshouse-ban nyílnak meg.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
+  "apps.inputApps.untried": {"text": "A működését webOS {version} rendszeren még senki sem jelezte. Ha egy bemenet nem nyílik meg, kapcsolja ki ezt, és indítsa újra a tévét.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
+  "tv.apps.head.inputApps": {"text": "Élő TV és HDMI", "from": "Live TV and HDMI"},
+  "srv.inputApps.reloaded": {"text": "Ez a tévé magától újra betölti a bemeneti alkalmazásait, így a bezárásuk nem segítene", "from": "This TV loads its input apps again by itself, so closing them would not help"}
 }

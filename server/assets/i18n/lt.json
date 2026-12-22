@@ -5365,5 +5365,10 @@
  "home.tv.tunerWhereLg": {"text": "LG tiesioginė TV", "from": "LG’s Live TV"},
  "home.tv.menuLg": {"text": "Atidaryti LG tiesioginėje TV", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Subtitrams, raudonam mygtukui ir LG meniu", "from": "For subtitles, the red button and LG’s own menus"},
- "home.tvm.secTuner": {"text": "Šiame televizoriuje nustatyti kanalai su jo numeriais", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Šiame televizoriuje nustatyti kanalai su jo numeriais", "from": "The channels tuned on this TV, with its own numbers"},
+  "apps.inputApps": {"text": "Uždaryti nenaudojamas LG įvesčių programas", "from": "Close LG's input apps when not in use"},
+  "apps.inputApps.desc": {"text": "Tiesioginė televizija ir kiekviena HDMI įvestis lieka įkeltos, kai kartą atidaromos. Ši parinktis kiekvieną uždaro po 5 minučių ne ekrane ir taip atlaisvina atmintį. Kitas perjungimas į ją užtrunka maždaug puse sekundės ilgiau. Tiesioginė televizija uždaroma tik tada, kai TV kanalai atidaromi „Glasshouse“.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
+  "apps.inputApps.untried": {"text": "Dar nepranešta, kad veikia „webOS {version}“. Jei įvestis neatsidaro, išjunkite šią parinktį ir paleiskite televizorių iš naujo.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
+  "tv.apps.head.inputApps": {"text": "Tiesioginė televizija ir HDMI", "from": "Live TV and HDMI"},
+  "srv.inputApps.reloaded": {"text": "Šis televizorius pats vėl įkelia savo įvesčių programas, todėl jų uždarymas nepadėtų", "from": "This TV loads its input apps again by itself, so closing them would not help"}
 }

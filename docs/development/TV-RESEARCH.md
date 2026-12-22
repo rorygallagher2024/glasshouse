@@ -2677,6 +2677,23 @@ Neither the browser nor `surface-manager` had an individual app owner.
   `livetv`, `livemenu` and `hdmi1` to `hdmi4`, which LG starts again when an
   input is opened. `MemAvailable` then rose from 229 to over 500 MB.
 
+## Closing LG's input apps in the background (OLED65B8SLC, webOS 4.4.3)
+
+- `livetv` and `hdmi1` to `hdmi4` are each a `com.webos.app.inputcommon`
+  process of about 45 MB. None is in LG's lists of apps to load at start, but
+  each stays loaded after it is first opened.
+- With Glasshouse's IPTV app in front and all five loaded, `MemAvailable` was
+  176 MB. Closing `hdmi1`, `hdmi3` and `hdmi4` with `closeByAppId` brought it to
+  364 MB, and the other two to 452 MB.
+- None came back by itself. Opened again, each window showed 0.3 to 0.5 s after
+  the launch, against 0.02 to 0.03 s for one still loaded. HDMI 2 was closed and
+  opened three times.
+- A satellite channel played through `utp.broadcast` in a page with `livetv` closed.
+- **On an OLED42C24LA (webOS 9.2.2) it does not last.** `getPreloadPolicy` there
+  lists `livetv` and `hdmi1` to `hdmi4` as `periodic`, and the preload manager
+  launched `hdmi1`, `hdmi2` and `hdmi3` again 6, 14 and 23 s after they were
+  closed. The B8's list names none of them.
+
 ## Memory set aside for video (OLED65B8SLC and OLED42C24LA)
 
 The kernel command line's `hma=` regions, for video and graphics, add up to

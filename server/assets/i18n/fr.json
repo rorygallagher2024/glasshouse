@@ -5211,5 +5211,10 @@
  "home.tv.tunerWhereLg": {"text": "TV en direct de LG", "from": "LG’s Live TV"},
  "home.tv.menuLg": {"text": "Ouvrir dans la TV en direct de LG", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Pour les sous-titres, le bouton rouge et les menus de LG", "from": "For subtitles, the red button and LG’s own menus"},
- "home.tvm.secTuner": {"text": "Les chaînes réglées sur cette TV, avec ses propres numéros", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Les chaînes réglées sur cette TV, avec ses propres numéros", "from": "The channels tuned on this TV, with its own numbers"},
+  "apps.inputApps": {"text": "Fermer les applications d’entrée de LG quand elles ne servent pas", "from": "Close LG's input apps when not in use"},
+  "apps.inputApps.desc": {"text": "La TV en direct et chaque entrée HDMI restent chargées une fois ouvertes. Cette option ferme chacune après 5 minutes hors de l’écran, ce qui libère de la mémoire. Le passage suivant à cette entrée prend environ une demi-seconde de plus. La TV en direct n’est fermée que lorsque les chaînes TV s’ouvrent dans Glasshouse.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
+  "apps.inputApps.untried": {"text": "Fonctionnement pas encore signalé sur webOS {version}. Si une entrée ne s’ouvre pas, désactivez cette option et redémarrez le téléviseur.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
+  "tv.apps.head.inputApps": {"text": "TV en direct et HDMI", "from": "Live TV and HDMI"},
+  "srv.inputApps.reloaded": {"text": "Ce téléviseur recharge lui-même ses applications d’entrée, les fermer ne servirait donc à rien", "from": "This TV loads its input apps again by itself, so closing them would not help"}
 }
