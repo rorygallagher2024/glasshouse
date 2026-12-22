@@ -266,6 +266,18 @@ including any queued while the page was reporting. These cannot identify
 which request moved focus. Discard incomplete runs and check the layout,
 foreground app and event log before retrying.
 
+## Glasshouse Home after a full power-off
+
+The C2 (webOS 9.2.2) with **Start on Glasshouse Home** on, three starts of each,
+in seconds from power-on:
+
+| | Server started once Home is in place (old) | Both at once (new) |
+| --- | ---: | ---: |
+| Server answers | 32.6, 34.4, 36.0 | 27.9, 28.5, 31.4 |
+| Home's first picture | 34.7, 36.7, 38.5 | 30.4, 31.1, 34.3 |
+
+The TV runs the boot hook at about 26 s, which Glasshouse cannot change.
+
 ## Opening an input from Home
 
 From the request behind OK on an input's tile to the TV accepting the launch,

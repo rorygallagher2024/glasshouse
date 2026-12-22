@@ -36,6 +36,7 @@ var browsers = require('./browsers');
 var writeJsonAtomic = require('./util').writeJsonAtomic;
 var wallpapers = require('./home-wallpapers');
 var takeover = require('./home-takeover');
+var bootHook = require('./boothook');
 var early = require('./home-early');
 var bootwake = require('./bootwake');
 var compat = require('./compat');
@@ -3863,7 +3864,8 @@ function iptvAppAction(action, cb) {
 }
 
 function isHomeInPlace() {
-  return isStandalone() ? readConfig().enabled : takeover.mounted();
+  // Mounted by the boot hook, sam may still open LG's until the hook has had it read the files again.
+  return isStandalone() ? readConfig().enabled : takeover.mounted() && !bootHook.busy();
 }
 
 function supported() {
