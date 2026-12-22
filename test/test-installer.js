@@ -1279,6 +1279,26 @@ test('a preview waiting for confirmation is busy for installs but not working', 
   });
 });
 
+test('a checked package is handed to the TV as <package>.ipk in the staging directory', function (done) {
+  var ctx = setup();
+  ctx.script([{ out: DONE }]);
+  // As lib/catalog.js leaves an add-on: in the state directory, named .download.
+  var file = path.join(ctx.state, 'addon-x.download');
+  fs.writeFileSync(file, makeIpk());
+  installer.inspectIpk(file, function (err, info) {
+    assert.ifError(err);
+    installer.installPackage(file, info, function (instErr) {
+      assert.strictEqual(instErr, null);
+      var call = JSON.parse(logLines(ctx.lunaLog)[0]);
+      var staged = path.join(ctx.staging, 'com.example.app.ipk');
+      assert.strictEqual(JSON.parse(call[call.length - 1]).ipkUrl, staged);
+      assert.strictEqual(fs.existsSync(staged), false, 'the copy goes once installed');
+      assert.strictEqual(fs.existsSync(file), true, 'the caller\'s file is its own to remove');
+      done();
+    });
+  });
+});
+
 test('confirm waits for a running dashboard update', function (done) {
   var updating = false;
   var ctx = setup({ init: { updaterBusy: function () { return updating; } } });

@@ -55,6 +55,25 @@ setTimeout(function () {
               'start ' + i + ' came ' + (startedAt[i] - startedAt[i - 1]) + 'ms after the one before');
   }
   console.log('  ✓ urgent starts go first, in the order asked, and keep the gap');
-  console.log('ALL test-children.js assertions passed!\n');
-  process.exit(0);
+  inheritedChecks();
 }, 1200);
+
+// #2340: a long-lived child is started through sh, which closes what it inherited.
+function inheritedChecks() {
+  var same = children.withoutInherited('/bin/echo', ['x']);
+  assert.deepEqual(same, { cmd: '/bin/echo', args: ['x'] }, 'unchanged where no palmbus handle can be retired');
+  assert.deepEqual(children.withoutInherited('/no/such/program', ['x'], true), { cmd: '/no/such/program', args: ['x'] },
+    'a missing program is left for spawn to report');
+  var run = children.withoutInherited('echo', ['a  b', '$HOME', '"q"'], true);
+  assert.equal(run.cmd, '/bin/sh');
+  var out = '';
+  var child = require('child_process').spawn(run.cmd, run.args);
+  child.stdout.on('data', function (d) { out += d; });
+  child.on('close', function (code) {
+    assert.equal(code, 0);
+    assert.equal(out, 'a  b $HOME "q"\n', 'the program gets its arguments as given, found in PATH');
+    console.log('  ✓ a long-lived child is started through sh with its arguments unchanged');
+    console.log('ALL test-children.js assertions passed!\n');
+    process.exit(0);
+  });
+}

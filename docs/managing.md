@@ -20,7 +20,7 @@ ssh root@<tv-ip> /var/lib/tvweb/tvwebctl update --check   # report without insta
 ssh root@<tv-ip> /var/lib/tvweb/tvwebctl rollback         # put the previous version back
 ```
 
-**Installed as an `.ipk`.** **Install** on the Server tab, the TV app's Updates tab, Home Assistant's update entity and `tvwebctl update` install the release's `.ipk` with the TV's app installer, check it against the release's sha256, and run the app's installer, which moves the server over and restarts it with its settings. The Glasshouse app closes while its package is replaced. Package updates keep no rollback copy. Installing the newer `.ipk` from [GitHub releases](https://github.com/rorygallagher2024/glasshouse/releases) by hand (webOS Dev Manager, Homebrew Channel sideload or `ares-install`) works as well, and is the only way on versions up to 0.121.0.
+**Installed as an `.ipk`.** **Install** on the Server tab, the TV app's **System → Updates**, Home Assistant's update entity and `tvwebctl update` install the release's `.ipk` with the TV's app installer, check it against the release's sha256, and run the app's installer, which moves the server over and restarts it with its settings. The Glasshouse app closes while its package is replaced. Package updates keep no rollback copy. Installing the newer `.ipk` from [GitHub releases](https://github.com/rorygallagher2024/glasshouse/releases) by hand (webOS Dev Manager, Homebrew Channel sideload or `ares-install`) works as well, and is the only way on versions up to 0.121.0.
 
 To force an in-place server update over SSH on an IPK install:
 
@@ -65,10 +65,11 @@ ssh root@<tv-ip>
 /var/lib/tvweb/tvwebctl restore-home
 /var/lib/tvweb/tvwebctl restore-keys
 /var/lib/tvweb/tvwebctl restore-glasshouse-home
+/var/lib/tvweb/tvwebctl remove-addons
 /var/lib/tvweb/tvwebctl stop
 rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install
 rm -f /var/lib/webosbrew/init.d/50-tvweb* /var/lib/webosbrew/init.d/20-tvweb-services /var/lib/webosbrew/init.d/20-services.sh
 rm -f /var/lib/webosbrew/tvweb-boot.log*
 ```
 
-`restore-home` puts LG's Home screen back where [Home screen layout](dashboard/home.md#home-screen-layout) changed it, `restore-keys` the remote's keys where [Remote keys](dashboard/remote.md#remote-keys) did, removing the [input bar](dashboard/inputs.md#glasshouse-input-bar)'s app with them, and `restore-glasshouse-home` LG's Home where [Glasshouse Home](dashboard/home.md) replaced it. `stop` also gives LG's Home its place back while the server is stopped. Uninstalling Glasshouse through the Homebrew Channel restores LG Home automatically. Nothing on the TV's read-only rootfs is ever modified. [What the dashboard changes on the TV](TV-CHANGES.md) lists everything else, including the settings that uninstalling leaves as they are.
+`restore-home` puts LG's Home screen back where [Home screen layout](dashboard/home.md#home-screen-layout) changed it, `restore-keys` the remote's keys where [Remote keys](dashboard/remote.md#remote-keys) did, removing the [input bar](dashboard/inputs.md#glasshouse-input-bar)'s app with them, `restore-glasshouse-home` LG's Home where [Glasshouse Home](dashboard/home.md) replaced it, and `remove-addons` removes the [add-ons](dashboard/addons.md) installed from the catalog. `stop` also gives LG's Home its place back while the server is stopped. Uninstalling Glasshouse through the Homebrew Channel restores LG Home and removes add-ons automatically. Nothing on the TV's read-only rootfs is ever modified. [What the dashboard changes on the TV](TV-CHANGES.md) lists everything else, including the settings that uninstalling leaves as they are.

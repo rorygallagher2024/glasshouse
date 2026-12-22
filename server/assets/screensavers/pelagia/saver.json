@@ -1,0 +1,51 @@
+{
+  "manifest": 1,
+  "version": "1.0.0",
+  "name": {
+    "en": "Pelagia",
+    "ar": "Pelagia",
+    "cs": "Pelagia",
+    "de": "Pelagia",
+    "es": "Pelagia",
+    "fi": "Pelagia",
+    "fr": "Pelagia",
+    "hu": "Pelagia",
+    "it": "Pelagia",
+    "lt": "Pelagia",
+    "pl": "Pelagia",
+    "pt": "Pelagia",
+    "pt-br": "Pelagia",
+    "ru": "Pelagia",
+    "sr": "Pelagia",
+    "sv": "Pelagia",
+    "tr": "Pelagia",
+    "vi": "Pelagia",
+    "nl": "Pelagia"
+  },
+  "description": {
+    "en": "Translucent jellyfish pulse through dark water, trailing ribbons of light. Rendered in 3D on the TV.",
+    "ar": "قناديل بحر شفافة تنبض في المياه المظلمة وتترك وراءها خيوطًا من الضوء. يرسم التلفزيون المشهد بتقنية ثلاثية الأبعاد.",
+    "cs": "Průsvitné medúzy pulzují v temné vodě a táhnou za sebou světelné stuhy. Televizor scénu vykresluje ve 3D.",
+    "de": "Durchscheinende Quallen pulsieren im dunklen Wasser und ziehen Lichtbänder hinter sich her. Der Fernseher berechnet die Szene in 3D.",
+    "es": "Medusas translúcidas avanzan a pulsos por aguas oscuras y dejan estelas de luz. El televisor genera la escena en 3D.",
+    "fi": "Läpikuultavat meduusat sykkivät pimeässä vedessä ja jättävät jälkeensä valonauhoja. Televisio piirtää näkymän kolmiulotteisena.",
+    "fr": "Des méduses translucides ondulent dans les eaux sombres en laissant des traînées lumineuses. Le téléviseur génère la scène en 3D.",
+    "hu": "Áttetsző medúzák lüktetnek a sötét vízben, fénycsíkokat húzva maguk után. A tévé 3D-ben rajzolja ki a jelenetet.",
+    "it": "Meduse traslucide pulsano nell’acqua scura, lasciando scie di luce. Il televisore genera la scena in 3D.",
+    "lt": "Tamsiame vandenyje pulsuoja perregimos medūzos, palikdamos šviesos juostas. Televizorius kuria trimatį vaizdą.",
+    "pl": "Półprzezroczyste meduzy pulsują w ciemnej wodzie, ciągnąc za sobą smugi światła. Telewizor generuje scenę w 3D.",
+    "pt": "Medusas translúcidas pulsam na água escura e deixam rastos de luz. O televisor gera a cena em 3D.",
+    "pt-br": "Águas-vivas translúcidas pulsam na água escura e deixam rastros de luz. A TV gera a cena em 3D.",
+    "ru": "Полупрозрачные медузы пульсируют в тёмной воде, оставляя за собой светящиеся ленты. Телевизор создаёт сцену в 3D.",
+    "sr": "Prozirne meduze pulsiraju u tamnoj vodi i ostavljaju za sobom svetlosne trake. Televizor iscrtava scenu u 3D.",
+    "sv": "Genomskinliga maneter pulserar i mörkt vatten och lämnar ljusstråk efter sig. TV:n ritar upp scenen i 3D.",
+    "tr": "Yarı saydam denizanaları karanlık suda süzülürken arkalarında ışık şeritleri bırakır. TV sahneyi üç boyutlu olarak oluşturur.",
+    "vi": "Những con sứa trong mờ co bóp giữa làn nước tối, để lại các dải sáng. TV dựng cảnh 3D trực tiếp.",
+    "nl": "Doorschijnende kwallen pulseren door donker water en laten lichtlinten achter. In 3D gerenderd op de tv."
+  },
+  "license": "MIT",
+  "uses": [
+    "level"
+  ],
+  "order": 11
+}

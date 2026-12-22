@@ -99,6 +99,7 @@ var HA_ENTITIES = [
   { id: 'home_info', type: 'text', name: 'Home Info Push', cat: 'controls' },
   { id: 'home_board', type: 'text', name: 'Home Board Push', cat: 'controls' },
   { id: 'picture_mode', type: 'select', name: 'Picture Mode (Select)', cat: 'controls' },
+  { id: 'picture_profile', type: 'select', name: 'Picture Profile', cat: 'controls' },
   { id: 'energy_saving', type: 'select', name: 'Energy Saving Step', cat: 'controls' },
   { id: 'sound_output', type: 'select', name: 'Sound Output', cat: 'controls' },
   { id: 'app', type: 'select', name: 'Application', cat: 'controls' },
@@ -1507,7 +1508,7 @@ function buildEntities(opts) {
         payload: {
           name: 'Ambient Light', state_topic: topic.telemetry,
           value_template: '{{ value_json.lightSensor.lux if value_json.lightSensor else none }}',
-          device_class: 'illuminance', state_class: 'measurement', icon: 'mdi:brightness-5'
+          device_class: 'illuminance', state_class: 'measurement', unit_of_measurement: 'lx', icon: 'mdi:brightness-5'
         }
       },
       {
@@ -1865,6 +1866,22 @@ function buildEntities(opts) {
         }
       });
     }
+
+  // The picture profiles saved on the Picture tab, by name. Only while there
+  // are any, as a select needs an option.
+  if (opts.pictureProfiles && opts.pictureProfiles.length) {
+    var profIds = [], profNames = {};
+    opts.pictureProfiles.forEach(function (p) { profIds.push(p.id); profNames[p.id] = p.called; });
+    entities.push({
+      type: 'select', id: 'picture_profile',
+      payload: withSelect({
+        name: 'Picture Profile',
+        command_topic: topic.command('picture_profile'),
+        state_topic: topic.telemetry,
+        icon: 'mdi:palette-outline'
+      }, namedSelect(profIds, profNames, 'value_json.get("picture_profile")'))
+    });
+  }
 
   // PicCap's screen capture, which feeds an ambient light. Only while PicCap
   // answers: the server publishes its state, and nothing at all without it.

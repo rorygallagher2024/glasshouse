@@ -28,7 +28,7 @@
  */
 var crypto = require('crypto');
 
-var LIMITS = { favourites: 60, lineup: 2000, sections: 100, picks: 2000, name: 60, hidden: 4000, except: 4000, names: 4000,
+var LIMITS = { favourites: 60, lineup: 4000, group: 2000, sections: 100, picks: 4000, name: 60, hidden: 4000, except: 4000, names: 4000,
   lists: 20, listChannels: 300 };
 var KEY_RE = /^[a-z][0-9a-z]{1,24}$/;
 var PL_RE = /^p[0-9a-f]{6,12}$/;
@@ -100,6 +100,8 @@ function normalise(raw) {
   var sel = empty();
   if (!raw || typeof raw !== 'object') return sel;
   sel.generation = typeof raw.generation === 'number' ? raw.generation : 0;
+  // The TV's own channels were given a section once (lib/iptv placeTuner).
+  if (raw.tunerPlaced === true) sel.tunerPlaced = true;
   if (raw.version !== 2) {
     // Version 1: the row's channels, in its order.
     var old = isArray(raw.channels) ? raw.channels.map(channelRef).filter(Boolean).slice(0, LIMITS.favourites) : [];
@@ -277,16 +279,18 @@ function inOwnerOrder(keys, order) {
 }
 
 function compute(sel, ctx) {
-  var sections = [], channels = [], byId = {}, next = 1, cut = false;
+  var sections = [], channels = [], byId = {}, next = 1, cut = false, hitLineup = false;
   var favs = {};
   sel.favourites.forEach(function (c) { favs[idOf(c)] = true; });
+  // A source switched off keeps its place in the selection and is left out whole (the TV's tuner).
+  function off(pl) { return !!ctx.isOff && ctx.isOff(pl); }
   function push(sec, pl, key, hint) {
     var id = pl + ':' + key;
-    if (byId[id]) return false;
-    if (channels.length >= LIMITS.lineup) { cut = true; return false; }
+    if (byId[id] || off(pl)) return false;
+    if (channels.length >= LIMITS.lineup) { cut = true; hitLineup = true; return false; }
     var added = ctx.added(pl);
     var a = added && added.channels && added.channels[key];
-    var c = { id: id, pl: pl, key: key, sid: sec.id, number: next++,
+    var c = { id: id, pl: pl, key: key, sid: sec.id, number: a && a.tuner ? a.number : next++,
       name: sel.names[id] || (a && a.name) || (hint && hint.name) || key,
       provName: (a && a.name) || (hint && hint.name) || '', group: (a && a.group) || (hint && hint.group) || '' };
     if (sel.names[id]) c.renamed = true;
@@ -295,6 +299,13 @@ function compute(sel, ctx) {
     if (a && a.dupe) c.dupe = a.dupe;
     if (a && a.archive > 0) c.archive = a.archive;
     if (a && a.radio) c.radio = true;
+    // Found by the TV's own tuner: it keeps the number the TV gave it, and says where it comes from.
+    if (a && a.tuner) c.tuner = a.tuner;
+    if (a && a.lg) c.lg = true;
+    // A radio station's sound format and bitrate, where its source lists them
+    // (Radio Browser), for the dashboard's cards and the TV's banner.
+    if (a && a.radio && a.codec) c.codec = a.codec;
+    if (a && a.radio && a.bitrate > 0) c.bitrate = a.bitrate;
     if (a && (a.headers || a.drm || a.unsupported || a.health)) {
       c.unplayable = a.drm ? 'drm' : a.headers ? 'headers' : a.unsupported ? 'format' : a.health;
     }
@@ -308,10 +319,12 @@ function compute(sel, ctx) {
     return true;
   }
   sel.sections.forEach(function (s) {
+    if (s.kind === 'group' && off(s.pl)) return;
     var start = s.from > 0 ? Math.max(s.from, next) : next;
     var out = { id: s.id, kind: s.kind, name: s.name, from: s.from, start: start, count: 0, state: 'ready' };
     if (s.from > 0 && s.from < next) out.clash = true;
     next = start;
+    hitLineup = false;
     if (s.kind === 'group') {
       out.pl = s.pl;
       out.group = s.group;
@@ -326,18 +339,31 @@ function compute(sel, ctx) {
         var except = {};
         s.except.forEach(function (k) { except[k] = true; });
         inOwnerOrder(keys, s.order).forEach(function (k) { if (!except[k] && push(s, s.pl, k, null)) out.count++; });
-        if (added.groupsCut && added.groupsCut[s.id]) out.cut = true;
+        var gc = added.groupsCut && added.groupsCut[s.id];
+        if (hitLineup || gc === 'lineup') { cut = true; out.cut = 'lineup'; }
+        else if (gc) out.cut = 'group';
+        if (added.lineupCut) cut = true;
       }
     } else {
       s.channels.forEach(function (c) { if (push(s, c.pl, c.key, c)) out.count++; });
+      if (hitLineup) out.cut = 'lineup';
     }
     out.end = out.count ? next - 1 : start;
+    if (out.count && next === start) {
+      // The tuner's own numbers, which take none from the sections after it.
+      var nums = channels.slice(-out.count).map(function (c) { return parseInt(c.number, 10); }).filter(function (n) { return n >= 0; });
+      // Named by the first that says where it comes from: a few on an aerial may come over the internet ('tv').
+      if (s.kind === 'group') out.tuner = channels.slice(-out.count).map(function (c) { return c.tuner; }).filter(function (s) { return s !== 'tv'; })[0] || 'tv';
+      out.start = nums.length ? Math.min.apply(null, nums) : 0;
+      out.end = nums.length ? Math.max.apply(null, nums) : 0;
+    }
     sections.push(out);
   });
   var favourites = [];
   sel.favourites.forEach(function (c) {
     var id = idOf(c);
     if (byId[id]) return favourites.push(byId[id]);
+    if (off(c.pl)) return;
     // Starred, and its section not read yet: shown waiting, under its last name.
     favourites.push({ id: id, pl: c.pl, key: c.key, name: sel.names[id] || c.name || c.key, provName: c.name, group: c.group,
       fav: true, pending: ctx.hasPlaylist(c.pl), missing: !ctx.hasPlaylist(c.pl) });
@@ -434,7 +460,8 @@ function run(sel, action, body, ctx) {
       }
       first = first || s.id;
     }
-    return { ok: true, section: first };
+    var lineupFull = ctx.lineup().channels.length >= LIMITS.lineup;
+    return { ok: true, section: first, full: lineupFull };
   }
   if (action === 'add') {
     var list = (isArray(body.channels) ? body.channels : []).map(channelRef);
@@ -561,6 +588,8 @@ function run(sel, action, body, ctx) {
     sel.favourites.forEach(function (c) { favById[idOf(c)] = c; });
     var favs = [];
     body.ids.forEach(function (id) { if (favById[id] && favs.indexOf(favById[id]) === -1) favs.push(favById[id]); });
+    // The finder can only move channels present in its copy of the lineup.
+    if (body.keepOthers) sel.favourites.forEach(function (c) { if (favs.indexOf(c) === -1) favs.push(c); });
     sel.favourites = favs;
     return { ok: true };
   }
@@ -572,6 +601,18 @@ function run(sel, action, body, ctx) {
       if (!sel.names[body.id] && Object.keys(sel.names).length >= LIMITS.names) return fail('names');
       sel.names[body.id] = name;
     } else delete sel.names[body.id];
+    return { ok: true };
+  }
+  if (action === 'rename-many') {
+    // Many names in one edit, so one Undo: { id: name }, '' for the provider's own.
+    var many = body.names && typeof body.names === 'object' && !isArray(body.names) ? Object.keys(body.names) : [];
+    if (!many.length || many.length > LIMITS.lineup) return fail('ids');
+    for (i = 0; i < many.length; i++) {
+      if (!splitId(many[i])) return fail('ids');
+      var newName = str(body.names[many[i]], LIMITS.name);
+      if (newName) sel.names[many[i]] = newName; else delete sel.names[many[i]];
+    }
+    if (Object.keys(sel.names).length > LIMITS.names) return fail('names');
     return { ok: true };
   }
   if (action === 'list') {
@@ -720,6 +761,14 @@ function groupHas(ctx, sec, key) {
   return !!keys && keys.indexOf(key) !== -1;
 }
 
+// One group of a source as a new last section; null where there is no room.
+function addSection(sel, pl, group) {
+  if (sel.sections.length >= LIMITS.sections) return null;
+  var s = { id: newSectionId(sel), kind: 'group', pl: pl, group: group, name: '', from: 0, except: [] };
+  sel.sections.push(s);
+  return s;
+}
+
 function insertAt(sel, s, at) {
   var to = typeof at === 'number' && at >= 0 ? Math.min(Math.floor(at), sel.sections.length) : sel.sections.length;
   sel.sections.splice(to, 0, s);
@@ -770,6 +819,7 @@ module.exports = {
   dropPlaylist: dropPlaylist,
   compute: compute,
   apply: apply,
+  addSection: addSection,
   carried: carried,
   restore: restore,
   splitId: splitId

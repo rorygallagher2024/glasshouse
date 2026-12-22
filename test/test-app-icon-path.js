@@ -48,4 +48,17 @@ try {
 } finally {
   cleanup();
 }
-console.log('ALL test-app-icon-path.js assertions passed!\n');
+
+// Glasshouse's own app, installed under another id or removed: the server's copy of its icon.
+var waiting = 2;
+function done() { if (--waiting === 0) console.log('ALL test-app-icon-path.js assertions passed!\n'); }
+apps.getIconPath('com.tvweb.dashboard', function (p) {
+  assert.ok(p && /dashboard-app[\/\\]assets[\/\\]icon130\.png$/.test(p) && fs.existsSync(p), 'the server\'s copy of Glasshouse\'s icon: ' + p);
+  console.log('  ✓ Glasshouse\'s own app has an icon where it isn\'t installed under that id');
+  done();
+});
+apps.getIconPath('com.example.not-installed', function (p) {
+  assert.strictEqual(p, null);
+  console.log('  ✓ another app that isn\'t installed has none');
+  done();
+});

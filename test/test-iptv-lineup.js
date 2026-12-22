@@ -121,15 +121,60 @@ test('a rename shows everywhere, and an empty name gives the provider’s back',
   assert.equal(lineup.compute(sel, ctx).channels[0].name, 'Channel x1');
 });
 
-test('the lineup stops at 2,000 channels and says it was cut', function () {
+test('many renames are one edit, and a refused one changes nothing', function () {
+  var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'group', pl: PL, group: 'A', except: [] }] });
+  var docs = {};
+  docs[PL] = added({ s00000001: ['x1', 'x2'] });
+  var ctx = ctxFor(sel, docs), names = {};
+  function shown() { return lineup.compute(sel, ctx).channels.map(function (c) { return c.name; }); }
+  names[PL + ':x1'] = 'One'; names[PL + ':x2'] = ' Two ';
+  var r = lineup.apply(sel, { action: 'rename-many', names: names }, ctx);
+  assert.ok(r.ok && r.changed && !r.composition, 'nothing for the TV to read again');
+  assert.deepEqual(shown(), ['One', 'Two']);
+  assert.equal(lineup.apply(sel, { action: 'rename-many', names: { 'nonsense': 'x' } }, ctx).ok, false);
+  var half = {};
+  half[PL + ':x1'] = 'Changed'; half.nonsense = 'x';
+  assert.equal(lineup.apply(sel, { action: 'rename-many', names: half }, ctx).ok, false);
+  assert.equal(lineup.apply(sel, { action: 'rename-many', names: {} }, ctx).ok, false);
+  assert.equal(lineup.apply(sel, { action: 'rename-many', names: ['x'] }, ctx).ok, false);
+  assert.deepEqual(shown(), ['One', 'Two']);
+  names[PL + ':x1'] = '';
+  lineup.apply(sel, { action: 'rename-many', names: names }, ctx);
+  assert.deepEqual(shown(), ['Channel x1', 'Two']);
+});
+
+test('the lineup stops at 4,000 channels and says it was cut', function () {
   var keys = [];
-  for (var i = 0; i < 2100; i++) keys.push('x' + (1000 + i));
+  for (var i = 0; i < 4100; i++) keys.push('x' + (1000 + i));
   var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'group', pl: PL, group: 'A', except: [] }] });
   var docs = {};
   docs[PL] = added({ s00000001: keys });
   var lu = lineup.compute(sel, ctxFor(sel, docs));
-  assert.equal(lu.channels.length, 2000);
+  assert.equal(lu.channels.length, 4000);
   assert.equal(lu.cut, true);
+  assert.equal(lu.sections[0].cut, 'lineup');
+});
+
+test('worker groupsCut distinguishes group cap from lineup cap and propagates lu.cut', function () {
+  var sel = lineup.normalise({ version: 2, sections: [
+    { id: 's00000001', kind: 'group', pl: PL, group: 'Big', except: [] },
+    { id: 's00000002', kind: 'group', pl: PL, group: 'Overflow', except: [] }
+  ] });
+  var docs = {};
+  docs[PL] = added({ s00000001: ['x1', 'x2'], s00000002: [] });
+  docs[PL].groupsCut = { s00000001: 'group', s00000002: 'lineup' };
+  docs[PL].lineupCut = true;
+  var lu = lineup.compute(sel, ctxFor(sel, docs));
+  assert.equal(lu.cut, true);
+  assert.equal(lu.sections[0].cut, 'group');
+  assert.equal(lu.sections[1].cut, 'lineup');
+  // Legacy boolean groupsCut still maps to 'group' without falsely flagging lineup cut.
+  docs[PL].groupsCut = { s00000001: true };
+  docs[PL].lineupCut = false;
+  var luLegacy = lineup.compute(sel, ctxFor(sel, docs));
+  assert.equal(luLegacy.cut, false);
+  assert.equal(luLegacy.sections[0].cut, 'group');
+  assert.equal(luLegacy.sections[1].cut, undefined);
 });
 
 test('a moved key follows into picks, favourites and names', function () {
@@ -241,19 +286,22 @@ test('one edit takes out whole sections and single channels together', function 
 
 test('a bulk add counts only new picks against the lineup limit', function () {
   var channels = [];
-  for (var i = 0; i < 2000; i++) channels.push({ pl: PL, key: 'x' + i });
+  for (var i = 0; i < 4000; i++) channels.push({ pl: PL, key: 'x' + i });
   var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'pick', channels: channels.slice(0, 1000) }] });
   var ctx = ctxFor(sel, {});
   var r = lineup.apply(sel, { action: 'add', channels: channels }, ctx);
   assert.equal(r.ok, true);
-  assert.equal(lineup.compute(sel, ctx).channels.length, 2000);
-  assert.equal(lineup.apply(sel, { action: 'add', channels: [{ pl: PL, key: 'x2000' }] }, ctx).error, 'lineup-full');
+  assert.equal(lineup.compute(sel, ctx).channels.length, 4000);
+  assert.equal(lineup.apply(sel, { action: 'add', channels: [{ pl: PL, key: 'x4000' }] }, ctx).error, 'lineup-full');
+  var gr = lineup.apply(sel, { action: 'add-group', pl: PL, group: 'Extra' }, ctx);
+  assert.equal(gr.ok, true);
+  assert.equal(gr.full, true);
 });
 
 test('a refused edit changes nothing, even part way through', function () {
   var sel = lineup.normalise({ version: 2, sections: [] });
   var ctx = ctxFor(sel, {});
-  ctx.lineup = function () { return { channels: new Array(1999), byId: {} }; };
+  ctx.lineup = function () { return { channels: new Array(3999), byId: {} }; };
   var before = JSON.stringify(sel);
   var r = lineup.apply(sel, { action: 'add', channels: [{ pl: PL, key: 'a1' }, { pl: PL, key: 'a2' }] }, ctx);
   assert.deepEqual([r.ok, r.error], [false, 'lineup-full']);

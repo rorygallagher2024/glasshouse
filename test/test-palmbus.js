@@ -186,21 +186,82 @@ step(function (next) {
 // 7. Unanswered: a read is answered through luna-send; anything else is not sent again.
 step(function (next) {
   var read = 'com.webos.service.eim/getAllInputStatus';
-  var act = 'com.webos.service.preloadmanager/setPreloadPolicy';
+  var act = 'com.webos.service.tvpower/power/turnOffScreen';
   bus.answers[read] = null;
   bus.answers[act] = null;
   luna.call(read, {}, function (r) {
     assert.strictEqual(r.via, 'luna-send', 'a read: answered through luna-send');
-    luna.call(act, { apps: [] }, function (r2) {
+    luna.call(act, {}, function (r2) {
       assert.strictEqual(r2, null, 'an action: no answer, as a luna-send timeout gives');
       assert.strictEqual(sentTo(act), 0, 'and not made again through luna-send');
       assert.ok(/no answer/.test(state().lunaSend[act]), 'kept for next time');
-      luna.call(act, { apps: [] }, function (r3) {
+      luna.call(act, {}, function (r3) {
         assert.strictEqual(r3.via, 'luna-send', 'which goes through luna-send');
         console.log('  ✓ an unanswered read is answered through luna-send, an unanswered action is not made twice');
         next();
       });
     });
+  });
+});
+
+// 7b. A read the bus misses goes through luna-send for ten minutes, not for good.
+step(function (next) {
+  var u = 'com.webos.service.busy/getIt';
+  luna.call(u, {}, function (r) {
+    assert.strictEqual(r.via, 'palmbus');
+    bus.answers[u] = null;
+    // Three caught by one stall are one miss.
+    var left = 3;
+    for (var i = 0; i < 3; i++) luna.call(u, { n: i }, missed);
+    function missed(r2) {
+      assert.strictEqual(r2.via, 'luna-send', 'answered through luna-send');
+      if (--left) return;
+      delete bus.answers[u];
+      assert.ok(!state().lunaSend[u], 'not moved for good');
+      var asked = busTo(u);
+      luna.call(u, {}, function (r3) {
+        assert.strictEqual(r3.via, 'luna-send', 'no second wait straight after');
+        assert.strictEqual(busTo(u), asked);
+        setTimeout(function () {
+          luna.call(u, {}, function (r4) {
+            assert.strictEqual(r4.via, 'palmbus', 'tried on the bus again ten minutes later');
+            console.log('  ✓ a read the bus misses goes through luna-send for ten minutes, then on the bus again');
+            next();
+          });
+        }, 10 * 60000 + 1000);
+      });
+    }
+  });
+});
+
+// 7c. Three misses in a row, ten minutes apart, settle it; an answer between starts the count again.
+step(function (next) {
+  var u = 'com.webos.service.gone/getIt';
+  var plan = [null, 'answers', null, null, null];
+  (function round(i) {
+    if (i === plan.length) {
+      assert.strictEqual(state().lunaSend[u], 'no answer through palmbus 3 times in a row');
+      console.log('  ✓ three misses in a row settle a read on luna-send');
+      return next();
+    }
+    assert.ok(!(state().lunaSend || {})[u], 'not yet settled');
+    if (plan[i] === null) bus.answers[u] = null; else delete bus.answers[u];
+    luna.call(u, {}, function (r) {
+      assert.strictEqual(r.via, plan[i] === null ? 'luna-send' : 'palmbus');
+      setTimeout(function () { round(i + 1); }, 10 * 60000 + 1000);
+    });
+  })(0);
+});
+
+// 7d. A service the hub says is not running, as while it starts, is a miss too.
+step(function (next) {
+  var u = 'com.webos.service.starting/getIt';
+  bus.answers[u] = { returnValue: false, errorCode: -1, errorText: 'com.webos.service.starting is not running.' };
+  luna.call(u, {}, function (r) {
+    assert.strictEqual(r.via, 'luna-send');
+    assert.ok(!state().lunaSend[u], 'not kept as refused');
+    console.log('  ✓ a service that is not running yet is a miss, not a refusal');
+    next();
   });
 });
 
@@ -285,6 +346,23 @@ step(function (next) {
   });
 });
 
+// 9c. Changes palmbus left unanswered on a tried version never touch it: the first would be lost.
+step(function (next) {
+  var changes = ['com.webos.service.preloadmanager/setPreloadPolicy', 'com.webos.applicationManager/launch',
+    'com.webos.service.tvpower/power/powerOff'];
+  var left = changes.length;
+  changes.forEach(function (uri) {
+    luna.call(uri, {}, function (r) {
+      assert.strictEqual(r.via, 'luna-send', uri);
+      assert.strictEqual(busTo(uri), 0, uri + ' never touches palmbus');
+      assert.strictEqual(sentTo(uri), 1, uri + ' goes straight to luna-send');
+      if (--left) return;
+      console.log('  ✓ setPreloadPolicy, launch and powerOff always go through luna-send');
+      next();
+    });
+  });
+});
+
 // 10. Key presses keep their order when one goes through luna-send.
 step(function (next) {
   bus.answers['com.webos.service.networkinput/test/sendKeyCode'] = { returnValue: false, errorText: 'Denied method call "sendKeyCode"' };
@@ -306,6 +384,36 @@ step(function (next) {
     assert.strictEqual(r.via, 'luna-send');
     assert.strictEqual(busTo('com.webos.audio/getSoundOut'), before, 'not tried on the bus after a restart');
     console.log('  ✓ after a restart what was learned still holds');
+    next();
+  });
+});
+
+// 11b. What earlier versions moved to luna-send at one miss is given back, once.
+step(function (next) {
+  var s = state();
+  s.lunaSend = {
+    'com.webos.applicationManager/getForegroundAppInfo': 'no answer through palmbus',
+    'com.webos.service.config/getConfigs': 'no answer through palmbus',
+    'com.webos.service.tvpower/power/turnOffScreen': 'no answer through palmbus',
+    'com.webos.settingsservice/getSystemSettings': 'no answer through palmbus',
+    'com.webos.service.settings/getSystemSettings': 'refused: Denied method call "getSystemSettings" for category "/"',
+    'com.webos.service.tv.systemproperty/getSystemProperties': 'refused: com.webos.service.tv.systemproperty is not running.',
+    'com.webos.audio/getSoundOut': 'refused: Denied method call "getSoundOut" for category "/"',
+    'com.webos.service.gone/getIt': 'no answer through palmbus 3 times in a row'
+  };
+  s.checked = {};
+  Object.keys(s.lunaSend).forEach(function (u) { if (!/getConfigs/.test(u)) s.checked[u] = true; });
+  fs.writeFileSync(stateFile, JSON.stringify(s));
+  start();
+  assert.deepEqual(Object.keys(state().lunaSend).sort(), [
+    'com.webos.audio/getSoundOut',
+    'com.webos.service.config/getConfigs',
+    'com.webos.service.gone/getIt',
+    'com.webos.service.tvpower/power/turnOffScreen'
+  ], 'kept: refusals, reads never answered or missed three times, and changes');
+  luna.call('com.webos.service.settings/getSystemSettings', { n: 7 }, function (r) {
+    assert.strictEqual(r.via, 'palmbus', 'under the other name, as before the miss');
+    console.log('  ✓ reads moved to luna-send at one miss go through palmbus again');
     next();
   });
 });

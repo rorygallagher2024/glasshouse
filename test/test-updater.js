@@ -118,6 +118,55 @@ console.log('Running test-updater.js ...');
   console.log('  \u2713 installUpdate and rollbackUpdate refuse while an app install runs');
 })();
 
+// The release is unpacked from memory, its server folder only (#2249).
+(function testUntarServerOnly() {
+  var fs = require('fs'), os = require('os');
+  function header(name, size, type) {
+    var h = new Buffer(512); h.fill(0);
+    h.write(name, 0, 'utf8');
+    h.write(type === '5' ? '0000755\0' : '0000644\0', 100); h.write('0000000\0', 108); h.write('0000000\0', 116);
+    h.write(('00000000000' + size.toString(8)).slice(-11) + '\0', 124);
+    h.write('00000000000\0', 136);
+    h.write('        ', 148);
+    h.write(type, 156);
+    h.write('ustar\0' + '00', 257);
+    var sum = 0;
+    for (var i = 0; i < 512; i++) sum += h[i];
+    h.write(('000000' + sum.toString(8)).slice(-6) + '\0 ', 148);
+    return h;
+  }
+  function entry(name, body, type) {
+    var data = new Buffer(body || '');
+    var pad = new Buffer((512 - data.length % 512) % 512); pad.fill(0);
+    return [header(name, data.length, type || '0'), data, pad];
+  }
+  var parts = [].concat(
+    entry('pax_global_header', '52 comment=0123456789abcdef0123456789abcdef01234567\n', 'g'),
+    entry('glasshouse-9.9.9/', '', '5'),
+    entry('glasshouse-9.9.9/docs/', '', '5'),
+    entry('glasshouse-9.9.9/docs/big.md', 'docs'),
+    entry('glasshouse-9.9.9/server/', '', '5'),
+    entry('glasshouse-9.9.9/server/tvweb.js', "var TVWEB_VERSION = '9.9.9';\n"));
+  var end = new Buffer(1024); end.fill(0);
+  var tarBuf = Buffer.concat(parts.concat([end]));
+  assert.strictEqual(updater.tarTopName(tarBuf), 'glasshouse-9.9.9');
+  assert.strictEqual(updater.tarTopName(new Buffer(0)), '');
+  var dir = path.join(os.tmpdir(), 'tvweb-untar-' + process.pid);
+  fs.mkdirSync(dir);
+  updater.untar('tar', tarBuf, dir, 'glasshouse-9.9.9', function (err) {
+    assert.ifError(err);
+    assert.ok(fs.existsSync(path.join(dir, 'glasshouse-9.9.9', 'server', 'tvweb.js')), 'the server folder');
+    assert.ok(!fs.existsSync(path.join(dir, 'glasshouse-9.9.9', 'docs')), 'and nothing else');
+    updater.untar('tar', new Buffer('not a tarball'), dir, '', function (err2) {
+      assert.ok(err2, 'a broken archive is an error');
+      // execFile, as node 0.10 has no execFileSync.
+      require('child_process').execFile('rm', ['-rf', dir], function () {
+        console.log('  \u2713 the release is unpacked from memory, its server folder only');
+      });
+    });
+  });
+})();
+
 // 100. A Homebrew Channel install with no package installer wired refuses, unless forced
 (function testHomebrewChannelBypass() {
   updater.init({

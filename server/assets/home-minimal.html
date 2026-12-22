@@ -113,6 +113,11 @@ html,body{height:100%;background:#000;color:#fff;overflow:hidden;cursor:default;
     for (var i = 0; i < list.length; i++) if (list[i].id === was.id) at[name] = i;
   }
 
+  Glasshouse.onWheel(function (step, direction) {
+    if (direction === 'vertical') move(step);
+    else switchTab(step > 0 ? 'inputs' : 'apps');
+  });
+
   function load() {
     Glasshouse.catalogue(function (err, cat) {
       // Just after the TV starts, Glasshouse may still be starting too.
@@ -166,7 +171,7 @@ html,body{height:100%;background:#000;color:#fff;overflow:hidden;cursor:default;
   });
 
   // The Magic Remote's pointer: a name under it is chosen, and a click opens it.
-  $('items').addEventListener('mouseover', function (e) {
+  $('items').addEventListener('mousemove', function (e) {
     var i = e.target && e.target.getAttribute && e.target.getAttribute('data-i');
     if (i === null || i === undefined || +i === at[tab]) return;
     at[tab] = +i;

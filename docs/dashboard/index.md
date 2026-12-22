@@ -14,7 +14,7 @@ The top of every tab shows what the TV is doing: its state (On, Screen off, Scre
 
 ## Languages
 
-The dashboard and the TV app come in English, Arabic, Czech, Finnish, French, German (partly), Hungarian, Italian, Polish, Portuguese, Brazilian Portuguese, Russian, Spanish, Swedish, Turkish and Vietnamese, all translated by the community. It follows the browser's language until one is chosen under **Preferences**. [Translating the dashboards](../STRINGS.md) explains how to add or improve one.
+The dashboard and the TV app come in English, Arabic, Czech, Dutch, Finnish, French, German (partly), Hungarian, Italian, Lithuanian, Polish, Portuguese, Brazilian Portuguese, Russian, Serbian, Spanish, Swedish, Turkish and Vietnamese, all translated by the community. It follows the browser's language until one is chosen under **Preferences**. [Translating the dashboards](../STRINGS.md) explains how to add or improve one.
 
 The web dashboard serves its fonts locally, including Onest for Cyrillic headings in tabs and settings dialogs; see the [Apps headings](../screenshots/ru-apps-headings.png) and [Picture frame dialog](../screenshots/ru-picture-frame.png) in Russian.
 
@@ -42,13 +42,19 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
 <div class="grid cards" markdown>
 
+-   **[Appearance](appearance.md)**
+
+    ---
+
+    The colour and transparency of the bars and Glasshouse Settings.
+
 -   **[Home](home.md)**
 
     ---
 
-    Glasshouse Home, an ad-free home screen in place of LG's, or another launcher: Glasshouse Minimal, Glasshouse Bar or your own, and Home Assistant on Home.
+    Glasshouse Home, an ad-free home screen in place of LG's, or another launcher: Glasshouse Bar, Glasshouse Minimal or your own, and Home Assistant on Home.
 
--   **[IPTV](iptv.md)**
+-   **[TV & Radio](iptv.md)**
 
     ---
 
@@ -60,11 +66,17 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
     Which inputs are offered and what they are called, the input bar, and the No Signal screen.
 
+-   **[Settings panel](settings-panel.md)**
+
+    ---
+
+    What the remote's Settings key opens: LG's quick settings, or Glasshouse Settings with the controls you choose.
+
 -   **[Remote](remote.md)**
 
     ---
 
-    What the remote's buttons do, and what holding a number key opens (Quick Access).
+    What the remote's buttons do, pressed or held, and the pointer.
 
 -   **[Screen savers](screen-savers.md)**
 

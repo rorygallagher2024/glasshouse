@@ -29,18 +29,20 @@ On an OLED65B8SLC (webOS 4.4.3):
 
 Ongoing updates the TV sends still use `luna-send`.
 
-It is on by default on webOS 4, 5, 6 and 9, where it has been tried, and off elsewhere. Its switch, **Faster, lighter communication with the TV**, is under **Server** → **Advanced** → **Experimental features**, with **Use the default** to go back to what the TV's webOS version gets, and, on a version not yet tried, links to report that it works or that something went wrong. It can also be set as `"lunaViaPalmbus": true` or `false` in `/var/lib/tvweb/config.json`.
+It is on automatically on webOS 2, 4, 5, 6, 7, 9 and 10, where it has been tried, and off by default elsewhere. On webOS 11, LG's binding is not available to Glasshouse, so it uses `luna-send` there whatever the switch says. On untried versions (or on a TV where it switched itself off or was disabled in `config.json`), its switch, **Faster, lighter communication with the TV**, appears under **Server** → **Advanced** → **Experimental features**, with **Use the default** to go back to what the TV's webOS version gets, and links to report that it works or that something went wrong. It can also be set as `"lunaViaPalmbus": true` or `false` in `/var/lib/tvweb/config.json`.
 
-LG refuses some calls to palmbus that it answers for `luna-send`, and leaves others unanswered. Glasshouse sends such a call through `luna-send` from then on:
+LG refuses some calls to palmbus that it answers for `luna-send`, and leaves others unanswered. Glasshouse sends these through `luna-send` from then on:
 * **Refused:** checked once with `luna-send`, however LG words the refusal.
 * **Answered differently:** a read whose first answer differs in shape from `luna-send`'s.
-* **Unanswered.**
+* **Unanswered:** a read that goes unanswered three times in a row, or anything else that goes unanswered once.
 
-Each one is logged (`luna: ... goes through luna-send`) and kept in `/var/lib/tvweb/palmbus.json`, so the next start does the same; deleting that file has them tried again. Only a read is ever made a second time: a key press or a launch that goes unanswered may still have been carried out, so it is not sent again.
+A busy TV can miss a read it normally answers. After one miss, that read goes through `luna-send` for ten minutes and is then tried through palmbus again. Up to 0.188.2 one miss was enough to move it for good; those reads are tried again after updating.
+
+Each call moved for good is logged (`luna: ... goes through luna-send`) and kept in `/var/lib/tvweb/palmbus.json`, so the next start does the same; deleting that file has them tried again. Only a read is ever made a second time: a key press or a launch that goes unanswered may still have been carried out, so it is not sent again.
 
 It switches itself off for the TV, until the next Glasshouse version or until it is switched on again, when:
 * five calls in a row go unanswered;
-* the server stops without exiting twice in one boot while palmbus is on.
+* the server stops without exiting twice while palmbus is on. Unplugging or restarting the TV is not counted.
 
 LG's binding is native code, and one that crashed or hung the server would otherwise do so at every start.
 

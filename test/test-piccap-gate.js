@@ -66,7 +66,7 @@ piccap.status(checked(function (s) {
   piccap.refreshAndPublishState(true);
   assert.deepEqual(calls, [], 'no Home Assistant check while its entity is off');
   piccap.status(checked(function (s2) {
-    assert.deepEqual(s2, { running: false }, 'the dashboard sees whether it is capturing');
+    assert.deepEqual(s2, { running: false, fresh: true }, 'the dashboard sees whether it is capturing');
     assert.strictEqual(calls.length, 1);
     console.log('  ✓ with its entity off, Home Assistant is not polled but the dashboard still sees it');
 

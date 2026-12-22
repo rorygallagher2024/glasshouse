@@ -7,7 +7,7 @@
 # very command (its argv contains the path), so the shell kills itself before
 # starting anything. Inside a script, the shell's argv is just this file.
 #
-# Usage: tvwebctl {start|stop|restart|status|watch|update|rollback|restore-home|restore-keys|restore-glasshouse-home}
+# Usage: tvwebctl {start|stop|restart|status|watch|update|rollback|restore-home|restore-keys|restore-glasshouse-home|remove-addons|install-addon}
 
 # Each can be moved by a TVWEB_ variable of the same name, which only
 # test/test-tvwebctl.js sets: it runs this script against a stand-in server.
@@ -240,6 +240,40 @@ release_home() {
   "$NODE" "$(dirname "$SELF")/lib/home-takeover.js" --release >/dev/null 2>&1
 }
 
+# Glasshouse Home taken away as one of the TV's inputs (lib/homeinput.js), so
+# the TV starts on its last physical input again rather than on Home's page,
+# which waits on the server. With "front", the input's app in front gives way
+# to that input. The marker says there is one; the server adds it back when
+# it starts.
+HOME_INPUT_APP=com.tvweb.homeinput
+release_home_input() {
+  marker="$(dirname "$APP")/home-input-on"
+  [ -f "$marker" ] || return 0
+  ls_send=${TVWEB_EIM_SEND:-luna-send}
+  last=$($ls_send -n 1 luna://com.webos.service.eim/getLastInput '{}' 2>/dev/null | tr -d '\r')
+  phys_id=$(printf '%s' "$last" | sed -n 's/.*"physicalLastSourceId": *"\([^"]*\)".*/\1/p')
+  phys_app=$(printf '%s' "$last" | sed -n 's/.*"physicalLastSourceAppId": *"\([^"]*\)".*/\1/p')
+  # None reported after a cold start on the Home input: the one the server
+  # last saw, on the marker's second line (lib/homeinput.js).
+  if [ -z "$phys_id" ] || [ -z "$phys_app" ]; then
+    saved=$(sed -n '2p' "$marker" 2>/dev/null)
+    phys_id=${saved%% *}
+    phys_app=${saved#* }
+    [ "$phys_id" != "$saved" ] || { phys_id=; phys_app=; }
+  fi
+  case "$last" in
+    *"\"lastSourceAppId\": \"$HOME_INPUT_APP\""*|*"\"lastSourceAppId\":\"$HOME_INPUT_APP\""*)
+      [ -n "$phys_id" ] && [ -n "$phys_app" ] &&
+        $ls_send -n 1 luna://com.webos.service.eim/setLastInput "{\"type\":\"$phys_id\",\"appId\":\"$phys_app\"}" >/dev/null 2>&1 ;;
+  esac
+  $ls_send -n 1 luna://com.webos.service.eim/deleteDevice "{\"appId\":\"$HOME_INPUT_APP\"}" >/dev/null 2>&1 && rm -f "$marker"
+  [ "$1" = front ] && [ -n "$phys_app" ] || return 0
+  case "$($ls_send -n 1 luna://com.webos.applicationManager/getForegroundAppInfo '{}' 2>/dev/null)" in
+    *"$HOME_INPUT_APP"*) $ls_send -n 1 luna://com.webos.applicationManager/launch "{\"id\":\"$phys_app\"}" >/dev/null 2>&1 ;;
+  esac
+  return 0
+}
+
 # LG's volume bar and mute icon back, where the server hid them for a sound
 # system's volume on webOS 11 (lib/volumeoverlay): configd keeps the value, so
 # a stopped server, or one removed with its app, would leave the TV with none.
@@ -272,6 +306,7 @@ counted_restart() {
   [ "$restarts" -eq "$RESTART_LIMIT" ] &&
     echo "$(date): $restarts restarts in ${RESTART_WINDOW}s - LG's Home given back its place" >> "$RESTARTS"
   release_home
+  release_home_input front
 }
 
 # The watchdog loop. Runs as its own detached process; restarts only the app,
@@ -411,7 +446,7 @@ case "$1" in
   start)   start_app; start_watch ;;
   # Glasshouse Home's page is only a wait for the server, so a server stopped
   # on purpose gives LG's Home its place back; its next start takes it again.
-  stop)    stop_watch; stop_app; release_home; release_volume_bar ;;
+  stop)    stop_watch; stop_app; release_home; release_home_input; release_volume_bar ;;
   restart) stop_watch; stop_app; sleep 1; start_app; start_watch ;;
   watch)   watch_loop ;;
   update)  update_app "$2" ;;
@@ -424,6 +459,10 @@ case "$1" in
     "$NODE" "$(dirname "$SELF")/lib/remotekeys.js" --restore ;;
   # LG's Home as the TV's Home again, and Glasshouse Home switched off.
   restore-glasshouse-home) "$NODE" "$(dirname "$SELF")/lib/home.js" --restore ;;
+  # Before uninstalling: every add-on from the catalog, and its settings.
+  remove-addons) "$NODE" "$(dirname "$SELF")/lib/addons.js" --remove-all ;;
+  # For an add-on's author: one not yet in the catalog, checked as one from it is.
+  install-addon) "$NODE" "$(dirname "$SELF")/lib/addons.js" --install "$2" ;;
   status)
     if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
       echo "running (pid $(cat "$PIDFILE"))"
@@ -440,5 +479,5 @@ case "$1" in
       echo "watchdog not running"
     fi
     [ -s "$RESTARTS" ] && echo "last restart: $(tail -1 "$RESTARTS")" ;;
-  *) echo "usage: $0 {start|stop|restart|status|watch|update [--check|--force]|rollback [--force]|restore-home|restore-keys|restore-glasshouse-home}"; exit 2 ;;
+  *) echo "usage: $0 {start|stop|restart|status|watch|update [--check|--force]|rollback [--force]|restore-home|restore-keys|restore-glasshouse-home|remove-addons|install-addon <file.ipk>}"; exit 2 ;;
 esac

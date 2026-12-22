@@ -13,6 +13,8 @@
  *
  * Only display fields are touched, so a raw value that happens to read the same
  * as a message - a TV state such as "Running" - is never changed.
+ * Neither is the name of an app or an input, though it may be one of ours too:
+ * an app called Play stays Play.
  *
  * Strict ES5 for node 0.12 on webOS 4.
  */
@@ -32,6 +34,18 @@ var DISPLAY_FIELDS = {
   // [id, title, note] rows: only the strings msg() made are changed, never an id.
   consentGroups: 1
 };
+
+// An app's id, com.example.app, and the few whose names here are Glasshouse's
+// own words: its own apps, though not the add-ons, LG's Home and Live TV. An id
+// with no dot in it (airplay, spotify-beehive) is not told from other ids.
+var APP_ID = /^[\w-]+(\.[\w-]+)+$/;
+var NAMED_HERE = /^com\.(tvweb\.(?!addon\.)|webos\.app\.(home|livetv)$)/;
+
+// A remote button's row, which has a key, has the id of what it opens beside
+// the button's own name.
+function hasOwnName(o) {
+  return typeof o.id === 'string' && !o.key && APP_ID.test(o.id) && !NAMED_HERE.test(o.id);
+}
 
 // Filled English -> { key, en, vars }. A fixed message, such as a screen
 // saver's name, is remembered for good: it is made once, at load. One with
@@ -165,7 +179,7 @@ function englishHash(s) {
 }
 
 function madeFrom(entry, english) {
-  if (!entry) return false;
+  if (!entry || typeof entry.text !== 'string' || !/\S/.test(entry.text)) return false;
   if (typeof entry.from === 'string') return entry.from === english;
   return typeof entry.h === 'string' && entry.h === englishHash(String(english));
 }
@@ -176,7 +190,7 @@ function translateText(text, dict) {
   if (!m) return text;
   var entry = Object.prototype.hasOwnProperty.call(dict, m.key) ? dict[m.key] : null;
   // Made from different English: show the English until it is redone.
-  if (!madeFrom(entry, m.en) || typeof entry.text !== 'string' || !entry.text) return text;
+  if (!madeFrom(entry, m.en)) return text;
   // A value can be a message itself, such as a service's name.
   var vars = null;
   if (m.vars) {
@@ -196,8 +210,11 @@ function walk(v, dict, field) {
     return v;
   }
   if (v && typeof v === 'object') {
+    var named = hasOwnName(v);
     for (var k in v) {
-      if (Object.prototype.hasOwnProperty.call(v, k)) v[k] = walk(v[k], dict, k);
+      if (!Object.prototype.hasOwnProperty.call(v, k)) continue;
+      if (named && (k === 'title' || k === 'name') && typeof v[k] === 'string') continue;
+      v[k] = walk(v[k], dict, k);
     }
   }
   return v;
@@ -218,7 +235,7 @@ function textForLocale(key, en, locale) {
   var lang = langOfLocale(locale);
   var dict = lang ? dictFor(lang) : null;
   var entry = dict && Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : null;
-  return madeFrom(entry, en) && typeof entry.text === 'string' && entry.text ? entry.text : en;
+  return madeFrom(entry, en) ? entry.text : en;
 }
 
 // A JSON body for a response, translated in place where a page asked for a

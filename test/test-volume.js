@@ -24,6 +24,8 @@ assert.deepEqual(state.audioValues({ returnValue: true, volumeStatus: { volume: 
 assert.deepEqual(state.audioValues({ returnValue: true, volume: 4, muted: false, scenario: 'mastervolume_headphone' }, fmt),
   { volume: 4, muted: false, output: 'fmt:headphone' });
 assert.strictEqual(state.audioValues({ returnValue: true, volume: -1, muted: false, scenario: 'mastervolume_ext_speaker_optical' }, fmt).volume, null);
+assert.deepEqual(state.audioValues({ returnValue: true, volume: 10, muted: false, scenario: 'mastervolume_ext_speaker_bt' },
+  telemetry.formatSoundOutput), { volume: 10, muted: false, output: 'Bluetooth' });
 console.log('  ✓ the newer volumeStatus reply and the older flat one are both read, and -1 is no level');
 
 telemetry.init({

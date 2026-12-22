@@ -123,6 +123,21 @@ function regionPrefixes() {
   return ADBLOCK_REGION_PREFIXES.concat(countryPrefixes());
 }
 
+/*
+ * Each name once, in order. Looked up rather than searched for: the full
+ * tier's 392 names took a B8 (webOS 4.4) 14 ms, and the stats, Home's
+ * heartbeat and its Home Assistant row all ask for a tier.
+ */
+function unique(list) {
+  var seen = Object.create(null), out = [];
+  for (var i = 0; i < list.length; i++) {
+    if (seen[list[i]]) continue;
+    seen[list[i]] = true;
+    out.push(list[i]);
+  }
+  return out;
+}
+
 /**
  * @param {string[]} names
  * @param {string[]} [prefixes]
@@ -133,16 +148,14 @@ function withPrefixes(names, prefixes, separator) {
   separator = separator || '.';
   var out = [];
   names.forEach(function (name) {
-    [name].concat(prefixes.map(function (p) { return p + separator + name; }))
-      .forEach(function (h) { if (out.indexOf(h) === -1) out.push(h); });
+    out.push(name);
+    for (var i = 0; i < prefixes.length; i++) out.push(prefixes[i] + separator + name);
   });
-  return out;
+  return unique(out);
 }
 
 function adBlockAds() {
-  var list = ADBLOCK_ADS.slice();
-  withPrefixes(ADBLOCK_REGIONAL).forEach(function (h) { if (list.indexOf(h) === -1) list.push(h); });
-  return list;
+  return unique(ADBLOCK_ADS.concat(withPrefixes(ADBLOCK_REGIONAL)));
 }
 
 var ADBLOCK_PLATFORM = [
@@ -607,9 +620,7 @@ function adBlockPlatform() {
   if (host && isSdpName(host)) later.push(host);
   else if (host) list.push(host);
   if (!isSdpGracePeriodActive()) list = list.concat(later);
-  var out = [];
-  list.forEach(function (h) { if (out.indexOf(h) === -1) out.push(h); });
-  return out;
+  return unique(list);
 }
 
 // This version's own names for a tier, without the owner's list.
@@ -1281,9 +1292,22 @@ function setUpdateCheck(enabled, cb) {
   });
 }
 
-// At start: blocking on, LG's update check off too, as an older Homebrew Channel left it.
+/*
+ * At start: blocking on, LG's update check off too, as an older Homebrew
+ * Channel left it, and LG's cached update details gone. Cached before the
+ * block, they kept LG's update message coming up at every start on a
+ * 55NANO796PC (webOS 5), its update check already off (#1363); the Homebrew
+ * Channel 0.8.0 discards them at each boot too. Gone, the next start has no
+ * update to tell of, and the block keeps LG from finding a new one.
+ */
 function checkUpdateSetting() {
-  if (!luna || !tvUpdatesBlocked()) return;
+  if (!tvUpdatesBlocked()) return;
+  var dropped = 0;
+  SW_UPDATE_CACHE.forEach(function (f) {
+    try { fs.unlinkSync(f); dropped++; } catch (e) { /* not there */ }
+  });
+  if (dropped) console.log('privacy: TV updates are blocked; LG\'s cached update details discarded');
+  if (!luna) return;
   luna('com.webos.settingsservice/getSystemSettings', { category: 'support', keys: ['softwareUpdateEnable'] }, function (r) {
     var v = r && r.settings && r.settings.softwareUpdateEnable;
     if (v === true || v === 'true') {

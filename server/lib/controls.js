@@ -9,6 +9,7 @@ var execFile = require('child_process').execFile;
 var msg = require('./say').msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
+var muteDim = require('./mutedim');
 var nosignal = require('./nosignal');
 var clock = require('./clock');
 var names = require('./names');
@@ -60,7 +61,19 @@ var RCU_KEYS = {
   back: 412,
   // IR_KEY_MENU (147) less the 8 xkb adds: LG's quick settings, as the
   // remote's Settings button opens them (a C2, webOS 9.2).
-  settings: 139
+  settings: 139,
+  // The rest of the remote, each the xkb code less 8, as they arrive on a C2
+  // (webOS 9.2) and a B8 (4.4). Sent here they pass the key filter, so a key
+  // given another job under Remote keys does that job.
+  channelup: 402,
+  channeldown: 403,
+  red: 398,
+  green: 399,
+  yellow: 400,
+  blue: 401,
+  guide: 362,
+  info: 358,
+  1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 0: 11
 };
 
 // What one Keyboard Text entry may insert into the focused field.
@@ -118,6 +131,8 @@ var inputBar = null;
 var appsModule = null;
 /** @type {typeof import('./lgsettings')} */
 var lgSettings = null;
+/** @type {typeof import('./saved-pictures')} */
+var savedPictures = null;
 /** @type {typeof import('./updater')} */
 var updater = null;
 /** @type {typeof import('./updateask')} */
@@ -136,6 +151,7 @@ var backupModule = null;
 var resettimeModule = null;
 /** @type {typeof import('./home')} */
 var homeModule = null;
+var btStandbyModule = null;
 /** @type {typeof import('./homebar')} */
 var homeBarModule = null;
 var republishDiscoveryFn = null;
@@ -155,6 +171,8 @@ var pointerChangedFn = function () {};
 var outputPreferenceChangedFn = function () {};
 // Whether LG's on-screen keyboard is up, from the live window list.
 var keyboardVisibleFn = function () { return false; };
+// Whether lib/homerelay holds the remotes (webOS 2 and 3), "LGE RCU" with them.
+var relayHoldsFn = function () { return false; };
 
 var rcuDevicePath = null;
 // LG's toast types (SystemUI/Notification/Toast.qml): standard is the plain
@@ -186,7 +204,20 @@ function toastParams(value) {
   return params;
 }
 
+/*
+ * Where an injected key goes. While lib/homerelay runs it holds "LGE RCU"
+ * (EVIOCGRAB), so a key written there reaches only the relay, and LG's Home
+ * never opened for a held Home or the LG Home tile (a B6, webOS 3.4.3,
+ * #2252). "Smart Remote RCU Input" is not held, and a Home (125) written
+ * there opened LG's ribbon without remotebuttons hearing a press.
+ */
 function getRcuDevicePath() {
+  if (relayHoldsFn()) {
+    try {
+      var held = /Name="Smart Remote RCU Input"[\s\S]*?Handlers=[^\n]*?(event\d+)/.exec(fs.readFileSync('/proc/bus/input/devices', 'utf8'));
+      if (held && held[1]) return '/dev/input/' + held[1];
+    } catch (e) {}
+  }
   if (rcuDevicePath) return rcuDevicePath;
   try {
     var devices = fs.readFileSync('/proc/bus/input/devices', 'utf8');
@@ -556,6 +587,16 @@ function doControl(action, value, cb, verifyRouting) {
       return luna('com.webos.service.tvpower/power/turnOffScreen', {},
                   function (r) { cb({ ok: !!(r && r.returnValue) }); });
 
+    case 'signalInfo':   // LG's VRR / HDMI signal info: 'show', 'hide', or by default the other of the two
+      var hide = value === 'hide' || (value !== 'show' && signalInfoShown());
+      return luna('com.webos.applicationManager/launch',
+                  { id: 'com.webos.app.tvhotkey', params: { activateType: hide ? 'hide-force' : 'freesync-info' } },
+                  function (r) {
+                    var ok = !!(r && r.returnValue);
+                    if (ok) signalShownAt = hide ? 0 : Date.now();
+                    cb({ ok: ok, shown: ok ? !hide : signalInfoShown() });
+                  });
+
     case 'screenOn':
       return luna('com.webos.service.tvpower/power/turnOnScreen', {},
                   function (r) { cb({ ok: !!(r && r.returnValue) }); });
@@ -771,6 +812,15 @@ function doControl(action, value, cb, verifyRouting) {
         cb({ ok: ok });
       });
 
+    case 'openChannel': {
+      var channelId = typeof value === 'string' ? value.trim() : '';
+      if (!channelId || channelId.length > 128) return cb({ ok: false, error: 'channelId required' });
+      return luna('com.webos.service.apiadapter/tv/openChannel', { channelId: channelId }, function (r) {
+        var ok = !!(r && r.returnValue);
+        cb({ ok: ok, error: ok ? undefined : ((r && r.errorText) || 'could not tune channel') });
+      });
+    }
+
     case 'playback':
     case 'media':
       return sendMediaKey(value, function (ok) {
@@ -933,6 +983,13 @@ function doControl(action, value, cb, verifyRouting) {
                     cb({ ok: !!(r && r.returnValue) });
                   });
 
+    case 'btStandby':
+      if (!btStandbyModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return btStandbyModule.setEnabled(value === true || value === 'on' || value === 'ON' || value === 'true', function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
+
     case 'homeAutoLaunch':
       var halOn = (value === true || value === 'on' || value === 'ON' || value === 'true');
       if (homeModule) {
@@ -1059,6 +1116,20 @@ function doControl(action, value, cb, verifyRouting) {
     // The picture mode on screen back to LG's defaults, as LG's own Reset.
     case 'pictureReset':
       return lgSettings.resetPicture(cb);
+
+    // The picture on screen kept under a name, brought back by its id, and what that replaced put back.
+    case 'pictureSave':
+      return savedPictures.save(value, cb);
+    case 'pictureApply':
+      return savedPictures.apply(String(value), cb);
+    case 'pictureUndo':
+      return savedPictures.undo(cb);
+    case 'pictureForget':
+      return savedPictures.remove(String(value), cb);
+    // The time of day it is used at: { id, at: 'HH:MM' or '' }.
+    case 'pictureTime':
+      if (!value || typeof value.at !== 'string') return cb({ ok: false, error: 'pictureTime needs an id and a time' });
+      return savedPictures.setTime(String(value.id), value.at, cb);
 
     // The white balance of the picture on screen back to LG's, as LG's own Reset.
     case 'whiteBalanceReset':
@@ -1213,6 +1284,10 @@ function doControl(action, value, cb, verifyRouting) {
       if (value === 'backspace') return lunaUrgent('com.webos.service.ime/deleteCharacters', { count: 1 }, imeAnswer(cb));
       return cb({ ok: false, error: 'unknown keyboard key: ' + value });
 
+    case 'screensaverPreview':
+      if (value === null) return screensavers.closePreview(cb);
+      return screensavers.preview(typeof value === 'string' ? value : '', cb);
+
     case 'screensaverMode':
       /*
        * The mode and how brightly to draw it are staged together: both are
@@ -1260,10 +1335,11 @@ function doControl(action, value, cb, verifyRouting) {
       return cb({ ok: true, pool: screensavers.getRandomPool() });
 
     case 'screensaver':
+      // 'start' never closes one that is showing; anything else starts or closes.
       return screensavers.trigger(function (r) {
         telemetry.clearCache();
         cb(r);
-      });
+      }, value === 'start');
 
     case 'screensaverEntities':
       if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
@@ -1377,9 +1453,13 @@ function doControl(action, value, cb, verifyRouting) {
     case 'reboot':
       if (!config.allowPower) return cb({ ok: false, error: msg('srv.powerOff', 'power actions disabled (set allowPower)') });
       cb({ ok: true, note: 'rebooting' });
-      return setTimeout(function () {
-        execFile('/bin/sh', ['-c', 'sync; /sbin/reboot'], function () {});
-      }, 400);
+      // With Start on Glasshouse Home, the TV comes back on the Home input.
+      var ready = homeModule && homeModule.beforeRestart ? homeModule.beforeRestart : function (next) { next(); };
+      return ready(function () {
+        setTimeout(function () {
+          execFile('/bin/sh', ['-c', 'sync; /sbin/reboot'], function () {});
+        }, 400);
+      });
 
     case 'refresherSchedule':
       return oled.requestClearPanelNoise('schedule', cb);
@@ -1470,6 +1550,17 @@ function doControl(action, value, cb, verifyRouting) {
     // LG's No Signal screen: as LG made it, plain "No Signal", a disconnected cable icon, or Art's pictures.
     case 'plainNoSignal':
       return nosignal.set(value, cb);
+
+    // The picture darkened while the sound is muted.
+    case 'muteDim':
+      var dimOn = value === true || value === 'on' || value === 'true';
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ muteDim: dimOn || undefined }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.muteDim = dimOn;
+        muteDim.apply();
+        cb({ ok: true, on: dimOn });
+      });
 
     // Poweroff after: minutes of screen saver before standby, 0 or blank for off.
     case 'screensaverPowerOff':
@@ -1708,6 +1799,39 @@ function logRcu(name, receivedAt, timing, ok) {
                 (ok ? 'ok' : 'failed'));
 }
 
+/*
+ * Whether LG's signal info overlay is on screen, for the dashboard's one
+ * button. LG's hotkey app closes it itself after 2 minutes (its MainView.qml:
+ * "freesync-info" sets no timer of its own), and the remote's Back or a
+ * remote key set to it can close or open it, so the system log is read: the
+ * last line the compositor wrote for the app's window (NL_VSC, visible true
+ * or false) less than 2 minutes ago. Without such a line, what this server
+ * last did, under the same 2 minutes.
+ */
+var SIGNAL_INFO_MS = 120000;
+var signalShownAt = 0;
+var systemLog = '/var/log/messages';
+var SIGNAL_VSC = /(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?)\d*Z[^\n]*NL_VSC[^\n]*"app_id":\s*"com\.webos\.app\.tvhotkey",\s*"visible":\s*(true|false)/g;
+function signalInfoShown() {
+  var now = Date.now(), last = null, m, text = '';
+  try {
+    var fd = fs.openSync(systemLog, 'r');
+    try {
+      var size = fs.fstatSync(fd).size, len = Math.min(size, 256 * 1024);
+      var buf = allocBuffer(len);
+      fs.readSync(fd, buf, 0, len, size - len);
+      text = buf.toString('utf8');
+    } finally { fs.closeSync(fd); }
+  } catch (e) {}
+  SIGNAL_VSC.lastIndex = 0;
+  while ((m = SIGNAL_VSC.exec(text))) last = m;
+  if (last) {
+    var at = Date.parse(last[1] + 'Z');
+    return last[2] === 'true' && !isNaN(at) && now - at < SIGNAL_INFO_MS;
+  }
+  return signalShownAt > 0 && now - signalShownAt < SIGNAL_INFO_MS;
+}
+
 function init(opts) {
   opts = opts || {};
   // A luna given without an urgent one serves both, as test stand-ins do.
@@ -1731,6 +1855,7 @@ function init(opts) {
   if (opts.inputBar) inputBar = opts.inputBar;
   if (opts.apps) appsModule = opts.apps;
   if (opts.lgSettings) lgSettings = opts.lgSettings;
+  if (opts.savedPictures) savedPictures = opts.savedPictures;
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;
   if (opts.inputBanner) inputBanner = opts.inputBanner;
@@ -1740,6 +1865,7 @@ function init(opts) {
   if (opts.backup) backupModule = opts.backup;
   if (opts.resettime) resettimeModule = opts.resettime;
   if (opts.home) homeModule = opts.home;
+  if (opts.btStandby) btStandbyModule = opts.btStandby;
   if (opts.homeBar) homeBarModule = opts.homeBar;
   if (opts.republishDiscovery) republishDiscoveryFn = opts.republishDiscovery;
   if (opts.deviceNameChanged) deviceNameChangedFn = opts.deviceNameChanged;
@@ -1753,6 +1879,9 @@ function init(opts) {
   if (opts.toastIconDir) toastIconDir = opts.toastIconDir;
   if (opts.tileHidingOff) tileHidingOffMsg = opts.tileHidingOff;
   if (opts.keyboardVisible) keyboardVisibleFn = opts.keyboardVisible;
+  if (opts.relayHolds) relayHoldsFn = opts.relayHolds;
+  if (opts.systemLog) systemLog = opts.systemLog;
+  signalShownAt = 0;
 
   return {
     doControl: doControl,

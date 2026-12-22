@@ -8,7 +8,7 @@ Screenshots are off until **Take screenshots with a remote key** is switched on 
 
 With the server running, a physical key set to **Screenshot** in [Remote keys](remote.md#remote-keys) saves a picture of the screen in the chosen mode and resolution. Only presses from recognized LG IR and Magic Remote devices can take a screenshot. The TV shows a notice each time.
 
-A screenshot shows whatever was on the TV, perhaps someone else's viewing. On the TV, open the installed Glasshouse app's **Screenshots** tab to switch the feature on or off and view captures. Highlight a capture to preview it above its title on the right. Press **OK** to open it full screen and **Back** to close it. **Refresh** shows the number of saved screenshots. Press **OK** on it to update the list. Each capture shows its file size. The switch works from any dashboard with controls on, like other settings. Viewing or deleting images from another device requires a Glasshouse [token](server.md).
+A screenshot shows whatever was on the TV, perhaps someone else's viewing. On the TV, open the installed Glasshouse app's **System → Screenshots** to switch the feature on or off and view captures. Highlight a capture to preview it above its title on the right. Press **OK** to open it full screen and **Back** to close it. **Refresh** shows the number of saved screenshots. Press **OK** on it to update the list. Each capture shows its file size. The switch works from any dashboard with controls on, like other settings. Viewing or deleting images from another device requires a Glasshouse [token](server.md).
 
 Open **Screenshots** to view the saved captures, newest first.
 
@@ -39,9 +39,32 @@ Under its title, the tab says whether these logs are also sent to a log server o
 * **Export & copy**: The lines shown, after any filter, copied to the clipboard or saved as a timestamped `.txt` file for a bug report. On a TV with Stay connected (webOS 7 and later), the export also ends with LG's power timeout log when the TV has one. It names the service that did not answer the last time the TV tried to sleep and restarted instead, and it survives that restart, which clears the other logs.
 * **Hide private details**: On by default, it takes passwords, tokens, serial numbers, postcodes and locations, Wi-Fi network names, and MAC and IP addresses out of what is copied or exported. The view itself always shows the full log. The logs can still name the apps in use, so it is worth reading them before posting.
 
+### Debug logging
+
+![Debug logging with 30 minutes remaining and the Download diagnostics button](../screenshots/tools-debug.png)
+
+Choose **30 min** or **120 min** and switch **Debug logging** on before
+reproducing a problem. The time left appears beside the switch. Switch it
+off early or let it expire. Restarting Glasshouse ends the session.
+
+Temporary logging adds remote key timings and up to two TV service log
+lines per second. These go to the normal Glasshouse log, including any
+[log forwarding](../syslog.md) set up for it. Older entries can roll out
+of the log during a long session.
+
+**Download diagnostics** saves the latest 1,000 Glasshouse entries, or
+as many as are available, regardless of the filters on screen. It always
+hides private details using the same rules as Export. It also requests
+the current [CPU and memory lists](metrics.md#performance), including
+app names or IDs and process numbers. Sampling takes about five seconds.
+If a list is unavailable, the download still includes the log.
+Download while the problem is happening and check the file before sharing it.
+
+![Download diagnostics and the notice about app names and process usage](../screenshots/tools-processes.png)
+
 ### Log levels
 
-How much the Glasshouse server writes is set in `/var/lib/tvweb/config.json`:
+If debug logging is already enabled in the server settings, the switch stays on and the timer is unavailable. The persistent level is set in `/var/lib/tvweb/config.json`:
 
 ```json
 "logging": { "level": "info" }

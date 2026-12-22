@@ -137,10 +137,12 @@ setTimeout(function () {
     holdEl: function () { return fakeHold; },
     getJson: function (url, cb) {
       calls.gets.push(url);
+      if (url.indexOf('key=gone') >= 0) return cb(null, 404, { ok: false, error: 'no-stream' });
       if (url.indexOf('key=tvh') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=tvh', format: 'ts' });
       cb({ ok: true, url: 'http://cdn.example/live.m3u8', format: 'hls', account: true, switchable: true, timeshift: false });
     },
-    postJson: function (url, body) { calls.posts.push({ url: url, body: body }); },
+    postJson: function (url, body, cb) { calls.posts.push({ url: url, body: body }); if (cb) cb({ ok: true, lineupRevision: 7 }); },
+    onLease: function (r) { calls.leased = r.lineupRevision; },
     isFullOpen: function () { return true; },
     releaseVideo: function (keepWall) { calls.releases.push(!!keepWall); },
     wallVideoYield: function () { calls.yields++; },
@@ -172,7 +174,51 @@ setTimeout(function () {
   assert.strictEqual(player.state.gen, genBeforeStop + 1);
   assert.strictEqual(player.state.item, null);
   assert.ok(calls.posts[calls.posts.length - 1].url === '/api/iptv/lease' && calls.posts[calls.posts.length - 1].body.on === false);
+  assert.strictEqual(calls.leased, 7, 'a lease\'s reply is handed on, for the lineup\'s revision');
+  var refused = [];
+  player.play({ pl: 'pl1', key: 'gone' }, false, function (s, why) { refused.push([s, why]); });
+  assert.deepEqual(refused, [['failed', 'no-stream']], 'a refusal keeps its reason');
+  player.stop();
   console.log('  \u2713 create() wires play, native playback, events, lease, and stop cleanly');
+
+  // One of the TV's own channels: opened by its address, then the next tuned on the same stream.
+  (function () {
+    var asked = [], gets = [], releases = 0, seen = [], answer = null, look = { ok: true, picture: true, width: 1920, height: 1080 };
+    var v = { mediaId: '', kids: [], loads: 0, appendChild: function (s) { this.kids.push(s); }, load: function () { this.loads++; }, play: function () {} };
+    var docWas = global.document;
+    global.document = { createElement: function () { return { setAttribute: function (k, x) { this[k] = x; } }; } };
+    var p = homeIptv.create({ storage: mockStorage, videoEl: function () { return v; }, holdEl: function () { return null; },
+      getJson: function (url, cb) { gets.push(url); cb(look); },
+      postJson: function (url, body, cb) { if (/tune$/.test(url)) { asked.push(body); cb(answer); } },
+      isFullOpen: function () { return true; }, releaseVideo: function () { releases++; }, wallVideoYield: function () {}, pinToken: function () { return 'tok'; } });
+    var a = { pl: 'p0', key: 't1', tuner: 'satellite' }, b = { pl: 'p0', key: 't2', tuner: 'satellite' }, on = function (s) { seen.push(s); };
+    answer = { ok: true, url: 'tv://7_1' };
+    p.play(a, false, on);
+    assert.deepEqual(asked[0], { key: 't1', media: '', full: true, token: 'tok' });
+    assert.strictEqual(v.kids[0].type, 'service/webos-broadcast');
+    assert.strictEqual(v.kids[0].src, 'tv://7_1');
+    assert.deepEqual(seen, [], 'not playing until the TV has a picture');
+    v.mediaId = 'abcdef0123456789';
+    v.onplaying();
+    assert.deepEqual(seen, ['playing']);
+    assert.ok(/tune\?media=abcdef0123456789$/.test(gets[0]));
+    assert.deepEqual(p.state.size, { w: 1920, h: 1080 });
+    var before = releases;
+    answer = { ok: true, tuned: true };
+    p.play(b, false, on);
+    assert.strictEqual(asked[1].media, 'abcdef0123456789');
+    assert.strictEqual(releases, before, 'the stream stays open');
+    assert.strictEqual(v.loads, 1);
+    assert.deepEqual(seen, ['playing', 'playing']);
+    assert.strictEqual(p.holdTuner({ pl: 'pl1', key: 'x' }), false, 'an internet channel needs its own');
+    answer = { ok: false, error: 'lg' };
+    p.play(a, false, on);
+    assert.strictEqual(seen[2], 'nopicture');
+    p.stop();
+    assert.strictEqual(p.holdTuner(a), false, 'nothing left to tune on');
+    global.document = docWas;
+    console.log('  \u2713 the TV\'s own channels open by their address and change on the open stream');
+  })();
 
   fakeHold.getContext = function () { return { fillRect: function () {} }; };
   states = [];
@@ -189,6 +235,71 @@ setTimeout(function () {
   assert.strictEqual(fakeHold.className, '');
   assert.strictEqual(fakeVideo.ontimeupdate, null);
   player.stop();
+
+  // Run the player's own watch and retry timers without waiting on a real tuner.
+  (function () {
+    var now = 1000, full = true, tuner = true, requests = [], events = [], states = [];
+    var env = {
+      Date: { now: function () { return now; } },
+      setInterval: timer, setTimeout: timer, clearTimeout: cancel, clearInterval: cancel
+    };
+    function timer(fn, ms) { return { fn: fn, ms: ms }; }
+    function cancel(t) { if (t) t.cancelled = true; }
+    require('vm').runInNewContext(require('fs').readFileSync(require.resolve('../server/assets/home-iptv'), 'utf8'), env);
+    var p = env.TVWebHomeIptv.create({
+      videoEl: function () { return fakeVideo; },
+      isFullOpen: function () { return full; },
+      postJson: function (url, b) { if (b.event) events.push(b); },
+      getJson: function (url, cb) {
+        requests.push(url);
+        cb({ ok: true, format: 'ts', url: '/api/iptv/relay?pl=p1&key=a1', hdhomerun: tuner });
+      },
+      wallVideoYield: function () {}, releaseVideo: function () {}, checkProtected: function () {}
+    });
+    function start() {
+      states = [];
+      p.play({ pl: 'p1', key: 'a1' }, !full, function (s) { states.push(s); });
+    }
+    function timeout() { now += 13000; p.state.watch.fn(); }
+    start();
+    timeout();
+    assert.equal(events[0].after, 13000);
+    assert.equal(events[0].net, fakeVideo.networkState);
+    assert.equal(events[0].state, fakeVideo.readyState);
+    assert.equal(p.state.retryTimer.ms, 400);
+    p.state.retryTimer.fn();
+    timeout();
+    assert.equal(p.state.retryTimer.ms, 1500);
+    p.state.retryTimer.fn();
+    timeout();
+    assert.deepEqual(states, ['reconnecting', 'reconnecting', 'nopicture']);
+    assert.equal(requests.length, 3);
+    assert.ok(/retry=1/.test(requests[2]));
+    start();
+    timeout();
+    p.state.retryTimer.fn();
+    fakeVideo.onplaying();
+    assert.deepEqual(states, ['reconnecting', 'playing']);
+    assert.ok(events.some(function (e) { return e.event === 'recovered'; }));
+    start();
+    timeout();
+    var pending = p.state.retryTimer, before = requests.length;
+    p.stop();
+    assert.ok(pending.cancelled);
+    pending.fn();
+    assert.equal(requests.length, before);
+    full = false;
+    start();
+    timeout();
+    assert.deepEqual(states, ['nopicture']);
+    full = true;
+    tuner = false;
+    start();
+    timeout();
+    assert.deepEqual(states, ['nopicture']);
+    p.stop();
+    console.log('  ✓ HDHomeRun startup retries twice, recovers, and cancels on stop');
+  })();
 
   // 4. home.html applies chosen accent & text colours to home-iptv.css (guide, player, channel list).
   (function () {
@@ -209,11 +320,11 @@ setTimeout(function () {
     var pure = sandbox.swapColours(iptvCss, { text: '#ffffff', accent: '#ffffff' }, '');
     assert.strictEqual(pure.indexOf('#e9ad55'), -1, 'Pure white theme replaces every hardcoded amber #e9ad55 in home-iptv.css');
     assert.ok(pure.indexOf('#gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#ffffff;') !== -1, '#gNow line uses white accent');
-    assert.ok(pure.indexOf('#gTabs.focus span.on{color:#ffffff;border-bottom-color:#ffffff}') !== -1, 'focused guide tab uses white accent');
+    assert.ok(pure.indexOf('#gTabs.focus span.on{color:#ffffff;border-bottom-color:#ffffff;') !== -1, 'focused guide tab uses white accent');
     assert.ok(pure.indexOf('#d8443a') !== -1, 'recording red indicator stays red');
     var green = sandbox.swapColours(iptvCss, { text: '#ece7df', accent: '#30de61' }, '');
     assert.strictEqual(green.indexOf('#e9ad55'), -1, 'Green accent replaces every #e9ad55 in home-iptv.css');
-    assert.ok(green.indexOf('.gc.focus{background:rgba(20,19,16,.86);outline-color:#30de61}') !== -1, 'guide cell focus outline takes chosen accent');
+    assert.ok(green.indexOf('.gc.focus{z-index:1;background:#f5f6f7;color:#111214;box-shadow:inset 0 0 0 2px #30de61}') !== -1, 'guide cell focus outline takes chosen accent');
     console.log('  \u2713 home.html applies chosen accent and text colours to home-iptv.css');
   })();
 

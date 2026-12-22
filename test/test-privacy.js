@@ -1413,6 +1413,17 @@ test("blocking TV updates switches LG's update check off, unblocking switches it
     calls = []; current = false;
     privacy.checkUpdateSetting();
     assert.deepEqual(calls, [], 'already off: nothing written');
+    // Details cached before the block are discarded at a start, with the check already off.
+    mockEnv.files[CACHE] = '<xml/>';
+    privacy.checkUpdateSetting();
+    assert.strictEqual(mockEnv.files[CACHE], undefined, "a start discards LG's cached update details");
+    // Not blocked: left alone.
+    delete mockEnv.files[HBC_FLAG];
+    privacy.clearCache();
+    mockEnv.files[CACHE] = '<xml/>';
+    privacy.checkUpdateSetting();
+    assert.strictEqual(mockEnv.files[CACHE], '<xml/>', 'not blocked: the details are kept');
+    delete mockEnv.files[CACHE];
   } finally {
     if (savedFlag === undefined) delete mockEnv.files[HBC_FLAG]; else mockEnv.files[HBC_FLAG] = savedFlag;
     privacy.clearCache();

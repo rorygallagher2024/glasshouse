@@ -31,6 +31,8 @@ var tried = false;
 var why = '';
 // The calls waiting on the handle now, each with its finish(err, raw).
 var inFlight = [];
+// Active palmbus subscriptions notified if their handle is retired.
+var activeSubs = [];
 /*
  * On Node 0.10 and 0.12 (webOS 4 and older) a timed-out call keeps its handle.
  * Unregistering one there, with other calls in flight on it and luna-send
@@ -76,15 +78,25 @@ function retire(h) {
   handle = null;
   var waiting = inFlight;
   inFlight = [];
+  var subs = activeSubs;
+  activeSubs = [];
   try { h.unregister(); } catch (e) {}
   waiting.forEach(function (f) {
     var err = /** @type {any} */ (new Error('the handle was renewed'));
     err.retry = true;
     f(err);
   });
+  subs.forEach(function (s) {
+    s.closed = true;
+    if (s.onClose) {
+      try { s.onClose(); } catch (e) {}
+    }
+  });
 }
 
 function available() { return !!load(); }
+// Whether a handle may have been opened and can be retired, closing its sockets (lib/children).
+function retires() { return !!lib && !keepOnTimeout; }
 function unavailableReason() { return load() ? '' : why; }
 
 /**
@@ -129,10 +141,75 @@ function call(uri, payload, waitMs, cb) {
   });
 }
 
+/**
+ * Long-lived subscription on the shared palmbus handle, for services such as
+ * tvpower's registerScreenSaverRequest that match follow-up responses against
+ * the subscriber's own Luna bus connection. Returns { stop() } or null when
+ * palmbus is unavailable.
+ * @param {string} uri service/method, without luna://
+ * @param {Object} payload
+ * @param {function(Object, function(string, Object): void): void} onMessage
+ * @param {function(): void=} onClose
+ */
+function subscribe(uri, payload, onMessage, onClose) {
+  var h = load();
+  if (!h || typeof h.subscribe !== 'function') return null;
+  var sub;
+  try {
+    sub = h.subscribe('luna://' + uri, JSON.stringify(payload || {}));
+  } catch (e) {
+    return null;
+  }
+  var entry = { closed: false, onClose: onClose || null };
+  activeSubs.push(entry);
+
+  function reply(replyUri, replyPayload) {
+    if (entry.closed || h !== handle) return;
+    var c;
+    try {
+      c = h.call('luna://' + replyUri, JSON.stringify(replyPayload || {}));
+    } catch (e) {
+      return;
+    }
+    var done = false;
+    var timer = setTimeout(function () {
+      if (done) return;
+      done = true;
+      try { c.cancel(); } catch (e) {}
+    }, 2000);
+    if (timer.unref) timer.unref();
+    c.addListener('response', function () {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { c.cancel(); } catch (e) {}
+    });
+  }
+
+  sub.addListener('response', function (m) {
+    if (entry.closed) return;
+    var parsed;
+    try { parsed = JSON.parse(String(m.payload())); } catch (e) { return; }
+    if (parsed && onMessage) onMessage(parsed, reply);
+  });
+
+  return {
+    stop: function () {
+      if (entry.closed) return;
+      entry.closed = true;
+      var at = activeSubs.indexOf(entry);
+      if (at !== -1) activeSubs.splice(at, 1);
+      try { sub.cancel(); } catch (e) {}
+    }
+  };
+}
+
 module.exports = {
   // For test/test-palmbus.js, which runs both ways on every Node.
   setKeepOnTimeout: function (keep) { keepOnTimeout = !!keep; },
+  retires: retires,
   available: available,
   unavailableReason: unavailableReason,
-  call: call
+  call: call,
+  subscribe: subscribe
 };

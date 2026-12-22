@@ -25,7 +25,7 @@ fs.mkdirSync(stateDir);
 fs.mkdirSync(filtersDir);
 // A TV's filters name Netflix, Prime Video, the Movies button, Guide and two
 // colour keys (as webOS 4 names only Yellow and Blue); no Disney+ key.
-fs.writeFileSync(path.join(filtersDir, 'systemUi.js'), 'case Qt.Key_Super_L: case WebOS.Key_webOS_Yellow: case WebOS.Key_webOS_Blue:');
+fs.writeFileSync(path.join(filtersDir, 'systemUi.js'), 'case Qt.Key_Super_L: case WebOS.Key_webOS_Yellow: case WebOS.Key_webOS_Blue: case WebOS.Key_webOS_Recent:');
 fs.writeFileSync(path.join(filtersDir, 'appLaunch.js'), 'case WebOS.Key_webOS_Netflix: case WebOS.Key_webOS_Amazon: case WebOS.Key_webOS_USP: case WebOS.Key_webOS_TVGuide:');
 fs.writeFileSync(path.join(filtersDir, 'notes.txt'), 'WebOS.Key_webOS_Disneyplus');
 
@@ -173,13 +173,13 @@ function guard(fn) {
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
     assert.strictEqual(r.supported, true);
-    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'guide', 'red', 'green', 'yellow', 'blue',
+    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'recent', 'guide', 'red', 'green', 'yellow', 'blue',
       'kbdF1', 'kbdF2', 'kbdF3', 'kbdF4', 'kbdF5', 'kbdF6', 'kbdF7', 'kbdF8', 'kbdF9', 'kbdF10', 'kbdF11', 'kbdF12']);
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
       ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
-       'media:volumeUp', 'media:volumeDown', 'media:mute',
+       'media:volumeUp', 'media:volumeDown', 'media:mute', 'media:red', 'media:green', 'media:yellow', 'media:blue',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);
     console.log('  ✓ only the keys the TV\'s filters name are offered, each as LG has it, with the media controls, inputs, Home and apps a key can open');
@@ -258,7 +258,7 @@ step(function (next) {
 
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
-    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'nothing:',
+    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'lg:', 'nothing:',
       'lg:', 'lg:', 'lg:', 'lg:',
       'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:']);
     assert.strictEqual(r.inChain, true);
@@ -307,6 +307,14 @@ step(function (next) {
         f.handle(1004, true, true);
         f.handle(1004, false, false);
         assert.deepEqual(keyCodes(f).slice(5), [28]);
+        // Colour key target (#2164): sends evdev code (398-401) and passes the injected key through once
+        // even when that colour key itself is remapped.
+        f.tell({ keys: { amazon: 'media:red', red: 'media:blue' } });
+        assert.strictEqual(f.handle(1002, true, false), 'accepted');
+        assert.deepEqual(keyCodes(f).slice(6), [398]);
+        assert.strictEqual(f.handle(1004, true, false), 'next');
+        assert.strictEqual(f.handle(1004, false, false), 'next');
+        assert.deepEqual(keyCodes(f).slice(6), [398]);
         rk.getRemoteKeys(guard(function (r) {
           var red = r.keys.filter(function (k) { return k.key === 'red'; })[0];
           assert.strictEqual(red.action, 'open');
@@ -770,6 +778,35 @@ step(function (next) {
   }));
 });
 
+// A key can open LG's signal info overlay (tvhotkey, "freesync-info"), once on the press.
+step(function (next) {
+  // Not offered where the hotkey app has no signal info, as on webOS 4.
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir, signalInfo: function () { return false; } });
+  rk.getRemoteKeys(guard(function (r) {
+    assert.ok(!r.choices.some(function (c) { return c.id === 'action:signalInfo'; }), 'not offered without the overlay');
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir, signalInfo: function () { return true; } });
+  rk.getRemoteKeys(guard(function (r2) {
+    assert.ok(r2.choices.some(function (c) { return c.id === 'action:signalInfo'; }), 'offered with it');
+  rk.setRemoteKey('red', 'open', 'action:signalInfo', guard(function (s) {
+    assert.strictEqual(s.ok, true);
+    var f = loadFilter();
+    var before = f.launched.length;
+    assert.strictEqual(f.handle(1004, true, false), 'accepted');
+    assert.strictEqual(f.handle(1004, true, true), 'accepted');
+    assert.strictEqual(f.handle(1004, false, false), 'accepted');
+    assert.strictEqual(f.launched.length, before + 1, 'once, on the press');
+    var last = f.launched[before];
+    assert.strictEqual(last.id, 'com.webos.app.tvhotkey');
+    assert.deepEqual(JSON.parse(last.params), { activateType: 'freesync-info' });
+    rk.setRemoteKey('red', 'lg', '', guard(function () {
+      console.log('  ✓ a key can open LG\'s signal info overlay, offered only where the TV has it');
+      next();
+    }));
+  }));
+  }));
+  }));
+});
+
 // The Guide key can open Glasshouse Home's IPTV guide, where Home is on
 // with a playlist: Home opens as the Home key opens it, asked for its guide.
 step(function (next) {
@@ -840,6 +877,10 @@ step(function (next) {
       assert.strictEqual(prepared, 2);
       assert.strictEqual(tv.keys.guideApp, 'com.tvweb.home', 'the filter is told which app');
       var f = loadFilter();
+      var active = loadFilter(null, { global: { isForegroundApp: function (id) { return id === 'com.tvweb.iptv'; } } });
+      active.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
+      active.handle(1003, true, false);
+      assert.strictEqual(active.launched[0].id, 'com.tvweb.iptv');
       f.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
       f.handle(1003, true, false);
       assert.strictEqual(f.launched[0].id, 'com.tvweb.home', 'Home\'s app, not the Home key\'s Glasshouse Bar');
@@ -1315,6 +1356,27 @@ step(function (next) {
   }));
 });
 
+['blue', 'recent'].forEach(function (key) {
+  step(function (next) {
+    rk.setRemoteKey(key, 'open', 'action:appSwitcher', guard(function (r) {
+      assert.ok(r.ok, r.error);
+      var f = loadFilter(null, { WebOS: { Key_webOS_Blue: 2005, Key_webOS_Recent: 2006 } });
+      var code = key === 'blue' ? 2005 : 2006;
+      f.handle(code, true, false);
+      f.handle(code, true, true);
+      f.handle(code, false, false);
+      assert.strictEqual(f.launched.length, 1);
+      assert.strictEqual(f.launched[0].id, 'com.tvweb.inputbar');
+      assert.strictEqual(JSON.parse(f.launched[0].params).glasshouse, 'switcher');
+      rk.setRemoteKey(key, 'lg', '', guard(function (reset) {
+        assert.ok(reset.ok);
+        assert.ok(rk.opensInputBar());
+        next();
+      }));
+    }));
+  });
+});
+
 step(function (next) {
   var front = false, focusKeys = [];
   var f = loadFilter(null, {
@@ -1579,7 +1641,7 @@ step(function (next) {
       assert.ok(ours(), 'the filter goes in with no key set');
       assert.strictEqual(tv.keys.speakerBar, true, 'and is told');
       assert.strictEqual(rk.speakerBarOn(), true);
-      rk.getRemoteKeys(guard(function (r) {
+      rk.getVolumeSettings(guard(function (r) {
         assert.strictEqual(r.speakerVolumeBar, true);
         assert.strictEqual(r.speakerBarOffered, true);
         rk.setSpeakerVolume(25, guard(function (w) {
@@ -1606,16 +1668,131 @@ step(function (next) {
   }));
 });
 
+// Every key back at once: one save, the filter told, the apps only a key opened removed, and what else is kept left alone.
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  try { fs.unlinkSync(MAP); } catch (e) {}
+  rk.setRemoteKey('red', 'open', 'netflix', guard(function (red) {
+    assert.ok(red.ok, red.error);
+    rk.setRemoteKey('input', 'open', 'com.tvweb.inputbar', guard(function (input) {
+      assert.ok(input.ok, input.error);
+      rk.setBrightnessStep(20, guard(function (stepSet) {
+        assert.ok(stepSet.ok, stepSet.error);
+        bar.calls.length = 0;
+        rk.resetKeys(guard(function (r) {
+          assert.ok(r.ok, r.error);
+          assert.strictEqual(rk.hasCustomKeys(), false);
+          assert.strictEqual(tv.keys.red, undefined, 'the filter is told');
+          assert.deepEqual(bar.calls, ['remove'], 'the input bar\'s app goes with its key');
+          rk.getRemoteKeys(guard(function (now) {
+            assert.ok(now.keys.every(function (k) { return k.action === 'lg'; }));
+            assert.strictEqual(now.brightnessStep, 20, 'the brightness step is kept');
+            rk.setBrightnessStep(10, guard(function () {
+              console.log('  \u2713 every key goes back as LG has it at once, and the brightness step is kept');
+              next();
+            }));
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
+// Without LG's CEC log (webOS 4 on a B8, webOS 5 on a CX) there is no sound system level to show:
+// the setting is not offered, cannot be switched on, and one stored as on does nothing.
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  var log = true;
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+    cecLog: function () { return log; },
+    inputBarAllowed: function () { return bar.allowed; },
+    inputBarApp: function (action, cb) { process.nextTick(function () { cb({ ok: true }); }); },
+    onInputBarKey: function () {} });
+  rk.setSpeakerVolumeBar(true, guard(function (on) {
+    assert.ok(on.ok, on.error);
+    log = false;
+    assert.strictEqual(rk.speakerBarOn(), false, 'stored as on, it does nothing without the log');
+    rk.getVolumeSettings(guard(function (r) {
+      assert.strictEqual(r.speakerBarOffered, false, 'not offered');
+      rk.setSpeakerVolumeBar(true, guard(function (refused) {
+        assert.strictEqual(refused.ok, false, 'nor switched on');
+        log = true;
+        rk.setSpeakerVolumeBar(false, guard(function (off) {
+          assert.ok(off.ok, off.error);
+          console.log('  ✓ without LG\'s CEC log the sound system\'s volume is not offered, cannot be switched on, and does nothing if stored as on');
+          next();
+        }));
+      }));
+    }));
+  }));
+});
+
+// Without the log a paired Sonos gives the level, where the compositor's volume view is a file the bar can
+// stand beside (not webOS 4); pairing or removing one puts a setting kept on into effect or takes it out.
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  var paired = true, told = [];
+  var view = path.join(dir, 'SonosStarfishVolume.qml');
+  fs.writeFileSync(view, 'text: LS.audioService.volume');
+  function init(file) {
+    rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+      cecLog: function () { return false; }, sonosPaired: function () { return paired; }, starfishVolume: file,
+      speakerBarChanged: function (on) {
+        told.push(on);
+        if (told.length === 2) removed();
+        if (told.length === 3) pairedAgain();
+      },
+      inputBarAllowed: function () { return bar.allowed; },
+      inputBarApp: function (action, cb) { process.nextTick(function () { cb({ ok: true }); }); },
+      onInputBarKey: function () {} });
+  }
+  init(path.join(dir, 'missing.qml'));
+  rk.setSpeakerVolumeBar(true, guard(function (refused) {
+    assert.strictEqual(refused.ok, false, 'not where the bar cannot be drawn');
+    init(view);
+    rk.getVolumeSettings(guard(function (r) {
+      assert.strictEqual(r.speakerBarOffered, true);
+      rk.setSpeakerVolumeBar(true, guard(function (on) {
+        assert.ok(on.ok, on.error);
+        assert.strictEqual(tv.keys.speakerBar, true);
+        paired = false;
+        rk.sonosChanged();
+      }));
+    }));
+  }));
+  function removed() {
+    assert.strictEqual(tv.keys.speakerBar, undefined, 'the filter gives LG\'s bar back');
+    paired = true;
+    rk.sonosChanged();
+  }
+  function pairedAgain() {
+    assert.strictEqual(tv.keys.speakerBar, true);
+    assert.deepEqual(told, [true, false, true]);
+    rk.setSpeakerVolumeBar(false, guard(function (off) {
+      assert.ok(off.ok, off.error);
+      rk.sonosChanged();
+      fs.unlinkSync(view);
+      assert.strictEqual(told.length, 4, 'nothing to do while switched off');
+      console.log('  ✓ without the log a paired Sonos has the sound system\'s volume offered, where the bar can be drawn, and pairing or removing one takes effect at once');
+      next();
+    }));
+  }
+});
+
 // The TV's own volume in a look of Glasshouse's: offered only where LG's volume view is a file
 // reading LS.audioService, puts the filter in with no key set, and has the server follow HDR.
 step(function (next) {
   freshTv();
   var starfish = path.join(dir, 'StarfishVolume.qml');
   var picture = { hdr_mode: 'sdr' };
+  var tone = 'graphite';
   var init = function () {
     // As the steps around this one have it, with LG's volume view and the picture engine added.
     rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
-      starfishVolume: starfish, readPicture: function () { return picture; },
+      starfishVolume: starfish, readPicture: function () { return picture; }, surfaceTone: function () { return tone; },
       inputBarAllowed: function () { return bar.allowed; },
       inputBarApp: function (action, cb) {
         bar.calls.push(action);
@@ -1626,7 +1803,7 @@ step(function (next) {
   try { fs.unlinkSync(MAP); } catch (e) {}
   init();
   var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
-  rk.getRemoteKeys(guard(function (none) {
+  rk.getVolumeSettings(guard(function (none) {
     assert.strictEqual(none.volumeStyleOffered, false, 'not offered without LG\'s volume view (a B8, webOS 11)');
     assert.strictEqual(none.volumeStyle, 'lg');
     rk.setVolumeStyle('dial', guard(function (refused) {
@@ -1640,18 +1817,25 @@ step(function (next) {
           assert.ok(ours(), 'the filter goes in with no key set');
           assert.strictEqual(tv.keys.volumeStyle, 'dial', 'and is told the look');
           assert.strictEqual(tv.keys.volumeHdrDim, undefined, 'dimming is on unless switched off');
+          assert.strictEqual(tv.keys.blueGrey, undefined, 'graphite');
+          tone = 'blue-grey';
+          rk.surfaceToneChanged();
           assert.strictEqual(JSON.parse(fs.readFileSync(MAP, 'utf8')).volumeStyle, 'dial', 'kept in the file');
           assert.strictEqual(tv.hdr, false, 'the server follows HDR: SDR now');
           picture = { hdr_mode: 'hdr10' };
           setTimeout(function () {
             assert.strictEqual(tv.hdr, true, 'and writes it as HDR starts');
-            rk.getRemoteKeys(guard(function (r) {
+            assert.strictEqual(tv.keys.blueGrey, true, 'a colour chosen on the Appearance tab reaches the filter');
+            assert.strictEqual(tv.keys.volumeStyle, 'dial', 'with the rest as it was');
+            tone = 'graphite';
+            rk.getVolumeSettings(guard(function (r) {
               assert.strictEqual(r.volumeStyleOffered, true);
               assert.strictEqual(r.volumeStyle, 'dial');
               assert.strictEqual(r.volumeHdrDim, true);
               rk.setVolumeHdrDim(false, guard(function (dimOff) {
                 assert.ok(dimOff.ok, dimOff.error);
                 assert.strictEqual(tv.keys.volumeHdrDim, false, 'dimming off reaches the filter');
+                assert.strictEqual(tv.keys.blueGrey, undefined, 'and graphite again');
                 assert.strictEqual(tv.hdr, false, 'and HDR is no longer followed, left as not HDR');
                 rk.setVolumeStyle('slim', guard(function (slim) {
                   assert.ok(slim.ok, slim.error);
@@ -1675,6 +1859,84 @@ step(function (next) {
       }));
     }));
   }));
+});
+
+// The frame rate on screen: offered where the volume looks are, kept in the file, and told to the filter with no key set.
+step(function (next) {
+  freshTv();
+  var starfish = path.join(dir, 'StarfishVolume.qml');
+  var init = function () {
+    rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir, starfishVolume: starfish,
+      inputBarAllowed: function () { return bar.allowed; },
+      inputBarApp: function (action, cb) {
+        bar.calls.push(action);
+        process.nextTick(function () { cb({ ok: action !== 'install' || bar.installs }); });
+      },
+      onInputBarKey: function () { bar.pokes++; } });
+  };
+  try { fs.unlinkSync(MAP); } catch (e) {}
+  init();
+  rk.getFrameCounter(guard(function (none) {
+    assert.deepEqual(none, { offered: false, corner: '' });
+    rk.setFrameCounter('left', guard(function (refused) {
+      assert.strictEqual(refused.ok, false, 'not where the compositor cannot draw it');
+      fs.writeFileSync(starfish, 'BaseView { property int v: LS.audioService.volume }');
+      init();
+      rk.setFrameCounter('middle', guard(function (bad) {
+        assert.strictEqual(bad.ok, false);
+        rk.setFrameCounter('left', guard(function (on) {
+          assert.ok(on.ok, on.error);
+          assert.ok(tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }), 'the filter goes in with no key set');
+          assert.strictEqual(tv.keys.frameCounter, 'left');
+          rk.setVolumeStyle('dial', guard(function () {
+            assert.strictEqual(JSON.parse(fs.readFileSync(MAP, 'utf8')).frameCounter, 'left', 'kept when another setting changes');
+            rk.setVolumeStyle('lg', guard(function () {
+              rk.setFrameCounter('off', guard(function (off) {
+                assert.ok(off.ok, off.error);
+                assert.strictEqual(tv.keys.frameCounter, undefined);
+                assert.strictEqual(fs.existsSync(MAP), false, 'and nothing is kept');
+                init();
+                fs.unlinkSync(starfish);
+                counterItem();
+                console.log('  \u2713 the frame rate on screen is offered only where it can be drawn, and made and taken off as it is set');
+                next();
+              }));
+            }));
+          }));
+        }));
+      }));
+    }));
+  }));
+  // The filter's part, with a stand-in for the compositor's item.
+  function counterItem() {
+    var counter = require('../server/lib/framecounter'), made = 0, front = 'com.webos.app.hdmi2';
+    var old = { objectName: counter.COUNTER, destroy: function () { old.gone = true; } };
+    var host = { children: [old] };
+    var box = require('vm').createContext({ console: console, views: { starfishVolume: { parent: host } }, glasshousePowerState: 'Active',
+      global: { isForegroundApp: function (id) { return id === front; } },
+      Qt: { createQmlObject: function (qml, parent) {
+        assert.strictEqual(parent, host);
+        made++;
+        return { destroy: function () { this.gone = true; } };
+      } } });
+    require('vm').runInContext(counter.filterSource(8080) + '\nfunction set(value) {\n' + counter.filterConfig() + '\n}', box);
+    var run = function (code) { return require('vm').runInContext(code, box); };
+    run('set({})');
+    assert.strictEqual(old.gone, true, 'one left by an earlier filter is taken off');
+    assert.strictEqual(made, 0);
+    run('set({ frameCounter: "right" })');
+    run('set({ frameCounter: "left" })');
+    assert.strictEqual(made, 1);
+    assert.strictEqual(run('glasshouseCounter.corner'), 'left');
+    assert.strictEqual(run('glasshouseCounter.inFront()'), true);
+    front = 'netflix';
+    assert.strictEqual(run('glasshouseCounter.inFront()'), false, 'nothing is asked over an app');
+    front = 'com.webos.app.hdmi1';
+    run('glasshousePowerState = "Screen Off"');
+    assert.strictEqual(run('glasshouseCounter.inFront()'), false, 'nor with the screen off');
+    run('var item = glasshouseCounter; set({})');
+    assert.strictEqual(run('item.gone && glasshouseCounter === null'), true);
+  }
 });
 
 // 'No bar': the keys still change the brightness, and nothing opens or stays on the TV for them.
@@ -1967,13 +2229,13 @@ step(function (next) {
 // them; one that is set is taken and opens what it is set to.
 step(function (next) {
   var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
-  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote'];
+  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote', 'ProgramList'];
   fs.writeFileSync(plugin, 'x\u0000' + KEYS_SRC.map(function (n) { return 'Key_webOS_' + n; }).join('\u0000') + '\u0000');
   var numbers = path.join(filtersDir, 'numbers.js');
   rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
   rk.getRemoteKeys(guard(function (r) {
     var keys = r.keys.map(function (k) { return k.key; });
-    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
+    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote', 'programlist'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
     assert.ok(keys.indexOf('num1') === -1, 'no number keys where LG\'s filters do not handle them');
     fs.writeFileSync(numbers, 'if (key >= Qt.Key_1 && key <= Qt.Key_9 || key === Qt.Key_0) {}');
     rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });

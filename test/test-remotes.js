@@ -28,10 +28,18 @@ all.forEach(function (r) {
   ids[r.id] = true;
   assert.ok(r.title && Array.isArray(r.names) && r.names.length > 0, r.id + ': a title and the names the TV reports');
   assert.ok(EVIDENCE.indexOf(r.nameEvidence) !== -1, r.id + ': nameEvidence is one of ' + EVIDENCE.join(', '));
+  // A name LG gives remotes with other buttons in other countries names one per country.
+  if (r.countries !== undefined) {
+    assert.ok(Array.isArray(r.countries) && r.countries.length > 0, r.id + ': countries is a list');
+    r.countries.forEach(function (c) { assert.ok(/^[a-z]{2}$/.test(c), r.id + ': ' + c + ' is a two-letter country'); });
+  }
   r.names.forEach(function (n) {
     var norm = remotes.normalizeName(n);
-    assert.ok(!names[norm], n + ' names one remote only');
-    names[norm] = r.id;
+    (names[norm] || []).forEach(function (other) {
+      assert.ok(Array.isArray(other.countries) && Array.isArray(r.countries), n + ' names more than one remote, so each lists its countries');
+      r.countries.forEach(function (c) { assert.ok(other.countries.indexOf(c) === -1, n + ' names one remote in ' + c); });
+    });
+    (names[norm] = names[norm] || []).push(r);
   });
   assert.ok(r.numberKeys === null || typeof r.numberKeys === 'boolean', r.id + ': numberKeys is true, false or null');
   assert.strictEqual(typeof r.complete, 'boolean', r.id + ': complete is true or false');
@@ -66,6 +74,14 @@ assert.strictEqual(remotes.find('LGE MR25GA').id, 'MR25GA');
 assert.strictEqual(remotes.find('lge  mr25ga').id, 'MR25GA', 'case and spacing do not matter');
 assert.strictEqual(remotes.find('MR25GA').id, 'MR25GA', 'nor does the LGE prefix');
 assert.strictEqual(remotes.find('LGE MR99'), null, 'a remote not catalogued is not guessed');
+// One name, two remotes (#2279): the TV's country picks.
+assert.strictEqual(remotes.find('LGE MR26GA', 'ru').id, 'MR26GA');
+assert.strictEqual(remotes.find('LGE MR26GA', 'KZ').id, 'MR26GA', 'the country in any case');
+assert.strictEqual(remotes.find('LGE MR26GA', 'br').id, 'MR26GABR');
+assert.ok(remotes.hasKey(remotes.find('LGE MR26GA', 'br'), 'globoplay') && !remotes.hasKey(remotes.find('LGE MR26GA', 'br'), 'ivi'));
+assert.strictEqual(remotes.find('LGE MR26GA', 'gb'), null, 'another country: not known, so no button is folded away');
+assert.strictEqual(remotes.find('LGE MR26GA'), null, 'nor before the country is known');
+assert.strictEqual(remotes.find('LGE MR25GA', 'br').id, 'MR25GA', 'a remote with one set of buttons is found in any country');
 assert.strictEqual(remotes.find(''), null);
 assert.strictEqual(remotes.find(null), null);
 assert.ok(remotes.hasKey(remotes.find('MR25GA'), 'channelup'));

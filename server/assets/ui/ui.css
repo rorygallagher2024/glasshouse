@@ -538,6 +538,11 @@ html.nav-hidden body.nav-open{overflow:hidden}
 /* ---- controls ---- */
 .set{margin-top:22px}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:11px}
+/* A row whose labels are single long words (Screensaver, and longer in some
+   languages): each button as wide as its label, wrapping to a new line rather
+   than letting a word run past its edges. */
+.btns.btns-fit{display:flex;flex-wrap:wrap}
+.btns.btns-fit button{flex:1 1 auto}
 .vol-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px;align-items:stretch}
 .vol-wrap{
   grid-column:span 2;position:relative;display:flex;align-items:center;
@@ -672,7 +677,6 @@ html.nav-hidden body.nav-open{overflow:hidden}
 .disc>summary:hover{color:var(--w80)}
 .disc>summary .cur{font-size:14px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--w60);margin-left:auto;margin-right:12px}
 .disc .set{margin-top:12px}
-.playback-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:11px}
 .app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:7px;margin-top:11px}
 .app-grid button{
   padding:11px 8px;min-height:42px;font-size:12px;letter-spacing:.06em;
@@ -787,10 +791,16 @@ button.key-hit{background:var(--w10)}
           font-variant-numeric:tabular-nums;white-space:nowrap}
 .game-fps em{font-size:.2em}
 .game-fps.empty{font-size:clamp(52px,9vw,90px)}
+#gm-history{margin-top:38px}
+.gm-stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin:12px 0 14px;font-size:14px;color:var(--w60)}
+.gm-stats b{color:var(--w100);font-weight:600;margin-left:6px;font-variant-numeric:tabular-nums}
+.gm-chart{position:relative;margin-bottom:12px}
+.gm-chart canvas{display:block;width:100%;height:220px;touch-action:pan-y}
+.gm-tip{position:absolute;top:0;padding:4px 9px;border-radius:8px;background:var(--w100);color:var(--bg);font-size:14px;white-space:nowrap;pointer-events:none;transform:translateX(-50%)}
 /* A number setting: a slider that shows its value as it moves and sends it
    once, on release, so dragging is not a round trip to the TV per step. */
 .lgs-range{display:flex;align-items:center;gap:14px}
-.lgs-range input{width:170px;accent-color:var(--w100);cursor:pointer}
+.lgs-range input{width:170px;min-height:24px;accent-color:var(--w100);cursor:pointer}
 .lgs-range .num{min-width:7ch;text-align:right;font-size:14px;color:var(--w80)}
 /* The HDMI inputs as a table: an input per row, a setting per column, and
    one explanation above it rather than the same one under every row. */
@@ -903,6 +913,13 @@ button.key-hit{background:var(--w10)}
   .ss-grid{grid-template-columns:1fr;gap:14px}
   .ss-hero-controls{grid-template-columns:1fr}
 }
+.ss-gallery-item{position:relative;display:flex;flex-direction:column;min-width:0}
+.ss-gallery-item>button.ss-card{flex:1;height:100%}
+.ss-gallery-item.has-preview .ss-card-body{padding-bottom:60px}
+.ss-live-preview{position:absolute;left:15px;bottom:14px;z-index:2;
+  padding:5px 11px;min-height:0;font-size:11.5px;letter-spacing:.04em;
+  transition:transform .18s ease,border-color .18s ease,background-color .18s ease,color .18s ease}
+.ss-gallery-item:has(>button.ss-card:hover:not([disabled]):not(.on)) .ss-live-preview{transform:translateY(-2px)}
 button.ss-card{display:flex;flex-direction:column;width:100%;height:100%;text-align:left;padding:0;min-height:0;
   background:rgba(var(--fg),.035);border:1px solid var(--w12);border-radius:var(--r-lg);overflow:hidden;
   color:inherit;font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:400;cursor:pointer;
@@ -1165,9 +1182,22 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
   line-height:1.1;color:var(--w100);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .upd-build{margin-left:10px;font:400 14px 'Manrope',sans-serif;letter-spacing:.02em;color:var(--w60)}
 /* Memory and uptime, a quiet line under the version. */
-.upd-health{margin-top:6px;font-size:14px;color:var(--w60);font-variant-numeric:tabular-nums}
+.upd-health{margin-top:6px;font-size:14px;color:var(--w80);font-variant-numeric:tabular-nums}
 .upd-health>span:not([hidden])+span:not([hidden])::before{content:'\00b7';margin:0 8px}
 #serverpane .prot-table.upd-opts{grid-template-columns:1fr}
+#serverpane .upd-opts-h{margin-top:26px}
+#serverpane .prot-desc{color:var(--w80)}
+/* A text link on a line of its own is at least 24px tall to press, as WCAG 2.2 asks. */
+#serverpane .link-btn{min-height:24px}
+/* About: plain text and links, no wider than reads well. */
+.srv-about{max-width:72ch;font-size:14px;line-height:1.6;color:var(--w80)}
+.srv-about p{margin:0 0 12px}
+.srv-about .srv-about-own{margin-top:8px;font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:22px;line-height:1.3;color:var(--w100)}
+.srv-about-links{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:14px}
+.srv-about-links a{display:inline-block;padding:3px 0;color:var(--w80);text-decoration:underline;text-underline-offset:3px}
+.srv-about-links a:hover{color:var(--w100)}
+#srv-adv>.pv-g:first-child{margin-top:26px}
+#srv-adv>div>.pv-g,#srv-adv>.pv-g:not(:first-child){margin-top:clamp(30px,4vw,42px)}
 /* The General sub-tab's groups: a little more room above each than between rows. */
 #serverpane .upd>.pv-g{margin-top:clamp(30px,4vw,42px)}
 /* The update actions sit under the version, as small as the row's other
@@ -1291,7 +1321,7 @@ select optgroup option{color:var(--w100);font-weight:400}
 button.pill, button.pill-toggle{background:transparent;font-family:'Manrope';cursor:pointer}
 button.pill:hover:not([disabled]), button.pill-toggle:hover:not([disabled]){background:rgba(var(--fg),.08)}
 button.pill.on, button.pill.active{color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100)}
-button.pill.on:where(:enabled):hover, button.pill.active:where(:enabled):hover{color:var(--btn-on-fg);border-color:var(--w100)}
+button.pill.on:where(:enabled):hover, button.pill.active:where(:enabled):hover{color:var(--btn-on-fg);background:var(--w90);border-color:var(--w90)}
 button.pill[disabled], button.pill-toggle[disabled]{cursor:default;opacity:.45}
 /* An app's own button carries what is happening to it: a busy one fills like
    the update bar as its install goes on, and an outcome holds for a moment.
@@ -1401,6 +1431,7 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 
 #appspane[data-apps-view="installed"] [data-apps-sub]:not([data-apps-sub="installed"]),
 #appspane[data-apps-view="catalog"] [data-apps-sub]:not([data-apps-sub="catalog"]),
+#appspane[data-apps-view="addons"] [data-apps-sub]:not([data-apps-sub="addons"]),
 #appspane[data-apps-view="background"] [data-apps-sub]:not([data-apps-sub="background"]),
 #appspane[data-apps-view="network"] [data-apps-sub]:not([data-apps-sub="network"]){display:none !important}
 #toolspane[data-tools-view="logs"] [data-tools-sub]:not([data-tools-sub="logs"]),
@@ -1499,6 +1530,7 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 .home-compat-links .link-btn{margin-top:0;font-size:inherit;color:var(--w90);vertical-align:baseline}
 .tab-grp .pv-sec{margin-bottom:10px}
 #inputspane .pv-g{margin:20px 0 10px}
+#settingspane .pv-g{margin:30px 0 12px}
 #inputs-bar-choice-note{margin:12px 0 0}
 .apps-grp-d{margin-bottom:2px}
 /* As on Home: each group a section, its folding parts the rows within it. */
@@ -1537,6 +1569,7 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 .pv-note.bad{border-left-color:var(--red);background:var(--w06);color:var(--w90)}
 /* Links in a note read as part of it, not the browser's blue. */
 .pv-note a{color:var(--w90);text-underline-offset:3px}
+.pv-note-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .cfg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(232px,100%),1fr));
   gap:18px 20px;max-width:840px;margin-top:4px}
 .cfg-f{display:flex;flex-direction:column;gap:7px;min-width:0}
@@ -1687,6 +1720,18 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .ha-bar-preview{text-decoration:none}
 @media (max-width:560px){.ha-bar-row{grid-template-columns:1fr}}
+/* What the Settings key opens beside the panel's controls, where both fit. */
+@media (min-width:1200px){
+  .sb-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 clamp(30px,4vw,52px);align-items:start}
+}
+.sb-ctl-sub{font-size:14px;margin-bottom:10px}
+.sb-ctl-list{border:1px solid var(--w06);border-radius:var(--r-sm);padding:2px 14px;max-width:640px}
+.sb-ctl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--w06)}
+.sb-ctl-row:last-child{border-bottom:0}
+.sb-ctl-name{min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.sb-ctl-name span{display:block;margin-top:2px;font-weight:400;color:var(--w80)}
+.sb-ctl-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.sb-ctl-add select{max-width:100%;font-size:14px}
 .mqtt-net.off .mqtt-net-node{opacity:.6}
 .mqtt-net.off .mqtt-net-link{opacity:.5}
 .mqtt-net.off .mqtt-dot{background:var(--w20)!important;border-color:var(--edge)!important;box-shadow:none!important}
@@ -1750,13 +1795,14 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .mqtt-net.error .mqtt-net-metric{color:var(--red)}
 .proc{display:grid;grid-template-columns:1fr auto;gap:14px;padding:9px 0;
   border-bottom:1px solid var(--w06);font-size:14px}
-.proc .p-name{color:var(--w80);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proc .p-name{color:var(--w80);min-width:0;overflow-wrap:anywhere}
+.proc .p-name strong{display:block;color:var(--w100);font-weight:600}
 .proc .p-mb{color:var(--w100);font-variant-numeric:tabular-nums}
 .proc .p-mb.good,.proc .p-pct.good{color:var(--green)}
 .proc .p-mb.warn,.proc .p-pct.warn{color:var(--cand)}
 .proc .p-mb.bad,.proc .p-pct.bad{color:var(--red)}
 .proc .p-pct{margin-left:8px;font-weight:500}
-.proc .p-pid{color:var(--w50);margin-left:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.proc .p-pid{margin-inline-start:6px;font-variant-numeric:tabular-nums}
 /* ---- Watch time ----
    Distinct palette for the five most watched over 30 days, plus muted Other.
    Each day's bar stacks them from the bottom. */
@@ -1949,7 +1995,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .metrics-adv-cols{display:grid;grid-template-columns:1fr;gap:32px clamp(30px,4vw,52px);align-items:start}
 @media (min-width:860px){.metrics-adv-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .metrics-adv-sec .grp{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.metrics-adv-sec .grp .cur{font-size:13px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--w60)}
+.metrics-adv-sec .grp .cur{font-size:14px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--w80)}
 /* System info: values as plain text, which a long address or MAC needs;
    pills only for the settings that are on or off. */
 .si-cols .grp{margin-top:0}
@@ -2134,7 +2180,7 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
 .ssh-body{flex-basis:100%;margin-top:-4px}
 .ssh-key{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--edge)}
 .ssh-key .ssh-k{flex:1;min-width:0}
-.ssh-key .ssh-print{color:var(--w60);font-size:12px;overflow-wrap:anywhere}
+.ssh-key .ssh-print{color:var(--w80);font-size:14px;overflow-wrap:anywhere}
 .ssh-btns{margin-top:10px}
 #ssh-state.warn{color:var(--warn,#e5534b)}
 #backup-daily-row{flex-wrap:wrap}
@@ -2192,6 +2238,14 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
 /* ---------------------------------------------------------------
    Tools tab: System logs and diagnostic terminal.
    --------------------------------------------------------------- */
+#tools-debug{flex-wrap:wrap}
+#tools-debug .prot-main{flex:1 1 300px}
+#tools-debug .prot-desc,#tools-debug-left,#tools-debug select{color:var(--w90);font-size:14px}
+#tools-debug select{width:auto}
+#tools-debug-switch{color:var(--w90)}
+#tools-debug-switch.good::before{background:var(--green)}
+#tools-debug-download{white-space:normal;height:auto;min-height:32px;padding-block:6px;max-width:100%}
+#tools-debug-left{font-variant-numeric:tabular-nums}
 .tools-toolbar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:20px 0 14px}
 .tools-toolbar-grp{display:flex;align-items:center;gap:10px;min-width:0}
 .tools-toolbar-lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60);font-weight:500}
@@ -2352,32 +2406,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
   .tools-buttons .pill{flex:1 1 0;min-width:0;padding:0 6px}
   .tools-toolbar-grp{flex-direction:column;align-items:flex-start;gap:6px}
 }
-/* Quick Access: 3x4 physical remote number pad (1-9 and centered 0). */
-.qa-pad-frame{max-width:780px;margin:18px auto 26px;padding:16px;border:1px solid var(--w12);border-radius:var(--r-lg);background:rgba(var(--fg),.02)}
 #remotepane .pv-d[open]{padding-bottom:22px}
-.rk-grid.qa-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:0}
-.rk-key.qa-key-tile,.rk-key.qa-zero-tile{min-height:128px;padding:14px 16px;gap:8px;border-radius:var(--r-md);justify-content:space-between;align-items:stretch;text-align:center;background:rgba(var(--fg),.025);transition:border-color .15s ease,background .15s ease}
-.rk-key.qa-key-tile.rk-changed{border-color:var(--edge);background:rgba(var(--fg),.045)}
-.rk-key.qa-key-tile.rk-open{border-color:var(--w100);background:var(--w06)}
-.rk-key.qa-zero-tile{grid-column:2;border-style:dashed;border-color:var(--w12);background:transparent;cursor:default}
-.qa-key-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;width:100%}
-.qa-num{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:24px;line-height:1;color:var(--w100);font-variant-numeric:tabular-nums}
-.qa-zero-tile .qa-num{color:var(--w60)}
-.qa-key-body{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;flex:1;min-width:0;padding:4px 0}
-.qa-key-body .rk-ico{width:36px;height:36px;border-radius:var(--r-sm)}
-.qa-key-body .rk-ico-svg{width:36px;height:36px;border-radius:var(--r-sm);padding:7px}
-.qa-title{font:500 15px/1.3 'Manrope';color:var(--w100);max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.rk-key.qa-zero-tile .qa-title{color:var(--w80);font-weight:400}
-.qa-empty{font-size:22px;font-weight:300;line-height:1;color:var(--w35)}
-.qa-key-tile:where(:not(:disabled)):hover .qa-empty{color:var(--w80)}
-.qa-note{font:500 12px/1.2 'Manrope';color:var(--w70);padding:3px 8px;border-radius:999px;border:1px solid var(--w12);max-width:72%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:560px){
-  .qa-pad-frame{padding:10px;border-radius:var(--r-lg)}
-  .rk-grid.qa-grid{gap:8px}
-  .rk-key.qa-key-tile,.rk-key.qa-zero-tile{padding:12px 10px;min-height:108px;border-radius:var(--r-md)}
-  .qa-num{font-size:20px}
-  .qa-title{font-size:14px}
-}
 
 /* ---- Remote keys (apps.js): a tile per key, grouped as on the remote ---- */
 #apps-rk-list{margin-top:4px}
@@ -2394,29 +2423,39 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .rk-key:hover:not(:disabled){border-color:var(--w40)}
 .rk-key.rk-changed{border-color:var(--w60)}
 .rk-key.rk-open{border-color:var(--w100);background:var(--w06)}
-.rk-name{display:flex;align-items:center;gap:8px;font:500 var(--h-grp) 'Manrope';letter-spacing:.12em;text-transform:uppercase;color:var(--w60)}
+.rk-name{display:flex;align-items:center;gap:8px;font:500 14px 'Manrope';letter-spacing:.08em;text-transform:uppercase;color:var(--w60)}
 .rk-key.rk-changed .rk-name{color:var(--w80)}
 .rk-dot{width:10px;height:10px;border-radius:50%;flex:none}
-.rk-does{display:flex;align-items:center;gap:10px;min-width:0;font:400 15px 'Manrope';color:var(--w100)}
-.rk-does span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rk-lg{color:var(--w50)}
+.rk-does{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;font:400 15px 'Manrope';color:var(--w100)}
+.rk-does span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}
+.rk-does span.rk-ico{display:inline-grid}
+.rk-does span.rk-addon-name{white-space:normal;overflow-wrap:anywhere}
+.rk-lg{color:var(--w70)}
 .rk-none{font-size:17px;line-height:1}
 .rk-ico{width:24px;height:24px;border-radius:var(--r-sm);object-fit:contain;background:var(--w06);flex:none}
 .rk-ico-svg{display:inline-grid;place-items:center;padding:4px;border:1px solid var(--w12);color:var(--w90)}
 .rk-ico-svg .dico,.rk-ico-svg svg{display:block;width:100%;height:100%}
 /* An app's card icon on the Home tab, on the dark card it is drawn for. */
 /* An app's card in its row, in its icon's place: a button that opens its card icon dialog. */
-.home-card-btn{position:relative;width:64px;height:36px;padding:0;border-radius:7px;background:#000;border:1px solid var(--w25);
+.home-card-btn{position:relative;width:36px;height:36px;min-height:0;padding:0;border-radius:7px;background:#000;border:1px solid var(--w25);
   flex:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;margin-right:2px}
 .home-card-btn:where(:not(:disabled)):hover,.home-card-btn:focus-visible{border-color:var(--w80)}
 .home-card-btn:disabled{cursor:default}
 .home-card-btn img{width:100%;height:100%;object-fit:contain}
-.home-card-btn img.home-card-own,.home-card-modal-preview img.home-card-own{width:44%;height:auto;max-height:70%}
+.home-card-btn:has(.home-card-own),.home-card-modal-preview:has(.home-card-own){background:linear-gradient(145deg,#303c49,#101822)}
+.home-card-btn img.home-card-own,.home-card-modal-preview img.home-card-own{height:67%;width:auto;max-width:100%;border-radius:21%}
 .home-card-modal{max-width:520px;border-color:var(--w25)}
 .home-card-modal-title{font-size:20px;font-weight:500;color:var(--w100)}
 .home-card-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .home-card-modal-preview{aspect-ratio:16/9;border-radius:18px;background:#000;border:1px solid var(--w25);display:flex;
   align-items:center;justify-content:center;overflow:hidden;cursor:pointer;margin-bottom:10px}
+.home-card-modal-preview.home-icon-square{aspect-ratio:1;width:min(100%,220px);margin:auto}
+.home-icon-square.shape-square{border-radius:4%}
+.home-icon-square.shape-squircle{border-radius:34%}
+.home-icon-square.shape-circle{border-radius:50%}
+.home-icon-square.shape-leaf{border-radius:50% 8%}
+.home-icon-square.shape-arch{border-radius:50% 50% 12% 12%}
+.home-icon-square.shape-drop{border-radius:50% 50% 50% 6%}
 .home-card-modal-preview.drag{border-color:var(--green);border-style:dashed}
 .home-card-modal-preview img{width:100%;height:100%;object-fit:contain}
 .home-card-modal-btns{margin-top:14px}
@@ -2431,6 +2470,39 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .home-sound-own[hidden]{display:none}
 .home-sound-ctl{display:flex;align-items:center;gap:8px}
 .home-sound-play{min-width:0;padding-left:14px;padding-right:14px}
+/* A remote button: its name, and a row each for its press and its hold. */
+.rk-box{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid var(--w12);border-radius:var(--r-md)}
+.rk-box>.rk-name{min-height:20px;padding:0 4px 2px;color:var(--w80);overflow-wrap:anywhere}
+.rk-key.rk-row{flex-direction:row;align-items:center;gap:10px;width:100%;min-width:0;min-height:44px;padding:6px 10px;
+  border-color:transparent;border-radius:var(--r-sm);background:rgba(var(--fg),.04)}
+.rk-key.rk-row:hover:not(:disabled){border-color:var(--w40)}
+.rk-key.rk-row.rk-changed{border-color:var(--w60)}
+.rk-key.rk-row.rk-open{border-color:var(--w100)}
+.rk-key.rk-row:disabled{opacity:1}
+.rk-when{flex:0 0 auto;min-width:42px;font:500 14px/1.25 'Manrope';color:var(--w70)}
+.rk-row .rk-does{flex:1 1 0;gap:8px;font-size:14px}
+.rk-row .rk-ico{width:20px;height:20px}
+.rk-row .rk-ico-svg{padding:3px}
+.rk-key.rk-fixed{background:transparent}
+.rk-key.rk-fixed:hover{border-color:transparent}
+/* The numbers, three across as on the remote, and a list where three would not fit. */
+.rk-pad-desc{margin:0 0 12px;max-width:72ch}
+.rk-grid.rk-pad{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rk-box[data-num="0"]{grid-column:2}
+@media (max-width:1240px){.rk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:820px){.rk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  .rk-grid,.rk-grid.rk-pad{grid-template-columns:minmax(0,1fr)}
+  .rk-box[data-num="0"]{grid-column:auto}
+  .rk-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rk-box>.rk-name,.rk-box>.rk-row:nth-child(2):last-child{grid-column:1/-1}
+  .rk-key.rk-row{flex-direction:column;align-items:flex-start;gap:4px;min-height:56px}
+  .rk-row .rk-does{flex:0 1 auto}
+}
+#apps-remote-options{margin-top:26px}
+.rk-find{width:100%;max-width:420px;margin-top:14px}
+.rk-opt[hidden],.rk-sec[hidden]{display:none}
+.rk-no-match{margin-top:14px}
 .rk-pick{grid-column:1/-1;position:relative;border:1px solid var(--w100);border-radius:var(--r-md);padding:16px 18px 18px;margin-top:2px}
 .rk-pick::before{content:'';position:absolute;top:-9px;left:calc(var(--rk-arrow, 40px) - 8px);
   border:8px solid transparent;border-top:0;border-bottom-color:var(--w100)}
@@ -2625,6 +2697,21 @@ span.pic-tick{cursor:default}
 #picpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
 #picpane .prot-status{padding-top:2px}
 #picpane .lgs-range input{width:150px}
+#pic-saved:not(:empty){margin-bottom:clamp(34px,4.5vw,48px)}
+.pic-saved-note{margin:-14px 0 6px;max-width:72ch}
+.pic-saved,.pic-save{max-width:640px}
+#picpane .pic-saved .prot-row{align-items:center}
+.pic-saved .prot-status{display:flex;align-items:center;gap:8px}
+.pic-saved .prot-title{overflow-wrap:anywhere}
+.pic-at{flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--w80)}
+.pic-at .link-btn{margin-top:0}
+/* A time, not a list: no list arrow, nor the room kept for it. */
+.pic-at input.pill-sel{font-size:14px;letter-spacing:0;width:auto;min-width:0;padding:0 10px;background-image:none}
+.pic-at-note{margin:10px 0 0;max-width:72ch}
+.pic-prof-on,.pic-prof-off{font-size:14px;min-width:116px;text-align:center;color:var(--w100)}
+.pic-prof-off{color:var(--w60)}
+.pic-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+@media(max-width:600px){.pic-saved .pill,.pic-prof-on,.pic-prof-off{min-width:0;padding:0 14px}}
 .pic-fold{margin-top:clamp(34px,4.5vw,48px)}
 .pic-fold-t{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
 .pic-fold-t .pv-sub{font-family:'Manrope';font-weight:400;margin:0}
@@ -2632,7 +2719,7 @@ span.pic-tick{cursor:default}
 /* A slider whose track is what it changes: red to green for tint, warm to
    cool for colour temperature, grey to full colour for colour depth, and a
    colour's own for white balance. The colour is the setting's meaning. */
-.lgs-track{-webkit-appearance:none;appearance:none;height:22px;background:transparent}
+.lgs-track{-webkit-appearance:none;appearance:none;height:24px;background:transparent}
 .lgs-track::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--trk)}
 .lgs-track::-moz-range-track{height:4px;border-radius:2px;background:var(--trk)}
 .lgs-track::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;
@@ -2702,16 +2789,40 @@ span.pic-tick{cursor:default}
    divider under the switch; Glasshouse Home's rows leave with it. */
 #home-hero+#home-custom{margin-top:clamp(34px,4.5vw,48px)}
 #home-hero+#home-launcher{margin-top:clamp(34px,4.5vw,48px)}
-#home-launcher+#home-custom{margin-top:clamp(34px,4.5vw,48px)}
+#home-launcher+#home-start-sec,#home-hero+#home-start-sec,#home-start-sec+#home-custom,#home-launcher+#home-custom{margin-top:clamp(34px,4.5vw,48px)}
 #home-launchers .prot-status{display:flex;gap:8px}
 /* With a custom launcher or Glasshouse Bar in Glasshouse Home's place, only its apps stay here. */
 #home-more.for-launcher > :not(.home-arrange), #home-more.for-launcher .home-gh-only,
 #home-more:not(.for-launcher) .home-launcher-only{display:none}
-#home-more:not(.for-bar) .home-bar-only, #home-more.for-bar .home-launcher-only{display:none}
+#home-more.for-bar .home-launcher-only{display:none}
+#home-more:not(.for-bar) .home-bar-only{display:none}
 #home-more.for-launcher .home-row:not([data-kind="app"]),
 #home-more.for-launcher .home-row-move{display:none}
 #home-custom.lg-home .home-gh-row:not(.home-bar-row),
 #home-custom.lg-home:not(.for-bar) .home-bar-row{display:none}
+#home-g-bar .prot-desc{color:var(--w80)}
+#home-g-bar .prot-main{flex:0 1 650px}
+#home-g-bar .prot-row{justify-content:flex-start}
+#home-launcher-wall:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:14px 20px}
+#home-launcher-wall-preview{width:192px;max-width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--edge)}
+#home-launcher-wall .prot-main{flex:1 1 300px;min-width:0}
+#home-launcher-wall .prot-desc,#home-launcher-wall-note{font-size:14px;color:var(--w80)}
+#home-launcher-wall-note:not(:empty){margin-top:8px}
+.home-wall-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.home-wall-tools .pill.idle{color:var(--w90);font-size:14px}
+.home-wall-solid{display:inline-flex;align-items:center;gap:6px}
+#home-launcher-swatches{display:flex;gap:10px;margin:0 8px}
+#home-launcher-swatches button{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--edge);cursor:pointer}
+#home-launcher-swatches button:hover,#home-launcher-swatches button[aria-pressed=true]{outline:2px solid var(--w90);outline-offset:2px}
+#home-launcher-accent label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--w90)}
+#home-launcher-colour,#home-launcher-wall-colour{width:34px;height:34px;padding:1px;background:none;border:1px solid var(--edge);border-radius:7px;cursor:pointer}
+#home-g-launcher-colours .pv-g,#home-g-launcher-wall .pv-g,#home-g-navigation .pv-g{color:var(--w80)}
+#home-g-navigation .prot-row{align-content:flex-start;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:6px 16px}
+#home-g-navigation .prot-main{display:contents}
+#home-g-navigation .prot-status{padding-top:0}
+#home-g-navigation .prot-desc{order:1;flex-basis:100%;margin-top:0;color:var(--w80)}
+#home-g-navigation .prot-title{overflow-wrap:anywhere}
+#homepane[data-home-view="behavior"] #home-g-navigation .pv-g{margin-top:0}
 .home-presets{margin:6px 0 22px}
 .home-presets-head{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1060px}
 .home-presets-head .pv-g{margin:0}
@@ -2739,6 +2850,9 @@ span.pic-tick{cursor:default}
 .home-comm-head .pv-sec{margin:0;padding:0;border:0}
 .home-comm-head .pv-sub{margin:4px 0 0}
 .home-launcher-grid{margin-top:4px}
+.home-launcher-grid .ss-desc,.home-launcher-grid .ss-meta{font-size:14px;color:var(--w80)}
+.home-launcher-grid .ss-card-body{width:100%;box-sizing:border-box}
+.home-launcher-grid .ss-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
 .home-launcher-grid .ss-thumb .hm-s{padding:12px 14px}
 .home-launcher-grid .ss-thumb .hm-s-bar,
 .home-launcher-grid .ss-thumb .hm-s-lg-ribbon{padding:0}
@@ -2931,6 +3045,29 @@ button.hm-card.warn .hm-name{color:var(--cand)}
 .hm-bar-tile.inp i{width:13px;height:2.5px;border-radius:1px}
 .hm-bar-tile.now::after{content:'';position:absolute;left:50%;bottom:-4.5px;width:3.5px;height:3.5px;margin-left:-1.75px;border-radius:50%;background:#30de61}
 
+/* The Appearance tab's two pictures, in the bars' own colours (homebar-app, settingsbar.html). */
+.ap-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:760px;margin:18px 0 24px;--ap-tile:#303236;
+  --ap-bar:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));--ap-panel:var(--ap-bar)}
+.ap-preview.blue-grey{--ap-tile:#303944;--ap-bar:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
+.ap-preview.transparent{--ap-tile:rgba(35,37,40,.72);--ap-bar:rgba(17,18,20,.38);--ap-panel:rgba(17,18,20,.72)}
+.ap-preview.blue-grey.transparent{--ap-tile:rgba(37,46,57,.72);--ap-bar:rgba(12,18,27,.38);--ap-panel:rgba(12,18,27,.72)}
+.ap-preview figure{margin:0;min-width:0}
+/* Bright where the bar and the panel are, so what shows through them can be seen. */
+.ap-preview .hm-bar-scene{background:radial-gradient(circle at 78% 34%,#ffd79a,transparent 34%),
+  linear-gradient(180deg,#5b9bd0 0%,#e6a58a 52%,#4f9c94 53%,#8fd0b4 78%,#3f8a86 100%)}
+.ap-preview .hm-bar-scene::after{display:none}
+.ap-preview figcaption{margin-top:8px;font-size:14px;color:var(--w80)}
+.ap-bar,.ap-panel{position:absolute;display:flex;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.ap-bar{left:5%;right:5%;bottom:7%;height:25%;padding:0 2.5%;align-items:center;gap:3.2%;border-radius:12px;background:var(--ap-bar)}
+.ap-bar i{flex:1;height:66%;border-radius:8px;background:var(--ap-tile)}
+.ap-panel{top:6%;right:4%;bottom:6%;width:36%;padding:3.5%;flex-direction:column;gap:6%;border-radius:12px;background:var(--ap-panel)}
+.ap-panel i{flex:1;border-radius:6px;background:#232528}
+.ap-preview.blue-grey .ap-panel i{background:#252e39}
+.ap-bar i.on,.ap-preview .ap-panel i.on{background:#f5f7fa}
+#appearance-colour{font-size:14px;max-width:100%}
+#appearancepane .prot-desc,#appearancepane .pv-sub{color:var(--w80)}
+@media (max-width:480px){.ap-preview{grid-template-columns:1fr}}
+
 /* Custom launcher */
 .hm-s-custom{align-items:center;justify-content:center;
   background-color:#090b10;
@@ -2987,18 +3124,53 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .hm-inpbar-tile{position:relative;width:44px;height:18px;border-radius:3.5px;padding:0 5px;background:#222;
   border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;gap:4px;opacity:.75}
 .hm-inpbar-tile i{width:7px;height:7px;border-radius:1.5px;border:1.2px solid currentColor;flex:none;opacity:.85}
+.hm-s-setlg,.hm-s-setbar{padding:0;background:#0d1118}
+.hm-setlg-strip{position:absolute;top:12px;left:10px;bottom:12px;width:16%;border-radius:10px;padding:5px 3px;
+  background:rgba(18,22,30,.9);border:1px solid rgba(255,255,255,.15);display:flex;flex-direction:column;align-items:center;gap:4px}
+.hm-setlg-strip i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
+.hm-setlg-strip i.on{background:#fff}
+.hm-setbar-panel{position:absolute;top:8px;right:8px;bottom:8px;width:40%;border-radius:7px;padding:6px;
+  background:rgba(24,27,32,.95);border:1px solid rgba(255,255,255,.22);display:flex;flex-direction:column;gap:4px}
+.hm-setbar-panel i{height:7px;border-radius:3px;background:rgba(255,255,255,.15)}
+.hm-setbar-panel i.on{height:10px;background:#fff}
+.hm-setbar-panel i.bar{height:9px;background:linear-gradient(90deg,rgba(255,255,255,.85) 65%,rgba(255,255,255,.15) 65%)}
+.rec-card{margin:0 0 28px;padding:22px 24px;border-radius:var(--r-lg);background:rgba(var(--fg),.04);border:1px solid var(--w25)}
+[data-theme="light"] .rec-card{background:#fff;border-color:rgba(var(--fg),.16);box-shadow:0 1px 4px rgba(0,0,0,.045)}
+.rec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.rec-title{font-family:'Outfit','Onest',sans-serif;font-size:var(--h-sec);font-weight:300;line-height:1.25;color:var(--w100)}
+.rec-sub{font-size:15px;line-height:1.55;color:var(--w80);margin-top:6px;max-width:740px}
+.rec-x{flex:none;min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  background:transparent;border:1px solid transparent;color:var(--w70);font-size:24px;line-height:1;letter-spacing:0;
+  text-transform:none;cursor:pointer;border-radius:var(--r-sm)}
+.rec-x:where(:enabled):hover{color:var(--w100);border-color:var(--w25);background:var(--w06)}
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:20px}
+@media(max-width:640px){.rec-grid{grid-template-columns:1fr}}
+.rec-item{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:var(--r-md);
+  background:rgba(var(--fg),.045);border:1px solid var(--w12);cursor:pointer;
+  transition:border-color .16s ease,background-color .16s ease}
+[data-theme="light"] .rec-item{background:rgba(var(--fg),.025);border-color:rgba(var(--fg),.14)}
+.rec-item:hover{border-color:var(--w40);background:rgba(var(--fg),.07)}
+[data-theme="light"] .rec-item:hover{border-color:rgba(var(--fg),.32);background:rgba(var(--fg),.045)}
+.rec-item:focus-within{outline:2px solid var(--w80);outline-offset:2px}
+.rec-item input{margin-top:2px;width:20px;height:20px;accent-color:var(--green);flex:none;cursor:pointer}
+.rec-item-t{font-size:15.5px;font-weight:600;color:var(--w100);line-height:1.35}
+.rec-item-d{font-size:14.5px;line-height:1.5;color:var(--w70);margin-top:4px}
+.rec-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.rec-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rec-btn{padding:12px 20px;min-height:44px;font-size:14px}
+.rec-msg{font-size:14.5px;color:var(--w80)}
 .hm-inpbar-tile b{flex:1;height:2.5px;border-radius:1px;background:currentColor;opacity:.75}
 .hm-inpbar-tile.focus{opacity:1;background:#fff;color:#111;border-color:#fff;transform:scale(1.06)}
 .hm-inpbar-tile.now::after{content:'';position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#30de61}
 #home-rows{margin-top:14px}
 .home-row{border-top:1px solid var(--edge);padding:10px 0}
-.home-row summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:6px 0}
+.home-row>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:6px 0}
 .home-row-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 24px 6px 0}
 /* Folds as the dashboard's other sections do: a plus that turns to a minus. */
-.home-row summary::-webkit-details-marker{display:none}
-.home-row summary::after{content:'+';font-size:17px;line-height:1;color:var(--w60);width:12px;text-align:center;flex:none}
-.home-row[open] summary::after{content:'\2212'}
-.home-row summary:hover::after{color:var(--w90)}
+.home-row>summary::-webkit-details-marker{display:none}
+.home-row>summary::after{content:'+';font-size:17px;line-height:1;color:var(--w60);width:12px;text-align:center;flex:none}
+.home-row[open]>summary::after{content:'\2212'}
+.home-row>summary:hover::after{color:var(--w90)}
 /* Pushed right, beside the fold's plus, rather than spread to the middle. */
 .home-row-move{display:flex;gap:6px;margin-left:auto}
 .home-row-move button.pill{min-width:96px}
@@ -3006,17 +3178,35 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .home-tile .prot-title{display:flex;align-items:center;gap:10px}
 .home-tile .prot-status{display:flex;gap:6px;align-items:center}
 .home-tile .rk-ico{width:28px;height:28px;border-radius:var(--r-sm);flex:none}
-#homepane input.home-app-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
-.home-hidden .prot-main{opacity:.45}
-.home-tile .home-move{min-width:0;width:36px;padding:0}
+#homepane input.home-app-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--w90);border-bottom-color:transparent;padding-bottom:2px}
+#homepane input.home-app-name:where(:not(:disabled)):hover{border-bottom-color:var(--w35)}
+#homepane input.home-app-name:focus{border-bottom-color:var(--w90)}
+.home-hidden .prot-main{opacity:.52}
+.home-tile .home-move{min-width:0;width:32px;height:32px;min-height:0;padding:0}
+#home-rows .home-tile .pill-sel{min-width:142px}
 #home-rows .prot-table,#home-recents .prot-table,#home-ch-list{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px 14px;margin-top:10px}
 #home-rows .prot-table>.prot-row:not(.home-tile),#home-rows .prot-table>.sub,#home-recents .prot-table>.sub,#home-ch-list>.sub{grid-column:1/-1}
-#home-rows .prot-table>.prot-row:not(.home-tile),.home-ch-add>.prot-row,.home-dark .vol-row{max-width:540px}
+.home-ch-add>.prot-row,.home-dark .vol-row{max-width:540px}
 #home-rows .prot-row.home-tile,#home-recents .prot-row.home-tile,#home-ch-list .prot-row{
-  padding:12px 14px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
-#home-rows .prot-row.home-tile{position:relative;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px}
-#home-rows .prot-row.home-tile .prot-status{justify-content:flex-end;padding-top:10px;border-top:1px solid var(--w06)}
+  padding:10px 12px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
+#home-rows .prot-row.home-tile{position:relative;flex-direction:column;align-items:stretch;justify-content:space-between;gap:8px}
+#home-rows .prot-row.home-tile .prot-status{justify-content:flex-end;padding-top:8px;border-top:1px solid var(--w06)}
+#home-rows .prot-row.home-tile.home-tile-compact{flex-direction:row;align-items:center;gap:10px;padding:8px 12px}
+#home-rows .prot-row.home-tile.home-tile-compact .prot-main{flex:1;min-width:0}
+#home-rows .prot-row.home-tile.home-tile-compact .prot-status{padding-top:0;border-top:0;flex:none}
+.home-app-group-head{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:10px;padding:2px 2px 0;
+  font:600 11.5px/1.2 'Manrope';letter-spacing:.1em;text-transform:uppercase;color:var(--w55)}
+.home-app-group-head b,.home-app-group-head-inline b{font-weight:600;font-size:11px;padding:2px 7px;border-radius:999px;
+  background:var(--w08);color:var(--w70);letter-spacing:0}
+.home-app-hidden-fold{grid-column:1/-1;margin-top:12px;border-top:1px solid var(--w10);padding-top:8px}
+.home-app-hidden-fold>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;padding:6px 2px}
+.home-app-hidden-fold>summary::-webkit-details-marker{display:none}
+.home-app-hidden-fold>summary::after{content:'+';font-size:16px;line-height:1;color:var(--w60);width:12px;text-align:center}
+.home-app-hidden-fold[open]>summary::after{content:'\2212'}
+.home-app-group-head-inline{display:inline-flex;align-items:center;gap:8px;
+  font:600 11.5px/1.2 'Manrope';letter-spacing:.1em;text-transform:uppercase;color:var(--w55)}
+.home-app-hidden-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px 14px;margin-top:8px}
 /* The grip sits at the card's bottom left, the arrows at its right. */
 .home-grip{display:flex;align-items:center;margin-inline-end:auto;padding-inline-end:8px;color:var(--w35);
   cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -3170,6 +3360,8 @@ button.set-item:where(:enabled):hover{color:var(--w100)}
 .set-modal .wall-add{font-size:13px;color:var(--w80)}
 .set-modal .wall-add::before{font-size:24px;color:var(--w90)}
 .set-modal button.wall-link{font-size:13px}
+.set-modal .ss-art-pic-name{margin-top:6px;font-size:14px;color:var(--w80);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-browse .home-info-field{padding-left:0}
 .set-modal div.wall-screen{position:relative;display:block;width:100%;aspect-ratio:16/9;border:1px solid var(--w12);border-radius:var(--r-md);
   background:#000 center/cover no-repeat}
 @media (max-width:560px){
@@ -3331,20 +3523,43 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-dot.busy{background:var(--cand)}
 .iptv-dot.err{background:var(--red)}
 .iptv-source-name{font-size:15.5px;font-weight:600;color:var(--w100)}
-.iptv-kind-badge{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+.iptv-kind-badge{font-size:14px;font-weight:500;
   color:var(--w70);padding:2px 8px;border:1px solid var(--w12);border-radius:999px;background:var(--w06)}
-.iptv-source-meta{margin-top:6px;font-size:13.5px;color:var(--w60);line-height:1.45}
-.iptv-source-note{margin-top:6px;font-size:13px;color:var(--w60);line-height:1.45}
+.iptv-source-meta{margin-top:6px;font-size:14px;color:var(--w60);line-height:1.45}
+.iptv-source-note{margin-top:6px;font-size:14px;color:var(--w60);line-height:1.45}
 .iptv-source-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.iptv-source-opt{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;flex:1 0 100%;
+  padding-top:14px;border-top:1px solid var(--w10)}
 .iptv-stick.ok{color:var(--green)}
 .iptv-stick.warn{color:var(--cand)}
 .iptv-more{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}
 .iptv-more-info{font-size:13px;color:var(--w60);font-variant-numeric:tabular-nums}
 .iptv-pin-note{margin-top:12px}
+#iptvpane .iptv-guide-choice{flex-wrap:wrap;align-items:center;row-gap:6px}
+.iptv-guide-choice .prot-main{flex:1 1 144px}
+.iptv-guide-choice .prot-status{max-width:100%}
+.iptv-guide-choice .pill-sel{font-size:14px;max-width:100%}
+.iptv-gtab-fold{grid-column:1/-1;border-bottom:1px solid var(--edge);padding:12px 0}
+.iptv-gtab-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.iptv-gtab-fold>summary::-webkit-details-marker{display:none}
+.iptv-gtab-fold>summary::after{content:'+';font-size:17px;line-height:1;color:var(--w60);width:12px;text-align:center;flex:none}
+.iptv-gtab-fold[open]>summary::after{content:'\2212'}
+.iptv-gtab-fold>summary:hover::after{color:var(--w90)}
+.iptv-gtab-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px 14px;margin-top:12px}
+.iptv-gtab-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
+.iptv-gtab-row.is-hidden{border-style:dashed}
+.iptv-gtab-row.is-hidden .iptv-gtab-name{opacity:.52}
+.iptv-gtab-name{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.iptv-gtab-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-gtab-name b{font-weight:600;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--w08);color:var(--w70);flex:none}
+.iptv-gtab-acts{display:flex;align-items:center;gap:6px;flex:none}
+.iptv-gtab-acts .home-move{min-width:0;width:32px;height:32px;min-height:0;padding:0}
+.iptv-gtab-foot{margin-top:10px;display:flex;justify-content:flex-end}
 .iptv-sec .pv-note{margin-top:12px}
 .iptv-sec .pv-note a{color:var(--w90)}
 .iptv-subnav{margin-top:20px}
 #iptvpane[data-iptv-view="watch"] [data-iptv-sub]:not([data-iptv-sub="watch"]),
+#iptvpane[data-iptv-view="radio"] [data-iptv-sub]:not([data-iptv-sub="watch"]),
 #iptvpane[data-iptv-view="settings"] [data-iptv-sub]:not([data-iptv-sub="settings"]){display:none !important}
 #iptvpane[data-iptv-view="settings"] .iptv-sec:first-child{margin-top:0}
 .iptv-watch-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
@@ -3352,12 +3567,12 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-chips::-webkit-scrollbar{display:none}
 .iptv-search-wrap{position:relative;flex:0 1 280px;min-width:200px}
 .iptv-search-ico{position:absolute;left:11px;top:50%;width:15px;height:15px;transform:translateY(-50%);color:var(--w50);pointer-events:none}
-#iptv-watch-q{width:100%;box-sizing:border-box;font:400 14px 'Manrope',sans-serif;color:var(--w100);
+.iptv-search-wrap input{width:100%;box-sizing:border-box;font:400 14px 'Manrope',sans-serif;color:var(--w100);
   background:rgba(var(--fg),.03);border:1px solid var(--w12);border-radius:var(--r-sm);
   padding:7px 32px 7px 34px;outline:0;transition:border-color .15s ease,background-color .15s ease}
-#iptv-watch-q:focus{border-color:var(--w60);background:rgba(var(--fg),.05)}
-#iptv-watch-q::placeholder{color:var(--w50)}
-[data-theme="light"] #iptv-watch-q{background:#fff;border-color:rgba(var(--fg),.16)}
+.iptv-search-wrap input:focus{border-color:var(--w60);background:rgba(var(--fg),.05)}
+.iptv-search-wrap input::placeholder{color:var(--w50)}
+[data-theme="light"] .iptv-search-wrap input{background:#fff;border-color:rgba(var(--fg),.16)}
 .iptv-search-clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:26px;height:26px;
   border:0;background:transparent;color:var(--w60);font-size:17px;line-height:1;cursor:pointer;border-radius:var(--r-sm)}
 .iptv-search-clr:hover{color:var(--w100);background:var(--w10)}
@@ -3468,6 +3683,7 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm-start p{margin-bottom:12px;line-height:1.6}
 .tvm-start p:first-child{font:300 22px/1.3 'Outfit','Onest',sans-serif;color:var(--w90)}
 .tvm-note{font-size:13px;color:var(--w60);margin-top:14px;line-height:1.5}
+.tvm-note.warn{margin:0 0 14px;padding:10px 14px;border-left:2px solid var(--cand);background:var(--w06);color:var(--w90)}
 .tvm-link{border:0;padding:10px 0;color:var(--w80);font-size:13.5px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w35);background:none}
 .tvm-link:hover{text-decoration-color:var(--w100)}
 /* Small square buttons for a row's actions. */
@@ -3496,17 +3712,17 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 /* the provider's groups */
 .tvm-g{display:flex;align-items:center;gap:0;border-inline-start:2px solid transparent;padding-inline-start:6px}
 .tvm-g.on{border-inline-start-color:var(--w100);background:var(--w06)}
-.tvm-g-open{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;border:0;padding:8px;padding-inline-start:12px;text-align:start;font-size:14px;color:var(--w80)}
+.tvm-g-open{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;border:0;padding:8px;padding-inline-start:8px;text-align:start;font-size:14px;color:var(--w80)}
 .tvm-g .tvm-cb{opacity:0}
 .tvm-g:hover .tvm-cb,.tvm-g .tvm-cb:focus-visible,.tvm-g.sel .tvm-cb,.tvm[data-selecting="groups"] .tvm-g .tvm-cb{opacity:1}
 @media (pointer:coarse){.tvm-g .tvm-cb{opacity:1}}
 .tvm-g-open:hover{color:var(--w100)}
 .tvm-g-open .tvm-nm{flex:1;flex-wrap:nowrap}
 /* In the narrow list of groups the tags give way before the name does. */
-.tvm-g-open .tvm-nm .tvm-c-name{flex:0 0 auto;max-width:75%}
-.tvm-g-open .tvm-tags{flex:0 1 auto;min-width:0;overflow:hidden}
+.tvm-g-open .tvm-nm .tvm-c-name{flex:0 1 auto;min-width:4em}
+.tvm-g-open .tvm-tags{flex:0 100 auto;min-width:0;overflow:hidden}
 /* A country or tier the provider puts before its groups, over the groups that have it. */
-.tvm-g-pre{font:500 11.5px 'Manrope';letter-spacing:.08em;color:var(--w50);padding:16px 8px 4px;padding-inline-start:32px;border-bottom:1px solid var(--w06)}
+.tvm-g-pre{font:500 11.5px 'Manrope';letter-spacing:.08em;color:var(--w50);padding:16px 8px 4px;padding-inline-start:28px;border-bottom:1px solid var(--w06)}
 .tvm-g-pre:first-child{padding-top:6px}
 /* Providers' names: a quiet prefix, the name, and quality tags (lib: tvmTidy). */
 /* Tags go under the name when there is no room beside it, rather than cutting the name short. */
@@ -3514,11 +3730,10 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm-nm .tvm-c-name{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tvm-pre{flex:none;font-size:.78em;letter-spacing:.04em;color:var(--w50)}
 .tvm-tags{flex:none;display:inline-flex;gap:4px;align-self:center}
-.tvm-tags i{font:500 10px/1 'Manrope';font-style:normal;letter-spacing:.04em;color:var(--w60);border:1px solid var(--w25);border-radius:var(--r-sm);padding:2px 4px 2px}
+.tvm-tags i{font:500 14px/1 'Manrope';font-style:normal;letter-spacing:.03em;color:var(--w70);border:1px solid var(--w25);border-radius:var(--r-sm);padding:3px 6px}
 h3 .tvm-nm .tvm-c-name{white-space:normal}
-h3 .tvm-tags i{font-size:11px}
 .tvm-g-count{color:var(--w50);font-size:12.5px}
-.tvm-g-count.all{color:var(--green)}
+.tvm-g-count.all{color:var(--green);display:inline-flex;align-self:center}
 .tvm-g-count.some{color:var(--w90)}
 .tvm-g.hid .tvm-g-name{color:var(--w50)}
 
@@ -3527,6 +3742,10 @@ h3 .tvm-tags i{font-size:11px}
 .tvm-ch-head h3{font:400 22px/1.2 'Outfit','Onest',sans-serif;color:var(--w100);overflow-wrap:anywhere}
 .tvm-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .tvm-actions .pill{padding:7px 12px;font-size:12px}
+.tvm-actions:empty{display:none}
+.tvm-quality{margin:12px 0 0}
+/* A little closer than elsewhere, so a group's formats fit the middle on one line. */
+.tvm-quality button.chip{padding:0 10px;gap:5px}
 .tvm-state{font-size:13.5px;color:var(--w80)}
 .tvm-state.all::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-inline-end:8px;vertical-align:1px}
 .tvm-check{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--w80);cursor:pointer}
@@ -3542,6 +3761,15 @@ h3 .tvm-tags i{font-size:11px}
 .tvm-quick{border:1px solid var(--w25);padding:5px 10px;font-size:12.5px;color:var(--w80);opacity:0;min-width:72px}
 .tvm-c:hover .tvm-quick,.tvm-quick:focus-visible{opacity:1}
 .tvm-quick.out:where(:not(:disabled)):hover{color:var(--red);border-color:var(--red)}
+@media (pointer:fine){
+  /* Add or Take out lies over the row's end while it is pointed at, so the lineup
+     number, at the end, is not pushed in by a button that is not there. */
+  .tvm-c{position:relative;grid-template-columns:18px minmax(0,1fr) auto}
+  /* A channel not in the lineup has no number there: no gap kept for one either. */
+  .tvm-c > span:empty{display:none}
+  .tvm-quick{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);background:linear-gradient(var(--w06),var(--w06)) var(--bg)}
+  .tvm-c:not(:hover) .tvm-quick:not(:focus-visible){pointer-events:none}
+}
 @media (pointer:coarse){.tvm-quick{opacity:1}}
 .tvm-c-main{min-width:0;display:flex;flex-direction:column}
 .tvm-c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3551,21 +3779,21 @@ h3 .tvm-tags i{font-size:11px}
 
 /* the lineup: numbers on a ruler */
 .tvm-pane-lineup .tvm-scroll{padding-inline-start:0}
-.tvm-sec,.tvm-row-fav{--spine:92px;position:relative;margin-bottom:6px}
+.tvm-sec,.tvm-row-fav{--spine:72px;position:relative;margin-bottom:6px}
 .tvm-sec-head{display:grid;grid-template-columns:var(--spine) minmax(0,1fr);align-items:start;gap:0 16px;padding:22px 0 6px;
   background:linear-gradient(var(--w25),var(--w25)) calc(var(--spine) + 8px) 0/1px 100% no-repeat}
-.tvm-sec-head::after{content:'';position:absolute;inset-inline-start:calc(var(--spine) + 1px);top:39px;width:8px;height:1px;background:var(--w60)}
-.tvm-row-fav .tvm-sec-head::after{display:none}
 .tvm-spine{text-align:end;grid-row:span 2}
 .tvm-range{border:0;padding:0;display:inline-flex;flex-direction:column;align-items:flex-end;color:var(--w100);background:none;text-align:end}
 .tvm-first{font:200 30px/1 'Outfit','Onest',sans-serif;letter-spacing:-.02em;white-space:nowrap}
-.tvm-last{font-size:12.5px;color:var(--w60);margin-top:5px;white-space:nowrap}
+.tvm-nums{color:var(--w80);margin-inline-end:10px;white-space:nowrap}
 .tvm-range:hover .tvm-first{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;text-decoration-color:var(--w35)}
 /* A start the owner chose rather than one that follows on. */
 .tvm-range.set .tvm-first{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px;text-decoration-color:var(--w60)}
 .tvm-from{width:84px;height:36px;text-align:end;font:300 22px 'Outfit','Onest',sans-serif}
 .tvm-star-big{color:var(--green);display:inline-block;transform:scale(1.6);transform-origin:right center;margin-top:8px}
 .tvm-sec-main{min-width:0}
+.tvm-row-none{display:flex;align-items:center;gap:10px;margin:18px 0 8px;padding-inline-start:calc(var(--spine) + 20px);font-size:14px;color:var(--w60);--spine:72px}
+.tvm-row-none svg{color:var(--w60)}
 .tvm-sec-main h3{font:400 18px/1.25 'Manrope';color:var(--w100)}
 .tvm-h-btn{border:0;padding:0;font:inherit;color:inherit;text-align:start;background:none;overflow-wrap:break-word}
 .tvm-h-btn:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--w35)}
@@ -3583,9 +3811,15 @@ h3 .tvm-tags i{font-size:11px}
 .tvm-lc,.tvm-fav{display:grid;grid-template-columns:var(--spine) 18px 28px minmax(0,1fr) auto 32px;align-items:center;gap:0 12px;min-height:46px;padding-inline-end:12px;
   background:linear-gradient(var(--w25),var(--w25)) calc(var(--spine) + 8px) 0/1px 100% no-repeat}
 .tvm-fav{grid-template-columns:var(--spine) 28px minmax(0,1fr) auto}
-.tvm-lc:not(:has(.tvm-logo)){grid-template-columns:var(--spine) 18px minmax(0,1fr) auto 32px}
+.tvm-lc:not(:has(.tvm-logo)){grid-template-columns:var(--spine) 18px minmax(0,1fr) 32px}
 .tvm-fav:not(:has(.tvm-logo)){grid-template-columns:var(--spine) minmax(0,1fr) auto}
-.tvm-lc{cursor:pointer;user-select:none}
+.tvm-lc{cursor:pointer;user-select:none;position:relative;grid-template-columns:var(--spine) 18px 28px minmax(0,1fr) 32px}
+/* A row's own buttons lie over the end of its name while it is pointed at, rather
+   than keeping room for themselves that would cut every name short. */
+.tvm-lc .tvm-row-acts{position:absolute;inset-inline-end:44px;top:50%;transform:translateY(-50%);padding-inline-start:20px;
+  background:linear-gradient(90deg,transparent,var(--w06) 20px),linear-gradient(90deg,transparent,var(--bg) 20px)}
+[dir=rtl] .tvm-lc .tvm-row-acts{background:linear-gradient(270deg,transparent,var(--w06) 20px),linear-gradient(270deg,transparent,var(--bg) 20px)}
+.tvm-lc:not(:hover):not(:focus-within) .tvm-row-acts{pointer-events:none}
 .tvm-lc > .tvm-cb{margin-inline-start:4px;opacity:0}
 .tvm-lc:hover > .tvm-cb,.tvm-lc.sel > .tvm-cb,.tvm-lc > .tvm-cb:focus-visible,.tvm[data-selecting="lineup"] .tvm-lc > .tvm-cb{opacity:1}
 @media (pointer:coarse){.tvm-lc > .tvm-cb{opacity:1}}
@@ -3602,7 +3836,13 @@ h3 .tvm-tags i{font-size:11px}
 .tvm-row-acts{display:flex;gap:0;opacity:0}
 .tvm-lc:hover .tvm-row-acts,.tvm-lc:focus-within .tvm-row-acts,.tvm-fav:hover .tvm-row-acts,.tvm-fav:focus-within .tvm-row-acts{opacity:1}
 .tvm-fav .tvm-row-acts .star{opacity:1}
-@media (pointer:coarse){.tvm-row-acts{opacity:1}}
+@media (pointer:coarse){
+  .tvm-row-acts{opacity:1}
+  /* No pointing at a row on a touch screen: its buttons keep their own room, as they always show. */
+  .tvm-lc{grid-template-columns:var(--spine) 18px 28px minmax(0,1fr) auto 32px}
+  .tvm-lc:not(:has(.tvm-logo)){grid-template-columns:var(--spine) 18px minmax(0,1fr) auto 32px}
+  .tvm-lc .tvm-row-acts,[dir=rtl] .tvm-lc .tvm-row-acts{position:static;transform:none;padding:0;background:none;pointer-events:auto}
+}
 .tvm-grip{position:absolute;inset-inline-start:8px;color:var(--w35);cursor:grab;display:none}
 .tvm-fav{position:relative}
 .tvm-fav[draggable="true"] .tvm-grip,.tvm-lc[draggable="true"]:hover .tvm-grip{display:block}
@@ -3635,6 +3875,14 @@ h3 .tvm-tags i{font-size:11px}
    inverted as the selection is. */
 .tvm-foot{position:absolute;inset-inline-start:0;inset-inline-end:0;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;z-index:5;padding:0 16px}
 .tvm-foot > *{pointer-events:auto}
+/* With all three columns showing, the bar for groups or channels chosen in the left two sits under
+   those two, so it does not hide the lineup's last rows; the bar for the lineup's own sits under it. */
+@media (min-width:981px){
+  .tvm-foot{display:grid;grid-template-columns:minmax(240px,290px) minmax(0,1fr) minmax(420px,1.15fr);justify-items:center;align-items:end;row-gap:10px}
+  .tvm-foot > *{grid-column:1 / -1}
+  .tvm[data-selecting="groups"] .tvm-dock,.tvm[data-selecting="channels"] .tvm-dock{grid-column:1 / 3}
+  .tvm[data-selecting="lineup"] .tvm-dock{grid-column:3}
+}
 .tvm-toast{display:flex;align-items:center;gap:18px;background:var(--bg);border:1px solid var(--w25);padding:10px 12px;padding-inline-start:16px;font-size:14px;color:var(--w90);
   box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:min(640px,100%)}
 .tvm-toast.err{border-color:var(--red)}
@@ -3657,6 +3905,13 @@ h3 .tvm-tags i{font-size:11px}
   box-shadow:0 12px 36px rgba(0,0,0,.5);display:flex;flex-direction:column;padding:4px 0}
 .tvm-menu button{border:0;text-align:start;padding:10px 14px;font-size:14px;color:var(--w80);display:flex;gap:12px;align-items:baseline}
 .tvm-menu button:where(:enabled):hover{background:var(--w06);color:var(--w100)}
+.tvm-bulk .modal-card{width:min(620px,100%);max-width:100%;display:flex;flex-direction:column;gap:14px}
+.tvm-bulk h3{font:400 22px/1.2 'Outfit','Onest',sans-serif;color:var(--w100);margin:0}
+.tvm-bulk-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}
+.tvm-bulk-fields label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--w80)}
+.tvm-bulk-list{list-style:none;margin:0;padding:0;max-height:min(280px,34vh);overflow:auto;border-top:1px solid var(--w10)}
+.tvm-bulk-list li{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:8px;padding:8px 2px;border-bottom:1px solid var(--w06);font-size:14px;color:var(--w60);overflow-wrap:anywhere}
+.tvm-bulk-list li.changed > :last-child{color:var(--w100)}
 .tvm-menu .num{font:300 16px 'Outfit','Onest',sans-serif;color:var(--w60);min-width:36px;text-align:end}
 
 /* The grid follows the page's direction; its number ruler must follow too. */
@@ -3683,7 +3938,8 @@ h3 .tvm-tags i{font-size:11px}
   .tvm-lc,.tvm-fav{padding-inline-end:4px}
   /* No room for a row's own buttons: the bar does it, renaming too. */
   .tvm-lc .tvm-row-acts{display:none}
-  .tvm-lc{grid-template-columns:var(--spine) 18px 28px minmax(0,1fr) 0 32px}
+  .tvm-lc{grid-template-columns:var(--spine) 18px 28px minmax(0,1fr) 32px}
+  .tvm-lc:not(:has(.tvm-logo)){grid-template-columns:var(--spine) 18px minmax(0,1fr) 32px}
   #tvm-summary{display:none}
   .tvm-titles h2{font-size:22px}
   .tvm-foot{bottom:12px}
@@ -3758,35 +4014,43 @@ html.remote-view .sidenav,
 html.remote-view .nav-backdrop,
 html.remote-view footer,
 html.remote-view #tab-control .col-controls > :not([data-remote]){display:none !important}
+html.remote-view #ctl-subnav,html.remote-view #ctl-channels{display:none !important}
+#ctl-subnav:not([hidden])+.col-controls>.col-sec{display:none}
+#tab-control[data-ctl-view="channels"] .col-controls{display:none}
+#tab-control:not([data-ctl-view="channels"]) #ctl-channels{display:none}
+.ctl-channels{margin-top:4px}
 html.remote-view body{max-width:560px;margin-left:auto !important;margin-right:auto !important}
 
-/* The remote's own layout (#remote-pad, #1586), in the remote view only. */
-#remote-pad,#remote-modes{display:none}
+/* The remote (#remote-box, #1586): first on the Control tab, and on its own in the remote view. */
+#remote-box{max-width:440px}
 html.remote-view #tab-control .col-controls{display:flex;flex-direction:column}
-html.remote-view #remote-pad{display:block;order:1}
-html.remote-view #tab-control .col-controls > #control-source{order:2;margin-top:0}
-html.remote-view #disc-pointer{order:3}
-html.remote-view #disc-keyboard{order:4}
-html.remote-view #remote-modes{display:grid;order:5}
-html.remote-view #remote-full{order:6}
-html.remote-view #disc-pointer>summary,html.remote-view #disc-keyboard>summary{display:none}
-html.remote-view #disc-pointer,html.remote-view #disc-keyboard{border-top:0;margin-top:8px}
-html.remote-view:not(.remote-mode-touch):not(.remote-mode-motion) #tab-control .col-controls > #disc-pointer,
-html.remote-view:not(.remote-mode-keys) #tab-control .col-controls > #disc-keyboard{display:none !important}
-html.remote-view.remote-inputs #tab-control .col-controls > #control-source{display:block !important}
-html.remote-view.remote-inputs .rp-body,html.remote-view:not(.remote-mode-buttons) .rp-body{display:none}
+html.remote-view #remote-box{max-width:none;width:100%;margin-top:0}
+html.remote-view #control-source{margin-top:0}
+#remote-box .disc{border:0;margin-top:0}
+#remote-box .disc>summary{display:none}
+html:not(.remote-mode-touch):not(.remote-mode-motion) #disc-pointer,
+html:not(.remote-mode-keys) #disc-keyboard,
+html.remote-view:not(.remote-inputs) #control-source{display:none}
+html:not(.remote-mode-buttons) .rp-body,html.remote-inputs .rp-body,html:not(.remote-mode-more) .rp-more{display:none}
+/* The Control tab has the sources beside the remote. */
+html:not(.remote-view) #rp-input{display:none}
 .rp svg,.rp-modes svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .rp button{appearance:none;min-height:0;margin:0;border:1px solid var(--w12);background:transparent;color:var(--w80);cursor:pointer;
   -webkit-tap-highlight-color:transparent;transition:background .12s,border-color .12s,color .12s,transform .08s}
 .rp button:where(:enabled):hover{border-color:var(--w35);color:var(--w100)}
 .rp button:where(:enabled):active,.rp button.key-hit{background:var(--w10);transform:scale(.97)}
 .rp button:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
-.rp-top{display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;margin:4px 0 22px}
+.rp-top{display:flex;gap:10px;margin:4px 0 20px}
+.rp-top .rp-pill:not(.rp-icon){flex:1 1 auto;min-width:0}
+.rp-top .rp-pill span{overflow:hidden;text-overflow:ellipsis}
+.rp-top .rp-pill svg{flex:none}
+html:not(.remote-asleep) .rp-ico-power,html.remote-asleep .rp-ico-screen,html.remote-asleep #rp-power{display:none}
 .rp-pill{display:flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 12px;border-radius:22px;white-space:nowrap;
-  font:500 12px 'Manrope';letter-spacing:.08em;text-transform:uppercase}
-.rp-pill.rp-icon{width:44px;padding:0}
+  font:500 14px 'Manrope';letter-spacing:.01em}
+.rp-pill.rp-icon{width:44px;padding:0;flex:none}
+.rp-pill[hidden]{display:none}
 .rp-pill[aria-expanded="true"]{background:var(--w10);border-color:var(--w35);color:var(--w100)}
-.rp-ring{position:relative;width:min(280px,76vw);aspect-ratio:1;margin:0 auto 26px;border:1px solid var(--w12);border-radius:50%;
+.rp-ring{position:relative;width:min(260px,72vw);aspect-ratio:1;margin:0 auto 22px;border:1px solid var(--w12);border-radius:50%;
   display:grid;grid-template:1fr 1.25fr 1fr / 1fr 1.25fr 1fr}
 .rp-ring .rp-dir{border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--w60)}
 .rp-ring .rp-dir svg{width:26px;height:26px}
@@ -3795,25 +4059,68 @@ html.remote-view.remote-inputs .rp-body,html.remote-view:not(.remote-mode-button
 .rp-row{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:14px;align-items:stretch}
 .rp-rocker{display:flex;flex-direction:column;border:1px solid var(--w12);border-radius:30px;overflow:hidden}
 .rp-rocker button{flex:1;min-height:52px;border:0;border-radius:0;display:flex;align-items:center;justify-content:center}
-.rp-vol{display:flex;align-items:center;justify-content:center;min-height:28px;font:500 12px 'Manrope';letter-spacing:.06em;color:var(--w60);text-transform:uppercase}
-.rp-mid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rp-vol{display:flex;align-items:center;justify-content:center;min-height:28px;font:500 14px 'Manrope';color:var(--w80)}
+.rp-mid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rp-mid .rp-key span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* The computer keyboard's keys, on the Control tab where there is one. */
+.rp-hint{display:none;margin:14px 0 0}
+@media (hover:hover) and (pointer:fine){html:not(.remote-view) .rp-hint{display:block}}
+/* A narrow phone: words over icons, so a long language still reads. */
+@media (max-width:389px){
+  .rp-top{gap:8px}
+  .rp-top .rp-pill:not(.rp-icon){padding:0 10px;font-size:14px;letter-spacing:0}
+  .rp-top .rp-pill:not(.rp-icon) svg{display:none}
+  .rp-row{grid-template-columns:54px minmax(0,1fr) 54px;gap:10px}
+  .rp-mid .rp-key{padding-left:4px;padding-right:4px;letter-spacing:0}
+}
 .rp-key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;border-radius:16px;
-  font:500 11px 'Manrope';letter-spacing:.08em;text-transform:uppercase}
+  font:500 14px 'Manrope';letter-spacing:.01em}
 .rp-key.rp-wide{grid-column:span 2;flex-direction:row;min-height:52px;gap:10px}
 .rp-key.on{background:var(--w10);color:var(--w100);border-color:var(--w35)}
-.rp-modes{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;margin-top:22px;padding:4px;border:1px solid var(--w12);border-radius:24px}
-.rp-modes button{appearance:none;display:flex;align-items:center;justify-content:center;min-height:0;height:38px;margin:0;
-  padding:0 0 0 .08em;border:0;border-radius:19px;background:transparent;color:var(--w60);
-  font:500 11.5px/1 'Manrope';letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.rp [data-hold]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html.remote-view .rp [data-hold]{touch-action:none}
+/* The apps, in one row that scrolls sideways. */
+.rp-apps{display:flex;gap:10px;margin-top:18px;padding-bottom:4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.rp-apps::-webkit-scrollbar{display:none}
+/* A mouse has no swipe: a thin bar to drag. */
+@media (hover:hover) and (pointer:fine){.rp-apps{scrollbar-width:thin;scrollbar-color:var(--w40) transparent;padding-bottom:8px}.rp-apps::-webkit-scrollbar{display:block}}
+.rp-apps[hidden]{display:none}
+.rp-app{flex:0 0 84px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 5px 9px;border-radius:16px;
+  font:500 14px 'Manrope';letter-spacing:0;text-transform:none}
+.rp button.rp-app.on{border-color:var(--w60);color:var(--w100)}
+.rp-app-ico{position:relative;width:30px;height:30px;border-radius:7px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.rp-app-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.rp-app-ico b{font:500 18px 'Manrope'}
+.rp-app-ico b[hidden]{display:none}
+.rp-app-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The 123 page. */
+.rp-keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rp-keys+.rp-keys{margin-top:14px}
+.rp-keys .rp-key{min-height:52px}
+.rp-nums .rp-key{min-height:56px;font-size:20px}
+.rp-nums .rp-key[data-hold]{font-size:15px}
+.rp-colors{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rp-colors .rp-key{min-height:44px;border-radius:22px}
+.rp-colors i{width:26px;height:8px;border-radius:4px}
+.rp-red i{background:#e5484d}.rp-green i{background:#30a46c}.rp-yellow i{background:#f5d90a}.rp-blue i{background:#3e8ef7}
+.rp-modes{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:4px;margin-top:18px;padding:4px;border:1px solid var(--w12);border-radius:24px;overflow:hidden}
+.rp-modes button{appearance:none;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;height:38px;margin:0;
+  padding:0 6px;border:0;border-radius:19px;background:transparent;color:var(--w60);
+  font:500 14px/1 'Manrope';letter-spacing:.01em;white-space:nowrap;cursor:pointer}
 .rp-modes button[hidden]{display:none}
-/* Four modes at 360 px: equal columns cut off the longer words (Billentyűzet), so each takes its label's width. */
-.rp-modes:has(> [data-mode="motion"]:not([hidden])){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto}
+.rp-modes button svg{display:none;flex:none}
+/* Where the words do not fit (fitRemoteModes), icons, and the word of the one chosen. */
+.rp-modes.tight button svg{display:block}
+.rp-modes.tight button[aria-selected="true"]{gap:8px;padding:0 12px}
+.rp-modes.tight button[aria-selected="false"] span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .rp-modes button[aria-selected="true"]{background:var(--w10);color:var(--w100)}
-html.remote-view #disc-pointer .pointer-pad{min-height:min(52vh,420px)}
-.motion-pad,html.remote-view.remote-mode-motion #pointer-pad{display:none}
-html.remote-view.remote-mode-motion #motion-pad{display:flex}
+#remote-box .pointer-pad{min-height:min(52vh,420px)}
+/* The Control tab has its header and tabs above, and the modes stay on a phone's screen below. */
+html:not(.remote-view) #remote-box .pointer-pad{min-height:min(38vh,420px)}
+.motion-pad,html.remote-mode-motion #pointer-pad{display:none}
+html.remote-mode-motion #motion-pad{display:flex}
 /* In standby: everything but Power on dimmed, and a line saying why. */
-.rp-asleep{display:none;margin:-8px 0 18px;text-align:center;font-size:13px;color:var(--w60)}
+.rp-asleep{display:none;margin:-6px 0 18px;text-align:center;font-size:14px;color:var(--w60)}
 html.remote-asleep .rp-asleep{display:block}
 .rp button:disabled{opacity:.32;cursor:default;transform:none;background:transparent}
 html.remote-asleep #disc-pointer,html.remote-asleep #disc-keyboard{opacity:.4;pointer-events:none}
@@ -3822,9 +4129,7 @@ html.remote-asleep #disc-pointer,html.remote-asleep #disc-keyboard{opacity:.4;po
    stays on one line beside the header's buttons where it can, and the footer
    keeps to the version rather than breaking after the TV's host name. */
 @media (max-width:520px){
-  .btns button,.playback-btns button{font-size:12px;letter-spacing:.03em;padding:12px 2px}
-  .playback-btns{gap:6px}
-  .playback-btns button{white-space:nowrap}
+  .btns button{font-size:12px;letter-spacing:.03em;padding:12px 2px}
   header{gap:12px}
   .src.now .t{font-size:20px}
   #tv-name{display:none}
@@ -3936,6 +4241,12 @@ html[lang="vi"] .tvm-tile-logo::before {
 .comm-card.has-update{border-color:color-mix(in srgb,var(--green) 45%,var(--w12))}
 [data-theme="light"] .comm-card.has-update{border-color:color-mix(in srgb,var(--green) 52%,rgba(var(--fg),.14))}
 .comm-card.revoked{border-color:rgba(248,113,113,.45)}
+.addon-list{display:flex;flex-direction:column;gap:14px;margin:8px 0 14px}
+.addon-card{display:flex;flex-direction:column;gap:8px;padding:13px 15px 15px;background:rgba(var(--fg),.035);
+  border:1px solid var(--w25);border-radius:var(--r-lg)}
+[data-theme="light"] .addon-card{background:#fff;border-color:rgba(var(--fg),.14);box-shadow:0 1px 4px rgba(0,0,0,.045)}
+.addon-card.revoked{border-color:rgba(248,113,113,.45)}
+.addon-card .prot-table{margin-top:4px}
 .comm-card .pv-note.warn{margin:2px 0}
 .comm-preview{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;border-bottom:1px solid var(--w10);display:block}
 .comm-body{display:flex;flex-direction:column;gap:8px;padding:13px 15px 15px;flex:1}
@@ -3943,5 +4254,9 @@ html[lang="vi"] .tvm-tile-logo::before {
 .comm-title{font-weight:600;color:var(--w100);font-size:15px}
 .comm-desc{font-size:13.5px;color:var(--w70);line-height:1.45}
 .comm-meta{font-size:14px;color:var(--w60);margin-top:auto}
+.comm-perms{font-size:14px;color:var(--w80);line-height:1.45}
 .comm-src{color:var(--w80);text-decoration:underline;text-underline-offset:2px}
 .comm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.home-ls-text{display:block;width:100%;max-width:440px;margin-top:10px;padding:9px 12px;font:inherit;font-size:14px;color:var(--w100);background:var(--bg);border:1px solid var(--edge);border-radius:var(--r-sm)}
+.home-ls-text:disabled{opacity:.35}
+.home-ls-num{width:110px}

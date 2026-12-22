@@ -15,6 +15,47 @@ var dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'tvweb-util-'))
   path.join(os.tmpdir(), 'tvweb-util-' + process.pid);
 util.mkdirp(dir);
 
+// Which start of the TV this is (#2438).
+(function tvStart() {
+  var base = path.join(os.tmpdir(), 'tvstart-' + process.pid + '-' + Date.now());
+  var bootFile = base + '.boot', marker = base + '.marker';
+  fs.writeFileSync(bootFile, 'saved-image\n');
+  var first = util.tvStartId(bootFile, marker);
+  assert.ok(/^saved-image [0-9a-f]{16}$/.test(first));
+  assert.strictEqual(util.tvStartId(bootFile, marker), first, 'Glasshouse restarted: the same start');
+  assert.ok(util.sameTvStart(first, first));
+  // Unplugged: the marker is gone, the boot id the same.
+  fs.unlinkSync(marker);
+  var second = util.tvStartId(bootFile, marker);
+  assert.notStrictEqual(second, first);
+  assert.ok(!util.sameTvStart(first, second), 'the same boot id, another start');
+  assert.ok(util.sameTvStart('saved-image', second), 'kept by an older version: the boot id alone');
+  assert.ok(!util.sameTvStart('other', second));
+  assert.ok(!util.sameTvStart(undefined, second));
+  assert.ok(!util.sameTvStart('', second));
+  assert.strictEqual(util.tvStartId(bootFile, path.join(base, 'none', 'marker')), 'saved-image', 'no marker: the boot id');
+  assert.strictEqual(util.tvStartId(base + '.none', path.join(base, 'none', 'marker')), '');
+  fs.unlinkSync(bootFile);
+  fs.unlinkSync(marker);
+  console.log('  \u2713 a start of the TV is told from the next with the same boot id');
+})();
+
+// LG's signal info overlay: found in the hotkey app's QML (webOS 6 on), not on webOS 4's.
+util.mkdirp(path.join(dir, 'hotkey-new', 'qml', 'Containers'));
+fs.writeFileSync(path.join(dir, 'hotkey-new', 'qml', 'Containers', 'MainView.qml'), 'if (type === "freesync-info") show()\n');
+util.mkdirp(path.join(dir, 'hotkey-old', 'qml'));
+fs.writeFileSync(path.join(dir, 'hotkey-old', 'qml', 'main.qml'), 'if (type === "hide-force") hide()\n');
+assert.strictEqual(util.signalInfoSupported(path.join(dir, 'hotkey-new')), true);
+assert.strictEqual(util.signalInfoSupported(path.join(dir, 'hotkey-old')), false);
+assert.strictEqual(util.signalInfoSupported(path.join(dir, 'no-such-app')), false);
+[['hotkey-new', 'qml', 'Containers', 'MainView.qml'], ['hotkey-old', 'qml', 'main.qml']].forEach(function (parts) {
+  for (var n = parts.length; n > 0; n--) {
+    var p = path.join.apply(path, [dir].concat(parts.slice(0, n)));
+    if (n === parts.length) fs.unlinkSync(p); else fs.rmdirSync(p);
+  }
+});
+console.log('  \u2713 signalInfoSupported finds the overlay only in a hotkey app that has it');
+
 assert.strictEqual(util.toInt('42', 0), 42);
 assert.strictEqual(util.toInt('7px', 0), 7);
 assert.strictEqual(util.toInt('', 5), 5);

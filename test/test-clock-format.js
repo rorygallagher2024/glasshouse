@@ -265,11 +265,12 @@ function statsBody() {
   var scriptMatch = /<script>([\s\S]*?)<\/script>/.exec(html);
   assert.ok(scriptMatch, 'homebar-app script found');
   function runBar(hour12, hour, minute) {
-    var clockEl = { textContent: '' };
+    var clockEl = { textContent: '', style: {} };
     var els = {
       clock: clockEl,
       backdrop: { className: '' },
-      bar: { className: '' },
+      bar: { className: '', style: {} },
+      caption: { style: {} },
       row: { innerHTML: '', style: {}, children: [], addEventListener: function () {}, querySelector: function () { return null; }, querySelectorAll: function () { return []; } },
       title: { textContent: '' }
     };
@@ -300,6 +301,7 @@ function statsBody() {
       },
       document: {
         hidden: false,
+        documentElement: { classList: { toggle: function () {}, contains: function () { return false; } } },
         body: { className: '' },
         head: { appendChild: function (el) { if (el.onload) el.onload(); } },
         createElement: function () { return {}; },

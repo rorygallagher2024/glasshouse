@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+html, body, iframe { margin: 0; width: 100%; height: 100%; border: 0; background: black; overflow: hidden; }
+</style>
+</head>
+<body>
+<iframe id="f"></iframe>
+<script src="preview/entry.js"></script>
+<script>
+document.getElementById('f').src = window.__glasshousePreviewSrc || 'preview/web/index.html';
+setTimeout(function () { window.close(); }, 40000);
+</script>
+</body>
+</html>
