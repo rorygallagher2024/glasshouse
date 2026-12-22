@@ -223,6 +223,8 @@ step('back to live starts at the live point, a little before it for a keyframe',
 step('a rewind further than the stick holds starts at its oldest packet', function (done) {
   var st = timeshift.stats('p1:a1');
   assert.ok(typeof st.kept === 'number', 'how much the stick holds is known');
+  // The oldest packet moves until the last ones sent are written, so wait for them.
+  waitFor(function () { return report() && report()[0] >= sent * PACKET; }, function () {
   var p = play(url + '?behind=99999&gh=3');
   waitFor(function () { return p.seqs().length; }, function () {
     var r = report(), oldest = (r[0] - r[1]) / PACKET;
@@ -232,6 +234,7 @@ step('a rewind further than the stick holds starts at its oldest packet', functi
     first = p;
     done();
   }, 'rewound packets');
+  }, 'the recording to have it all');
 });
 
 step('forward to no seconds behind is the live point again', function (done) {

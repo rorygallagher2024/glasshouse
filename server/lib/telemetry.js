@@ -2826,6 +2826,7 @@ module.exports = {
   getPictureEngineInfo: getPictureEngineInfo,
   signalFormat: signalFormat,
   formatSoundOutput: formatSoundOutput,
+  masterVolume: masterVolume,
   offeredSoundOutputs: offeredSoundOutputs,
   getSoundOutputs: getSoundOutputs,
   hasSoundFormat: hasSoundFormat,

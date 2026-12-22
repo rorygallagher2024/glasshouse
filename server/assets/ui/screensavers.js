@@ -51,7 +51,8 @@ function setIfChanged(el, prop, value) {
 function pressScreensaver(id) {
   const el = q(id);
   if (el && el.getAttribute('aria-disabled') === 'true') return;
-  sendCommand('screensaver');
+  // Start, where the page last saw none: one may have come up since.
+  sendCommand('screensaver', q('ss-toggle').classList.contains('on') ? undefined : 'start');
 }
 
 // Under a saver added on the TV or an installed app's, who made it, its

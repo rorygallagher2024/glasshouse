@@ -23,6 +23,65 @@ the tab shows within a few seconds.
 A change marks the mode as adjusted, as LG's menu does, so LG's own **Reset**
 puts it back.
 
+## Picture profiles
+
+A profile keeps your picture mode and settings under a name, such as Day or
+Night. Set the picture as you like it, press **Save current settings** and give
+it a name. **Use** switches to a profile, and **In use** marks the one that
+matches the picture now. Saving under a name already in the list replaces that
+profile, after asking. There is room for 20. The TV app lists them too, and OK
+switches to one; profiles are saved in a browser.
+
+![Two picture profiles, Day in use from 07:00 and Night from 21:00, with buttons to use and delete them and one to save the current settings](../screenshots/picture-profiles.png)
+
+A profile changes the input on screen, whichever input it was saved from. It
+belongs to the kind of picture it was saved from: one saved from SDR never
+changes HDR or Dolby Vision, and says **Only for SDR** while those are on
+screen.
+
+Switching writes over the settings of that picture mode for that input. If you
+had not saved those in a profile, **Undo last change** brings them back, along
+with the picture mode you were in. Only one change can be undone, so save a
+careful calibration as a profile first.
+
+**Use every day at** gives a profile a time, such as 07:00 for Day and 21:00 for
+Night. Each is then used from its time until the next one's. The TV keeps the
+picture apart for each input, so each input changes when it is next on screen,
+and a TV that was off changes when it is next on. Two things are left alone:
+
+- **An input that is not on one of your profiles.** Its settings are saved
+  nowhere, and would be lost.
+- **A picture you change by hand.** It stays until the next set time.
+
+Setting a time changes nothing until that time comes.
+
+With [Home Assistant](../HOME-ASSISTANT.md) over MQTT, the TV has a **Picture
+Profile** list to switch with, so an automation can choose one. This switches to
+Night at sunset:
+
+```yaml
+alias: "TV to Night at sunset"
+trigger:
+  - platform: sun
+    event: sunset
+action:
+  - action: select.select_option
+    target:
+      entity_id: select.lg_tv_picture_profile
+    data:
+      option: "Night"
+```
+
+A profile that does not fit what is on screen, such as one for SDR during an HDR
+film, is not used, and the server's log says why.
+
+A profile holds what LG's own menu offers in that picture mode, white balance
+and colour management included. Video Range is left out, since it follows the
+source, and so are the aspect ratio, Just Scan and TruMotion, which the TV
+keeps for each app and input. If the TV refuses a setting, the others are
+changed and the refused one is named. Profiles stay on the TV and are not part
+of a backup, as the settings suit the panel.
+
 ## LG's defaults, and Reset
 
 Each setting that a picture mode's Reset puts back shows LG's default for the

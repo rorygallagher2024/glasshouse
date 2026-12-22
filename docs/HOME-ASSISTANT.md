@@ -191,9 +191,9 @@ Custom QML screen savers added on the TV can read Home Assistant entities too. E
 
 The bar shows a centred row of cards. The selected card turns white. Coloured bars show levels such as brightness and blind position.
 
-The [Home tab](dashboard/home.md#home-customisation) has a shared **Transparent bars** switch. Active devices keep their state colours.
+The bar's colour and transparency are on the [Appearance tab](dashboard/appearance.md). Active devices keep their state colours.
 
-| Default | Transparent bars |
+| Default | Transparency on |
 | --- | --- |
 | ![Floating Home Assistant bar with a lamp selected and its brightness at 70%](screenshots/ha-bar-floating.jpg) | ![Home Assistant bar with the picture visible through the background](screenshots/ha-bar-transparent.jpg) |
 

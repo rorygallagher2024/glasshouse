@@ -36,7 +36,7 @@ try {
   fs.writeFileSync(snapshot('player'), '');
   fs.writeFileSync(snapshot('private'), '');
   fs.symlinkSync(snapshot('private'), snapshot('video'));
-  switcher.configure({ blue: switcher.action });
+  switcher.configure([switcher.action]);
   ['private', 'hidden', 'com.webos.app.hdmi3', 'player', 'com.webos.app.hdmi1', 'player', opts.front].forEach(switcher.note);
   var cards = list();
   assert.deepEqual(cards.map(function (c) { return c.name; }), ['Music', 'Port 1']);
@@ -55,7 +55,7 @@ try {
   switcher.close(['player'], function (r) { assert.ok(r.ok); });
   assert.deepEqual(stops, ['player']);
   assert.deepEqual(list().map(function (c) { return c.name; }), ['Port 1']);
-  switcher.configure({});
+  switcher.configure([]);
   opts.legacy = false;
   assert.ok(list()[0].image.indexOf('/api/home/recents/image?id=video') === 0);
   switcher.note('video', true);

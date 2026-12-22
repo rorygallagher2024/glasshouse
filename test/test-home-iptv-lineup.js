@@ -45,7 +45,7 @@ function home(keys) {
       x.deps = deps;
       return { state: stream, lease: noop, open: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: {},
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
-        stop: function () { stream.item = null; } };
+        holdTuner: function () { return false; }, stop: function () { stream.item = null; } };
     }, bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
     localStorage: { getItem: function () { return null; }, setItem: noop, removeItem: noop }, addEventListener: noop,
     // What Home loads before the module: the name helpers, and the channel finder, not needed here.

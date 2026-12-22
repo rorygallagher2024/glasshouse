@@ -135,9 +135,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    **Home tiles and bars** switches between **Graphite** (the default) and **Blue-grey**. It colours the tiles in Alternative View, app cards without artwork, the Home Assistant row, all three bars and Glasshouse Settings. Find it under **Appearance & wallpaper**, or above the bar settings when Glasshouse Bar is the launcher. **Use the default colours** also restores Graphite.
-
-    **Transparent bars** lets the picture show through Glasshouse Bar, the Input bar, the Home Assistant bar and Glasshouse Settings. Settings has a darker background to keep text readable. Focused tiles and app artwork stay solid. The switch works with either colour and is also available under **Inputs**. It starts off unless **Transparent tiles** was already on for the Input bar.
+    The colour of the tiles in Alternative View and the Home Assistant row, **Graphite** or **Blue-grey**, is on the [Appearance tab](appearance.md), as the bars and Glasshouse Settings share it.
 
     ![Graphite in Alternative View with app labels, inputs and channels](../screenshots/home-graphite.jpg)
 
@@ -154,6 +152,7 @@ The standard layout fits four inputs across the screen. Each HDMI device shows i
 The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/casting sources:
 
 * **Live TV tuner:** A **TV** tile comes first on TVs with channels tuned, showing the last active channel; selecting it opens Live TV.
+* **TV Guide:** With channels tuned and no IPTV playlist, a **TV Guide** tile beside it opens Glasshouse's guide to [the TV's own channels](iptv.md#the-tvs-own-channels). It can be moved and hidden like an input. With a playlist, the IPTV row's guide tile has these channels too, and this one goes.
 * **HDMI ports and CEC devices:** Each HDMI port is listed, alongside separate tiles for connected HDMI-CEC devices discovered through an AV receiver or soundbar (for example, *"HDMI 2, through STEREO 70s"*). A receiver listed as both a tuner and an audio system at the same address and under the same name appears once. Selecting a CEC tile wakes the device and switches intermediary receivers to that source.
 * **Media servers, USB, AirPlay & Screen Share:** Attached USB storage, AirPlay, Screen Share, LG's All Inputs / Home Hub, and (when **Show media servers** is switched on under [Inputs](inputs.md#your-inputs)) discovered DLNA media servers are offered alongside your HDMI inputs. Screen Share opens Home Hub's guide to sharing a phone's screen, and is offered only where Home Hub has that guide: LG's Screen Share app itself opens only while a phone is connected. Where AirPlay is also on the Apps row, Glasshouse Bar shows it there only, so hiding it there hides it from the Bar.
 * **Device icons:** Each tile automatically picks an icon matching the source or device name (console, handheld, streaming box, soundbar, disc player, PC, cable box, media server, USB, AirPlay, Screen Share, or HDMI plug).
@@ -338,7 +337,7 @@ rows are labelled **Hidden**.
 
 ## Home customisation
 
-The Home tab's **Home customisation** section holds what applies to whichever Home is the TV's, grouped under headings. While Glasshouse Home is active, **Starting layouts** at the top offers four one-click presets, and a bar underneath switches between **Rows & tiles**, **Appearance & wallpaper**, **Behavior & startup** and **IPTV**:
+The Home tab's **Home customisation** section holds what applies to whichever Home is the TV's, grouped under headings. While Glasshouse Home is active, **Starting layouts** at the top offers four one-click presets, and a bar underneath switches between **Rows & tiles**, **Colours & wallpaper**, **Behavior & startup** and **IPTV**:
 
 ### Starting layouts
 
@@ -415,7 +414,7 @@ With **Apps as cards** on, each card can show a wide logo of your own. Glasshous
 
 Each app takes the file named for its title, as renamed on the dashboard or its own: spaces and punctuation become underscores, `&` becomes `and` and `+` becomes `plus`, so "YouTube Music" takes `youtube_music.png` and "Disney+" takes `disney_plus.png`. Failing that, it takes one named for a part of its app id that is also a word of its title ("MBC Shahid", `net.mbc.shahid-lgapp`, takes `shahid.png`), then for the title's first word of four letters or more ("Spotify - Music and Podcasts" takes `spotify.png`). In an app's card icon dialog, **Or use an icon already on the TV** picks any of the files by name instead, and **Match by name** goes back to matching by title.
 
-### Appearance & wallpaper
+### Colours & wallpaper
 
 Colours and the [background](#background) are set here too.
 
@@ -452,13 +451,19 @@ While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, fr
 
 Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
 
-Without it, the TV starts on its last input, and **Open Home at power-on** can only switch to Glasshouse Home once Glasshouse has started, 25 to 35 seconds in. Until then the last input, LG's Home, or a black screen is on screen. With it, Glasshouse Home is one of the TV's inputs and the one the TV starts on, so the TV opens it itself, about 20 seconds after a cold start. The Glasshouse logo shows on black until Glasshouse Home is ready, 35 to 45 seconds after power-on. A wake from Quick Start+ opens it straight away.
+Without it, the TV starts on its last input, and **Open Home at power-on** can only switch to Glasshouse Home once Glasshouse has started, 25 to 35 seconds in. Until then the last input, LG's Home, or a black screen is on screen. With it, Glasshouse Home is one of the TV's inputs and the one the TV starts on, so the TV opens it itself, about 20 seconds after a cold start. While Glasshouse starts, the apps and inputs from Glasshouse Home are already there to open with the remote (see [After a cold start](#after-a-cold-start)). Glasshouse Home itself is ready 35 to 45 seconds after power-on. A wake from Quick Start+ opens it straight away.
 
 Glasshouse makes it the TV's last input again each time the TV is switched off, whatever was on screen. A device on an HDMI input is then no longer switched on with the TV over HDMI-CEC.
 
 LG's own input list (Home Hub on webOS 9) shows it as an input, named after the launcher it opens: Glasshouse Home, or the launcher chosen in its place. Choosing it there opens that launcher. Glasshouse's own lists of inputs and apps leave it out.
 
 Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2).
+
+#### After a cold start
+
+Glasshouse takes a while to start after the TV has been fully off. Until it is ready, Home shows a short list of the apps and inputs on your Home, in the same order, and OK opens one straight away. Home itself takes over once it is ready and the remote has been still for a moment.
+
+The list is there on webOS 2 to 6, where the Home key opens it, and on any TV with **Start on Glasshouse Home** on. It is what Home showed last, so it appears from the first start after Home has been opened once. Saved web pages, AirPlay, LG Home and the apps in **More apps** are not in it.
 
 #### Navigation
 
@@ -617,5 +622,5 @@ On webOS 10 the section has a switch at the top, with its warning, and nothing i
 
 ### IPTV
 
-Playlists, channels, guide and settings are on the [IPTV tab](iptv.md).
+Playlists, channels, guide and settings are on the [TV & Radio tab](iptv.md).
 

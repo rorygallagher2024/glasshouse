@@ -130,7 +130,7 @@ async function tvmLoadGroups() {
  * (a group just added has no channels until the select job has run).
  */
 async function tvmLoadLineup() {
-  try { tvm.lineup = await homeGet('/api/iptv/lineup'); } catch (e) { tvm.lineup = null; }
+  try { tvm.lineup = iptvNameTuner(await homeGet('/api/iptv/lineup')); } catch (e) { tvm.lineup = null; }
   clearTimeout(tvm.poll);
   const waiting = tvm.lineup && (tvm.lineup.sections.some(s => s.state === 'pending') || tvm.lineup.channels.some(c => c.pending));
   if (waiting && tvm.open) {
@@ -283,8 +283,7 @@ function tvmTidy(raw) {
 // A name as markup: prefix, name (cut with an ellipsis), tags. A name the owner chose stands as written.
 function tvmNameHtml(raw, opts) {
   const o = opts || {};
-  if (o.asWritten) return `<span class="tvm-nm" translate="no"><span class="tvm-c-name">${esc(raw)}</span></span>`;
-  const n = tvmTidy(raw);
+  const n = o.asWritten ? { pre: '', name: raw, tags: [] } : tvmTidy(raw);
   const tags = n.tags.concat(o.tags || []);
   return `<span class="tvm-nm" translate="no" title="${esc(raw)}">${n.pre && !o.noPre ? `<span class="tvm-pre">${esc(n.pre)}</span>` : ''}<span class="tvm-c-name">${esc(n.name)}</span>${
     tags.length ? `<span class="tvm-tags">${tags.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}</span>`;
@@ -717,7 +716,7 @@ function renderTvmGroups() {
   if (!box || !tvm.open) return;
   const top = box.scrollTop;
   const g = tvm.groups;
-  if (!g) { box.innerHTML = `<div class="tvm-empty">${esc(t('home.tvm.noPlaylist', 'Add a playlist on the IPTV tab first.'))}</div>`; return; }
+  if (!g) { box.innerHTML = `<div class="tvm-empty">${esc(t('home.tvm.noPlaylist', 'Add a playlist on the TV & Radio tab first.'))}</div>`; return; }
   const { shown, hidden } = tvmShownGroups();
   const open = tvm.view && tvm.view.kind === 'group' ? tvm.view.group : null;
   const filtered = tvm.filter.trim();
@@ -1005,6 +1004,7 @@ function tvmTakeOutGroup(group) {
 
 function tvmSectionTitle(s) {
   if (s.name) return s.name;
+  if (s.tuner) return s.group;
   if (s.kind === 'group') return s.group ? tvmGroupLabel(s.group) : t('home.tv.ungrouped', 'Channels');
   return t('home.tv.myChannels', 'My channels');
 }
@@ -1017,7 +1017,7 @@ function tvmSectionNote(s) {
     if (s.cut === 'lineup') pickParts.push(s.count ? t('home.tvm.secCutLineup', 'trimmed (lineup full)') : t('home.tvm.secCutLineupEmpty', 'not on the TV (lineup full)'));
     return pickParts.join(', ');
   }
-  const parts = [t('home.tvm.secGroup', 'Follows {name}’s group', { name: s.playlist || '' })];
+  const parts = [s.tuner ? t('home.tvm.secTuner', 'The channels tuned on this TV, with its own numbers') : t('home.tvm.secGroup', 'Follows {name}’s group', { name: s.playlist || '' })];
   if (s.except) parts.push(t('home.tvm.secExcept', '{n} taken out', { n: s.except }));
   if (s.cut === 'lineup') parts.push(s.count ? t('home.tvm.secCutLineup', 'trimmed (lineup full)') : t('home.tvm.secCutLineupEmpty', 'not on the TV (lineup full)'));
   else if (s.cut) parts.push(t('home.tvm.secCutGroup', 'only its first {n}', { n: (tvm.lineup && tvm.lineup.maxGroup ? tvm.lineup.maxGroup : 2000).toLocaleString() }));
@@ -1069,7 +1069,7 @@ function renderTvmLineup() {
       <li class="tvm-fav" draggable="${can}" data-id="${esc(c.id)}" ondragstart="tvmDragStart(event, '*', ${tvmArg(c.id)})" ondragend="tvmDragEnd()">
         <span class="tvm-grip" aria-hidden="true">${TVM_ICON.grip}</span>
         <span class="tvm-num num">${esc(c.number)}</span>${tvmLogo(c)}
-        <span class="tvm-c-name" translate="no">${esc(c.name)}</span>
+        <span class="tvm-lc-main">${tvmNameHtml(c.name, { asWritten: c.renamed, tags: c.tuner && lu.channels.some(x => !x.tuner) ? [c.group] : [] })}</span>
         <span class="tvm-row-acts">
           <button type="button" class="tvm-ib" ${usable} ${i ? '' : 'disabled'} aria-label="${esc(t('home.tvm.moveUp', 'Move up'))}" title="${esc(t('home.tvm.moveUp', 'Move up'))}" onclick="tvmMoveFav(${tvmArg(c.id)}, -1)">${TVM_ICON.moveUp}</button>
           <button type="button" class="tvm-ib" ${usable} ${i < favs.length - 1 ? '' : 'disabled'} aria-label="${esc(t('home.tvm.moveDown', 'Move down'))}" title="${esc(t('home.tvm.moveDown', 'Move down'))}" onclick="tvmMoveFav(${tvmArg(c.id)}, 1)">${TVM_ICON.moveDown}</button>
@@ -1099,7 +1099,7 @@ function renderTvmLineup() {
         <span class="tvm-lc-main" ondblclick="tvmStartEdit('name', ${tvmArg(c.id)})">${renaming
           ? `<input class="tvm-input" id="tvm-rename" value="${esc(c.name)}" maxlength="60" aria-label="${esc(t('home.tvm.renameLabel', 'Name on the TV'))}"
               onkeydown="if(event.key==='Enter')tvmRename(${tvmArg(c.id)}, this.value)" onblur="tvmRename(${tvmArg(c.id)}, this.value)">`
-          : tvmNameHtml(c.name, { asWritten: c.renamed })}
+          : tvmNameHtml(c.name, { asWritten: c.renamed, tags: c.tuner && !s.tuner ? [c.group] : [] })}
           ${c.renamed && !renaming ? `<span class="tvm-c-meta" translate="no">${esc(t('home.tvm.was', 'Listed as {name}', { name: c.provName }))}</span>` : state ? `<span class="tvm-c-meta">${esc(state)}</span>` : ''}</span>
         <span class="tvm-row-acts">
           <button type="button" class="tvm-ib" ${usable} aria-label="${esc(t('home.tvm.rename', 'Rename'))}" title="${esc(t('home.tvm.rename', 'Rename'))}"
@@ -1120,6 +1120,7 @@ function renderTvmLineup() {
         <div class="tvm-spine">${fromEdit
           ? `<input class="tvm-input tvm-from num" id="tvm-from" type="number" min="1" max="9999" value="${esc(s.from || s.start)}" aria-label="${esc(t('home.tvm.startAt', 'Numbers start at'))}"
               onkeydown="if(event.key==='Enter')tvmSetFrom(${tvmArg(s.id)}, this.value)" onblur="tvmSetFrom(${tvmArg(s.id)}, this.value)">`
+          : s.tuner ? `<span class="tvm-range num">${tvmRange(s)}</span>`
           : `<button type="button" class="tvm-range num${s.from ? ' set' : ''}" ${usable} title="${esc(t('home.tvm.startAtTip', 'Choose the number this section starts at'))}"
               onclick="tvmStartEdit('from', ${tvmArg(s.id)})">${tvmRange(s)}</button>`}</div>
         <div class="tvm-sec-main">

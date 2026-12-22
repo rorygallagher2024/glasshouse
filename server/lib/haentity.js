@@ -91,6 +91,12 @@ var wsPingId = 0;
 var wsCalls = {};
 var WS_CALL_MS = 10000;
 
+function isEnabled(ha) {
+  if (!ha) return false;
+  if (typeof ha.enabled === 'boolean') return ha.enabled;
+  return !!(ha.url || ha.token);
+}
+
 function init(opts) {
   opts = opts || {};
   areaCache = null;
@@ -99,7 +105,7 @@ function init(opts) {
   areaRefused = readRefusal();
   var ha = (opts.config && opts.config.homeAssistant) || {};
   cfg = {
-    enabled: ha.enabled !== false,
+    enabled: isEnabled(ha),
     url: typeof ha.url === 'string' ? ha.url.replace(/\/+$/, '') : '',
     token: typeof ha.token === 'string' ? ha.token : '',
     tlsRejectUnauthorized: ha.tlsRejectUnauthorized !== false,
@@ -714,6 +720,7 @@ function read(entityId, cb) {
 function update(ha) {
   ha = ha || {};
   if (typeof ha.enabled === 'boolean') cfg.enabled = ha.enabled;
+  else if ((typeof ha.url === 'string' && ha.url) || (typeof ha.token === 'string' && ha.token)) cfg.enabled = true;
   if (typeof ha.url === 'string') cfg.url = ha.url.replace(/\/+$/, '');
   if (typeof ha.token === 'string') cfg.token = ha.token;
   if (typeof ha.tlsRejectUnauthorized === 'boolean') cfg.tlsRejectUnauthorized = ha.tlsRejectUnauthorized;

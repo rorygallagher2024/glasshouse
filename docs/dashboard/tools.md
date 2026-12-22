@@ -8,7 +8,7 @@ Screenshots are off until **Take screenshots with a remote key** is switched on 
 
 With the server running, a physical key set to **Screenshot** in [Remote keys](remote.md#remote-keys) saves a picture of the screen in the chosen mode and resolution. Only presses from recognized LG IR and Magic Remote devices can take a screenshot. The TV shows a notice each time.
 
-A screenshot shows whatever was on the TV, perhaps someone else's viewing. On the TV, open the installed Glasshouse app's **Screenshots** tab to switch the feature on or off and view captures. Highlight a capture to preview it above its title on the right. Press **OK** to open it full screen and **Back** to close it. **Refresh** shows the number of saved screenshots. Press **OK** on it to update the list. Each capture shows its file size. The switch works from any dashboard with controls on, like other settings. Viewing or deleting images from another device requires a Glasshouse [token](server.md).
+A screenshot shows whatever was on the TV, perhaps someone else's viewing. On the TV, open the installed Glasshouse app's **System → Screenshots** to switch the feature on or off and view captures. Highlight a capture to preview it above its title on the right. Press **OK** to open it full screen and **Back** to close it. **Refresh** shows the number of saved screenshots. Press **OK** on it to update the list. Each capture shows its file size. The switch works from any dashboard with controls on, like other settings. Viewing or deleting images from another device requires a Glasshouse [token](server.md).
 
 Open **Screenshots** to view the saved captures, newest first.
 
