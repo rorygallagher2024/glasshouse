@@ -4452,7 +4452,7 @@ function startSaverAfterRelease() {
     if (!saverPending) return;
     clearTimeout(saverPending);
     saverPending = null;
-    setTimeout(function () { send({ action: 'screensaver' }); }, 300);
+    setTimeout(function () { send({ action: 'screensaver', value: 'start' }); }, 300);
   }
   saverPending = setTimeout(go, 1000);
   document.addEventListener('keyup', function once() {
