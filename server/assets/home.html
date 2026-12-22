@@ -2066,7 +2066,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     postJson('/api/ha/bar/act', { id: item.id, action: action, value: value, prevState: item.state }, function (r) {
       delete haBusy[item.id];
       if (!r || !r.ok) {
-        toast(item.label || item.id, (r && r.error) || t('home.ha.failed', 'Action failed'));
+        toast(item.label || item.id, sentence((r && r.error) || t('home.ha.failed', 'Action failed')));
         updateHaTilesInPlace();
         return;
       }
@@ -3161,6 +3161,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // ---------------------------------------------------------------- actions
 
   var toastTimer = null;
+  // The server words some refusals for its log, starting in lower case.
+  function sentence(text) {
+    text = String(text || '');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
   function toast(main, detail) {
     var el = $('toast');
     el.innerHTML = esc(main) + (detail ? '<small>' + esc(detail) + '</small>' : '');
@@ -3336,7 +3342,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
           followPreview();
           // The TV asks about the app's update over Home: nothing failed.
           if (r && r.asking) return;
-          toast(t('home.openFailed', 'That did not open'), r && r.error);
+          toast(t('home.openFailed', 'That did not open'), sentence(r && r.error));
           tileGoneMaybe();
         }
       });
@@ -4122,7 +4128,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     fadeThenOpen(app.overlay === true, function (done) {
       postJson('/api/home/open', { kind: 'app', id: app.id }, function (r) {
         done(!!(r && r.ok));
-        if (!r || !r.ok) { tileGoneMaybe(); return toast(t('home.openFailed', 'That did not open'), r && r.error); }
+        if (!r || !r.ok) { tileGoneMaybe(); return toast(t('home.openFailed', 'That did not open'), sentence(r && r.error)); }
         closeFolder();
       });
     });
@@ -4558,7 +4564,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (refused && refused.blocked) return searchBlocked(refused.blocked);
       if (!r || !r.ok) {
         setStatus(finder.shown);
-        return toast(t('home.openFailed', 'That did not open'), r && r.error);
+        return toast(t('home.openFailed', 'That did not open'), sentence(r && r.error));
       }
       finder.leftAt = Date.now();
       finder.leftSleeps = sleeps;

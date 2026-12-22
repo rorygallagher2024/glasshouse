@@ -2646,7 +2646,7 @@ function pushAdjust(r) {
       adjustInFlight = false;
       // A refused value is not retried: the row is put right by the next read.
       if (res && res.ok === false) {
-        flash(res.error || t('tv.failed', 'That did not work'));
+        flash(sentence(res.error || t('tv.failed', 'That did not work')));
         r.adjustSent = r.cur;
       } else r.adjustSent = value;
       pushAdjust(r);
@@ -3812,7 +3812,7 @@ function send(body, note, done) {
   }).then(function (r) { return r.json().catch(function () { return {}; }); })
     .then(function (res) {
       busy = false;
-      if (res && res.ok === false) { flash(res.error || t('tv.failed', 'That did not work')); return done ? done() : fetchTab(true); }
+      if (res && res.ok === false) { flash(sentence(res.error || t('tv.failed', 'That did not work'))); return done ? done() : fetchTab(true); }
       if (note) flash(note);
       if (done) done();
       else fetchTab(true);
@@ -3828,7 +3828,7 @@ function sendPost(url, body, note) {
   }).then(function (r) { return r.json().catch(function () { return {}; }); })
     .then(function (res) {
       busy = false;
-      if (res && res.ok === false) { flash(res.error || t('tv.failed', 'That did not work')); return fetchTab(true); }
+      if (res && res.ok === false) { flash(sentence(res.error || t('tv.failed', 'That did not work'))); return fetchTab(true); }
       if (note) flash(note);
       if (sub === 'catalog') loadCatalog(true);
       fetchTab(true);
@@ -3848,7 +3848,7 @@ function setNetwork(open) {
     body: JSON.stringify({ action: 'network', open: open })
   }).then(function (r) { return r.json().catch(function () { return {}; }); })
     .then(function (res) {
-      if (res && res.ok === false) { busy = false; flash(res.error || t('tv.failed', 'That did not work')); return; }
+      if (res && res.ok === false) { busy = false; flash(sentence(res.error || t('tv.failed', 'That did not work'))); return; }
       setTimeout(function () { untilBack(30); }, 1500);
     })
     .catch(function () { busy = false; flash(t('tv.failed', 'That did not work')); });
@@ -3999,7 +3999,7 @@ function activate() {
         .then(function (res) { return res.json(); })
         .then(function (res) {
           busy = false;
-          if (!res || !res.ok) { flash((res && res.error) || t('tv.failed', 'That did not work')); return fetchTab(true); }
+          if (!res || !res.ok) { flash(sentence((res && res.error) || t('tv.failed', 'That did not work'))); return fetchTab(true); }
           sendPost('/api/home/enable', {}, t('home.launcher.isOn', '{title} is the TV\u2019s Home', { title: r.title }));
         })
         .catch(function () { busy = false; flash(t('tv.failed', 'That did not work')); });
@@ -4369,7 +4369,7 @@ function activate() {
         .then(function (res) {
           if (res && res.ok === false) {
             busy = false;
-            flash(res.error || t('server.updateFailed', 'The update failed.'));
+            flash(sentence(res.error || t('server.updateFailed', 'The update failed.')));
             return fetchTab(true);
           }
           awaitRestart(r.targetVer, t('server.step.updated', 'Updated to v{version}', { version: r.targetVer }));
@@ -4414,7 +4414,7 @@ function activate() {
         .then(function (res) {
           if (res && res.ok === false) {
             busy = false;
-            flash(res.error || t('server.rollbackFailed', 'The rollback failed.'));
+            flash(sentence(res.error || t('server.rollbackFailed', 'The rollback failed.')));
             return fetchTab(true);
           }
           awaitRestart(r.targetVer, t('server.step.rolledBack', 'Rolled back to v{version}', { version: r.targetVer }));
