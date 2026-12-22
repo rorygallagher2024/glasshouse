@@ -500,6 +500,39 @@ async function visitGameHistory(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// Every slider, link and button on its own is at least 24px each way to press, or has that much room to
+// itself (WCAG 2.2, 2.5.8), at phone width. Links inside a sentence are exempt.
+async function visitTargetSizes(browser, base, problems) {
+  await Promise.all(['picture', 'audio', 'server', 'remote', 'home', 'inputs'].map(async tab => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+      await page.goto(base + '/?tab=' + tab);
+      await page.waitForTimeout(2500);
+      const small = await page.evaluate(() => {
+        const seen = [...document.querySelectorAll('.panel:not([hidden]) :is(a[href],button,select,input:not([type=hidden]))')]
+          .filter(e => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden')
+          // A tick box is pressed by its whole label.
+          .map(e => ({ e, r: ((/^(checkbox|radio)$/.test(e.type) && e.closest('label')) || e).getBoundingClientRect() }));
+        const mid = r => [r.x + r.width / 2, r.y + r.height / 2];
+        return seen.filter(({ e, r }) => {
+          if (r.width >= 24 && r.height >= 24) return false;
+          if ([...e.parentElement.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 2)) return false;
+          const [x, y] = mid(r);
+          return seen.some(o => {
+            if (o.e === e || o.e.contains(e) || e.contains(o.e)) return false;
+            const [ox, oy] = mid(o.r);
+            if ((o.r.width < 24 || o.r.height < 24) && Math.hypot(ox - x, oy - y) < 24) return true;
+            return Math.hypot(Math.max(o.r.x, Math.min(x, o.r.right)) - x, Math.max(o.r.y, Math.min(y, o.r.bottom)) - y) < 12;
+          });
+        }).map(({ e, r }) => (e.id || e.className || e.tagName) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+      });
+      if (small.length) problems.push('Sizes: too small to press on ' + tab + ': ' + small.slice(0, 5).join(', '));
+      const short = await page.locator('.panel:not([hidden]) :is(.lgs-range input, .srv-about-links a)').evaluateAll(es => es.filter(e => e.offsetWidth && e.getBoundingClientRect().height < 24).length);
+      if (short) problems.push('Sizes: ' + short + ' sliders or links under 24px on ' + tab);
+    } catch (e) { problems.push('Sizes: ' + tab + ': ' + e.message.split('\n')[0]); } finally { await page.close(); }
+  }));
+}
+
 // The Server tab: Ask on the TV follows the daily check, Advanced's groups, keys without a name, and About.
 async function visitServerTab(browser, base, problems) {
   const fail = m => problems.push('Server tab: ' + m);
@@ -7735,7 +7768,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
