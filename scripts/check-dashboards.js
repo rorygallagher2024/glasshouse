@@ -6536,8 +6536,8 @@ async function visitHuesyncSettings(browser, base, problems) {
     if (!piccapRunning || writes.filter(command => command.action === 'piccap').length !== 1) fail('turning off Hue Sync changed PicCap');
     await page.evaluate(() => showTab('control'));
     await page.waitForSelector('#control-ambient:not([hidden])');
-    const underPlayback = await page.evaluate(() => document.getElementById('control-ambient').getBoundingClientRect().top >= document.querySelector('.playback-btns').getBoundingClientRect().bottom);
-    if (!underPlayback) fail('remote toggles are not below Playback');
+    const underVolume = await page.evaluate(() => document.getElementById('control-ambient').getBoundingClientRect().top >= document.getElementById('control-volume').getBoundingClientRect().bottom);
+    if (!underVolume) fail('remote toggles are not below Volume');
     const shortcuts = await page.locator('#control-ambient button').evaluateAll(els => els.map(el => el.querySelector('[data-t]').textContent));
     if (JSON.stringify(shortcuts) !== JSON.stringify(['Hue Sync', 'PicCap'])) fail('remote shortcut order or short labels are wrong');
     if (await page.locator('#ctl_piccap').getAttribute('aria-pressed') !== 'true' || await page.locator('#ctl_huesync').getAttribute('aria-pressed') !== 'false') fail('remote toggle states differ from Ambient Light');
@@ -6548,7 +6548,7 @@ async function visitHuesyncSettings(browser, base, problems) {
     if (!streaming || piccapRunning) fail('remote quick toggles are not independent');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: 'light' });
-    await page.waitForFunction(() => document.getElementById('control-playback').getBoundingClientRect().width > 300);
+    await page.waitForFunction(() => document.getElementById('control-volume').getBoundingClientRect().width > 300);
     if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) fail('remote labels overflow on a phone');
     await page.evaluate(() => showTab('ambient'));
     if (await page.locator('#huesync-current_ec option').first().textContent() !== settings.ec_list[0].name) fail('area name was not rendered as text');
@@ -6987,13 +6987,72 @@ async function visitRemoteMotion(browser, base, problems) {
 }
 
 /*
+ * A press goes to the TV on touching down and once only, a hold repeats until
+ * it is let go, each after the TV's answer to the one before, and a key pressed
+ * from the keyboard still goes once. The 123 keys send their own names.
+ */
+async function checkHeldKeys(page, fail) {
+  const sent = [];
+  let waiting = 0, overlapped = false;
+  await page.route('**/api/control', async route => {
+    sent.push(JSON.parse(route.request().postData()));
+    if (++waiting > 1) overlapped = true;
+    await new Promise(done => setTimeout(done, 60));
+    waiting--;
+    await route.fulfill({ json: { ok: true } });
+  });
+  const names = () => sent.splice(0).map(c => c.action === 'rcu' ? c.value : c.action + c.value).join(',');
+  const down = async selector => {
+    const box = await page.locator(selector).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+  };
+  await down('.rp-down');
+  await page.waitForTimeout(150);
+  const early = sent.length;
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  const tap = names();
+  if (early !== 1 || tap !== 'down') fail('a press on Down sent ' + early + ' before the release and "' + tap + '" in all');
+  await down('[data-step="1"]');
+  await page.waitForTimeout(1200);
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+  const held = names().split(',');
+  if (held.length < 4 || held.length > 9 || held.some(n => n !== 'volumeStep1')) fail('holding volume up for 1.2 s sent ' + JSON.stringify(held));
+  if (overlapped) fail('a held key was sent again before the TV had answered');
+  await page.waitForTimeout(400);
+  if (sent.length) fail('a held key went on after the release: ' + names());
+  await down('.rp-left');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(800);
+  const lost = names();
+  await page.mouse.up();
+  if (lost !== 'left') fail('a key held as the window lost the focus sent "' + lost + '"');
+  await page.locator('.rp-right').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  const typed = names();
+  if (typed !== 'right') fail('Enter on the Right key sent "' + typed + '"');
+  await page.locator('#remote-modes [data-mode="more"]').click();
+  if (await page.locator('.rp-body').isVisible()) fail('123 left the buttons showing');
+  for (const button of await page.locator('.rp-more button').all()) { await button.click(); await page.waitForTimeout(90); }
+  const more = names();
+  if (more !== '1,2,3,4,5,6,7,8,9,channeldown,0,channelup,red,green,yellow,blue,guide,info,mediastop') fail('the 123 keys sent ' + more);
+  await page.locator('#remote-modes [data-mode="buttons"]').click();
+  // The TV is read again 320 ms after the last press.
+  await page.waitForTimeout(600);
+  await page.unroute('**/api/control');
+}
+
+/*
  * The remote on its own (?view=remote, #1586): on a phone and in a wide
- * window, only playback, volume, the D-pad, the pointer where its
- * switch is on (Server, Advanced), the keyboard and the way back, in one column,
- * the D-pad and keyboard open, and the full dashboard's remembered tab left
- * alone; in the header's modal (embed=1), no masthead and no way back. The
- * header's Remote opens the modal over any tab with the page faded, Esc and
- * Back close it and empty its frame, and ?open= opens the keyboard.
+ * window, only the remote, its modes and the way back, in one column, and the
+ * full dashboard's remembered tab left alone; in the header's modal (embed=1),
+ * no masthead and no way back. Holding an arrow repeats it until it is let go.
+ * The header's Remote opens the modal over any tab with the page faded, Esc and
+ * Back close it and empty its frame. The Control tab starts with the same
+ * remote, on its buttons, or on the keyboard with ?open=.
  */
 async function visitRemoteView(browser, base, problems) {
   const fail = what => problems.push('Remote view: ' + what);
@@ -7002,7 +7061,8 @@ async function visitRemoteView(browser, base, problems) {
     return {
       cls: document.documentElement.classList.contains('remote-view'),
       // As they appear, top to bottom: the remote orders them with CSS.
-      sets: Array.from(document.querySelector('#tab-control .col-controls').children).filter(vis)
+      sets: Array.from(document.querySelector('#tab-control .col-controls').children)
+        .reduce((all, el) => all.concat(el.id === 'remote-box' ? Array.from(el.children) : [el]), []).filter(vis)
         .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map(el => el.id || el.className),
       vol: [document.getElementById('vol').textContent, document.getElementById('rp-vol').textContent],
       nav: vis(document.getElementById('sidenav')) || vis(document.querySelector('.nav-bar')),
@@ -7043,6 +7103,7 @@ async function visitRemoteView(browser, base, problems) {
         await page.locator('#remote-modes [data-mode="buttons"]').click();
         if (!(await page.locator('.rp-ring').isVisible())) fail('Buttons left the D-pad hidden');
         if (await page.evaluate(() => localStorage.getItem('remoteMode')) !== 'buttons') fail('the mode is not kept');
+        await checkHeldKeys(page, fail);
         // In standby: Power on, everything else put aside, a line saying why; back on, as it was.
         const asleep = async on => page.evaluate(on => {
           const st = document.getElementById('state');
@@ -7130,7 +7191,13 @@ async function visitRemoteView(browser, base, problems) {
     if (told !== 'true,false,true,false') fail('the app was told ' + JSON.stringify(told));
     await page.goto(base + '/?open=keyboard');
     await page.waitForFunction(() => !document.getElementById('tab-control').hidden);
-    if (!(await page.evaluate(() => document.getElementById('disc-keyboard').open))) fail('?open=keyboard left the keyboard shut');
+    if (!(await page.locator('#kb-text').isVisible()) || await page.locator('.rp-ring').isVisible()) fail('?open=keyboard left the keyboard shut');
+    // The Control tab opens on the buttons, whatever the remote on its own was left on.
+    await page.evaluate(() => localStorage.setItem('remoteMode', 'keys'));
+    await page.goto(base + '/?tab=control');
+    await page.waitForFunction(() => !document.getElementById('tab-control').hidden);
+    if (!(await page.locator('.rp-ring').isVisible()) || !(await page.locator('#control-source').isVisible())) fail('the Control tab does not open on the remote and the sources');
+    if (await page.locator('#rp-input').isVisible()) fail('the Control tab shows Input beside the sources');
   } finally {
     await page.close();
   }

@@ -399,73 +399,30 @@
   <div class="col-controls">
     <div class="col-sec" data-t="tab.control">Control</div>
 
-    <!-- Panel first: it is the control the remote cannot do easily, and the
-         reason a lot of people install this at all. -->
-    <div class="set" style="margin-top:0"><div class="lbl" data-t="ctl.panel">Panel</div>
-      <div class="btns btns-fit">
-        <button id="btn-screenoff" onclick="sendCommand('screenOff')" data-t="ctl.screenOff">Screen off</button>
-        <button id="btn-screenon" onclick="sendCommand('screenOn')" data-t="ctl.screenOn">Screen on</button>
-        <button id="btn_ss" onclick="pressScreensaver('btn_ss')" data-t="tab.screensaver">Screensaver</button>
-      </div>
-    </div>
-
-    <div class="set" id="control-source"><div class="lbl" data-t="ctl.source">Source</div>
-      <div class="btns" id="inputs"></div>
-    </div>
-
-    <div class="set" id="control-playback"><div class="lbl" data-t="ctl.playback">Playback</div>
-      <div class="playback-btns">
-        <button onclick="sendCommand('media','rewind')" data-t="ctl.rewind">Rewind</button>
-        <button onclick="sendCommand('media','playPause')" data-t="ctl.playPause">Play / Pause</button>
-        <button onclick="sendCommand('media','stop')" data-t="ctl.stop">Stop</button>
-        <button onclick="sendCommand('media','fastForward')" data-t="ctl.fastForward">Fast Fwd</button>
-      </div>
-
-      <div class="set" id="control-ambient" hidden>
-        <div class="lbl" data-t="adv.ambient">Ambient Light</div>
-        <div class="btns">
-          <button type="button" id="ctl_huesync" onclick="toggleHuesync()" aria-pressed="false" hidden><span data-t="adv.huesync.title">Hue Sync</span> &middot; <span id="ctl_huesync_state">&mdash;</span></button>
-          <button type="button" id="ctl_piccap" onclick="togglePiccap()" aria-pressed="false" hidden><span data-t="ambient.piccap.title">PicCap</span> &middot; <span id="ctl_piccap_state">&mdash;</span></button>
-        </div>
-      </div>
-    </div>
-
-    <div class="set" data-col="0"><div class="lbl"><span data-t="ctl.volume">Volume</span> &middot; <span id="vol" class="num">&mdash;</span></div>
-      <div class="vol-row" id="vol-row">
-        <div class="vol-wrap" id="vol-wrap" role="group" aria-label="Volume" data-t-aria-label="ctl.volume">
-          <div class="vol-fill" id="vol-fill"></div>
-          <input type="range" id="vol-slider" min="0" max="100" value="0" aria-label="Volume" data-t-aria-label="ctl.volume">
-        </div>
-        <div class="vol-steps" id="vol-steps" hidden>
-          <button onclick="sendCommand('volumeStep',-1)" aria-label="Volume down" data-t-aria-label="ctl.volumeDown" translate="no">&minus;</button>
-          <button onclick="sendCommand('volumeStep',1)" aria-label="Volume up" data-t-aria-label="ctl.volumeUp" translate="no">+</button>
-        </div>
-        <button id="mute" onclick="toggleMute()" data-t="ctl.mute">Mute</button>
-      </div>
-    </div>
-
-    <!-- The remote's own layout (?view=remote, #1586): shown only there. data-remote
-         marks what the remote view shows; the rest of the Control tab is hidden. -->
-    <div class="rp" id="remote-pad" data-col="0" data-remote>
+    <!-- The remote (#1586): first on the Control tab, and all there is at ?view=remote. data-remote
+         marks what that view shows; the rest of the tab is hidden there. -->
+    <div class="set" id="remote-box" data-col="0" data-remote>
+    <div class="rp" id="remote-pad">
       <div class="rp-top">
-        <button type="button" class="rp-pill" id="rp-screen" onclick="remoteScreen()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span id="rp-screen-label"></span></button>
+        <button type="button" class="rp-pill rp-icon" id="rp-power" onclick="powerAction('powerOff')" aria-label="Power off" data-t-aria-label="ctl.powerOff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
+        <button type="button" class="rp-pill" id="rp-screen" onclick="remoteScreen()"><svg class="rp-ico-power" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><svg class="rp-ico-screen" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20.5h8M4 4l16 16"/></svg><span id="rp-screen-label"></span></button>
         <button type="button" class="rp-pill" id="rp-input" onclick="remoteInputs()" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg><span data-t="rp.input">Input</span></button>
         <button type="button" class="rp-pill rp-icon" data-rcu="settings" onclick="sendCommand('rcu','settings')" aria-label="Settings" data-t-aria-label="ctl.settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.10 9.48 L20.89 10.59 L20.89 13.41 L18.10 14.52 L18.09 14.54 L19.28 17.29 L17.29 19.28 L14.54 18.09 L14.52 18.10 L13.41 20.89 L10.59 20.89 L9.48 18.10 L9.46 18.09 L6.71 19.28 L4.72 17.29 L5.91 14.54 L5.90 14.52 L3.11 13.41 L3.11 10.59 L5.90 9.48 L5.91 9.46 L4.72 6.71 L6.71 4.72 L9.46 5.91 L9.48 5.90 L10.59 3.11 L13.41 3.11 L14.52 5.90 L14.54 5.91 L17.29 4.72 L19.28 6.71 L18.09 9.46Z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
       </div>
       <p class="rp-asleep" data-t="rp.standby">The TV is in standby. Power on to use the remote.</p>
       <div class="rp-body">
         <div class="rp-ring" role="group" aria-label="D-pad" data-t-aria-label="ctl.dpad">
-          <button type="button" class="rp-dir rp-up" data-rcu="up" onclick="sendCommand('rcu','up')" aria-label="Up" data-t-aria-label="ctl.up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
-          <button type="button" class="rp-dir rp-left" data-rcu="left" onclick="sendCommand('rcu','left')" aria-label="Left" data-t-aria-label="ctl.left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button type="button" class="rp-dir rp-up" data-rcu="up" data-hold onclick="sendCommand('rcu','up')" aria-label="Up" data-t-aria-label="ctl.up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+          <button type="button" class="rp-dir rp-left" data-rcu="left" data-hold onclick="sendCommand('rcu','left')" aria-label="Left" data-t-aria-label="ctl.left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
           <button type="button" class="rp-ok" data-rcu="ok" onclick="sendCommand('rcu','ok')" translate="no">OK</button>
-          <button type="button" class="rp-dir rp-right" data-rcu="right" onclick="sendCommand('rcu','right')" aria-label="Right" data-t-aria-label="ctl.right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button type="button" class="rp-dir rp-down" data-rcu="down" onclick="sendCommand('rcu','down')" aria-label="Down" data-t-aria-label="ctl.down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button type="button" class="rp-dir rp-right" data-rcu="right" data-hold onclick="sendCommand('rcu','right')" aria-label="Right" data-t-aria-label="ctl.right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="rp-dir rp-down" data-rcu="down" data-hold onclick="sendCommand('rcu','down')" aria-label="Down" data-t-aria-label="ctl.down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
         <div class="rp-row">
           <div class="rp-rocker" role="group" aria-label="Volume" data-t-aria-label="ctl.volume">
-            <button type="button" onclick="sendCommand('volumeStep',1)" aria-label="Volume up" data-t-aria-label="ctl.volumeUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+            <button type="button" data-step="1" data-hold onclick="sendCommand('volumeStep',1)" aria-label="Volume up" data-t-aria-label="ctl.volumeUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
             <span class="rp-vol num" id="rp-vol" aria-live="polite">&mdash;</span>
-            <button type="button" onclick="sendCommand('volumeStep',-1)" aria-label="Volume down" data-t-aria-label="ctl.volumeDown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+            <button type="button" data-step="-1" data-hold onclick="sendCommand('volumeStep',-1)" aria-label="Volume down" data-t-aria-label="ctl.volumeDown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
           </div>
           <div class="rp-mid">
             <button type="button" class="rp-key" data-rcu="back" onclick="sendCommand('rcu','back')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span data-t="ctl.back">Back</span></button>
@@ -478,32 +435,40 @@
             <button type="button" onclick="sendCommand('media','fastForward')" aria-label="Fast Fwd" data-t-aria-label="ctl.fastForward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7 6-7 6z"/><path d="M12 6l7 6-7 6z"/></svg></button>
           </div>
         </div>
+        <div class="rp-apps" id="rp-apps" role="group" aria-label="Apps" data-t-aria-label="tab.apps" hidden></div>
+      </div>
+
+      <!-- The rest of a remote's keys. Each does what the button on the TV's own remote does, a job given it under Remote keys included. -->
+      <div class="rp-more">
+        <div class="rp-keys rp-nums" translate="no">
+          <button type="button" class="rp-key" data-rcu="1" onclick="sendCommand('rcu','1')">1</button>
+          <button type="button" class="rp-key" data-rcu="2" onclick="sendCommand('rcu','2')">2</button>
+          <button type="button" class="rp-key" data-rcu="3" onclick="sendCommand('rcu','3')">3</button>
+          <button type="button" class="rp-key" data-rcu="4" onclick="sendCommand('rcu','4')">4</button>
+          <button type="button" class="rp-key" data-rcu="5" onclick="sendCommand('rcu','5')">5</button>
+          <button type="button" class="rp-key" data-rcu="6" onclick="sendCommand('rcu','6')">6</button>
+          <button type="button" class="rp-key" data-rcu="7" onclick="sendCommand('rcu','7')">7</button>
+          <button type="button" class="rp-key" data-rcu="8" onclick="sendCommand('rcu','8')">8</button>
+          <button type="button" class="rp-key" data-rcu="9" onclick="sendCommand('rcu','9')">9</button>
+          <button type="button" class="rp-key" data-rcu="channeldown" data-hold aria-label="Channel down" data-t-aria-label="rp.channelDown" onclick="sendCommand('rcu','channeldown')">CH &minus;</button>
+          <button type="button" class="rp-key" data-rcu="0" onclick="sendCommand('rcu','0')">0</button>
+          <button type="button" class="rp-key" data-rcu="channelup" data-hold aria-label="Channel up" data-t-aria-label="rp.channelUp" onclick="sendCommand('rcu','channelup')">CH +</button>
+        </div>
+        <div class="rp-keys rp-colors">
+          <button type="button" class="rp-key rp-red" data-rcu="red" aria-label="Red" data-t-aria-label="srv.saver.color.red" onclick="sendCommand('rcu','red')"><i></i></button>
+          <button type="button" class="rp-key rp-green" data-rcu="green" aria-label="Green" data-t-aria-label="srv.saver.color.green" onclick="sendCommand('rcu','green')"><i></i></button>
+          <button type="button" class="rp-key rp-yellow" data-rcu="yellow" aria-label="Yellow" data-t-aria-label="srv.saver.color.yellow" onclick="sendCommand('rcu','yellow')"><i></i></button>
+          <button type="button" class="rp-key rp-blue" data-rcu="blue" aria-label="Blue" data-t-aria-label="srv.saver.color.blue" onclick="sendCommand('rcu','blue')"><i></i></button>
+        </div>
+        <div class="rp-keys">
+          <button type="button" class="rp-key" data-rcu="guide" data-t="rp.guide" onclick="sendCommand('rcu','guide')">Guide</button>
+          <button type="button" class="rp-key" data-rcu="info" data-t="rp.info" onclick="sendCommand('rcu','info')">Info</button>
+          <button type="button" class="rp-key" onclick="sendCommand('media','stop')" data-t="ctl.stop">Stop</button>
+        </div>
       </div>
     </div>
 
-    <!-- Pinned to the first column: it is the one control here that people
-         reach for repeatedly, so it should not move about as the others grow. -->
-    <details class="disc" id="disc-dpad" data-col="0">
-      <summary><span data-t="ctl.dpad">D-pad</span> <span class="cur" data-t="ctl.dpad.sub">Navigate the TV</span></summary>
-
-      <div class="set">
-        <div class="dpad">
-          <button class="dp dp-up" data-rcu="up"    onclick="sendCommand('rcu','up')"    title="Up" data-t-title="ctl.up">&#9650;</button>
-          <button class="dp dp-left" data-rcu="left"  onclick="sendCommand('rcu','left')"  title="Left" data-t-title="ctl.left">&#9664;</button>
-          <button class="dp dp-ok" data-rcu="ok"    onclick="sendCommand('rcu','ok')"    title="Select" data-t-title="ctl.select" translate="no">OK</button>
-          <button class="dp dp-right" data-rcu="right" onclick="sendCommand('rcu','right')" title="Right" data-t-title="ctl.right">&#9654;</button>
-          <button class="dp dp-down" data-rcu="down"  onclick="sendCommand('rcu','down')"  title="Down" data-t-title="ctl.down">&#9660;</button>
-        </div>
-        <div class="btns">
-          <button onclick="sendCommand('rcu','back')" data-rcu="back" data-t="ctl.back">Back</button>
-          <button onclick="sendCommand('rcu','home')" data-rcu="home" data-t="ctl.home">Home</button>
-          <button onclick="sendCommand('rcu','settings')" data-rcu="settings" data-t="ctl.settings">Settings</button>
-        </div>
-        <p class="sub dpad-keys" data-t="ctl.dpad.keys">On a keyboard: the arrows, Enter for OK, Esc or Backspace for Back, H for Home, M for Settings, Space to play or pause, K to mute.</p>
-      </div>
-    </details>
-
-    <details class="disc" id="disc-pointer" data-col="0" data-remote hidden>
+    <details class="disc" id="disc-pointer" hidden>
       <summary><span data-t="ctl.pointer">Pointer</span> <span class="cur" data-t="ctl.pointer.sub">Move the TV cursor</span></summary>
 
       <div class="set">
@@ -520,7 +485,7 @@
       </div>
     </details>
 
-    <details class="disc" id="disc-keyboard" data-col="0" data-remote>
+    <details class="disc" id="disc-keyboard">
       <summary><span data-t="ctl.keyboard">Keyboard</span> <span class="cur" data-t="ctl.keyboard.sub">Type into a focused field</span></summary>
 
       <div class="set">
@@ -535,12 +500,41 @@
       </div>
     </details>
 
-    <!-- The remote's modes: its buttons, the pointer's touchpad or motion, or the keyboard. -->
-    <div class="rp-modes" id="remote-modes" role="tablist" data-remote>
+    <!-- The remote's modes: its buttons, the pointer's touchpad or motion, the keyboard, or the rest of its keys. -->
+    <div class="rp-modes" id="remote-modes" role="tablist">
       <button type="button" role="tab" data-mode="buttons" onclick="remoteMode('buttons')" data-t="rp.buttons">Buttons</button>
       <button type="button" role="tab" data-mode="touch" id="rp-mode-touch" onclick="remoteMode('touch')" data-t="rp.touchpad">Touchpad</button>
       <button type="button" role="tab" data-mode="motion" id="rp-mode-motion" onclick="remoteMode('motion')" data-t="rp.motion" hidden>Motion</button>
       <button type="button" role="tab" data-mode="keys" onclick="remoteMode('keys')" data-t="ctl.keyboard">Keyboard</button>
+      <button type="button" role="tab" data-mode="more" onclick="remoteMode('more')" aria-label="Numbers and colors" data-t-aria-label="rp.more" translate="no">123</button>
+    </div>
+    <p class="sub rp-hint" data-t="ctl.dpad.keys">On a keyboard: the arrows, Enter for OK, Esc or Backspace for Back, H for Home, M for Settings, Space to play or pause, K to mute.</p>
+    </div>
+
+    <div class="set" id="control-source" data-col="1"><div class="lbl" data-t="ctl.source">Source</div>
+      <div class="btns" id="inputs"></div>
+    </div>
+
+    <div class="set" id="control-volume" data-col="1"><div class="lbl"><span data-t="ctl.volume">Volume</span> &middot; <span id="vol" class="num">&mdash;</span></div>
+      <div class="vol-row" id="vol-row">
+        <div class="vol-wrap" id="vol-wrap" role="group" aria-label="Volume" data-t-aria-label="ctl.volume">
+          <div class="vol-fill" id="vol-fill"></div>
+          <input type="range" id="vol-slider" min="0" max="100" value="0" aria-label="Volume" data-t-aria-label="ctl.volume">
+        </div>
+        <div class="vol-steps" id="vol-steps" hidden>
+          <button onclick="sendCommand('volumeStep',-1)" aria-label="Volume down" data-t-aria-label="ctl.volumeDown" translate="no">&minus;</button>
+          <button onclick="sendCommand('volumeStep',1)" aria-label="Volume up" data-t-aria-label="ctl.volumeUp" translate="no">+</button>
+        </div>
+        <button id="mute" onclick="toggleMute()" data-t="ctl.mute">Mute</button>
+      </div>
+    </div>
+
+    <div class="set" id="control-ambient" data-col="1" hidden>
+      <div class="lbl" data-t="adv.ambient">Ambient Light</div>
+      <div class="btns">
+        <button type="button" id="ctl_huesync" onclick="toggleHuesync()" aria-pressed="false" hidden><span data-t="adv.huesync.title">Hue Sync</span> &middot; <span id="ctl_huesync_state">&mdash;</span></button>
+        <button type="button" id="ctl_piccap" onclick="togglePiccap()" aria-pressed="false" hidden><span data-t="ambient.piccap.title">PicCap</span> &middot; <span id="ctl_piccap_state">&mdash;</span></button>
+      </div>
     </div>
 
     <!-- The remote as a page of its own: the way back, at its foot. -->
@@ -548,7 +542,7 @@
       <p class="sub"><a class="link-btn" href="./" data-t="ctl.remoteLink.full">Full dashboard</a></p>
     </div>
 
-    <details class="disc" id="disc-timers">
+    <details class="disc" id="disc-timers" data-col="1">
       <summary><span data-t="ctl.sleep">Sleep timer</span> <span class="cur" id="tl-cur"></span></summary>
 
       <div class="set">
@@ -563,7 +557,7 @@
       </div>
     </details>
 
-    <details class="disc" id="disc-display">
+    <details class="disc" id="disc-display" data-col="1">
       <summary><span data-t="ctl.picture">Picture</span> <span class="cur" id="ds-cur"></span></summary>
 
       <div class="set"><div class="lbl"><span data-t="ctl.pictureMode">Mode</span> &middot; <span id="picmode-lbl" class="num">&mdash;</span></div>
@@ -600,7 +594,7 @@
 
     </details>
 
-    <details class="disc" id="disc-sound">
+    <details class="disc" id="disc-sound" data-col="1">
       <summary><span data-t="ctl.sound">Sound</span> <span class="cur" id="snd-cur"></span></summary>
 
       <div class="set"><div class="lbl"><span data-t="ctl.soundOutput">Output</span> &middot; <span id="soundout-lbl" class="num">&mdash;</span></div>
@@ -632,14 +626,14 @@
       <div class="set" id="sound-format-set" hidden><div class="lbl"><span data-t="ctl.soundFormat">Current sound format</span> &middot; <span id="sound-format" class="num" translate="no">&mdash;</span></div></div>
     </details>
 
-    <details class="disc" id="disc-apps">
+    <details class="disc" id="disc-apps" data-col="1">
       <summary><span data-t="tab.apps">Apps</span> <span class="cur" id="currapp-lbl"></span></summary>
       <div class="set">
         <div class="app-grid" id="apps"></div>
       </div>
     </details>
 
-    <details class="disc" id="disc-remote-tools">
+    <details class="disc" id="disc-remote-tools" data-col="1">
       <summary><span data-t="ctl.remoteTools">Remote tools &amp; utilities</span> <span class="cur" data-t="ctl.remoteTools.sub">Notification and web page</span></summary>
 
       <div class="set"><div class="lbl"><span data-t="ctl.toast">Screen notification</span> <span class="sub" id="toast-count" translate="no" style="float:right;margin:0">0/120</span></div>
@@ -657,9 +651,9 @@
       </div>
     </details>
 
-    <div class="set" id="pwset"><div class="lbl" data-t="adv.power">Power</div>
+    <div class="set" id="pwset" data-col="1"><div class="lbl" data-t="ctl.screenPower">Screen and power</div>
       <div class="btns">
-        <button id="poff" onclick="powerAction(pwStandby ? 'powerOn' : 'powerOff')">&mdash;</button>
+        <button id="btn_ss" onclick="pressScreensaver('btn_ss')" data-t="tab.screensaver">Screensaver</button>
         <button id="prb" onclick="powerAction('reboot')" data-t="ctl.reboot">Reboot</button>
       </div>
     </div>
