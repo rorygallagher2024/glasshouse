@@ -32,6 +32,8 @@ matches the picture now. Saving under a name already in the list replaces that
 profile, after asking. There is room for 20. The TV app lists them too, and OK
 switches to one; profiles are saved in a browser.
 
+![Two picture profiles, Day in use from 07:00 and Night from 21:00, with buttons to use and delete them and one to save the current settings](../screenshots/picture-profiles.png)
+
 A profile changes the input on screen, whichever input it was saved from. It
 belongs to the kind of picture it was saved from: one saved from SDR never
 changes HDR or Dolby Vision, and says **Only for SDR** while those are on
