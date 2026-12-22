@@ -1,0 +1,163 @@
+'use strict';
+/*
+ * Tests preloading of Glasshouse Home's standalone app (com.tvweb.home) on
+ * webOS 2-6 and webOS 7/10 TVs that run Home as its own app (#1698).
+ */
+var assert = require('assert');
+var fs = require('fs');
+var os = require('os');
+var path = require('path');
+var home = require('../server/lib/home');
+var runningApps = require('../server/lib/running');
+
+function rmrf(p) {
+  if (!fs.existsSync(p)) return;
+  if (fs.statSync(p).isDirectory()) {
+    fs.readdirSync(p).forEach(function (f) { rmrf(path.join(p, f)); });
+    fs.rmdirSync(p);
+  } else {
+    fs.unlinkSync(p);
+  }
+}
+
+var tmp = path.join(os.tmpdir(), 'gh-home-preload-' + process.pid + '-' + Date.now());
+fs.mkdirSync(tmp);
+var launched = [];
+var subs = [];
+
+function FakeSub(uri) {
+  this.uri = uri;
+  this.handlers = {};
+  subs.push(this);
+}
+FakeSub.prototype.start = function () {};
+FakeSub.prototype.stop = function () {};
+FakeSub.prototype.emit = function (msg) {
+  if (this.handlers.message) this.handlers.message(msg);
+};
+
+function emitRunning(ids) {
+  var list = ids.map(function (id) { return { id: id }; });
+  subs.forEach(function (s) {
+    if (s.uri === runningApps.URI) s.emit({ running: list });
+  });
+}
+
+function luna(uri, params, cb) {
+  if (uri === 'com.webos.applicationManager/launch') {
+    launched.push(params);
+    return cb({ returnValue: true });
+  }
+  if (uri === 'com.webos.applicationManager/getAppInfo') {
+    return cb({ returnValue: true, appInfo: { id: params.id } });
+  }
+  if (uri === 'com.webos.service.settings/getSystemSettings') {
+    return cb({ returnValue: true, settings: {} });
+  }
+  if (uri === 'com.webos.service.settings/setSystemSettings') {
+    return cb({ returnValue: true });
+  }
+  if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
+    return cb({ returnValue: true, appId: 'com.webos.app.livetv' });
+  }
+  cb({ returnValue: true });
+}
+
+function until(cond, ms, done) {
+  var end = Date.now() + ms;
+  (function poll() {
+    if (cond()) return done();
+    if (Date.now() > end) throw new Error('timed out waiting for condition');
+    setTimeout(poll, 10);
+  })();
+}
+
+// 1. Standalone TV (webOS 4.4.3): preloads com.tvweb.home when not running,
+//    does not preload while running, and re-preloads after it closes.
+runningApps.reset();
+subs = [];
+launched = [];
+var stateListeners = [];
+var liveState = {
+  state: {
+    onChange: function (fn) { stateListeners.push(fn); }
+  }
+};
+function emitPower(on) {
+  stateListeners.slice().forEach(function (fn) { fn({ group: 'power', key: 'screenOn', value: on }); });
+}
+fs.writeFileSync(path.join(tmp, 'home.json'), JSON.stringify({ enabled: true }));
+
+home.init({
+  stateDir: tmp,
+  luna: luna,
+  webosVersion: '4.4.3',
+  liveState: liveState,
+  Subscription: FakeSub,
+  preloadDelayMs: 15,
+  install: function (action, cb) { cb({ ok: true }); },
+  setHomeKey: function (id, cb) { cb({ ok: true }); }
+});
+emitPower(true);
+
+home.start(function () {
+  // Running subscription reports com.tvweb.home is not running -> preloads it.
+  emitRunning(['com.webos.app.livetv']);
+  until(function () { return launched.length === 1; }, 1000, function () {
+    assert.deepEqual(launched[0], { id: 'com.tvweb.home', preload: 'full', params: { preload: true } });
+    console.log('  ✓ standalone Home preloads com.tvweb.home on start when not running');
+
+    // While running, no extra preload fires.
+    emitRunning(['com.webos.app.livetv', 'com.tvweb.home']);
+    // When it closes, it preloads again.
+    emitRunning(['com.webos.app.livetv']);
+    until(function () { return launched.length === 2; }, 1000, function () {
+      assert.deepEqual(launched[1], { id: 'com.tvweb.home', preload: 'full', params: { preload: true } });
+      console.log('  ✓ standalone Home re-preloads com.tvweb.home after it closes');
+
+      // Power off stops preloading; power back on resumes.
+      emitPower(false);
+      emitRunning(['com.webos.app.livetv', 'com.tvweb.home']);
+      emitRunning(['com.webos.app.livetv']);
+      setTimeout(function () {
+        assert.strictEqual(launched.length, 2, 'no preload while TV is off');
+        emitPower(true);
+        until(function () { return launched.length === 3; }, 1000, function () {
+          assert.deepEqual(launched[2], { id: 'com.tvweb.home', preload: 'full', params: { preload: true } });
+          console.log('  ✓ standalone Home skips preload while off and resumes on power-on');
+
+          // 2. Non-standalone TV (webOS 9.2.2): never preloads com.tvweb.home.
+          runningApps.reset();
+          subs = [];
+          launched = [];
+          stateListeners = [];
+          home.init({
+            stateDir: tmp,
+            luna: luna,
+            webosVersion: '9.2.2',
+            liveState: liveState,
+            Subscription: FakeSub,
+            preloadDelayMs: 15
+          });
+          emitPower(true);
+          emitRunning(['com.webos.app.livetv']);
+          setTimeout(function () {
+            assert.strictEqual(launched.length, 0, 'non-standalone TV must not preload com.tvweb.home');
+            console.log('  ✓ non-standalone TVs do not preload com.tvweb.home');
+
+            // 3. home-app/index.html passes &preload=1 and home.html honours it.
+            var appHtml = fs.readFileSync(path.join(__dirname, '../server/assets/home-app/index.html'), 'utf8');
+            assert.ok(appHtml.indexOf("if (p.preload) out += '&preload=1';") !== -1, 'home-app passes preload=1');
+            var homeHtml = fs.readFileSync(path.join(__dirname, '../server/assets/home.html'), 'utf8');
+            assert.ok(homeHtml.indexOf('/[?&]preload=1/.test(location.search)') !== -1, 'home.html reads preload=1');
+            assert.ok(homeHtml.indexOf('if (detail.preload) return;') !== -1, 'home.html ignores preload relaunch');
+            console.log('  ✓ home-app/index.html forwards preload=1 and home.html stays idle until shown');
+
+            rmrf(tmp);
+            console.log('test-home-preload.js passed');
+          }, 60);
+        });
+      }, 60);
+    });
+  });
+});

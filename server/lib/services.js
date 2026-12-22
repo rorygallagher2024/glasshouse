@@ -141,7 +141,7 @@ var CATALOG = [
     wakeAfterStart: ['com.webos.service.voiceinput.sound', 'com.webos.service.voiceinput.preprocessor', 'com.webos.service.voiceinput.hidraw'],
     upstart: null,
     badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '5.3' }),
-    desc: msg('srv.service.voice.desc', 'LG\'s voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.')
+    desc: msg('srv.service.voice.desc', 'LG\'s voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working, and holding the Settings button can pause before opening on webOS 10.')
   },
   /*
    * LG's account client. Settings waits for its getLoginUserData before it

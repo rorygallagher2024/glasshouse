@@ -154,7 +154,9 @@ Open Glasshouse in a browser, go to the **Home Assistant** tab and find **Connec
 
 1. **Your Home Assistant's address:** the one you open it at in a browser, for example `http://192.168.1.10:8123` or `http://homeassistant.local:8123`.
 2. **A token:** **Open the token page** opens your profile's **Security** page at that address. There, under **Long-lived access tokens**, choose **Create token**, name it Glasshouse, copy the token and paste it into Glasshouse.
-3. **Connect:** if your address uses `https://` with a self-signed certificate or a LAN IP address, switch **Verify certificate** off (or set `homeAssistant.tlsRejectUnauthorized` to `false` in `config.json`). Then click **Save**. The settings apply at once, without restarting the server, and Glasshouse checks the connection. **Test connection** checks without saving.
+3. **Connect:** if your address uses `https://` with a self-signed certificate or a LAN IP address, switch **Verify certificate** off (or set `homeAssistant.tlsRejectUnauthorized` to `false` in `config.json`). Then click **Save**. The settings apply at once, without restarting the server, and Glasshouse checks the connection. **Test connection** checks without saving. To change the address later, enter the token again with it: Glasshouse sends the saved token only to the address it was saved for.
+
+Choosing entities and changing the connection are done from a phone or computer. Nothing on the TV itself, such as an add-on or the TV's web browser, can read the list of entities or change the connection.
 
 A live strip draws Glasshouse and Home Assistant as the MQTT section's strip draws Glasshouse and its broker: it reads **Reachable** with Home Assistant's response time and how long ago Glasshouse last read an entity, **Off**, or **Unreachable** with the reason. Once connected, the address and token fold away behind a line saying where Glasshouse is connected, and **Change connection** shows them again. You can switch **Use Home Assistant** off at any time to disable Home Assistant screen savers while keeping your saved address and token.
 
@@ -189,7 +191,11 @@ Custom QML screen savers added on the TV can read Home Assistant entities too. E
 
 The bar shows a centred row of cards. The selected card turns white. Coloured bars show levels such as brightness and blind position.
 
-![Floating Home Assistant bar with a lamp selected and its brightness at 70%](screenshots/ha-bar-floating.jpg)
+The bar's colour and transparency are on the [Appearance tab](dashboard/appearance.md). Active devices keep their state colours.
+
+| Default | Transparency on |
+| --- | --- |
+| ![Floating Home Assistant bar with a lamp selected and its brightness at 70%](screenshots/ha-bar-floating.jpg) | ![Home Assistant bar with the picture visible through the background](screenshots/ha-bar-transparent.jpg) |
 
 ![Home Assistant control bar settings on the Home Assistant tab: adding an entity, Open on TV and Preview, and Button hints on the left, and the five entities on the bar, with their labels and order, on the right](screenshots/ha-bar-settings.png)
 
@@ -598,6 +604,21 @@ The server fetches both with the [Home Assistant API](#reading-home-assistant-en
 ![A picture-only compact camera card in the top right corner over the TV's picture, shrunk around the doorbell camera's live picture (blurred here) with no title, message or buttons](screenshots/ha-camera-card-compact-picture.jpg)
 
 ---
+
+### 11. Send a message to an add-on
+An [add-on](dashboard/addons.md) that can receive messages from Home Assistant shows what an automation sends to `<topicPrefix>/command/addon`: `id` is the add-on, `message` is what to show, in the form the add-on's own page describes, and `open` opens it. Only that add-on can read the message, and nothing comes back to Home Assistant. Like the other commands, it is refused when control is switched off in `config.json`. A message that is not taken leaves a line in the TV's log saying why.
+
+```yaml
+action:
+  - action: mqtt.publish
+    data:
+      topic: lgtv/command/addon
+      payload: >-
+        {{ {'id': 'football', 'name': 'goal', 'open': true, 'minutes': 5,
+            'message': {'title': 'Goal', 'score': '2–1'}} | to_json }}
+```
+
+The fields are listed in [Messages from Home Assistant](development/WRITING-ADDONS.md#messages-from-home-assistant).
 
 ## Universal Media Player Setup
 

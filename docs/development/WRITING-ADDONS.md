@@ -52,8 +52,8 @@ that it runs on webOS 4.
 ```
 
 - `api` (required): the add-on API level the add-on was written for. This
-  Glasshouse serves level 2, which has everything in level 1. Use 2 only
-  if the add-on uses something level 2 added. An add-on for a newer level is not offered to a
+  Glasshouse serves level 3, which has everything in levels 1 and 2. Use the
+  lowest level that has what the add-on uses. An add-on for a newer level is not offered to a
   Glasshouse too old for it.
 - `settings`: options the owner sets on the dashboard. They are written as a
   [launcher's settings](WRITING-LAUNCHERS.md#settings) are: `toggle`, `select`,
@@ -65,7 +65,9 @@ that it runs on webOS 4.
   digits and `-`, starting with a letter) and a `label`. The dashboard shows
   each as a button beside **Open**, and the Remote tab offers each as a
   choice for a remote button. The add-on is opened with
-  `{ "action": "<id>" }` as its launch parameters.
+  `{ "action": "<id>" }` as its launch parameters. On webOS 11 a few
+  buttons (Guide, Home Hub, Input and ?) can only open the add-on without an
+  action, so make what it shows then useful too.
 
 - `permissions`: what the add-on needs beyond the open API, from the list
   under [Permissions](#permissions).
@@ -86,6 +88,7 @@ another app reads nothing. The route is told which add-on is asking with
 |---|---|---|
 | `screen` | [Scopes](#scopes) of what is on the screen, as counts | Read what is on the screen |
 | `screenImage` | False colour and gamut zebra, a value for each pixel of a 160x90 capture | See a low-resolution picture of the screen |
+| `messages` | [Messages](#messages-from-home-assistant) the owner's Home Assistant sends the add-on. Level 3 | Receive messages from Home Assistant |
 
 The owner sees an add-on's permissions on its card in the catalog and on the
 Add-ons tab, and is asked to agree when installing it. An update that adds
@@ -117,8 +120,8 @@ Glasshouse's port is 8080 unless the owner changed it on the Server tab.
 ## The API
 
 An add-on can use the routes and control actions below, which are add-on API
-level 2. Level 1 had all of them but `GET /api/signal` and
-`GET /api/addons/scopes`. They will be kept as they are for as long as
+level 3. Level 2 had all of them but `GET /api/addons/messages`, and level 1
+had neither that nor `GET /api/signal` and `GET /api/addons/scopes`. They will be kept as they are for as long as
 Glasshouse serves their level; anything else Glasshouse answers can change in
 any release. Requests from
 an app on the TV need no token. A `POST` needs `Content-Type:
@@ -140,6 +143,7 @@ control on the Server tab.
 | `GET /api/addons/settings` | The add-on's settings, by `id` |
 | `GET /api/signal` | What the picture's signal is, as `signal`: see [The signal](#the-signal). Level 2 |
 | `GET /api/addons/scopes` | Scopes of what is on the screen, for an add-on with the `screen` permission: see [Scopes](#scopes). Level 2 |
+| `GET /api/addons/messages` | What Home Assistant has sent the add-on, for one with the `messages` permission: see [Messages from Home Assistant](#messages-from-home-assistant). Level 3 |
 
 | Control action | `value` |
 | --- | --- |
@@ -153,7 +157,7 @@ control on the Server tab.
 | `channel` | `up` or `down` |
 | `toast` | A message to show on the TV |
 | `sendText` | Text typed into the field in focus |
-| `rcu` | A remote key: `up`, `down`, `left`, `right`, `ok`, `back`, `home` or `settings` |
+| `rcu` | A remote key: `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `settings`, `0` to `9`, `red`, `green`, `yellow`, `blue`, `channelup`, `channeldown`, `guide` or `info` |
 | `keyboardKey` | `enter` or `backspace` |
 
 ### The signal
@@ -216,6 +220,48 @@ A scope is refused with `reason`:
 The capture is of the picture after the TV's own processing, in 8 bits, so
 readings are approximate, above all for HDR: read the shape. A capture takes
 about 200 ms, so a few scopes a second is the most to ask for.
+
+### Messages from Home Assistant
+
+An add-on with the `messages` permission can be sent messages by an
+automation in the owner's Home Assistant, over the TV's MQTT connection, and
+be opened to show one. It cannot send anything back, and does not see
+messages sent to other add-ons.
+
+The automation publishes a JSON object to `<topicPrefix>/command/addon`:
+
+| Field | What it is |
+| --- | --- |
+| `id` | The add-on's id |
+| `message` | The message: any JSON, in whatever form the add-on defines. `null` takes away the one kept under `name` |
+| `name` | Which message it is, such as `board` or `goal`: lowercase letters, digits and `-`, starting with a letter. `default` unless given |
+| `minutes` | How long to keep it, up to 1440. Until Glasshouse restarts unless given |
+| `open` | `true` opens the add-on. It is not opened while the TV's screen is off |
+| `action` | One of the add-on's `actions` to open it with |
+
+The whole object can be 16 KB. Glasshouse keeps the latest message under each
+name, five names at most, in memory and never on disk.
+
+`GET /api/addons/messages?addon=<id>` answers the add-on `<id>` while its
+window is on the screen:
+
+```json
+{ "ok": true, "messages": { "goal": { "message": { "home": 2, "away": 1 }, "at": 1797890724000 } } }
+```
+
+`at` is when it came, in milliseconds. Opened for a message, the add-on has
+its name as `message` in its launch parameters, beside any `action`; already
+open, it gets them with a `webOSRelaunch` event. A page that asks as it opens
+can be refused with `permission` (403) until its window is up: ask again a
+quarter of a second apart, for up to 10 seconds. A transparent overlay must
+also draw something first, such as a "One moment" card: on a C6 (webOS 11.1)
+its window did not count as being on the screen while it was still empty. For
+a message sent without `open`, ask every few seconds while the add-on is
+showing.
+
+Treat a message as text from outside: put it on the page with `textContent`,
+never as HTML. List in the add-on's description what to send it, and say so
+if it passes any of a message on to another service.
 
 ## Asking for something new
 

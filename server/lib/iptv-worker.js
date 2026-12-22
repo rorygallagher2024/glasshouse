@@ -22,6 +22,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
+var crypto = require('crypto');
 var path = require('path');
 var urlLib = require('url');
 var zlib = require('zlib');
@@ -39,20 +40,20 @@ var CEIL = {
   // Files the server reads.
   metaBytes: 16 * 1024,
   groupsBytes: 384 * 1024,
-  // A lineup of 2,000 channels, about 250 bytes each.
-  addedBytes: 1024 * 1024,
-  nownextBytes: 512 * 1024,
+  // A lineup of 4,000 channels, about 250 bytes each.
+  addedBytes: 2 * MB,
+  nownextBytes: MB,
   resultBytes: 96 * 1024,
   streamBytes: 4 * 1024,
   logoBytes: 256 * 1024,
   logosTotal: 32 * MB
 };
 // A group section carries at most this many of its group's channels.
-var GROUP_MAX = 1000;
-var LINEUP_MAX = 2000;
+var GROUP_MAX = 2000;
+var LINEUP_MAX = 4000;
 // New logos fetched in one select job; the rest wait for the next (added.json logosLeft).
 var LOGOS_PER_RUN = 300;
-// Channels that are not favourites keep a shorter guide: the lineup can be 2,000 of them.
+// Channels that are not favourites keep a shorter guide: the lineup can be 4,000 of them.
 var GUIDE_LINEUP_AHEAD_MS = 26 * 3600000;
 var GUIDE_LINEUP_PROGS = 80;
 var GUIDE_LINEUP_DESC = 160;
@@ -925,7 +926,7 @@ function selectJob(cb) {
   var snap = job.snap, out = job.tmp;
   var wanted = {}, found = {}, missingKeys = [];
   (job.keys || []).forEach(function (w) { wanted[w.key] = w; });
-  var bySection = {}, byGroup = {}, groupsCut = {}, carried = 0;
+  var bySection = {}, byGroup = {}, groupsCut = {}, lineupCut = false, carried = 0;
   (job.groups || []).forEach(function (g) {
     bySection[g.id] = [];
     var ex = {};
@@ -947,7 +948,8 @@ function selectJob(cb) {
       secs.forEach(function (sec) {
         if (sec.except[e.key]) return;
         var list = bySection[sec.id];
-        if (list.length >= GROUP_MAX || carried >= LINEUP_MAX) { groupsCut[sec.id] = true; return; }
+        if (list.length >= GROUP_MAX) { groupsCut[sec.id] = 'group'; return; }
+        if (carried >= LINEUP_MAX) { groupsCut[sec.id] = 'lineup'; lineupCut = true; return; }
         list.push(e.key);
         carried++;
         found[e.key] = e;
@@ -1012,7 +1014,7 @@ function selectJob(cb) {
   var prev = job.prevSel ? readJsonSmall(path.join(job.prevSel, 'added.json'), CEIL.addedBytes) : null;
   fetchLogos(logoJobs, path.join(out, 'logos'), job.prevSel ? path.join(job.prevSel, 'logos') : null, prev && prev.logoFail || {}, function (got, left, logoFail) {
     Object.keys(got).forEach(function (k) { if (channels[k]) channels[k].logo = got[k]; });
-    var added = { at: Date.now(), channels: channels, groups: bySection, groupsCut: groupsCut, rematch: rematch, missing: missingKeys,
+    var added = { at: Date.now(), channels: channels, groups: bySection, groupsCut: groupsCut, lineupCut: lineupCut, rematch: rematch, missing: missingKeys,
       logosLeft: left, logoFail: logoFail };
     var text = JSON.stringify(added);
     // Names are cut before the file is refused.
@@ -1052,6 +1054,17 @@ function carryFile(from, to) {
  */
 var LOGO_RETRY_MS = 24 * 3600000;
 
+/*
+ * An image host's "not available" picture, sent with a 200 in place of each
+ * logo: imgur's "Content not viewable in your region" in the UK, the same
+ * 336 x 478 picture for every channel. Known ones by their SHA-1, and any
+ * picture that came back the same from PLACEHOLDER_REPEATS logo addresses or
+ * more. They are not kept, so the channel shows its name, and are asked for
+ * again after LOGO_RETRY_MS, as a logo that failed.
+ */
+var PLACEHOLDERS = parse.PLACEHOLDER_LOGOS.map(function (p) { return p.sha1; });
+var PLACEHOLDER_REPEATS = 5;
+
 // A receiver's picons are behind its login, sent to its own address only.
 function logoAuth(url) {
   var src = job.source;
@@ -1089,7 +1102,27 @@ function fetchLogos(list, dir, prevDir, failedBefore, cb) {
       fetched++;
       return download1(l, file);
     }
+    dropPlaceholders();
     cb(got, left, failures);
+  }
+  function dropPlaceholders() {
+    var byHash = {};
+    Object.keys(seen).forEach(function (id) {
+      if (!seen[id]) return;
+      var hash;
+      try { hash = crypto.createHash('sha1').update(fs.readFileSync(path.join(dir, id))).digest('hex'); } catch (e) { return; }
+      (byHash[hash] = byHash[hash] || []).push(id);
+    });
+    Object.keys(byHash).forEach(function (hash) {
+      var ids = byHash[hash];
+      if (ids.length < PLACEHOLDER_REPEATS && PLACEHOLDERS.indexOf(hash) === -1) return;
+      ids.forEach(function (id) {
+        try { fs.unlinkSync(path.join(dir, id)); } catch (e) {}
+        seen[id] = false;
+        failures[id] = now;
+      });
+    });
+    Object.keys(got).forEach(function (k) { if (!seen[got[k]]) delete got[k]; });
   }
   function download1(l, file) {
     var bufs = [], size = 0;
@@ -1324,6 +1357,22 @@ function guideJob(cb) {
   });
   var map = null, byGuide, anyOk = false, lastErr = null, i = 0;
   var dirty = true, sourceStarts = {};
+  // A channel's other entries in the feed, read in case its own has no programmes.
+  var variants = {}, byVariant = Object.create(null), variantProgs = Object.create(null), capStart = {};
+  // Node 0.10 and 0.12, as on older TVs, have no Object.assign.
+  function copyCap(cap) { return { from: cap.from, to: cap.to, n: cap.n, past: cap.past, desc: cap.desc }; }
+  Object.keys(caps).forEach(function (k) { capStart[k] = copyCap(caps[k]); });
+  function keep(cap, p) {
+    if (p.start > cap.to || (p.stop !== null && p.stop < cap.from)) return false;
+    if (p.stop !== null && p.stop <= now) {
+      if (cap.past <= 0) return false;
+      cap.past--;
+    } else {
+      if (cap.n <= 0) return false;
+      cap.n--;
+    }
+    return true;
+  }
   function rollback(k) {
     var list = progs[k], cap = caps[k];
     while (list.length > sourceStarts[k]) {
@@ -1346,6 +1395,25 @@ function guideJob(cb) {
     Object.keys(map).forEach(function (k) {
       (byGuide[map[k]] = byGuide[map[k]] || []).push(k);
     });
+    variants = parse.guideVariants(wanted, guideIds, map);
+    byVariant = Object.create(null);
+    Object.keys(variants).forEach(function (k) {
+      variants[k].forEach(function (id) { (byVariant[id] = byVariant[id] || []).push(k); });
+    });
+  }
+  // A channel whose entry gave nothing from this feed takes the first variant that has programmes.
+  function useVariant(k) {
+    if (progs[k].length > sourceStarts[k] || !variants[k]) return null;
+    for (var v = 0; v < variants[k].length; v++) {
+      var got = variantProgs[variants[k][v]];
+      if (!got || !got.list.length) continue;
+      got.list.forEach(function (p) {
+        if (sourceStarts[k] && p.stop !== null && overlaps(progs[k], sourceStarts[k], p)) return;
+        if (keep(caps[k], p)) progs[k].push({ start: p.start, stop: p.stop, title: p.title, desc: p.desc, descMax: caps[k].desc });
+      });
+      return variants[k][v];
+    }
+    return null;
   }
   (function nextUrl() {
     if (i >= urls.length) {
@@ -1372,6 +1440,9 @@ function guideJob(cb) {
     images = Object.create(null);
     map = null;
     dirty = true;
+    variants = {};
+    byVariant = Object.create(null);
+    variantProgs = Object.create(null);
     Object.keys(progs).forEach(function (k) { sourceStarts[k] = progs[k].length; });
     var reader = new parse.XmltvReader(function (c) {
       if (!c.id) return;
@@ -1407,10 +1478,15 @@ function guideJob(cb) {
       if (relevant && c.icon) images[c.id] = c.icon;
     }, function (p) {
       if (dirty) resolve();
-      var keys = byGuide[p.channel];
-      if (!keys || p.start === null) return;
+      var keys = byGuide[p.channel], also = byVariant[p.channel];
+      if ((!keys && !also) || p.start === null) return;
       if (p.start > to || (p.stop !== null && p.stop < from)) return;
       var title = p.title + (p.sub && p.sub !== p.title ? ': ' + p.sub : '');
+      if (also) {
+        var held = variantProgs[p.channel] = variantProgs[p.channel] || { cap: copyCap(capStart[also[0]]), list: [] };
+        if (keep(held.cap, p)) held.list.push({ start: p.start, stop: p.stop, title: title, desc: p.desc });
+      }
+      if (!keys) return;
       keys.forEach(function (k) {
         var cap = caps[k];
         if (p.start > cap.to || (p.stop !== null && p.stop < cap.from)) return;
@@ -1429,13 +1505,14 @@ function guideJob(cb) {
     });
     download(g.url, { maxBytes: CEIL.downloadBytes, timeoutS: 1200, auth: g.auth }, reader, function (err) {
       if (err) {
+        variantProgs = Object.create(null);
         Object.keys(progs).forEach(rollback);
         lastErr = err;
         return nextUrl();
       }
       if (dirty) resolve();
       wanted.forEach(function (w) {
-        var k = w.key, id = map[k];
+        var k = w.key, id = useVariant(k) || map[k];
         if (!id) return;
         matches[k] = true;
         if (!w.logo && !icons[k] && images[id]) icons[k] = guideLogo(g, k, images[id]);

@@ -59,7 +59,7 @@ Glasshouse gives you control over how your LG TV looks, behaves and connects to 
 
 Use as much or as little of Glasshouse as you like. It runs directly on your TV, with no Glasshouse account, subscription or separate server required.
 
-1. **[Make Home your own](https://rorygallagher2024.github.io/glasshouse/dashboard/launchers/).** Tidy up LG's Home or replace it with an ad-free launcher. Choose [Glasshouse Home](https://rorygallagher2024.github.io/glasshouse/dashboard/home/) for a customisable layout with live previews, Glasshouse Minimal for a simple list of apps and inputs, or Glasshouse Bar to open apps from a strip over live TV. You can even use your Home Assistant dashboard as your Home screen.
+1. **[Make Home your own](https://rorygallagher2024.github.io/glasshouse/dashboard/launchers/).** Tidy up LG's Home or replace it with an ad-free launcher. Choose Glasshouse Bar to open apps from a strip over live TV, [Glasshouse Home](https://rorygallagher2024.github.io/glasshouse/dashboard/home/) for a customisable layout with live previews, or Glasshouse Minimal for a simple list of apps and inputs. You can even use your Home Assistant dashboard as your Home screen.
 
 2. **[Take back your privacy](https://rorygallagher2024.github.io/glasshouse/dashboard/privacy/).** Switch off screen recognition, ad tracking and usage reporting in one click. Review and withdraw consent to LG's data agreements. Block connections to advertising and telemetry servers directly on the TV.
 
@@ -157,7 +157,7 @@ The dashboard has **no authentication by default**, for frictionless control fro
 
 ## Support the project
 
-Glasshouse is free, open-source, and maintained in spare time alongside community contributions. If it provides value to you, donations are much appreciated and helps to offset the personal cost of LLM tokens used for development and webOS research.
+Glasshouse is free, open-source, and maintained in spare time alongside community contributions. If it provides value to you, donations are much appreciated and help to offset the personal cost of LLM tokens used for development and webOS research.
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-Donate-yellow.svg)](https://buymeacoffee.com/rorygallagher2024)
 

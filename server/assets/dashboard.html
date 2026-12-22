@@ -71,6 +71,9 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#fff;
 .h-warn{display:none;font-family:'Manrope',sans-serif;font-weight:400;font-size:2vh;line-height:1.6;
   color:rgba(255,255,255,.78);border-left:2px solid #ff9800;padding-left:1.2vw;margin-top:1.8vh}
 .h-warn.on{display:block}
+#config-note{flex:0 0 auto;-webkit-flex:0 0 auto;font-family:'Manrope',sans-serif;font-weight:400;font-size:2.2vh;line-height:1.5;
+  color:rgba(255,255,255,.86);border-left:2px solid #ff9800;padding-left:1.2vw;margin:-.6vh 4vw 3.4vh 0}
+#config-note[hidden]{display:none}
 /* A row's entry lists what the row holds, in its order on Glasshouse Home,
    so what is inside is known before opening it. */
 .h-peek{display:none;margin-top:2.2vh}
@@ -106,9 +109,12 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#fff;
 .row:not(.head){cursor:pointer}
 .row.sel{opacity:1;-webkit-transform:scale(1.03);transform:scale(1.03)}
 .lbl{font-family:'Manrope',sans-serif;font-weight:500;font-size:3.1vh;letter-spacing:.01em}
+.row[aria-disabled=true] .lbl{opacity:.65}
 .val{font-family:'Manrope',sans-serif;font-weight:400;font-size:3.1vh;color:rgba(255,255,255,.75);
   text-align:right;white-space:nowrap;padding-left:2vw}
 .row.sel .val{font-weight:600;color:rgba(255,255,255,.90)}
+.val .value-badge{display:inline-block;padding:.4vh .8vh;margin:0 .6em;border-radius:2vh;
+  background:#222224;color:#fff;font-size:1.65vh;font-weight:500;vertical-align:middle}
 /* A second, smaller line under a value, in the space the row leaves below it.
    A row with two is taller by one such line (TALL_VH). */
 .val .sub{display:block;font-size:2.1vh;line-height:1.2;font-weight:400;color:rgba(255,255,255,.5)}
@@ -161,9 +167,9 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#fff;
 .row.doable.sel .lbl::before{background:#1ec15f}
 
 /* A heading inside the list - groups rows without being selectable itself. */
-.row.head{height:5.4vh;opacity:1;-webkit-transform:none;transform:none}
-.row.head .lbl{font-family:'Manrope';font-weight:600;font-size:1.5vh;letter-spacing:.24em;
-  text-transform:uppercase;color:rgba(255,255,255,.55)}
+.row.head{height:6.4vh;opacity:1;-webkit-transform:none;transform:none}
+.row.head .lbl{font-family:'Manrope';font-weight:600;font-size:2vh;letter-spacing:.16em;
+  text-transform:uppercase;color:rgba(255,255,255,.62)}
 .row.head .lbl::before{display:none}
 
 #msg{position:absolute;top:50%;left:0;-webkit-transform:translateY(-50%);transform:translateY(-50%);
@@ -197,6 +203,7 @@ body.light .h-title{color:#000}
 body.light .h-body{color:rgba(0,0,0,.78)}
 body.light .h-peek span{color:rgba(0,0,0,.85)}
 body.light .h-peek .peek-more{color:rgba(0,0,0,.5)}
+body.light #config-note{color:rgba(0,0,0,.86);border-left-color:#b45309}
 body.light .h-warn{color:rgba(0,0,0,.82);border-left-color:#b45309}
 body.light .h-act{color:#15803d}
 body.light .h-act.ro{color:rgba(0,0,0,.50)}
@@ -244,6 +251,7 @@ body.light #flash{color:rgba(0,0,0,.88)}
     <!-- docs/logo/glasshouse.svg without its tile. -->
     <svg id="mark" viewBox="124 104 264 302" role="img" aria-label="Glasshouse" translate="no"><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </div>
+  <div id="config-note" role="status" hidden></div>
   <nav id="tabs"></nav>
   <div id="main">
     <div id="list">
@@ -433,8 +441,6 @@ if (!window.fetch) {
    dashboard, so nothing here needs its own API. A section is a tab; its rows
    are built from that payload by its own builder below. */
 var TABS = [
-  // Metrics keeps the key it had as System, which the installed app opens on.
-  { key: 'system',  label: t('tab.metrics', 'Metrics'),      url: '/api/stats',       build: sysRows,  poll: 5000 },
   { key: 'apps',    label: t('tab.apps', 'Apps'),         url: '/api/apps',        build: appsRows },
   { key: 'oled',    label: t('tab.oledCare', 'OLED Care'),    url: '/api/oledcare',    build: oledRows, optional: true },
   { key: 'game',    label: t('tab.game', 'Game'),         url: '/api/game',        build: gameRows, optional: true },
@@ -442,14 +448,18 @@ var TABS = [
   { key: 'audio',   label: t('tab.audio', 'Audio'),        url: '/api/audio?with=settings&sonos=1', build: audioRows, poll: 8000 },
   { key: 'ambient', label: t('adv.ambient', 'Ambient Light'), url: '/api/stats', build: ambientRows, poll: 5000, optional: true },
   { key: 'saver',   label: t('tv.tab.screenSaver', 'Screen Saver'), url: '/api/screensaver', build: saverRows, optional: true },
+  // Left out with Home's own answer (below), rather than asking /api/home twice at the start.
+  { key: 'appearance', label: t('tab.appearance', 'Appearance'), url: '/api/home', build: barLookRows },
   { key: 'home',    label: t('tab.home', 'Home'),         url: '/api/home?with=catalogue,channels,lghome', build: homeRows, optional: true },
-  { key: 'iptv',    label: t('home.row.iptv', 'IPTV'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
+  { key: 'iptv',    label: t('tab.iptv', 'TV & Radio'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
   { key: 'privacy', label: t('tab.privacy', 'Privacy'),      url: '/api/privacy',     build: privacyRows },
-  { key: 'service', label: t('tv.tab.serviceMenu', 'Service Menu'), url: '/api/servicemenu', build: svcRows },
   { key: 'options', label: t('tv.tab.system', 'System'),       url: '/api/stats?with=settings', build: optionRows, poll: 5000 },
-  { key: 'update',  label: t('tv.tab.updates', 'Updates'),      url: '/api/update',      build: updateRows },
-  { key: 'settings', label: t('tv.tab.settings', 'Settings'),    url: '/api/setup',       build: settingsRows },
-  { key: 'screenshots', label: t('tools.screenshots.title', 'Screenshots'), url: '/api/screenshots', build: screenshotRows, optional: true }
+  // Metrics keeps the key it had as System, which the installed app asks for (see startTab).
+  { key: 'system',  label: t('tab.metrics', 'Metrics'),      url: '/api/stats',       build: sysRows,  poll: 5000 },
+  // Pages of System rather than tabs: a row there opens each.
+  { key: 'update',  label: t('tv.tab.updates', 'Updates'),      url: '/api/update',      build: updateRows, under: 'options' },
+  { key: 'settings', label: t('tv.tab.settings', 'Settings'),    url: '/api/setup',       build: settingsRows, under: 'options' },
+  { key: 'screenshots', label: t('tools.screenshots.title', 'Screenshots'), url: '/api/screenshots', build: screenshotRows, optional: true, under: 'options' }
 ];
 
 function screenshotRows(d) {
@@ -511,7 +521,8 @@ function closeScreenshot() {
   return true;
 }
 
-var tab = 0, sel = 0, busy = false, ROW_VH = 7.6, TALL_VH = 10.2, HEAD_VH = 5.4;
+var LAST_TAB_KEY = 'tvTab';
+var tab = 0, sel = 0, busy = false, ROW_VH = 7.6, TALL_VH = 10.2, HEAD_VH = 6.4;
 var initialSel = null;
 /* Where a phone can reach this server. Only the server knows it - the app is
    served from localhost - so it is asked for once and kept. */
@@ -529,6 +540,13 @@ var pageVersion = null;
 function reloadPage() {
   location.replace(location.pathname + '?tab=' + T().key + '&t=' + Date.now());
 }
+// The settings file the server could not load at startup, '' when it did.
+var configUnreadable = '';
+function renderConfigNote() {
+  var el = document.getElementById('config-note');
+  el.hidden = !configUnreadable;
+  el.textContent = configUnreadable ? t('tv.configUnreadable', 'There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.', { file: configUnreadable }) : '';
+}
 function refreshCaps() {
   fetch('/api/caps', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
@@ -544,6 +562,8 @@ function refreshCaps() {
       if (d && ((d.setupNeeded && window.PalmSystem) || emulateParam)) {
         return location.replace('/assets/setup.html' + (d.setupNeeded ? '' : '?demo=1'));
       }
+      configUnreadable = (d && d.configUnreadable) || '';
+      renderConfigNote();
       lanOrigin = (d && d.origin) || null;
       lanKey = (d && d.key) || null;
       var couldPower = allowPower;
@@ -577,6 +597,10 @@ function applyTheme(theme) {
 applyTheme(currentTheme);
 
 function T() { return TABS[tab]; }
+function tabIndex(key) {
+  for (var i = 0; i < TABS.length; i++) if (TABS[i].key === key) return i;
+  return -1;
+}
 
 function clockText(d) {
   var h = d.getHours(), m = d.getMinutes();
@@ -668,9 +692,22 @@ function sysRows(d) {
  * The TV's own settings, grouped as the browser dashboard's Advanced tab groups
  * them. Each shows only where the TV reports a value for it.
  */
+// Glasshouse's own pages, at the head of System. Screenshots only where the TV has them.
+function pageLinks() {
+  var u = data.update || {};
+  var r = [head('Glasshouse'), pageLink('update', t('tv.options.updates.hint', 'New versions of Glasshouse, and a switch to block LG’s own TV software updates.'),
+    u.available && u.latest ? t('tv.options.updates.ready', 'v{version} available', { version: u.latest }) : '')];
+  r.push(pageLink('settings', t('tv.options.settings.hint', 'The web dashboard and its address, Home Assistant, and this app’s theme.')));
+  if (tabIndex('screenshots') >= 0) r.push(pageLink('screenshots', t('tv.options.screenshots.hint', 'Pictures of the screen, taken with a button on the remote.')));
+  return r;
+}
+function pageLink(key, hint, value) {
+  return { label: TABS[tabIndex(key)].label, value: value || '→', cls: value ? 'on' : 'act', act: 'page', key: key, hint: hint, press: t('tv.home.openList', 'Press OK to open') };
+}
+
 function optionRows(d) {
   if (!d || !d.ok) return [];
-  var r = [], lights = d.lights || {};
+  var r = pageLinks(), lights = d.lights || {};
   function toggle(label, on, act, hint, onWord, offWord) {
     return { label: label, value: on ? (onWord || t('common.on', 'On')) : (offWord || t('common.off', 'Off')), cls: 'act', act: act, on: !!on,
              press: on ? t('tv.press.turnOff', 'Press OK to turn off') : t('tv.press.turnOn', 'Press OK to turn on'), hint: hint };
@@ -749,6 +786,7 @@ function optionRows(d) {
     if (lights.hasLogo)
       r.push(toggle(t('adv.logoLight', 'Logo light'), lights.logo, 'logoLight', t('tv.options.logoLight.hint', 'The lit LG logo on the front of the TV.')));
   }
+  r = r.concat(svcRows(d.serviceMenu));
   // Last, away from the row the tab opens on, so a stray OK lands nowhere near them.
   if (allowPower) {
     r.push(head(t('adv.power', 'Power')));
@@ -1174,6 +1212,7 @@ function homeItemTitle(kind, id) {
     var appNames = homeData.layout && homeData.layout.appNames;
     return (appNames && appNames[id]) || t('home.lgHome', 'LG Home');
   }
+  if (kind === 'dev' && c.guideTile && c.guideTile.id === id) return t('home.tv.tvGuide', 'TV Guide');
   for (i = 0; i < list.length; i++) {
     if (list[i].id !== id) continue;
     if (kind === 'app') return list[i].title;
@@ -1201,6 +1240,25 @@ function homeAnims() {
           ['particles', t('home.anim.particles', 'Particles')], ['aquarium', t('home.anim.aquarium', 'Aquarium')],
           ['aurora', t('home.anim.aurora', 'Aurora')], ['glow', t('home.anim.glow', 'Glow')],
           ['stars', t('home.anim.stars', 'Constellations')], ['ripples', t('home.anim.ripples', 'Ripples')]];
+}
+
+// The colour and transparency shared by the bars and Glasshouse Settings.
+function barLookRows(d) {
+  if (!d || d.ok === false || !d.layout) return [];
+  var can = d.writable !== false;
+  var blueGrey = d.layout.surfaceTone === 'blue-grey', transparent = d.layout.inputBarTransparent === true;
+  var graphiteName = t('home.surface.graphite', 'Graphite'), blueGreyName = t('home.surface.blueGrey', 'Blue-grey');
+  var about = t('appearance.desc', 'How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture.');
+  return [
+    { label: t('appearance.colour', 'Colour'), value: blueGrey ? blueGreyName : graphiteName, cls: 'act',
+      act: can ? 'appearanceColour' : null, key: blueGrey ? 'graphite' : 'blue-grey',
+      press: t('tv.home.colours.press', 'Press OK for {name}', { name: blueGrey ? graphiteName : blueGreyName }),
+      hint: about + ' ' + t('appearance.colourDesc', 'The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View.') },
+    { label: t('appearance.transparency', 'Transparency'), value: transparent ? t('common.on', 'On') : t('common.off', 'Off'),
+      cls: transparent ? 'on' : 'off', act: can ? 'appearanceTransparent' : null, on: transparent,
+      press: transparent ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
+      hint: about + ' ' + t('appearance.transparencyDesc', 'Lets the picture show through. What is highlighted stays solid.') }
+  ];
 }
 
 function homeRows(d) {
@@ -1380,6 +1438,9 @@ function glasshouseHomeRows(d) {
       r.push(homeSwitchRow(d, 'homeBarClock', t('home.bar.clock', 'Clock'),
         t('home.bar.clockDesc', 'Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.'),
         'homeBarClock', d.layout.homeBarClock !== false));
+      r.push(homeSwitchRow(d, 'homeBarInputs', t('home.bar.inputs', 'Inputs'),
+        t('home.bar.inputsDesc', 'Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.'),
+        'homeBarInputs', d.layout.homeBarInputs !== false));
     }
     if (barOn && d.haBarAvailable && d.layout) {
       r.push(homeSwitchRow(d, 'haBarInHomeBar', t('home.bar.haTile', 'Home Assistant bar tile'),
@@ -1406,7 +1467,7 @@ function glasshouseHomeRows(d) {
   }
   if (!d.enabled || launcherOn) {
     if (d.catalogue && d.layout && d.catalogue.sources && d.catalogue.sources.iptv) {
-      r.push(head(t('tab.iptv', 'IPTV & Radio')));
+      r.push(head(t('tab.iptv', 'TV & Radio')));
       r.push(homeRowEntry('iptv', d));
     }
     return r;
@@ -1695,7 +1756,7 @@ function homeRowEntry(kind, d) {
   // A playlist needs typing, so it is added in a browser.
   if (kind === 'iptv' && !(c.sources && c.sources.iptv)) {
     return { label: name, value: t('tv.home.tv.noPlaylist', 'No playlist'), cls: 'off', plain: true, web: '/?tab=iptv',
-             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed.'),
+             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s TV & Radio tab, where its link or login can be typed.'),
              scan: t('tv.settings.address.scan', 'Scan to open it on your phone.') };
   }
   var shown = homeRowShown(kind, d), total = homeRowTotal(kind, d);
@@ -1948,6 +2009,10 @@ function tvEdit(body, note, then) {
 }
 
 function tvSectionTitle(sec) {
+  if (sec.tuner && !sec.name) {
+    return sec.tuner === 'satellite' ? t('home.tv.fromSatellite', 'Satellite') : sec.tuner === 'aerial' ? t('home.tv.fromAerial', 'Aerial')
+      : sec.tuner === 'cable' ? t('home.tv.fromCable', 'Cable') : t('home.tv.fromTv', 'Live TV');
+  }
   return sec.name || (sec.kind === 'group' ? window.TVWebIptvNames.tidyGroup(sec.group) : t('tv.iptv.single', 'Added one by one'));
 }
 
@@ -1970,7 +2035,7 @@ function homeIptvRows(d) {
 }
 
 function tvLineupRows() {
-  var r = [{ label: t('tv.backRow.iptv', '\u2039 IPTV'), value: '', act: 'close', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'), hint: t('tv.tvm.backHint', 'Back one list.') }];
+  var r = [{ label: '\u2039 ' + t('tab.iptv', 'TV & Radio'), value: '', act: 'close', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'), hint: t('tv.tvm.backHint', 'Back one list.') }];
   var lu = tvm.lineup;
   if (!lu) { r.push({ label: t('tv.loading', 'Loading…'), value: '' }); return r; }
   r.push(head(t('tv.iptv.sections', 'Groups and numbering')));
@@ -1979,7 +2044,7 @@ function tvLineupRows() {
     r.push({ label: range + '  ' + tvSectionTitle(sec),
              value: sec.state === 'pending' ? t('tv.tvm.reading', 'Being read') : t('home.tv.channels', '{n} channels', { n: sec.count }),
              act: 'tvSection', key: sec.id, press: t('tv.tvm.sectionPress', 'Press OK to open the section'),
-             hint: sec.kind === 'group' ? t('tv.tvm.groupHint', 'The whole of {group}, as the provider changes it.', { group: tvSectionTitle(sec) }) : t('tv.tvm.pickHint', 'Channels picked one by one.') });
+             hint: sec.tuner ? t('home.tvm.secTuner', 'The channels tuned on this TV, with its own numbers') : sec.kind === 'group' ? t('tv.tvm.groupHint', 'The whole of {group}, as the provider changes it.', { group: tvSectionTitle(sec) }) : t('tv.tvm.pickHint', 'Channels picked one by one.') });
   });
   return r;
 }
@@ -1993,13 +2058,13 @@ function tvSectionRows() {
   var next = sec.from ? Math.floor(sec.from / 100) * 100 + 101 : Math.floor(sec.start / 100) * 100 + 101;
   if (next > 9901) next = 0;
   r.push(head(tvSectionTitle(sec)));
-  r.push({ label: t('tv.tvm.startAt', 'Numbers start at'), value: sec.from ? String(sec.from) : t('tv.tvm.followOn', 'Follows on, at {n}', { n: sec.start }),
+  if (!sec.tuner) r.push({ label: t('tv.tvm.startAt', 'Numbers start at'), value: sec.from ? String(sec.from) : t('tv.tvm.followOn', 'Follows on, at {n}', { n: sec.start }),
            act: 'tvFrom', next: next, press: next ? t('tv.tvm.fromPress', 'Press OK to start at {n}', { n: next }) : t('tv.tvm.followPress', 'Press OK to follow on from the section before'),
            hint: t('tv.tvm.fromHint', 'A section can start at a number of its own, as 101 Entertainment and 401 Sport do on a broadcaster’s guide. Any number can be typed on the browser dashboard.') });
   if (si > 0) r.push({ label: t('home.tvm.secUp', 'Move the section up'), value: '', act: 'tvMoveSection', to: si - 1, press: t('tv.tvm.movePress', 'Press OK to move it') });
   if (si < lu.sections.length - 1) r.push({ label: t('home.tvm.secDown', 'Move the section down'), value: '', act: 'tvMoveSection', to: si + 1, press: t('tv.tvm.movePress', 'Press OK to move it') });
   r.push({ label: t('home.tvm.removeSection', 'Remove the section'), value: '', act: 'tvRemoveSection', key: sec.id, press: t('tv.tvm.removePress', 'Press OK twice to remove it'),
-           hint: sec.kind === 'group' ? t('tv.tvm.removeGroupHint', 'Its channels leave the lineup; the group stays on the provider’s list to add again.') : t('tv.tvm.removePickHint', 'Its channels leave the lineup.') });
+           hint: sec.kind === 'group' && !sec.tuner ? t('tv.tvm.removeGroupHint', 'Its channels leave the lineup; the group stays on the provider’s list to add again.') : t('tv.tvm.removePickHint', 'Its channels leave the lineup.') });
   return r;
 }
 
@@ -2395,14 +2460,29 @@ function privacyRows(d) {
  */
 var SUBLISTS = { consents: consentRows, services: serviceRows, catalog: catalogRows, homeChannels: homeChannelRows,
   homeApps: homeAppsRows, homeInputs: homeInputsRows, homeCh: homeChRows, homeMotion: homeMotionListRows, homeOrder: homeOrderRows,
-  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows };
+  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows, soundOutput: soundOutputRows };
 var SUBTAB = { consents: 'privacy', services: 'privacy', catalog: 'apps', homeChannels: 'home',
   homeApps: 'home', homeInputs: 'home', homeCh: 'home', homeMotion: 'home', homeOrder: 'home',
-  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv' };
+  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv', soundOutput: 'audio' };
 var sub = null, subFrom = 0;
 
 function buildRows(section, d) {
-  return (sub && SUBTAB[sub] === section.key) ? SUBLISTS[sub](d) : (section.build(d) || []);
+  if (sub && SUBTAB[sub] === section.key) return SUBLISTS[sub](d);
+  var r = section.build(d) || [];
+  return section.under && r.length ? [backRowSystem()].concat(r) : r;
+}
+
+function backRowSystem() {
+  return { label: t('tv.backRow.system', '‹ System'), value: '', act: 'pageClose', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'),
+           hint: t('tv.backRow.system.hint', 'Back to the System tab.') };
+}
+
+// Back from one of System's pages, to the row that opened it.
+function closePage() {
+  var from = T().key;
+  openTab(tabIndex(T().under));
+  for (var i = 0; i < rows.length; i++) if (rows[i].act === 'page' && rows[i].key === from) sel = i;
+  render();
 }
 
 function openSub(key) {
@@ -2587,6 +2667,7 @@ function pictureRows(d) {
     r.push(row);
   });
   ls.forEach(function (g) { if (g.group === 'mode' && g.id !== 'pictureMode') r.push(lgRow(g)); });
+  savedPictureRows(d, r);
   [['brightness', t('pic.brightness', 'Brightness')], ['colour', t('pic.colour', 'Colour')], ['clarity', t('pic.clarity', 'Clarity')],
    ['motion', t('pic.motion', 'Motion')], ['aspect', t('pic.aspect', 'Aspect ratio')], ['whiteBalance', t('pic.whiteBalance', 'White balance')],
    ['cms', t('pic.cms', 'Colour management')]].forEach(function (grp) {
@@ -2596,6 +2677,13 @@ function pictureRows(d) {
     r.push(head(grp[1]));
     list.forEach(function (g) { r.push(pictureDefault(g, lgRow(g))); });
   });
+  // Glasshouse's own (lib/mutedim), beside LG's.
+  if (ls.length) {
+    r.push(head(t('pic.group.muted', 'While muted')));
+    r.push({ label: t('pic.muteDim', 'Dim the picture while muted'), value: d.muteDim ? t('common.on', 'On') : t('common.off', 'Off'),
+      cls: 'act', act: 'muteDim', on: d.muteDim === true,
+      hint: t('pic.muteDimDesc', 'Darkens the screen when the sound is muted, for commercials, and brings the brightness back with the sound. A brightness set meanwhile is kept.') });
+  }
   // LG's own Reset, for the mode and input on screen, where any setting has a default.
   if (ls.some(function (g) { return g.def !== undefined; })) {
     r.push(head(t('pic.group.reset', 'Reset')));
@@ -2605,6 +2693,25 @@ function pictureRows(d) {
   }
   if (d.writable === false) r.forEach(function (x) { if (x.act) { delete x.act; x.cls = ''; } });
   return r;
+}
+
+// Picture profiles saved in a browser, switched to here with OK (lib/saved-pictures.js).
+function savedPictureRows(d, r) {
+  var saved = d.saved || {}, list = saved.pictures || [];
+  if (!list.length && !saved.undo) return;
+  r.push(head(t('pic.prof', 'Picture profiles')));
+  list.forEach(function (p) {
+    var range = ({ sdr: 'SDR', hdr: 'HDR', hlg: 'HLG', dolbyHdr: 'Dolby Vision', technicolorHdr: 'Technicolor HDR' })[p.range] || p.range || 'SDR';
+    var ready = p.fits && !p.on;
+    r.push({ label: p.called, value: p.on ? t('pic.prof.on', 'In use') : p.fits ? '' : t('pic.prof.fits', 'Only for {range}', { range: range }),
+      cls: ready ? 'act' : '', act: ready ? 'pictureApply' : null, key: p.id, sub: p.detail + ', ' + range,
+      press: ready ? t('tv.pic.prof.press', 'Press OK to use it') : '',
+      hint: t('tv.pic.prof.hint', 'Switches to the picture settings saved in this profile. Profiles are saved on the browser dashboard.') });
+  });
+  if (saved.undo) {
+    r.push({ label: t('pic.prof.undo', 'Undo last change'), value: '', cls: 'act', act: 'pictureUndo',
+      hint: t('tv.pic.prof.undoHint', 'Goes back to the picture settings you had before you switched to {name}.', { name: saved.undo.called }) });
+  }
 }
 
 // LG's default for a picture setting in this mode, under its name where it differs.
@@ -2629,6 +2736,22 @@ function audioDeclaration(value) {
  * The Audio tab: LG's sound settings first, as the rows most often changed,
  * then what the TV and the receiver report. A failed read shows nothing stale.
  */
+function soundOutputRows(d) {
+  var g = (d.lgSettings || []).filter(function (row) { return row.id === 'soundOutput'; })[0];
+  var r = [{ label: '‹ ' + t('tab.audio', 'Audio'), value: '', act: 'close',
+    press: t('tv.backRow.privacy.press', 'Press OK or Back to return') }];
+  if (!g) return r;
+  r.push(head(g.title));
+  return r.concat(g.choices.map(function (choice) {
+    var current = choice.value === g.value, disabled = choice.active === false;
+    return { label: choice.label,
+      value: disabled ? t('audio.unavailable', 'Unavailable') : current ? t('tv.audio.outputSelected', 'Selected') : '',
+      cls: disabled ? 'off' : current ? 'on' : '', plain: true, disabledChoice: disabled,
+      sub: choice.reason, hint: choice.reason || g.desc,
+      act: !disabled && !current && d.writable !== false ? 'lgValue' : null, key: g.id, next: choice.value };
+  }));
+}
+
 function audioRows(d) {
   if (!d) return [];
   if (d.ok === false) return [{ label: t('tv.audio.readFailed', 'Audio readings unavailable'), value: t('tv.apps.install.retry', 'Retry'), cls: 'act',
@@ -2636,22 +2759,29 @@ function audioRows(d) {
     hint: t('audio.readFailed', 'The TV’s sound settings and audio readings could not be read.') + (d.error ? ' ' + sentence(d.error) : '') }];
   var r = [], ls = d.lgSettings || [];
   r.push(head(t('adv.sound', 'Sound')));
-  ls.forEach(function (g) { if (g.section === 'sound') r.push(lgRow(g)); });
+  ls.forEach(function (g) {
+    if (g.section !== 'sound') return;
+    var row = lgRow(g);
+    row.valueBadge = g.badge;
+    if (g.id === 'soundOutput' && g.choices.some(function (c) { return c.value === 'wow_cast'; })) {
+      row.act = 'open';
+      row.key = 'soundOutput';
+      row.cls = 'act opens';
+      row.press = t('tv.home.openList', 'Press OK to open');
+    }
+    r.push(row);
+  });
   ls.forEach(function (g) { if (g.column === 'audioFormat') r.push(lgRow(g)); });
   if (d.sonos) {
-    var bar = d.sonos.device;
-    r.push(head(bar ? bar.model : 'Sonos'));
-    r.push({ label: t('audio.sonos.signal', 'Audio format reported by Sonos'),
-      value: bar && bar.source === 'tv' && bar.format ? bar.format :
-        bar && bar.source === 'other' ? t('audio.sonos.other', 'Another source') :
-        bar && bar.source === 'idle' ? t('audio.noInput', 'No audio') :
-        t('audio.unavailable', 'Unavailable') });
+    var bar = d.sonos.device, named = false;
     if (bar) {
       [['night', t('audio.sonos.night', 'Night Sound')],
         ['speech', t('audio.sonos.speech', 'Speech Enhancement')],
         ['loudness', t('audio.sonos.loudness', 'Loudness')]].forEach(function (entry) {
         var value = bar.modes[entry[0]];
         if (typeof value !== 'boolean') return;
+        if (!named) r.push(head(bar.model));
+        named = true;
         r.push({ label: entry[1], value: value ? t('common.on', 'On') : t('common.off', 'Off'),
           cls: value ? 'on' : 'off', act: d.writable ? 'sonosMode' : null, key: entry[0],
           on: value, deviceId: d.sonos.id,
@@ -2663,40 +2793,9 @@ function audioRows(d) {
     value: t('audio.soundTestRun', 'Run on TV'), cls: 'act', act: d.writable !== false ? 'soundTest' : null,
     press: t('tv.audio.soundTestPress', 'Press OK to open LG’s speaker test'),
     hint: t('audio.soundTest.desc', 'Opens LG’s speaker test on the TV to play a test melody and confirm sound output.') });
-  r.push(head(t('audio.pathTitle', 'Soundbar and receiver')));
-  var unknown = t('audio.unknown', 'Unknown'), receiver = d.receiver, helper = d.override;
-  var dts = null;
+  // What the TV and a receiver report is on the web dashboard: here is only what can be changed.
+  var helper = d.override, dts = null;
   d.tv.formats.forEach(function (f) { if (f.id === 'dts') dts = f; });
-  r.push({ label: t('tv.system.model', 'Model'), value: d.identity.model || unknown,
-    sub: d.identity.firmware || '', hint: t('tv.audio.identityHint', 'Audio support depends on the exact TV model and firmware.') });
-  r.push({ label: 'DTS', value: audioDeclaration(dts && dts.advertised),
-    hint: d.tv.dtsDecoder === true ? t('audio.decoderPresent', 'LG DTS decoder present') : d.tv.dtsDecoder === false
-      ? t('audio.decoderAbsent', 'LG DTS-core decoder not registered') : t('tv.audio.decoderUnknown', 'DTS decoder registration is unknown.') });
-  var sig = d.live.signal || null;
-  var inRate = (d.live.input && d.live.input.sampleRate) || (sig && sig.sampleRate) || 0;
-  var inBitrate = (sig && sig.bitrateKbps) || 0;
-  var inBitrateText = inBitrate > 0 ? (inBitrate >= 1000 ? '~' + (inBitrate / 1000).toFixed(1) + ' Mbps' : '~' + inBitrate + ' kbps') : null;
-  var inSub = d.live.input ? [sig && sig.channels ? t('audio.channels', '{count} channels', { count: sig.channels }) : null,
-    inRate ? (inRate / 1000) + ' kHz' : null, inBitrateText].filter(Boolean).join(' · ') : '';
-  r.push({ label: t('audio.inputNow', 'Incoming audio'), value: d.live.input ? d.live.input.codec : d.live.inputReadable === false
-    ? t('audio.inputUnavailable', 'Live audio status unavailable')
-    : d.live.inputActive ? t('audio.formatNotReported', 'Playing (format not reported)')
-    : t('audio.noInput', 'No audio'),
-    sub: inSub,
-    hint: t('tv.audio.inputHint', 'The TV’s current input reading. TV-app playback and HDMI-input forwarding use different audio paths.') });
-  if (d.live.hdmi) r.push({ label: t('audio.hdmiChannels', 'HDMI channel information'),
-    value: t('audio.channels', '{count} channels', { count: d.live.hdmi.channels }),
-    sub: d.live.hdmi.sampleRate ? (d.live.hdmi.sampleRate / 1000) + ' kHz' : '',
-    hint: t('audio.hdmiMetadataHint', 'Channel metadata reported by the HDMI source. It can remain during a pause and does not confirm playback at the receiver.') });
-  // The output itself is the Sound output setting above; only a live codec adds to it.
-  if (d.live.output) r.push({ label: t('tv.audio.outputFormat', 'Output format'), value: d.live.output,
-    hint: t('tv.audio.outputHint', 'The output codec the audio driver reports now. The receiver’s own incoming-signal display confirms what arrives.') });
-  if (d.live.tvDelayMs) r.push({ label: t('audio.tvDelayLabel', 'TV audio delay'), value: t('audio.ms', '{ms} ms', { ms: d.live.tvDelayMs }),
-    hint: t('tv.audio.tvDelayHint', 'The delay the TV adds to its own sound, AV sync included. The picture’s processing and a receiver’s own delay are not part of it.') });
-  r.push({ label: t('audio.receiverNow', 'Return channel'), value: receiver.link === 'inactive'
-      ? t('audio.linkInactive', 'No active ARC link') : receiver.link === 'unknown' ? receiver.detected ? t('audio.deviceDetected', 'HDMI audio device detected')
-      : t('audio.linkUnknown', 'Link unknown') : receiver.link,
-    sub: [receiver.name, receiver.port ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · '), hint: t('tv.audio.linkHint', 'The negotiated link is separate from the eARC setting. Standard DTS can use ARC; DTS-HD needs eARC. Receiver capability declarations do not prove reception.') });
   if (helper.offered) r.push(head(t('audio.overrideTitle', 'Experimental DTS forwarding')));
   var on = helper.enabled || helper.running === true || helper.needsRestore === true;
   var can = d.writable !== false && !helper.busy && (on ? helper.canDisable : helper.available);
@@ -2720,23 +2819,6 @@ function audioRows(d) {
     cls: on ? 'warn' : 'off', act: can ? 'audioOverride' : null, on: on,
     press: on ? t('tv.audio.disable', 'Press OK to disable the override') : t('tv.audio.enable', 'Press OK, then again, to enable the override'),
     hint: d.writable === false ? t('tv.audio.readOnly', 'TV controls are disabled in the server configuration.') : hint });
-  r.push(head(t('audio.tableCaption', 'Supported formats')));
-  d.tv.formats.forEach(function (f) {
-    r.push({ label: f.name, value: audioDeclaration(f.advertised),
-      sub: t('tv.audio.receiverFormat', 'Receiver: {format}', { format: audioDeclaration(f.receiver) }),
-      hint: t('tv.audio.formatHint', 'The main value is what the TV advertises to an HDMI source; the line below is what the ARC/eARC receiver reports. Unknown stays unknown. DTS:X is not established by a DTS-HD entry.') +
-        (d.tv.input ? ' ' + t('audio.inputDeclaration', 'The TV column describes HDMI {port}.', { port: d.tv.input }) : '') });
-  });
-  r.push(head(t('audio.playbackTitle', 'TV playback declarations')));
-  var declarations = d.tv.playbackDeclarations;
-  var playbackNames = { AC3: 'Dolby Digital', EAC3: 'Dolby Digital Plus', DTSH: 'DTS-HD', DTSE: 'DTS Express', WMAP: 'WMA Pro', WMAL: 'WMA Lossless', OPUS: 'Opus' };
-  if (!declarations || !declarations.length) r.push({ label: t('tv.audio.playback', 'TV playback'), value: unknown,
-    hint: t('audio.playbackUnknown', 'The TV did not expose a playback declaration list.') });
-  else declarations.forEach(function (f) {
-    r.push({ label: playbackNames[f.name] || f.name,
-      value: f.channels ? t('audio.channels', '{count} channels', { count: f.channels }) : unknown,
-      hint: t('tv.audio.playbackHint', 'LG’s media-resource declaration for TV-app playback. A listed decoder or channel count does not establish bitstream pass-through.') });
-  });
   return r;
 }
 
@@ -2857,8 +2939,7 @@ function svcRows(d) {
              press: t('tv.svc.openInStart.press', 'Press OK to open'),
              hint: t('tv.svc.openInStart.hint', 'LG’s factory diagnostic menu for system status, total power-on hours (UTT), error logs, and OLED protections (TPC and GSR). The TV asks for a four-digit PIN — usually 0413, though it varies by model and region.') });
   }
-  if (r.length === 1) r.push({ label: t('tv.svc.notAvailableOnThis', 'Not available on this TV'), value: '' });
-  return r;
+  return r.length > 1 ? r : [];
 }
 
 function updateRows(d) {
@@ -3356,6 +3437,8 @@ function subLines(r) { return r && r.sub ? [].concat(r.sub) : []; }
 function isTall(r) { return subLines(r).length > 1; }
 
 function render() {
+  // Again here, for the language's strings, which can come after the caps.
+  renderConfigNote();
   var box = document.getElementById('rows'), msg = document.getElementById('msg');
   if (!rows.length) {
     renderScreenshotPreview(null);
@@ -3378,9 +3461,12 @@ function render() {
   msg.style.display = 'none';
   box.innerHTML = rows.map(function (r, i) {
     if (r.head) return '<div class="row head"><span class="lbl">' + esc(r.label) + '</span></div>';
-    return '<div class="row' + (i === sel ? ' sel' : '') + (r === adjusting ? ' adj' : '') + (r.act ? ' doable' : '') + (r.cat ? ' cat' : '') + (isTall(r) ? ' tall' : '') + '" onclick="pickRow(' + i + ')">' +
+    return '<div class="row' + (i === sel ? ' sel' : '') + (r === adjusting ? ' adj' : '') + (r.act ? ' doable' : '') + (r.cat ? ' cat' : '') + (isTall(r) ? ' tall' : '') + '"' +
+             (r.disabledChoice ? ' aria-disabled="true"' : '') + ' onclick="pickRow(' + i + ')">' +
              '<span class="lbl">' + labelHtml(r, i) + '</span>' +
-             '<span class="val' + valClass(r) + '">' + (r === adjusting ? adjustHtml(r) : esc(r.value)) +
+             '<span class="val' + valClass(r) + '">' +
+               (r.valueBadge ? '<span class="value-badge">' + esc(r.valueBadge) + '</span> ' : '') +
+               (r === adjusting ? adjustHtml(r) : esc(r.value)) +
                subLines(r).map(function (line) { return '<span class="sub">' + esc(line) + '</span>'; }).join('') + '</span>' +
            '</div>';
   }).join('');
@@ -3487,7 +3573,8 @@ function position() {
 }
 
 function firstSel() {
-  for (var i = 0; i < rows.length; i++) if (!rows[i].head) return i;
+  // Past the way back to System, where there is anything after it.
+  for (var i = 0; i < rows.length; i++) if (!rows[i].head && !(rows[i].act === 'pageClose' && rows.length > 1)) return i;
   return 0;
 }
 function lastSel() {
@@ -3539,13 +3626,16 @@ function pickRow(i) {
 
 function renderTabs() {
   var bar = document.getElementById('tabs');
+  var shown = T().under ? tabIndex(T().under) : tab, at = 0;
   bar.innerHTML = TABS.map(function (section, i) {
-    return '<div class="tab' + (i === tab ? ' on' : '') + '" data-label="' + esc(section.label) + '" onclick="openTab(' + i + ')">' +
+    if (section.under) return '';
+    if (i < shown) at++;
+    return '<div class="tab' + (i === shown ? ' on' : '') + '" data-label="' + esc(section.label) + '" onclick="openTab(' + i + ')">' +
       esc(section.label) + '</div>';
   }).join('');
   // More tabs than fit across the screen: scroll the bar to keep the selected
   // one in view, and fade whichever edge has tabs hidden beyond it.
-  var on = bar.children[tab];
+  var on = bar.children[at];
   var left = on.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
   // In the middle where it can be, clear of the fades: at an edge it would be faded itself.
   bar.scrollLeft = left - (bar.clientWidth - on.offsetWidth) / 2;
@@ -3610,12 +3700,13 @@ function openTab(i, keepSel) {
   stopInstallPoll();
   tab = i;
   sub = null;
+  try { localStorage.setItem(LAST_TAB_KEY, T().under || T().key); } catch (e) {}
   if (!keepSel) sel = 0;
   rows = [];
   renderTabs();
   var cached = data[T().key];
   if (cached) {
-    rows = T().build(cached) || [];
+    rows = buildRows(T(), cached);
     if (!keepSel) sel = firstSel();
   }
   render();
@@ -3624,6 +3715,19 @@ function openTab(i, keepSel) {
   if (T().key === 'privacy') refreshTvCheck();
   if (T().key === 'iptv') iptvFinder.loadLineup(redrawIptv);
   if (T().key === 'update') checkUpdateOnOpen();
+  if (T().key === 'options') noteUpdate();
+}
+
+// Whether a new version is out, for System's Updates row. Reads what the server already knows.
+function noteUpdate() {
+  if (data.update) return;
+  fetch('/api/update', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d || !d.ok) return;
+    data.update = d;
+    if (T().key !== 'options' || sub || adjusting || !data.options) return;
+    rows = buildRows(T(), data.options);
+    render();
+  }).catch(function () {});
 }
 
 function checkUpdateOnOpen() {
@@ -3637,7 +3741,7 @@ function checkUpdateOnOpen() {
     .then(function (res) {
       if (T().key === 'update' && res && res.ok) {
         data.update = res;
-        rows = updateRows(res) || [];
+        rows = buildRows(T(), res);
         render();
       }
     }).catch(function () {});
@@ -3645,6 +3749,7 @@ function checkUpdateOnOpen() {
 
 function switchTab(d) {
   var n = tab + d;
+  while (TABS[n] && TABS[n].under) n += d;
   if (n < 0 || n >= TABS.length) return;
   openTab(n);
 }
@@ -3953,6 +4058,8 @@ function activate() {
       return homeLayout({ haRow: !r.on });
     case 'homeBarClock':
       return homeLayout({ homeBarClock: !r.on });
+    case 'homeBarInputs':
+      return homeLayout({ homeBarInputs: !r.on });
     case 'homeBarHaTile':
       return homeLayout({ haBarInHomeBar: !r.on });
     case 'homeHideUnused':
@@ -3992,6 +4099,10 @@ function activate() {
       var chNow = homeData.layout.channels.filter(function (id) { return id !== r.key; });
       if (!r.on) chNow.push(r.key);
       return homeLayout({ channels: chNow }, r.on ? t('tv.home.ch.removed', 'Removed from Home') : t('tv.home.ch.added', 'Added to Home'));
+    case 'appearanceColour':
+      return homeLayout({ surfaceTone: r.key });
+    case 'appearanceTransparent':
+      return homeLayout({ inputBarTransparent: !r.on });
     case 'homeWallSet':
       r.value = t('home.wall.examplesBusy', 'Downloading…');
       render();
@@ -4109,8 +4220,12 @@ function activate() {
     case 'open':
       return SUBTAB[r.key] === 'home' || SUBTAB[r.key] === 'iptv' ? openList(r.key) : openSub(r.key);
     case 'iptvRowChannels':
-      openTab(TABS.map(function (x) { return x.key; }).indexOf('iptv'));
+      openTab(tabIndex('iptv'));
       return iptvFinder.openMine('home');
+    case 'page':
+      return openTab(tabIndex(r.key));
+    case 'pageClose':
+      return closePage();
     case 'tvBack':
       return backOut();
     case 'tvSection':
@@ -4156,6 +4271,13 @@ function activate() {
       return startAdjust();
     case 'lgValue':
       return send({ action: 'lgSetting', value: { id: r.key, value: r.next } });
+    case 'muteDim':
+      return send({ action: 'muteDim', value: !r.on },
+                  r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
+    case 'pictureApply':
+      return send({ action: 'pictureApply', value: r.key }, t('tv.pic.prof.done', 'Now using {name}', { name: r.label }));
+    case 'pictureUndo':
+      return send({ action: 'pictureUndo' }, t('tv.pic.prof.undone', 'Picture settings put back'));
     case 'pictureReset':
       if (confirmFirst(r, t('tv.pic.reset.again', 'Press OK again to reset this picture mode'))) return;
       return send({ action: 'pictureReset' }, t('tv.pic.reset.done', 'Picture mode reset'));
@@ -4330,7 +4452,7 @@ function startSaverAfterRelease() {
     if (!saverPending) return;
     clearTimeout(saverPending);
     saverPending = null;
-    setTimeout(function () { send({ action: 'screensaver' }); }, 300);
+    setTimeout(function () { send({ action: 'screensaver', value: 'start' }); }, 300);
   }
   saverPending = setTimeout(go, 1000);
   document.addEventListener('keyup', function once() {
@@ -4373,14 +4495,14 @@ document.addEventListener('keydown', function (e) {
     e.preventDefault();
     return;
   }
-  if      (c === 37 || k === 'ArrowLeft')  { if (sub) backOut(); else switchTab(-1); e.preventDefault(); }
-  else if (c === 39 || k === 'ArrowRight') { if (!sub) switchTab(1); e.preventDefault(); }
+  if      (c === 37 || k === 'ArrowLeft')  { if (sub) backOut(); else if (T().under) closePage(); else switchTab(-1); e.preventDefault(); }
+  else if (c === 39 || k === 'ArrowRight') { if (!sub && !T().under) switchTab(1); e.preventDefault(); }
   else if (c === 38 || k === 'ArrowUp')    { move(-1);      e.preventDefault(); }
   else if (c === 40 || k === 'ArrowDown')  { move(1);       e.preventDefault(); }
   else if (c === 402 || c === 33 || k === 'ChannelUp' || k === 'PageUp' || k === 'VK_CHANNEL_UP')     { page(-1); e.preventDefault(); }
   else if (c === 403 || c === 34 || k === 'ChannelDown' || k === 'PageDown' || k === 'VK_CHANNEL_DOWN') { page(1);  e.preventDefault(); }
   else if (c === 13 || k === 'Enter')      { activate();    e.preventDefault(); }
-  else if (c === 461 || k === 'GoBack' || k === 'BrowserBack') { if (sub) backOut(); else leaveApp(); e.preventDefault(); }
+  else if (c === 461 || k === 'GoBack' || k === 'BrowserBack') { if (sub) backOut(); else if (T().under) closePage(); else leaveApp(); e.preventDefault(); }
 });
 
 // The Magic Remote's wheel arrives as a wheel event, not a key, and the page
@@ -4396,15 +4518,20 @@ function onWheel(e) {
 document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', onWheel);
 window.addEventListener('resize', function () { if (rows.length) position(); });
 
-renderTabs();
-var initTab = 0;
-var match = location.search.match(/[?&]tab=([^&]+)/);
-if (match) {
-  var wanted = decodeURIComponent(match[1]).toLowerCase();
-  for (var ti = 0; ti < TABS.length; ti++) {
-    if (TABS[ti].key === wanted) { initTab = ti; break; }
+/* The tab to start on: the one an address names, or else the one used last. The
+   installed app always asks for "system", the first tab when it was made, so
+   that means the last one too. */
+function startTab() {
+  var match = location.search.match(/[?&]tab=([^&]+)/);
+  var wanted = match ? decodeURIComponent(match[1]).toLowerCase() : 'system';
+  if (wanted === 'system') {
+    try { wanted = localStorage.getItem(LAST_TAB_KEY); } catch (e) { wanted = null; }
   }
+  return Math.max(0, tabIndex(wanted));
 }
+
+tab = startTab();
+renderTabs();
 var selMatch = location.search.match(/[?&]sel=([^&]+)/);
 if (selMatch) {
   var pSel = parseInt(selMatch[1], 10);
@@ -4413,7 +4540,7 @@ if (selMatch) {
     initialSel = pSel;
   }
 }
-openTab(initTab, initialSel !== null);
+openTab(tab, initialSel !== null);
 
 /* A section the TV may not have is dropped once its endpoint says so, as the
    browser dashboard hides its tab: a B8 has no Game Optimizer, and an LCD TV
@@ -4422,13 +4549,15 @@ function removeUnavailableTab(section, d) {
   var i = TABS.indexOf(section);
   if (!d || i < 0) return false;
   var unavailable = section.key === 'ambient' ? d.ok === true && !d.piccapCapture && !d.huesyncStreaming
+    : section.key === 'appearance' ? !!d.supported && !d.supported.ok && !d.enabled && !d.restorePending
     : section.key === 'screenshots' ? d.here === false : d.available === false;
   if (!unavailable) return false;
   var cur = T();
   TABS.splice(i, 1);
-  tab = Math.max(0, TABS.indexOf(cur));
+  tab = Math.max(0, cur === section && section.under ? tabIndex(section.under) : TABS.indexOf(cur));
   renderTabs();
   if (cur === section) openTab(tab);
+  else if (T().key === section.under && data[T().key]) { rows = buildRows(T(), data[T().key]); render(); }
   return true;
 }
 
@@ -4438,6 +4567,7 @@ TABS.forEach(function (section) {
     .then(function (r) { return r.json(); })
     .then(function (d) {
       removeUnavailableTab(section, d);
+      if (section.key === 'home') removeUnavailableTab(TABS[tabIndex('appearance')], d);
     })
     .catch(function () {});
 });

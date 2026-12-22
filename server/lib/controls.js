@@ -9,6 +9,7 @@ var execFile = require('child_process').execFile;
 var msg = require('./say').msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
+var muteDim = require('./mutedim');
 var nosignal = require('./nosignal');
 var clock = require('./clock');
 var names = require('./names');
@@ -60,7 +61,19 @@ var RCU_KEYS = {
   back: 412,
   // IR_KEY_MENU (147) less the 8 xkb adds: LG's quick settings, as the
   // remote's Settings button opens them (a C2, webOS 9.2).
-  settings: 139
+  settings: 139,
+  // The rest of the remote, each the xkb code less 8, as they arrive on a C2
+  // (webOS 9.2) and a B8 (4.4). Sent here they pass the key filter, so a key
+  // given another job under Remote keys does that job.
+  channelup: 402,
+  channeldown: 403,
+  red: 398,
+  green: 399,
+  yellow: 400,
+  blue: 401,
+  guide: 362,
+  info: 358,
+  1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 0: 11
 };
 
 // What one Keyboard Text entry may insert into the focused field.
@@ -118,6 +131,8 @@ var inputBar = null;
 var appsModule = null;
 /** @type {typeof import('./lgsettings')} */
 var lgSettings = null;
+/** @type {typeof import('./saved-pictures')} */
+var savedPictures = null;
 /** @type {typeof import('./updater')} */
 var updater = null;
 /** @type {typeof import('./updateask')} */
@@ -1102,6 +1117,20 @@ function doControl(action, value, cb, verifyRouting) {
     case 'pictureReset':
       return lgSettings.resetPicture(cb);
 
+    // The picture on screen kept under a name, brought back by its id, and what that replaced put back.
+    case 'pictureSave':
+      return savedPictures.save(value, cb);
+    case 'pictureApply':
+      return savedPictures.apply(String(value), cb);
+    case 'pictureUndo':
+      return savedPictures.undo(cb);
+    case 'pictureForget':
+      return savedPictures.remove(String(value), cb);
+    // The time of day it is used at: { id, at: 'HH:MM' or '' }.
+    case 'pictureTime':
+      if (!value || typeof value.at !== 'string') return cb({ ok: false, error: 'pictureTime needs an id and a time' });
+      return savedPictures.setTime(String(value.id), value.at, cb);
+
     // The white balance of the picture on screen back to LG's, as LG's own Reset.
     case 'whiteBalanceReset':
       return lgSettings.resetWhiteBalance(cb);
@@ -1306,10 +1335,11 @@ function doControl(action, value, cb, verifyRouting) {
       return cb({ ok: true, pool: screensavers.getRandomPool() });
 
     case 'screensaver':
+      // 'start' never closes one that is showing; anything else starts or closes.
       return screensavers.trigger(function (r) {
         telemetry.clearCache();
         cb(r);
-      });
+      }, value === 'start');
 
     case 'screensaverEntities':
       if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
@@ -1520,6 +1550,17 @@ function doControl(action, value, cb, verifyRouting) {
     // LG's No Signal screen: as LG made it, plain "No Signal", a disconnected cable icon, or Art's pictures.
     case 'plainNoSignal':
       return nosignal.set(value, cb);
+
+    // The picture darkened while the sound is muted.
+    case 'muteDim':
+      var dimOn = value === true || value === 'on' || value === 'true';
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ muteDim: dimOn || undefined }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.muteDim = dimOn;
+        muteDim.apply();
+        cb({ ok: true, on: dimOn });
+      });
 
     // Poweroff after: minutes of screen saver before standby, 0 or blank for off.
     case 'screensaverPowerOff':
@@ -1814,6 +1855,7 @@ function init(opts) {
   if (opts.inputBar) inputBar = opts.inputBar;
   if (opts.apps) appsModule = opts.apps;
   if (opts.lgSettings) lgSettings = opts.lgSettings;
+  if (opts.savedPictures) savedPictures = opts.savedPictures;
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;
   if (opts.inputBanner) inputBanner = opts.inputBanner;

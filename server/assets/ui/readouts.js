@@ -131,6 +131,26 @@ function renderApps(currentAppId) {
     const isCur = currentAppId && (a.id === currentAppId || a.id === ('com.webos.app.' + currentAppId));
     return `<button id="${btnId}" class="${isCur ? 'on' : ''}" title="${esc(a.title)}" onclick="sendCommand('launchApp','${jsq(a.id)}')">${esc(clean)}</button>`;
   }).join('');
+  renderRemoteApps(sorted, currentAppId);
+}
+
+// The apps along the foot of the remote. Drawn again only when the list changes, so the icons are not fetched over and over.
+let remoteAppsHtml = '';
+function renderRemoteApps(sorted, currentAppId) {
+  const row = q('rp-apps');
+  if (!row) return;
+  const html = sorted.map(a => {
+    const name = cleanAppTitle(a.title, a.id);
+    return `<button type="button" class="rp-app" data-app="${esc(a.id)}" title="${esc(a.title)}" onclick="sendCommand('launchApp','${jsq(a.id)}')"><span class="rp-app-ico"><b aria-hidden="true">${esc(name.charAt(0))}</b><img src="${esc(api('/api/apps/icon?id=' + encodeURIComponent(a.id)))}" alt="" loading="lazy" onload="this.previousElementSibling.hidden=true" onerror="this.remove()"></span><span class="rp-app-name">${esc(name)}</span></button>`;
+  }).join('');
+  if (html !== remoteAppsHtml) {
+    row.innerHTML = remoteAppsHtml = html;
+    row.hidden = !sorted.length;
+  }
+  row.querySelectorAll('.rp-app').forEach(b => {
+    b.classList.toggle('on', !!currentAppId && (b.dataset.app === currentAppId || b.dataset.app === 'com.webos.app.' + currentAppId));
+    b.disabled = remoteAsleep();
+  });
 }
 
 const SLOTS = 56;
@@ -331,7 +351,6 @@ async function tick() {
     const ps = d.powerState || {};
     const o = d.oled || {};
     pwStandby = ps.raw === 'Active Standby';
-    if (q('poff')) q('poff').textContent = pwStandby ? t('ctl.powerOn', 'Power on') : t('ctl.powerOff', 'Power off');
     const isComp = (o.comp_status === 'Running');
     const isStandby = !isComp && (ps.systemOn === false || ps.raw === 'Standby' || ps.raw === 'Active Standby');
     const isScreenOff = !isComp && !isStandby && ps.screenOn === false;

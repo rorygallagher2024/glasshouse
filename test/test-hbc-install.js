@@ -170,8 +170,8 @@ function firstInstall(done) {
     var ok = !!(res && res.ok && res.action === 'installed');
     check(ok, 'first install completes with a stale settings file in the package' + because(ok, how));
     var cfg = JSON.parse(read(path.join(t.d, 'config.json')) || '{}');
-    check(cfg.host === '127.0.0.1' && !cfg.sonos, 'first install starts TV-only with fresh settings');
-    check(there(path.join(t.d, '.setup-pending')), 'first install still asks the owner to set up access');
+    check(cfg.host === undefined && !cfg.sonos, 'first install starts with web dashboard open and fresh settings');
+    check(there(path.join(t.d, '.setup-pending')), 'first install still marks first-run setup pending');
     check(there(stale), 'the installer leaves the source package alone');
     done();
   });

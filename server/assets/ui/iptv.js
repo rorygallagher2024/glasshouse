@@ -188,7 +188,7 @@ async function iptvPlayChannel(pl, key) {
     showErr(e.message);
     try {
       const lu = await homeGet('/api/iptv/lineup');
-      if (lu && lu.ok) { homeTvLineup = lu; renderIptvWatchChips(); }
+      if (lu && lu.ok) { homeTvLineup = iptvNameTuner(lu); renderIptvWatchChips(); }
     } catch (e2) {}
   } finally {
     iptvPlayingId = null;
@@ -214,7 +214,7 @@ function scheduleIptvHealthPoll() {
     try {
       const [h, lu] = await Promise.all([homeGet('/api/iptv/health'), homeGet('/api/iptv/lineup')]);
       if (homeTv && h && h.health) homeTv.health = h.health;
-      if (lu && lu.ok) homeTvLineup = lu;
+      if (lu && lu.ok) homeTvLineup = iptvNameTuner(lu);
       if (homeTv && homeTv.health && homeTv.health.running) {
         renderIptvWatchChips();
         renderIptvWatchGrid();
@@ -319,6 +319,85 @@ function renderIptvWatchChips() {
     <span${c.raw ? ' translate="no"' : ''}>${esc(c.label)}</span><span class="chip-n num">${esc(c.count.toLocaleString())}</span></button>`).join('');
 }
 
+// What is on a channel, for its card, or else the group under its name (sub), with the card's height class.
+function iptvCardProgramme(c, now, sub) {
+  const g = homeTvGuide[c.id];
+  const progNow = g && g[0] && g[0].end > now ? g[0] : null;
+  const progNext = g && g[1] ? g[1] : (g && g[0] && g[0].start > now ? g[0] : null);
+  const pct = progNow && progNow.end > progNow.start
+    ? Math.max(0, Math.min(100, Math.round(((now - progNow.start) / (progNow.end - progNow.start)) * 100)))
+    : 0;
+  const progHtml = progNow
+    ? `<div class="iptv-ch-now"><span class="iptv-ch-prog" translate="no">${esc(progNow.title)}</span><span class="iptv-ch-time num">${esc(iptvProgTime(progNow.start))}&ndash;${esc(iptvProgTime(progNow.end))}</span></div>
+       <div class="iptv-ch-bar"><i style="width:${pct}%"></i></div>
+       ${progNext ? `<div class="iptv-ch-next"><span class="iptv-ch-next-lbl">${esc(t('home.tv.watchNext', 'Next'))}</span> <span translate="no">${esc(progNext.title)}</span></div>` : ''}`
+    : progNext
+    ? `<div class="iptv-ch-next"><span class="iptv-ch-next-lbl">${esc(t('home.tv.watchNext', 'Next'))} ${esc(iptvProgTime(progNext.start))}</span> <span translate="no">${esc(progNext.title)}</span></div>`
+    : sub
+    ? `<div class="iptv-ch-sub" translate="no">${esc(sub)}</div>`
+    : '';
+  // Only a programme fills the card's height; a name, or a name and its group, keeps it short.
+  const fill = !progHtml ? ' bare' : (progNow || progNext) ? '' : ' slim';
+  return { html: progHtml, fill };
+}
+
+// Where the lineup mixes the TV's own channels with others, each says so by its name, but not under a filter that is them alone.
+function iptvTagsTuner() {
+  const lu = homeTvLineup;
+  if (!lu || !lu.channels.some(c => !c.tuner)) return false;
+  const own = (lu.sections || []).find(s => s.tuner);
+  return !own || iptvWatchFilter !== 'sec:' + own.id;
+}
+
+/*
+ * What is on the TV's own channels, read from the TV for the cards shown and
+ * a few at a time, as it reads its listings slowly. Each card takes its
+ * programme in place, so the one in focus keeps the focus.
+ */
+const IPTV_TV_NOW_STEP = 24;
+let iptvTvNow = {};
+let iptvTvNowAsked = {};
+let iptvTvNowTimer = null;
+let iptvTvNowRun = 0;
+
+function iptvTvNowQueue() {
+  clearTimeout(iptvTvNowTimer);
+  iptvTvNowTimer = setTimeout(iptvTvNowRead, 150);
+}
+
+async function iptvTvNowRead() {
+  const run = ++iptvTvNowRun, t = Date.now();
+  const due = iptvFilteredChannels().slice(0, iptvWatchLimit).filter(c => {
+    const g = homeTvGuide[c.id];
+    return c.tuner && !(g && g[0] && g[0].end > t) && !(t - iptvTvNowAsked[c.id] < 60000);
+  });
+  while (due.length) {
+    const part = due.splice(0, IPTV_TV_NOW_STEP);
+    let r = null;
+    try { r = await homeGet('/api/iptv/guide?tv=' + part.map(c => encodeURIComponent(c.key)).join(',')); } catch (e) {}
+    if (!r || !r.guide || run !== iptvTvNowRun || activeTab !== 'iptv') return;
+    part.forEach(c => { iptvTvNowAsked[c.id] = t; });
+    Object.assign(iptvTvNow, r.guide);
+    Object.assign(homeTvGuide, r.guide);
+    iptvTvNowPaint(part.filter(c => r.guide[c.id]));
+  }
+}
+
+function iptvTvNowPaint(channels) {
+  const box = q('iptv-watch-results');
+  if (!box) return;
+  const cards = {}, now = Date.now();
+  box.querySelectorAll('.iptv-ch-card[data-id]').forEach(el => { cards[el.dataset.id] = el; });
+  channels.forEach(c => {
+    const el = cards[c.id];
+    if (!el) return;
+    const { html, fill } = iptvCardProgramme(c, now, '');
+    el.querySelector('.iptv-ch-body').innerHTML = html;
+    el.classList.toggle('bare', fill === ' bare');
+    el.classList.remove('slim');
+  });
+}
+
 function renderIptvWatchGrid() {
   const box = q('iptv-watch-results');
   if (!box || !homeTvLineup) return;
@@ -337,18 +416,13 @@ function renderIptvWatchGrid() {
     box.innerHTML = `<div class="iptv-watch-empty">${esc(t('home.tv.watchEmpty', 'No matching channels or programmes.'))}</div>`;
     return;
   }
+  const tagTuner = iptvTagsTuner();
   const cards = shown.map(c => {
-    const g = homeTvGuide[c.id];
-    const progNow = g && g[0] && g[0].end > now ? g[0] : null;
-    const progNext = g && g[1] ? g[1] : (g && g[0] && g[0].start > now ? g[0] : null);
-    const pct = progNow && progNow.end > progNow.start
-      ? Math.max(0, Math.min(100, Math.round(((now - progNow.start) / (progNow.end - progNow.start)) * 100)))
-      : 0;
     const isPlaying = activeId === c.id;
     const isOpening = iptvPlayingId === c.id;
     const disabled = !usable || !!c.missing || !!c.unplayable || !!iptvPlayingId;
     // A radio station's format and bitrate as tags beside its name, as in Manage channels.
-    const nameHtml = typeof tvmNameHtml === 'function' ? tvmNameHtml(c.name, c.radio && typeof tvmSoundTags === 'function' ? { tags: tvmSoundTags(c) } : undefined) : `<span translate="no">${esc(c.name)}</span>`;
+    const nameHtml = typeof tvmNameHtml === 'function' ? tvmNameHtml(c.name, { tags: (c.radio && typeof tvmSoundTags === 'function' ? tvmSoundTags(c) : []).concat(tagTuner && c.tuner ? [c.group] : []) }) : `<span translate="no">${esc(c.name)}</span>`;
     const logoHtml = showLogos && c.logo
       ? `<span class="iptv-ch-logo"><img src="${esc(api(c.logo))}" alt="" loading="lazy" onerror="this.parentNode.hidden=true"></span>` : '';
     const stateHtml = isOpening
@@ -358,18 +432,8 @@ function renderIptvWatchGrid() {
       : c.locked
       ? `<span class="iptv-ch-st lock" title="${esc(t('home.tv.pinTitle', 'PIN lock'))}">PIN</span>`
       : `<span class="iptv-ch-play" aria-hidden="true">&#9654;</span>`;
-    const progHtml = progNow
-      ? `<div class="iptv-ch-now"><span class="iptv-ch-prog" translate="no">${esc(progNow.title)}</span><span class="iptv-ch-time num">${esc(iptvProgTime(progNow.start))}&ndash;${esc(iptvProgTime(progNow.end))}</span></div>
-         <div class="iptv-ch-bar"><i style="width:${pct}%"></i></div>
-         ${progNext ? `<div class="iptv-ch-next"><span class="iptv-ch-next-lbl">${esc(t('home.tv.watchNext', 'Next'))}</span> <span translate="no">${esc(progNext.title)}</span></div>` : ''}`
-      : progNext
-      ? `<div class="iptv-ch-next"><span class="iptv-ch-next-lbl">${esc(t('home.tv.watchNext', 'Next'))} ${esc(iptvProgTime(progNext.start))}</span> <span translate="no">${esc(progNext.title)}</span></div>`
-      : showGroup && (c.group || secNames[c.sid])
-      ? `<div class="iptv-ch-sub" translate="no">${esc(c.group || secNames[c.sid])}</div>`
-      : '';
-    // Only a programme fills the card's height; a name, or a name and its group, keeps it short.
-    const fill = !progHtml ? ' bare' : (progNow || progNext) ? '' : ' slim';
-    return `<button type="button" class="iptv-ch-card${fill}${isPlaying ? ' playing' : ''}${isOpening ? ' opening' : ''}${standby ? ' standby' : ''}" ${disabled ? 'disabled' : ''} onclick="iptvPlayChannel('${jsq(c.pl)}', '${jsq(c.key)}')">
+    const { html: progHtml, fill } = iptvCardProgramme(c, now, showGroup && !(tagTuner && c.tuner) && (c.group || secNames[c.sid]));
+    return `<button type="button" class="iptv-ch-card${fill}${isPlaying ? ' playing' : ''}${isOpening ? ' opening' : ''}${standby ? ' standby' : ''}" data-id="${esc(c.id)}" ${disabled ? 'disabled' : ''} onclick="iptvPlayChannel('${jsq(c.pl)}', '${jsq(c.key)}')">
       <div class="iptv-ch-head">
         ${c.number ? `<span class="iptv-ch-num num">${esc(c.number)}</span>` : ''}
         ${logoHtml}
@@ -386,12 +450,14 @@ function renderIptvWatchGrid() {
       </div>`
     : '';
   box.innerHTML = `<div class="iptv-watch-grid">${cards}</div>${moreHtml}`;
+  iptvTvNowQueue();
 }
 
 function iptvWatchSectionHtml() {
   if (!homeTvLineup || !homeTvLineup.channels || !homeTvLineup.channels.length) return '';
   return `<div class="iptv-watch" data-iptv-sub="watch">
     <div class="pv-note" id="iptv-standby-note" ${iptvTvStandby() ? '' : 'hidden'}>${esc(t('home.tv.watchStandby', 'The TV is in standby. Switch it on to watch a channel.'))}</div>
+    ${homeTvLineup.cut ? `<div class="pv-note warn" role="status">${esc(t('home.tv.lineupCutNote', 'The lineup is full ({n} channels). Extra groups are not on the TV until you remove others in Choose channels.', { n: (homeTvLineup.max || 4000).toLocaleString() }))}</div>` : ''}
     <div class="iptv-watch-bar">
       <div class="chips iptv-chips" id="iptv-watch-chips" role="group"></div>
       <div class="iptv-search-wrap">
@@ -411,7 +477,7 @@ function scheduleIptvGuideRefresh() {
     if (activeTab !== 'iptv') return;
     try {
       const [g, st] = await Promise.all([homeGet('/api/iptv/guide'), homeGet('/api/iptv/playlists')]);
-      if (g && g.guide) homeTvGuide = g.guide;
+      if (g && g.guide) homeTvGuide = Object.assign({}, iptvTvNow, g.guide);
       if (st && homeTv) homeTv.nowPlaying = st.nowPlaying || null;
       renderIptvWatchGrid();
     } catch (e) {}
@@ -465,16 +531,15 @@ function renderIptvOpenBtn() {
 }
 
 async function loadIptvTab() {
-  if (!homeLayout || iptvAvailable === null) {
-    try {
-      const st = await homeGet('/api/home');
-      if (st) {
-        if (st.layout) homeLayout = st.layout;
-        setHomeAvailable(st);
-        if (!iptvAvailable && activeTab === 'iptv') return showTab('control');
-      }
-    } catch (e) {}
-  }
+  // The launcher can change while another dashboard has this tab closed.
+  try {
+    const st = await homeGet('/api/home');
+    if (st) {
+      if (st.layout) homeLayout = st.layout;
+      setHomeAvailable(st);
+      if (!iptvAvailable && activeTab === 'iptv') return showTab('control');
+    }
+  } catch (e) {}
   await homeTvLoad();
   renderHomeTv();
   renderIptvLogos();
@@ -487,6 +552,24 @@ function renderIptvLogos() {
   const on = !homeLayout || homeLayout.showTvLogos !== false;
   updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
   btn.disabled = !iptvWritable();
+  const row = q('home-tv-logo-colours-row'), cb = q('home-tv-logo-colours');
+  if (row) row.hidden = !on;
+  if (cb) {
+    const colours = !!(homeLayout && homeLayout.tvLogoColours);
+    updateToggle(cb, { cls: colours ? 'good' : 'idle', label: colours ? t('common.on', 'On') : t('common.off', 'Off'), on: colours });
+    cb.disabled = !iptvWritable();
+  }
+}
+
+async function homeTvLogoColours() {
+  if (!iptvWritable()) return;
+  const next = !(homeLayout && homeLayout.tvLogoColours);
+  try {
+    const r = await homePost('/api/home/layout', { tvLogoColours: next });
+    if (r && r.layout) homeLayout = r.layout;
+    else if (homeLayout) homeLayout.tvLogoColours = next;
+  } catch (e) { showErr(e.message); }
+  renderIptvLogos();
 }
 
 async function homeShowTvLogos() {
@@ -520,7 +603,8 @@ async function homeToggleGuideOverlay() {
 function renderIptvRadioScreen() {
   const sel = q('home-radio-screen');
   if (!sel) return;
-  sel.value = (homeLayout && homeLayout.radioScreen) || 'glow';
+  const raw = (homeLayout && homeLayout.radioScreen) || 'nowPlaying';
+  sel.value = raw === 'glow' ? 'nowPlaying' : raw;
   sel.disabled = !iptvWritable();
 }
 
@@ -542,8 +626,9 @@ async function homeTvLoad() {
   try { homeTvPin = await homePost('/api/iptv/pin', { action: 'status' }); } catch (e) { homeTvPin = null; }
   try {
     const [lu, rem, rec, gd] = await Promise.all([homeGet('/api/iptv/lineup'), homeGet('/api/iptv/reminders'), homeGet('/api/iptv/recordings'), homeGet('/api/iptv/guide').catch(() => null)]);
-    homeTvLineup = { channels: lu.channels || [], sections: lu.sections || [], favourites: lu.favourites || [], lists: lu.lists || [] };
-    homeTvGuide = (gd && gd.guide) || {};
+    iptvNameTuner(lu);
+    homeTvLineup = { channels: lu.channels || [], sections: lu.sections || [], favourites: lu.favourites || [], lists: lu.lists || [], cut: !!lu.cut, max: lu.max || 4000 };
+    homeTvGuide = Object.assign({}, iptvTvNow, gd && gd.guide);
     homeTvOwn = { lists: lu.lists || [], reminders: rem.reminders || [], recordings: rec.recordings || [], series: rec.series || [], margins: rec.margins || null,
       names: Object.fromEntries((lu.channels || []).map(c => [c.id, c.name])) };
   } catch (e) { homeTvOwn = null; homeTvLineup = null; homeTvGuide = {}; }
@@ -609,7 +694,45 @@ function homeTvLogosHtml() {
     <div class="prot-main"><div class="prot-title">${esc(t('home.showTvLogos', 'Channel logos'))}</div>
       <div class="prot-desc">${esc(t('home.showTvLogosDescName', 'On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.'))}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="home-show-tv-logos" ${iptvWritable() ? '' : 'disabled'} onclick="homeShowTvLogos()">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>
+  <div class="prot-row" id="home-tv-logo-colours-row"${on ? '' : ' hidden'}>
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tvLogoColours', 'Logos in their own colours'))}</div>
+      <div class="prot-desc">${esc(t('home.tvLogoColoursDesc', 'Off draws each logo in one light colour, so they match. On keeps their own colours. A dark logo stays light either way, as it would not show on black.'))}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${homeLayout && homeLayout.tvLogoColours ? 'good' : 'idle'}" id="home-tv-logo-colours" ${iptvWritable() ? '' : 'disabled'} onclick="homeTvLogoColours()">${esc(homeLayout && homeLayout.tvLogoColours ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
   </div>`;
+}
+
+function iptvPlaybackChoices() {
+  if (!homeLayout) return '';
+  const follow = homeLayout.guideHome ? [['home', t('home.tv.followHome', 'Follow Glasshouse Home')]] : [];
+  function row(field, label, options) {
+    const id = 'iptv-' + field;
+    const choices = field === 'guidePreview' ? follow.concat(options) : options;
+    return `<div class="prot-row iptv-guide-choice">
+      <div class="prot-main"><div class="prot-title"><label for="${id}">${esc(label)}</label></div></div>
+      <div class="prot-status"><select id="${id}" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="saveIptvPlaybackChoice('${field}', this)">
+        ${choices.map(([value, name]) => `<option value="${value}" ${homeLayout[field] === value ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+      </select></div>
+    </div>`;
+  }
+  return row('guideView', t('home.tv.guideView', 'Guide layout'), [
+    ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
+  ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
+    ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
+  ]) + row('playbackBanner', t('home.tv.playbackBanner', 'Playback banner'), [
+    ['standard', t('home.tv.bannerStandard', 'Standard')], ['black', t('home.tv.bannerBlack', 'Black')]
+  ]);
+}
+
+async function saveIptvPlaybackChoice(field, select) {
+  if (!iptvWritable() || !homeLayout) return;
+  select.disabled = true;
+  try {
+    const r = await homePost('/api/home/layout', { [field]: select.value });
+    homeLayout = r.layout;
+  } catch (e) { showErr(e.message); }
+  select.value = homeLayout[field];
+  select.disabled = !iptvWritable();
 }
 
 function homeGuideOverlayHtml() {
@@ -620,13 +743,120 @@ function homeGuideOverlayHtml() {
   </div>`;
 }
 
+let iptvGuideTabsOpen = false;
+
+function iptvGuideTabsAvailable() {
+  const chans = (homeTvLineup && homeTvLineup.channels || []).filter(c => !c.unplayable);
+  if (!chans.length) return [];
+  const base = [{ key: '~all', label: t('home.tv.guideAll', 'All'), count: chans.length }];
+  const favCount = chans.filter(c => c.fav).length;
+  if (favCount > 0 && favCount < chans.length) base.push({ key: '*', label: t('tv.iptv.onHome', 'On Home'), count: favCount });
+  const radioCount = chans.filter(c => c.radio).length;
+  if (radioCount > 0 && radioCount < chans.length) base.push({ key: '~radio', label: t('home.tvm.bandRadio', 'Radio'), count: radioCount });
+  const ownKeys = new Set();
+  (homeTvLineup.lists || []).forEach(l => {
+    const ids = new Set(l.ids || []);
+    const n = chans.filter(c => ids.has(c.id)).length;
+    if (!n) return;
+    ownKeys.add(l.id);
+    base.push({ key: l.id, label: l.name, count: n, custom: true });
+  });
+  const bySec = {};
+  (homeTvLineup.sections || []).forEach(s => { bySec[s.id] = s; });
+  const seen = new Set(base.map(x => x.key));
+  chans.forEach(c => {
+    const key = c.sid || c.group || '';
+    const sec = bySec[key];
+    if (!key || seen.has(key) || (sec && sec.kind !== 'group' && !sec.name)) return;
+    seen.add(key);
+    const label = sec ? (sec.name || sec.group || key) : key;
+    const count = chans.filter(x => (x.sid || x.group || '') === key).length;
+    base.push({ key, label, count, custom: true });
+  });
+  if (base.length === 2 && !ownKeys.has(base[1].key) && base[1].count === chans.length) base.pop();
+  if (homeTvOwn && homeTvOwn.recordings && homeTvOwn.recordings.length) base.push({ key: 'R', label: t('home.tv.recordings', 'Recordings'), count: homeTvOwn.recordings.length });
+  if (base.length <= 1) return [];
+
+  const order = (homeLayout && homeLayout.guideTabOrder) || [];
+  const hidden = new Set((homeLayout && homeLayout.guideTabHidden) || []);
+  const byKey = {};
+  base.forEach(x => { byKey[x.key] = x; });
+  const ordered = [];
+  order.forEach(k => { if (byKey[k] && !ordered.includes(byKey[k])) ordered.push(byKey[k]); });
+  base.forEach(x => { if (!ordered.includes(x)) ordered.push(x); });
+  const anyVisible = ordered.some(x => !hidden.has(x.key));
+  return ordered.map(x => ({ ...x, hidden: anyVisible && hidden.has(x.key) }));
+}
+
+function homeGuideTabsHtml() {
+  const tabs = iptvGuideTabsAvailable();
+  if (!tabs.length) return '';
+  const usable = iptvWritable();
+  const visibleCount = tabs.filter(x => !x.hidden).length;
+  const firstShown = tabs.find(x => !x.hidden) || tabs[0];
+  const customised = !!((homeLayout && homeLayout.guideTabOrder && homeLayout.guideTabOrder.length) ||
+    (homeLayout && homeLayout.guideTabHidden && homeLayout.guideTabHidden.length));
+  const rows = tabs.map((tab, i) => `<div class="iptv-gtab-row${tab.hidden ? ' is-hidden' : ''}">
+    <div class="iptv-gtab-name"><span${tab.custom ? ' translate="no"' : ''}>${esc(tab.label)}</span><b>${tab.count}</b></div>
+    <div class="iptv-gtab-acts">
+      <button type="button" class="pill idle home-move" ${usable && i > 0 ? '' : 'disabled'} onclick="iptvMoveGuideTab('${jsq(tab.key)}', -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
+      <button type="button" class="pill idle home-move" ${usable && i < tabs.length - 1 ? '' : 'disabled'} onclick="iptvMoveGuideTab('${jsq(tab.key)}', 1)" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
+      <button type="button" class="pill pill-toggle ${tab.hidden ? 'idle' : 'good'}" ${usable && (tab.hidden || visibleCount > 1) ? '' : 'disabled'} onclick="iptvToggleGuideTab('${jsq(tab.key)}')">${esc(tab.hidden ? t('home.hidden', 'Hidden') : t('home.shown', 'Shown'))}</button>
+    </div>
+  </div>`).join('');
+  return `<details class="iptv-gtab-fold" id="iptv-guide-tabs-fold"${iptvGuideTabsOpen ? ' open' : ''} ontoggle="iptvGuideTabsOpen = this.open">
+    <summary>
+      <div class="prot-main">
+        <div class="prot-title">${esc(t('home.tv.guideTabs', 'Guide filters'))}</div>
+        <div class="prot-desc">${esc(t('home.tv.guideTabsDesc', 'Starts on {name}. Reorder or hide the filter tabs at the top of the TV guide.', { name: firstShown.label }))}</div>
+      </div>
+    </summary>
+    <div class="iptv-gtab-list">${rows}</div>
+    ${customised ? `<div class="iptv-gtab-foot"><button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="iptvResetGuideTabs()">${esc(t('home.tv.guideTabsReset', 'Reset to default'))}</button></div>` : ''}
+  </details>`;
+}
+
+async function iptvSaveGuideTabs(patch) {
+  if (!iptvWritable() || !homeLayout) return;
+  try {
+    const r = await homePost('/api/home/layout', patch);
+    if (r && r.layout) homeLayout = r.layout;
+  } catch (e) { showErr(e.message); }
+  renderHomeTv();
+}
+
+function iptvMoveGuideTab(key, delta) {
+  const tabs = iptvGuideTabsAvailable();
+  const keys = tabs.map(x => x.key);
+  const i = keys.indexOf(key), j = i + delta;
+  if (i < 0 || j < 0 || j >= keys.length) return;
+  [keys[i], keys[j]] = [keys[j], keys[i]];
+  iptvSaveGuideTabs({ guideTabOrder: keys });
+}
+
+function iptvToggleGuideTab(key) {
+  const tabs = iptvGuideTabsAvailable();
+  const hidden = new Set(tabs.filter(x => x.hidden).map(x => x.key));
+  if (hidden.has(key)) hidden.delete(key);
+  else {
+    if (tabs.length - hidden.size <= 1) return;
+    hidden.add(key);
+  }
+  iptvSaveGuideTabs({ guideTabHidden: [...hidden] });
+}
+
+function iptvResetGuideTabs() {
+  iptvSaveGuideTabs({ guideTabOrder: [], guideTabHidden: [] });
+}
+
 function homeTvRadioScreenHtml() {
-  const cur = (homeLayout && homeLayout.radioScreen) || 'glow';
+  const rawCur = (homeLayout && homeLayout.radioScreen) || 'nowPlaying';
+  const cur = rawCur === 'glow' ? 'nowPlaying' : rawCur;
   return `<div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioScreen', 'Radio screen'))}</div>
-      <div class="prot-desc">${esc(t('home.tv.radioScreenDesc', 'What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark.'))}</div></div>
+      <div class="prot-desc">${esc(t('home.tv.radioScreenDesc', 'What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.'))}</div></div>
     <div class="prot-status"><select class="pill-sel" id="home-radio-screen" aria-label="${esc(t('home.tv.radioScreen', 'Radio screen'))}" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetRadioScreen(this.value)">
-      <option value="glow"${cur === 'glow' ? ' selected' : ''}>${esc(t('home.tv.radioScreenGlow', 'Glow and logo'))}</option>
+      <option value="nowPlaying"${cur === 'nowPlaying' ? ' selected' : ''}>${esc(t('home.tv.radioScreenNowPlaying', 'Now playing (clock and radio)'))}</option>
       <option value="logo"${cur === 'logo' ? ' selected' : ''}>${esc(t('home.tv.radioScreenLogo', 'Logo only'))}</option>
       <option value="text"${cur === 'text' ? ' selected' : ''}>${esc(t('home.tv.radioScreenText', 'Station name'))}</option>
       <option value="black"${cur === 'black' ? ' selected' : ''}>${esc(t('home.tv.radioScreenBlack', 'Black screen'))}</option>
@@ -647,6 +877,32 @@ function iptvAppRowHtml() {
   </div>`;
 }
 
+// The Glasshouse IPTV app's own settings, only with it on the TV.
+function iptvAppSettingRowsHtml() {
+  if (!iptvApp || !iptvApp.installed) return '';
+  const row = (id, key, title, desc) => {
+    const on = !!(homeLayout && homeLayout[key]);
+    return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(title)}</div>
+      <div class="prot-desc">${esc(desc)}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="${id}" ${iptvWritable() && homeLayout ? '' : 'disabled'} onclick="iptvToggleLayout('${key}')">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>`;
+  };
+  return row('iptv-open-last', 'iptvOpenLast', t('home.tv.openLast', 'Open on the last channel'),
+    t('home.tv.openLastDesc', 'The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.')) +
+    row('iptv-back-previous', 'iptvBackPrevious', t('home.tv.backPrevious', 'Back goes to the previous channel'),
+      t('home.tv.backPreviousDesc', 'In the Glasshouse IPTV app, Back switches between the last two channels, and goes from the guide to the channel you last watched. Press Home to leave the app.'));
+}
+
+async function iptvToggleLayout(key) {
+  if (!iptvWritable() || !homeLayout) return;
+  try {
+    const r = await homePost('/api/home/layout', { [key]: !homeLayout[key] });
+    if (r && r.layout) homeLayout = r.layout;
+  } catch (e) { showErr(e.message); }
+  renderHomeTv();
+}
+
 function renderHomeTv() {
   const box = q('home-tv');
   if (!box) return;
@@ -654,16 +910,20 @@ function renderHomeTv() {
   const usable = iptvWritable();
   const pls = homeTv.playlists || [];
   const hasAny = pls.length > 0;
-  const hasReady = pls.some(p => p.ready);
-  const totalLive = pls.reduce((sum, p) => sum + (typeof p.channels === 'number' ? p.channels : 0), 0);
+  // The TV's own channels, found by its tuner (lib/iptv-tuner), are a source like a playlist, with a switch.
+  const tunerCount = homeTv.tuner && homeTv.tuner.on ? homeTv.tuner.channels || 0 : 0;
+  const hasSource = hasAny || tunerCount > 0;
+  const hasReady = tunerCount > 0 || pls.some(p => p.ready);
+  const sourceCount = pls.length + (tunerCount ? 1 : 0);
+  const totalLive = pls.reduce((sum, p) => sum + (typeof p.channels === 'number' ? p.channels : 0), tunerCount);
   const lineupCount = homeTv.lineup || 0;
   const starredCount = homeTv.selected || 0;
   const canOpen = !!(homeTv.canOpen && hasReady);
 
   let heroHtml = '';
-  if (!hasAny) {
+  if (!hasSource) {
     heroHtml = `<div class="iptv-hero iptv-hero-empty">
-      <div class="iptv-hero-title">${esc(t('tab.iptv', 'IPTV & Radio'))}</div>
+      <div class="iptv-hero-title">${esc(t('tab.iptv', 'TV & Radio'))}</div>
       <div class="iptv-hero-desc">${esc(t('home.tv.intro2', 'Live TV channels from the internet or a satellite tuner, on the TV with Glasshouse.'))}</div>
       <ul class="iptv-gets">
         <li>${esc(t('home.tv.getRow', 'A row of your channels on Glasshouse Home'))}</li>
@@ -720,7 +980,7 @@ function renderHomeTv() {
     heroHtml = `<div class="iptv-hero">
       <div class="iptv-hero-top">
         <div class="iptv-hero-info">
-          <div class="iptv-hero-title">${esc(t('tab.iptv', 'IPTV & Radio'))}</div>
+          <div class="iptv-hero-title">${esc(t('tab.iptv', 'TV & Radio'))}</div>
           <div class="iptv-hero-desc">${esc(heroDesc)}</div>
         </div>
         <div class="iptv-hero-acts">
@@ -729,7 +989,7 @@ function renderHomeTv() {
         </div>
       </div>
       <div class="iptv-stats">
-        <div class="iptv-stat"><span class="iptv-stat-v num">${esc(pls.length.toLocaleString())}</span><span class="iptv-stat-k">${esc(pls.length === 1 ? t('home.tv.statSourceOne', 'Source') : t('home.tv.statSources', 'Sources'))}</span></div>
+        <div class="iptv-stat"><span class="iptv-stat-v num">${esc(sourceCount.toLocaleString())}</span><span class="iptv-stat-k">${esc(sourceCount === 1 ? t('home.tv.statSourceOne', 'Source') : t('home.tv.statSources', 'Sources'))}</span></div>
         <div class="iptv-stat"><span class="iptv-stat-v num">${esc(totalLive.toLocaleString())}</span><span class="iptv-stat-k">${esc(t('home.tv.statLive', 'Live channels'))}</span></div>
         <div class="iptv-stat"><span class="iptv-stat-v num">${esc(shownLineup.toLocaleString())}</span><span class="iptv-stat-k">${esc(t('home.tv.statLineup', 'In lineup'))}</span></div>
         <div class="iptv-stat"><span class="iptv-stat-v num">${esc(starredCount.toLocaleString())}</span><span class="iptv-stat-k">${esc(t('home.tv.statStarred', 'On Home'))}</span></div>
@@ -765,17 +1025,18 @@ function renderHomeTv() {
     : homeTv.waiting === 'playing' ? t('home.tv.waitPlaying', 'Refreshes wait while IPTV plays.')
     : homeTv.waiting === 'memory' ? homeTvWaitMemory() : '';
 
-  const sourcesSec = (hasAny || homeTvForm) ? `<div class="tab-grp iptv-sec">
+  const tunerRow = homeTvTunerHtml();
+  const sourcesSec = (hasSource || homeTvForm || tunerRow) ? `<div class="tab-grp iptv-sec">
     <div class="iptv-sec-head">
       <div class="pv-sec">${esc(t('home.tv.secSources', 'Sources'))}</div>
-      ${homeTvForm ? '' : `<div class="iptv-sec-acts">
+      ${homeTvForm || !hasSource ? '' : `<div class="iptv-sec-acts">
         <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('m3u')">${esc(t('home.tv.addM3u', 'Add an M3U link'))}</button>
         <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('xtream')">${esc(t('home.tv.addXtream', 'Add an Xtream login'))}</button>
         <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('tuner')">${esc(t('home.tv.addTuner', 'Add a tuner'))}</button>
         <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('radiobrowser')">${esc(t('home.tv.addRadio', 'Add internet radio'))}</button>
       </div>`}
     </div>
-    ${sourceCards ? `<div class="iptv-sources">${sourceCards}</div>` : ''}
+    ${sourceCards || tunerRow ? `<div class="iptv-sources">${tunerRow}${sourceCards}</div>` : ''}
     ${waiting ? `<div class="pv-note">${esc(waiting)}</div>` : ''}
     ${homeTvForm ? homeTvFormHtml() : ''}
   </div>` : '';
@@ -786,14 +1047,14 @@ function renderHomeTv() {
   const homeOffNote = hasReady && homeTv.canOpen === false
     ? `<div class="pv-note">${esc(t('home.tv.openNeedsHome', 'Glasshouse Home is switched off on this TV. Switch it on in the Home tab to open the IPTV guide from here or with the Guide button.'))} <a href="?tab=home" onclick="event.preventDefault(); showTab('home');">${esc(t('ha.bar.homeLink', 'Home tab'))}</a></div>`
     : '';
-  const openingRows = guideRow + appRow;
+  const openingRows = guideRow + appRow + iptvAppSettingRowsHtml();
   const openingSec = (openingRows || homeOffNote) ? `<div class="tab-grp iptv-sec">
-    <div class="pv-sec">${esc(t('home.tv.secOpening', 'Opening IPTV'))}</div>
+    <div class="pv-sec">${esc(t('home.tv.secGuideOpen', 'Opening the guide'))}</div>
     ${openingRows ? `<div class="prot-table">${openingRows}</div>` : ''}
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeGuideOverlayHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (iptvPlaybackChoices() + homeGuideOverlayHtml() + homeGuideTabsHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>
@@ -809,7 +1070,7 @@ function renderHomeTv() {
   const hasLineup = !!(homeTvLineup && homeTvLineup.channels && homeTvLineup.channels.length);
   const hasTv = hasLineup && iptvHasTv();
   const hasRadio = hasLineup && iptvHasRadio();
-  const subnavHtml = hasLineup ? `<div class="subtabs iptv-subnav" id="iptv-subnav" role="tablist" aria-label="${esc(t('tab.iptv', 'IPTV & Radio'))}">
+  const subnavHtml = hasLineup ? `<div class="subtabs iptv-subnav" id="iptv-subnav" role="tablist" aria-label="${esc(t('tab.iptv', 'TV & Radio'))}">
     ${hasTv ? `<button type="button" class="subtab" role="tab" aria-selected="false" data-iptv-view="watch" onclick="setIptvSubView('watch')">${esc(t('home.tv.subWatch', 'Watch'))}</button>` : ''}
     ${hasRadio ? `<button type="button" class="subtab" role="tab" aria-selected="false" data-iptv-view="radio" onclick="setIptvSubView('radio')">${esc(t('home.tvm.bandRadio', 'Radio'))}</button>` : ''}
     <button type="button" class="subtab" role="tab" aria-selected="false" data-iptv-view="settings" onclick="setIptvSubView('settings')">${esc(t('home.tv.subSettings', 'Settings'))}</button>
@@ -865,9 +1126,9 @@ function homeTvZoneHtml() {
   const opt = (v, label, on) => `<option value="${v}"${on ? ' selected' : ''}>${esc(label)}</option>`;
   return `<div class="prot-row">
     <div class="prot-main"><div class="prot-title"><label for="home-tv-zone">${esc(t('home.tv.zoneTitle', 'Time zone for sport start times'))}</label></div>
-      <div class="prot-desc">${esc(t('home.tv.zoneDesc2', 'Sport channels often have the start time in their name. This is the time zone those times are in, for Glasshouse Home\u2019s Sport now row. A zone written in the name, such as CET or ET, is always used.'))}</div></div>
+      <div class="prot-desc">${esc(t('home.tv.zoneDesc2', 'Sport channels often have the start time in their name. This is the time zone those times are in, for Glasshouse Home’s Sport now row. A zone written in the name, such as CET or ET, is always used.'))}</div></div>
     <div class="prot-status"><select id="home-tv-zone" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeTvSetZone(this.value)">
-      ${opt('tv', t('home.tv.zoneTv', 'The TV\u2019s own time'), typeof now !== 'number')}${SPORT_ZONES.map(z => opt(z, sportZoneName(z), now === z)).join('')}
+      ${opt('tv', t('home.tv.zoneTv', 'The TV’s own time'), typeof now !== 'number')}${SPORT_ZONES.map(z => opt(z, sportZoneName(z), now === z)).join('')}
     </select></div></div>`;
 }
 async function homeTvSetZone(value) {
@@ -924,7 +1185,7 @@ function homeTvOwnHtml() {
       o.reminders.map((r, i) => line(`${span(r.start, r.end)}  ${r.title}${o.names[r.id] ? ', ' + o.names[r.id] : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('reminder', ${i})`)))) +
     section(t('home.tv.recordings', 'Recordings'), t('home.tv.own.recordingsDesc', 'On the USB stick in the TV, in the folder Glasshouse recordings. Removing one deletes its file.'),
       o.recordings.map(r => line(`${span(r.start, r.end)}  ${r.title}, ${r.channel}: ${state(r)}${r.bytes ? ', ' + size(r.bytes) : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('recording', '${jsq(r.rid)}')`)))) +
-    section(t('home.tv.own.series', 'Series to record'), t('home.tv.own.seriesDesc', 'Every episode of each is recorded as the guide lists it, set from the guide\u2019s menu on Glasshouse Home. Removing one takes off its recordings still to come; those made stay.'),
+    section(t('home.tv.own.series', 'Series to record'), t('home.tv.own.seriesDesc', 'Every episode of each is recorded as the guide lists it, set from the guide’s menu on Glasshouse Home. Removing one takes off its recordings still to come; those made stay.'),
       o.series.map(x => line(`${x.title}, ${x.channel}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('series', '${jsq(x.sid)}')`)))) +
     (o.margins ? homeTvMarginsHtml(o.margins, usable) : '');
 }
@@ -986,6 +1247,59 @@ async function homeTvClearPin() {
     if (e.message === 'forbidden') showErr(t('home.tv.pinClearHere', 'The PIN can only be cleared from a phone or computer on the same network as the TV, not on the TV or through an SSH tunnel to it.'));
     else showErr(t('home.tv.pinClearFailed', 'The PIN wasn’t cleared.') + ' ' + e.message);
   }
+  await homeTvLoad();
+  renderHomeTv();
+}
+
+// Where one of the TV's own channels comes from (lib/iptv-tuner), as the guide on the TV names it.
+function iptvTunerName(src) {
+  return src === 'satellite' ? t('home.tv.fromSatellite', 'Satellite') : src === 'aerial' ? t('home.tv.fromAerial', 'Aerial')
+    : src === 'cable' ? t('home.tv.fromCable', 'Cable') : t('home.tv.fromTv', 'Live TV');
+}
+// The lineup's tuner channels and their section with that name, in place of the server's words.
+function iptvNameTuner(lu) {
+  (lu.channels || []).forEach(c => { if (c.tuner) c.group = iptvTunerName(c.tuner); });
+  (lu.sections || []).forEach(s => { if (s.tuner) s.group = iptvTunerName(s.tuner); });
+  return lu;
+}
+
+// The TV's own channels in the guide, on or off. Left out on a TV with none, unless it is off here.
+let iptvTunerBusy = false;
+function homeTvTunerHtml() {
+  const u = homeTv && homeTv.tuner;
+  if (!u || !u.supported || (u.on && !u.channels)) return '';
+  return `<div class="iptv-source-card" id="iptv-tuner-row">
+    <div class="iptv-source-main">
+      <div class="iptv-source-head">
+        <span class="iptv-dot ${u.on ? 'ok' : ''}" aria-hidden="true"></span>
+        <span class="iptv-source-name">${esc(t('home.tv.tunerTitle', 'This TV’s own channels'))}</span>
+        ${u.on ? `<span class="iptv-kind-badge">${esc(iptvTunerName(u.source))}</span>` : ''}
+      </div>
+      <div class="iptv-source-meta">${esc(u.on ? t('home.tv.channels', '{n} channels', { n: u.channels.toLocaleString() }) + ' · ' : '')}${esc(t('home.tv.tunerDesc', 'Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels.'))}</div>
+    </div>
+    <div class="iptv-source-acts"><button type="button" class="pill pill-toggle ${u.on ? 'good' : 'idle'}" id="iptv-tuner" aria-label="${esc(t('home.tv.tunerTitle', 'This TV’s own channels'))}" aria-pressed="${u.on}" ${iptvWritable() && !iptvTunerBusy ? '' : 'disabled'} onclick="homeTvSetTuner(${u.on ? 'false' : 'true'})">${esc(u.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+    ${homeTvTunerWhereHtml(u)}
+  </div>`;
+}
+// Where OK opens them. Left out on a TV whose channels only LG's Live TV can show (lib/iptv-tuner, lg).
+function homeTvTunerWhereHtml(u) {
+  if (!u.on || !u.here) return '';
+  return `<div class="iptv-source-opt" id="iptv-tuner-where-row">
+    <div class="iptv-source-main"><label class="iptv-source-name" for="iptv-tuner-where">${esc(t('home.tv.tunerWhere', 'Open TV channels in'))}</label>
+      <div class="iptv-source-meta">${esc(t('home.tv.tunerWhereDesc', 'Glasshouse plays them in the same player as your other channels, with a preview in the guide. LG’s Live TV has subtitles, the red button and your picture settings for TV channels.'))}</div></div>
+    <select id="iptv-tuner-where" class="pill-sel" ${iptvWritable() && !iptvTunerBusy ? '' : 'disabled'} onchange="homeTvSetTunerWhere(this.value === 'here')">
+      <option value="lg"${u.playsHere ? '' : ' selected'}>${esc(t('home.tv.tunerWhereLg', 'LG’s Live TV'))}</option><option value="here"${u.playsHere ? ' selected' : ''}>Glasshouse</option>
+    </select>
+  </div>`;
+}
+function homeTvSetTuner(on) { return homeTvPostTuner({ on }); }
+function homeTvSetTunerWhere(playsHere) { return homeTvPostTuner({ playsHere }); }
+async function homeTvPostTuner(body) {
+  if (iptvTunerBusy) return;
+  iptvTunerBusy = true;
+  renderHomeTv();
+  try { await homePost('/api/iptv/tuner', body); } catch (e) { showErr(e.message); }
+  iptvTunerBusy = false;
   await homeTvLoad();
   renderHomeTv();
 }
@@ -1213,7 +1527,7 @@ function homeGuideKeyHtml() {
     <div class="prot-main"><div class="prot-title"><label for="home-guide-key">${esc(t('home.tv.guideKey', 'The remote’s Guide button'))}</label></div>
       <div class="prot-desc">${esc(now === 'other'
         ? t('home.tv.guideKeyOther', 'Set on the Remote tab to open {name}.', { name: g.key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') })
-        : t('home.tv.guideKeyDesc', 'LG’s guide lists the aerial and satellite channels; Glasshouse IPTV guide lists the IPTV channels added here. Info on the IPTV row opens it either way.'))}</div>
+        : t('home.tv.guideKeyDesc', 'LG’s guide lists the TV’s own channels. Glasshouse’s lists those and the channels you add here. Info on Home’s IPTV row opens it either way.'))}</div>
       ${g.patch ? `<div class="prot-desc">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}</div>
     <div class="prot-status"><select id="home-guide-key" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetGuideKey(this.value)">
       ${opt('lg', t('home.tv.guideKeyLg', 'LG’s TV guide'))}${opt('home', t('home.tv.guideKeyHome', 'Glasshouse IPTV guide'))}${now === 'other' ? opt('other', g.key.opens || t('home.tv.guideKeyOtherShort', 'Something else')) : ''}

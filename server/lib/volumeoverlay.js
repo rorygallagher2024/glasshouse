@@ -13,9 +13,10 @@
  * LG's own volume bar would show over it, without the level over ARC, so the
  * configd value com.webos.surfacemanager.volumeOSD is set false while the
  * sound goes out over ARC with the setting on, and true again when either
- * ends. It is hidden only once the sound system has reported a level: an LG
- * SC9S soundbar on a C2 (webOS 11.2) sent none, and with LG's bar hidden no
- * bar showed at all (#2251). A file beside the config marks it hidden, so a server that was killed,
+ * ends. It is hidden, and a level drawn, only once the sound system has
+ * reported one and the TV has logged sending it a volume key: with an LG SC9S
+ * soundbar on a C2 (webOS 11.2) the TV logs no keys and the soundbar reports
+ * only some presses, so LG's bar is left to show alone (#2251, #2296). A file beside the config marks it hidden, so a server that was killed,
  * or the restore before uninstalling, puts LG's bar back.
  *
  * Strict ES5: runs on node 0.12.
@@ -45,9 +46,11 @@ var lunaFn = null;
 var installFn = null;      // (action, cb): the input bar app's install script
 var stateDir = null;
 var onFn = function () { return true; };
+var blueGreyFn = function () { return false; }; // the Appearance tab's colour
 var setTimer = setTimeout;
 var active = false;        // the sound goes out over ARC with the setting on
-var heard = false;         // the sound system has reported a level since then, and LG's bar is hidden
+var keySeenFn = function () { return true; }; // volume keys are known to reach the sound system (lib/speakerbar.js)
+var heard = false;         // a level has come since then with keys logged, and LG's bar is hidden
 var installed = false;
 var installing = false;
 var installTries = 0;
@@ -150,6 +153,8 @@ function following(on) {
   console.log('volumeoverlay: ' + (on ? 'following the sound system over ARC' : 'LG\'s volume bar back'));
   heard = false;
   if (on) {
+    // Left hidden by a server that was killed: back until it is hidden afresh.
+    showLgBar();
     installTries = 0;
     busyTries = 0;
     ensureApp();
@@ -159,6 +164,13 @@ function following(on) {
     timer = null;
     showLgBar();
   }
+}
+
+// The sound system stopped answering: LG's bar is back until it does again.
+function lost() {
+  if (!heard) return;
+  heard = false;
+  if (lunaFn) showLgBar();
 }
 
 // A key the bar's window took, by its DOM key code, sent on to what is under it. cb({ ok }).
@@ -176,6 +188,9 @@ function passKey(domCode, cb) {
 function show(level, muted, cb) {
   cb = cb || function () {};
   if (!active || !lunaFn || !onFn() || !(level >= 0)) return cb({ ok: false });
+  // LG's bar is showing until then: a second one beside it, for the few presses
+  // the sound system reports, only came and went (#2296).
+  if (!heard && !keySeenFn()) return cb({ ok: false });
   if (!heard) {
     heard = true;
     console.log('volumeoverlay: the sound system reports its level; LG\'s volume bar hidden');
@@ -183,6 +198,7 @@ function show(level, muted, cb) {
   }
   var params = { glasshouse: 'osd', what: 'volume', level: level, style: 'vertical' };
   if (muted) params.muted = true;
+  if (blueGreyFn()) params.blueGrey = true;
   // Tried even before the app is known to be there, as it usually is from before;
   // a launch it refuses has it put on the TV.
   lunaFn('com.webos.applicationManager/launch', { id: APP, params: params }, function (r) {
@@ -197,7 +213,8 @@ function show(level, muted, cb) {
 /*
  * opts.luna (call), opts.installApp(action, cb) the input bar app's install
  * script, opts.stateDir where the marker is kept, opts.on() whether the TV is
- * on, opts.setTimeout for the tests.
+ * on, opts.keySeen() whether the TV logs the volume keys it sends the sound
+ * system, opts.blueGrey() whether the bars are blue-grey, opts.setTimeout for the tests.
  */
 function init(opts) {
   opts = opts || {};
@@ -207,6 +224,8 @@ function init(opts) {
   installFn = opts.installApp || null;
   stateDir = opts.stateDir || null;
   onFn = typeof opts.on === 'function' ? opts.on : function () { return true; };
+  keySeenFn = typeof opts.keySeen === 'function' ? opts.keySeen : function () { return true; };
+  blueGreyFn = typeof opts.blueGrey === 'function' ? opts.blueGrey : function () { return false; };
   setTimer = opts.setTimeout || setTimeout;
   active = false;
   heard = false;
@@ -220,6 +239,7 @@ module.exports = {
   init: init,
   following: following,
   show: show,
+  lost: lost,
   passKey: passKey,
   showLgBar: showLgBar,
   isActive: function () { return active; },

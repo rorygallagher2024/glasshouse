@@ -374,4 +374,58 @@ G.setOrder('app', 'netflix', function (err) { got = { err: err }; });
 assert.ok(/array/.test(got.err.message));
 console.log('  ✓ Glasshouse.setHidden and setOrder write to the shared Home layout');
 
+
+/*
+ * Where Home is an app of its own (webOS 2 to 6), a page loaded ahead and not shown yet stays, however long another
+ * app is in front. The server loads one again as soon as it closes, so one
+ * that closed itself was loaded again every two minutes.
+ */
+(function () {
+  function behind(launchParams, then) {
+    var now = 0, closed = 0, on = {}, waiting = [];
+    var box = {
+      document: {
+        hidden: false, visibilityState: 'visible',
+        hasFocus: function () { return false; },
+        addEventListener: function (name, fn) { (on[name] = on[name] || []).push(fn); }
+      },
+      location: { replace: function () {}, reload: function () {} },
+      PalmSystem: { launchParams: launchParams },
+      XMLHttpRequest: FakeXHR,
+      Date: function () { this.getTime = function () { return now; }; },
+      setTimeout: function (fn) { waiting.push(fn); return waiting.length; },
+      clearTimeout: function (id) { if (id) waiting[id - 1] = null; },
+      close: function () { closed++; }
+    };
+    box.window = box;
+    routes['POST /api/home/beat'] = { body: { ok: true, covered: true, standalone: true, enabled: true } };
+    vm.runInNewContext(src, box);
+    function minutes(n) {
+      for (var end = now + n * 60000; now < end;) {
+        now += 5000;
+        var due = waiting; waiting = [];
+        due.forEach(function (fn) { if (fn) fn(); });
+      }
+    }
+    then({ minutes: minutes, closed: function () { return closed; },
+      fire: function (name, detail) { (on[name] || []).forEach(function (fn) { fn({ detail: detail }); }); } });
+  }
+  behind('{}', function (p) {
+    p.minutes(3);
+    assert.ok(p.closed() > 0, 'one that was opened closes two minutes behind another app');
+  });
+  behind('{"preload":true}', function (p) {
+    p.minutes(30);
+    assert.strictEqual(p.closed(), 0, 'one loaded ahead stays');
+    p.fire('webOSRelaunch', { preload: true });
+    p.minutes(5);
+    assert.strictEqual(p.closed(), 0, 'being loaded ahead again is not being opened');
+    p.fire('webOSRelaunch', {});
+    p.minutes(1);
+    assert.strictEqual(p.closed(), 0, 'the two minutes start once it has been opened');
+    p.minutes(2);
+    assert.ok(p.closed() > 0, 'opened, it closes as any other');
+  });
+  console.log('  ✓ a page loaded ahead stays until it has been shown');
+})();
 console.log('test-home-kit.js: all passed');

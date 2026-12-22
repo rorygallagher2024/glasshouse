@@ -274,10 +274,9 @@ async function loadLocalCheck(change) {
       if (!resp.ok) throw Error('HTTP '+resp.status);
       st=await resp.json();
       if(id!==localCheckRequest) return;
-      const dnsOnly=st.supported===false && st.dnsOnly===true;
-      box.hidden=st.supported===false && !dnsOnly;
-      q('local-check-dns-only').hidden=!dnsOnly;
-      ['local-check-modes','local-check-row','local-check-details'].forEach(id=>{ const el=q(id); if(el) el.hidden=dnsOnly; });
+      box.hidden=st.supported===false;
+      q('local-check-dns-only').hidden=st.dnsOnly!==true;
+      ['local-check-modes','local-check-row','local-check-details'].forEach(id=>{ const el=q(id); if(el) el.hidden=st.supported===false; });
       if(st.supported===false) return;
       q('local-check-custom').hidden=st.customSupported===false;
     } finally {clearTimeout(timeout);}

@@ -153,11 +153,11 @@ chmod +x "$D/tvwebctl" 2>/dev/null
 # else on the TV may be able to change its code.
 chmod -R go-w "$D" 2>/dev/null
 
-# A first install starts closed - answering only on the TV itself - and asks
-# the owner through the setup screens whether to open it to the network. One
-# that already has a config, from deploy.sh or before, keeps it as it is.
+# A first install opens the web dashboard on the local network right away
+# (default host "::") and marks first-run setup pending on the TV. One that
+# already has a config, from deploy.sh or before, keeps it as it is.
 if [ -z "$have" ] && [ ! -f "$D/config.json" ]; then
-  printf '{\n  "host": "127.0.0.1"\n}\n' > "$D/config.json"
+  printf '{}\n' > "$D/config.json"
   : > "$D/.setup-pending"
 fi
 chmod 600 "$D/config.json" 2>/dev/null

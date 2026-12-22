@@ -78,6 +78,12 @@ var SWITCH_TIMEOUT_MS = 150000;
 var CLOSE_LOOKS = 16;
 // After a switch, before the new one is asked for in place of one closed for it.
 var SHOW_AGAIN_MS = 3000;
+var showAgainTimer = null;
+// Those waiting on a start already asked of the TV, and since when. A start
+// takes about 4 s at most; past this, its answer is not coming.
+var STARTING_MS = 15000;
+var starting = null;
+var startingSince = 0;
 // screenmanager may not be up yet when the server starts at boot.
 var VIDEO_MODE_TRIES = 6;
 var videoModeRetryMs = 10000;
@@ -742,6 +748,8 @@ function validateFolder(dir, name) {
 function catalog() { return scanSavers().list; }
 
 var BUILTIN_PREVIEW_DIR = path.join(__dirname, '..', 'assets', 'screensaver-previews');
+// Built-in previews are WebP: the web dashboard shows them, never the TV's QML.
+var BUILTIN_PREVIEW_EXT = '.webp';
 var PREVIEW_EXTS = [
   { name: 'preview.jpg', mime: 'image/jpeg' },
   { name: 'preview.jpeg', mime: 'image/jpeg' },
@@ -766,14 +774,14 @@ function findLocalPreview(dir) {
 function previewFile(id) {
   if (typeof id !== 'string' || !id) return null;
   if (id === 'random' || id === 'stock') {
-    var special = path.join(BUILTIN_PREVIEW_DIR, id + '.jpg');
-    return fs.existsSync(special) ? { file: special, mime: 'image/jpeg' } : null;
+    var special = path.join(BUILTIN_PREVIEW_DIR, id + BUILTIN_PREVIEW_EXT);
+    return fs.existsSync(special) ? { file: special, mime: 'image/webp' } : null;
   }
   var e = saverById(id);
   if (!e) return null;
   if (e.builtin) {
-    var builtinPath = path.join(BUILTIN_PREVIEW_DIR, e.id + '.jpg');
-    return fs.existsSync(builtinPath) ? { file: builtinPath, mime: 'image/jpeg' } : null;
+    var builtinPath = path.join(BUILTIN_PREVIEW_DIR, e.id + BUILTIN_PREVIEW_EXT);
+    return fs.existsSync(builtinPath) ? { file: builtinPath, mime: 'image/webp' } : null;
   }
   return findLocalPreview(e.dir);
 }
@@ -781,8 +789,8 @@ function previewFile(id) {
 function previewUrlForEntry(e) {
   if (!e || !e.id) return undefined;
   if (e.builtin || e.id === 'stock' || e.id === 'random') {
-    return fs.existsSync(path.join(BUILTIN_PREVIEW_DIR, e.id + '.jpg'))
-      ? '/assets/screensaver-previews/' + e.id + '.jpg'
+    return fs.existsSync(path.join(BUILTIN_PREVIEW_DIR, e.id + BUILTIN_PREVIEW_EXT))
+      ? '/assets/screensaver-previews/' + e.id + BUILTIN_PREVIEW_EXT
       : undefined;
   }
   if (findLocalPreview(e.dir)) {
@@ -1044,6 +1052,7 @@ function init(opts) {
   closeCallbacks = [];
   stopFrontWatch();
   frontPollMs = opts.frontPollMs !== undefined ? opts.frontPollMs : FRONT_POLL_MS;
+  launchSettleMs = opts.launchSettleMs !== undefined ? opts.launchSettleMs : LAUNCH_SETTLE_MS;
   randomConfigFile = (opts && opts.randomConfigFile) ? opts.randomConfigFile : RANDOM_CONFIG_FILE;
   wasInScreenSaver = false;
   saverStartedAt = 0;
@@ -2026,10 +2035,13 @@ function switchTo(saver, mode, level, choice, cb) {
       r.switching = switching();
       cb(r);
       if (r.ok && wasShowing && mode !== 'stock') {
-        setTimeout(function () {
+        clearTimeout(showAgainTimer);
+        showAgainTimer = setTimeout(function () {
+          showAgainTimer = null;
+          if (previewSession) return;
           trigger(function (t) {
             if (!t.ok) console.log('screensaver: could not show the new one again: ' + (t.error || 'refused'));
-          });
+          }, true);
         }, SHOW_AGAIN_MS);
       }
     });
@@ -2236,6 +2248,23 @@ function screensaverRunning(cb) {
 }
 
 /*
+ * sam answers a launch before it lists the app as running: on a G3 (webOS
+ * 10.3) a look at its list 14 ms after the Video screen saver was launched
+ * again directly did not have it, so it was taken as closed, and the remote
+ * then no longer closed it (and the next start was asked of tvpower over it,
+ * which left tvpower in "Screen Saver Ready" until a restart). For this long
+ * after a launch, an answer that it is not running is not believed.
+ */
+var LAUNCH_SETTLE_MS = 5000;
+var launchSettleMs = LAUNCH_SETTLE_MS;
+var launchedAt = 0;
+
+// The screen saver launched directly has closed: not running, and launched long enough ago to be listed.
+function launchedGone(running) {
+  return running === false && Date.now() - launchedAt >= launchSettleMs;
+}
+
+/*
  * Whether a screen saver started by launching its app is showing, as last
  * seen. Answers at once, for the stats, and checks sam behind it so it clears
  * a poll after the screen saver closes, whether by the remote or the dashboard.
@@ -2244,7 +2273,7 @@ function launchedShowing() {
   if (launchedDirectly && lunaFn) {
     var generation = launchGeneration;
     screensaverRunning(function (running) {
-      if (running === false && generation === launchGeneration) setLaunched(false);
+      if (launchedGone(running) && generation === launchGeneration) setLaunched(false);
     });
   }
   return launchedDirectly;
@@ -2328,6 +2357,7 @@ function setLaunched(on) {
   }
   if (launchedDirectly === on) return;
   launchedDirectly = on;
+  if (on) launchedAt = Date.now();
   launchGeneration++;
   watchKeysFn(on || !!(previewSession && previewSession.shown));
   if (on) startFrontWatch();
@@ -2458,12 +2488,21 @@ function readyLingers(pw) {
   return !!(pw && pw.processing === 'Screen Saver Ready' && !power.isScreenSaver(power.mapState(pw.state)));
 }
 
-function trigger(cb) {
+/*
+ * Starts the screen saver, or closes the one showing. With startOnly, one
+ * showing is left alone: a switch shows its new one a few seconds later, and
+ * a start pressed in between was closed by it, or closed it.
+ */
+function trigger(cb, startOnly) {
   if (!lunaFn) return cb({ ok: false, error: 'luna bus not available' });
   // Asking tvpower for a screen saver while sam is down can park it at
   // "Screen Saver Ready" until a reboot.
   if (switching()) return cb({ ok: false, error: SWITCHING_ERROR });
   if (previewSession) return closePreview(cb);
+  // Asked for now, so not again when the switch's own start is due.
+  clearTimeout(showAgainTimer);
+  showAgainTimer = null;
+  if (starting && Date.now() - startingSince < STARTING_MS) return starting.push(cb);
   lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (first) {
     if (!readyLingers(first)) return withPower(first);
     // tvpower passes through it for a moment on the way to a screen saver.
@@ -2478,6 +2517,7 @@ function trigger(cb) {
   function withPower(pw) {
     var isSS = power.isScreenSaver(power.mapState(pw && pw.state));
     if (isSS) {
+      if (startOnly) return cb({ ok: true });
       if (!injectKeyFn || !keyBackVal) {
         return cb({ ok: false, error: 'key injection not available' });
       }
@@ -2488,10 +2528,11 @@ function trigger(cb) {
     if (launchedDirectly) {
       return screensaverRunning(function (running) {
         // Closed already: start one. No answer is not closed.
-        if (running === false) {
+        if (launchedGone(running)) {
           setLaunched(false);
-          return trigger(cb);
+          return trigger(cb, startOnly);
         }
+        if (startOnly) return cb({ ok: true });
         closeLaunched(function (r) {
           cb(r && r.returnValue ? { ok: true } : {
             ok: false,
@@ -2506,6 +2547,17 @@ function trigger(cb) {
     if (minErr) return cb({ ok: false, error: minErr });
     if (saverMissingHa(activeSaver)) return cb({ ok: false, error: NEEDS_HA_ERROR });
 
+    // Another start may have come in while tvpower answered this one.
+    if (starting && Date.now() - startingSince < STARTING_MS) return starting.push(cb);
+    var waiting = starting = [cb];
+    startingSince = Date.now();
+    start(function (r) {
+      if (starting === waiting) starting = null;
+      waiting.forEach(function (fn) { fn(r); });
+    });
+  }
+
+  function start(cb) {
     lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
       var fgId = (fg && fg.appId) ? inputKeyFn(fg.appId) : '';
       if (names.isHdmiKey(fgId) || fgId === 'livetv') {
@@ -2651,7 +2703,8 @@ function preview(saverId, cb) {
     env.QML2_IMPORT_PATH = env.QML2_IMPORT_PATH || '/usr/lib/qt5/qml';
     var proc;
     try {
-      proc = spawn(qmlRunnerBin, ['--main', mainQml], { stdio: 'ignore', env: env });
+      var run = require('./children').withoutInherited(qmlRunnerBin, ['--main', mainQml]);
+      proc = spawn(run.cmd, run.args, { stdio: 'ignore', env: env });
     } catch (e) {
       return fail(msg('srv.saver.previewLaunchFailed', 'The TV could not open the screen saver preview.'));
     }

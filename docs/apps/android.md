@@ -20,7 +20,7 @@ Install [Glasshouse from Google Play](https://play.google.com/store/apps/details
 
 TVs can be added to the app in three ways:
 
-* **Scan a QR code**: Scan the QR code shown under the **Settings** tab in the TV app or on the web dashboard. This automatically imports the TV's address and access token. Scanning a TV that is already saved updates its token.
+* **Scan a QR code**: Scan the QR code shown under **System → Settings** in the TV app or on the web dashboard. This automatically imports the TV's address and access token. Scanning a TV that is already saved updates its token.
 * **Network discovery**: Tap **Find TVs on this network** to discover Glasshouse TVs automatically using SSDP and local subnet scanning.
 * **Manual address**: Enter the TV's IP address or hostname directly. The default port `8080` is used if none is specified.
 
@@ -39,7 +39,7 @@ A **Quick Settings tile** turns one TV on and off: the one chosen with **Use for
 The dashboard's remote, opened from a TV's card or from **Remote** at the top of its dashboard, works as it does in a browser, with four things only the app can do:
 
 * **The phone's volume keys** step the TV's volume while the remote is showing, and from version 0.9.0 on the dashboard's Control tab too: one step a press, and about six a second while held. Otherwise they are the phone's own.
-* **Pull-to-refresh** is off while the remote is showing, so a drag down the touchpad moves the cursor rather than reloading the page.
+* **Pull-to-refresh** is off while the remote is showing, and on the dashboard's Control tab while its Touchpad or Motion is up, so a drag down the touchpad moves the cursor rather than reloading the page.
 * **A short buzz** on each press.
 * **Motion**, beside Touchpad: hold the pad and point the phone to move the cursor, as a Magic Remote does. See [the remote](../dashboard/control.md#the-remote-on-its-own).
 

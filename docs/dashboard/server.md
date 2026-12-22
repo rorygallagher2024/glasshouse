@@ -4,17 +4,17 @@ The **Server** tab, `/?tab=server`, holds Glasshouse's own settings in two sub-t
 
 ## General
 
-![General: the version, memory and uptime, Check now and the update switches beside the release notes, then This TV, Viewing and privacy, and Backup](../screenshots/server.png)
+![General: the version, memory and uptime, Check now and the update switches beside the release notes, then This TV, Viewing and privacy, Backup and About Glasshouse](../screenshots/server.png)
 
-*The version and updates beside the release notes, then the TV's name and app, watch time and screen glow, and backups.*
+*The version and updates beside the release notes, then the TV's name and app, watch time and screen glow, backups, and About Glasshouse.*
 
 ### Glasshouse
 
 Shows the installed version, the server's memory and how long it has been running, and whether a newer release is out. **Check now** looks straight away, and **Install** appears when there is something to install. **Release notes** beside it give a short summary of each release, with a link to its full notes: while an update is out, each release since the installed one, marked **New**, then the installed release, marked **Installed**, and the two before it. They come with each update check, so they stay whether or not there is an update. Package installs close the Glasshouse app and keep no rollback copy. For installs made with `deploy.sh`, **Roll back**, under the version, puts back the version installed before, after asking first. [Updating](../managing.md#updating) covers installs from before the tab existed.
 
-Under the version, **Check for updates daily** looks once a day on its own, and lets Home Assistant offer the update.
+Under **Updates**, **Check for updates daily** looks once a day on its own, and lets Home Assistant offer the update.
 
-**Ask on the TV**, with the daily check on, puts a release it finds to whoever switches the TV on, with the [question dialog](../HOME-ASSISTANT.md#8-ask-a-question-on-the-tv) drawn as a card with Glasshouse's mark in the bottom right corner, which fades in and out: the release's summary, **Update now**, which installs it as **Install** does, and **Later**, which has the focus, so an OK pressed for something else installs nothing. It asks about 20 seconds after the TV wakes from standby, never while something is being watched, over a screen saver or over a question from Home Assistant, which it waits for. Unanswered, the question goes after a minute and comes back after the next wake; answered, that release is not asked about again, and the next release is asked about anew. After **Update now** the card stays up and follows the update a step at a time, with a bar: checking the release, downloading it, installing the files and restarting Glasshouse, then says the new version is installed and closes. A failed update says why on the card and in a notice; **Back** closes the card and leaves the update to finish. It needs controls on, and is off by default.
+**Ask on the TV**, shown with the daily check on, puts a release it finds to whoever switches the TV on, with the [question dialog](../HOME-ASSISTANT.md#8-ask-a-question-on-the-tv) drawn as a card with Glasshouse's mark in the bottom right corner, which fades in and out: the release's summary, **Update now**, which installs it as **Install** does, and **Later**, which has the focus, so an OK pressed for something else installs nothing. It asks about 20 seconds after the TV wakes from standby, never while something is being watched, over a screen saver or over a question from Home Assistant, which it waits for. Unanswered, the question goes after a minute and comes back after the next wake; answered, that release is not asked about again, and the next release is asked about anew. After **Update now** the card stays up and follows the update a step at a time, with a bar: checking the release, downloading it, installing the files and restarting Glasshouse, then says the new version is installed and closes. A failed update says why on the card and in a notice; **Back** closes the card and leaves the update to finish. It needs controls on, and is off by default.
 
 **Update pop-up** shows a pop-up in the browser it is switched on in when a newer release is out, over whichever tab is open, with the release's one-line summary. **Update** installs it the way **Install** does, with its progress in the pop-up, and **Dismiss** leaves it until the next release. It is off by default and kept per browser. Where controls are off, the pop-up only says it is out.
 
@@ -40,26 +40,41 @@ Under the version, **Check for updates daily** looks once a day on its own, and 
 | LG Logo Display, Quick Start+, Always-on and its nightly hours, Always Ready, Wake on LAN, Auto device detection, opening Home at power on, the standby light, the 12-hour clock | OLED care, the service menu lock and the logo light, which suit one panel or model |
 | Ad blocking and your own hosts list, Limit ad tracking, and live content recognition when it is off | Live content recognition when it is on, and LG's other agreements: switching them on agrees to LG's terms, so that is done on the TV |
 | Background services switched off, Network device scans (which a set-top box controlled by the Magic Remote needs on), saved web pages (a restore adds those missing), remote keys (with which remotes the Remote tab is for) with their Brightness step, Level bar style and Show the sound system's volume, and Quick Access | Hidden system apps, which restart LG's app manager to apply, and blocking LG's TV updates, to choose on each TV |
-| The screen saver and how long before the TV switches off | LG's On and Off Timers |
+| The screen saver and how long before the TV switches off, and Dim the picture while muted | LG's On and Off Timers |
 | [Add-on](addons.md) settings, for the add-ons the TV has | Add-ons themselves, which are installed from the catalog |
 | — | Hue Sync app settings, which belong to Hue Sync, and Hue Sync/PicCap streaming actions |
 | Glasshouse Home's layout | Whether Glasshouse Home is on, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
-| Logging, the log server, the time server, watch time and daily backups being on, screen glow being allowed, the browser saved web pages open in, Prometheus, the daily update check, Ask on the TV and the screenshot storage target | Who can reach the dashboard (port, host, token, controls), MQTT, Home Assistant API, per-screen-saver entity, colour and random pool choices, the TV's name, the experimental switches, the screenshot opt-in, and watch time itself |
+| Logging, the log server, the time server, watch time and daily backups being on, screen glow being allowed, the browser saved web pages open in, Prometheus, the daily update check, Ask on the TV and the screenshot storage target, and the controls chosen for Glasshouse Settings | Who can reach the dashboard (port, host, token, controls), MQTT, Home Assistant API, per-screen-saver entity, colour and random pool choices, the TV's name, the experimental switches, the screenshot opt-in, and watch time itself |
 
 A remote key or Quick Access key set to an app the TV doesn't have is named as not set. A key, input or service only one TV has is left as it is.
 
 **Daily backup** saves the same backup on the TV once a day, in `/var/lib/tvweb/backups`, and keeps the last 7. It is off by default. Switched on, it saves that day's at once, then one each day the TV is on, as the server checks hourly. Each one kept is listed by its date with **Download** and **Restore**. Switching it off keeps those saved.
 
+### About Glasshouse {#about}
+
+What Glasshouse stands for, and links to this documentation, the list of issues for reporting a problem, the source code and [Buy me a coffee](https://buymeacoffee.com/rorygallagher2024), for anyone who would like to support the project. It is on this tab only: nothing asks for a donation anywhere else on the dashboard or on the TV.
+
 ## Advanced
 
-![Advanced: time server, dashboard port, Prometheus metrics, the web app debugger, SSH keys, pointer input and experimental features](../screenshots/server-advanced.png)
+![Advanced: the dashboard port and time server under Network, Pointer input under Touchpad, Prometheus metrics, the web app debugger and SSH keys under Developer, then the experimental features](../screenshots/server-advanced.png)
 
 Nothing here needs changing for everyday use.
 
+### Network
+
 * **Dashboard port** is the port the dashboard answers on, 8080 unless changed. Change it when another app on the TV needs 8080 (Stremio's background service binds it, and fails to start while the dashboard holds it). Saving checks the port is free, writes `port` to `config.json` and restarts the server; the page then opens on the new address. The TV apps that open the dashboard follow the new port at the server's next start.
 * **Set the clock from a time server** switches the TV over to [a time server on the local network](../ntp.md), for networks that run one. Switched on, it asks for the server's address. Switched off, the address is kept for next time.
+
+### Touchpad
+
+* **Pointer input** adds a trackpad under Control for moving, clicking and scrolling the TV cursor, with WebSocket or HTTP and 60, 120 or 240 updates per second; 120 is the default and recommended rate. Its descriptions explain the connection lifecycle and the dashboard batching rate's effect on smoothness and TV work; it does not limit other API clients.
+
+### Developer
+
 * **Prometheus metrics** turns on the [Prometheus endpoint](../PROMETHEUS.md).
 * **Web app debugger** opens or closes Developer Mode's debugger to the network. It is closed unless it is needed, since webOS leaves it open with no password. On a TV whose kernel has no firewall there is no switch, since the port cannot be closed, and the row says the debugger stays open to the network.
-* **SSH keys** lists the public keys that can log in as root over SSH, in `/home/root/.ssh/authorized_keys`, by comment, type and SHA256 fingerprint, as `ssh-keygen -l` prints it. A public key pasted in is added, and **Remove** takes one out. While the file is there, the Homebrew Channel leaves root without a password, so only those keys get in. **Delete the key file** stops every key at once, and from the next reboot the Homebrew Channel gives root the password `alpine`, which everyone knows; until that reboot nothing can log in over SSH. The row says which applies now and after the next reboot, and offers **Reboot now** when they differ. None of it applies while SSH is off in the Homebrew Channel. Changing the keys needs a [token](../SECURITY.md); without one the row only lists them, by type and fingerprint.
-* **Pointer input** adds a trackpad under Control for moving, clicking and scrolling the TV cursor, with WebSocket or HTTP and 60, 120 or 240 updates per second; 120 is the default and recommended rate. Its descriptions explain the connection lifecycle and the dashboard batching rate's effect on smoothness and TV work; it does not limit other API clients.
-* **Experimental features**: hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, and the Home screen layout on webOS 10. See [Experimental features](../experimental.md) for why they are experimental.
+* **SSH keys** lists the public keys that can log in as root over SSH, in `/home/root/.ssh/authorized_keys`, by comment, type and SHA256 fingerprint, as `ssh-keygen -l` prints it. A key with no comment is numbered, as **Unnamed key 1**. A public key pasted in is added, and **Remove** takes one out. While the file is there, the Homebrew Channel leaves root without a password, so only those keys get in. **Delete the key file** stops every key at once, and from the next reboot the Homebrew Channel gives root the password `alpine`, which everyone knows; until that reboot nothing can log in over SSH. The row says which applies now and after the next reboot, and offers **Reboot now** when they differ. None of it applies while SSH is off in the Homebrew Channel. Changing the keys needs a [token](../SECURITY.md); without one the row only lists them, by type and fingerprint.
+
+### Experimental features
+
+Hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, and the Home screen layout on webOS 10. See [Experimental features](../experimental.md) for why they are experimental.

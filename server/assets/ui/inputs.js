@@ -58,8 +58,7 @@ function renderInputs() {
 function renderInputList() {
   const grp = q('inputs-grp-list');
   const cat = inputsCat;
-  const byId = {};
-  ((cat && cat.devices) || []).forEach(d => { byId[d.id] = d; });
+  const byId = inputTiles(cat);
   const order = cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(d => d.id)).filter(id => byId[id]) : [];
   const rk = appsData && appsData.remoteKeys;
   const barUsed = !!(rk && rk.keys && rk.keys.some(k => k.action === 'open' && k.id === INPUT_BAR));
@@ -101,6 +100,7 @@ function renderInputList() {
     const ico = typeof window.glasshouseDevIcon === 'function' ? window.glasshouseDevIcon(d) : '';
     let path;
     if (d.tuner) path = t('ctl.liveTv', 'Live TV');
+    else if (d.kind === 'guide') path = t('inputs.kind.guide', 'On Glasshouse Home only');
     else if (d.kind === 'dms') path = t('inputs.kind.dms', 'Media server');
     else if (d.kind === 'usb') path = t('inputs.kind.usb', 'USB');
     else if (d.kind === 'av') path = t('inputs.kind.av', 'AV');
@@ -109,9 +109,9 @@ function renderInputList() {
     else if (d.kind === 'screenshare') path = t('inputs.kind.screenshare', 'Screen Share');
     else if (d.kind === 'allinputs') path = t('inputs.kind.allinputs', 'All inputs');
     else path = d.via ? t('home.dev.through', 'HDMI {port}, through {via}', { port: d.port, via: d.via }) : t('home.dev.port', 'HDMI {port}', { port: d.port });
-    const isActionTile = !!(d.tuner || d.kind === 'airplay' || d.kind === 'screenshare' || d.kind === 'allinputs');
+    const isActionTile = !!(d.tuner || d.kind === 'guide' || d.kind === 'airplay' || d.kind === 'screenshare' || d.kind === 'allinputs');
     const defName = d.defaultName || d.name;
-    const nameHtml = d.tuner
+    const nameHtml = d.tuner || d.kind === 'guide'
       ? `<div class="inp-name" translate="no">${esc(d.name)}</div>`
       : `<input type="text" class="inp-name inp-name-in" translate="no" maxlength="60" value="${esc(d.name)}" placeholder="${esc(defName)}" data-dev-name="${esc(id)}" data-cur="${esc(d.name)}" data-def="${esc(defName)}" aria-label="${esc(t('inputs.nameLabel', 'Input name'))}" ${writable ? '' : 'disabled'} onkeydown="inputsNameKey(event, this)" onblur="inputsRename(this)">`;
     const stateHtml = isActionTile
@@ -162,10 +162,17 @@ function inputsSetSort(value) {
   inputsSave({ sort: { dev: value } });
 }
 
+// What the Inputs row can hold, by ID: the TV's inputs, and the TV Guide tile while Glasshouse Home is on and has it there.
+function inputTiles(cat) {
+  const out = {};
+  ((cat && cat.devices) || []).forEach(d => { out[d.id] = d; });
+  if (cat && cat.enabled && cat.guideTile) out[cat.guideTile.id] = Object.assign({}, cat.guideTile, { name: t('home.tv.tvGuide', 'TV Guide') });
+  return out;
+}
+
 function inputsMove(i, d) {
   const cat = inputsCat;
-  const byId = {};
-  ((cat && cat.devices) || []).forEach(x => { byId[x.id] = x; });
+  const byId = inputTiles(cat);
   const order = cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(x => x.id)).filter(id => byId[id]) : [];
   const j = i + d;
   if (j < 0 || j >= order.length) return;
@@ -262,18 +269,18 @@ function renderInputBar() {
   note.textContent = lg || ours ? ''
     : t('inputs.bar.isOther', 'Set to something else on the Remote tab: {opens}.', { opens: input.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') });
   const layout = (inputsCat && inputsCat.layout) || {};
-  const transparent = layout.inputBarTransparent === true;
   const onOk = layout.inputBarSwitchOnOk === true;
+  const previous = layout.inputBarPrevious === true;
   q('inputs-bar-opts').innerHTML = `<div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('inputs.bar.switchOnOk', 'Switch only on OK'))}</div>
       <div class="prot-desc">${esc(t('inputs.bar.switchOnOkDesc', 'Moving along the bar only picks an input, and OK switches to it. Off, the TV switches a second after the last press.'))}</div></div>
     <div class="prot-status">${renderToggle({ id: 'inputs-bar-switch-on-ok', cls: onOk ? 'good' : 'idle', label: onOk ? t('common.on', 'On') : t('common.off', 'Off'),
       on: onOk, disabled: !writable, onclick: `inputsSave({ inputBarSwitchOnOk: ${onOk ? 'false' : 'true'} })` })}</div></div>
     <div class="prot-row">
-    <div class="prot-main"><div class="prot-title">${esc(t('inputs.bar.transparent', 'Transparent tiles'))}</div>
-      <div class="prot-desc">${esc(t('inputs.bar.transparentDesc', 'Lets the picture show through the bar\u2019s tiles.'))}</div></div>
-    <div class="prot-status">${renderToggle({ id: 'inputs-bar-transparent', cls: transparent ? 'good' : 'idle', label: transparent ? t('common.on', 'On') : t('common.off', 'Off'),
-      on: transparent, disabled: !writable, onclick: `inputsSave({ inputBarTransparent: ${transparent ? 'false' : 'true'} })` })}</div></div>`;
+    <div class="prot-main"><div class="prot-title">${esc(t('inputs.bar.previous', 'Back to previous app or input'))}</div>
+      <div class="prot-desc">${esc(t('inputs.bar.previousDesc', 'Focus the previous app or input when the bar opens. Press OK to go back.'))}</div></div>
+    <div class="prot-status">${renderToggle({ id: 'inputs-bar-previous', cls: previous ? 'good' : 'idle', label: previous ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: previous, disabled: !writable, onclick: `inputsSave({ inputBarPrevious: ${!previous} })` })}</div></div>`;
   return true;
 }
 
@@ -317,7 +324,7 @@ function noSignalScreens(ns, mode) {
   if (ns.art || mode === 'art') {
     list.push({ id: 'art', name: t('inputs.noSignal.art', 'Picture frame'),
       desc: t('inputs.noSignal.artDesc2', 'The picture frame’s pictures, with “No Signal” on each picture’s label.'),
-      preview: '/assets/screensaver-previews/art.jpg' });
+      preview: '/assets/screensaver-previews/art.webp' });
   }
   // One card for Glasshouse's own screen savers; which one is picked beside the stage.
   const savers = Array.isArray(ns.savers) ? ns.savers : [];

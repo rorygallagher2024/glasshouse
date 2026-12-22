@@ -1797,5 +1797,25 @@ function createMockRes(cb) {
   });
 })();
 
+(function testHomeWheelReachesItsStream() {
+  // The stream is opened in lib/routes-home and the wheel's steps come through lib/routes.
+  var active = true;
+  routes.init({ config: { allowControl: false, token: '', web: { enabled: true } },
+    home: { wheelActive: function () { return active; } } });
+  var res = createMockRes();
+  res.written = [];
+  res.write = function (chunk) { res.written.push(String(chunk)); return true; };
+  res.on = function () {};
+  routes.handleRequest(createMockReq({ url: '/api/home/wheel' }), res);
+  assert.strictEqual(res.statusCode, 200);
+  routes.homeWheel(1);
+  routes.homeWheel(-1);
+  assert.deepEqual(res.written.slice(1), ['data: 1\n\n', 'data: -1\n\n'], 'each notch reaches the page');
+  active = false;
+  routes.homeWheel(1);
+  assert.strictEqual(res.written.length, 3, 'nothing while Home is not taking the wheel');
+  console.log('  ✓ the wheel\'s steps reach the stream Home opened');
+})();
+
 console.log('ALL test-routes.js assertions passed!');
 process.exit(0);

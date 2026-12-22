@@ -787,6 +787,30 @@ function matchGuide(wanted, guide) {
   return out;
 }
 
+/*
+ * Other entries in one guide for a channel matched, or left unmatched for
+ * having several: epgshare01's UK guide lists Channel.5.uk with no programmes
+ * and Channel.5.HD.uk with them. Only IDs that are the same apart from quality
+ * marks count, never two channels that share a display name.
+ */
+function guideVariants(wanted, guide, map) {
+  var out = {};
+  wanted.forEach(function (w) {
+    var first = map[w.key], list = [];
+    [normalise(w.epgId), normalise(w.name), normalise(guideAlias(w.name))].forEach(function (n) {
+      (n && guide.byNorm[n] || []).forEach(function (id) {
+        if (id !== first && list.indexOf(id) === -1) list.push(id);
+      });
+    });
+    if (!list.length) return;
+    var family = normalise(first || list[0]);
+    if (!first && list.some(function (id) { return normalise(id) !== family; })) return;
+    list = list.filter(function (id) { return normalise(id) === family; });
+    if (list.length) out[w.key] = list;
+  });
+  return out;
+}
+
 // ---------------------------------------------------------------- identity
 
 function sha1(s) { return crypto.createHash('sha1').update(String(s)).digest('hex'); }
@@ -862,7 +886,16 @@ function safeDerivedUrl(u) {
   return !/^https?:\/\/[^\/?#]*@/i.test(u);
 }
 
+/*
+ * Image hosts' "not available" pictures, sent with a 200 in place of a logo:
+ * imgur's "Content not viewable in your region" in the UK, 336 x 478, the same
+ * for every channel. By size and SHA-1, so a saved file is hashed only when its
+ * size matches (lib/iptv-worker drops them as it fetches, lib/iptv as it serves).
+ */
+var PLACEHOLDER_LOGOS = [{ bytes: 34641, sha1: '00fbf8d23d0e9549798383179c9b0eae5d653f9f' }];
+
 module.exports = {
+  PLACEHOLDER_LOGOS: PLACEHOLDER_LOGOS,
   LIMITS: LIMITS,
   LimitError: LimitError,
   LineSplitter: LineSplitter,
@@ -891,6 +924,7 @@ module.exports = {
   guideName: guideName,
   guideAlias: guideAlias,
   matchGuide: matchGuide,
+  guideVariants: guideVariants,
   urlDigest: urlDigest,
   entryHint: entryHint,
   carryKeys: carryKeys,

@@ -44,10 +44,7 @@ function supported() {
       }
     );
     checkConfiguration();
-    if (dnsOnlyCheck()) {
-      dnsOnly = true;
-      return false;
-    }
+    dnsOnly = dnsOnlyCheck();
     checkNatTable();
     return true;
   } catch (_) {
@@ -56,10 +53,11 @@ function supported() {
 }
 /*
  * With TakeDnsIpResolutionAsOnline=true under [General] (an OLED42C24LA on
- * webOS 9.2.2, an OLED55C22LB on 10.3.1), ConnMan counts the TV online once
- * lgtvonline.lge.com resolves and sends no HTTP request, so there is nothing
- * to answer. Both alternatives need that lookup too, so on such a TV they
- * would change nothing: the check is not offered, and the dashboard says why.
+ * webOS 9.2.2, an OLED55C22LB on 10.3.1), ConnMan may count the TV online once
+ * lgtvonline.lge.com resolves without an HTTP request. Some firmware (LG C6 on
+ * webOS 11.1.0, #2361) still requires HTTP connectivity after reboot even with
+ * that setting, so this flag is surfaced as a note rather than disabling the
+ * simulation and custom check modes.
  */
 var dnsOnly = false;
 function dnsOnlyCheck() {
@@ -911,6 +909,7 @@ exports.status = function () {
   return {
     enabled: enabled,
     ready: ready,
+    dnsOnly: dnsOnly,
     customSupported: customSupported,
     custom: !!customUrl,
     url: savedUrl,
