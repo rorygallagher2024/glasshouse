@@ -17,7 +17,7 @@ A firmware update restores the LG default.
 * **Switching while one is showing:** picking another while a screen saver is on the TV closes it first, as Back on the remote would, and starts the new one a few seconds after the switch. Changing a screen saver under one that is showing left some TVs refusing every screen saver until restarted, or restarted them. Where a TV is stuck that way anyway, **Start screen saver** says so.
 * **Brightness:** A slider from 5% to 100% in 5% steps, set when it is let go. 100% and 65% are what were **Bright** and **Dim**, each screen saver drawn as designed for them; every other step lays black over the nearer one above. An installed app's screen saver has its own settings instead. On the TV app, OK on **Brightness** gives a bar that Left and Right move, sent with OK.
 * **Options:** For a screen saver with options to pick from (its `saver.json` lists them as `choices`), a list under Brightness picks the one it shows: Clock's **Show**, or **Animation** for one with several animations. It stays picked when the brightness changes.
-* **Value colour:** Choose White (the default), Blue, Green, Amber, Red or Purple for the readings in **Home Assistant: Ambient** and **Home Assistant: Data Display** or the accents in **Panel vitals**.
+* **Value colour:** Choose White (the default), Blue, Green, Amber, Red or Purple for the readings in **Home Assistant: Ambient** and **Home Assistant: Data Display** or the accents in **Panel vitals** and **Panel vitals (tiles)**.
 * **News feeds:** For the **News** screen saver, up to three feeds, added one at a time as on the Home tab, whose news strip uses the same ones.
 * **Home Assistant Entities:** Screen savers that pull live readings from Home Assistant (**Home Assistant: Ambient** and **Home Assistant: Data Display**) appear on the tab once Glasshouse is connected under **Connect to Home Assistant** on the **Home Assistant** tab (otherwise they stay hidden). Once ready, **Home Assistant Entities** opens an entity picker dialog with search by name, entity ID, unit or area, type and area filters with live counts down its left side, the entities in a grid grouped by area, and progressive loading for large Home Assistant setups (a screen saver's list takes several in one visit, until **Done**), alongside optional custom display labels without editing files on the TV.
 * **Random rotation:** Picking **Random** selects a different custom screen saver each time the screen saver appears on the TV. When active, the card shows which screen saver is up next, and an **Included in rotation** section lets individual screen savers be checked or unchecked from the rotation pool (with quick **Select all** and **Deselect all** buttons). Dismissing the active screen saver automatically rotates and stages the next selection in the background so it launches immediately when the TV next idles.
@@ -188,6 +188,14 @@ Panel vitals shows up to six groups of readings beside the clock. They include p
 When more than six groups are available, one changes every four seconds. Every 24 seconds the whole display fades out, swaps sides and moves instead. Readings refresh once a minute.
 
 **Value colour** changes the weekday, seconds marker and trail, icons and CPU bars. The time and readings stay neutral.
+
+### Panel vitals (tiles)
+
+![Panel vitals (tiles) with six graphite tiles showing temperature, memory, the time, the processor, panel hours and the remote's battery](../screenshots/screensaver-vitals-tiles.png)
+
+The earlier design of Panel vitals, for anyone who prefers it, in white, black and graphite. Six tiles show readings such as panel hours, temperature history, memory, network, picture details, the time and the remote's battery, depending on what the TV reports.
+
+One tile turns to another reading every four seconds. Every 24 seconds they all fade out, change order and move to another part of the screen. **Value colour** changes the graphs and rings.
 
 ## Community screen savers
 
