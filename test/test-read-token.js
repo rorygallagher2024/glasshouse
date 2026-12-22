@@ -134,7 +134,8 @@ routes.init({
     getSoundOutputs: function () { return []; }
   },
   oled: {
-    oledProtControllable: function () { return false; }
+    oledProtControllable: function () { return false; },
+    serviceMenuState: function (cb) { cb({ ok: true, app: false, lockable: false, writable: false }); }
   },
   logs: {
     getLogs: function (opts, cb) {

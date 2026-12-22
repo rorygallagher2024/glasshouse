@@ -450,7 +450,6 @@ var TABS = [
   { key: 'home',    label: t('tab.home', 'Home'),         url: '/api/home?with=catalogue,channels,lghome', build: homeRows, optional: true },
   { key: 'iptv',    label: t('home.row.iptv', 'IPTV'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
   { key: 'privacy', label: t('tab.privacy', 'Privacy'),      url: '/api/privacy',     build: privacyRows },
-  { key: 'service', label: t('tv.tab.serviceMenu', 'Service Menu'), url: '/api/servicemenu', build: svcRows },
   { key: 'options', label: t('tv.tab.system', 'System'),       url: '/api/stats?with=settings', build: optionRows, poll: 5000 },
   { key: 'update',  label: t('tv.tab.updates', 'Updates'),      url: '/api/update',      build: updateRows },
   { key: 'settings', label: t('tv.tab.settings', 'Settings'),    url: '/api/setup',       build: settingsRows },
@@ -763,6 +762,7 @@ function optionRows(d) {
     if (lights.hasLogo)
       r.push(toggle(t('adv.logoLight', 'Logo light'), lights.logo, 'logoLight', t('tv.options.logoLight.hint', 'The lit LG logo on the front of the TV.')));
   }
+  r = r.concat(svcRows(d.serviceMenu));
   // Last, away from the row the tab opens on, so a stray OK lands nowhere near them.
   if (allowPower) {
     r.push(head(t('adv.power', 'Power')));
@@ -2683,19 +2683,15 @@ function audioRows(d) {
   ls.forEach(function (g) { if (g.section === 'sound') r.push(lgRow(g)); });
   ls.forEach(function (g) { if (g.column === 'audioFormat') r.push(lgRow(g)); });
   if (d.sonos) {
-    var bar = d.sonos.device;
-    r.push(head(bar ? bar.model : 'Sonos'));
-    r.push({ label: t('audio.sonos.signal', 'Audio format reported by Sonos'),
-      value: bar && bar.source === 'tv' && bar.format ? bar.format :
-        bar && bar.source === 'other' ? t('audio.sonos.other', 'Another source') :
-        bar && bar.source === 'idle' ? t('audio.noInput', 'No audio') :
-        t('audio.unavailable', 'Unavailable') });
+    var bar = d.sonos.device, named = false;
     if (bar) {
       [['night', t('audio.sonos.night', 'Night Sound')],
         ['speech', t('audio.sonos.speech', 'Speech Enhancement')],
         ['loudness', t('audio.sonos.loudness', 'Loudness')]].forEach(function (entry) {
         var value = bar.modes[entry[0]];
         if (typeof value !== 'boolean') return;
+        if (!named) r.push(head(bar.model));
+        named = true;
         r.push({ label: entry[1], value: value ? t('common.on', 'On') : t('common.off', 'Off'),
           cls: value ? 'on' : 'off', act: d.writable ? 'sonosMode' : null, key: entry[0],
           on: value, deviceId: d.sonos.id,
@@ -2707,40 +2703,9 @@ function audioRows(d) {
     value: t('audio.soundTestRun', 'Run on TV'), cls: 'act', act: d.writable !== false ? 'soundTest' : null,
     press: t('tv.audio.soundTestPress', 'Press OK to open LG’s speaker test'),
     hint: t('audio.soundTest.desc', 'Opens LG’s speaker test on the TV to play a test melody and confirm sound output.') });
-  r.push(head(t('audio.pathTitle', 'Soundbar and receiver')));
-  var unknown = t('audio.unknown', 'Unknown'), receiver = d.receiver, helper = d.override;
-  var dts = null;
+  // What the TV and a receiver report is on the web dashboard: here is only what can be changed.
+  var helper = d.override, dts = null;
   d.tv.formats.forEach(function (f) { if (f.id === 'dts') dts = f; });
-  r.push({ label: t('tv.system.model', 'Model'), value: d.identity.model || unknown,
-    sub: d.identity.firmware || '', hint: t('tv.audio.identityHint', 'Audio support depends on the exact TV model and firmware.') });
-  r.push({ label: 'DTS', value: audioDeclaration(dts && dts.advertised),
-    hint: d.tv.dtsDecoder === true ? t('audio.decoderPresent', 'LG DTS decoder present') : d.tv.dtsDecoder === false
-      ? t('audio.decoderAbsent', 'LG DTS-core decoder not registered') : t('tv.audio.decoderUnknown', 'DTS decoder registration is unknown.') });
-  var sig = d.live.signal || null;
-  var inRate = (d.live.input && d.live.input.sampleRate) || (sig && sig.sampleRate) || 0;
-  var inBitrate = (sig && sig.bitrateKbps) || 0;
-  var inBitrateText = inBitrate > 0 ? (inBitrate >= 1000 ? '~' + (inBitrate / 1000).toFixed(1) + ' Mbps' : '~' + inBitrate + ' kbps') : null;
-  var inSub = d.live.input ? [sig && sig.channels ? t('audio.channels', '{count} channels', { count: sig.channels }) : null,
-    inRate ? (inRate / 1000) + ' kHz' : null, inBitrateText].filter(Boolean).join(' · ') : '';
-  r.push({ label: t('audio.inputNow', 'Incoming audio'), value: d.live.input ? d.live.input.codec : d.live.inputReadable === false
-    ? t('audio.inputUnavailable', 'Live audio status unavailable')
-    : d.live.inputActive ? t('audio.formatNotReported', 'Playing (format not reported)')
-    : t('audio.noInput', 'No audio'),
-    sub: inSub,
-    hint: t('tv.audio.inputHint', 'The TV’s current input reading. TV-app playback and HDMI-input forwarding use different audio paths.') });
-  if (d.live.hdmi) r.push({ label: t('audio.hdmiChannels', 'HDMI channel information'),
-    value: t('audio.channels', '{count} channels', { count: d.live.hdmi.channels }),
-    sub: d.live.hdmi.sampleRate ? (d.live.hdmi.sampleRate / 1000) + ' kHz' : '',
-    hint: t('audio.hdmiMetadataHint', 'Channel metadata reported by the HDMI source. It can remain during a pause and does not confirm playback at the receiver.') });
-  // The output itself is the Sound output setting above; only a live codec adds to it.
-  if (d.live.output) r.push({ label: t('tv.audio.outputFormat', 'Output format'), value: d.live.output,
-    hint: t('tv.audio.outputHint', 'The output codec the audio driver reports now. The receiver’s own incoming-signal display confirms what arrives.') });
-  if (d.live.tvDelayMs) r.push({ label: t('audio.tvDelayLabel', 'TV audio delay'), value: t('audio.ms', '{ms} ms', { ms: d.live.tvDelayMs }),
-    hint: t('tv.audio.tvDelayHint', 'The delay the TV adds to its own sound, AV sync included. The picture’s processing and a receiver’s own delay are not part of it.') });
-  r.push({ label: t('audio.receiverNow', 'Return channel'), value: receiver.link === 'inactive'
-      ? t('audio.linkInactive', 'No active ARC link') : receiver.link === 'unknown' ? receiver.detected ? t('audio.deviceDetected', 'HDMI audio device detected')
-      : t('audio.linkUnknown', 'Link unknown') : receiver.link,
-    sub: [receiver.name, receiver.port ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · '), hint: t('tv.audio.linkHint', 'The negotiated link is separate from the eARC setting. Standard DTS can use ARC; DTS-HD needs eARC. Receiver capability declarations do not prove reception.') });
   if (helper.offered) r.push(head(t('audio.overrideTitle', 'Experimental DTS forwarding')));
   var on = helper.enabled || helper.running === true || helper.needsRestore === true;
   var can = d.writable !== false && !helper.busy && (on ? helper.canDisable : helper.available);
@@ -2764,23 +2729,6 @@ function audioRows(d) {
     cls: on ? 'warn' : 'off', act: can ? 'audioOverride' : null, on: on,
     press: on ? t('tv.audio.disable', 'Press OK to disable the override') : t('tv.audio.enable', 'Press OK, then again, to enable the override'),
     hint: d.writable === false ? t('tv.audio.readOnly', 'TV controls are disabled in the server configuration.') : hint });
-  r.push(head(t('audio.tableCaption', 'Supported formats')));
-  d.tv.formats.forEach(function (f) {
-    r.push({ label: f.name, value: audioDeclaration(f.advertised),
-      sub: t('tv.audio.receiverFormat', 'Receiver: {format}', { format: audioDeclaration(f.receiver) }),
-      hint: t('tv.audio.formatHint', 'The main value is what the TV advertises to an HDMI source; the line below is what the ARC/eARC receiver reports. Unknown stays unknown. DTS:X is not established by a DTS-HD entry.') +
-        (d.tv.input ? ' ' + t('audio.inputDeclaration', 'The TV column describes HDMI {port}.', { port: d.tv.input }) : '') });
-  });
-  r.push(head(t('audio.playbackTitle', 'TV playback declarations')));
-  var declarations = d.tv.playbackDeclarations;
-  var playbackNames = { AC3: 'Dolby Digital', EAC3: 'Dolby Digital Plus', DTSH: 'DTS-HD', DTSE: 'DTS Express', WMAP: 'WMA Pro', WMAL: 'WMA Lossless', OPUS: 'Opus' };
-  if (!declarations || !declarations.length) r.push({ label: t('tv.audio.playback', 'TV playback'), value: unknown,
-    hint: t('audio.playbackUnknown', 'The TV did not expose a playback declaration list.') });
-  else declarations.forEach(function (f) {
-    r.push({ label: playbackNames[f.name] || f.name,
-      value: f.channels ? t('audio.channels', '{count} channels', { count: f.channels }) : unknown,
-      hint: t('tv.audio.playbackHint', 'LG’s media-resource declaration for TV-app playback. A listed decoder or channel count does not establish bitstream pass-through.') });
-  });
   return r;
 }
 
@@ -2901,8 +2849,7 @@ function svcRows(d) {
              press: t('tv.svc.openInStart.press', 'Press OK to open'),
              hint: t('tv.svc.openInStart.hint', 'LG’s factory diagnostic menu for system status, total power-on hours (UTT), error logs, and OLED protections (TPC and GSR). The TV asks for a four-digit PIN — usually 0413, though it varies by model and region.') });
   }
-  if (r.length === 1) r.push({ label: t('tv.svc.notAvailableOnThis', 'Not available on this TV'), value: '' });
-  return r;
+  return r.length > 1 ? r : [];
 }
 
 function updateRows(d) {
