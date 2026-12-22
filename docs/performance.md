@@ -6,21 +6,28 @@ Three TVs are used: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C
 
 ## At a glance
 
-| | TV | LG | Glasshouse | |
+| Metric | TV | LG | Glasshouse | Difference |
 | --- | --- | ---: | ---: | --- |
-| **TV guide: memory while open** | B8 | 69 MB | 23 MB | **A third of the memory** |
-| | C2 | 68 MB | 23 MB | **A third of the memory** |
-| **TV guide: processor time to open** | B8 | 5.5 s | 3.0 s | **45% less work** |
-| | C2 | 3.2 s | 3.3 s | About the same |
-| **TV guide: time until programmes show** | C2 | 0.4 to 0.5 s | 1.1 to 1.2 s | LG's is quicker |
-| **Home: time to appear / memory** | C1 | 93 ms / 89 MB | 291 ms / 26 MB | LG's is quicker; Glasshouse uses **70% less memory** |
-| | C2 | 98 ms / 55 MB | 27 ms / 32 MB | **3.6x quicker** and **41% less memory** |
-| **Inputs: time to appear / memory** | B8 | 3.11 s / 48 MB | 57 ms / 31 MB | **54x quicker** and **35% less memory** |
-| | C1 | 295 to 328 ms | 294 ms / 24 MB | About the same |
-| | C2 | 1.07 s / 84 MB | 24 ms / 29 MB | **45x quicker** and **66% less memory** |
-| **Settings: time to appear / memory** | B8 | 1.48 s / 58 MB | 49 ms / 33 MB | **30x quicker** and **42% less memory** |
-| | C1 | 1.71 s / 47 MB | 463 ms / 26 MB | **3.7x quicker** and **44% less memory** |
-| | C2 | 1.41 s / 61 MB | 23 ms / 32 MB | **61x quicker** and **48% less memory** |
+| **TV guide: memory while open** | B8 | 69 MB | 23 MB | <span class="perf-win">67% less memory</span> |
+| | C2 | 68 MB | 23 MB | <span class="perf-win">66% less memory</span> |
+| **TV guide: processor time to open** | B8 | 5.5 s | 3.0 s | <span class="perf-win">45% less work</span> |
+| | C2 | 3.2 s | 3.3 s | <span class="perf-even">About the same</span> |
+| **TV guide: time until programmes show** | C2 | 0.4 to 0.5 s | 1.1 to 1.2 s | <span class="perf-loss">2.6x slower</span> |
+| **Home: time to appear** | C1 | 93 ms | 291 ms | <span class="perf-loss">3.1x slower</span> |
+| | C2 | 98 ms | 27 ms | <span class="perf-win">3.6x faster</span> |
+| **Home: memory** | C1 | 88.9 MB | 26.5 MB | <span class="perf-win">70% less memory</span> |
+| | C2 | 54.8 MB | 32.4 MB | <span class="perf-win">41% less memory</span> |
+| **Inputs: time to appear** | B8 | 3.11 s | 57 ms | <span class="perf-win">54x faster</span> |
+| | C1 | 312 ms | 294 ms | <span class="perf-even">About the same</span> |
+| | C2 | 1.07 s | 24 ms | <span class="perf-win">45x faster</span> |
+| **Inputs: memory** | B8 | 48.3 MB | 31.3 MB | <span class="perf-win">35% less memory</span> |
+| | C2 | 84.1 MB | 28.7 MB | <span class="perf-win">66% less memory</span> |
+| **Settings: time to appear** | B8 | 1.48 s | 49 ms | <span class="perf-win">30x faster</span> |
+| | C1 | 1.71 s | 463 ms | <span class="perf-win">3.7x faster</span> |
+| | C2 | 1.41 s | 23 ms | <span class="perf-win">61x faster</span> |
+| **Settings: memory** | B8 | 57.5 MB | 33.3 MB | <span class="perf-win">42% less memory</span> |
+| | C1 | 47.2 MB | 26.5 MB | <span class="perf-win">44% less memory</span> |
+| | C2 | 61.3 MB | 31.7 MB | <span class="perf-win">48% less memory</span> |
 
 More comparisons will be added here as they are measured on the other TVs.
 
@@ -42,19 +49,35 @@ LG's guide against the [Glasshouse guide](dashboard/iptv.md#the-tvs-own-channels
 
 ## Home, Inputs and Settings
 
-Measured on 22 December 2026 across all three TVs, from the TV's launch request (or physical button click for LG's input picker on the C1) to the compositor reporting the window visible (`LSM NL_VSC visible:true`), with each Glasshouse bar in its normal preloaded state:
+Measured on 22 December 2026 across all three TVs, from the TV's launch request (or physical button click for LG's input picker on the C1) to the compositor reporting the window visible (`LSM NL_VSC visible:true`), with each Glasshouse bar in its normal preloaded state.
 
-| Surface | TV | LG | Glasshouse | Memory (VmRSS) |
+### Time to appear
+
+| Surface | TV | LG | Glasshouse | Speed |
 | --- | --- | ---: | ---: | --- |
-| **Home** (LG Home vs Glasshouse Bar) | B8 | built into compositor | 52 ms (49 to 73 ms) | n/a vs 33.2 MB |
-| | C1 | 93 ms (72 to 102 ms) | 291 ms (256 to 690 ms) | 88.9 MB vs 26.5 MB |
-| | C2 | 98 ms (94 to 179 ms) | 27 ms (25 to 32 ms) | 54.8 MB vs 32.4 MB |
-| **Inputs** (LG Inputs / Home Hub vs Input bar) | B8 | 3,107 ms (2,523 to 3,278 ms) | 57 ms (54 to 60 ms) | 48.3 MB vs 31.3 MB |
-| | C1 | 295 to 328 ms | 294 ms (256 to 300 ms) | system UI vs 24.3 MB |
-| | C2 | 1,074 ms (506 to 1,165 ms) | 24 ms (20 to 29 ms) | 84.1 MB vs 28.7 MB |
-| **Settings** (LG Settings vs Glasshouse Settings) | B8 | 1,475 ms (1,458 to 1,538 ms) | 49 ms (43 to 58 ms) | 57.5 MB vs 33.3 MB |
-| | C1 | 1,710 ms (1,641 to 1,899 ms) | 463 ms (387 to 570 ms) | 47.2 MB vs 26.5 MB |
-| | C2 | 1,412 ms (1,382 to 1,428 ms) | 23 ms (22 to 33 ms) | 61.3 MB vs 31.7 MB |
+| **Home** | B8 | built into compositor | 52 ms (49 to 73 ms) | <span class="perf-even">n/a</span> |
+| | C1 | 93 ms (72 to 102 ms) | 291 ms (256 to 690 ms) | <span class="perf-loss">3.1x slower</span> |
+| | C2 | 98 ms (94 to 179 ms) | 27 ms (25 to 32 ms) | <span class="perf-win">3.6x faster</span> |
+| **Inputs** | B8 | 3,107 ms (2,523 to 3,278 ms) | 57 ms (54 to 60 ms) | <span class="perf-win">54x faster</span> |
+| | C1 | 312 ms (295 to 328 ms) | 294 ms (256 to 300 ms) | <span class="perf-even">6% faster</span> |
+| | C2 | 1,074 ms (506 to 1,165 ms) | 24 ms (20 to 29 ms) | <span class="perf-win">45x faster</span> |
+| **Settings** | B8 | 1,475 ms (1,458 to 1,538 ms) | 49 ms (43 to 58 ms) | <span class="perf-win">30x faster</span> |
+| | C1 | 1,710 ms (1,641 to 1,899 ms) | 463 ms (387 to 570 ms) | <span class="perf-win">3.7x faster</span> |
+| | C2 | 1,412 ms (1,382 to 1,428 ms) | 23 ms (22 to 33 ms) | <span class="perf-win">61x faster</span> |
+
+### Memory (VmRSS)
+
+| Surface | TV | LG | Glasshouse | Memory |
+| --- | --- | ---: | ---: | --- |
+| **Home** | B8 | built into compositor | 33.2 MB | <span class="perf-even">n/a</span> |
+| | C1 | 88.9 MB | 26.5 MB | <span class="perf-win">70% less</span> |
+| | C2 | 54.8 MB | 32.4 MB | <span class="perf-win">41% less</span> |
+| **Inputs** | B8 | 48.3 MB | 31.3 MB | <span class="perf-win">35% less</span> |
+| | C1 | system UI | 24.3 MB | <span class="perf-even">n/a</span> |
+| | C2 | 84.1 MB | 28.7 MB | <span class="perf-win">66% less</span> |
+| **Settings** | B8 | 57.5 MB | 33.3 MB | <span class="perf-win">42% less</span> |
+| | C1 | 47.2 MB | 26.5 MB | <span class="perf-win">44% less</span> |
+| | C2 | 61.3 MB | 31.7 MB | <span class="perf-win">48% less</span> |
 
 * **B8 (webOS 4.4.3) and C2 (webOS 9.2.2):** All three Glasshouse bars appear in **23 to 27 ms** on the C2 and **49 to 57 ms** on the B8, beating LG's Inputs and Settings by 30x to 61x while using 35% to 66% less memory. On the C2, Glasshouse Bar also opens 3.6x faster than LG's native Home (27 ms vs 98 ms). On the B8, LG's launcher bar is compiled into `surface-manager` rather than a separate app, so no launch pair is logged for LG Home.
 * **C1 (webOS 6.5.3):** LG's webOS 6.5 `WebAppMgr` takes noticeably longer to reveal a preloaded web overlay (~291 to 463 ms) than webOS 4.4 or webOS 9.2. Even so, Glasshouse Input bar matches LG's quick input picker (~294 ms), and Glasshouse Settings is still 3.7x faster than LG's Settings (463 ms vs 1,710 ms) with 44% less memory.

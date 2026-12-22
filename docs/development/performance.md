@@ -349,13 +349,13 @@ Measured on 22 December 2026 using `/var/log/messages` (`SAM NL_APP_LAUNCH_BEGIN
 
 [LG B8](tv-specs/b8.md) (`OLED65B8SLC`, webOS 4.4.3, firmware `05.50.70`), 5 warm trials each:
 
-| App | Median | Range | VmRSS |
-| --- | ---: | ---: | ---: |
-| Glasshouse Bar (`com.tvweb.homebar`) | 52 ms | 49 to 73 ms | 33.2 MB |
-| LG Inputs (`com.webos.app.inputmgr`) | 3,107 ms | 2,523 to 3,278 ms | 48.3 MB |
-| Glasshouse Input bar (`com.tvweb.inputbar`) | 57 ms | 54 to 60 ms | 31.3 MB |
-| LG Settings (`com.palm.app.settings`) | 1,475 ms | 1,458 to 1,538 ms | 57.5 MB |
-| Glasshouse Settings (`com.tvweb.settingsbar`) | 49 ms | 43 to 58 ms | 33.3 MB |
+| App | Median | Range | VmRSS | vs LG |
+| --- | ---: | ---: | ---: | --- |
+| Glasshouse Bar (`com.tvweb.homebar`) | 52 ms | 49 to 73 ms | 33.2 MB | <span class="perf-even">n/a</span> |
+| LG Inputs (`com.webos.app.inputmgr`) | 3,107 ms | 2,523 to 3,278 ms | 48.3 MB | |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 57 ms | 54 to 60 ms | 31.3 MB | <span class="perf-win">54x faster</span> <span class="perf-win">35% less RAM</span> |
+| LG Settings (`com.palm.app.settings`) | 1,475 ms | 1,458 to 1,538 ms | 57.5 MB | |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 49 ms | 43 to 58 ms | 33.3 MB | <span class="perf-win">30x faster</span> <span class="perf-win">42% less RAM</span> |
 
 LG's webOS 4 launcher bar is built into `surface-manager-starfish` rather than launched as a separate app, so no `SAM NL_APP_LAUNCH_BEGIN` pair is logged for LG Home.
 
@@ -363,27 +363,27 @@ LG's webOS 4 launcher bar is built into `surface-manager-starfish` rather than l
 
 [LG C1](tv-specs/c1.md) (`OLED48C14LB`, webOS 6.5.3, firmware `03.53.45`, 4x Cortex-A55, Chromium 79):
 
-| App | Trials | Median | Range | VmRSS |
-| --- | ---: | ---: | ---: | ---: |
-| LG Home (`com.webos.app.home`) | 5 warm | 93 ms | 72 to 102 ms | 88.9 MB |
-| Glasshouse Bar (`com.tvweb.homebar`) | 5 warm | 291 ms | 256 to 690 ms | 26.5 MB |
-| LG Inputs (`com.webos.app.quickinputpicker`) | 2 key presses | 312 ms | 295 to 328 ms | system UI |
-| Glasshouse Input bar (`com.tvweb.inputbar`) | 5 warm | 294 ms | 256 to 300 ms | 24.3 MB |
-| LG Settings (`com.palm.app.settings`) | 5 warm | 1,710 ms | 1,641 to 1,899 ms | 47.2 MB |
-| Glasshouse Settings (`com.tvweb.settingsbar`) | 7 warm presses | 463 ms | 387 to 570 ms | 26.5 MB |
+| App | Trials | Median | Range | VmRSS | vs LG |
+| --- | ---: | ---: | ---: | ---: | --- |
+| LG Home (`com.webos.app.home`) | 5 warm | 93 ms | 72 to 102 ms | 88.9 MB | |
+| Glasshouse Bar (`com.tvweb.homebar`) | 5 warm | 291 ms | 256 to 690 ms | 26.5 MB | <span class="perf-loss">3.1x slower</span> <span class="perf-win">70% less RAM</span> |
+| LG Inputs (`com.webos.app.quickinputpicker`) | 2 key presses | 312 ms | 295 to 328 ms | system UI | |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 5 warm | 294 ms | 256 to 300 ms | 24.3 MB | <span class="perf-even">6% faster</span> |
+| LG Settings (`com.palm.app.settings`) | 5 warm | 1,710 ms | 1,641 to 1,899 ms | 47.2 MB | |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 7 warm presses | 463 ms | 387 to 570 ms | 26.5 MB | <span class="perf-win">3.7x faster</span> <span class="perf-win">44% less RAM</span> |
 
 ### LG C2 (webOS 9.2.2)
 
 [LG C2](tv-specs/c2.md) (`OLED42C24LA`, webOS 9.2.2, firmware `23.25.55`), 5 warm trials each:
 
-| App | Median | Range | VmRSS |
-| --- | ---: | ---: | ---: |
-| LG Home (`com.webos.app.home`) | 98 ms | 94 to 179 ms | 54.8 MB |
-| Glasshouse Bar (`com.tvweb.homebar`) | 27 ms | 25 to 32 ms | 32.4 MB |
-| LG Home Hub (`com.webos.app.homeconnect`) | 1,074 ms | 506 to 1,165 ms | 84.1 MB |
-| Glasshouse Input bar (`com.tvweb.inputbar`) | 24 ms | 20 to 29 ms | 28.7 MB |
-| LG Settings (`com.palm.app.settings`) | 1,412 ms | 1,382 to 1,428 ms | 61.3 MB |
-| Glasshouse Settings (`com.tvweb.settingsbar`) | 23 ms | 22 to 33 ms | 31.7 MB |
+| App | Median | Range | VmRSS | vs LG |
+| --- | ---: | ---: | ---: | --- |
+| LG Home (`com.webos.app.home`) | 98 ms | 94 to 179 ms | 54.8 MB | |
+| Glasshouse Bar (`com.tvweb.homebar`) | 27 ms | 25 to 32 ms | 32.4 MB | <span class="perf-win">3.6x faster</span> <span class="perf-win">41% less RAM</span> |
+| LG Home Hub (`com.webos.app.homeconnect`) | 1,074 ms | 506 to 1,165 ms | 84.1 MB | |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 24 ms | 20 to 29 ms | 28.7 MB | <span class="perf-win">45x faster</span> <span class="perf-win">66% less RAM</span> |
+| LG Settings (`com.palm.app.settings`) | 1,412 ms | 1,382 to 1,428 ms | 61.3 MB | |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 23 ms | 22 to 33 ms | 31.7 MB | <span class="perf-win">61x faster</span> <span class="perf-win">48% less RAM</span> |
 
 ### Compositor loading ring overhead (`barspinner.js`)
 
