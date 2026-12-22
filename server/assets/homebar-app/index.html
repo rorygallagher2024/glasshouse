@@ -931,9 +931,11 @@ img.ico{object-fit:contain}
       }
     }
     lastRelaunch = at;
-    if (idleUntilOpened || closing || document.body.className !== 'on') {
+    if (idleUntilOpened || closing || hidden() || document.body.className !== 'on') {
       idleUntilOpened = false;
       visibleSince = visibleSince || at;
+      var sys = window.webOSSystem || window.PalmSystem;
+      try { if (sys && sys.activate) sys.activate(); } catch (e) {}
       pressed();
     } else {
       close();
