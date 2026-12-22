@@ -429,8 +429,15 @@ async function visitGameHistory(browser, base, problems) {
   const fail = m => problems.push('Game tab history: ' + m);
   page.on('pageerror', e => fail(e.message));
   const at = 1790000000, history = [];
+  let corner = '';
+  await page.route('**/api/remotekeys', route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    corner = route.request().postDataJSON().frameCounter;
+    return route.fulfill({ json: { ok: true } });
+  });
   for (let i = at - 1500; i <= at; i++) if (i < at - 900 || i > at - 700) history.push(i, i === at - 300 ? 41 : 100 + Math.round(18 * Math.sin(i / 60)));
   await page.route('**/api/game', route => route.fulfill({ json: { ok: true, available: true, input: 'hdmi1', pictureMode: 'game',
+    writable: true, counter: { offered: true, corner },
     rows: [{ id: 'gameOptimization', title: 'VRR & G-Sync', desc: 'Smooth motion.', type: 'switch', on: true }] } }));
   await page.route('**/api/game/fps**', route => route.fulfill({ json: { ok: true, fps: { frameRate: 118, vrrType: 'gsync', port: 'HDMI1' }, at,
     history: +new URL(route.request().url()).searchParams.get('since') < 0 ? history : [] } }));
@@ -441,6 +448,9 @@ async function visitGameHistory(browser, base, problems) {
     if (!/Lowest\s*41 fps/.test(stats) || !/Highest\s*118 fps/.test(stats)) fail('figures: ' + stats);
     await page.locator('#gm-graph').hover({ position: { x: 300, y: 80 } });
     if (!/fps/.test(await page.locator('#gm-tip').textContent())) fail('no reading under the pointer');
+    await page.locator('#gm-counter').selectOption('right');
+    await page.waitForFunction(() => document.getElementById('gm-counter').value === 'right' && !document.getElementById('gm-counter').disabled, null, { timeout: 5000 });
+    if (corner !== 'right') fail('the frame rate on screen was not sent: ' + corner);
     for (const width of [1200, 390]) {
       await page.setViewportSize({ width, height: 900 });
       if (process.env.SHOTDIR) await page.locator('#gamepane').screenshot({ path: process.env.SHOTDIR + '/web-' + width + '.png' });
@@ -469,13 +479,13 @@ async function visitSettingsBarControls(browser, base, problems) {
     return route.fulfill({ json: { ok: true, controls, shown, own: shown !== first } });
   });
   try {
-    await page.goto(base + '/?tab=advanced');
+    await page.goto(base + '/?tab=settingspanel');
     await page.evaluate(() => {
       loadSettingsBar = () => {};
+      showSettingsPanelTab = () => {};
       renderSettingsBar = () => {};
       settingsBarInfo = { writable: true };
-      showTab('advanced');
-      q('adv-settingsbar').hidden = false;
+      showTab('settingspanel');
       return loadSettingsBarControls();
     });
     const names = () => page.locator('#settings-bar-list .sb-ctl-name').allTextContents();
@@ -489,7 +499,19 @@ async function visitSettingsBarControls(browser, base, problems) {
     await page.locator('#settings-bar-reset').click(); await settled();
     const want = [['pictureMode', 'screenOff', 'soundMode'], ['pictureMode', 'soundMode', 'screenOff'], ['soundMode', 'screenOff'], null];
     if (JSON.stringify(saved) !== JSON.stringify(want)) fail('saved: ' + JSON.stringify(saved));
-    if (process.env.SHOT) await page.locator('#adv-settingsbar').screenshot({ path: process.env.SHOT });
+    // The tab is there only where the TV can have Glasshouse Settings.
+    for (const offered of [true, false]) {
+      const p2 = await browser.newPage();
+      p2.on('pageerror', e => fail(e.message));
+      await p2.route('**/api/settingsbar', r => r.fulfill({ json: { ok: true, settingsBar: { allowed: offered }, offered, writable: true } }));
+      const asked = p2.waitForResponse('**/api/settingsbar');
+      await p2.goto(base + '/?tab=advanced');
+      await asked;
+      await p2.waitForFunction(want => q('tab-btn-settingspanel').hidden !== want, offered, { timeout: 5000 })
+        .catch(() => fail('offered ' + offered + ': the tab does not follow it'));
+      await p2.close();
+    }
+    if (process.env.SHOT) await page.locator('#settingspane').screenshot({ path: process.env.SHOT });
   } finally { await page.close(); }
 }
 
@@ -4867,8 +4889,56 @@ async function visitHomeSearch(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+/*
+ * The TV app's tabs: Metrics last, and Updates, Settings and Screenshots as
+ * pages of System. A page is entered with OK, keeps System marked, and is left
+ * with Back, Left or its first row, to the row that opened it. The app opens on
+ * the tab used last, which is what the installed app's own address asks for.
+ */
+async function visitTvPages(browser, base, problems) {
+  const fail = what => problems.push('TV app pages: ' + what);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.route('**/api/update', route => route.fulfill({ json: { ok: true, installed: '1.0.0', latest: '1.1.0', available: true, state: 'idle', writable: false, whatsNew: [] } }));
+  await page.route('**/api/screenshots', route => route.fulfill({ json: { ok: true, enabled: false, supported: true, here: true, writable: true, screenshots: [] } }));
+  const now = () => page.evaluate(() => ({ key: T().key, on: Array.from(document.querySelectorAll('.tab.on')).map(x => x.textContent).join(),
+    tabs: Array.from(document.querySelectorAll('.tab')).map(x => x.textContent), row: rows[sel] ? rows[sel].label : '', first: rows[0] ? rows[0].label : '' }));
+  try {
+    await page.goto(base + '/assets/dashboard.html?tab=options');
+    await page.locator('#rows .val').getByText('v1.1.0 available', { exact: true }).waitFor({ timeout: 5000 }).catch(() => fail('a new version is not shown on System'));
+    let s = await now();
+    if (s.tabs[0] !== 'Apps' || s.tabs.slice(-2).join() !== 'System,Metrics') fail('the tabs are ' + s.tabs.join());
+    if (s.tabs.some(x => ['Updates', 'Settings', 'Screenshots'].includes(x))) fail('a page of System is still a tab: ' + s.tabs.join());
+    if (s.row !== 'Updates') fail('System opens on ' + s.row);
+    const leave = { back: 'Updates', ArrowLeft: 'Settings', first: 'Screenshots' }, keys = { Updates: 'update', Settings: 'settings', Screenshots: 'screenshots' };
+    for (const how of Object.keys(leave)) {
+      const name = leave[how];
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(key => T().key === key && rows.length > 1, keys[name]).catch(() => fail('OK on ' + name + ' did not open it'));
+      s = await now();
+      if (s.on !== 'System' || s.first !== '‹ System' || s.row === s.first) fail(name + ' shows ' + JSON.stringify(s));
+      await page.keyboard.press('ArrowRight');
+      if ((await now()).key !== keys[name]) fail('Right left ' + name);
+      if (how === 'back') await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'GoBack', bubbles: true })));
+      else if (how === 'first') { await page.evaluate(() => { sel = 0; render(); }); await page.keyboard.press('Enter'); } else await page.keyboard.press(how);
+      s = await now();
+      if (s.key !== 'options' || s.row !== name) fail('leaving ' + name + ' went to ' + JSON.stringify([s.key, s.row]));
+      await page.keyboard.press('ArrowDown');
+    }
+    await page.keyboard.press('ArrowRight');
+    if ((await now()).key !== 'system') fail('Right from System went to ' + (await now()).key);
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    const last = (await now()).key;
+    await page.goto(base + '/assets/dashboard.html?tab=system&t=1');
+    await page.waitForSelector('#rows .row');
+    if (last === 'options' || (await now()).key !== last) fail('left on ' + last + ', opened again on ' + (await now()).key);
+  } finally { await page.close(); }
+}
+
 async function visitTvDashboard(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  await page.addInitScript(() => localStorage.setItem('tvTab', 'system'));   // Metrics, a list longer than the screen
   page.on('pageerror', e => problems.push('TV dashboard: ' + e.message));
   page.on('console', m => {
     if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) {
@@ -4954,19 +5024,19 @@ async function visitTvDashboard(browser, base, problems) {
       problems.push('TV dashboard: scrolling down list did not illuminate moreUp arrow');
     }
 
-    // Remote navigation: ArrowRight / ArrowLeft switches tabs
+    // Remote navigation: ArrowLeft / ArrowRight switches tabs, from Metrics at the end
     const initialTab = await page.evaluate(() => {
       const on = document.querySelector('.tab.on');
       return on ? on.textContent.trim() : '';
     });
-    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
     await page.waitForTimeout(100);
     const nextTab = await page.evaluate(() => {
       const on = document.querySelector('.tab.on');
       return on ? on.textContent.trim() : '';
     });
     if (!nextTab || nextTab === initialTab) {
-      problems.push('TV dashboard: ArrowRight did not switch tabs (stayed on ' + initialTab + ')');
+      problems.push('TV dashboard: ArrowLeft did not switch tabs (stayed on ' + initialTab + ')');
     }
 
     // Verify two columns still intact after tab switch
@@ -4975,14 +5045,14 @@ async function visitTvDashboard(browser, base, problems) {
       problems.push('TV dashboard: #list collapsed to 0 height after switching tabs to ' + nextTab);
     }
 
-    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(100);
     const backTab = await page.evaluate(() => {
       const on = document.querySelector('.tab.on');
       return on ? on.textContent.trim() : '';
     });
     if (backTab !== initialTab) {
-      problems.push('TV dashboard: ArrowLeft did not return to ' + initialTab + ' (on ' + backTab + ')');
+      problems.push('TV dashboard: ArrowRight did not return to ' + initialTab + ' (on ' + backTab + ')');
     }
   } finally {
     await page.close();
@@ -6473,7 +6543,8 @@ async function visitRemoteFolding(browser, base, problems) {
       try {
         const apps = await (await route.fetch()).json();
         apps.writable = true;
-        apps.quickAccess = { ok: true, supported: true, keys: [{ key: 1, title: 'Netflix', id: 'netflix' }] };
+        apps.quickAccess = { ok: true, supported: true, choices: [{ id: 'netflix', kind: 'app', title: 'Netflix' }, { id: 'com.webos.app.hdmi1', kind: 'input', title: 'PC' }],
+          keys: [{ key: 1, title: 'Netflix', id: state.reset ? '' : 'netflix', installed: true, changed: !state.reset }] };
         apps.remoteKeys = payload();
         await route.fulfill({ json: apps });
       } catch (e) { /* closed */ }
@@ -6521,6 +6592,32 @@ async function visitRemoteFolding(browser, base, problems) {
     if (await filter.isVisible()) fail('folding switch was shown for an unlisted remote');
     if (await otherGroup.count()) fail('Buttons on other remotes was shown for an unlisted remote');
     if (!await page.locator('#apps-rk-list .rk-key[data-key="red"]').isVisible()) fail('Red key was not shown for an unlisted remote');
+
+    // A number's hold is set from the number pad, with the picker's search, and Reset puts it back.
+    const holdWrites = [];
+    await page.route('**/api/quickaccess', async route => {
+      const body = route.request().postDataJSON();
+      holdWrites.push(body);
+      if (body.reset) state.reset = true;
+      await route.fulfill({ json: { ok: true } });
+    });
+    const holdKey = page.locator('#apps-rk-list .rk-key[data-key="hold:1"]');
+    if (!/Netflix/.test(await holdKey.textContent())) fail('the number pad does not show what holding 1 opens');
+    await holdKey.click();
+    const pick = page.locator('#apps-rk-list .rk-pick');
+    await pick.locator('.rk-find').fill('pc');
+    if (await pick.locator('.rk-opt:visible').count() !== 1) fail('the search does not leave the one choice it matches');
+    await pick.locator('.rk-find').fill('nothing like it');
+    if (!await pick.locator('.rk-no-match').isVisible()) fail('a search with no match does not say so');
+    await pick.locator('.rk-find').fill('');
+    await pick.locator('.rk-opt[data-value="com.webos.app.hdmi1"]').click();
+    await pick.waitFor({ state: 'detached' });
+    if (JSON.stringify(holdWrites) !== JSON.stringify([{ key: 1, id: 'com.webos.app.hdmi1' }])) fail('choosing an input for a hold did not save it');
+    page.on('dialog', d => d.accept());
+    await page.locator('#btn_remote_reset').click();
+    await page.locator('#apps-remote-reset').waitFor({ state: 'hidden' });
+    if (JSON.stringify(holdWrites[1]) !== JSON.stringify({ reset: true })) fail('Reset did not put the holds back');
+    if (writes.some(w => w.reset)) fail('Reset saved the presses where none is set');
   } catch (e) {
     fail(e.message);
   } finally {
@@ -7107,6 +7204,36 @@ async function visitRemoteMotion(browser, base, problems) {
     return page;
   };
   const offered = page => page.evaluate(() => !document.getElementById('rp-mode-motion').hidden);
+  // The Control tab in the app on a small phone: five modes in the row, and the app
+  // told to leave a drag down the touchpad to the page rather than reload it.
+  const small = await browser.newContext({ viewport: { width: 360, height: 640 }, userAgent: 'Mozilla/5.0 Glasshouse-Android/0.9.0' });
+  const phone = await small.newPage();
+  phone.on('pageerror', e => fail(e.message));
+  try {
+    await phone.addInitScript(() => {
+      window.__told = [];
+      window.GlasshouseApp = { navState() {}, tabState() {}, remoteState: v => window.__told.push(v), motionAvailable: () => true,
+        motionStart() {}, motionStop() {}, motionRead: () => '0,0' };
+    });
+    await phone.goto(base + '/?tab=control');
+    await phone.waitForFunction(() => !document.getElementById('tab-control').hidden);
+    await phone.evaluate(() => applyPointerSettings({ enabled: true, transport: 'http' }));
+    await phone.waitForFunction(() => !document.getElementById('rp-mode-motion').hidden);
+    await phone.waitForTimeout(200);
+    for (const mode of ['touch', 'motion', 'keys', 'more', 'buttons']) {
+      await phone.locator('#remote-modes [data-mode="' + mode + '"]').click();
+      await phone.waitForTimeout(80);
+      const past = await phone.evaluate(() => Array.from(document.querySelectorAll('#remote-box button')).filter(b => !b.closest('.rp-apps') &&
+        b.getBoundingClientRect().right > document.documentElement.clientWidth).map(b => b.textContent.trim()).concat(
+        document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['the page'] : []));
+      if (past.length) fail('on a small phone, ' + mode + ' runs off the side: ' + past.join());
+    }
+    await phone.locator('#rp-mode-touch').click();
+    await phone.evaluate(() => { showTab('metrics'); showTab('control'); openRemote(); closeRemote(); });
+    const told = await phone.evaluate(() => window.__told.join());
+    // Touchpad, Keyboard, then Touchpad, another tab and back: the remote over the touchpad changes nothing.
+    if (told !== 'true,false,true,false,true') fail('the app was told ' + told);
+  } finally { await small.close(); }
   for (const [label, bridge] of [['in a browser', null], ['without a gyroscope', { available: false }]]) {
     const page = await open(bridge);
     try {
@@ -7484,7 +7611,7 @@ function groups(web, tv) {
   return [
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
+      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,

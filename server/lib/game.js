@@ -37,6 +37,7 @@ var IDLE_MS = 15000;
 // Well above any scrape interval, so a TV being scraped never rebinds.
 var READ_IDLE_MS = 300000;
 var READ_TTL_MS = 2000;
+var COUNTER_MODE_TTL_MS = 4000;
 // The bind's first reply, after a luna-send has started; a read waits this
 // long for it rather than coming back empty after every switch to an input.
 var BIND_WAIT_MS = 1500;
@@ -238,6 +239,23 @@ function live(appId, since) {
 }
 
 /*
+ * For the rate drawn on the TV (lib/framecounter), asked while an HDMI input is
+ * in front: cb({ ok, rate, vrr }), rate 0 outside a Game picture mode. Without
+ * VRR the rate is the signal's.
+ */
+function counter(cb) {
+  var none = { ok: true, rate: 0, vrr: false };
+  if (!lunaCachedFn || !supported) return cb(none);
+  lunaCachedFn('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: ['pictureMode'] }, COUNTER_MODE_TTL_MS, function (p) {
+    if (!/game/i.test(String((p && p.settings && p.settings.pictureMode) || ''))) return cb(none);
+    lunaCachedFn('com.webos.applicationManager/getForegroundAppInfo', {}, READ_TTL_MS, function (fg) {
+      var now = live((fg && fg.appId) || '').fps;
+      cb({ ok: true, rate: now.frameRate, vrr: now.vrrType !== 'off' });
+    });
+  });
+}
+
+/*
  * The stats' reading for the app on screen, cb({ frameRate, vrrType, port }),
  * or cb(null) when it is not an HDMI input or the TV gives none. An appId
  * other than an input's drops the bind, unless the stream holds it.
@@ -289,6 +307,7 @@ module.exports = {
   init: init,
   frameRate: frameRate,
   live: live,
+  counter: counter,
   read: read,
   appChanged: appChanged,
   stop: stop

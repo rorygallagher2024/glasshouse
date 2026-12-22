@@ -1,4 +1,12 @@
 {
+  "tv.backRow.system": {
+    "text": "‹ Sistem",
+    "from": "\u2039 System"
+  },
+  "tv.backRow.system.hint": {
+    "text": "Nazad na karticu Sistem.",
+    "from": "Back to the System tab."
+  },
   "tv.configUnreadable": {
     "text": "Postoji problem sa datotekom podešavanja za Glasshouse, pa su kontrole isključene, a telefoni i računari ne mogu da se povežu. Da biste to rešili, ispravite {file} i ponovo pokrenite televizor.",
     "from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV."
@@ -1151,33 +1159,9 @@
     "text": "Brzi pristup",
     "from": "Quick Access"
   },
-  "apps.quickAccess.apps": {
-    "text": "Aplikacije",
-    "from": "Apps"
-  },
-  "apps.quickAccess.count": {
-    "text": "Podešeno: {n} od 9",
-    "from": "{n} of 9 set"
-  },
   "apps.quickAccess.desc": {
     "text": "Držanjem numeričkog tastera na daljinskom upravljaču otvara se aplikacija ili ulaz koji je za njega podešen.",
     "from": "Holding a number key on the remote opens the app or input set for it."
-  },
-  "apps.quickAccess.failed": {
-    "text": "Promena nije uspela: {error}",
-    "from": "Could not change it: {error}"
-  },
-  "apps.quickAccess.inputs": {
-    "text": "Ulazi",
-    "from": "Inputs"
-  },
-  "apps.quickAccess.keyLabel": {
-    "text": "Taster {key}",
-    "from": "Key {key}"
-  },
-  "apps.quickAccess.lgDefault": {
-    "text": "Podesio LG",
-    "from": "Set by LG"
   },
   "apps.quickAccess.none": {
     "text": "Ništa nije podešeno",
@@ -1291,6 +1275,10 @@
     "text": "Promena nije uspela: {error}",
     "from": "Could not change it: {error}"
   },
+  "apps.remoteKeys.find": {
+    "text": "Pretraži šta može da radi",
+    "from": "Search what it can do"
+  },
   "apps.remoteKeys.fkeys": {
     "text": "Tasteri tastature (F1 do F12)",
     "from": "Keyboard keys (F1 to F12)"
@@ -1311,6 +1299,10 @@
     "text": "Dok je na ekranu TV uživo ili HDMI ulaz, TV umesto toga otvara sopstveni vodič, osim ako ovaj taster otvara Glasshouse IPTV vodič.",
     "from": "While Live TV or an HDMI input is on screen, the TV opens its own guide instead, unless this key opens the Glasshouse IPTV guide."
   },
+  "apps.remoteKeys.hold": {
+    "text": "Držanje",
+    "from": "Hold"
+  },
   "apps.remoteKeys.inputNative": {
     "text": "Na ovom TV-u taster Input zahteva izmenu LG-jevog sistema za obradu tastera. Podešavanje tastera ili vraćanje na LG-jevu listu jednom ponovo pokreće ekran TV-a, a izmena se ponovo primenjuje pri svakom uključivanju TV-a.",
     "from": "On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts."
@@ -1330,6 +1322,14 @@
   "apps.remoteKeys.lg": {
     "text": "Podrazumevano",
     "from": "Default"
+  },
+  "apps.remoteKeys.menu": {
+    "text": "Tasteri menija",
+    "from": "Menu keys"
+  },
+  "apps.remoteKeys.moreButton": {
+    "text": "… (Još radnji)",
+    "from": "… (More actions)"
   },
   "apps.remoteKeys.nothing": {
     "text": "Ništa",
@@ -1363,9 +1363,29 @@
     "text": "Tasteri na drugim daljinskim upravljačima ({n})",
     "from": "Buttons on other remotes ({n})"
   },
+  "apps.remoteKeys.padDesc": {
+    "text": "Držanje broja je LG-ov brzi pristup. Broj podešen da nešto uradi na pritisak više se ne upisuje i više ne može da se drži.",
+    "from": "Holding a number is LG’s Quick Access. A number set to do something when pressed no longer types itself, and can no longer be held."
+  },
+  "apps.remoteKeys.press": {
+    "text": "Pritisak",
+    "from": "Press"
+  },
   "apps.remoteKeys.replacesVoice": {
     "text": "Ako se podesi na bilo šta drugo, ovaj taster više ne pokreće glasovnu kontrolu. Podrazumevano vraća tu funkciju.",
     "from": "Set to anything else, this button no longer starts voice control. Default brings it back."
+  },
+  "apps.remoteKeys.reset": {
+    "text": "Vrati sve tastere",
+    "from": "Reset all buttons"
+  },
+  "apps.remoteKeys.resetConfirm": {
+    "text": "Vratiti sve tastere daljinskog na Podrazumevano, i za pritisak i za držanje?",
+    "from": "Put every button on the remote back to Default, both pressed and held?"
+  },
+  "apps.remoteKeys.resetDesc": {
+    "text": "Vraća svaki taster na Podrazumevano, i za pritisak i za držanje.",
+    "from": "Puts every button back to Default, both pressed and held."
   },
   "apps.remoteKeys.screenshots": {
     "text": "Snimci ekrana",
@@ -1382,10 +1402,6 @@
   "apps.remoteKeys.speakerBarOverlayDesc": {
     "text": "Sa risiverom ili soundbar-om preko HDMI ARC-a, prikazuje njegovu jačinu zvuka dok se menja u sopstvenoj Glasshouse traci uz desnu ivicu. Sopstvena traka jačine zvuka TV-a je sakrivena sve dok zvuk ide preko ARC-a.",
     "from": "With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse's own at the right edge. The TV's own volume bar is hidden for as long as the sound goes out over ARC."
-  },
-  "apps.remoteKeys.speakerSection": {
-    "text": "Jačina zvuka zvučnog sistema",
-    "from": "Sound system volume"
   },
   "apps.remoteKeys.step": {
     "text": "Korak osvetljenosti",
@@ -2927,6 +2943,14 @@
     "text": "Prosek",
     "from": "Average"
   },
+  "game.counter": {
+    "text": "Broj kadrova na ekranu",
+    "from": "Frame rate on screen"
+  },
+  "game.counterDesc": {
+    "text": "Prikazuje ga sitno u gornjem uglu televizora dok je HDMI ulaz u režimu slike za igre. Bez VRR-a prikazuje učestalost osvežavanja signala.",
+    "from": "Shows it small in a top corner of the TV while an HDMI input is in a Game picture mode. Without VRR, it shows the signal's refresh rate."
+  },
   "game.frameRate": {
     "text": "Broj kadrova u sekundi",
     "from": "Frame rate"
@@ -2940,8 +2964,8 @@
     "from": "Frame rate history"
   },
   "game.history.note": {
-    "text": "Beleži se dok je otvorena ova kartica ili stranica Igre u Glasshouse podešavanjima. Poslednji sat se čuva samo u memoriji televizora.",
-    "from": "Recorded while this tab or the Game page of Glasshouse Settings is open. The last hour is kept, in the TV's memory only."
+    "text": "Beleži se dok je broj kadrova prikazan ovde, u Glasshouse podešavanjima ili na ekranu. Poslednji sat se čuva samo u memoriji televizora.",
+    "from": "Recorded while the frame rate is shown here, in Glasshouse Settings or on screen. The last hour is kept, in the TV's memory only."
   },
   "game.input": {
     "text": "Ulaz",
@@ -10849,6 +10873,22 @@
     "text": "Obrisati profil {name}? Slika ostaje kakva jeste.",
     "from": "Delete the profile {name}? Your picture stays as it is."
   },
+  "tv.options.screenshots.hint": {
+    "text": "Slike ekrana, napravljene tasterom na daljinskom.",
+    "from": "Pictures of the screen, taken with a button on the remote."
+  },
+  "tv.options.settings.hint": {
+    "text": "Veb kontrolna tabla i njena adresa, Home Assistant i tema ove aplikacije.",
+    "from": "The web dashboard and its address, Home Assistant, and this app\u2019s theme."
+  },
+  "tv.options.updates.hint": {
+    "text": "Nove verzije Glasshouse-a i prekidač koji blokira LG-ova ažuriranja softvera televizora.",
+    "from": "New versions of Glasshouse, and a switch to block LG\u2019s own TV software updates."
+  },
+  "tv.options.updates.ready": {
+    "text": "Dostupna v{version}",
+    "from": "v{version} available"
+  },
   "tv.pic.prof.press": {
     "text": "Pritisnite OK da ga koristite",
     "from": "Press OK to use it"
@@ -18037,6 +18077,10 @@
     "text": "Servisni meni",
     "from": "Service menu"
   },
+  "tab.settingsPanel": {
+    "text": "Tabla podešavanja",
+    "from": "Settings panel"
+  },
   "tab.system": {
     "text": "Sistem",
     "from": "System"
@@ -20946,11 +20990,11 @@
     "text": "LG info o signalu (VRR, HDMI)"
   },
   "adv.settingsBar.desc": {
-    "from": "A simple settings drawer over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
+    "from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
     "text": "Jednostavna tabla podešavanja preko slike, sa kontrolama koje izaberete i dugmetom za LG podešavanja. Držite taster Podešavanja u bilo kom trenutku da direktno otvorite LG podešavanja."
   },
   "adv.settingsBar.controls": {
-    "from": "Controls in the drawer",
+    "from": "Controls in the panel",
     "text": "Kontrole na tabli"
   },
   "adv.settingsBar.controls.desc": {
@@ -20962,7 +21006,7 @@
     "text": "Dodaj kontrolu"
   },
   "adv.settingsBar.notNow": {
-    "from": "Not available right now, so the drawer leaves it out.",
+    "from": "Not available right now, so the panel leaves it out.",
     "text": "Trenutno nije dostupno, pa ga tabla izostavlja."
   },
   "srv.settingsBar.badControls": {

@@ -266,6 +266,63 @@ including any queued while the page was reporting. These cannot identify
 which request moved focus. Discard incomplete runs and check the layout,
 foreground app and event log before retrying.
 
+## Glasshouse Home after a full power-off
+
+The C2 (webOS 9.2.2) with **Start on Glasshouse Home** on, three starts of each,
+in seconds from power-on:
+
+| | Server started once Home is in place (old) | Both at once (new) |
+| --- | ---: | ---: |
+| Server answers | 32.6, 34.4, 36.0 | 27.9, 28.5, 31.4 |
+| Home's first picture | 34.7, 36.7, 38.5 | 30.4, 31.1, 34.3 |
+
+The TV runs the boot hook at about 26 s, which Glasshouse cannot change.
+
+## Opening an input from Home
+
+From the request behind OK on an input's tile to the TV accepting the launch,
+measured on the TV with `POST /api/home/open` on 22 December 2026. The list of
+inputs was more than 30 seconds old each time, as it is once Home has been on
+screen a while. What follows, the TV bringing the input forward and the
+source's first picture, is the TV's own and not included.
+
+| TV | Reading the inputs first | From the list in memory |
+| --- | ---: | ---: |
+| B8 (webOS 4.4.3) | 566 and 682 ms | 126 and 51 ms |
+| C2 (webOS 9.2.2) | 55 and 52 ms | 57 and 31 ms |
+
+A tile for one of several devices behind a receiver still reads the inputs
+first, as the TV picks the device by an id that can change.
+
+## The frame rate on screen
+
+On a C2 (webOS 9.2.2, OLED42C24LA), on an HDMI input with an animated No Signal
+screen, 15 seconds each: the compositor used 9.5% of one core without the
+counter and 10.3% with it, and its memory rose by 0.5 MiB. The rate shown was
+made up, so reading it from the TV is not included.
+
+## What Glasshouse does while you watch
+
+Counted on 22 December 2026 with the calls, file reads, timers and processes of
+the server logged for a minute, MQTT connected and no dashboard open:
+
+| | B8 (webOS 4.4.3), Apple TV on HDMI | C2 (webOS 9.2.2), LG's Home |
+| --- | ---: | ---: |
+| Server CPU, share of one core | 2.0% | 0.8% |
+| Calls to the TV's services, a minute | about 54 (on an input with no signal) | about 51 |
+| Processes started, a minute | 3 | 6 |
+| Files written, a minute | 3, in memory | 3, in memory |
+
+- Over half of the B8's time went on the report to Home Assistant every 10
+  seconds (`mqtt.telemetryIntervalMs`). The five-second samples for the
+  Performance and HDMI charts took about a sixth. Nothing else stood out, and
+  no polling was found that could stop without losing a reading someone uses.
+- IPTV and Active Standby were not measured.
+- With no signal on the input, the B8 used 2.6%: the No Signal screen asks once
+  a second whether another has been chosen.
+- An open dashboard page is far more work than all of this. The Picture tab in a
+  visible browser tab made about 80 calls a minute on the B8.
+
 ## What the server does for each request
 
 Measured with `/proc/<pid>/stat` over 80 requests each, from the TV itself, on

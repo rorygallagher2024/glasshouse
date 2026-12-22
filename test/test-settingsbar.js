@@ -192,6 +192,22 @@ settingsBar.state(function (r) { st = r; }, '', 'game');
 assert.strictEqual(reads.length, 3, 'not read again');
 assert.strictEqual(ids(st)[0], 'pictureMode', 'and no row for it');
 
+// The frame rate drawn over the game, first on the Game page where the TV can draw it.
+var corner = '', offered = false;
+settingsBar.init({ frameCounter: {
+  get: function (cb) { cb({ offered: offered, corner: corner }); },
+  set: function (value, cb) { corner = value === 'off' ? '' : value; cb({ ok: true }); }
+} });
+extraRows = gameRows;
+settingsBar.state(function (r) { st = r; }, 'game');
+assert.deepEqual(ids(st), ['gameGenre', 'blackStabilizer']);
+offered = true;
+settingsBar.act({ id: 'frameCounter', value: 'right' }, function (r) { assert.ok(r.ok); });
+settingsBar.state(function (r) { st = r; }, 'game');
+assert.deepEqual(ids(st), ['frameCounter', 'gameGenre', 'blackStabilizer']);
+assert.strictEqual(st.rows[0].value, 'right');
+offered = false;
+
 // With it, the Game page comes first in a game mode, whatever was open last.
 extraRows = gameRows;
 settingsBar.state(function (r) { st = r; }, 'game');

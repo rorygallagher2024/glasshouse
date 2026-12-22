@@ -80,6 +80,7 @@
     <button type="button" role="tab" data-tab="home" id="tab-btn-home" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 9.5V19h11V9.5"/><path d="M10.5 19v-5h3v5"/></svg><span data-t="tab.home">Home</span></button>
     <button type="button" role="tab" data-tab="iptv" id="tab-btn-iptv" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3M10 9.5l5 2.5-5 2.5z"/></svg><span data-t="tab.iptv">IPTV &amp; Radio</span></button>
     <button type="button" role="tab" data-tab="inputs"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h10M9.5 8.5 13 12l-3.5 3.5"/><path d="M13 5h6.5v14H13"/></svg><span data-t="tab.inputs">Inputs</span></button>
+    <button type="button" role="tab" data-tab="settingspanel" id="tab-btn-settingspanel" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M14 5v14M16.5 9h2M16.5 12h2M16.5 15h2"/></svg><span data-t="tab.settingsPanel">Settings panel</span></button>
     <button type="button" role="tab" data-tab="remote" id="tab-btn-remote" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h.01M12 8h.01M15 8h.01M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span data-t="tab.remote">Remote</span></button>
     <button type="button" role="tab" data-tab="screensaver" id="tab-btn-screensaver"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span data-t="tab.screensaver">Screensaver</span></button>
     <button type="button" role="tab" data-tab="apps"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span data-t="tab.apps">Apps</span></button>
@@ -502,10 +503,10 @@
 
     <!-- The remote's modes: its buttons, the pointer's touchpad or motion, the keyboard, or the rest of its keys. -->
     <div class="rp-modes" id="remote-modes" role="tablist">
-      <button type="button" role="tab" data-mode="buttons" onclick="remoteMode('buttons')" data-t="rp.buttons">Buttons</button>
-      <button type="button" role="tab" data-mode="touch" id="rp-mode-touch" onclick="remoteMode('touch')" data-t="rp.touchpad">Touchpad</button>
-      <button type="button" role="tab" data-mode="motion" id="rp-mode-motion" onclick="remoteMode('motion')" data-t="rp.motion" hidden>Motion</button>
-      <button type="button" role="tab" data-mode="keys" onclick="remoteMode('keys')" data-t="ctl.keyboard">Keyboard</button>
+      <button type="button" role="tab" data-mode="buttons" onclick="remoteMode('buttons')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg><span data-t="rp.buttons">Buttons</span></button>
+      <button type="button" role="tab" data-mode="touch" id="rp-mode-touch" onclick="remoteMode('touch')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M4 15.5h16M12 15.5v5"/></svg><span data-t="rp.touchpad">Touchpad</span></button>
+      <button type="button" role="tab" data-mode="motion" id="rp-mode-motion" onclick="remoteMode('motion')" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3.5" width="7" height="17" rx="2"/><path d="M5 8.5a8 8 0 0 0 0 7M19 8.5a8 8 0 0 1 0 7"/></svg><span data-t="rp.motion">Motion</span></button>
+      <button type="button" role="tab" data-mode="keys" onclick="remoteMode('keys')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7.5 14h9"/></svg><span data-t="ctl.keyboard">Keyboard</span></button>
       <button type="button" role="tab" data-mode="more" onclick="remoteMode('more')" aria-label="Numbers and colors" data-t-aria-label="rp.more" translate="no">123</button>
     </div>
     <p class="sub rp-hint" data-t="ctl.dpad.keys">On a keyboard: the arrows, Enter for OK, Esc or Backspace for Back, H for Home, M for Settings, Space to play or pause, K to mute.</p>
@@ -743,7 +744,7 @@
     <div class="grp" data-t="game.history">Frame rate history</div>
     <div class="gm-stats" id="gm-stats"></div>
     <div class="gm-chart"><canvas id="gm-graph" role="img"></canvas><div class="gm-tip num" id="gm-tip" hidden></div></div>
-    <div class="sub" data-t="game.history.note">Recorded while this tab or the Game page of Glasshouse Settings is open. The last hour is kept, in the TV's memory only.</div>
+    <div class="sub" data-t="game.history.note">Recorded while the frame rate is shown here, in Glasshouse Settings or on screen. The last hour is kept, in the TV's memory only.</div>
   </div>
 </section>
 
@@ -796,6 +797,10 @@
   <div class="pv-sec" id="audio-sound-head" data-t="adv.sound">Sound</div>
   <div id="audio-settings" data-reload="loadAudio" aria-busy="true"></div>
   <div class="prot-table" id="audio-output-preference" hidden></div>
+  <div id="audio-volume" data-reload="loadAudioVolume" hidden>
+    <div class="pv-sec adv-sec" id="audio-volume-head"></div>
+    <div class="prot-table" id="audio-volume-rows"></div>
+  </div>
 
   <div id="audio-bt" hidden>
     <div class="pv-sec adv-sec" data-t="audio.bt.title">Bluetooth audio</div>
@@ -968,11 +973,10 @@
   </div>
 </section>
 
-<section class="priv panel" id="advpane" role="tabpanel" hidden>
-  <div class="lbl" data-t="tab.system">System</div>
-  <div id="adv-settingsbar" hidden style="margin-bottom:20px">
-    <div class="pv-sec" data-t="adv.settingsBar.title">Glasshouse Settings</div>
-    <div class="pv-sub apps-grp-d" data-t="adv.settingsBar.desc">A simple settings drawer over the picture, with the controls you choose and a button for LG&rsquo;s Settings. Hold the Settings key at any time to open LG&rsquo;s Settings directly.</div>
+<section class="priv panel" id="settingspane" role="tabpanel" hidden>
+  <div class="lbl" data-t="tab.settingsPanel">Settings panel</div>
+  <div id="settings-bar">
+    <div class="pv-sub apps-grp-d" data-t="adv.settingsBar.desc">A simple settings panel over the picture, with the controls you choose and a button for LG&rsquo;s Settings. Hold the Settings key at any time to open LG&rsquo;s Settings directly.</div>
     <div id="settings-bar-compat"></div>
     <div class="pv-g" data-t="adv.settingsBar.key">The Settings key opens</div>
     <div class="hm-grid hm-grid-2" id="settings-bar-choice">
@@ -981,7 +985,7 @@
     </div>
     <div class="pv-sub" id="settings-bar-choice-note" hidden></div>
     <div id="settings-bar-controls" hidden>
-      <div class="pv-g" data-t="adv.settingsBar.controls">Controls in the drawer</div>
+      <div class="pv-g" data-t="adv.settingsBar.controls">Controls in the panel</div>
       <div class="pv-sub sb-ctl-sub" data-t="adv.settingsBar.controls.desc">Shown from top to bottom. LG&rsquo;s Settings always comes last.</div>
       <div class="sb-ctl-list" id="settings-bar-list"></div>
       <div class="sb-ctl-add">
@@ -990,6 +994,10 @@
       </div>
     </div>
   </div>
+</section>
+
+<section class="priv panel" id="advpane" role="tabpanel" hidden>
+  <div class="lbl" data-t="tab.system">System</div>
   <div class="pv-sec" data-t="adv.powerStandby">Power &amp; standby</div>
   <div class="prot-table">
     <div class="prot-row" id="row-quickboot" hidden>
@@ -1899,17 +1907,12 @@
 <section class="priv panel" id="remotepane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.remote">Remote</div>
 
-  <details class="pv-d" id="disc-quickaccess" open hidden>
-    <summary><span data-t="apps.quickAccess">Quick Access</span> <span class="cur" id="apps-qa-summary"></span></summary>
-    <div class="pv-sub" data-t="apps.quickAccess.desc">Holding a number key on the remote opens the app or input set for it.</div>
-    <div id="apps-qa-list"></div>
-  </details>
-
   <details class="pv-d" id="disc-remotekeys" open hidden>
     <summary><span data-t="apps.remoteKeys">Remote keys</span> <span class="cur" id="apps-rk-summary"></span></summary>
     <div class="pv-sub" data-t="apps.remoteKeys.desc">What a key on the remote does: as LG has it, nothing, or opening an app or input instead.</div>
-    <div class="prot-table" id="apps-remote-filter" hidden>
-      <div class="prot-row">
+    <div id="apps-rk-list"></div>
+    <div class="prot-table" id="apps-remote-options">
+      <div class="prot-row" id="apps-remote-filter" hidden>
         <div class="prot-main">
           <div class="prot-title" data-t="apps.remote.only">Display only buttons for your remote</div>
           <div class="prot-desc" data-t="apps.remote.desc">Hides buttons your remote does not have. Off, the Buttons on other remotes section comes back. Keys you have changed always stay visible.</div>
@@ -1917,8 +1920,14 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="btn_remote_only" onclick="toggleRemoteOnly()">&mdash;</button></div>
       </div>
+      <div class="prot-row" id="apps-remote-reset" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="apps.remoteKeys.reset">Reset all buttons</div>
+          <div class="prot-desc" data-t="apps.remoteKeys.resetDesc">Puts every button back to Default, both pressed and held.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_remote_reset" onclick="resetRemoteKeys(this)" data-t="home.arrange.reset">Reset</button></div>
+      </div>
     </div>
-    <div id="apps-rk-list"></div>
   </details>
 
   <details class="pv-d" id="disc-remote-pointer" open hidden>

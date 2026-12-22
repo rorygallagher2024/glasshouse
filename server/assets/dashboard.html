@@ -167,9 +167,9 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#fff;
 .row.doable.sel .lbl::before{background:#1ec15f}
 
 /* A heading inside the list - groups rows without being selectable itself. */
-.row.head{height:5.4vh;opacity:1;-webkit-transform:none;transform:none}
-.row.head .lbl{font-family:'Manrope';font-weight:600;font-size:1.5vh;letter-spacing:.24em;
-  text-transform:uppercase;color:rgba(255,255,255,.55)}
+.row.head{height:6.4vh;opacity:1;-webkit-transform:none;transform:none}
+.row.head .lbl{font-family:'Manrope';font-weight:600;font-size:2vh;letter-spacing:.16em;
+  text-transform:uppercase;color:rgba(255,255,255,.62)}
 .row.head .lbl::before{display:none}
 
 #msg{position:absolute;top:50%;left:0;-webkit-transform:translateY(-50%);transform:translateY(-50%);
@@ -441,8 +441,6 @@ if (!window.fetch) {
    dashboard, so nothing here needs its own API. A section is a tab; its rows
    are built from that payload by its own builder below. */
 var TABS = [
-  // Metrics keeps the key it had as System, which the installed app opens on.
-  { key: 'system',  label: t('tab.metrics', 'Metrics'),      url: '/api/stats',       build: sysRows,  poll: 5000 },
   { key: 'apps',    label: t('tab.apps', 'Apps'),         url: '/api/apps',        build: appsRows },
   { key: 'oled',    label: t('tab.oledCare', 'OLED Care'),    url: '/api/oledcare',    build: oledRows, optional: true },
   { key: 'game',    label: t('tab.game', 'Game'),         url: '/api/game',        build: gameRows, optional: true },
@@ -454,9 +452,12 @@ var TABS = [
   { key: 'iptv',    label: t('home.row.iptv', 'IPTV'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
   { key: 'privacy', label: t('tab.privacy', 'Privacy'),      url: '/api/privacy',     build: privacyRows },
   { key: 'options', label: t('tv.tab.system', 'System'),       url: '/api/stats?with=settings', build: optionRows, poll: 5000 },
-  { key: 'update',  label: t('tv.tab.updates', 'Updates'),      url: '/api/update',      build: updateRows },
-  { key: 'settings', label: t('tv.tab.settings', 'Settings'),    url: '/api/setup',       build: settingsRows },
-  { key: 'screenshots', label: t('tools.screenshots.title', 'Screenshots'), url: '/api/screenshots', build: screenshotRows, optional: true }
+  // Metrics keeps the key it had as System, which the installed app asks for (see startTab).
+  { key: 'system',  label: t('tab.metrics', 'Metrics'),      url: '/api/stats',       build: sysRows,  poll: 5000 },
+  // Pages of System rather than tabs: a row there opens each.
+  { key: 'update',  label: t('tv.tab.updates', 'Updates'),      url: '/api/update',      build: updateRows, under: 'options' },
+  { key: 'settings', label: t('tv.tab.settings', 'Settings'),    url: '/api/setup',       build: settingsRows, under: 'options' },
+  { key: 'screenshots', label: t('tools.screenshots.title', 'Screenshots'), url: '/api/screenshots', build: screenshotRows, optional: true, under: 'options' }
 ];
 
 function screenshotRows(d) {
@@ -518,7 +519,8 @@ function closeScreenshot() {
   return true;
 }
 
-var tab = 0, sel = 0, busy = false, ROW_VH = 7.6, TALL_VH = 10.2, HEAD_VH = 5.4;
+var LAST_TAB_KEY = 'tvTab';
+var tab = 0, sel = 0, busy = false, ROW_VH = 7.6, TALL_VH = 10.2, HEAD_VH = 6.4;
 var initialSel = null;
 /* Where a phone can reach this server. Only the server knows it - the app is
    served from localhost - so it is asked for once and kept. */
@@ -593,6 +595,10 @@ function applyTheme(theme) {
 applyTheme(currentTheme);
 
 function T() { return TABS[tab]; }
+function tabIndex(key) {
+  for (var i = 0; i < TABS.length; i++) if (TABS[i].key === key) return i;
+  return -1;
+}
 
 function clockText(d) {
   var h = d.getHours(), m = d.getMinutes();
@@ -684,9 +690,22 @@ function sysRows(d) {
  * The TV's own settings, grouped as the browser dashboard's Advanced tab groups
  * them. Each shows only where the TV reports a value for it.
  */
+// Glasshouse's own pages, at the head of System. Screenshots only where the TV has them.
+function pageLinks() {
+  var u = data.update || {};
+  var r = [head('Glasshouse'), pageLink('update', t('tv.options.updates.hint', 'New versions of Glasshouse, and a switch to block LG’s own TV software updates.'),
+    u.available && u.latest ? t('tv.options.updates.ready', 'v{version} available', { version: u.latest }) : '')];
+  r.push(pageLink('settings', t('tv.options.settings.hint', 'The web dashboard and its address, Home Assistant, and this app’s theme.')));
+  if (tabIndex('screenshots') >= 0) r.push(pageLink('screenshots', t('tv.options.screenshots.hint', 'Pictures of the screen, taken with a button on the remote.')));
+  return r;
+}
+function pageLink(key, hint, value) {
+  return { label: TABS[tabIndex(key)].label, value: value || '→', cls: value ? 'on' : 'act', act: 'page', key: key, hint: hint, press: t('tv.home.openList', 'Press OK to open') };
+}
+
 function optionRows(d) {
   if (!d || !d.ok) return [];
-  var r = [], lights = d.lights || {};
+  var r = pageLinks(), lights = d.lights || {};
   function toggle(label, on, act, hint, onWord, offWord) {
     return { label: label, value: on ? (onWord || t('common.on', 'On')) : (offWord || t('common.off', 'Off')), cls: 'act', act: act, on: !!on,
              press: on ? t('tv.press.turnOff', 'Press OK to turn off') : t('tv.press.turnOn', 'Press OK to turn on'), hint: hint };
@@ -2422,7 +2441,22 @@ var SUBTAB = { consents: 'privacy', services: 'privacy', catalog: 'apps', homeCh
 var sub = null, subFrom = 0;
 
 function buildRows(section, d) {
-  return (sub && SUBTAB[sub] === section.key) ? SUBLISTS[sub](d) : (section.build(d) || []);
+  if (sub && SUBTAB[sub] === section.key) return SUBLISTS[sub](d);
+  var r = section.build(d) || [];
+  return section.under && r.length ? [backRowSystem()].concat(r) : r;
+}
+
+function backRowSystem() {
+  return { label: t('tv.backRow.system', '‹ System'), value: '', act: 'pageClose', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'),
+           hint: t('tv.backRow.system.hint', 'Back to the System tab.') };
+}
+
+// Back from one of System's pages, to the row that opened it.
+function closePage() {
+  var from = T().key;
+  openTab(tabIndex(T().under));
+  for (var i = 0; i < rows.length; i++) if (rows[i].act === 'page' && rows[i].key === from) sel = i;
+  render();
 }
 
 function openSub(key) {
@@ -3513,7 +3547,8 @@ function position() {
 }
 
 function firstSel() {
-  for (var i = 0; i < rows.length; i++) if (!rows[i].head) return i;
+  // Past the way back to System, where there is anything after it.
+  for (var i = 0; i < rows.length; i++) if (!rows[i].head && !(rows[i].act === 'pageClose' && rows.length > 1)) return i;
   return 0;
 }
 function lastSel() {
@@ -3565,13 +3600,16 @@ function pickRow(i) {
 
 function renderTabs() {
   var bar = document.getElementById('tabs');
+  var shown = T().under ? tabIndex(T().under) : tab, at = 0;
   bar.innerHTML = TABS.map(function (section, i) {
-    return '<div class="tab' + (i === tab ? ' on' : '') + '" data-label="' + esc(section.label) + '" onclick="openTab(' + i + ')">' +
+    if (section.under) return '';
+    if (i < shown) at++;
+    return '<div class="tab' + (i === shown ? ' on' : '') + '" data-label="' + esc(section.label) + '" onclick="openTab(' + i + ')">' +
       esc(section.label) + '</div>';
   }).join('');
   // More tabs than fit across the screen: scroll the bar to keep the selected
   // one in view, and fade whichever edge has tabs hidden beyond it.
-  var on = bar.children[tab];
+  var on = bar.children[at];
   var left = on.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
   // In the middle where it can be, clear of the fades: at an edge it would be faded itself.
   bar.scrollLeft = left - (bar.clientWidth - on.offsetWidth) / 2;
@@ -3636,12 +3674,13 @@ function openTab(i, keepSel) {
   stopInstallPoll();
   tab = i;
   sub = null;
+  try { localStorage.setItem(LAST_TAB_KEY, T().under || T().key); } catch (e) {}
   if (!keepSel) sel = 0;
   rows = [];
   renderTabs();
   var cached = data[T().key];
   if (cached) {
-    rows = T().build(cached) || [];
+    rows = buildRows(T(), cached);
     if (!keepSel) sel = firstSel();
   }
   render();
@@ -3650,6 +3689,19 @@ function openTab(i, keepSel) {
   if (T().key === 'privacy') refreshTvCheck();
   if (T().key === 'iptv') iptvFinder.loadLineup(redrawIptv);
   if (T().key === 'update') checkUpdateOnOpen();
+  if (T().key === 'options') noteUpdate();
+}
+
+// Whether a new version is out, for System's Updates row. Reads what the server already knows.
+function noteUpdate() {
+  if (data.update) return;
+  fetch('/api/update', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d || !d.ok) return;
+    data.update = d;
+    if (T().key !== 'options' || sub || adjusting || !data.options) return;
+    rows = buildRows(T(), data.options);
+    render();
+  }).catch(function () {});
 }
 
 function checkUpdateOnOpen() {
@@ -3663,7 +3715,7 @@ function checkUpdateOnOpen() {
     .then(function (res) {
       if (T().key === 'update' && res && res.ok) {
         data.update = res;
-        rows = updateRows(res) || [];
+        rows = buildRows(T(), res);
         render();
       }
     }).catch(function () {});
@@ -3671,6 +3723,7 @@ function checkUpdateOnOpen() {
 
 function switchTab(d) {
   var n = tab + d;
+  while (TABS[n] && TABS[n].under) n += d;
   if (n < 0 || n >= TABS.length) return;
   openTab(n);
 }
@@ -4137,8 +4190,12 @@ function activate() {
     case 'open':
       return SUBTAB[r.key] === 'home' || SUBTAB[r.key] === 'iptv' ? openList(r.key) : openSub(r.key);
     case 'iptvRowChannels':
-      openTab(TABS.map(function (x) { return x.key; }).indexOf('iptv'));
+      openTab(tabIndex('iptv'));
       return iptvFinder.openMine('home');
+    case 'page':
+      return openTab(tabIndex(r.key));
+    case 'pageClose':
+      return closePage();
     case 'tvBack':
       return backOut();
     case 'tvSection':
@@ -4408,14 +4465,14 @@ document.addEventListener('keydown', function (e) {
     e.preventDefault();
     return;
   }
-  if      (c === 37 || k === 'ArrowLeft')  { if (sub) backOut(); else switchTab(-1); e.preventDefault(); }
-  else if (c === 39 || k === 'ArrowRight') { if (!sub) switchTab(1); e.preventDefault(); }
+  if      (c === 37 || k === 'ArrowLeft')  { if (sub) backOut(); else if (T().under) closePage(); else switchTab(-1); e.preventDefault(); }
+  else if (c === 39 || k === 'ArrowRight') { if (!sub && !T().under) switchTab(1); e.preventDefault(); }
   else if (c === 38 || k === 'ArrowUp')    { move(-1);      e.preventDefault(); }
   else if (c === 40 || k === 'ArrowDown')  { move(1);       e.preventDefault(); }
   else if (c === 402 || c === 33 || k === 'ChannelUp' || k === 'PageUp' || k === 'VK_CHANNEL_UP')     { page(-1); e.preventDefault(); }
   else if (c === 403 || c === 34 || k === 'ChannelDown' || k === 'PageDown' || k === 'VK_CHANNEL_DOWN') { page(1);  e.preventDefault(); }
   else if (c === 13 || k === 'Enter')      { activate();    e.preventDefault(); }
-  else if (c === 461 || k === 'GoBack' || k === 'BrowserBack') { if (sub) backOut(); else leaveApp(); e.preventDefault(); }
+  else if (c === 461 || k === 'GoBack' || k === 'BrowserBack') { if (sub) backOut(); else if (T().under) closePage(); else leaveApp(); e.preventDefault(); }
 });
 
 // The Magic Remote's wheel arrives as a wheel event, not a key, and the page
@@ -4431,15 +4488,20 @@ function onWheel(e) {
 document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', onWheel);
 window.addEventListener('resize', function () { if (rows.length) position(); });
 
-renderTabs();
-var initTab = 0;
-var match = location.search.match(/[?&]tab=([^&]+)/);
-if (match) {
-  var wanted = decodeURIComponent(match[1]).toLowerCase();
-  for (var ti = 0; ti < TABS.length; ti++) {
-    if (TABS[ti].key === wanted) { initTab = ti; break; }
+/* The tab to start on: the one an address names, or else the one used last. The
+   installed app always asks for "system", the first tab when it was made, so
+   that means the last one too. */
+function startTab() {
+  var match = location.search.match(/[?&]tab=([^&]+)/);
+  var wanted = match ? decodeURIComponent(match[1]).toLowerCase() : 'system';
+  if (wanted === 'system') {
+    try { wanted = localStorage.getItem(LAST_TAB_KEY); } catch (e) { wanted = null; }
   }
+  return Math.max(0, tabIndex(wanted));
 }
+
+tab = startTab();
+renderTabs();
 var selMatch = location.search.match(/[?&]sel=([^&]+)/);
 if (selMatch) {
   var pSel = parseInt(selMatch[1], 10);
@@ -4448,7 +4510,7 @@ if (selMatch) {
     initialSel = pSel;
   }
 }
-openTab(initTab, initialSel !== null);
+openTab(tab, initialSel !== null);
 
 /* A section the TV may not have is dropped once its endpoint says so, as the
    browser dashboard hides its tab: a B8 has no Game Optimizer, and an LCD TV
@@ -4461,9 +4523,10 @@ function removeUnavailableTab(section, d) {
   if (!unavailable) return false;
   var cur = T();
   TABS.splice(i, 1);
-  tab = Math.max(0, TABS.indexOf(cur));
+  tab = Math.max(0, cur === section && section.under ? tabIndex(section.under) : TABS.indexOf(cur));
   renderTabs();
   if (cur === section) openTab(tab);
+  else if (T().key === section.under && data[T().key]) { rows = buildRows(T(), data[T().key]); render(); }
   return true;
 }
 

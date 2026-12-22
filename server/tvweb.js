@@ -148,6 +148,7 @@ var say = require('./lib/say');
 var lgSettings = require('./lib/lgsettings');
 var savedPictures = require('./lib/saved-pictures');
 var pictureTimes = require('./lib/picture-times');
+var bootHook = require('./lib/boothook');
 var game = require('./lib/game');
 var piccapTransport = require('./lib/piccap');
 var audioCapabilities = require('./lib/audio');
@@ -861,7 +862,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, muteDim: function () { return CONFIG
   settingsBarAllowed: function () { return settingsBar.allowed(); },
   settingsBarApp: function (action, cb) { tvApp(action, cb, 'settingsbar-app'); },
   onSettingsBarKey: function () { settingsBar.poke(); },
-  // The receiver's volume bar switched on or off on the Remote tab.
+  // The receiver's volume bar switched on or off on the Audio tab.
   speakerBarChanged: function () { speakerBar.refresh(); },
   speakerOverlay: function (level, cb) { volumeOverlay.show(level, false, cb); },
   // Home Assistant voice: offered where it can work, and the microphone kept on while a key is set to it.
@@ -945,6 +946,7 @@ inputBar.init({
 settingsBar.init({
   luna: luna,
   game: game,
+  frameCounter: { get: remoteKeys.getFrameCounter, set: remoteKeys.setFrameCounter },
   lgsettings: lgSettings,
   controls: controls,
   home: glasshouseHome,
@@ -2081,7 +2083,7 @@ function startGlasshouseHome() {
   });
   // Its app packages its loading page and splash at install, so it is
   // brought up to this release, once it is not in front.
-  glasshouseHome.start(function () { glasshouseHome.refreshApp(); });
+  bootHook.after(function () { glasshouseHome.start(function () { glasshouseHome.refreshApp(); }); });
   iptv.start();
   // The Guide key set to the IPTV guide acts only while there is a playlist.
   remoteKeys.availabilityChanged();
@@ -2107,9 +2109,11 @@ if (!CLI_MODE) {
   };
   refreshHomeTitles();
 
-  screensavers.restageScreensaver();
-  screensavers.adoptLaunched();
-  screensavers.clearOldPreviews();
+  bootHook.after(function () {
+    screensavers.restageScreensaver();
+    screensavers.adoptLaunched();
+    screensavers.clearOldPreviews();
+  });
 
   // Started here so its start positions are taken now; without a hostname in
   // config it sends nothing until it has the device name to send as.

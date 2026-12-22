@@ -373,13 +373,14 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
 
   if (pathname === '/api/settingsbar' && req.method === 'GET' && settingsBarModule) {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
-    return send(res, 200, JSON.stringify({
-      ok: true,
-      settingsBar: settingsBarModule.summary(),
-      writable: !!config.allowControl
-    }));
+    var bar = settingsBarModule.summary();
+    // offered: the TV can have it, and Glasshouse can change its keys.
+    var sendBar = function (keys) {
+      send(res, 200, JSON.stringify({ ok: true, settingsBar: bar, offered: !!(keys && bar.allowed), writable: !!config.allowControl }));
+    };
+    return remoteKeysModule ? remoteKeysModule.isSupported(sendBar) : sendBar(false);
   }
-  // What the drawer shows, for the System tab: every control it could, and those chosen.
+  // What the panel shows, for the Settings panel tab: every control it could, and those chosen.
   if (pathname === '/api/settingsbar/controls' && settingsBarModule) {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
     var sendControls = function () { settingsBarModule.list(function (r) { send(res, 200, JSON.stringify(r)); }); };

@@ -198,15 +198,21 @@ function setSettingsBarCard(btn, kind, title, sub, active, disabled) {
     </span>`;
 }
 
+// The Settings panel tab, and the line about it in System, where the TV can have
+// it. null until the TV has said.
+function showSettingsPanelTab(has) {
+  q('tab-btn-settingspanel').hidden = !has;
+  if (has === false && activeTab === 'settingspanel') showTab('control');
+}
+
 function renderSettingsBar() {
-  const grp = q('adv-settingsbar');
-  if (!grp) return;
   const rk = typeof appsData !== 'undefined' && appsData && appsData.remoteKeys;
   const bar = settingsBarInfo && settingsBarInfo.settingsBar;
   const opens = k => k.action === 'open' && k.id === SETTINGS_BAR;
   const key = rk && rk.keys && rk.keys.find(k => k.key === 'settings');
-  const offered = !!(rk && key && bar && (bar.allowed || opens(key)));
-  grp.hidden = !offered;
+  if (!rk || !bar) return;
+  const offered = !!(key && (bar.allowed || opens(key)));
+  showSettingsPanelTab(offered);
   if (!offered) return;
   const writable = !!(appsData.writable && settingsBarInfo.writable);
   q('settings-bar-compat').innerHTML = bar.standing === 'untried' && bar.report
@@ -223,17 +229,26 @@ function renderSettingsBar() {
     : t('inputs.bar.isOther', 'Set to something else on the Remote tab: {opens}.', { opens: key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') });
 }
 
+// Whether the TV can have it, asked once as the page loads, without the rest.
+async function loadSettingsPanelAvailable() {
+  try {
+    const r = await (await fetch(api('/api/settingsbar'), { cache: 'no-store' })).json();
+    if (r && r.ok) showSettingsPanelTab(!!r.offered);
+  } catch (e) { /* the tab stays hidden */ }
+}
+
 async function loadSettingsBar() {
   if (typeof appsData !== 'undefined' && !appsData && typeof loadApps === 'function') loadApps();
   try {
     const r = await (await fetch(api('/api/settingsbar'), { cache: 'no-store' })).json();
     settingsBarInfo = r && r.ok ? r : null;
   } catch (e) { settingsBarInfo = null; }
+  if (settingsBarInfo) showSettingsPanelTab(!!settingsBarInfo.offered);
   renderSettingsBar();
   if (settingsBarInfo && settingsBarInfo.settingsBar && settingsBarInfo.settingsBar.allowed) loadSettingsBarControls();
 }
 
-// What the drawer shows: { controls, shown, own }, from /api/settingsbar/controls.
+// What the panel shows: { controls, shown, own }, from /api/settingsbar/controls.
 let settingsBarChoice = null;
 let settingsBarSaving = false;
 
@@ -250,7 +265,7 @@ function renderSettingsBarControls() {
   q('settings-bar-list').innerHTML = c.shown.map((id, i) => {
     const ctl = c.controls.find(x => x.id === id) || { title: id, now: true };
     return '<div class="sb-ctl-row"><div class="sb-ctl-name">' + esc(ctl.title) +
-      (ctl.now ? '' : '<span>' + esc(t('adv.settingsBar.notNow', 'Not available right now, so the drawer leaves it out.')) + '</span>') +
+      (ctl.now ? '' : '<span>' + esc(t('adv.settingsBar.notNow', 'Not available right now, so the panel leaves it out.')) + '</span>') +
       '</div><div class="ss-li-acts">' + acts.map(([name, dir, sign]) => {
         return '<button type="button" aria-label="' + esc(name + ': ' + ctl.title) + '" title="' + esc(name) + '" onclick="settingsBarMove(' + i + ',' + dir + ')"' +
           dis(dir && !c.shown[i + dir]) + '>' + sign + '</button>';
@@ -291,7 +306,7 @@ async function saveSettingsBarControls(ids) {
   renderSettingsBarControls();
 }
 
-// One place up (-1) or down (1), or out of the drawer (0).
+// One place up (-1) or down (1), or out of the panel (0).
 function settingsBarMove(i, dir) {
   const ids = settingsBarChoice.shown.slice();
   const id = ids.splice(i, 1)[0];
@@ -313,7 +328,6 @@ async function setSettingsKey(ours) {
 }
 
 async function loadAdvSettings() {
-  loadSettingsBar();
   let d;
   try { d = await (await fetch(api('/api/lgsettings?section=hdmi,devices'), { cache: 'no-store' })).json(); } catch (e) { return; }
   const devices = (d.rows || []).filter(r => r.section === 'devices');

@@ -10,25 +10,18 @@ Keeping Glasshouse lightweight matters more than completing this list. A shortcu
 
 ## Where to start
 
-* **Smoother controls.** Start with Glasshouse Settings and the Input Bar. Try moving the highlight without rebuilding the settings list. Compare sustained scrolling with Glasshouse Bar on older TVs.
-* **Switch between apps and inputs.** Start with a [Back to… tile](https://github.com/rorygallagher2024/glasshouse/issues/1829) that names the previous destination. Explore a remote shortcut to jump straight back and a recent apps, inputs and IPTV channels list that works with any launcher.
-* **Personalise Glasshouse Settings.** Explore shortcuts that depend on what's playing, such as motion controls during a film.
-
-## Startup and efficiency
-
-* **Make Home usable earlier.** After a [cold boot](https://github.com/rorygallagher2024/glasshouse/issues/2353), a list of apps and inputs works before the server on webOS 2 to 6 and with **Start on Glasshouse Home**. Find a safe way to offer it on webOS 7 and later without that option.
-* **Keep frequently used controls ready.** Measure the memory cost of preloading Home and each bar. Find out when releasing a rarely used view helps a streaming app stay in memory.
-* **Reduce background work.** Look for polling, timers, animations and disk writes that can stop while watching HDMI, streaming, playing IPTV or in Active Standby.
 * **Speed up input changes.** Remove redundant queries and intermediate screens. Measure the delay before Glasshouse requests the switch separately from the wait for the first picture.
+* **A small frame rate counter while playing.** The frame rate graph is there to look at and close. Explore a counter small enough to leave in a corner for a whole game, and what drawing it costs.
+* **Make Home usable earlier.** After a [cold boot](https://github.com/rorygallagher2024/glasshouse/issues/2353), a list of apps and inputs works before the server on webOS 2 to 6 and with **Start on Glasshouse Home**. Find a safe way to offer it on webOS 7 and later without that option.
+* **Reduce background work.** [Little is left to cut](development/performance.md#what-glasshouse-does-while-you-watch) while watching HDMI. Look at IPTV and Active Standby in the same way.
 
 ## More of the everyday TV experience
 
 * **Consistent startup and app exits.** Investigate where LG Home appears unexpectedly on wake, after closing an app or when a device disconnects. Return to the owner's chosen launcher or input where possible.
-* **Notifications.** Explore [consistent styling](https://github.com/rorygallagher2024/glasshouse/issues/1635) for LG and Home Assistant messages. Keep important safety and panel care warnings visible.
 * **One programme guide.** Explore browsing tuner channels, IPTV and radio together, with shared favourites, channel controls and programme information.
 * **Local search.** Find an app, input, channel, programme or setting from any launcher. Start with information already on the TV.
-* **HDMI devices and gaming.** Make connected devices easier to identify and switch between, including [devices behind a receiver](https://github.com/rorygallagher2024/glasshouse/issues/1420). Explore keeping a small frame rate counter on screen while playing.
-* **Picture and sound profiles.** Recall a group of settings with one button, or apply it when opening a particular app or input. A late-night profile might lower panel brightness and switch to headphones.
+* **Devices behind a receiver.** Make [devices that share one HDMI input](https://github.com/rorygallagher2024/glasshouse/issues/1420) easier to identify and switch between.
+* **More from profiles.** Picture profiles can be applied by hand, at a time of day or from Home Assistant. Explore adding sound, such as headphones late at night, and applying a profile when a particular app or input opens.
 
 ## How to tell whether a change helps
 

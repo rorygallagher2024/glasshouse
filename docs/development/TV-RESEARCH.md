@@ -4558,6 +4558,24 @@ start-up reads, and the route also waited on two uncached calls from
 Loading every module in `server/lib` takes 0.9 s on the B8 (node 0.12.2),
 and node itself 0.4 s; neither is worth shortening.
 
+**What the boot hook spent its time on** (C2, webOS 9.2.2, Glasshouse Home on,
+22 December 2026). Uptimes in seconds, from marks written into the hook:
+
+| Step | At |
+|---|---|
+| The hook starts | 26.7 |
+| sam's reread asked for | 26.9 |
+| sam reports Glasshouse Home | 29.2 |
+| LG's Home found and stopped | 33.0 |
+| The hook ends | 33.3 |
+
+Finding LG's Home ran `tr` and `grep` for each of some 250 processes: 3.8 s, or
+1 s on the same TV once started. One `grep -l` over all of them takes about 10 ms.
+The server was started only after all this. Started before it, with the single
+search, the server listened at 28 to 31 s instead of 33 to 36 s. sam opened LG's
+Home if asked for Home between the mount and the reread, so the server leaves
+Home alone until the hook has finished (`lib/boothook.js`).
+
 **What a page can open before the server is up** (22 December 2026):
 
 - An app of Glasshouse's own (`com.tvweb.home` on the B8, `com.tvweb.homeinput`

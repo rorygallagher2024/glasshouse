@@ -298,7 +298,8 @@ before its first read.
 `test-repo.js` checks mixed inline and external manifests, relative URLs on later pages, skipping unreadable or invalid manifests, and reusing the catalog cache for install lookups. It also checks declared source URLs from the Homebrew Channel and added catalogs, including missing, malformed and unsafe addresses, GitHub downloads mapped to their repository, and other `.ipk` downloads omitted without changing installation URLs. `test-catalog-ui.js` checks source-link escaping, new-tab attributes, placement beside the primary action using the idle pill style, and availability across app states and disabled controls in both lists, including corrected and omitted download links.
 
 `test-panel-vitals.js` checks that Panel vitals rotates one reading at a time,
-keeps its place when the TV refreshes the readings and skips missing sensors.
+keeps its place when the TV refreshes the readings and skips missing sensors. It also checks that
+Panel vitals (tiles) never shows one reading on two tiles, whichever sensors the TV has.
 
 `test-saver-manifests.js` reads screen saver folders, checks that brightness keeps the Bright and Dim levels at 100% and 65% with a layer between and below, the order and ids, a folder with something wrong listed with the reason, staging, the stats and audio addresses (with tokens kept to built-ins), translated names, migrating retired built-ins like Music highway, and what one added on the TV does past the screen. An installed homebrew app's screen saver is listed from its app, by either file name, with the same checks, an app without one is left out, only its QML is staged, and one whose app has gone counts as LG's.
 
@@ -1125,6 +1126,8 @@ synthetic data. The Hue Sync checks wait for intercepted requests to finish
 before closing each page, so pending stats replies cannot outlive the page.
 
 `test-quickaccess-restore.js` checks that what LG had on a Quick Access key is kept the first time it is changed and only then, that As LG has it puts it back, Quick Help on 9 among them, that restoring puts back every key changed, the owner's own choices included, and that a key changed before anything was kept gets LG's default.
+
+`test-remotekeys-ui.js` checks the Remote tab's number pad (a press and a hold for each number, the hold off once the press is set, and which numbers show for a remote without them) and the Audio tab's volume rows. The Remote folding dashboard check sets a hold through the picker's search and resets every button.
 
 `test-remote-availability.js` checks the lightweight Remote availability route: Quick Access needs one settings read, remote keys are checked only as a fallback, and neither path collects the Apps catalogue or writes settings.
 

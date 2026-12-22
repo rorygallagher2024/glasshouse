@@ -60,11 +60,17 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
     Which inputs are offered and what they are called, the input bar, and the No Signal screen.
 
+-   **[Settings panel](settings-panel.md)**
+
+    ---
+
+    What the remote's Settings key opens: LG's quick settings, or Glasshouse Settings with the controls you choose.
+
 -   **[Remote](remote.md)**
 
     ---
 
-    What the remote's buttons do, and what holding a number key opens (Quick Access).
+    What the remote's buttons do, pressed or held, and the pointer.
 
 -   **[Screen savers](screen-savers.md)**
 

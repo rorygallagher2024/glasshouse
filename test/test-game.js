@@ -314,6 +314,31 @@ function readNow(appId) {
   console.log('  ✓ the last hour of frame rates');
 })();
 
+(function testCounter() {
+  var mode = 'cinema', got = null, asked = [];
+  game.init({ lunaCached: function (uri, payload, ttl, cb) {
+    asked.push(uri.split('/').pop());
+    if (/getSystemSettings$/.test(uri)) return cb({ returnValue: true, settings: { pictureMode: mode } });
+    if (/getForegroundAppInfo$/.test(uri)) return cb({ returnValue: true, appId: HDMI4 });
+    cb(null);
+  } });
+  game.counter(function (r) { got = r; });
+  assert.deepEqual(got, { ok: true, rate: 0, vrr: false }, 'nothing outside a Game picture mode');
+  assert.deepEqual(asked, ['getSystemSettings'], 'and nothing more is asked');
+  assert.strictEqual(running(BIND).length, 0);
+  mode = 'game';
+  game.counter(function () {});
+  running(BIND)[0].handlers.message({ returnValue: true, broadcastId: 'c1' });
+  running(VRR)[0].handlers.message({ returnValue: true, port: 'HDMI4', vrrInfo: { frameRate: 87.4, vrrType: 'freesync' } });
+  game.counter(function (r) { got = r; });
+  assert.deepEqual(got, { ok: true, rate: 87.4, vrr: true });
+  running(VRR)[0].handlers.message({ returnValue: true, port: 'HDMI4', vrrInfo: { frameRate: 60, vrrType: 'off' } });
+  game.counter(function (r) { got = r; });
+  assert.deepEqual(got, { ok: true, rate: 60, vrr: false }, 'without VRR, the signal\'s rate');
+  game.stop();
+  console.log('  \u2713 the rate drawn on the TV');
+})();
+
 global.setTimeout = realSetTimeout;
 global.clearTimeout = realClearTimeout;
 console.log('ALL test-game.js assertions passed!\n');
