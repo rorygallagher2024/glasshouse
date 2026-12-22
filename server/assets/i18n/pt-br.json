@@ -3664,7 +3664,7 @@
  "appearance.desc": {"text": "A aparência, sobre a imagem, das barras do Glasshouse, das entradas e do Home Assistant, do seletor de apps e das configurações do Glasshouse.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "As barras", "from": "The bars"},
  "appearance.colour": {"text": "Cor", "from": "Colour"},
- "appearance.colourDesc": {"text": "A Glasshouse Home também a usa na linha do Home Assistant e nos blocos da visualização alternativa.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "Os indicadores de volume e brilho também a usam, a menos que sejam os da LG. O Glasshouse Home também, para a linha do Home Assistant e os blocos da visualização alternativa.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Transparência", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Deixa a imagem aparecer. O item selecionado continua opaco.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "pv.adblock.row.ads": {"text": "Anúncios de Início e ACR", "from": "Home ads & ACR"},

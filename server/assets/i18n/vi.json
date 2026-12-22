@@ -1635,7 +1635,7 @@
  "appearance.desc": {"text": "Cách thanh Glasshouse, thanh đầu vào, thanh Home Assistant, trình chuyển ứng dụng và phần cài đặt Glasshouse hiển thị trên hình ảnh.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "Các thanh", "from": "The bars"},
  "appearance.colour": {"text": "Màu", "from": "Colour"},
- "appearance.colourDesc": {"text": "Glasshouse Home cũng dùng màu này cho hàng Home Assistant và các ô trong chế độ xem thay thế.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "Phần hiển thị âm lượng và độ sáng cũng dùng màu này, trừ khi là của LG. Glasshouse Home cũng vậy, cho hàng Home Assistant và các ô trong chế độ xem thay thế.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Độ trong suốt", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Cho phép nhìn thấy hình ảnh phía sau. Mục đang chọn vẫn hiển thị đặc.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"text": "Thanh đầu vào hiện chưa được xác nhận hoạt động trên webOS {version}. Nếu hoạt động bất thường, hãy đặt lại phím Input về Danh sách của LG.", "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."},

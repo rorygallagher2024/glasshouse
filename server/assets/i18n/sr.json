@@ -8619,7 +8619,7 @@
   "appearance.desc": {"text": "Kako preko slike izgledaju trake za Glasshouse, ulaze i Home Assistant, prebacivanje između aplikacija i podešavanja za Glasshouse.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
   "appearance.bars": {"text": "Trake", "from": "The bars"},
   "appearance.colour": {"text": "Boja", "from": "Colour"},
-  "appearance.colourDesc": {"text": "Glasshouse Home je koristi i za red Home Assistant i za pločice u alternativnom prikazu.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+  "appearance.colourDesc": {"text": "Koriste je i prikazi jačine zvuka i osvetljenosti, osim ako su LG-jevi. Takođe i Glasshouse Home, za red Home Assistant i pločice u alternativnom prikazu.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
   "appearance.transparency": {"text": "Providnost", "from": "Transparency"},
   "appearance.transparencyDesc": {"text": "Slika se vidi kroz njih. Izabrana stavka ostaje neprovidna.", "from": "Lets the picture show through. What is highlighted stays solid."},
   "inputs.compat.untried": {

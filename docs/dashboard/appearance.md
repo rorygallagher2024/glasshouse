@@ -1,11 +1,11 @@
 # Appearance
 
-The **Appearance** tab, `/?tab=appearance`, sets how Glasshouse looks over the picture. Both settings apply to [Glasshouse Bar](launchers.md), the [Input bar](inputs.md), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [app switcher](remote.md) and [Glasshouse Settings](settings-panel.md). The two pictures at the top show each choice as you make it.
+The **Appearance** tab, `/?tab=appearance`, sets how Glasshouse looks over the picture. The settings apply to [Glasshouse Bar](launchers.md), the [Input bar](inputs.md), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [app switcher](remote.md) and [Glasshouse Settings](settings-panel.md). The two pictures at the top show each choice as you make it.
 
 ![The Appearance tab with pictures of a bar and Glasshouse Settings above the Colour and Transparency settings](../screenshots/appearance.png)
 
-* **Colour:** **Graphite** (the default) or **Blue-grey**. Glasshouse Home uses it too, for the Home Assistant row, app cards without artwork and the tiles in [Alternative View](home.md#layout-options).
-* **Transparency:** Lets the picture show through. Glasshouse Settings keeps a darker background so its text stays readable. Highlighted tiles and app artwork stay solid. It works with either colour and is off by default.
+* **Colour:** **Graphite** (the default) or **Blue-grey**. Glasshouse Home uses it too, for the Home Assistant row, app cards without artwork and the tiles in [Alternative View](home.md#layout-options). So do the **Dial** and **Slim bar** [volume displays](audio.md#volume-display), the horizontal bar of a [Brightness button](remote.md) and, on webOS 11, the sound system's volume. LG's own volume bar stays as it is.
+* **Transparency:** Lets the picture show through. Glasshouse Settings keeps a darker background so its text stays readable. Highlighted tiles, app artwork and the volume and Brightness displays stay solid. It works with either colour and is off by default.
 
 | Default | Transparency on |
 | --- | --- |

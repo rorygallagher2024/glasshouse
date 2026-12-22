@@ -1635,7 +1635,7 @@
  "appearance.desc": {"text": "Hur Glasshouse-fältet, ingångsfältet, Home Assistant-fältet, appväxlaren och Glasshouse-inställningarna ser ut över bilden.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "Fälten", "from": "The bars"},
  "appearance.colour": {"text": "Färg", "from": "Colour"},
- "appearance.colourDesc": {"text": "Glasshouse Home använder den också för Home Assistant-raden och rutorna i alternativ vy.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "Volym- och ljusstyrkevisningen använder den också, om de inte är LG:s egna. Det gör även Glasshouse Home, för Home Assistant-raden och brickorna i den alternativa vyn.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Genomskinlighet", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Låter bilden synas igenom. Det som är markerat förblir täckande.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Ingångsfältet har ännu inte rapporterats fungera på webOS {version}. Om det krånglar, ställ tillbaka Ingångsknappen på LG:s lista."},

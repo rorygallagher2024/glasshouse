@@ -498,6 +498,7 @@ var homeKeysFn = function () {};
 var handOverFn = function () {};
 /** @type {function(): void} */
 var onDeviceNamesFn = function () {};
+var onSurfaceToneFn = function () {};
 // Told whether the plate's picture details are on, at start and on each change.
 /** @type {function(boolean): void} */
 var pictureDetailsFn = function () {};
@@ -1388,6 +1389,7 @@ function setLayout(body, cb) {
   if (!config.inputBarPrevious) previousCard = '';
   if (c.picture !== config.picture) pictureDetailsFn(config.picture);
   if (JSON.stringify(c.deviceNames) !== JSON.stringify(config.deviceNames)) onDeviceNamesFn();
+  if (c.surfaceTone !== config.surfaceTone) onSurfaceToneFn();
   if (config.weather === 'internet') setTimeout(internetWeatherTick, 0);
   if (JSON.stringify(c.infoLines) !== JSON.stringify(config.infoLines)) { entityInfo = null; entityInfoAt = 0; }
   if (!c.haBarInHomeBar && config.haBarInHomeBar && haBarAppFn) haBarAppFn();
@@ -5872,6 +5874,7 @@ function init(opts) {
   handOverFn = opts.handOverTileHiding || function () {};
   pictureDetailsFn = opts.pictureDetails || function () {};
   onDeviceNamesFn = opts.onDeviceNames || function () {};
+  onSurfaceToneFn = opts.onSurfaceTone || function () {};
   setHomeKeyFn = opts.setHomeKey || function (id, cb) { cb({ ok: true, none: true }); };
   readsHomeKeyFn = opts.readsHomeKey || function () { return false; };
   if (opts.homeRelay) homeRelayModule = opts.homeRelay;

@@ -1788,10 +1788,11 @@ step(function (next) {
   freshTv();
   var starfish = path.join(dir, 'StarfishVolume.qml');
   var picture = { hdr_mode: 'sdr' };
+  var tone = 'graphite';
   var init = function () {
     // As the steps around this one have it, with LG's volume view and the picture engine added.
     rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
-      starfishVolume: starfish, readPicture: function () { return picture; },
+      starfishVolume: starfish, readPicture: function () { return picture; }, surfaceTone: function () { return tone; },
       inputBarAllowed: function () { return bar.allowed; },
       inputBarApp: function (action, cb) {
         bar.calls.push(action);
@@ -1816,11 +1817,17 @@ step(function (next) {
           assert.ok(ours(), 'the filter goes in with no key set');
           assert.strictEqual(tv.keys.volumeStyle, 'dial', 'and is told the look');
           assert.strictEqual(tv.keys.volumeHdrDim, undefined, 'dimming is on unless switched off');
+          assert.strictEqual(tv.keys.blueGrey, undefined, 'graphite');
+          tone = 'blue-grey';
+          rk.surfaceToneChanged();
           assert.strictEqual(JSON.parse(fs.readFileSync(MAP, 'utf8')).volumeStyle, 'dial', 'kept in the file');
           assert.strictEqual(tv.hdr, false, 'the server follows HDR: SDR now');
           picture = { hdr_mode: 'hdr10' };
           setTimeout(function () {
             assert.strictEqual(tv.hdr, true, 'and writes it as HDR starts');
+            assert.strictEqual(tv.keys.blueGrey, true, 'a colour chosen on the Appearance tab reaches the filter');
+            assert.strictEqual(tv.keys.volumeStyle, 'dial', 'with the rest as it was');
+            tone = 'graphite';
             rk.getVolumeSettings(guard(function (r) {
               assert.strictEqual(r.volumeStyleOffered, true);
               assert.strictEqual(r.volumeStyle, 'dial');
@@ -1828,6 +1835,7 @@ step(function (next) {
               rk.setVolumeHdrDim(false, guard(function (dimOff) {
                 assert.ok(dimOff.ok, dimOff.error);
                 assert.strictEqual(tv.keys.volumeHdrDim, false, 'dimming off reaches the filter');
+                assert.strictEqual(tv.keys.blueGrey, undefined, 'and graphite again');
                 assert.strictEqual(tv.hdr, false, 'and HDR is no longer followed, left as not HDR');
                 rk.setVolumeStyle('slim', guard(function (slim) {
                   assert.ok(slim.ok, slim.error);

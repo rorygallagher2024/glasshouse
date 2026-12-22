@@ -4,7 +4,7 @@ Use [Alternative View](../dashboard/home.md#home-customisation) and the three ba
 
 ## Colour and focus
 
-Graphite is the default across Home and the bars. See the [Glasshouse design language](design-language.md) for the shared palette. The bars share a gradient from `#303236` through `#111214` to `#18191b`. Use `#232528` for neutral input and device tiles. Blue-grey is an optional cooler version of the same surfaces. Both use the Home layout's `surfaceTone` setting, chosen on the [Appearance tab](../dashboard/appearance.md).
+Graphite is the default across Home and the bars. See the [Glasshouse design language](design-language.md) for the shared palette. The bars share a gradient from `#303236` through `#111214` to `#18191b`. Use `#232528` for neutral input and device tiles. Blue-grey is an optional cooler version of the same surfaces. The volume and Brightness displays are flat, in the middle of each gradient: `#222224` and `#1b242e`. Both use the Home layout's `surfaceTone` setting, chosen on the [Appearance tab](../dashboard/appearance.md).
 
 With **Transparency** on, the three docks use 38% opacity and neutral tiles use 72%. The Settings drawer uses 72% with solid controls. Apply transparency to backgrounds only. Keep focus, artwork and device states legible over a bright picture.
 

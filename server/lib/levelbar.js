@@ -336,6 +336,10 @@ var COMPOSITOR_BAR_QML = [
   '    property bool hdr: false',
   '    property bool hdrDim: true',
   '    property real tone: kind === "volume" && hdr && hdrDim ? ' + HDR_DIM + ' : 1',
+  '    // The Colour setting of the Appearance tab: the pill, dial and slim bar are drawn on this. The',
+  '    // blue-grey is the middle of the bars\' gradient (inputbar-app\'s #2a3540 to #0c121b), as the graphite is.',
+  '    property bool blueGrey: false',
+  '    property color face: blueGrey ? "#F01B242E" : "#F0222224"',
   '    property color ink: Qt.rgba(tone, tone, tone, 1)',
   '    property color faint: Qt.rgba(tone, tone, tone, 0.22)',
   '    // Whether every picture of LG\'s bar loaded from this TV.',
@@ -587,7 +591,7 @@ var COMPOSITOR_BAR_QML = [
   '        height: horizontal ? 80 * bar.s : after + widest.implicitHeight + pad',
   '        x: horizontal ? (bar.width - width) / 2 : bar.width - width - 60 * bar.s',
   '        y: horizontal ? bar.height - height - 80 * bar.s : (bar.height - height) / 2',
-  '        Rectangle { anchors.fill: parent; radius: 40 * bar.s; color: "#F0222224" }',
+  '        Rectangle { anchors.fill: parent; radius: 40 * bar.s; color: bar.face }',
   '        Item {',
   '            width: pill.ico',
   '            height: width',
@@ -652,7 +656,7 @@ var COMPOSITOR_BAR_QML = [
   '        height: width',
   '        x: bar.width - width - 60 * bar.s',
   '        y: (bar.height - height) / 2',
-  '        Rectangle { id: dialFace; anchors.fill: parent; radius: width / 2; color: "#F0222224"; antialiasing: true }',
+  '        Rectangle { id: dialFace; anchors.fill: parent; radius: width / 2; color: bar.face; antialiasing: true }',
   '        Canvas {',
   '            id: dialRing',
   '            anchors.fill: parent',
@@ -709,7 +713,7 @@ var COMPOSITOR_BAR_QML = [
   '        height: 52 * bar.s',
   '        x: (bar.width - width) / 2',
   '        y: bar.height - height - 64 * bar.s',
-  '        Rectangle { id: slimFace; anchors.fill: parent; radius: height / 2; color: "#E0222224"; antialiasing: true }',
+  '        Rectangle { id: slimFace; anchors.fill: parent; radius: height / 2; color: Qt.rgba(bar.face.r, bar.face.g, bar.face.b, 0.88); antialiasing: true }',
   '        Item {',
   '            width: slim.ico',
   '            height: width',
@@ -794,6 +798,7 @@ function filterConfig() {
     '        glasshouseSpeaker = value.speakerBar === true;',
     '        glasshouseVolumeStyle = value.volumeStyle === "dial" || value.volumeStyle === "slim" ? value.volumeStyle : "lg";',
     '        glasshouseVolumeDim = value.volumeHdrDim !== false;',
+    '        glasshouseBlueGrey = value.blueGrey === true;',
     '        if (!glasshouseSpeaker) glasshouseSpeakerClear();',
     '        else if (glasshouseSpeakerLast) glasshouseSpeakerApply(glasshouseSpeakerLast);',
     '        if (glasshouseOsd || glasshouseSpeakerLevel >= 0 || glasshouseVolumeStyle !== "lg") glasshouseVolumeSync(glasshouseCompositorBar());',
@@ -834,6 +839,7 @@ function filterShow(inputBarId) {
     // The TV\'s own volume: LG\'s bar ("lg"), or Glasshouse\'s dial or slim bar in its place; and HDR dimming.
     'var glasshouseVolumeStyle = "lg";',
     'var glasshouseVolumeDim = true;',
+    'var glasshouseBlueGrey = false;',
     'var glasshouseHdr = false;',
     // views is the compositor's key-filter item's own property, reached by
     // name from the filter's scope; its volume view's parent is the layer
@@ -887,6 +893,7 @@ function filterShow(inputBarId) {
     '        bar.volumeStyle = glasshouseVolumeStyle;',
     '        bar.hdrDim = glasshouseVolumeDim;',
     '        bar.hdr = glasshouseHdr;',
+    '        bar.blueGrey = glasshouseBlueGrey;',
     '        if (glasshouseVolumeStyle === "lg" || bar.audio) return;',
     '        var reader = Qt.createQmlObject(' + JSON.stringify('import QtQuick 2.4\nimport WebOSCompositorBase 1.0\nQtObject { property var service: LS.audioService }') + ', bar, "glasshouseAudio");',
     '        if (reader && reader.service) bar.audio = reader.service;',
@@ -949,7 +956,7 @@ function filterShow(inputBarId) {
     '    try { if (bar && bar.show(level, glasshouseOsdStyle) === true) return; } catch (e) {}',
     '    if (press === glasshouseOsdPress) return;',
     '    glasshouseOsdPress = press;',
-    '    try { applicationManager.launch(' + JSON.stringify(inputBarId) + ', JSON.stringify({ "glasshouse": "osd", "kind": "brightness", "level": level, "style": glasshouseOsdStyle })); } catch (e) {}',
+    '    try { applicationManager.launch(' + JSON.stringify(inputBarId) + ', JSON.stringify({ "glasshouse": "osd", "kind": "brightness", "level": level, "style": glasshouseOsdStyle, "blueGrey": glasshouseBlueGrey ? true : undefined })); } catch (e) {}',
     '}'
   ].join('\n');
 }

@@ -2164,7 +2164,7 @@
  "appearance.desc": {"text": "Kaip virš vaizdo atrodo „Glasshouse“, įvesčių ir „Home Assistant“ juostos, programėlių perjungiklis ir „Glasshouse“ nustatymai.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "Juostos", "from": "The bars"},
  "appearance.colour": {"text": "Spalva", "from": "Colour"},
- "appearance.colourDesc": {"text": "„Glasshouse Home“ ją taip pat naudoja „Home Assistant“ eilutei ir alternatyvaus vaizdo plytelėms.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "Ją naudoja ir garsumo bei ryškumo rodiniai, nebent jie yra LG. Taip pat „Glasshouse Home“: „Home Assistant“ eilutei ir alternatyvaus rodinio plytelėms.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Permatomumas", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Vaizdas matomas kiaurai. Pažymėtas elementas lieka nepermatomas.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Kol kas nepranešta, kad įvesčių juosta veiktų su webOS {version}. Jei ji veikia netinkamai, mygtukui Input grąžinkite LG sąrašą."},

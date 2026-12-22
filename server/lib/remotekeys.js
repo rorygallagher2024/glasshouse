@@ -521,6 +521,7 @@ var STARFISH_VOLUME = '/usr/lib/qml/WebOSCompositor/views/volume/StarfishVolume.
 var starfishVolume = STARFISH_VOLUME;
 var starfishVolumeFound = null;
 var readPictureFn = null;   // lib/telemetry's getPictureEngineInfo, for HDR
+var surfaceToneFn = function () { return 'graphite'; }; // the Appearance tab's colour
 var switcherFound = null; // whether the TV has INPUT_SWITCHER, once answered
 var SubscriptionCtor = null; // luna.Subscription, to follow LG's settings
 /** @type {typeof import('./services') | null} */
@@ -588,6 +589,7 @@ function init(opts) {
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
   readPictureFn = typeof opts.readPicture === 'function' ? opts.readPicture : null;
+  surfaceToneFn = typeof opts.surfaceTone === 'function' ? opts.surfaceTone : function () { return 'graphite'; };
   barAppFn = typeof opts.inputBarApp === 'function' ? opts.inputBarApp : null;
   barAllowedFn = typeof opts.inputBarAllowed === 'function' ? opts.inputBarAllowed : function () { return false; };
   homeBarAppFn = typeof opts.homeBarApp === 'function' ? opts.homeBarApp : null;
@@ -1118,6 +1120,28 @@ function setFrameCounter(value, cb) {
   });
 }
 
+// Whether the bars are blue-grey, as the Appearance tab sets them.
+function blueGrey() {
+  return surfaceToneFn() === 'blue-grey';
+}
+
+/*
+ * The Appearance tab's colour changed: the filter's level bar takes it from
+ * the next time it shows. Only the configd value is written, and only where
+ * something draws that bar; webOS 11's is given the colour at each launch.
+ */
+function surfaceToneChanged() {
+  if (!lunaFn) return;
+  var map = readMap();
+  if (!volumeDisplayOn() && !speakerBarOn() && !Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) return;
+  hasNativeFilters(function (yes) {
+    if (yes) return;
+    writeKeys(readMap(), function (ok) {
+      if (!ok) console.log('remotekeys: the TV did not take the volume display\'s colour');
+    }, readHome(), readStarting());
+  });
+}
+
 // The server follows HDR only while the dial or slim bar is chosen and dimming is on.
 function followHdr() {
   levelBar.watchHdr(volumeDisplayOn() && readStoredVolume().hdrDim && readPictureFn ? readPictureFn : null);
@@ -1129,6 +1153,14 @@ function setSpeakerVolume(level, cb, muted) {
   if (speakerOverlayOn()) return speakerOverlayFn(level, cb || function () {});
   if (!speakerBarOn()) return (cb || function () {})({ ok: false });
   levelBar.setSpeakerVolume(level, cb, muted);
+}
+
+// What the bar's app is launched with to show a Brightness key's level.
+function brightnessParams(level) {
+  /** @type {{glasshouse: string, kind: string, level: number, style: string, blueGrey?: boolean}} */
+  var params = { glasshouse: 'osd', kind: 'brightness', level: level, style: brightnessBarStyle() };
+  if (blueGrey()) params.blueGrey = true;
+  return params;
 }
 
 // A Brightness key shows a level bar unless the style is 'none'.
@@ -1824,6 +1856,7 @@ function writeKeys(map, cb, home, starting) {
   if (speakerBarOn()) value.speakerBar = true;
   if (volumeDisplayOn()) value.volumeStyle = volumeStyle();
   if (!readStoredVolume().hdrDim) value.volumeHdrDim = false;
+  if (blueGrey()) value.blueGrey = true;
   if (counterOn()) value.frameCounter = readStoredCounter();
   if (serverHolds()) value.serverHolds = true;
   if (Object.keys(value.keys).some(function (k) { return value.keys[k] === HA_VOICE; })) {
@@ -2949,7 +2982,7 @@ function holdStep(h) {
 function holdShow(h) {
   if (h.shown || !levelBarShown() || !barAvailable()) return;
   h.shown = true;
-  lunaFn('com.webos.applicationManager/launch', { id: INPUT_BAR, params: { glasshouse: 'osd', kind: 'brightness', level: h.level, style: brightnessBarStyle() } }, function (r) {
+  lunaFn('com.webos.applicationManager/launch', { id: INPUT_BAR, params: brightnessParams(h.level) }, function (r) {
     if (!(r && r.returnValue)) console.log('remotekeys: the brightness bar could not be opened');
   });
 }
@@ -4224,6 +4257,7 @@ module.exports = {
   getFrameCounter: getFrameCounter,
   setFrameCounter: setFrameCounter,
   volumeDisplayOn: volumeDisplayOn,
+  surfaceToneChanged: surfaceToneChanged,
   speakerBarOn: speakerBarOn,
   speakerOverlayOn: speakerOverlayOn,
   speakerBarWanted: speakerBarWanted,

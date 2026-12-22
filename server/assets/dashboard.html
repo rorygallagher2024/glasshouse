@@ -1252,7 +1252,7 @@ function appearanceRows(d) {
     { label: t('appearance.colour', 'Colour'), value: blueGrey ? blueGreyName : graphiteName, cls: 'act',
       act: can ? 'appearanceColour' : null, key: blueGrey ? 'graphite' : 'blue-grey',
       press: t('tv.home.colours.press', 'Press OK for {name}', { name: blueGrey ? graphiteName : blueGreyName }),
-      hint: about + ' ' + t('appearance.colourDesc', 'Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View.') },
+      hint: about + ' ' + t('appearance.colourDesc', 'The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View.') },
     { label: t('appearance.transparency', 'Transparency'), value: transparent ? t('common.on', 'On') : t('common.off', 'Off'),
       cls: transparent ? 'on' : 'off', act: can ? 'appearanceTransparent' : null, on: transparent,
       press: transparent ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),

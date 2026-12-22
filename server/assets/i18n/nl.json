@@ -2203,7 +2203,7 @@
   "appearance.desc": {"text": "Hoe de Glasshouse-balk, de ingangenbalk, de Home Assistant-balk, de appwisselaar en de Glasshouse-instellingen er over het beeld uitzien.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
   "appearance.bars": {"text": "De balken", "from": "The bars"},
   "appearance.colour": {"text": "Kleur", "from": "Colour"},
-  "appearance.colourDesc": {"text": "Glasshouse-startscherm gebruikt deze ook voor de Home Assistant-rij en de tegels in de alternatieve weergave.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+  "appearance.colourDesc": {"text": "De volume- en helderheidsweergave gebruiken hem ook, tenzij het die van LG zijn. Net als Glasshouse Home, voor de Home Assistant-rij en de tegels in de alternatieve weergave.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
   "appearance.transparency": {"text": "Transparantie", "from": "Transparency"},
   "appearance.transparencyDesc": {"text": "Laat het beeld doorschijnen. Wat geselecteerd is, blijft dekkend.", "from": "Lets the picture show through. What is highlighted stays solid."},
   "inputs.compat.untried": {"text": "De ingangsbalk is nog niet als werkend gemeld op webOS {version}. Als deze zich vreemd gedraagt, zet je de Ingang-toets terug op de lijst van LG.", "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."},
