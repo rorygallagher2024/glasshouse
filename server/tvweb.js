@@ -943,6 +943,7 @@ inputBar.init({
 
 settingsBar.init({
   luna: luna,
+  game: game,
   lgsettings: lgSettings,
   controls: controls,
   home: glasshouseHome,

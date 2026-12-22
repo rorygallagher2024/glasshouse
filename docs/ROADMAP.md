@@ -12,7 +12,7 @@ Keeping Glasshouse lightweight matters more than completing this list. A shortcu
 
 * **Smoother controls.** Start with Glasshouse Settings and the Input Bar. Try moving the highlight without rebuilding the settings list. Compare sustained scrolling with Glasshouse Bar on older TVs.
 * **Switch between apps and inputs.** Start with a [Back to… tile](https://github.com/rorygallagher2024/glasshouse/issues/1829) that names the previous destination. Explore a remote shortcut to jump straight back and a recent apps, inputs and IPTV channels list that works with any launcher.
-* **Personalise Glasshouse Settings.** Let owners choose and order the controls they use most. Explore shortcuts that depend on what's playing, such as motion controls during a film or signal information while gaming.
+* **Personalise Glasshouse Settings.** Explore shortcuts that depend on what's playing, such as motion controls during a film.
 
 ## Startup and efficiency
 
@@ -27,7 +27,7 @@ Keeping Glasshouse lightweight matters more than completing this list. A shortcu
 * **Notifications.** Explore [consistent styling](https://github.com/rorygallagher2024/glasshouse/issues/1635) for LG and Home Assistant messages. Keep important safety and panel care warnings visible.
 * **One programme guide.** Explore browsing tuner channels, IPTV and radio together, with shared favourites, channel controls and programme information.
 * **Local search.** Find an app, input, channel, programme or setting from any launcher. Start with information already on the TV.
-* **HDMI devices and gaming.** Make connected devices easier to identify and switch between, including [devices behind a receiver](https://github.com/rorygallagher2024/glasshouse/issues/1420). Explore a compact game bar for signal details and commonly used game settings.
+* **HDMI devices and gaming.** Make connected devices easier to identify and switch between, including [devices behind a receiver](https://github.com/rorygallagher2024/glasshouse/issues/1420). Explore keeping a small frame rate counter on screen while playing.
 * **Picture and sound profiles.** Recall a group of settings with one button, or apply it when opening a particular app or input. A late-night profile might lower panel brightness and switch to headphones.
 
 ## How to tell whether a change helps

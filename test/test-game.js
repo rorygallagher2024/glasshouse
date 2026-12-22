@@ -276,6 +276,44 @@ function readNow(appId) {
   console.log('  ✓ webOS 5\'s sublist strings give the rate, and FIXED reads as off');
 })();
 
+// 7. The last hour's frame rates, kept only while a page asks for them
+(function testHistory() {
+  delete require.cache[require.resolve('../server/lib/game')];
+  game = require('../server/lib/game');
+  game.init({ lunaCached: function (uri, payload, ttl, cb) { cache.get(uri, payload, ttl, cb); } });
+  var realNow = Date.now, now = 1000000;
+  Date.now = function () { return now * 1000; };
+  function seen(rate, type) {
+    running(VRR)[0].handlers.message({ returnValue: true, port: 'HDMI4', vrrInfo: { frameRate: rate, vrrType: type || 'gsync' } });
+  }
+  assert.deepEqual(game.live(HDMI4, -60).history, [], 'nothing yet');
+  running(BIND)[0].handlers.message({ returnValue: true, broadcastId: 'h1' });
+  game.live(HDMI4);
+  seen(118.4);
+  assert.ok(!('history' in game.live(HDMI4)), 'the readings only where asked for');
+  game.live(HDMI4);
+  assert.deepEqual(game.live(HDMI4, -60).history, [now, 118.4], 'two pages asking keep one reading a second');
+  now++;
+  seen(90);
+  assert.deepEqual(game.live(HDMI4, now - 1), { ok: true, fps: { frameRate: 90, vrrType: 'gsync', port: 'HDMI4' }, at: now, history: [now, 90] },
+    'only the ones since');
+  now++;
+  assert.deepEqual(game.live('youtube.leanback.v4', now - 1).history, [], 'not behind an app');
+  now++;
+  seen(60, 'off');
+  assert.deepEqual(game.live(HDMI4, now - 1).history, [], 'nor the signal\'s rate without VRR');
+  seen(100);
+  for (var i = 0; i < 3700; i++) { now++; game.live(HDMI4); }
+  var all = game.live(HDMI4, -999999).history;
+  assert.strictEqual(all.length, 7200, 'an hour at most');
+  assert.strictEqual(all[0], now - 3599);
+  now += 7200;
+  assert.deepEqual(game.live('youtube.leanback.v4', -999999).history, [], 'and none older than an hour');
+  Date.now = realNow;
+  game.stop();
+  console.log('  ✓ the last hour of frame rates');
+})();
+
 global.setTimeout = realSetTimeout;
 global.clearTimeout = realClearTimeout;
 console.log('ALL test-game.js assertions passed!\n');

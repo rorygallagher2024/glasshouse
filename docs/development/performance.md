@@ -331,6 +331,34 @@ Mean time between animation frames during sustained focus movement, in milliseco
 
 A temporary overlay ran each view with five settings rows or six simulated HDMI inputs. After eight warm-up frames, it moved focus forward once per animation frame for 72 steps, wrapping at the end. Each figure averages four runs covering graphite and blue-grey with transparency on and off. The test excludes opening the overlay, remote latency and switching inputs.
 
+## Glasshouse Settings' Picture and Game pages
+
+Both are pages of the drawer already kept loaded, read only when they are opened. On an OLED42C24LA (webOS 9.2.2), five openings for each row and four runs of 72 focus steps:
+
+| | Before the pages | Game page (10 rows) | Picture page (29 rows) |
+| --- | ---: | ---: | ---: |
+| Launch to visible, median (range) | 30.5 ms (24.8–43.1) | 20.2 ms (18.2–33.8) | 19.8 ms (16.5–25.6) |
+| Time between frames while moving | 16.7 ms | 16.7 ms | 16.7 ms |
+| Drawer loaded and hidden, PSS | 12.4–12.9 MiB | 13.0 MiB | 13.0 MiB |
+| Drawer open, PSS | 15.0 MiB | 15.6 MiB | 17.6 MiB |
+
+The spread between runs is wider than the difference in opening time. Reading the Picture page took 65 ms and the Game page 48 ms. With the frame rate drawn once a second, the drawer used 2.0% of one core and the server 1.9%, against 0.5% for the server with nothing open. The hour of readings takes 21 KB, once the first is kept.
+
+On an OLED65B8SLC (webOS 4.4.3), measured the same way:
+
+| | Before the pages | Main page (9 rows) | Picture page (28 rows) |
+| --- | ---: | ---: | ---: |
+| Launch to visible, median (range) | 47.4 ms (38.0–51.2) | 50.3 ms (41.6–60.4) | 48.2 ms (39.3–54.1) |
+| Time between frames while moving | 18.7 ms | 18.7 ms | 24.0 ms |
+| Drawer loaded and hidden, PSS | 9.0–9.6 MiB | 9.5–9.6 MiB | 9.6 MiB |
+| Drawer open, PSS | 12.1 MiB | 12.4 MiB | 14.0 MiB |
+
+The first opening after an update, before the drawer has loaded, took 574 ms there and is left out.
+
+A long list has to be moved with a transform on webOS 4. Scrolled with `scrollTop`, the 28 rows took 37 ms a step, with up to 26 of the 72 steps over 33 ms; taking away the rows' own layers made it slower (41 ms). Moved with `translate3d`, with those layers kept, at most one step was over 33 ms. The C2 kept 16.7 ms either way.
+
+The drawer's PSS depends on what else the TV holds in memory. After a later restart of the C2 it read 19.1 MiB hidden and 23.9 MiB open, with 14 MiB of it the browser's own library, and the same with the build before the transform. Compare builds only within one session, each with a new process.
+
 ## Streaming app retention
 
 Does a streaming app keep its process while Glasshouse Home is in front?
