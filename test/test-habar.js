@@ -442,6 +442,12 @@ function testReadings(done) {
   histories['sensor.hall_humidity'] = [{ entity_id: 'sensor.hall_humidity', state: '45', last_changed: new Date(Date.now() - 3600000).toISOString() }];
   haBar.saveConfig([{ id: 'sensor.hall_temperature', label: 'Hall' }, { id: 'sensor.attic_temperature', label: '' }]);
   var spanHours = function (r) { return (r.until - r.since) / 3600000; };
+  // Past three days the hourly means are asked for.
+  var statistics = haEntity.statistics, periods = [];
+  haEntity.statistics = function (id, since, cb, period) {
+    periods.push(period);
+    cb({ ok: false });
+  };
   haBar.state(function (r) {
     assert.strictEqual(r.tiles[0].also.id, 'sensor.hall_humidity');
     assert.strictEqual(r.tiles[0].also.valueText, '45 %');
@@ -455,6 +461,8 @@ function testReadings(done) {
         assert.strictEqual(spanHours(rWeek), 168);
         haBar.history('sensor.hall_humidity', function (rOdd) {
           assert.strictEqual(spanHours(rOdd), 24, 'only the spans the card offers');
+          assert.deepEqual(periods, ['hour', '5minute']);
+          haEntity.statistics = statistics;
           haBar.history('sensor.attic_temperature_x', function (rNo) {
             assert.strictEqual(rNo.ok, false);
             haBar.saveConfig([{ id: 'sensor.hall_temperature', label: '' }, { id: 'sensor.hall_humidity', label: '' }]);
