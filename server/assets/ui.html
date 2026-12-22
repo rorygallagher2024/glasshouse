@@ -3513,6 +3513,7 @@
           <div class="sub" id="upd-msg"></div>
           <button type="button" class="link-btn" id="upd-rollback" hidden onclick="rollbackUpdate()"></button>
         </div>
+        <div class="pv-g upd-opts-h" data-t="server.updates">Updates</div>
         <div class="prot-table upd-opts">
           <div class="prot-row">
             <div class="prot-main">
@@ -3521,17 +3522,18 @@
             </div>
             <div class="prot-status"><button type="button" class="pill idle" id="upd-auto" onclick="toggleAutoCheck()">&mdash;</button></div>
           </div>
-          <div class="prot-row">
+          <!-- It asks about what the daily check finds, so it shows only with that on. -->
+          <div class="prot-row" id="upd-asktv-row" hidden>
             <div class="prot-main">
               <div class="prot-title" data-t="server.askOnTv">Ask on the TV</div>
-              <div class="prot-desc" data-t="server.askOnTv.desc">When the daily check finds a new release, asks on the TV whether to install it, with Update now and Later, after the TV is next switched on. Each release is asked about until it is answered.</div>
+              <div class="prot-desc" data-t="server.askOnTv.desc">When the daily check finds a release, asks on the TV whether to install it.</div>
             </div>
             <div class="prot-status"><button type="button" class="pill idle" id="upd-asktv" onclick="toggleAskOnTv()">&mdash;</button></div>
           </div>
           <div class="prot-row">
             <div class="prot-main">
               <div class="prot-title" data-t="server.updatePopup">Update pop-up</div>
-              <div class="prot-desc" data-t="server.updatePopup.desc">Shows a pop-up in this browser when a newer version is out, with a button to install it. Off until switched on here.</div>
+              <div class="prot-desc" data-t="server.updatePopup.desc">Shows a pop-up in this browser when a new release is out.</div>
             </div>
             <div class="prot-status"><button type="button" class="pill idle" id="upd-popup" onclick="toggleUpdatePopup()">&mdash;</button></div>
           </div>
@@ -3608,10 +3610,37 @@
         <div class="backup-saved" id="backup-saved" hidden></div>
       </div>
     </div>
+
+    <div class="pv-g" data-t="server.about">About Glasshouse</div>
+    <div class="srv-about" id="srv-about">
+      <p class="srv-about-own" data-t="server.about.own">You own the glass.</p>
+      <p data-t="server.about.ethos">You bought the TV, so you should control it. Glasshouse runs on the TV itself, with no account, no cloud service, no ads and no data collection.</p>
+      <p data-t="server.about.support">It&rsquo;s free and open source, developed in spare time alongside community contributions. If you find it useful, a donation is much appreciated and helps cover the cost of the AI tools used for development and webOS research.</p>
+      <div class="srv-about-links">
+        <a href="https://rorygallagher2024.github.io/glasshouse/" target="_blank" rel="noopener noreferrer" data-t="server.about.docs">Documentation</a>
+        <a href="https://github.com/rorygallagher2024/glasshouse/issues" target="_blank" rel="noopener noreferrer" data-t="compat.reportProblem">Report a problem</a>
+        <a href="https://github.com/rorygallagher2024/glasshouse" target="_blank" rel="noopener noreferrer" data-t="server.about.source">Source code</a>
+        <a href="https://buymeacoffee.com/rorygallagher2024" target="_blank" rel="noopener noreferrer" data-t="server.about.coffee">Buy me a coffee</a>
+      </div>
+    </div>
   </div>
 
   <div class="srv-adv" id="srv-adv" data-server-sub="advanced">
+    <div class="pv-g" data-t="server.network">Network</div>
     <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="server.port.title">Dashboard port</div>
+          <div class="prot-desc" data-t="server.port.short">The port this dashboard answers on, 8080 unless changed. Change it if another app on the TV needs 8080, such as Stremio. Saving restarts the server, and this page follows to the new address.</div>
+          <form class="toast-form" id="port-form" onsubmit="event.preventDefault();saveDashboardPort();">
+            <input type="text" id="port-input" inputmode="numeric" maxlength="5" placeholder="8080"
+              autocomplete="off" aria-label="Dashboard port" data-t-aria-label="server.port.input"
+              oninput="this.dataset.dirty='1'">
+            <button type="submit" id="port-save" data-t="server.port.save">Save</button>
+          </form>
+          <div class="prot-desc row-err" id="port-status" style="margin-top:8px" hidden></div>
+        </div>
+      </div>
       <div class="prot-row">
         <div class="prot-main">
           <div class="prot-title" data-t="server.ntp.title">Set the clock from a time server</div>
@@ -3626,19 +3655,41 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="ntp-toggle" onclick="toggleNtp()">&mdash;</button></div>
       </div>
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" data-t="server.port.title">Dashboard port</div>
-          <div class="prot-desc" data-t="server.port.short">The port this dashboard answers on, 8080 unless changed. Change it if another app on the TV needs 8080, such as Stremio. Saving restarts the server, and this page follows to the new address.</div>
-          <form class="toast-form" id="port-form" onsubmit="event.preventDefault();saveDashboardPort();">
-            <input type="text" id="port-input" inputmode="numeric" maxlength="5" placeholder="8080"
-              autocomplete="off" aria-label="Dashboard port" data-t-aria-label="server.port.input"
-              oninput="this.dataset.dirty='1'">
-            <button type="submit" id="port-save" data-t="server.port.save">Save</button>
-          </form>
-          <div class="prot-desc row-err" id="port-status" style="margin-top:8px" hidden></div>
+    </div>
+
+    <div id="srv-touchpad" hidden>
+    <div class="pv-g" data-t="rp.touchpad">Touchpad</div>
+    <div class="prot-table">
+      <!-- The switch beside its text in the first column; its settings, while on, in the second. -->
+      <div class="prot-row ptr-row" id="exp-pointer-row">
+        <div class="ptr-head">
+          <div class="prot-main">
+            <div class="prot-title" data-t="server.experimental.pointer">Pointer input</div>
+            <div class="prot-desc" data-t="server.experimental.pointer.short">Adds a trackpad under Control for moving, clicking and scrolling the TV cursor.</div>
+          </div>
+          <div class="prot-status"><button type="button" class="pill idle" id="exp-pointer" onclick="toggleExpPointer()">&mdash;</button></div>
+        </div>
+        <div class="ptr-settings" id="exp-pointer-settings" hidden>
+          <div class="pointer-setting">
+            <label for="exp-pointer-transport" data-t="ctl.pointer.transport">Connection</label>
+            <select class="pill-sel" id="exp-pointer-transport">
+              <option value="websocket" translate="no">WebSocket</option>
+              <option value="http" translate="no">HTTP</option>
+            </select>
+          </div>
+          <div class="prot-desc" data-t="server.experimental.pointer.transport.desc">WebSocket sends without waiting for HTTP answers and opens only while Pointer is open. HTTP sends separate requests and may feel less smooth.</div>
+          <div class="pointer-setting">
+            <label for="exp-pointer-rate" data-t="server.experimental.pointer.rate">Update rate</label>
+            <select class="pill-sel" id="exp-pointer-rate"></select>
+          </div>
+          <div class="prot-desc" data-t="server.experimental.pointer.rate.desc">How often the dashboard sends movement batches. Lower rates reduce TV and network work; higher rates can feel smoother. The default and recommended rate is 120 updates per second.</div>
         </div>
       </div>
+    </div>
+    </div>
+
+    <div class="pv-g" data-t="server.developer">Developer</div>
+    <div class="prot-table">
       <div class="prot-row">
         <div class="prot-main">
           <div class="prot-title" data-t="server.prometheus.short.title">Prometheus metrics</div>
@@ -3673,31 +3724,6 @@
             <button type="button" class="link-btn" id="ssh-delete" hidden onclick="deleteSshKeys()" data-t="server.ssh.delete">Delete the key file</button>
           </div>
           <div class="sub" id="ssh-msg" hidden></div>
-        </div>
-      </div>
-      <!-- The switch beside its text in the first column; its settings, while on, in the second. -->
-      <div class="prot-row ptr-row" id="exp-pointer-row" hidden>
-        <div class="ptr-head">
-          <div class="prot-main">
-            <div class="prot-title" data-t="server.experimental.pointer">Pointer input</div>
-            <div class="prot-desc" data-t="server.experimental.pointer.short">Adds a trackpad under Control for moving, clicking and scrolling the TV cursor.</div>
-          </div>
-          <div class="prot-status"><button type="button" class="pill idle" id="exp-pointer" onclick="toggleExpPointer()">&mdash;</button></div>
-        </div>
-        <div class="ptr-settings" id="exp-pointer-settings" hidden>
-          <div class="pointer-setting">
-            <label for="exp-pointer-transport" data-t="ctl.pointer.transport">Connection</label>
-            <select class="pill-sel" id="exp-pointer-transport">
-              <option value="websocket" translate="no">WebSocket</option>
-              <option value="http" translate="no">HTTP</option>
-            </select>
-          </div>
-          <div class="prot-desc" data-t="server.experimental.pointer.transport.desc">WebSocket sends without waiting for HTTP answers and opens only while Pointer is open. HTTP sends separate requests and may feel less smooth.</div>
-          <div class="pointer-setting">
-            <label for="exp-pointer-rate" data-t="server.experimental.pointer.rate">Update rate</label>
-            <select class="pill-sel" id="exp-pointer-rate"></select>
-          </div>
-          <div class="prot-desc" data-t="server.experimental.pointer.rate.desc">How often the dashboard sends movement batches. Lower rates reduce TV and network work; higher rates can feel smoother. The default and recommended rate is 120 updates per second.</div>
         </div>
       </div>
     </div>
