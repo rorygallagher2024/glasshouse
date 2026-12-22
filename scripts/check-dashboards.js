@@ -500,6 +500,69 @@ async function visitGameHistory(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// The Appearance tab and the TV app's section of the same name: the two settings the bars share.
+async function visitAppearance(browser, base, problems) {
+  const fail = m => problems.push('Appearance: ' + m);
+  const page = await browser.newPage();
+  page.on('pageerror', e => fail(e.message));
+  const layout = { surfaceTone: 'graphite', inputBarTransparent: false };
+  const saved = [];
+  let refuse = false, runs = true;
+  const answer = async route => route.fulfill({ json: { ok: true, available: true, supported: { ok: runs }, enabled: false, writable: true, layout } });
+  const save = async route => {
+    if (refuse) return route.fulfill({ json: { ok: false, error: 'refused' } });
+    saved.push(route.request().postDataJSON());
+    Object.assign(layout, saved[saved.length - 1]);
+    return route.fulfill({ json: { ok: true, layout } });
+  };
+  await page.route(u => u.pathname === '/api/home', answer);
+  await page.route('**/api/home/layout', save);
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base + '/?tab=appearance');
+    const colour = page.locator('#appearance-colour'), glass = page.locator('#appearance-transparent');
+    const ready = () => page.waitForFunction(() => !appearanceSaving && !q('appearance-colour').disabled);
+    const bar = () => page.locator('.ap-bar').evaluate(el => getComputedStyle(el).backgroundImage + getComputedStyle(el).backgroundColor);
+    await ready();
+    const looks = [await bar()];
+    await colour.selectOption('blue-grey'); await ready(); looks.push(await bar());
+    await glass.click(); await page.locator('#appearance-transparent.good').waitFor(); await ready(); looks.push(await bar());
+    if (new Set(looks).size !== 3) fail('the preview does not follow the choices: ' + looks.join(' | '));
+    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'blue-grey' }, { inputBarTransparent: true }])) fail('saved ' + JSON.stringify(saved));
+    refuse = true;
+    await glass.click(); await ready();
+    if (!/good/.test(await glass.getAttribute('class')) || await bar() !== looks[2]) fail('a refused change was left showing');
+    refuse = false;
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) fail(over + 'px too wide on a phone');
+    // Neither setting is on the tabs it came from.
+    if (await page.locator('#home-surface, #home-transparent-bars, #inputs-bar-transparent').count()) fail('a setting is offered twice');
+    if (process.env.SHOT) await page.locator('#appearancepane').screenshot({ path: process.env.SHOT });
+    runs = false;
+    await page.goto(base + '/?tab=appearance');
+    await page.waitForFunction(() => q('tab-btn-appearance').hidden && activeTab === 'control');
+  } finally { await page.close(); }
+
+  const tv = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  tv.on('pageerror', e => fail('TV app: ' + e.message));
+  runs = true;
+  saved.length = 0;
+  await tv.route(u => u.pathname === '/api/home', answer);
+  await tv.route('**/api/home/layout', save);
+  try {
+    await tv.goto(base + '/assets/dashboard.html?tab=appearance');
+    await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 2);
+    await tv.evaluate(() => { sel = 0; activate(); });
+    await tv.waitForFunction(() => rows.length === 2 && rows[0].key === 'blue-grey');
+    await tv.evaluate(() => { sel = 1; activate(); });
+    await tv.waitForFunction(() => rows.length === 2 && rows[1].on === false);
+    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'graphite' }, { inputBarTransparent: false }])) fail('TV app: saved ' + JSON.stringify(saved));
+    runs = false;
+    await tv.goto(base + '/assets/dashboard.html?tab=apps');
+    await tv.waitForFunction(() => tabIndex('appearance') === -1);
+  } catch (e) { fail('TV app: ' + e.message.split('\n')[0]); } finally { await tv.close(); }
+}
+
 // The System tab's list of what the drawer shows: add, move, remove and reset.
 async function visitSettingsBarControls(browser, base, problems) {
   const page = await browser.newPage();
@@ -4316,9 +4379,6 @@ async function visitHomeLauncher(browser, base, problems) {
     await page.locator('#home-mode-bar').click();
     await page.waitForFunction(() => /\bon\b/.test(document.getElementById('home-mode-bar').className));
     if (sent.join() !== 'bar:true') problems.push('Home launcher: single-click Glasshouse Bar sent ' + sent.join());
-    await page.locator('#home-transparent-bars').click();
-    await page.locator('#home-transparent-bars.good').waitFor();
-    if (layout.inputBarTransparent !== true) problems.push('Home launcher: Transparent bars did not use the Input Bar preference');
     sent.length = 0;
     await page.locator('#home-mode-minimal').click();
     await page.waitForFunction(() => /\bon\b/.test(document.getElementById('home-mode-minimal').className));
@@ -6213,7 +6273,6 @@ async function visitInputsAndRemote(browser, base, problems) {
       if (patch.hidden) layout.hidden = patch.hidden;
       if (typeof patch.hideUnused === 'boolean') layout.hideUnused = patch.hideUnused;
       if (typeof patch.inputBarPrevious === 'boolean') layout.inputBarPrevious = patch.inputBarPrevious;
-      if (typeof patch.inputBarTransparent === 'boolean') layout.inputBarTransparent = patch.inputBarTransparent;
       if (patch.deviceNames) Object.assign(layout.deviceNames, patch.deviceNames);
       await route.fulfill({ json: { ok: true } });
     });
@@ -6278,9 +6337,6 @@ async function visitInputsAndRemote(browser, base, problems) {
     await page.locator('#inputs-bar-previous').click();
     await page.locator('#inputs-bar-previous.good').waitFor();
     if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarPrevious: true })) fail('the previous app or input switch did not save');
-    await page.locator('#inputs-bar-transparent').click();
-    await page.locator('#inputs-bar-transparent.good').waitFor();
-    if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarTransparent: true })) fail('the Transparent bars switch did not save inputBarTransparent');
     await page.locator('#ns-list [data-ns="lg"].on').waitFor();
     if (await page.locator('#ns-list .ss-card img.ss-preview').count() < 3) fail('the No Signal cards have no pictures');
     if (await page.locator('#ns-hero-title').textContent() !== 'LG\u2019s screen') fail('the No Signal stage does not show the screen in use');
@@ -7649,7 +7705,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

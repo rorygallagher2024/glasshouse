@@ -4333,10 +4333,6 @@
     "text": "Ružičasta",
     "from": "Rose"
   },
-  "home.surface": {
-    "text": "Pločice početnog ekrana i trake",
-    "from": "Home tiles and bars"
-  },
   "home.surface.graphite": {
     "text": "Grafitna",
     "from": "Graphite"
@@ -6109,10 +6105,7 @@
     "text": "Današnji događaji na IPTV kanalima koji nose naziv događaja, što je čest slučaj kod sportskih kanala: prvo oni koji su u toku, zatim oni koji slede. Prikazuje se samo dok ih ima.",
     "from": "Today’s events on the IPTV channels that are named after one, as sport channels often are: those on now first, then those to come. Shown only while there are any."
   },
-  "home.sub.appearance": {
-    "text": "Izgled i pozadina",
-    "from": "Appearance & wallpaper"
-  },
+  "home.sub.appearance": {"text": "Boje i pozadina", "from": "Colours & wallpaper"},
   "home.sub.behavior": {
     "text": "Ponašanje i pokretanje",
     "from": "Behavior & startup"
@@ -8621,14 +8614,13 @@
     "text": "Kretanje duž trake samo bira ulaz, a OK prebacuje na njega. Kada je isključeno, TV se prebacuje sekundu nakon poslednjeg pritiska.",
     "from": "Moving along the bar only picks an input, and OK switches to it. Off, the TV switches a second after the last press."
   },
-  "home.transparentBars": {
-    "text": "Providne trake",
-    "from": "Transparent bars"
-  },
-  "home.transparentBarsDesc": {
-    "text": "Slika se vidi kroz trake za Glasshouse, ulaze i Home Assistant, kao i kroz podešavanja za Glasshouse.",
-    "from": "Let the picture show through Glasshouse Bar, the Input bar, the Home Assistant bar and Glasshouse Settings."
-  },
+  "tab.appearance": {"text": "Izgled", "from": "Appearance"},
+  "appearance.desc": {"text": "Kako preko slike izgledaju trake za Glasshouse, ulaze i Home Assistant, prebacivanje između aplikacija i podešavanja za Glasshouse.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
+  "appearance.bars": {"text": "Trake", "from": "The bars"},
+  "appearance.colour": {"text": "Boja", "from": "Colour"},
+  "appearance.colourDesc": {"text": "Glasshouse Home je koristi i za red Home Assistant i za pločice u alternativnom prikazu.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+  "appearance.transparency": {"text": "Providnost", "from": "Transparency"},
+  "appearance.transparencyDesc": {"text": "Slika se vidi kroz njih. Izabrana stavka ostaje neprovidna.", "from": "Lets the picture show through. What is highlighted stays solid."},
   "inputs.compat.untried": {
     "text": "Još uvek nije potvrđeno da traka ulaza radi na sistemu webOS {version}. Ako se ponaša neispravno, vratite taster Input na LG-jevu listu.",
     "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."

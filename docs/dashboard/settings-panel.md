@@ -20,7 +20,7 @@ Left and Right cycle through available choices for **Sound output**.
 
 In a game picture mode the panel opens on a [Game page](game.md#on-the-tv) with the frame rate, on TVs with LG's Game Optimizer.
 
-**Transparent bars** on the [Home tab](home.md#home-customisation) also applies to this panel.
+The panel's colour and transparency are on the [Appearance tab](appearance.md).
 
 ![The Game and Picture pages of Glasshouse Settings on an LG C2 (webOS 9.2.2)](../screenshots/settings-bar-pages.jpg)
 
