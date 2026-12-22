@@ -88,6 +88,8 @@ var privacyModule = null;
 var localConnectivityModule = null;
 /** @type {typeof import('./lgsettings')} */
 var lgSettingsModule = null;
+/** @type {typeof import('./saved-pictures')} */
+var savedPicturesModule = null;
 /** @type {typeof import('./audio')} */
 var audioModule = null;
 var signalModule = null;
@@ -1938,6 +1940,7 @@ function init(opts) {
   if (opts.privacy) privacyModule = opts.privacy;
   if (opts.localConnectivity) localConnectivityModule = opts.localConnectivity;
   if (opts.lgSettings) lgSettingsModule = opts.lgSettings;
+  if (opts.savedPictures) savedPicturesModule = opts.savedPictures;
   if (opts.audio) audioModule = opts.audio;
   if (opts.signal) signalModule = opts.signal;
   if (opts.scopes) scopesModule = opts.scopes;
@@ -2073,6 +2076,7 @@ function init(opts) {
     lgHomeLayoutAvailable: lgHomeLayoutAvailable,
     lgHomeOptions: lgHomeOptions,
     lgSettingsModule: lgSettingsModule,
+    savedPicturesModule: savedPicturesModule,
     localAddress4: localAddress4,
     localConnectivityModule: localConnectivityModule,
     logsModule: logsModule,

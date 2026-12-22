@@ -2604,6 +2604,7 @@ function pictureRows(d) {
     r.push(row);
   });
   ls.forEach(function (g) { if (g.group === 'mode' && g.id !== 'pictureMode') r.push(lgRow(g)); });
+  savedPictureRows(d, r);
   [['brightness', t('pic.brightness', 'Brightness')], ['colour', t('pic.colour', 'Colour')], ['clarity', t('pic.clarity', 'Clarity')],
    ['motion', t('pic.motion', 'Motion')], ['aspect', t('pic.aspect', 'Aspect ratio')], ['whiteBalance', t('pic.whiteBalance', 'White balance')],
    ['cms', t('pic.cms', 'Colour management')]].forEach(function (grp) {
@@ -2629,6 +2630,25 @@ function pictureRows(d) {
   }
   if (d.writable === false) r.forEach(function (x) { if (x.act) { delete x.act; x.cls = ''; } });
   return r;
+}
+
+// Picture profiles saved in a browser, switched to here with OK (lib/saved-pictures.js).
+function savedPictureRows(d, r) {
+  var saved = d.saved || {}, list = saved.pictures || [];
+  if (!list.length && !saved.undo) return;
+  r.push(head(t('pic.prof', 'Picture profiles')));
+  list.forEach(function (p) {
+    var range = ({ sdr: 'SDR', hdr: 'HDR', hlg: 'HLG', dolbyHdr: 'Dolby Vision', technicolorHdr: 'Technicolor HDR' })[p.range] || p.range || 'SDR';
+    var ready = p.fits && !p.on;
+    r.push({ label: p.called, value: p.on ? t('pic.prof.on', 'In use') : p.fits ? '' : t('pic.prof.fits', 'Only for {range}', { range: range }),
+      cls: ready ? 'act' : '', act: ready ? 'pictureApply' : null, key: p.id, sub: p.detail + ', ' + range,
+      press: ready ? t('tv.pic.prof.press', 'Press OK to use it') : '',
+      hint: t('tv.pic.prof.hint', 'Switches to the picture settings saved in this profile. Profiles are saved on the browser dashboard.') });
+  });
+  if (saved.undo) {
+    r.push({ label: t('pic.prof.undo', 'Undo last change'), value: '', cls: 'act', act: 'pictureUndo',
+      hint: t('tv.pic.prof.undoHint', 'Goes back to the picture settings you had before you switched to {name}.', { name: saved.undo.called }) });
+  }
 }
 
 // LG's default for a picture setting in this mode, under its name where it differs.
@@ -4187,6 +4207,10 @@ function activate() {
     case 'muteDim':
       return send({ action: 'muteDim', value: !r.on },
                   r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
+    case 'pictureApply':
+      return send({ action: 'pictureApply', value: r.key }, t('tv.pic.prof.done', 'Now using {name}', { name: r.label }));
+    case 'pictureUndo':
+      return send({ action: 'pictureUndo' }, t('tv.pic.prof.undone', 'Picture settings put back'));
     case 'pictureReset':
       if (confirmFirst(r, t('tv.pic.reset.again', 'Press OK again to reset this picture mode'))) return;
       return send({ action: 'pictureReset' }, t('tv.pic.reset.done', 'Picture mode reset'));

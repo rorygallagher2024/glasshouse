@@ -2657,6 +2657,16 @@ span.pic-tick{cursor:default}
 #picpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
 #picpane .prot-status{padding-top:2px}
 #picpane .lgs-range input{width:150px}
+#pic-saved:not(:empty){margin-bottom:clamp(34px,4.5vw,48px)}
+.pic-saved-note{margin:-14px 0 6px;max-width:72ch}
+.pic-saved,.pic-save{max-width:640px}
+#picpane .pic-saved .prot-row{align-items:center}
+.pic-saved .prot-status{display:flex;align-items:center;gap:8px}
+.pic-saved .prot-title{overflow-wrap:anywhere}
+.pic-prof-on,.pic-prof-off{font-size:14px;min-width:116px;text-align:center;color:var(--w100)}
+.pic-prof-off{color:var(--w60)}
+.pic-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+@media(max-width:600px){.pic-saved .pill,.pic-prof-on,.pic-prof-off{min-width:0;padding:0 14px}}
 .pic-fold{margin-top:clamp(34px,4.5vw,48px)}
 .pic-fold-t{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
 .pic-fold-t .pv-sub{font-family:'Manrope';font-weight:400;margin:0}

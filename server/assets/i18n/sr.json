@@ -10789,6 +10789,102 @@
     "text": "Resetuj režim slike",
     "from": "Reset picture mode"
   },
+  "pic.prof": {
+    "text": "Profili slike",
+    "from": "Picture profiles"
+  },
+  "pic.prof.desc": {
+    "text": "Sačuvajte podešavanja slike kao profil, na primer Dan ili Noć, i prelazite sa jednog na drugi.",
+    "from": "Save your picture settings as a profile, such as Day or Night, and switch between them."
+  },
+  "pic.prof.on": {
+    "text": "U upotrebi",
+    "from": "In use"
+  },
+  "pic.prof.use": {
+    "text": "Koristi",
+    "from": "Use"
+  },
+  "pic.prof.fits": {
+    "text": "Samo za {range}",
+    "from": "Only for {range}"
+  },
+  "pic.prof.delete": {
+    "text": "Obriši",
+    "from": "Delete"
+  },
+  "pic.prof.save": {
+    "text": "Sačuvaj trenutna podešavanja",
+    "from": "Save current settings"
+  },
+  "pic.prof.undo": {
+    "text": "Poništi poslednju promenu",
+    "from": "Undo last change"
+  },
+  "pic.prof.name": {
+    "text": "Ime ovog profila, na primer Noć",
+    "from": "Name for this profile, such as Night"
+  },
+  "pic.prof.replace": {
+    "text": "Zameniti profil {name} trenutnim podešavanjima?",
+    "from": "Replace the profile {name} with the current settings?"
+  },
+  "pic.prof.deleteConfirm": {
+    "text": "Obrisati profil {name}? Slika ostaje kakva jeste.",
+    "from": "Delete the profile {name}? Your picture stays as it is."
+  },
+  "tv.pic.prof.press": {
+    "text": "Pritisnite OK da ga koristite",
+    "from": "Press OK to use it"
+  },
+  "tv.pic.prof.hint": {
+    "text": "Prelazi na podešavanja slike sačuvana u ovom profilu. Profili se čuvaju na kontrolnoj tabli u pregledaču.",
+    "from": "Switches to the picture settings saved in this profile. Profiles are saved on the browser dashboard."
+  },
+  "tv.pic.prof.undoHint": {
+    "text": "Vraća podešavanja slike koja ste imali pre prelaska na {name}.",
+    "from": "Goes back to the picture settings you had before you switched to {name}."
+  },
+  "tv.pic.prof.done": {
+    "text": "Sada u upotrebi: {name}",
+    "from": "Now using {name}"
+  },
+  "tv.pic.prof.undone": {
+    "text": "Podešavanja slike su vraćena",
+    "from": "Picture settings put back"
+  },
+  "srv.savedPic.noName": {
+    "text": "Prvo dajte ime profilu.",
+    "from": "Give the profile a name first."
+  },
+  "srv.savedPic.full": {
+    "text": "Broj profila za koje ima mesta: {n}. Prvo obrišite jedan.",
+    "from": "There is room for {n} profiles. Delete one first."
+  },
+  "srv.savedPic.gone": {
+    "text": "Tog profila više nema.",
+    "from": "That profile is no longer there."
+  },
+  "srv.savedPic.unkept": {
+    "text": "Televizor nije mogao da sačuva profil.",
+    "from": "The TV could not save the profile."
+  },
+  "srv.savedPic.modeOff": {
+    "text": "Televizor ne nudi {mode} za ono što je na ekranu.",
+    "from": "The TV does not offer {mode} for what is on screen."
+  },
+  "srv.savedPic.range": {
+    "text": "Ovaj profil je za {saved}, a na ekranu je {now}.",
+    "from": "This profile is for {saved}, and {now} is on screen."
+  },
+  "srv.savedPic.missed": {
+    "text": "Televizor nije prihvatio ova podešavanja: {list}. Ostala su promenjena.",
+    "from": "The TV did not accept these settings: {list}. The rest were changed."
+  },
+  "srv.savedPic.undoInput": {
+    "text": "Prvo se vratite na ulaz koji ste promenili.",
+    "from": "Switch back to the input you changed first."
+  },
   "pic.scope": {
     "text": "Za {input}, u opsegu {range}. TV čuva ova podešavanja za svaki ulaz i režim slike, pa se ona menjaju u zavisnosti od sadržaja na ekranu.",
     "from": "For {input}, in {range}. The TV keeps these settings for each input and picture mode, so they change with what is on screen."

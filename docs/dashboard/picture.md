@@ -23,6 +23,32 @@ the tab shows within a few seconds.
 A change marks the mode as adjusted, as LG's menu does, so LG's own **Reset**
 puts it back.
 
+## Picture profiles
+
+A profile keeps your picture mode and settings under a name, such as Day or
+Night. Set the picture as you like it, press **Save current settings** and give
+it a name. **Use** switches to a profile, and **In use** marks the one that
+matches the picture now. Saving under a name already in the list replaces that
+profile, after asking. There is room for 20. The TV app lists them too, and OK
+switches to one; profiles are saved in a browser.
+
+A profile changes the input on screen, whichever input it was saved from. It
+belongs to the kind of picture it was saved from: one saved from SDR never
+changes HDR or Dolby Vision, and says **Only for SDR** while those are on
+screen.
+
+Switching writes over the settings of that picture mode for that input. If you
+had not saved those in a profile, **Undo last change** brings them back, along
+with the picture mode you were in. Only one change can be undone, so save a
+careful calibration as a profile first.
+
+A profile holds what LG's own menu offers in that picture mode, white balance
+and colour management included. Video Range is left out, since it follows the
+source, and so are the aspect ratio, Just Scan and TruMotion, which the TV
+keeps for each app and input. If the TV refuses a setting, the others are
+changed and the refused one is named. Profiles stay on the TV and are not part
+of a backup, as the settings suit the panel.
+
 ## LG's defaults, and Reset
 
 Each setting that a picture mode's Reset puts back shows LG's default for the
