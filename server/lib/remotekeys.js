@@ -467,6 +467,8 @@ var signalInfoFn = function () { return false; };
 // Whether the TV keeps LG's CEC log, where a sound system's level is read
 // (lib/cecvolume): not on webOS 4 (a B8) or 5 (a CX), so nothing would show.
 var cecLogFn = function () { return true; };
+// Whether a Sonos is paired, which gives its own level where there is no log (lib/sonosvolume).
+var sonosPairedFn = function () { return false; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
@@ -573,6 +575,7 @@ function init(opts) {
   haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
   signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
   cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
+  sonosPairedFn = typeof opts.sonosPaired === 'function' ? opts.sonosPaired : function () { return false; };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
@@ -910,15 +913,24 @@ function readStoredSpeakerBar() {
   }
 }
 
+/*
+ * Where the filter's bar can draw a sound system's level and there is a source
+ * for it. A Sonos can be paired with a webOS 4 TV, whose compositor keeps its
+ * volume view compiled in and has nowhere for the bar, so that is checked for.
+ */
+function speakerBarOffered() {
+  return barAvailable() && (cecLogFn() || (sonosPairedFn() && volumeViewFound()));
+}
+
 // On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
 function speakerBarOn() {
-  return readStoredSpeakerBar() && barAvailable() && cecLogFn();
+  return readStoredSpeakerBar() && speakerBarOffered();
 }
 
 // Where webOS 11's native filters leave that bar nowhere to be drawn, the
 // bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
 function speakerOverlayOffered() {
-  return nativeFilters === true && !!barAppFn && cecLogFn();
+  return nativeFilters === true && !!barAppFn && (cecLogFn() || sonosPairedFn());
 }
 
 function speakerOverlayOn() {
@@ -952,15 +964,18 @@ function readStoredVolume() {
   }
 }
 
-// Where Glasshouse's volume looks can be drawn: LG's volume view as a file the
-// filter's bar can stand beside, read once.
-function volumeStyleOffered() {
-  if (!barAvailable() || nativeFilters === true) return false;
+// Whether LG's volume view is a file the filter's bar can stand beside, read once.
+function volumeViewFound() {
   if (starfishVolumeFound === null) {
     try { starfishVolumeFound = /LS\.audioService\.volume\b/.test(fs.readFileSync(starfishVolume, 'utf8')); }
     catch (e) { starfishVolumeFound = false; }
   }
   return starfishVolumeFound;
+}
+
+// Where Glasshouse's volume looks can be drawn.
+function volumeStyleOffered() {
+  return barAvailable() && nativeFilters !== true && volumeViewFound();
 }
 
 function volumeStyle() {
@@ -1018,11 +1033,11 @@ function followHdr() {
 }
 
 // An external speaker's level, for the filter's bar: only where that bar can be
-// drawn (the filter in the compositor, not webOS 11's native filters).
-function setSpeakerVolume(level, cb) {
+// drawn (the filter in the compositor, not webOS 11's native filters). muted: true draws it as muted.
+function setSpeakerVolume(level, cb, muted) {
   if (speakerOverlayOn()) return speakerOverlayFn(level, cb || function () {});
   if (!speakerBarOn()) return (cb || function () {})({ ok: false });
-  levelBar.setSpeakerVolume(level, cb);
+  levelBar.setSpeakerVolume(level, cb, muted);
 }
 
 // A Brightness key shows a level bar unless the style is 'none'.
@@ -1047,7 +1062,7 @@ function needsBarApp(id) {
 function setSpeakerVolumeBar(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  if (on && (!cecLogFn() || (!barAvailable() && !speakerOverlayOffered()))) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
+  if (on && !speakerBarOffered() && !speakerOverlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
   try {
     writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, on);
   } catch (e) {
@@ -1057,6 +1072,15 @@ function setSpeakerVolumeBar(on, cb) {
     speakerBarChangedFn(speakerBarWanted());
     followHdr();
     cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
+  });
+}
+
+// A Sonos was paired or removed: a setting kept on takes effect or stops, as the TV has a source for it.
+function sonosChanged() {
+  if (!lunaFn || !readStoredSpeakerBar()) return;
+  applyAny(function (ok) {
+    if (!ok) console.log('remotekeys: the TV did not take the sound system volume change');
+    speakerBarChangedFn(speakerBarWanted());
   });
 }
 
@@ -3162,7 +3186,7 @@ function getVolumeSettings(cb) {
       ok: true,
       // The receiver's volume as the volume bar: offered where the same bar can draw it.
       speakerVolumeBar: readStoredSpeakerBar(),
-      speakerBarOffered: !!keys && (native ? speakerOverlayOffered() : barAvailable() && cecLogFn()),
+      speakerBarOffered: !!keys && (native ? speakerOverlayOffered() : speakerBarOffered()),
       // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
       speakerBarOverlay: native && speakerOverlayOffered(),
       // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
@@ -3974,6 +3998,7 @@ module.exports = {
   homeAdjustLast: homeAdjustLast,
   setBrightnessBarStyle: setBrightnessBarStyle,
   setSpeakerVolumeBar: setSpeakerVolumeBar,
+  sonosChanged: sonosChanged,
   setVolumeStyle: setVolumeStyle,
   haVoiceOn: haVoiceOn,
   haVoiceKeys: haVoiceKeys,

@@ -5337,6 +5337,26 @@ Measured on 12 December 2026 on an OLED77C64LA with a Sonos Beam on eARC.
   as its parameters, was answered in 40 to 100 ms, thirty in a row while a
   volume key was held, and the bar followed the level.
 
+## A volume key without the CEC log (OLED55G19LA, webOS 6.5.3, Sonos Arc)
+
+Reported in issue #2397, with the Arc on eARC.
+
+- There is no `/var/log/cecmessages`, and `com.webos.service.eim/getArcVolume`
+  is an unknown method, so the TV gives no level for the Arc.
+- LG's volume bar still shows plus or minus for each key. `StarfishVolume.qml`
+  takes them from `LS.audioService.cause` (`volumeUp`, `volumeDown`).
+- On an OLED42C24LA (webOS 9.2.2), the plugin behind that object,
+  `libaudioserviceplugin.so`, names `com.webos.service.audio/master/getVolume`
+  with `{"subscribe" : true}`, and `cause` beside `volumeStatus` and
+  `muteStatus`.
+- On the G1 the subscription tells of each volume key over eARC, with
+  `cause` `volumeUp` or `volumeDown` and `soundOutput` `external_arc`. Its
+  `volume` counts the keys and is not the Arc's level.
+- With the levels read from the Arc after each key, a test build showed what
+  the Sonos app shows, in all three looks. Muting was not visible: as LG's
+  volume bar opens, the bar drawn over it kept the last level, and no mute
+  icon of LG's followed. How the TV reports the mute key was not captured.
+
 ## The pointer, input splashes and the volume bar's colour (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
 Read on 6 December 2026 on an OLED42C24LA and an OLED65B8SLC.

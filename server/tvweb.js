@@ -73,6 +73,7 @@ var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
 var cecVolume = require('./lib/cecvolume');
 var speakerBar = require('./lib/speakerbar');
+var sonosVolume = require('./lib/sonosvolume');
 var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
@@ -797,6 +798,10 @@ function detectRemotes(cb) {
     cb({ auto: remoteDetect.autoSelected(found, Date.now()), detected: found.remotes });
   });
 }
+// The Sonos soundbar connected on the Audio tab, or null.
+function pairedSonos() {
+  return CONFIG.sonos && CONFIG.sonos.id ? CONFIG.sonos : null;
+}
 // Set up screenshot settings before the remote keys start following them.
 screenshots.init({
   maxMiB: CONFIG.screenshots && CONFIG.screenshots.maxMiB,
@@ -808,7 +813,7 @@ screenshots.init({
   writeSettings: routes.writeSettings,
   onChange: remoteKeys.screenshotsChanged
 });
-remoteKeys.init({ cecLog: cecVolume.hasLog, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   port: CONFIG.port,
@@ -871,17 +876,22 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, muteDim: function () { return CONFIG
   homeAdjustStep: function (id, dir, cb) {
     haBar.act(id, 'step', dir, function (r) { cb(r && r.ok ? r.tile : null); });
   } });
-// An ARC receiver's level, from LG's CEC log, drawn by the remote key filter's
+// An ARC receiver's level, from LG's CEC log or a paired Sonos, drawn by the remote key filter's
 // bar in place of LG's, which over ARC shows only the first. Only while switched on.
 // On webOS 11, where that bar cannot be drawn, the input bar's app draws the
 // level in an overlay (lib/volumeoverlay.js), with LG's bar hidden for as long.
-volumeOverlay.init({ luna: luna, stateDir: __dirname, keySeen: cecVolume.keySeen,
+volumeOverlay.init({ luna: luna, stateDir: __dirname, keySeen: speakerBar.keySeen,
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
-speakerBar.init({ cecVolume: cecVolume, subscription: lunaTransport.Subscription,
+sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos });
+speakerBar.init({ cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level) { remoteKeys.setSpeakerVolume(level); },
   enabled: remoteKeys.speakerBarWanted,
   following: function (on) { volumeOverlay.following(on && remoteKeys.speakerOverlayOn()); },
-  muted: function (level) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true); },
+  muted: function (level, sonos) {
+    if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
+    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
+  },
+  lost: volumeOverlay.lost,
   // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
   learnedWaitMs: function () { return remoteKeys.speakerOverlayOn() ? 0 : undefined; } });
 speakerBar.refresh();

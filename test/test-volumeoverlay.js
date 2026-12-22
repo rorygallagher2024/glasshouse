@@ -207,6 +207,19 @@ step('a level is tried before the app is known to be there, and a refused launch
   overlay.show(16, false, function (r) { assert.strictEqual(r.ok, true); });
 });
 
+step('a sound system that stops answering has LG\'s bar back until it answers again', function () {
+  start();
+  overlay.following(true);
+  overlay.lost();
+  assert.strictEqual(overlay.hidden(dir), false);
+  overlay.show(14, false);
+  assert.strictEqual(overlay.hidden(dir), true);
+  overlay.lost();
+  assert.strictEqual(overlay.hidden(dir), false);
+  overlay.show(15, false);
+  assert.strictEqual(overlay.hidden(dir), true);
+});
+
 step('a key the bar took is sent on once its window is gone, and only one that moves or chooses', function () {
   start();
   var answers = [];

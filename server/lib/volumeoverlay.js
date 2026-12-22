@@ -48,7 +48,7 @@ var stateDir = null;
 var onFn = function () { return true; };
 var setTimer = setTimeout;
 var active = false;        // the sound goes out over ARC with the setting on
-var keySeenFn = function () { return true; }; // the TV logs the volume keys it sends (lib/cecvolume.js)
+var keySeenFn = function () { return true; }; // volume keys are known to reach the sound system (lib/speakerbar.js)
 var heard = false;         // a level has come since then with keys logged, and LG's bar is hidden
 var installed = false;
 var installing = false;
@@ -165,6 +165,13 @@ function following(on) {
   }
 }
 
+// The sound system stopped answering: LG's bar is back until it does again.
+function lost() {
+  if (!heard) return;
+  heard = false;
+  if (lunaFn) showLgBar();
+}
+
 // A key the bar's window took, by its DOM key code, sent on to what is under it. cb({ ok }).
 function passKey(domCode, cb) {
   cb = cb || function () {};
@@ -226,6 +233,7 @@ module.exports = {
   init: init,
   following: following,
   show: show,
+  lost: lost,
   passKey: passKey,
   showLgBar: showLgBar,
   isActive: function () { return active; },
