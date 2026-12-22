@@ -1,0 +1,381 @@
+/*
+ * lib/iptv-tuner.js - the TV's own tuner as a source in the IPTV guide
+ *
+ * The channels the TV itself found (satellite, aerial or cable) sit in the
+ * lineup beside the playlists' (lib/iptv-lineup), as one group section of a
+ * playlist id of their own, so the guide, the favourites, the lists, the
+ * numbers and the PIN work on them as on any other. They have no stream
+ * link: OK opens one in LG's Live TV.
+ *
+ * The channels are read from the TV once and kept in tuner.json, then again
+ * only when the guide asks and the copy is old, as they change only with a
+ * retune. A programme list is read when a row of the guide is on screen:
+ * six hours at a time, for a few channels in one call. All 146 channels of an
+ * OLED65B8SLC (webOS 4.4.3) took 11.5 s for six hours; eight took 0.28 s.
+ * Nothing here runs on a timer.
+ *
+ * com.webos.service.iepg/getSearchEventList must not be called with a guess
+ * at its parameters: on that B8 it made the service restart.
+ *
+ * Strict ES5: runs on node 0.12.
+ */
+var fs = require('fs');
+var crypto = require('crypto');
+
+// Longer than any id lib/iptv makes, so it can never be a playlist's.
+var ID = 'p0000000000';
+var GROUP = 'tuner';
+var CHANNELS_AGE_MS = 60 * 60000;
+var RETRY_MS = 5 * 60000;
+var MAX_CHANNELS = 2000;
+var BLOCK_MS = 6 * 3600000;
+var BLOCK_RE = /^\d{8}-[0-3]$/;
+// Requests of one screen arrive together: they are read in one call, this many channels at a time.
+var BATCH_MS = 25;
+var BATCH_MAX = 8;
+var WAITING_MAX = 200;
+// Programme lists kept, as the page asks again each time the guide opens.
+var KEPT_MAX = 96;
+var KEPT_MS = 5 * 60000;
+var DESC_MAX = 600;
+var NOW_AGE_MS = 5 * 60000;
+// Where the TV keeps its channels' logos: webOS 4 and webOS 9.
+var LOGO_DIRS = ['/mnt/lg/cmn_data/channel_logo/', '/tmp/gibbips/logo/'];
+
+var file = '';
+var lunaFn = null;
+var nowMs = Date.now;
+var supportedFn = function () { return false; };
+/** @type {function(): void} */
+var changedFn = function () {};
+var on = true;
+/** @type {{ at: number, channels: Object[] }} */
+var list = { at: 0, channels: [] };
+var byKey = {};
+var reading = null;
+var askedAt = 0;
+var kept = {}, keptOrder = [];
+var waiting = [], waitTimer = null, asking = false;
+// How far the TV's zone is from this process's, learnt from the listings' own two times.
+var skewMs = 0;
+var nows = { at: 0, key: '', ch: {}, busy: false };
+
+function isArray(v) { return Object.prototype.toString.call(v) === '[object Array]'; }
+
+/**
+ * @param {{ file: string, luna: any, nowMs?: function(): number, supported?: function(): boolean, onChange?: function(): void }} opts
+ */
+function init(opts) {
+  file = opts.file;
+  lunaFn = opts.luna;
+  if (opts.nowMs) nowMs = opts.nowMs;
+  if (opts.supported) supportedFn = opts.supported;
+  if (opts.onChange) changedFn = opts.onChange;
+}
+
+function load(isOn) {
+  on = isOn;
+  list = { at: 0, channels: [] };
+  forget();
+  if (!on) return index();
+  try {
+    if (fs.statSync(file).size <= 1024 * 1024) {
+      var d = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (d && isArray(d.channels)) {
+        list = { at: typeof d.at === 'number' ? d.at : 0, channels: d.channels.filter(function (c) {
+          return c && typeof c.id === 'string' && typeof c.key === 'string' && c.key === keyOf(c.id) && typeof c.name === 'string';
+        }).slice(0, MAX_CHANNELS) };
+      }
+    }
+  } catch (e) {}
+  index();
+}
+
+function index() {
+  byKey = {};
+  list.channels.forEach(function (c) { byKey[c.key] = c; });
+}
+
+function forget() {
+  kept = {};
+  keptOrder = [];
+  askedAt = 0;
+  nows = { at: 0, key: '', ch: {}, busy: false };
+}
+
+function keyOf(channelId) { return 't' + crypto.createHash('sha1').update(channelId).digest('hex').slice(0, 14); }
+
+function supported() { return !!lunaFn && supportedFn(); }
+function active() { return on && supported() && list.channels.length > 0; }
+
+function setOn(v) {
+  on = v;
+  if (on) return load(true);
+  // Off: nothing of it stays in memory. The favourites and lists keep theirs (lib/iptv-lineup).
+  list = { at: 0, channels: [] };
+  index();
+  forget();
+}
+
+// ---------------------------------------------------------------- channels
+
+function sourceOf(c) {
+  var m = String(c.channelMode || c.channelType || '');
+  return /satellite/i.test(m) ? 'satellite' : /cable/i.test(m) ? 'cable' : /terrestrial|antenna/i.test(m) ? 'aerial' : 'tv';
+}
+
+function channelsFrom(raw) {
+  var out = [], seen = {};
+  raw.forEach(function (c) {
+    if (!c || typeof c.channelId !== 'string' || !c.channelId || out.length >= MAX_CHANNELS) return;
+    // Hidden or skipped on the TV, data services, and LG Channels, which have no tuner behind them.
+    if (c.skipped === true || c.Invisible === true || c.Data === true || /^ip/i.test(String(c.channelMode || ''))) return;
+    var key = keyOf(c.channelId);
+    if (seen[key]) return;
+    seen[key] = true;
+    var ch = { id: c.channelId, key: key, name: String(c.channelName || c.channelNumber || '').replace(/^\s+|\s+$/g, '').slice(0, 120),
+      number: String(c.channelNumber || '').slice(0, 12), src: sourceOf(c) };
+    if (c.Radio === true) ch.radio = true;
+    if (typeof c.imgUrl === 'string' && logoAllowed(c.imgUrl)) ch.logo = c.imgUrl;
+    if (ch.name) out.push(ch);
+  });
+  return out;
+}
+
+// The channels, read from the TV; cb(whether they changed). One read at a time.
+function refresh(cb) {
+  if (reading) { if (cb) reading.push(cb); return; }
+  if (!on || !supported()) { if (cb) cb(false); return; }
+  reading = cb ? [cb] : [];
+  askedAt = nowMs();
+  lunaFn('com.webos.service.apiadapter/tv/getChannelList', {}, function (r) {
+    var done = reading || [], changed = false;
+    reading = null;
+    // Switched off meanwhile, or no answer: what is known stays.
+    if (on && r && r.returnValue !== false && isArray(r.channelList)) {
+      var next = channelsFrom(r.channelList);
+      // An empty answer while the TV starts is no reason to drop a lineup: it is asked again.
+      if (next.length || !list.channels.length) {
+        changed = JSON.stringify(next) !== JSON.stringify(list.channels);
+        list = { at: nowMs(), channels: next };
+        if (changed) {
+          index();
+          kept = {};
+          keptOrder = [];
+          try {
+            fs.writeFileSync(file + '.tmp', JSON.stringify(list));
+            fs.renameSync(file + '.tmp', file);
+          } catch (e) { console.error('iptv: could not save the TV\u2019s channels: ' + e.message); }
+        }
+      }
+    }
+    if (changed) changedFn();
+    done.forEach(function (fn) { fn(changed); });
+  });
+}
+
+// Read again if the copy is old, at most every few minutes when the TV has none to give.
+function freshen(cb) {
+  var t = nowMs();
+  if (!on || !supported() || (list.channels.length && t - list.at < CHANNELS_AGE_MS && t >= list.at) || (askedAt && t - askedAt < RETRY_MS)) {
+    if (cb) cb(false);
+    return;
+  }
+  refresh(cb);
+}
+
+// The channels as lib/iptv-lineup reads a playlist's: every group section of the tuner's carries them all.
+function added(sections) {
+  if (!active()) return null;
+  var doc = { channels: {}, groups: {}, missing: [] }, keys = list.channels.map(function (c) { return c.key; });
+  list.channels.forEach(function (c) {
+    doc.channels[c.key] = { name: c.name, group: c.src, number: c.number, radio: !!c.radio, tuner: c.src, logo: c.logo ? c.key : '' };
+  });
+  sections.forEach(function (s) { if (s.kind === 'group' && s.pl === ID) doc.groups[s.id] = keys; });
+  return doc;
+}
+
+function channel(key) { return byKey.hasOwnProperty(key) ? byKey[key] : null; }
+
+function logoAllowed(f) {
+  return f.indexOf('..') === -1 && LOGO_DIRS.some(function (d) { return f.indexOf(d) === 0 && f.length > d.length; });
+}
+
+function logoPath(key) {
+  var c = channel(key);
+  if (!c || !c.logo || !logoAllowed(c.logo)) return null;
+  try { return fs.statSync(c.logo).isFile() && logoAllowed(fs.realpathSync(c.logo)) ? c.logo : null; } catch (e) { return null; }
+}
+
+// ---------------------------------------------------------------- listings
+
+function two(n) { return (n < 10 ? '0' : '') + n; }
+
+// The TV's local time as the listings service takes it.
+function localTime(ms) {
+  var d = new Date(ms + skewMs);
+  return [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate()), two(d.getHours()), two(d.getMinutes()), two(d.getSeconds())].join(',');
+}
+
+// "2026,10,17,13,40,00", in UTC.
+function utcTime(v) {
+  var p = typeof v === 'string' ? v.split(',') : [];
+  if (p.length < 5) return null;
+  var t = Date.UTC(+p[0], +p[1] - 1, +p[2], +p[3], +p[4], +(p[5] || 0));
+  return isNaN(t) ? null : t;
+}
+
+function blockStart(block) {
+  return Date.UTC(+block.slice(0, 4), +block.slice(4, 6) - 1, +block.slice(6, 8), +block.slice(9) * 6);
+}
+
+// programList as { signalChannelId: [[start, end, title, description]] }, in order, each start once.
+function programmes(r) {
+  var out = {};
+  (r && r.returnValue !== false && isArray(r.programList) ? r.programList : []).forEach(function (p) {
+    if (isArray(p)) return p.forEach(take);
+    take(p);
+  });
+  function take(p) {
+    var start = p && utcTime(p.startTime), end = p && utcTime(p.endTime);
+    var title = p ? String(p.programName || '').replace(/^\s+|\s+$/g, '') : '';
+    if (!title || start === null || end === null || end <= start) return;
+    var id = String(p.signalChannelId || '');
+    (out[id] = out[id] || []).push([start, end, title.slice(0, 200), String(p.description || '').slice(0, DESC_MAX)]);
+  }
+  Object.keys(out).forEach(function (id) {
+    var seen = {};
+    out[id] = out[id].sort(function (a, b) { return a[0] - b[0]; }).filter(function (p) {
+      if (seen[p[0]]) return false;
+      return (seen[p[0]] = true);
+    });
+  });
+  return out;
+}
+
+// A channel's id ends with the three numbers its programmes are filed under.
+function programmesOf(found, c) {
+  for (var id in found) {
+    if (found.hasOwnProperty(id) && id && c.id.slice(-id.length - 1) === '_' + id) return found[id];
+  }
+  return [];
+}
+
+// The zone the listings are in, less this process's: 0 unless the two differ.
+function skewOf(r) {
+  var l = r && isArray(r.programList) ? r.programList : [], p = isArray(l[0]) ? l[0][0] : l[0];
+  var utc = p && utcTime(p.startTime), local = p && utcTime(p.localStartTime);
+  if (!utc || !local || Math.abs(local - utc) > 15 * 3600000) return skewMs;
+  return local - utc + new Date(utc).getTimezoneOffset() * 60000;
+}
+
+function ask(channels, from, to, cb, again) {
+  lunaFn('com.webos.service.iepg/getEventList', { dataType: 0, sort: 0, localStartTime: localTime(from), localEndTime: localTime(to),
+    channelId: channels.map(function (c) { return c.id; }) }, function (r) {
+    if (!r || r.returnValue === false) return cb(null);
+    var skew = skewOf(r);
+    if (skew !== skewMs && !again) {
+      skewMs = skew;
+      return ask(channels, from, to, cb, true);
+    }
+    var found = programmes(r);
+    cb(channels.map(function (c) { return programmesOf(found, c); }));
+  });
+}
+
+/*
+ * A channel's programmes for one six-hour block ('YYYYMMDD-0' to '-3', UTC),
+ * as [[start, end, title, description]]; null where it cannot be told.
+ */
+function schedule(key, block, cb) {
+  var c = channel(key);
+  if (!active() || !c || !BLOCK_RE.test(block) || waiting.length >= WAITING_MAX) return cb(null);
+  var id = key + '@' + block, had = kept[id];
+  if (had && nowMs() - had.at < KEPT_MS) return cb(had.list);
+  waiting.push({ c: c, block: block, id: id, cb: cb });
+  if (!waitTimer && !asking) waitTimer = setTimeout(readWaiting, BATCH_MS);
+}
+
+function readWaiting() {
+  waitTimer = null;
+  if (!waiting.length) return;
+  var block = waiting[0].block, channels = [], batch = [], later = [];
+  waiting.forEach(function (w) {
+    var known = channels.indexOf(w.c) !== -1;
+    if (w.block !== block || (!known && channels.length >= BATCH_MAX)) return later.push(w);
+    if (!known) channels.push(w.c);
+    batch.push(w);
+  });
+  waiting = later;
+  asking = true;
+  var from = blockStart(block);
+  ask(channels, from, from + BLOCK_MS, function (lists) {
+    asking = false;
+    batch.forEach(function (w) {
+      var got = lists ? lists[channels.indexOf(w.c)] : null;
+      if (got && got.length && on) keep(w.id, got);
+      w.cb(got);
+    });
+    if (waiting.length && !waitTimer) readWaiting();
+  });
+}
+
+function keep(id, got) {
+  if (!kept[id]) keptOrder.push(id);
+  kept[id] = { at: nowMs(), list: got };
+  while (keptOrder.length > KEPT_MAX) delete kept[keptOrder.shift()];
+}
+
+/*
+ * Now and next for the channels on Home's row, as lib/iptv keeps a
+ * playlist's: { key: [[start, end, title]] }. Read a few channels at a time
+ * when asked for, and again once one of them has ended; cb only if it changed.
+ */
+function nowNext(keys, cb) {
+  var channels = keys.map(channel).filter(Boolean), id = keys.join(), t = nowMs();
+  if (!active() || !channels.length || nows.busy) return;
+  var due = nows.key !== id || t - nows.at >= NOW_AGE_MS || (t - nows.at >= 30000 && channels.some(function (c) {
+    var l = nows.ch[c.key];
+    return !!l && !l.some(function (p) { return p[0] <= t && p[1] > t; });
+  }));
+  if (!due) return;
+  var out = {}, i = 0;
+  nows.busy = true;
+  (function next() {
+    var part = channels.slice(i, i + BATCH_MAX);
+    if (!part.length || !on) {
+      var changed = on && JSON.stringify(out) !== JSON.stringify(nows.ch);
+      nows = { at: nowMs(), key: id, ch: on ? out : {}, busy: false };
+      if (changed) cb(out);
+      return;
+    }
+    i += BATCH_MAX;
+    ask(part, t, t + BLOCK_MS / 2, function (lists) {
+      (lists || []).forEach(function (l, j) {
+        l = l.filter(function (p) { return p[1] > t; }).slice(0, 4).map(function (p) { return p.slice(0, 3); });
+        if (l.length) out[part[j].key] = l;
+      });
+      next();
+    });
+  })();
+}
+
+// LG's Live TV on this channel. openChannel tunes, and brings Live TV to the front.
+function open(key, cb) {
+  var c = active() ? channel(key) : null;
+  if (!c) return cb({ ok: false, error: 'channel' });
+  lunaFn('com.webos.service.apiadapter/tv/openChannel', { channelId: c.id }, function (r) {
+    cb(r && r.returnValue ? { ok: true } : { ok: false, error: 'refused' });
+  });
+}
+
+function status() {
+  return { supported: supported(), on: on, channels: list.channels.length, reading: !!reading, source: list.channels.length ? list.channels[0].src : null };
+}
+
+module.exports = {
+  ID: ID, GROUP: GROUP,
+  init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, channel: channel,
+  logoPath: logoPath, schedule: schedule, nowNext: nowNext, open: open, status: status,
+  isBlock: function (v) { return BLOCK_RE.test(v); }
+};

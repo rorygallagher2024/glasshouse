@@ -566,7 +566,11 @@ function handleIptvRoute(req, res, u, pathname) {
     if (pathname === '/api/iptv/browse') {
       return iptvModule.browse(String(qs.pl || ''), qs.group === undefined ? null : String(qs.group), +qs.page || 0, reply, +qs.size || 0, String(qs.quality || ''), String(qs.region || ''));
     }
-    if (pathname === '/api/iptv/lineup') return reply(iptvModule.lineup());
+    if (pathname === '/api/iptv/lineup') {
+      reply(iptvModule.lineup());
+      // Read again behind the answer when its copy is old: a change tells the page to ask again.
+      return iptvModule.freshenTuner();
+    }
     if (pathname === '/api/iptv/health') return reply({ ok: true, health: iptvModule.healthStatus() });
     // Home's search: channels and programmes from the guide, never a link.
     if (pathname === '/api/iptv/find') return iptvModule.find(String(qs.q || ''), reply);
@@ -593,6 +597,14 @@ function handleIptvRoute(req, res, u, pathname) {
       return pipeIptvFile(req, res, logo, null);
     }
     if (pathname === '/api/iptv/schedule') {
+      if (qs.pl === iptvModule.tunerId) {
+        // Read from the TV's own listings, which may have none yet: an empty list, asked for again later.
+        return iptvModule.tunerSchedule(String(qs.key || ''), String(qs.day || ''), function (list) {
+          if (!list) return send(res, 404, JSON.stringify({ ok: false, error: 'no schedule' }));
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify(list));
+        });
+      }
       var shard = iptvModule.schedulePath(String(qs.pl || ''), String(qs.key || ''), String(qs.day || ''));
       if (!shard) return send(res, 404, JSON.stringify({ ok: false, error: 'no schedule' }));
       return pipeIptvFile(req, res, shard, 'application/json');
@@ -678,6 +690,7 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/event') return reply(iptvModule.streamEvent(body));
       if (pathname === '/api/iptv/output') return reply(iptvModule.setOutput(body));
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));
+      if (pathname === '/api/iptv/tuner') return iptvModule.setTuner(body, reply);
       if (pathname === '/api/iptv/events') return reply(iptvModule.setEvents(body));
       if (pathname === '/api/iptv/check') return iptvModule.checkStream(String(body && body.pl || ''), String(body && body.key || ''), reply);
       if (pathname === '/api/iptv/health') return iptvModule.checkLineup(reply);
@@ -700,6 +713,8 @@ function handleIptvRoute(req, res, u, pathname) {
         var luPlay = iptvModule.lineup();
         var chPlay = (luPlay && luPlay.channels || []).filter(function (c) { return c.id === chId; })[0];
         if (!chPlay) return reply({ ok: false, error: msg('srv.iptv.unknownChannel', 'channel not in lineup') });
+        // One of the TV's own channels opens in LG's Live TV.
+        if (chPlay.tuner) return iptvModule.openTuner(playKey, body && body.token, reply);
         if (chPlay.unplayable) return reply({ ok: false, error: msg('srv.iptv.unplayableChannel', 'This channel cannot be played on the TV') });
         var launcherOnPlay = !!(homeLauncherModule && homeLauncherModule.status().chosen);
         if (!homeModule || !homeModule.playChannel) {
