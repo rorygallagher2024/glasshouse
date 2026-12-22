@@ -1939,6 +1939,51 @@ channels) and an OLED42C24LA (webOS 9.2.2, five terrestrial ones):
   it plays after 30 to 180 ms, and sound started after 1.2 to 1.7 s.
   `service/webos-broadcast-preview` gives a source error there.
 
+## Playing tuner channels in a page, against LG's Live TV (B8, C2)
+
+Measured on 22 December 2026 on an OLED65B8SLC (webOS 4.4.3, satellite) with a
+`<video>` holding `service/webos-broadcast` and `tv://<channelId>` in the
+Glasshouse IPTV app.
+
+- **Retuning.** The element's `mediaId` is the TV's `broadcastId`, so
+  `com.webos.service.utp.broadcast/changeChannel { broadcastId, channelId }`
+  retunes it in place, as LG's Live TV does. A new `<source>` for each channel
+  works too, and took about 1.5 and 1.7 s to sound in the two changes timed.
+- **When it shows.** `playing` fires at once and says nothing about the picture.
+  `com.webos.service.tv.display/getCurrentVideo { context: <mediaId>,
+  subscribe: true }` gives `width: 0` as the old channel goes and the new size
+  as its picture comes. `/proc/lg/amst0/dec0/status` names the sound's `codec`
+  once it is decoded.
+- **Changing channel**, from the call, the same six channels 3.6 to 4 s apart:
+
+  | | Changes | Sound, median of each round | Picture, median of each round |
+  | --- | ---: | ---: | ---: |
+  | In the page | 18 | 1.12, 1.12, 1.26 s | 2.26, 2.40, 2.53 s |
+  | LG's Live TV, `changeChannel` | 12 | 1.24, 1.26 s | 2.21, 2.32 s |
+  | LG's Live TV, `tv/openChannel` | 6 | 1.11 s | 2.37 s |
+
+  They are the same: the tuner and the wait for the channel's next whole frame
+  (1.2 to 3.1 s in all) set the time.
+- **From the guide to a channel's sound**, four each: 1.51 to 1.96 s by handing
+  over to Live TV (median 1.60 s), 1.36 to 1.47 s in the page (median 1.44 s).
+- **Memory.** The page took 30 MB with a channel playing. LG's input apps
+  (`com.webos.app.inputcommon`, 40 to 61 MB each, five of them) stay loaded
+  whichever plays, so playing in the page frees nothing.
+- **Picture settings.** In the page the TV uses those for apps (`input:
+  default`), not Live TV's (`input: dtv`).
+- **Subtitles.** `com.webos.service.utp.subtitle/getSubtitleList
+  { broadcastId }` lists the channel's. Whether `enableSubtitle` draws them over
+  a page was not tried. The element gives one unnamed audio track and no text
+  tracks.
+- **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
+  `videoSignalState: "good"` on a channel with a picture.
+
+On an OLED42C24LA (webOS 9.2.2), five aerial channels (`12_0_301` to `303`,
+`501` and `502`, each `_61696_..._9018`) carry no picture. LG's Live TV runs the
+app the channel starts, a BBC iPlayer sign-in screen, 0.8 to 1.06 s after
+`tv/openChannel`. The page stays black: `playing` after 55 to 70 ms,
+`videoWidth` 1920, and `utp.broadcast/getCurrentVideoInfo` with `width: 0`.
+
 ## IP channels and the channel on now (50NANO816PA, webOS 6.5.3)
 
 Measured on 30 November 2026, with only LG Channels' IP channels (Pluto TV
