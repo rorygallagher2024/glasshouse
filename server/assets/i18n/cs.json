@@ -131,7 +131,6 @@
  "adv.screenTime.remove": {"from": "Remove", "text": "Odebrat"},
  "adv.screenTime.today": {"from": "Today so far: {time}", "text": "Dnes zatím: {time}"},
  "adv.screenTime.used": {"from": "{time} today", "text": "dnes {time}"},
- "adv.settingsBar.moved": {"text": "Nastavení Glasshouse má teď vlastní kartu.", "from": "Glasshouse Settings now has a tab of its own."},
  "adv.sound": {"from": "Sound", "text": "Zvuk"},
  "adv.standbyLight": {"from": "Standby light", "text": "Pohotovostní světlo"},
  "adv.standbyLight.desc": {"from": "The small light on the front of the TV that shows while it is switched off.", "text": "Malé světlo na předním panelu televize, které svítí, když je vypnutá."},

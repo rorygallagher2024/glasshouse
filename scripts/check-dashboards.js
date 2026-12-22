@@ -489,7 +489,7 @@ async function visitSettingsBarControls(browser, base, problems) {
     await page.locator('#settings-bar-reset').click(); await settled();
     const want = [['pictureMode', 'screenOff', 'soundMode'], ['pictureMode', 'soundMode', 'screenOff'], ['soundMode', 'screenOff'], null];
     if (JSON.stringify(saved) !== JSON.stringify(want)) fail('saved: ' + JSON.stringify(saved));
-    // The tab, and System's line about it, only where the TV can have Glasshouse Settings.
+    // The tab is there only where the TV can have Glasshouse Settings.
     for (const offered of [true, false]) {
       const p2 = await browser.newPage();
       p2.on('pageerror', e => fail(e.message));
@@ -497,12 +497,8 @@ async function visitSettingsBarControls(browser, base, problems) {
       const asked = p2.waitForResponse('**/api/settingsbar');
       await p2.goto(base + '/?tab=advanced');
       await asked;
-      await p2.waitForFunction(want => q('tab-btn-settingspanel').hidden !== want && q('adv-settingsbar').hidden !== want, offered, { timeout: 5000 })
+      await p2.waitForFunction(want => q('tab-btn-settingspanel').hidden !== want, offered, { timeout: 5000 })
         .catch(() => fail('offered ' + offered + ': the tab does not follow it'));
-      if (offered) {
-        await p2.locator('#adv-settingsbar button').click();
-        if (await p2.evaluate(() => activeTab) !== 'settingspanel') fail('the link in System does not open the tab');
-      }
       await p2.close();
     }
     if (process.env.SHOT) await page.locator('#settingspane').screenshot({ path: process.env.SHOT });

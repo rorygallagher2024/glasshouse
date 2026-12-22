@@ -139,7 +139,6 @@
  "adv.screenTime.remove": {"from": "Remove", "text": "Ta bort"},
  "adv.screenTime.today": {"from": "Today so far: {time}", "text": "Hittills idag: {time}"},
  "adv.screenTime.used": {"from": "{time} today", "text": "{time} idag"},
- "adv.settingsBar.moved": {"text": "Glasshouse-inställningar har nu en egen flik.", "from": "Glasshouse Settings now has a tab of its own."},
  "adv.sound": {"from": "Sound", "text": "Ljud"},
  "adv.standbyLight": {"from": "Standby light", "text": "Standbylampa"},
  "adv.standbyLight.desc": {"from": "The small light on the front of the TV that shows while it is switched off.", "text": "Den lilla lampan på TV:ns framsida som lyser när den är avstängd."},

@@ -148,7 +148,6 @@
  "adv.screenTime.remove": {"text": "Quitar", "from": "Remove"},
  "adv.screenTime.today": {"text": "Hoy hasta ahora: {time}", "from": "Today so far: {time}"},
  "adv.screenTime.used": {"text": "{time} hoy", "from": "{time} today"},
- "adv.settingsBar.moved": {"text": "Los Ajustes de Glasshouse tienen ahora su propia pestaña.", "from": "Glasshouse Settings now has a tab of its own."},
  "adv.sound": {"text": "Sonido", "from": "Sound"},
  "adv.standbyLight": {"text": "Luz en espera", "from": "Standby light"},
  "adv.standbyLight.desc": {"text": "La pequeña luz frontal que se ve con la TV apagada.", "from": "The small light on the front of the TV that shows while it is switched off."},

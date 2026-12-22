@@ -111,7 +111,6 @@
  "adv.screenTime.remove": {"text": "إزالة", "from": "Remove"},
  "adv.screenTime.today": {"text": "المستخدم اليوم حتى الآن: {time}", "from": "Today so far: {time}"},
  "adv.screenTime.used": {"text": "{time} اليوم", "from": "{time} today"},
- "adv.settingsBar.moved": {"text": "أصبح لإعدادات Glasshouse تبويب خاص بها.", "from": "Glasshouse Settings now has a tab of its own."},
  "adv.sound": {"text": "الصوت", "from": "Sound"},
  "adv.standbyLight": {"text": "مؤشر وضع الاستعداد", "from": "Standby light"},
  "adv.standbyLight.desc": {"text": "الضوء الأحمر الصغير في أسفل واجهة التلفاز والذي يضيء أثناء إيقاف تشغيله.", "from": "The small light on the front of the TV that shows while it is switched off."},

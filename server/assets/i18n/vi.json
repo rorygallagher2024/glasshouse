@@ -139,7 +139,6 @@
  "adv.screenTime.remove": {"text": "Xóa", "from": "Remove"},
  "adv.screenTime.today": {"text": "Hôm nay tính đến hiện tại: {time}", "from": "Today so far: {time}"},
  "adv.screenTime.used": {"text": "{time} hôm nay", "from": "{time} today"},
- "adv.settingsBar.moved": {"text": "Cài đặt Glasshouse giờ có tab riêng.", "from": "Glasshouse Settings now has a tab of its own."},
  "adv.sound": {"text": "Âm thanh", "from": "Sound"},
  "adv.standbyLight": {"text": "Đèn chế độ chờ", "from": "Standby light"},
  "adv.standbyLight.desc": {"text": "Đèn nhỏ ở mặt trước TV sáng lên khi TV đang tắt.", "from": "The small light on the front of the TV that shows while it is switched off."},

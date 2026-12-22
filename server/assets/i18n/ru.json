@@ -105,7 +105,6 @@
  "adv.screenTime.remove": {"text": "Удалить", "from": "Remove"},
  "adv.screenTime.today": {"text": "Сегодня на данный момент: {time}", "from": "Today so far: {time}"},
  "adv.screenTime.used": {"text": "Сегодня: {time}", "from": "{time} today"},
- "adv.settingsBar.moved": {"text": "У Настроек Glasshouse теперь есть своя вкладка.", "from": "Glasshouse Settings now has a tab of its own."},
  "adv.sound": {"text": "Звук", "from": "Sound"},
  "adv.standbyLight": {"text": "Индикатор режима ожидания", "from": "Standby light"},
  "adv.standbyLight.desc": {"text": "Небольшой индикатор на лицевой стороне телевизора, который горит, пока он выключен.", "from": "The small light on the front of the TV that shows while it is switched off."},

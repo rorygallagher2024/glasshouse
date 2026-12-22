@@ -407,10 +407,6 @@
     "text": "{time} danas",
     "from": "{time} today"
   },
-  "adv.settingsBar.moved": {
-    "text": "Glasshouse podešavanja sada imaju svoju karticu.",
-    "from": "Glasshouse Settings now has a tab of its own."
-  },
   "adv.sound": {
     "text": "Zvuk",
     "from": "Sound"
