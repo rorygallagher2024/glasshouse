@@ -117,6 +117,29 @@ function getMode(host, mode, done) {
   });
 }
 
+// The soundbar's own volume, { level: 0 to 100, muted }, for lib/sonosvolume.js.
+function getVolume(config, done) {
+  resolve(config, false, function (error, device) {
+    if (error) return done(error);
+    var args = '<InstanceID>0</InstanceID><Channel>Master</Channel>';
+    var level, muted, failed = null, left = 2;
+    function part(err) {
+      failed = failed || err;
+      if (--left === 0) done(failed, failed ? null : {level: level, muted: muted});
+    }
+    soap(device.host, 'RenderingControl', 'GetVolume', args, function (err, xml) {
+      var v = !err && element(xml, 'CurrentVolume');
+      level = Number(v);
+      part(err || (/^\d{1,3}$/.test(v) && level <= 100 ? null : new Error('Unknown Sonos volume')));
+    });
+    soap(device.host, 'RenderingControl', 'GetMute', args, function (err, xml) {
+      var v = !err && element(xml, 'CurrentMute');
+      muted = v === '1';
+      part(err || (v === '0' || v === '1' ? null : new Error('Unknown Sonos mute state')));
+    });
+  });
+}
+
 function readSignal(host, done) {
   var result = {format: null, formatCode: null, source: null};
   var left = 2;
@@ -194,5 +217,6 @@ exports.validHost = validHost;
 exports.identify = identify;
 exports.status = getStatus;
 exports.setMode = setMode;
+exports.volume = getVolume;
 // Drops the identities checked so far, for the tests' simulated bars.
 exports.forget = function () { known = {}; };
