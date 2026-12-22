@@ -199,7 +199,7 @@ setTimeout(function () {
 
   // Run the player's own watch and retry timers without waiting on a real tuner.
   (function () {
-    var now = 1000, full = true, tuner = true, requests = [], events = [], states = [];
+    var now = 1000, full = true, tuner = true, alternate = false, requests = [], events = [], states = [];
     var env = {
       Date: { now: function () { return now; } },
       setInterval: timer, setTimeout: timer, clearTimeout: cancel, clearInterval: cancel
@@ -213,6 +213,7 @@ setTimeout(function () {
       postJson: function (url, b) { if (b.event) events.push(b); },
       getJson: function (url, cb) {
         requests.push(url);
+        if (alternate) return cb({ ok: true, format: 'hls', url: 'https://a.example/live.m3u8', fallback: 'https://b.example/live.m3u8?q=1' });
         cb({ ok: true, format: 'ts', url: '/api/iptv/relay?pl=p1&key=a1', hdhomerun: tuner });
       },
       wallVideoYield: function () {}, releaseVideo: function () {}, checkProtected: function () {}
@@ -255,6 +256,28 @@ setTimeout(function () {
     assert.deepEqual(states, ['nopicture']);
     full = true;
     tuner = false;
+    start();
+    timeout();
+    assert.deepEqual(states, ['nopicture']);
+    alternate = true;
+    start();
+    assert.equal(fakeVideo.src, 'https://a.example/live.m3u8');
+    timeout();
+    p.state.retryTimer.fn();
+    assert.equal(fakeVideo.src, 'https://b.example/live.m3u8?q=1');
+    fakeVideo.onerror();
+    p.state.retryTimer.fn();
+    fakeVideo.onerror();
+    assert.deepEqual(states, ['reconnecting', 'reconnecting', 'stopped']);
+    start();
+    assert.equal(fakeVideo.src, 'https://a.example/live.m3u8');
+    fakeVideo.onerror();
+    p.state.retryTimer.fn();
+    assert.equal(fakeVideo.src, 'https://b.example/live.m3u8?q=1');
+    fakeVideo.onplaying();
+    assert.deepEqual(states, ['reconnecting', 'playing']);
+    assert.equal(JSON.stringify(events).indexOf('b.example'), -1);
+    full = false;
     start();
     timeout();
     assert.deepEqual(states, ['nopicture']);

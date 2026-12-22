@@ -2938,6 +2938,15 @@ function playUrl(id, key, full, cb, as, pick, retry) {
   if (as) s.as = as;
   s.pick = soundPick(pick);
   var owner = playlist(id);
+  // Only the TV's full-screen live player needs the alternate. Keep recording and probing on the primary.
+  if (full && owner && owner.kind === 'm3u' && !owner.login && !s.radio && s.format === 'hls') {
+    var file = path.join(plDir(id), current[id].sel, 'streams', key + '.fallback');
+    if (fs.existsSync(file)) {
+      try {
+        if (fs.statSync(file).size <= 4096) s.fallback = fs.readFileSync(file, 'utf8');
+      } catch (e) { /* The primary can still play. */ }
+    }
+  }
   if (owner && owner.kind === 'hdhomerun' && tunerBusy && tunerBusy.channel === id + ':' + key) {
     var busy = retry && nowMs() < tunerBusy.until;
     tunerBusy = null;

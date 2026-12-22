@@ -647,6 +647,7 @@
       tvStream.tries = 0;
       tvStream.everPlayed = false;
       tvStream.pastCache = false;
+      tvStream.onBackup = false;
       tvStream.account = false;
       tvStream.switchable = false;
       tvStream.output = '';
@@ -696,6 +697,12 @@
         if (gen !== tvStream.gen) return;
         // no: a refusal's body, for its reason.
         if (!r || !r.ok || !r.url) return say('failed', (r || no || {}).error);
+        // Try the alternate on reconnect and stay on it until the next tune, even after tries resets.
+        var alternate = tvStream.full && deps.isFullOpen() && r.format === 'hls' && !r.timeshift && !r.radio && r.fallback;
+        if (alternate && (tvStream.tries || tvStream.onBackup)) {
+          tvStream.onBackup = true;
+          r.url = alternate;
+        }
         tvStream.account = !!r.account;
         tvStream.switchable = !!r.switchable;
         // A tuner's channel: how it plays ('ts', 'hls' or 'transcode', by its encoder) and the ways it can.
@@ -831,7 +838,7 @@
         // A recording goes on from where it was, which a reconnect keeps;
         // live=1 starts it at the live point, behind= that many seconds before it.
         var extra = [];
-        if (tvStream.pastCache) extra.push('gh=' + Date.now());
+        if (tvStream.pastCache && !tvStream.onBackup) extra.push('gh=' + Date.now());
         if (tvStream.timeshift && tvStream.seekTo !== null) extra.push(tvStream.seekTo > 0 ? 'behind=' + tvStream.seekTo : 'live=1');
         tvStream.seekTo = null;
         // Before either player: the background video may hold the TV's decoder, which Home's player uses too.
@@ -959,7 +966,7 @@
               }
             }
             if (now - startedAt > Math.max(STREAM_START_MS, START_WAIT_MS + need * 1000 + 4000)) {
-              var tune = r.hdhomerun === true && !tvStream.everPlayed && !tvStream.radio &&
+              var tune = (r.hdhomerun === true || !!alternate) && !tvStream.everPlayed && !tvStream.radio &&
                 !tvStream.timeshift && deps.isFullOpen() && tvStream.engine === 'native';
               lost(gen, 'nopicture', tune ? { after: now - startedAt, state: v.readyState,
                 net: v.networkState, at: v.currentTime, ahead: bufferedAhead(v).ahead } : {}, tune);
@@ -1180,7 +1187,7 @@
       }
       if (it) swapFormat(it, why, detail);
       /*
-       * A fresh HDHomeRun tune can play after a silent first open. Use the
+       * A fresh HDHomeRun tune or alternate can play after a silent first open. Use the
        * same two retries as a startup error. Other first picture timeouts
        * still give up immediately, including those on previews.
        */
