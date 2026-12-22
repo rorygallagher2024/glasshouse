@@ -937,6 +937,8 @@ askQuestion.init({
 var onCameraEvent = function (ev) { mqttBridge.onCameraEvent(ev); };
 haCamera.init({
   luna: luna,
+  Subscription: lunaTransport.Subscription,
+  busSubscribe: lunaTransport.busSubscribe,
   tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
   haReady: function () { return haEntity.configured(); },
   webos: telemetry.detectWebosVersion(),

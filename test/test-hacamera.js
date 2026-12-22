@@ -274,4 +274,23 @@ assert.strictEqual(haCamera.current(mjpegTok).live, true, 'two frames mark the M
 haCamera.close('mjpeg');
 console.log('  \u2713 MJPEG stream marks the card live once multiple frames are relayed');
 
+// The screen saver is held back for as long as a card is up, and no longer.
+var holds = [], vetoes = [];
+haCamera.init({ busSubscribe: function (uri, payload, onMessage) {
+  var held = { uri: uri, ask: onMessage, stopped: false };
+  holds.push(held);
+  return { stop: function () { held.stopped = true; } };
+} });
+haCamera.watch('camera.street', 'Street', true, function () {});
+assert.strictEqual(holds.length, 1);
+assert.strictEqual(holds[0].uri, 'com.webos.service.tvpower/power/registerScreenSaverRequest');
+holds[0].ask({ state: 'Request Screen Saver', timestamp: '42' }, function (uri, payload) { vetoes.push([uri, payload]); });
+assert.deepEqual(vetoes, [['com.webos.service.tvpower/power/responseScreenSaverRequest',
+  { clientName: 'glasshouse-camera', ack: false, timestamp: '42' }]]);
+assert.strictEqual(holds[0].stopped, false);
+haCamera.close();
+assert.strictEqual(holds[0].stopped, true, 'closing the card lets the screen saver start again');
+haCamera.init({ busSubscribe: null });
+console.log('  \u2713 the screen saver waits while a camera is up');
+
 console.log('\nALL test-hacamera.js assertions passed!\n');

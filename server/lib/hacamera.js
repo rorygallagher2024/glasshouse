@@ -75,6 +75,9 @@ var installed = null;   // whether the app is on the TV, once looked at
 var pending = null;     // { id, title, message, camera, position, size, options, focus, timeout, keyDelay, seq, token }
 var backstop = null;
 var seq = 0;
+// tvpower counts minutes without a button press, not the card's live video, and
+// would start the screen saver over a camera being watched.
+var saver = require('./saverhold').create('glasshouse-camera');
 
 function trimmed(v, max) {
   return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().substring(0, max);
@@ -144,6 +147,7 @@ function finish(eventType, choice) {
   stopWebRtc(c);
   clearTimeout(backstop);
   backstop = null;
+  saver.release();
   // A card opened from the bar is the viewer's own: Home Assistant asked for none.
   if (c.quiet) return true;
   var out = { event_type: eventType, id: c.id };
@@ -167,6 +171,7 @@ function armBackstop(c) {
   backstop = setTimeout(function () {
     if (pending === c) finish('timeout');
   }, c.timeout * 1000 + GRACE_MS);
+  saver.hold(c.timeout * 1000 + GRACE_MS);
   if (backstop.unref) backstop.unref();
 }
 
@@ -372,6 +377,7 @@ function answer(token, choice, how) {
 function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
+  saver.init(opts);
   if (typeof opts.tvApp === 'function') tvAppFn = opts.tvApp;
   if (typeof opts.publish === 'function') publishFn = opts.publish;
   if (typeof opts.haReady === 'function') haReadyFn = opts.haReady;

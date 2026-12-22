@@ -1607,6 +1607,20 @@ Checked on an OLED42C24LA, webOS 9.2.2, with the screen saver started by tvpower
 - A screen saver mounted in its place with no key handler is not ended by the pointer moving. tvpower ends it on a remote key and, on this TV, on a click; on a C3 with webOS 11.2.0 a click did not end it either.
 - The pointer device (`ClickableMouse`, `/dev/input/event8` here) sends `EV_REL` movement and `BTN_LEFT` (272), which an evdev reader such as `remotebuttons.py` sees whatever is in front.
 
+## Holding the screen saver off (tvpower)
+
+tvpower starts the screen saver after a time without a button press. Live video
+in a web app, such as a camera's picture, does not reset it, and an audio-only
+stream does not either.
+
+- A program registers with `com.webos.service.tvpower/power/registerScreenSaverRequest`
+  (`{ clientName, subscribe: true }`) and is asked before the screen saver
+  starts. Answering `power/responseScreenSaverRequest` with
+  `{ clientName, ack: false, timestamp }` refuses it.
+- The answer has to come from the Luna bus connection that subscribed: a
+  `luna-send -i` subscription answered by a separate `luna-send` returns
+  `returnValue: true` and is ignored.
+
 ## Picture settings after a sam restart (OLED55A26LA, webOS 7.3.0)
 
 - `sam` on this A2 can be made to read its apps again only by restarting it: `grep -c -a 'profile.blockedAppList' /usr/sbin/sam` gives 0, and `/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema` is missing, although `blockedAppList/AUT.json` is present (#1698).
