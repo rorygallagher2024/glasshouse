@@ -1132,13 +1132,15 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-quickaccess-restore.js` checks that what LG had on a Quick Access key is kept the first time it is changed and only then, that As LG has it puts it back, Quick Help on 9 among them, that restoring puts back every key changed, the owner's own choices included, and that a key changed before anything was kept gets LG's default.
 
-`test-remotekeys-ui.js` checks the Remote tab's number pad (a press and a hold for each number, the hold off once the press is set, and which numbers show for a remote without them) and the Audio tab's volume rows. The Remote folding dashboard check sets a hold through the picker's search and resets every button.
+`test-remotekeys-ui.js` checks the Remote tab's number pad (a press and a hold for each number, Quick Access's hold gone once the press is set, a hold of its own in its place where the TV allows one, and which numbers show for a remote without them) and the Audio tab's volume rows. The Remote folding dashboard check sets a hold through the picker's search and resets every button.
 
 `test-remote-availability.js` checks the lightweight Remote availability route: Quick Access needs one settings read, remote keys are checked only as a fallback, and neither path collects the Apps catalogue or writes settings.
 
 `test-screenshots.js` checks the capture payload, timestamp filename, notices, legacy-service fallback and clearing images after an in-flight capture. Retention checks cover immediate oldest-first deletion after a capture, overlapping writes and scans, budget fallback, keeping the newest capture even above the budget, and preservation of unrelated files.
 
 `test-remotekeys.js` checks stored screenshot assignments, lookup from the existing evdev codes and LG key table, and removal when switched off. The remote-button tests feed the same Blue code from IR, Magic Remote and paired network devices and check that only the physical key-downs reach capture. `test-remotekeys-ui.js` checks the visible and accessible labels, including an add-on action's label in the page's language, and that Dim the picture while muted shows with or without Volume display and sends the other state.
+
+`test-remotekeys-holds.js` checks what holding a button does: which buttons can have a hold, a long press doing it once, a short press done on the way up or handed back to LG by either route, a button without a hold acting as it goes down, a setting changed while a button is down, a bar's app kept while only a hold opens it, and Reset all buttons.
 
 `test-remotekeys-addons.js` checks the Open add-on choice: each installed add-on and each declared action offered, and the add-on's app not offered on its own; the filter launching the app with the action as its parameters once per press; an add-on not installed, an undeclared action or the bare app refused; and a key set to a revoked or removed add-on left to LG, read back as not set, and acting again once the add-on is back.
 

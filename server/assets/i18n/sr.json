@@ -1363,10 +1363,11 @@
     "text": "Tasteri na drugim daljinskim upravljačima ({n})",
     "from": "Buttons on other remotes ({n})"
   },
-  "apps.remoteKeys.padDesc": {
-    "text": "Držanje broja je LG-ov brzi pristup. Broj podešen da nešto uradi na pritisak više se ne upisuje i više ne može da se drži.",
-    "from": "Holding a number is LG’s Quick Access. A number set to do something when pressed no longer types itself, and can no longer be held."
-  },
+  "apps.remoteKeys.padDesc": {"text": "Držanje broja je LG-ov brzi pristup. Broj podešen da nešto uradi na pritisak više se ne upisuje, a kada se drži više ne otvara svoj izbor iz brzog pristupa.", "from": "Holding a number is LG’s Quick Access. A number set to do something when pressed no longer types itself, and no longer opens its Quick Access choice when held."},
+  "apps.remoteKeys.holdDelay": {"text": "Kada je držanje podešeno, kratak pritisak deluje tek kada pustite dugme, pa može da deluje malo sporije. Na ostalu dugmad to ne utiče.", "from": "With a hold set, a short press acts when you let go, so it can feel slightly slower. Other buttons aren’t affected."},
+  "apps.remoteKeys.holdSome": {"text": "Na ovom televizoru držanje može da se podesi samo za brojeve i dugme ?.", "from": "On this TV, only the number keys and the ? button can be set to do something when held."},
+  "srv.remoteKeys.noHold": {"text": "Držanje ovog dugmeta ne može da se podesi", "from": "Holding this button cannot be set"},
+  "srv.remoteKeys.notOnHold": {"text": "Držanje dugmeta to ne može da uradi", "from": "Holding a button cannot do that"},
   "apps.remoteKeys.press": {
     "text": "Pritisak",
     "from": "Press"

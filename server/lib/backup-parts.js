@@ -325,8 +325,13 @@ var PARTS = [
         cb(any ? out : undefined);
       });
     },
+    merge: function (v, current) {
+      var out = {};
+      Object.keys(current).forEach(function (k) { out[k] = v.hasOwnProperty(k) ? v[k] : current[k]; });
+      return out;
+    },
     write: function (v, cb, current) {
-      var keys = Object.keys(v).filter(function (k) { return v[k] !== (current[k] || null); });
+      var keys = Object.keys(v).filter(function (k) { return v[k] !== current[k]; });
       var failed = [];
       (function next(i) {
         if (i >= keys.length) return cb({ ok: !failed.length, error: failed.length ? failed.join(', ') : undefined });

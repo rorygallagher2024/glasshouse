@@ -632,6 +632,11 @@ function rkNumberPad(keys, qa, remotes, pressRow, holdRow) {
     <div class="rk-grid rk-pad">${cells}</div>`;
 }
 
+// A hold not set: LG's own, or none once the press is changed.
+function rkNoHold(k) {
+  return k.action === 'lg' ? t('apps.remoteKeys.lg', 'Default') : t('apps.quickAccess.reset', 'None');
+}
+
 function rkHoldLabel(name) {
   return t('apps.remoteKeys.keyLabel', '{key} key', { key: name }) + ', ' + t('apps.remoteKeys.hold', 'Hold');
 }
@@ -885,11 +890,6 @@ function rkHoldChoices(k) {
     ${rkSection(t('apps.remoteKeys.inputs', 'Inputs'), grid(inputs, 'input'))}
     ${rkSection('Glasshouse', grid(ghs, 'app'))}
     ${rkSection(t('apps.remoteKeys.apps', 'Apps'), grid(apps, 'app'))}`;
-}
-
-// A hold not set: LG's own, or none once the press is changed.
-function rkNoHold(k) {
-  return k.action === 'lg' ? t('apps.remoteKeys.lg', 'Default') : t('apps.quickAccess.reset', 'None');
 }
 
 // What pressing a key can do or, with held, what holding it can.

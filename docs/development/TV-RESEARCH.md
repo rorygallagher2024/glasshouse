@@ -2646,6 +2646,17 @@ app in front. Remote Keys puts its own filter first.
   `Smart Remote RCU Input`, respectively. All three appeared under the virtual
   input tree in sysfs. The paired controller's events appeared only on its own
   device.
+- **`sendKeyCode` refuses the streaming buttons.** On an OLED65B8SLC (webOS
+  4.4.3) it answered `errorCode -1000, "invalid key"` for 1037 (Netflix),
+  whether the button was set or not. The same code written to `LGE RCU` (a
+  press, a sync, a release 60 ms later) went through the filters, and with
+  Netflix left to LG opened its page. Written to `Smart Remote RCU Input` it
+  did nothing. `LGE RCU` there and on an OLED42C24LA (webOS 9.2.2) declares
+  every code in LG's key table (`/sys/class/input/event1/device/capabilities/key`)
+  but `IR_VIRKEY_TEXTHOLD`.
+- **A filter's timer can launch an app on webOS 4.** On the same B8 a
+  `genericTimer` callback set from a key handler reached `applicationManager`
+  and opened an input while the key was still down.
 - **The second 4K capture sampled a later frame.** On webOS 10.3.1, two
   `executeOneShot` requests for 3840×2160 `DISPLAY` PNGs started 53 ms apart.
   The clock drawn on the second captured frame was 96 ms later than the first

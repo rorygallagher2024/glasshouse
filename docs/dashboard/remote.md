@@ -11,15 +11,26 @@ The tab is left out on a TV that has neither buttons to set nor Quick Access.
 
 ![Remote keys: the number keys with a press and a hold for each, then the channel keys, voice assistant buttons, menu keys, streaming buttons and color keys, each showing what it does](../screenshots/apps-remote-keys.png)
 
-Each button is a tile showing what it does now, grouped and in order from the top of the remote: **Number keys**, **Channel keys**, **Voice assistant buttons**, **Menu keys**, **Streaming buttons**, **Color keys** and **Other keys**. Choose a tile to see its choices beneath the row, and type in the search box to find one. A change applies straight away, on every screen, and lasts across restarts.
+Each button is a box showing what it does now, with a row for a **Press** and one for a **Hold**, grouped and in order from the top of the remote: **Number keys**, **Channel keys**, **Voice assistant buttons**, **Menu keys**, **Streaming buttons**, **Color keys** and **Other keys**. Choose a row to see its choices underneath, and type in the search box to find one. A change applies straight away, on every screen, and lasts across restarts.
 
 Home, Back, volume, mute and power cannot be changed.
 
 **Reset all buttons**, at the end of the section, puts every button back to **Default** at once, pressed and held. It shows once something has been changed.
 
+### Press and hold {#hold}
+
+On webOS 4 to 10, most buttons can do one thing when pressed and another when held for just over half a second. A hold can open anything a press can, or act as another button. Set the hold back to **Default** (or **None**, where the press has been changed) to take it away.
+
+**With a hold set, a short press acts when you let go of the button** instead of as it goes down, because the TV cannot know sooner that it is not a hold. It can feel slightly slower. Buttons with no hold set work as fast as before.
+
+* A press left on **Default** still does what LG has it do, such as opening Netflix. LG's own hold, where a button has one, is replaced: holding Settings opens LG's Settings until you choose something else.
+* **Brightness**, **Volume**, **Home Assistant voice**, **Home Assistant** and **Screenshot** can only be set to a press. A button pressed for one of them has no Hold row. Nor does the microphone while LG has it, as LG listens while it is held.
+
+On webOS 11, only the number keys and the **?** button have a Hold row.
+
 ### Number keys
 
-Each number has two settings: what a **Press** does, and what a **Hold** does.
+Each number has two settings as well: what a **Press** does, and what a **Hold** does.
 
 **Hold** is LG's Quick Access. Holding a number from 1 to 9 opens an app, an HDMI input or Live TV, and holding 0 shows the list on the TV. A change applies straight away, and the TV's own Quick Access list shows it too.
 
@@ -28,7 +39,7 @@ Each number has two settings: what a **Press** does, and what a **Hold** does.
 * **App not installed** shows for a number LG set for an app that is not on the TV, as it does for some regions' channel apps.
 * A number set to a live TV channel on the TV shows the channel. It can be changed here, but not set to another channel.
 
-**Press** can be set like any other button. The number then no longer types itself, in Live TV or when entering a PIN, and its hold shows **Off**, as it stops working too. **Default** brings both back. Press shows only where the TV's software lets Glasshouse change the number keys.
+**Press** can be set like any other button. The number then no longer types itself, in Live TV or when entering a PIN, and no longer opens its Quick Access choice when held: its Hold row sets [a hold of its own](#hold) instead. **Default** brings both back. Press shows only where the TV's software lets Glasshouse change the number keys.
 
 ### What a key can do {#available-actions}
 
@@ -91,7 +102,7 @@ On Glasshouse Home, a channel key set to Brightness steps the [Home Assistant ti
 ### Microphone and other buttons
 
 * **Microphone:** set to anything else, it no longer starts voice control, for a press or a hold. Set to **Home Assistant voice**, holding it asks Home Assistant instead; the **Voice** switch on the Home Assistant tab sets this too.
-* **?**, **123** (three dots on some remotes) and **Home Hub** on MR25 remotes can be changed where the TV's software names them, as on webOS 10. Set, a button takes both its press and its hold.
+* **?**, **123** (three dots on some remotes) and **Home Hub** on MR25 remotes can be changed where the TV's software names them, as on webOS 10. Once the press is changed, LG's own hold goes too, and you can set another.
 * **Text**, **T.Opt**, **Live Zoom** and **AD**, on remotes sold with a TV tuner such as the MR18, can be changed on webOS 4 to 10. Text and T.Opt are teletext's: outside Live TV, LG only says "This function is not available" for them, so they are good buttons to give a job. The **123** button can be changed on webOS 4 too.
 
 ### Keyboard keys (F1 to F12) {#keyboard-keys}

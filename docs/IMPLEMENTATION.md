@@ -1142,6 +1142,25 @@ including with the panel blank or a screen saver. A press begun in standby
 does not arm it, so waking with the key does not immediately switch the TV off
 again. It sends no IR command;
 an IR press reaching two TVs can still trigger both mappings.
+
+What holding a key does is kept beside its press, in `holds` (`{ "netflix":
+"com.webos.app.hdmi1" }`), with `holdCodes`, the Linux code of each such key.
+The filter does nothing as one of these goes down. Its `genericTimer` runs the
+hold after 600 ms; the release then ends what the hold began, which is when
+Screen off and Power off act. Let go sooner, the press and its release are run
+together on the way up. A key with no hold takes none of this path, so it acts
+as it goes down, as before. LG's own holds are 1 s (Quick Access) to 5 s.
+
+A short press of a key LG still has is pressed again for LG's filters, and this
+filter lets that press and release through once (`glasshousePassCode`). Codes up
+to 511 go through `networkinput/test/sendKeyCode`. It answers "invalid key" for
+the streaming buttons' (Netflix is 1037), so for those the filter asks the
+server (`POST /api/remotekeys/handback`, from the TV only, and only for a key
+with a hold), which writes the key to the remote's own input device. The press
+was already reported to Home Assistant, so the copy is not
+(`wasHandedBack()`). Without the server a short press of such a key does
+nothing, and the hold still works.
+
 LG's files are never written. configd has no way to
 delete a value, so **As LG has it** on every key leaves the filter in the
 chain, passing every key on, and `tvwebctl restore-keys` takes it out, deletes
