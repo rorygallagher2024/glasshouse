@@ -245,6 +245,8 @@ Four categories of the TV's own additional settings start **off** and appear onl
 * **Input settings** (`input_settings`): each HDMI input's audio format, and HDMI Deep Colour for the input on screen.
 * **Other settings** (`other_settings`): Magic Remote pointer speed and size, and the TV's debug and fault log uploads.
 
+![What Home Assistant gets with the four new settings categories: Picture settings and Other settings on, Sound settings and Input settings off](screenshots/ha-settings-categories.png)
+
 ---
 
 ## App icons for launchers
