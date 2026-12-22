@@ -16,6 +16,10 @@
  * just before each close, and nothing in front, on screen beside it (Multi
  * View), or sharing its process is closed.
  *
+ * Offered only where LG does not load the inputs again itself. On an
+ * OLED42C24LA (webOS 9.2.2) its preload manager lists every one, and had most
+ * of them loaded again within 25 s of being closed. A B8's lists none.
+ *
  * There is no polling: one timer, set as an input leaves the screen, as the TV
  * is switched on and as the option is.
  *
@@ -27,6 +31,7 @@ var compat = require('./compat');
 var msg = require('./say').msg;
 
 var CLOSE_AFTER_MS = 5 * 60 * 1000;
+var POLICY_URI = 'com.webos.service.preloadmanager/getPreloadPolicy';
 var LIVE_TV = 'com.webos.app.livetv';
 var INPUT_APP = /^com\.webos\.app\.(hdmi\d|livetv)$/;
 // LG's recorder, by its process.
@@ -46,6 +51,8 @@ var leftAt = {};
 var startedAt = 0;
 var timer = null;
 var checking = false;
+// Whether LG loads the inputs itself, once its preload manager has said.
+var reloads = null;
 
 function init(opts) {
   opts = opts || {};
@@ -62,6 +69,7 @@ function init(opts) {
   clearTimeout(timer);
   timer = null;
   checking = false;
+  reloads = null;
 }
 
 function enabled() { return !!(config.inputs && config.inputs.closeUnused === true); }
@@ -73,6 +81,21 @@ function recording() {
       try { return fs.readFileSync('/proc/' + p + '/cmdline', 'utf8').indexOf(RECORDER) !== -1; } catch (e) { return false; }
     });
   } catch (e) { return false; }
+}
+
+/*
+ * Whether closing the inputs lasts on this TV: cb(true) where the preload
+ * manager lists none of them, or is not there.
+ */
+function offered(cb) {
+  if (!lunaFn) return cb(false);
+  if (reloads !== null) return cb(!reloads);
+  lunaFn(POLICY_URI, {}, function (r) {
+    var apps = r && r.returnValue && Array.isArray(r.applications) ? r.applications : null;
+    if (!apps) return cb(true);
+    reloads = apps.some(function (a) { return !!a && INPUT_APP.test(a.id) && a.isEnabled !== false; });
+    cb(!reloads);
+  });
 }
 
 function schedule(ms) {
@@ -89,7 +112,7 @@ function start() {
   leftAt = {};
   if (!enabled() || !lunaFn) return;
   startedAt = util.monotonicMs();
-  schedule(closeAfterMs);
+  offered(function (yes) { if (yes && enabled()) schedule(closeAfterMs); });
 }
 
 // The app in front changed (the live state's application).
@@ -100,7 +123,7 @@ function onAppChanged(appId) {
   delete leftAt[front];
   if (!INPUT_APP.test(was)) return;
   leftAt[was] = util.monotonicMs();
-  if (enabled() && lunaFn && !timer && !checking) schedule(closeAfterMs);
+  if (enabled() && lunaFn && !reloads && !timer && !checking) schedule(closeAfterMs);
 }
 
 function pidOf(list, appId) {
@@ -181,6 +204,14 @@ function check() {
 }
 
 function setEnabled(on, cb) {
+  if (!on) return save(on, cb);
+  offered(function (yes) {
+    if (!yes) return cb({ ok: false, error: msg('srv.inputApps.reloaded', 'This TV loads its input apps again by itself, so closing them would not help') });
+    save(on, cb);
+  });
+}
+
+function save(on, cb) {
   if (!writeSettings) return cb({ ok: false, error: 'no writeSettings handler configured' });
   writeSettings({ inputs: { closeUnused: on } }, function (err) {
     if (err) return cb({ ok: false, error: msg('srv.saveSettingFailed', 'could not save the setting: {error}', { error: err.message }) });
@@ -192,7 +223,12 @@ function setEnabled(on, cb) {
   });
 }
 
-function summary() {
+// What the Apps tab shows: cb(null) where the option is not offered.
+function summary(cb) {
+  offered(function (yes) { cb(yes ? describe() : null); });
+}
+
+function describe() {
   var info = compat.info('inputApps', tvInfoFn());
   return { on: enabled(), liveTv: !!channelsHereFn(), standing: info.standing, webos: info.webos, report: info.report };
 }

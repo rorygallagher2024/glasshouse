@@ -5215,5 +5215,6 @@
   "apps.inputApps": {"text": "Cerrar las apps de entrada de LG cuando no se usan", "from": "Close LG's input apps when not in use"},
   "apps.inputApps.desc": {"text": "La TV en directo y cada entrada HDMI siguen cargadas después de abrirse. Esta opción cierra cada una tras 5 minutos fuera de la pantalla, lo que libera memoria. El siguiente cambio a ella tarda alrededor de medio segundo más. La TV en directo solo se cierra mientras los canales de TV se abran en Glasshouse.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "Aún no se ha confirmado que funcione en webOS {version}. Si una entrada no se abre, desactiva esta opción y reinicia el televisor.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
-  "tv.apps.head.inputApps": {"text": "TV en directo y HDMI", "from": "Live TV and HDMI"}
+  "tv.apps.head.inputApps": {"text": "TV en directo y HDMI", "from": "Live TV and HDMI"},
+  "srv.inputApps.reloaded": {"text": "Este televisor vuelve a cargar por sí mismo sus apps de entrada, así que cerrarlas no ayudaría", "from": "This TV loads its input apps again by itself, so closing them would not help"}
 }

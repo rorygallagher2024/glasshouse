@@ -1531,7 +1531,8 @@ function doControl(action, value, cb, verifyRouting) {
     case 'closeInputApps':
       if (!inputApps) return cb({ ok: false, error: 'not available' });
       return inputApps.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
-        cb(r && r.ok ? { ok: true, inputApps: inputApps.summary() } : r);
+        if (!r || !r.ok) return cb(r);
+        inputApps.summary(function (s) { cb({ ok: true, inputApps: s }); });
       });
 
     case 'updateRollback':

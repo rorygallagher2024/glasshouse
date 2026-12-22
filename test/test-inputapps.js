@@ -11,7 +11,7 @@ var inputApps = require('../server/lib/inputapps');
 
 console.log('Running test-inputapps.js ...');
 var P = 'com.webos.app.', IPTV = 'com.tvweb.iptv', WAIT = 5 * 60 * 1000;
-var running, front, windows, closed, config, saved, here, tvOn, recording, asked;
+var running, front, windows, closed, config, saved, here, tvOn, recording, asked, policy = [];
 
 function setup(on) {
   running = { hdmi1: '11', hdmi2: '12', livetv: '13' };
@@ -21,6 +21,7 @@ function setup(on) {
     config: config,
     luna: function (uri, params, cb) {
       process.nextTick(function () {
+        if (uri === 'com.webos.service.preloadmanager/getPreloadPolicy') return cb({ returnValue: true, applications: policy });
         asked++;
         if (uri === 'com.webos.applicationManager/getForegroundAppInfo') return cb({ returnValue: true, appId: front });
         if (uri === 'com.webos.surfacemanager/getForegroundAppInfo') return cb({ returnValue: true, foregroundAppInfo: windows.map(function (id) { return { appId: id }; }) });
@@ -163,8 +164,10 @@ var steps = [
         inputApps.setEnabled(true, function (r) {
           assert.strictEqual(r.ok, true);
           assert.deepEqual(saved, [{ inputs: { closeUnused: true } }]);
-          assert.strictEqual(inputApps.summary().on, true);
-          assert.strictEqual(inputApps.summary().standing, 'tried');
+          inputApps.summary(function (s) {
+            assert.strictEqual(s.on, true);
+            assert.strictEqual(s.standing, 'tried');
+          });
           after(1000, function () {
             inputApps.setEnabled(false, function () {
               after(WAIT * 2, function () {
@@ -173,6 +176,28 @@ var steps = [
                 next();
               });
             });
+          });
+        });
+      });
+    });
+  },
+  function (next) {
+    policy = [{ id: 'youtube.leanback.v4', isEnabled: true }, { id: P + 'hdmi1', isEnabled: true }];
+    setup(true);
+    inputApps.start();
+    inputApps.summary(function (s) {
+      assert.strictEqual(s, null, 'not offered');
+      show(P + 'hdmi1');
+      show(IPTV);
+      after(WAIT * 2, function () {
+        assert.deepEqual(closed, []);
+        inputApps.setEnabled(true, function (r) {
+          assert.strictEqual(r.ok, false);
+          assert.deepEqual(saved, []);
+          inputApps.setEnabled(false, function (off) {
+            assert.strictEqual(off.ok, true, 'but can always be switched off');
+            console.log('  ✓ neither offered nor done where LG loads the inputs again itself');
+            next();
           });
         });
       });

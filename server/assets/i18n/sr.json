@@ -21323,5 +21323,9 @@
   "tv.apps.head.inputApps": {
     "text": "TV uživo i HDMI",
     "from": "Live TV and HDMI"
+  },
+  "srv.inputApps.reloaded": {
+    "text": "Ovaj televizor sam ponovo učitava aplikacije ulaza, pa njihovo zatvaranje ne bi pomoglo",
+    "from": "This TV loads its input apps again by itself, so closing them would not help"
   }
 }

@@ -2689,6 +2689,10 @@ Neither the browser nor `surface-manager` had an individual app owner.
   the launch, against 0.02 to 0.03 s for one still loaded. HDMI 2 was closed and
   opened three times.
 - A satellite channel played through `utp.broadcast` in a page with `livetv` closed.
+- **On an OLED42C24LA (webOS 9.2.2) it does not last.** `getPreloadPolicy` there
+  lists `livetv` and `hdmi1` to `hdmi4` as `periodic`, and the preload manager
+  launched `hdmi1`, `hdmi2` and `hdmi3` again 6, 14 and 23 s after they were
+  closed. The B8's list names none of them.
 
 ## Memory set aside for video (OLED65B8SLC and OLED42C24LA)
 
