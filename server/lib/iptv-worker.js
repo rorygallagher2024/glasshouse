@@ -1647,7 +1647,9 @@ function nownextJob(cb) {
 // "### UK General ###", "----- SPORT -----": a provider's heading in its list, not a channel.
 var SEPARATOR_MARKS = /^\s*[#=*~\-_|\u2022]{2,}.*[#=*~\-_|\u2022]{2,}\s*$/;
 // Unless it names a channel of the group's programme: "*** DYN Programm Guide ***" is a stream listing what is on.
-var SEPARATOR_CHANNEL = /(^|[^a-z0-9\u00e4\u00f6\u00fc])(guide|program|epg|\u00fcbersicht|uebersicht|schedule)/i;
+// Whole words, in English, German, Spanish and Portuguese, so "### Guidelines ###" stays a heading; German joins its own ("Programm\u00fcbersicht").
+var SEPARATOR_CHANNEL = new RegExp('(^|[^a-z0-9\\u00c0-\\u024f])(guides?|programm?(e|es|s)?|programm(guide|vorschau|\\u00fcbersicht|uebersicht)|' +
+  'programaci[o\\u00f3]n|programa[c\\u00e7][a\\u00e3]o|epg|\\u00fcbersicht|uebersicht|schedules?|gu[i\\u00ed]as?|hor[a\\u00e1]rios?)(?![a-z\\u00c0-\\u024f])', 'i');
 var SEPARATOR = { test: function (name) { return SEPARATOR_MARKS.test(name) && !SEPARATOR_CHANNEL.test(name); } };
 
 function entryOut(e, dupes) {
