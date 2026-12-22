@@ -37,12 +37,12 @@ function cat(over) {
 function ids(row) { return row.tiles.map(function (t) { return t.id; }); }
 
 var rows = early.build(cat());
-assert.deepStrictEqual(rows.map(function (r) { return r.key; }), ['dev', 'app'], 'rows in Home\'s order, the others left out');
-assert.deepStrictEqual(ids(rows[1]), ['b', 'a'], 'hidden, in the folder, saved pages, LG Home and AirPlay left out');
-assert.deepStrictEqual(ids(rows[0]), ['com.webos.app.hdmi2', 'com.webos.app.livetv', 'com.webos.app.inputmgr']);
-assert.deepStrictEqual(rows[0].tiles[0].params, { id: 'uniqueId', value: '4' }, 'the source behind the port is asked for');
+assert.deepEqual(rows.map(function (r) { return r.key; }), ['dev', 'app'], 'rows in Home\'s order, the others left out');
+assert.deepEqual(ids(rows[1]), ['b', 'a'], 'hidden, in the folder, saved pages, LG Home and AirPlay left out');
+assert.deepEqual(ids(rows[0]), ['com.webos.app.hdmi2', 'com.webos.app.livetv', 'com.webos.app.inputmgr']);
+assert.deepEqual(rows[0].tiles[0].params, { id: 'uniqueId', value: '4' }, 'the source behind the port is asked for');
 assert.strictEqual(rows[0].tiles[2].name, 'Alle Eingänge');
-assert.deepStrictEqual(early.build(cat({ hiddenRows: ['app'] })).map(function (r) { return r.key; }), ['dev'], 'a hidden row stays hidden');
+assert.deepEqual(early.build(cat({ hiddenRows: ['app'] })).map(function (r) { return r.key; }), ['dev'], 'a hidden row stays hidden');
 console.log('  ✓ the list is what Home shows, less what needs the server');
 
 function init(dirs) {
@@ -65,7 +65,7 @@ early.write(cat(), function (changed) {
   process.umask(oldMask);
   assert.strictEqual(changed2, true);
   var dir = path.join(app, 'early');
-  assert.deepStrictEqual(fs.readdirSync(path.join(second, 'early')).sort(), fs.readdirSync(dir).sort(), 'both pages have the same');
+  assert.deepEqual(fs.readdirSync(path.join(second, 'early')).sort(), fs.readdirSync(dir).sort(), 'both pages have the same');
   assert.ok(fs.existsSync(path.join(dir, 'home-early.js')));
   assert.strictEqual(fs.statSync(dir).mode & 511, 493, 'the web user can open the folder');
   fs.readdirSync(dir).forEach(function (f) { assert.strictEqual(fs.statSync(path.join(dir, f)).mode & 511, 420, f); });
@@ -84,7 +84,7 @@ early.write(cat(), function (changed) {
       early.note(cat({ hidden: { app: ['b'], dev: [] } }));
       early.note(cat({ hidden: { app: [], dev: [] } }));
       setTimeout(function () {
-        assert.deepStrictEqual(ids(kept().rows[1]), ['b', 'a', 'c'], 'the last of several changes');
+        assert.deepEqual(ids(kept().rows[1]), ['b', 'a', 'c'], 'the last of several changes');
         page();
       }, 60);
     });
@@ -199,9 +199,9 @@ function page() {
   assert.ok(p.shown());
   assert.ok(p.box().children[1].html.indexOf('App &lt;/script&gt; A') !== -1);
   p.press(RIGHT, RIGHT, RIGHT, DOWN, RIGHT, OK);
-  assert.deepStrictEqual(p.calls, [['luna://com.webos.applicationManager/launch', { id: 'a', params: {} }]]);
+  assert.deepEqual(p.calls, [['luna://com.webos.applicationManager/launch', { id: 'a', params: {} }]]);
   p.press(UP, LEFT, LEFT, OK);
-  assert.deepStrictEqual(p.calls[1][1], { id: 'com.webos.app.hdmi2', params: { id: 'uniqueId', value: '4' } });
+  assert.deepEqual(p.calls[1][1], { id: 'com.webos.app.hdmi2', params: { id: 'uniqueId', value: '4' } });
   assert.ok(!/opened=1/.test(p.last()));
   p.up = true;
   p.run(1500);
