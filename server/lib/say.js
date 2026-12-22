@@ -13,6 +13,8 @@
  *
  * Only display fields are touched, so a raw value that happens to read the same
  * as a message - a TV state such as "Running" - is never changed.
+ * Neither is the name of an app or an input, though it may be one of ours too:
+ * an app called Play stays Play.
  *
  * Strict ES5 for node 0.12 on webOS 4.
  */
@@ -32,6 +34,18 @@ var DISPLAY_FIELDS = {
   // [id, title, note] rows: only the strings msg() made are changed, never an id.
   consentGroups: 1
 };
+
+// An app's id, com.example.app, and the few whose names here are Glasshouse's
+// own words: its own apps, though not the add-ons, LG's Home and Live TV. An id
+// with no dot in it (airplay, spotify-beehive) is not told from other ids.
+var APP_ID = /^[\w-]+(\.[\w-]+)+$/;
+var NAMED_HERE = /^com\.(tvweb\.(?!addon\.)|webos\.app\.(home|livetv)$)/;
+
+// A remote button's row, which has a key, has the id of what it opens beside
+// the button's own name.
+function hasOwnName(o) {
+  return typeof o.id === 'string' && !o.key && APP_ID.test(o.id) && !NAMED_HERE.test(o.id);
+}
 
 // Filled English -> { key, en, vars }. A fixed message, such as a screen
 // saver's name, is remembered for good: it is made once, at load. One with
@@ -196,8 +210,11 @@ function walk(v, dict, field) {
     return v;
   }
   if (v && typeof v === 'object') {
+    var named = hasOwnName(v);
     for (var k in v) {
-      if (Object.prototype.hasOwnProperty.call(v, k)) v[k] = walk(v[k], dict, k);
+      if (!Object.prototype.hasOwnProperty.call(v, k)) continue;
+      if (named && (k === 'title' || k === 'name') && typeof v[k] === 'string') continue;
+      v[k] = walk(v[k], dict, k);
     }
   }
   return v;
