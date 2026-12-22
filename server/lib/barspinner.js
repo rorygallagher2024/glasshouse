@@ -10,7 +10,7 @@
 var SPINNER = 'glasshouseBarSpinner';
 var DELAY_MS = 220;
 var POLL_MS = 60;
-var MAX_MS = 3000;
+var MAX_MS = 12000;
 
 var SPINNER_QML = [
   'import QtQuick 2.4',
