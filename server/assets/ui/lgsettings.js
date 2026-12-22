@@ -160,7 +160,7 @@ async function loadRemotePointer() {
   try { d = await (await fetch(api('/api/lgsettings?section=pointer'), { cache: 'no-store' })).json(); } catch (e) { return; }
   const rows = (d.rows || []).filter(r => r.section === 'pointer');
   q('disc-remote-pointer').hidden = !rows.length;
-  q('remote-lgs-pointer').innerHTML = rows.map(lgsRow).join('');
+  q('remote-lgs-pointer').innerHTML = rows.map(r => lgsRow(r)).join('');
 }
 
 // The Advanced tab's HDMI inputs and the SIMPLINK rows in Devices. Sound, and
@@ -337,5 +337,5 @@ async function loadAdvSettings() {
   q('adv-lgs-hdmi').innerHTML = hdmiHtml;
   advLgsDevices = devices.length > 0;
   if (advLgsDevices) q('adv-devices').hidden = false;
-  q('adv-lgs-devices').innerHTML = devices.map(lgsRow).join('');
+  q('adv-lgs-devices').innerHTML = devices.map(r => lgsRow(r)).join('');
 }
