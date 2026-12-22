@@ -301,6 +301,28 @@ screen, 15 seconds each: the compositor used 9.5% of one core without the
 counter and 10.3% with it, and its memory rose by 0.5 MiB. The rate shown was
 made up, so reading it from the TV is not included.
 
+## What Glasshouse does while you watch
+
+Counted on 22 December 2026 with the calls, file reads, timers and processes of
+the server logged for a minute, MQTT connected and no dashboard open:
+
+| | B8 (webOS 4.4.3), Apple TV on HDMI | C2 (webOS 9.2.2), LG's Home |
+| --- | ---: | ---: |
+| Server CPU, share of one core | 2.0% | 0.8% |
+| Calls to the TV's services, a minute | about 54 (on an input with no signal) | about 51 |
+| Processes started, a minute | 3 | 6 |
+| Files written, a minute | 3, in memory | 3, in memory |
+
+- Over half of the B8's time went on the report to Home Assistant every 10
+  seconds (`mqtt.telemetryIntervalMs`). The five-second samples for the
+  Performance and HDMI charts took about a sixth. Nothing else stood out, and
+  no polling was found that could stop without losing a reading someone uses.
+- IPTV and Active Standby were not measured.
+- With no signal on the input, the B8 used 2.6%: the No Signal screen asks once
+  a second whether another has been chosen.
+- An open dashboard page is far more work than all of this. The Picture tab in a
+  visible browser tab made about 80 calls a minute on the B8.
+
 ## What the server does for each request
 
 Measured with `/proc/<pid>/stat` over 80 requests each, from the TV itself, on

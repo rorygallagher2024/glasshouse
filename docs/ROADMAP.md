@@ -13,7 +13,7 @@ Keeping Glasshouse lightweight matters more than completing this list. A shortcu
 * **Speed up input changes.** Remove redundant queries and intermediate screens. Measure the delay before Glasshouse requests the switch separately from the wait for the first picture.
 * **A small frame rate counter while playing.** The frame rate graph is there to look at and close. Explore a counter small enough to leave in a corner for a whole game, and what drawing it costs.
 * **Make Home usable earlier.** After a [cold boot](https://github.com/rorygallagher2024/glasshouse/issues/2353), a list of apps and inputs works before the server on webOS 2 to 6 and with **Start on Glasshouse Home**. Find a safe way to offer it on webOS 7 and later without that option.
-* **Reduce background work.** Look for polling, timers, animations and disk writes that can stop while watching HDMI, streaming, playing IPTV or in Active Standby.
+* **Reduce background work.** [Little is left to cut](development/performance.md#what-glasshouse-does-while-you-watch) while watching HDMI. Look at IPTV and Active Standby in the same way.
 
 ## More of the everyday TV experience
 
