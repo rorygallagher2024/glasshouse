@@ -12,6 +12,7 @@ const TABS = {
   home:        'homepane',
   iptv:        'iptvpane',
   inputs:      'inputspane',
+  settingspanel: 'settingspane',
   remote:      'remotepane',
   ambient:     'ambientpane',
   oledcare:    'oledpane',
@@ -29,7 +30,7 @@ const TABS = {
 const DOCS = 'https://rorygallagher2024.github.io/glasshouse/';
 const TAB_DOCS = {
   control: 'dashboard/control/', metrics: 'dashboard/metrics/', apps: 'dashboard/apps/', home: 'dashboard/home/',
-  iptv: 'dashboard/iptv/', inputs: 'dashboard/inputs/', remote: 'dashboard/remote/',
+  iptv: 'dashboard/iptv/', inputs: 'dashboard/inputs/', settingspanel: 'dashboard/settings-panel/', remote: 'dashboard/remote/',
   ambient: 'dashboard/ambient-light/',
   oledcare: 'dashboard/oled-care/', game: 'dashboard/game/', picture: 'dashboard/picture/', audio: 'dashboard/audio/',
   screensaver: 'dashboard/screen-savers/', privacy: 'dashboard/privacy/', advanced: 'dashboard/advanced/',
@@ -59,6 +60,7 @@ function reportNav() {
   const nav = q('sidenav');
   appBridge.navState(navIsDrawer(), cur ? cur.textContent : '', !!nav && nav.classList.contains('open'));
   if (typeof appBridge.tabState === 'function') appBridge.tabState(activeTab || '');
+  tellAppRemote();
 }
 // null until the first telemetry says either way.
 let isOledSet = null;
@@ -115,6 +117,7 @@ function showTab(name) {
   if (name === 'apps') { loadApps(); loadCatalog(false); pollInstall(); loadRestoredApps(); }
   if (name === 'remote') { loadApps(); loadRemotePointer(); }
   if (name === 'inputs') loadInputs();
+  if (name === 'settingspanel') loadSettingsBar();
   if (name === 'server') checkOnOpen();
   if (name === 'server') loadTvApp();
   if (name === 'server') loadSsh();
@@ -122,7 +125,7 @@ function showTab(name) {
   if (name === 'home') loadHome();
   if (name === 'iptv') loadIptvTab();
   if (name === 'control') { loadControlBluetooth(); loadControlChannels(); }
-  if (name === 'audio') loadAudio();
+  if (name === 'audio') { loadAudio(); loadAudioVolume(); }
   audioPolling(name === 'audio');
   soundbarViewChanged();
   sonosViewChanged();
@@ -167,6 +170,7 @@ loadGame();
 checkPictureTab();
 loadHomeAvailable();
 loadRemoteAvailable();
+loadSettingsPanelAvailable();
 
 // The menu bar names the tab on show, in the page's language: the strings are
 // put in at DOMContentLoaded, after the first showTab.

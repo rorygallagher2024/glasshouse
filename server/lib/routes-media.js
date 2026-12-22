@@ -40,6 +40,8 @@ var inputBannerModule = null;
 var inputBarModule = null;
 /** @type {typeof import('./lgsettings') | null} */
 var lgSettingsModule = null;
+/** @type {typeof import('./saved-pictures')} */
+var savedPicturesModule = null;
 /** @type {typeof import('./local-connectivity') | null} */
 var localConnectivityModule = null;
 var lunaFn = null;
@@ -55,6 +57,8 @@ var readJsonBody = null;
 var readSonos = null;
 var refuseUpload = null;
 /** @type {typeof import('./scopes') | null} */
+/** @type {typeof import('./remotekeys') | null} */
+var remoteKeysModule = null;
 var scopesModule = null;
 /** @type {typeof import('./screensavers') | null} */
 var screensaversModule = null;
@@ -95,6 +99,7 @@ function init(ctx) {
   if (ctx.inputBannerModule !== undefined) inputBannerModule = ctx.inputBannerModule;
   if (ctx.inputBarModule !== undefined) inputBarModule = ctx.inputBarModule;
   if (ctx.lgSettingsModule !== undefined) lgSettingsModule = ctx.lgSettingsModule;
+  if (ctx.savedPicturesModule !== undefined) savedPicturesModule = ctx.savedPicturesModule;
   if (ctx.localConnectivityModule !== undefined) localConnectivityModule = ctx.localConnectivityModule;
   if (ctx.lunaFn !== undefined) lunaFn = ctx.lunaFn;
   if (ctx.newsModule !== undefined) newsModule = ctx.newsModule;
@@ -105,6 +110,7 @@ function init(ctx) {
   if (ctx.readJsonBody !== undefined) readJsonBody = ctx.readJsonBody;
   if (ctx.readSonos !== undefined) readSonos = ctx.readSonos;
   if (ctx.refuseUpload !== undefined) refuseUpload = ctx.refuseUpload;
+  if (ctx.remoteKeysModule !== undefined) remoteKeysModule = ctx.remoteKeysModule;
   if (ctx.scopesModule !== undefined) scopesModule = ctx.scopesModule;
   if (ctx.screensaversModule !== undefined) screensaversModule = ctx.screensaversModule;
   if (ctx.send !== undefined) send = ctx.send;
@@ -473,13 +479,22 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
     return lgSettingsModule.collect('game', function (g) {
       if (!g.rows.length) return send(res, 200, JSON.stringify({ ok: true, available: false }));
       lunaFn('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: ['pictureMode'] }, function (p) {
+        if (remoteKeysModule) return remoteKeysModule.getFrameCounter(function (counter) { answer(p, counter); });
+        answer(p, { offered: false, corner: '' });
+      });
+      function answer(p, counter) {
         send(res, 200, JSON.stringify({
-          ok: true, available: true, rows: g.rows,
+          ok: true, available: true, rows: g.rows, counter: counter, writable: !!config.allowControl,
           input: g.dimensions.other ? g.dimensions.other.gameInput : null,
           pictureMode: (p && p.settings && p.settings.pictureMode) || null
         }));
-      });
+      }
     });
+  }
+
+  // For the counter drawn on the TV (lib/framecounter): the rate in a Game picture mode on an HDMI input, else 0.
+  if (pathname === '/api/game/counter') {
+    return gameModule.counter(function (r) { send(res, 200, JSON.stringify(r)); });
   }
 
   /*
@@ -497,9 +512,14 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
   if (pathname === '/api/picture') {
     return lgSettingsModule.collect('picture', function (r) {
       // available false where the TV offers none: both dashboards then leave the tab out.
-      send(res, 200, JSON.stringify({ ok: true, available: r.rows.length > 0, writable: !!config.allowControl, rows: r.rows,
+      var answer = { ok: true, available: r.rows.length > 0, writable: !!config.allowControl, rows: r.rows,
         muteDim: config.muteDim === true,
-        dimension: r.dimensions.picture || null, inputs: telemetryModule.inputNameMap }));
+        dimension: r.dimensions.picture || null, inputs: telemetryModule.inputNameMap };
+      if (!answer.available || !savedPicturesModule) return send(res, 200, JSON.stringify(answer));
+      savedPicturesModule.list(function (saved) {
+        answer.saved = saved;
+        send(res, 200, JSON.stringify(answer));
+      });
     }, 4000);
   }
 
@@ -517,11 +537,9 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
   // pipeline keeps running, and reporting, behind an app, so a reading counts
   // only while that input is the app on screen.
   if (pathname === '/api/game/fps') {
-    var fps = gameModule.frameRate();
+    gameModule.frameRate();
     return lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
-      var inputKey = (telemetryModule && telemetryModule.inputKey) || names.shortAppId;
-      var onScreen = !!(fps.port && fg && fg.appId && names.hdmiKeyForPortId(fps.port) === inputKey(fg.appId));
-      send(res, 200, JSON.stringify({ ok: true, fps: onScreen ? fps : { frameRate: 0, vrrType: 'off', port: null } }));
+      send(res, 200, JSON.stringify(gameModule.live((fg && fg.appId) || '', parseInt(u.query.since, 10))));
     });
   }
 

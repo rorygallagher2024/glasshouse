@@ -51,7 +51,7 @@ Use it for remote control, app installation and removal, OLED panel care, privac
 === "Remote"
 
     <p align="center">
-      <a href="screenshots/control-remote.png"><img src="screenshots/control-remote.png" alt="The remote over the Control tab: Screen off, Input and Settings, a ring D-pad, volume, Back, Home, Mute and playback" width="560"></a>
+      <a href="screenshots/control-remote.png"><img src="screenshots/control-remote.png" alt="The remote over the Control tab: power, Screen off, Input and Settings, a ring D-pad, volume, Back, Home, Mute and playback" width="560"></a>
       &nbsp;
       <a href="screenshots/control-remote-phone.png"><img src="screenshots/control-remote-phone.png" alt="The remote as a sheet on a phone" width="200"></a>
       <br>

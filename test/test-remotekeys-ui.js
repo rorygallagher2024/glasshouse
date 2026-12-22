@@ -48,38 +48,58 @@ html = node('apps-rk-list').innerHTML;
 assert.ok(html.indexOf('aria-label="Red key: Opens Weather: Vue compacte"') >= 0, html);
 assert.ok(html.indexOf('Weather: Vue compacte</span>') >= 0);
 
-// Quick Access hides when folding for a remote without number keys and 0 slots set (#2164).
-context.qaData = { keys: [{ key: 1, id: '' }, { key: 2, id: '' }] };
-context.foldQuickAccess({ folding: true, selected: [{ id: 'mr25ga', numberKeys: false }] });
-assert.strictEqual(node('disc-quickaccess').hidden, true);
-context.foldQuickAccess({ folding: false, selected: [{ id: 'mr25ga', numberKeys: false }] });
-assert.strictEqual(node('disc-quickaccess').hidden, false);
-context.qaData = { keys: [{ key: 1, id: 'netflix' }] };
-context.foldQuickAccess({ folding: true, selected: [{ id: 'mr25ga', numberKeys: false }] });
-assert.strictEqual(node('disc-quickaccess').hidden, false);
-assert.strictEqual(node('disc-quickaccess').open, false);
-
-// Dim the picture while muted: under Volume display, and on its own where a TV has none (webOS 4 and 11).
-function muteDimHtml(rk) {
-  rk.keys = [];
-  rk.choices = [];
-  context.renderRemoteKeys({ writable: true, remoteKeys: rk });
+// The number pad: a press and a hold for each number, the hold off once the press is set.
+context.qaChoiceKind = function () { return 'app'; };
+function pad(keys, qa, remotes) {
+  context.renderRemoteKeys({ writable: true, quickAccess: qa, remoteKeys: { keys: keys, choices: [], remotes: remotes } });
   return node('apps-rk-list').innerHTML;
 }
-html = muteDimHtml({ muteDim: false, volumeStyleOffered: true, volumeStyle: 'lg' });
-assert.ok(html.indexOf('id="apps-rk-mute-dim"') > html.indexOf('id="apps-rk-volume-style"'), html);
-assert.ok(/id="apps-rk-mute-dim" data-on="" onclick="rkSetMuteDim\(this\)"[^>]*>Off</.test(html), html);
-html = muteDimHtml({ muteDim: true, volumeStyleOffered: false });
-assert.ok(html.indexOf('apps-rk-volume-style') < 0);
-assert.ok(/id="apps-rk-mute-dim" data-on="1"[^>]*>On</.test(html), html);
+function press(n, set) { return { key: 'num' + n, title: String(n), numberKey: true, action: set ? 'nothing' : 'lg', id: '', opens: '' }; }
+var holds = { choices: [], keys: [{ key: 1, id: 'netflix', title: 'Netflix', installed: true, changed: true }, { key: 2, id: '', title: '', installed: true }] };
+html = pad([press(1), press(2, true)], holds);
+assert.ok(html.indexOf('aria-label="1 key, Press: Default"') >= 0, html);
+assert.ok(/data-key="hold:1"[^>]*aria-label="1 key, Hold: Netflix"/.test(html.replace(/\s+/g, ' ')), html);
+assert.ok(/aria-label="2 key, Hold: Off" disabled/.test(html.replace(/\s+/g, ' ')), html);
+assert.strictEqual(node('apps-rk-summary').textContent, '2 changed', 'presses and holds are counted together');
+// Quick Access on a TV whose keys cannot be set.
+context.renderRemoteKeys({ writable: true, quickAccess: holds, remoteKeys: null });
+assert.strictEqual(node('disc-remotekeys').hidden, false);
+assert.ok(node('apps-rk-list').innerHTML.indexOf('data-key="hold:2"') >= 0);
+context.renderRemoteKeys({ writable: true, quickAccess: null, remoteKeys: null });
+assert.strictEqual(node('disc-remotekeys').hidden, true);
+// Folded for a remote without number keys (#2164): only a number that has been set shows.
+var noNumbers = { mode: 'auto', folding: true, selected: [{ id: 'mr25ga', numberKeys: false }] };
+html = pad([], holds, noNumbers);
+assert.ok(html.indexOf('data-key="hold:1"') >= 0 && html.indexOf('data-key="hold:2"') < 0, html);
+assert.ok(pad([], { choices: [], keys: [{ key: 9, id: 'help', title: 'Help', installed: true, lgDefault: true }] }, noNumbers).indexOf('rk-num') < 0,
+  'one LG set itself does not count');
+assert.ok(pad([], holds, { mode: 'all', folding: false, selected: [] }).indexOf('data-key="hold:2"') >= 0);
+// Remotes print only three dots on this button.
+assert.ok(pad([{ key: 'screenremote', title: '\u2026', action: 'lg' }], null).indexOf('\u2026 (More actions)') >= 0);
 
-from = full.indexOf('async function rkSetMuteDim');
-vm.runInContext(full.slice(from, full.indexOf('function toggleRemoteOnly', from)), context);
+// The Audio tab's volume rows: dimming while muted under Volume display, and on its own where a TV has none (webOS 4 and 11).
+var audio = fs.readFileSync(path.join(__dirname, '../server/assets/ui/audio.js'), 'utf8');
+vm.runInContext(audio.slice(audio.indexOf('async function loadAudioVolume'), audio.indexOf('// The audio path leads the tab')), context);
+function volumeHtml(d) {
+  d.writable = true;
+  context.renderAudioVolume(d);
+  return node('audio-volume-rows').innerHTML;
+}
+html = volumeHtml({ muteDim: false, volumeStyleOffered: true, volumeStyle: 'lg' });
+assert.ok(html.indexOf('saveAudioMuteDim') > html.indexOf('id="audio-volume-style"'), html);
+assert.ok(html.indexOf('volumeHdrDim') < 0, 'no dimming in HDR for LG\'s own bar');
+assert.strictEqual(node('audio-volume-head').textContent, 'Volume display');
+html = volumeHtml({ muteDim: true, volumeStyleOffered: false });
+assert.ok(html.indexOf('audio-volume-style') < 0);
+assert.ok(/data-on="1" onclick="saveAudioMuteDim\(this\)"[^>]*>On</.test(html), html);
+assert.strictEqual(node('audio-volume-head').textContent, 'While muted');
+assert.strictEqual(node('audio-volume').hidden, false);
+
 var sent = [], reads = 0;
 context.sendCommand = function (action, value) { sent.push([action, value]); return Promise.resolve(); };
-context.refreshRemoteKeys = function () { reads++; return Promise.resolve(); };
-context.rkSetMuteDim({ dataset: { on: '' } }).then(function () {
-  return context.rkSetMuteDim({ dataset: { on: '1' } });
+context.loadAudioVolume = function () { reads++; return Promise.resolve(); };
+context.saveAudioMuteDim({ dataset: { on: '' } }).then(function () {
+  return context.saveAudioMuteDim({ dataset: { on: '1' } });
 }).then(function () {
   assert.deepEqual(sent, [['muteDim', 'on'], ['muteDim', 'off']]);
   assert.strictEqual(reads, 2, 'the tab reads the setting again');

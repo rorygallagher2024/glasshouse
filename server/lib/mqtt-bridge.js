@@ -27,6 +27,8 @@ var liveState = null;
 var notificationState = null;
 var oled = null;
 var game = null;
+/** @type {typeof import('./saved-pictures') | null} */
+var savedPictures = null;
 var lgSettings = null;
 var history = null;
 var idlePowerOff = null;
@@ -244,6 +246,7 @@ function setupHomeAssistant() {
       channels: playableChannels(),
       inputNames: telemetry.inputNameMap,
       pictureModes: telemetry.getPictureModes(),
+      pictureProfiles: savedPictures ? savedPictures.all() : [],
       soundOutputs: telemetry.getSoundOutputs(),
       lgRows: lgsRows,
       allowPower: CONFIG.allowPower,
@@ -271,6 +274,11 @@ function setupHomeAssistant() {
         userEntities: (CONFIG.mqtt && CONFIG.mqtt.entities) || {}
       })
     });
+
+    // Once the last profile is deleted.
+    if (capsSettled && !entities.some(function (e) { return e.id === 'picture_profile'; })) {
+      mqttClient.publish(discPfx + '/select/' + devId + '/picture_profile/config', '', true);
+    }
 
     // Settings unsupported after an upgrade/removal must not leave retained controls.
     ha.HA_ENTITIES.forEach(function (entry) {
@@ -359,6 +367,7 @@ function setupHomeAssistant() {
 
   var lastPicSig = '';
   var lastSoundSig = '';
+  var lastProfileSig = null;
   var lastSoundFormatCap = false;
   publishNow = function () { publishTelemetry(); };
 
@@ -467,6 +476,12 @@ function setupHomeAssistant() {
   var lgsRows = [];
   var lastLgsSig = '';
 
+  // The picture profile in use, read only where any are saved.
+  function currentProfile(cb) {
+    if (!savedPictures) return cb(null);
+    savedPictures.current(cb);
+  }
+
   function publishTelemetry() {
     if (!mqttClient.connected) return;
     lastPublish = Date.now();
@@ -481,6 +496,7 @@ function setupHomeAssistant() {
     // The descriptions for ten minutes: re-read with the values, they were
     // a fifth of the luna-send processes an idle TV with MQTT started.
     lgSettings.collect(LGS_SECTIONS, function (ls) {
+    currentProfile(function (profile) {
     telemetry.collectStats(function(s) {
       // No collection has finished yet, as when the first after a cold boot
       // runs past its limit. Retained, the stand-in would replace every
@@ -506,6 +522,7 @@ function setupHomeAssistant() {
           requestDiscoveryRepublish('LG settings');
         }
       }
+      s.picture_profile = profile;
       liveState.reconcile(s);
       s.tvOff = tvOff;
       s.watch = history.summary();
@@ -572,6 +589,13 @@ function setupHomeAssistant() {
         lastPicSig = sig;
         requestDiscoveryRepublish('picture modes');
       }
+      // Picture Profile's options are the names of the profiles saved.
+      var profileSig = savedPictures ? JSON.stringify(savedPictures.all()) : '';
+      if (profileSig !== lastProfileSig) {
+        var firstProfiles = lastProfileSig === null;
+        lastProfileSig = profileSig;
+        if (!firstProfiles) requestDiscoveryRepublish('picture profiles');
+      }
       // The Sound Output select's options are the outputs the TV offers, also
       // in discovery: the first answer replaces the list of every output.
       var soundSig = telemetry.getSoundOutputs().join(',');
@@ -627,6 +651,7 @@ function setupHomeAssistant() {
         capsSettled = true;
         requestDiscoveryRepublish('capabilities');
       }
+    });
     });
     }, 0, 600000);
   }
@@ -924,6 +949,19 @@ function setupHomeAssistant() {
       return;
     }
 
+    // A profile's id, from the select, or its name as an automation may write it.
+    if (action === 'picture_profile') {
+      var profiles = savedPictures ? savedPictures.all() : [];
+      var wantedProfile = profiles.filter(function (p) { return p.id === val; })[0] ||
+        profiles.filter(function (p) { return p.called.toLowerCase() === val.toLowerCase(); })[0];
+      if (!wantedProfile) return console.error('mqtt: there is no picture profile called ' + val);
+      doControl('pictureApply', wantedProfile.id, function (r) {
+        if (!r || !r.ok) console.error('mqtt: picture profile ' + wantedProfile.called + ' not used: ' + ((r && r.error) || 'unknown error'));
+        setTimeout(publishTelemetry, 400);
+      });
+      return;
+    }
+
     if (action === 'refresher') {
       var sch = (val.toLowerCase() === 'schedule' || val.toLowerCase() === 'on');
       doControl(sch ? 'refresherSchedule' : 'refresherCancel', null, function() {
@@ -1022,6 +1060,7 @@ function init(deps) {
   notificationState = deps.notificationState || null;
   oled = deps.oled || null;
   game = deps.game || null;
+  savedPictures = deps.savedPictures || null;
   lgSettings = deps.lgSettings || null;
   history = deps.history || null;
   idlePowerOff = deps.idlePowerOff || null;

@@ -1131,6 +1131,11 @@ its id, a colon and one of the actions its `addon.json` declares
 leaves such a key out of the configd value while the add-on is not installed,
 or the catalog has revoked it, so the key goes to LG's filters; it checks this
 every 30 s with the other choices that come and go.
+On webOS 11 the add-on's app goes into LG's own values: a streaming button's
+entry in `mapping_info` has it as `app_id` and `{ "action": "<id>" }` as
+`launch_param`, and the buttons the server answers (AI, Alexa, the color and
+channel keys) are launched with the same parameters. Guide, Home Hub and Input
+hold an app id alone, so they open the add-on without an action, as **?** does.
 A key set to `action:powerOff` calls `com.webos.service.tvpower/power/powerOff`
 with `reason: "remoteKey"` on release, once per press begun while the TV is on,
 including with the panel blank or a screen saver. A press begun in standby
@@ -2219,6 +2224,16 @@ from the dashboard's Home tab on every webOS version, standalone on webOS 2 to 6
 opened by a small web app whose files are `assets/home-app/index.html` and its
 icons.
 
+At a cold start that page, or the one of the input the TV starts on
+(`assets/home-input-app`), can be up 15 to 20 s before the server. Both then
+draw the apps and inputs from `early/` in their own folder and open them
+through `PalmServiceBridge` (`assets/home-early.js`). `lib/home-early.js`
+writes that folder from Home's catalogue each time the view loads it, where it
+changed. Under LG's Home's id there is no such folder, as a page there cannot
+call the TV's services. A page left for an app or input cannot tell the server
+(webOS 4 pauses it), so `watchBootOpen` asks WebAppMgr whether Home's page had
+loaded before it opens Home again.
+
 `tvweb.js` loads it and `lib/home-picture.js` inside a `try`: where one of
 their files cannot be loaded, the server starts without Glasshouse Home and
 logs why, rather than not starting at all. On a G5 a missing
@@ -2506,7 +2521,8 @@ The start page is served with `/assets/home-kit.js?v=<release>` added first in
 its head: the release in the address because the TV's browser keeps scripts a
 day, and a launcher written against a newer kit would meet an older one. The
 kit sends the heartbeat (and on webOS 4 closes the page when switched off or
-two minutes behind another app, as the view does) and defines
+two minutes behind another app, as the view does, unless it was loaded ahead
+and has not been shown yet) and defines
 `window.Glasshouse`. A web address opens in a frame of `assets/home-web.html`,
 which carries the kit, so the site never runs as the Home app.
 
@@ -2661,7 +2677,7 @@ Its Ambient Light menu follows Home and reuses the existing remote adjustment
 bar and write queue for brightness, with native-value cycles for selects. Both
 dashboards have separate Hue Sync and PicCap categories, in that order, with
 Hue Sync Enabled and PicCap Enabled switches. Every supported setting appears
-directly. The web Control page has the same toggles below Playback; they share
+directly. The web Control page has the same toggles below Volume; they share
 state and write permissions with Ambient Light. Status callbacks check the apps’
 install paths before calling Luna, and unavailable integrations are hidden as
 complete categories and shortcuts.

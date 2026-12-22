@@ -52,6 +52,7 @@ nav:
       - Launchers: dashboard/launchers.md
       - IPTV: dashboard/iptv.md
       - Inputs: dashboard/inputs.md
+      - Settings panel: dashboard/settings-panel.md
       - Remote: dashboard/remote.md
       - Apps: dashboard/apps.md
       - Add-ons: dashboard/addons.md

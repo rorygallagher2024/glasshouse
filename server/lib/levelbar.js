@@ -177,13 +177,14 @@ function watch() {
  * TV does not follow), from lib/speakerbar.js, for the filter to draw on the
  * compositor's bar; -1 clears it, so the filter leaves LG's volume bar alone.
  * One luna-send runs at a time and only the latest level waits behind it, so
- * a held key's levels cannot queue up. cb({ ok }).
+ * a held key's levels cannot queue up. muted: true draws it as muted. cb({ ok }).
  */
-function setSpeakerVolume(value, cb) {
+function setSpeakerVolume(value, cb, muted) {
   cb = cb || function () {};
   var n = Math.round(parseFloat(value));
   if (!lunaFn || !isFinite(n)) return cb({ ok: false });
-  speakerNext = n < 0 ? -1 : Math.min(100, n);
+  speakerNext = { level: n < 0 ? -1 : Math.min(100, n), at: 0 };
+  if (muted === true && n >= 0) speakerNext.muted = true;
   if (!speakerWriting) writeSpeaker();
   cb({ ok: true });
 }
@@ -191,7 +192,8 @@ function setSpeakerVolume(value, cb) {
 function writeSpeaker() {
   if (speakerNext === null) { speakerWriting = false; return; }
   var configs = {};
-  configs[SPEAKER_KEY] = { level: speakerNext, at: Date.now() };
+  speakerNext.at = Date.now();
+  configs[SPEAKER_KEY] = speakerNext;
   speakerNext = null;
   speakerWriting = true;
   lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
@@ -246,6 +248,7 @@ var COMPOSITOR_BAR = 'glasshouseBrightnessBar';
  * A speaker drawn as a cone and two waves in a square of the given width, for
  * where this webOS has no ic_speaker.png, and for the pill's white icons. A
  * plain Canvas, written out where it is used: inline components need Qt 5.15.
+ * While muted a cross takes the place of the waves.
  */
 function drawnSpeaker(indent, width, color, visible) {
   return [
@@ -255,7 +258,9 @@ function drawnSpeaker(indent, width, color, visible) {
     '    height: width',
     '    visible: ' + visible,
     '    property color ink: ' + color,
+    '    property bool crossed: bar.muted',
     '    onInkChanged: requestPaint()',
+    '    onCrossedChanged: requestPaint()',
     '    onWidthChanged: requestPaint()',
     '    onPaint: {',
     '        var c = getContext("2d"), u = width / 38;',
@@ -264,6 +269,10 @@ function drawnSpeaker(indent, width, color, visible) {
     '        c.beginPath(); c.moveTo(4 * u, 14 * u); c.lineTo(11 * u, 14 * u); c.lineTo(20 * u, 6 * u);',
     '        c.lineTo(20 * u, 32 * u); c.lineTo(11 * u, 24 * u); c.lineTo(4 * u, 24 * u); c.closePath(); c.fill();',
     '        c.strokeStyle = ink; c.lineWidth = 3 * u; c.lineCap = "round";',
+    '        if (crossed) {',
+    '            c.beginPath(); c.moveTo(25 * u, 14 * u); c.lineTo(35 * u, 24 * u); c.moveTo(35 * u, 14 * u); c.lineTo(25 * u, 24 * u); c.stroke();',
+    '            return;',
+    '        }',
     '        c.beginPath(); c.arc(21 * u, 19 * u, 7 * u, -Math.PI / 4, Math.PI / 4); c.stroke();',
     '        c.beginPath(); c.arc(21 * u, 19 * u, 13 * u, -Math.PI / 4, Math.PI / 4); c.stroke();',
     '    }',
@@ -302,6 +311,10 @@ var COMPOSITOR_BAR_QML = [
   '    // view, which has no such property) is exterior while the sound goes out over ARC or optical.',
   '    property int speakerLevel: -1',
   '    property string speakerStyle: "lg"',
+  '    property bool speakerMuted: false',
+  '    // The volume shown is muted: the speaker is crossed, and the fill and number are fainter.',
+  '    property bool muted: false',
+  '    property real mutedFade: muted ? 0.4 : 1',
   '    property bool speakerOwns: speakerLevel >= 0 && volumeBar !== null && volumeBar.exterior === true',
   '    // The TV\'s own volume: "lg" leaves LG\'s bar alone, "dial" or "slim" take its place while it shows a level.',
   '    // audio is LG\'s audio service (LS.audioService), set by the filter where the compositor has it.',
@@ -326,9 +339,10 @@ var COMPOSITOR_BAR_QML = [
   '    property bool nativeLook: ready && volumeBar !== null',
   '    // The pill low on the screen does not meet LG\'s volume bar; the other looks are at its place.',
   '    property bool rightEdge: mode !== "h" && mode !== "slim"',
-  '    function show(value, style, which, max) {',
+  '    function show(value, style, which, max, isMuted) {',
   '        mode = style === "horizontal" ? "h" : style === "vertical" ? "v" : style === "dial" ? "dial" : style === "slim" ? "slim" : (nativeLook ? "lg" : "lgdrawn");',
   '        kind = which === "volume" || which === "tv" ? "volume" : "brightness";',
+  '        muted = isMuted === true;',
   '        full = typeof max === "number" && max > 0 ? max : 100;',
   '        level = Math.max(0, Math.min(full, Math.round(value)));',
   '        if (which !== "tv") tvOwns = false;',
@@ -363,7 +377,7 @@ var COMPOSITOR_BAR_QML = [
   '        lgHidden = hide;',
   '    }',
   '    function lgVolume(done) {',
-  '        if (speakerOwns) { if (!done) { hideLg(true); show(speakerLevel, speakerStyle, "volume"); } return; }',
+  '        if (speakerOwns) { if (!done) { hideLg(true); show(speakerLevel, speakerStyle, "volume", 100, speakerMuted); } return; }',
   '        if (tvLevelShown()) { if (!done) showTv(); return; }',
   '        giveWay(done);',
   '    }',
@@ -428,6 +442,7 @@ var COMPOSITOR_BAR_QML = [
   '                anchors.topMargin: 8 * bar.s',
   '                anchors.horizontalCenter: parent.horizontalCenter',
   '                visible: bar.mode === "lg" && bar.level >= 100',
+  '                opacity: bar.mutedFade',
   '            }',
   '            Image {',
   '                id: fillImage',
@@ -437,6 +452,7 @@ var COMPOSITOR_BAR_QML = [
   '                anchors.bottom: capBottom.top',
   '                anchors.horizontalCenter: parent.horizontalCenter',
   '                visible: bar.mode === "lg" && bar.level > 1',
+  '                opacity: bar.mutedFade',
   '            }',
   '            Image {',
   '                id: capBottom',
@@ -445,6 +461,7 @@ var COMPOSITOR_BAR_QML = [
   '                anchors.bottomMargin: 10 * bar.s',
   '                anchors.horizontalCenter: parent.horizontalCenter',
   '                visible: bar.mode === "lg" && bar.level > 0',
+  '                opacity: bar.mutedFade',
   '            }',
   '            Rectangle {',
   '                id: tube',
@@ -460,6 +477,7 @@ var COMPOSITOR_BAR_QML = [
   '            }',
   '            Rectangle {',
   '                visible: bar.mode === "lgdrawn" && bar.level > 0',
+  '                opacity: bar.mutedFade',
   '                width: 18 * bar.s',
   '                height: Math.max(18 * bar.s, Math.round(bar.level * 547 / 100 * bar.s))',
   '                radius: 9 * bar.s',
@@ -501,9 +519,9 @@ var COMPOSITOR_BAR_QML = [
   '            anchors.rightMargin: bar.iconMargins[bar.digits.length] * bar.s',
   '            layer.enabled: true',
   '            layer.effect: DropShadow { transparentBorder: true; verticalOffset: Math.ceil(2.5 * bar.s); color: "#b3000000"; radius: 8; samples: 17 }',
-  '            Image { id: speakerImage; anchors.centerIn: parent; source: bar.img + "ic_speaker.png"; visible: bar.kind === "volume" && status === Image.Ready }',
-  '            // Where this webOS has no ic_speaker.png.',
-].concat(drawnSpeaker('            ', '38 * bar.s', '"#E6E5E5"', 'bar.kind === "volume" && speakerImage.status !== Image.Ready'), [
+  '            Image { id: speakerImage; anchors.centerIn: parent; source: bar.img + "ic_speaker.png"; visible: bar.kind === "volume" && !bar.muted && status === Image.Ready }',
+  '            // Where this webOS has no ic_speaker.png, and while muted.',
+].concat(drawnSpeaker('            ', '38 * bar.s', '"#E6E5E5"', 'bar.kind === "volume" && (bar.muted || speakerImage.status !== Image.Ready)'), [
   '            Rectangle {',
   '                visible: bar.kind === "brightness"',
   '                anchors.centerIn: parent',
@@ -529,6 +547,7 @@ var COMPOSITOR_BAR_QML = [
   '            }',
   '        }',
   '        Row {',
+  '            opacity: bar.mutedFade',
   '            anchors.left: sun.right',
   '            anchors.verticalCenter: parent.verticalCenter',
   '            Repeater {',
@@ -594,6 +613,7 @@ var COMPOSITOR_BAR_QML = [
   '            antialiasing: true',
   '            Rectangle {',
   '                visible: bar.level > 0',
+  '                opacity: bar.mutedFade',
   '                width: pill.horizontal ? parent.width * bar.fill : parent.width',
   '                height: pill.horizontal ? parent.height : parent.height * bar.fill',
   '                y: pill.horizontal ? 0 : parent.height - height',
@@ -604,6 +624,7 @@ var COMPOSITOR_BAR_QML = [
   '        }',
   '        Text {',
   '            text: bar.digits',
+  '            opacity: bar.mutedFade',
   '            width: widest.implicitWidth',
   '            horizontalAlignment: pill.horizontal ? Text.AlignRight : Text.AlignHCenter',
   '            font.family: bar.family',
@@ -632,7 +653,9 @@ var COMPOSITOR_BAR_QML = [
   '            property real fill: bar.fill',
   '            property color ink: bar.ink',
   '            property color faint: bar.faint',
+  '            property real dimmed: bar.mutedFade',
   '            onFillChanged: requestPaint()',
+  '            onDimmedChanged: requestPaint()',
   '            onInkChanged: requestPaint()',
   '            onWidthChanged: requestPaint()',
   '            onVisibleChanged: if (visible) requestPaint()',
@@ -646,6 +669,7 @@ var COMPOSITOR_BAR_QML = [
   '                c.beginPath(); c.arc(r, r, ring, 0, 2 * Math.PI, false); c.stroke();',
   '                if (fill <= 0) return;',
   '                c.strokeStyle = ink;',
+  '                c.globalAlpha = dimmed;',
   '                c.beginPath();',
   '                if (fill >= 1) c.arc(r, r, ring, 0, 2 * Math.PI, false);',
   '                else c.arc(r, r, ring, top, top + 2 * Math.PI * fill, false);',
@@ -653,6 +677,7 @@ var COMPOSITOR_BAR_QML = [
   '            }',
   '        }',
   '        Text {',
+  '            visible: !bar.muted',
   '            anchors.centerIn: parent',
   '            text: bar.digits',
   '            font.family: bar.family',
@@ -660,6 +685,8 @@ var COMPOSITOR_BAR_QML = [
   '            font.weight: Font.Medium',
   '            color: bar.ink',
   '        }',
+  '        // Muted, the crossed speaker is in the number\'s place.',
+].concat(drawnSpeaker('        ', '46 * bar.s', 'bar.ink', 'bar.muted'), [
   '    }',
   '',
   '    // The slim bar: a low, narrow pill at the bottom of the screen with the speaker, a thin track and the number.',
@@ -694,6 +721,7 @@ var COMPOSITOR_BAR_QML = [
   '            antialiasing: true',
   '            Rectangle {',
   '                visible: bar.level > 0',
+  '                opacity: bar.mutedFade',
   '                width: Math.max(height, parent.width * bar.fill)',
   '                height: parent.height',
   '                radius: height / 2',
@@ -704,6 +732,7 @@ var COMPOSITOR_BAR_QML = [
   '        Text { id: slimWidest; visible: false; text: "000"; font.family: bar.family; font.pixelSize: 26 * bar.s; font.weight: Font.Medium }',
   '        Text {',
   '            text: bar.digits',
+  '            opacity: bar.mutedFade',
   '            width: slimWidest.implicitWidth',
   '            horizontalAlignment: Text.AlignRight',
   '            font.family: bar.family',
@@ -715,7 +744,7 @@ var COMPOSITOR_BAR_QML = [
   '        }',
   '    }',
   '}'
-]))).join('\n');
+])))).join('\n');
 
 /*
  * The filter's part. filterConfig() reads the two values of the configd
@@ -856,7 +885,7 @@ function filterShow(inputBarId) {
     // to give way to, and drawn now if it was written just now.
     'function glasshouseSpeakerClear() {',
     '    glasshouseSpeakerLevel = -1;',
-    '    try { if (glasshouseOsdBar) glasshouseOsdBar.speakerLevel = -1; } catch (e) {}',
+    '    try { if (glasshouseOsdBar) { glasshouseOsdBar.speakerLevel = -1; glasshouseOsdBar.speakerMuted = false; } } catch (e) {}',
     '}',
     'function glasshouseSpeakerChanged(payload) {',
     '    try {',
@@ -879,8 +908,9 @@ function filterShow(inputBarId) {
     // A receiver\'s level is drawn as the TV\'s own would be: in the dial or slim bar where one is chosen, else as the Brightness bar.
     '        var style = glasshouseVolumeStyle !== "lg" ? glasshouseVolumeStyle : glasshouseOsdStyle;',
     '        bar.speakerStyle = style;',
+    '        bar.speakerMuted = v.muted === true;',
     '        var age = Date.now() - (typeof v.at === "number" ? v.at : 0);',
-    '        if (age >= 0 && age < ' + SPEAKER_FRESH_MS + ') bar.show(glasshouseSpeakerLevel, style, "volume");',
+    '        if (age >= 0 && age < ' + SPEAKER_FRESH_MS + ') bar.show(glasshouseSpeakerLevel, style, "volume", 100, v.muted === true);',
     '    } catch (e) {',
     '        console.warn("glasshouse keyfilter: " + e + "; speaker level not drawn");',
     '    }',

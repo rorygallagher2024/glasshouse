@@ -198,6 +198,8 @@ function luna(uri, p, cb) {
       r.appInfo = tv.extraInputApps[p.id];
     }
     else if (!tv.oldAppInstalled) r = { returnValue: false, errorText: 'Invalid appId specified' };
+  } else if (uri === 'com.palm.webappmanager/listRunningApps') {
+    r = { returnValue: true, running: tv.pages || [] };
   } else if (uri === 'com.palm.webappmanager/killApp') {
     tv.order.push('kill ' + p.appId);
     if (p.appId === OLD_APP) {
@@ -1022,6 +1024,37 @@ step('a port that gains a CEC device redraws the view, and its old tile still op
             done();
           });
         });
+      });
+    });
+  });
+});
+
+step('a tile opens from the list in memory however old, and reads the inputs first only for a device behind a receiver', function (done) {
+  var order = [];
+  var now = 1000;
+  start(null, { now: function () { return now; }, luna: function (uri, params, cb) {
+    if (/getAllInputStatus$/.test(uri)) order.push('read');
+    if (/applicationManager\/launch$/.test(uri)) order.push('launch');
+    luna(uri, params, cb);
+  } });
+  tv.devices = [{ id: 'HDMI_1', label: 'HDMI 1', hdmiPlugIn: true },
+    { id: 'HDMI_2', label: 'HDMI 2', hdmiPlugIn: true, subList: [
+      { id: 'SIMPLINK', depth: 1, osdName: 'Receiver', uniqueId: 5 }, { id: 'SIMPLINK', depth: 2, osdName: 'PlayStation 5', uniqueId: 8 }] }];
+  now += 600000;
+  catalogueAfterRead(function (cat) {
+    var behind = cat.devices.filter(function (d) { return d.port === 2; });
+    assert.strictEqual(behind.length, 2, JSON.stringify(cat.devices));
+    now += 600000;
+    order = [];
+    home.open({ kind: 'dev', id: behind[1].id }, function (r) {
+      assert.ok(r.ok, r.error);
+      assert.deepEqual(order, ['read', 'launch']);
+      now += 600000;
+      order = [];
+      home.open({ kind: 'dev', id: 'hdmi1' }, function (r2) {
+        assert.ok(r2.ok, r2.error);
+        assert.strictEqual(order[0], 'launch', 'the switch comes before any read');
+        catalogueAfterRead(function () { done(); });
       });
     });
   });
@@ -4697,6 +4730,34 @@ step('opened by the boot hook, a page that ran before the watch began has the lo
   });
 });
 
+step('opened by the boot hook and left for an input before the server was up, Home is not opened over it', function (done) {
+  bootStart();
+  // On webOS 4 the page left behind is paused, and only its process says it ran.
+  tv.pages = [{ id: LG_HOME, processid: '1001', webprocessid: '5313' }];
+  home.start(function () {
+    foreground('com.webos.app.hdmi1');
+    wait(4000, function () {
+      assert.ok(taken(), 'Glasshouse Home keeps its place');
+      home.disable(function () { done(); });
+    });
+  });
+});
+
+step('opened by the boot hook, a page that says something was opened from it ends the watch', function (done) {
+  bootStart();
+  home.pageAlive();
+  home.openedEarly();
+  var launched = tv.events.length;
+  home.start(function () {
+    foreground('com.webos.app.hdmi1');
+    wait(4000, function () {
+      assert.ok(taken());
+      assert.ok(tv.events.slice(launched).indexOf('launch ' + LG_HOME) === -1);
+      home.disable(function () { done(); });
+    });
+  });
+});
+
 step('opened by the boot hook, a view that beat before the watch keeps Glasshouse Home', function (done) {
   bootStart();
   home.beat();
@@ -6614,6 +6675,7 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
   assert.strictEqual(home.layout().haRow, false);
   assert.strictEqual(home.layout().haBarInHomeBar, false);
   assert.strictEqual(home.layout().homeBarClock, true);
+  assert.strictEqual(home.barClock(), true);
   assert.strictEqual(home.layout().homeBarInputs, true);
   assert.strictEqual(home.haBarInHomeBar(), false);
   home.status(function (stOff) {
@@ -6642,6 +6704,7 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
           assert.strictEqual(haSyncs, 1, 'enabling shortcut syncs habar preload');
           home.catalogue(function (cOn) {
             assert.strictEqual(home.layout().homeBarClock, false);
+            assert.strictEqual(home.barClock(), false);
             assert.strictEqual(home.layout().homeBarInputs, false);
             assert.strictEqual(cOn.haBarAvailable, true);
             assert.strictEqual(cOn.haBarCount, 1);

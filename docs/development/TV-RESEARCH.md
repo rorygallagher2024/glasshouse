@@ -1164,6 +1164,21 @@ Both TVs list `getSystemSettingFactoryValue`, `resetSystemSettings`,
 `resetSystemSettingDesc` and `resetAll` among the strings of
 `/usr/sbin/SettingsService`.
 
+### Writing many picture settings at once (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+One `setSystemSettings` for the `picture` category takes sliders, choices,
+white balance point lists and colour management together, for the mode on
+screen, and a second one put every key back as it was. Writing back the three
+keys that differed took 28 ms on the C2 and 56 ms on the B8. After
+`pictureMode` is written, `getSystemSettings` reports the new mode in its
+`dimension` within 136 ms on the C2 and 41 ms on the B8.
+
+A key neither TV knows is named in `errorKey` with `returnValue: false`, and
+the others are written (`completed` lists them). A value the B8 does not offer
+(`whiteBalanceMethod: '10'`) refuses the whole write: `errorKey` names it,
+`errorText` is `There is No matched extended item: whiteBalanceMethod`, and no
+key changes.
+
 ### Multipoint white balance (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
 `whiteBalanceMethod` picks what LG's White Balance menu edits. The C2
@@ -2263,6 +2278,36 @@ whatever is asked.
 On a B8 (webOS 4.4.3), `createToast` refuses `type: advanced` with "Message
 is not parsed", with or without `iconUrl`; `light` and `standard` work, `light`
 with its icon. A C2 (webOS 9.2.2) shows all three.
+
+## Silencing or restyling LG's notifications (C2, webOS 9.2.2)
+
+Neither is worth building on what LG offers. Tried on an OLED42C24LA.
+
+- **`notification/disable` is not a switch for LG's messages.** It stops
+  toasts, alerts (the dialogs with buttons, warnings among them), PIN prompts
+  and input dialogs together. There is no way to name one kind.
+- **`exceptions` lists who may still send,** by caller. A toast from a listed
+  caller was shown and one from another was refused. LG sends its own from
+  many services, so a list would have to name every one worth keeping, and one
+  that is missed is lost with nothing said.
+- **Switched off with `exceptions`, it can stay off.** `enable` was then refused
+  to any other caller ("Caller does not exist in the exceptions list."), and
+  `luna-send` is another caller each time, its name ending in its process id. A
+  second list is refused with "exceptions already set". It had not worn off
+  after 130 seconds, whatever `DisableThreasholdTimer: 120` in
+  `/usr/palm/notificationmgr/config.json` is for. The state is in
+  `/tmp/notificationmgr/status.json`, which a restart of the TV clears; killing
+  `notificationmgr` and removing the file did too.
+- **Switched off without `exceptions`, any caller can undo it.** That is what
+  Glasshouse does for 4 seconds after the Alexa button.
+- **The look is read once.** The colours, corners and sizes are in
+  `SystemUI/Notification/NotificationStyle.qml`. With a changed copy
+  bind-mounted over it, a new toast still had LG's colours: the compositor had
+  the file loaded. A theme would need the compositor restarted at every start
+  of the TV, which closes what is on screen.
+
+What Glasshouse sends itself, such as messages from Home Assistant, it could
+draw in a window of its own instead of as a toast.
 
 ## Switching off (C5, webOS 10.3.1)
 
@@ -4499,6 +4544,40 @@ start-up reads, and the route also waited on two uncached calls from
 Loading every module in `server/lib` takes 0.9 s on the B8 (node 0.12.2),
 and node itself 0.4 s; neither is worth shortening.
 
+**What the boot hook spent its time on** (C2, webOS 9.2.2, Glasshouse Home on,
+22 December 2026). Uptimes in seconds, from marks written into the hook:
+
+| Step | At |
+|---|---|
+| The hook starts | 26.7 |
+| sam's reread asked for | 26.9 |
+| sam reports Glasshouse Home | 29.2 |
+| LG's Home found and stopped | 33.0 |
+| The hook ends | 33.3 |
+
+Finding LG's Home ran `tr` and `grep` for each of some 250 processes: 3.8 s, or
+1 s on the same TV once started. One `grep -l` over all of them takes about 10 ms.
+The server was started only after all this. Started before it, with the single
+search, the server listened at 28 to 31 s instead of 33 to 36 s. sam opened LG's
+Home if asked for Home between the mount and the reread, so the server leaves
+Home alone until the hook has finished (`lib/boothook.js`).
+
+**What a page can open before the server is up** (22 December 2026):
+
+- An app of Glasshouse's own (`com.tvweb.home` on the B8, `com.tvweb.homeinput`
+  on the C2) opens apps and inputs through `PalmServiceBridge` and
+  `applicationManager/launch`: on the B8 48 s into a cold start with the server
+  held back, on the C2 31 s in, 13 s before the server listened.
+  `getForegroundAppInfo` is denied to it on the B8.
+- A page under `com.webos.app.home` (webOS 9.2.2) gets no answer to any call,
+  and sam logs no launch. LG's Home is native and has no web app role.
+- On the B8 a `file://` page loads pictures from its own folder only.
+- The B8 pauses the timers of a page no longer in front, so it cannot report
+  what was opened. `com.palm.webappmanager/listRunningApps` still lists it with
+  its `webprocessid` (both TVs).
+- Uptimes: the C2 opened the input it starts on at 21 to 23 s; the boot hook
+  began at about 28 s and the server listened at 35 to 44 s.
+
 ## Paired Bluetooth audio devices (55UM7290PTD, webOS 4.10.2)
 
 Read only, from `luna-send`:
@@ -5269,8 +5348,14 @@ Reported in issue #2397, with the Arc on eARC.
 - On an OLED42C24LA (webOS 9.2.2), the plugin behind that object,
   `libaudioserviceplugin.so`, names `com.webos.service.audio/master/getVolume`
   with `{"subscribe" : true}`, and `cause` beside `volumeStatus` and
-  `muteStatus`. A subscription to the same method should therefore tell of
-  each key. Its messages over ARC have not been captured on either TV.
+  `muteStatus`.
+- On the G1 the subscription tells of each volume key over eARC, with
+  `cause` `volumeUp` or `volumeDown` and `soundOutput` `external_arc`. Its
+  `volume` counts the keys and is not the Arc's level.
+- With the levels read from the Arc after each key, a test build showed what
+  the Sonos app shows, in all three looks. Muting was not visible: as LG's
+  volume bar opens, the bar drawn over it kept the last level, and no mute
+  icon of LG's followed. How the TV reports the mute key was not captured.
 
 ## The pointer, input splashes and the volume bar's colour (C2, webOS 9.2.2; B8, webOS 4.4.3)
 

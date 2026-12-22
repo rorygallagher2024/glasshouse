@@ -9,8 +9,8 @@
  * LG's volume bar too, but no CEC report is theirs. The sound output is
  * followed by a subscription to the settings service, and leaving ARC, or
  * switching the setting off, clears the level kept in configd, so the filter
- * gives LG's volume bar back. A muted report draws nothing: LG shows its mute
- * icon.
+ * gives LG's volume bar back. A muted report from the log draws nothing: LG
+ * shows its mute icon. A muted Sonos is drawn, as LG shows none for it.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -27,7 +27,7 @@ var setLevelFn = function () {};
 var enabledFn = function () { return false; };
 /** @type {function(boolean): void} */
 var followingFn = function () {};
-/** @type {function(number): void} */
+/** @type {function(number, boolean=): void} */
 var mutedFn = function () {};
 /** @type {function(): void} */
 var lostFn = function () {};
@@ -81,7 +81,7 @@ function onReport(r) {
     return lostFn();
   }
   lastLevel = r.level;
-  if (r.muted) return mutedFn(r.level);
+  if (r.muted) return mutedFn(r.level, source === sonosVolumeLib);
   setLevelFn(r.level);
 }
 
@@ -112,8 +112,8 @@ function outputMessage(r) {
  * opts.setLevel(level): hands a level (-1 to clear) to the filter's bar,
  * opts.enabled(): whether the setting is on where the bar can draw it,
  * opts.following(on): told as the sound starts and stops going out over ARC
- * while it is on, opts.muted(level): a report of a muted receiver, which the
- * filter's bar leaves to LG's mute icon, opts.lost(): the sound system stopped
+ * while it is on, opts.muted(level, sonos): a report of a muted receiver, which
+ * the filter's bar leaves to LG's mute icon unless a Sonos gave it, opts.lost(): the sound system stopped
  * answering, opts.learnedWaitMs(): how long a
  * key's level waits for a report once the step is learned, where not
  * lib/cecvolume's own.

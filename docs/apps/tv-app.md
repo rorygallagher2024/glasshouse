@@ -12,7 +12,7 @@ It is drawn on true black for OLED panels in 1080p, with high-contrast text and 
 
 The TV app is operated entirely with the LG remote control:
 
-* **Left / Right**: Switch between dashboard tabs (Metrics, Apps, OLED Care, Picture, Audio, Home, IPTV, Settings and others the TV has).
+* **Left / Right**: Switch between dashboard tabs (Apps, OLED Care, Picture, Audio, Home, IPTV, System, Metrics and others the TV has). The app opens on the tab used last.
 * **Up / Down**, or the Magic Remote's wheel: Move selection row by row, automatically skipping section headings.
 * **Channel Up / Channel Down** (or **Page Up / Page Down**): Jump 6 selectable rows at a time to quickly page through long lists, such as the Homebrew Channel catalog, installed apps, or system options.
 * **OK / Enter**: Toggle switches, expand options, or confirm app installations and actions.
@@ -54,7 +54,7 @@ Opening the TV app on a fresh install starts an on-screen setup wizard that imme
 4. **Home Assistant**: Optionally connect your TV to Home Assistant via MQTT by scanning a one-time phone link.
 5. **Ready to go**: Review your setup alongside the web dashboard QR code and open the dashboard.
 
-All choices made during setup can be changed at any time from the TV app's **Settings** tab or the web dashboard.
+All choices made during setup can be changed at any time from the TV app's **System → Settings** or the web dashboard.
 
 ![Welcome screen of the Glasshouse TV app setup wizard with web dashboard QR code](../screenshots/tv-app-setup-welcome.png)
 
@@ -81,11 +81,15 @@ All choices made during setup can be changed at any time from the TV app's **Set
 
 ### Pairing and settings
 
-Its **Settings** tab gives the web dashboard's address, with a QR code to scan on a phone: the TV's DNS name where the home network's DNS has one, with its IPv4 and IPv6 local addresses under it.
+![The System tab: Updates, Settings and Screenshots at the top, then power and standby](../screenshots/tv-app-system.png)
+
+*System, with Glasshouse's own pages at the top. Back, or Left, returns from one to the row that opened it.*
+
+**Settings**, at the top of its **System** tab beside **Updates** and **Screenshots**, gives the web dashboard's address, with a QR code to scan on a phone: the TV's DNS name where the home network's DNS has one, with its IPv4 and IPv6 local addresses under it.
 
 Scanning the code automatically pairs the phone with the TV, passing the access token if one is configured, allowing the dashboard to be opened without typing an IP address with the remote.
 
-![Settings tab on the TV app, showing web dashboard address and pairing QR code](../screenshots/tv-app-settings.png)
+![Settings in the TV app, showing web dashboard address and pairing QR code](../screenshots/tv-app-settings.png)
 
 *The Settings view, presenting the web dashboard's LAN address and phone pairing QR code.*
 

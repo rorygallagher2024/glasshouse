@@ -677,7 +677,6 @@ html.nav-hidden body.nav-open{overflow:hidden}
 .disc>summary:hover{color:var(--w80)}
 .disc>summary .cur{font-size:14px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--w60);margin-left:auto;margin-right:12px}
 .disc .set{margin-top:12px}
-.playback-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:11px}
 .app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:7px;margin-top:11px}
 .app-grid button{
   padding:11px 8px;min-height:42px;font-size:12px;letter-spacing:.06em;
@@ -792,6 +791,12 @@ button.key-hit{background:var(--w10)}
           font-variant-numeric:tabular-nums;white-space:nowrap}
 .game-fps em{font-size:.2em}
 .game-fps.empty{font-size:clamp(52px,9vw,90px)}
+#gm-history{margin-top:38px}
+.gm-stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin:12px 0 14px;font-size:14px;color:var(--w60)}
+.gm-stats b{color:var(--w100);font-weight:600;margin-left:6px;font-variant-numeric:tabular-nums}
+.gm-chart{position:relative;margin-bottom:12px}
+.gm-chart canvas{display:block;width:100%;height:220px;touch-action:pan-y}
+.gm-tip{position:absolute;top:0;padding:4px 9px;border-radius:8px;background:var(--w100);color:var(--bg);font-size:14px;white-space:nowrap;pointer-events:none;transform:translateX(-50%)}
 /* A number setting: a slider that shows its value as it moves and sends it
    once, on release, so dragging is not a round trip to the TV per step. */
 .lgs-range{display:flex;align-items:center;gap:14px}
@@ -1512,6 +1517,7 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 .home-compat-links .link-btn{margin-top:0;font-size:inherit;color:var(--w90);vertical-align:baseline}
 .tab-grp .pv-sec{margin-bottom:10px}
 #inputspane .pv-g{margin:20px 0 10px}
+#settingspane .pv-g{margin:30px 0 12px}
 #inputs-bar-choice-note{margin:12px 0 0}
 .apps-grp-d{margin-bottom:2px}
 /* As on Home: each group a section, its folding parts the rows within it. */
@@ -1701,6 +1707,14 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .ha-bar-preview{text-decoration:none}
 @media (max-width:560px){.ha-bar-row{grid-template-columns:1fr}}
+.sb-ctl-sub{font-size:14px;margin-bottom:10px}
+.sb-ctl-list{border:1px solid var(--w06);border-radius:var(--r-sm);padding:2px 14px;max-width:640px}
+.sb-ctl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--w06)}
+.sb-ctl-row:last-child{border-bottom:0}
+.sb-ctl-name{min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.sb-ctl-name span{display:block;margin-top:2px;font-weight:400;color:var(--w80)}
+.sb-ctl-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.sb-ctl-add select{max-width:100%;font-size:14px}
 .mqtt-net.off .mqtt-net-node{opacity:.6}
 .mqtt-net.off .mqtt-net-link{opacity:.5}
 .mqtt-net.off .mqtt-dot{background:var(--w20)!important;border-color:var(--edge)!important;box-shadow:none!important}
@@ -2375,32 +2389,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
   .tools-buttons .pill{flex:1 1 0;min-width:0;padding:0 6px}
   .tools-toolbar-grp{flex-direction:column;align-items:flex-start;gap:6px}
 }
-/* Quick Access: 3x4 physical remote number pad (1-9 and centered 0). */
-.qa-pad-frame{max-width:780px;margin:18px auto 26px;padding:16px;border:1px solid var(--w12);border-radius:var(--r-lg);background:rgba(var(--fg),.02)}
 #remotepane .pv-d[open]{padding-bottom:22px}
-.rk-grid.qa-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:0}
-.rk-key.qa-key-tile,.rk-key.qa-zero-tile{min-height:128px;padding:14px 16px;gap:8px;border-radius:var(--r-md);justify-content:space-between;align-items:stretch;text-align:center;background:rgba(var(--fg),.025);transition:border-color .15s ease,background .15s ease}
-.rk-key.qa-key-tile.rk-changed{border-color:var(--edge);background:rgba(var(--fg),.045)}
-.rk-key.qa-key-tile.rk-open{border-color:var(--w100);background:var(--w06)}
-.rk-key.qa-zero-tile{grid-column:2;border-style:dashed;border-color:var(--w12);background:transparent;cursor:default}
-.qa-key-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;width:100%}
-.qa-num{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:24px;line-height:1;color:var(--w100);font-variant-numeric:tabular-nums}
-.qa-zero-tile .qa-num{color:var(--w60)}
-.qa-key-body{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;flex:1;min-width:0;padding:4px 0}
-.qa-key-body .rk-ico{width:36px;height:36px;border-radius:var(--r-sm)}
-.qa-key-body .rk-ico-svg{width:36px;height:36px;border-radius:var(--r-sm);padding:7px}
-.qa-title{font:500 15px/1.3 'Manrope';color:var(--w100);max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.rk-key.qa-zero-tile .qa-title{color:var(--w80);font-weight:400}
-.qa-empty{font-size:22px;font-weight:300;line-height:1;color:var(--w35)}
-.qa-key-tile:where(:not(:disabled)):hover .qa-empty{color:var(--w80)}
-.qa-note{font:500 12px/1.2 'Manrope';color:var(--w70);padding:3px 8px;border-radius:999px;border:1px solid var(--w12);max-width:72%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:560px){
-  .qa-pad-frame{padding:10px;border-radius:var(--r-lg)}
-  .rk-grid.qa-grid{gap:8px}
-  .rk-key.qa-key-tile,.rk-key.qa-zero-tile{padding:12px 10px;min-height:108px;border-radius:var(--r-md)}
-  .qa-num{font-size:20px}
-  .qa-title{font-size:14px}
-}
 
 /* ---- Remote keys (apps.js): a tile per key, grouped as on the remote ---- */
 #apps-rk-list{margin-top:4px}
@@ -2417,13 +2406,14 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .rk-key:hover:not(:disabled){border-color:var(--w40)}
 .rk-key.rk-changed{border-color:var(--w60)}
 .rk-key.rk-open{border-color:var(--w100);background:var(--w06)}
-.rk-name{display:flex;align-items:center;gap:8px;font:500 var(--h-grp) 'Manrope';letter-spacing:.12em;text-transform:uppercase;color:var(--w60)}
+.rk-name{display:flex;align-items:center;gap:8px;font:500 14px 'Manrope';letter-spacing:.08em;text-transform:uppercase;color:var(--w60)}
 .rk-key.rk-changed .rk-name{color:var(--w80)}
 .rk-dot{width:10px;height:10px;border-radius:50%;flex:none}
 .rk-does{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;font:400 15px 'Manrope';color:var(--w100)}
-.rk-does span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-does span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}
+.rk-does span.rk-ico{display:inline-grid}
 .rk-does span.rk-addon-name{white-space:normal;overflow-wrap:anywhere}
-.rk-lg{color:var(--w50)}
+.rk-lg{color:var(--w70)}
 .rk-none{font-size:17px;line-height:1}
 .rk-ico{width:24px;height:24px;border-radius:var(--r-sm);object-fit:contain;background:var(--w06);flex:none}
 .rk-ico-svg{display:inline-grid;place-items:center;padding:4px;border:1px solid var(--w12);color:var(--w90)}
@@ -2463,6 +2453,31 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .home-sound-own[hidden]{display:none}
 .home-sound-ctl{display:flex;align-items:center;gap:8px}
 .home-sound-play{min-width:0;padding-left:14px;padding-right:14px}
+/* The number pad: each number with its press and its hold, three across as on
+   the remote, and a list where three would not fit. */
+.rk-pad-desc{margin:0 0 12px;max-width:72ch}
+.rk-grid.rk-pad{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rk-num{display:flex;align-items:stretch;gap:8px;min-width:0;padding:8px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02)}
+.rk-num[data-num="0"]{grid-column:2}
+.rk-digit{flex:0 0 28px;display:grid;place-items:center;font:300 24px/1 'Outfit','Onest',sans-serif;color:var(--w100);font-variant-numeric:tabular-nums}
+.rk-key.rk-half{flex:1 1 0;min-width:0;min-height:56px;padding:7px 10px;gap:4px;border-color:transparent;border-radius:var(--r-sm);background:rgba(var(--fg),.04)}
+.rk-key.rk-half:hover:not(:disabled){border-color:var(--w40)}
+.rk-key.rk-half.rk-changed{border-color:var(--w60)}
+.rk-key.rk-half.rk-open{border-color:var(--w100)}
+.rk-half .rk-name{font-size:14px;letter-spacing:0;text-transform:none}
+.rk-half .rk-ico{width:20px;height:20px}
+.rk-half .rk-ico-svg{padding:3px}
+.rk-key.rk-half:disabled{opacity:1}
+.rk-key.rk-fixed{background:transparent}
+.rk-key.rk-fixed:hover{border-color:transparent}
+@media (max-width:1160px){
+  .rk-grid.rk-pad{grid-template-columns:minmax(0,1fr);gap:8px}
+  .rk-num[data-num="0"]{grid-column:auto}
+}
+#apps-remote-options{margin-top:26px}
+.rk-find{width:100%;max-width:420px;margin-top:14px}
+.rk-opt[hidden],.rk-sec[hidden]{display:none}
+.rk-no-match{margin-top:14px}
 .rk-pick{grid-column:1/-1;position:relative;border:1px solid var(--w100);border-radius:var(--r-md);padding:16px 18px 18px;margin-top:2px}
 .rk-pick::before{content:'';position:absolute;top:-9px;left:calc(var(--rk-arrow, 40px) - 8px);
   border:8px solid transparent;border-top:0;border-bottom-color:var(--w100)}
@@ -2657,6 +2672,21 @@ span.pic-tick{cursor:default}
 #picpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
 #picpane .prot-status{padding-top:2px}
 #picpane .lgs-range input{width:150px}
+#pic-saved:not(:empty){margin-bottom:clamp(34px,4.5vw,48px)}
+.pic-saved-note{margin:-14px 0 6px;max-width:72ch}
+.pic-saved,.pic-save{max-width:640px}
+#picpane .pic-saved .prot-row{align-items:center}
+.pic-saved .prot-status{display:flex;align-items:center;gap:8px}
+.pic-saved .prot-title{overflow-wrap:anywhere}
+.pic-at{flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--w80)}
+.pic-at .link-btn{margin-top:0}
+/* A time, not a list: no list arrow, nor the room kept for it. */
+.pic-at input.pill-sel{font-size:14px;letter-spacing:0;width:auto;min-width:0;padding:0 10px;background-image:none}
+.pic-at-note{margin:10px 0 0;max-width:72ch}
+.pic-prof-on,.pic-prof-off{font-size:14px;min-width:116px;text-align:center;color:var(--w100)}
+.pic-prof-off{color:var(--w60)}
+.pic-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+@media(max-width:600px){.pic-saved .pill,.pic-prof-on,.pic-prof-off{min-width:0;padding:0 14px}}
 .pic-fold{margin-top:clamp(34px,4.5vw,48px)}
 .pic-fold-t{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
 .pic-fold-t .pv-sub{font-family:'Manrope';font-weight:400;margin:0}
@@ -3942,33 +3972,36 @@ html.remote-view #ctl-subnav,html.remote-view #ctl-channels{display:none !import
 .ctl-channels{margin-top:4px}
 html.remote-view body{max-width:560px;margin-left:auto !important;margin-right:auto !important}
 
-/* The remote's own layout (#remote-pad, #1586), in the remote view only. */
-#remote-pad,#remote-modes{display:none}
+/* The remote (#remote-box, #1586): first on the Control tab, and on its own in the remote view. */
+#remote-box{max-width:440px}
 html.remote-view #tab-control .col-controls{display:flex;flex-direction:column}
-html.remote-view #remote-pad{display:block;order:1}
-html.remote-view #tab-control .col-controls > #control-source{order:2;margin-top:0}
-html.remote-view #disc-pointer{order:3}
-html.remote-view #disc-keyboard{order:4}
-html.remote-view #remote-modes{display:grid;order:5}
-html.remote-view #remote-full{order:6}
-html.remote-view #disc-pointer>summary,html.remote-view #disc-keyboard>summary{display:none}
-html.remote-view #disc-pointer,html.remote-view #disc-keyboard{border-top:0;margin-top:8px}
-html.remote-view:not(.remote-mode-touch):not(.remote-mode-motion) #tab-control .col-controls > #disc-pointer,
-html.remote-view:not(.remote-mode-keys) #tab-control .col-controls > #disc-keyboard{display:none !important}
-html.remote-view.remote-inputs #tab-control .col-controls > #control-source{display:block !important}
-html.remote-view.remote-inputs .rp-body,html.remote-view:not(.remote-mode-buttons) .rp-body{display:none}
+html.remote-view #remote-box{max-width:none;width:100%;margin-top:0}
+html.remote-view #control-source{margin-top:0}
+#remote-box .disc{border:0;margin-top:0}
+#remote-box .disc>summary{display:none}
+html:not(.remote-mode-touch):not(.remote-mode-motion) #disc-pointer,
+html:not(.remote-mode-keys) #disc-keyboard,
+html.remote-view:not(.remote-inputs) #control-source{display:none}
+html:not(.remote-mode-buttons) .rp-body,html.remote-inputs .rp-body,html:not(.remote-mode-more) .rp-more{display:none}
+/* The Control tab has the sources beside the remote. */
+html:not(.remote-view) #rp-input{display:none}
 .rp svg,.rp-modes svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .rp button{appearance:none;min-height:0;margin:0;border:1px solid var(--w12);background:transparent;color:var(--w80);cursor:pointer;
   -webkit-tap-highlight-color:transparent;transition:background .12s,border-color .12s,color .12s,transform .08s}
 .rp button:where(:enabled):hover{border-color:var(--w35);color:var(--w100)}
 .rp button:where(:enabled):active,.rp button.key-hit{background:var(--w10);transform:scale(.97)}
 .rp button:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
-.rp-top{display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;margin:4px 0 22px}
+.rp-top{display:flex;gap:10px;margin:4px 0 20px}
+.rp-top .rp-pill:not(.rp-icon){flex:1 1 auto;min-width:0}
+.rp-top .rp-pill span{overflow:hidden;text-overflow:ellipsis}
+.rp-top .rp-pill svg{flex:none}
+html:not(.remote-asleep) .rp-ico-power,html.remote-asleep .rp-ico-screen,html.remote-asleep #rp-power{display:none}
 .rp-pill{display:flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 12px;border-radius:22px;white-space:nowrap;
-  font:500 12px 'Manrope';letter-spacing:.08em;text-transform:uppercase}
-.rp-pill.rp-icon{width:44px;padding:0}
+  font:500 14px 'Manrope';letter-spacing:.01em}
+.rp-pill.rp-icon{width:44px;padding:0;flex:none}
+.rp-pill[hidden]{display:none}
 .rp-pill[aria-expanded="true"]{background:var(--w10);border-color:var(--w35);color:var(--w100)}
-.rp-ring{position:relative;width:min(280px,76vw);aspect-ratio:1;margin:0 auto 26px;border:1px solid var(--w12);border-radius:50%;
+.rp-ring{position:relative;width:min(260px,72vw);aspect-ratio:1;margin:0 auto 22px;border:1px solid var(--w12);border-radius:50%;
   display:grid;grid-template:1fr 1.25fr 1fr / 1fr 1.25fr 1fr}
 .rp-ring .rp-dir{border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--w60)}
 .rp-ring .rp-dir svg{width:26px;height:26px}
@@ -3977,25 +4010,68 @@ html.remote-view.remote-inputs .rp-body,html.remote-view:not(.remote-mode-button
 .rp-row{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:14px;align-items:stretch}
 .rp-rocker{display:flex;flex-direction:column;border:1px solid var(--w12);border-radius:30px;overflow:hidden}
 .rp-rocker button{flex:1;min-height:52px;border:0;border-radius:0;display:flex;align-items:center;justify-content:center}
-.rp-vol{display:flex;align-items:center;justify-content:center;min-height:28px;font:500 12px 'Manrope';letter-spacing:.06em;color:var(--w60);text-transform:uppercase}
-.rp-mid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rp-vol{display:flex;align-items:center;justify-content:center;min-height:28px;font:500 14px 'Manrope';color:var(--w80)}
+.rp-mid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rp-mid .rp-key span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* The computer keyboard's keys, on the Control tab where there is one. */
+.rp-hint{display:none;margin:14px 0 0}
+@media (hover:hover) and (pointer:fine){html:not(.remote-view) .rp-hint{display:block}}
+/* A narrow phone: words over icons, so a long language still reads. */
+@media (max-width:389px){
+  .rp-top{gap:8px}
+  .rp-top .rp-pill:not(.rp-icon){padding:0 10px;font-size:14px;letter-spacing:0}
+  .rp-top .rp-pill:not(.rp-icon) svg{display:none}
+  .rp-row{grid-template-columns:54px minmax(0,1fr) 54px;gap:10px}
+  .rp-mid .rp-key{padding-left:4px;padding-right:4px;letter-spacing:0}
+}
 .rp-key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;border-radius:16px;
-  font:500 11px 'Manrope';letter-spacing:.08em;text-transform:uppercase}
+  font:500 14px 'Manrope';letter-spacing:.01em}
 .rp-key.rp-wide{grid-column:span 2;flex-direction:row;min-height:52px;gap:10px}
 .rp-key.on{background:var(--w10);color:var(--w100);border-color:var(--w35)}
-.rp-modes{grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;margin-top:22px;padding:4px;border:1px solid var(--w12);border-radius:24px}
-.rp-modes button{appearance:none;display:flex;align-items:center;justify-content:center;min-height:0;height:38px;margin:0;
-  padding:0 0 0 .08em;border:0;border-radius:19px;background:transparent;color:var(--w60);
-  font:500 11.5px/1 'Manrope';letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.rp [data-hold]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html.remote-view .rp [data-hold]{touch-action:none}
+/* The apps, in one row that scrolls sideways. */
+.rp-apps{display:flex;gap:10px;margin-top:18px;padding-bottom:4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.rp-apps::-webkit-scrollbar{display:none}
+/* A mouse has no swipe: a thin bar to drag. */
+@media (hover:hover) and (pointer:fine){.rp-apps{scrollbar-width:thin;scrollbar-color:var(--w40) transparent;padding-bottom:8px}.rp-apps::-webkit-scrollbar{display:block}}
+.rp-apps[hidden]{display:none}
+.rp-app{flex:0 0 84px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 5px 9px;border-radius:16px;
+  font:500 14px 'Manrope';letter-spacing:0;text-transform:none}
+.rp button.rp-app.on{border-color:var(--w60);color:var(--w100)}
+.rp-app-ico{position:relative;width:30px;height:30px;border-radius:7px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.rp-app-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.rp-app-ico b{font:500 18px 'Manrope'}
+.rp-app-ico b[hidden]{display:none}
+.rp-app-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The 123 page. */
+.rp-keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rp-keys+.rp-keys{margin-top:14px}
+.rp-keys .rp-key{min-height:52px}
+.rp-nums .rp-key{min-height:56px;font-size:20px}
+.rp-nums .rp-key[data-hold]{font-size:15px}
+.rp-colors{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rp-colors .rp-key{min-height:44px;border-radius:22px}
+.rp-colors i{width:26px;height:8px;border-radius:4px}
+.rp-red i{background:#e5484d}.rp-green i{background:#30a46c}.rp-yellow i{background:#f5d90a}.rp-blue i{background:#3e8ef7}
+.rp-modes{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:4px;margin-top:18px;padding:4px;border:1px solid var(--w12);border-radius:24px;overflow:hidden}
+.rp-modes button{appearance:none;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;height:38px;margin:0;
+  padding:0 6px;border:0;border-radius:19px;background:transparent;color:var(--w60);
+  font:500 14px/1 'Manrope';letter-spacing:.01em;white-space:nowrap;cursor:pointer}
 .rp-modes button[hidden]{display:none}
-/* Four modes at 360 px: equal columns cut off the longer words (Billentyűzet), so each takes its label's width. */
-.rp-modes:has(> [data-mode="motion"]:not([hidden])){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto}
+.rp-modes button svg{display:none;flex:none}
+/* Where the words do not fit (fitRemoteModes), icons, and the word of the one chosen. */
+.rp-modes.tight button svg{display:block}
+.rp-modes.tight button[aria-selected="true"]{gap:8px;padding:0 12px}
+.rp-modes.tight button[aria-selected="false"] span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .rp-modes button[aria-selected="true"]{background:var(--w10);color:var(--w100)}
-html.remote-view #disc-pointer .pointer-pad{min-height:min(52vh,420px)}
-.motion-pad,html.remote-view.remote-mode-motion #pointer-pad{display:none}
-html.remote-view.remote-mode-motion #motion-pad{display:flex}
+#remote-box .pointer-pad{min-height:min(52vh,420px)}
+/* The Control tab has its header and tabs above, and the modes stay on a phone's screen below. */
+html:not(.remote-view) #remote-box .pointer-pad{min-height:min(38vh,420px)}
+.motion-pad,html.remote-mode-motion #pointer-pad{display:none}
+html.remote-mode-motion #motion-pad{display:flex}
 /* In standby: everything but Power on dimmed, and a line saying why. */
-.rp-asleep{display:none;margin:-8px 0 18px;text-align:center;font-size:13px;color:var(--w60)}
+.rp-asleep{display:none;margin:-6px 0 18px;text-align:center;font-size:14px;color:var(--w60)}
 html.remote-asleep .rp-asleep{display:block}
 .rp button:disabled{opacity:.32;cursor:default;transform:none;background:transparent}
 html.remote-asleep #disc-pointer,html.remote-asleep #disc-keyboard{opacity:.4;pointer-events:none}
@@ -4004,9 +4080,7 @@ html.remote-asleep #disc-pointer,html.remote-asleep #disc-keyboard{opacity:.4;po
    stays on one line beside the header's buttons where it can, and the footer
    keeps to the version rather than breaking after the TV's host name. */
 @media (max-width:520px){
-  .btns button,.playback-btns button{font-size:12px;letter-spacing:.03em;padding:12px 2px}
-  .playback-btns{gap:6px}
-  .playback-btns button{white-space:nowrap}
+  .btns button{font-size:12px;letter-spacing:.03em;padding:12px 2px}
   header{gap:12px}
   .src.now .t{font-size:20px}
   #tv-name{display:none}

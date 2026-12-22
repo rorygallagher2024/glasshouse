@@ -147,6 +147,9 @@ var notifications = require('./lib/notifications');
 var lunaTransport = require('./lib/luna');
 var say = require('./lib/say');
 var lgSettings = require('./lib/lgsettings');
+var savedPictures = require('./lib/saved-pictures');
+var pictureTimes = require('./lib/picture-times');
+var bootHook = require('./lib/boothook');
 var game = require('./lib/game');
 var piccapTransport = require('./lib/piccap');
 var audioCapabilities = require('./lib/audio');
@@ -741,6 +744,7 @@ var LIVE_STALE = {
 };
 
 lgSettings.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, stateDir: __dirname });
+savedPictures.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, stateDir: __dirname });
 audioCapabilities.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, hdmiReceiverMap: telemetry.hdmiReceiverMap });
 btAudio.init({ luna: luna, clearLunaCache: clearLunaCache });
 game.init({ lunaCached: lunaCached, inputKey: telemetry.inputKey });
@@ -862,7 +866,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!
   settingsBarAllowed: function () { return settingsBar.allowed(); },
   settingsBarApp: function (action, cb) { tvApp(action, cb, 'settingsbar-app'); },
   onSettingsBarKey: function () { settingsBar.poke(); },
-  // The receiver's volume bar switched on or off on the Remote tab.
+  // The receiver's volume bar switched on or off on the Audio tab.
   speakerBarChanged: function () { speakerBar.refresh(); },
   speakerOverlay: function (level, cb) { volumeOverlay.show(level, false, cb); },
   // Home Assistant voice: offered where it can work, and the microphone kept on while a key is set to it.
@@ -883,7 +887,10 @@ speakerBar.init({ cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: 
   setLevel: function (level) { remoteKeys.setSpeakerVolume(level); },
   enabled: remoteKeys.speakerBarWanted,
   following: function (on) { volumeOverlay.following(on && remoteKeys.speakerOverlayOn()); },
-  muted: function (level) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true); },
+  muted: function (level, sonos) {
+    if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
+    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
+  },
   lost: volumeOverlay.lost,
   // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
   learnedWaitMs: function () { return remoteKeys.speakerOverlayOn() ? 0 : undefined; } });
@@ -947,11 +954,15 @@ inputBar.init({
 
 settingsBar.init({
   luna: luna,
+  game: game,
+  frameCounter: { get: remoteKeys.getFrameCounter, set: remoteKeys.setFrameCounter },
   lgsettings: lgSettings,
   controls: controls,
   home: glasshouseHome,
   webosVersion: telemetry.detectWebosVersion(),
   wanted: remoteKeys.opensSettingsBar,
+  stateDir: __dirname,
+  signalInfo: require('./lib/util').signalInfoSupported,
   tvInfo: compatTv,
   clockHour12: clockFormat.hour12,
   inputNames: telemetry.inputNameMap,
@@ -1010,7 +1021,7 @@ haBar.init({
   stateDir: __dirname,
   haEntity: haEntity,
   hour12: clockFormat.hour12,
-  showClock: function () { return !glasshouseHome || glasshouseHome.layout().homeBarClock !== false; },
+  showClock: function () { return !glasshouseHome || glasshouseHome.barClock(); },
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   camera: haCamera,
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
@@ -1206,6 +1217,7 @@ controls.init({
   screensavers: screensavers,
   apps: appsModule,
   lgSettings: lgSettings,
+  savedPictures: savedPictures,
   updater: updater,
   updateAsk: updateAsk,
   inputBanner: inputBanner,
@@ -1400,7 +1412,12 @@ function tvApp(action, cb, appDir) {
     if (!dir) return cb({ ok: true, supported: false, installed: false });
     args.push(path.dirname(dir));
   }
-  execFile('/bin/sh', args, { timeout: 90000 }, function (err, stdout) {
+  // Spares the script a start of Node to read it from config.json.
+  /** @type {any} */
+  var env = {};
+  Object.keys(process.env).forEach(function (k) { env[k] = process.env[k]; });
+  env.TVWEB_PORT = String(CONFIG.port);
+  execFile('/bin/sh', args, { timeout: 90000, env: env }, function (err, stdout) {
     var out = String(stdout || '').trim();
     var last = out.split('\n').pop();
     try { return cb(JSON.parse(last)); }
@@ -1607,6 +1624,7 @@ routes.init({
   privacy: privacy,
   localConnectivity: localConnectivity,
   lgSettings: lgSettings,
+  savedPictures: savedPictures,
   game: game,
   apps: appsModule,
   pushedApps: pushedApps,
@@ -1659,6 +1677,7 @@ backupParts.init({
   home: glasshouseHome,
   resettime: resettime,
   haBar: haBar,
+  settingsBar: settingsBar,
   addons: addons,
   alwaysOnSupported: telemetry.alwaysOnSupported
 });
@@ -1844,6 +1863,7 @@ function setupHomeAssistant() {
     oled: oled,
     game: game,
     lgSettings: lgSettings,
+    savedPictures: savedPictures,
     history: history,
     idlePowerOff: idlePowerOff,
     power: power,
@@ -2072,7 +2092,7 @@ function startGlasshouseHome() {
   });
   // Its app packages its loading page and splash at install, so it is
   // brought up to this release, once it is not in front.
-  glasshouseHome.start(function () { glasshouseHome.refreshApp(); });
+  bootHook.after(function () { glasshouseHome.start(function () { glasshouseHome.refreshApp(); }); });
   iptv.start();
   // The Guide key set to the IPTV guide acts only while there is a playlist.
   remoteKeys.availabilityChanged();
@@ -2098,9 +2118,11 @@ if (!CLI_MODE) {
   };
   refreshHomeTitles();
 
-  screensavers.restageScreensaver();
-  screensavers.adoptLaunched();
-  screensavers.clearOldPreviews();
+  bootHook.after(function () {
+    screensavers.restageScreensaver();
+    screensavers.adoptLaunched();
+    screensavers.clearOldPreviews();
+  });
 
   // Started here so its start positions are taken now; without a hostname in
   // config it sends nothing until it has the device name to send as.
@@ -2161,6 +2183,8 @@ if (!CLI_MODE) {
   idlePowerOff.start();
   muteDim.init({ config: CONFIG, liveState: liveState, luna: luna, stateDir: __dirname });
   muteDim.start();
+  pictureTimes.init({ luna: luna, saved: savedPictures, liveState: liveState });
+  pictureTimes.start();
 
   if (glasshouseHome && homePicture) startGlasshouseHome();
   else releaseUnloadedHome();

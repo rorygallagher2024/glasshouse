@@ -102,6 +102,7 @@ function fakeTv(opts) {
           return { key: k, action: v === null ? 'lg' : v === '' ? 'nothing' : 'open', id: v || '' };
         }), remotes: { mode: tv.selection.mode } });
       },
+      getVolumeSettings: function (cb) { cb({ ok: true, speakerBarOffered: false, speakerVolumeBar: false }); },
       setRemoteSelection: function (mode, cb) {
         tv.controls.push(['remoteSelection', mode]);
         tv.selection = { mode: mode };
@@ -152,11 +153,18 @@ var C2 = {
   savers: ['stock', 'aquarium'], alwaysOn: true, scans: false
 };
 
-var steps = [];
+var steps = [], finished = false;
+// A failed check inside a part's read is caught and logged by backup.js, and
+// the steps after it never run: that is a failure, not a pass.
+process.on('exit', function (code) {
+  if (code || finished) return;
+  console.error('test-backup-parts.js stopped before its last step');
+  process.exit(1);
+});
 function step(name, fn) { steps.push({ name: name, fn: fn }); }
 function next() {
   var s = steps.shift();
-  if (!s) return console.log('All backup parts tests passed.');
+  if (!s) { finished = true; return console.log('All backup parts tests passed.'); }
   s.fn(function () { console.log('  ✓ ' + s.name); next(); });
 }
 
@@ -186,11 +194,31 @@ step('a backup holds LG\'s own switches, privacy, apps, keys and the screen save
       quickAccess: { 1: 'netflix', 2: '' },
       screensaver: { mode: 'aquarium', level: 'bright' },
       screensaverPowerOff: 120,
+      audioPauseHeadphones: false,
       muteDim: false,
       haBar: []
     });
     done();
   });
+});
+
+step('the controls chosen for Glasshouse Settings are carried once chosen, and only ones it has', function (done) {
+  var part = parts.PARTS.filter(function (p) { return p.id === 'settingsBarControls'; })[0];
+  var own = null;
+  fakeTv(C2).use();
+  assert.strictEqual(part.refuse(), 'absent');
+  parts.init({ settingsBar: {
+    hasChoice: function () { return !!own; }, chosen: function () { return own; },
+    validControls: require('../server/lib/settingsbar').validControls,
+    choose: function (v) { own = v; return { ok: true }; }
+  } });
+  part.read(function (v) { assert.strictEqual(v, undefined, 'none chosen'); });
+  assert.strictEqual(part.valid(['contrast', 'nosuch']), false);
+  assert.strictEqual(part.valid(['contrast', 'screenOff']), true);
+  part.write(['contrast', 'screenOff'], function (r) { assert.ok(r.ok); });
+  part.read(function (v) { assert.deepEqual(v, ['contrast', 'screenOff']); });
+  own = null;
+  done();
 });
 
 step('a TV without a setting leaves it out of its backup', function (done) {

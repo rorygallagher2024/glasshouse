@@ -76,7 +76,7 @@ function start() {
   paired = { host: '192.168.1.6', id: ID };
   sonos.forget();
   speakerBar.init({ cecVolume: cec, sonosVolume: sonosVolume, subscription: FakeSub, enabled: function () { return on; },
-    setLevel: function (l) { levels.push(l); }, muted: function (l) { muted.push(l); }, lost: function () { lost++; } });
+    setLevel: function (l) { levels.push(l); }, muted: function (l, sonos) { muted.push(l); assert.strictEqual(sonos, true, 'said to be a Sonos, which LG shows no mute icon for'); }, lost: function () { lost++; } });
   sonosVolume.init({ sonos: sonos, subscription: FakeSub, target: function () { return paired; } });
   speakerBar.refresh();
 }
