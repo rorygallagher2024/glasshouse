@@ -487,8 +487,9 @@ const QA_LG = 'lg:';
 // What the remote's keys do (lib/remotekeys.js): a tile per key, grouped as
 // the remote groups them and in its order from the top, each showing what it
 // does now. Choosing a tile opens a picker under its row with As LG has it,
-// Nothing, the inputs, the apps and the media controls. The numbers are a pad,
-// where a press and a hold (LG's Quick Access) are set apart.
+// Nothing, the inputs, the apps and the media controls. Every button is one
+// box: its name, then what a press and a hold do. The numbers are laid out as
+// on the remote, and held for LG's Quick Access until their press is changed.
 const RK_GROUPS = [
   { id: 'number', title: () => t('apps.remoteKeys.numbers', 'Number keys'), keys: ['num1', 'num2', 'num3', 'num4', 'num5', 'num6', 'num7', 'num8', 'num9', 'num0'] },
   { id: 'channel', title: () => t('apps.remoteKeys.channel', 'Channel keys'), keys: ['channelup', 'channeldown'] },
@@ -506,7 +507,7 @@ const isFKey = k => /^kbdF\d+$/.test(k.key);
 // The colour keys' own colours, the one place colour is the key's name.
 const RK_COLOURS = { red: 'var(--red)', green: 'var(--green)', yellow: '#f2c230', blue: 'var(--blue)' };
 let rkData = null;     // the last remoteKeys answer, for the picker
-let rkOpen = null;     // the key whose picker is open, or hold:1 to hold:9
+let rkOpen = null;     // the key whose picker is open; held:<key> for its hold, or hold:1 to hold:9 for LG's Quick Access
 let rkDirty = false;   // a redraw skipped while a choice was open
 let rkCols = 0;        // the columns its grid had when it opened
 let rkWritable = false;
@@ -584,43 +585,58 @@ function rkTitle(k) {
   return k.title === '\u2026' ? t('apps.remoteKeys.moreButton', '\u2026 (More actions)') : k.title;
 }
 
+// Whether a button has been changed, in what pressing or holding it does.
+const rkSet = k => k.action !== 'lg' || !!(k.hold && k.hold.id);
+
+// A button's box: its name, and a row each for its press and its hold.
+function rkBox(name, rows, attrs) {
+  return `<div class="rk-box"${attrs || ''}><span class="rk-name" translate="no">${name}</span>${rows}</div>`;
+}
+
 /*
- * The number pad: a cell per number with its press and its hold. Either may be
- * missing on a TV. While only the buttons of the remotes in use are shown and
- * none has numbers, a number is left out unless it has been set.
+ * The number pad, as on the remote. 1 to 9 as LG has them are held for its
+ * Quick Access; one whose press is set has a hold of its own where the TV
+ * allows it. Either row may be missing on a TV. While only the buttons of the
+ * remotes in use are shown and none has numbers, a number is left out unless
+ * it has been set.
  */
-function rkNumberPad(keys, qa, remotes, pressTile) {
+function rkNumberPad(keys, qa, remotes, pressRow, holdRow) {
   const selected = (remotes && remotes.selected) || [];
   const noNumbers = !!(remotes && remotes.folding && selected.length && selected.every(r => r.numberKeys === false));
   const cells = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => {
     const press = keys.find(k => k.key === 'num' + n);
     const hold = qa && qa.keys.find(k => k.key === n);
     const pressSet = !!press && press.action !== 'lg';
-    if (noNumbers ? !pressSet && !(hold && hold.id && !hold.lgDefault) : !press && !hold) return '';
+    if (noNumbers ? !(press && rkSet(press)) && !(hold && hold.id && !hold.lgDefault) : !press && !hold) return '';
     const holdName = t('apps.remoteKeys.hold', 'Hold');
     let holdHtml = '';
-    if (qa && n === 0) {
-      holdHtml = `<div class="rk-key rk-half rk-fixed"><span class="rk-name">${esc(holdName)}</span>
-        <span class="rk-does"><span class="rk-lg">${esc(pressSet ? t('common.off', 'Off') : t('apps.quickAccess.zeroOpens', 'Quick Access list'))}</span></span></div>`;
-    } else if (hold) {
-      const text = pressSet ? t('common.off', 'Off') : hold.id ? hold.title : t('apps.quickAccess.reset', 'None');
-      const does = pressSet || !hold.id ? `<span class="rk-lg">${esc(text)}</span>`
+    if (press && press.hold) {
+      holdHtml = holdRow(press, n === 0 && qa && !pressSet ? t('apps.quickAccess.zeroOpens', 'Quick Access list') : '');
+    } else if (qa && n === 0 && !pressSet) {
+      holdHtml = `<div class="rk-key rk-row rk-fixed"><span class="rk-when">${esc(holdName)}</span>
+        <span class="rk-does"><span class="rk-lg">${esc(t('apps.quickAccess.zeroOpens', 'Quick Access list'))}</span></span></div>`;
+    } else if (hold && !pressSet) {
+      const text = hold.id ? hold.title : t('apps.quickAccess.reset', 'None');
+      const does = !hold.id ? `<span class="rk-lg">${esc(text)}</span>`
         : `${rkChoiceIcon(hold.id, qaChoiceKind(hold.id, qa.choices), hold.title)}<span translate="no">${esc(text)}</span>`;
-      holdHtml = `<button type="button" class="rk-key rk-half${hold.changed && !pressSet ? ' rk-changed' : ''}" data-key="hold:${n}"
+      holdHtml = `<button type="button" class="rk-key rk-row${hold.changed ? ' rk-changed' : ''}" data-key="hold:${n}"
           aria-expanded="false" aria-label="${esc(rkHoldLabel(n) + ': ' + text)}" ${hold.id && !hold.installed ? `title="${esc(hold.id)}"` : ''}
-          ${rkWritable && !pressSet ? '' : 'disabled'} onclick="toggleRemoteKey(this)">
-        <span class="rk-name">${esc(holdName)}</span><span class="rk-does">${does}</span></button>`;
+          ${rkWritable ? '' : 'disabled'} onclick="toggleRemoteKey(this)">
+        <span class="rk-when">${esc(holdName)}</span><span class="rk-does">${does}</span></button>`;
     }
-    return `<div class="rk-num" data-num="${n}"><span class="rk-digit" aria-hidden="true">${n}</span>${press ? pressTile(press, t('apps.remoteKeys.press', 'Press')) : ''}${holdHtml}</div>`;
+    return rkBox(String(n), (press ? pressRow(press) : '') + holdHtml, ` data-num="${n}"`);
   }).join('');
   if (!cells) return '';
   return `<div class="rk-grp">${esc(RK_GROUPS[0].title())}</div>
-    ${qa ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.padDesc', 'Holding a number is LG\u2019s Quick Access. A number set to do something when pressed no longer types itself, and can no longer be held.'))}</p>` : ''}
+    ${qa ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.padDesc', 'Holding a number is LG\u2019s Quick Access. A number set to do something when pressed no longer types itself, and no longer opens its Quick Access choice when held.'))}</p>` : ''}
     <div class="rk-grid rk-pad">${cells}</div>`;
 }
 
-function rkHoldLabel(n) {
-  return t('apps.remoteKeys.keyLabel', '{key} key', { key: n }) + ', ' + t('apps.remoteKeys.hold', 'Hold');
+function rkHoldLabel(name) {
+  return t('apps.remoteKeys.keyLabel', '{key} key', { key: name }) + ', ' + t('apps.remoteKeys.hold', 'Hold');
+}
+function rkPressLabel(name) {
+  return t('apps.remoteKeys.keyLabel', '{key} key', { key: name }) + ', ' + t('apps.remoteKeys.press', 'Press');
 }
 
 function renderRemoteKeys(d) {
@@ -637,7 +653,7 @@ function renderRemoteKeys(d) {
   const allKeys = rk ? rk.keys : [];
   const heldChanged = qa ? qa.keys.filter(k => k.changed).length : 0;
   // The remote's keys only: the F-keys count in their own section.
-  const changed = allKeys.filter(k => !isFKey(k) && k.action !== 'lg').length + heldChanged;
+  const changed = allKeys.reduce((n, k) => n + (isFKey(k) ? 0 : (k.action !== 'lg' ? 1 : 0) + (k.hold && k.hold.id ? 1 : 0)), 0) + heldChanged;
   if (q('apps-rk-summary')) {
     q('apps-rk-summary').textContent = changed
       ? t('apps.remoteKeys.count', '{n} changed', { n: changed })
@@ -649,7 +665,7 @@ function renderRemoteKeys(d) {
   renderRemoteChoice(rk);
   const reset = q('apps-remote-reset');
   if (reset) {
-    reset.hidden = !heldChanged && !allKeys.some(k => k.action !== 'lg');
+    reset.hidden = !heldChanged && !allKeys.some(rkSet);
     q('btn_remote_reset').disabled = !rkWritable;
   }
   if (rk) {
@@ -665,35 +681,55 @@ function renderRemoteKeys(d) {
   const choices = rk ? rk.choices : [];
   choices.forEach(c => { kinds[c.id] = c.kind; });
   const kindOf = id => kinds[id] || 'app';
-  // half: what the tile is called in a number's cell, where the number itself stands beside it.
-  const tile = (k, half) => {
-    if (kindOf(k.id) === 'capture') k = { ...k, opens: choices.find(c => c.id === k.id).title };
-    if (kindOf(k.id) === 'addon') k = { ...k, opens: rkAddonTitle(choices.find(c => c.id === k.id)) };
+  // What a press or a hold does, in words, for the row's label.
+  const says = k => k.action === 'open' && kindOf(k.id) === 'ha' ? t('apps.remoteKeys.toHomeAssistant', 'To Home Assistant')
+    : k.action === 'open' && ['media', 'action', 'guide', 'capture'].includes(kindOf(k.id)) ? k.opens
+    : k.action === 'open' ? t('apps.remoteKeys.opens', 'Opens {app}', { app: k.opens })
+    : k.action === 'nothing' ? t('apps.remoteKeys.doesNothing', 'Does nothing') : t('apps.remoteKeys.lg', 'Default');
+  const named = k => {
+    if (kindOf(k.id) === 'capture') return { ...k, opens: choices.find(c => c.id === k.id).title };
+    if (kindOf(k.id) === 'addon') return { ...k, opens: rkAddonTitle(choices.find(c => c.id === k.id)) };
+    return k;
+  };
+  const row = (id, when, label, k, does) => `<button type="button" class="rk-key rk-row${k.action !== 'lg' ? ' rk-changed' : ''}" data-key="${esc(id)}"
+        aria-expanded="false" aria-label="${esc(label)}" ${rkWritable ? '' : 'disabled'} onclick="toggleRemoteKey(this)">
+      <span class="rk-when">${esc(when)}</span><span class="rk-does">${does}</span></button>`;
+  const pressRow = k => {
+    k = named(k);
+    return row(k.key, t('apps.remoteKeys.press', 'Press'), rkPressLabel(rkTitle(k)) + ': ' + says(k), k, rkDoes(k, kindOf));
+  };
+  // A hold of a button's own. Unset, LG's own hold stays while the press is LG's too, and there is none otherwise.
+  const holdRow = (k, unset) => {
+    const h = named({ action: k.hold.id ? 'open' : 'lg', id: k.hold.id, opens: k.hold.opens });
+    const none = unset || rkNoHold(k);
+    return row('held:' + k.key, t('apps.remoteKeys.hold', 'Hold'), rkHoldLabel(rkTitle(k)) + ': ' + (k.hold.id ? says(h) : none), h,
+      k.hold.id ? rkDoes(h, kindOf) : `<span class="rk-lg">${esc(none)}</span>`);
+  };
+  // webOS 11 has the ? button's hold as a key of its own: one box for both.
+  const question = allKeys.find(k => k.key === 'multikey'), questionHeld = allKeys.find(k => k.key === 'multikeyhold');
+  const box = k => {
+    if (k === questionHeld && question) return '';
     const dot = RK_COLOURS[k.key] ? `<i class="rk-dot" style="background:${RK_COLOURS[k.key]}"></i>` : '';
-    const label = k.action === 'open' && kindOf(k.id) === 'ha' ? t('apps.remoteKeys.toHomeAssistant', 'To Home Assistant')
-      : k.action === 'open' && ['media', 'action', 'guide', 'capture'].includes(kindOf(k.id)) ? k.opens
-      : k.action === 'open' ? t('apps.remoteKeys.opens', 'Opens {app}', { app: k.opens })
-      : k.action === 'nothing' ? t('apps.remoteKeys.doesNothing', 'Does nothing') : t('apps.remoteKeys.lg', 'Default');
-    return `<button type="button" class="rk-key${half ? ' rk-half' : ''}${k.action !== 'lg' ? ' rk-changed' : ''}" data-key="${esc(k.key)}"
-        aria-expanded="false" aria-label="${esc(t('apps.remoteKeys.keyLabel', '{key} key', { key: rkTitle(k) }) + (half ? ', ' + half : '') + ': ' + label)}"
-        ${rkWritable ? '' : 'disabled'} onclick="toggleRemoteKey(this)">
-      <span class="rk-name"${half ? '' : ' translate="no"'}>${dot}${esc(half || rkTitle(k))}</span>
-      <span class="rk-does">${rkDoes(k, kindOf)}</span>
-    </button>`;
+    let rows = k === questionHeld ? '' : pressRow(k);
+    if (k === questionHeld || (k === question && questionHeld)) {
+      const h = named(questionHeld);
+      rows += row(h.key, t('apps.remoteKeys.hold', 'Hold'), rkHoldLabel(rkTitle(question || h)) + ': ' + says(h), h, rkDoes(h, kindOf));
+    } else if (k.hold) rows += holdRow(k);
+    return rkBox(dot + esc(rkTitle(k)), rows);
   };
   // A key only another country's remotes have waits at the end, folded away,
   // unless it has been changed.
-  const away = allKeys.filter(k => k.elsewhere && k.action === 'lg');
+  const away = allKeys.filter(k => k.elsewhere && !rkSet(k));
   // Keys none of the remotes in use has, where the server knows them all (the catalogue); one that is
   // changed stays in sight whatever the remote.
-  const otherRemotes = allKeys.filter(k => k.offRemote && !k.elsewhere && k.action === 'lg' && !isFKey(k) && !k.numberKey);
+  const otherRemotes = allKeys.filter(k => k.offRemote && !k.elsewhere && !rkSet(k) && !isFKey(k) && !k.numberKey);
   const fkeys = RK_FKEYS.map(name => allKeys.find(k => k.key === name)).filter(Boolean);
   const placed = new Set(away.concat(otherRemotes, fkeys).map(k => k.key));
   const groups = RK_GROUPS.map(g => {
     if (g.id === 'number') {
       const numbers = allKeys.filter(k => g.keys.indexOf(k.key) !== -1);
       numbers.forEach(k => placed.add(k.key));
-      return rkNumberPad(numbers, qa, rk && rk.remotes, tile);
+      return rkNumberPad(numbers, qa, rk && rk.remotes, pressRow, holdRow);
     }
     // In the group's own order, as the remote has them.
     const inGroup = g.keys ? g.keys.map(name => allKeys.find(k => k.key === name)).filter(Boolean) : allKeys;
@@ -701,11 +737,11 @@ function renderRemoteKeys(d) {
     keys.forEach(k => placed.add(k.key));
     if (!keys.length) return '';
     return `<div class="rk-grp">${esc(g.title())}</div>
-      <div class="rk-grid">${keys.map(k => tile(k)).join('')}</div>`;
+      <div class="rk-grid">${keys.map(box).join('')}</div>`;
   }).join('');
   const more = away.length ? `<details class="rk-more"${rkMoreOpen ? ' open' : ''} ontoggle="rkMoreOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.elsewhere', 'Buttons on remotes sold elsewhere ({n})', { n: away.length }))}</summary>
-      <div class="rk-grid">${away.map(k => tile(k)).join('')}</div></details>` : '';
+      <div class="rk-grid">${away.map(box).join('')}</div></details>` : '';
   // The settings of the Brightness keys, in a section of their own that shows once a key is set to one.
   let stepRow = '';
   if (allKeys.some(k => k.id === 'action:brightnessUp' || k.id === 'action:brightnessDown')) {
@@ -738,16 +774,19 @@ function renderRemoteKeys(d) {
   const folded = rk && rk.remotes && rk.remotes.mode === 'auto';
   const other = otherRemotes.length && !folded ? `<details class="rk-more"${rkOtherOpen ? ' open' : ''} ontoggle="rkOtherOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.otherRemotes', 'Buttons on other remotes ({n})', { n: otherRemotes.length }))}</summary>
-      <div class="rk-grid">${otherRemotes.map(k => tile(k)).join('')}</div></details>` : '';
+      <div class="rk-grid">${otherRemotes.map(box).join('')}</div></details>` : '';
   // A USB keyboard's F-keys, offered where the TV's key filters can take them (webOS 4 to 10).
   // Folded unless one is set; opened or closed by hand, it stays so.
-  const fChanged = fkeys.filter(k => k.action !== 'lg').length;
+  const fChanged = fkeys.filter(rkSet).length;
   const fOpen = rkFKeysOpen === null ? fChanged > 0 : rkFKeysOpen;
   const keyboard = fkeys.length ? `<details class="rk-more" id="apps-rk-fkeys"${fOpen ? ' open' : ''} ontoggle="rkFKeysOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.fkeys', 'Keyboard keys (F1 to F12)'))}</summary>
       <p class="sub">${esc(t('apps.remoteKeys.fkeysDesc', 'Remap F1 to F12 on a USB keyboard plugged into the TV. Hold Fn if your top row defaults to media keys.'))}</p>
-      <div class="rk-grid">${fkeys.map(k => tile(k)).join('')}</div></details>` : '';
-  list.innerHTML = groups + more + other + keyboard + brightness;
+      <div class="rk-grid">${fkeys.map(box).join('')}</div></details>` : '';
+  // webOS 11 tells a hold apart on these alone.
+  const holdNote = rk && rk.native && qa && questionHeld
+    ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.holdSome', 'On this TV, only the number keys and the ? button can be set to do something when held.'))}</p>` : '';
+  list.innerHTML = holdNote + groups + more + other + keyboard + brightness;
   rkDirty = false;
   if (rkOpen) {
     const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
@@ -767,21 +806,23 @@ function toggleRemoteKey(tile) {
   tile = list.querySelector(`.rk-key[data-key="${CSS.escape(tileKey)}"]`);
   if (!tile) return;
   const held = /^hold:(\d)$/.exec(tileKey);
+  const own = /^held:(\w+)$/.exec(tileKey);
   const from = held ? qaData : rkData;
-  const k = from && from.keys.find(x => held ? x.key === Number(held[1]) : x.key === tileKey);
+  const k = from && from.keys.find(x => held ? x.key === Number(held[1]) : x.key === (own ? own[1] : tileKey));
   if (!k) return;
   rkOpen = tileKey;
   tile.classList.add('rk-open');
   tile.setAttribute('aria-expanded', 'true');
-  // A number's press and hold share a cell of the grid.
-  const cell = tile.closest('.rk-num') || tile;
+  // A button's press and hold share a cell of the grid.
+  const cell = tile.closest('.rk-box') || tile;
   const grid = cell.parentElement;
   const tiles = Array.from(grid.children);
   const cols = rkColumns(grid);
   rkCols = cols;
   const i = tiles.indexOf(cell);
   const after = tiles[Math.min(tiles.length - 1, (Math.floor(i / cols) + 1) * cols - 1)];
-  const label = held ? rkHoldLabel(k.key) : t('apps.remoteKeys.keyLabel', '{key} key', { key: rkTitle(k) });
+  const label = held ? rkHoldLabel(k.key) : own ? rkHoldLabel(rkTitle(k))
+    : k.key === 'multikeyhold' ? rkTitle(k) : rkPressLabel(rkTitle(k));
   const pick = document.createElement('div');
   pick.className = 'rk-pick';
   pick.setAttribute('role', 'group');
@@ -789,7 +830,7 @@ function toggleRemoteKey(tile) {
   const find = t('apps.remoteKeys.find', 'Search what it can do');
   pick.innerHTML = `<div class="rk-pick-head"><span translate="no">${esc(label)}</span>
       <button type="button" class="rk-close" onclick="closeRemoteKeyPicker(true)">${esc(t('apps.remoteKeys.close', 'Close'))}</button></div>
-    ${held ? rkHoldChoices(k) : rkPressChoices(k)}
+    ${held ? rkHoldChoices(k) : rkKeyChoices(k, !!own)}
     <div class="sub rk-no-match" role="status" hidden>${esc(t('home.tv.nothing', 'Nothing matches.'))}</div>`;
   if (pick.querySelector('.rk-sec')) {
     pick.querySelector('.rk-pick-head').insertAdjacentHTML('afterend', `<input type="search" class="apps-filter-in rk-find" placeholder="${esc(find)}" aria-label="${esc(find)}"
@@ -846,9 +887,15 @@ function rkHoldChoices(k) {
     ${rkSection(t('apps.remoteKeys.apps', 'Apps'), grid(apps, 'app'))}`;
 }
 
-// What pressing a key can do.
-function rkPressChoices(k) {
-  const cur = k.action === 'open' ? k.id : k.action;
+// A hold not set: LG's own, or none once the press is changed.
+function rkNoHold(k) {
+  return k.action === 'lg' ? t('apps.remoteKeys.lg', 'Default') : t('apps.quickAccess.reset', 'None');
+}
+
+// What pressing a key can do or, with held, what holding it can.
+function rkKeyChoices(k, held) {
+  const all = rkData.choices.filter(c => !held || !c.pressOnly);
+  const cur = held ? k.hold.id || 'lg' : k.action === 'open' ? k.id : k.action;
   const opt = (value, html, extra) => `<button type="button" class="rk-opt${value === cur ? ' on' : ''}${extra || ''}"
       data-value="${esc(value)}" aria-pressed="${value === cur}" onclick="chooseRemoteKey(this)">${html}</button>`;
   const grid = (list, kind) => list.length
@@ -856,30 +903,33 @@ function rkPressChoices(k) {
   // webOS 11's Input key opens an app, an input or Glasshouse's input bar, by an id of limited length.
   const nativeInput = k.nativeInput === true;
   const fits = c => !nativeInput || c.id.length <= k.maxIdLength;
-  const media = rkData.choices.filter(c => c.kind === 'media');
-  const inputs = rkData.choices.filter(c => c.kind === 'input' && fits(c));
+  const media = all.filter(c => c.kind === 'media');
+  const inputs = all.filter(c => c.kind === 'input' && fits(c));
   const offered = c => c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
-  const ghs = rkGlasshouseFirst(rkData.choices.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
-  const apps = rkData.choices.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
+  const ghs = rkGlasshouseFirst(all.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
+  const apps = all.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
   // Installed add-ons, and each way one can be opened: an action (with a label) not on webOS 11's keys that open an app alone.
-  const addons = rkData.choices.filter(c => c.kind === 'addon' && !(k.noAddonActions && c.label) && (!nativeInput || c.app.length <= k.maxIdLength));
+  const addons = all.filter(c => c.kind === 'addon' && !(k.noAddonActions && c.label) && (!nativeInput || c.app.length <= k.maxIdLength));
   // webOS 11's Input key, and the AI, Alexa and Home Hub buttons: Glasshouse's input bar among their choices.
-  const barChoice = nativeInput || k.inputBar ? rkData.choices.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
-  const captures = k.noCapture ? [] : rkData.choices.filter(c => c.kind === 'capture');
+  const barChoice = nativeInput || k.inputBar ? all.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
+  const captures = k.noCapture ? [] : all.filter(c => c.kind === 'capture');
   const capture = captures.find(c => c.id === cur);
   const captureParts = capture ? capture.id.split(':') : ['capture', 'DISPLAY', '1920x1080'];
   // LG's input switcher and Screen off, beside As LG has it and Nothing.
-  const switchers = nativeInput ? '' : rkData.choices.filter(c => c.kind === 'switcher')
+  const switchers = nativeInput ? '' : all.filter(c => c.kind === 'switcher')
     .map(c => opt(c.id, `${rkChoiceIcon(c.id, 'switcher', '')}<span>${esc(t('apps.remoteKeys.inputSwitcher', 'Input switcher'))}</span>`)).join('') +
     // On webOS 11, Screen off only on the keys whose presses the TV logs.
-    (k.noScreenOff ? '' : rkData.choices.filter(c => c.kind === 'action' && !rkIsGlasshouse(c)).map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('')) +
+    (k.noScreenOff ? '' : all.filter(c => c.kind === 'action' && !rkIsGlasshouse(c)).map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('')) +
     // webOS 11: the Guide key, where Glasshouse can change LG's key handler for it.
     // Only on a key whose presses Home Assistant receives.
-    (k.homeAssistant ? rkData.choices.filter(c => c.kind === 'ha').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'ha', c.title)}<span>${esc(c.title)}</span>`)).join('') : '');
+    (k.homeAssistant ? all.filter(c => c.kind === 'ha').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'ha', c.title)}<span>${esc(c.title)}</span>`)).join('') : '');
   // A key set to something no longer offered (an app since removed) still shows it.
-  const gone = k.action === 'open' && !rkData.choices.some(c => c.id === k.id)
-    ? opt(k.id, `${rkChoiceIcon(k.id, qaChoiceKind(k.id, rkData.choices), k.opens)}${rkOptLabel(k.opens)}`) : '';
-  return `${k.blocksApp ? `<div class="pv-note">${esc(t('apps.remoteKeys.blocksAlexa', 'Setting this key stops Alexa from opening until it is set back to Default. Amazon still shows that Alexa is loading for a few seconds.'))}</div>` : ''}
+  const now = held ? k.hold : k;
+  const gone = (held ? now.id : k.action === 'open') && !all.some(c => c.id === now.id)
+    ? opt(now.id, `${rkChoiceIcon(now.id, qaChoiceKind(now.id, all), now.opens)}${rkOptLabel(now.opens)}`) : '';
+  const notes = held
+    ? `<div class="pv-note">${esc(t('apps.remoteKeys.holdDelay', 'With a hold set, a short press acts when you let go, so it can feel slightly slower. Other buttons aren\u2019t affected.'))}</div>`
+    : `${k.blocksApp ? `<div class="pv-note">${esc(t('apps.remoteKeys.blocksAlexa', 'Setting this key stops Alexa from opening until it is set back to Default. Amazon still shows that Alexa is loading for a few seconds.'))}</div>` : ''}
     ${k.observedColor ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedColor', 'Glasshouse must be running for this shortcut. The key may still perform its original action in the current app.'))}</div>` : ''}
     ${k.replacesVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.replacesVoice', 'Set to anything else, this button no longer starts voice control. Default brings it back.'))}</div>` : ''}
     ${k.homeGuide ? `<div class="pv-note">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}
@@ -890,8 +940,9 @@ function rkPressChoices(k) {
     ${k.channelNative ? `<div class="pv-note">${esc(t('apps.remoteKeys.channelNative', 'On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel.'))}</div>` : ''}
     ${k.observedChannel ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedChannel', 'Glasshouse must be running for this shortcut. The key may still change the channel.'))}</div>` : ''}
     ${k.numberKey ? `<div class="pv-note">${esc(t('apps.remoteKeys.numberKey', 'Set to anything else, this key no longer types its number, in Live TV or a PIN, and holding it no longer opens what Quick Access sets for it. Default brings both back.'))}</div>` : ''}
-    ${k.turnsOffVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.turnsOffVoice', 'Setting this key switches off LG\'s voice assistant, so voice search, the AI assistant and the microphone stop working until it is set back to Default.'))}</div>` : ''}
-    <div class="rk-opts">${opt('lg', esc(t('apps.remoteKeys.lg', 'Default')))}${k.noNothing ? '' : opt('nothing', `<span aria-hidden="true">⦸</span> ${esc(t('apps.remoteKeys.nothing', 'Nothing'))}`)}${switchers}${barChoice}${gone}</div>
+    ${k.turnsOffVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.turnsOffVoice', 'Setting this key switches off LG\'s voice assistant, so voice search, the AI assistant and the microphone stop working until it is set back to Default.'))}</div>` : ''}`;
+  return `${notes}
+    <div class="rk-opts">${opt('lg', esc(held ? rkNoHold(k) : t('apps.remoteKeys.lg', 'Default')))}${held || k.noNothing ? '' : opt('nothing', `<span aria-hidden="true">⦸</span> ${esc(t('apps.remoteKeys.nothing', 'Nothing'))}`)}${switchers}${barChoice}${gone}</div>
     ${rkSection(t('apps.remoteKeys.inputs', 'Inputs'), grid(inputs, 'input'))}
     ${rkSection('Glasshouse', grid(ghs))}
     ${rkSection(t('apps.remoteKeys.apps', 'Apps'), grid(apps, 'app'))}
@@ -967,7 +1018,9 @@ async function chooseRemoteKey(btn) {
   if (!key) return;
   const v = btn.dataset.value;
   const held = /^hold:(\d)$/.exec(key);
+  const own = /^held:(\w+)$/.exec(key);
   const body = held ? (v === QA_LG ? { key: Number(held[1]), lg: true } : { key: Number(held[1]), id: v })
+    : own ? (v === 'lg' ? { key: own[1], action: v, hold: true } : { key: own[1], action: 'open', id: v, hold: true })
     : v === 'lg' || v === 'nothing' ? { key, action: v } : { key, action: 'open', id: v };
   document.querySelectorAll('#apps-rk-list .rk-pick .rk-opt').forEach(b => { b.disabled = true; });
   btn.classList.add('busy');
@@ -1106,7 +1159,7 @@ window.addEventListener('resize', () => {
   const tile = list && list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
   const pick = list && list.querySelector('.rk-pick');
   if (!tile || !pick) return;
-  if (rkColumns((tile.closest('.rk-num') || tile).parentElement) === rkCols) return rkAimArrow(tile, pick);
+  if (rkColumns((tile.closest('.rk-box') || tile).parentElement) === rkCols) return rkAimArrow(tile, pick);
   const key = rkOpen;
   closeRemoteKeyPicker(false);
   toggleRemoteKey(list.querySelector(`.rk-key[data-key="${CSS.escape(key)}"]`));

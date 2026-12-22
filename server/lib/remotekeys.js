@@ -3581,7 +3581,12 @@ function describeKeys(keys, inChain, cb, snapshot, native) {
           ok: true, supported: true, keys: out, brightnessStep: brightnessStep(), brightnessBarStyle: brightnessBarStyle(),
           // Where the JavaScript filter runs and the bar's app can be put on the TV, which the level bar needs.
           brightnessBar: !native && barAvailable(),
-          choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), addons, appChoices(apps)),
+          choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), addons, appChoices(apps)).map(function (c) {
+            // One a hold cannot be set to.
+            if (!native && usesHold(c.id)) c.pressOnly = true;
+            return c;
+          }),
+          native: !!native,
           inChain: inChain,
           remotes: {
             mode: choice.mode,

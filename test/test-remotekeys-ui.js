@@ -26,7 +26,7 @@ context.appsData = { writable: true, remoteKeys: {
 } };
 context.renderRemoteKeys(context.appsData);
 var html = node('apps-rk-list').innerHTML;
-assert.ok(html.indexOf('aria-label="Netflix key: Captura &lt;pantalla&gt; · 1920×1080"') >= 0);
+assert.ok(html.indexOf('aria-label="Netflix key, Press: Captura &lt;pantalla&gt; · 1920×1080"') >= 0);
 assert.ok(html.indexOf('<span class="rk-does">Captura &lt;pantalla&gt; · 1920×1080</span>') >= 0);
 assert.ok(html.indexOf('Screenshot · Full screen') < 0);
 assert.strictEqual(key.opens, 'Screenshot · Full screen · 1920×1080', 'rendering leaves the API response intact');

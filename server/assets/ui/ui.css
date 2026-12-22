@@ -2453,27 +2453,30 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .home-sound-own[hidden]{display:none}
 .home-sound-ctl{display:flex;align-items:center;gap:8px}
 .home-sound-play{min-width:0;padding-left:14px;padding-right:14px}
-/* The number pad: each number with its press and its hold, three across as on
-   the remote, and a list where three would not fit. */
-.rk-pad-desc{margin:0 0 12px;max-width:72ch}
-.rk-grid.rk-pad{grid-template-columns:repeat(3,minmax(0,1fr))}
-.rk-num{display:flex;align-items:stretch;gap:6px;min-width:0;padding:8px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02)}
-.rk-num[data-num="0"]{grid-column:2}
-.rk-digit{flex:0 0 24px;display:grid;place-items:center;font:300 24px/1 'Outfit','Onest',sans-serif;color:var(--w100);font-variant-numeric:tabular-nums}
-.rk-key.rk-half{flex:1 1 0;min-width:0;min-height:56px;padding:7px 8px;gap:4px;border-color:transparent;border-radius:var(--r-sm);background:rgba(var(--fg),.04)}
-.rk-key.rk-half:hover:not(:disabled){border-color:var(--w40)}
-.rk-key.rk-half.rk-changed{border-color:var(--w60)}
-.rk-key.rk-half.rk-open{border-color:var(--w100)}
-.rk-half .rk-name{font-size:14px;letter-spacing:0;text-transform:none}
-.rk-half .rk-does{gap:6px;font-size:14px;overflow-wrap:anywhere}
-.rk-half .rk-ico{width:20px;height:20px}
-.rk-half .rk-ico-svg{padding:3px}
-.rk-key.rk-half:disabled{opacity:1}
+/* A remote button: its name, and a row each for its press and its hold. */
+.rk-box{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid var(--w12);border-radius:var(--r-md)}
+.rk-box>.rk-name{min-height:20px;padding:0 4px 2px;color:var(--w80);overflow-wrap:anywhere}
+.rk-key.rk-row{flex-direction:row;align-items:center;gap:10px;width:100%;min-width:0;min-height:44px;padding:6px 10px;
+  border-color:transparent;border-radius:var(--r-sm);background:rgba(var(--fg),.04)}
+.rk-key.rk-row:hover:not(:disabled){border-color:var(--w40)}
+.rk-key.rk-row.rk-changed{border-color:var(--w60)}
+.rk-key.rk-row.rk-open{border-color:var(--w100)}
+.rk-key.rk-row:disabled{opacity:1}
+.rk-when{flex:0 0 auto;min-width:42px;font:500 14px/1.25 'Manrope';color:var(--w70)}
+.rk-row .rk-does{flex:1 1 0;gap:8px;font-size:14px}
+.rk-row .rk-ico{width:20px;height:20px}
+.rk-row .rk-ico-svg{padding:3px}
 .rk-key.rk-fixed{background:transparent}
 .rk-key.rk-fixed:hover{border-color:transparent}
-@media (max-width:1240px){
-  .rk-grid.rk-pad{grid-template-columns:minmax(0,1fr);gap:8px}
-  .rk-num[data-num="0"]{grid-column:auto}
+/* The numbers, three across as on the remote, and a list where three would not fit. */
+.rk-pad-desc{margin:0 0 12px;max-width:72ch}
+.rk-grid.rk-pad{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rk-box[data-num="0"]{grid-column:2}
+@media (max-width:1240px){.rk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:820px){.rk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  .rk-grid,.rk-grid.rk-pad{grid-template-columns:minmax(0,1fr)}
+  .rk-box[data-num="0"]{grid-column:auto}
 }
 #apps-remote-options{margin-top:26px}
 .rk-find{width:100%;max-width:420px;margin-top:14px}

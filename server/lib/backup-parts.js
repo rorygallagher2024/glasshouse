@@ -311,6 +311,34 @@ var PARTS = [
     }
   },
   {
+    // { key: what holding it does, null for none of its own }, after the presses, as some of those rule a hold out.
+    id: 'remoteHolds',
+    valid: function (v) {
+      return isObject(v) && Object.keys(v).every(function (k) {
+        return v[k] === null || (typeof v[k] === 'string' && !!v[k] && v[k].length <= 200);
+      });
+    },
+    read: function (cb) {
+      remoteKeys.getRemoteKeys(function (r) {
+        var out = {}, any = false;
+        ((r && r.supported && r.keys) || []).forEach(function (k) { if (k.hold) { out[k.key] = k.hold.id || null; any = true; } });
+        cb(any ? out : undefined);
+      });
+    },
+    write: function (v, cb, current) {
+      var keys = Object.keys(v).filter(function (k) { return v[k] !== (current[k] || null); });
+      var failed = [];
+      (function next(i) {
+        if (i >= keys.length) return cb({ ok: !failed.length, error: failed.length ? failed.join(', ') : undefined });
+        var to = v[keys[i]];
+        remoteKeys.setRemoteKey(keys[i], to ? 'open' : 'lg', to || '', function (r) {
+          if (!r || !r.ok) failed.push(keys[i]);
+          next(i + 1);
+        }, true);
+      })(0);
+    }
+  },
+  {
     // How many points one press of a Brightness key moves the picture, kept with the remote keys.
     id: 'brightnessStep',
     valid: function (v) { return typeof v === 'number' && v % 1 === 0 && v >= 1 && v <= 50; },
