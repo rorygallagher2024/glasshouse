@@ -1,6 +1,6 @@
 # Settings panel
 
-The **Settings panel** tab, `/?tab=settingspanel`, chooses what the remote's Settings key opens: LG's quick settings, or **Glasshouse Settings**, a panel over the picture with the controls you choose. It was part of the [System](advanced.md) tab before.
+The **Settings panel** tab, `/?tab=settingspanel`, chooses what the remote's Settings key opens: LG's quick settings, or **Glasshouse Settings**, a panel over the picture with the controls you choose.
 
 ![The Settings panel tab: what the Settings key opens, and the controls in the panel with buttons to move and remove each](../screenshots/settings-panel.png)
 

@@ -1052,7 +1052,7 @@ function setSpeakerVolumeBar(on, cb) {
 }
 
 /*
- * The TV's own volume look, from the Remote tab: 'lg', 'dial' or 'slim'.
+ * The TV's own volume look, from the Audio tab: 'lg', 'dial' or 'slim'.
  * A look of Glasshouse's puts the filter in the chain, even with no key set.
  * cb({ ok, error }).
  */
@@ -3127,6 +3127,31 @@ function getRemoteKeys(cb, snapshot) {
   });
 }
 
+/*
+ * How the volume shows on the TV, for the Audio tab. cb({ ok, ... }): the looks
+ * need this TV's kind of key filter, and dimming while muted needs none.
+ */
+function getVolumeSettings(cb) {
+  if (!lunaFn) return cb({ ok: true, muteDim: muteDimOn() });
+  offeredKeys(function (keys, kind) {
+    var native = kind === 'native';
+    cb({
+      ok: true,
+      // The receiver's volume as the volume bar: offered where the same bar can draw it.
+      speakerVolumeBar: readStoredSpeakerBar(),
+      speakerBarOffered: !!keys && (native ? speakerOverlayOffered() : barAvailable() && cecLogFn()),
+      // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
+      speakerBarOverlay: native && speakerOverlayOffered(),
+      // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
+      volumeStyle: volumeStyle(),
+      volumeHdrDim: readStoredVolume().hdrDim,
+      volumeStyleOffered: !!keys && !native && volumeStyleOffered(),
+      // Set through /api/control.
+      muteDim: muteDimOn()
+    });
+  });
+}
+
 // webOS 11 has no configurable native action for the color keys. Observe the
 // physical press without taking the key away from LG or the foreground app.
 function followColorButtons(map) {
@@ -3305,17 +3330,6 @@ function describeKeys(keys, inChain, cb, snapshot, native) {
           ok: true, supported: true, keys: out, brightnessStep: brightnessStep(), brightnessBarStyle: brightnessBarStyle(),
           // Where the JavaScript filter runs and the bar's app can be put on the TV, which the level bar needs.
           brightnessBar: !native && barAvailable(),
-          // The receiver's volume as the volume bar: offered where the same bar can draw it.
-          speakerVolumeBar: readStoredSpeakerBar(),
-          speakerBarOffered: native ? speakerOverlayOffered() : barAvailable() && cecLogFn(),
-          // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
-          speakerBarOverlay: native && speakerOverlayOffered(),
-          // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
-          volumeStyle: volumeStyle(),
-          volumeHdrDim: readStoredVolume().hdrDim,
-          volumeStyleOffered: !native && volumeStyleOffered(),
-          // Set through /api/control, and shown on the Remote tab beside the volume's look.
-          muteDim: muteDimOn(),
           choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), native ? [] : addons, appChoices(apps)),
           inChain: inChain,
           remotes: {
@@ -3460,6 +3474,23 @@ function setOfferedKey(def, action, id, kind, cb) {
       }
       store();
     });
+  });
+}
+
+// Every key back as LG has it, in one save; what else is kept with them (the
+// brightness step, the volume's look, the Home button) stays. cb({ ok, error }).
+function resetKeys(cb) {
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  var map = readMap();
+  var opened = Object.keys(map).map(function (k) { return map[k]; });
+  save({}, function (r) {
+    if (r && r.ok) {
+      dropBarIfUnused(opened.some(needsBarApp));
+      dropHomeBarIfUnused(opened.indexOf(HOME_BAR) !== -1);
+      dropHaBarIfUnused(opened.indexOf(HA_BAR) !== -1);
+      dropSettingsBarIfUnused(opened.indexOf(SETTINGS_BAR) !== -1);
+    }
+    cb(r);
   });
 }
 
@@ -3902,6 +3933,8 @@ module.exports = {
   handleChannelButton: handleChannelButton,
   isSupported: isSupported,
   setRemoteKey: setRemoteKey,
+  resetKeys: resetKeys,
+  getVolumeSettings: getVolumeSettings,
   setHome: setHome,
   setBrightnessStep: setBrightnessStep,
   setHomeAdjust: setHomeAdjust,

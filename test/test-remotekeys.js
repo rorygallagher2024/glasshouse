@@ -1641,7 +1641,7 @@ step(function (next) {
       assert.ok(ours(), 'the filter goes in with no key set');
       assert.strictEqual(tv.keys.speakerBar, true, 'and is told');
       assert.strictEqual(rk.speakerBarOn(), true);
-      rk.getRemoteKeys(guard(function (r) {
+      rk.getVolumeSettings(guard(function (r) {
         assert.strictEqual(r.speakerVolumeBar, true);
         assert.strictEqual(r.speakerBarOffered, true);
         rk.setSpeakerVolume(25, guard(function (w) {
@@ -1668,6 +1668,37 @@ step(function (next) {
   }));
 });
 
+// Every key back at once: one save, the filter told, the apps only a key opened removed, and what else is kept left alone.
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  try { fs.unlinkSync(MAP); } catch (e) {}
+  rk.setRemoteKey('red', 'open', 'netflix', guard(function (red) {
+    assert.ok(red.ok, red.error);
+    rk.setRemoteKey('input', 'open', 'com.tvweb.inputbar', guard(function (input) {
+      assert.ok(input.ok, input.error);
+      rk.setBrightnessStep(20, guard(function (stepSet) {
+        assert.ok(stepSet.ok, stepSet.error);
+        bar.calls.length = 0;
+        rk.resetKeys(guard(function (r) {
+          assert.ok(r.ok, r.error);
+          assert.strictEqual(rk.hasCustomKeys(), false);
+          assert.strictEqual(tv.keys.red, undefined, 'the filter is told');
+          assert.deepEqual(bar.calls, ['remove'], 'the input bar\'s app goes with its key');
+          rk.getRemoteKeys(guard(function (now) {
+            assert.ok(now.keys.every(function (k) { return k.action === 'lg'; }));
+            assert.strictEqual(now.brightnessStep, 20, 'the brightness step is kept');
+            rk.setBrightnessStep(10, guard(function () {
+              console.log('  \u2713 every key goes back as LG has it at once, and the brightness step is kept');
+              next();
+            }));
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
 // Without LG's CEC log (webOS 4 on a B8, webOS 5 on a CX) there is no sound system level to show:
 // the setting is not offered, cannot be switched on, and one stored as on does nothing.
 step(function (next) {
@@ -1683,7 +1714,7 @@ step(function (next) {
     assert.ok(on.ok, on.error);
     log = false;
     assert.strictEqual(rk.speakerBarOn(), false, 'stored as on, it does nothing without the log');
-    rk.getRemoteKeys(guard(function (r) {
+    rk.getVolumeSettings(guard(function (r) {
       assert.strictEqual(r.speakerBarOffered, false, 'not offered');
       rk.setSpeakerVolumeBar(true, guard(function (refused) {
         assert.strictEqual(refused.ok, false, 'nor switched on');
@@ -1718,7 +1749,7 @@ step(function (next) {
   try { fs.unlinkSync(MAP); } catch (e) {}
   init();
   var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
-  rk.getRemoteKeys(guard(function (none) {
+  rk.getVolumeSettings(guard(function (none) {
     assert.strictEqual(none.volumeStyleOffered, false, 'not offered without LG\'s volume view (a B8, webOS 11)');
     assert.strictEqual(none.volumeStyle, 'lg');
     rk.setVolumeStyle('dial', guard(function (refused) {
@@ -1737,7 +1768,7 @@ step(function (next) {
           picture = { hdr_mode: 'hdr10' };
           setTimeout(function () {
             assert.strictEqual(tv.hdr, true, 'and writes it as HDR starts');
-            rk.getRemoteKeys(guard(function (r) {
+            rk.getVolumeSettings(guard(function (r) {
               assert.strictEqual(r.volumeStyleOffered, true);
               assert.strictEqual(r.volumeStyle, 'dial');
               assert.strictEqual(r.volumeHdrDim, true);

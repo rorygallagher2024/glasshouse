@@ -199,7 +199,6 @@ function setSettingsBarCard(btn, kind, title, sub, active, disabled) {
 // it. null until the TV has said.
 function showSettingsPanelTab(has) {
   q('tab-btn-settingspanel').hidden = !has;
-  q('adv-settingsbar').hidden = !has;
   if (has === false && activeTab === 'settingspanel') showTab('control');
 }
 

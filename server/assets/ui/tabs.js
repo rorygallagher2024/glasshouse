@@ -125,7 +125,7 @@ function showTab(name) {
   if (name === 'home') loadHome();
   if (name === 'iptv') loadIptvTab();
   if (name === 'control') { loadControlBluetooth(); loadControlChannels(); }
-  if (name === 'audio') loadAudio();
+  if (name === 'audio') { loadAudio(); loadAudioVolume(); }
   audioPolling(name === 'audio');
   soundbarViewChanged();
   sonosViewChanged();
