@@ -4299,7 +4299,8 @@ async function visitAudioOverride(browser, base, problems) {
   page.on('pageerror', e => problems.push('Web audio: ' + e.message));
   try {
     const state = await page.request.get(base + '/api/audio?with=settings').then(r => r.json());
-    state.live.hdmi = { channels: 6, channelAllocation: 11, sampleRate: null };
+    // Reported, and still not listed.
+  state.live.hdmi = { channels: 6, channelAllocation: 11, sampleRate: null };
     state.override = Object.assign({}, state.override, { available: true, verified: true, installed: true,
       enabled: false, running: true, canDisable: true, offered: true });
     const writes = [];
@@ -4910,8 +4911,8 @@ async function visitTvAudio(browser, base, problems) {
   try {
     await open();
     if (await selected() !== 'Sound output') problems.push('TV audio: did not open on the Sound settings');
-    if (!await page.locator('#rows .row').filter({ hasText: 'HDMI channel information' }).filter({ hasText: '6 channels' }).count())
-      problems.push('TV audio: source channel metadata missing');
+    if (await page.locator('#rows .row').filter({ hasText: /HDMI channel information|Return channel|TV playback/ }).count())
+      problems.push('TV audio: lists readings, which only the web dashboard does');
     if (await forwarding().count() || await page.locator('#rows .row').filter({ hasText: 'DTS forwarding' }).count())
       problems.push('TV audio: a TV with no forwarding helper shows the override');
     // Installed but not verified: shown, and refused.

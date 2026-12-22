@@ -2119,17 +2119,9 @@
     "text": "Ovaj TV ne prijavljuje",
     "from": "Not reported by this TV"
   },
-  "audio.linkUnknown": {
-    "text": "Veza nepoznata",
-    "from": "Link unknown"
-  },
   "audio.loading": {
     "text": "Očitavanje zvučnih mogućnosti…",
     "from": "Reading audio capabilities…"
-  },
-  "audio.ms": {
-    "text": "{ms} ms",
-    "from": "{ms} ms"
   },
   "audio.nativeHdActive": {
     "text": "DTS-HD prosleđivanje je aktivno. Kompletni DTS-HD MA ili DTS:X okviri se šalju preko eARC-a. Proverite dolazni format na risiveru da biste potvrdili prijem.",
@@ -2342,10 +2334,6 @@
   "audio.tvDelay": {
     "text": "Kašnjenje zvuka TV-a: {ms} ms",
     "from": "TV audio delay: {ms} ms"
-  },
-  "audio.tvDelayLabel": {
-    "text": "Kašnjenje zvuka TV-a",
-    "from": "TV audio delay"
   },
   "audio.unavailable": {
     "text": "Nedostupno",
@@ -18753,10 +18741,6 @@
     "text": "Pritisnite OK ponovo da omogućite eksperimentalno prosleđivanje DTS zvuka",
     "from": "Press OK again to enable experimental DTS forwarding"
   },
-  "tv.audio.decoderUnknown": {
-    "text": "Registracija DTS dekodera je nepoznata.",
-    "from": "DTS decoder registration is unknown."
-  },
   "tv.audio.disable": {
     "text": "Pritisnite OK da onemogućite izmenu",
     "from": "Press OK to disable the override"
@@ -18769,41 +18753,9 @@
     "text": "Eksperimentalno",
     "from": "Experimental"
   },
-  "tv.audio.formatHint": {
-    "text": "Glavna vrednost je ono što TV oglašava HDMI izvoru; red ispod je ono što ARC/eARC risiver prijavljuje. Nepoznato ostaje nepoznato. DTS:X se ne utvrđuje na osnovu stavke DTS-HD.",
-    "from": "The main value is what the TV advertises to an HDMI source; the line below is what the ARC/eARC receiver reports. Unknown stays unknown. DTS:X is not established by a DTS-HD entry."
-  },
   "tv.audio.forwarding": {
     "text": "Prosleđivanje DTS zvuka",
     "from": "DTS forwarding"
-  },
-  "tv.audio.identityHint": {
-    "text": "Podrška za zvuk zavisi od tačnog modela TV-a i firmvera.",
-    "from": "Audio support depends on the exact TV model and firmware."
-  },
-  "tv.audio.inputHint": {
-    "text": "Trenutno očitavanje ulaza TV-a. Reprodukcija iz TV aplikacija i prosleđivanje sa HDMI ulaza koriste različite audio putanje.",
-    "from": "The TV’s current input reading. TV-app playback and HDMI-input forwarding use different audio paths."
-  },
-  "tv.audio.linkHint": {
-    "text": "Uspostavljena veza je odvojena od podešavanja za eARC. Standardni DTS može da koristi ARC; DTS-HD zahteva eARC. Deklaracije mogućnosti risivera ne dokazuju prijem.",
-    "from": "The negotiated link is separate from the eARC setting. Standard DTS can use ARC; DTS-HD needs eARC. Receiver capability declarations do not prove reception."
-  },
-  "tv.audio.outputFormat": {
-    "text": "Izlazni format",
-    "from": "Output format"
-  },
-  "tv.audio.outputHint": {
-    "text": "Izlazni kodek koji audio drajver trenutno prijavljuje. Prikaz dolaznog signala na samom risiveru potvrđuje šta stiže.",
-    "from": "The output codec the audio driver reports now. The receiver’s own incoming-signal display confirms what arrives."
-  },
-  "tv.audio.playback": {
-    "text": "TV reprodukcija",
-    "from": "TV playback"
-  },
-  "tv.audio.playbackHint": {
-    "text": "LG-jeva deklaracija medijskih resursa za reprodukciju u TV aplikacijama. Navedeni dekoder ili broj kanala ne dokazuje direktno prosleđivanje (bitstream pass-through).",
-    "from": "LG’s media-resource declaration for TV-app playback. A listed decoder or channel count does not establish bitstream pass-through."
   },
   "tv.audio.readFailed": {
     "text": "Očitavanja zvuka nisu dostupna",
@@ -18813,17 +18765,9 @@
     "text": "Kontrole TV-a su onemogućene u konfiguraciji servera.",
     "from": "TV controls are disabled in the server configuration."
   },
-  "tv.audio.receiverFormat": {
-    "text": "Risiver: {format}",
-    "from": "Receiver: {format}"
-  },
   "tv.audio.soundTestPress": {
     "text": "Pritisnite OK da otvorite LG-jev test zvučnika",
     "from": "Press OK to open LG’s speaker test"
-  },
-  "tv.audio.tvDelayHint": {
-    "text": "Kašnjenje koje TV dodaje sopstvenom zvuku, uključujući AV sinhronizaciju. Obrada slike i sopstveno kašnjenje risivera nisu deo toga.",
-    "from": "The delay the TV adds to its own sound, AV sync included. The picture’s processing and a receiver’s own delay are not part of it."
   },
   "tv.backRow.apps": {
     "text": "‹ Aplikacije",
@@ -20005,10 +19949,6 @@
     "text": "Pritisnite OK da zaključate",
     "from": "Press OK to lock"
   },
-  "tv.svc.notAvailableOnThis": {
-    "text": "Nije dostupno na ovom TV-u",
-    "from": "Not available on this TV"
-  },
   "tv.svc.openEzAdjust": {
     "text": "Otvori EZ Adjust",
     "from": "Open EZ Adjust"
@@ -20132,10 +20072,6 @@
   "tv.tab.screenSaver": {
     "text": "Čuvar ekrana",
     "from": "Screen Saver"
-  },
-  "tv.tab.serviceMenu": {
-    "text": "Servisni meni",
-    "from": "Service Menu"
   },
   "tv.tab.settings": {
     "text": "Podešavanja",
