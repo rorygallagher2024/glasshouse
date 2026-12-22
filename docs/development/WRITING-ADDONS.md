@@ -253,8 +253,11 @@ window is on the screen:
 its name as `message` in its launch parameters, beside any `action`; already
 open, it gets them with a `webOSRelaunch` event. A page that asks as it opens
 can be refused with `permission` (403) until its window is up: ask again a
-few times, a quarter of a second apart. For a message sent without `open`,
-ask every few seconds while the add-on is showing.
+quarter of a second apart, for up to 10 seconds. A transparent overlay must
+also draw something first, such as a "One moment" card: on a C6 (webOS 11.1)
+its window did not count as being on the screen while it was still empty. For
+a message sent without `open`, ask every few seconds while the add-on is
+showing.
 
 Treat a message as text from outside: put it on the page with `textContent`,
 never as HTML. List in the add-on's description what to send it, and say so
