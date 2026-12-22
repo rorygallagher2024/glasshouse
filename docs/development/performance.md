@@ -341,13 +341,27 @@ LG's figure from the same TV and session, also where LG's is quicker.
   and its own scripts take about 0.19 s. The rest is the browser parsing,
   laying out and drawing it.
 
-## Home, Inputs and Settings on the C1
+## Home, Inputs and Settings (B8, C1 and C2)
 
-Measured on 22 December 2026 on an [LG C1](tv-specs/c1.md) (`OLED48C14LB`,
-webOS 6.5.3, firmware `03.53.45`, 4x Cortex-A55, Chromium 79) using `/var/log/messages`
-(`SAM NL_APP_LAUNCH_BEGIN` to `LSM NL_VSC visible:true`, or `lginput2 NL_BUTTON_CLICK`
-to `LSM NL_VSC visible:true` for LG's system UI input picker) and `/proc/<pid>/status`
-(`VmRSS`):
+Measured on 22 December 2026 using `/var/log/messages` (`SAM NL_APP_LAUNCH_BEGIN` to `LSM NL_VSC visible:true`, or `lginput2 NL_BUTTON_CLICK` to `LSM NL_VSC visible:true` for LG's system UI input picker on the C1) and `/proc/<pid>/status` (`VmRSS`), with each Glasshouse bar preloaded and toggled closed cleanly between trials.
+
+### LG B8 (webOS 4.4.3)
+
+[LG B8](tv-specs/b8.md) (`OLED65B8SLC`, webOS 4.4.3, firmware `05.50.70`), 5 warm trials each:
+
+| App | Median | Range | VmRSS |
+| --- | ---: | ---: | ---: |
+| Glasshouse Bar (`com.tvweb.homebar`) | 52 ms | 49 to 73 ms | 33.2 MB |
+| LG Inputs (`com.webos.app.inputmgr`) | 3,107 ms | 2,523 to 3,278 ms | 48.3 MB |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 57 ms | 54 to 60 ms | 31.3 MB |
+| LG Settings (`com.palm.app.settings`) | 1,475 ms | 1,458 to 1,538 ms | 57.5 MB |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 49 ms | 43 to 58 ms | 33.3 MB |
+
+LG's webOS 4 launcher bar is built into `surface-manager-starfish` rather than launched as a separate app, so no `SAM NL_APP_LAUNCH_BEGIN` pair is logged for LG Home.
+
+### LG C1 (webOS 6.5.3)
+
+[LG C1](tv-specs/c1.md) (`OLED48C14LB`, webOS 6.5.3, firmware `03.53.45`, 4x Cortex-A55, Chromium 79):
 
 | App | Trials | Median | Range | VmRSS |
 | --- | ---: | ---: | ---: | ---: |
@@ -357,6 +371,32 @@ to `LSM NL_VSC visible:true` for LG's system UI input picker) and `/proc/<pid>/s
 | Glasshouse Input bar (`com.tvweb.inputbar`) | 5 warm | 294 ms | 256 to 300 ms | 24.3 MB |
 | LG Settings (`com.palm.app.settings`) | 5 warm | 1,710 ms | 1,641 to 1,899 ms | 47.2 MB |
 | Glasshouse Settings (`com.tvweb.settingsbar`) | 7 warm presses | 463 ms | 387 to 570 ms | 26.5 MB |
+
+### LG C2 (webOS 9.2.2)
+
+[LG C2](tv-specs/c2.md) (`OLED42C24LA`, webOS 9.2.2, firmware `23.25.55`), 5 warm trials each:
+
+| App | Median | Range | VmRSS |
+| --- | ---: | ---: | ---: |
+| LG Home (`com.webos.app.home`) | 98 ms | 94 to 179 ms | 54.8 MB |
+| Glasshouse Bar (`com.tvweb.homebar`) | 27 ms | 25 to 32 ms | 32.4 MB |
+| LG Home Hub (`com.webos.app.homeconnect`) | 1,074 ms | 506 to 1,165 ms | 84.1 MB |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 24 ms | 20 to 29 ms | 28.7 MB |
+| LG Settings (`com.palm.app.settings`) | 1,412 ms | 1,382 to 1,428 ms | 61.3 MB |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 23 ms | 22 to 33 ms | 31.7 MB |
+
+### Compositor loading ring overhead (`barspinner.js`)
+
+Re-running the same 5 warm trials per Glasshouse bar with the delayed compositor loading ring (PR #2522) active showed no measurable latency or memory regression on either TV:
+
+| TV | Bar | `main` median | With spinner median | VmRSS |
+| --- | --- | ---: | ---: | ---: |
+| B8 (webOS 4.4.3) | Glasshouse Bar | 52 ms | 52 ms (42 to 53 ms) | 33.3 MB |
+| B8 (webOS 4.4.3) | Input bar | 57 ms | 50 ms (44 to 63 ms) | 31.3 MB |
+| B8 (webOS 4.4.3) | Settings | 49 ms | 54 ms (47 to 64 ms) | 33.2 MB |
+| C2 (webOS 9.2.2) | Glasshouse Bar | 27 ms | 22 ms (19 to 28 ms) | 32.5 MB |
+| C2 (webOS 9.2.2) | Input bar | 24 ms | 24 ms (20 to 31 ms) | 28.7 MB |
+| C2 (webOS 9.2.2) | Settings | 23 ms | 29 ms (22 to 49 ms) | 31.6 MB |
 
 Notes from the C1 measurements:
 
