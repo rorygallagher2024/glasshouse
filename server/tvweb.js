@@ -944,6 +944,7 @@ inputBar.init({
 settingsBar.init({
   luna: luna,
   game: game,
+  frameCounter: { get: remoteKeys.getFrameCounter, set: remoteKeys.setFrameCounter },
   lgsettings: lgSettings,
   controls: controls,
   home: glasshouseHome,
