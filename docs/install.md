@@ -80,7 +80,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     * **Active Standby (Always-on)**: On TVs that support Always Ready / Active Standby (such as the LG C2 or G2), defaults to on so Glasshouse and Home Assistant remain connected with the screen off and can switch the TV back on over the network.
     * **Home Assistant integration**: Connect your TV to Home Assistant via MQTT. The TV displays a QR code to scan with your phone, allowing you to enter your MQTT broker credentials easily from your mobile browser without typing on the TV remote.
 
-    To keep the web dashboard private to the TV only, set `"host": "127.0.0.1"` in `/var/lib/tvweb/config.json`. Any choice made during setup can be changed at any time from the TV app's **Settings** tab or the web dashboard. For a full walkthrough with screenshots, see [The TV app setup wizard](apps/tv-app.md#first-run-setup-wizard).
+    To keep the web dashboard private to the TV only, set `"host": "127.0.0.1"` in `/var/lib/tvweb/config.json`. Any choice made during setup can be changed at any time from the TV app's **System → Settings** or the web dashboard. For a full walkthrough with screenshots, see [The TV app setup wizard](apps/tv-app.md#first-run-setup-wizard).
 
 === "Configuration file & flags (Headless)"
 

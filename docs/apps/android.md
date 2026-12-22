@@ -20,7 +20,7 @@ Install [Glasshouse from Google Play](https://play.google.com/store/apps/details
 
 TVs can be added to the app in three ways:
 
-* **Scan a QR code**: Scan the QR code shown under the **Settings** tab in the TV app or on the web dashboard. This automatically imports the TV's address and access token. Scanning a TV that is already saved updates its token.
+* **Scan a QR code**: Scan the QR code shown under **System → Settings** in the TV app or on the web dashboard. This automatically imports the TV's address and access token. Scanning a TV that is already saved updates its token.
 * **Network discovery**: Tap **Find TVs on this network** to discover Glasshouse TVs automatically using SSDP and local subnet scanning.
 * **Manual address**: Enter the TV's IP address or hostname directly. The default port `8080` is used if none is specified.
 
