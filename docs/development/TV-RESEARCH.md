@@ -2660,6 +2660,20 @@ On the C2 the shared browser's command line included the LG browser's
 app directory even when that app was absent from the running list.
 Neither the browser nor `surface-manager` had an individual app owner.
 
+## Preloaded apps closed for memory (OLED65B8SLC, webOS 4.4.3)
+
+- `/etc/palm/memorymanager-conf.json` gives each kind of app a priority.
+  Preloaded ones (`UNIT_TYPE_PRELOAD`) have the lowest, 0; a running app has 2
+  and the one in front 9. An app started with `"preload": "full"` is closed
+  first when memory is short.
+- With a QML screen saver over Glasshouse's IPTV app, the TV closed the four
+  preloaded bars 2 to 4 s after each load. Loaded again 0.3 to 1.2 s after each
+  close, they were loaded 194 times under screen savers in one day's log, up to
+  44 times in a minute, without one of them being shown. LG's Settings and
+  input list opened over and over did the same, 81 times.
+- It does not happen under every screen saver: with about 140 MB available
+  (`MemAvailable`) all four stayed loaded.
+
 ## App jails and DNS (50NANO753PR, webOS 6.5.3)
 
 Native apps run in a jail, `/var/palm/jail/<id>`, made by `/usr/bin/jailer`

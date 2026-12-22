@@ -947,6 +947,27 @@ haCamera.init({
   }
 });
 
+/*
+ * Whether the bars are to be kept loaded: the TV on, with no screen saver up.
+ * Short of memory under one, the TV closes them, and loading them again only
+ * has it close them again. Those it leaves alone stay loaded.
+ */
+var BARS_AFTER_SAVER_MS = 1000;
+var saverLaunched = false;
+function saverUp() {
+  return saverLaunched || power.isScreenSaver(power.mapState((liveState.state.snapshot().power || {}).state));
+}
+function barsWanted() {
+  if (!liveState) return true;
+  return (liveState.state.snapshot().power || {}).systemOn !== false && !saverUp();
+}
+function pokeBars(ms) {
+  inputBar.poke(ms);
+  homebar.poke(ms);
+  haBar.poke(ms);
+  settingsBar.poke(ms);
+}
+
 inputBar.init({
   luna: luna,
   webosVersion: telemetry.detectWebosVersion(),
@@ -954,7 +975,7 @@ inputBar.init({
   native: remoteKeys.nativeInputBar,
   tvInfo: compatTv,
   // liveState is set up further on; the bar only asks once started.
-  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; }
+  on: barsWanted
 });
 
 settingsBar.init({
@@ -971,7 +992,7 @@ settingsBar.init({
   tvInfo: compatTv,
   clockHour12: clockFormat.hour12,
   inputNames: telemetry.inputNameMap,
-  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; }
+  on: barsWanted
 });
 
 recommended.init({
@@ -999,7 +1020,7 @@ homebar.init({
   applyKeys: remoteKeys.ensure,
   standing: function () { return inputBar.standing(); },
   compat: function () { return compat.info('inputBar', compatTv(), 'Glasshouse Bar'); },
-  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
+  on: barsWanted,
   byKey: remoteKeys.opensHomeBar,
   homeInFront: function () { return !!(glasshouseHome && glasshouseHome.viewInFront()); },
   lastCardApp: function () { return glasshouseHome ? glasshouseHome.lastCardApp() : ''; },
@@ -1029,7 +1050,7 @@ haBar.init({
   showClock: function () { return !glasshouseHome || glasshouseHome.barClock(); },
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   camera: haCamera,
-  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
+  on: barsWanted,
   byKey: function () {
     return remoteKeys.opensHaBar() || quickAccess.opensHaBar() ||
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
@@ -1825,10 +1846,7 @@ if (CLI_MODE) {
                     // Where a build put the bars in one shared app, theirs come back.
                     overlayRetire.run({ luna: luna, app: tvApp, haBarWanted: remoteKeys.opensHaBar }, function (r) {
                       if (!r.installed.length) return;
-                      inputBar.poke();
-                      homebar.poke();
-                      haBar.poke();
-                      settingsBar.poke();
+                      pokeBars();
                     });
                   }, 'settingsbar-app');
                 }, 'iptv-app');
@@ -2261,8 +2279,17 @@ if (!CLI_MODE) {
   homebar.start();
   haBar.start();
   settingsBar.start();
+  var saverWasUp = saverUp();
+  function saverChanged() {
+    var up = saverUp();
+    if (saverWasUp && !up) pokeBars(BARS_AFTER_SAVER_MS);
+    saverWasUp = up;
+  }
+  screensavers.onLaunchedChange(function (launched) { saverLaunched = launched; saverChanged(); });
   liveState.state.onChange(function (ev) {
-    if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) { inputBar.poke(); homebar.poke(); haBar.poke(); settingsBar.poke(); }
+    if (ev.group !== 'power') return;
+    if (ev.key === 'state') saverChanged();
+    if (ev.key === 'systemOn' && ev.value === true) pokeBars();
   });
 
   telemetry.detectDeviceInfo(function() {

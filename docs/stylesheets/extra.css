@@ -72,6 +72,7 @@
 }
 .md-header, .md-tabs { border-bottom: 1px solid var(--md-default-fg-color--lightest); }
 .md-footer { border-top: 1px solid var(--md-default-fg-color--lightest); }
+.md-copyright { font-size: 0.7rem; }
 
 /* Links in white or black need more than colour to be told from the text. */
 .md-typeset a {
