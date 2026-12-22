@@ -42,6 +42,26 @@ had not saved those in a profile, **Undo last change** brings them back, along
 with the picture mode you were in. Only one change can be undone, so save a
 careful calibration as a profile first.
 
+With [Home Assistant](../HOME-ASSISTANT.md) over MQTT, the TV has a **Picture
+Profile** list to switch with, so an automation can choose one. This switches to
+Night at sunset:
+
+```yaml
+alias: "TV to Night at sunset"
+trigger:
+  - platform: sun
+    event: sunset
+action:
+  - action: select.select_option
+    target:
+      entity_id: select.lg_tv_picture_profile
+    data:
+      option: "Night"
+```
+
+A profile that does not fit what is on screen, such as one for SDR during an HDR
+film, is not used, and the server's log says why.
+
 A profile holds what LG's own menu offers in that picture mode, white balance
 and colour management included. Video Range is left out, since it follows the
 source, and so are the aspect ratio, Just Scan and TruMotion, which the TV
