@@ -12,6 +12,7 @@ const TABS = {
   home:        'homepane',
   iptv:        'iptvpane',
   inputs:      'inputspane',
+  settingspanel: 'settingspane',
   remote:      'remotepane',
   ambient:     'ambientpane',
   oledcare:    'oledpane',
@@ -29,7 +30,7 @@ const TABS = {
 const DOCS = 'https://rorygallagher2024.github.io/glasshouse/';
 const TAB_DOCS = {
   control: 'dashboard/control/', metrics: 'dashboard/metrics/', apps: 'dashboard/apps/', home: 'dashboard/home/',
-  iptv: 'dashboard/iptv/', inputs: 'dashboard/inputs/', remote: 'dashboard/remote/',
+  iptv: 'dashboard/iptv/', inputs: 'dashboard/inputs/', settingspanel: 'dashboard/settings-panel/', remote: 'dashboard/remote/',
   ambient: 'dashboard/ambient-light/',
   oledcare: 'dashboard/oled-care/', game: 'dashboard/game/', picture: 'dashboard/picture/', audio: 'dashboard/audio/',
   screensaver: 'dashboard/screen-savers/', privacy: 'dashboard/privacy/', advanced: 'dashboard/advanced/',
@@ -116,6 +117,7 @@ function showTab(name) {
   if (name === 'apps') { loadApps(); loadCatalog(false); pollInstall(); loadRestoredApps(); }
   if (name === 'remote') { loadApps(); loadRemotePointer(); }
   if (name === 'inputs') loadInputs();
+  if (name === 'settingspanel') loadSettingsBar();
   if (name === 'server') checkOnOpen();
   if (name === 'server') loadTvApp();
   if (name === 'server') loadSsh();
@@ -168,6 +170,7 @@ loadGame();
 checkPictureTab();
 loadHomeAvailable();
 loadRemoteAvailable();
+loadSettingsPanelAvailable();
 
 // The menu bar names the tab on show, in the page's language: the strings are
 // put in at DOMContentLoaded, after the first showTab.

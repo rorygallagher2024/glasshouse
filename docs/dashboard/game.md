@@ -10,6 +10,6 @@ On TVs with LG's Game Optimizer, the **Game** tab, `/?tab=game`, shows the frame
 
 ## On the TV
 
-Where the remote's Settings key opens [Glasshouse Settings](advanced.md#glasshouse-settings), it opens on a **Game** page while the picture mode is a game one: the frame rate over the last two minutes, and the settings above. **All settings** at the end goes to the usual controls, whose first row leads back. TVs without the Game Optimizer have no Game page.
+Where the remote's Settings key opens [Glasshouse Settings](settings-panel.md), it opens on a **Game** page while the picture mode is a game one: the frame rate over the last two minutes, and the settings above. **All settings** at the end goes to the usual controls, whose first row leads back. TVs without the Game Optimizer have no Game page.
 
 ![The Game page of Glasshouse Settings on an LG C2 (webOS 9.2.2), with example frame rates, beside its Picture page](../screenshots/settings-bar-pages.jpg)

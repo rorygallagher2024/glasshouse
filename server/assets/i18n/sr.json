@@ -407,6 +407,10 @@
     "text": "{time} danas",
     "from": "{time} today"
   },
+  "adv.settingsBar.moved": {
+    "text": "Glasshouse podešavanja sada imaju svoju karticu.",
+    "from": "Glasshouse Settings now has a tab of its own."
+  },
   "adv.sound": {
     "text": "Zvuk",
     "from": "Sound"
@@ -18057,6 +18061,10 @@
     "text": "Servisni meni",
     "from": "Service menu"
   },
+  "tab.settingsPanel": {
+    "text": "Tabla podešavanja",
+    "from": "Settings panel"
+  },
   "tab.system": {
     "text": "Sistem",
     "from": "System"
@@ -20966,11 +20974,11 @@
     "text": "LG info o signalu (VRR, HDMI)"
   },
   "adv.settingsBar.desc": {
-    "from": "A simple settings drawer over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
+    "from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
     "text": "Jednostavna tabla podešavanja preko slike, sa kontrolama koje izaberete i dugmetom za LG podešavanja. Držite taster Podešavanja u bilo kom trenutku da direktno otvorite LG podešavanja."
   },
   "adv.settingsBar.controls": {
-    "from": "Controls in the drawer",
+    "from": "Controls in the panel",
     "text": "Kontrole na tabli"
   },
   "adv.settingsBar.controls.desc": {
@@ -20982,7 +20990,7 @@
     "text": "Dodaj kontrolu"
   },
   "adv.settingsBar.notNow": {
-    "from": "Not available right now, so the drawer leaves it out.",
+    "from": "Not available right now, so the panel leaves it out.",
     "text": "Trenutno nije dostupno, pa ga tabla izostavlja."
   },
   "srv.settingsBar.badControls": {
