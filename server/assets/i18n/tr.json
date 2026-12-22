@@ -1975,7 +1975,7 @@
  "appearance.desc": {"text": "Glasshouse, giriş ve Home Assistant çubukları, uygulama değiştirici ve Glasshouse ayarlarının görüntü üzerindeki görünümü.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "Çubuklar", "from": "The bars"},
  "appearance.colour": {"text": "Renk", "from": "Colour"},
- "appearance.colourDesc": {"text": "Glasshouse Home bunu Home Assistant satırında ve alternatif görünümün kutucuklarında da kullanır.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "LG’nin kendi göstergeleri olmadıkça ses ve parlaklık göstergeleri de bunu kullanır. Glasshouse Home da Home Assistant satırı ve Alternatif Görünüm kutucukları için kullanır.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Saydamlık", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Görüntü arkadan görünür. Seçili öğe saydam olmaz.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Giriş şeridinin webOS {version} üzerinde çalıştığı henüz bildirilmedi. Sorun çıkarırsa Input tuşunu yeniden LG'nin listesine ayarlayın."},

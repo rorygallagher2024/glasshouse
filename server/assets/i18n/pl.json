@@ -3673,7 +3673,7 @@
  "appearance.desc": {"text": "Jak na tle obrazu wyglądają paski Glasshouse, wejść i Home Assistant, przełącznik aplikacji oraz ustawienia Glasshouse.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "Paski", "from": "The bars"},
  "appearance.colour": {"text": "Kolor", "from": "Colour"},
- "appearance.colourDesc": {"text": "Glasshouse Home używa go też w wierszu Home Assistant i w kafelkach widoku alternatywnego.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "Używają go też wskaźniki głośności i jasności, chyba że są to wskaźniki LG. Podobnie Glasshouse Home, dla wiersza Home Assistant i kafelków w widoku alternatywnym.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Przezroczystość", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Obraz prześwituje. Zaznaczony element pozostaje nieprzezroczysty.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "pv.adblock.row.ads": {"text": "Reklamy ekranu głównego i ACR", "from": "Home ads & ACR"},

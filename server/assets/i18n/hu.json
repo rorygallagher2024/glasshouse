@@ -3678,7 +3678,7 @@
  "appearance.desc": {"text": "Hogyan jelenik meg a kép felett a Glasshouse, a bemenetek és a Home Assistant sávja, az alkalmazásváltó és a Glasshouse beállításai.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "A sávok", "from": "The bars"},
  "appearance.colour": {"text": "Szín", "from": "Colour"},
- "appearance.colourDesc": {"text": "A Glasshouse Home is ezt használja a Home Assistant sorához és az alternatív nézet csempéihez.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "A hangerő és a fényerő kijelzése is ezt használja, hacsak nem az LG sajátja. Ugyanígy a Glasshouse Home a Home Assistant sorhoz és az alternatív nézet csempéihez.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Átlátszóság", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "A kép átlátszik rajtuk. A kijelölt elem nem lesz átlátszó.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "pv.adblock.row.ads": {"text": "Főképernyő-reklámok és ACR", "from": "Home ads & ACR"},

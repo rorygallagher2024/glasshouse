@@ -3664,7 +3664,7 @@
  "appearance.desc": {"text": "Как поверх изображения выглядят панели Glasshouse, входов и Home Assistant, переключатель приложений и настройки Glasshouse.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "Панели", "from": "The bars"},
  "appearance.colour": {"text": "Цвет", "from": "Colour"},
- "appearance.colourDesc": {"text": "Glasshouse Home использует его и для ряда Home Assistant, и для плиток альтернативного вида.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "Его используют и индикаторы громкости и яркости, если это не индикаторы LG. А также Glasshouse Home: для строки Home Assistant и плиток в альтернативном виде.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Прозрачность", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Изображение просвечивает. Выбранный элемент остаётся непрозрачным.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "pv.adblock.row.ads": {"text": "Реклама на главном экране и ACR", "from": "Home ads & ACR"},

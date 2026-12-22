@@ -817,6 +817,8 @@ screenshots.init({
 remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
+  // The Appearance tab's colour, for the volume and Brightness displays.
+  surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
   port: CONFIG.port,
   injectKey: controls.injectKey,
   webosVersion: telemetry.detectWebosVersion(),
@@ -883,6 +885,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!
 // On webOS 11, where that bar cannot be drawn, the input bar's app draws the
 // level in an overlay (lib/volumeoverlay.js), with LG's bar hidden for as long.
 volumeOverlay.init({ luna: luna, stateDir: __dirname, keySeen: speakerBar.keySeen,
+  blueGrey: function () { return !!glasshouseHome && glasshouseHome.surfaceTone() === 'blue-grey'; },
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
 sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos });
 speakerBar.init({ cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
@@ -2086,6 +2089,7 @@ function startGlasshouseHome() {
     },
     pictureDetails: function (on) { homePicture.want('details', on); },
     onDeviceNames: function () { telemetry.expireInputNames(); },
+    onSurfaceTone: remoteKeys.surfaceToneChanged,
     handOverTileHiding: function (hide) { appsModule.handOverToHome(hide); }
   });
   homeLauncher.init({

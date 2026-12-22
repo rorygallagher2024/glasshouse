@@ -1975,7 +1975,7 @@
  "appearance.desc": {"text": "Jak nad obrazem vypadá lišta Glasshouse, lišta vstupů, lišta Home Assistant, přepínač aplikací a nastavení Glasshouse.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "Lišty", "from": "The bars"},
  "appearance.colour": {"text": "Barva", "from": "Colour"},
- "appearance.colourDesc": {"text": "Používá ji i Glasshouse Home pro řadu Home Assistant a dlaždice v alternativním zobrazení.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "Používá ji i zobrazení hlasitosti a jasu, pokud nejde o zobrazení od LG. Stejně tak Glasshouse Home pro řádek Home Assistant a dlaždice v alternativním zobrazení.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Průhlednost", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Obraz prosvítá. Vybraná položka zůstává neprůhledná.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Funkčnost lišty vstupů na webOS {version} zatím nikdo nepotvrdil. Pokud lišta nefunguje správně, přiřaďte tlačítku vstupů znovu seznam vstupů LG."},

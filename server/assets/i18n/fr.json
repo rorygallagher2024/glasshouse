@@ -3664,7 +3664,7 @@
  "appearance.desc": {"text": "L’aspect, par-dessus l’image, des barres Glasshouse, Entrées et Home Assistant, du sélecteur d’applications et des réglages Glasshouse.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "Les barres", "from": "The bars"},
  "appearance.colour": {"text": "Couleur", "from": "Colour"},
- "appearance.colourDesc": {"text": "Glasshouse Home l’utilise aussi pour la rangée Home Assistant et les tuiles de la vue alternative.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "Les affichages du volume et de la luminosité l’utilisent aussi, sauf si ce sont ceux de LG. Glasshouse Home également, pour la ligne Home Assistant et les tuiles de la vue alternative.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Transparence", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Laisse voir l’image. Ce qui est sélectionné reste opaque.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "srv.compat.bar.old": {"text": "webOS 3 n’a pas de filtres de touches de la télécommande, qui ouvrent la barre des entrées et la Glasshouse Bar.", "from": "webOS 3 has no remote key filters, which open the input bar and Glasshouse Bar."},

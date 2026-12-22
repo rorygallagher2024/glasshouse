@@ -3665,7 +3665,7 @@
  "appearance.desc": {"text": "شكل شريط Glasshouse وشريط المدخلات وشريط Home Assistant ومبدّل التطبيقات وإعدادات Glasshouse فوق الصورة.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "الأشرطة", "from": "The bars"},
  "appearance.colour": {"text": "اللون", "from": "Colour"},
- "appearance.colourDesc": {"text": "يستخدمه Glasshouse Home أيضًا لصف Home Assistant ومربعات العرض البديل.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "يستخدمه أيضًا عرض مستوى الصوت والسطوع، ما لم يكن العرض الخاص بـ LG. وكذلك Glasshouse Home، لصف Home Assistant والمربعات في العرض البديل.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "الشفافية", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "تظهر الصورة من خلالها. يبقى العنصر المحدد معتمًا.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "pv.adblock.row.ads": {"text": "إعلانات الرئيسية وACR", "from": "Home ads & ACR"},

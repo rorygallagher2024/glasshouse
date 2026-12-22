@@ -691,7 +691,7 @@
  "appearance.desc": {"text": "So sehen die Glasshouse-Leiste, die Eingangsleiste, die Home Assistant-Leiste, der App-Wechsler und die Glasshouse-Einstellungen über dem Bild aus.", "from": "How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture."},
  "appearance.bars": {"text": "Die Leisten", "from": "The bars"},
  "appearance.colour": {"text": "Farbe", "from": "Colour"},
- "appearance.colourDesc": {"text": "Glasshouse Home verwendet sie auch für die Home Assistant-Reihe und die Kacheln der alternativen Ansicht.", "from": "Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View."},
+ "appearance.colourDesc": {"text": "Die Lautstärke- und Helligkeitsanzeige verwenden sie auch, sofern es nicht die von LG sind. Ebenso Glasshouse Home, für die Home-Assistant-Zeile und die Kacheln in der alternativen Ansicht.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
  "appearance.transparency": {"text": "Transparenz", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Das Bild scheint durch. Was ausgewählt ist, bleibt deckend.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "srv.compat.bar.old": {"text": "webOS 3 hat keine Tastenfilter für die Fernbedienung, die die Eingangsleiste und die Glasshouse Bar öffnen.", "from": "webOS 3 has no remote key filters, which open the input bar and Glasshouse Bar."},

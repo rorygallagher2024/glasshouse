@@ -91,7 +91,7 @@ The tab lists the buttons the TV's software knows, which can be more than your r
 
 **Brightness up** and **Brightness down** change the OLED Light (or Backlight on an LCD) for the current picture mode and input, by the **Brightness step**: 10 out of 100 unless changed, from 5 to 25. Holding the button repeats. Set one button to each.
 
-Each press shows the level in Glasshouse's own bar. **Level bar style** chooses its look: vertical at the right edge like the TV's volume bar, horizontal low on the screen, or **No bar**. Both settings are under **Brightness key settings**, below the buttons, once one is set to Brightness.
+Each press shows the level in Glasshouse's own bar. **Level bar style** chooses its look: vertical at the right edge like the TV's volume bar, horizontal low on the screen, or **No bar**. The horizontal bar is in the **Colour** set on the [Appearance tab](appearance.md). Both settings are under **Brightness key settings**, below the buttons, once one is set to Brightness.
 
 On Glasshouse Home, a channel key set to Brightness steps the [Home Assistant tile](home.md) in focus instead, where that tile can step.
 
