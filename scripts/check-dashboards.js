@@ -394,7 +394,14 @@ async function visitSettingsBarPages(browser, base, problems) {
     });
     if (!drawn.ink || !/G-Sync/.test(drawn.side) || !/Lowest/.test(drawn.side) || !drawn.below || drawn.room < 300) fail('the frame rate: ' + JSON.stringify(drawn));
     await shot('game');
-    await key(38); await key(13);
+    await key(38);
+    const cut = await page.evaluate(() => {
+      const box = id => document.getElementById(id).getBoundingClientRect();
+      return { moved: box('rows').top < box('list').top, line: box('edge').height, gap: box('list').top - box('edge').bottom };
+    });
+    if (!cut.moved || cut.line !== 1 || Math.abs(cut.gap) > 0.5) fail('the rows do not end at the line: ' + JSON.stringify(cut));
+    await shot('game-moved');
+    await key(13);
     await title('Settings');
     if (await page.locator('#live').isVisible()) fail('the frame rate stays on the main page');
     const asks = live.length;
