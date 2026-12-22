@@ -341,6 +341,35 @@ LG's figure from the same TV and session, also where LG's is quicker.
   and its own scripts take about 0.19 s. The rest is the browser parsing,
   laying out and drawing it.
 
+## Home, Inputs and Settings on the C1
+
+Measured on 22 December 2026 on an [LG C1](tv-specs/c1.md) (`OLED48C14LB`,
+webOS 6.5.3, firmware `03.53.45`, 4x Cortex-A55, Chromium 79) using `/var/log/messages`
+(`SAM NL_APP_LAUNCH_BEGIN` to `LSM NL_VSC visible:true`, or `lginput2 NL_BUTTON_CLICK`
+to `LSM NL_VSC visible:true` for LG's system UI input picker) and `/proc/<pid>/status`
+(`VmRSS`):
+
+| App | Trials | Median | Range | VmRSS |
+| --- | ---: | ---: | ---: | ---: |
+| LG Home (`com.webos.app.home`) | 5 warm | 93 ms | 72 to 102 ms | 88.9 MB |
+| Glasshouse Bar (`com.tvweb.homebar`) | 5 warm | 291 ms | 256 to 690 ms | 26.5 MB |
+| LG Inputs (`com.webos.app.quickinputpicker`) | 2 key presses | 312 ms | 295 to 328 ms | system UI |
+| Glasshouse Input bar (`com.tvweb.inputbar`) | 5 warm | 294 ms | 256 to 300 ms | 24.3 MB |
+| LG Settings (`com.palm.app.settings`) | 5 warm | 1,710 ms | 1,641 to 1,899 ms | 47.2 MB |
+| Glasshouse Settings (`com.tvweb.settingsbar`) | 7 warm presses | 463 ms | 387 to 570 ms | 26.5 MB |
+
+Notes from the C1 measurements:
+
+- **WebAppMgr relaunch floor:** Preloaded `file://` web overlays (`homebar`, `inputbar`)
+  consistently map in ~290 ms on the C1's Cortex-A55 + Chromium 79 stack, matching LG's
+  own `quickinputpicker` (~295 to 328 ms).
+- **Settings redirect cost:** `settingsbar-app` currently uses `location.replace` to
+  `http://localhost:8080/assets/settingsbar.html`, costing ~463 ms when preloaded and
+  1.5 to 2.1 s if opened cold before preload completes. Serving it directly from `file://`
+  like `homebar-app` and `inputbar-app` is the main remaining opportunity to bring
+  Settings down to ~290 ms.
+- **Server footprint:** `tvweb.js` (Node v8.12.0) sat at 30.8 MB `VmRSS` during the run.
+
 ## What the server does for each request
 
 Measured with `/proc/<pid>/stat` over 80 requests each, from the TV itself, on
