@@ -306,6 +306,7 @@ setTimeout(function () {
     assert.equal(fakeVideo.src, 'https://b.example/live.m3u8?q=1');
     fakeVideo.onerror();
     p.state.retryTimer.fn();
+    assert.equal(fakeVideo.src.split('?')[0], 'https://a.example/live.m3u8', 'return to the primary if the backup fails');
     fakeVideo.onerror();
     assert.deepEqual(states, ['reconnecting', 'reconnecting', 'stopped']);
     start();
@@ -320,6 +321,15 @@ setTimeout(function () {
     start();
     timeout();
     assert.deepEqual(states, ['nopicture']);
+    start();
+    fakeVideo.onplaying();
+    assert.equal(requests[requests.length - 1].indexOf('full=1'), -1);
+    full = true;
+    p.promote();
+    fakeVideo.onerror();
+    p.state.retryTimer.fn();
+    assert.ok(requests[requests.length - 1].indexOf('full=1') !== -1);
+    assert.equal(fakeVideo.src, 'https://b.example/live.m3u8?q=1', 'a preview opened full screen can use its backup');
     p.stop();
     console.log('  ✓ HDHomeRun startup retries twice, recovers, and cancels on stop');
   })();

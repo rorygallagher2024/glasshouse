@@ -812,10 +812,10 @@
         if (gen !== tvStream.gen) return;
         // no: a refusal's body, for its reason.
         if (!r || !r.ok || !r.url) return say('failed', (r || no || {}).error);
-        // Try the alternate on reconnect and stay on it until the next tune, even after tries resets.
+        // Alternate on reconnect. Stable playback resets the retry count, so track the last feed separately.
         var alternate = tvStream.full && deps.isFullOpen() && r.format === 'hls' && !r.timeshift && !r.radio && r.fallback;
-        if (alternate && (tvStream.tries || tvStream.onBackup)) {
-          tvStream.onBackup = true;
+        tvStream.onBackup = !!(alternate && tvStream.tries && !tvStream.onBackup);
+        if (tvStream.onBackup) {
           r.url = alternate;
         }
         tvStream.account = !!r.account;
@@ -1485,6 +1485,10 @@
     return {
       state: tvStream,
       play: playTvStream,
+      promote: function () {
+        tvStream.full = true;
+        tvStream.muted = false;
+      },
       playCatchup: playCatchup,
       catchupPosition: catchupPosition,
       catchupSeek: catchupSeek,
