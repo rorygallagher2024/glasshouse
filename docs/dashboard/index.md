@@ -70,7 +70,7 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
     ---
 
-    What the remote's buttons do, and what holding a number key opens (Quick Access).
+    What the remote's buttons do, pressed or held, and the pointer.
 
 -   **[Screen savers](screen-savers.md)**
 

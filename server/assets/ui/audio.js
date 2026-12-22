@@ -140,6 +140,86 @@ async function saveAudioOutputPreference(control) {
   await loadAudio(true);
 }
 
+// How the volume shows on the TV, and the picture while muted (lib/remotekeys.js, lib/mutedim).
+async function loadAudioVolume() {
+  let d = null;
+  try {
+    const r = await fetch(api('/api/remotekeys/volume'), { cache: 'no-store' });
+    if (r.ok) d = await r.json();
+  } catch (e) { console.error('loadAudioVolume failed:', e); }
+  if (d && d.ok) renderAudioVolume(d);
+}
+
+function renderAudioVolume(d) {
+  const box = q('audio-volume');
+  if (!box) return;
+  const row = (title, desc, control, id) => `<div class="prot-row">
+      <div class="prot-main"><div class="prot-title">${id ? `<label for="${id}">${esc(title)}</label>` : esc(title)}</div>
+        <div class="prot-desc">${esc(desc)}</div></div>
+      <div class="prot-status">${control}</div></div>`;
+  const toggle = (title, on, body) => renderToggle({ cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'),
+    on, disabled: !d.writable, onclick: body, attrs: `aria-label="${esc(title)}"` });
+  let rows = '';
+  // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for (not webOS 4 or 11).
+  if (d.volumeStyleOffered) {
+    const style = d.volumeStyle || 'lg';
+    rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
+      t('apps.remoteKeys.volumeStyleDesc', 'How the volume shows when you turn it up or down: LG\'s own bar, a dial at the right edge, or a slim bar low on the screen. LG\'s mute icon stays as it is.'),
+      `<select id="audio-volume-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ volumeStyle: this.value }, this)">
+        ${[['lg', t('apps.remoteKeys.volumeStyleLg', 'LG\'s own')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')], ['slim', t('apps.remoteKeys.volumeStyleSlim', 'Slim bar')]]
+          .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
+      </select>`, 'audio-volume-style');
+    if (style !== 'lg') {
+      const title = t('apps.remoteKeys.volumeHdrDim', 'Dimmer in HDR');
+      rows += row(title, t('apps.remoteKeys.volumeHdrDimDesc', 'Draws it darker while HDR video plays, when white is much brighter.'),
+        toggle(title, d.volumeHdrDim !== false, 'saveAudioVolume({ volumeHdrDim: this.dataset.on !== \'1\' }, this)'));
+    }
+  }
+  // A receiver's or soundbar's volume over HDMI ARC as the TV's volume bar, where the filter's bar can draw it.
+  if (d.speakerBarOffered) {
+    const title = t('apps.remoteKeys.speakerBar', 'Show the sound system\'s volume');
+    rows += row(title, d.speakerBarOverlay
+      ? t('apps.remoteKeys.speakerBarOverlayDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse\'s own at the right edge. The TV\'s own volume bar is hidden for as long as the sound goes out over ARC.')
+      : t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'),
+    toggle(title, !!d.speakerVolumeBar, 'saveAudioVolume({ speakerVolumeBar: this.dataset.on !== \'1\' }, this)'));
+  }
+  const display = !!rows;
+  // On every webOS version, also where Volume display is not.
+  if (typeof d.muteDim === 'boolean') {
+    const title = t('pic.muteDim', 'Dim the picture while muted');
+    rows += row(title, t('pic.muteDimDesc', 'Darkens the screen when the sound is muted, for commercials, and brings the brightness back with the sound. A brightness set meanwhile is kept.'),
+      toggle(title, d.muteDim, 'saveAudioMuteDim(this)'));
+  }
+  q('audio-volume-head').textContent = display ? t('apps.remoteKeys.volumeSection', 'Volume display') : t('pic.group.muted', 'While muted');
+  q('audio-volume-rows').innerHTML = rows;
+  box.hidden = !rows;
+}
+
+async function saveAudioVolume(body, control) {
+  control.disabled = true;
+  control.classList.add('busy');
+  let error = null;
+  try {
+    const res = await fetch(api('/api/remotekeys'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const r = await res.json();
+    if (!r || !r.ok) error = (r && r.error) || t('common.unknownError', 'unknown error');
+  } catch (e) {
+    error = e.message;
+  }
+  if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
+  await loadAudioVolume();
+}
+
+async function saveAudioMuteDim(btn) {
+  btn.disabled = true;
+  await sendCommand('muteDim', btn.dataset.on === '1' ? 'off' : 'on');
+  await loadAudioVolume();
+}
+
 // The audio path leads the tab but comes from the slower receiver read. Until
 // the first reading its steps show with their labels and room for a detail
 // line, so the settings below do not move when it arrives. Later reads keep
