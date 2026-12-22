@@ -248,7 +248,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         greyed: !!r.greyed
       });
     }
-    if (view === 'picture') return out;
     if (view === 'game') {
       out.push({ id: 'all', title: tr('settingsbar.all', 'All settings'), type: 'page', view: 'main', sepBefore: true, lgRow: true, greyed: false });
       return out;

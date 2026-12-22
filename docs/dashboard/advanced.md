@@ -16,7 +16,7 @@ On webOS 4 to 10 (where Glasshouse's remote key filter can intercept the Setting
 
 A control that does not apply to what is on screen is left out of the drawer until it does. **Reset** goes back to the original controls. The choice is part of a [backup](server.md).
 
-**More picture settings** opens a **Picture** page in the same drawer: the rest of LG's picture settings for what is on screen, by group, changed while you watch. Its sliders move one step at a time, and faster while Left or Right is held. A setting LG does not allow in the current picture mode is dimmed. Back returns to the page before. White balance and colour management are on the dashboard's [Picture tab](picture.md).
+**More picture settings** opens a **Picture** page in the same drawer: the rest of LG's picture settings for what is on screen, by group, changed while you watch. Its sliders move one step at a time, and faster while Left or Right is held. A setting LG does not allow in the current picture mode is dimmed. Back returns to the page before, and **LG Settings** at the end opens LG's own. White balance and colour management are on the dashboard's [Picture tab](picture.md).
 
 In a game picture mode the drawer opens on a [Game page](game.md#on-the-tv) with the frame rate, on TVs with LG's Game Optimizer.
 

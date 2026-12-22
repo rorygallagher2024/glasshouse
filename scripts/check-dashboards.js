@@ -401,6 +401,8 @@ async function visitSettingsBarPages(browser, base, problems) {
     await key(40); await key(40); await key(13);
     await title('Picture');
     await page.waitForFunction(() => document.querySelectorAll('.grp').length === 3);
+    const last = await page.locator('.row .nm').last().textContent();
+    if (last !== 'LG Settings') fail('the Picture page ends on ' + last);
     await shot('picture');
     await key(40); await key(40);
     await page.evaluate(() => { for (let i = 0; i < 10; i++) document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 39 })); });
