@@ -52,7 +52,7 @@ that it runs on webOS 4.
 ```
 
 - `api` (required): the add-on API level the add-on was written for. This
-  Glasshouse serves level 3, which has everything in levels 1 and 2. Use the
+  Glasshouse serves level 4, which includes levels 1 to 3. Use the
   lowest level that has what the add-on uses. An add-on for a newer level is not offered to a
   Glasshouse too old for it.
 - `settings`: options the owner sets on the dashboard. They are written as a
@@ -89,6 +89,7 @@ another app reads nothing. The route is told which add-on is asking with
 | `screen` | [Scopes](#scopes) of what is on the screen, as counts | Read what is on the screen |
 | `screenImage` | False colour and gamut zebra, a value for each pixel of a 160x90 capture | See a low-resolution picture of the screen |
 | `messages` | [Messages](#messages-from-home-assistant) the owner's Home Assistant sends the add-on. Level 3 | Receive messages from Home Assistant |
+| `sourceChanges` | [Changes of app or input](#changes-of-app-or-input) as launch parameters. Level 4 | Run in the background and see which app or input is selected |
 
 The owner sees an add-on's permissions on its card in the catalog and on the
 Add-ons tab, and is asked to agree when installing it. An update that adds
@@ -120,7 +121,7 @@ Glasshouse's port is 8080 unless the owner changed it on the Server tab.
 ## The API
 
 An add-on can use the routes and control actions below, which are add-on API
-level 3. Level 2 had all of them but `GET /api/addons/messages`, and level 1
+levels 3 and 4. Level 2 had all of them but `GET /api/addons/messages`, and level 1
 had neither that nor `GET /api/signal` and `GET /api/addons/scopes`. They will be kept as they are for as long as
 Glasshouse serves their level; anything else Glasshouse answers can change in
 any release. Requests from
@@ -220,6 +221,37 @@ A scope is refused with `reason`:
 The capture is of the picture after the TV's own processing, in 8 bits, so
 readings are approximate, above all for HDR: read the shape. A capture takes
 about 200 ms, so a few scopes a second is the most to ask for.
+
+### Changes of app or input
+
+A volume preset add-on can react when the viewer switches from an HDMI
+input to an app. Ask for this in `addon.json`:
+
+```json
+{ "api": 4, "permissions": ["sourceChanges"] }
+```
+
+Once the owner agrees, Glasshouse asks webOS to preload the add-on in
+the background with these launch parameters for HDMI 2:
+
+```json
+{ "sourceChange": { "appId": "com.webos.app.hdmi2", "hdmi": 2 } }
+```
+
+For an app, `appId` is its webOS ID and `hdmi` is `null`. HDMI numbers
+identify TV ports. Devices behind the same receiver share a port.
+
+Read the parameters on load and on `webOSRelaunch`. Finish promptly and
+close a page opened solely for the event. Leave an existing visible page
+open. Check the current source with `GET /api/stats` before applying a
+preset in case the source changed while the page loaded.
+
+Glasshouse waits half a second for the selection to settle. It skips
+initial and reconnect snapshots, other add-ons and changes while the
+screen is off or showing a screen saver. Controls must be enabled.
+Delivery depends on webOS honouring `preload: 'full'` and passing the
+parameters to the page. A refused request is not retried in front.
+Test both a fresh launch and an already loaded page on each target model.
 
 ### Messages from Home Assistant
 

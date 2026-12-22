@@ -21293,6 +21293,7 @@
     "from": "Now playing (clock and radio)",
     "text": "Sada svira (sat i radio)"
   },
+ "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Radi u pozadini i vidi koja aplikacija ili ulaz je izabran"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Prima poruke iz Home Assistant-a"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Unesite i token kada menjate adresu za Home Assistant."},
  "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Otvorite kontrolnu tablu na telefonu ili računaru da biste ovo uradili."},

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * test-addon-api.js - add-on API level 3 (docs/development/addon-api.json)
+ * test-addon-api.js - add-on API level 4 (docs/development/addon-api.json)
  * stays served and documented: every route is still answered in routes.js,
  * every control action still handled in controls.js, and both are listed in
  * WRITING-ADDONS.md. A route or action that has to go needs a new level, and
