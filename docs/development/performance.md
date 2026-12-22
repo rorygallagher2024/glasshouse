@@ -323,6 +323,31 @@ the server logged for a minute, MQTT connected and no dashboard open:
 - An open dashboard page is far more work than all of this. The Picture tab in a
   visible browser tab made about 80 calls a minute on the B8.
 
+## Glasshouse's guide and LG's
+
+Measured on 22 December 2026, opened from Live TV, three times each. LG's guide
+is `com.webos.app.livemenu`; Glasshouse's is the Glasshouse IPTV app, on the
+TV's own channels on the B8 and a mixed list on the C2.
+
+| | LG's guide | Glasshouse's guide |
+| --- | ---: | ---: |
+| B8 (webOS 4.4.3): processor time to open | 4.8 to 6.5 s | 2.9 to 3.6 s |
+| B8: programmes shown | not measured | 1.7 s |
+| B8: memory while open | 69 MB | 23 MB |
+| C2 (webOS 9.2.2): processor time to open | 2.4 to 4.2 s | 2.9 to 3.5 s |
+| C2: programmes shown | 0.4 to 0.5 s | 1.1 to 1.3 s |
+| C2: memory while open | 68 MB | 23 MB |
+
+- LG's opens sooner on the C2. The TV keeps a started copy of it to restore,
+  and its process stays loaded after the guide is left. Glasshouse's starts from
+  nothing and uses no memory once closed.
+- The B8's screen cannot be captured, so when LG's guide appears there is not known.
+- The memory is the guide's own process, with its share of what it shares. The
+  processor time adds up the guide, the compositor, the listings service, the
+  web app manager and Glasshouse's server over the 6.5 seconds after it is opened.
+- 24 presses of Down cost about the same in both: 4.1 to 4.4 s of processor time
+  on the C2, 5.2 to 5.6 s for LG's and 4.7 to 6.9 s for Glasshouse's on the B8.
+
 ## What the server does for each request
 
 Measured with `/proc/<pid>/stat` over 80 requests each, from the TV itself, on

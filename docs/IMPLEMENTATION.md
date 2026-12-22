@@ -82,6 +82,27 @@ The children are the five subscriptions held open for live state, to which a TV 
 
 ---
 
+## The TV's own channels in the IPTV guide
+
+`lib/iptv-tuner.js` gives the tuner's channels to `lib/iptv` as one more
+playlist, with a fixed id (`p0000000000`) that is never in `config.playlists`,
+so no job, refresh or health check touches it. They are one group section of
+the lineup, made once (`tunerPlaced` in `selection.json`), so names, lists,
+favourites, order and the PIN need nothing of their own. `iptv-lineup`'s
+`compute()` keeps the TV's numbers for them and skips the section while the
+switch is off (`config.tuner === false`).
+
+- The channel list is read once and kept in `tv-channels.json`, then again only
+  when a page asks for the lineup and the copy is over an hour old. An empty
+  answer does not replace it. Nothing runs on a timer.
+- `/api/iptv/schedule` for one of them takes a six-hour block (`20261222-2`,
+  UTC) rather than a day. Requests that arrive together are read in one call,
+  eight channels at a time. An empty block is asked for again after a minute.
+- `/api/iptv/play` with one opens it with `tv/openChannel`. One with the PIN
+  lock needs the token of a PIN just given.
+- On Home, `sources.iptv` (`onHome()`) stays false with no playlist and nothing
+  put on Home, so IPTV's row and scripts are not loaded there.
+
 ## IPTV: worker processes and published snapshots
 
 Glasshouse Home's IPTV row (`lib/iptv.js`) reads the owner's IPTV

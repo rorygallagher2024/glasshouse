@@ -6027,6 +6027,7 @@ async function visitTvChannels(browser, base, problems) {
   const tunerSection = { id: 's0000000a', kind: 'group', pl: 'p0000000000', group: 'tuner', name: '', tuner: 'satellite', start: 101, end: 102, count: 2, state: 'ready' };
   const webSection = { id: 's00000001', kind: 'group', pl: 'p1', group: 'News', name: '', start: 1, end: 1, count: 1, state: 'ready' };
   const asked = [];
+  let starred = false;
   const route = page => page.route('**/api/iptv/**', r => {
     const url = new URL(r.request().url()), reply = body => r.fulfill({ json: body });
     const post = r.request().method() === 'POST' ? JSON.parse(r.request().postData() || '{}') : null;
@@ -6080,7 +6081,7 @@ async function visitTvChannels(browser, base, problems) {
       if (!new URL(r.request().url()).pathname.endsWith('/catalogue')) return r.fulfill({ json: { ok: true, build: 'tv', layoutVersion: 1, kind: null } });
       return r.fulfill({ json: { ok: true, layoutVersion: 1,
         layout: { rows: ['iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] }, channels: [], hintSeen: true, searchHintSeen: true, picture: true },
-        apps: [], devices: [], channels: [], iptv: [], iptvStatus: { count: 0, lineup: 3, lineupRevision: 1, tuner: true }, sources: { iptv: true }, order: { iptv: [] } } });
+        apps: [], devices: [], channels: [], iptv: starred ? [web] : [], iptvStatus: { count: 0, lineup: 3, lineupRevision: 1, tuner: true }, sources: { iptv: true }, order: { iptv: starred ? [web.id] : [] } } });
     });
     await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
     await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 3);
@@ -6105,6 +6106,11 @@ async function visitTvChannels(browser, base, problems) {
     await page.waitForSelector('#gBody .gr.focus');
     await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 2);
     if (!/Harbour One/.test(await page.locator('#gBody .gr.focus').textContent())) fail('the guide did not open on the channel last chosen');
+    // The same with a channel on Home's row, which the guide shows before the lineup has come.
+    starred = true;
+    await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
+    await page.waitForSelector('#gBody .gr.focus');
+    if (!await waitUntil(page, async () => /Harbour One/.test(await page.locator('#gBody .gr.focus').textContent()))) fail('with a channel on Home, the guide did not go to the channel last chosen');
   } catch (e) { fail('guide: ' + e.message); }
   await page.close();
 }

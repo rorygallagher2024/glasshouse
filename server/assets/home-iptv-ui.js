@@ -2172,6 +2172,11 @@
 
     // The tabs again after the lists changed, staying on the tab and channel in focus where they still are.
     function guideRegroup() {
+      // Opened on Home's channels alone, before the lineup came: the channel last watched may be in it now.
+      if (guide.early) {
+        guide.early = false;
+        if (!guide.tabs && !guide.group && !guide.row && !player.open && indexIn(guideAll(), player.lastId) !== -1) return openGuide(null, true);
+      }
       var key = guide.groups[guide.group], it = guide.list[guide.row];
       guide.groups = guideGroupsOf(guideAll());
       var g = guide.groups.indexOf(key);
@@ -2217,6 +2222,8 @@
         lastTuner = lastAt !== -1 && !!all[lastAt].tuner;
         explicitFrom = lastTuner;
       }
+      // Told apart from a lineup that no longer has it.
+      guide.early = !tvLineup && !!player.lastId && indexIn(all, player.lastId) === -1;
       stopPreview();
       guide.open = true;
       guide.tabs = false;
