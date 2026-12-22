@@ -2635,10 +2635,6 @@
     "text": "Na tastaturi: strelice, Enter za OK, Esc ili Backspace za Nazad, H za Početni ekran, M za Podešavanja, Space za reprodukciju ili pauzu, K za utišavanje.",
     "from": "On a keyboard: the arrows, Enter for OK, Esc or Backspace for Back, H for Home, M for Settings, Space to play or pause, K to mute."
   },
-  "ctl.dpad.sub": {
-    "text": "Kretanje kroz TV",
-    "from": "Navigate the TV"
-  },
   "ctl.energySaving": {
     "text": "Ušteda energije",
     "from": "Energy saving"
@@ -2726,10 +2722,6 @@
   "ctl.openUrl.opened": {
     "text": "Otvoreno",
     "from": "Opened"
-  },
-  "ctl.panel": {
-    "text": "Panel",
-    "from": "Panel"
   },
   "ctl.picture": {
     "text": "Slika",
@@ -2823,9 +2815,9 @@
     "text": "Uključi ekran",
     "from": "Screen on"
   },
-  "ctl.select": {
-    "text": "Izaberi",
-    "from": "Select"
+  "ctl.screenPower": {
+    "text": "Ekran i napajanje",
+    "from": "Screen and power"
   },
   "ctl.settings": {
     "text": "Podešavanja",
@@ -11785,9 +11777,29 @@
     "text": "Tasteri",
     "from": "Buttons"
   },
+  "rp.channelDown": {
+    "text": "Prethodni kanal",
+    "from": "Channel down"
+  },
+  "rp.channelUp": {
+    "text": "Sledeći kanal",
+    "from": "Channel up"
+  },
+  "rp.guide": {
+    "text": "Vodič",
+    "from": "Guide"
+  },
+  "rp.info": {
+    "text": "Info",
+    "from": "Info"
+  },
   "rp.input": {
     "text": "Unos",
     "from": "Input"
+  },
+  "rp.more": {
+    "text": "Brojevi i boje",
+    "from": "Numbers and colors"
   },
   "rp.motion": {
     "text": "Pokret",

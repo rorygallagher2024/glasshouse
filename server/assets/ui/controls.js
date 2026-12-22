@@ -357,9 +357,10 @@ function renderKeyboardHint(d) {
       : t('ctl.keyboard.hint', 'Focus a text field on the TV first, such as a search box or a web address. What you type here goes to it as you type, backspace included, and Enter submits it.');
 }
 
-async function sendCommand(action, value) {
-  let triggerBtn = null;
-  if (typeof window !== 'undefined' && window.event && window.event.target && window.event.target.closest) {
+// btn: the button pressed, where no event says. again: a held button's repeat, whose TV reading waits for the release.
+async function sendCommand(action, value, btn, again) {
+  let triggerBtn = btn || null;
+  if (!triggerBtn && typeof window !== 'undefined' && window.event && window.event.target && window.event.target.closest) {
     triggerBtn = window.event.target.closest('button');
   }
   if (!triggerBtn && typeof document !== 'undefined' && document.activeElement && document.activeElement.tagName === 'BUTTON') {
@@ -367,7 +368,7 @@ async function sendCommand(action, value) {
   }
   if (triggerBtn) triggerBtn.classList.add('busy');
   // The remote on its own: a short buzz on a press, where the phone has one (Android; iOS has none).
-  if (remoteView && triggerBtn && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+  if (remoteView && triggerBtn && !again && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
   setBusy(true, 'tx');
   applyOptimistic(action, value);
   try {
@@ -389,7 +390,7 @@ async function sendCommand(action, value) {
       q('btn-signalinfo').classList.toggle('on', j.shown);
       q('btn-signalinfo').setAttribute('aria-pressed', String(j.shown));
     }
-    setTimeout(tick, 320);
+    if (!again) setTimeout(tick, 320);
     return j;
   } catch (e) {
     clearLease(action);
@@ -1032,11 +1033,12 @@ async function powerAction(a) {
   if (confirm(msg)) sendCommand(a);
 }
 
-let ctlAllowControl = true;
+let ctlAllowControl = true, ctlAllowPower = true;
 // Switched off in config.json, the power buttons are not offered at all.
 fetch(api('/api/caps')).then(r => r.json()).then(cp => {
   ctlAllowControl = cp.allowControl !== false;
-  if (!cp.allowPower) q('pwset').hidden = true;
+  ctlAllowPower = !!cp.allowPower;
+  if (!ctlAllowPower) { q('prb').hidden = true; q('rp-power').hidden = true; }
   applyPointerSettings({ enabled: cp.pointer, transport: cp.pointerTransport,
     updatesPerSecond: cp.pointerRate, allowControl: cp.allowControl });
   if (q('tab-control') && q('tab-control').dataset.ctlView === 'channels') renderCtlChannels();
@@ -1045,10 +1047,8 @@ fetch(api('/api/caps')).then(r => r.json()).then(cp => {
 /*
  * The remote from a keyboard while the Control tab is open (#831). Left to the
  * page: keys typed into a field, keys with Ctrl, Alt or Cmd, anything while a
- * dialog or the menu is open, and Enter or Space on a focused control other
- * than the D-pad, so the page still works from the keyboard. The open D-pad's
- * header counts as the D-pad: clicking it to open it leaves it focused, and
- * Enter would otherwise close it again.
+ * dialog or the menu is open, and Enter or Space on a focused control, so the
+ * page still works from the keyboard.
  */
 const KEYBOARD_REMOTE = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -1063,8 +1063,7 @@ document.addEventListener('keydown', e => {
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const rcu = KEYBOARD_REMOTE[key];
   if (!rcu && key !== ' ' && key !== 'k') return;
-  const inDpad = el && el.closest && el.closest('#disc-dpad') && q('disc-dpad').open;
-  if ((key === 'Enter' || key === ' ') && el && el !== document.body && !el.dataset.rcu && !inDpad &&
+  if ((key === 'Enter' || key === ' ') && el && el !== document.body &&
       el.matches('button, a, summary, [tabindex]')) return;
   e.preventDefault();
   // A held key repeats about 30 times a second; the TV is sent at most one in 150 ms.
@@ -1080,7 +1079,6 @@ document.addEventListener('keydown', e => {
   sendCommand('rcu', rcu);
 });
 
-// D-pad disclosure: uncollapse by default on mobile so the TV remote is immediately accessible.
 /*
  * The header's remote (#1586): the remote view in a frame over the page, the
  * page faded behind it, as a sheet from the foot on a phone. Back, on the
@@ -1166,23 +1164,28 @@ document.addEventListener('keydown', e => {
  * Screen button the header's state.
  */
 const REMOTE_MODE_KEY = 'remoteMode';
-const REMOTE_MODES = ['buttons', 'touch', 'motion', 'keys'];
+const REMOTE_MODES = ['buttons', 'touch', 'motion', 'keys', 'more'];
+// The touchpad asked for as the page opened, before the server has said it is on.
+let remoteModeWanted = '';
 // quiet: as the page opens, where the keyboard box is not focused (a phone's keyboard would pop up).
 function remoteMode(mode, quiet) {
-  if (!remoteView) return;
   const touchOk = q('disc-pointer') && !q('disc-pointer').hidden;
   // Motion kept from the app, on a page opened in a browser: the touchpad instead.
   if (mode === 'motion' && !motionApp) mode = 'touch';
-  if ((mode === 'touch' || mode === 'motion') && !touchOk) mode = 'buttons';
+  remoteModeWanted = '';
+  if ((mode === 'touch' || mode === 'motion') && !touchOk) { if (quiet) remoteModeWanted = mode; mode = 'buttons'; }
   if (REMOTE_MODES.indexOf(mode) === -1) mode = 'buttons';
   const root = document.documentElement;
   REMOTE_MODES.forEach(m => root.classList.toggle('remote-mode-' + m, m === mode));
   root.classList.remove('remote-inputs');
   if (q('rp-input')) q('rp-input').setAttribute('aria-expanded', 'false');
   document.querySelectorAll('#remote-modes [data-mode]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
-  if ((mode === 'touch' || mode === 'motion') && q('disc-pointer')) q('disc-pointer').open = true;
-  if (mode === 'keys' && q('disc-keyboard')) { q('disc-keyboard').open = true; if (!quiet && q('kb-text')) q('kb-text').focus(); }
-  try { localStorage.setItem(REMOTE_MODE_KEY, mode); } catch (e) {}
+  // The pointer's connection is up only while its pad is shown.
+  if (q('disc-pointer')) q('disc-pointer').open = mode === 'touch' || mode === 'motion';
+  if (q('disc-keyboard')) q('disc-keyboard').open = mode === 'keys';
+  if (mode === 'keys' && !quiet && q('kb-text')) q('kb-text').focus();
+  // Kept for the remote on its own. The Control tab always opens on the buttons.
+  if (remoteView && !quiet) { try { localStorage.setItem(REMOTE_MODE_KEY, mode); } catch (e) {} }
 }
 // Input: the Control tab's sources in place of the buttons, until one is picked.
 function remoteInputs() {
@@ -1202,7 +1205,7 @@ function remoteAsleep() {
   return !!st && (st.classList.contains('standby') || st.classList.contains('comp'));
 }
 // Power on where the dashboard offers the power buttons (allowPower).
-function remotePowerOk() { return !(q('pwset') && q('pwset').hidden); }
+function remotePowerOk() { return ctlAllowPower; }
 // Screen: Power on in standby, on while the screen is off, otherwise off.
 function remoteScreen() {
   const st = q('state');
@@ -1210,9 +1213,13 @@ function remoteScreen() {
   sendCommand(st && st.classList.contains('off') ? 'screenOn' : 'screenOff');
 }
 (function initRemotePad() {
-  if (!remoteView || !q('remote-pad')) return;
+  if (!q('remote-pad')) return;
   let mode = 'buttons';
-  try { mode = localStorage.getItem(REMOTE_MODE_KEY) || 'buttons'; } catch (e) {}
+  if (remoteView) {
+    try { mode = localStorage.getItem(REMOTE_MODE_KEY) || 'buttons'; } catch (e) {}
+    // Input shows the sources here, in place of the buttons.
+    q('remote-box').insertBefore(q('control-source'), q('disc-pointer'));
+  }
   const mirror = () => {
     const vol = q('vol'), mute = q('mute'), st = q('state'), touch = q('rp-mode-touch'), pointer = q('disc-pointer');
     if (vol && q('rp-vol') && q('rp-vol').textContent !== vol.textContent) q('rp-vol').textContent = vol.textContent;
@@ -1239,7 +1246,8 @@ function remoteScreen() {
       touch.hidden = pointer.hidden;
       if (q('rp-mode-motion')) q('rp-mode-motion').hidden = pointer.hidden || !motionApp;
       const root = document.documentElement;
-      if (pointer.hidden && (root.classList.contains('remote-mode-touch') || root.classList.contains('remote-mode-motion'))) remoteMode('buttons');
+      if (pointer.hidden && (root.classList.contains('remote-mode-touch') || root.classList.contains('remote-mode-motion'))) remoteMode('buttons', true);
+      else if (!pointer.hidden && remoteModeWanted) remoteMode(remoteModeWanted, true);
     }
   };
   const watch = new MutationObserver(mirror);
@@ -1252,37 +1260,62 @@ function remoteScreen() {
   if (q('inputs')) q('inputs').addEventListener('click', e => {
     if (e.target.closest('button') && document.documentElement.classList.contains('remote-inputs')) remoteMode('buttons');
   });
+  // A key clicked with the mouse does not keep the focus: Enter is then the remote's OK, not that key again.
+  q('remote-pad').addEventListener('click', e => { const b = e.detail && e.target.closest('button'); if (b) b.blur(); });
 })();
 
-function updateDpadMobileDefault() {
-  const dpad = q('disc-dpad');
-  if (!dpad) return;
-  if (remoteView) { dpad.open = true; return; }
-  let stored = null;
-  try { stored = localStorage.getItem('dpadOpen'); } catch (e) {}
-  if (stored !== null) {
-    dpad.open = stored === '1';
-    return;
-  }
-  const isMobile = (window.matchMedia && (window.matchMedia('(max-width: 820px)').matches || window.matchMedia('(pointer: coarse) and (max-width: 1024px)').matches)) || window.innerWidth < 820;
-  dpad.open = isMobile;
+/*
+ * Holding an arrow, volume or channel key ([data-hold]) repeats it, as the
+ * TV's own remote does. Each repeat waits for the TV's answer to the last, so a
+ * slow TV gets fewer rather than a queue that runs on after the release.
+ *
+ * The first press goes on touching down, not on letting go. On the Control
+ * tab a finger may be about to scroll the page, so there it waits for the tap.
+ */
+const HOLD_AFTER_MS = 400, HOLD_EVERY_MS = 130, HOLD_LIMIT_MS = 15000;
+let heldKey = null;
+function pressHeld(h, again) {
+  const b = h.button;
+  h.sent++;
+  return b.dataset.rcu ? sendCommand('rcu', b.dataset.rcu, b, again) : sendCommand('volumeStep', Number(b.dataset.step), b, again);
 }
-
-(function initDpad() {
-  const dpad = q('disc-dpad');
-  if (!dpad) return;
-  updateDpadMobileDefault();
-  let userToggled = false;
-  const summary = dpad.querySelector('summary');
-  if (summary) {
-    summary.addEventListener('click', () => { userToggled = true; });
+async function repeatHeld(h) {
+  const until = Date.now() + HOLD_LIMIT_MS;
+  while (heldKey === h && !h.button.disabled && Date.now() < until) {
+    const at = Date.now(), answer = await pressHeld(h, true);
+    if (!answer || !answer.ok) break;
+    await new Promise(done => setTimeout(done, Math.max(0, HOLD_EVERY_MS - (Date.now() - at))));
   }
-  dpad.addEventListener('toggle', () => {
-    if (userToggled) {
-      try { localStorage.setItem('dpadOpen', dpad.open ? '1' : '0'); } catch (e) {}
-    }
-  });
-})();
+}
+function releaseHeld() {
+  const h = heldKey;
+  if (!h) return;
+  heldKey = null;
+  clearTimeout(h.timer);
+  if (h.sent > 1) setTimeout(tick, 320);
+}
+document.addEventListener('pointerdown', e => {
+  const button = e.button === 0 && e.target.closest && e.target.closest('[data-hold]');
+  releaseHeld();
+  if (!button || button.disabled) return;
+  const h = heldKey = { button, sent: 0, timer: 0 };
+  button._held = h;
+  h.timer = setTimeout(() => repeatHeld(h), HOLD_AFTER_MS);
+  if (e.pointerType !== 'touch' || remoteView) pressHeld(h);
+});
+['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, releaseHeld));
+window.addEventListener('blur', releaseHeld);
+document.addEventListener('visibilitychange', releaseHeld);
+// The click that ends a press already sent. One from the keyboard has no press before it.
+document.addEventListener('click', e => {
+  const button = e.target.closest && e.target.closest('[data-hold]');
+  if (!button || !button._held) return;
+  const sent = button._held.sent;
+  button._held = null;
+  if (e.detail && sent) { e.stopPropagation(); e.preventDefault(); button.blur(); }
+}, true);
+// A long press is a held key here, not the phone's menu.
+document.addEventListener('contextmenu', e => { if (heldKey && e.target.closest && e.target.closest('[data-hold]')) e.preventDefault(); });
 
 let huesyncSettingsBusy = false;
 let lastHuesyncSettings = {};

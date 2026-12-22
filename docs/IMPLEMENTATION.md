@@ -2672,7 +2672,7 @@ Its Ambient Light menu follows Home and reuses the existing remote adjustment
 bar and write queue for brightness, with native-value cycles for selects. Both
 dashboards have separate Hue Sync and PicCap categories, in that order, with
 Hue Sync Enabled and PicCap Enabled switches. Every supported setting appears
-directly. The web Control page has the same toggles below Playback; they share
+directly. The web Control page has the same toggles below Volume; they share
 state and write permissions with Ambient Light. Status callbacks check the apps’
 install paths before calling Luna, and unavailable integrations are hidden as
 complete categories and shortcuts.

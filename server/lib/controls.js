@@ -61,7 +61,19 @@ var RCU_KEYS = {
   back: 412,
   // IR_KEY_MENU (147) less the 8 xkb adds: LG's quick settings, as the
   // remote's Settings button opens them (a C2, webOS 9.2).
-  settings: 139
+  settings: 139,
+  // The rest of the remote, each the xkb code less 8, as they arrive on a C2
+  // (webOS 9.2) and a B8 (4.4). Sent here they pass the key filter, so a key
+  // given another job under Remote keys does that job.
+  channelup: 402,
+  channeldown: 403,
+  red: 398,
+  green: 399,
+  yellow: 400,
+  blue: 401,
+  guide: 362,
+  info: 358,
+  1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 0: 11
 };
 
 // What one Keyboard Text entry may insert into the focused field.
