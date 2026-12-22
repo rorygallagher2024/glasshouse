@@ -161,7 +161,8 @@ the ARC service is unavailable; failed, disconnected, non-audio, negative ARC
 flags and ambiguous devices do not choose a receiver. Explicit inactive ARC
 state remains inactive despite CEC presence. `test-audio-detection-ui.js` checks
 receiver naming, escaping and the distinction between device detection,
-unknown live status and negotiated transport.
+unknown live status and negotiated transport. It loads the web Audio
+script directly on Node 8.12 and later.
 
 `test-sonos.js` simulates soundbar responses to check local addresses, device
 identity, TV input formats, optional controls and setting readback. It rejects
@@ -197,7 +198,8 @@ Selection and is greyed out in Game mode. Sound settings read again by name
 win over the whole category's, only keys the whole read returned are named,
 and a failed named read leaves the category's values. HDMI ARC and WOWCAST
 carry a WOW Orchestra badge only when the live audio service confirms the
-mode. The browser checks that the TV app shows the badge before the output
+mode. The WOWCAST availability and selection tests also run on Node 0.10
+and 0.12. The browser checks that the TV app shows the badge before the output
 name and that the web dashboard lists the mode with the sound output
 details at desktop and phone widths. Both dashboards are checked with a
 DFS-blocked WOWCAST choice and LG's reason. The web check also verifies

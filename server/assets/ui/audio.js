@@ -174,7 +174,7 @@ async function loadAudio(fromPoll) {
     if (revision !== audioRevision || activeTab !== 'audio') return;
     const st = await audioRequest();
     if (revision !== audioRevision) return;
-    if (output && output.value === st.settings?.soundOutput) st.outputMode = output.badge;
+    if (output && st.settings && output.value === st.settings.soundOutput) st.outputMode = output.badge;
     audioState = st;
     q('audio-now').hidden = false;
     readings.hidden = false;
@@ -458,7 +458,10 @@ async function audioOverride() {
   try {
     const result = await audioRequest({ enabled: on });
     const writable = audioState.writable;
-    if (result.status.settings?.soundOutput === audioState.settings?.soundOutput) result.status.outputMode = audioState.outputMode;
+    const settings = result.status.settings;
+    if (settings && audioState.settings && settings.soundOutput === audioState.settings.soundOutput) {
+      result.status.outputMode = audioState.outputMode;
+    }
     audioState = result.status;
     audioState.writable = writable;
     renderAudio();

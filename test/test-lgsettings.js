@@ -192,14 +192,14 @@ console.log('  ✓ the sound outputs have the names module\'s English');
     });
   }
   wirelessChoices(function (choices) {
-    assert.deepStrictEqual(choices, [
+    assert.deepEqual(choices, [
       { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: dfs },
       { value: 'tv_speaker_wow_cast', label: 'TV Speaker + WOWCAST', active: false, reason: dfs }
     ]);
   });
   var before = writes.length;
   lgs.set('soundOutput', 'wow_cast', function (r) {
-    assert.deepStrictEqual(r, { ok: false, error: dfs });
+    assert.deepEqual(r, { ok: false, error: dfs });
     assert.strictEqual(wowcastReadTtl, 0);
     assert.strictEqual(writes.length, before);
   });
@@ -207,7 +207,7 @@ console.log('  ✓ the sound outputs have the names module\'s English');
   wirelessChoices(function (choices) {
     assert.strictEqual(choices.length, 1);
     assert.strictEqual(choices[0].active, false);
-    assert.match(choices[0].reason, /Pair a soundbar/);
+    assert.ok(/Pair a soundbar/.test(choices[0].reason), choices[0].reason);
   });
   wowcastStatus.device = device;
   wirelessChoices(function (choices) {
@@ -216,7 +216,7 @@ console.log('  ✓ the sound outputs have the names module\'s English');
   });
   lgs.set('soundOutput', 'tv_speaker_wow_cast', function (r) {
     assert.strictEqual(r.ok, true);
-    assert.deepStrictEqual(writes[writes.length - 1], {
+    assert.deepEqual(writes[writes.length - 1], {
       uri: 'com.webos.service.wowplay/p2pConnect',
       payload: { address: device.p2pAddress, soundOutput: 'tv_speaker_wow_cast' }
     });
@@ -224,10 +224,10 @@ console.log('  ✓ the sound outputs have the names module\'s English');
   device.state = 'connected';
   lgs.set('soundOutput', 'wow_cast', function (r) {
     assert.strictEqual(r.ok, true);
-    assert.deepStrictEqual(writes[writes.length - 1], { category: 'sound', settings: { soundOutput: 'wow_cast' } });
+    assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { soundOutput: 'wow_cast' } });
   });
   supportsWowcast = false;
-  wirelessChoices(function (choices) { assert.deepStrictEqual(choices, []); });
+  wirelessChoices(function (choices) { assert.deepEqual(choices, []); });
   stored.sound = previous;
   wowcastStatus = null;
   console.log('  ✓ WOWCAST choices and writes follow LG’s connection status');
