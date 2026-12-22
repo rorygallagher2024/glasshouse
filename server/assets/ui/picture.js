@@ -183,23 +183,40 @@ function savedPictures(d) {
     const use = p.on ? '<span class="pic-prof-on">' + esc(t('pic.prof.on', 'In use')) + '</span>'
       : p.fits ? '<button type="button" class="pill" data-pic-apply="' + esc(p.id) + '" aria-label="' + esc(t('pic.prof.use', 'Use') + ': ' + p.called) + '">' + esc(t('pic.prof.use', 'Use')) + '</button>'
       : '<span class="pic-prof-off">' + esc(t('pic.prof.fits', 'Only for {range}', { range })) + '</span>';
-    return '<div class="prot-row"><div class="prot-main"><div class="prot-title" translate="no">' + esc(p.called) + '</div><div class="prot-desc">' + esc(p.detail + ', ' + range) + '</div></div>' +
+    return '<div class="prot-row"><div class="prot-main"><div class="prot-title" translate="no">' + esc(p.called) + '</div><div class="prot-desc">' + esc(p.detail + ', ' + range) + '</div>' + pictureTime(d, p) + '</div>' +
       '<div class="prot-status">' + (d.writable ? use + '<button type="button" class="pill idle" data-pic-forget="' + esc(p.id) + '" data-called="' + esc(p.called) + '" aria-label="' + esc(t('pic.prof.delete', 'Delete') + ': ' + p.called) + '">' + esc(t('pic.prof.delete', 'Delete')) + '</button>' : '') + '</div></div>';
   });
   return '<div class="pv-sec pic-sec">' + esc(t('pic.prof', 'Picture profiles')) + '</div>' +
     '<div class="sub pic-saved-note">' + esc(t('pic.prof.desc', 'Save your picture settings as a profile, such as Day or Night, and switch between them.')) + '</div>' +
     (rows.length ? '<div class="pic-saved">' + rows.join('') + '</div>' : '') +
+    (saved.pictures.some(p => p.at) ? '<div class="sub pic-at-note">' + esc(t('pic.prof.atNote', 'At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch.')) + '</div>' : '') +
     (d.writable ? '<div class="pic-save"><button type="button" class="pill" id="pic-save">' + esc(t('pic.prof.save', 'Save current settings')) + '</button>' +
       (saved.undo ? '<button type="button" class="pill idle" id="pic-undo">' + esc(t('pic.prof.undo', 'Undo last change')) + '</button>' : '') + '</div>' : '');
 }
 
+// The time of day a profile is used at, under its name.
+function pictureTime(d, p) {
+  const label = t('pic.prof.at', 'Use every day at');
+  if (!d.writable) return p.at ? '<div class="prot-desc">' + esc(label + ' ' + p.at) + '</div>' : '';
+  return '<div class="pic-at timer-ctl"><label for="pic-at-' + esc(p.id) + '">' + esc(label) + '</label>' +
+    '<input type="time" class="pill-sel" id="pic-at-' + esc(p.id) + '" data-pic-at="' + esc(p.id) + '" value="' + esc(p.at || '') + '">' +
+    (p.at ? '<button type="button" class="link-btn" data-pic-untime="' + esc(p.id) + '">' + esc(t('adv.screenTime.remove', 'Remove')) + '</button>' : '') + '</div>';
+}
+
+// Sent as it is typed, and the page redrawn once the field is left.
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset && el.dataset.picAt) sendCommand('pictureTime', { id: el.dataset.picAt, at: el.value });
+});
+
 document.addEventListener('click', async e => {
-  const b = e.target.closest('#pic-saved button[data-pic-apply],#pic-saved button[data-pic-forget],#pic-undo');
+  const b = e.target.closest('#pic-saved button[data-pic-apply],#pic-saved button[data-pic-forget],#pic-saved button[data-pic-untime],#pic-undo');
   if (!b || b.disabled) return;
   if (b.dataset.picForget && !confirm(t('pic.prof.deleteConfirm', 'Delete the profile {name}? Your picture stays as it is.', { name: b.dataset.called }))) return;
   b.disabled = true;
   if (b.dataset.picApply) await sendCommand('pictureApply', b.dataset.picApply);
   else if (b.dataset.picForget) await sendCommand('pictureForget', b.dataset.picForget);
+  else if (b.dataset.picUntime) await sendCommand('pictureTime', { id: b.dataset.picUntime, at: '' });
   else await sendCommand('pictureUndo');
   pictureShown = '';
   loadPicture();

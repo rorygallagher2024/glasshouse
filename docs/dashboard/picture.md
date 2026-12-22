@@ -42,6 +42,17 @@ had not saved those in a profile, **Undo last change** brings them back, along
 with the picture mode you were in. Only one change can be undone, so save a
 careful calibration as a profile first.
 
+**Use every day at** gives a profile a time, such as 07:00 for Day and 21:00 for
+Night. Each is then used from its time until the next one's. The TV keeps the
+picture apart for each input, so each input changes when it is next on screen,
+and a TV that was off changes when it is next on. Two things are left alone:
+
+- **An input that is not on one of your profiles.** Its settings are saved
+  nowhere, and would be lost.
+- **A picture you change by hand.** It stays until the next set time.
+
+Setting a time changes nothing until that time comes.
+
 A profile holds what LG's own menu offers in that picture mode, white balance
 and colour management included. Video Range is left out, since it follows the
 source, and so are the aspect ratio, Just Scan and TruMotion, which the TV

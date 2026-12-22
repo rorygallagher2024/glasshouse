@@ -1471,6 +1471,8 @@
  "pic.resetTitle": {"text": "Bildmodus zurücksetzen", "from": "Reset picture mode"},
  "pic.prof": {"text": "Bildprofile", "from": "Picture profiles"},
  "pic.prof.desc": {"text": "Speichere deine Bildeinstellungen als Profil, zum Beispiel Tag oder Nacht, und wechsle zwischen ihnen.", "from": "Save your picture settings as a profile, such as Day or Night, and switch between them."},
+ "pic.prof.at": {"text": "Jeden Tag verwenden um", "from": "Use every day at"},
+ "pic.prof.atNote": {"text": "Zu seiner Uhrzeit wird ein Profil an jedem Eingang verwendet, der bereits eines deiner Profile nutzt. Eingänge mit anderen Einstellungen bleiben, wie sie sind. Ist der TV aus, geschieht es, wenn du das nächste Mal fernsiehst.", "from": "At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch."},
  "pic.prof.on": {"text": "Aktiv", "from": "In use"},
  "pic.prof.use": {"text": "Verwenden", "from": "Use"},
  "pic.prof.fits": {"text": "Nur für {range}", "from": "Only for {range}"},

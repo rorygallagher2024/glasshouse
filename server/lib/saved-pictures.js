@@ -9,6 +9,8 @@
  *
  * What a saved picture replaces is kept once, for undo.
  *
+ * One can have a time of day (at), which picture-times.js uses it at.
+ *
  * Strict ES5: runs on node 0.12.
  */
 
@@ -58,7 +60,9 @@ var CARRIED = lgSettings.ROWS.filter(function (r) {
 function readFile() {
   var d = util.readJson(file, null);
   d = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
-  return { pictures: Array.isArray(d.pictures) ? d.pictures.filter(usable) : [], undo: d.undo && usable(d.undo.picture) ? d.undo : null };
+  return { pictures: Array.isArray(d.pictures) ? d.pictures.filter(usable) : [], undo: d.undo && usable(d.undo.picture) ? d.undo : null,
+    // When a picture was last chosen on each input, by hand or by its time.
+    handled: d.handled && typeof d.handled === 'object' ? d.handled : {} };
 }
 
 function usable(p) {
@@ -97,7 +101,7 @@ function matches(p, now) {
 // called, as the name is the owner's: say.js translates a label or a name that
 // reads as one of Glasshouse's own words, such as Night. detail is the mode's.
 function shown(p) {
-  return { id: p.id, called: p.called, detail: names.pictureMode(p.mode).display, range: p.range || null };
+  return { id: p.id, called: p.called, detail: names.pictureMode(p.mode).display, range: p.range || null, at: isClock(p.at) ? p.at : '' };
 }
 
 // For the dashboards: each saved picture, whether it is what is on screen now
@@ -173,6 +177,7 @@ function save(called, cb) {
           return done({ ok: false, error: msg('srv.savedPic.full', 'There is room for {n} profiles. Delete one first.', { n: MAX }) });
         }
         var out = { id: at === -1 ? newId(kept.pictures) : kept.pictures[at].id, called: called, mode: p.mode, range: p.range, settings: p.settings };
+        if (at !== -1 && kept.pictures[at].at) { out.at = kept.pictures[at].at; out.atSet = kept.pictures[at].atSet; }
         if (at === -1) kept.pictures.push(out); else kept.pictures[at] = out;
         done(writeFile(kept) ? { ok: true, id: out.id } : unkept());
       });
@@ -198,6 +203,40 @@ function remove(id, cb) {
     kept.pictures = kept.pictures.filter(function (p) { return p.id !== id; });
     done(writeFile(kept) ? { ok: true } : unkept());
   }, cb);
+}
+
+function isClock(v) { return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v); }
+
+// The time of day a saved picture is used at, or '' for none.
+function setTime(id, at, cb) {
+  if (at !== '' && !isClock(at)) return cb({ ok: false, error: 'the time expected as HH:MM' });
+  inTurn(function (done) {
+    var kept = readFile(), p = byId(kept.pictures, id);
+    if (!p) return done(gone());
+    if (at) { p.at = at; p.atSet = Date.now(); } else { delete p.at; delete p.atSet; }
+    done(writeFile(kept) ? { ok: true } : unkept());
+  }, cb);
+}
+
+// Those with a time.
+function timed() { return readFile().pictures.filter(function (p) { return isClock(p.at); }); }
+
+// cb({ input, range, id, handled }) of the picture on screen: id of the saved
+// one it is, or null, and when one was last chosen there. null where not known.
+function screen(cb) {
+  lunaCached(GET, { category: 'picture' }, 4000, function (r) {
+    var on = onScreen(r), kept = readFile();
+    if (!on || !on.input || on.input === 'gallery') return cb(null);
+    var id = null;
+    for (var i = 0; i < kept.pictures.length && id === null; i++) if (matches(kept.pictures[i], on)) id = kept.pictures[i].id;
+    cb({ input: on.input, range: on.range, id: id, handled: kept.handled[on.input + '/' + on.range] || 0 });
+  });
+}
+
+function handled(input, range, at) {
+  var kept = readFile();
+  kept.handled[input + '/' + range] = at;
+  writeFile(kept);
 }
 
 // The mode on screen changed to one the TV offers there. cb(error, now).
@@ -280,6 +319,7 @@ function put(p, before, cb) {
             if (missed.length) {
               return cb({ ok: false, error: msg('srv.savedPic.missed', 'The TV did not accept these settings: {list}. The rest were changed.', { list: missed.join(', ') }) });
             }
+            handled(after.input, after.range, Date.now());
             cb({ ok: true });
           });
         });
@@ -346,5 +386,9 @@ module.exports = {
   save: save,
   apply: apply,
   undo: undo,
-  remove: remove
+  remove: remove,
+  setTime: setTime,
+  timed: timed,
+  screen: screen,
+  handled: handled
 };

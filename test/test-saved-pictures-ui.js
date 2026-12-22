@@ -17,6 +17,7 @@ var source = fs.readFileSync(path.join(__dirname, '../server/assets/ui/picture.j
 assert.ok(/id="pic-saved"/.test(fs.readFileSync(path.join(__dirname, '../server/assets/ui.html'), 'utf8')), 'the page has a place for them');
 
 var clicks = [], sent = [], confirms = [], agree = true, typed = null;
+var changes = [];
 var context = {
   Promise: Promise, JSON: JSON,
   q: function () { return { hidden: false, innerHTML: '' }; },
@@ -26,7 +27,7 @@ var context = {
   prompt: function () { return typed; },
   sendCommand: function (action, value) { sent.push([action, value]); return Promise.resolve({ ok: true }); },
   setTimeout: function () {}, clearTimeout: function () {},
-  document: { addEventListener: function (type, fn) { if (type === 'click') clicks.push(fn); } }
+  document: { addEventListener: function (type, fn) { if (type === 'click') clicks.push(fn); if (type === 'change') changes.push(fn); } }
 };
 vm.runInNewContext(source, context, { filename: 'picture.js' });
 context.loadPicture = function () {};
@@ -48,6 +49,17 @@ var locked = context.savedPictures({ writable: false, saved: saved });
 assert.ok(!/<button/.test(locked) && /Night/.test(locked), 'with controls off they are only listed');
 assert.strictEqual(context.savedPictures({ writable: false, saved: { pictures: [], undo: null } }), '');
 console.log('  ✓ nothing can be pressed with controls off');
+
+assert.ok(/data-pic-at="p2" value=""/.test(out) && !/data-pic-untime/.test(out) && !/pic-at-note/.test(out), 'no time yet');
+var night = { id: 'p2', called: 'Night', detail: 'Cinema', range: 'sdr', on: false, fits: true, at: '21:30' };
+out = context.savedPictures({ writable: true, saved: { pictures: [night], undo: null } });
+assert.ok(/value="21:30"/.test(out) && /data-pic-untime="p2"/.test(out) && /pic-at-note/.test(out));
+out = context.savedPictures({ writable: false, saved: { pictures: [night], undo: null } });
+assert.ok(/Use every day at 21:30/.test(out) && !/<input|<button/.test(out));
+changes[0]({ target: { value: '22:15', dataset: { picAt: 'p2' } } });
+changes[0]({ target: { value: 'x', dataset: {} } });
+assert.deepEqual(sent.splice(0), [['pictureTime', { id: 'p2', at: '22:15' }]]);
+console.log('  ✓ a profile can be given a time of day');
 
 function press(id, data) {
   var b = { id: id, dataset: data || {}, disabled: false };

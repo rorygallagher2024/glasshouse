@@ -507,7 +507,7 @@ var NOT_CARRIED = {
   updateCheck: 'action', update: 'action', updateRollback: 'action', clearHistory: 'action',
   // Picture settings are kept per input and picture mode, and suit the panel.
   picture_mode: 'panel', pictureMode: 'panel', energySaving: 'panel', backlight: 'panel',
-  pictureSave: 'panel', pictureApply: 'action', pictureUndo: 'action', pictureForget: 'action',
+  pictureSave: 'panel', pictureApply: 'action', pictureUndo: 'action', pictureForget: 'action', pictureTime: 'panel',
   screenShift: 'panel', logoDimming: 'panel', oledProtection: 'panel', serviceMenuLock: 'panel',
   // LG's sound section, carried as lgsettings.js's rows.
   sound_output: 'carried', soundOutput: 'carried',
