@@ -351,6 +351,13 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return remoteKeysModule.piccapFromFilter(function (r) { send(res, 200, JSON.stringify(r)); });
   }
+  // The key filter's short press of a key with a hold set, handed back to LG. The TV only.
+  if (pathname === '/api/remotekeys/handback' && req.method === 'POST' && remoteKeysModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return readJsonBody(req, res, function (body) {
+      remoteKeysModule.handBackFromFilter(body && body.code, function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); });
+    });
+  }
   // The day behind an entity card's graph, for an entity on the bar.
   if (pathname === '/api/ha/bar/history' && req.method === 'GET' && haBarModule) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));

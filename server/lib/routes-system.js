@@ -764,7 +764,7 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       }
       remoteKeysModule.setRemoteKey(body && body.key, body && body.action, body && body.id, function (r) {
         send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
-      });
+      }, !!body && body.hold === true);
     });
   }
 
