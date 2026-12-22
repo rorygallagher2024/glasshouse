@@ -210,7 +210,9 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   readings.tiles = [{ id: 'sensor.hall_temperature', domain: 'sensor', label: 'Hall', state: '21.3', valueText: '21.3 \u00b0C',
     readOnly: true, deviceClass: 'temperature', also: humid }];
   var r = page('?t=7', { glasshouse: 'habar', t: 7 });
+  readings.locale = 'fr-FR';
   r.answer('/api/ha/bar/state', readings);
+  assert.strictEqual(r.document.documentElement.lang, 'fr-FR', 'the graph\'s dates follow the TV\'s language');
   assert.ok(/21\.3 \u00b0C \u00b7 45 %/.test(r.document.getElementById('row').innerHTML), 'the tile shows both');
   assert.ok(/OK for its history/.test(r.document.getElementById('hint').textContent));
   r.fire('keydown', keyEv(13));

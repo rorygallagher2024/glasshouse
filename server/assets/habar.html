@@ -534,6 +534,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (mySeq !== seq || closing) return;
       if (silent && raw && raw === lastState && !card.isOpen()) return tick();
       if (j && j.text && typeof j.text === 'object') words = j.text;
+      if (j && j.locale) document.documentElement.lang = j.locale;
       if (!j || !j.ok) {
         if (!silent) showFallback(t('habar.unavailable', 'Home Assistant unavailable'), t('habar.unavailableHint', 'Check the Glasshouse dashboard'));
         return;
