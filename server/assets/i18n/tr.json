@@ -1336,6 +1336,8 @@
  "home.retryRestore": {"from": "Retry restoring LG Home", "text": "LG Home'u geri yüklemeyi tekrar dene"},
  "home.row.addChannels": {"from": "Add channels in Glasshouse’s Home settings", "text": "Kanalları Glasshouse'un Home ayarlarından ekleyin"},
  "home.row.apps": {"from": "Apps", "text": "Uygulamalar"},
+ "home.early.starting": {"from": "Glasshouse is still starting. You can already open these.", "text": "Glasshouse hâlâ başlatılıyor. Bunları şimdiden açabilirsiniz."},
+ "home.early.refused": {"from": "The TV could not open that yet. Try again in a moment.", "text": "TV bunu henüz açamadı. Birazdan tekrar deneyin."},
  "home.row.appsNote": {"from": "{n} of {total} shown", "text": "{total} içinden {n} gösteriliyor"},
  "home.row.appsNoteFolder": {"from": "{n} of {total} shown, {folder} in More apps", "text": "{total} içinden {n} gösteriliyor, {folder} Diğer uygulamalar'da"},
  "home.row.channels": {"from": "Channels", "text": "Kanallar"},

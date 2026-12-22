@@ -4514,6 +4514,22 @@ start-up reads, and the route also waited on two uncached calls from
 Loading every module in `server/lib` takes 0.9 s on the B8 (node 0.12.2),
 and node itself 0.4 s; neither is worth shortening.
 
+**What a page can open before the server is up** (22 December 2026):
+
+- An app of Glasshouse's own (`com.tvweb.home` on the B8, `com.tvweb.homeinput`
+  on the C2) opens apps and inputs through `PalmServiceBridge` and
+  `applicationManager/launch`: on the B8 48 s into a cold start with the server
+  held back, on the C2 31 s in, 13 s before the server listened.
+  `getForegroundAppInfo` is denied to it on the B8.
+- A page under `com.webos.app.home` (webOS 9.2.2) gets no answer to any call,
+  and sam logs no launch. LG's Home is native and has no web app role.
+- On the B8 a `file://` page loads pictures from its own folder only.
+- The B8 pauses the timers of a page no longer in front, so it cannot report
+  what was opened. `com.palm.webappmanager/listRunningApps` still lists it with
+  its `webprocessid` (both TVs).
+- Uptimes: the C2 opened the input it starts on at 21 to 23 s; the boot hook
+  began at about 28 s and the server listened at 35 to 44 s.
+
 ## Paired Bluetooth audio devices (55UM7290PTD, webOS 4.10.2)
 
 Read only, from `luna-send`:

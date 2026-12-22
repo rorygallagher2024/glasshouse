@@ -963,6 +963,8 @@
  "home.retryRestore": {"text": "Thử khôi phục lại Màn hình chính của LG", "from": "Retry restoring LG Home"},
  "home.row.addChannels": {"text": "Thêm kênh trong cài đặt Màn hình chính của Glasshouse", "from": "Add channels in Glasshouse’s Home settings"},
  "home.row.apps": {"text": "Ứng dụng", "from": "Apps"},
+ "home.early.starting": {"text": "Glasshouse vẫn đang khởi động. Bạn đã có thể mở các mục này.", "from": "Glasshouse is still starting. You can already open these."},
+ "home.early.refused": {"text": "TV chưa thể mở mục đó. Hãy thử lại sau giây lát.", "from": "The TV could not open that yet. Try again in a moment."},
  "home.row.appsNote": {"text": "Hiển thị {n}/{total}", "from": "{n} of {total} shown"},
  "home.row.appsNoteFolder": {"text": "Hiển thị {n}/{total}, {folder} trong Ứng dụng khác", "from": "{n} of {total} shown, {folder} in More apps"},
  "home.row.channels": {"text": "Kênh", "from": "Channels"},

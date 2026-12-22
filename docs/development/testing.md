@@ -746,6 +746,8 @@ Players with matching names and different or missing addresses stay separate.
 
 `test-homescreen-webos10.js` checks webOS 10's Home screen layout over a stand-in folder: the banner taking the height of the rows hidden, nothing changed before the experimental switch is on, the layout put back after a restart of the TV, the banner text hidden by a copy of LG's language files with the two strings blank and LG's left alone, a black or uploaded banner picture in each size folder, an upload cropped for each shape the banner takes with the one for its shape shown and the others kept until a part shown or hidden needs them, a bad upload refused with the picture before kept, and putting LG's Home screen back forgetting the choices and the upload.
 
+`test-home-early.js` checks the apps and inputs offered before the server is up: the list and icons kept beside the two pages, readable whatever the umask, and the pages drawing them, opening one, and leaving the screen to Home once the keys rest.
+
 `test-home-preload.js` checks that standalone Glasshouse Home (`com.tvweb.home`, webOS 2–6 and standalone webOS 7/10) is preloaded on start, after closing, and on power-on, skipped while the TV is off or on non-standalone webOS versions, and that `home-app/index.html` forwards `preload=1` to `home.html`.
 
 `test-home-recent-apps.js` exercises the recent-app HTTP routes: refused and
