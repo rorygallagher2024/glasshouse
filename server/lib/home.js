@@ -153,6 +153,8 @@ var ANIM_THEMES = [
 var HEX_COLOUR = /^#[0-9a-f]{6}$/i;
 // The Inputs row's tile for the TV's own tuner, which opens Live TV.
 var TUNER_TILE = 'tv';
+// The guide to the TV's own channels, beside the TV's tile (guideTile).
+var GUIDE_TILE = 'tv-guide';
 /*
  * LG's notifications and search, reached from its Home's sidebar and from no
  * other screen. Neither has a launch point, so the Apps row lists them from
@@ -2372,6 +2374,8 @@ function build(c, apps, devs, chans, recs, tv) {
   var appList = byUse(apps || []);
   var appIds = appList.map(function (a) { return a.id; }).concat([LG_HOME_TILE]);
   var devIds = (devs || []).map(function (d) { return d.id; });
+  var guide = guideTile();
+  if (guide) devIds.push(guide.id);
   var picked = [];
   (chans || []).forEach(function (ch) { if (c.channels.indexOf(ch.id) !== -1) picked.push(ch); });
   picked.sort(function (a, b) { return c.channels.indexOf(a.id) - c.channels.indexOf(b.id); });
@@ -2381,7 +2385,7 @@ function build(c, apps, devs, chans, recs, tv) {
   }
   var order = {
     app: ordered(c.order.app, appIds),
-    dev: tunerFirst(c.order.dev, ordered(devIdsNow(c.order.dev, devs || []), devIds)),
+    dev: guideByTv(c.order.dev, tunerFirst(c.order.dev, ordered(devIdsNow(c.order.dev, devs || []), devIds))),
     ch: picked.map(function (p) { return p.id; }),
     rec: [],
     iptv: (tv || []).map(function (t) { return t.id; }),
@@ -2419,6 +2423,7 @@ function build(c, apps, devs, chans, recs, tv) {
       return app;
     }),
     devices: devs || [],
+    guideTile: guide,
     channels: picked,
     recommended: cards,
     iptv: tv || [],
@@ -2453,6 +2458,26 @@ function tunerTile(chans, cb) {
     cb({ id: TUNER_TILE, name: 'TV', input: 'tv', tuner: true, port: 0, via: null, address: null,
          channel: hit ? { id: hit.id, number: hit.number, name: hit.name } : null });
   });
+}
+
+/*
+ * The guide's tile in the Inputs row, for a TV whose own channels are in the
+ * guide while Home has no IPTV row: that row ends in a guide tile of its own.
+ * It is no input, so it is sent beside the devices rather than among them: the
+ * bars and the launchers, which open what they list as inputs, leave it out.
+ */
+function guideTile() {
+  var st = iptvModule && !iptvModule.onHome() ? iptvModule.rowStatus() : null;
+  return st && st.tuner ? { id: GUIDE_TILE, name: 'TV Guide', kind: 'guide' } : null;
+}
+
+// Beside the TV's tile until it is moved, rather than last.
+function guideByTv(saved, order) {
+  var i = order.indexOf(GUIDE_TILE);
+  if (i === -1 || saved.indexOf(GUIDE_TILE) !== -1) return order;
+  var rest = order.slice(0, i).concat(order.slice(i + 1));
+  rest.splice(rest.indexOf(TUNER_TILE) + 1, 0, GUIDE_TILE);
+  return rest;
 }
 
 // The TV's tile goes first in a row arranged before it existed, rather than last.
@@ -3375,6 +3400,12 @@ function open(body, cb) {
       if (id === AIRPLAY_APP) return openAirPlay(opened('app', id, cb));
       launchApp(id, opened('app', id, cb));
     });
+  }
+  if (kind === 'dev' && id === GUIDE_TILE) {
+    // The view opens the guide itself; opening it here only records it.
+    if (!guideTile()) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+    noteOpened('dev', id);
+    return cb({ ok: true });
   }
   if (kind === 'dev' && id === TUNER_TILE) {
     return channelList(function (chans) {

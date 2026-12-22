@@ -3658,6 +3658,7 @@
  "inputs.kind.dms": {"text": "خادم وسائط", "from": "Media server"},
  "inputs.kind.usb": {"text": "‏USB", "from": "USB"},
  "inputs.kind.screenshare": {"text": "مشاركة الشاشة", "from": "Screen Share"},
+ "inputs.kind.guide": {"text": "على Glasshouse Home فقط", "from": "On Glasshouse Home only"},
  "inputs.kind.allinputs": {"text": "كل المداخل", "from": "All inputs"},
  "inputs.showMediaServers": {"text": "إظهار خوادم الوسائط", "from": "Show media servers"},
  "inputs.showMediaServersDesc": {"text": "يعرض خوادم وسائط DLNA المكتشفة على شبكتك إلى جانب مداخل التلفاز. اتركه مغلقاً لإخفاء جميع خوادم الوسائط الحالية والمستقبلية.", "from": "Shows DLNA media servers discovered on your network alongside your TV’s inputs. Leave off to hide all current and future media servers."},

@@ -6014,6 +6014,53 @@ async function visitHomeInternetTv(browser, base, problems) {
 // A first visit with no source: Free-TV is added in one click, and with a playlist read but no lineup yet the
 // tab offers Pick channels alone, leaving out the settings that act on channels.
 // The TV's own channels in the guide: the dashboard's switch, and the guide page with a playlist beside them.
+// With only the TV's own channels, Home has a TV Guide tile in the Inputs row and loads IPTV's files when it is pressed.
+async function visitTvGuideTile(browser, base, problems) {
+  const fail = m => problems.push('TV Guide tile: ' + m);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  const layout = { rows: ['app', 'dev', 'ch', 'sport', 'iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
+    channels: [], hintSeen: true, searchHintSeen: true, picture: true };
+  const own = [1, 2].map(n => ({ id: 'p0000000000:t' + n, pl: 'p0000000000', key: 't' + n, sid: 's0000000a', number: '10' + n, name: 'Harbour ' + n, group: 'satellite', tuner: 'satellite' }));
+  const files = [];
+  page.on('request', r => { if (/home-iptv-ui\.js/.test(r.url())) files.push(r.url()); });
+  await page.route('**/api/iptv/**', r => r.fulfill({ json: /\/lineup/.test(r.request().url())
+    ? { ok: true, revision: 1, channels: own, favourites: [], lists: [], max: 4000, maxFavourites: 60,
+      sections: [{ id: 's0000000a', kind: 'group', pl: 'p0000000000', group: 'tuner', name: '', tuner: 'satellite', start: 101, end: 102, count: 2, state: 'ready' }] }
+    : /\/schedule/.test(r.request().url()) ? [] : { ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] } }));
+  await page.route('**/api/home/**', r => r.fulfill({ json: !/\/catalogue/.test(r.request().url()) ? { ok: true, build: 'tv', layoutVersion: 1, kind: null }
+    : { ok: true, rev: 'a', layoutVersion: 1, layout, apps: [{ id: 'app0', title: 'App 0' }], channels: [], iptv: [],
+      devices: [{ id: 'tv', name: 'TV', input: 'tv', tuner: true, port: 0 }, { id: 'hdmi1', name: 'Console', input: 'hdmi1', port: 1 }],
+      guideTile: { id: 'tv-guide', name: 'TV Guide', kind: 'guide' }, iptvStatus: { count: 0, lineup: 2, lineupRevision: 1, tuner: true },
+      sources: { apps: true, devices: true, channels: 1, iptv: false }, order: { app: ['app0'], dev: ['tv', 'tv-guide', 'hdmi1'], ch: [], iptv: [] } } }));
+  const focused = () => page.evaluate(() => { const e = document.querySelector('.tile.focus .nm'); return e ? e.textContent : ''; });
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="dev"] .tile');
+    const names = await page.locator('.row[data-key="dev"] .tile .nm').allTextContents();
+    if (names.join() !== 'TV,TV Guide,Console') fail('the Inputs row has ' + names.join());
+    if (await page.locator('.row[data-key="iptv"]:not(.empty) .tile').count()) fail('there is an IPTV row as well');
+    if (files.length) fail('IPTV\'s files were loaded before the guide was asked for');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    if (await focused() !== 'TV Guide') fail('Down and Right chose "' + await focused() + '"');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 2);
+    await page.keyboard.press('Escape');
+    if (!await waitUntil(page, async () => await focused() === 'TV Guide')) fail('leaving the guide went to "' + await focused() + '"');
+    // Moved on before the guide came: it stays away.
+    await page.reload();
+    await page.waitForSelector('.row[data-key="dev"] .tile');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(800);
+    if (await page.locator('#gBody .gr').count()) fail('the guide opened after the focus had moved on');
+  } catch (e) { fail(e.message.split('\n')[0]); }
+  await page.close();
+}
+
 async function visitTvChannels(browser, base, problems) {
   const fail = m => problems.push('the TV\'s own channels: ' + m);
   const posts = [];
@@ -7879,7 +7926,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun, visitIptvOpenLast, visitTvChannels] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun, visitIptvOpenLast, visitTvChannels, visitTvGuideTile] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

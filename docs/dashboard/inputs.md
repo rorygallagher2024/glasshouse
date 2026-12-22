@@ -53,6 +53,7 @@ Shows when **Glasshouse Input bar** or a Glasshouse launcher ([Glasshouse Home](
   * **Rename** the input inline by clicking its name (HDMI ports and extra sources keep their physical port or source type in the subtitle; clearing the name restores the TV's own name).
   * **Reorder** with `←` and `→` when **Order** is set to **Your order**.
   * **Show or hide** each tile individually using the **Shown** / **Hidden** pill.
+* **TV Guide:** On a TV with channels tuned and no IPTV playlist, the list has the [TV Guide tile](home.md#inputs-and-connected-devices) while Glasshouse Home is on. It is on Home only, not on the Input bar.
 
 ## No Signal screen
 

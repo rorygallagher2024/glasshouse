@@ -48,7 +48,7 @@ The satellite, aerial or cable channels tuned on the TV are in the same guide as
 * **Turning it off:** **This TV's own channels**, under **Sources** in the **IPTV & Radio** tab's **Settings**, is on wherever the TV has channels tuned. Off takes them out of the guide and leaves your playlists as they are. Their favourites and lists come back when it is turned on again.
 * **Numbers and tabs:** They keep the numbers the TV gave them and have a tab of their own, **Satellite**, **Aerial** or **Cable**. In a list with channels from a playlist too, each row says where it comes from. **Manage channels** can move, rename and take them out like any others, and lists, Home's row and the PIN lock work with them.
 * **Listings:** They come from the broadcast. A TV that has just started has none until it has been on a TV channel for about a minute, and the guide says so.
-* **Glasshouse Home:** They add no row to Home by themselves. Put one **On Home** and it is on the IPTV row.
+* **Glasshouse Home:** Without a playlist, a **TV Guide** tile in the **Inputs** row opens the guide. Put a channel **On Home** and Home gets an IPTV row, with the guide's tile at its end.
 * **What they cannot do:** They have no preview, and Glasshouse cannot record or pause them. The guide's search finds them by channel name, not by programme.
 * **Which TVs:** webOS 4 to 10. It was tested on an OLED65B8SLC (webOS 4.4.3) with satellite and an OLED42C24LA (webOS 9.2.2) with an aerial. LG Channels are left out. After a retune the new channels appear within an hour of opening the guide, or at once when the switch is turned off and on.
 

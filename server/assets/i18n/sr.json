@@ -8626,6 +8626,7 @@
     "text": "Još uvek nije potvrđeno da traka ulaza radi na sistemu webOS {version}. Ako se ponaša neispravno, vratite taster Input na LG-jevu listu.",
     "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."
   },
+ "inputs.kind.guide": {"text": "Samo na Glasshouse Home", "from": "On Glasshouse Home only"},
   "inputs.kind.allinputs": {
     "text": "Svi ulazi",
     "from": "All inputs"

@@ -2168,6 +2168,7 @@
  "appearance.transparency": {"text": "Permatomumas", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Vaizdas matomas kiaurai. Pažymėtas elementas lieka nepermatomas.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Kol kas nepranešta, kad įvesčių juosta veiktų su webOS {version}. Jei ji veikia netinkamai, mygtukui Input grąžinkite LG sąrašą."},
+ "inputs.kind.guide": {"text": "Tik „Glasshouse Home“", "from": "On Glasshouse Home only"},
  "inputs.kind.allinputs": {"from": "All inputs", "text": "Visos įvestys"},
  "inputs.kind.av": {"from": "AV", "text": "AV"},
  "inputs.kind.component": {"from": "Component", "text": "Komponentinė"},

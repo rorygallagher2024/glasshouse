@@ -1979,6 +1979,7 @@
  "appearance.transparency": {"text": "Průhlednost", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Obraz prosvítá. Vybraná položka zůstává neprůhledná.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Funkčnost lišty vstupů na webOS {version} zatím nikdo nepotvrdil. Pokud lišta nefunguje správně, přiřaďte tlačítku vstupů znovu seznam vstupů LG."},
+ "inputs.kind.guide": {"text": "Jen na Glasshouse Home", "from": "On Glasshouse Home only"},
  "inputs.kind.allinputs": {"from": "All inputs", "text": "Všechny vstupy"},
  "inputs.kind.av": {"from": "AV", "text": "AV"},
  "inputs.kind.component": {"from": "Component", "text": "Komponentní vstup"},
