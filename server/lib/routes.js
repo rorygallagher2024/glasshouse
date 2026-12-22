@@ -1510,7 +1510,7 @@ function getSettingsPayload() {
     configFile: configFilePath,
     iconServer: config.iconServer === true,
     homeAssistant: {
-      enabled: haCfg.enabled !== false,
+      enabled: typeof haCfg.enabled === 'boolean' ? haCfg.enabled : !!(haCfg.url || haCfg.token),
       url: haCfg.url || '',
       tokenSet: !!haCfg.token,
       tlsRejectUnauthorized: haCfg.tlsRejectUnauthorized !== false,

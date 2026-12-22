@@ -214,6 +214,10 @@ done
 if [ ! -f "\$D/config.json" ] && [ -f config.seed.json ]; then
   mv config.seed.json "\$D/config.json" && echo "config set up from this computer's copy"
 fi
+if [ ! -f "\$D/config.json" ]; then
+  printf '{}\n' > "\$D/config.json"
+  : > "\$D/.setup-pending"
+fi
 chmod 600 "\$D/config.json" 2>/dev/null
 chmod +x "\$D/tvwebctl"
 if [ -n "$PERSIST" ]; then
