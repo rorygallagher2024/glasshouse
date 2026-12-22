@@ -586,7 +586,7 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       fresh.push({ digest: digest, hint: hint });
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
         parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
-        e.shift || '', e.url.replace(/[\t\n]/g, '')].join('\t'));
+        e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || ''].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, function (u) { if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u); });
     if (feed.text !== undefined) {
@@ -637,6 +637,8 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       if (e.drm) flagged.drm++;
       groups.add(e.group, e.radio);
       index.line(indexLine(e));
+      // The backup is private too. Put it before its channel so selection can stop at the last primary.
+      if (p[12]) urls.line(key + '.fallback\t' + p[12]);
       urls.line(key + '\t' + p[11]);
       keyFile.line(key + '\t' + p[0] + '\t' + p[1]);
     });
@@ -982,6 +984,13 @@ function selectJob(cb) {
     eachLine(path.join(snap, 'urls.tsv'), function (l) {
       var tab = l.indexOf('\t');
       var k = l.slice(0, tab);
+      if (/\.fallback$/.test(k) && streamsLeft[k.slice(0, -9)]) {
+        var backup = l.slice(tab + 1);
+        if (parse.safeDerivedUrl(backup) && Buffer.byteLength(backup, 'utf8') < CEIL.streamBytes) {
+          writeLimited(path.join(out, 'streams', k), backup, CEIL.streamBytes);
+        }
+        return;
+      }
       if (!streamsLeft[k]) return;
       delete streamsLeft[k];
       var url = l.slice(tab + 1);
@@ -1636,7 +1645,12 @@ function nownextJob(cb) {
 // ---------------------------------------------------------------- browse and search
 
 // "### UK General ###", "----- SPORT -----": a provider's heading in its list, not a channel.
-var SEPARATOR = /^\s*[#=*~\-_|\u2022]{2,}.*[#=*~\-_|\u2022]{2,}\s*$/;
+var SEPARATOR_MARKS = /^\s*[#=*~\-_|\u2022]{2,}.*[#=*~\-_|\u2022]{2,}\s*$/;
+// Unless it names a channel of the group's programme: "*** DYN Programm Guide ***" is a stream listing what is on.
+// Whole words, in English, German, Spanish and Portuguese, so "### Guidelines ###" stays a heading; German joins its own ("Programm\u00fcbersicht").
+var SEPARATOR_CHANNEL = new RegExp('(^|[^a-z0-9\\u00c0-\\u024f])(guides?|programm?(e|es|s)?|programm(guide|vorschau|\\u00fcbersicht|uebersicht)|' +
+  'programaci[o\\u00f3]n|programa[c\\u00e7][a\\u00e3]o|epg|\\u00fcbersicht|uebersicht|schedules?|gu[i\\u00ed]as?|hor[a\\u00e1]rios?)(?![a-z\\u00c0-\\u024f])', 'i');
+var SEPARATOR = { test: function (name) { return SEPARATOR_MARKS.test(name) && !SEPARATOR_CHANNEL.test(name); } };
 
 function entryOut(e, dupes) {
   // The group whole, as index.tsv has it: a group section and the dashboards match it exactly.
@@ -1987,5 +2001,5 @@ if (require.main === module) {
   });
 }
 
-module.exports = { _download: download, _downloadError: downloadError, _tidy: tidy, _enigma2HlsFrom: enigma2HlsFrom,
+module.exports = { _isHeading: function (name) { return SEPARATOR.test(name); }, _download: download, _downloadError: downloadError, _tidy: tidy, _enigma2HlsFrom: enigma2HlsFrom,
   _enigma2TranscodingFrom: enigma2TranscodingFrom };

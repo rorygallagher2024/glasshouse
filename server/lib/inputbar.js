@@ -25,6 +25,7 @@
 var luna = require('./luna');
 var compat = require('./compat');
 var runningApps = require('./running');
+var barPress = require('./barpress');
 
 var APP = 'com.tvweb.inputbar';
 // After a close. Short: a press 1.5 s after a close found it not yet loaded
@@ -76,7 +77,7 @@ function runningChanged(r) {
   var now = r.running.some(function (a) { return a && a.id === APP; });
   var was = running;
   running = now;
-  if (!now && was !== false) schedule(AFTER_CLOSE_MS);
+  if (!now && was !== false) schedule(was ? barPress.reloadAfter(APP, AFTER_CLOSE_MS) : AFTER_CLOSE_MS);
 }
 
 /*
@@ -127,9 +128,9 @@ function start() {
   schedule(AFTER_START_MS);
 }
 
-// The TV switched on, or a key was set to open the bar.
-function poke() {
-  schedule(AFTER_SWITCH_ON_MS);
+// The TV switched on, a key was set to open the bar, or, after ms, a screen saver ended.
+function poke(ms) {
+  schedule(ms || AFTER_SWITCH_ON_MS);
 }
 
 module.exports = { init: init, start: start, poke: poke, allowed: allowed, standing: standing, summary: summary,

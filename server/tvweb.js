@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.190.0';
+var TVWEB_VERSION = '0.191.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -80,6 +80,7 @@ var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
 var updateAsk = require('./lib/updateask');
 var inputBanner = require('./lib/inputbanner');
+var inputApps = require('./lib/inputapps');
 var compat = require('./lib/compat');
 
 /*
@@ -952,6 +953,27 @@ haCamera.init({
   }
 });
 
+/*
+ * Whether the bars are to be kept loaded: the TV on, with no screen saver up.
+ * Short of memory under one, the TV closes them, and loading them again only
+ * has it close them again. Those it leaves alone stay loaded.
+ */
+var BARS_AFTER_SAVER_MS = 1000;
+var saverLaunched = false;
+function saverUp() {
+  return saverLaunched || power.isScreenSaver(power.mapState((liveState.state.snapshot().power || {}).state));
+}
+function barsWanted() {
+  if (!liveState) return true;
+  return (liveState.state.snapshot().power || {}).systemOn !== false && !saverUp();
+}
+function pokeBars(ms) {
+  inputBar.poke(ms);
+  homebar.poke(ms);
+  haBar.poke(ms);
+  settingsBar.poke(ms);
+}
+
 inputBar.init({
   luna: luna,
   webosVersion: telemetry.detectWebosVersion(),
@@ -959,7 +981,7 @@ inputBar.init({
   native: remoteKeys.nativeInputBar,
   tvInfo: compatTv,
   // liveState is set up further on; the bar only asks once started.
-  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; }
+  on: barsWanted
 });
 
 settingsBar.init({
@@ -976,7 +998,7 @@ settingsBar.init({
   tvInfo: compatTv,
   clockHour12: clockFormat.hour12,
   inputNames: telemetry.inputNameMap,
-  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; }
+  on: barsWanted
 });
 
 recommended.init({
@@ -1004,7 +1026,7 @@ homebar.init({
   applyKeys: remoteKeys.ensure,
   standing: function () { return inputBar.standing(); },
   compat: function () { return compat.info('inputBar', compatTv(), 'Glasshouse Bar'); },
-  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
+  on: barsWanted,
   byKey: remoteKeys.opensHomeBar,
   homeInFront: function () { return !!(glasshouseHome && glasshouseHome.viewInFront()); },
   lastCardApp: function () { return glasshouseHome ? glasshouseHome.lastCardApp() : ''; },
@@ -1034,7 +1056,7 @@ haBar.init({
   showClock: function () { return !glasshouseHome || glasshouseHome.barClock(); },
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   camera: haCamera,
-  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
+  on: barsWanted,
   byKey: function () {
     return remoteKeys.opensHaBar() || quickAccess.opensHaBar() ||
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
@@ -1109,6 +1131,7 @@ var liveState = stateModule.init({
     if (ev.group === 'application' && ev.key === 'app_id') {
       game.appChanged(ev.value);
       inputBanner.onAppChanged(ev.value, ev.snapshot);
+      inputApps.onAppChanged(ev.value);
       remoteKeys.foregroundChanged(ev.value);
     }
     if (ev.group === 'power' && ev.key === 'state') {
@@ -1232,6 +1255,7 @@ controls.init({
   updater: updater,
   updateAsk: updateAsk,
   inputBanner: inputBanner,
+  inputApps: inputApps,
   devtools: devtools,
   ntp: ntpClient,
   history: history,
@@ -1519,6 +1543,16 @@ updateAsk.init({
 // LG's input banner closed for the remote to reach an HDMI device at once (Inputs tab).
 inputBanner.init({ config: CONFIG, luna: luna, writeSettings: routes.writeSettings });
 inputBanner.apply();
+// LG's HDMI and Live TV apps closed once off screen a while, where switched on (Apps tab).
+inputApps.init({
+  config: CONFIG,
+  luna: luna,
+  writeSettings: routes.writeSettings,
+  tvInfo: compatTv,
+  tvOn: function () { return (liveState.state.snapshot().power || {}).systemOn !== false; },
+  channelsHere: function () { return !!iptv && iptv.tunerHere(); }
+});
+inputApps.start();
 
 // Bare in the user agent: a catalog has no use for the commit.
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
@@ -1597,6 +1631,7 @@ routes.init({
   settingsBar: settingsBar,
   recommended: recommended,
   inputBanner: inputBanner,
+  inputApps: inputApps,
   ask: askQuestion,
   haCamera: haCamera,
   audio: audioCapabilities,
@@ -1830,10 +1865,7 @@ if (CLI_MODE) {
                     // Where a build put the bars in one shared app, theirs come back.
                     overlayRetire.run({ luna: luna, app: tvApp, haBarWanted: remoteKeys.opensHaBar }, function (r) {
                       if (!r.installed.length) return;
-                      inputBar.poke();
-                      homebar.poke();
-                      haBar.poke();
-                      settingsBar.poke();
+                      pokeBars();
                     });
                   }, 'settingsbar-app');
                 }, 'iptv-app');
@@ -1980,7 +2012,7 @@ function onReminderAnswer(ev) {
   if (!ev || ev.id !== REMINDER_ASK) return false;
   var r = reminderAsked;
   reminderAsked = null;
-  if (r && ev.event_type === 'answer' && ev.choice === 'watch' && r.pl === iptv.tunerId) {
+  if (r && ev.event_type === 'answer' && ev.choice === 'watch' && r.pl === iptv.tunerId && !(glasshouseHome && iptv.tunerPlaysHere(r.key))) {
     // One of the TV's own channels: LG's Live TV. One locked with the PIN is opened from the guide, which asks for it.
     iptv.openTuner(r.key, '', function (res) {
       if (res && res.ok) return;
@@ -2266,8 +2298,20 @@ if (!CLI_MODE) {
   homebar.start();
   haBar.start();
   settingsBar.start();
+  var saverWasUp = saverUp();
+  function saverChanged() {
+    var up = saverUp();
+    if (saverWasUp && !up) pokeBars(BARS_AFTER_SAVER_MS);
+    saverWasUp = up;
+  }
+  screensavers.onLaunchedChange(function (launched) { saverLaunched = launched; saverChanged(); });
   liveState.state.onChange(function (ev) {
-    if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) { inputBar.poke(); homebar.poke(); haBar.poke(); settingsBar.poke(); }
+    if (ev.group !== 'power') return;
+    if (ev.key === 'state') saverChanged();
+    if (ev.key === 'systemOn' && ev.value === true) {
+      pokeBars();
+      inputApps.start();
+    }
   });
 
   telemetry.detectDeviceInfo(function() {

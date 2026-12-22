@@ -3523,11 +3523,13 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-dot.busy{background:var(--cand)}
 .iptv-dot.err{background:var(--red)}
 .iptv-source-name{font-size:15.5px;font-weight:600;color:var(--w100)}
-.iptv-kind-badge{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+.iptv-kind-badge{font-size:14px;font-weight:500;
   color:var(--w70);padding:2px 8px;border:1px solid var(--w12);border-radius:999px;background:var(--w06)}
-.iptv-source-meta{margin-top:6px;font-size:13.5px;color:var(--w60);line-height:1.45}
-.iptv-source-note{margin-top:6px;font-size:13px;color:var(--w60);line-height:1.45}
+.iptv-source-meta{margin-top:6px;font-size:14px;color:var(--w60);line-height:1.45}
+.iptv-source-note{margin-top:6px;font-size:14px;color:var(--w60);line-height:1.45}
 .iptv-source-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.iptv-source-opt{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;flex:1 0 100%;
+  padding-top:14px;border-top:1px solid var(--w10)}
 .iptv-stick.ok{color:var(--green)}
 .iptv-stick.warn{color:var(--cand)}
 .iptv-more{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}

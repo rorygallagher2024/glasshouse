@@ -111,10 +111,11 @@ function runningChanged(r) {
   // Closed by the TV just as it showed: lib/barpress opens it again.
   if (was === true && !now) barPress.exited(APP);
   if (now) {
+    if (was !== true) barPress.loaded(APP);
     clearTimeout(timer);
     timer = null;
   } else if (was !== false) {
-    schedule(afterCloseMs);
+    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
@@ -236,8 +237,7 @@ function enable(cb) {
           try { save(true); } catch (e) { return cb(fail(e.message)); }
           console.log('homebar: chosen; the Home key opens Glasshouse Bar');
           failures = 0;
-          if (!sub) start();
-          else schedule(afterSwitchOnMs);
+          poke();
           if (showNow && lunaFn) {
             lunaFn('com.webos.applicationManager/launch', { id: APP, params: { press: Date.now() } }, function () {});
           }
@@ -282,11 +282,12 @@ function start() {
   schedule(afterStartMs);
 }
 
-// The TV switched on.
-function poke() {
+// The TV switched on, a key was set to open it, or, after ms, a screen saver ended.
+function poke(ms) {
+  if (!ms) barPress.fresh(APP);
   if (!wanted()) return;
   if (!sub) return start();
-  schedule(afterSwitchOnMs);
+  schedule(ms || afterSwitchOnMs);
 }
 
 // A remote key set to open it: loaded from now on, with its preload tried afresh.
