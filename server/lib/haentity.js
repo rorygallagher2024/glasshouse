@@ -509,6 +509,8 @@ function assistRun(options, onEvent) {
     if (ev.type === 'run-end' || ev.type === 'closed') finish();
     if (ev.type === 'closed') return onEvent({ type: 'error', message: ev.message });
     onEvent(ev);
+    // Voice switched on, or the TV announced, since the socket opened: known for the next request.
+    if (ev.type === 'run-end' && !tvDeviceId) findTvDevice();
   };
   wsCalls[id] = {
     cb: function (err) {
@@ -531,8 +533,6 @@ function assistRun(options, onEvent) {
   if (options.pipeline) run.pipeline = options.pipeline;
   if (tvDeviceId) run.device_id = tvDeviceId;
   wsSend(ws, run);
-  // Voice switched on, or the TV announced, since the socket opened: known for the next request.
-  if (!tvDeviceId) findTvDevice();
   return {
     // Large chunks are cut to stay inside a 16-bit frame length.
     audio: function (buf) {
