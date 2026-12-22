@@ -19,13 +19,15 @@ console.log('Running test-remotekeys-holds.js ...');
 var dir = path.join(os.tmpdir(), 'tvweb-remotekeys-holds-' + process.pid);
 var stateDir = path.join(dir, 'state'), filtersDir = path.join(dir, 'KeyFilters');
 [dir, stateDir, filtersDir].forEach(function (d) { fs.mkdirSync(d); });
-fs.writeFileSync(path.join(filtersDir, 'all.js'), 'case Qt.Key_1: case WebOS.Key_webOS_Netflix: case WebOS.Key_webOS_Voice: case WebOS.Key_webOS_Red: case WebOS.Key_webOS_Settings: case WebOS.Key_webOS_Search:');
+fs.writeFileSync(path.join(filtersDir, 'all.js'), 'case Qt.Key_1: case WebOS.Key_webOS_Netflix: case WebOS.Key_webOS_Voice: case WebOS.Key_webOS_Red: case WebOS.Key_webOS_Settings: case WebOS.Key_webOS_Search: case WebOS.Key_webOS_TVGuide: case WebOS.Key_webOS_ProgramList:');
 var TABLE = path.join(dir, 'lg');
 fs.writeFileSync(TABLE, [
   '<IR_KEY_NETFLIX> = 1045; // Qt::Key_webOS_Netflix=0x01200028',
   '<RF_KEY_VOICE>   =  436; // Qt::Key_webOS_Voice=0x01200034',
   '<IR_KEY_RED>     =  406; // Qt::Key_webOS_Red=0x01200011',
-  '<IR_KEY_MENU>    =  147; // Qt::Key_webOS_Settings=0x01200004'
+  '<IR_KEY_MENU>    =  147; // Qt::Key_webOS_Settings=0x01200004',
+  '<IR_KEY_GUIDE>   =  370; // Qt::Key_webOS_TVGuide=0x01200039',
+  '<IR_KEY_PRLIST>  =  795; // Qt::Key_webOS_ProgramList=0x01200056'
 ].join('\n'));
 var MAP = path.join(stateDir, 'remotekeys.json');
 var APPS = [{ id: 'netflix', title: 'Netflix', visible: true }, { id: 'youtube', title: 'YouTube', visible: true }];
@@ -57,8 +59,8 @@ function loadFilter() {
       set: function (ms, fn) { out.timers[++n] = { ms: ms, fn: fn }; return n; },
       cancel: function (id) { delete out.timers[id]; }
     },
-    WebOS: { Key_webOS_Netflix: 1, Key_webOS_Voice: 2, Key_webOS_Red: 3, Key_webOS_Settings: 4 },
-    Qt: { Key_Super_L: 100, Key_1: 11, Key_0: 10 },
+    WebOS: { Key_webOS_Netflix: 1, Key_webOS_Voice: 2, Key_webOS_Red: 3, Key_webOS_Settings: 4, Key_webOS_TVGuide: 5, Key_webOS_ProgramList: 6 },
+    Qt: { Key_Super_L: 100, Key_1: 11, Key_0: 10, Key_Option: 7 },
     KeyPolicy: { NextPolicy: 'next', Accepted: 'accepted' },
     lunaCall: {
       subscribe: function (service, method, payload, cb) {
@@ -239,6 +241,49 @@ step('a bar opened only by a hold has its app, until the hold goes; Reset all bu
       assert.strictEqual(fs.existsSync(MAP), false);
       assert.deepEqual(tv.keys, { keys: {} });
       next();
+    });
+  });
+});
+
+step('a remote that sends another key for a button held does that button\'s hold, unless the key has a use of its own', function (next) {
+  set('guide', 'open', 'com.webos.app.hdmi1', true, function (r) {
+    ok(r);
+    var f = loadFilter();
+    assert.strictEqual(f.down(6), 'accepted', 'List, sent for Guide held');
+    assert.deepEqual(f.launched, ['com.webos.app.hdmi1'], 'at once: the remote has timed it');
+    f.down(6, true);
+    assert.strictEqual(f.up(6), 'accepted');
+    assert.deepEqual(f.launched, ['com.webos.app.hdmi1'], 'once');
+    assert.strictEqual(f.down(7), 'next', 'Settings has no hold: its long key stays LG\'s');
+    assert.strictEqual(f.up(7), 'next');
+    f.down(5);
+    f.held();
+    f.up(5);
+    assert.strictEqual(f.launched.length, 2, 'a remote that keeps Guide down still works');
+    set('settings', 'open', 'action:screenOff', true, function (r2) {
+      ok(r2);
+      f.tell(tv.keys);
+      f.sent.length = 0;
+      f.down(7);
+      assert.strictEqual(f.sent.length, 0, 'Screen off waits for the button to be let go');
+      f.up(7);
+      assert.strictEqual(f.sent.length, 1);
+      assert.ok(f.sent[0].indexOf('turnOffScreen') !== -1, f.sent[0]);
+      set('programlist', 'open', 'youtube', false, function (r3) {
+        ok(r3);
+        f.tell(tv.keys);
+        f.launched.length = 0;
+        f.down(6);
+        f.up(6);
+        assert.deepEqual(f.launched, ['youtube'], 'List set to something of its own keeps it');
+        rk.resetKeys(function (r4) {
+          ok(r4);
+          f.tell(tv.keys);
+          assert.strictEqual(f.down(6), 'next', 'no hold set: LG\'s guide');
+          assert.strictEqual(f.up(6), 'next');
+          next();
+        });
+      });
     });
   });
 });
