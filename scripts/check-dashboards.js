@@ -6013,6 +6013,193 @@ async function visitHomeInternetTv(browser, base, problems) {
  */
 // A first visit with no source: Free-TV is added in one click, and with a playlist read but no lineup yet the
 // tab offers Pick channels alone, leaving out the settings that act on channels.
+// The TV's own channels in the guide: the dashboard's switch, and the guide page with a playlist beside them.
+// With only the TV's own channels, Home has a TV Guide tile in the Inputs row and loads IPTV's files when it is pressed.
+async function visitTvGuideTile(browser, base, problems) {
+  const fail = m => problems.push('TV Guide tile: ' + m);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  const layout = { rows: ['app', 'dev', 'ch', 'sport', 'iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
+    channels: [], hintSeen: true, searchHintSeen: true, picture: true };
+  const own = [1, 2].map(n => ({ id: 'p0000000000:t' + n, pl: 'p0000000000', key: 't' + n, sid: 's0000000a', number: '10' + n, name: 'Harbour ' + n, group: 'satellite', tuner: 'satellite' }));
+  const files = [];
+  page.on('request', r => { if (/home-iptv-ui\.js/.test(r.url())) files.push(r.url()); });
+  await page.route('**/api/iptv/**', r => r.fulfill({ json: /\/lineup/.test(r.request().url())
+    ? { ok: true, revision: 1, channels: own, favourites: [], lists: [], max: 4000, maxFavourites: 60,
+      sections: [{ id: 's0000000a', kind: 'group', pl: 'p0000000000', group: 'tuner', name: '', tuner: 'satellite', start: 101, end: 102, count: 2, state: 'ready' }] }
+    : /\/schedule/.test(r.request().url()) ? [] : { ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] } }));
+  await page.route('**/api/home/**', r => r.fulfill({ json: !/\/catalogue/.test(r.request().url()) ? { ok: true, build: 'tv', layoutVersion: 1, kind: null }
+    : { ok: true, rev: 'a', layoutVersion: 1, layout, apps: [{ id: 'app0', title: 'App 0' }], channels: [], iptv: [],
+      devices: [{ id: 'tv', name: 'TV', input: 'tv', tuner: true, port: 0 }, { id: 'hdmi1', name: 'Console', input: 'hdmi1', port: 1 }],
+      guideTile: { id: 'tv-guide', name: 'TV Guide', kind: 'guide' }, iptvStatus: { count: 0, lineup: 2, lineupRevision: 1, tuner: true },
+      sources: { apps: true, devices: true, channels: 1, iptv: false }, order: { app: ['app0'], dev: ['tv', 'tv-guide', 'hdmi1'], ch: [], iptv: [] } } }));
+  const focused = () => page.evaluate(() => { const e = document.querySelector('.tile.focus .nm'); return e ? e.textContent : ''; });
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="dev"] .tile');
+    const names = await page.locator('.row[data-key="dev"] .tile .nm').allTextContents();
+    if (names.join() !== 'TV,TV Guide,Console') fail('the Inputs row has ' + names.join());
+    if (await page.locator('.row[data-key="iptv"]:not(.empty) .tile').count()) fail('there is an IPTV row as well');
+    if (files.length) fail('IPTV\'s files were loaded before the guide was asked for');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    if (await focused() !== 'TV Guide') fail('Down and Right chose "' + await focused() + '"');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 2);
+    await page.keyboard.press('Escape');
+    if (!await waitUntil(page, async () => await focused() === 'TV Guide')) fail('leaving the guide went to "' + await focused() + '"');
+    // Moved on before the guide came: it stays away.
+    await page.reload();
+    await page.waitForSelector('.row[data-key="dev"] .tile');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(800);
+    if (await page.locator('#gBody .gr').count()) fail('the guide opened after the focus had moved on');
+  } catch (e) { fail(e.message.split('\n')[0]); }
+  await page.close();
+}
+
+async function visitTvChannels(browser, base, problems) {
+  const fail = m => problems.push('the TV\'s own channels: ' + m);
+  const posts = [];
+  let tuner = { supported: true, on: true, channels: 2, here: 2, playsHere: false, reading: false, source: 'satellite' };
+  const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
+  const own = [
+    { id: 'p0000000000:t1', pl: 'p0000000000', key: 't1', sid: 's0000000a', number: '101', name: 'Harbour One', group: 'satellite', tuner: 'satellite' },
+    { id: 'p0000000000:t2', pl: 'p0000000000', key: 't2', sid: 's0000000a', number: '102', name: 'Harbour Two', group: 'satellite', tuner: 'satellite' }
+  ];
+  const web = { id: 'p1:x1', pl: 'p1', key: 'x1', sid: 's00000001', number: '1', name: 'World Today', group: 'News' };
+  const tunerSection = { id: 's0000000a', kind: 'group', pl: 'p0000000000', group: 'tuner', name: '', tuner: 'satellite', start: 101, end: 102, count: 2, state: 'ready' };
+  const webSection = { id: 's00000001', kind: 'group', pl: 'p1', group: 'News', name: '', start: 1, end: 1, count: 1, state: 'ready' };
+  const asked = [];
+  let starred = false, playsHere = false, mixed = false;
+  const cards = [];
+  const route = page => page.route('**/api/iptv/**', r => {
+    const url = new URL(r.request().url()), reply = body => r.fulfill({ json: body });
+    const post = r.request().method() === 'POST' ? JSON.parse(r.request().postData() || '{}') : null;
+    if (url.pathname.endsWith('/tuner')) {
+      posts.push(post);
+      tuner = 'playsHere' in post ? Object.assign({}, tuner, post)
+        : Object.assign({}, tuner, { on: post.on, channels: post.on ? 2 : 0, source: post.on ? 'satellite' : null });
+      return reply({ ok: true, tuner });
+    }
+    if (url.pathname.endsWith('/tune')) { posts.push(post); return reply({ ok: true, url: 'tv://7_1' }); }
+    if (url.pathname.endsWith('/play')) { posts.push(post); return reply({ ok: true }); }
+    if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: tuner.on ? 2 : 0, playlists: [], tuner });
+    if (url.pathname.endsWith('/lineup')) {
+      const guide = mixed || page.url().includes('/assets/home.html');
+      return reply({ ok: true, revision: 1, channels: guide ? [web].concat(own) : tuner.on ? own : [], favourites: [], lists: [], max: 4000, maxFavourites: 60,
+        sections: guide ? [webSection, tunerSection] : tuner.on ? [tunerSection] : [] });
+    }
+    if (url.pathname.endsWith('/guide') && url.searchParams.get('tv')) {
+      cards.push(url.searchParams.get('tv'));
+      return reply({ ok: true, guide: { 'p0000000000:t1': [{ start: at, end: at + half * 2, title: 'The Lighthouse' }] } });
+    }
+    if (url.pathname.endsWith('/schedule')) {
+      asked.push(url.searchParams.get('pl') + ' ' + url.searchParams.get('day'));
+      return r.fulfill({ json: url.searchParams.get('key') === 't2' ? [] : [[at, at + half * 2, 'The Lighthouse', 'A keeper and a storm']] });
+    }
+    return reply({ ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] });
+  });
+  let page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', e => fail(e.message));
+  try {
+    await route(page);
+    await page.goto(base + '/?tab=iptv');
+    const settings = page.locator('#iptvpane button:text-is("Settings")');
+    await settings.first().waitFor();
+    await settings.first().click();
+    const row = page.locator('#iptv-tuner-row');
+    await row.waitFor();
+    if (!/Satellite\s+2 channels/.test(await row.textContent())) fail('the switch does not say what was found: ' + await row.textContent());
+    await page.click('#iptv-tuner');
+    if (!await waitUntil(page, async () => await page.locator('#iptv-tuner').count() === 1 && await page.locator('#iptv-tuner').textContent() === 'Off')) fail('the switch did not turn off, or went with its channels');
+    if (!await page.locator('#iptvpane .iptv-hero-empty').count()) fail('with nothing left, the ways to add a source are not shown');
+    await page.click('#iptv-tuner');
+    if (!await waitUntil(page, async () => await page.locator('#iptv-tuner').textContent() === 'On')) fail('the switch did not turn on again');
+    if (JSON.stringify(posts) !== '[{"on":false},{"on":true}]') fail('the switch sent ' + JSON.stringify(posts));
+    const where = page.locator('#iptv-tuner-where');
+    if (await where.inputValue() !== 'lg') fail('LG\'s Live TV is not where they open to begin with');
+    await where.selectOption('here');
+    if (!await waitUntil(page, async () => await where.isEnabled() && await where.inputValue() === 'here')) fail('Open TV channels in did not take Glasshouse');
+    if (JSON.stringify(posts[2]) !== '{"playsHere":true}') fail('Open TV channels in sent ' + JSON.stringify(posts[2]));
+    tuner = Object.assign({}, tuner, { here: 0 });
+    await page.reload();
+    await page.waitForSelector('#iptv-tuner', { state: 'attached' });
+    if (await where.count()) fail('a choice of player where only LG\'s can show the channels');
+    // On cards: what is on, read for them alone, and Satellite by the name while other channels are listed too.
+    const card = id => page.locator(`.iptv-ch-card[data-id="${id}"]`);
+    if (!await waitUntil(page, async () => /The Lighthouse/.test(await card('p0000000000:t1').textContent()))) fail('a satellite card does not say what is on');
+    if (cards[0] !== 't1,t2') fail('the cards asked for the listings of ' + cards[0]);
+    if (/Satellite/.test(await card('p0000000000:t1').textContent())) fail('Satellite is said on each card where nothing else is listed');
+    mixed = true;
+    await page.reload();
+    await card('p1:x1').waitFor();
+    if (!/Satellite/.test(await card('p0000000000:t2').textContent()) || /Satellite/.test(await card('p1:x1').textContent())) fail('Satellite is not on the satellite cards alone');
+    await page.locator('#iptv-watch-chips .chip', { hasText: 'Satellite' }).click();
+    if (/Satellite/.test(await card('p0000000000:t2').textContent())) fail('Satellite is said on each card under its own filter');
+    mixed = false;
+    tuner = { supported: true, on: true, channels: 0, reading: false, source: null };
+    await page.reload();
+    await page.waitForSelector('#iptvpane .iptv-hero');
+    if (await page.locator('#iptv-tuner').count()) fail('offered on a TV with no channels tuned');
+  } catch (e) { fail(e.message); }
+  await page.close();
+  posts.length = 0;
+  page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail('guide: ' + e.message));
+  try {
+    await route(page);
+    await page.route('**/api/home/**', r => {
+      if (!new URL(r.request().url()).pathname.endsWith('/catalogue')) return r.fulfill({ json: { ok: true, build: 'tv', layoutVersion: 1, kind: null } });
+      return r.fulfill({ json: { ok: true, layoutVersion: 1,
+        layout: { rows: ['iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] }, channels: [], hintSeen: true, searchHintSeen: true, picture: true },
+        apps: [], devices: [], channels: [], iptv: starred ? [web] : [], iptvStatus: { count: 0, lineup: 3, lineupRevision: 1, tuner: true, tunerHere: playsHere }, sources: { iptv: true }, order: { iptv: starred ? [web.id] : [] } } });
+    });
+    await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
+    await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 3);
+    await page.waitForFunction(() => /The Lighthouse/.test(document.querySelectorAll('#gBody .gr')[1].textContent));
+    const rows = await page.locator('#gBody .gr').allTextContents();
+    if (!/101\s*Satellite/.test(rows[1])) fail('a row does not say where its channel comes from: ' + rows[1]);
+    if (!/arrive once|No listings/.test(rows[2])) fail('a channel with no listings yet says nothing: ' + rows[2]);
+    if (!asked.some(a => /^p0000000000 \d{8}-[0-3]$/.test(a)) || !asked.some(a => /^p1 \d{8}$/.test(a))) fail('listings asked for as ' + asked.join(', '));
+    await page.keyboard.press('ArrowDown');
+    await page.evaluate(() => document.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true }), { keyCode: 405 })));
+    const menu = await page.evaluate(() => document.body.textContent);
+    if (!/On Home/.test(menu)) fail('the channel\'s menu did not open');
+    if (/Record: The Lighthouse|Record every episode/.test(menu)) fail('recording is offered on a channel that has no stream');
+    await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
+    await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 3 && /The Lighthouse/.test(document.querySelectorAll('#gBody .gr')[1].textContent));
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    if (!await waitUntil(page, () => posts.length > 0)) fail('OK did not open the channel');
+    else if (posts[0].id !== 'p0000000000:t1') fail('OK sent ' + JSON.stringify(posts[0]));
+    if (await page.evaluate(() => /band|list/.test(document.getElementById('player').className))) fail('Home\'s player opened for a channel of the TV\'s');
+    await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
+    await page.waitForSelector('#gBody .gr.focus');
+    await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 2);
+    if (!/Harbour One/.test(await page.locator('#gBody .gr.focus').textContent())) fail('the guide did not open on the channel last chosen');
+    // The same with a channel on Home's row, which the guide shows before the lineup has come.
+    starred = true;
+    await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
+    await page.waitForSelector('#gBody .gr.focus');
+    if (!await waitUntil(page, async () => /Harbour One/.test(await page.locator('#gBody .gr.focus').textContent()))) fail('with a channel on Home, the guide did not go to the channel last chosen');
+    // Played here: this browser has no tuner, so no picture comes and LG's Live TV is asked for it.
+    playsHere = true;
+    posts.length = 0;
+    await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
+    await page.waitForSelector('#gBody .gr.focus');
+    await waitUntil(page, async () => /Harbour One/.test(await page.locator('#gBody .gr.focus').textContent()));
+    await page.keyboard.press('Enter');
+    if (!await waitUntil(page, () => posts.some(p => p.key === 't1' && p.full === true))) fail('OK did not tune the channel in Glasshouse: ' + JSON.stringify(posts));
+    if (!await page.evaluate(() => /full/.test(document.getElementById('preview').className))) fail('Glasshouse\'s player did not open');
+    if (!await waitUntil(page, () => posts.some(p => p.id === 'p0000000000:t1' && p.lg === true))) fail('a channel with no picture was not handed to LG\'s Live TV: ' + JSON.stringify(posts));
+  } catch (e) { fail('guide: ' + e.message); }
+  await page.close();
+}
+
 async function visitIptvFirstRun(browser, base, problems) {
   const fail = m => problems.push('IPTV first run: ' + m);
   const posts = [];
@@ -7777,7 +7964,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun, visitIptvOpenLast] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun, visitIptvOpenLast, visitTvChannels, visitTvGuideTile] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

@@ -1898,7 +1898,8 @@ G3 in the UK.
   in UTC as `"2026,10,17,13,40,00"` and `localStartTime`/`localEndTime` in the
   TV's zone, once a channel has been tuned since the TV started; before that it
   has no programme. `tv/getChannelProgramInfo` and `iepg/getEventList` returned
-  empty programme lists throughout.
+  empty programme lists throughout; `getEventList` had been asked with
+  `channelId` as a string, and answers when it is a list (next section).
 - With the tuner's channels in use, the call can still answer with no
   programme for one of them for minutes: BBC One gave none from about 19:24 to
   19:33 on 26 November 2026 (office G3), on two builds of Glasshouse alike,
@@ -1908,6 +1909,85 @@ G3 in the UK.
 - `com.webos.service.utp.boot/getLastChannelId` names the channel Live TV is
   on, including one reached with the remote's Channel Up within Live TV, which
   changes nothing in sam's foreground. Measured on 18 October 2026.
+
+## The tuner's listings for many channels (B8, C2)
+
+Measured on 22 December 2026 on an OLED65B8SLC (webOS 4.4.3, 146 satellite
+channels) and an OLED42C24LA (webOS 9.2.2, five terrestrial ones):
+
+- `com.webos.service.iepg/getEventList { "dataType": 0, "sort": 0,
+  "localStartTime": "2026,12,22,12,00,00", "localEndTime": "...",
+  "channelId": ["<id>", ...] }` answers with `programList`: `programName`,
+  `description`, `startTime` and `endTime` in UTC, `localStartTime`, and
+  `signalChannelId`, which is the last three numbers of the channel's
+  `channelId` (`2050_6943_2` of `7_141_101_101_2050_6943_2`). `channelId` in
+  the answer is empty. A programme already on at the start is included.
+- Eight channels for six hours took 0.28 s and 108 KB on the B8; all 146 took
+  11.5 s.
+- After a restart there are none until a channel has been tuned; they then
+  fill over about a minute.
+- **Do not call `iepg/getSearchEventList` with guessed parameters.** On the B8 it
+  made the listings service restart (`Message status unknown`, then `iEPG
+  service is initializing`). It came back by itself.
+- `tv/getChannelList` gives each channel's logo as a file in `imgUrl`:
+  `/mnt/lg/cmn_data/channel_logo/` on webOS 4, `/tmp/gibbips/logo/` on webOS 9.
+  On the C2 that folder was empty, so none of the five files named was there.
+- LG's guide is `com.webos.app.livemenu` on both; `com.webos.app.tvguide` does
+  not exist on the B8.
+- A web page can play a tuner channel: `<source type="service/webos-broadcast"
+  src="tv://<channelId>">` in the Glasshouse IPTV app on the B8. The page says
+  it plays after 30 to 180 ms, and sound started after 1.2 to 1.7 s.
+  `service/webos-broadcast-preview` gives a source error there.
+
+## Playing tuner channels in a page, against LG's Live TV (B8, C2)
+
+Measured on 22 December 2026 on an OLED65B8SLC (webOS 4.4.3, satellite) with a
+`<video>` holding `service/webos-broadcast` and `tv://<channelId>` in the
+Glasshouse IPTV app.
+
+- **Retuning.** The element's `mediaId` is the TV's `broadcastId`, so
+  `com.webos.service.utp.broadcast/changeChannel { broadcastId, channelId }`
+  retunes it in place, as LG's Live TV does. A new `<source>` for each channel
+  works too, and took about 1.5 and 1.7 s to sound in the two changes timed.
+- **When it shows.** `playing` fires at once and says nothing about the picture.
+  `com.webos.service.tv.display/getCurrentVideo { context: <mediaId>,
+  subscribe: true }` gives `width: 0` as the old channel goes and the new size
+  as its picture comes. `/proc/lg/amst0/dec0/status` names the sound's `codec`
+  once it is decoded.
+- **Changing channel**, from the call, the same six channels 3.6 to 4 s apart:
+
+  | | Changes | Sound, median of each round | Picture, median of each round |
+  | --- | ---: | ---: | ---: |
+  | In the page | 18 | 1.12, 1.12, 1.26 s | 2.26, 2.40, 2.53 s |
+  | LG's Live TV, `changeChannel` | 12 | 1.24, 1.26 s | 2.21, 2.32 s |
+  | LG's Live TV, `tv/openChannel` | 6 | 1.11 s | 2.37 s |
+
+  They are the same: the tuner and the wait for the channel's next whole frame
+  (1.2 to 3.1 s in all) set the time.
+- **From the guide to a channel's sound**, four each: 1.51 to 1.96 s by handing
+  over to Live TV (median 1.60 s), 1.36 to 1.47 s in the page (median 1.44 s).
+- **Memory.** The page took 30 MB with a channel playing. LG's input apps
+  (`com.webos.app.inputcommon`, 40 to 61 MB each, five of them) stay loaded
+  whichever plays, so playing in the page frees nothing.
+- **The finished player** was run on the same TV the same evening: 7 channels
+  started 1.0 to 2.7 s after the change, with the picture's size read back. The
+  guide's preview was muted, a radio station started in 0.14 s, and channel up
+  and down crossed between internet and satellite both ways.
+- **Picture settings.** In the page the TV uses those for apps (`input:
+  default`), not Live TV's (`input: dtv`).
+- **Subtitles.** `com.webos.service.utp.subtitle/getSubtitleList
+  { broadcastId }` lists the channel's. Whether `enableSubtitle` draws them over
+  a page was not tried. The element gives one unnamed audio track and no text
+  tracks.
+- **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
+  `videoSignalState: "good"` on a channel with a picture.
+
+On an OLED42C24LA (webOS 9.2.2) with no aerial, five channels (`12_0_301` to `303`,
+`501` and `502`, each `_61696_..._9018`) come over the internet and carry no broadcast picture. The channel list calls
+them `Terrestrial` all the same, and marks them `rfIpChannel: true`. LG's Live TV runs the
+app the channel starts, a BBC iPlayer sign-in screen, 0.8 to 1.06 s after
+`tv/openChannel`. The page stays black: `playing` after 55 to 70 ms,
+`videoWidth` 1920, and `utp.broadcast/getCurrentVideoInfo` with `width: 0`.
 
 ## IP channels and the channel on now (50NANO816PA, webOS 6.5.3)
 
@@ -2579,6 +2659,48 @@ Glasshouse Home still had a renderer while HDMI 2 was in front.
 On the C2 the shared browser's command line included the LG browser's
 app directory even when that app was absent from the running list.
 Neither the browser nor `surface-manager` had an individual app owner.
+
+## Preloaded apps closed for memory (OLED65B8SLC, webOS 4.4.3)
+
+- `/etc/palm/memorymanager-conf.json` gives each kind of app a priority.
+  Preloaded ones (`UNIT_TYPE_PRELOAD`) have the lowest, 0; a running app has 2
+  and the one in front 9. An app started with `"preload": "full"` is closed
+  first when memory is short.
+- With a QML screen saver over Glasshouse's IPTV app, the TV closed the four
+  preloaded bars 2 to 4 s after each load. Loaded again 0.3 to 1.2 s after each
+  close, they were loaded 194 times under screen savers in one day's log, up to
+  44 times in a minute, without one of them being shown. LG's Settings and
+  input list opened over and over did the same, 81 times.
+- It does not happen under every screen saver. It was brought on by filling
+  `/tmp`, which is in memory: with `MemAvailable` down to about 140 MB all four
+  bars were closed within seconds, and with more filled so were LG's own
+  `livetv`, `livemenu` and `hdmi1` to `hdmi4`, which LG starts again when an
+  input is opened. `MemAvailable` then rose from 229 to over 500 MB.
+
+## Closing LG's input apps in the background (OLED65B8SLC, webOS 4.4.3)
+
+- `livetv` and `hdmi1` to `hdmi4` are each a `com.webos.app.inputcommon`
+  process of about 45 MB. None is in LG's lists of apps to load at start, but
+  each stays loaded after it is first opened.
+- With Glasshouse's IPTV app in front and all five loaded, `MemAvailable` was
+  176 MB. Closing `hdmi1`, `hdmi3` and `hdmi4` with `closeByAppId` brought it to
+  364 MB, and the other two to 452 MB.
+- None came back by itself. Opened again, each window showed 0.3 to 0.5 s after
+  the launch, against 0.02 to 0.03 s for one still loaded. HDMI 2 was closed and
+  opened three times.
+- A satellite channel played through `utp.broadcast` in a page with `livetv` closed.
+- **On an OLED42C24LA (webOS 9.2.2) it does not last.** `getPreloadPolicy` there
+  lists `livetv` and `hdmi1` to `hdmi4` as `periodic`, and the preload manager
+  launched `hdmi1`, `hdmi2` and `hdmi3` again 6, 14 and 23 s after they were
+  closed. The B8's list names none of them.
+
+## Memory set aside for video (OLED65B8SLC and OLED42C24LA)
+
+The kernel command line's `hma=` regions, for video and graphics, add up to
+1180 MB on the B8 (webOS 4.4.3) and 668 MB on the C2 (webOS 9.2.2), of about
+2000 MB on each. The B8 had 833 MB of it in use (`CmaDeviceAlloc`) with an app
+in front, and the C2 236 MB in standby. A B8 therefore reports far more memory
+in use than a C2 with the same apps loaded.
 
 ## App jails and DNS (50NANO753PR, webOS 6.5.3)
 

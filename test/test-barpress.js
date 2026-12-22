@@ -23,6 +23,33 @@ barPress.init({
 
 function after(ms, fn) { setTimeout(fn, ms); }
 
+// 0. A bar the TV keeps closing unused is left longer each time before it is loaded again.
+(function () {
+  var home = 'com.tvweb.homebar', input = 'com.tvweb.inputbar';
+  function dropped() { barPress.loaded(home); return barPress.reloadAfter(home, 1200); }
+  assert.deepEqual([dropped(), dropped(), dropped(), dropped(), dropped(), dropped()], [1200, 5000, 10000, 20000, 30000, 30000]);
+  assert.strictEqual(barPress.reloadAfter(input, 300), 30000, 'the input bar waits as long as the others');
+  assert.strictEqual(barPress.reloadAfter('com.tvweb.habar', 1200), 1200, 'one that was not dropped does not wait');
+
+  // Opened since it loaded: closing it is not the TV dropping it.
+  barPress.loaded(home);
+  barPress.seen(home, 1);
+  barPress.closed(home, 1);
+  assert.strictEqual(barPress.reloadAfter(home, 1200), 1200);
+  assert.strictEqual(barPress.reloadAfter(input, 300), 300);
+  assert.deepEqual([dropped(), dropped()], [1200, 5000], 'counted from the start again');
+
+  // The TV switched on, or a key set to it: counted afresh.
+  barPress.fresh(home);
+  assert.deepEqual([dropped(), dropped()], [1200, 5000]);
+
+  // A press on any bar ends the wait for all of them.
+  barPress.pressed('com.tvweb.habar', 1);
+  barPress.seen('com.tvweb.habar', 1);
+  assert.strictEqual(barPress.reloadAfter(input, 300), 300);
+  console.log('  ✓ a bar the TV keeps closing unused waits longer each time, until one is used');
+})();
+
 // 7. A bar the TV closed just as it showed is opened again, once, with its press.
 function reopening() {
   launched = [];

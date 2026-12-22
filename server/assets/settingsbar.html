@@ -736,9 +736,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
     }
     lastRelaunch = at;
-    if (idleUntilOpened || closing || document.body.className !== 'on') {
+    if (idleUntilOpened || closing || hidden() || document.body.className !== 'on') {
       idleUntilOpened = false;
       visibleSince = visibleSince || at;
+      var sys = window.webOSSystem || window.PalmSystem;
+      try { if (sys && sys.activate) sys.activate(); } catch (e) {}
       openOrRefresh();
     } else {
       close();

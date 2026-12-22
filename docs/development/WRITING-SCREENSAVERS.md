@@ -106,8 +106,9 @@ curl -X POST http://<tv-ip>:8080/api/control -H 'Content-Type: application/json'
 
 `user-my-saver` is the id Glasshouse gives the folder `my-saver`. Where
 Glasshouse has a token set, add `-H 'Authorization: Bearer <token>'`; control
-has to be allowed (`allowControl`). The second call starts the screen saver, or
-closes it if it is showing.
+has to be allowed (`allowControl`). The second call starts the screen saver, and
+leaves one that is showing alone. Without `value`, it closes one that is
+showing.
 
 Try it at 100%, 65% and 5% brightness, and on a TV nobody is watching.
 

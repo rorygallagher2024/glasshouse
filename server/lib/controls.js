@@ -139,6 +139,7 @@ var updater = null;
 var updateAsk = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBanner = null;
+var inputApps = null;
 /** @type {typeof import('./devtools')} */
 var devtoolsModule = null;
 /** @type {typeof import('./ntp')} */
@@ -1335,10 +1336,11 @@ function doControl(action, value, cb, verifyRouting) {
       return cb({ ok: true, pool: screensavers.getRandomPool() });
 
     case 'screensaver':
+      // 'start' never closes one that is showing; anything else starts or closes.
       return screensavers.trigger(function (r) {
         telemetry.clearCache();
         cb(r);
-      });
+      }, value === 'start');
 
     case 'screensaverEntities':
       if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
@@ -1524,6 +1526,13 @@ function doControl(action, value, cb, verifyRouting) {
       if (!inputBanner) return cb({ ok: false, error: 'not available' });
       return inputBanner.setHideEnabled(value === true || value === 'on' || value === 'true', function (r) {
         cb(r && r.ok ? { ok: true, inputBanner: inputBanner.summary() } : r);
+      });
+
+    case 'closeInputApps':
+      if (!inputApps) return cb({ ok: false, error: 'not available' });
+      return inputApps.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
+        if (!r || !r.ok) return cb(r);
+        inputApps.summary(function (s) { cb({ ok: true, inputApps: s }); });
       });
 
     case 'updateRollback':
@@ -1858,6 +1867,7 @@ function init(opts) {
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;
   if (opts.inputBanner) inputBanner = opts.inputBanner;
+  if (opts.inputApps) inputApps = opts.inputApps;
   if (opts.devtools) devtoolsModule = opts.devtools;
   if (opts.ntp) ntpModule = opts.ntp;
   if (opts.history) historyModule = opts.history;

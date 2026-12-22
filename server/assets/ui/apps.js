@@ -365,6 +365,7 @@ function renderAppsPanel() {
 
   renderRunningApps(d);
   renderPreload(d);
+  renderInputApps(d);
   renderBackgroundServices(d);
   renderAppDns(d);
   updateAppsOverview();
@@ -433,7 +434,7 @@ function qaDevSvg(dev) {
 }
 
 // Choices that are Glasshouse's own show its icon: its Home, the IPTV guide.
-const RK_GLASSHOUSE_IDS = { 'action:appSwitcher': true, 'action:homeGuide': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true, 'com.tvweb.settingsbar': true };
+const RK_GLASSHOUSE_IDS = { 'action:appSwitcher': true, 'action:homeGuide': true, 'com.tvweb.iptv': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true, 'com.tvweb.settingsbar': true };
 function rkChoiceIconHint(id) {
   const lists = [typeof rkData !== 'undefined' && rkData && rkData.choices, typeof qaData !== 'undefined' && qaData && qaData.choices];
   for (const list of lists) {
@@ -444,7 +445,7 @@ function rkChoiceIconHint(id) {
 }
 // Glasshouse's own choices, in their own group in this order: its Home, Home's
 // guide, its bars and the dashboard. A choice not listed here keeps its group.
-const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'action:homeGuide', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'action:appSwitcher', 'com.tvweb.settingsbar', 'com.tvweb.dashboard'];
+const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'com.tvweb.iptv', 'action:homeGuide', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'action:appSwitcher', 'com.tvweb.settingsbar', 'com.tvweb.dashboard'];
 function rkIsGlasshouse(c) {
   if (c.id === 'com.webos.app.home') return c.icon === 'glasshouse';
   return RK_GLASSHOUSE_ORDER.indexOf(c.id) !== -1 || /^com\.tvweb\.(?!addon\.)/.test(c.id);
@@ -1659,6 +1660,32 @@ async function togglePreload(appId, makeOff) {
   }
   if (appsData) renderPreload(appsData);
   if (error) alert(t('apps.preload.failed', 'Could not change it: {error}', { error }));
+}
+
+// LG's HDMI and Live TV apps closed while off screen (lib/inputapps.js).
+function renderInputApps(d) {
+  const sec = q('disc-input-apps');
+  const ia = d && d.inputApps;
+  if (!sec) return;
+  sec.hidden = !ia;
+  if (!ia) return;
+  const btn = q('btn-input-apps');
+  btn.textContent = ia.on ? t('common.on', 'On') : t('common.off', 'Off');
+  btn.className = 'pill ' + (ia.on ? 'good' : 'idle');
+  btn.setAttribute('aria-pressed', String(!!ia.on));
+  btn.disabled = !d.writable;
+  q('apps-input-apps-compat').innerHTML = ia.standing === 'untried' && ia.report
+    ? homeCompatNote(t('apps.inputApps.untried', 'Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV.', { version: ia.webos || '?' }), ia.report)
+    : '';
+}
+
+async function toggleInputApps() {
+  const ia = appsData && appsData.inputApps;
+  if (!ia) return;
+  q('btn-input-apps').disabled = true;
+  const r = await sendCommand('closeInputApps', !ia.on);
+  if (r && r.ok && r.inputApps) appsData.inputApps = r.inputApps;
+  renderInputApps(appsData);
 }
 
 // DNS servers of an app's own (lib/appdns.js): a row per sandboxed app, its

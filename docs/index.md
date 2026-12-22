@@ -114,119 +114,89 @@ Use it for remote control, app installation and removal, OLED panel care, privac
 
 ## What it's for
 
-This project is intended to give a rooted webOS TV a useful local control surface instead of requiring the owner to work around the TV's built-in menus, vendor services and cloud dependencies.
+Glasshouse gives you control over how your LG TV looks, behaves and connects to the outside world. Keep the parts of webOS you like, replace the parts you don't, and switch off the things you never wanted in the first place.
+
+Use as much or as little of Glasshouse as you like. It runs directly on your TV, with no Glasshouse account, subscription or separate server required.
 
 <div class="grid cards" markdown>
 
--   **[A cleaner Home screen](dashboard/home.md)**
+-   **[Make Home your own](dashboard/launchers.md)**
 
     ---
 
-    A replacement Home app with full control over what displays, and no ads: your own pictures or videos as the background, the remote's battery after the date, a row of [IPTV](dashboard/iptv.md) channels, a layout preset to start from, and your Home Assistant lights and switches. Or choose Glasshouse Minimal, Glasshouse Bar along the bottom of the picture, a launcher of your own, or a web page such as a Home Assistant dashboard. Reported working on webOS 3 to 7 and 9 to 11, and offered with a note on other versions.
+    Tidy up LG's Home or replace it with an ad-free launcher. Choose Glasshouse Bar to open apps from a strip over live TV, [Glasshouse Home](dashboard/home.md) for a customisable layout with live previews, or Glasshouse Minimal for a simple list of apps and inputs. You can even use your Home Assistant dashboard as your Home screen.
 
--   **[Controlling the TV without the cloud](dashboard/control.md)**
-
-    ---
-
-    A remote that comes up over any tab or sits on a phone's Home Screen, with a D-pad, touchpad and keyboard, plus volume, inputs, power, sleep timer, Game Optimizer, and much more.
-
--   **[Watching IPTV](dashboard/iptv.md)**
+-   **[Take back your privacy](dashboard/privacy.md)**
 
     ---
 
-    Channels from your own IPTV playlist, a satellite receiver on your network or the free Free-TV list, with a TV guide, catch-up, reminders and recording.
+    Switch off screen recognition, ad tracking and usage reporting in one click. Review and withdraw consent to LG's data agreements. Block connections to advertising and telemetry servers directly on the TV.
 
--   **[Picture and sound settings](dashboard/picture.md)**
-
-    ---
-
-    LG's picture and [sound](dashboard/audio.md) settings in one place, from white balance to AV sync, with a Reset back to LG's defaults. LG Wi-Fi soundbars can be controlled too.
-
--   **[Inputs and the No Signal screen](dashboard/inputs.md)**
+-   **[Control the TV without the cloud](dashboard/control.md)**
 
     ---
 
-    Rename, reorder and hide inputs, and replace LG's No Signal screen with a quieter one, your own photos, or a community design.
+    Use your phone or computer as a remote, complete with a touchpad and keyboard. The dashboard also runs [on the TV](apps/tv-app.md). Manage several TVs with [Glasshouse for Android](apps/android.md) or use [Pane](apps/pane.md), a community remote for Mac, iPhone and iPad.
 
--   **[Seeing what the TV is configured to collect, and switching it off](dashboard/privacy.md)**
-
-    ---
-
-    One button to turn ads and telemetry off, including LG's content-recognition engine. Every data agreement is recorded in the app, with most of them switchable from the dashboard.
-
--   **[App management and debloating](dashboard/apps.md)**
+-   **[Make the remote work for you](dashboard/remote.md)**
 
     ---
 
-    Install apps from the Homebrew Channel catalog, uninstall apps, keep LG's promotional apps off your TV, disable unnecessary background system services to free up RAM and CPU cycles, stop LG keeping apps loaded in the background that are never used, and hide non-removable built-in LG system apps from LG's Home.
+    Turn the Netflix button into a shortcut to your favourite app, use the colour keys to adjust brightness, or bring up a [strip of HDMI inputs](dashboard/inputs.md#glasshouse-input-bar) over whatever you're watching.
 
--   **[Remapping the remote's buttons](dashboard/remote.md)**
-
-    ---
-
-    Point Netflix, Prime Video, Guide, the color keys and the TV's other shortcut buttons at any installed app, an HDMI input, Live TV, the input bar or Glasshouse Bar, or turn them off. A key can also step the screen's brightness.
-
--   **[Replacing the screen saver](dashboard/screen-savers.md)**
+-   **[Bring your TV into your smart home](HOME-ASSISTANT.md)**
 
     ---
 
-    Over 20 screensavers to choose from, including community screensavers to download, and customisable brightness settings. The picture frame turns the TV into a frame for your own photos, a folder on your NAS, or openly licensed paintings and space photography.
+    Automate the TV with Home Assistant or MQTT. [Adjust the lights and blinds without leaving a film](HOME-ASSISTANT.md#home-assistant-control-bar), see who's at the door when the doorbell rings, [answer a question your automations put on screen](HOME-ASSISTANT.md#8-ask-a-question-on-the-tv), or [ask Home Assistant a question](https://www.youtube.com/watch?v=yYcizm98UXQ) using the Magic Remote.
 
--   **[Integrating the TV with a smart home](HOME-ASSISTANT.md)**
-
-    ---
-
-    The MQTT bridge exposes the TV as a single device with its controls and telemetry, with Home Assistant support through MQTT Discovery and the same underlying interface available to other MQTT clients. An optional media player card brings power, volume, sources, apps and IPTV channels together, and button press events let your TV remote control your smart home.
-
--   **[Controlling your home from the TV](HOME-ASSISTANT.md#home-assistant-control-bar)**
+-   **[Watch IPTV and listen to internet radio](dashboard/iptv.md)**
 
     ---
 
-    A remote button brings up a bar of your Home Assistant lights, thermostats, fans, blinds, locks and scenes over whatever is playing, and Glasshouse Home can show them as a row. Hold the remote's microphone button to ask Home Assistant something, such as "is the back door locked?", and its answer shows at the top of the screen, without LG's voice assistant. Home Assistant can also put a question on the screen, such as "Dim the lights for the film?", answered with the remote, and show the values you care about, such as the next bin day, beside the clock. When the doorbell rings, its camera can come up on the TV.
+    Add your own playlists or connect a compatible satellite receiver on your network. Browse the TV guide, set reminders, record to USB and catch up on programmes where your provider offers an archive.
 
--   **[Seeing what the TV is actually doing](dashboard/metrics.md)**
-
-    ---
-
-    SoC temperature, CPU load, memory, Wi-Fi signal and throughput, storage health, watch time and much more.
-
--   **[OLED panel wear and burn-in protection](dashboard/oled-care.md)**
+-   **[Choose how the TV behaves](dashboard/inputs.md)**
 
     ---
 
-    Track panel hours, compensation cycles and the Pixel Refresher, and switch off any of the burn-in protections, including ones normally reachable only from the service menu.
+    [Open Home at power-on](dashboard/home.md#open-home-at-power-on) or stay on the last input. Rename, reorder or hide inputs, replace the No Signal screen and set [screen time limits](dashboard/advanced.md#screen-time) for individual apps or inputs.
 
--   **[Opening the service menu, and unlocking it where it is locked](dashboard/service-menu.md)**
-
-    ---
-
-    LG's own engineering menu, put on the TV screen from a browser which means no service remote is needed. Newer firmware shows a cut-down version of it until it is unlocked, which the dashboard can do as well.
-
--   **[Keeping LG's updates, and root, under your control](dashboard/advanced.md#system-updates)**
+-   **[Turn an idle TV into a picture frame](dashboard/screen-savers.md)**
 
     ---
 
-    Block the TV's own software updates, which can take root away, while apps keep updating. Glasshouse updates itself in one click, from the dashboard or from Home Assistant.
+    Show family photos from a network folder, paintings or space photography. Choose from built-in and downloadable screen savers and adjust their brightness.
 
--   **[Screen time limits](dashboard/advanced.md#screen-time)**
-
-    ---
-
-    A daily limit, a bedtime, and limits for single apps or inputs, with a warning on screen before time runs out.
-
--   **[Ambient lighting](dashboard/ambient-light.md)**
+-   **[Manage apps and remove unwanted software](dashboard/apps.md)**
 
     ---
 
-    Switch [Hue Sync](huesync.md) and [PicCap](piccap.md) on and off from the dashboard or Home Assistant, and PicCap from a button on the remote too.
+    Install apps from the Homebrew Channel catalogue, keep LG's promotional apps off the TV and stop unused apps and services running in the background.
 
--   **[On the TV, a phone or a Mac](apps/tv-app.md)**
+-   **[Fine-tune the picture](dashboard/picture.md), [sound](dashboard/audio.md) and [ambient lighting](dashboard/ambient-light.md)**
 
     ---
 
-    An optional app puts the same readings and controls on the TV itself. [The Android app](apps/android.md) keeps a list of your TVs and wakes them, and [Pane](apps/pane.md), an independent community project, is a remote for Mac, iPhone and iPad.
+    Adjust white balance and audio sync, control compatible LG and Sonos soundbars, and switch Hue Sync or PicCap on and off.
+
+-   **[See what the TV is doing](dashboard/metrics.md)**
+
+    ---
+
+    Match spikes in CPU or memory use to what was on screen. The process list names individual apps when the TV can identify them. Check temperature, Wi-Fi signal, storage health, and [game FPS](https://youtu.be/FdG7ClMMm_8) on supported picture modes. On OLED TVs, track [panel hours and compensation cycles](dashboard/oled-care.md).
+
+-   **[Control firmware updates and protect root](dashboard/advanced.md#system-updates)**
+
+    ---
+
+    Block firmware updates that could remove root and still get app updates. Open the [service menu](dashboard/service-menu.md) without a service remote.
 
 </div>
+
+**Want a different look?** Prism 3D, Solstice and Meridian are official launchers you can download from the Home tab. Explore the [community catalogue](https://github.com/rorygallagher2024/glasshouse-catalog) for more launchers, screen savers and No Signal screens, or [build your own launcher](development/WRITING-LAUNCHERS.md).
+
+See [Performance](performance.md) for how it compares with LG's own software.
 
 ---
 
