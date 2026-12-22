@@ -16,7 +16,7 @@ function showErr(m) {
   if (errTimer) clearTimeout(errTimer);
   const off = q('offline'), offMsg = q('offline-msg'), e = q('err');
   if (offMsg) offMsg.style.display = 'none';
-  if (e) { e.textContent = m; e.style.display = 'inline'; }
+  if (e) { e.textContent = sentence(m); e.style.display = 'inline'; }
   if (off) off.hidden = false;
   errTimer = setTimeout(clearErr, 6000);
 }
