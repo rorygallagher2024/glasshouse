@@ -233,7 +233,7 @@ assert.strictEqual(watching.size, 'full');
 assert.strictEqual(watching.title, 'Street');
 assert.strictEqual(watching.picture, true);
 assert.strictEqual(watching.options.length, 0);
-assert.strictEqual(watching.timeout, 600);
+assert.strictEqual(watching.timeout, 3600);
 assert.strictEqual(watching.watch, true, 'the page shows no countdown');
 assert.strictEqual(haCamera.answer(watchToken, '', 'dismissed'), true);
 haCamera.watch('camera.street', 'Street', false, function () {});

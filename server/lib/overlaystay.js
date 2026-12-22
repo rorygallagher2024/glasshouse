@@ -13,7 +13,7 @@
 var KEY = 'com.webos.surfacemanager.userActivityTimeout';
 var LG_MS = 120000;
 // Longer than any card stands, and a value nobody else sets.
-var RAISED_MS = 901000;
+var RAISED_MS = 3901000;
 
 /** @type {null | function(string, Object, function(*): void): void} */
 var lunaFn = null;

@@ -53,6 +53,8 @@ var MAX_TEXT = 200;
 var MAX_LABEL = 40;
 var DEFAULT_TIMEOUT_S = 30;
 var MAX_TIMEOUT_S = 600;
+// A camera the viewer opened to watch stands longer than a card sent to them.
+var WATCH_TIMEOUT_S = 3600;
 var MAX_KEY_DELAY_S = 10;
 var POSITIONS = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
 var SIZES = ['large', 'compact', 'full'];
@@ -88,7 +90,7 @@ function trimmed(v, max) {
 // The card as sent, or { error } with what was wrong in it. A camera name
 // that is missing or not a camera entity, a typo in an automation, leaves the
 // card without a picture, with why in "warning", so the alert still shows.
-function parse(raw) {
+function parse(raw, longestS) {
   var c = raw;
   if (typeof raw === 'string') {
     try { c = JSON.parse(raw); } catch (e) { return { error: 'not JSON' }; }
@@ -112,7 +114,7 @@ function parse(raw) {
   });
   var timeout = parseInt(c.timeout, 10);
   if (!(timeout > 0)) timeout = DEFAULT_TIMEOUT_S;
-  if (timeout > MAX_TIMEOUT_S) timeout = MAX_TIMEOUT_S;
+  if (timeout > (longestS || MAX_TIMEOUT_S)) timeout = longestS || MAX_TIMEOUT_S;
   var focus = parseInt(c.focus, 10);
   if (!(focus >= 0 && focus < options.length)) focus = 0;
   var keyDelay = parseFloat(c.keyDelay);
@@ -182,7 +184,7 @@ function armBackstop(c) {
 // Shows a card; cb({ ok, error }). quiet: what becomes of it is not published.
 function show(raw, cb, quiet) {
   cb = cb || function () {};
-  var parsed = parse(raw);
+  var parsed = parse(raw, quiet ? WATCH_TIMEOUT_S : 0);
   if (!parsed.card) return cb({ ok: false, error: parsed.error });
   if (!lunaFn) return cb({ ok: false, error: 'not ready' });
   if (parsed.warning) console.log('hacamera: ' + parsed.card.id + ': ' + parsed.warning + ', shown without a picture');
@@ -229,13 +231,13 @@ function show(raw, cb, quiet) {
 /*
  * A camera to watch, from the Home Assistant bar: the card with the camera
  * alone, titled with its name, in a window at the top right or full
- * screen, for MAX_TIMEOUT_S unless closed first.
+ * screen, for WATCH_TIMEOUT_S unless closed first.
  */
 var WATCH_ID = 'habar';
 function watch(camera, title, full, cb) {
   show({
     id: WATCH_ID, camera: camera, title: title, size: full ? 'full' : 'large',
-    position: 'top-right', timeout: MAX_TIMEOUT_S
+    position: 'top-right', timeout: WATCH_TIMEOUT_S
   }, cb, true);
 }
 
