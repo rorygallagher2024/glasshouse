@@ -2224,6 +2224,8 @@
       guide.group = 0;
       guide.list = guideTabList(guide.groups[0]);
       var row = fromId ? indexIn(guide.list, fromId) : -1;
+      // Among every channel it would be far down, past the playlists': its own list shows its neighbours.
+      if (lastTuner && guide.groups[0] === '') row = -1;
       if (explicitFrom && row === -1) {
         var fallback = guide.groups.indexOf('');
         if (fallback !== -1 && !lastTuner) {

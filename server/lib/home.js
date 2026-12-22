@@ -2430,7 +2430,7 @@ function build(c, apps, devs, chans, recs, tv) {
     // recommended: false while the row is off, null when the TV gave no list.
     sources: { apps: !!apps, devices: !!devs, channels: chans ? chans.length : null,
       recommended: c.recommended ? (recs ? recs.length : null) : false,
-      iptv: iptvModule ? iptvModule.hasPlaylists() : false }
+      iptv: iptvModule ? iptvModule.onHome() : false }
   };
 }
 

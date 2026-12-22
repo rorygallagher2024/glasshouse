@@ -733,7 +733,7 @@ step('the catalogue\'s rev holds for the same rows, moves with the layout, and n
   var tvRevision = 1;
   start(null, { iptv: {
     rowItems: function () { return []; }, rowStatus: function () { return null; },
-    hasPlaylists: function () { return false; }, revision: function () { return tvRevision; }
+    hasPlaylists: function () { return false; }, onHome: function () { return false; }, revision: function () { return tvRevision; }
   } });
   home.catalogueReply(function (first) {
     assert.ok(first.ok && first.rev, 'a rev is given');

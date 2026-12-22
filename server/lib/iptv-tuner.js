@@ -7,7 +7,7 @@
  * numbers and the PIN work on them as on any other. They have no stream
  * link: OK opens one in LG's Live TV.
  *
- * The channels are read from the TV once and kept in tuner.json, then again
+ * The channels are read from the TV once and kept in tv-channels.json, then again
  * only when the guide asks and the copy is old, as they change only with a
  * retune. A programme list is read when a row of the guide is on screen:
  * six hours at a time, for a few channels in one call. All 146 channels of an
