@@ -588,6 +588,7 @@ function handleIptvRoute(req, res, u, pathname) {
     if (pathname === '/api/iptv/search') return iptvModule.search(String(qs.pl || ''), String(qs.q || ''), String(qs.group || ''), reply, String(qs.quality || ''),
       { page: +qs.page || 0, size: +qs.size || 0, region: String(qs.region || '') });
     if (pathname === '/api/iptv/guide') {
+      if (qs.tv) return iptvModule.tunerGuide(String(qs.tv).split(','), reply);
       var nn = iptvModule.nowNext();
       return reply({ ok: true, guide: nn.guide, nextChange: nn.nextChange });
     }

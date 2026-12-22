@@ -622,5 +622,5 @@ On webOS 10 the section has a switch at the top, with its warning, and nothing i
 
 ### IPTV
 
-Playlists, channels, guide and settings are on the [IPTV tab](iptv.md).
+Playlists, channels, guide and settings are on the [TV & Radio tab](iptv.md).
 

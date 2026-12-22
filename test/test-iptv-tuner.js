@@ -212,6 +212,28 @@ test('now and next for Home\'s row, read again only when due', function (done) {
   });
 });
 
+test('now and next for the dashboard\'s cards: the channels asked for, each read once', function (done) {
+  var one = key('BBC One'), two = key('BBC Two'), radio = key('Radio 1'), was = clock;
+  calls = [];
+  tuner.nowNextOf([one, one, 'tnone', radio], function (map) {
+    assert.deepEqual(Object.keys(map), [one], 'nothing for one without listings, or not known');
+    assert.equal(map[one][0][2], 'Film');
+    assert.deepEqual(calls.map(function (c) { return c.params.channelId.length; }), [2]);
+    calls = [];
+    tuner.nowNextOf([one, two, radio], function (both) {
+      assert.equal(Object.keys(both).length, 2);
+      assert.deepEqual(calls.map(function (c) { return c.params.channelId; }), [['7_141_102_102_2050_7002_2']], 'only the one not read yet');
+      clock += 31 * 60000;
+      calls = [];
+      tuner.nowNextOf([one], function () {
+        assert.equal(calls.length, 1, 'read again after a while');
+        clock = was;
+        done();
+      });
+    });
+  });
+});
+
 test('OK opens the channel in LG\'s Live TV', function (done) {
   calls = [];
   tuner.open(key('BBC One'), function (r) {
@@ -344,6 +366,9 @@ test('in the lineup: the TV\'s own numbers, taking none from the playlists', fun
   assert.deepEqual([lu.sections[0].start, lu.sections[0].end, lu.sections[0].tuner], [101, 700, 'satellite']);
   assert.deepEqual([lu.sections[1].start, lu.sections[1].end], [1, 2]);
   assert.equal(lu.favourites.length, 1);
+  var own = lineup.normalise({ version: 2, sections: [{ id: 's00000002', kind: 'pick', channels: [{ pl: tuner.ID, key: key('BBC Two') }, { pl: tuner.ID, key: key('BBC One') }] }] });
+  var picked = lineup.compute(own, ctxFor(own)).sections[0];
+  assert.deepEqual([picked.start, picked.end, picked.count, picked.tuner], [101, 102, 2, undefined], 'picked out into a section of the owner\'s');
 
   // Off: its section, its favourites and its memory go, and the selection keeps its place.
   tuner.setOn(false);

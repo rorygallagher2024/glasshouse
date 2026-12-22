@@ -41,6 +41,9 @@ var KEPT_MAX = 96;
 var KEPT_MS = 5 * 60000;
 var DESC_MAX = 600;
 var NOW_AGE_MS = 5 * 60000;
+// What is on, for the dashboard's cards: channels to a request, and how long an answer is kept.
+var CARDS_MAX = 24;
+var CARDS_KEPT_MS = 30 * 60000;
 // Where the TV keeps its channels' logos: webOS 4 and webOS 9.
 var LOGO_DIRS = ['/mnt/lg/cmn_data/channel_logo/', '/tmp/gibbips/logo/'];
 
@@ -61,6 +64,7 @@ var waiting = [], waitTimer = null, asking = false;
 // How far the TV's zone is from this process's, learnt from the listings' own two times.
 var skewMs = 0;
 var nows = { at: 0, key: '', ch: {}, busy: false };
+var cards = {};
 
 function isArray(v) { return Object.prototype.toString.call(v) === '[object Array]'; }
 
@@ -104,6 +108,7 @@ function forget() {
   keptOrder = [];
   askedAt = 0;
   nows = { at: 0, key: '', ch: {}, busy: false };
+  cards = {};
 }
 
 function keyOf(channelId) { return 't' + crypto.createHash('sha1').update(channelId).digest('hex').slice(0, 14); }
@@ -358,13 +363,40 @@ function nowNext(keys, cb) {
       return;
     }
     i += BATCH_MAX;
-    ask(part, t, t + BLOCK_MS / 2, function (lists) {
-      (lists || []).forEach(function (l, j) {
-        l = l.filter(function (p) { return p[1] > t; }).slice(0, 4).map(function (p) { return p.slice(0, 3); });
-        if (l.length) out[part[j].key] = l;
-      });
-      next();
+    askNow(part, t, function (key, l) {
+      if (l.length) out[key] = l;
+    }, next);
+  })();
+}
+
+// A few channels' programmes from t on, each handed to take(key, list), then done().
+function askNow(part, t, take, done) {
+  ask(part, t, t + BLOCK_MS / 2, function (lists) {
+    part.forEach(function (c, i) {
+      take(c.key, (lists ? lists[i] : []).filter(function (p) { return p[1] > t; }).slice(0, 4).map(function (p) { return p.slice(0, 3); }));
     });
+    done();
+  });
+}
+
+/*
+ * Now and next for the channels on the dashboard's cards, as nowNext keeps
+ * Home's: cb({ key: [[start, end, title]] }). Only the channels asked for are
+ * read, and one is read again once nothing known of it is on, or after a while.
+ */
+function nowNextOf(keys, cb) {
+  var t = nowMs(), wanted = keys.slice(0, CARDS_MAX).map(channel).filter(Boolean);
+  if (!active()) return cb({});
+  var due = wanted.filter(function (c, i) {
+    var had = cards[c.key];
+    if (wanted.indexOf(c) !== i) return false;
+    return !had || t - had.at >= CARDS_KEPT_MS || (t - had.at >= NOW_AGE_MS && !had.list.some(function (p) { return p[0] <= t && p[1] > t; }));
+  });
+  (function next() {
+    var part = due.splice(0, BATCH_MAX), out = {};
+    if (part.length && active()) return askNow(part, t, function (key, l) { if (on) cards[key] = { at: t, list: l }; }, next);
+    wanted.forEach(function (c) { if (cards[c.key] && cards[c.key].list.length) out[c.key] = cards[c.key].list; });
+    cb(out);
   })();
 }
 
@@ -427,6 +459,6 @@ function status() {
 module.exports = {
   ID: ID, GROUP: GROUP,
   init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, channel: channel,
-  logoPath: logoPath, schedule: schedule, nowNext: nowNext, open: open, tune: tune, picture: picture, status: status,
+  logoPath: logoPath, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, status: status,
   isBlock: function (v) { return BLOCK_RE.test(v); }
 };
