@@ -1003,7 +1003,7 @@ haBar.init({
   stateDir: __dirname,
   haEntity: haEntity,
   hour12: clockFormat.hour12,
-  showClock: function () { return !glasshouseHome || glasshouseHome.layout().homeBarClock !== false; },
+  showClock: function () { return !glasshouseHome || glasshouseHome.barClock(); },
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   camera: haCamera,
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
@@ -1393,7 +1393,12 @@ function tvApp(action, cb, appDir) {
     if (!dir) return cb({ ok: true, supported: false, installed: false });
     args.push(path.dirname(dir));
   }
-  execFile('/bin/sh', args, { timeout: 90000 }, function (err, stdout) {
+  // Spares the script a start of Node to read it from config.json.
+  /** @type {any} */
+  var env = {};
+  Object.keys(process.env).forEach(function (k) { env[k] = process.env[k]; });
+  env.TVWEB_PORT = String(CONFIG.port);
+  execFile('/bin/sh', args, { timeout: 90000, env: env }, function (err, stdout) {
     var out = String(stdout || '').trim();
     var last = out.split('\n').pop();
     try { return cb(JSON.parse(last)); }

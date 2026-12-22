@@ -6299,6 +6299,7 @@ module.exports = {
   // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
   transparentBars: function () { return (config || readConfig()).inputBarTransparent; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
+  barClock: function () { return (config || readConfig()).homeBarClock !== false; },
   programme: programme,
   enabled: function () { return readConfig().enabled; },
   isStandalone: isStandalone,

@@ -40,6 +40,13 @@ var READ_TTL_MS = 2000;
 // The bind's first reply, after a luna-send has started; a read waits this
 // long for it rather than coming back empty after every switch to an input.
 var BIND_WAIT_MS = 1500;
+/*
+ * A wait ran out with no reply, and none has come since. A B8 (webOS 4.4) has
+ * the service but never answers the bind, nor refuses it: every read of the
+ * stats with an input on screen took the whole wait, 1.6 s in all. Reads no
+ * longer wait then; any reply to a bind has them wait again.
+ */
+var silent = false;
 
 var lunaCachedFn = null;
 var bindSub = null;
@@ -116,6 +123,7 @@ function watchPipeline() {
 }
 
 function bindMessage(r) {
+  silent = false;
   if (r && (r.binded === false || r.status === 'disconnected')) {
     // Not rebound here: the new input's pipeline exists only once its app is
     // up, and the next read or frameRate binds again anyway.
@@ -186,9 +194,14 @@ function frameRate() {
 function read(appId, cb) {
   setInputShown(isInputApp(appId));
   if (!inputShown || !supported || !lunaCachedFn) return cb(null);
-  if (!pipeline && !vrrSub) {
+  if (!pipeline && !vrrSub && !silent) {
     waiting.push(function () { readPipeline(appId, cb); });
-    if (!waitTimer) waitTimer = setTimeout(flushWaiting, BIND_WAIT_MS);
+    if (!waitTimer) {
+      waitTimer = setTimeout(function () {
+        silent = true;
+        flushWaiting();
+      }, BIND_WAIT_MS);
+    }
     return;
   }
   readPipeline(appId, cb);

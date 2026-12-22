@@ -6614,6 +6614,7 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
   assert.strictEqual(home.layout().haRow, false);
   assert.strictEqual(home.layout().haBarInHomeBar, false);
   assert.strictEqual(home.layout().homeBarClock, true);
+  assert.strictEqual(home.barClock(), true);
   assert.strictEqual(home.layout().homeBarInputs, true);
   assert.strictEqual(home.haBarInHomeBar(), false);
   home.status(function (stOff) {
@@ -6642,6 +6643,7 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
           assert.strictEqual(haSyncs, 1, 'enabling shortcut syncs habar preload');
           home.catalogue(function (cOn) {
             assert.strictEqual(home.layout().homeBarClock, false);
+            assert.strictEqual(home.barClock(), false);
             assert.strictEqual(home.layout().homeBarInputs, false);
             assert.strictEqual(cOn.haBarAvailable, true);
             assert.strictEqual(cOn.haBarCount, 1);
