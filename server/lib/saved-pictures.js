@@ -121,6 +121,22 @@ function list(cb) {
   });
 }
 
+// Each saved picture's id and name, for Home Assistant's select.
+function all() {
+  return readFile().pictures.map(function (p) { return { id: p.id, called: p.called }; });
+}
+
+// cb(the id of the saved picture that is what is on screen now, or null).
+function current(cb) {
+  var kept = readFile().pictures;
+  if (!kept.length) return cb(null);
+  lunaCached(GET, { category: 'picture' }, 4000, function (r) {
+    var now = onScreen(r);
+    for (var i = 0; i < kept.length; i++) if (matches(kept[i], now)) return cb(kept[i].id);
+    cb(null);
+  });
+}
+
 // One at a time, as a second press can come while the TV changes mode.
 var running = false;
 var waiting = [];
@@ -343,6 +359,8 @@ function undo(cb) {
 module.exports = {
   init: init,
   list: list,
+  all: all,
+  current: current,
   save: save,
   apply: apply,
   undo: undo,

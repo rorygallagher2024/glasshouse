@@ -127,6 +127,17 @@ assert.strictEqual(mode(), 'cinema');
 assert.strictEqual(tv.sets['hdmi1/expert1'].backlight, 55, 'and the mode it changed is as it was');
 console.log('  ✓ the picture mode is changed with it, and put back');
 
+// For Home Assistant: every one by name, and the one on screen
+now(saved.apply, 'p1');
+assert.deepEqual(saved.all()[0], { id: 'p1', called: 'Night film' });
+var using = null;
+saved.current(function (id) { using = id; });
+assert.strictEqual(using, 'p1');
+now(saved.undo);
+saved.current(function (id) { using = id; });
+assert.notStrictEqual(using, 'p1');
+console.log('  ✓ the one on screen is known by its id');
+
 // 6. An SDR picture leaves HDR alone
 tv.range = 'hdr';
 tv.writes = [];

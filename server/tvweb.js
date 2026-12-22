@@ -1846,6 +1846,7 @@ function setupHomeAssistant() {
     oled: oled,
     game: game,
     lgSettings: lgSettings,
+    savedPictures: savedPictures,
     history: history,
     idlePowerOff: idlePowerOff,
     power: power,
