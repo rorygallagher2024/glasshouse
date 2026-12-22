@@ -1212,6 +1212,7 @@
  "server.devtools.noFirewall": {"text": "Questa TV non ha un firewall, quindi il debugger resta aperto alla rete finché la Modalità sviluppatore è attiva.", "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on."},
  "server.devtools.off": {"text": "Non in esecuzione", "from": "Not running"},
  "server.devtools.open": {"text": "Aperto alla rete", "from": "Open to the network"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Chiuso solo su {family}"},
  "server.devtools.short": {"text": "In Modalità sviluppatore, permette agli strumenti per sviluppatori in rete di ispezionare le web app della TV senza un tunnel SSH. webOS lo lascia aperto senza password, quindi tienilo chiuso se non serve.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
  "server.devtools.short.title": {"text": "Debugger delle web app", "from": "Web app debugger"},
  "server.experimental": {"text": "Funzioni sperimentali", "from": "Experimental features"},

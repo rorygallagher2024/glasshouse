@@ -114,6 +114,9 @@ existing jail copies, leave them on a tier change and follow a country change.
 again for the TV's, and set at start for a jail made later; that the boot
 hook's copies in `appdns/` follow each change; that only installed
 apps with a jail are offered; and that addresses are checked, three at most.
+`test-devtools.js` checks the debugger status with both firewall rules,
+only IPv4 or IPv6, a missing firewall and Developer Mode off.
+
 `test-doh.js` checks the DNS server that sends lookups on over HTTPS: a query
 over UDP and over TCP goes on with ID 0 and comes back with its own, a failure
 comes back as SERVFAIL with the error kept, an answer too long for UDP sends

@@ -35,7 +35,8 @@ var DIRS = ['/usr/sbin/', '/sbin/'];
 // on its first use, so still missing after a try means there is none.
 var FILTER_TABLES = '/proc/net/ip_tables_names';
 
-// For the dashboard: null until the first attempt ends, then 'closed', 'open'
+// For the dashboard: null until the first attempt ends, then 'closed' for
+// both rules, 'closed4' or 'closed6' for just one family, 'open'
 // (Developer Mode is on and the rule could not be added), 'unsupported' (open,
 // and this TV has no firewall to close it with), 'allowed' (left open by
 // allowNetworkDebugger) or 'off' (Developer Mode is off, so webOS does not
@@ -80,17 +81,26 @@ function blockWith(tool, cb) {
   });
 }
 
+// A missing tool or kernel table says nothing about which addresses the TV
+// can use. Only report the rules the firewall actually confirmed.
+function coverage(held) {
+  if (held.length === 2) return 'closed';
+  return /ip6tables$/.test(held[0]) ? 'closed6' : 'closed4';
+}
+
 // Calls back with the tools that now hold the rule.
 function blockFromNetwork(cb) {
   cb = cb || function () {};
   if (!fs.existsSync(DEVMODE_FLAG)) { state = 'off'; return cb([]); }
+  state = null;
   var tools = ['iptables', 'ip6tables'].map(findTool).filter(Boolean);
   var held = [];
   (function next(i) {
     if (i >= tools.length) {
       if (held.length) {
-        state = 'closed';
-        console.log('devtools: port 9998 bound to TV only');
+        state = coverage(held);
+        if (state === 'closed') console.log('devtools: port 9998 bound to TV only');
+        else console.warn('devtools: port 9998 blocked only on ' + (state === 'closed4' ? 'IPv4' : 'IPv6'));
       } else if (!tools.length || !fs.existsSync(FILTER_TABLES)) {
         state = 'unsupported';
         console.warn('devtools: port 9998 stays open to the network: this TV has no firewall' +
@@ -120,11 +130,12 @@ function unblockWith(tool, cb) {
 function leaveOpen(cb) {
   cb = cb || function () {};
   if (!fs.existsSync(DEVMODE_FLAG)) { state = 'off'; return cb([]); }
+  state = null;
   var tools = ['iptables', 'ip6tables'].map(findTool).filter(Boolean);
   var held = [];
   (function next(i) {
     if (i >= tools.length) {
-      state = held.length ? 'closed' : 'allowed';
+      state = held.length ? coverage(held) : 'allowed';
       if (held.length) console.error('devtools: could not reopen port 9998 to the network');
       else console.log('devtools: port 9998 left open to the network (allowNetworkDebugger)');
       return cb(held);

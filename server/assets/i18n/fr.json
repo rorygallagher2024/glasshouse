@@ -1930,6 +1930,7 @@
  "server.devtools.noFirewall": {"from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.", "text": "Cette TV n'a pas de pare-feu, donc le débogueur reste ouvert au réseau tant que le Mode développeur est activé."},
  "server.devtools.off": {"from": "Not running", "text": "Arrêté"},
  "server.devtools.open": {"from": "Open to the network", "text": "Ouvert au réseau"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Fermé uniquement en {family}"},
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "En Mode développeur, permet aux outils de développement du réseau d'inspecter les apps web de la TV sans tunnel SSH. webOS le laisse ouvert sans mot de passe, donc gardez-le fermé sauf en cas de besoin."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Débogueur d'apps web"},
  "server.experimental": {"from": "Experimental features", "text": "Fonctionnalités expérimentales"},

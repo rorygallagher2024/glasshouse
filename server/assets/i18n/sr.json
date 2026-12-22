@@ -12017,6 +12017,10 @@
     "text": "Otvoreno za mrežu",
     "from": "Open to the network"
   },
+  "server.devtools.partial": {
+    "from": "Closed on {family} only",
+    "text": "Zatvoreno samo za {family}"
+  },
   "server.devtools.short": {
     "text": "U Režimu za programere, omogućava alatima za programere na mreži da ispituju veb-aplikacije TV-a bez SSH tunela. webOS ga ostavlja otvorenim bez lozinke, pa ga držite zatvorenim osim kada vam je potreban.",
     "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."

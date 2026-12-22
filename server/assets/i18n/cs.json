@@ -2813,6 +2813,7 @@
  "server.devtools.noFirewall": {"from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on.", "text": "Tato televize nemá firewall, proto zůstává ladicí nástroj otevřený pro síť, dokud je zapnutý Vývojářský režim."},
  "server.devtools.off": {"from": "Not running", "text": "Neběží"},
  "server.devtools.open": {"from": "Open to the network", "text": "Otevřeno pro síť"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "Uzavřeno jen pro {family}"},
  "server.devtools.short": {"from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed.", "text": "Ve Vývojářském režimu umožňuje vývojářským nástrojům v síti kontrolovat webové aplikace televize bez tunelu SSH. webOS ho nechává otevřený bez hesla, proto ho nechte zavřený, pokud ho nepotřebujete."},
  "server.devtools.short.title": {"from": "Web app debugger", "text": "Ladicí nástroj webových aplikací"},
  "server.experimental": {"from": "Experimental features", "text": "Experimentální funkce"},

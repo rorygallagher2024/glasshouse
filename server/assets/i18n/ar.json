@@ -1159,6 +1159,7 @@
  "server.devtools.noFirewall": {"text": "لا يحتوي هذا التلفاز على جدار ناري (Firewall)، لذا يبقى مصحح الأخطاء مفتوحاً للشبكة طالما أن وضع المطورين مفعّل.", "from": "This TV has no firewall, so the debugger stays open to the network while Developer Mode is on."},
  "server.devtools.off": {"text": "غير مشغّل", "from": "Not running"},
  "server.devtools.open": {"text": "مفتوح للشبكة", "from": "Open to the network"},
+ "server.devtools.partial": {"from": "Closed on {family} only", "text": "مغلق على {family} فقط"},
  "server.devtools.short": {"text": "في وضع المطورين، يتيح لأدوات المطورين على الشبكة فحص تطبيقات الويب في التلفاز بدون نفق SSH. يتركه نظام webOS مفتوحاً بلا كلمة مرور، لذا أبقه مغلقاً ما لم تكن بحاجة إليه.", "from": "In Developer Mode, lets developer tools on the network inspect the TV's web apps without an SSH tunnel. webOS leaves it open with no password, so keep it closed unless it is needed."},
  "server.devtools.short.title": {"text": "مصحح أخطاء تطبيقات الويب (Debugger)", "from": "Web app debugger"},
  "server.experimental": {"text": "ميزات تجريبية", "from": "Experimental features"},

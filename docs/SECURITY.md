@@ -69,7 +69,7 @@ the defaults above.
   it goes at a reboot and comes back when the server starts. DevTools remains
   reachable over ssh with `ssh -L 9998:localhost:9998 root@<tv-ip>` and
   `http://localhost:9998`. Where the kernel has no `ip6_tables` (a C1, webOS 6)
-  the rule covers IPv4 only, which leaves the port open on any IPv6 address the
+  the Server tab shows **Closed on IPv4 only**. This leaves the port open on any IPv6 address the
   TV has. Some kernels have no firewall at all (a 50QNED80A6A, webOS 10): there
   the port stays open, and the Server tab says so in place of its switch.
   WebAppMgr has no setting to listen only on the TV itself, so on such a TV
