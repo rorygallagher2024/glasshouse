@@ -65,7 +65,9 @@ that it runs on webOS 4.
   digits and `-`, starting with a letter) and a `label`. The dashboard shows
   each as a button beside **Open**, and the Remote tab offers each as a
   choice for a remote button. The add-on is opened with
-  `{ "action": "<id>" }` as its launch parameters.
+  `{ "action": "<id>" }` as its launch parameters. On webOS 11 a few
+  buttons (Guide, Home Hub, Input and ?) can only open the add-on without an
+  action, so make what it shows then useful too.
 
 - `permissions`: what the add-on needs beyond the open API, from the list
   under [Permissions](#permissions).

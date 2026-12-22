@@ -1374,6 +1374,68 @@ step('restore puts back every key LG had, and deletes Glasshouse\'s files', func
   });
 });
 
+step('an add-on opens from a streaming button with its action, from Guide on its own, and is left to LG once removed', function (next) {
+  freshTv();
+  var installed = [{ id: 'board', title: 'Board', actions: [{ id: 'compact', label: { en: 'Open compact' } }] }];
+  var opts = {};
+  Object.keys(initOpts).forEach(function (k) { opts[k] = initOpts[k]; });
+  opts.addons = { list: function () { return installed; } };
+  rk.init(opts);
+  rk.getRemoteKeys(function (r) {
+    assert.deepEqual(r.choices.filter(function (c) { return c.kind === 'addon'; }).map(function (c) { return c.id; }), ['addon:board', 'addon:board:compact']);
+    function key(name) { return r.keys.filter(function (k) { return k.key === name; })[0]; }
+    assert.ok(!key('netflix').noAddonActions);
+    assert.strictEqual(key('guide').noAddonActions, true);
+    assert.strictEqual(key('multikey').noAddonActions, true);
+    var was = copy(entry('netflix')), guideWas = copy(tv.configs['com.webos.keyaction.tvGuide']);
+    set('netflix', 'open', 'addon:board:compact', function () {
+      assert.deepEqual(entry('netflix'), { launch_param: { action: 'compact' }, app_id: 'com.tvweb.addon.board', isActive: true });
+      set('amazon', 'open', 'addon:board', function () {
+        assert.deepEqual(entry('amazon'), { launch_param: null, app_id: 'com.tvweb.addon.board', isActive: true });
+        rk.setRemoteKey('guide', 'open', 'addon:board:compact', function (no) {
+          assert.strictEqual(no.ok, false, 'Guide carries no action');
+          set('guide', 'open', 'addon:board', function () {
+            assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], { action: 'launch', id: 'com.tvweb.addon.board' });
+            set('multikey', 'open', 'addon:board', function () {
+              assert.deepEqual(tv.custom.customShortPress, { id: 'com.tvweb.addon.board', type: 'app', params: {} });
+              rk.setRemoteKey('hulu', 'open', 'addon:gone', function (gone) {
+                assert.strictEqual(gone.ok, false);
+                pressAi(function () {
+                  installed = [];
+                  rk.recheckNative(function () {
+                    assert.deepEqual(entry('netflix'), was);
+                    assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], guideWas);
+                    rk.getRemoteKeys(function (after) {
+                      assert.strictEqual(after.keys.filter(function (k) { return k.key === 'netflix'; })[0].action, 'lg');
+                      rk.resetKeys(function (reset) {
+                        assert.ok(reset.ok);
+                        rk.init(initOpts);
+                        next();
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+  function pressAi(cb) {
+    set('ai', 'open', 'addon:board:compact', function () { afterWatching(function () {
+      var launches = [];
+      lunaWatch = function (uri, params) { if (uri === 'com.webos.applicationManager/launch') launches.push(copy(params)); };
+      logLine(AI_LINE);
+      setTimeout(function () {
+        lunaWatch = null;
+        assert.deepEqual(launches, [{ id: 'com.tvweb.addon.board', params: { action: 'compact' } }]);
+        cb();
+      }, 400);
+    }); });
+  }
+});
+
 step('with no key ever set, the start and the recheck write nothing', function (next) {
   freshTv();
   rk.ensure(function (ok) {

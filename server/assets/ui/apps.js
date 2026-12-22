@@ -861,8 +861,8 @@ function rkPressChoices(k) {
   const offered = c => c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
   const ghs = rkGlasshouseFirst(rkData.choices.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
   const apps = rkData.choices.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
-  // Installed add-ons, and each way one can be opened, where the key filter can open them.
-  const addons = rkData.choices.filter(c => c.kind === 'addon');
+  // Installed add-ons, and each way one can be opened: an action (with a label) not on webOS 11's keys that open an app alone.
+  const addons = rkData.choices.filter(c => c.kind === 'addon' && !(k.noAddonActions && c.label) && (!nativeInput || c.app.length <= k.maxIdLength));
   // webOS 11's Input key, and the AI, Alexa and Home Hub buttons: Glasshouse's input bar among their choices.
   const barChoice = nativeInput || k.inputBar ? rkData.choices.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
   const captures = k.noCapture ? [] : rkData.choices.filter(c => c.kind === 'capture');

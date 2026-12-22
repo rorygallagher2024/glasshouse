@@ -225,7 +225,8 @@ var HA_VOICE = 'action:haVoice';
  * An add-on (lib/addons): ADDON_PREFIX and its id, or its id, a colon and one
  * of the actions its addon.json declares. The filter launches the add-on's
  * app itself, with { action } as its parameters where one is named, as
- * POST /api/addons/open does. Offered where the JavaScript filter runs. A key
+ * POST /api/addons/open does. On webOS 11 LG's own values open the app
+ * (addonLaunch), which carry an action only on some keys (opensPlain). A key
  * set to an add-on that has been removed, or that the catalog has revoked, is
  * left to LG and shows as not set; the choice stays saved, and acts again
  * should the add-on come back (availabilityChanged).
@@ -723,6 +724,15 @@ function addonParts(id) {
   return at === -1 ? { id: rest, action: '' } : { id: rest.slice(0, at), action: rest.slice(at + 1) };
 }
 
+// What an id opens: { id, params }, the app's id and its launch parameters,
+// which only an add-on's action has. Any id but an add-on's is an app's own.
+function addonLaunch(id) {
+  if (!isAddon(id)) return { id: id };
+  var parts = addonParts(id), launch = { id: ADDON_APP_PREFIX + parts.id };
+  if (parts.action) launch.params = { action: parts.action };
+  return launch;
+}
+
 // The installed add-ons a key can open: those the catalog has not revoked.
 function usableAddons() {
   if (!addonsModule) return [];
@@ -740,12 +750,11 @@ function addonUsable(id) {
 }
 
 /*
- * The add-ons a key can open, where the JavaScript filter runs: each one, and
- * each action it declares. An action's label is its addon.json's, in every
- * language that gives (label), for the page to show in its own.
+ * The add-ons a key can open: each one, and each action it declares. An
+ * action's label is its addon.json's, in every language that gives (label),
+ * for the page to show in its own.
  */
-function addonChoices(native) {
-  if (native) return [];
+function addonChoices() {
   var out = [];
   usableAddons().forEach(function (a) {
     var app = a.app || ADDON_APP_PREFIX + a.id, name = a.title || a.id;
@@ -1617,7 +1626,7 @@ var lastAddons = null;
 function availabilityChanged() {
   var on = homeGuideOn(), app = on ? homeGuideAppFn() : '', pOn = piccapOn();
   // The add-on choices this TV can act on, as one string to compare.
-  var addonSig = addonChoices(false).map(function (c) { return c.id; }).join(',');
+  var addonSig = addonChoices().map(function (c) { return c.id; }).join(',');
   var addonsChanged = lastAddons !== null && addonSig !== lastAddons;
   lastAddons = addonSig;
   if (on === lastHomeGuide && app === lastHomeGuideApp && pOn === lastPiccap && !addonsChanged) return;
@@ -1891,6 +1900,18 @@ function nativeKeys(tv, lg) {
   });
 }
 
+// The map as webOS 11 acts on it: a key set to an add-on since removed or revoked is left to LG.
+function nativeMap() {
+  var map = readMap();
+  Object.keys(map).forEach(function (k) { if (isAddon(map[k]) && !addonUsable(map[k])) delete map[k]; });
+  return map;
+}
+
+// webOS 11's keys whose launch is an app's id alone, so an add-on opens on them but not one of its actions.
+function opensPlain(key) {
+  return key === 'input' || !!NATIVE_ACTIONS[key] || !!NATIVE_SETTINGS[key];
+}
+
 // What a streaming button's entry becomes, from LG's own, or undefined for LG's.
 function mappingWanted(map, key, lgEntry) {
   if (!Object.prototype.hasOwnProperty.call(map, key)) return undefined;
@@ -1899,7 +1920,8 @@ function mappingWanted(map, key, lgEntry) {
     off.isActive = false;
     return off;
   }
-  return { launch_param: null, app_id: map[key], isActive: true };
+  var launch = addonLaunch(map[key]);
+  return { launch_param: launch.params || null, app_id: launch.id, isActive: true };
 }
 
 /*
@@ -1936,14 +1958,14 @@ function actionWanted(map, key, lgValue) {
     if (lgValue && lgValue.fgAppIdsForByPass) open.fgAppIdsForByPass = copyValue(lgValue.fgAppIdsForByPass);
     return open;
   }
-  return map[key] && !isLoggedAction(map[key]) ? { action: 'launch', id: map[key] } : { action: 'ignore', accept: true };
+  return map[key] && !isLoggedAction(map[key]) ? { action: 'launch', id: addonLaunch(map[key]).id } : { action: 'ignore', accept: true };
 }
 
 // The ? button has no setting for nothing: LG opens Accessibility for a type
 // it does not know. So it opens an app, or is LG's.
 function settingWanted(map, key) {
   if (!Object.prototype.hasOwnProperty.call(map, key) || !map[key]) return undefined;
-  return { id: map[key], type: 'app', params: {} };
+  return { id: addonLaunch(map[key]).id, type: 'app', params: {} };
 }
 
 /*
@@ -1986,8 +2008,8 @@ function applyNext() {
   if (!job) return;
   applyNativeNow(function (ok, wrote) {
     if (ok) {
-      followColorButtons(job.map || readMap());
-      followChannelButtons(job.map || readMap());
+      followColorButtons(job.map || nativeMap());
+      followChannelButtons(job.map || nativeMap());
     }
     applyQueue.shift();
     applyNext();
@@ -2024,13 +2046,14 @@ function foregroundChanged(appId) {
  * cannot be, or Glasshouse Home has no guide, the Guide key is left to LG.
  */
 function applyNativeNow(cb, mapOverride, refresh) {
-  var map = mapOverride || readMap();
+  var map = mapOverride || nativeMap();
+  var inputApp = addonLaunch(map.input).id;
   var wantGuide = map.guide === HOME_GUIDE && homeGuideOn();
   var rest = {};
   Object.keys(map).forEach(function (k) { if (map[k] !== HOME_GUIDE) rest[k] = map[k]; });
   var st = guidePatch.status();
   if (!st.supported && !st.bar && !st.channel) return applyNativeMap(cb, rest, refresh);
-  var want = { guide: st.supported && wantGuide, input: st.supported && guidePatch.validId(map.input) ? map.input : '',
+  var want = { guide: st.supported && wantGuide, input: st.supported && guidePatch.validId(inputApp) ? inputApp : '',
     bar: st.bar && !mapOverride && homeBarLauncherFn(), blocked: st.channel ? blockedCodes(map) : [] };
   function runGuidePatch() {
     guidePatch.apply(want, function (r) {
@@ -2563,7 +2586,7 @@ function buttonPressed(button) {
     lunaFn('com.webos.service.networkinput/test/sendKeyCode', { keyCode: colorCode }, function () {});
     return;
   }
-  lunaFn('com.webos.applicationManager/launch', { id: id }, function (r) {
+  lunaFn('com.webos.applicationManager/launch', addonLaunch(id), function (r) {
     if (!(r && r.returnValue)) console.log('remotekeys: ' + button + ' could not open ' + id);
   });
 }
@@ -3106,13 +3129,18 @@ function getVolumeSettings(cb) {
   });
 }
 
+// Whether the server can answer an observed press of a key set to this: by opening an app, an input or an add-on.
+function opensOnPress(id) {
+  return typeof id === 'string' && !!id && (id.indexOf(':') === -1 || isAddon(id));
+}
+
 // webOS 11 has no configurable native action for the color keys. Observe the
 // physical press without taking the key away from LG or the foreground app.
 function followColorButtons(map) {
   colorTargets = {};
   if (nativeFilters === true && colorButtonsSupported()) {
     Object.keys(COLOR_CODES).forEach(function (key) {
-      if (typeof map[key] === 'string' && map[key] && map[key].indexOf(':') === -1) colorTargets[key] = map[key];
+      if (opensOnPress(map[key])) colorTargets[key] = map[key];
     });
   }
   watchColorButtons(Object.keys(colorTargets).length > 0);
@@ -3120,7 +3148,7 @@ function followColorButtons(map) {
 
 function startColorButtons() {
   if (!lunaFn || keysOnTv()) return;
-  hasNativeFilters(function (yes) { if (yes) followColorButtons(readMap()); });
+  hasNativeFilters(function (yes) { if (yes) followColorButtons(nativeMap()); });
 }
 
 function handleColorButton(key, code) {
@@ -3128,7 +3156,7 @@ function handleColorButton(key, code) {
   // inputcommon repeats the same press later with a Qt code. Launch only for
   // evdev's physical code, so a delayed copy cannot select a previous input.
   if (!id || !COLOR_CODES[key] || code !== COLOR_CODES[key] || !colorLaunch) return;
-  colorLaunch('com.webos.applicationManager/launch', { id: id }, function (r) {
+  colorLaunch('com.webos.applicationManager/launch', addonLaunch(id), function (r) {
     if (!r || !r.returnValue) console.log('remotekeys: color key ' + key + ' could not open ' + id);
   });
 }
@@ -3141,7 +3169,7 @@ function followChannelButtons(map) {
   channelTargets = {};
   if (nativeFilters === true && !guidePatch.status().channel && channelButtonsSupported()) {
     Object.keys(CHANNEL_EVDEV_CODES).forEach(function (key) {
-      if (typeof map[key] === 'string' && map[key] && map[key].indexOf(':') === -1) channelTargets[key] = map[key];
+      if (opensOnPress(map[key])) channelTargets[key] = map[key];
     });
   }
   watchChannelButtons(Object.keys(channelTargets).length > 0);
@@ -3149,7 +3177,7 @@ function followChannelButtons(map) {
 
 function startChannelButtons() {
   if (!lunaFn || keysOnTv()) return;
-  hasNativeFilters(function (yes) { if (yes) followChannelButtons(readMap()); });
+  hasNativeFilters(function (yes) { if (yes) followChannelButtons(nativeMap()); });
 }
 
 function handleChannelButton(key, code) {
@@ -3158,7 +3186,7 @@ function handleChannelButton(key, code) {
   // known. Launch only for evdev's physical code, so a delayed copy cannot
   // select a previous input.
   if (!id || !CHANNEL_EVDEV_CODES[key] || code !== CHANNEL_EVDEV_CODES[key] || !channelLaunch) return;
-  channelLaunch('com.webos.applicationManager/launch', { id: id }, function (r) {
+  channelLaunch('com.webos.applicationManager/launch', addonLaunch(id), function (r) {
     if (!r || !r.returnValue) console.log('remotekeys: ' + key + ' could not open ' + id);
   });
 }
@@ -3219,7 +3247,7 @@ function describeKeys(keys, inChain, cb, snapshot, native) {
       titles[HA_VOICE] = msg('srv.remoteKeys.haVoice', 'Home Assistant voice');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
-      var addons = addonChoices(false);
+      var addons = addonChoices();
       switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false), addons).forEach(function (c) { titles[c.id] = c.title; });
       var out = keys.map(function (k) {
         // A key set to an add-on since removed or revoked is left to LG (inEffect), and shows so.
@@ -3234,6 +3262,7 @@ function describeKeys(keys, inChain, cb, snapshot, native) {
           elsewhere: !!(cc && k.regions && k.regions.indexOf(cc) === -1)
         };
         if (k.noNothing && native) key.noNothing = true;
+        if (native && opensPlain(k.key)) key.noAddonActions = true;
         if (k.turnsOffVoice) key.turnsOffVoice = true;
         // Set, a number key no longer types its digit or opens its Quick Access.
         if (k.number) key.numberKey = true;
@@ -3284,7 +3313,7 @@ function describeKeys(keys, inChain, cb, snapshot, native) {
           ok: true, supported: true, keys: out, brightnessStep: brightnessStep(), brightnessBarStyle: brightnessBarStyle(),
           // Where the JavaScript filter runs and the bar's app can be put on the TV, which the level bar needs.
           brightnessBar: !native && barAvailable(),
-          choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), native ? [] : addons, appChoices(apps)),
+          choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), addons, appChoices(apps)),
           inChain: inChain,
           remotes: {
             mode: choice.mode,
@@ -3359,12 +3388,12 @@ function setOfferedKey(def, action, id, kind, cb) {
         ? actionChoices().concat(mediaChoices(), screenshotsOn() && canCaptureKey(def.key) ? captureChoices() : [])
         : (SCREEN_OFF_BUTTONS[def.key] || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [];
       // On webOS 11 the Input key opens an app, an input or the input bar, by an id its launch can hold.
-      var nativeInputOk = nativeInput && guidePatch.validId(id) &&
-        inputChoices().concat(appChoices(apps), nativeChoices(def, true)).some(function (c) { return c.id === id; });
+      var nativeInputOk = nativeInput && guidePatch.validId(addonLaunch(id).id) &&
+        inputChoices().concat(appChoices(apps), addonChoices(), nativeChoices(def, true)).some(function (c) { return c.id === id; });
       if (nativeInput && !nativeInputOk) {
         return cb({ ok: false, error: msg('srv.remoteKeys.inputOnlyApps', 'On this TV the Input key can open an app, an input or the input bar') });
       }
-      var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), loggedBarChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), addonChoices(kind !== 'filter'), appChoices(apps))
+      var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), loggedBarChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), addonChoices(), appChoices(apps))
         .some(function (c) { return c.id === id; });
       if (id === HOME_ASSISTANT && !reported(def.key)) {
         return cb({ ok: false, error: msg('srv.remoteKeys.notReported', 'Home Assistant does not receive this key\'s presses') });
@@ -3372,10 +3401,13 @@ function setOfferedKey(def, action, id, kind, cb) {
       if (!allowed && isAddon(id)) {
         // An add-on a key can open, asked for with an action its addon.json does not declare.
         var wanted = addonParts(id);
-        var lacksAction = kind === 'filter' && wanted.action && usableAddons().some(function (a) { return a.id === wanted.id; });
+        var lacksAction = wanted.action && usableAddons().some(function (a) { return a.id === wanted.id; });
         return cb({ ok: false, error: lacksAction
           ? msg('srv.remoteKeys.unknownAddonAction', 'That add-on does not have that action')
           : msg('srv.remoteKeys.unknownAddon', 'That add-on is not on this TV') });
+      }
+      if (kind !== 'filter' && isAddon(id) && addonParts(id).action && opensPlain(def.key)) {
+        return cb({ ok: false, error: 'this key can open an add-on, not one of its actions' });
       }
       if (!allowed) return cb({ ok: false, error: msg('srv.remoteKeys.unknownApp', 'That app is not on this TV') });
       // The bar's app also shows the level a Brightness key has set, where the filter can open it.
