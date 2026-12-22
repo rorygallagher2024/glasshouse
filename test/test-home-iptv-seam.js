@@ -77,14 +77,15 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     Object.defineProperty(holder, 'firstChild', { configurable: true, get: function () { return left[0]; } });
     body.insertBefore = function (c) { inserted.push(c); left.shift(); };
   } });
-  var starts = [], timers = [];
+  var starts = [], timers = [], stops = 0, holds = false;
   function schedule(fn, delay) {
     var timer = { fn: fn, delay: delay };
     timers.push(timer);
     return timer;
   }
   function cancel(timer) { if (timer) timer.cancelled = true; }
-  var fakeStream = { play: function (it) { starts.push(it.id); }, state: { radio: false, seekTarget: null }, stop: function () {}, release: function () {} };
+  var fakeStream = { play: function (it) { starts.push(it.id); }, state: { radio: false, seekTarget: null }, stop: function () { stops++; }, release: function () {},
+    holdTuner: function (it) { return !!it.tuner && holds; } };
   var win = {
     TVWebHomeIptv: { create: function () { return fakeStream; },
       bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
@@ -332,6 +333,30 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   api.playerKeyUp(h.KEY.down);
   assert.deepEqual(starts, ['rad:1', 'tv:1'], 'without keyup, the fallback still tunes');
   console.log('  ✓ single taps, repeated steps and missing key releases');
+
+  // The TV's own channels: LG's Live TV, or this player where the owner chose so.
+  var one = { id: 'p0000000000:t1', pl: 'p0000000000', key: 't1', name: 'One', tuner: 'satellite' };
+  var two = { id: 'p0000000000:t2', pl: 'p0000000000', key: 't2', name: 'Two', tuner: 'satellite' };
+  var net = { id: 'p0000000000:t3', pl: 'p0000000000', key: 't3', name: 'Net', tuner: 'tv', lg: true };
+  var here = false;
+  h.data = function () { return { iptvStatus: { tuner: true, tunerHere: here } }; };
+  assert.strictEqual(api.inPlayer(one), false, 'LG\'s Live TV until chosen otherwise');
+  here = true;
+  assert.strictEqual(api.inPlayer(one), true);
+  assert.strictEqual(api.inPlayer(net), false, 'one only LG can show');
+  assert.strictEqual(api.inPlayer({ id: 'p1:x' }), true);
+  api.player.items = [one, two, { id: 'tv:1', name: 'Web' }];
+  api.player.idx = 0;
+  starts.length = 0;
+  stops = 0;
+  holds = true;
+  api.playerKey(h.KEY.up);
+  assert.strictEqual(stops, 0, 'between two of them the picture stays until the next is tuned');
+  api.playerKey(h.KEY.up);
+  assert.strictEqual(stops, 1, 'to an internet channel the stream is let go');
+  timers[timers.length - 1].fn();
+  assert.deepEqual(starts, ['tv:1']);
+  console.log('  ✓ the TV\'s own channels play here only where chosen, and hand over without a gap');
 })();
 
 console.log('ALL test-home-iptv-seam.js assertions passed!\n');

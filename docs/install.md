@@ -80,7 +80,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     * **Active Standby (Always-on)**: On TVs that support Always Ready / Active Standby (such as the LG C2 or G2), defaults to on so Glasshouse and Home Assistant remain connected with the screen off and can switch the TV back on over the network.
     * **Home Assistant integration**: Connect your TV to Home Assistant via MQTT. The TV displays a QR code to scan with your phone, allowing you to enter your MQTT broker credentials easily from your mobile browser without typing on the TV remote.
 
-    To keep the web dashboard private to the TV only, set `"host": "127.0.0.1"` in `/var/lib/tvweb/config.json`. Any choice made during setup can be changed at any time from the TV app's **Settings** tab or the web dashboard. For a full walkthrough with screenshots, see [The TV app setup wizard](apps/tv-app.md#first-run-setup-wizard).
+    To keep the web dashboard private to the TV only, set `"host": "127.0.0.1"` in `/var/lib/tvweb/config.json`. Any choice made during setup can be changed at any time from the TV app's **System → Settings** or the web dashboard. For a full walkthrough with screenshots, see [The TV app setup wizard](apps/tv-app.md#first-run-setup-wizard).
 
 === "Configuration file & flags (Headless)"
 
@@ -137,7 +137,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     | `allowTileHiding` | `false` | Experimental: allows hiding built-in LG system tiles and apps on the home screen. |
     | `allowExperimentalScreensavers` | `false` | Experimental: allows custom QML screensavers on webOS 12 and newer, which are untried there. Named `allowOnWebos10` before 0.105; that name is still read, and renamed when the server starts. |
     | `screensaverPowerOffMinutes` | unset (off) | Puts the TV in standby once a screen saver has been on this many minutes (1 to 1440). Also set from the Screensaver tab as **Power off after**, which offers 15 minutes to 4 hours and keeps any other number set here. |
-    | `muteDim` | `false` | Lowers the panel brightness while the sound is muted. Also set from the Remote tab as **Dim the picture while muted**. |
+    | `muteDim` | `false` | Lowers the panel brightness while the sound is muted. Also set from the Audio tab as **Dim the picture while muted**. |
     | `idlePowerOff` | unset (off) | Puts the TV in standby once its remote has not been used for `minutes` (1 to 1440), with a warning a minute before. `volumeCounts` (default `true`) counts the volume and mute buttons as use; `skipGame` (default `true`) keeps the TV on while the picture is in Game mode. Also set from the System tab as **Power off when the remote isn't used**. |
     | `allowNetworkDebugger` | `false` | Exposes the webOS app inspector on port `9998` over the local network for developers using `ares-inspect`. |
     | `iconServer` | `false` | Serves installed apps' icons, read-only and without a token, at `http://<tv-ip>:8082/icons/<appId>.png` (the dashboard's port plus two), for launchers on other devices. Home Assistant's Launch App select then lists each icon's address in `app_icons`. Also switched under **Advanced** on the Home Assistant tab. |

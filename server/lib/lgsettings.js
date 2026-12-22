@@ -682,12 +682,15 @@ var util = require('./util');
 var luna = null;
 var lunaCached = null;
 var clearLunaCache = null;
+/** @type {typeof import('./telemetry').masterVolume | null} */
+var masterVolume = null;
 var heldFile = null;
 
 function init(opts) {
   luna = opts.luna;
   lunaCached = opts.lunaCached;
   clearLunaCache = opts.clearLunaCache;
+  masterVolume = opts.masterVolume || null;
   heldFile = path.join(opts.stateDir || '/var/lib/tvweb', 'lgsettings-held.json');
 }
 
@@ -822,6 +825,8 @@ function choicesFor(r, desc) {
 function labelFor(r, v) {
   if (r.labelOf) return r.labelOf(v);
   for (var i = 0; i < r.choices.length; i++) if (r.choices[i].value === v) return r.choices[i].label;
+  if (r.id === 'soundOutput' && v === 'wow_cast') return msg('srv.lgs.soundOutput.wowCast', 'LG WOWCAST');
+  if (r.id === 'soundOutput' && v === 'tv_speaker_wow_cast') return msg('srv.lgs.soundOutput.tvSpeakerWowCast', 'TV Speaker + WOWCAST');
   if (r.section !== 'picture') return String(v);
   if (LEVELS.hasOwnProperty(v)) return LEVELS[v];
   var text = String(v).replace(/_/g, ' ').replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase();
@@ -964,12 +969,14 @@ function ofColourSystem(r, v, cs) {
 // ttl: how long a reading may be reused, 30 seconds unless given. descTtl:
 // how long the descriptions may be, ttl unless given. They change with the
 // input, the picture mode or the sound output, whose live events clear them
-// (LIVE_STALE in tvweb.js), and a perApp one is asked for by app.
-function collect(section, cb, ttl, descTtl) {
+// (LIVE_STALE in tvweb.js), and a perApp one is asked for by app. only: the
+// ids of the rows wanted, for a caller that draws a few of them: the others are
+// not described, and LG's defaults and the white balance points are not read.
+function collect(section, cb, ttl, descTtl, only) {
   if (!ttl) ttl = 30000;
   if (!descTtl || descTtl < ttl) descTtl = ttl;
   var sections = [].concat(section);
-  var rows = ROWS.filter(function (r) { return sections.indexOf(r.section) !== -1; });
+  var rows = ROWS.filter(function (r) { return sections.indexOf(r.section) !== -1 && (!only || only.indexOf(r.id) !== -1); });
   var stores = [];
   rows.forEach(function (r) { if (stores.indexOf(storeOf(r)) === -1) stores.push(storeOf(r)); });
   var values = {};
@@ -983,7 +990,7 @@ function collect(section, cb, ttl, descTtl) {
   if (rows.some(function (r) { return r.perApp; })) foregroundApp(ttl, function (id) { appId = id; next(); });
   else next();
   function next() {
-    if (i >= stores.length && sections.indexOf('picture') !== -1 && codes === null) {
+    if (!only && i >= stores.length && sections.indexOf('picture') !== -1 && codes === null) {
       // A code value method's points are listed for the mastering level.
       var method = values.picture && values.picture.whiteBalanceMethod;
       if (WB_POINTS[method] && WB_POINTS[method].code) {
@@ -1021,7 +1028,7 @@ function collect(section, cb, ttl, descTtl) {
       if (r.hideable && !desc && descs[storeOf(r)] && Object.keys(descs[storeOf(r)]).length) return;
       out.push(rowValue(r, v, desc, storeOf(r) === 'picture' ? ofColourSystem(r, factory[r.key], colourSystem) : undefined));
     });
-    if (sections.indexOf('picture') !== -1) {
+    if (!only && sections.indexOf('picture') !== -1) {
       var points = pointsRow(values.picture || {}, descs.picture || {}, factory, codes || null);
       if (points) out.push(points);
       colourManagementState(out, dims.picture);
@@ -1032,7 +1039,7 @@ function collect(section, cb, ttl, descTtl) {
     if (sections.indexOf('picture') !== -1 && !(descs.picture && Object.keys(descs.picture).length)) {
       out = out.filter(function (x) { return x.section !== 'picture'; });
     }
-    return cb({ ok: true, rows: out, dimensions: dims });
+    enrichSoundOutput(out, function () { cb({ ok: true, rows: out, dimensions: dims }); });
   }
 
   function readStore() {
@@ -1071,7 +1078,7 @@ function collect(section, cb, ttl, descTtl) {
     lunaCached('com.webos.service.settings/getSystemSettingDesc', describeAsk, descTtl, function (d) {
       descs[store] = {};
       ((d && d.results) || []).forEach(function (x) { descs[store][x.key] = describe(x); });
-      if (store !== 'picture') return next();
+      if (store !== 'picture' || only) return next();
       readFactory(keys);
     });
   }
@@ -1094,6 +1101,68 @@ function collect(section, cb, ttl, descTtl) {
       next();
     });
   }
+}
+
+// LG's volume display uses these live routes for WOW Orchestra. Match the
+// configured transport too, so a change of output can drop the old label.
+var WOW_ORCHESTRA_ROUTES = {
+  tv_speaker_external_arc: 'tv_speaker_external_arc_harmony',
+  wow_cast: 'tv_speaker_wow_cast',
+  tv_speaker_wow_cast: 'tv_speaker_wow_cast'
+};
+
+var WOWCAST_SUPPORT = 'com.webos.service.wowplay.supportWowCast';
+var WOWCAST_INFO = 'com.webos.service.wowplay/getLatestConnectionInfo';
+
+function readWowcast(ttl, cb) {
+  lunaCached('com.webos.service.config/getConfigs', { configNames: [WOWCAST_SUPPORT] }, 300000, function (r) {
+    if (!r || !r.configs || r.configs[WOWCAST_SUPPORT] !== true) return cb(null);
+    lunaCached(WOWCAST_INFO, { subscribe: false }, ttl, function (status) { cb(status || {}); });
+  });
+}
+
+function pairedWowcastDevice(status) {
+  var device = status && status.device;
+  return device && (device.p2pAddress || device.state === 'connected') ? device : null;
+}
+
+function wowcastReason(status, device) {
+  if (status.returnValue === true) {
+    if (!device) return msg('srv.lgs.soundOutput.wowCastPair', 'Pair a soundbar in LG’s Sound Out settings.');
+    if (status.connectable === false && typeof status.reason === 'string' && status.reason.trim()) {
+      return status.reason.trim();
+    }
+    if (status.connectable !== false && device.state === 'connected') return '';
+    if (status.connectable === true && device.state === 'disconnected') return '';
+  }
+  return msg('srv.lgs.soundOutput.wowCastUnavailable', 'The TV reports that WOWCAST is unavailable.');
+}
+
+function addWowcastChoice(output, value, reason) {
+  var choice = { value: value, label: labelFor(rowById('soundOutput'), value) };
+  if (reason) { choice.active = false; choice.reason = reason; }
+  output.choices = output.choices.filter(function (c) { return c.value !== value; }).concat([choice]);
+}
+
+function enrichSoundOutput(rows, done) {
+  var output = rows.filter(function (row) { return row.id === 'soundOutput'; })[0];
+  if (!output) return done();
+  readWowcast(5000, function (status) {
+    var device = pairedWowcastDevice(status);
+    if (device) {
+      var reason = wowcastReason(status, device);
+      addWowcastChoice(output, 'wow_cast', reason);
+      if (device.orchestraDevice === true || output.value === 'tv_speaker_wow_cast') {
+        addWowcastChoice(output, 'tv_speaker_wow_cast', reason);
+      }
+    }
+    var route = WOW_ORCHESTRA_ROUTES[output.value];
+    if (typeof route !== 'string' || !masterVolume) return done();
+    masterVolume(function (volume) {
+      if (volume && volume.soundOutput === route) output.badge = msg('srv.lgs.soundOutput.wowOrchestra', 'WOW Orchestra');
+      done();
+    });
+  });
 }
 
 /*
@@ -1129,11 +1198,25 @@ function set(id, value, cb) {
   var inactive = { ok: false, error: r.section === 'picture'
     ? msg('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
     : msg('lgs.inactive', 'Not available with the TV’s current input or sound output.') };
+  if (id === 'soundOutput' && (value === 'wow_cast' || value === 'tv_speaker_wow_cast')) return selectWowcast();
   if (!r.perApp) return check({ category: r.category, keys: [r.key] });
   foregroundApp(0, function (appId) {
     if (!appId) return cb(inactive);
     check({ category: r.category, keys: [r.key], app_id: appId });
   });
+
+  function selectWowcast() {
+    readWowcast(0, function (status) {
+      if (!status) return cb(inactive);
+      var device = pairedWowcastDevice(status);
+      var reason = wowcastReason(status, device);
+      if (reason) return cb({ ok: false, error: reason });
+      if (value === 'tv_speaker_wow_cast' && device.orchestraDevice !== true) return cb(inactive);
+      if (device.state === 'connected') return write({ soundOutput: value });
+      // LG reconnects a registered bar with its requested route in one call.
+      luna('com.webos.service.wowplay/p2pConnect', { address: device.p2pAddress, soundOutput: value }, finishWrite);
+    });
+  }
 
   function check(ask) {
     luna('com.webos.service.settings/getSystemSettingDesc', ask, function (d) {
@@ -1183,14 +1266,16 @@ function set(id, value, cb) {
   function write(settings) {
     var payload = { category: r.category, settings: settings };
     if (r.perApp) payload.current_app = true;
-    luna('com.webos.service.settings/setSystemSettings', payload, function (res) {
-      clearLunaCache();
-      if (res && res.returnValue) {
-        remember(r, value);
-        return cb({ ok: true });
-      }
-      cb({ ok: false, error: msg('srv.lgs.refused', 'The TV did not take the change.') });
-    });
+    luna('com.webos.service.settings/setSystemSettings', payload, finishWrite);
+  }
+
+  function finishWrite(res) {
+    clearLunaCache();
+    if (res && res.returnValue) {
+      remember(r, value);
+      return cb({ ok: true });
+    }
+    cb({ ok: false, error: msg('srv.lgs.refused', 'The TV did not take the change.') });
   }
 }
 
@@ -1385,6 +1470,7 @@ module.exports = {
   init: init,
   collect: collect,
   exportPicture: exportPicture,
+  markAdjusted: markAdjusted,
   set: set,
   resetPicture: resetPicture,
   resetWhiteBalance: resetWhiteBalance,

@@ -198,6 +198,8 @@ function luna(uri, p, cb) {
       r.appInfo = tv.extraInputApps[p.id];
     }
     else if (!tv.oldAppInstalled) r = { returnValue: false, errorText: 'Invalid appId specified' };
+  } else if (uri === 'com.palm.webappmanager/listRunningApps') {
+    r = { returnValue: true, running: tv.pages || [] };
   } else if (uri === 'com.palm.webappmanager/killApp') {
     tv.order.push('kill ' + p.appId);
     if (p.appId === OLD_APP) {
@@ -731,7 +733,7 @@ step('the catalogue\'s rev holds for the same rows, moves with the layout, and n
   var tvRevision = 1;
   start(null, { iptv: {
     rowItems: function () { return []; }, rowStatus: function () { return null; },
-    hasPlaylists: function () { return false; }, revision: function () { return tvRevision; }
+    hasPlaylists: function () { return false; }, onHome: function () { return false; }, revision: function () { return tvRevision; }
   } });
   home.catalogueReply(function (first) {
     assert.ok(first.ok && first.rev, 'a rev is given');
@@ -1027,6 +1029,37 @@ step('a port that gains a CEC device redraws the view, and its old tile still op
   });
 });
 
+step('a tile opens from the list in memory however old, and reads the inputs first only for a device behind a receiver', function (done) {
+  var order = [];
+  var now = 1000;
+  start(null, { now: function () { return now; }, luna: function (uri, params, cb) {
+    if (/getAllInputStatus$/.test(uri)) order.push('read');
+    if (/applicationManager\/launch$/.test(uri)) order.push('launch');
+    luna(uri, params, cb);
+  } });
+  tv.devices = [{ id: 'HDMI_1', label: 'HDMI 1', hdmiPlugIn: true },
+    { id: 'HDMI_2', label: 'HDMI 2', hdmiPlugIn: true, subList: [
+      { id: 'SIMPLINK', depth: 1, osdName: 'Receiver', uniqueId: 5 }, { id: 'SIMPLINK', depth: 2, osdName: 'PlayStation 5', uniqueId: 8 }] }];
+  now += 600000;
+  catalogueAfterRead(function (cat) {
+    var behind = cat.devices.filter(function (d) { return d.port === 2; });
+    assert.strictEqual(behind.length, 2, JSON.stringify(cat.devices));
+    now += 600000;
+    order = [];
+    home.open({ kind: 'dev', id: behind[1].id }, function (r) {
+      assert.ok(r.ok, r.error);
+      assert.deepEqual(order, ['read', 'launch']);
+      now += 600000;
+      order = [];
+      home.open({ kind: 'dev', id: 'hdmi1' }, function (r2) {
+        assert.ok(r2.ok, r2.error);
+        assert.strictEqual(order[0], 'launch', 'the switch comes before any read');
+        catalogueAfterRead(function () { done(); });
+      });
+    });
+  });
+});
+
 // A console that drops off the TV's CEC list when off is hdmi4 one moment and
 // hdmi4:xbox the next: its hiding, place and name go with it (#1462).
 step('an input keeps its hiding, place and name whether the TV lists its device or not', function (done) {
@@ -1256,6 +1289,44 @@ step('the TV\'s tuner is the first tile in the Inputs row, on the channel it was
         home.catalogue(function (c2) {
           assert.deepEqual(c2.order.dev.slice(0, 2), ['hdmi1', 'tv'], 'and once placed, it stays where it was put');
           done();
+        });
+      });
+    });
+  });
+});
+
+step('the TV\'s own channels alone put a TV Guide tile beside the TV\'s, sent apart from the inputs', function (done) {
+  var onHome = false, own = true;
+  start({ order: { app: [], dev: ['hdmi1'], ch: [] } }, { iptv: {
+    rowItems: function () { return []; }, rowStatus: function () { return { tuner: own }; },
+    hasPlaylists: function () { return true; }, onHome: function () { return onHome; }, revision: function () { return 1; }
+  } });
+  tv.channels = ['c1'];
+  home.catalogue(function (c) {
+    assert.deepEqual(c.order.dev.slice(0, 3), ['tv', 'tv-guide', 'hdmi1'], 'beside the TV\'s own tile');
+    assert.deepEqual(c.guideTile, { id: 'tv-guide', name: 'TV Guide', kind: 'guide' });
+    assert.ok(!c.devices.some(function (d) { return d.id === 'tv-guide'; }), 'the bars and launchers, which open the devices, are not given it');
+    home.open({ kind: 'dev', id: 'tv-guide' }, function (r) {
+      assert.ok(r.ok);
+      assert.deepEqual(tv.launches, [], 'the view opens the guide itself');
+      home.setLayout({ order: { dev: ['tv', 'hdmi1', 'tv-guide'] }, hidden: { dev: ['tv-guide'] } }, function (saved) {
+        assert.deepEqual(saved.layout.hidden.dev, ['tv-guide'], 'it can be hidden');
+        home.catalogue(function (c2) {
+          assert.deepEqual(c2.order.dev.slice(0, 3), ['tv', 'hdmi1', 'tv-guide'], 'and moved');
+          onHome = true;
+          home.catalogue(function (c3) {
+            assert.strictEqual(c3.guideTile, null, 'IPTV\'s row has a guide tile of its own');
+            assert.strictEqual(c3.order.dev.indexOf('tv-guide'), -1);
+            onHome = false;
+            own = false;
+            home.catalogue(function (c4) {
+              assert.strictEqual(c4.guideTile, null, 'none once the channels are switched off');
+              home.open({ kind: 'dev', id: 'tv-guide' }, function (r2) {
+                assert.strictEqual(r2.ok, false);
+                done();
+              });
+            });
+          });
         });
       });
     });
@@ -4693,6 +4764,34 @@ step('opened by the boot hook, a page that ran before the watch began has the lo
         assert.ok(taken(), 'the view answered');
         home.disable(function () { done(); });
       });
+    });
+  });
+});
+
+step('opened by the boot hook and left for an input before the server was up, Home is not opened over it', function (done) {
+  bootStart();
+  // On webOS 4 the page left behind is paused, and only its process says it ran.
+  tv.pages = [{ id: LG_HOME, processid: '1001', webprocessid: '5313' }];
+  home.start(function () {
+    foreground('com.webos.app.hdmi1');
+    wait(4000, function () {
+      assert.ok(taken(), 'Glasshouse Home keeps its place');
+      home.disable(function () { done(); });
+    });
+  });
+});
+
+step('opened by the boot hook, a page that says something was opened from it ends the watch', function (done) {
+  bootStart();
+  home.pageAlive();
+  home.openedEarly();
+  var launched = tv.events.length;
+  home.start(function () {
+    foreground('com.webos.app.hdmi1');
+    wait(4000, function () {
+      assert.ok(taken());
+      assert.ok(tv.events.slice(launched).indexOf('launch ' + LG_HOME) === -1);
+      home.disable(function () { done(); });
     });
   });
 });

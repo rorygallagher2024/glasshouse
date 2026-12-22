@@ -62,7 +62,7 @@ STAGE=/var/lib/tvweb/.deploy     # on the TV; beside the install so moves are re
 FILES="tvweb.js tvwebctl assets/ui.html assets/dashboard.html assets/favicon.svg \
 assets/ui/ui.css assets/ui/core.js assets/ui/theme.js assets/ui/format.js assets/ui/readouts.js \
 assets/ui/update.js assets/ui/motion.js assets/ui/controls.js assets/ui/privacy.js assets/ui/lgsettings.js assets/ui/game.js \
-assets/ui/system.js assets/ui/history.js assets/ui/ssh.js assets/ui/screentime.js assets/ui/apps.js assets/ui/inputs.js assets/ui/install.js assets/ui/ha-picker.js assets/ui/home.js assets/ui/iptv.js assets/ui/tvchannels.js assets/ui/tabs.js assets/ui/servicemenu.js assets/ui/perf.js assets/ui/storage.js assets/ui/hdmi.js assets/ui/sysinfo.js assets/ui/glow.js \
+assets/ui/system.js assets/ui/history.js assets/ui/ssh.js assets/ui/screentime.js assets/ui/apps.js assets/ui/inputs.js assets/ui/appearance.js assets/ui/install.js assets/ui/ha-picker.js assets/ui/home.js assets/ui/iptv.js assets/ui/tvchannels.js assets/ui/tabs.js assets/ui/servicemenu.js assets/ui/perf.js assets/ui/storage.js assets/ui/hdmi.js assets/ui/sysinfo.js assets/ui/glow.js \
 assets/ui/oled.js assets/ui/screensavers.js assets/ui/community.js assets/ui/addons.js assets/ui/mqtt.js assets/ui/habar.js assets/ui/havoice.js assets/ui/tools.js assets/ui/search-aliases.js assets/ui/search.js assets/ui/main.js assets/ui/audio.js assets/ui/soundbar.js assets/ui/sonos.js assets/ui/bluetooth.js assets/ui/picture.js \
 assets/qr.js assets/i18n.js assets/video-order.js assets/screensaver-fallback-webos2.qml assets/i18n/es.json assets/i18n/de.json assets/i18n/ru.json assets/i18n/hu.json assets/i18n/it.json assets/i18n/ar.json assets/i18n/pt.json assets/i18n/pt-br.json assets/i18n/pl.json assets/i18n/fr.json assets/i18n/sv.json assets/i18n/vi.json assets/i18n/fi.json assets/i18n/tr.json assets/i18n/cs.json assets/i18n/lt.json assets/i18n/sr.json assets/i18n/nl.json assets/setup.html assets/setup-phone.html \
 assets/dashboard-app/appinfo.json assets/dashboard-app/index.html \
@@ -83,7 +83,7 @@ assets/saver-preview-web-app/appinfo.json assets/saver-preview-web-app/index.htm
 assets/wakefocus-app/appinfo.json assets/wakefocus-app/index.html assets/wakefocus-app/packageinfo.json \
 assets/habar-app/assets/icon80.png assets/habar-app/assets/icon130.png \
 assets/settingsbar-app/assets/icon80.png assets/settingsbar-app/assets/icon130.png \
-assets/home-app/appinfo.json assets/home-app/index.html assets/home-app/packageinfo.json \
+assets/home-early.js lib/boothook.js assets/home-app/appinfo.json assets/home-app/index.html assets/home-app/packageinfo.json \
 assets/home-app/assets/icon80.png assets/home-app/assets/icon130.png \
 assets/home-input-app/appinfo.json assets/home-input-app/index.html assets/home-input-app/packageinfo.json \
 assets/iptv-app/appinfo.json assets/iptv-app/index.html assets/iptv-app/packageinfo.json \
@@ -99,7 +99,7 @@ assets/screensaver-previews/fireworks.webp assets/screensaver-previews/ha-displa
 assets/screensaver-previews/incense.webp assets/screensaver-previews/murmuration.webp assets/screensaver-previews/neo.webp \
 assets/screensaver-previews/news.webp assets/screensaver-previews/pelagia.webp assets/screensaver-previews/random.webp assets/screensaver-previews/starfield.webp \
 assets/screensaver-previews/stock.webp assets/screensaver-previews/tesseract.webp assets/screensaver-previews/veils.webp \
-assets/screensaver-previews/video.webp assets/screensaver-previews/vitals.webp assets/screensaver-previews/vortex.webp \
+assets/screensaver-previews/video.webp assets/screensaver-previews/vitals.webp assets/screensaver-previews/vitals-tiles.webp assets/screensaver-previews/vortex.webp \
 assets/launcher-previews/prism-3d.webp assets/launcher-previews/solstice.webp assets/launcher-previews/meridian.webp \
 assets/nosignal-previews/lg.jpg assets/nosignal-previews/plain.jpg assets/nosignal-previews/icon.jpg \
 assets/screensavers/ambient/main.qml assets/screensavers/ambient/saver.json \
@@ -123,11 +123,12 @@ assets/screensavers/tesseract/saver.json assets/screensavers/tesseract/tesseract
 assets/screensavers/video/saver.json assets/screensavers/video/web/index.html \
 assets/screensavers/veils/main.qml \
 assets/screensavers/veils/saver.json assets/screensavers/vitals/main.qml \
-assets/screensavers/vitals/saver.json assets/screensavers/vortex/main.qml \
+assets/screensavers/vitals/saver.json assets/screensavers/vitals-tiles/main.qml \
+assets/screensavers/vitals-tiles/saver.json assets/screensavers/vortex/main.qml \
 assets/screensavers/vortex/saver.json \
 assets/ui/screenshots.js lib/screenshots.js \
-lib/mqtt.js lib/ha.js lib/updater.js lib/updateask.js lib/inputbanner.js lib/fetch.js lib/repo.js lib/catalog.js lib/installer.js lib/privacy.js lib/devtools.js lib/oled.js lib/screensavers.js lib/qmlcheck.js lib/haentity.js lib/havoice.js lib/voicecard.js lib/saverpoweroff.js lib/idlepoweroff.js lib/mutedim.js lib/idlesaver.js lib/nosignal.js lib/typing.js lib/pointer.js lib/telemetry.js \
-lib/apps.js lib/pushedapps.js lib/btstandby.js lib/ca-roots.pem lib/samrescan.js lib/children.js lib/audiolevels.js lib/beattrack.js lib/luna.js lib/palmbus.js lib/piccap.js lib/huesync.js lib/sonos.js lib/state.js lib/mqtt-state.js lib/mqtt-bridge.js lib/reconnect-status.js lib/notifications.js lib/screentime.js lib/services.js lib/preload.js lib/appdns.js lib/local-connectivity.js lib/apphosts.js lib/doh.js lib/quickaccess.js lib/remotekeys.js lib/remotedetect.js lib/remotes.js lib/remotes.json assets/remotes/generic.png lib/guidepatch.js lib/homescreen.js lib/homescreen-webos9.js lib/homescreen-webos10.js lib/say.js lib/controls.js lib/routes.js lib/routes-home.js lib/routes-media.js lib/routes-ha.js lib/routes-apps.js lib/routes-system.js lib/lgsettings.js lib/game.js lib/topics.js lib/timers.js lib/util.js lib/names.js lib/browsers.js lib/prometheus.js lib/remotebuttons.js lib/remotebuttons.py lib/homerelay.js lib/logs.js lib/syslog.js lib/ntp.js lib/power.js lib/resettime.js lib/history.js lib/perfhistory.js lib/storagescan.js lib/hdmilink.js lib/sysinfo.js lib/screencolour.js lib/signal.js lib/scopes.js lib/art.js lib/dlna.js lib/sshkeys.js lib/remotebattery.js lib/backup.js lib/backup-parts.js lib/iconserver.js lib/lutslots.js lib/home.js lib/weather.js lib/home-picture.js lib/home-launcher.js lib/settingfields.js lib/addons.js lib/home-takeover.js lib/homeinput.js lib/bootwake.js lib/home-wallpapers.js lib/home-recent.js lib/clock.js lib/inputbar.js lib/ask.js lib/hacamera.js lib/news.js lib/levelbar.js lib/cecvolume.js lib/speakerbar.js lib/volumeoverlay.js lib/homebar.js lib/habar.js lib/settingsbar.js lib/overlay-retire.js lib/recommended.js lib/running.js lib/barpress.js lib/compat.js lib/app-switcher.js lib/home-recent-apps.js lib/home-recommended.js lib/home-search.js lib/home-search-jellyfin.js lib/audio.js lib/soundbar.js lib/btaudio.js lib/iptv.js lib/iptv-lineup.js lib/iptv-memory.js lib/iptv-worker.js lib/iptv-parse.js lib/iptv-timeshift.js lib/iptv-timeshift-worker.js lib/iptv-splice.js lib/iptv-tsaudio.js lib/iptv-teletext.js lib/iptv-reminders.js lib/iptv-radiosound.js lib/iptv-icy.js lib/iptv-recordings.js lib/iptv-record-worker.js"
+lib/mqtt.js lib/ha.js lib/updater.js lib/updateask.js lib/inputbanner.js lib/fetch.js lib/repo.js lib/catalog.js lib/installer.js lib/privacy.js lib/devtools.js lib/oled.js lib/screensavers.js lib/qmlcheck.js lib/haentity.js lib/havoice.js lib/voicecard.js lib/framecounter.js lib/saverpoweroff.js lib/idlepoweroff.js lib/mutedim.js lib/idlesaver.js lib/nosignal.js lib/typing.js lib/pointer.js lib/telemetry.js \
+lib/apps.js lib/pushedapps.js lib/btstandby.js lib/home-early.js lib/ca-roots.pem lib/samrescan.js lib/children.js lib/audiolevels.js lib/beattrack.js lib/luna.js lib/palmbus.js lib/piccap.js lib/huesync.js lib/sonos.js lib/sonosvolume.js lib/state.js lib/mqtt-state.js lib/mqtt-bridge.js lib/reconnect-status.js lib/notifications.js lib/screentime.js lib/services.js lib/preload.js lib/appdns.js lib/local-connectivity.js lib/apphosts.js lib/doh.js lib/quickaccess.js lib/remotekeys.js lib/remotedetect.js lib/remotes.js lib/remotes.json assets/remotes/generic.png lib/guidepatch.js lib/homescreen.js lib/homescreen-webos9.js lib/homescreen-webos10.js lib/say.js lib/controls.js lib/routes.js lib/routes-home.js lib/routes-media.js lib/routes-ha.js lib/routes-apps.js lib/routes-system.js lib/lgsettings.js lib/saved-pictures.js lib/picture-times.js lib/game.js lib/topics.js lib/timers.js lib/util.js lib/names.js lib/browsers.js lib/prometheus.js lib/remotebuttons.js lib/remotebuttons.py lib/homerelay.js lib/logs.js lib/syslog.js lib/ntp.js lib/power.js lib/resettime.js lib/history.js lib/perfhistory.js lib/storagescan.js lib/hdmilink.js lib/sysinfo.js lib/screencolour.js lib/signal.js lib/scopes.js lib/art.js lib/dlna.js lib/sshkeys.js lib/remotebattery.js lib/backup.js lib/backup-parts.js lib/iconserver.js lib/lutslots.js lib/home.js lib/weather.js lib/home-picture.js lib/home-launcher.js lib/settingfields.js lib/addons.js lib/home-takeover.js lib/homeinput.js lib/bootwake.js lib/home-wallpapers.js lib/home-recent.js lib/clock.js lib/inputbar.js lib/inputapps.js lib/ask.js lib/hacamera.js lib/news.js lib/levelbar.js lib/cecvolume.js lib/speakerbar.js lib/volumeoverlay.js lib/homebar.js lib/habar.js lib/settingsbar.js lib/barspinner.js lib/overlay-retire.js lib/recommended.js lib/running.js lib/barpress.js lib/compat.js lib/app-switcher.js lib/home-recent-apps.js lib/home-recommended.js lib/home-search.js lib/home-search-jellyfin.js lib/audio.js lib/soundbar.js lib/btaudio.js lib/iptv.js lib/iptv-lineup.js lib/iptv-tuner.js lib/iptv-memory.js lib/iptv-worker.js lib/iptv-parse.js lib/iptv-timeshift.js lib/iptv-timeshift-worker.js lib/iptv-splice.js lib/iptv-tsaudio.js lib/iptv-teletext.js lib/iptv-reminders.js lib/iptv-radiosound.js lib/iptv-icy.js lib/iptv-recordings.js lib/iptv-record-worker.js"
 
 for t in tar base64 fold; do
   command -v "$t" >/dev/null 2>&1 && continue
@@ -212,6 +213,10 @@ for f in \$(find . -type f); do
 done
 if [ ! -f "\$D/config.json" ] && [ -f config.seed.json ]; then
   mv config.seed.json "\$D/config.json" && echo "config set up from this computer's copy"
+fi
+if [ ! -f "\$D/config.json" ]; then
+  printf '{}\n' > "\$D/config.json"
+  : > "\$D/.setup-pending"
 fi
 chmod 600 "\$D/config.json" 2>/dev/null
 chmod +x "\$D/tvwebctl"

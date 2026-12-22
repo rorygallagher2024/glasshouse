@@ -52,6 +52,7 @@ function setHomeAvailable(st) {
   homeLauncherActive = !!(st.enabled || (st.bar && st.bar.enabled));
   if (q('tab-btn-home')) q('tab-btn-home').hidden = !homeAvailable;
   if (q('tab-btn-iptv')) q('tab-btn-iptv').hidden = !iptvAvailable;
+  showAppearanceTab(st);
   if (typeof renderInputs === 'function') renderInputs();
 }
 
@@ -722,9 +723,6 @@ function renderHome() {
     updateToggle(barLabels, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     barLabels.disabled = !homeWritable();
   }
-  const surface = q('home-surface');
-  surface.value = st.layout?.surfaceTone || 'graphite';
-  surface.disabled = !homeWritable();
   const barClockRow = q('home-bar-clock-row');
   if (barClockRow) barClockRow.hidden = !barUsed;
   const barClockBtn = q('home-bar-clock');
@@ -983,7 +981,7 @@ function renderHomeColours() {
   const reset = q('home-col-reset');
   const fresh = homeDefaultLook(), cur = homeLayout && homeLayout.colours;
   const hasHl = !!(homeLayout && homeLayout.tileHighlight);
-  if (reset) reset.disabled = !can || (!hasHl && homeLayout?.surfaceTone !== 'blue-grey' && !!(cur && cur.text === fresh.text && cur.accent === fresh.accent));
+  if (reset) reset.disabled = !can || (!hasHl && !!(cur && cur.text === fresh.text && cur.accent === fresh.accent));
 }
 
 // The animated background's colour presets, each as a small screen with a
@@ -1180,7 +1178,7 @@ function renderHomeRows() {
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
-      <div class="prot-table">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the IPTV tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
+      <div class="prot-table">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the TV & Radio tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
       ${kind === 'ch' ? homeChannelPicker() : ''}
     </details>`;
   }).join('');
@@ -2446,7 +2444,7 @@ function homeShow(key) {
   homeSaveLayout({ [key]: homeLayout[key] === false });
 }
 
-const HOME_OPT_IN = [['inputBarTransparent', 'home-transparent-bars'], ['appCards', 'home-app-cards'], ['focusPulse', 'home-focus-pulse']];
+const HOME_OPT_IN = [['appCards', 'home-app-cards'], ['focusPulse', 'home-focus-pulse']];
 function homeOptIn(key) {
   homeSaveLayout({ [key]: homeLayout[key] !== true });
 }

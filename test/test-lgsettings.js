@@ -16,17 +16,30 @@ var stored = {
 var reads = 0, writes = [], cleared = 0;
 var described = {};
 var greyed = {};
+var liveVolume = null;
+var supportsWowcast = false, wowcastStatus = null, wowcastReadTtl;
+var refuseWrite = false;
 lgs.init({
   lunaCached: function (uri, payload, ttl, cb) {
     if (/Desc$/.test(uri)) return cb({ returnValue: true, results: described[payload.category] || [] });
+    if (/getConfigs$/.test(uri)) return cb({ configs: { 'com.webos.service.wowplay.supportWowCast': supportsWowcast } });
+    if (/getLatestConnectionInfo$/.test(uri)) {
+      wowcastReadTtl = ttl;
+      return cb(wowcastStatus);
+    }
     reads++;
     cb({ returnValue: true, settings: stored[payload.category] || {} });
   },
   luna: function (uri, payload, cb) {
     if (/Desc$/.test(uri)) return cb({ returnValue: true, results: greyed[payload.keys[0]] ? [{ key: payload.keys[0], ui: { active: false } }] : [] });
+    if (uri === 'com.webos.service.wowplay/p2pConnect') {
+      writes.push({ uri: uri, payload: payload });
+      return cb({ returnValue: true });
+    }
     writes.push(payload);
-    cb({ returnValue: true });
+    cb({ returnValue: !refuseWrite });
   },
+  masterVolume: function (cb) { cb(liveVolume); },
   clearLunaCache: function () { cleared++; }
 });
 
@@ -140,6 +153,104 @@ lgs.ROWS.filter(function (x) { return x.id === 'soundOutput'; })[0].choices.forE
 });
 console.log('  ✓ the sound outputs have the names module\'s English');
 
+(function () {
+  var previous = stored.sound;
+  function checkLabel(setting, liveRoute, expected, badge) {
+    stored.sound = { soundOutput: setting };
+    liveVolume = liveRoute ? { soundOutput: liveRoute } : null;
+    lgs.collect('sound', function (result) {
+      var row = result.rows.filter(function (r) { return r.id === 'soundOutput'; })[0];
+      assert.strictEqual(row.value, setting);
+      assert.strictEqual(row.choices.filter(function (choice) { return choice.value === setting; })[0].label, expected);
+      assert.strictEqual(row.badge, badge);
+    });
+  }
+  checkLabel('tv_speaker_external_arc', 'tv_speaker_external_arc_harmony', 'TV Speaker + HDMI ARC', 'WOW Orchestra');
+  checkLabel('tv_speaker_external_arc', 'tv_speaker_external_arc', 'TV Speaker + HDMI ARC');
+  checkLabel('tv_speaker_external_arc', 'tv_speaker_wow_cast', 'TV Speaker + HDMI ARC');
+  checkLabel('tv_speaker_external_arc', null, 'TV Speaker + HDMI ARC');
+  checkLabel('tv_speaker_wow_cast', 'tv_speaker_wow_cast', 'TV Speaker + WOWCAST', 'WOW Orchestra');
+  checkLabel('wow_cast', 'tv_speaker_wow_cast', 'LG WOWCAST', 'WOW Orchestra');
+  checkLabel('wow_cast', 'wow_cast', 'LG WOWCAST');
+  checkLabel('wow_cast', 'tv_speaker_external_arc_harmony', 'LG WOWCAST');
+  stored.sound = previous;
+  liveVolume = null;
+  console.log('  ✓ the WOW Orchestra badge follows the live mode and preserves the output label and setting key');
+})();
+
+(function () {
+  var previous = stored.sound;
+  var dfs = 'Wi-Fi is connected to 5Ghz DFS';
+  var device = { state: 'disconnected', p2pAddress: '02:00:00:00:00:01', orchestraDevice: true };
+  stored.sound = { soundOutput: 'external_arc' };
+  supportsWowcast = true;
+  wowcastStatus = { returnValue: true, connectable: false, reason: dfs, device: device };
+  function wirelessChoices(cb) {
+    lgs.collect('sound', function (r) {
+      var row = r.rows.filter(function (x) { return x.id === 'soundOutput'; })[0];
+      assert.strictEqual(row.value, 'external_arc');
+      cb(row.choices.filter(function (c) { return /wow_cast$/.test(c.value); }));
+    });
+  }
+  wirelessChoices(function (choices) {
+    assert.deepEqual(choices, [
+      { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: dfs },
+      { value: 'tv_speaker_wow_cast', label: 'TV Speaker + WOWCAST', active: false, reason: dfs }
+    ]);
+  });
+  var before = writes.length;
+  lgs.set('soundOutput', 'wow_cast', function (r) {
+    assert.deepEqual(r, { ok: false, error: dfs });
+    assert.strictEqual(wowcastReadTtl, 0);
+    assert.strictEqual(writes.length, before);
+  });
+  wowcastStatus = { returnValue: true, connectable: true, device: {} };
+  wirelessChoices(function (choices) {
+    assert.deepEqual(choices, [], 'WOWCAST stays hidden until LG has paired a soundbar');
+  });
+  wowcastStatus.connectable = false;
+  wowcastStatus.reason = dfs;
+  wirelessChoices(function (choices) {
+    assert.deepEqual(choices, [], 'an unpaired TV does not show a wireless blocker');
+  });
+  lgs.set('soundOutput', 'wow_cast', function (r) {
+    assert.strictEqual(r.ok, false);
+    assert.ok(/Pair a soundbar/.test(r.error), r.error);
+    assert.strictEqual(writes.length, before);
+  });
+  wowcastStatus.connectable = true;
+  wowcastStatus.device = device;
+  wirelessChoices(function (choices) {
+    assert.strictEqual(choices.length, 2);
+    choices.forEach(function (choice) { assert.strictEqual(choice.active, undefined); });
+  });
+  lgs.set('soundOutput', 'tv_speaker_wow_cast', function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.deepEqual(writes[writes.length - 1], {
+      uri: 'com.webos.service.wowplay/p2pConnect',
+      payload: { address: device.p2pAddress, soundOutput: 'tv_speaker_wow_cast' }
+    });
+  });
+  device.state = 'connected';
+  lgs.set('soundOutput', 'wow_cast', function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { soundOutput: 'wow_cast' } });
+  });
+  var say = require('../server/lib/say');
+  say.init(require('path').join(__dirname, '..', 'server', 'assets', 'i18n'));
+  refuseWrite = true;
+  lgs.set('soundOutput', 'wow_cast', function (r) {
+    assert.strictEqual(r.ok, false);
+    var translated = JSON.parse(say.translateBody(JSON.stringify(r), 'es'));
+    assert.strictEqual(translated.error, 'El televisor no aceptó el cambio.');
+  });
+  refuseWrite = false;
+  supportsWowcast = false;
+  wirelessChoices(function (choices) { assert.deepEqual(choices, []); });
+  stored.sound = previous;
+  wowcastStatus = null;
+  console.log('  ✓ WOWCAST choices and writes follow LG’s connection status');
+})();
 
 // 6. Picture: what the TV describes decides the rows, their values and ranges
 var pic = {

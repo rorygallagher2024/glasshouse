@@ -82,6 +82,38 @@ The children are the five subscriptions held open for live state, to which a TV 
 
 ---
 
+## The TV's own channels in the IPTV guide
+
+`lib/iptv-tuner.js` gives the tuner's channels to `lib/iptv` as one more
+playlist, with a fixed id (`p0000000000`) that is never in `config.playlists`,
+so no job, refresh or health check touches it. They are one group section of
+the lineup, made once (`tunerPlaced` in `selection.json`), so names, lists,
+favourites, order and the PIN need nothing of their own. `iptv-lineup`'s
+`compute()` keeps the TV's numbers for them and skips the section while the
+switch is off (`config.tuner === false`).
+
+- The channel list is read once and kept in `tv-channels.json`, then again only
+  when a page asks for the lineup and the copy is over an hour old. An empty
+  answer does not replace it. Nothing runs on a timer.
+- `/api/iptv/schedule` for one of them takes a six-hour block (`20261222-2`,
+  UTC) rather than a day. Requests that arrive together are read in one call,
+  eight channels at a time. An empty block is asked for again after a minute.
+- `/api/iptv/play` with one opens it with `tv/openChannel`. One with the PIN
+  lock needs the token of a PIN just given.
+- With `config.tunerHere`, the page plays them itself. `POST /api/iptv/tune`
+  answers with the `tv://` address for a `service/webos-broadcast` source or,
+  given the `mediaId` of a stream the page has open, moves that stream with
+  `utp.broadcast/changeChannel`. `GET /api/iptv/tune` says whether it has a
+  picture, as the `<video>` reports `playing` on a black channel too. With none
+  in 6 s, the page asks `/api/iptv/play` for LG's Live TV with `lg: true`.
+- A channel with `rfIpChannel` or `locked` in the TV's list has `lg: true` in
+  the lineup, and always opens in LG's Live TV.
+- On Home, `sources.iptv` (`onHome()`) stays false with no playlist and nothing
+  put on Home, so IPTV's row and scripts are not loaded there. The guide's tile
+  is in the Inputs row instead: `guideTile` in the catalogue and `tv-guide` in
+  `order.dev`. It is not in `devices`, as the bars and launchers open what they
+  find there as inputs. Home loads IPTV's scripts when the tile is pressed.
+
 ## IPTV: worker processes and published snapshots
 
 Glasshouse Home's IPTV row (`lib/iptv.js`) reads the owner's IPTV
@@ -1131,12 +1163,43 @@ its id, a colon and one of the actions its `addon.json` declares
 leaves such a key out of the configd value while the add-on is not installed,
 or the catalog has revoked it, so the key goes to LG's filters; it checks this
 every 30 s with the other choices that come and go.
+On webOS 11 the add-on's app goes into LG's own values: a streaming button's
+entry in `mapping_info` has it as `app_id` and `{ "action": "<id>" }` as
+`launch_param`, and the buttons the server answers (AI, Alexa, the color and
+channel keys) are launched with the same parameters. Guide, Home Hub and Input
+hold an app id alone, so they open the add-on without an action, as **?** does.
 A key set to `action:powerOff` calls `com.webos.service.tvpower/power/powerOff`
 with `reason: "remoteKey"` on release, once per press begun while the TV is on,
 including with the panel blank or a screen saver. A press begun in standby
 does not arm it, so waking with the key does not immediately switch the TV off
 again. It sends no IR command;
 an IR press reaching two TVs can still trigger both mappings.
+
+What holding a key does is kept beside its press, in `holds` (`{ "netflix":
+"com.webos.app.hdmi1" }`), with `holdCodes`, the Linux code of each such key.
+The filter does nothing as one of these goes down. Its `genericTimer` runs the
+hold after 600 ms; the release then ends what the hold began, which is when
+Screen off and Power off act. Let go sooner, the press and its release are run
+together on the way up. A key with no hold takes none of this path, so it acts
+as it goes down, as before. LG's own holds are 1 s (Quick Access) to 5 s.
+
+A Magic Remote times some buttons itself. Held, an MR22N's Guide sends List
+(`KEY_LIST` in `lginput2`'s log, `Key_webOS_ProgramList`) and its Settings
+`KEY_ADVANCE_SETTING` (`Qt.Key_Option`), with nothing of the button's own key,
+so the timer above never starts. The filter takes the key each of these sends
+(`heldSymbol` in `KEYS`) as the button's hold, unless that key has a press or
+hold of its own. Input is given the same with `Qt.Key_Video`, the Home Hub key.
+
+A short press of a key LG still has is pressed again for LG's filters, and this
+filter lets that press and release through once (`glasshousePassCode`). Codes up
+to 511 go through `networkinput/test/sendKeyCode`. It answers "invalid key" for
+the streaming buttons' (Netflix is 1037), so for those the filter asks the
+server (`POST /api/remotekeys/handback`, from the TV only, and only for a key
+with a hold), which writes the key to the remote's own input device. The press
+was already reported to Home Assistant, so the copy is not
+(`wasHandedBack()`). Without the server a short press of such a key does
+nothing, and the hold still works.
+
 LG's files are never written. configd has no way to
 delete a value, so **As LG has it** on every key leaves the filter in the
 chain, passing every key on, and `tvwebctl restore-keys` takes it out, deletes
@@ -2219,6 +2282,16 @@ from the dashboard's Home tab on every webOS version, standalone on webOS 2 to 6
 opened by a small web app whose files are `assets/home-app/index.html` and its
 icons.
 
+At a cold start that page, or the one of the input the TV starts on
+(`assets/home-input-app`), can be up 15 to 20 s before the server. Both then
+draw the apps and inputs from `early/` in their own folder and open them
+through `PalmServiceBridge` (`assets/home-early.js`). `lib/home-early.js`
+writes that folder from Home's catalogue each time the view loads it, where it
+changed. Under LG's Home's id there is no such folder, as a page there cannot
+call the TV's services. A page left for an app or input cannot tell the server
+(webOS 4 pauses it), so `watchBootOpen` asks WebAppMgr whether Home's page had
+loaded before it opens Home again.
+
 `tvweb.js` loads it and `lib/home-picture.js` inside a `try`: where one of
 their files cannot be loaded, the server starts without Glasshouse Home and
 logs why, rather than not starting at all. On a G5 a missing
@@ -2662,7 +2735,7 @@ Its Ambient Light menu follows Home and reuses the existing remote adjustment
 bar and write queue for brightness, with native-value cycles for selects. Both
 dashboards have separate Hue Sync and PicCap categories, in that order, with
 Hue Sync Enabled and PicCap Enabled switches. Every supported setting appears
-directly. The web Control page has the same toggles below Playback; they share
+directly. The web Control page has the same toggles below Volume; they share
 state and write permissions with Ambient Light. Status callbacks check the apps’
 install paths before calling Luna, and unavailable integrations are hidden as
 complete categories and shortcuts.

@@ -141,6 +141,9 @@ fi
 # removed.
 if [ "$ACTION" = refresh ]; then
   installed || { echo '{"ok":true,"installed":false,"refreshed":false}'; exit 0; }
+  # One an earlier release installed unreadable, put right where it is: it opens
+  # as a blank page, though its contents match (#2456).
+  find "$APPDIR" ! -perm -004 -exec chmod a+rX {} \; 2>/dev/null
   from_hbc && { echo '{"ok":true,"installed":true,"refreshed":false}'; exit 0; }
   read_port
   stale=""
@@ -248,6 +251,9 @@ done
 kill "$lpid" 2>/dev/null
 
 if grep -q '"state":"installed"' "$LOG" 2>/dev/null; then
+  # The page is read by the TV's web user, not root. Under a umask such as 077 the
+  # package shuts it out, and webOS 9 keeps the modes of a folder already there.
+  chmod -R a+rX "$APPDIR" 2>/dev/null
   echo "$WHAT added to the home screen"
 else
   echo "$WHAT app not installed (the dashboard is still served to browsers)"

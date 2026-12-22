@@ -258,7 +258,7 @@ behind them may change.
     app, which asks for the PIN first where the channel is locked.
 
 `Glasshouse.iptv.channels(cb)`, `.favourites(cb)`
-:   The IPTV channels set up on the dashboard's IPTV tab, as
+:   The IPTV channels set up on the dashboard's TV & Radio tab, as
     `{ id, number, title, group, logo, favourite, radio, locked, playable }`.
     `channels` gives the whole lineup in its numbered order, and `favourites`
     the starred channels in the order of Glasshouse Home's IPTV row. `number`

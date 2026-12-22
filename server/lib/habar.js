@@ -222,10 +222,11 @@ function runningChanged(r) {
   // Closed by the TV just as it showed: lib/barpress opens it again.
   if (was === true && !now) barPress.exited(APP);
   if (now) {
+    if (was !== true) barPress.loaded(APP);
     clearTimeout(timer);
     timer = null;
   } else if (was !== false && wanted()) {
-    schedule(afterCloseMs);
+    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
@@ -1267,10 +1268,12 @@ function start() {
   schedule(afterStartMs);
 }
 
-function poke() {
+// The TV switched on, a key was set to open it, or, after ms, a screen saver ended.
+function poke(ms) {
+  if (!ms) barPress.fresh(APP);
   if (!wanted()) return;
   if (!sub) return start();
-  schedule(afterSwitchOnMs);
+  schedule(ms || afterSwitchOnMs);
 }
 
 function keySet() {

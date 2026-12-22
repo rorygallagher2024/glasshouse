@@ -76,9 +76,9 @@ function renderUpdate(d) {
       cls: d.askOnTv ? 'good' : 'idle',
       label: d.askOnTv ? t('common.on', 'On') : t('common.off', 'Off'),
       on: d.askOnTv,
-      // It asks about what the daily check finds.
-      disabled: !d.writable || !d.autoCheck
+      disabled: !d.writable
     });
+    q('upd-asktv-row').hidden = !d.autoCheck;
   }
 
   // Answers from actions that predate the setting leave it as it was.
@@ -118,8 +118,8 @@ function renderUpdate(d) {
     updateToggle('srv-devtools', {
       cls: isOff ? 'idle' : isOpen ? (d.devtools === 'open' ? 'bad' : 'warn') : 'good',
       label: isOff ? t('server.devtools.off', 'Not running')
-        : isOpen ? t('server.devtools.open', 'Open to the network')
-        : t('server.devtools.closed', 'Closed to the network'),
+        : isOpen ? t('server.devtools.open', 'Open')
+        : t('server.devtools.closed', 'Closed'),
       on: isOpen,
       disabled: !d.writable || isOff
     });
@@ -241,7 +241,7 @@ function renderUpdate(d) {
     }
   }
 
-  const pointerRow = q('exp-pointer-row');
+  const pointerRow = q('srv-touchpad');
   if (pointerRow && d.pointer) {
     pointerRow.hidden = !d.pointer.supported;
     updateToggle('exp-pointer', {

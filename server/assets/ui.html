@@ -77,9 +77,11 @@
     <button type="button" role="tab" data-tab="control"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="8" r="1.6"/><path d="M10.5 13h3M10.5 16h3"/></svg><span data-t="tab.control">Control</span></button>
     <button type="button" role="tab" data-tab="metrics"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span data-t="tab.metrics">Metrics</span></button>
     <div class="nav-grp" role="presentation" data-t="nav.grp.customise">Customise</div>
+    <button type="button" role="tab" data-tab="appearance" id="tab-btn-appearance" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 8h7.4M12 12h8.5M12 16h7.4"/></svg><span data-t="tab.appearance">Appearance</span></button>
     <button type="button" role="tab" data-tab="home" id="tab-btn-home" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 9.5V19h11V9.5"/><path d="M10.5 19v-5h3v5"/></svg><span data-t="tab.home">Home</span></button>
-    <button type="button" role="tab" data-tab="iptv" id="tab-btn-iptv" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3M10 9.5l5 2.5-5 2.5z"/></svg><span data-t="tab.iptv">IPTV &amp; Radio</span></button>
+    <button type="button" role="tab" data-tab="iptv" id="tab-btn-iptv" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3M10 9.5l5 2.5-5 2.5z"/></svg><span data-t="tab.iptv">TV &amp; Radio</span></button>
     <button type="button" role="tab" data-tab="inputs"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h10M9.5 8.5 13 12l-3.5 3.5"/><path d="M13 5h6.5v14H13"/></svg><span data-t="tab.inputs">Inputs</span></button>
+    <button type="button" role="tab" data-tab="settingspanel" id="tab-btn-settingspanel" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M14 5v14M16.5 9h2M16.5 12h2M16.5 15h2"/></svg><span data-t="tab.settingsPanel">Settings panel</span></button>
     <button type="button" role="tab" data-tab="remote" id="tab-btn-remote" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h.01M12 8h.01M15 8h.01M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span data-t="tab.remote">Remote</span></button>
     <button type="button" role="tab" data-tab="screensaver" id="tab-btn-screensaver"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span data-t="tab.screensaver">Screensaver</span></button>
     <button type="button" role="tab" data-tab="apps"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span data-t="tab.apps">Apps</span></button>
@@ -399,73 +401,30 @@
   <div class="col-controls">
     <div class="col-sec" data-t="tab.control">Control</div>
 
-    <!-- Panel first: it is the control the remote cannot do easily, and the
-         reason a lot of people install this at all. -->
-    <div class="set" style="margin-top:0"><div class="lbl" data-t="ctl.panel">Panel</div>
-      <div class="btns btns-fit">
-        <button id="btn-screenoff" onclick="sendCommand('screenOff')" data-t="ctl.screenOff">Screen off</button>
-        <button id="btn-screenon" onclick="sendCommand('screenOn')" data-t="ctl.screenOn">Screen on</button>
-        <button id="btn_ss" onclick="pressScreensaver('btn_ss')" data-t="tab.screensaver">Screensaver</button>
-      </div>
-    </div>
-
-    <div class="set" id="control-source"><div class="lbl" data-t="ctl.source">Source</div>
-      <div class="btns" id="inputs"></div>
-    </div>
-
-    <div class="set" id="control-playback"><div class="lbl" data-t="ctl.playback">Playback</div>
-      <div class="playback-btns">
-        <button onclick="sendCommand('media','rewind')" data-t="ctl.rewind">Rewind</button>
-        <button onclick="sendCommand('media','playPause')" data-t="ctl.playPause">Play / Pause</button>
-        <button onclick="sendCommand('media','stop')" data-t="ctl.stop">Stop</button>
-        <button onclick="sendCommand('media','fastForward')" data-t="ctl.fastForward">Fast Fwd</button>
-      </div>
-
-      <div class="set" id="control-ambient" hidden>
-        <div class="lbl" data-t="adv.ambient">Ambient Light</div>
-        <div class="btns">
-          <button type="button" id="ctl_huesync" onclick="toggleHuesync()" aria-pressed="false" hidden><span data-t="adv.huesync.title">Hue Sync</span> &middot; <span id="ctl_huesync_state">&mdash;</span></button>
-          <button type="button" id="ctl_piccap" onclick="togglePiccap()" aria-pressed="false" hidden><span data-t="ambient.piccap.title">PicCap</span> &middot; <span id="ctl_piccap_state">&mdash;</span></button>
-        </div>
-      </div>
-    </div>
-
-    <div class="set" data-col="0"><div class="lbl"><span data-t="ctl.volume">Volume</span> &middot; <span id="vol" class="num">&mdash;</span></div>
-      <div class="vol-row" id="vol-row">
-        <div class="vol-wrap" id="vol-wrap" role="group" aria-label="Volume" data-t-aria-label="ctl.volume">
-          <div class="vol-fill" id="vol-fill"></div>
-          <input type="range" id="vol-slider" min="0" max="100" value="0" aria-label="Volume" data-t-aria-label="ctl.volume">
-        </div>
-        <div class="vol-steps" id="vol-steps" hidden>
-          <button onclick="sendCommand('volumeStep',-1)" aria-label="Volume down" data-t-aria-label="ctl.volumeDown" translate="no">&minus;</button>
-          <button onclick="sendCommand('volumeStep',1)" aria-label="Volume up" data-t-aria-label="ctl.volumeUp" translate="no">+</button>
-        </div>
-        <button id="mute" onclick="toggleMute()" data-t="ctl.mute">Mute</button>
-      </div>
-    </div>
-
-    <!-- The remote's own layout (?view=remote, #1586): shown only there. data-remote
-         marks what the remote view shows; the rest of the Control tab is hidden. -->
-    <div class="rp" id="remote-pad" data-col="0" data-remote>
+    <!-- The remote (#1586): first on the Control tab, and all there is at ?view=remote. data-remote
+         marks what that view shows; the rest of the tab is hidden there. -->
+    <div class="set" id="remote-box" data-col="0" data-remote>
+    <div class="rp" id="remote-pad">
       <div class="rp-top">
-        <button type="button" class="rp-pill" id="rp-screen" onclick="remoteScreen()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span id="rp-screen-label"></span></button>
+        <button type="button" class="rp-pill rp-icon" id="rp-power" onclick="powerAction('powerOff')" aria-label="Power off" data-t-aria-label="ctl.powerOff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
+        <button type="button" class="rp-pill" id="rp-screen" onclick="remoteScreen()"><svg class="rp-ico-power" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><svg class="rp-ico-screen" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20.5h8M4 4l16 16"/></svg><span id="rp-screen-label"></span></button>
         <button type="button" class="rp-pill" id="rp-input" onclick="remoteInputs()" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg><span data-t="rp.input">Input</span></button>
         <button type="button" class="rp-pill rp-icon" data-rcu="settings" onclick="sendCommand('rcu','settings')" aria-label="Settings" data-t-aria-label="ctl.settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.10 9.48 L20.89 10.59 L20.89 13.41 L18.10 14.52 L18.09 14.54 L19.28 17.29 L17.29 19.28 L14.54 18.09 L14.52 18.10 L13.41 20.89 L10.59 20.89 L9.48 18.10 L9.46 18.09 L6.71 19.28 L4.72 17.29 L5.91 14.54 L5.90 14.52 L3.11 13.41 L3.11 10.59 L5.90 9.48 L5.91 9.46 L4.72 6.71 L6.71 4.72 L9.46 5.91 L9.48 5.90 L10.59 3.11 L13.41 3.11 L14.52 5.90 L14.54 5.91 L17.29 4.72 L19.28 6.71 L18.09 9.46Z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
       </div>
       <p class="rp-asleep" data-t="rp.standby">The TV is in standby. Power on to use the remote.</p>
       <div class="rp-body">
         <div class="rp-ring" role="group" aria-label="D-pad" data-t-aria-label="ctl.dpad">
-          <button type="button" class="rp-dir rp-up" data-rcu="up" onclick="sendCommand('rcu','up')" aria-label="Up" data-t-aria-label="ctl.up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
-          <button type="button" class="rp-dir rp-left" data-rcu="left" onclick="sendCommand('rcu','left')" aria-label="Left" data-t-aria-label="ctl.left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button type="button" class="rp-dir rp-up" data-rcu="up" data-hold onclick="sendCommand('rcu','up')" aria-label="Up" data-t-aria-label="ctl.up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+          <button type="button" class="rp-dir rp-left" data-rcu="left" data-hold onclick="sendCommand('rcu','left')" aria-label="Left" data-t-aria-label="ctl.left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
           <button type="button" class="rp-ok" data-rcu="ok" onclick="sendCommand('rcu','ok')" translate="no">OK</button>
-          <button type="button" class="rp-dir rp-right" data-rcu="right" onclick="sendCommand('rcu','right')" aria-label="Right" data-t-aria-label="ctl.right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button type="button" class="rp-dir rp-down" data-rcu="down" onclick="sendCommand('rcu','down')" aria-label="Down" data-t-aria-label="ctl.down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button type="button" class="rp-dir rp-right" data-rcu="right" data-hold onclick="sendCommand('rcu','right')" aria-label="Right" data-t-aria-label="ctl.right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="rp-dir rp-down" data-rcu="down" data-hold onclick="sendCommand('rcu','down')" aria-label="Down" data-t-aria-label="ctl.down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
         <div class="rp-row">
           <div class="rp-rocker" role="group" aria-label="Volume" data-t-aria-label="ctl.volume">
-            <button type="button" onclick="sendCommand('volumeStep',1)" aria-label="Volume up" data-t-aria-label="ctl.volumeUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+            <button type="button" data-step="1" data-hold onclick="sendCommand('volumeStep',1)" aria-label="Volume up" data-t-aria-label="ctl.volumeUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
             <span class="rp-vol num" id="rp-vol" aria-live="polite">&mdash;</span>
-            <button type="button" onclick="sendCommand('volumeStep',-1)" aria-label="Volume down" data-t-aria-label="ctl.volumeDown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+            <button type="button" data-step="-1" data-hold onclick="sendCommand('volumeStep',-1)" aria-label="Volume down" data-t-aria-label="ctl.volumeDown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
           </div>
           <div class="rp-mid">
             <button type="button" class="rp-key" data-rcu="back" onclick="sendCommand('rcu','back')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span data-t="ctl.back">Back</span></button>
@@ -478,32 +437,40 @@
             <button type="button" onclick="sendCommand('media','fastForward')" aria-label="Fast Fwd" data-t-aria-label="ctl.fastForward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7 6-7 6z"/><path d="M12 6l7 6-7 6z"/></svg></button>
           </div>
         </div>
+        <div class="rp-apps" id="rp-apps" role="group" aria-label="Apps" data-t-aria-label="tab.apps" hidden></div>
+      </div>
+
+      <!-- The rest of a remote's keys. Each does what the button on the TV's own remote does, a job given it under Remote keys included. -->
+      <div class="rp-more">
+        <div class="rp-keys rp-nums" translate="no">
+          <button type="button" class="rp-key" data-rcu="1" onclick="sendCommand('rcu','1')">1</button>
+          <button type="button" class="rp-key" data-rcu="2" onclick="sendCommand('rcu','2')">2</button>
+          <button type="button" class="rp-key" data-rcu="3" onclick="sendCommand('rcu','3')">3</button>
+          <button type="button" class="rp-key" data-rcu="4" onclick="sendCommand('rcu','4')">4</button>
+          <button type="button" class="rp-key" data-rcu="5" onclick="sendCommand('rcu','5')">5</button>
+          <button type="button" class="rp-key" data-rcu="6" onclick="sendCommand('rcu','6')">6</button>
+          <button type="button" class="rp-key" data-rcu="7" onclick="sendCommand('rcu','7')">7</button>
+          <button type="button" class="rp-key" data-rcu="8" onclick="sendCommand('rcu','8')">8</button>
+          <button type="button" class="rp-key" data-rcu="9" onclick="sendCommand('rcu','9')">9</button>
+          <button type="button" class="rp-key" data-rcu="channeldown" data-hold aria-label="Channel down" data-t-aria-label="rp.channelDown" onclick="sendCommand('rcu','channeldown')">CH &minus;</button>
+          <button type="button" class="rp-key" data-rcu="0" onclick="sendCommand('rcu','0')">0</button>
+          <button type="button" class="rp-key" data-rcu="channelup" data-hold aria-label="Channel up" data-t-aria-label="rp.channelUp" onclick="sendCommand('rcu','channelup')">CH +</button>
+        </div>
+        <div class="rp-keys rp-colors">
+          <button type="button" class="rp-key rp-red" data-rcu="red" aria-label="Red" data-t-aria-label="srv.saver.color.red" onclick="sendCommand('rcu','red')"><i></i></button>
+          <button type="button" class="rp-key rp-green" data-rcu="green" aria-label="Green" data-t-aria-label="srv.saver.color.green" onclick="sendCommand('rcu','green')"><i></i></button>
+          <button type="button" class="rp-key rp-yellow" data-rcu="yellow" aria-label="Yellow" data-t-aria-label="srv.saver.color.yellow" onclick="sendCommand('rcu','yellow')"><i></i></button>
+          <button type="button" class="rp-key rp-blue" data-rcu="blue" aria-label="Blue" data-t-aria-label="srv.saver.color.blue" onclick="sendCommand('rcu','blue')"><i></i></button>
+        </div>
+        <div class="rp-keys">
+          <button type="button" class="rp-key" data-rcu="guide" data-t="rp.guide" onclick="sendCommand('rcu','guide')">Guide</button>
+          <button type="button" class="rp-key" data-rcu="info" data-t="rp.info" onclick="sendCommand('rcu','info')">Info</button>
+          <button type="button" class="rp-key" onclick="sendCommand('media','stop')" data-t="ctl.stop">Stop</button>
+        </div>
       </div>
     </div>
 
-    <!-- Pinned to the first column: it is the one control here that people
-         reach for repeatedly, so it should not move about as the others grow. -->
-    <details class="disc" id="disc-dpad" data-col="0">
-      <summary><span data-t="ctl.dpad">D-pad</span> <span class="cur" data-t="ctl.dpad.sub">Navigate the TV</span></summary>
-
-      <div class="set">
-        <div class="dpad">
-          <button class="dp dp-up" data-rcu="up"    onclick="sendCommand('rcu','up')"    title="Up" data-t-title="ctl.up">&#9650;</button>
-          <button class="dp dp-left" data-rcu="left"  onclick="sendCommand('rcu','left')"  title="Left" data-t-title="ctl.left">&#9664;</button>
-          <button class="dp dp-ok" data-rcu="ok"    onclick="sendCommand('rcu','ok')"    title="Select" data-t-title="ctl.select" translate="no">OK</button>
-          <button class="dp dp-right" data-rcu="right" onclick="sendCommand('rcu','right')" title="Right" data-t-title="ctl.right">&#9654;</button>
-          <button class="dp dp-down" data-rcu="down"  onclick="sendCommand('rcu','down')"  title="Down" data-t-title="ctl.down">&#9660;</button>
-        </div>
-        <div class="btns">
-          <button onclick="sendCommand('rcu','back')" data-rcu="back" data-t="ctl.back">Back</button>
-          <button onclick="sendCommand('rcu','home')" data-rcu="home" data-t="ctl.home">Home</button>
-          <button onclick="sendCommand('rcu','settings')" data-rcu="settings" data-t="ctl.settings">Settings</button>
-        </div>
-        <p class="sub dpad-keys" data-t="ctl.dpad.keys">On a keyboard: the arrows, Enter for OK, Esc or Backspace for Back, H for Home, M for Settings, Space to play or pause, K to mute.</p>
-      </div>
-    </details>
-
-    <details class="disc" id="disc-pointer" data-col="0" data-remote hidden>
+    <details class="disc" id="disc-pointer" hidden>
       <summary><span data-t="ctl.pointer">Pointer</span> <span class="cur" data-t="ctl.pointer.sub">Move the TV cursor</span></summary>
 
       <div class="set">
@@ -520,7 +487,7 @@
       </div>
     </details>
 
-    <details class="disc" id="disc-keyboard" data-col="0" data-remote>
+    <details class="disc" id="disc-keyboard">
       <summary><span data-t="ctl.keyboard">Keyboard</span> <span class="cur" data-t="ctl.keyboard.sub">Type into a focused field</span></summary>
 
       <div class="set">
@@ -535,12 +502,41 @@
       </div>
     </details>
 
-    <!-- The remote's modes: its buttons, the pointer's touchpad or motion, or the keyboard. -->
-    <div class="rp-modes" id="remote-modes" role="tablist" data-remote>
-      <button type="button" role="tab" data-mode="buttons" onclick="remoteMode('buttons')" data-t="rp.buttons">Buttons</button>
-      <button type="button" role="tab" data-mode="touch" id="rp-mode-touch" onclick="remoteMode('touch')" data-t="rp.touchpad">Touchpad</button>
-      <button type="button" role="tab" data-mode="motion" id="rp-mode-motion" onclick="remoteMode('motion')" data-t="rp.motion" hidden>Motion</button>
-      <button type="button" role="tab" data-mode="keys" onclick="remoteMode('keys')" data-t="ctl.keyboard">Keyboard</button>
+    <!-- The remote's modes: its buttons, the pointer's touchpad or motion, the keyboard, or the rest of its keys. -->
+    <div class="rp-modes" id="remote-modes" role="tablist">
+      <button type="button" role="tab" data-mode="buttons" onclick="remoteMode('buttons')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg><span data-t="rp.buttons">Buttons</span></button>
+      <button type="button" role="tab" data-mode="touch" id="rp-mode-touch" onclick="remoteMode('touch')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M4 15.5h16M12 15.5v5"/></svg><span data-t="rp.touchpad">Touchpad</span></button>
+      <button type="button" role="tab" data-mode="motion" id="rp-mode-motion" onclick="remoteMode('motion')" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3.5" width="7" height="17" rx="2"/><path d="M5 8.5a8 8 0 0 0 0 7M19 8.5a8 8 0 0 1 0 7"/></svg><span data-t="rp.motion">Motion</span></button>
+      <button type="button" role="tab" data-mode="keys" onclick="remoteMode('keys')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7.5 14h9"/></svg><span data-t="ctl.keyboard">Keyboard</span></button>
+      <button type="button" role="tab" data-mode="more" onclick="remoteMode('more')" aria-label="Numbers and colors" data-t-aria-label="rp.more" translate="no">123</button>
+    </div>
+    <p class="sub rp-hint" data-t="ctl.dpad.keys">On a keyboard: the arrows, Enter for OK, Esc or Backspace for Back, H for Home, M for Settings, Space to play or pause, K to mute.</p>
+    </div>
+
+    <div class="set" id="control-source" data-col="1"><div class="lbl" data-t="ctl.source">Source</div>
+      <div class="btns" id="inputs"></div>
+    </div>
+
+    <div class="set" id="control-volume" data-col="1"><div class="lbl"><span data-t="ctl.volume">Volume</span> &middot; <span id="vol" class="num">&mdash;</span></div>
+      <div class="vol-row" id="vol-row">
+        <div class="vol-wrap" id="vol-wrap" role="group" aria-label="Volume" data-t-aria-label="ctl.volume">
+          <div class="vol-fill" id="vol-fill"></div>
+          <input type="range" id="vol-slider" min="0" max="100" value="0" aria-label="Volume" data-t-aria-label="ctl.volume">
+        </div>
+        <div class="vol-steps" id="vol-steps" hidden>
+          <button onclick="sendCommand('volumeStep',-1)" aria-label="Volume down" data-t-aria-label="ctl.volumeDown" translate="no">&minus;</button>
+          <button onclick="sendCommand('volumeStep',1)" aria-label="Volume up" data-t-aria-label="ctl.volumeUp" translate="no">+</button>
+        </div>
+        <button id="mute" onclick="toggleMute()" data-t="ctl.mute">Mute</button>
+      </div>
+    </div>
+
+    <div class="set" id="control-ambient" data-col="1" hidden>
+      <div class="lbl" data-t="adv.ambient">Ambient Light</div>
+      <div class="btns">
+        <button type="button" id="ctl_huesync" onclick="toggleHuesync()" aria-pressed="false" hidden><span data-t="adv.huesync.title">Hue Sync</span> &middot; <span id="ctl_huesync_state">&mdash;</span></button>
+        <button type="button" id="ctl_piccap" onclick="togglePiccap()" aria-pressed="false" hidden><span data-t="ambient.piccap.title">PicCap</span> &middot; <span id="ctl_piccap_state">&mdash;</span></button>
+      </div>
     </div>
 
     <!-- The remote as a page of its own: the way back, at its foot. -->
@@ -548,7 +544,7 @@
       <p class="sub"><a class="link-btn" href="./" data-t="ctl.remoteLink.full">Full dashboard</a></p>
     </div>
 
-    <details class="disc" id="disc-timers">
+    <details class="disc" id="disc-timers" data-col="1">
       <summary><span data-t="ctl.sleep">Sleep timer</span> <span class="cur" id="tl-cur"></span></summary>
 
       <div class="set">
@@ -563,7 +559,7 @@
       </div>
     </details>
 
-    <details class="disc" id="disc-display">
+    <details class="disc" id="disc-display" data-col="1">
       <summary><span data-t="ctl.picture">Picture</span> <span class="cur" id="ds-cur"></span></summary>
 
       <div class="set"><div class="lbl"><span data-t="ctl.pictureMode">Mode</span> &middot; <span id="picmode-lbl" class="num">&mdash;</span></div>
@@ -600,7 +596,7 @@
 
     </details>
 
-    <details class="disc" id="disc-sound">
+    <details class="disc" id="disc-sound" data-col="1">
       <summary><span data-t="ctl.sound">Sound</span> <span class="cur" id="snd-cur"></span></summary>
 
       <div class="set"><div class="lbl"><span data-t="ctl.soundOutput">Output</span> &middot; <span id="soundout-lbl" class="num">&mdash;</span></div>
@@ -632,14 +628,14 @@
       <div class="set" id="sound-format-set" hidden><div class="lbl"><span data-t="ctl.soundFormat">Current sound format</span> &middot; <span id="sound-format" class="num" translate="no">&mdash;</span></div></div>
     </details>
 
-    <details class="disc" id="disc-apps">
+    <details class="disc" id="disc-apps" data-col="1">
       <summary><span data-t="tab.apps">Apps</span> <span class="cur" id="currapp-lbl"></span></summary>
       <div class="set">
         <div class="app-grid" id="apps"></div>
       </div>
     </details>
 
-    <details class="disc" id="disc-remote-tools">
+    <details class="disc" id="disc-remote-tools" data-col="1">
       <summary><span data-t="ctl.remoteTools">Remote tools &amp; utilities</span> <span class="cur" data-t="ctl.remoteTools.sub">Notification and web page</span></summary>
 
       <div class="set"><div class="lbl"><span data-t="ctl.toast">Screen notification</span> <span class="sub" id="toast-count" translate="no" style="float:right;margin:0">0/120</span></div>
@@ -657,9 +653,9 @@
       </div>
     </details>
 
-    <div class="set" id="pwset"><div class="lbl" data-t="adv.power">Power</div>
+    <div class="set" id="pwset" data-col="1"><div class="lbl" data-t="ctl.screenPower">Screen and power</div>
       <div class="btns">
-        <button id="poff" onclick="powerAction(pwStandby ? 'powerOn' : 'powerOff')">&mdash;</button>
+        <button id="btn_ss" onclick="pressScreensaver('btn_ss')" data-t="tab.screensaver">Screensaver</button>
         <button id="prb" onclick="powerAction('reboot')" data-t="ctl.reboot">Reboot</button>
       </div>
     </div>
@@ -745,6 +741,12 @@
       <div id="game-rows" data-reload="loadGame"></div>
     </div>
   </div>
+  <div id="gm-history" hidden>
+    <div class="grp" data-t="game.history">Frame rate history</div>
+    <div class="gm-stats" id="gm-stats"></div>
+    <div class="gm-chart"><canvas id="gm-graph" role="img"></canvas><div class="gm-tip num" id="gm-tip" hidden></div></div>
+    <div class="sub" data-t="game.history.note">Recorded while the frame rate is shown here, in Glasshouse Settings or on screen. The last hour is kept, in the TV's memory only.</div>
+  </div>
 </section>
 
 <section class="priv panel" id="picpane" role="tabpanel" hidden>
@@ -758,6 +760,7 @@
     </div>
     <div class="pic-mode-ctl" id="pic-mode-ctl" data-reload="loadPicture"></div>
   </div>
+  <div id="pic-saved"></div>
   <div id="pic-groups" data-reload="loadPicture"></div>
   <div id="pic-export-table" hidden>
     <div id="pic-reset-row" hidden>
@@ -795,6 +798,10 @@
   <div class="pv-sec" id="audio-sound-head" data-t="adv.sound">Sound</div>
   <div id="audio-settings" data-reload="loadAudio" aria-busy="true"></div>
   <div class="prot-table" id="audio-output-preference" hidden></div>
+  <div id="audio-volume" data-reload="loadAudioVolume" hidden>
+    <div class="pv-sec adv-sec" id="audio-volume-head"></div>
+    <div class="prot-table" id="audio-volume-rows"></div>
+  </div>
 
   <div id="audio-bt" hidden>
     <div class="pv-sec adv-sec" data-t="audio.bt.title">Bluetooth audio</div>
@@ -967,19 +974,69 @@
   </div>
 </section>
 
+<section class="priv panel" id="appearancepane" role="tabpanel" hidden>
+  <div class="lbl" data-t="tab.appearance">Appearance</div>
+  <div class="pv-sub" data-t="appearance.desc">How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture.</div>
+  <div class="ap-preview" id="appearance-preview" aria-hidden="true">
+    <figure>
+      <span class="hm-screen"><span class="hm-bar-scene"></span><span class="ap-bar"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span></span>
+      <figcaption data-t="appearance.bars">The bars</figcaption>
+    </figure>
+    <figure>
+      <span class="hm-screen"><span class="hm-bar-scene"></span><span class="ap-panel"><i class="on"></i><i></i><i></i><i></i><i></i></span></span>
+      <figcaption data-t="adv.settingsBar.title">Glasshouse Settings</figcaption>
+    </figure>
+  </div>
+  <div class="prot-table">
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-colour-title" data-t="appearance.colour">Colour</div>
+        <div class="prot-desc" data-t="appearance.colourDesc">The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="appearance-colour" disabled aria-labelledby="appearance-colour-title" onchange="saveAppearance({ surfaceTone: this.value })">
+        <option value="graphite" data-t="home.surface.graphite">Graphite</option>
+        <option value="blue-grey" data-t="home.surface.blueGrey">Blue-grey</option>
+      </select></div>
+    </div>
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-transparent-title" data-t="appearance.transparency">Transparency</div>
+        <div class="prot-desc" data-t="appearance.transparencyDesc">Lets the picture show through. What is highlighted stays solid.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-transparent" disabled aria-labelledby="appearance-transparent-title appearance-transparent" onclick="toggleAppearanceTransparent()">&mdash;</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="priv panel" id="settingspane" role="tabpanel" hidden>
+  <div class="lbl" data-t="tab.settingsPanel">Settings panel</div>
+  <div id="settings-bar">
+    <div class="pv-sub apps-grp-d" data-t="adv.settingsBar.desc">A simple settings panel over the picture, with the controls you choose and a button for LG&rsquo;s Settings. Hold the Settings key at any time to open LG&rsquo;s Settings directly.</div>
+    <div id="settings-bar-compat"></div>
+    <div class="sb-cols">
+      <div>
+        <div class="pv-g" data-t="adv.settingsBar.key">The Settings key opens</div>
+        <div class="hm-grid hm-grid-2" id="settings-bar-choice">
+          <button type="button" class="hm-card" id="settings-bar-lg" onclick="setSettingsKey(false)">&mdash;</button>
+          <button type="button" class="hm-card" id="settings-bar-ours" onclick="setSettingsKey(true)">&mdash;</button>
+        </div>
+        <div class="pv-sub" id="settings-bar-choice-note" hidden></div>
+      </div>
+      <div id="settings-bar-controls" hidden>
+        <div class="pv-g" data-t="adv.settingsBar.controls">Controls in the panel</div>
+        <div class="pv-sub sb-ctl-sub" data-t="adv.settingsBar.controls.desc">Shown from top to bottom. LG&rsquo;s Settings always comes last.</div>
+        <div class="sb-ctl-list" id="settings-bar-list"></div>
+        <div class="sb-ctl-add">
+          <select class="pill-sel" id="settings-bar-add" aria-label="Add a control" data-t-aria-label="adv.settingsBar.add" onchange="settingsBarAdd(this.value)"></select>
+          <button type="button" class="pill idle" id="settings-bar-reset" onclick="saveSettingsBarControls(null)" data-t="home.arrange.reset">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="priv panel" id="advpane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.system">System</div>
-  <div id="adv-settingsbar" hidden style="margin-bottom:20px">
-    <div class="pv-sec" data-t="adv.settingsBar.title">Glasshouse Settings</div>
-    <div class="pv-sub apps-grp-d" data-t="adv.settingsBar.desc">A simple settings drawer over the picture for picture mode, brightness, energy saving, reduce blue light, sound out, sleep timer and screen off, with a button for LG&rsquo;s Settings. Hold the Settings key at any time to open LG&rsquo;s Settings directly.</div>
-    <div id="settings-bar-compat"></div>
-    <div class="pv-g" data-t="adv.settingsBar.key">The Settings key opens</div>
-    <div class="hm-grid hm-grid-2" id="settings-bar-choice">
-      <button type="button" class="hm-card" id="settings-bar-lg" onclick="setSettingsKey(false)">&mdash;</button>
-      <button type="button" class="hm-card" id="settings-bar-ours" onclick="setSettingsKey(true)">&mdash;</button>
-    </div>
-    <div class="pv-sub" id="settings-bar-choice-note" hidden></div>
-  </div>
   <div class="pv-sec" data-t="adv.powerStandby">Power &amp; standby</div>
   <div class="prot-table">
     <div class="prot-row" id="row-quickboot" hidden>
@@ -1726,6 +1783,19 @@
       <div id="apps-preload-list"></div>
     </div>
 
+    <div class="apps-sec" id="disc-input-apps" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" id="apps-input-apps-title" data-t="apps.inputApps">Close LG's input apps when not in use</div>
+        </div>
+        <div class="apps-sec-acts">
+          <button type="button" class="pill idle" id="btn-input-apps" aria-describedby="apps-input-apps-title" onclick="toggleInputApps()">&mdash;</button>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.inputApps.desc">Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse.</div>
+      <div id="apps-input-apps-compat"></div>
+    </div>
+
     <div class="apps-sec" id="disc-system-services" hidden>
       <div class="apps-sec-head">
         <div class="apps-sec-title-wrap">
@@ -1889,17 +1959,12 @@
 <section class="priv panel" id="remotepane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.remote">Remote</div>
 
-  <details class="pv-d" id="disc-quickaccess" open hidden>
-    <summary><span data-t="apps.quickAccess">Quick Access</span> <span class="cur" id="apps-qa-summary"></span></summary>
-    <div class="pv-sub" data-t="apps.quickAccess.desc">Holding a number key on the remote opens the app or input set for it.</div>
-    <div id="apps-qa-list"></div>
-  </details>
-
   <details class="pv-d" id="disc-remotekeys" open hidden>
     <summary><span data-t="apps.remoteKeys">Remote keys</span> <span class="cur" id="apps-rk-summary"></span></summary>
     <div class="pv-sub" data-t="apps.remoteKeys.desc">What a key on the remote does: as LG has it, nothing, or opening an app or input instead.</div>
-    <div class="prot-table" id="apps-remote-filter" hidden>
-      <div class="prot-row">
+    <div id="apps-rk-list"></div>
+    <div class="prot-table" id="apps-remote-options">
+      <div class="prot-row" id="apps-remote-filter" hidden>
         <div class="prot-main">
           <div class="prot-title" data-t="apps.remote.only">Display only buttons for your remote</div>
           <div class="prot-desc" data-t="apps.remote.desc">Hides buttons your remote does not have. Off, the Buttons on other remotes section comes back. Keys you have changed always stay visible.</div>
@@ -1907,8 +1972,14 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="btn_remote_only" onclick="toggleRemoteOnly()">&mdash;</button></div>
       </div>
+      <div class="prot-row" id="apps-remote-reset" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="apps.remoteKeys.reset">Reset all buttons</div>
+          <div class="prot-desc" data-t="apps.remoteKeys.resetDesc">Puts every button back to Default, both pressed and held.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_remote_reset" onclick="resetRemoteKeys(this)" data-t="home.arrange.reset">Reset</button></div>
+      </div>
     </div>
-    <div id="apps-rk-list"></div>
   </details>
 
   <details class="pv-d" id="disc-remote-pointer" open hidden>
@@ -2057,22 +2128,8 @@
   </div>
   <div class="subtabs home-subnav" id="home-subnav" role="tablist" aria-label="Home sections" data-t-aria-label="home.sub.label" hidden>
     <button type="button" class="subtab on" role="tab" aria-selected="true" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
-    <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
+    <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Colours &amp; wallpaper</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
-  </div>
-  <div class="home-custom home-gh-row home-bar-row" data-home-sub="appearance">
-    <label for="home-surface" data-t="home.surface">Home tiles and bars</label>
-    <select class="pill-sel" id="home-surface" onchange="homeSaveLayout({surfaceTone:this.value})">
-      <option value="graphite" data-t="home.surface.graphite">Graphite</option>
-      <option value="blue-grey" data-t="home.surface.blueGrey">Blue-grey</option>
-    </select>
-  </div>
-  <div class="prot-row home-gh-row home-bar-row" id="home-transparent-row" data-home-sub="appearance">
-    <div class="prot-main">
-      <div class="prot-title" id="home-transparent-title" data-t="home.transparentBars">Transparent bars</div>
-      <div class="prot-desc" id="home-transparent-desc" data-t="home.transparentBarsDesc">Let the picture show through Glasshouse Bar, the Input bar, the Home Assistant bar and Glasshouse Settings.</div>
-    </div>
-    <div class="prot-status"><button type="button" class="pill idle" id="home-transparent-bars" aria-labelledby="home-transparent-title home-transparent-bars" aria-describedby="home-transparent-desc" onclick="homeOptIn('inputBarTransparent')">&mdash;</button></div>
   </div>
   <div class="home-group" id="home-g-bar" data-home-sub="appearance">
   <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
@@ -2693,7 +2750,7 @@
     <label><input type="color" id="home-col-text" onchange="homeCustomColours()"> <span data-t="home.colours.text">Text</span></label>
     <label><input type="color" id="home-col-accent" onchange="homeCustomColours()"> <span data-t="home.colours.accent">Accent</span></label>
     <label><input type="color" id="home-col-highlight" onchange="homeCustomHighlight()"> <span data-t="home.colours.highlight">Tile highlight</span></label>
-    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null, surfaceTone: 'graphite' })" data-t="home.colours.reset">Use the default colours</button>
+    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null })" data-t="home.colours.reset">Use the default colours</button>
   </div>
 
   <div class="pv-g" data-home-sub="appearance" data-t="home.bg.title">Background</div>
@@ -2810,7 +2867,7 @@
 </section>
 
 <section class="priv panel" id="iptvpane" role="tabpanel" hidden>
-  <div class="lbl" data-t="tab.iptv">IPTV &amp; Radio</div>
+  <div class="lbl" data-t="tab.iptv">TV &amp; Radio</div>
   <div id="home-tv"></div>
 </section>
 
@@ -3473,6 +3530,7 @@
           <div class="sub" id="upd-msg"></div>
           <button type="button" class="link-btn" id="upd-rollback" hidden onclick="rollbackUpdate()"></button>
         </div>
+        <div class="pv-g upd-opts-h" data-t="server.updates">Updates</div>
         <div class="prot-table upd-opts">
           <div class="prot-row">
             <div class="prot-main">
@@ -3481,17 +3539,18 @@
             </div>
             <div class="prot-status"><button type="button" class="pill idle" id="upd-auto" onclick="toggleAutoCheck()">&mdash;</button></div>
           </div>
-          <div class="prot-row">
+          <!-- It asks about what the daily check finds, so it shows only with that on. -->
+          <div class="prot-row" id="upd-asktv-row" hidden>
             <div class="prot-main">
               <div class="prot-title" data-t="server.askOnTv">Ask on the TV</div>
-              <div class="prot-desc" data-t="server.askOnTv.desc">When the daily check finds a new release, asks on the TV whether to install it, with Update now and Later, after the TV is next switched on. Each release is asked about until it is answered.</div>
+              <div class="prot-desc" data-t="server.askOnTv.desc">When the daily check finds a release, asks on the TV whether to install it.</div>
             </div>
             <div class="prot-status"><button type="button" class="pill idle" id="upd-asktv" onclick="toggleAskOnTv()">&mdash;</button></div>
           </div>
           <div class="prot-row">
             <div class="prot-main">
               <div class="prot-title" data-t="server.updatePopup">Update pop-up</div>
-              <div class="prot-desc" data-t="server.updatePopup.desc">Shows a pop-up in this browser when a newer version is out, with a button to install it. Off until switched on here.</div>
+              <div class="prot-desc" data-t="server.updatePopup.desc">Shows a pop-up in this browser when a new release is out.</div>
             </div>
             <div class="prot-status"><button type="button" class="pill idle" id="upd-popup" onclick="toggleUpdatePopup()">&mdash;</button></div>
           </div>
@@ -3568,10 +3627,37 @@
         <div class="backup-saved" id="backup-saved" hidden></div>
       </div>
     </div>
+
+    <div class="pv-g" data-t="server.about">About Glasshouse</div>
+    <div class="srv-about" id="srv-about">
+      <p class="srv-about-own" data-t="server.about.own">You own the glass.</p>
+      <p data-t="server.about.ethos">You bought the TV, so you should control it. Glasshouse runs on the TV itself, with no account, no cloud service, no ads and no data collection.</p>
+      <p data-t="server.about.support">It&rsquo;s free and open source, developed in spare time alongside community contributions. If you find it useful, a donation is much appreciated and helps cover the cost of the AI tools used for development and webOS research.</p>
+      <div class="srv-about-links">
+        <a href="https://rorygallagher2024.github.io/glasshouse/" target="_blank" rel="noopener noreferrer" data-t="server.about.docs">Documentation</a>
+        <a href="https://github.com/rorygallagher2024/glasshouse/issues" target="_blank" rel="noopener noreferrer" data-t="compat.reportProblem">Report a problem</a>
+        <a href="https://github.com/rorygallagher2024/glasshouse" target="_blank" rel="noopener noreferrer" data-t="server.about.source">Source code</a>
+        <a href="https://buymeacoffee.com/rorygallagher2024" target="_blank" rel="noopener noreferrer" data-t="server.about.coffee">Buy me a coffee</a>
+      </div>
+    </div>
   </div>
 
   <div class="srv-adv" id="srv-adv" data-server-sub="advanced">
+    <div class="pv-g" data-t="server.network">Network</div>
     <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="server.port.title">Dashboard port</div>
+          <div class="prot-desc" data-t="server.port.short">The port this dashboard answers on, 8080 unless changed. Change it if another app on the TV needs 8080, such as Stremio. Saving restarts the server, and this page follows to the new address.</div>
+          <form class="toast-form" id="port-form" onsubmit="event.preventDefault();saveDashboardPort();">
+            <input type="text" id="port-input" inputmode="numeric" maxlength="5" placeholder="8080"
+              autocomplete="off" aria-label="Dashboard port" data-t-aria-label="server.port.input"
+              oninput="this.dataset.dirty='1'">
+            <button type="submit" id="port-save" data-t="server.port.save">Save</button>
+          </form>
+          <div class="prot-desc row-err" id="port-status" style="margin-top:8px" hidden></div>
+        </div>
+      </div>
       <div class="prot-row">
         <div class="prot-main">
           <div class="prot-title" data-t="server.ntp.title">Set the clock from a time server</div>
@@ -3586,19 +3672,41 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="ntp-toggle" onclick="toggleNtp()">&mdash;</button></div>
       </div>
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" data-t="server.port.title">Dashboard port</div>
-          <div class="prot-desc" data-t="server.port.short">The port this dashboard answers on, 8080 unless changed. Change it if another app on the TV needs 8080, such as Stremio. Saving restarts the server, and this page follows to the new address.</div>
-          <form class="toast-form" id="port-form" onsubmit="event.preventDefault();saveDashboardPort();">
-            <input type="text" id="port-input" inputmode="numeric" maxlength="5" placeholder="8080"
-              autocomplete="off" aria-label="Dashboard port" data-t-aria-label="server.port.input"
-              oninput="this.dataset.dirty='1'">
-            <button type="submit" id="port-save" data-t="server.port.save">Save</button>
-          </form>
-          <div class="prot-desc row-err" id="port-status" style="margin-top:8px" hidden></div>
+    </div>
+
+    <div id="srv-touchpad" hidden>
+    <div class="pv-g" data-t="rp.touchpad">Touchpad</div>
+    <div class="prot-table">
+      <!-- The switch beside its text in the first column; its settings, while on, in the second. -->
+      <div class="prot-row ptr-row" id="exp-pointer-row">
+        <div class="ptr-head">
+          <div class="prot-main">
+            <div class="prot-title" data-t="server.experimental.pointer">Pointer input</div>
+            <div class="prot-desc" data-t="server.experimental.pointer.short">Adds a trackpad under Control for moving, clicking and scrolling the TV cursor.</div>
+          </div>
+          <div class="prot-status"><button type="button" class="pill idle" id="exp-pointer" onclick="toggleExpPointer()">&mdash;</button></div>
+        </div>
+        <div class="ptr-settings" id="exp-pointer-settings" hidden>
+          <div class="pointer-setting">
+            <label for="exp-pointer-transport" data-t="ctl.pointer.transport">Connection</label>
+            <select class="pill-sel" id="exp-pointer-transport">
+              <option value="websocket" translate="no">WebSocket</option>
+              <option value="http" translate="no">HTTP</option>
+            </select>
+          </div>
+          <div class="prot-desc" data-t="server.experimental.pointer.transport.desc">WebSocket sends without waiting for HTTP answers and opens only while Pointer is open. HTTP sends separate requests and may feel less smooth.</div>
+          <div class="pointer-setting">
+            <label for="exp-pointer-rate" data-t="server.experimental.pointer.rate">Update rate</label>
+            <select class="pill-sel" id="exp-pointer-rate"></select>
+          </div>
+          <div class="prot-desc" data-t="server.experimental.pointer.rate.desc">How often the dashboard sends movement batches. Lower rates reduce TV and network work; higher rates can feel smoother. The default and recommended rate is 120 updates per second.</div>
         </div>
       </div>
+    </div>
+    </div>
+
+    <div class="pv-g" data-t="server.developer">Developer</div>
+    <div class="prot-table">
       <div class="prot-row">
         <div class="prot-main">
           <div class="prot-title" data-t="server.prometheus.short.title">Prometheus metrics</div>
@@ -3633,31 +3741,6 @@
             <button type="button" class="link-btn" id="ssh-delete" hidden onclick="deleteSshKeys()" data-t="server.ssh.delete">Delete the key file</button>
           </div>
           <div class="sub" id="ssh-msg" hidden></div>
-        </div>
-      </div>
-      <!-- The switch beside its text in the first column; its settings, while on, in the second. -->
-      <div class="prot-row ptr-row" id="exp-pointer-row" hidden>
-        <div class="ptr-head">
-          <div class="prot-main">
-            <div class="prot-title" data-t="server.experimental.pointer">Pointer input</div>
-            <div class="prot-desc" data-t="server.experimental.pointer.short">Adds a trackpad under Control for moving, clicking and scrolling the TV cursor.</div>
-          </div>
-          <div class="prot-status"><button type="button" class="pill idle" id="exp-pointer" onclick="toggleExpPointer()">&mdash;</button></div>
-        </div>
-        <div class="ptr-settings" id="exp-pointer-settings" hidden>
-          <div class="pointer-setting">
-            <label for="exp-pointer-transport" data-t="ctl.pointer.transport">Connection</label>
-            <select class="pill-sel" id="exp-pointer-transport">
-              <option value="websocket" translate="no">WebSocket</option>
-              <option value="http" translate="no">HTTP</option>
-            </select>
-          </div>
-          <div class="prot-desc" data-t="server.experimental.pointer.transport.desc">WebSocket sends without waiting for HTTP answers and opens only while Pointer is open. HTTP sends separate requests and may feel less smooth.</div>
-          <div class="pointer-setting">
-            <label for="exp-pointer-rate" data-t="server.experimental.pointer.rate">Update rate</label>
-            <select class="pill-sel" id="exp-pointer-rate"></select>
-          </div>
-          <div class="prot-desc" data-t="server.experimental.pointer.rate.desc">How often the dashboard sends movement batches. Lower rates reduce TV and network work; higher rates can feel smoother. The default and recommended rate is 120 updates per second.</div>
         </div>
       </div>
     </div>
@@ -3962,7 +4045,7 @@
   <header class="tvm-top">
     <button type="button" class="tvm-back" onclick="tvmClose()"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span data-t="home.tvm.back">Back</span></button>
     <div class="tvm-titles">
-      <h2 id="tvm-title" data-t="home.tvm.title">IPTV channels</h2>
+      <h2 id="tvm-title" data-t="home.tvm.entryOpen">Manage channels</h2>
       <div id="tvm-summary" class="tvm-sub"></div>
     </div>
     <button type="button" id="tvm-undo" class="tvm-undo" disabled onclick="tvmUndo()" title="Undo the last change (Ctrl+Z)" data-t-title="home.tvm.undoTip"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3.5L2.5 6.5l3 3" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M3 6.5h6.5a3.5 3.5 0 010 7H7" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><span data-t="home.tvm.undo">Undo</span></button>
@@ -4040,6 +4123,7 @@
 <script src="/assets/ui/inputs.js"></script>
 <script src="/assets/ui/ha-picker.js"></script>
 <script src="/assets/ui/home.js"></script>
+<script src="/assets/ui/appearance.js"></script>
 <script src="/assets/ui/iptv.js"></script>
 <script src="/assets/ui/tvchannels.js"></script>
 <script src="/assets/ui/audio.js"></script>

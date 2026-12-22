@@ -420,6 +420,23 @@ console.log('Running test-ha.js ...');
   console.log('  ✓ PicCap Capture is a switch only while PicCap answers');
 })();
 
+// Picture profiles by name, only while there are any
+(function testPictureProfiles() {
+  function select(profiles) {
+    return ha.buildEntities({ pfx: 'test/tv', pictureProfiles: profiles }).filter(function (e) { return e.id === 'picture_profile'; });
+  }
+  var on = select([{ id: 'p1', called: 'Day' }, { id: 'p3', called: 'Late "film"' }]);
+  assert.strictEqual(on.length, 1);
+  assert.deepEqual(on[0].payload.options, ['Day', 'Late "film"']);
+  assert.strictEqual(on[0].payload.command_topic, 'test/tv/command/picture_profile');
+  assert.ok(on[0].payload.command_template.indexOf(JSON.stringify({ 'Day': 'p1', 'Late "film"': 'p3' })) !== -1, 'a name is sent as its id');
+  assert.ok(on[0].payload.value_template.indexOf('value_json.get("picture_profile")') !== -1);
+  assert.strictEqual(select([]).length, 0);
+  assert.strictEqual(select(undefined).length, 0);
+  assert.ok(ha.HA_ENTITIES.some(function (e) { return e.id === 'picture_profile' && e.cat === 'controls'; }));
+  console.log('  ✓ Picture Profile lists the saved profiles, and is there only with one');
+})();
+
 // OLED Light as a slider, and the remote's D-pad as buttons
 (function testBacklightAndRemote() {
   var by = {};

@@ -660,6 +660,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
     return readJsonBody(req, res, function (body) {
       if (!quickAccessModule) return send(res, 503, JSON.stringify({ ok: false, error: 'quick access module unavailable' }));
       var reply = function (r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r)); };
+      if (body && body.reset === true) {
+        return quickAccessModule.restore(function (ok) {
+          reply(ok ? { ok: true } : { ok: false, error: msg('srv.quickAccess.saveFailed', 'The TV did not save the change') });
+        });
+      }
       // { key, lg: true }: the key as LG has it (#1539).
       if (body && body.lg === true) return quickAccessModule.resetQuickAccess(body.key, reply);
       quickAccessModule.setQuickAccess(body && body.key, body && body.id, reply);
@@ -698,6 +703,14 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       send(res, 200, JSON.stringify(rk || { ok: true, supported: false }));
     });
   }
+  // How the volume shows on the TV, for the Audio tab.
+  if (pathname === '/api/remotekeys/volume' && req.method === 'GET') {
+    if (!remoteKeysModule) return send(res, 200, JSON.stringify({ ok: false }));
+    return remoteKeysModule.getVolumeSettings(function (r) {
+      r.writable = !!config.allowControl;
+      send(res, 200, JSON.stringify(r));
+    });
+  }
   // The bar's page asks for it while a Brightness key is held.
   if (pathname === '/api/remotekeys/brightness' && req.method === 'GET') {
     if (!remoteKeysModule) return send(res, 200, JSON.stringify({ ok: false }));
@@ -729,8 +742,18 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
+      if (body && body.frameCounter !== undefined) {
+        return remoteKeysModule.setFrameCounter(body.frameCounter, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
       if (body && body.speakerVolumeBar !== undefined) {
         return remoteKeysModule.setSpeakerVolumeBar(body.speakerVolumeBar, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
+      if (body && body.reset === true) {
+        return remoteKeysModule.resetKeys(function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
@@ -741,7 +764,7 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       }
       remoteKeysModule.setRemoteKey(body && body.key, body && body.action, body && body.id, function (r) {
         send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
-      });
+      }, !!body && body.hold === true);
     });
   }
 
@@ -812,10 +835,13 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
             return send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(copy) : copy));
           }
           // The TV dashboard's System page, which reads one endpoint, also
-          // lists the sound and SIMPLINK settings.
+          // lists the sound and SIMPLINK settings, and the service menu's.
           lgSettingsModule.collect(['sound', 'hdmi', 'devices'], function (ls) {
             copy.lgSettings = ls.rows;
-            send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(copy) : copy));
+            oledModule.serviceMenuState(function (menu) {
+              copy.serviceMenu = menu;
+              send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(copy) : copy));
+            });
           });
         });
       });

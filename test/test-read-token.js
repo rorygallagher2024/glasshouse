@@ -134,7 +134,8 @@ routes.init({
     getSoundOutputs: function () { return []; }
   },
   oled: {
-    oledProtControllable: function () { return false; }
+    oledProtControllable: function () { return false; },
+    serviceMenuState: function (cb) { cb({ ok: true, app: false, lockable: false, writable: false }); }
   },
   logs: {
     getLogs: function (opts, cb) {
@@ -172,7 +173,8 @@ routes.init({
     collect: function (sections, cb) { cb({ rows: [] }); }
   },
   game: {
-    frameRate: function () { return { port: null, frameRate: 0, vrrType: 'off' }; }
+    frameRate: function () { return { port: null, frameRate: 0, vrrType: 'off' }; },
+    live: function () { return { ok: true }; }
   },
   iptv: {
     healthStatus: function () { return { ok: true }; }
