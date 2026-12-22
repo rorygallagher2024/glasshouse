@@ -366,6 +366,9 @@ test('in the lineup: the TV\'s own numbers, taking none from the playlists', fun
   assert.deepEqual([lu.sections[0].start, lu.sections[0].end, lu.sections[0].tuner], [101, 700, 'satellite']);
   assert.deepEqual([lu.sections[1].start, lu.sections[1].end], [1, 2]);
   assert.equal(lu.favourites.length, 1);
+  var own = lineup.normalise({ version: 2, sections: [{ id: 's00000002', kind: 'pick', channels: [{ pl: tuner.ID, key: key('BBC Two') }, { pl: tuner.ID, key: key('BBC One') }] }] });
+  var picked = lineup.compute(own, ctxFor(own)).sections[0];
+  assert.deepEqual([picked.start, picked.end, picked.count, picked.tuner], [101, 102, 2, undefined], 'picked out into a section of the owner\'s');
 
   // Off: its section, its favourites and its memory go, and the selection keeps its place.
   tuner.setOn(false);
