@@ -143,6 +143,13 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   answer(unknown, '/api/hacamera/stream-types', { ok: false });
   assert.strictEqual(asked(unknown, '/api/hacamera/hls-start'), 1, 'no answer: HLS, as before');
   console.log('  \u2713 a camera with HLS alone, or no answer, plays HLS');
+  players = [];
+  var stills = page(card({ size: 'large', video: false }), videoTv(players));
+  assert.strictEqual(stills.cam.src.indexOf('/api/hacamera/stream?token=abc'), 0, 'the stills are asked for');
+  assert.strictEqual(asked(stills, '/api/hacamera/stream-types') + asked(stills, '/api/hacamera/hls-start'), 0, 'and no video');
+  stills.cam.onload();
+  assert.strictEqual(players.length, 0);
+  console.log('  \u2713 a card with video off keeps the stills');
 
   var large = page(card({ size: 'large' }));
   assert.strictEqual(large.card.className, 'bottom-right');
