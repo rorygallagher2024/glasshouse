@@ -92,6 +92,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var STEP_DEBOUNCE_MS = 180;
   var APP_ID = 'com.tvweb.settingsbar';
   var ICONS = {
+    picture: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>',
+    contrast: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
+    signalInfo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.1"/></svg>',
     pictureMode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20.5h8"/><circle cx="12" cy="10.75" r="3"/></svg>',
     backlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>',
     energySaving: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></svg>',
@@ -181,9 +184,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       if (!r || !r.id) continue;
+      if (r.type === 'sleep') {
+        var sChoices = [];
+        for (var j = 0; j < (r.values || []).length; j++) sChoices.push({ value: r.values[j], label: sleepLabel(r.values[j]) });
+        r = { id: r.id, section: r.section, title: tr('settingsbar.sleepTimer', 'Sleep timer'), type: 'choice', value: r.value || 'off', choices: sChoices };
+      } else if (r.id === 'screenOff') {
+        r = { id: r.id, section: r.section, title: tr('settingsbar.screenOff', 'Screen off'), type: 'action' };
+      }
       if (r.type === 'choice' && (!r.choices || !r.choices.length)) continue;
       out.push({
         id: r.id,
+        section: r.section,
         title: r.title || r.id,
         type: r.type || 'choice',
         value: r.value,
@@ -192,29 +203,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         step: typeof r.step === 'number' ? r.step : 5,
         choices: r.choices || [],
         greyed: !!r.greyed
-      });
-    }
-    var sl = d && d.sleepTimer;
-    if (sl && sl.values && sl.values.length) {
-      var sChoices = [];
-      for (var j = 0; j < sl.values.length; j++) {
-        sChoices.push({ value: sl.values[j], label: sleepLabel(sl.values[j]) });
-      }
-      out.push({
-        id: 'sleepTimer',
-        title: tr('settingsbar.sleepTimer', 'Sleep timer'),
-        type: 'choice',
-        value: sl.value || 'off',
-        choices: sChoices,
-        greyed: false
-      });
-    }
-    if (!d || d.screenOff !== false) {
-      out.push({
-        id: 'screenOff',
-        title: tr('settingsbar.screenOff', 'Screen off'),
-        type: 'action',
-        greyed: false
       });
     }
     out.push({
@@ -244,7 +232,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (i === focus) cls += ' focus';
       if (it.greyed) cls += ' greyed';
       if (it.lgRow) cls += ' lg-row';
-      var ico = ICONS[it.id] || ICONS.lgSettings;
+      var ico = ICONS[it.id] || ICONS[it.section === 'sound' ? 'soundOutput' : it.section === 'picture' ? 'picture' : 'lgSettings'];
       var right = '';
       var meter = '';
       if (it.type === 'choice') {
@@ -282,6 +270,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     $('list').innerHTML = html;
     rowNodes = $('list').querySelectorAll('.row');
+    showRow();
+  }
+
+  // More controls than fit: the list moves to keep the one in focus, and part of its neighbour, on screen.
+  var PEEK = 44;
+  function showRow() {
+    var list = $('list'), row = rowNodes[focus];
+    if (!row) return;
+    var top = row.offsetTop - list.offsetTop, bottom = top + row.offsetHeight;
+    if (focus === 0) list.scrollTop = 0;
+    else if (focus === rowNodes.length - 1) list.scrollTop = list.scrollHeight;
+    else if (top - PEEK < list.scrollTop) list.scrollTop = Math.max(0, top - PEEK);
+    else if (bottom + PEEK > list.scrollTop + list.clientHeight) list.scrollTop = bottom + PEEK - list.clientHeight;
   }
 
   function applyLook(state) {
@@ -381,8 +382,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var next = (idx + dir + it.choices.length) % it.choices.length;
       it.value = it.choices[next].value;
       updateRowValue(focus);
-      // Picture mode changes brightness/energy saving defaults too, so refresh after.
-      sendAct(it.id, it.value, it.id === 'pictureMode');
+      // Picture mode changes the other picture values too, and Sound out what
+      // the sound ones can be, so refresh after.
+      sendAct(it.id, it.value, it.id === 'pictureMode' || it.id === 'soundOutput');
     } else if (it.type === 'number') {
       var cur = typeof it.value === 'number' ? it.value : it.min;
       var val = Math.max(it.min, Math.min(it.max, cur + dir * it.step));
@@ -401,18 +403,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     armIdle();
     if (it.type === 'choice') return stepItem(1);
     if (it.type === 'number') return;
-    if (it.id === 'screenOff') {
-      flushPendingStep();
-      request('POST', '/api/settingsbar/act?bar=1', { id: 'screenOff' }, function () {});
-      close();
-      return;
-    }
-    if (it.id === 'lgSettings') {
-      flushPendingStep();
-      request('POST', '/api/settingsbar/act?bar=1', { id: 'lgSettings' }, function () {});
-      close();
-      return;
-    }
+    flushPendingStep();
+    request('POST', '/api/settingsbar/act?bar=1', { id: it.id }, function () {});
+    close();
   }
 
   function focusRow(next) {
@@ -425,7 +418,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
 
   function moveFocus(dir) {
-    if (items.length) focusRow((focus + dir + items.length) % items.length);
+    if (!items.length) return;
+    focusRow((focus + dir + items.length) % items.length);
+    showRow();
   }
 
   function launchInfo() {

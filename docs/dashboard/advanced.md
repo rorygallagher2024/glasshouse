@@ -6,7 +6,15 @@ The **System** tab, `/?tab=advanced` (called Advanced before 0.133), surfaces sy
 
 ![Glasshouse Settings picker on the System tab](../screenshots/advanced-settingsbar.png)
 
-On webOS 4 to 10 (where Glasshouse's remote key filter can intercept the Settings button), **Glasshouse Settings** can replace LG's quick settings strip with a simple side drawer over the picture: picture mode, panel brightness, energy saving, reduce blue light (eye comfort), sound out, sleep timer and screen off, plus a button at the bottom to open LG's full Settings app. Hold the remote's Settings button at any time to open LG's Settings directly. Glasshouse Settings can also be assigned to any other button on the [Remote](remote.md) tab.
+On webOS 4 to 10 (where Glasshouse's remote key filter can intercept the Settings button), **Glasshouse Settings** can replace LG's quick settings strip with a simple side drawer over the picture. It comes with picture mode, panel brightness, energy saving, reduce blue light (eye comfort), sound out, sleep timer and screen off, plus a button at the bottom to open LG's full Settings app. Hold the remote's Settings button at any time to open LG's Settings directly. Glasshouse Settings can also be assigned to any other button on the [Remote](remote.md) tab.
+
+**Controls in the drawer** sets which controls it shows and in what order. **Add a control** lists the others this TV offers for what is on screen now:
+
+- **Picture:** contrast, black level, peak brightness, local dimming, HDR tone mapping, gamma, colour depth, colour temperature, sharpness, TruMotion, OLED Motion and aspect ratio.
+- **Audio:** sound mode, Dolby Atmos, digital sound output, automatic volume and AV sync.
+- **TV:** LG's signal information, where the TV has it.
+
+A control that does not apply to what is on screen is left out of the drawer until it does. **Reset** goes back to the original controls. The choice is part of a [backup](server.md).
 
 **Transparent bars** on the [Home tab](home.md#home-customisation) also applies to this drawer.
 

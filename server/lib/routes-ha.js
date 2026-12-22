@@ -379,6 +379,21 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
       writable: !!config.allowControl
     }));
   }
+  // What the drawer shows, for the System tab: every control it could, and those chosen.
+  if (pathname === '/api/settingsbar/controls' && settingsBarModule) {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    var sendControls = function () { settingsBarModule.list(function (r) { send(res, 200, JSON.stringify(r)); }); };
+    if (req.method === 'GET') return sendControls();
+    if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return readJsonBody(req, res, function (body) {
+      var saved = settingsBarModule.choose(body ? body.controls : undefined);
+      if (!saved.ok) return send(res, 400, JSON.stringify(saved));
+      sendControls();
+    });
+  }
   if (pathname === '/api/settingsbar/page' && req.method === 'GET' && settingsBarModule) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
     return send(res, 200, JSON.stringify({ ok: true, page: settingsBarModule.pageVersion() }));

@@ -36,6 +36,8 @@ var home = null;
 var resettime = null;
 /** @type {typeof import('./habar') | null} */
 var haBar = null;
+/** @type {typeof import('./settingsbar') | null} */
+var settingsBar = null;
 /** @type {typeof import('./addons') | null} */
 var addons = null;
 /** @type {function(function(boolean): void): void} */
@@ -447,6 +449,14 @@ var PARTS = [
     write: function (v, cb) { cb(haBar.saveConfig(v)); }
   },
   {
+    // What Glasshouse Settings shows and in what order, once chosen.
+    id: 'settingsBarControls',
+    valid: function (v) { return !!settingsBar && settingsBar.validControls(v); },
+    read: function (cb) { cb(settingsBar && settingsBar.hasChoice() ? settingsBar.chosen() : undefined); },
+    refuse: function () { return settingsBar ? null : 'absent'; },
+    write: function (v, cb) { cb(settingsBar.choose(v)); }
+  },
+  {
     /*
      * The settings each add-on was given on the dashboard, by add-on id. Put
      * back for the add-ons this TV has; the add-ons themselves are installed
@@ -525,7 +535,7 @@ var NOT_CARRIED = {
   plainNoSignal: 'choose',
   // Screen saver entity slots and colors can be chosen per TV.
   screensaverEntities: 'choose', screensaverColor: 'choose',
-  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setPointerSettings: 'experimental',
+  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', btStandby: 'experimental', setPointerSettings: 'experimental',
   setNetworkDebuggerAllowed: 'access', setDashboardPort: 'access',
   setDeviceName: 'tvName',
   // config.json's, in backup.js's GLASSHOUSE.
@@ -550,6 +560,7 @@ function init(opts) {
   home = opts.home || null;
   if (opts.resettime) resettime = opts.resettime;
   if (opts.habar || opts.haBar) haBar = opts.habar || opts.haBar;
+  if (opts.settingsBar) settingsBar = opts.settingsBar;
   if (opts.addons) addons = opts.addons;
   if (opts.alwaysOnSupported) alwaysOnSupported = opts.alwaysOnSupported;
 }

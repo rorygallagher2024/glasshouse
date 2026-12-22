@@ -948,6 +948,8 @@ settingsBar.init({
   home: glasshouseHome,
   webosVersion: telemetry.detectWebosVersion(),
   wanted: remoteKeys.opensSettingsBar,
+  stateDir: __dirname,
+  signalInfo: require('./lib/util').signalInfoSupported,
   tvInfo: compatTv,
   clockHour12: clockFormat.hour12,
   inputNames: telemetry.inputNameMap,
@@ -1662,6 +1664,7 @@ backupParts.init({
   home: glasshouseHome,
   resettime: resettime,
   haBar: haBar,
+  settingsBar: settingsBar,
   addons: addons,
   alwaysOnSupported: telemetry.alwaysOnSupported
 });

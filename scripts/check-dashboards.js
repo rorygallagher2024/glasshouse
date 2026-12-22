@@ -282,7 +282,8 @@ async function visitSettingsBarFocus(browser, base, problems) {
   page.on('pageerror', e => problems.push('Glasshouse Settings: ' + e.message));
   const writes = [];
   await page.route('**/api/settingsbar/state**', route => route.fulfill({ json: {
-    ok: true, rows: [{ id: 'backlight', title: 'Brightness', type: 'number', value: 55, step: 5 }]
+    ok: true, rows: [{ id: 'backlight', title: 'Brightness', type: 'number', value: 55, step: 5 },
+      { id: 'screenOff', section: 'tv', type: 'action' }]
   } }));
   await page.route('**/api/settingsbar/act**', route => {
     writes.push(route.request().postDataJSON());
@@ -313,6 +314,79 @@ async function visitSettingsBarFocus(browser, base, problems) {
   } finally {
     await page.close();
   }
+}
+
+// More controls than the drawer has room for: the one in focus is always wholly on screen.
+async function visitSettingsBarLong(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Glasshouse Settings, long list: ' + e.message));
+  const rows = Array.from({ length: 14 }, (_, i) => ({ id: 'n' + i, section: 'picture', title: 'Control ' + i, type: 'number', value: 5, min: 0, max: 50, step: 1 }));
+  rows.push({ id: 'sleepTimer', section: 'tv', type: 'sleep', value: 'off', values: ['off', '30'] }, { id: 'screenOff', section: 'tv', type: 'action' });
+  await page.route('**/api/settingsbar/state**', route => route.fulfill({ json: { ok: true, rows } }));
+  try {
+    await page.goto(base + '/assets/settingsbar.html');
+    await page.waitForSelector('.row.focus');
+    const bad = await page.evaluate(() => {
+      const out = [];
+      const look = step => {
+        const r = document.querySelector('.row.focus').getBoundingClientRect(), l = document.getElementById('list').getBoundingClientRect();
+        if (r.top < l.top - 1 || r.bottom > l.bottom + 1) out.push(step);
+      };
+      const all = document.querySelectorAll('.row').length;
+      if (all !== 17) out.push('rows: ' + all);
+      for (const key of [40, 38]) {
+        for (let i = 0; i <= all; i++) {
+          document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: key }));
+          look(key + '/' + i);
+        }
+      }
+      return out;
+    });
+    if (bad.length) problems.push('Glasshouse Settings, long list: off screen at ' + bad.join(', '));
+  } finally { await page.close(); }
+}
+
+// The System tab's list of what the drawer shows: add, move, remove and reset.
+async function visitSettingsBarControls(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = m => problems.push('Glasshouse Settings controls: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  const controls = [['pictureMode', 'picture'], ['contrast', 'picture'], ['soundMode', 'sound'], ['screenOff', 'tv']]
+    .map(([id, section]) => ({ id, section, title: id, now: id !== 'soundMode' }));
+  const first = ['pictureMode', 'screenOff'];
+  let shown = first;
+  const saved = [];
+  await page.route('**/api/settingsbar/controls', route => {
+    if (route.request().method() === 'POST') {
+      const ids = route.request().postDataJSON().controls;
+      saved.push(ids);
+      shown = ids || first;
+    }
+    return route.fulfill({ json: { ok: true, controls, shown, own: shown !== first } });
+  });
+  try {
+    await page.goto(base + '/?tab=advanced');
+    await page.evaluate(() => {
+      loadSettingsBar = () => {};
+      renderSettingsBar = () => {};
+      settingsBarInfo = { writable: true };
+      showTab('advanced');
+      q('adv-settingsbar').hidden = false;
+      return loadSettingsBarControls();
+    });
+    const names = () => page.locator('#settings-bar-list .sb-ctl-name').allTextContents();
+    const settled = () => page.waitForFunction(() => !settingsBarSaving);
+    if (await page.locator('#settings-bar-reset').isVisible()) fail('Reset shows before anything is chosen');
+    await page.selectOption('#settings-bar-add', 'soundMode'); await settled();
+    await page.locator('.sb-ctl-row').nth(2).locator('button').nth(0).click(); await settled();
+    await page.locator('.sb-ctl-row').nth(0).locator('button').nth(2).click(); await settled();
+    const list = await names();
+    if (list.length !== 3 || !/^soundMode.+/.test(list[0]) || list[1] !== 'screenOff') fail('list: ' + JSON.stringify(list));
+    await page.locator('#settings-bar-reset').click(); await settled();
+    const want = [['pictureMode', 'screenOff', 'soundMode'], ['pictureMode', 'soundMode', 'screenOff'], ['soundMode', 'screenOff'], null];
+    if (JSON.stringify(saved) !== JSON.stringify(want)) fail('saved: ' + JSON.stringify(saved));
+    if (process.env.SHOT) await page.locator('#adv-settingsbar').screenshot({ path: process.env.SHOT });
+  } finally { await page.close(); }
 }
 
 // The weather badge: Home Assistant's last push or Open-Meteo's, brought by the heartbeat.
@@ -7181,10 +7255,10 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitSettingsBarControls, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarLong, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead] },

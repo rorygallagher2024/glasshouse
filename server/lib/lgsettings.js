@@ -964,12 +964,14 @@ function ofColourSystem(r, v, cs) {
 // ttl: how long a reading may be reused, 30 seconds unless given. descTtl:
 // how long the descriptions may be, ttl unless given. They change with the
 // input, the picture mode or the sound output, whose live events clear them
-// (LIVE_STALE in tvweb.js), and a perApp one is asked for by app.
-function collect(section, cb, ttl, descTtl) {
+// (LIVE_STALE in tvweb.js), and a perApp one is asked for by app. only: the
+// ids of the rows wanted, for a caller that draws a few of them: the others are
+// not described, and LG's defaults and the white balance points are not read.
+function collect(section, cb, ttl, descTtl, only) {
   if (!ttl) ttl = 30000;
   if (!descTtl || descTtl < ttl) descTtl = ttl;
   var sections = [].concat(section);
-  var rows = ROWS.filter(function (r) { return sections.indexOf(r.section) !== -1; });
+  var rows = ROWS.filter(function (r) { return sections.indexOf(r.section) !== -1 && (!only || only.indexOf(r.id) !== -1); });
   var stores = [];
   rows.forEach(function (r) { if (stores.indexOf(storeOf(r)) === -1) stores.push(storeOf(r)); });
   var values = {};
@@ -983,7 +985,7 @@ function collect(section, cb, ttl, descTtl) {
   if (rows.some(function (r) { return r.perApp; })) foregroundApp(ttl, function (id) { appId = id; next(); });
   else next();
   function next() {
-    if (i >= stores.length && sections.indexOf('picture') !== -1 && codes === null) {
+    if (!only && i >= stores.length && sections.indexOf('picture') !== -1 && codes === null) {
       // A code value method's points are listed for the mastering level.
       var method = values.picture && values.picture.whiteBalanceMethod;
       if (WB_POINTS[method] && WB_POINTS[method].code) {
@@ -1021,7 +1023,7 @@ function collect(section, cb, ttl, descTtl) {
       if (r.hideable && !desc && descs[storeOf(r)] && Object.keys(descs[storeOf(r)]).length) return;
       out.push(rowValue(r, v, desc, storeOf(r) === 'picture' ? ofColourSystem(r, factory[r.key], colourSystem) : undefined));
     });
-    if (sections.indexOf('picture') !== -1) {
+    if (!only && sections.indexOf('picture') !== -1) {
       var points = pointsRow(values.picture || {}, descs.picture || {}, factory, codes || null);
       if (points) out.push(points);
       colourManagementState(out, dims.picture);
@@ -1071,7 +1073,7 @@ function collect(section, cb, ttl, descTtl) {
     lunaCached('com.webos.service.settings/getSystemSettingDesc', describeAsk, descTtl, function (d) {
       descs[store] = {};
       ((d && d.results) || []).forEach(function (x) { descs[store][x.key] = describe(x); });
-      if (store !== 'picture') return next();
+      if (store !== 'picture' || only) return next();
       readFactory(keys);
     });
   }
