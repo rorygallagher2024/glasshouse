@@ -266,6 +266,18 @@ including any queued while the page was reporting. These cannot identify
 which request moved focus. Discard incomplete runs and check the layout,
 foreground app and event log before retrying.
 
+## Glasshouse Home after a full power-off
+
+The C2 (webOS 9.2.2) with **Start on Glasshouse Home** on, three starts of each,
+in seconds from power-on:
+
+| | Server started once Home is in place (old) | Both at once (new) |
+| --- | ---: | ---: |
+| Server answers | 32.6, 34.4, 36.0 | 27.9, 28.5, 31.4 |
+| Home's first picture | 34.7, 36.7, 38.5 | 30.4, 31.1, 34.3 |
+
+The TV runs the boot hook at about 26 s, which Glasshouse cannot change.
+
 ## Opening an input from Home
 
 From the request behind OK on an input's tile to the TV accepting the launch,
@@ -281,6 +293,13 @@ source's first picture, is the TV's own and not included.
 
 A tile for one of several devices behind a receiver still reads the inputs
 first, as the TV picks the device by an id that can change.
+
+## The frame rate on screen
+
+On a C2 (webOS 9.2.2, OLED42C24LA), on an HDMI input with an animated No Signal
+screen, 15 seconds each: the compositor used 9.5% of one core without the
+counter and 10.3% with it, and its memory rose by 0.5 MiB. The rate shown was
+made up, so reading it from the TV is not included.
 
 ## What Glasshouse does while you watch
 

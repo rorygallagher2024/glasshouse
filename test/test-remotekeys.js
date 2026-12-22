@@ -1800,6 +1800,84 @@ step(function (next) {
   }));
 });
 
+// The frame rate on screen: offered where the volume looks are, kept in the file, and told to the filter with no key set.
+step(function (next) {
+  freshTv();
+  var starfish = path.join(dir, 'StarfishVolume.qml');
+  var init = function () {
+    rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir, starfishVolume: starfish,
+      inputBarAllowed: function () { return bar.allowed; },
+      inputBarApp: function (action, cb) {
+        bar.calls.push(action);
+        process.nextTick(function () { cb({ ok: action !== 'install' || bar.installs }); });
+      },
+      onInputBarKey: function () { bar.pokes++; } });
+  };
+  try { fs.unlinkSync(MAP); } catch (e) {}
+  init();
+  rk.getFrameCounter(guard(function (none) {
+    assert.deepEqual(none, { offered: false, corner: '' });
+    rk.setFrameCounter('left', guard(function (refused) {
+      assert.strictEqual(refused.ok, false, 'not where the compositor cannot draw it');
+      fs.writeFileSync(starfish, 'BaseView { property int v: LS.audioService.volume }');
+      init();
+      rk.setFrameCounter('middle', guard(function (bad) {
+        assert.strictEqual(bad.ok, false);
+        rk.setFrameCounter('left', guard(function (on) {
+          assert.ok(on.ok, on.error);
+          assert.ok(tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }), 'the filter goes in with no key set');
+          assert.strictEqual(tv.keys.frameCounter, 'left');
+          rk.setVolumeStyle('dial', guard(function () {
+            assert.strictEqual(JSON.parse(fs.readFileSync(MAP, 'utf8')).frameCounter, 'left', 'kept when another setting changes');
+            rk.setVolumeStyle('lg', guard(function () {
+              rk.setFrameCounter('off', guard(function (off) {
+                assert.ok(off.ok, off.error);
+                assert.strictEqual(tv.keys.frameCounter, undefined);
+                assert.strictEqual(fs.existsSync(MAP), false, 'and nothing is kept');
+                init();
+                fs.unlinkSync(starfish);
+                counterItem();
+                console.log('  \u2713 the frame rate on screen is offered only where it can be drawn, and made and taken off as it is set');
+                next();
+              }));
+            }));
+          }));
+        }));
+      }));
+    }));
+  }));
+  // The filter's part, with a stand-in for the compositor's item.
+  function counterItem() {
+    var counter = require('../server/lib/framecounter'), made = 0, front = 'com.webos.app.hdmi2';
+    var old = { objectName: counter.COUNTER, destroy: function () { old.gone = true; } };
+    var host = { children: [old] };
+    var box = require('vm').createContext({ console: console, views: { starfishVolume: { parent: host } }, glasshousePowerState: 'Active',
+      global: { isForegroundApp: function (id) { return id === front; } },
+      Qt: { createQmlObject: function (qml, parent) {
+        assert.strictEqual(parent, host);
+        made++;
+        return { destroy: function () { this.gone = true; } };
+      } } });
+    require('vm').runInContext(counter.filterSource(8080) + '\nfunction set(value) {\n' + counter.filterConfig() + '\n}', box);
+    var run = function (code) { return require('vm').runInContext(code, box); };
+    run('set({})');
+    assert.strictEqual(old.gone, true, 'one left by an earlier filter is taken off');
+    assert.strictEqual(made, 0);
+    run('set({ frameCounter: "right" })');
+    run('set({ frameCounter: "left" })');
+    assert.strictEqual(made, 1);
+    assert.strictEqual(run('glasshouseCounter.corner'), 'left');
+    assert.strictEqual(run('glasshouseCounter.inFront()'), true);
+    front = 'netflix';
+    assert.strictEqual(run('glasshouseCounter.inFront()'), false, 'nothing is asked over an app');
+    front = 'com.webos.app.hdmi1';
+    run('glasshousePowerState = "Screen Off"');
+    assert.strictEqual(run('glasshouseCounter.inFront()'), false, 'nor with the screen off');
+    run('var item = glasshouseCounter; set({})');
+    assert.strictEqual(run('item.gone && glasshouseCounter === null'), true);
+  }
+});
+
 // 'No bar': the keys still change the brightness, and nothing opens or stays on the TV for them.
 step(function (next) {
   var barOpened = function (f) { return f.launched.filter(function (l) { return l.id === 'com.tvweb.inputbar'; }); };
