@@ -32,7 +32,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #clock{font-size:28px;font-weight:400;color:#dce4ef;white-space:nowrap;margin-left:16px}
 #status{font-size:20px;color:#ffb4a9;min-height:22px;padding:8px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status:empty{display:none}
-#list{flex:1;-webkit-flex:1;overflow:hidden;margin:8px -8px 0;padding:6px 8px}
+/* Rows moved up go under the line above them, with a shadow from it. */
+#list{position:relative;flex:1;-webkit-flex:1;overflow:hidden;margin:0 -24px;padding:14px 24px 6px}
+#list.moved:after{content:'';position:absolute;left:0;right:0;top:0;height:30px;z-index:1;pointer-events:none;
+  background:-webkit-linear-gradient(top,rgba(0,0,0,.5),rgba(0,0,0,0));background:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,0))}
 #rows{position:relative}
 .row{position:relative;border-radius:22px;padding:16px 20px;margin-bottom:12px;
   background:#232528;border:2px solid rgba(255,255,255,.08);color:#fff}
@@ -72,6 +75,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #live{display:none;margin-top:16px;padding:18px 20px 14px;border-radius:22px;background:#232528;border:2px solid rgba(255,255,255,.08)}
 .blue-grey #live{background:#252e39}
 .game #live{display:block}
+#edge{display:none;height:1px;margin:16px -24px 0;background:rgba(255,255,255,.2)}
+.game #edge{display:block}
 .live-top{display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;-webkit-justify-content:space-between;justify-content:space-between}
 #rateName{font-size:19px;color:#b7c3d3}
 #rate{font-size:72px;font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
@@ -104,6 +109,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     <div id="rateNote"></div>
   </div>
   <div id="status"></div>
+  <div id="edge"></div>
   <div id="list"><div id="rows"></div></div>
 </aside>
 <script>
@@ -326,13 +332,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // More controls than fit: the rows move to keep the one in focus, and part of its neighbour, on screen.
   // Moved with a transform: scrolling the list drew every row again, 37 ms a step for 28 rows on webOS 4.
   var PEEK = 44;
-  var LIST_PADDING = 12;
+  var LIST_PADDING = 20;
   var rowsUp = 0;
   function moveRows(up) {
     if (up === rowsUp) return;
     rowsUp = up;
     var style = $('rows').style;
     style.webkitTransform = style.transform = up ? 'translate3d(0,' + -up + 'px,0)' : '';
+    $('list').className = up ? 'moved' : '';
   }
   function showRow() {
     var row = rowNodes[focus];
