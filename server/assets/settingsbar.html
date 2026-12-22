@@ -359,6 +359,38 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     document.documentElement.classList.toggle('transparent', state.transparentBars === true);
   }
 
+  var CACHE_KEY = 'gh-settingsbar-state';
+  function applyState(r) {
+    if (r.text) text = r.text;
+    useHour12 = !!r.clockHour12;
+    applyLook(r);
+    $('ctx').textContent = r.context || '';
+    var keepId = items[focus] ? items[focus].id : null;
+    items = buildItems(r);
+    if (keepId) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].id === keepId) { focus = i; break; }
+      }
+    }
+    setStatus('');
+    updateClock();
+    render();
+  }
+  function saveCachedState(r) {
+    if (under.length || !r || !r.ok) return;
+    try { window.localStorage.setItem(CACHE_KEY, JSON.stringify(r)); } catch (e) {}
+  }
+  function restoreCachedState() {
+    try {
+      var raw = window.localStorage.getItem(CACHE_KEY);
+      if (!raw) return;
+      var cached = JSON.parse(raw);
+      if (!cached || !cached.ok) return;
+      if (cached.view) view = cached.view;
+      applyState(cached);
+    } catch (e) {}
+  }
+
   function loadState(silent) {
     var mySeq = ++seq;
     if (!silent && !items.length) render();
@@ -392,20 +424,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         }
         return;
       }
-      if (r.text) text = r.text;
-      useHour12 = !!r.clockHour12;
-      applyLook(r);
-      $('ctx').textContent = r.context || '';
-      var keepId = items[focus] ? items[focus].id : null;
-      items = buildItems(r);
-      if (keepId) {
-        for (var i = 0; i < items.length; i++) {
-          if (items[i].id === keepId) { focus = i; break; }
-        }
-      }
-      setStatus('');
-      updateClock();
-      render();
+      applyState(r);
+      saveCachedState(r);
       watchRate();
       if (!silent) openWindow();
     });
@@ -812,6 +832,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (e.target === this) close();
   });
 
+  restoreCachedState();
   if (idleUntilOpened) loadState(true);
   else openOrRefresh();
 })();
