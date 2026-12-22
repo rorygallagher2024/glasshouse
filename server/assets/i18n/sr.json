@@ -5681,6 +5681,14 @@
     "text": "Aplikacije",
     "from": "Apps"
   },
+  "home.early.starting": {
+    "text": "Glasshouse se još pokreće. Ovo već možete da otvorite.",
+    "from": "Glasshouse is still starting. You can already open these."
+  },
+  "home.early.refused": {
+    "text": "Televizor to još nije mogao da otvori. Pokušajte ponovo za trenutak.",
+    "from": "The TV could not open that yet. Try again in a moment."
+  },
   "home.row.appsNote": {
     "text": "Prikazano: {n} od {total}",
     "from": "{n} of {total} shown"

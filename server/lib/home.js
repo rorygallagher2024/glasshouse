@@ -36,6 +36,7 @@ var browsers = require('./browsers');
 var writeJsonAtomic = require('./util').writeJsonAtomic;
 var wallpapers = require('./home-wallpapers');
 var takeover = require('./home-takeover');
+var early = require('./home-early');
 var bootwake = require('./bootwake');
 var compat = require('./compat');
 var homeInput = require('./homeinput');
@@ -49,6 +50,8 @@ var screensaversModule = null;
 
 // The separate app earlier builds installed: removed, and its settings undone.
 var HOME_APP = 'com.tvweb.home';
+// Where the developer install service puts an app (install-app.sh APPDIR).
+var APPS_DIR = '/media/developer/apps/usr/palm/applications';
 var IPTV_APP = 'com.tvweb.iptv';
 var HA_BAR_APP = 'com.tvweb.habar';
 var LG_HOME = takeover.LG_HOME;
@@ -2298,6 +2301,7 @@ function catalogueReply(cb, opts) {
       c.rev = crypto.createHash('sha1').update(JSON.stringify(c)).digest('hex').slice(0, 16);
       c.layoutVersion = version;
       cb(c);
+      if (st.enabled) early.note(c);
     });
   });
 }
@@ -2635,6 +2639,13 @@ function iconPath(id, cb) {
     // The path is the app's own word for its icon: only an image is served.
     cb(hit && /\.png$/i.test(hit) ? hit : null);
   });
+}
+
+// The same picture as on the app's tile: its own from the card icons folder, else the app's.
+function earlyIcon(id, cb) {
+  var own = readConfig().appCards ? null : cardIconPath('tile-' + id);
+  if (own) return cb(own);
+  iconPath(id, cb);
 }
 
 /*
@@ -4496,7 +4507,11 @@ function tryRefreshApp() {
     installFn('refresh', function (r) {
       appRefreshing = false;
       appRefreshPending = false;
-      if (r && r.refreshed && r.ok) console.log('home: app refreshed to current release');
+      if (r && r.refreshed && r.ok) {
+        console.log('home: app refreshed to current release');
+        // Its folder was replaced, the list for the next start with it.
+        catalogueReply(function () {});
+      }
       if (shouldPreloadHome() && homeRunning === false) scheduleHomePreload(homePreloadAfterCloseMs);
     });
   });
@@ -5791,6 +5806,12 @@ function init(opts) {
     blockFirst: function () { return /^1[01]\./.test(String(webosVersion || '')); },
     restartAllowed: function () { return /^7\./.test(String(webosVersion || '')); }
   });
+  openedBeforeServer = false;
+  early.init({
+    dirs: [HOME_APP, homeInput.APP].map(function (id) { return path.join(opts.appsDir || APPS_DIR, id); }),
+    icon: earlyIcon,
+    delayMs: opts.earlyDelayMs
+  });
   webosVersion = opts.webosVersion || null;
   webosLite = opts.webosLite === true;
   samrescanMod = opts.samrescan || null;
@@ -6109,6 +6130,12 @@ function start(done) {
  */
 function watchBootOpen() {
   try { fs.unlinkSync(bootOpenedFile); } catch (e) { return; }
+  if (openedBeforeServer) return;
+  loadedBeforeServer = false;
+  luna('com.palm.webappmanager/listRunningApps', {}, function (r) {
+    var homeId = isStandalone() ? HOME_APP : LG_HOME;
+    loadedBeforeServer = !!r && isArray(r.running) && r.running.some(function (a) { return a && a.id === homeId && Number(a.webprocessid) > 0; });
+  });
   watchStart('at boot', 0, 0);
 }
 
@@ -6133,6 +6160,9 @@ function watchStart(when, beatsBefore, signSince) {
       if (escaped || !powerActive || !readConfig().enabled) return;
       if (foreground && foreground !== homeId && foreground !== over && !(over === '' && isInputApp(foreground))) return;
       if (waited < (alive ? pageLoadMs : pageSignMs)) return check();
+      if (when === 'at boot' && !alive && loadedBeforeServer && foreground && foreground !== homeId) {
+        return console.log('home: left for ' + foreground + ' before the server was up');
+      }
       recoverView(alive ? 'Glasshouse Home loaded but did not answer ' + when : 'Glasshouse Home did not run ' + when, false);
     }, 1000);
   }
@@ -6142,8 +6172,32 @@ function watchStart(when, beatsBefore, signSince) {
 // The page Glasshouse Home opens as asking whether the server is up.
 function pageAlive() { pageSeenAt = nowMs(); }
 
+/*
+ * Something was opened from that page before the server was up
+ * (lib/home-early.js). The owner's choice, as a tile opened on the view is
+ * (open()): Home is not brought back over it, nor LG's Home put in its place
+ * because the view never beat.
+ */
+var openedBeforeServer = false;
+/*
+ * The page's process was there when the server came up. A page left for an
+ * input cannot say so: webOS 4 stops the timers of one that is not on screen
+ * (a B8, 4.4.3), and Home was opened over the input 20 s later.
+ */
+var loadedBeforeServer = false;
+function openedEarly() {
+  if (openedBeforeServer) return;
+  openedBeforeServer = true;
+  console.log('home: something was opened from Home before the server was up');
+  viewOpenedAt = nowMs();
+  viewOpenedSinceStandby = true;
+  cancelWake('opened before the server was up');
+  stopOpenWatch();
+}
+
 function stop() {
   takeover.stopRefusalWatch();
+  early.stop();
   Object.keys(revalidating).forEach(function (k) { clearTimeout(revalidating[k]); });
   revalidating = {};
   if (internetTimer) clearInterval(internetTimer);
@@ -6247,6 +6301,7 @@ module.exports = {
   ownSoundInfo: ownSoundInfo,
   startIdleSaver: startIdleSaver,
   pageAlive: pageAlive,
+  openedEarly: openedEarly,
   layoutVersion: layoutVersion,
   homeKey: homeKey,
   iconPath: iconPath,

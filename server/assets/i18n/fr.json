@@ -869,6 +869,8 @@
  "home.retryRestore": {"from": "Retry restoring LG Home", "text": "Réessayer de restaurer l'Accueil de LG"},
  "home.row.addChannels": {"from": "Add channels in Glasshouse’s Home settings", "text": "Ajoutez des chaînes dans les réglages Accueil de Glasshouse"},
  "home.row.apps": {"from": "Apps", "text": "Apps"},
+ "home.early.starting": {"from": "Glasshouse is still starting. You can already open these.", "text": "Glasshouse démarre encore. Vous pouvez déjà ouvrir ceci."},
+ "home.early.refused": {"from": "The TV could not open that yet. Try again in a moment.", "text": "La TV n’a pas encore pu l’ouvrir. Réessayez dans un instant."},
  "home.row.appsNote": {"from": "{n} of {total} shown", "text": "{n} sur {total} affichées"},
  "home.row.appsNoteFolder": {"from": "{n} of {total} shown, {folder} in More apps", "text": "{n} sur {total} affichées, {folder} dans Plus d'apps"},
  "home.row.channels": {"from": "Channels", "text": "Chaînes"},

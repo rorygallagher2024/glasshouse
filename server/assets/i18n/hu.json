@@ -564,6 +564,8 @@
  "home.retryRestore": {"text": "LG Kezdőképernyő visszaállításának újrapróbálása", "from": "Retry restoring LG Home"},
  "home.row.addChannels": {"text": "Csatornák hozzáadása a Glasshouse Kezdőképernyő-beállításaiban", "from": "Add channels in Glasshouse’s Home settings"},
  "home.row.apps": {"text": "Alkalmazások", "from": "Apps"},
+ "home.early.starting": {"text": "A Glasshouse még indul. Ezeket már megnyithatja.", "from": "Glasshouse is still starting. You can already open these."},
+ "home.early.refused": {"text": "A TV ezt még nem tudta megnyitni. Próbálja újra egy pillanat múlva.", "from": "The TV could not open that yet. Try again in a moment."},
  "home.row.appsNote": {"text": "{n}/{total} látható", "from": "{n} of {total} shown"},
  "home.row.channels": {"text": "Csatornák", "from": "Channels"},
  "home.row.channelsNote": {"text": "{n} hozzáadva", "from": "{n} added"},

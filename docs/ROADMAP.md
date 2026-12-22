@@ -16,7 +16,7 @@ Keeping Glasshouse lightweight matters more than completing this list. A shortcu
 
 ## Startup and efficiency
 
-* **Make Home usable earlier.** After a [cold boot](https://github.com/rorygallagher2024/glasshouse/issues/2353), could a saved list of apps and inputs accept remote commands while the server starts? Check which TVs can launch a selection safely at that point.
+* **Make Home usable earlier.** After a [cold boot](https://github.com/rorygallagher2024/glasshouse/issues/2353), a list of apps and inputs works before the server on webOS 2 to 6 and with **Start on Glasshouse Home**. Find a safe way to offer it on webOS 7 and later without that option.
 * **Keep frequently used controls ready.** Measure the memory cost of preloading Home and each bar. Find out when releasing a rarely used view helps a streaming app stay in memory.
 * **Reduce background work.** Look for polling, timers, animations and disk writes that can stop while watching HDMI, streaming, playing IPTV or in Active Standby.
 * **Speed up input changes.** Remove redundant queries and intermediate screens. Measure the delay before Glasshouse requests the switch separately from the wait for the first picture.

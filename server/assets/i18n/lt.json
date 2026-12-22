@@ -1421,6 +1421,8 @@
  "home.retryRestore": {"from": "Retry restoring LG Home", "text": "Pakartoti LG Home atkūrimą"},
  "home.row.addChannels": {"from": "Add channels in Glasshouse’s Home settings", "text": "Pridėkite kanalų Glasshouse pradžios ekrano nustatymuose"},
  "home.row.apps": {"from": "Apps", "text": "Programos"},
+ "home.early.starting": {"from": "Glasshouse is still starting. You can already open these.", "text": "„Glasshouse“ dar paleidžiama. Šiuos jau galite atidaryti."},
+ "home.early.refused": {"from": "The TV could not open that yet. Try again in a moment.", "text": "Televizorius dar negalėjo to atidaryti. Netrukus bandykite dar kartą."},
  "home.row.appsNote": {"from": "{n} of {total} shown", "text": "Rodoma {n} iš {total}"},
  "home.row.appsNoteFolder": {"from": "{n} of {total} shown, {folder} in More apps", "text": "Rodoma {n} iš {total}, „Daugiau programų“: {folder}"},
  "home.row.channels": {"from": "Channels", "text": "Kanalai"},
