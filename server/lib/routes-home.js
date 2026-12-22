@@ -571,6 +571,8 @@ function handleIptvRoute(req, res, u, pathname) {
       // Read again behind the answer when its copy is old: a change tells the page to ask again.
       return iptvModule.freshenTuner();
     }
+    // Channels of the lineup that look to be one on several sources, for the owner to combine.
+    if (pathname === '/api/iptv/same') return reply(iptvModule.sameSuggestions());
     if (pathname === '/api/iptv/health') return reply({ ok: true, health: iptvModule.healthStatus() });
     // Home's search: channels and programmes from the guide, never a link.
     if (pathname === '/api/iptv/find') return iptvModule.find(String(qs.q || ''), reply);
