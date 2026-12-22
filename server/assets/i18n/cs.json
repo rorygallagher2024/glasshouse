@@ -1,4 +1,6 @@
 {
+ "tv.backRow.system": {"text": "‹ Systém", "from": "‹ System"},
+ "tv.backRow.system.hint": {"text": "Zpět na kartu Systém.", "from": "Back to the System tab."},
  "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Soubor s nastavením Glasshouse má problém, proto je ovládání vypnuté a telefony ani počítače se nemohou připojit. Opravte {file} a restartujte televizi."},
  "home.official": {"from": "Official", "text": "Oficiální"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "3D galerie skleněných dlaždic. Vyžaduje WebGL 1."},
@@ -2513,6 +2515,10 @@
  "pic.prof.name": {"from": "Name for this profile, such as Night", "text": "Název tohoto profilu, třeba Noc"},
  "pic.prof.replace": {"from": "Replace the profile {name} with the current settings?", "text": "Nahradit profil {name} současným nastavením?"},
  "pic.prof.deleteConfirm": {"from": "Delete the profile {name}? Your picture stays as it is.", "text": "Smazat profil {name}? Obraz zůstane, jak je."},
+ "tv.options.screenshots.hint": {"text": "Snímky obrazovky pořízené tlačítkem ovladače.", "from": "Pictures of the screen, taken with a button on the remote."},
+ "tv.options.settings.hint": {"text": "Webový panel a jeho adresa, Home Assistant a motiv této aplikace.", "from": "The web dashboard and its address, Home Assistant, and this app’s theme."},
+ "tv.options.updates.hint": {"text": "Nové verze Glasshouse a přepínač, který blokuje aktualizace softwaru TV od LG.", "from": "New versions of Glasshouse, and a switch to block LG’s own TV software updates."},
+ "tv.options.updates.ready": {"text": "K dispozici v{version}", "from": "v{version} available"},
  "tv.pic.prof.press": {"from": "Press OK to use it", "text": "Použijete tlačítkem OK"},
  "tv.pic.prof.hint": {"from": "Switches to the picture settings saved in this profile. Profiles are saved on the browser dashboard.", "text": "Přepne na nastavení obrazu uložené v tomto profilu. Profily se ukládají v panelu v prohlížeči."},
  "tv.pic.prof.undoHint": {"from": "Goes back to the picture settings you had before you switched to {name}.", "text": "Vrátí nastavení obrazu, které jste měli před přepnutím na {name}."},

@@ -1,4 +1,6 @@
 {
+ "tv.backRow.system": {"text": "‹ System", "from": "‹ System"},
+ "tv.backRow.system.hint": {"text": "Zurück zum Tab „System“.", "from": "Back to the System tab."},
  "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Es gibt ein Problem mit der Einstellungsdatei von Glasshouse. Deshalb ist die Steuerung aus, und Handys und Computer können sich nicht verbinden. Korrigieren Sie {file} und starten Sie den Fernseher neu."},
  "pv.connectivity.dnsOnly": {"from": "This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.", "text": "Die Konfiguration dieses Fernsehers nennt reine DNS-Prüfungen, doch manche Firmware sendet weiterhin eine HTTP-Prüfung. Wenn AirPlay nicht verbindet, prüfe die DNS-Antworten deines Routers oder nutze Internetzugang simulieren."},
  "adv.btStandby": {"text": "Bluetooth aus, während der Fernseher aus ist (experimentell)", "from": "Bluetooth off while the TV is off (experimental)"},
@@ -556,6 +558,10 @@
  "ss.poolSelectAll": {"text": "Alle auswählen", "from": "Select all"},
  "ss.poolTitle": {"text": "In Rotation enthalten", "from": "Included in rotation"},
  "ss.randomUpNext": {"text": "Als Nächstes: {name}", "from": "Up next: {name}"},
+ "tv.options.screenshots.hint": {"text": "Bilder des Bildschirms, aufgenommen mit einer Taste der Fernbedienung.", "from": "Pictures of the screen, taken with a button on the remote."},
+ "tv.options.settings.hint": {"text": "Das Web-Dashboard und seine Adresse, Home Assistant und das Design dieser App.", "from": "The web dashboard and its address, Home Assistant, and this app’s theme."},
+ "tv.options.updates.hint": {"text": "Neue Versionen von Glasshouse und ein Schalter, der LGs eigene TV-Software-Updates blockiert.", "from": "New versions of Glasshouse, and a switch to block LG’s own TV software updates."},
+ "tv.options.updates.ready": {"text": "v{version} verfügbar", "from": "v{version} available"},
  "tv.saver.exclude": {"text": "Drücken Sie OK, um aus der Zufallsrotation auszuschließen", "from": "Press OK to exclude from random rotation"},
  "tv.saver.include": {"text": "Drücken Sie OK, um in die Zufallsrotation aufzunehmen", "from": "Press OK to include in random rotation"},
  "tv.saver.random.hint": {"text": "Wählt jedes Mal einen anderen Bildschirmschoner.", "from": "Picks a different screen saver each time."},

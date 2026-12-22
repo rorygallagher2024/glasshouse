@@ -1,4 +1,6 @@
 {
+  "tv.backRow.system": {"text": "‹ Systeem", "from": "‹ System"},
+  "tv.backRow.system.hint": {"text": "Terug naar het tabblad Systeem.", "from": "Back to the System tab."},
   "tv.configUnreadable": {"from": "There is a problem with Glasshouse’s settings file, so its controls are off and phones and computers cannot connect. To fix this, correct {file} and restart the TV.", "text": "Er is een probleem met het instellingenbestand van Glasshouse. Daarom is de bediening uitgeschakeld en kunnen telefoons en computers geen verbinding maken. Corrigeer {file} en start de tv opnieuw op."},
   "addons.catalog": {"text": "Uitbreidingen uit de catalogus", "from": "Add-ons from the catalog"},
   "addons.catalog.desc": {"text": "Uitbreidingen zijn tv-apps die functies toevoegen aan Glasshouse. Elke uitbreiding is gecontroleerd voordat deze werd vermeld, heeft geen achtergronddienst of native code en wordt verwijderd wanneer Glasshouse wordt verwijderd.", "from": "Add-ons are TV apps that add features to Glasshouse. Each one was reviewed before it was listed, has no background service or native code, and is removed when Glasshouse is."},
@@ -2753,6 +2755,10 @@
   "pic.prof.name": {"text": "Naam voor dit profiel, zoals Nacht", "from": "Name for this profile, such as Night"},
   "pic.prof.replace": {"text": "Het profiel {name} vervangen door de huidige instellingen?", "from": "Replace the profile {name} with the current settings?"},
   "pic.prof.deleteConfirm": {"text": "Het profiel {name} verwijderen? Je beeld blijft zoals het is.", "from": "Delete the profile {name}? Your picture stays as it is."},
+  "tv.options.screenshots.hint": {"text": "Afbeeldingen van het scherm, gemaakt met een knop op de afstandsbediening.", "from": "Pictures of the screen, taken with a button on the remote."},
+  "tv.options.settings.hint": {"text": "Het webdashboard en het adres ervan, Home Assistant en het thema van deze app.", "from": "The web dashboard and its address, Home Assistant, and this app’s theme."},
+  "tv.options.updates.hint": {"text": "Nieuwe versies van Glasshouse, en een schakelaar om LG's eigen tv-software-updates te blokkeren.", "from": "New versions of Glasshouse, and a switch to block LG’s own TV software updates."},
+  "tv.options.updates.ready": {"text": "v{version} beschikbaar", "from": "v{version} available"},
   "tv.pic.prof.press": {"text": "Druk op OK om het te gebruiken", "from": "Press OK to use it"},
   "tv.pic.prof.hint": {"text": "Schakelt over naar de beeldinstellingen in dit profiel. Profielen sla je op in het browserdashboard.", "from": "Switches to the picture settings saved in this profile. Profiles are saved on the browser dashboard."},
   "tv.pic.prof.undoHint": {"text": "Gaat terug naar de beeldinstellingen die je had voordat je overschakelde naar {name}.", "from": "Goes back to the picture settings you had before you switched to {name}."},
