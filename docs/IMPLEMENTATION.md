@@ -105,7 +105,7 @@ switch is off (`config.tuner === false`).
   given the `mediaId` of a stream the page has open, moves that stream with
   `utp.broadcast/changeChannel`. `GET /api/iptv/tune` says whether it has a
   picture, as the `<video>` reports `playing` on a black channel too. With none
-  in 8 s, the page asks `/api/iptv/play` for LG's Live TV with `lg: true`.
+  in 6 s, the page asks `/api/iptv/play` for LG's Live TV with `lg: true`.
 - A channel with `rfIpChannel` or `locked` in the TV's list has `lg: true` in
   the lineup, and always opens in LG's Live TV.
 - On Home, `sources.iptv` (`onHome()`) stays false with no playlist and nothing

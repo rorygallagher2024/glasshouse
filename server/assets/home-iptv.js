@@ -100,7 +100,7 @@
   var WATCH_MS = 500;
   // A tuner channel's picture: how often it is asked for, how long it may take, and the wait for the decoder.
   var TUNER_LOOK_MS = 250;
-  var TUNER_PICTURE_MS = 8000;
+  var TUNER_PICTURE_MS = 6000;
   var TUNER_HANDOFF_MS = 300;
 
   var SWAP_DROPS = 2;
