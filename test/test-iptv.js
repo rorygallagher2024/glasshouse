@@ -126,7 +126,7 @@ var provider = http.createServer(function (req, res) {
     res.writeHead(200);
     return res.end('#EXTM3U\n#EXTINF:-1 group-title="Stations" radio="true",Harbour FM\nhttp://s.test/r1.mp3\n' +
       '#EXTINF:-1 group-title="Stations" tvg-type="radio",Quay Radio\nhttp://s.test/r2.aac\n' +
-      '#EXTINF:-1 group-title="Mixed",Harbour TV\nhttp://s.test/t1.m3u8\n#EXTINF:-1 group-title="Mixed" radio="true",Mixed FM\nhttp://s.test/r3.mp3\n');
+      '#EXTINF:-1 group-title="Mixed" glasshouse-fallback="https://backup.example/t1.m3u8",Harbour TV\nhttp://s.test/t1.m3u8\n#EXTINF:-1 group-title="Mixed" radio="true",Mixed FM\nhttp://s.test/r3.mp3\n');
   }
   // Five logo addresses that all answer with one picture, as imgur's region notice, and one real logo.
   if (u === '/placeholders.m3u') {
@@ -1378,6 +1378,14 @@ step('radio stations a playlist marks are flagged in the lineup, and a group of 
               var byName = {};
               iptv.lineup().channels.filter(function (c) { return c.pl === pl; }).forEach(function (c) { byName[c.name] = c; });
               assert.strictEqual(byName['Mixed FM'].radio, true);
+              var key = byName['Harbour TV'].key;
+              assert.equal(JSON.stringify(b).indexOf('backup.example'), -1);
+              assert.equal(JSON.stringify(iptv.lineup()).indexOf('backup.example'), -1);
+              iptv.playUrl(pl, key, false, function (preview) { assert.strictEqual(preview.fallback, undefined); });
+              iptv.playUrl(pl, key, true, function (live) {
+                assert.equal(live.url, 'http://s.test/t1.m3u8');
+                assert.equal(live.fallback, 'https://backup.example/t1.m3u8');
+              });
               assert.strictEqual(byName['Harbour TV'].radio, undefined);
               iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
             });

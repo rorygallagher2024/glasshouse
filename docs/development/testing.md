@@ -807,6 +807,10 @@ cannot refill a closed panel, and switching search off removes its entry point.
 Home interaction fixtures mark both introductory hints as seen so hint saves
 do not count as layout edits.
 
+`test-iptv-headings.js` checks which names in a provider's list are
+headings left out of search and browse (`### UK General ###`), and that one
+written the same way that names a guide (`*** DYN Programm Guide ***`) is not.
+
 `test-iptv-parse.js` feeds IPTV's readers in chunks of every size,
 from one character up: an M3U with a BOM, CRLF, a name with commas after a
 quoted group with commas, `#EXTGRP`, `#EXTVLCOPT` and `|User-Agent=` headers,

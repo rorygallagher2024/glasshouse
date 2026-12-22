@@ -22,6 +22,19 @@ function readM3u(text, size) {
   return { entries: out, guides: guides, reader: r };
 }
 
+function fallback(url, attrs) {
+  return readM3u('#EXTINF:-1 glasshouse-fallback="' + url + '" ' + (attrs || '') +
+    ',Live\nhttps://a.example/live.m3u8\n', 1).entries[0].fallback;
+}
+var backup = 'https://b.example/live.m3u8?quality=hd';
+assert.equal(fallback(backup), backup);
+assert.strictEqual(fallback(backup, 'radio="true"'), undefined);
+['https://a.example/live.m3u8', 'https://user:pass@b.example/live.m3u8', 'file:///tmp/x.m3u8',
+  'http://b.example/live.m3u8', 'https://b.example/live.ts', 'https://b.example/a.m3u8|Cookie=x',
+  'https://b.example/' + new Array(2050).join('a') + '.m3u8'].forEach(function (url) {
+  assert.strictEqual(fallback(url), undefined);
+});
+
 var M3U = '﻿#EXTM3U url-tvg="http://g.example/a.xml,http://g.example/b.xml.gz" x-tvg-url="http://g.example/c.xml"\r\n' +
   '#EXTINF:-1 tvg-id="hs1.uk" tvg-name="HS1" tvg-logo="http://l.example/1.png" group-title="Sport, Live" tvg-chno="7",Harbour Sport 1, Live & Loud\r\n' +
   'http://s.example/live/u/p/1.m3u8\r\n' +
