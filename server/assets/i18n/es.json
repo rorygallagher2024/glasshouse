@@ -5208,5 +5208,13 @@
  "home.tv.tunerFound": {"text": "{source}, {n} canales", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Canales propios de este televisor", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Pone en la guía los canales de satélite, antena o cable sintonizados en este televisor junto con sus otros canales. OK abre el canal en la TV en directo de LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "Los canales sintonizados en este televisor, con sus propios números", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Los canales sintonizados en este televisor, con sus propios números", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Configuración de imagen","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Ajustes avanzados de imagen: brillo, color, nitidez, movimiento, balance de blancos y gestión de color. Desactivada de forma predeterminada.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Configuración de sonido","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Ajustes avanzados de sonido: tipo de instalación, prioridad de audio, sincronización AV y opciones para compartir sonido. Desactivada de forma predeterminada.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Configuración de entradas","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Formato de audio de cada entrada HDMI y HDMI Deep Colour para la entrada en pantalla. Desactivada de forma predeterminada.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Otras configuraciones","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"Velocidad y tamaño del puntero del Magic Remote y subida de registros de depuración y errores del televisor. Desactivada de forma predeterminada.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

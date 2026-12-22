@@ -21310,5 +21310,13 @@
  "home.tv.tunerFound": {"text": "{source}, kanala: {n}", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Kanali ovog televizora", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Stavlja satelitske, antenske ili kablovske kanale podešene na ovom televizoru u vodič uz ostale kanale. OK otvara kanal u LG TV uživo.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "Kanali podešeni na ovom televizoru, sa njegovim brojevima", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Kanali podešeni na ovom televizoru, sa njegovim brojevima", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Подешавања слике","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Напредне контроле слике: осветљеност, боја, оштрина, покрет, равнотежа белог и управљање бојама. Подразумевано искључено.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Подешавања звука","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Напредне контроле звука: тип инсталације, приоритет звука, АВ синхронизација и опције дељења звука. Подразумевано искључено.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Подешавања улаза","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Формат звука сваког HDMI улаза и HDMI Deep Colour за улаз на екрану. Подразумевано искључено.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Остала подешавања","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"Брзина и величина показивача Magic Remote и отпремање евиденција за отклањање грешака и грешака телевизора. Подразумевано искључено.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

@@ -5314,5 +5314,13 @@
  "home.tv.tunerFound": {"text": "{source}, {n} kanal", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Bu TV’nin kendi kanalları", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Bu TV’de ayarlı uydu, anten veya kablo kanallarını diğer kanallarınızla birlikte rehbere ekler. OK kanalı LG Canlı TV’de açar.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "Bu TV’de ayarlı kanallar, kendi numaralarıyla", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Bu TV’de ayarlı kanallar, kendi numaralarıyla", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Görüntü ayarları","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Gelişmiş görüntü kontrolleri: parlaklık, renk, netlik, hareket, beyaz dengesi ve renk yönetimi. Varsayılan olarak kapalı.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Ses ayarları","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Gelişmiş ses kontrolleri: kurulum türü, ses önceliği, AV senkronizasyonu ve ses paylaşımı seçenekleri. Varsayılan olarak kapalı.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Giriş ayarları","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Her HDMI girişinin ses biçimi ve ekrandaki giriş için HDMI Deep Colour. Varsayılan olarak kapalı.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Diğer ayarlar","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"Magic Remote işaretçi hızı ve boyutu ile TV'nin hata ayıklama ve hata günlüğü yüklemeleri. Varsayılan olarak kapalı.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

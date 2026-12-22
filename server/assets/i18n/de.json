@@ -2038,5 +2038,13 @@
  "home.tv.tunerFound": {"text": "{source}, {n} Sender", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Eigene Sender dieses Fernsehers", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Zeigt die auf diesem Fernseher eingestellten Satelliten-, Antennen- oder Kabelsender zusammen mit Ihren anderen Sendern im Programmführer. OK öffnet einen davon in LGs Live-TV.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "Die auf diesem Fernseher eingestellten Sender mit seinen eigenen Nummern", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Die auf diesem Fernseher eingestellten Sender mit seinen eigenen Nummern", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Bildeinstellungen","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Erweiterte Bildeinstellungen: Helligkeit, Farbe, Klarheit, Bewegung, Weißabgleich und Farbmanagement. Standardmäßig aus.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Ton-Einstellungen","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Erweiterte Toneinstellungen: Installationsart, Audio-Priorität, AV-Synchronisierung und Tonfreigabe. Standardmäßig aus.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Eingangseinstellungen","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Audioformat jedes HDMI-Eingangs und HDMI Deep Colour für den gerade angezeigten Eingang. Standardmäßig aus.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Weitere Einstellungen","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"Zeigergeschwindigkeit und -größe der Magic Remote sowie Debug- und Fehlerprotokoll-Upload des TVs. Standardmäßig aus.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

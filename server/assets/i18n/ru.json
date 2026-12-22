@@ -5340,5 +5340,13 @@
  "home.tv.tunerFound": {"text": "{source}, каналов: {n}", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Собственные каналы этого телевизора", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Добавляет в программу спутниковые, эфирные или кабельные каналы, настроенные на этом телевизоре, к остальным каналам. OK открывает канал в прямом эфире LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "Каналы, настроенные на этом телевизоре, с его номерами", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Каналы, настроенные на этом телевизоре, с его номерами", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Настройки изображения","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Дополнительные настройки изображения: яркость, цвет, четкость, движение, баланс белого и управление цветом. По умолчанию выключено.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Настройки звука","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Дополнительные настройки звука: тип установки, приоритет аудио, синхронизация AV и параметры совместного использования звука. По умолчанию выключено.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Настройки входов","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Формат звука каждого входа HDMI и HDMI Deep Colour для входа на экране. По умолчанию выключено.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Другие настройки","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"Скорость и размер указателя Magic Remote, а также отправка отладочных журналов и журналов ошибок телевизора. По умолчанию выключено.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

@@ -5208,5 +5208,13 @@
  "home.tv.tunerFound": {"text": "{source}، {n} قناة", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "قنوات هذا التلفزيون", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "يضع قنوات القمر الصناعي أو الهوائي أو الكابل المضبوطة على هذا التلفزيون في الدليل مع قنواتك الأخرى. الضغط على OK يفتح القناة في التلفزيون المباشر من LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "القنوات المضبوطة على هذا التلفزيون، بأرقامها فيه", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "القنوات المضبوطة على هذا التلفزيون، بأرقامها فيه", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"إعدادات الصورة","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"عناصر تحكم متقدمة في الصورة: السطوع واللون والوضوح والحركة وتوازن اللون الأبيض وإدارة الألوان. معطّلة افتراضياً.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"إعدادات الصوت","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"عناصر تحكم صوتية متقدمة: نوع التركيب وأولوية الصوت ومزامنة الصوت وخيارات مشاركة الصوت. معطّلة افتراضياً.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"إعدادات المدخلات","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"تنسيق الصوت لكل مدخل HDMI وHDMI Deep Colour للمدخل المعروض على الشاشة. معطّلة افتراضياً.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"إعدادات أخرى","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"سرعة وحجم مؤشر Magic Remote، ورفع سجلات التصحيح والأعطال من التلفاز. معطّلة افتراضياً.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

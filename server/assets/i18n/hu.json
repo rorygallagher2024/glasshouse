@@ -5361,5 +5361,13 @@
  "home.tv.tunerFound": {"text": "{source}, {n} csatorna", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "A TV saját csatornái", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "A TV-n behangolt műholdas, antennás vagy kábeles csatornákat a többi csatornája mellé teszi a műsorújságban. Az OK az LG élő TV-ben nyitja meg a csatornát.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "A TV-n behangolt csatornák, a TV saját számaival", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "A TV-n behangolt csatornák, a TV saját számaival", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Képbeállítások","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Speciális képbeállítások: fényerő, szín, élesség, mozgás, fehéregyensúly és színkezelés. Alapértelmezés szerint ki.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Hangbeállítások","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Speciális hangbeállítások: telepítés típusa, hangprioritás, AV-szinkron és hangmegosztási lehetőségek. Alapértelmezés szerint ki.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Bemeneti beállítások","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Az egyes HDMI-bemenetek hangformátuma és a képernyőn lévő bemenet HDMI Deep Colour beállítása. Alapértelmezés szerint ki.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Egyéb beállítások","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"A Magic Remote mutató sebessége és mérete, valamint a TV hibakeresési és hibanapló-feltöltése. Alapértelmezés szerint ki.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

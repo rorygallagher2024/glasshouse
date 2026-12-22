@@ -238,6 +238,13 @@ Categories:
 * **System & Telemetry** (`system`): CPU, RAM, swap, SoC temperature, network rates, and storage health.
 * **Diagnostics & Settings** (`diagnostics`): Standby light, logo light, sleep timer, ad blocker, and update status.
 
+Four categories of the TV's own additional settings start **off** and appear only once turned on:
+
+* **Picture settings** (`picture_settings`): the rest of the Picture tab's settings, such as contrast, colour, gamma, white balance, colour management, clarity and motion.
+* **Sound settings** (`sound_settings`): the rest of the Sound tab's settings, such as installation type, audio priority, AV sync and sound sharing.
+* **Input settings** (`input_settings`): each HDMI input's audio format, and HDMI Deep Colour for the input on screen.
+* **Other settings** (`other_settings`): Magic Remote pointer speed and size, and the TV's debug and fault log uploads.
+
 ---
 
 ## App icons for launchers

@@ -5337,5 +5337,13 @@
  "home.tv.tunerFound": {"text": "{source}, {n} kanavaa", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Tämän television omat kanavat", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Lisää tähän televisioon viritetyt satelliitti-, antenni- tai kaapelikanavat oppaaseen muiden kanavien rinnalle. OK avaa kanavan LG:n Live-TV:ssä.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "Tähän televisioon viritetyt kanavat sen omilla numeroilla", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Tähän televisioon viritetyt kanavat sen omilla numeroilla", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Kuvan asetukset","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Kuvan lisäasetukset: kirkkaus, väri, terävyys, liike, valkotasapaino ja värinhallinta. Oletuksena pois.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Äänen asetukset","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Äänen lisäasetukset: asennustyyppi, äänen prioriteetti, AV-synkronointi ja äänen jakaminen. Oletuksena pois.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Tulojen asetukset","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Kunkin HDMI-tulon äänimuoto ja HDMI Deep Colour näytöllä olevalle tulolle. Oletuksena pois.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Muut asetukset","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"Magic Remote -osoittimen nopeus ja koko sekä TV:n virheenkorjaus- ja virhelokien lähetys. Oletuksena pois.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

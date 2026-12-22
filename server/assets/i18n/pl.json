@@ -5360,5 +5360,13 @@
  "home.tv.tunerFound": {"text": "{source}, kanały: {n}", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Własne kanały tego telewizora", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Dodaje do programu kanały satelitarne, naziemne lub kablowe dostrojone w tym telewizorze obok pozostałych kanałów. OK otwiera kanał w telewizji na żywo LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "Kanały dostrojone w tym telewizorze, z jego numerami", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Kanały dostrojone w tym telewizorze, z jego numerami", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Ustawienia obrazu","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Zaawansowane ustawienia obrazu: jasność, kolor, ostrość, ruch, balans bieli i zarządzanie kolorami. Domyślnie wyłączone.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Ustawienia dźwięku","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Zaawansowane ustawienia dźwięku: typ instalacji, priorytet audio, synchronizacja AV i udostępnianie dźwięku. Domyślnie wyłączone.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Ustawienia wejść","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Format dźwięku każdego wejścia HDMI i HDMI Deep Colour dla wejścia na ekranie. Domyślnie wyłączone.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Inne ustawienia","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"Prędkość i rozmiar wskaźnika Magic Remote oraz przesyłanie dzienników debugowania i błędów telewizora. Domyślnie wyłączone.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

@@ -5202,5 +5202,13 @@
  "home.tv.tunerFound": {"text": "{source}, {n} kênh", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Kênh của chính TV này", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Đưa các kênh vệ tinh, ăng-ten hoặc cáp đã dò trên TV này vào lịch cùng các kênh khác của bạn. OK mở kênh trong Truyền hình trực tiếp của LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "Các kênh đã dò trên TV này, với số kênh của TV", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Các kênh đã dò trên TV này, với số kênh của TV", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Cài đặt hình ảnh","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Điều khiển hình ảnh nâng cao: độ sáng, màu sắc, độ nét, chuyển động, cân bằng trắng và quản lý màu. Tắt theo mặc định.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Cài đặt âm thanh","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Điều khiển âm thanh nâng cao: kiểu lắp đặt, ưu tiên âm thanh, đồng bộ AV và tùy chọn chia sẻ âm thanh. Tắt theo mặc định.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Cài đặt đầu vào","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Định dạng âm thanh của từng đầu vào HDMI và HDMI Deep Colour cho đầu vào trên màn hình. Tắt theo mặc định.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Cài đặt khác","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"Tốc độ và kích thước con trỏ Magic Remote, và tải lên nhật ký gỡ lỗi và lỗi của TV. Tắt theo mặc định.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

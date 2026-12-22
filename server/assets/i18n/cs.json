@@ -5314,5 +5314,13 @@
  "home.tv.tunerFound": {"text": "{source}, kanálů: {n}", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Vlastní kanály této TV", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Přidá do programu satelitní, anténní nebo kabelové kanály naladěné v této TV vedle vašich ostatních kanálů. OK kanál otevře v živém vysílání LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "Kanály naladěné v této TV s jejími čísly", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Kanály naladěné v této TV s jejími čísly", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Nastavení obrazu","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Pokročilá nastavení obrazu: jas, barvy, ostrost, pohyb, vyvážení bílé a správa barev. Ve výchozím nastavení vypnuto.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Nastavení zvuku","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Pokročilá nastavení zvuku: typ instalace, priorita zvuku, synchronizace AV a sdílení zvuku. Ve výchozím nastavení vypnuto.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Nastavení vstupů","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Formát zvuku každého vstupu HDMI a HDMI Deep Colour pro vstup na obrazovce. Ve výchozím nastavení vypnuto.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Další nastavení","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"Rychlost a velikost ukazatele Magic Remote a nahrávání protokolů ladění a chyb z TV. Ve výchozím nastavení vypnuto.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

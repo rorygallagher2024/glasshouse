@@ -5371,5 +5371,13 @@
  "home.tv.tunerFound": {"text": "{source}, {n} kanaler", "from": "{source}, {n} channels"},
  "home.tv.tunerTitle": {"text": "Den här TV:ns egna kanaler", "from": "This TV’s own channels"},
  "home.tv.tunerDesc": {"text": "Lägger satellit-, antenn- eller kabelkanalerna som är inställda på den här TV:n i guiden bredvid dina andra kanaler. OK öppnar en kanal i LG:s Live-TV.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
- "home.tvm.secTuner": {"text": "Kanalerna som är inställda på den här TV:n, med dess egna nummer", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Kanalerna som är inställda på den här TV:n, med dess egna nummer", "from": "The channels tuned on this TV, with its own numbers"},
+ "srv.ha.cat.pictureSettings": {"text":"Bildinställningar","from":"Picture settings"},
+ "srv.ha.cat.pictureSettings.desc": {"text":"Avancerade bildkontroller: ljusstyrka, färg, skärpa, rörelse, vitbalans och färghantering. Av som standard.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+ "srv.ha.cat.soundSettings": {"text":"Ljudinställningar","from":"Sound settings"},
+ "srv.ha.cat.soundSettings.desc": {"text":"Avancerade ljudkontroller: installationstyp, ljudprioritet, AV-synk och alternativ för ljuddelning. Av som standard.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+ "srv.ha.cat.inputSettings": {"text":"Ingångsinställningar","from":"Input settings"},
+ "srv.ha.cat.inputSettings.desc": {"text":"Ljudformat för varje HDMI-ingång och HDMI Deep Colour för ingången på skärmen. Av som standard.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+ "srv.ha.cat.otherSettings": {"text":"Övriga inställningar","from":"Other settings"},
+ "srv.ha.cat.otherSettings.desc": {"text":"Magic Remote-pekarens hastighet och storlek samt TV:ns uppladdning av felsöknings- och fel-loggar. Av som standard.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }
