@@ -3338,7 +3338,16 @@
       tvLineup.channels.forEach(function (c, i) {
         if (c.id === it.id || !!c.radio !== !!it.radio) return;
         var theirs = words(c.name), score = 0;
-        mine.forEach(function (w) { if (theirs.indexOf(w) !== -1) score += 1 + w.length; });
+        // A word shortened counts for the part it has: "Scot" for "Scotland".
+        mine.forEach(function (w) {
+          var best = 0;
+          theirs.forEach(function (x) {
+            var short = Math.min(w.length, x.length);
+            if (w === x) best = Math.max(best, 1 + short);
+            else if (short > 2 && w.slice(0, short) === x.slice(0, short)) best = Math.max(best, short);
+          });
+          score += best;
+        });
         if (!score) return;
         if (mine.join('') === theirs.join('')) score += 100;
         out.push({ c: c, i: i, score: score - Math.abs(mine.length - theirs.length) });

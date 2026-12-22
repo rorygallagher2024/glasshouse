@@ -346,7 +346,7 @@ function combineSame(sel, channels, byId, sections) {
     there.forEach(function (c) { if (c.id === s.use) use = c; });
     var entry = {}, k;
     for (k in use) if (use.hasOwnProperty(k)) entry[k] = use[k];
-    ['number', 'sid', 'name', 'provName', 'group'].forEach(function (f) { entry[f] = place[f]; });
+    ['number', 'sid', 'name', 'provName'].forEach(function (f) { entry[f] = place[f]; });
     delete entry.renamed;
     if (place.renamed) entry.renamed = true;
     if (here.some(function (c) { return c.fav; })) entry.fav = true;

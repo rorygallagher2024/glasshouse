@@ -631,7 +631,7 @@ function tvmSourceName(s) { return s.tuner ? iptvTunerName(s.tuner) : s.label ||
 function tvmSourceHtml(c, usable) {
   const labels = c.sources.map(tvmSourceName);
   return `<label class="tvm-source"><span>${esc(t('home.tv.source', 'Source'))}</span>
-    <select ${usable} aria-label="${esc(t('home.tvm.sourceOf', 'Source of {name}', { name: c.name }))}" onchange="tvmEdit({ action: 'source', id: ${tvmArg(c.id)}, use: this.value }, true)">${c.sources.map((s, i) =>
+    <select class="pill-sel" ${usable} aria-label="${esc(t('home.tvm.sourceOf', 'Source of {name}', { name: c.name }))}" onchange="tvmEdit({ action: 'source', id: ${tvmArg(c.id)}, use: this.value }, true)">${c.sources.map((s, i) =>
       `<option value="${esc(s.id)}"${s.id === c.id ? ' selected' : ''}>${esc(labels[i] + (labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i]) ? ': ' + s.name : ''))}</option>`).join('')}</select></label>`;
 }
 
@@ -1173,7 +1173,7 @@ function renderTvmLineup() {
         <span class="tvm-lc-main" ondblclick="tvmStartEdit('name', ${tvmArg(c.id)})">${renaming
           ? `<input class="tvm-input" id="tvm-rename" value="${esc(c.name)}" maxlength="60" aria-label="${esc(t('home.tvm.renameLabel', 'Name on the TV'))}"
               onkeydown="if(event.key==='Enter')tvmRename(${tvmArg(c.id)}, this.value)" onblur="tvmRename(${tvmArg(c.id)}, this.value)">`
-          : tvmNameHtml(c.name, { asWritten: c.renamed, tags: c.tuner && !s.tuner ? [c.group] : [] })}
+          : tvmNameHtml(c.name, { asWritten: c.renamed, tags: c.tuner && !s.tuner && !c.sources ? [c.group] : [] })}
           ${c.renamed && !renaming ? `<span class="tvm-c-meta" translate="no">${esc(t('home.tvm.was', 'Listed as {name}', { name: c.provName }))}</span>` : state ? `<span class="tvm-c-meta">${esc(state)}</span>` : ''}${c.sources && !renaming ? tvmSourceHtml(c, usable) : ''}</span>
         <span class="tvm-row-acts">
           <button type="button" class="tvm-ib" ${usable} aria-label="${esc(t('home.tvm.rename', 'Rename'))}" title="${esc(t('home.tvm.rename', 'Rename'))}"

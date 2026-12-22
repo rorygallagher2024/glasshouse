@@ -458,9 +458,10 @@ function favouritesOf(pl) {
  */
 function listingsFrom(c) {
   if (!c.sources || c.tuner) return null;
+  // Something on now or to come: a guide that has run out lists only what is over.
   function listed(s) {
-    var nn = cache.nownext[s.pl];
-    return !!(nn && nn.ch && nn.ch[s.key] && nn.ch[s.key].length);
+    var nn = cache.nownext[s.pl], list = nn && nn.ch && nn.ch[s.key];
+    return !!(list && nowAndNext(list, nowMs()));
   }
   if (listed(c)) return null;
   var others = c.sources.filter(function (s) { return s.id !== c.id; });
