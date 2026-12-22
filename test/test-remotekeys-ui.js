@@ -111,7 +111,7 @@ var lgs = fs.readFileSync(path.join(__dirname, '../server/assets/ui/lgsettings.j
 vm.runInContext(lgs.slice(lgs.indexOf('function lgsRow('), lgs.indexOf('// Why a setting is greyed out')) +
   lgs.slice(lgs.indexOf('async function loadRemotePointer'), lgs.indexOf('// The Advanced tab\'s HDMI inputs')), context);
 context.lgsControl = function () { return ''; };
-context.api = function (url) { return url; };
+context.token = '';
 var pointerRows = ['pointerSpeed', 'pointerSize', 'pointerShape'].map(function (id) {
   return { id: id, section: 'pointer', type: 'choice', title: id, desc: 'About ' + id };
 });
