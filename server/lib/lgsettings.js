@@ -1385,6 +1385,7 @@ module.exports = {
   init: init,
   collect: collect,
   exportPicture: exportPicture,
+  markAdjusted: markAdjusted,
   set: set,
   resetPicture: resetPicture,
   resetWhiteBalance: resetWhiteBalance,

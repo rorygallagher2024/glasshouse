@@ -40,6 +40,8 @@ var inputBannerModule = null;
 var inputBarModule = null;
 /** @type {typeof import('./lgsettings') | null} */
 var lgSettingsModule = null;
+/** @type {typeof import('./saved-pictures')} */
+var savedPicturesModule = null;
 /** @type {typeof import('./local-connectivity') | null} */
 var localConnectivityModule = null;
 var lunaFn = null;
@@ -95,6 +97,7 @@ function init(ctx) {
   if (ctx.inputBannerModule !== undefined) inputBannerModule = ctx.inputBannerModule;
   if (ctx.inputBarModule !== undefined) inputBarModule = ctx.inputBarModule;
   if (ctx.lgSettingsModule !== undefined) lgSettingsModule = ctx.lgSettingsModule;
+  if (ctx.savedPicturesModule !== undefined) savedPicturesModule = ctx.savedPicturesModule;
   if (ctx.localConnectivityModule !== undefined) localConnectivityModule = ctx.localConnectivityModule;
   if (ctx.lunaFn !== undefined) lunaFn = ctx.lunaFn;
   if (ctx.newsModule !== undefined) newsModule = ctx.newsModule;
@@ -497,9 +500,14 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
   if (pathname === '/api/picture') {
     return lgSettingsModule.collect('picture', function (r) {
       // available false where the TV offers none: both dashboards then leave the tab out.
-      send(res, 200, JSON.stringify({ ok: true, available: r.rows.length > 0, writable: !!config.allowControl, rows: r.rows,
+      var answer = { ok: true, available: r.rows.length > 0, writable: !!config.allowControl, rows: r.rows,
         muteDim: config.muteDim === true,
-        dimension: r.dimensions.picture || null, inputs: telemetryModule.inputNameMap }));
+        dimension: r.dimensions.picture || null, inputs: telemetryModule.inputNameMap };
+      if (!answer.available || !savedPicturesModule) return send(res, 200, JSON.stringify(answer));
+      savedPicturesModule.list(function (saved) {
+        answer.saved = saved;
+        send(res, 200, JSON.stringify(answer));
+      });
     }, 4000);
   }
 

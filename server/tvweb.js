@@ -146,6 +146,7 @@ var notifications = require('./lib/notifications');
 var lunaTransport = require('./lib/luna');
 var say = require('./lib/say');
 var lgSettings = require('./lib/lgsettings');
+var savedPictures = require('./lib/saved-pictures');
 var game = require('./lib/game');
 var piccapTransport = require('./lib/piccap');
 var audioCapabilities = require('./lib/audio');
@@ -740,6 +741,7 @@ var LIVE_STALE = {
 };
 
 lgSettings.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, stateDir: __dirname });
+savedPictures.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, stateDir: __dirname });
 audioCapabilities.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, hdmiReceiverMap: telemetry.hdmiReceiverMap });
 btAudio.init({ luna: luna, clearLunaCache: clearLunaCache });
 game.init({ lunaCached: lunaCached, inputKey: telemetry.inputKey });
@@ -1199,6 +1201,7 @@ controls.init({
   screensavers: screensavers,
   apps: appsModule,
   lgSettings: lgSettings,
+  savedPictures: savedPictures,
   updater: updater,
   updateAsk: updateAsk,
   inputBanner: inputBanner,
@@ -1605,6 +1608,7 @@ routes.init({
   privacy: privacy,
   localConnectivity: localConnectivity,
   lgSettings: lgSettings,
+  savedPictures: savedPictures,
   game: game,
   apps: appsModule,
   pushedApps: pushedApps,

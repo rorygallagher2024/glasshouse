@@ -1164,6 +1164,21 @@ Both TVs list `getSystemSettingFactoryValue`, `resetSystemSettings`,
 `resetSystemSettingDesc` and `resetAll` among the strings of
 `/usr/sbin/SettingsService`.
 
+### Writing many picture settings at once (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+One `setSystemSettings` for the `picture` category takes sliders, choices,
+white balance point lists and colour management together, for the mode on
+screen, and a second one put every key back as it was. Writing back the three
+keys that differed took 28 ms on the C2 and 56 ms on the B8. After
+`pictureMode` is written, `getSystemSettings` reports the new mode in its
+`dimension` within 136 ms on the C2 and 41 ms on the B8.
+
+A key neither TV knows is named in `errorKey` with `returnValue: false`, and
+the others are written (`completed` lists them). A value the B8 does not offer
+(`whiteBalanceMethod: '10'`) refuses the whole write: `errorKey` names it,
+`errorText` is `There is No matched extended item: whiteBalanceMethod`, and no
+key changes.
+
 ### Multipoint white balance (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
 `whiteBalanceMethod` picks what LG's White Balance menu edits. The C2
