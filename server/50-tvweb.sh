@@ -369,6 +369,46 @@ home_open_at_boot() {
 }
 home_on=0
 grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/home.json 2>/dev/null && home_on=1
+
+# Detach fully so upstart/webosbrew startup is never held up by this.
+# Prefer tvwebctl: it starts the watchdog alongside the server. The direct
+# line stays as a fallback for installs that predate that script.
+start_server() {
+(
+  # A short buffer so the server does not contend with the busiest part of boot,
+  # then start: the sooner it is up, the sooner Home Assistant has the TV's state
+  # after a power-on (and the sooner the launcher, if it is the home, can load).
+  # The server retries MQTT, so it is fine to start before the network settles.
+  # Not while Glasshouse Home is on: its page shows the Glasshouse mark until
+  # the server answers, about 12 s after the open with the buffer (a G5,
+  # webOS 10.3.1), and on webOS 4 the Home key opens it before this hook runs
+  # (25 s and 41 s into a B8's boot).
+  [ "$home_on" -eq 1 ] || sleep 5
+  /usr/bin/pkill -9 -f tvweb.js 2>/dev/null && sleep 1
+  if [ -f /var/lib/tvweb/services_stopped ]; then
+    while read -r job; do
+      [ -n "$job" ] && /sbin/initctl stop "$job" >/dev/null 2>&1
+    done < /var/lib/tvweb/services_stopped
+  fi
+
+  if [ -x /var/lib/tvweb/tvwebctl ]; then
+    /var/lib/tvweb/tvwebctl start
+  else
+    setsid /usr/bin/node /var/lib/tvweb/tvweb.js \
+      > /var/lib/tvweb/tvweb.log 2>&1 &
+  fi
+) &
+}
+# With Glasshouse Home on, the server starts now rather than after what follows,
+# which took 4 to 9 s on a C2 (webOS 9.2.2): Home's page waits for it. While this
+# file is there, the server leaves Home, the screen saver and the hidden tiles
+# to this script (lib/boothook.js).
+hook_busy=/tmp/glasshouse-boot-hook
+if [ "$home_on" -eq 1 ]; then
+  : > "$hook_busy"
+  start_server
+fi
+
 # On webOS 11, with LG's Home hidden while the TV starts, sam has started
 # Glasshouse Home's app from LG's system-app folder in its place
 # (lib/home-takeover.js): nothing to mount, and sam would refuse the reread.
@@ -582,32 +622,7 @@ elif [ "$tile_hiding_allowed" -eq 1 ] && [ ! -f /var/lib/tvweb/.from-homebrew-ch
   fi
 fi
 
-# Detach fully so upstart/webosbrew startup is never held up by this.
-# Prefer tvwebctl: it starts the watchdog alongside the server. The direct
-# line stays as a fallback for installs that predate that script.
-(
-  # A short buffer so the server does not contend with the busiest part of boot,
-  # then start: the sooner it is up, the sooner Home Assistant has the TV's state
-  # after a power-on (and the sooner the launcher, if it is the home, can load).
-  # The server retries MQTT, so it is fine to start before the network settles.
-  # Not while Glasshouse Home is on: its page shows the Glasshouse mark until
-  # the server answers, about 12 s after the open with the buffer (a G5,
-  # webOS 10.3.1), and on webOS 4 the Home key opens it before this hook runs
-  # (25 s and 41 s into a B8's boot).
-  [ "$home_on" -eq 1 ] || sleep 5
-  /usr/bin/pkill -9 -f tvweb.js 2>/dev/null && sleep 1
-  if [ -f /var/lib/tvweb/services_stopped ]; then
-    while read -r job; do
-      [ -n "$job" ] && /sbin/initctl stop "$job" >/dev/null 2>&1
-    done < /var/lib/tvweb/services_stopped
-  fi
-
-  if [ -x /var/lib/tvweb/tvwebctl ]; then
-    /var/lib/tvweb/tvwebctl start
-  else
-    setsid /usr/bin/node /var/lib/tvweb/tvweb.js \
-      > /var/lib/tvweb/tvweb.log 2>&1 &
-  fi
-) &
+rm -f "$hook_busy"
+[ "$home_on" -eq 1 ] || start_server
 
 exit 0
