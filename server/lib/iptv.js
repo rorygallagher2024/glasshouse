@@ -423,6 +423,9 @@ function tuneHere(body, cb) {
 }
 
 // Whether a tuner channel opens in Glasshouse's own player rather than in LG's Live TV.
+// Whether the TV's own channels are on and open in Glasshouse, as chosen.
+function tunerHere() { return tuner.active() && config.tunerHere === true; }
+
 function tunerPlaysHere(key) {
   var c = getLineup().byId[tuner.ID + ':' + key];
   return config.tunerHere === true && !!c && !c.lg;
@@ -3815,6 +3818,7 @@ module.exports = {
   tuneHere: tuneHere,
   tunerPicture: tuner.picture,
   tunerPlaysHere: tunerPlaysHere,
+  tunerHere: tunerHere,
   freshenTuner: tuner.freshen,
   tunerSchedule: tuner.schedule,
   tunerGuide: tunerGuide,

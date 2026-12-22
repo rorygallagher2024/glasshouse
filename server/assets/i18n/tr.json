@@ -5317,5 +5317,9 @@
  "home.tv.tunerWhereLg": {"text": "LG Canlı TV", "from": "LG’s Live TV"},
  "home.tv.menuLg": {"text": "LG Canlı TV’de aç", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Altyazılar, kırmızı tuş ve LG menüleri için", "from": "For subtitles, the red button and LG’s own menus"},
- "home.tvm.secTuner": {"text": "Bu TV’de ayarlı kanallar, kendi numaralarıyla", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Bu TV’de ayarlı kanallar, kendi numaralarıyla", "from": "The channels tuned on this TV, with its own numbers"},
+  "apps.inputApps": {"text": "LG'nin giriş uygulamalarını kullanılmadığında kapat", "from": "Close LG's input apps when not in use"},
+  "apps.inputApps.desc": {"text": "Canlı TV ve her HDMI girişi açıldıktan sonra yüklü kalır. Bu seçenek her birini 5 dakika ekranda olmadığında kapatır ve bellek boşaltır. Bir sonraki geçiş yaklaşık yarım saniye daha uzun sürer. Canlı TV yalnızca TV kanalları Glasshouse'ta açılırken kapatılır.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
+  "apps.inputApps.untried": {"text": "webOS {version} üzerinde çalıştığı henüz bildirilmedi. Bir giriş açılmazsa bunu kapatın ve televizyonu yeniden başlatın.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
+  "tv.apps.head.inputApps": {"text": "Canlı TV ve HDMI", "from": "Live TV and HDMI"}
 }

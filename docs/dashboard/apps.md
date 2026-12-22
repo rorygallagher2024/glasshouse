@@ -70,6 +70,14 @@ LG keeps some apps loaded so they open faster, including ones that are never use
 
 Switching an app off frees its memory once the app is next closed or the TV restarts, and it then takes a few seconds longer to open. **Search**, LG's search and voice app, is listed too: LG loads it once at each start, and with it off Search opens about a second slower (on a C2, 1.35 s rather than 0.28 s), which matters little if the remote's microphone button is set to something else. Switching it back on returns it to LG's setting. Home, Live TV, the HDMI inputs and the other parts the TV relies on are not listed, and the section only appears on TVs that keep such a list. On webOS 11.2 the TV keeps none in its settings; the list comes from the preload manager itself, which is told about switched-off apps at each start and switch-on.
 
+### Close LG's input apps when not in use
+
+Live TV and each HDMI input are apps of LG's, and each stays loaded once it has been opened. With this on, each is closed after 5 minutes off screen, which frees its memory. On a B8 (webOS 4.4.3), Live TV and the four HDMI inputs together held about 275 MB of its 2 GB.
+
+An input that has been closed opens as usual, about half a second slower. The one in front is never closed, nor one on screen beside another app. Live TV is closed only while **Open TV channels in** is set to Glasshouse on the [TV & Radio tab](iptv.md), and not while LG is recording.
+
+It is off until switched on.
+
 ### Turn off background services
 
 ![Turn off background services, each with what it does, its memory or effect, and a Disabled button](../screenshots/apps-services.png)

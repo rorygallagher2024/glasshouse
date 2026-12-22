@@ -80,6 +80,7 @@ var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
 var updateAsk = require('./lib/updateask');
 var inputBanner = require('./lib/inputbanner');
+var inputApps = require('./lib/inputapps');
 var compat = require('./lib/compat');
 
 /*
@@ -1125,6 +1126,7 @@ var liveState = stateModule.init({
     if (ev.group === 'application' && ev.key === 'app_id') {
       game.appChanged(ev.value);
       inputBanner.onAppChanged(ev.value, ev.snapshot);
+      inputApps.onAppChanged(ev.value);
       remoteKeys.foregroundChanged(ev.value);
     }
     if (ev.group === 'power' && ev.key === 'state') {
@@ -1248,6 +1250,7 @@ controls.init({
   updater: updater,
   updateAsk: updateAsk,
   inputBanner: inputBanner,
+  inputApps: inputApps,
   devtools: devtools,
   ntp: ntpClient,
   history: history,
@@ -1535,6 +1538,16 @@ updateAsk.init({
 // LG's input banner closed for the remote to reach an HDMI device at once (Inputs tab).
 inputBanner.init({ config: CONFIG, luna: luna, writeSettings: routes.writeSettings });
 inputBanner.apply();
+// LG's HDMI and Live TV apps closed once off screen a while, where switched on (Apps tab).
+inputApps.init({
+  config: CONFIG,
+  luna: luna,
+  writeSettings: routes.writeSettings,
+  tvInfo: compatTv,
+  tvOn: function () { return (liveState.state.snapshot().power || {}).systemOn !== false; },
+  channelsHere: function () { return !!iptv && iptv.tunerHere(); }
+});
+inputApps.start();
 
 // Bare in the user agent: a catalog has no use for the commit.
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
@@ -1613,6 +1626,7 @@ routes.init({
   settingsBar: settingsBar,
   recommended: recommended,
   inputBanner: inputBanner,
+  inputApps: inputApps,
   ask: askQuestion,
   haCamera: haCamera,
   audio: audioCapabilities,
@@ -2289,7 +2303,10 @@ if (!CLI_MODE) {
   liveState.state.onChange(function (ev) {
     if (ev.group !== 'power') return;
     if (ev.key === 'state') saverChanged();
-    if (ev.key === 'systemOn' && ev.value === true) pokeBars();
+    if (ev.key === 'systemOn' && ev.value === true) {
+      pokeBars();
+      inputApps.start();
+    }
   });
 
   telemetry.detectDeviceInfo(function() {

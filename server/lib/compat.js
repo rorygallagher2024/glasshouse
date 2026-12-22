@@ -52,6 +52,12 @@ var FEATURES = {
   palmbus: {
     title: 'Faster communication with the TV (palmbus)',
     tried: [2, 4, 5, 6, 7, 9, 10]
+  },
+  // LG's HDMI and Live TV apps closed while not on screen (lib/inputapps.js).
+  // An input that could not open again would need a restart.
+  inputApps: {
+    title: 'Closing LG\'s input apps when not in use',
+    tried: [4, 9]
   }
 };
 

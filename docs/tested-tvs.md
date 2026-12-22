@@ -212,6 +212,7 @@ Glasshouse Home and the launchers in its place, and the overlay bars the remote 
 | Glasshouse Home, Minimal and custom launchers | 2, 3, 4, 5, 6, 7, 9, 10, 11 | 1 and earlier, 8, 12 and later | None |
 | Glasshouse Bar and the input bar | 4, 5, 6, 7, 9, 10 | 8 | 3 and earlier, 11 and later |
 | Faster communication with the TV (palmbus) | 2, 4, 5, 6, 7, 9, 10 | 1 and earlier, 3, 8, 11 and later | None |
+| Closing LG's input apps when not in use | 4, 9 | 3 and earlier, 5, 6, 7, 8, 10 and later | None |
 
 [Faster communication with the TV](experimental.md#faster-communication-with-the-tv-palmbus) is on by default where reported working. Elsewhere the Server tab offers it as a switch, off until switched on, with the same links to report how it went.
 

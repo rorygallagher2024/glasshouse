@@ -32,6 +32,8 @@ var postGuard = null;
 /** @type {typeof import('./preload') | null} */
 var preloadModule = null;
 var preloadWithIcons = null;
+/** @type {typeof import('./inputapps') | null} */
+var inputAppsModule = null;
 /** @type {typeof import('./privacy') | null} */
 var privacyModule = null;
 /** @type {typeof import('./pushedapps') | null} */
@@ -71,6 +73,7 @@ function init(ctx) {
   if (ctx.homeScreenModule !== undefined) homeScreenModule = ctx.homeScreenModule;
   if (ctx.postGuard !== undefined) postGuard = ctx.postGuard;
   if (ctx.preloadModule !== undefined) preloadModule = ctx.preloadModule;
+  if (ctx.inputAppsModule !== undefined) inputAppsModule = ctx.inputAppsModule;
   if (ctx.preloadWithIcons !== undefined) preloadWithIcons = ctx.preloadWithIcons;
   if (ctx.privacyModule !== undefined) privacyModule = ctx.privacyModule;
   if (ctx.pushedAppsModule !== undefined) pushedAppsModule = ctx.pushedAppsModule;
@@ -95,6 +98,7 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
       if (!d.tileHidingAvailable) { d.systemTiles = []; d.tileHidingEnabled = false; d.hiddenCount = 0; }
       d.tileHidingHeld = false;
       d.tileHidingOverridden = false;
+      d.inputApps = inputAppsModule ? inputAppsModule.summary() : null;
       d.pushedApps = pushedAppsModule ? pushedAppsModule.status() : null;
       if (d.pushedApps && privacyModule) d.pushedApps.adblockFull = privacyModule.adBlockMode() === 'full';
       servicesModule.getServices(function (sRes) {

@@ -5205,5 +5205,9 @@
  "home.tv.tunerWhereLg": {"text": "Truyền hình trực tiếp của LG", "from": "LG’s Live TV"},
  "home.tv.menuLg": {"text": "Mở trong Truyền hình trực tiếp của LG", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Để có phụ đề, nút đỏ và các menu của LG", "from": "For subtitles, the red button and LG’s own menus"},
- "home.tvm.secTuner": {"text": "Các kênh đã dò trên TV này, với số kênh của TV", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Các kênh đã dò trên TV này, với số kênh của TV", "from": "The channels tuned on this TV, with its own numbers"},
+  "apps.inputApps": {"text": "Đóng các ứng dụng đầu vào của LG khi không dùng", "from": "Close LG's input apps when not in use"},
+  "apps.inputApps.desc": {"text": "Truyền hình trực tiếp và từng đầu vào HDMI vẫn được nạp sau khi mở. Tùy chọn này đóng từng mục sau 5 phút không hiển thị trên màn hình để giải phóng bộ nhớ. Lần chuyển tiếp theo sang mục đó mất thêm khoảng nửa giây. Truyền hình trực tiếp chỉ được đóng khi các kênh TV mở trong Glasshouse.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
+  "apps.inputApps.untried": {"text": "Chưa có báo cáo hoạt động trên webOS {version}. Nếu một đầu vào không mở được, hãy tắt tùy chọn này và khởi động lại TV.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
+  "tv.apps.head.inputApps": {"text": "Truyền hình trực tiếp và HDMI", "from": "Live TV and HDMI"}
 }

@@ -21307,5 +21307,21 @@
  "home.tv.tunerWhereLg": {"text": "LG TV uživo", "from": "LG’s Live TV"},
  "home.tv.menuLg": {"text": "Otvori u LG TV uživo", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Za titlove, crveno dugme i LG menije", "from": "For subtitles, the red button and LG’s own menus"},
- "home.tvm.secTuner": {"text": "Kanali podešeni na ovom televizoru, sa njegovim brojevima", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Kanali podešeni na ovom televizoru, sa njegovim brojevima", "from": "The channels tuned on this TV, with its own numbers"},
+  "apps.inputApps": {
+    "text": "Zatvaraj LG aplikacije ulaza kada se ne koriste",
+    "from": "Close LG's input apps when not in use"
+  },
+  "apps.inputApps.desc": {
+    "text": "TV uživo i svaki HDMI ulaz ostaju učitani nakon što se otvore. Ova opcija zatvara svaki od njih posle 5 minuta van ekrana, čime se oslobađa memorija. Sledeće prebacivanje na njega traje oko pola sekunde duže. TV uživo se zatvara samo dok se TV kanali otvaraju u Glasshouse-u.",
+    "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."
+  },
+  "apps.inputApps.untried": {
+    "text": "Još nije prijavljeno da radi na webOS {version}. Ako se neki ulaz ne otvori, isključite ovo i ponovo pokrenite televizor.",
+    "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."
+  },
+  "tv.apps.head.inputApps": {
+    "text": "TV uživo i HDMI",
+    "from": "Live TV and HDMI"
+  }
 }

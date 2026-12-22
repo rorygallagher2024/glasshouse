@@ -5211,5 +5211,9 @@
  "home.tv.tunerWhereLg": {"text": "TV em direto da LG", "from": "LG’s Live TV"},
  "home.tv.menuLg": {"text": "Abrir na TV em direto da LG", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Para legendas, o botão vermelho e os menus da LG", "from": "For subtitles, the red button and LG’s own menus"},
- "home.tvm.secTuner": {"text": "Os canais sintonizados nesta TV, com os números dela", "from": "The channels tuned on this TV, with its own numbers"}
+ "home.tvm.secTuner": {"text": "Os canais sintonizados nesta TV, com os números dela", "from": "The channels tuned on this TV, with its own numbers"},
+  "apps.inputApps": {"text": "Fechar as apps de entrada da LG quando não estão a ser usadas", "from": "Close LG's input apps when not in use"},
+  "apps.inputApps.desc": {"text": "A TV em direto e cada entrada HDMI ficam carregadas depois de abertas. Esta opção fecha cada uma após 5 minutos fora do ecrã, o que liberta memória. A mudança seguinte para ela demora cerca de meio segundo a mais. A TV em direto só é fechada enquanto os canais de TV abrirem no Glasshouse.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
+  "apps.inputApps.untried": {"text": "Ainda não foi confirmado que funciona no webOS {version}. Se uma entrada não abrir, desligue esta opção e reinicie o televisor.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
+  "tv.apps.head.inputApps": {"text": "TV em direto e HDMI", "from": "Live TV and HDMI"}
 }
