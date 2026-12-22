@@ -993,7 +993,7 @@
         <div class="prot-title" id="appearance-colour-title" data-t="appearance.colour">Colour</div>
         <div class="prot-desc" data-t="appearance.colourDesc">Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View.</div>
       </div>
-      <div class="prot-status"><select class="pill-sel" id="appearance-colour" aria-labelledby="appearance-colour-title" onchange="saveAppearance({ surfaceTone: this.value })">
+      <div class="prot-status"><select class="pill-sel" id="appearance-colour" disabled aria-labelledby="appearance-colour-title" onchange="saveAppearance({ surfaceTone: this.value })">
         <option value="graphite" data-t="home.surface.graphite">Graphite</option>
         <option value="blue-grey" data-t="home.surface.blueGrey">Blue-grey</option>
       </select></div>
@@ -1003,7 +1003,7 @@
         <div class="prot-title" id="appearance-transparent-title" data-t="appearance.transparency">Transparency</div>
         <div class="prot-desc" data-t="appearance.transparencyDesc">Lets the picture show through. What is highlighted stays solid.</div>
       </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="appearance-transparent" aria-labelledby="appearance-transparent-title appearance-transparent" onclick="toggleAppearanceTransparent()">&mdash;</button></div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-transparent" disabled aria-labelledby="appearance-transparent-title appearance-transparent" onclick="toggleAppearanceTransparent()">&mdash;</button></div>
     </div>
   </div>
 </section>
