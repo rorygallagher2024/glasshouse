@@ -335,7 +335,7 @@ TV's own channels on the B8 and a mixed list on the C2.
 | B8: programmes shown | not measured | 1.7 s |
 | B8: memory while open | 69 MB | 23 MB |
 | C2 (webOS 9.2.2): processor time to open | 2.4 to 4.2 s | 2.9 to 3.5 s |
-| C2: programmes shown | 0.4 to 0.5 s | 1.1 to 1.3 s |
+| C2: programmes shown | 0.4 to 0.5 s | 1.1 to 1.2 s |
 | C2: memory while open | 68 MB | 23 MB |
 
 - LG's opens sooner on the C2. The TV keeps a started copy of it to restore,

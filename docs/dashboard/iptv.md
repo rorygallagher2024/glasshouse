@@ -41,7 +41,7 @@ With no source yet, the **IPTV** tab says what IPTV adds to the TV and offers th
 
 ## The TV's own channels
 
-The satellite, aerial or cable channels tuned on the TV are in the same guide as your playlists, with their logos and what is on. No playlist is needed. **OK** on one opens it in LG's Live TV, and the guide opens on that channel the next time.
+The satellite, aerial or cable channels tuned on the TV are in the same guide as your playlists, with what is on and, where the TV has them, their logos. No playlist is needed. **OK** on one opens it in LG's Live TV, and the guide opens on that channel the next time.
 
 ![The guide with satellite channels and internet channels in one list, each saying which it is](../screenshots/iptv-tv-channels.jpg)
 

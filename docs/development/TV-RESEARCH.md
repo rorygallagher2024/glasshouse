@@ -1931,6 +1931,7 @@ channels) and an OLED42C24LA (webOS 9.2.2, five terrestrial ones):
   service is initializing`). It came back by itself.
 - `tv/getChannelList` gives each channel's logo as a file in `imgUrl`:
   `/mnt/lg/cmn_data/channel_logo/` on webOS 4, `/tmp/gibbips/logo/` on webOS 9.
+  On the C2 that folder was empty, so none of the five files named was there.
 - LG's guide is `com.webos.app.livemenu` on both; `com.webos.app.tvguide` does
   not exist on the B8.
 - A web page can play a tuner channel: `<source type="service/webos-broadcast"
