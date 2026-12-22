@@ -2457,20 +2457,21 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
    the remote, and a list where three would not fit. */
 .rk-pad-desc{margin:0 0 12px;max-width:72ch}
 .rk-grid.rk-pad{grid-template-columns:repeat(3,minmax(0,1fr))}
-.rk-num{display:flex;align-items:stretch;gap:8px;min-width:0;padding:8px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02)}
+.rk-num{display:flex;align-items:stretch;gap:6px;min-width:0;padding:8px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02)}
 .rk-num[data-num="0"]{grid-column:2}
-.rk-digit{flex:0 0 28px;display:grid;place-items:center;font:300 24px/1 'Outfit','Onest',sans-serif;color:var(--w100);font-variant-numeric:tabular-nums}
-.rk-key.rk-half{flex:1 1 0;min-width:0;min-height:56px;padding:7px 10px;gap:4px;border-color:transparent;border-radius:var(--r-sm);background:rgba(var(--fg),.04)}
+.rk-digit{flex:0 0 24px;display:grid;place-items:center;font:300 24px/1 'Outfit','Onest',sans-serif;color:var(--w100);font-variant-numeric:tabular-nums}
+.rk-key.rk-half{flex:1 1 0;min-width:0;min-height:56px;padding:7px 8px;gap:4px;border-color:transparent;border-radius:var(--r-sm);background:rgba(var(--fg),.04)}
 .rk-key.rk-half:hover:not(:disabled){border-color:var(--w40)}
 .rk-key.rk-half.rk-changed{border-color:var(--w60)}
 .rk-key.rk-half.rk-open{border-color:var(--w100)}
 .rk-half .rk-name{font-size:14px;letter-spacing:0;text-transform:none}
+.rk-half .rk-does{gap:6px;font-size:14px;overflow-wrap:anywhere}
 .rk-half .rk-ico{width:20px;height:20px}
 .rk-half .rk-ico-svg{padding:3px}
 .rk-key.rk-half:disabled{opacity:1}
 .rk-key.rk-fixed{background:transparent}
 .rk-key.rk-fixed:hover{border-color:transparent}
-@media (max-width:1160px){
+@media (max-width:1240px){
   .rk-grid.rk-pad{grid-template-columns:minmax(0,1fr);gap:8px}
   .rk-num[data-num="0"]{grid-column:auto}
 }
