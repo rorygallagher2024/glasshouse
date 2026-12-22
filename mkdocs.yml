@@ -48,6 +48,7 @@ nav:
       - dashboard/index.md
       - Control: dashboard/control.md
       - Metrics: dashboard/metrics.md
+      - Appearance: dashboard/appearance.md
       - Home: dashboard/home.md
       - Launchers: dashboard/launchers.md
       - IPTV: dashboard/iptv.md

@@ -77,6 +77,7 @@
     <button type="button" role="tab" data-tab="control"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="8" r="1.6"/><path d="M10.5 13h3M10.5 16h3"/></svg><span data-t="tab.control">Control</span></button>
     <button type="button" role="tab" data-tab="metrics"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span data-t="tab.metrics">Metrics</span></button>
     <div class="nav-grp" role="presentation" data-t="nav.grp.customise">Customise</div>
+    <button type="button" role="tab" data-tab="appearance" id="tab-btn-appearance" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 8h7.4M12 12h8.5M12 16h7.4"/></svg><span data-t="tab.appearance">Appearance</span></button>
     <button type="button" role="tab" data-tab="home" id="tab-btn-home" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 9.5V19h11V9.5"/><path d="M10.5 19v-5h3v5"/></svg><span data-t="tab.home">Home</span></button>
     <button type="button" role="tab" data-tab="iptv" id="tab-btn-iptv" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3M10 9.5l5 2.5-5 2.5z"/></svg><span data-t="tab.iptv">IPTV &amp; Radio</span></button>
     <button type="button" role="tab" data-tab="inputs"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h10M9.5 8.5 13 12l-3.5 3.5"/><path d="M13 5h6.5v14H13"/></svg><span data-t="tab.inputs">Inputs</span></button>
@@ -969,6 +970,40 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="btn_piccap" onclick="togglePiccap()">&mdash;</button></div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="priv panel" id="appearancepane" role="tabpanel" hidden>
+  <div class="lbl" data-t="tab.appearance">Appearance</div>
+  <div class="pv-sub" data-t="appearance.desc">How Glasshouse Bar, the Input bar, the Home Assistant bar, the app switcher and Glasshouse Settings look over the picture.</div>
+  <div class="ap-preview" id="appearance-preview" aria-hidden="true">
+    <figure>
+      <span class="hm-screen"><span class="hm-bar-scene"></span><span class="ap-bar"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span></span>
+      <figcaption data-t="appearance.bars">The bars</figcaption>
+    </figure>
+    <figure>
+      <span class="hm-screen"><span class="hm-bar-scene"></span><span class="ap-panel"><i class="on"></i><i></i><i></i><i></i><i></i></span></span>
+      <figcaption data-t="adv.settingsBar.title">Glasshouse Settings</figcaption>
+    </figure>
+  </div>
+  <div class="prot-table">
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-colour-title" data-t="appearance.colour">Colour</div>
+        <div class="prot-desc" data-t="appearance.colourDesc">Glasshouse Home uses it too, for the Home Assistant row and the tiles in Alternative View.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="appearance-colour" disabled aria-labelledby="appearance-colour-title" onchange="saveAppearance({ surfaceTone: this.value })">
+        <option value="graphite" data-t="home.surface.graphite">Graphite</option>
+        <option value="blue-grey" data-t="home.surface.blueGrey">Blue-grey</option>
+      </select></div>
+    </div>
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" id="appearance-transparent-title" data-t="appearance.transparency">Transparency</div>
+        <div class="prot-desc" data-t="appearance.transparencyDesc">Lets the picture show through. What is highlighted stays solid.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="appearance-transparent" disabled aria-labelledby="appearance-transparent-title appearance-transparent" onclick="toggleAppearanceTransparent()">&mdash;</button></div>
     </div>
   </div>
 </section>
@@ -2076,22 +2111,8 @@
   </div>
   <div class="subtabs home-subnav" id="home-subnav" role="tablist" aria-label="Home sections" data-t-aria-label="home.sub.label" hidden>
     <button type="button" class="subtab on" role="tab" aria-selected="true" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
-    <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
+    <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Colours &amp; wallpaper</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
-  </div>
-  <div class="home-custom home-gh-row home-bar-row" data-home-sub="appearance">
-    <label for="home-surface" data-t="home.surface">Home tiles and bars</label>
-    <select class="pill-sel" id="home-surface" onchange="homeSaveLayout({surfaceTone:this.value})">
-      <option value="graphite" data-t="home.surface.graphite">Graphite</option>
-      <option value="blue-grey" data-t="home.surface.blueGrey">Blue-grey</option>
-    </select>
-  </div>
-  <div class="prot-row home-gh-row home-bar-row" id="home-transparent-row" data-home-sub="appearance">
-    <div class="prot-main">
-      <div class="prot-title" id="home-transparent-title" data-t="home.transparentBars">Transparent bars</div>
-      <div class="prot-desc" id="home-transparent-desc" data-t="home.transparentBarsDesc">Let the picture show through Glasshouse Bar, the Input bar, the Home Assistant bar and Glasshouse Settings.</div>
-    </div>
-    <div class="prot-status"><button type="button" class="pill idle" id="home-transparent-bars" aria-labelledby="home-transparent-title home-transparent-bars" aria-describedby="home-transparent-desc" onclick="homeOptIn('inputBarTransparent')">&mdash;</button></div>
   </div>
   <div class="home-group" id="home-g-bar" data-home-sub="appearance">
   <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
@@ -2712,7 +2733,7 @@
     <label><input type="color" id="home-col-text" onchange="homeCustomColours()"> <span data-t="home.colours.text">Text</span></label>
     <label><input type="color" id="home-col-accent" onchange="homeCustomColours()"> <span data-t="home.colours.accent">Accent</span></label>
     <label><input type="color" id="home-col-highlight" onchange="homeCustomHighlight()"> <span data-t="home.colours.highlight">Tile highlight</span></label>
-    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null, surfaceTone: 'graphite' })" data-t="home.colours.reset">Use the default colours</button>
+    <button type="button" class="pill idle" id="home-col-reset" onclick="homeSaveLayout({ colours: homeDefaultLook(), tileHighlight: null })" data-t="home.colours.reset">Use the default colours</button>
   </div>
 
   <div class="pv-g" data-home-sub="appearance" data-t="home.bg.title">Background</div>
@@ -4059,6 +4080,7 @@
 <script src="/assets/ui/inputs.js"></script>
 <script src="/assets/ui/ha-picker.js"></script>
 <script src="/assets/ui/home.js"></script>
+<script src="/assets/ui/appearance.js"></script>
 <script src="/assets/ui/iptv.js"></script>
 <script src="/assets/ui/tvchannels.js"></script>
 <script src="/assets/ui/audio.js"></script>

@@ -1,0 +1,16 @@
+# Appearance
+
+The **Appearance** tab, `/?tab=appearance`, sets how Glasshouse looks over the picture. Both settings apply to [Glasshouse Bar](launchers.md), the [Input bar](inputs.md), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [app switcher](remote.md) and [Glasshouse Settings](settings-panel.md). The two pictures at the top show each choice as you make it.
+
+![The Appearance tab with pictures of a bar and Glasshouse Settings above the Colour and Transparency settings](../screenshots/appearance.png)
+
+* **Colour:** **Graphite** (the default) or **Blue-grey**. Glasshouse Home uses it too, for the Home Assistant row, app cards without artwork and the tiles in [Alternative View](home.md#layout-options).
+* **Transparency:** Lets the picture show through. Glasshouse Settings keeps a darker background so its text stays readable. Highlighted tiles and app artwork stay solid. It works with either colour and is off by default.
+
+| Default | Transparency on |
+| --- | --- |
+| ![Floating Glasshouse Bar with YouTube selected and a green dot under the current input](../screenshots/home-bar-floating.jpg) | ![Glasshouse Bar with the picture visible through the background](../screenshots/home-bar-transparent.jpg) |
+
+Both are in the [TV app](../apps/tv-app.md) as well, under **Appearance**, and are part of a [backup](server.md).
+
+Text colours, the accent, wallpapers and animations belong to Glasshouse Home, and are on the [Home tab](home.md#home-customisation) under **Colours & wallpaper**.

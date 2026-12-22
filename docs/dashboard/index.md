@@ -42,6 +42,12 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
 <div class="grid cards" markdown>
 
+-   **[Appearance](appearance.md)**
+
+    ---
+
+    The colour and transparency of the bars and Glasshouse Settings.
+
 -   **[Home](home.md)**
 
     ---

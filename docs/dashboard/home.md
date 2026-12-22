@@ -135,9 +135,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    **Home tiles and bars** switches between **Graphite** (the default) and **Blue-grey**. It colours the tiles in Alternative View, app cards without artwork, the Home Assistant row, all three bars and Glasshouse Settings. Find it under **Appearance & wallpaper**, or above the bar settings when Glasshouse Bar is the launcher. **Use the default colours** also restores Graphite.
-
-    **Transparent bars** lets the picture show through Glasshouse Bar, the Input bar, the Home Assistant bar and Glasshouse Settings. Settings has a darker background to keep text readable. Focused tiles and app artwork stay solid. The switch works with either colour and is also available under **Inputs**. It starts off unless **Transparent tiles** was already on for the Input bar.
+    The colour of the tiles in Alternative View and the Home Assistant row, **Graphite** or **Blue-grey**, is on the [Appearance tab](appearance.md), as the bars and Glasshouse Settings share it.
 
     ![Graphite in Alternative View with app labels, inputs and channels](../screenshots/home-graphite.jpg)
 
@@ -338,7 +336,7 @@ rows are labelled **Hidden**.
 
 ## Home customisation
 
-The Home tab's **Home customisation** section holds what applies to whichever Home is the TV's, grouped under headings. While Glasshouse Home is active, **Starting layouts** at the top offers four one-click presets, and a bar underneath switches between **Rows & tiles**, **Appearance & wallpaper**, **Behavior & startup** and **IPTV**:
+The Home tab's **Home customisation** section holds what applies to whichever Home is the TV's, grouped under headings. While Glasshouse Home is active, **Starting layouts** at the top offers four one-click presets, and a bar underneath switches between **Rows & tiles**, **Colours & wallpaper**, **Behavior & startup** and **IPTV**:
 
 ### Starting layouts
 
@@ -415,7 +413,7 @@ With **Apps as cards** on, each card can show a wide logo of your own. Glasshous
 
 Each app takes the file named for its title, as renamed on the dashboard or its own: spaces and punctuation become underscores, `&` becomes `and` and `+` becomes `plus`, so "YouTube Music" takes `youtube_music.png` and "Disney+" takes `disney_plus.png`. Failing that, it takes one named for a part of its app id that is also a word of its title ("MBC Shahid", `net.mbc.shahid-lgapp`, takes `shahid.png`), then for the title's first word of four letters or more ("Spotify - Music and Podcasts" takes `spotify.png`). In an app's card icon dialog, **Or use an icon already on the TV** picks any of the files by name instead, and **Match by name** goes back to matching by title.
 
-### Appearance & wallpaper
+### Colours & wallpaper
 
 Colours and the [background](#background) are set here too.
 

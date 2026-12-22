@@ -9,6 +9,7 @@ const TABS = {
   control:     'tab-control',
   metrics:     'tab-metrics',
   apps:        'appspane',
+  appearance:  'appearancepane',
   home:        'homepane',
   iptv:        'iptvpane',
   inputs:      'inputspane',
@@ -29,7 +30,7 @@ const TABS = {
 // Each tab's page on the docs site, for Help.
 const DOCS = 'https://rorygallagher2024.github.io/glasshouse/';
 const TAB_DOCS = {
-  control: 'dashboard/control/', metrics: 'dashboard/metrics/', apps: 'dashboard/apps/', home: 'dashboard/home/',
+  control: 'dashboard/control/', metrics: 'dashboard/metrics/', apps: 'dashboard/apps/', appearance: 'dashboard/appearance/', home: 'dashboard/home/',
   iptv: 'dashboard/iptv/', inputs: 'dashboard/inputs/', settingspanel: 'dashboard/settings-panel/', remote: 'dashboard/remote/',
   ambient: 'dashboard/ambient-light/',
   oledcare: 'dashboard/oled-care/', game: 'dashboard/game/', picture: 'dashboard/picture/', audio: 'dashboard/audio/',
@@ -122,6 +123,7 @@ function showTab(name) {
   if (name === 'server') loadTvApp();
   if (name === 'server') loadSsh();
   if (name === 'oledcare') loadOledCare();
+  if (name === 'appearance') loadAppearance();
   if (name === 'home') loadHome();
   if (name === 'iptv') loadIptvTab();
   if (name === 'control') { loadControlBluetooth(); loadControlChannels(); }
