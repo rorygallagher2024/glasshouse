@@ -1517,6 +1517,7 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 .home-compat-links .link-btn{margin-top:0;font-size:inherit;color:var(--w90);vertical-align:baseline}
 .tab-grp .pv-sec{margin-bottom:10px}
 #inputspane .pv-g{margin:20px 0 10px}
+#settingspane .pv-g{margin:30px 0 12px}
 #inputs-bar-choice-note{margin:12px 0 0}
 .apps-grp-d{margin-bottom:2px}
 /* As on Home: each group a section, its folding parts the rows within it. */
@@ -1706,6 +1707,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .ha-bar-preview{text-decoration:none}
 @media (max-width:560px){.ha-bar-row{grid-template-columns:1fr}}
+.sb-moved:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:14px;margin-bottom:20px}
 .sb-ctl-sub{font-size:14px;margin-bottom:10px}
 .sb-ctl-list{border:1px solid var(--w06);border-radius:var(--r-sm);padding:2px 14px;max-width:640px}
 .sb-ctl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--w06)}

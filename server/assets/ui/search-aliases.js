@@ -6,6 +6,7 @@ window.GLASSHOUSE_SEARCH_ALIASES = {
   home: ['homebrew', 'homebrew channel', 'home screen', 'home dashboard', 'launcher', 'takeover', 'wallpaper', 'wallpapers', 'background', 'recent', 'favourites', 'favorites', 'home auto launch'],
   iptv: ['iptv', 'internet tv', 'm3u', 'xtream', 'epg', 'guide', 'tv guide', 'channels', 'lineup', 'playlist', 'enigma2', 'satellite', 'tuner', 'timeshift', 'pause live', 'recordings', 'reminders', 'pin lock'],
   inputs: ['input', 'hdmi', 'hdmi inputs', 'sources', 'source', 'input bar', 'input switcher', 'no signal', 'no signal screen', 'hide inputs'],
+  settingspanel: ['glasshouse settings', 'settings drawer', 'quick settings', 'settings key', 'settings button', 'side panel', 'overlay'],
   remote: ['remote control', 'remote keys', 'buttons', 'key mapping', 'remap', 'quick access', 'number keys', 'shortcuts', 'streaming buttons', 'magic remote', 'pointer', 'cursor', 'pointer speed', 'pointer size'],
   ambient: ['ambient light', 'ambient lighting', 'ambilight', 'backlighting', 'piccap', 'hyperion', 'hyperhdr', 'hue', 'hue sync'],
   audio: ['sound output', 'speakers', 'soundbar', 'receiver', 'amp', 'amplifier', 'arc', 'earc', 'hdmi arc', 'dts', 'dolby', 'dolby digital', 'dolby atmos', 'atmos', 'truehd', 'pass-through', 'passthrough', 'bitstream', 'pcm', 'audio formats', 'audio capabilities', 'balance', 'av sync', 'lip sync', 'delay', 'bypass', 'adaptive sound', 'acoustic tuning', 'one touch', 'volume step', 'volume increase', 'dtv', 'sound test', 'installation', 'wall mount', 'sound sync', 'power sound'],
