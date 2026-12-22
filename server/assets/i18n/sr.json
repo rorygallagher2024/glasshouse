@@ -1,4 +1,6 @@
 {
+ "home.tv.tsFirstTitle": {"text": "Покрећи Xtream канале као MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
+ "home.tv.tsFirstDesc": {"text": "Где провајдер нуди оба, сваки канал почиње као MPEG-TS уместо HLS. Жуто дугме и даље пребацује канал, а телевизор то памти.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
   "tv.backRow.system": {
     "text": "‹ Sistem",
     "from": "\u2039 System"
