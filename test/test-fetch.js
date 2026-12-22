@@ -84,7 +84,7 @@ function retries(done) {
               var lines = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n') : [];
               assert.strictEqual(lines.length, 2, 'tried once with the TV\'s roots and once with Glasshouse\'s, and wget never');
               assert.strictEqual(lines[0].indexOf('--cacert'), -1);
-              assert.ok(/--cacert \S*ca-roots\.pem/.test(lines[1]), 'the retry names Glasshouse\'s roots: ' + lines[1]);
+              assert.ok(lines[1].indexOf('--cacert ' + path.join(__dirname, '../server/lib/ca-roots.pem') + ' ') !== -1, 'the retry names Glasshouse\'s roots: ' + lines[1]);
               assert.deepEqual(calls(), ['', ''], 'not retried across address families');
               console.log('  ✓ a certificate failure (60) is tried once more with Glasshouse\'s roots, then fails without other clients');
 
