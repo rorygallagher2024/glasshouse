@@ -936,6 +936,8 @@ img.ico{object-fit:contain}
       visibleSince = visibleSince || at;
       var sys = window.webOSSystem || window.PalmSystem;
       try { if (sys && sys.activate) sys.activate(); } catch (e) {}
+      var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame;
+      if (raf && document.body) raf(function () { document.body.style.opacity = '0.999'; raf(function () { document.body.style.opacity = ''; }); });
       pressed();
     } else {
       close();

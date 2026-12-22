@@ -677,9 +677,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clockTimer = setTimeout(scheduleClock, wait > 200 ? wait : 1000);
   }
 
+  function forceFrameSwap() {
+    var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame;
+    if (!raf || !document.body) return;
+    raf(function () {
+      document.body.style.opacity = '0.999';
+      raf(function () { document.body.style.opacity = ''; });
+    });
+  }
+
   function openWindow() {
     closing = false;
     document.body.className = 'on';
+    forceFrameSwap();
     scheduleClock();
     watchRate();
     armIdle();

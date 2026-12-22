@@ -790,6 +790,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (p.preload) return;
     var sys = window.webOSSystem || window.PalmSystem;
     try { if (sys && sys.activate) sys.activate(); } catch (err) {}
+    var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame;
+    if (raf && document.body) raf(function () { document.body.style.opacity = '0.999'; raf(function () { document.body.style.opacity = ''; }); });
     if (p.glasshouse === 'switcher') { idleUntilOpened = false; return showSwitcher(); }
     if (switching) { clearSwitcher(); idleUntilOpened = true; }
     if (p.glasshouse === 'osd') { idleUntilOpened = false; return osdShow(p); }
