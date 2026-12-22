@@ -472,7 +472,7 @@ function setupHomeAssistant() {
    * are not published (see ha.js). The rows decide which entities exist and
    * a select's options, so a change in them means republishing discovery.
    */
-  var LGS_SECTIONS = ['sound', 'devices', 'game', 'promotions', 'picture'];
+  var LGS_SECTIONS = ['sound', 'devices', 'game', 'promotions', 'picture', 'pointer', 'uploads', 'hdmi'];
   var lgsRows = [];
   var lastLgsSig = '';
 

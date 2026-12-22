@@ -547,7 +547,7 @@ function validateSettings(j) {
   var me = (m && m.entities) || {};
   for (var c = 0; c < HA_CATEGORIES.length; c++) {
     var cat = HA_CATEGORIES[c].id;
-    out.mqtt.entities[cat] = typeof me[cat] === 'boolean' ? me[cat] : true;
+    out.mqtt.entities[cat] = typeof me[cat] === 'boolean' ? me[cat] : !HA_CATEGORIES[c].offByDefault;
   }
   out.mqtt.entities.disabled = Array.isArray(me.disabled) ? me.disabled.filter(function (id) {
     return typeof id === 'string' && /^[a-z0-9_.]{1,64}$/.test(id);
@@ -1530,14 +1530,14 @@ function getSettingsPayload() {
       discoveryPrefix: mc.discoveryPrefix || 'homeassistant',
       telemetryIntervalMs: mc.telemetryIntervalMs || 10000,
       universalMediaPlayer: mc.universalMediaPlayer === true,
-      entities: {
-        controls: !mc.entities || mc.entities.controls !== false,
-        oled: !mc.entities || mc.entities.oled !== false,
-        video: !mc.entities || mc.entities.video !== false,
-        system: !mc.entities || mc.entities.system !== false,
-        diagnostics: !mc.entities || mc.entities.diagnostics !== false,
-        disabled: (mc.entities && Array.isArray(mc.entities.disabled)) ? mc.entities.disabled : []
-      },
+      entities: (function () {
+        var ents = {};
+        HA_CATEGORIES.forEach(function (c) {
+          ents[c.id] = mc.entities && typeof mc.entities[c.id] === 'boolean' ? mc.entities[c.id] : !c.offByDefault;
+        });
+        ents.disabled = (mc.entities && Array.isArray(mc.entities.disabled)) ? mc.entities.disabled : [];
+        return ents;
+      })(),
       categories: HA_CATEGORIES,
       entityCatalogue: HA_ENTITIES
     },
