@@ -2506,7 +2506,8 @@ The start page is served with `/assets/home-kit.js?v=<release>` added first in
 its head: the release in the address because the TV's browser keeps scripts a
 day, and a launcher written against a newer kit would meet an older one. The
 kit sends the heartbeat (and on webOS 4 closes the page when switched off or
-two minutes behind another app, as the view does) and defines
+two minutes behind another app, as the view does, unless it was loaded ahead
+and has not been shown yet) and defines
 `window.Glasshouse`. A web address opens in a frame of `assets/home-web.html`,
 which carries the kit, so the site never runs as the Home app.
 

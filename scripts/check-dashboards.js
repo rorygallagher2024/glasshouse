@@ -2731,6 +2731,60 @@ async function visitHomeReturnOnce(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+/*
+ * Where Home is an app of its own (webOS 2 to 6), a view that was opened closes itself two minutes behind another
+ * app. One loaded ahead stays, however long: the server loads it again as soon
+ * as it closes, so Home was loaded every two minutes while a film was on.
+ */
+async function visitHomeLoadedAhead(browser, base, problems) {
+  const layout = { rows: ['app', 'dev', 'ch'], order: { app: [], dev: [], ch: [] },
+    hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true };
+  for (const ahead of [false, true]) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const fail = m => problems.push('Home ' + (ahead ? 'loaded ahead: ' : 'opened, then left: ') + m);
+    page.on('pageerror', e => fail(e.message));
+    await page.clock.install();
+    await page.addInitScript(() => { window.closes = 0; window.close = () => { window.closes++; }; });
+    let beats = 0;
+    await page.route('**/api/home/**', route => {
+      const path = new URL(route.request().url()).pathname;
+      const reply = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+      if (path.endsWith('/beat')) { beats++; return reply({ ok: true, covered: true, enabled: true, build: 'one' }); }
+      if (path.endsWith('/catalogue')) {
+        return reply({ ok: true, rev: 'r1', layoutVersion: '1', layout, apps: [{ id: 'app0', title: 'App 0' }], devices: [], channels: [],
+          supported: { ok: true, webos: '4.4.3', standalone: true }, sources: { channels: 0 }, order: { app: ['app0'], dev: [], ch: [] } });
+      }
+      if (path.endsWith('/now')) return reply({ kind: null });
+      return reply({ ok: true, build: 'one' });
+    });
+    // The next heartbeat, asked for by the page's own timer once the clock moves on.
+    const wait = async ms => {
+      const next = beats + 1;
+      await page.clock.fastForward(ms);
+      for (let i = 0; i < 100 && beats < next; i++) await page.waitForTimeout(20);
+      if (beats < next) fail('the heartbeat stopped');
+      await page.waitForTimeout(100);
+    };
+    const closes = () => page.evaluate(() => window.closes);
+    try {
+      await page.goto(base + '/assets/home.html' + (ahead ? '?preload=1' : ''));
+      await page.waitForSelector('.tile');
+      await wait(6000);
+      await wait(130000);
+      if (!ahead) {
+        if (!await closes()) fail('it did not close after two minutes');
+        continue;
+      }
+      await wait(600000);
+      if (await closes()) fail('it closed itself');
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: {} })));
+      await wait(6000);
+      await wait(130000);
+      if (!await closes()) fail('once opened, it did not close after two minutes');
+    } finally { await page.close(); }
+  }
+}
+
 // Glasshouse Home's fading and its Inputs row without the inputs that have
 // nothing plugged in, each where the layout asks for it.
 async function visitHomeFadeAndInputs(browser, base, problems) {
@@ -7133,7 +7187,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
-      visitHomeFadeAndInputs, visitHomeReturnOnce] },
+      visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead] },
     { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun, visitIptvOpenLast] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
