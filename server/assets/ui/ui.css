@@ -2663,6 +2663,10 @@ span.pic-tick{cursor:default}
 #picpane .pic-saved .prot-row{align-items:center}
 .pic-saved .prot-status{display:flex;align-items:center;gap:8px}
 .pic-saved .prot-title{overflow-wrap:anywhere}
+.pic-at{flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--w80)}
+.pic-at .link-btn{margin-top:0}
+.pic-at .pill-sel{font-size:14px}
+.pic-at-note{margin:10px 0 0;max-width:72ch}
 .pic-prof-on,.pic-prof-off{font-size:14px;min-width:116px;text-align:center;color:var(--w100)}
 .pic-prof-off{color:var(--w60)}
 .pic-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}

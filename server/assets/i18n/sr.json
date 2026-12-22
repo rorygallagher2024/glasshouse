@@ -10805,6 +10805,14 @@
     "text": "Sačuvajte podešavanja slike kao profil, na primer Dan ili Noć, i prelazite sa jednog na drugi.",
     "from": "Save your picture settings as a profile, such as Day or Night, and switch between them."
   },
+  "pic.prof.at": {
+    "from": "Use every day at",
+    "text": "Koristi svakog dana u"
+  },
+  "pic.prof.atNote": {
+    "from": "At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch.",
+    "text": "U svoje vreme profil se koristi na svakom ulazu koji već ima neki od vaših profila. Ulazi sa drugim podešavanjima ostaju kakvi jesu. Ako je televizor isključen, to se dešava kada sledeći put budete gledali."
+  },
   "pic.prof.on": {
     "text": "U upotrebi",
     "from": "In use"

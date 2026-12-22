@@ -2737,6 +2737,8 @@
   "pic.resetTitle": {"text": "Beeldmodus herstellen", "from": "Reset picture mode"},
   "pic.prof": {"text": "Beeldprofielen", "from": "Picture profiles"},
   "pic.prof.desc": {"text": "Bewaar je beeldinstellingen als profiel, zoals Dag of Nacht, en wissel ertussen.", "from": "Save your picture settings as a profile, such as Day or Night, and switch between them."},
+  "pic.prof.at": {"text": "Elke dag gebruiken om", "from": "Use every day at"},
+  "pic.prof.atNote": {"text": "Op zijn tijd wordt een profiel gebruikt op elke ingang die al een van je profielen heeft. Ingangen met andere instellingen blijven zoals ze zijn. Staat de tv uit, dan gebeurt het wanneer je weer kijkt.", "from": "At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch."},
   "pic.prof.on": {"text": "In gebruik", "from": "In use"},
   "pic.prof.use": {"text": "Gebruiken", "from": "Use"},
   "pic.prof.fits": {"text": "Alleen voor {range}", "from": "Only for {range}"},

@@ -4699,6 +4699,8 @@
  "pic.resetTitle": {"text": "Đặt lại chế độ hình ảnh", "from": "Reset picture mode"},
  "pic.prof": {"text": "Cấu hình hình ảnh", "from": "Picture profiles"},
  "pic.prof.desc": {"text": "Lưu cài đặt hình ảnh của bạn thành cấu hình, như Ngày hoặc Đêm, và chuyển đổi giữa chúng.", "from": "Save your picture settings as a profile, such as Day or Night, and switch between them."},
+ "pic.prof.at": {"text": "Dùng mỗi ngày lúc", "from": "Use every day at"},
+ "pic.prof.atNote": {"text": "Đến giờ, hồ sơ được dùng trên mọi đầu vào đang dùng một trong các hồ sơ của bạn. Các đầu vào có cài đặt khác được giữ nguyên. Nếu TV đang tắt, việc này diễn ra khi bạn xem lần tới.", "from": "At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch."},
  "pic.prof.on": {"text": "Đang dùng", "from": "In use"},
  "pic.prof.use": {"text": "Dùng", "from": "Use"},
  "pic.prof.fits": {"text": "Chỉ cho {range}", "from": "Only for {range}"},

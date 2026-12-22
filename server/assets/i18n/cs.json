@@ -2502,6 +2502,8 @@
  "pic.resetTitle": {"from": "Reset picture mode", "text": "Obnovit výchozí nastavení režimu obrazu"},
  "pic.prof": {"from": "Picture profiles", "text": "Profily obrazu"},
  "pic.prof.desc": {"from": "Save your picture settings as a profile, such as Day or Night, and switch between them.", "text": "Uložte nastavení obrazu jako profil, třeba Den nebo Noc, a přepínejte mezi nimi."},
+ "pic.prof.at": {"text": "Použít každý den v", "from": "Use every day at"},
+ "pic.prof.atNote": {"text": "Ve svém čase se profil použije na každém vstupu, který už některý z vašich profilů používá. Vstupy s jiným nastavením zůstanou, jak jsou. Je-li televize vypnutá, stane se to při příštím sledování.", "from": "At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch."},
  "pic.prof.on": {"from": "In use", "text": "Používá se"},
  "pic.prof.use": {"from": "Use", "text": "Použít"},
  "pic.prof.fits": {"from": "Only for {range}", "text": "Jen pro {range}"},

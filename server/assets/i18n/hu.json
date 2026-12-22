@@ -4661,6 +4661,8 @@
  "pic.resetTitle": {"text": "Képmód visszaállítása", "from": "Reset picture mode"},
  "pic.prof": {"text": "Képprofilok", "from": "Picture profiles"},
  "pic.prof.desc": {"text": "Mentse el a képbeállításait profilként, például Nappal vagy Éjszaka néven, és váltson közöttük.", "from": "Save your picture settings as a profile, such as Day or Night, and switch between them."},
+ "pic.prof.at": {"text": "Használat minden nap ekkor", "from": "Use every day at"},
+ "pic.prof.atNote": {"text": "A megadott időben a profil minden olyan bemeneten életbe lép, amelyen már valamelyik profilod van. A más beállítású bemenetek változatlanok maradnak. Ha a tévé ki van kapcsolva, ez a következő tévézéskor történik meg.", "from": "At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch."},
  "pic.prof.on": {"text": "Használatban", "from": "In use"},
  "pic.prof.use": {"text": "Használat", "from": "Use"},
  "pic.prof.fits": {"text": "Csak ehhez: {range}", "from": "Only for {range}"},

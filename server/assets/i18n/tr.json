@@ -2502,6 +2502,8 @@
  "pic.resetTitle": {"from": "Reset picture mode", "text": "Görüntü modunu sıfırla"},
  "pic.prof": {"from": "Picture profiles", "text": "Görüntü profilleri"},
  "pic.prof.desc": {"from": "Save your picture settings as a profile, such as Day or Night, and switch between them.", "text": "Görüntü ayarlarınızı Gündüz veya Gece gibi bir profil olarak kaydedin ve aralarında geçiş yapın."},
+ "pic.prof.at": {"text": "Her gün şu saatte kullan", "from": "Use every day at"},
+ "pic.prof.atNote": {"text": "Saati geldiğinde profil, zaten profillerinizden birini kullanan her girişte kullanılır. Başka ayarları olan girişler olduğu gibi kalır. TV kapalıysa bir sonraki izleyişinizde uygulanır.", "from": "At its time, a profile is used on every input that is already on one of your profiles. Inputs with other settings are left as they are. If the TV is off, it happens when you next watch."},
  "pic.prof.on": {"from": "In use", "text": "Kullanımda"},
  "pic.prof.use": {"from": "Use", "text": "Kullan"},
  "pic.prof.fits": {"from": "Only for {range}", "text": "Yalnızca {range} için"},
