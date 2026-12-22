@@ -967,6 +967,73 @@ async function sendToast() {
     if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
   }
 }
+
+// ---- Quiet hours and recent messages (lib/messages), under Remote tools ----
+let messagesNow = null;
+
+function messageWhen(at) {
+  if (!at) return '';
+  const d = new Date(at);
+  const time = { hour: '2-digit', minute: '2-digit' };
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(I18N.lang(), time)
+    : d.toLocaleString(I18N.lang(), Object.assign({ weekday: 'short', day: 'numeric', month: 'short' }, time));
+}
+
+function messageRow(m) {
+  const meta = [
+    m.at ? esc(messageWhen(m.at)) : '',
+    m.kind === 'ha' ? 'Home Assistant' : m.kind === 'own' ? 'Glasshouse' : esc(m.app),
+    m.held ? esc(t('ctl.messages.held', 'Not shown on the TV (quiet hours)')) : ''
+  ].filter(Boolean).join(' \u00b7 ');
+  return `<li><div class="msg-text" translate="no">${esc(m.text)}</div><div class="msg-meta">${meta}</div></li>`;
+}
+
+function renderMessages(d) {
+  messagesNow = d;
+  const s = d.settings;
+  const off = !d.writable;
+  for (const [id, v] of [['quiet-from', s.quietStart], ['quiet-to', s.quietEnd]]) {
+    const el = q(id);
+    if (!v || document.activeElement !== el) el.value = v;
+    el.disabled = off;
+  }
+  q('quiet-clear').hidden = off || !(s.quietStart || s.quietEnd);
+  q('msg-list').innerHTML = d.items.map(messageRow).join('');
+  q('msg-list').hidden = !d.items.length;
+  q('msg-none').hidden = d.items.length > 0;
+  q('msg-clear').hidden = off || !d.items.length;
+  updateToggle('msg-tv', {
+    cls: s.tv ? 'good' : 'idle', label: s.tv ? t('common.on', 'On') : t('common.off', 'Off'), on: s.tv, disabled: off
+  });
+}
+
+async function loadMessages() {
+  try {
+    const d = await (await fetch(api('/api/messages'), { cache: 'no-store' })).json();
+    if (d.ok) renderMessages(d);
+  } catch (e) { /* the list keeps what it showed */ }
+}
+
+async function saveMessages(patch) {
+  try {
+    const r = await fetch(api('/api/messages'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch)
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || t('common.actionFailed', 'Action failed'));
+    clearErr();
+    renderMessages(d);
+  } catch (e) {
+    showErr(e.message);
+    loadMessages();
+  }
+}
+
+function clearQuietHours() { return saveMessages({ quietStart: '', quietEnd: '' }); }
+function clearMessages() { return saveMessages({ clear: true }); }
+function toggleTvMessages() { if (messagesNow) saveMessages({ tv: !messagesNow.settings.tv }); }
+q('disc-remote-tools').addEventListener('toggle', () => { if (q('disc-remote-tools').open) loadMessages(); });
+
 const toastInp = q('toast-input');
 if (toastInp) {
   toastInp.addEventListener('input', () => {

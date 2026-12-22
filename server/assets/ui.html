@@ -649,6 +649,30 @@
         </form>
       </div>
 
+      <div class="set msg-set">
+        <div class="lbl" data-t="ctl.quiet">Quiet hours</div>
+        <p class="msg-desc" data-t="ctl.quiet.desc">Between these two times, messages from Home Assistant are not shown on the TV. You can read them below instead.</p>
+        <div class="timer-ctl">
+          <input type="time" class="pill-sel" id="quiet-from" aria-label="Quiet hours start" data-t-aria-label="ctl.quiet.from"
+            onchange="saveMessages({ quietStart: this.value })">
+          <span aria-hidden="true">&ndash;</span>
+          <input type="time" class="pill-sel" id="quiet-to" aria-label="Quiet hours end" data-t-aria-label="ctl.quiet.to"
+            onchange="saveMessages({ quietEnd: this.value })">
+          <button type="button" class="link-btn" id="quiet-clear" hidden onclick="clearQuietHours()" data-t="adv.screenTime.remove">Remove</button>
+        </div>
+      </div>
+
+      <div class="set msg-set">
+        <div class="lbl" data-t="ctl.messages">Recent messages</div>
+        <ul class="msg-list" id="msg-list"></ul>
+        <p class="msg-desc" id="msg-none" data-t="ctl.messages.none">No messages yet.</p>
+        <button type="button" class="link-btn" id="msg-clear" hidden onclick="clearMessages()" data-t="ctl.messages.clear">Clear list</button>
+        <div class="msg-tv">
+          <label class="msg-desc" for="msg-tv" data-t="ctl.messages.tv">Also list messages from the TV and its apps</label>
+          <button type="button" class="pill idle" id="msg-tv" aria-pressed="false" onclick="toggleTvMessages()">&mdash;</button>
+        </div>
+      </div>
+
       <div class="set"><div class="lbl" data-t="ctl.openUrl">Open a web page</div>
         <form class="toast-form" onsubmit="event.preventDefault();openUrl();">
           <input type="text" id="url-input" placeholder="https://example.com" translate="no" maxlength="2048" autocomplete="off" spellcheck="false">

@@ -1933,6 +1933,19 @@ The dashboard groups the hours into the browser's days. Home Assistant's
 `utc` that `com.webos.service.systemservice/time/getSystemTime` reports
 together, read hourly. With no reading it is UTC.
 
+## Messages and quiet hours
+
+`server/lib/messages.js` takes the messages Home Assistant sends over MQTT
+(`command/toast` and `command/notify`). In quiet hours it lists one instead of
+showing it, unless it came on `command/notify/urgent`. The time is read from the
+TV at each message, and a TV that does not answer shows the message. Everything
+else that shows a toast calls the control directly and is never held back.
+
+The last 50 are kept in `messages.json`, readable by root alone. With `tv` on, a
+subscription to `com.webos.notification/getToastNotification` lists the rest,
+at about 0.4 MB of memory (C2). The TV reports a toast there before it answers
+the `createToast` that sent it.
+
 ## Screen-time limits
 
 `server/lib/screentime.js` reads today's time per app and input from watch

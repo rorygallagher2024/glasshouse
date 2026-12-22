@@ -75,6 +75,8 @@ Unavailable integrations are hidden. All settings are on the
 * **App launcher:** Launch installed webOS applications directly from the dashboard grid.
 * **Remote tools & utilities:** Collapsible section grouping quick on-screen actions:
   * **Screen notifications:** Send instant on-screen toast notifications (up to 120 characters) to display messages on the TV.
+  * **Quiet hours:** Between two times of your choice, messages from Home Assistant are not shown on the TV. They go in the list below instead. An automation can still get a message through by sending it as [urgent](../HOME-ASSISTANT.md#4-a-notification-with-an-icon). Questions, doorbell cameras, and warnings from Glasshouse or LG are always shown.
+  * **Recent messages:** The last 50 messages from Home Assistant, with when each came and whether it was shown. **Also list messages from the TV and its apps** adds those from LG, apps and Glasshouse from then on.
   * **Open a web page:** Enter any HTTP or HTTPS URL to launch it immediately in the TV's native web browser.
 
 ![Control tab: panel, source, volume, playback, D-pad, sleep timer, picture, sound, apps, screen notifications, web page launcher and power](../screenshots/control.png)

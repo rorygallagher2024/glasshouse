@@ -28,6 +28,7 @@ var path = require('path');
 var util = require('./util');
 var screentime = require('./screentime');
 var idlePowerOff = require('./idlepoweroff');
+var messages = require('./messages');
 var browsers = require('./browsers');
 
 var msg = require('./say').msg;
@@ -65,6 +66,7 @@ var GLASSHOUSE = {
   inputs: { closeBanner: isBool, hideBanner: isBool },
   screenTime: screentime.VALID,
   idlePowerOff: idlePowerOff.VALID,
+  messages: messages.VALID,
   prometheus: { enabled: isBool },
   update: { check: isBool, askOnTv: isBool },
   screenshots: { maxMiB: function (v) { return typeof v === 'number' && v > 0 && isFinite(v * 1024 * 1024); } }

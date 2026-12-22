@@ -10789,6 +10789,42 @@
     "text": "Resetuj režim slike",
     "from": "Reset picture mode"
   },
+  "ctl.quiet": {
+    "from": "Quiet hours",
+    "text": "Tihi sati"
+  },
+  "ctl.quiet.desc": {
+    "from": "Between these two times, messages from Home Assistant are not shown on the TV. You can read them below instead.",
+    "text": "Između ova dva vremena poruke iz Home Assistanta se ne prikazuju na televizoru. Umesto toga možete da ih pročitate ispod."
+  },
+  "ctl.quiet.from": {
+    "from": "Quiet hours start",
+    "text": "Početak tihih sati"
+  },
+  "ctl.quiet.to": {
+    "from": "Quiet hours end",
+    "text": "Kraj tihih sati"
+  },
+  "ctl.messages": {
+    "from": "Recent messages",
+    "text": "Nedavne poruke"
+  },
+  "ctl.messages.none": {
+    "from": "No messages yet.",
+    "text": "Još nema poruka."
+  },
+  "ctl.messages.clear": {
+    "from": "Clear list",
+    "text": "Obriši listu"
+  },
+  "ctl.messages.tv": {
+    "from": "Also list messages from the TV and its apps",
+    "text": "Navedi i poruke televizora i njegovih aplikacija"
+  },
+  "ctl.messages.held": {
+    "from": "Not shown on the TV (quiet hours)",
+    "text": "Nije prikazano na televizoru (tihi sati)"
+  },
   "pic.prof": {
     "text": "Profili slike",
     "from": "Picture profiles"

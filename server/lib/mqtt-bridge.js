@@ -30,6 +30,8 @@ var game = null;
 var lgSettings = null;
 var history = null;
 var idlePowerOff = null;
+/** @type {typeof import('./messages') | null} */
+var messages = null;
 var power = null;
 var piccap = null;
 var huesync = null;
@@ -855,7 +857,7 @@ function setupHomeAssistant() {
     }
 
     if (action === 'toast') {
-      doControl('toast', val, function() {});
+      showMessage(val, action);
       return;
     }
 
@@ -898,11 +900,10 @@ function setupHomeAssistant() {
       return;
     }
 
-    // notify/<type>, the text optionally opening with ":icon:".
+    // notify/<type>, the text optionally opening with ":icon:". The type
+    // urgent is a standard one shown in quiet hours too.
     if (action === 'notify' || action.indexOf('notify/') === 0) {
-      doControl('toast', { type: action.substring(7) || 'standard', text: val }, function (r) {
-        if (!r || !r.ok) console.error('mqtt: ' + action + ' failed: ' + ((r && r.error) || 'unknown error'));
-      });
+      showMessage({ type: action.substring(7) || 'standard', text: val }, action);
       return;
     }
 
@@ -1025,6 +1026,7 @@ function init(deps) {
   lgSettings = deps.lgSettings || null;
   history = deps.history || null;
   idlePowerOff = deps.idlePowerOff || null;
+  messages = deps.messages || null;
   power = deps.power || null;
   piccap = deps.piccap || null;
   huesync = deps.huesync || null;
@@ -1058,6 +1060,18 @@ function publishSoundOutputRestored(event) {
   activeMqttClient.publish(activeMqttTopics.eventsSoundOutputRestored, JSON.stringify(event), false);
 }
 
+// A message for the screen, listed instead in quiet hours (lib/messages.js).
+// Refused with controls off, before it can be listed.
+function showMessage(value, action) {
+  var done = function (r) {
+    if (!r || !r.ok) console.error('mqtt: ' + action + ' failed: ' + ((r && r.error) || 'unknown error'));
+    else if (r.held) console.log('mqtt: a message was listed, not shown, as it is quiet hours');
+  };
+  if (!CONFIG.allowControl) return done({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') });
+  if (messages) return messages.fromHomeAssistant(value, done);
+  doControl('toast', value, done);
+}
+
 function mqttTry(kind, cb) {
   var c = activeMqttClient;
   if (!c || !c.connected || !activeMqttTopics) {
@@ -1071,7 +1085,8 @@ function mqttTry(kind, cb) {
       timeout: 30
     }), false);
   } else {
-    c.publish(activeMqttTopics.command('notify'),
+    // Urgent, so that a test shows in quiet hours too.
+    c.publish(activeMqttTopics.command('notify/urgent'),
       msg('srv.mqtt.tryNotify', 'This came through your MQTT broker, as one from Home Assistant would.'), false);
   }
   cb({ ok: true });

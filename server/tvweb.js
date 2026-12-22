@@ -167,6 +167,7 @@ var sshKeys = require('./lib/sshkeys');
 var screentime = require('./lib/screentime');
 var saverPowerOff = require('./lib/saverpoweroff');
 var idlePowerOff = require('./lib/idlepoweroff');
+var messages = require('./lib/messages');
 var muteDim = require('./lib/mutedim');
 var remoteBattery = require('./lib/remotebattery');
 var backup = require('./lib/backup');
@@ -1848,6 +1849,7 @@ function setupHomeAssistant() {
     lgSettings: lgSettings,
     history: history,
     idlePowerOff: idlePowerOff,
+    messages: messages,
     power: power,
     piccap: piccap,
     huesync: huesync,
@@ -2161,6 +2163,8 @@ if (!CLI_MODE) {
     supported: remotebuttons.isSupported,
     watchKeys: function (on) { remotebuttons.want('idlePowerOff', on); } });
   idlePowerOff.start();
+  messages.init({ config: CONFIG, luna: luna, control: controls.doControl, appTitle: telemetry.appTitle,
+    Subscription: require('./lib/luna').Subscription, ownSource: TOAST_SOURCE });
   muteDim.init({ config: CONFIG, liveState: liveState, luna: luna, stateDir: __dirname });
   muteDim.start();
 
@@ -2172,6 +2176,7 @@ if (!CLI_MODE) {
    */
   process.on('SIGTERM', function () {
     history.flush();
+    messages.stop();
     if (glasshouseHome) glasshouseHome.flush();
     if (iptv) iptv.stop();
     pushedApps.stop();
@@ -2180,6 +2185,7 @@ if (!CLI_MODE) {
   });
   process.on('SIGINT', function () {
     history.flush();
+    messages.stop();
     if (glasshouseHome) glasshouseHome.flush();
     if (iptv) iptv.stop();
     pushedApps.stop();

@@ -35,6 +35,7 @@ var getSettingsPayload = null;
 var historyModule = null;
 var hostPort = null;
 var huesyncStatusFn = null;
+var messages = require('./messages');
 /** @type {typeof import('./idlepoweroff') | null} */
 var idlePowerOffModule = null;
 var installBusyRefusal = null;
@@ -571,6 +572,35 @@ function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
         stSaved.ok = true;
         stSaved.writable = true;
         send(res, 200, JSON.stringify(stSaved));
+      });
+    });
+  }
+
+  // Messages on the TV (lib/messages): GET the settings and the list, POST to
+  // change a setting, or { clear: true } to empty the list.
+  if (pathname === '/api/messages') {
+    var msgReply = function () {
+      var m = messages.status();
+      m.ok = true;
+      m.writable = !!config.allowControl;
+      send(res, 200, JSON.stringify(m));
+    };
+    if (req.method !== 'POST') return msgReply();
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return readJsonBody(req, res, function (body) {
+      if (body && body.clear === true) {
+        messages.clear();
+        return msgReply();
+      }
+      var ms = messages.validate(body);
+      if (ms.error) return send(res, 400, JSON.stringify({ ok: false, error: ms.error }));
+      writeSettings({ messages: ms.value }, function (err) {
+        if (err) return send(res, 500, JSON.stringify({ ok: false, error: 'could not save setting: ' + err.message }));
+        config.messages = ms.value;
+        messages.apply();
+        msgReply();
       });
     });
   }

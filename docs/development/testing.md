@@ -197,6 +197,8 @@ Selection and is greyed out in Game mode. Sound settings read again by name
 win over the whole category's, only keys the whole read returned are named,
 and a failed named read leaves the category's values.
 
+`test-messages.js` checks quiet hours and the list of recent messages: what is held back and what is not, past midnight too, a message listed once when the TV reports it back, and the file it is kept in.
+
 `test-mutedim.js` checks Dim the picture while muted against a TV that keeps a brightness for each input and picture mode: it is lowered on muting and put back on unmuting, for each input shown meanwhile, also where the TV only takes a write for the picture on screen; one set while dimmed is kept; and what a stopped server or a TV switched off left dimmed is put back.
 
 `test-volume.js` checks that the C9's `mastervolume_ext_speaker_bt` reads as

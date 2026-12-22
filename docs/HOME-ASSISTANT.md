@@ -369,6 +369,7 @@ To see who is at the door, with the camera's picture and buttons such as **Unloc
 - `standard` (also plain `notify`): the toast at the bottom center, text only.
 - `advanced`: the same toast, with an icon to the left of the text.
 - `light`: the small toast that slides down at the top right, with a small icon.
+- `urgent`: as `standard`, and shown during [quiet hours](dashboard/control.md#apps-and-remote-tools) too, when other messages are only listed on the Control tab. Use it for alarms.
 
 webOS 4.4 does not show the `advanced` toast, so there it is shown as `standard`, without the icon.
 

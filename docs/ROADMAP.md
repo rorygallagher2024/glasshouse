@@ -24,7 +24,7 @@ Keeping Glasshouse lightweight matters more than completing this list. A shortcu
 ## More of the everyday TV experience
 
 * **Consistent startup and app exits.** Investigate where LG Home appears unexpectedly on wake, after closing an app or when a device disconnects. Return to the owner's chosen launcher or input where possible.
-* **Notifications.** Explore [consistent styling](https://github.com/rorygallagher2024/glasshouse/issues/1635), history and quiet hours for LG and Home Assistant messages. Keep important safety and panel care warnings visible.
+* **Notifications.** Quiet hours and a list of recent messages cover Home Assistant's. Explore [consistent styling](https://github.com/rorygallagher2024/glasshouse/issues/1635) and quiet hours for LG's own messages. Keep important safety and panel care warnings visible.
 * **One programme guide.** Explore browsing tuner channels, IPTV and radio together, with shared favourites, channel controls and programme information.
 * **Local search.** Find an app, input, channel, programme or setting from any launcher. Start with information already on the TV.
 * **HDMI devices and gaming.** Make connected devices easier to identify and switch between, including [devices behind a receiver](https://github.com/rorygallagher2024/glasshouse/issues/1420). Explore a compact game bar for signal details and commonly used game settings.

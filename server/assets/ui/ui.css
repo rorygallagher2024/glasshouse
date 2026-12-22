@@ -2142,6 +2142,16 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
 .prot-main .pv-note{margin:10px 0 0}
 .timer-ctl{display:flex;gap:8px;align-items:center}
 .timer-ctl input[type=time]{min-width:0;width:112px}
+.msg-set .timer-ctl{margin-top:10px}
+.msg-set .timer-ctl .link-btn{margin-top:0}
+.msg-desc{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--w80)}
+.msg-list{list-style:none;margin:8px 0 0;padding:0;max-height:340px;overflow-y:auto}
+.msg-list li{padding:10px 0;border-top:1px solid var(--edge)}
+.msg-list li:first-child{border-top:0}
+.msg-text{font-size:15px;line-height:1.4;color:var(--w100);overflow-wrap:anywhere}
+.msg-meta{margin-top:2px;font-size:14px;color:var(--w80)}
+.msg-tv{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.msg-tv .msg-desc{margin:0}
 /* The days take the row's full width, under the title and the time, so all
    seven fit on one line. */
 #row-ontimer,#row-offtimer{flex-wrap:wrap}
