@@ -33,6 +33,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #status{font-size:20px;color:#ffb4a9;min-height:22px;padding:8px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status:empty{display:none}
 #list{flex:1;-webkit-flex:1;overflow:hidden;margin:8px -8px 0;padding:6px 8px}
+#rows{position:relative}
 .row{position:relative;border-radius:22px;padding:16px 20px;margin-bottom:12px;
   background:#232528;border:2px solid rgba(255,255,255,.08);color:#fff}
 .blue-grey .row{background:#252e39}
@@ -103,7 +104,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     <div id="rateNote"></div>
   </div>
   <div id="status"></div>
-  <div id="list"></div>
+  <div id="list"><div id="rows"></div></div>
 </aside>
 <script>
 /*
@@ -267,7 +268,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     $('title').textContent = view === 'picture' ? tr('tab.picture', 'Picture') : view === 'game' ? tr('tab.game', 'Game') : tr('settingsbar.title', 'Settings');
     $('panel').className = view === 'game' ? 'game' : '';
     if (!items.length) {
-      $('list').innerHTML = '<div id="empty">' + esc(tr('settingsbar.loading', 'Reading TV settings\u2026')) + '</div>';
+      $('rows').innerHTML = '<div id="empty">' + esc(tr('settingsbar.loading', 'Reading TV settings\u2026')) + '</div>';
+      moveRows(0);
       return;
     }
     if (focus >= items.length) focus = items.length - 1;
@@ -317,21 +319,33 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         meter +
       '</div>';
     }
-    $('list').innerHTML = html;
-    rowNodes = $('list').querySelectorAll('.row');
+    $('rows').innerHTML = html;
+    rowNodes = $('rows').querySelectorAll('.row');
     showRow();
   }
 
-  // More controls than fit: the list moves to keep the one in focus, and part of its neighbour, on screen.
+  // More controls than fit: the rows move to keep the one in focus, and part of its neighbour, on screen.
+  // Moved with a transform: scrolling the list drew every row again, 37 ms a step for 28 rows on webOS 4.
   var PEEK = 44;
+  var LIST_PADDING = 12;
+  var rowsUp = 0;
+  function moveRows(up) {
+    if (up === rowsUp) return;
+    rowsUp = up;
+    var style = $('rows').style;
+    style.webkitTransform = style.transform = up ? 'translate3d(0,' + -up + 'px,0)' : '';
+  }
   function showRow() {
-    var list = $('list'), row = rowNodes[focus];
+    var row = rowNodes[focus];
     if (!row) return;
-    var top = row.offsetTop - list.offsetTop, bottom = top + row.offsetHeight;
-    if (focus === 0) list.scrollTop = 0;
-    else if (focus === rowNodes.length - 1) list.scrollTop = list.scrollHeight;
-    else if (top - PEEK < list.scrollTop) list.scrollTop = Math.max(0, top - PEEK);
-    else if (bottom + PEEK > list.scrollTop + list.clientHeight) list.scrollTop = bottom + PEEK - list.clientHeight;
+    var room = $('list').clientHeight - LIST_PADDING;
+    var most = Math.max(0, $('rows').offsetHeight - room);
+    var top = row.offsetTop, bottom = top + row.offsetHeight, up = rowsUp;
+    if (focus === 0) up = 0;
+    else if (focus === rowNodes.length - 1) up = most;
+    else if (top - PEEK < up) up = top - PEEK;
+    else if (bottom + PEEK > up + room) up = bottom + PEEK - room;
+    moveRows(Math.max(0, Math.min(most, up)));
   }
 
   function applyLook(state) {
