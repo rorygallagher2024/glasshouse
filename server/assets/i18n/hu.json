@@ -105,7 +105,6 @@
  "adv.screenTime.remove": {"text": "Eltávolítás", "from": "Remove"},
  "adv.screenTime.today": {"text": "Ma eddig: {time}", "from": "Today so far: {time}"},
  "adv.screenTime.used": {"text": "Ma: {time}", "from": "{time} today"},
- "adv.settingsBar.moved": {"text": "A Glasshouse Beállítások mostantól külön lapon található.", "from": "Glasshouse Settings now has a tab of its own."},
  "adv.sound": {"text": "Hang", "from": "Sound"},
  "adv.standbyLight": {"text": "Készenléti jelzőfény", "from": "Standby light"},
  "adv.standbyLight.desc": {"text": "A TV előlapján lévő kis jelzőfény, amely kikapcsolt állapotban világít.", "from": "The small light on the front of the TV that shows while it is switched off."},

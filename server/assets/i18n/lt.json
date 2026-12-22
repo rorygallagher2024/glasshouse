@@ -123,7 +123,6 @@
  "adv.screenTime.remove": {"from": "Remove", "text": "Pašalinti"},
  "adv.screenTime.today": {"from": "Today so far: {time}", "text": "Šiandien iki šiol: {time}"},
  "adv.screenTime.used": {"from": "{time} today", "text": "Šiandien: {time}"},
- "adv.settingsBar.moved": {"text": "„Glasshouse“ nustatymai dabar turi atskirą skirtuką.", "from": "Glasshouse Settings now has a tab of its own."},
  "adv.sound": {"from": "Sound", "text": "Garsas"},
  "adv.standbyLight": {"from": "Standby light", "text": "Budėjimo lemputė"},
  "adv.standbyLight.desc": {"from": "The small light on the front of the TV that shows while it is switched off.", "text": "Maža lemputė televizoriaus priekyje, šviečianti, kai jis išjungtas."},

@@ -131,7 +131,6 @@
  "adv.screenTime.remove": {"from": "Remove", "text": "Kaldır"},
  "adv.screenTime.today": {"from": "Today so far: {time}", "text": "Bugün şu ana kadar: {time}"},
  "adv.screenTime.used": {"from": "{time} today", "text": "Bugün {time}"},
- "adv.settingsBar.moved": {"text": "Glasshouse Ayarları artık kendi sekmesinde.", "from": "Glasshouse Settings now has a tab of its own."},
  "adv.sound": {"from": "Sound", "text": "Ses"},
  "adv.standbyLight": {"from": "Standby light", "text": "Bekleme ışığı"},
  "adv.standbyLight.desc": {"from": "The small light on the front of the TV that shows while it is switched off.", "text": "TV kapalıyken yanan, TV'nin önündeki küçük ışık."},

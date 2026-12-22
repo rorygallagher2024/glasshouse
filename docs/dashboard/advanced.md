@@ -2,10 +2,6 @@
 
 The **System** tab, `/?tab=advanced` (called Advanced before 0.133), surfaces system settings that LG places several menus deep. Settings are grouped by category and appear only on TV models that support them. On the TV itself, they are located under **System**.
 
-## Glasshouse Settings
-
-Glasshouse Settings, the panel the remote's Settings key can open in place of LG's, has a tab of its own under **Customise**: see [Settings panel](settings-panel.md).
-
 ## Power and standby
 
 ![Power and standby: Quick Boot, Stay connected when off, Always Ready, Nightly power-down and Wake-on-LAN](../screenshots/advanced-power.png)

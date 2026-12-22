@@ -107,7 +107,6 @@
   "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "Bediening in het paneel"},
   "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Van boven naar beneden getoond. LG-instellingen staat altijd onderaan."},
   "adv.settingsBar.add": {"from": "Add a control", "text": "Bediening toevoegen"},
-  "adv.settingsBar.moved": {"text": "Glasshouse-instellingen heeft nu een eigen tabblad.", "from": "Glasshouse Settings now has a tab of its own."},
   "adv.settingsBar.notNow": {"from": "Not available right now, so the panel leaves it out.", "text": "Nu niet beschikbaar, dus het paneel laat dit weg."},
   "srv.settingsBar.badControls": {"from": "Those controls could not be read.", "text": "Deze bediening kon niet worden gelezen."},
   "adv.settingsBar.isLg": {"text": "Het oorspronkelijke menu met snelle instellingen van LG.", "from": "LG’s own quick settings menu, as the TV came."},

@@ -131,7 +131,6 @@
  "adv.screenTime.remove": {"from": "Remove", "text": "Poista"},
  "adv.screenTime.today": {"from": "Today so far: {time}", "text": "Tänään tähän mennessä: {time}"},
  "adv.screenTime.used": {"from": "{time} today", "text": "{time} tänään"},
- "adv.settingsBar.moved": {"text": "Glasshouse-asetuksilla on nyt oma välilehti.", "from": "Glasshouse Settings now has a tab of its own."},
  "adv.sound": {"from": "Sound", "text": "Ääni"},
  "adv.standbyLight": {"from": "Standby light", "text": "Valmiustilan valo"},
  "adv.standbyLight.desc": {"from": "The small light on the front of the TV that shows while it is switched off.", "text": "TV:n etupuolen pieni valo, joka palaa TV:n ollessa sammutettuna."},
