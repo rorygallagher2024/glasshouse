@@ -1335,10 +1335,11 @@ function doControl(action, value, cb, verifyRouting) {
       return cb({ ok: true, pool: screensavers.getRandomPool() });
 
     case 'screensaver':
+      // 'start' never closes one that is showing; anything else starts or closes.
       return screensavers.trigger(function (r) {
         telemetry.clearCache();
         cb(r);
-      });
+      }, value === 'start');
 
     case 'screensaverEntities':
       if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });

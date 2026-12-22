@@ -4796,7 +4796,7 @@ function checkSaverTimer() {
 function startIdleSaver(cb) {
   if (!screensaversModule || !viewInFront() || powerState !== 'Active') return cb({ ok: false });
   console.log('home: the video background stopped at the TV\'s screen saver time; starting the screen saver');
-  screensaversModule.trigger(function (r) { cb({ ok: !!(r && r.ok) }); });
+  screensaversModule.trigger(function (r) { cb({ ok: !!(r && r.ok) }); }, true);
 }
 
 /*
