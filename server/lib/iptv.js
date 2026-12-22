@@ -242,6 +242,7 @@ function loadState() {
     }
   });
   if (c && c.timeshift === true) config.timeshift = true;
+  if (c && c.tsFirst === true) config.tsFirst = true;
   if (c && c.tuner === false) config.tuner = false;
   if (c && c.tunerHere === true) config.tunerHere = true;
   if (c && typeof c.recordLead === 'number' && c.recordLead >= 0 && c.recordLead <= 15) config.recordLead = Math.floor(c.recordLead);
@@ -1352,7 +1353,7 @@ function rowStatus() {
   var lu = getLineup();
   var out = { count: lu.favourites.length, lineup: lu.channels.length, lineupRevision: lineupRevision, playlists: config.playlists.length,
     tuner: lu.channels.some(function (c) { return !!c.tuner; }), tunerHere: config.tunerHere === true,
-    label: null, state: null, since: null, timeshift: config.timeshift === true };
+    label: null, state: null, since: null, timeshift: config.timeshift === true, tsFirst: config.tsFirst === true };
   var used = {};
   lu.channels.forEach(function (c) { used[c.pl] = true; });
   var ids = Object.keys(used);
@@ -1432,6 +1433,7 @@ function status() {
       available: memoryRead.available, needed: lastPlan ? lastPlan.needed : null },
     tuner: tunerStatus(),
     timeshift: { on: config.timeshift === true, stick: timeshift.stickNow() },
+    tsFirst: config.tsFirst === true,
     eventZone: typeof config.eventZone === 'number' ? config.eventZone : null,
     health: healthStatus(),
     revision: revision
@@ -1508,6 +1510,7 @@ function playlistsAction(body, cb) {
       if (!next.user || !next.pass) return cb({ ok: false, error: 'login' });
       if (!label) next.label = hostOf(next.server);
       if (p && p.ts) next.ts = p.ts;
+      if (p && p.hls) next.hls = p.hls;
     }
     if (body.guide !== undefined) {
       next.guide = body.guide === '' || body.guide === null ? '' : httpUrl(body.guide);
@@ -1967,7 +1970,13 @@ function streamUrl(id, key, as) {
     // extension; the owner can choose either for a channel (setOutput).
     var switchable = p.kind === 'xtream' && /\.(m3u8|ts)(\?|$)/i.test(url) &&
       !(account && isArray(account.formats) && (account.formats.indexOf('m3u8') === -1 || account.formats.indexOf('ts') === -1));
-    if (switchable && isArray(p.ts) && p.ts.indexOf(key) !== -1) url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
+    /*
+     * As saved for the channel: with tsFirst every channel starts as MPEG-TS and
+     * hls lists those switched to HLS; without it, ts lists those switched to MPEG-TS.
+     */
+    var savedTs = config.tsFirst === true ? !(isArray(p.hls) && p.hls.indexOf(key) !== -1) : isArray(p.ts) && p.ts.indexOf(key) !== -1;
+    if (switchable && savedTs) url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
+    else if (switchable && config.tsFirst === true) url = url.replace(/\.ts(\?|$)/i, '.m3u8$1');
     if (switchable && as === 'ts') url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     else if (switchable && as === 'hls') url = url.replace(/\.ts(\?|$)/i, '.m3u8$1');
     return { url: url, mpeg2: a.mpeg2, radio: a.radio === true, bitrate: radioBitrate(a, url), codec: a.radio && a.codec || '', format: p.kind === 'hdhomerun' || tvheadendLogin(p, url) ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
@@ -3210,6 +3219,21 @@ function haChannels() {
 function timeshiftStats(id, key) { return timeshift.stats(id + ':' + key); }
 
 /*
+ * Every channel of an Xtream account that offers both starts as MPEG-TS
+ * rather than HLS; Yellow still switches one, kept in the playlist's hls.
+ */
+function setTsFirst(body) {
+  if (!body || typeof body.on !== 'boolean') return { ok: false, error: 'on' };
+  var before = config.tsFirst;
+  if (body.on) config.tsFirst = true;
+  else delete config.tsFirst;
+  try { saveConfig(); } catch (e) { config.tsFirst = before; return { ok: false, error: 'save' }; }
+  console.log('iptv: Xtream channels start as ' + (body.on ? 'MPEG-TS' : 'HLS'));
+  changed();
+  return { ok: true, on: body.on };
+}
+
+/*
  * Whether live IPTV may pause, recorded to a USB stick. Off ends a
  * recording at once and takes its files.
  */
@@ -3405,14 +3429,16 @@ function setOutput(body) {
   if (!p || (p.kind !== 'xtream' && !(p.kind === 'enigma2' && tunerOutputs(p).length > 1))) return { ok: false, error: 'no-playlist' };
   if (typeof key !== 'string' || !/^[a-z][0-9a-z]{1,24}$/.test(key)) return { ok: false, error: 'key' };
   if (p.kind === 'enigma2') return setTunerOutput(p, key, body.output);
-  var list = isArray(p.ts) ? p.ts.filter(function (k) { return k !== key; }) : [];
-  if (body.output === 'ts') {
+  // With tsFirst the exceptions are the channels switched to HLS (hls), else those switched to MPEG-TS (ts).
+  var field = config.tsFirst === true ? 'hls' : 'ts';
+  var list = isArray(p[field]) ? p[field].filter(function (k) { return k !== key; }) : [];
+  if (body.output === field) {
     if (list.length >= TS_MAX) return { ok: false, error: 'too-many' };
     list.push(key);
   }
-  var before = p.ts;
-  p.ts = list;
-  try { saveConfig(); } catch (e) { p.ts = before; return { ok: false, error: 'save' }; }
+  var before = p[field];
+  p[field] = list;
+  try { saveConfig(); } catch (e) { p[field] = before; return { ok: false, error: 'save' }; }
   console.log('iptv: ' + p.id + ':' + key + ' plays as ' + (body.output === 'ts' ? 'MPEG-TS' : 'HLS'));
   return { ok: true, output: body.output === 'ts' ? 'ts' : 'hls' };
 }
@@ -3804,6 +3830,7 @@ module.exports = {
   soundPick: soundPick,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,
+  setTsFirst: setTsFirst,
   timeshiftStatus: timeshiftStatus,
   schedulePath: schedulePath,
   lease: lease,

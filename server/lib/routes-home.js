@@ -696,6 +696,7 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/event') return reply(iptvModule.streamEvent(body));
       if (pathname === '/api/iptv/output') return reply(iptvModule.setOutput(body));
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));
+      if (pathname === '/api/iptv/tsfirst') return reply(iptvModule.setTsFirst(body));
       if (pathname === '/api/iptv/tuner') return iptvModule.setTuner(body, reply);
       if (pathname === '/api/iptv/tune') {
         // It moves the TV's tuner to a channel in the page's own <video>: for the TV's own pages only.

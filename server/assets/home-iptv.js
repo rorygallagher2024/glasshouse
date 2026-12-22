@@ -1240,8 +1240,9 @@
     function swapFormat(it, why, detail) {
       var id = it.pl + ':' + it.key, now = Date.now();
       var kind = tvStream.format === 'HLS' ? 'hls' : tvStream.format === 'MPEG-TS' ? 'ts' : '';
-      // A channel the viewer chose to have transcoded stays so.
+      // A channel the viewer chose to have transcoded stays so; with Start as MPEG-TS on, MPEG-TS is only reconnected, as HLS was the one that stuttered.
       if (!kind || !tvStream.switchable || tvStream.timeshift || tvStream.output === 'transcode' || !deps.isFullOpen()) return;
+      if (kind === 'ts' && deps.tsFirst && deps.tsFirst()) return;
       // The kind switched to failed before playing: back to the one that played.
       if (tvStream.swapFrom && !tvStream.playing && kind !== tvStream.swapFrom) {
         var back = tvStream.swapFrom;
