@@ -29,6 +29,7 @@ var GROUP = 'tuner';
 var CHANNELS_AGE_MS = 60 * 60000;
 var RETRY_MS = 5 * 60000;
 var MAX_CHANNELS = 2000;
+var LIST_VERSION = 2;
 var BLOCK_MS = 6 * 3600000;
 var BLOCK_RE = /^\d{8}-[0-3]$/;
 // Requests of one screen arrive together: they are read in one call, this many channels at a time.
@@ -83,7 +84,8 @@ function load(isOn) {
     if (fs.statSync(file).size <= 1024 * 1024) {
       var d = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (d && isArray(d.channels)) {
-        list = { at: typeof d.at === 'number' ? d.at : 0, channels: d.channels.filter(function (c) {
+        // A copy from an older version lacks what this one reads, so it is read again when next asked for.
+        list = { at: d.v === LIST_VERSION && typeof d.at === 'number' ? d.at : 0, channels: d.channels.filter(function (c) {
           return c && typeof c.id === 'string' && typeof c.key === 'string' && c.key === keyOf(c.id) && typeof c.name === 'string';
         }).slice(0, MAX_CHANNELS) };
       }
@@ -120,7 +122,9 @@ function setOn(v) {
 
 // ---------------------------------------------------------------- channels
 
+// One the broadcaster sends over the internet is listed as Terrestrial, on a TV with no aerial too (an OLED42C24LA): 'tv', which claims neither.
 function sourceOf(c) {
+  if (c.rfIpChannel === true) return 'tv';
   var m = String(c.channelMode || c.channelType || '');
   return /satellite/i.test(m) ? 'satellite' : /cable/i.test(m) ? 'cable' : /terrestrial|antenna/i.test(m) ? 'aerial' : 'tv';
 }
@@ -167,7 +171,7 @@ function refresh(cb) {
           kept = {};
           keptOrder = [];
           try {
-            fs.writeFileSync(file + '.tmp', JSON.stringify(list));
+            fs.writeFileSync(file + '.tmp', JSON.stringify({ v: LIST_VERSION, at: list.at, channels: list.channels }));
             fs.renameSync(file + '.tmp', file);
           } catch (e) { console.error('iptv: could not save the TV\u2019s channels: ' + e.message); }
         }
@@ -409,8 +413,15 @@ function picture(media, cb) {
   });
 }
 
+// What the TV's channels are called together: by the first that says where it comes from.
+function sourceNow() {
+  var l = list.channels, i;
+  for (i = 0; i < l.length; i++) if (l[i].src !== 'tv') return l[i].src;
+  return l.length ? 'tv' : null;
+}
+
 function status() {
-  return { supported: supported(), on: on, channels: list.channels.length, here: list.channels.filter(function (c) { return !c.lg; }).length, reading: !!reading, source: list.channels.length ? list.channels[0].src : null };
+  return { supported: supported(), on: on, channels: list.channels.length, here: list.channels.filter(function (c) { return !c.lg; }).length, reading: !!reading, source: sourceNow() };
 }
 
 module.exports = {

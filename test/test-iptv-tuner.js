@@ -15,6 +15,7 @@ var dir = path.join(os.tmpdir(), 'gh-tuner-' + process.pid + '-' + Date.now());
 fs.mkdirSync(dir);
 var file = path.join(dir, 'tuner.json');
 var NOW = Date.UTC(2026, 11, 22, 13, 0, 0);
+var refuseTune = false, video = null, current = { returnValue: true };
 var clock = NOW, supported = true, calls = [], changes = 0, channelList, offset = -new Date(NOW).getTimezoneOffset() * 60000;
 
 function two(n) { return (n < 10 ? '0' : '') + n; }
@@ -49,6 +50,9 @@ function luna(uri, params, cb) {
   setTimeout(function () {
     if (/getChannelList$/.test(uri)) return cb(channelList);
     if (/getEventList$/.test(uri)) return cb(epg(params));
+    if (/changeChannel$/.test(uri)) return cb({ returnValue: !refuseTune });
+    if (/getVideoInfo$/.test(uri)) return cb(video);
+    if (/getCurrentChannel$/.test(uri)) return cb(current);
     cb({ returnValue: true });
   }, 2);
 }
@@ -65,6 +69,14 @@ function ctxFor(sel) {
     isOff: function (pl) { return pl === tuner.ID && !tuner.active(); },
     selCurrent: function () { return true; }
   };
+}
+
+function removeTree(d) {
+  fs.readdirSync(d).forEach(function (f) {
+    f = path.join(d, f);
+    if (fs.statSync(f).isDirectory()) removeTree(f); else fs.unlinkSync(f);
+  });
+  fs.rmdirSync(d);
 }
 
 var steps = [];
@@ -209,6 +221,105 @@ test('OK opens the channel in LG\'s Live TV', function (done) {
   });
 });
 
+test('a channel for the page\'s own player: its address, or the stream it has open moved to it', function (done) {
+  var media = '00000248-6bbd-4159-d09e-fec47d07bbc1', k = key('BBC One');
+  calls = [];
+  tuner.tune(k, '', function (r) {
+    assert.deepEqual(r, { ok: true, url: 'tv://7_141_101_101_2050_7001_2' });
+    tuner.tune(k, 'no such; id', function (odd) {
+      assert.equal(odd.tuned, undefined);
+      assert.equal(calls.length, 0, 'nothing asked of the TV with no stream of its own');
+      tuner.tune(k, media, function (moved) {
+        assert.deepEqual(moved, { ok: true, tuned: true });
+        assert.deepEqual(calls[0].params, { broadcastId: media, channelId: '7_141_101_101_2050_7001_2' });
+        refuseTune = true;
+        tuner.tune(k, media, function (again) {
+          refuseTune = false;
+          assert.deepEqual(again, { ok: true, url: 'tv://7_141_101_101_2050_7001_2' }, 'refused: opened afresh');
+          done();
+        });
+      });
+    });
+  });
+});
+
+test('whether it shows a picture', function (done) {
+  var media = 'a4Dc9988e157aFcE0e9BB9f7fBE35e5';
+  video = { returnValue: true, videoInfo: { video: { width: 0, height: 0 } } };
+  tuner.picture(media, function (none) {
+    assert.deepEqual(none, { picture: false });
+    video.videoInfo.video = { width: 1920, height: 1080 };
+    tuner.picture(media, function (some) {
+      assert.deepEqual(some, { picture: true, width: 1920, height: 1080 });
+      current = { returnValue: true, isLocked: true };
+      tuner.picture(media, function (locked) {
+        current = { returnValue: true };
+        assert.equal(locked.picture, false, 'one locked on the TV is LG\'s to ask the PIN of');
+        video = { returnValue: false };
+        tuner.picture(media, function (unknown) {
+          assert.equal(unknown.picture, null, 'a TV that does not say');
+          done();
+        });
+      });
+    });
+  });
+});
+
+test('one locked on the TV, or sent over the internet, is LG\'s Live TV\'s alone', function (done) {
+  var was = channelList;
+  channelList = { returnValue: true, channelList: [ch(101, 'Net', { rfIpChannel: true, channelMode: 'Terrestrial' }), ch(102, 'Locked', { locked: true }), ch(103, 'Plain')] };
+  tuner.refresh(function () {
+    var sel = lineup.normalise({ version: 2, sections: [] });
+    lineup.addSection(sel, tuner.ID, tuner.GROUP);
+    var lu = lineup.compute(sel, ctxFor(sel));
+    assert.deepEqual(lu.channels.map(function (c) { return [c.tuner, !!c.lg]; }), [['tv', true], ['satellite', true], ['satellite', false]]);
+    assert.equal(lu.sections[0].tuner, 'satellite', 'the tab is named by the channels with a source');
+    assert.equal(tuner.status().here, 1);
+    assert.equal(tuner.status().source, 'satellite');
+    tuner.tune(key('Locked'), '', function (r) {
+      assert.deepEqual(r, { ok: false, error: 'lg' });
+      channelList = was;
+      tuner.refresh(function () { done(); });
+    });
+  });
+});
+
+test('the choice of player is kept, and a channel with the PIN lock needs the PIN in either', function (done) {
+  var iptv = require('../server/lib/iptv'), state = path.join(dir, 'state');
+  fs.mkdirSync(state);
+  fs.mkdirSync(path.join(state, 'iptv'));
+  iptv.init({ stateDir: state, clients: function () { return []; }, version: 'test', catchupMs: 600000, luna: luna, tunerSupported: function () { return true; } });
+  iptv.setTuner({ on: true }, function () {
+    var plain = iptv.lineup().channels.filter(function (c) { return c.name === 'BBC One'; })[0], k = plain.key;
+    assert.equal(iptv.rowStatus().tunerHere, false);
+    assert.equal(iptv.tunerPlaysHere(k), false, 'LG\'s Live TV to begin with');
+    iptv.setTuner({ playsHere: true }, function (r) {
+      assert.equal(r.tuner.playsHere, true);
+      assert.equal(iptv.rowStatus().tunerHere, true);
+      assert.equal(iptv.tunerPlaysHere(k), true);
+      assert.equal(iptv.tunerPlaysHere('tnone'), false);
+      iptv.tuneHere({ key: k }, function (t) {
+        assert.equal(t.url, 'tv://' + '7_141_101_101_2050_7001_2');
+        var set = iptv.pinAction({ action: 'set', pin: '1234' }, false);
+        assert.ok(set.token, 'a PIN was set: ' + JSON.stringify(set));
+        iptv.setLineup({ action: 'lock', id: plain.id, on: true, token: set.token }, function (lock) { assert.ok(lock.ok, JSON.stringify(lock)); });
+        iptv.tuneHere({ key: k }, function (no) {
+          assert.deepEqual(no, { ok: false, error: 'pin' });
+          iptv.tuneHere({ key: k, token: set.token }, function (yes) {
+            assert.equal(yes.ok, true);
+            iptv.setTuner({ playsHere: false }, function () {
+              assert.equal(iptv.tunerPlaysHere(k), false);
+              if (iptv.stop) iptv.stop();
+              tuner.init(own);
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 test('logos only from where the TV keeps them', function (done) {
   var list = fresh();
   list[0].imgUrl = '/etc/passwd';
@@ -260,15 +371,15 @@ test('a TV it is not known on is never asked', function (done) {
   });
 });
 
-tuner.init({ file: file, luna: luna, nowMs: function () { return clock; }, supported: function () { return supported; }, onChange: function () { changes++; } });
+var own = { file: file, luna: luna, nowMs: function () { return clock; }, supported: function () { return supported; }, onChange: function () { changes++; } };
+tuner.init(own);
 
 var late = setTimeout(function () { console.error('timed out'); process.exit(1); }, 15000);
 (function next() {
   var s = steps.shift();
   if (!s) {
     clearTimeout(late);
-    fs.readdirSync(dir).forEach(function (f) { fs.unlinkSync(path.join(dir, f)); });
-    fs.rmdirSync(dir);
+    removeTree(dir);
     console.log('ALL test-iptv-tuner.js assertions passed!');
     return;
   }

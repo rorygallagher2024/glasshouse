@@ -105,6 +105,6 @@ The guide was measured on 22 December 2026, before the release after 0.190.0. Ea
 * **Processor time** adds up everything that takes part: the guide, the TV's window manager, its listings service, its web browser and Glasshouse's own server, over the 6.5 seconds after the guide is opened. It can be longer than the wait, as the TV has four cores.
 * **Memory** is the guide's own process, with its share of anything it shares with others.
 * **Time until programmes show** comes from pictures of the C2's screen taken about every 0.16 seconds for LG's guide, over two openings, and from the page itself for Glasshouse's.
-* On the B8 both guides listed its 146 satellite channels. On the C2, Glasshouse's opened on internet channels for the processor time, memory and scrolling, and on the TV's five aerial channels for the time until programmes show.
+* On the B8 both guides listed its 146 satellite channels. On the C2, Glasshouse's opened on internet channels for the processor time, memory and scrolling, and on the TV's own five channels, which come over the internet, for the time until programmes show.
 
 The settings and method behind the rest, and how to repeat them, are in the [performance baseline](development/performance.md) for developers.

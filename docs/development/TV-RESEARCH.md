@@ -1978,8 +1978,9 @@ Glasshouse IPTV app.
 - **Channel state.** `utp.broadcast/getChannelState { broadcastId }` answers
   `videoSignalState: "good"` on a channel with a picture.
 
-On an OLED42C24LA (webOS 9.2.2), five aerial channels (`12_0_301` to `303`,
-`501` and `502`, each `_61696_..._9018`) carry no picture. LG's Live TV runs the
+On an OLED42C24LA (webOS 9.2.2) with no aerial, five channels (`12_0_301` to `303`,
+`501` and `502`, each `_61696_..._9018`) come over the internet and carry no broadcast picture. The channel list calls
+them `Terrestrial` all the same, and marks them `rfIpChannel: true`. LG's Live TV runs the
 app the channel starts, a BBC iPlayer sign-in screen, 0.8 to 1.06 s after
 `tv/openChannel`. The page stays black: `playing` after 55 to 70 ms,
 `videoWidth` 1920, and `utp.broadcast/getCurrentVideoInfo` with `width: 0`.

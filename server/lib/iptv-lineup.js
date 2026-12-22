@@ -352,7 +352,8 @@ function compute(sel, ctx) {
     if (s.kind === 'group' && out.count && next === start) {
       // The tuner's own numbers, which take none from the sections after it.
       var nums = channels.slice(-out.count).map(function (c) { return parseInt(c.number, 10); }).filter(function (n) { return n >= 0; });
-      out.tuner = channels[channels.length - 1].tuner;
+      // Named by the first that says where it comes from: a few on an aerial may come over the internet ('tv').
+      out.tuner = channels.slice(-out.count).map(function (c) { return c.tuner; }).filter(function (s) { return s !== 'tv'; })[0] || 'tv';
       out.start = nums.length ? Math.min.apply(null, nums) : 0;
       out.end = nums.length ? Math.max.apply(null, nums) : 0;
     }
