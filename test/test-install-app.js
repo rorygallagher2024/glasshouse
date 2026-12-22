@@ -1,6 +1,7 @@
 /**
  * test/test-install-app.js - assets/dashboard-app/install-app.sh: what it asks
- * Node for. The TV's folders and its Node are swapped for ones made here.
+ * Node for, and who can read what it installs. The TV's folders, its Node and
+ * its luna-send are swapped for ones made here.
  */
 
 // Strict ES5 - node v0.12.2 on webOS 4 (LG OLED B8) has no ES6 support.
@@ -80,7 +81,50 @@ run('status', '', function (st) {
       run('refresh', '8081', function (other) {
         assert.ok(/no luna-send/.test(other.out), 'a changed port refreshes the app');
         console.log('  ✓ a changed port still counts as a change');
+        permissions();
       });
     });
   });
 });
+
+// The TV's web user reads the installed page, whatever umask the install ran
+// under and however private the source files are (#2456).
+function permissions() {
+  var bin = path.join(root, 'bin');
+  fs.mkdirSync(bin);
+  fs.mkdirSync(path.join(src, 'assets'));
+  // Stands in for the install service: unpacks the package, and as on webOS 9
+  // leaves a folder already there with the modes it had.
+  write(path.join(bin, 'luna-send'), '#!/bin/sh\nfor a in "$@"; do last=$a; done\n' +
+    'ipk=$(printf %s "$last" | sed \'s/.*"ipkUrl":"\\([^"]*\\)".*/\\1/\')\n' +
+    'mkdir "' + root + '/unpacked"; cd "' + root + '/unpacked" && tar -xzpf "$(dirname "$ipk")/data.tar.gz"\n' +
+    'cp -R usr/palm/applications/' + ID + '/. "' + app + '/"\nrm -r "' + root + '/unpacked"\n' +
+    'echo \'{"state":"installed"}\'\n', 493);
+  write(path.join(src, 'packageinfo.json'), '{}\n');
+  write(path.join(src, 'assets', 'icon80.png'), 'icon');
+  ['appinfo.json', 'index.html', 'packageinfo.json', 'assets/icon80.png'].forEach(function (f) {
+    fs.chmodSync(path.join(src, f), 384);   // 0600
+  });
+  var env = { PATH: bin + ':/usr/bin:/bin:/usr/sbin:/sbin', TVWEB_PORT: '9090' };
+  function shell(line, cb) {
+    child.execFile('/bin/sh', ['-c', line], { env: env }, function (err, out) { assert.ifError(err); cb(String(out).trim()); });
+  }
+  function readable() {
+    [['.', 5], ['assets', 5], ['appinfo.json', 4], ['index.html', 4], ['assets/icon80.png', 4]].forEach(function (f) {
+      assert.strictEqual(fs.statSync(path.join(app, f[0])).mode & 7 & f[1], f[1], f[0] + ' can be read by every user');
+    });
+  }
+  var strict = 'umask 077; chmod 700 "' + app + '"; /bin/sh "' + script + '" ';
+  shell(strict + 'install "' + src + '"', function (said) {
+    assert.ok(/added to the home screen/.test(said), said);
+    readable();
+    console.log('  ✓ an installed app can be read by the TV\'s web user under any umask');
+
+    // One installed unreadable by an earlier release is put right where it is.
+    shell('chmod 700 "' + app + '/assets"; chmod 600 "' + app + '/index.html"; ' + strict + 'refresh "' + src + '"', function (again) {
+      assert.deepEqual(JSON.parse(again), { ok: true, installed: true, refreshed: false }, 'without installing it again');
+      readable();
+      console.log('  ✓ one an earlier release left unreadable is put right at a refresh');
+    });
+  });
+}
