@@ -2660,6 +2660,31 @@ On the C2 the shared browser's command line included the LG browser's
 app directory even when that app was absent from the running list.
 Neither the browser nor `surface-manager` had an individual app owner.
 
+## Preloaded apps closed for memory (OLED65B8SLC, webOS 4.4.3)
+
+- `/etc/palm/memorymanager-conf.json` gives each kind of app a priority.
+  Preloaded ones (`UNIT_TYPE_PRELOAD`) have the lowest, 0; a running app has 2
+  and the one in front 9. An app started with `"preload": "full"` is closed
+  first when memory is short.
+- With a QML screen saver over Glasshouse's IPTV app, the TV closed the four
+  preloaded bars 2 to 4 s after each load. Loaded again 0.3 to 1.2 s after each
+  close, they were loaded 194 times under screen savers in one day's log, up to
+  44 times in a minute, without one of them being shown. LG's Settings and
+  input list opened over and over did the same, 81 times.
+- It does not happen under every screen saver. It was brought on by filling
+  `/tmp`, which is in memory: with `MemAvailable` down to about 140 MB all four
+  bars were closed within seconds, and with more filled so were LG's own
+  `livetv`, `livemenu` and `hdmi1` to `hdmi4`, which LG starts again when an
+  input is opened. `MemAvailable` then rose from 229 to over 500 MB.
+
+## Memory set aside for video (OLED65B8SLC and OLED42C24LA)
+
+The kernel command line's `hma=` regions, for video and graphics, add up to
+1180 MB on the B8 (webOS 4.4.3) and 668 MB on the C2 (webOS 9.2.2), of about
+2000 MB on each. The B8 had 833 MB of it in use (`CmaDeviceAlloc`) with an app
+in front, and the C2 236 MB in standby. A B8 therefore reports far more memory
+in use than a C2 with the same apps loaded.
+
 ## App jails and DNS (50NANO753PR, webOS 6.5.3)
 
 Native apps run in a jail, `/var/palm/jail/<id>`, made by `/usr/bin/jailer`
