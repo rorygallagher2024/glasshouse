@@ -586,7 +586,7 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       fresh.push({ digest: digest, hint: hint });
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
         parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
-        e.shift || '', e.url.replace(/[\t\n]/g, '')].join('\t'));
+        e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || ''].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, function (u) { if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u); });
     if (feed.text !== undefined) {
@@ -637,6 +637,8 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       if (e.drm) flagged.drm++;
       groups.add(e.group, e.radio);
       index.line(indexLine(e));
+      // The backup is private too. Put it before its channel so selection can stop at the last primary.
+      if (p[12]) urls.line(key + '.fallback\t' + p[12]);
       urls.line(key + '\t' + p[11]);
       keyFile.line(key + '\t' + p[0] + '\t' + p[1]);
     });
@@ -982,6 +984,13 @@ function selectJob(cb) {
     eachLine(path.join(snap, 'urls.tsv'), function (l) {
       var tab = l.indexOf('\t');
       var k = l.slice(0, tab);
+      if (/\.fallback$/.test(k) && streamsLeft[k.slice(0, -9)]) {
+        var backup = l.slice(tab + 1);
+        if (parse.safeDerivedUrl(backup) && Buffer.byteLength(backup, 'utf8') < CEIL.streamBytes) {
+          writeLimited(path.join(out, 'streams', k), backup, CEIL.streamBytes);
+        }
+        return;
+      }
       if (!streamsLeft[k]) return;
       delete streamsLeft[k];
       var url = l.slice(tab + 1);

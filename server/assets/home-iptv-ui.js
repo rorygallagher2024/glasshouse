@@ -714,7 +714,7 @@
         // The row and lineup are separate replies, with separate objects for the same channel.
         tvStream.item = playerChannel();
         tvStream.onState = playerState;
-        tvStream.muted = false;
+        iptvPlayer.promote();
         $('pvVideo').muted = false;
         pv.className = 'on full';
         expandFrom(pv, from);

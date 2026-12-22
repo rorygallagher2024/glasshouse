@@ -178,6 +178,7 @@ M3uReader.prototype.line = function (line) {
       group: p.attrs['group-title'] || '',
       tvgId: p.attrs['tvg-id'] || '',
       tvgName: p.attrs['tvg-name'] || '',
+      fallback: p.attrs['glasshouse-fallback'] || '',
       logo: p.attrs['tvg-logo'] || p.attrs.logo || '',
       number: p.attrs['tvg-chno'] || p.attrs['channel-number'] || p.attrs['tvg-num'] || '',
       shift: parseFloat(p.attrs['tvg-shift']) || 0,
@@ -223,6 +224,11 @@ M3uReader.prototype.line = function (line) {
   if (++this.count > LIMITS.entries) throw LimitError('limit-entries');
   if (!e.name) e.name = e.tvgName || 'Channel ' + (e.number || this.count);
   if (detectRadio(e)) e.radio = true;
+  // Only explicit, independent HTTPS HLS links. Never copy login or headers from the primary.
+  if (!e.fallback || e.radio || e.headers || e.drm || e.unsupported || e.fallback === url ||
+      !/\.m3u8(?:\?|$)/i.test(url) || !safeDerivedUrl(e.fallback) ||
+      !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[^?#]+\.m3u8(?:\?[^#]*)?$/i.test(e.fallback) ||
+      /[\\|\x00-\x1f\x7f]/.test(e.fallback) || NOT_LIVE.test(e.fallback)) delete e.fallback;
   delete e.notRadio;
   this.onEntry(e);
 };

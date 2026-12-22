@@ -313,6 +313,10 @@ for listings every 30 minutes. If all those requests fail, it uses the full
 guide and retries the individual requests after six hours. When a channel won't play, the server reads that stream's playlist,
 and its first variant's, once an hour at most, to see whether it is protected.
 
+An M3U channel can include one alternate HTTPS HLS address in `glasshouse-fallback`.
+The worker stores it beside the private stream data. Only the TV's full-screen
+player receives it, and only a reconnect uses it. No extra background check runs.
+
 For a source with extra XMLTV guides, the TV reads those links in order.
 It saves them with the playlist, outside settings backups. The Now and next
 cache keeps the previous hour separately from upcoming listings and trims
