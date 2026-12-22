@@ -105,3 +105,21 @@ context.saveAudioMuteDim({ dataset: { on: '' } }).then(function () {
   assert.strictEqual(reads, 2, 'the tab reads the setting again');
   console.log('test-remotekeys-ui.js passed');
 }).catch(function (e) { console.error(e); process.exit(1); });
+
+// The Pointer rows: each its title and text only, however many there are.
+var lgs = fs.readFileSync(path.join(__dirname, '../server/assets/ui/lgsettings.js'), 'utf8');
+vm.runInContext(lgs.slice(lgs.indexOf('function lgsRow('), lgs.indexOf('// Why a setting is greyed out')) +
+  lgs.slice(lgs.indexOf('async function loadRemotePointer'), lgs.indexOf('// The Advanced tab\'s HDMI inputs')), context);
+context.lgsControl = function () { return ''; };
+context.api = function (url) { return url; };
+var pointerRows = ['pointerSpeed', 'pointerSize', 'pointerShape'].map(function (id) {
+  return { id: id, section: 'pointer', type: 'choice', title: id, desc: 'About ' + id };
+});
+context.fetch = function () {
+  return Promise.resolve({ json: function () { return Promise.resolve({ ok: true, rows: pointerRows }); } });
+};
+context.loadRemotePointer().then(function () {
+  var out = node('remote-lgs-pointer').innerHTML;
+  assert.ok(out.indexOf('About pointerShape') >= 0, out);
+  assert.ok(out.indexOf('undefined') < 0 && out.indexOf('-note"') < 0, out);
+}).catch(function (e) { console.error(e); process.exit(1); });
