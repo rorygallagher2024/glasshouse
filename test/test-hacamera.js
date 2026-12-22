@@ -274,4 +274,45 @@ assert.strictEqual(haCamera.current(mjpegTok).live, true, 'two frames mark the M
 haCamera.close('mjpeg');
 console.log('  \u2713 MJPEG stream marks the card live once multiple frames are relayed');
 
+// A polite card never takes the place of a camera the viewer is watching.
+haCamera.init({ luna: function (uri, params, cb) { cb({ returnValue: true }); } });
+haCamera.watch('camera.street', 'Street', true, function () {});
+var refused = null;
+events.length = 0;
+haCamera.show({ id: 'door', camera: 'camera.door', polite: true }, function (r) { refused = r; });
+assert.strictEqual(refused.ok, false);
+assert.deepEqual(events, [{ event_type: 'failed', id: 'door' }], 'the automation hears it was not shown');
+haCamera.show({ camera: 'camera.door' }, function (r) { refused = r; });
+assert.strictEqual(refused.ok, true);
+haCamera.show({ camera: 'camera.side', polite: true }, function (r) { refused = r; });
+assert.strictEqual(refused.ok, true, 'a card from Home Assistant gives way');
+haCamera.close();
+console.log('  \u2713 a polite card leaves a watched camera up');
+
+// The camera app is started ahead, out of sight and without a card's token,
+// once in a while and never over a card.
+var ahead = [];
+haCamera.init({ luna: function (uri, params, cb) { ahead.push(params); cb({ returnValue: true }); } });
+var realNow = Date.now, at = realNow() + 60000;
+var started = function () { return ahead.filter(function (p) { return p.preload; }).length; };
+Date.now = function () { return at; };
+haCamera.warm();
+haCamera.warm();
+assert.deepEqual(ahead, [{ id: haCamera.APP, preload: 'full', params: { warm: true } }]);
+at += 80000;
+haCamera.warm();
+assert.strictEqual(started(), 2);
+haCamera.watch('camera.street', 'Street', true, function () {});
+at += 80000;
+haCamera.warm();
+assert.strictEqual(started(), 2, 'not while a card is up');
+haCamera.close();
+haCamera.warm();
+assert.strictEqual(started(), 2, 'nor into the app closing');
+at += 1500;
+haCamera.warm();
+assert.strictEqual(started(), 3);
+Date.now = realNow;
+console.log('  \u2713 the camera app is started ahead of the card');
+
 console.log('\nALL test-hacamera.js assertions passed!\n');

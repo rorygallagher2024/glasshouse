@@ -478,6 +478,11 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
         send(res, 200, JSON.stringify({ ok: haCameraModule.restart(String(body.token || '')) }));
       });
     }
+    // Asked for by Glasshouse Home, with no card yet and so no token.
+    if (pathname === '/api/hacamera/warm') {
+      haCameraModule.warm();
+      return send(res, 200, JSON.stringify({ ok: true }));
+    }
     if (pathname === '/api/hacamera/answer') {
       if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
       return readJsonBody(req, res, function (body) {

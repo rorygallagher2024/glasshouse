@@ -779,6 +779,8 @@ unchanged one keeps its address and is answered with a 304. The browser
 check covers held OK acting once on release, close errors above the panel,
 and Back or a Home relaunch cancelling a delayed panel reply.
 
+`test-hacamera-app.js` runs the camera app's page started ahead of a card, which waits, takes a card's token on relaunch and closes itself where none comes, and Glasshouse Home's asking for it: once as a camera's tile takes focus, and not for another tile, under the screen saver or while the page is away.
+
 `test-home-date.js` runs Glasshouse Home's date with the browser's default locale at en-US, as on webOS 10: a Russian page gets Russian words with the month as it follows a number (`24 октября`), and the line starts with a capital, an English page is unchanged, a browser without `formatToParts` still uses the page's language, and so does a page in a language with its region. It is skipped on a node without full ICU.
 
 `test-home-search.js` feeds a G3's real answer for "Dune" to Glasshouse

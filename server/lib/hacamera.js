@@ -26,6 +26,9 @@
  *
  * "extend": false leaves out the button that starts the card's timeout again.
  *
+ * "polite": true leaves a camera the viewer opened to watch where it is: the
+ * card is not shown, and Home Assistant hears "failed".
+ *
  * "keyDelay": 2 has the card ignore the remote for its first 2 seconds (up
  * to 10), so a key pressed just as it comes up, meant for the app behind it,
  * neither answers nor dismisses it. Without it the card takes keys at once.
@@ -132,7 +135,8 @@ function parse(raw) {
       focus: focus,
       timeout: timeout,
       keyDelay: keyDelay,
-      extend: c.extend !== false
+      extend: c.extend !== false,
+      polite: c.polite === true
     }
   };
 }
@@ -144,6 +148,8 @@ function finish(eventType, choice) {
   stopWebRtc(c);
   clearTimeout(backstop);
   backstop = null;
+  // The app closes itself just after its card: not started again into that.
+  warmedAt = Date.now() - WARM_AGAIN_MS + WARM_AFTER_CARD_MS;
   // A card opened from the bar is the viewer's own: Home Assistant asked for none.
   if (c.quiet) return true;
   var out = { event_type: eventType, id: c.id };
@@ -170,6 +176,19 @@ function armBackstop(c) {
   if (backstop.unref) backstop.unref();
 }
 
+/*
+ * The camera app started out of sight, so that the card asked for next does
+ * not wait for the app to start. The app closes itself where none follows;
+ * WARM_AGAIN_MS is short of its own wait, so it is asked for again in time.
+ */
+var WARM_AGAIN_MS = 80000, WARM_AFTER_CARD_MS = 1500;
+var warmedAt = 0;
+function warm() {
+  if (pending || !lunaFn || Date.now() - warmedAt < WARM_AGAIN_MS) return;
+  warmedAt = Date.now();
+  lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full', params: { warm: true } }, function () {});
+}
+
 // Shows a card; cb({ ok, error }). quiet: what becomes of it is not published.
 function show(raw, cb, quiet) {
   cb = cb || function () {};
@@ -182,6 +201,10 @@ function show(raw, cb, quiet) {
   if (parsed.card.camera && !haReadyFn()) {
     if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
     return cb({ ok: false, error: 'Home Assistant API not set up in Glasshouse' });
+  }
+  if (parsed.card.polite && pending && pending.quiet) {
+    if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
+    return cb({ ok: false, error: 'a camera is being watched' });
   }
   onShowFn();
   finish('replaced');
@@ -391,6 +414,7 @@ module.exports = {
   parse: parse,
   show: show,
   watch: watch,
+  warm: warm,
   videoOnTv: videoOnTv,
   canvasVideoOnTv: canvasVideoOnTv,
   noteMjpegFrame: noteMjpegFrame,
