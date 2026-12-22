@@ -40,13 +40,16 @@ write(script, fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'da
   .split('/usr/bin/node').join(stub)
   .split('/media/developer/apps/usr/palm/applications').join(path.join(root, 'applications')));
 
-function run(action, port) {
+// execFile, as node 0.10 has no execFileSync.
+function run(action, port, cb) {
   try { fs.unlinkSync(started); } catch (e) {}
   // No luna-send on this PATH: nothing is ever installed.
   var env = { PATH: '/usr/bin:/bin:/usr/sbin:/sbin' };
   if (port) env.TVWEB_PORT = port;
-  var out = child.execFileSync('/bin/sh', [script, action, src], { env: env });
-  return { out: String(out).trim(), node: fs.existsSync(started) };
+  child.execFile('/bin/sh', [script, action, src], { env: env }, function (err, out) {
+    assert.ifError(err);
+    cb({ out: String(out).trim(), node: fs.existsSync(started) });
+  });
 }
 
 function clean(d) {
@@ -57,23 +60,27 @@ function clean(d) {
   fs.rmdirSync(d);
 }
 
-try {
-  var st = run('status');
+process.on('exit', function () { clean(root); });
+
+run('status', '', function (st) {
   assert.strictEqual(JSON.parse(st.out).installed, true);
   assert.strictEqual(st.node, false, 'a status needs no port');
   console.log('  ✓ whether an app is installed is answered without starting Node');
 
-  var given = run('refresh', '9090');
-  assert.deepEqual(JSON.parse(given.out), { ok: true, installed: true, refreshed: false });
-  assert.strictEqual(given.node, false, 'the server\'s own port is used');
-  var asked = run('refresh');
-  assert.deepEqual(JSON.parse(asked.out), { ok: true, installed: true, refreshed: false });
-  assert.strictEqual(asked.node, true, 'without it config.json is read');
-  console.log('  ✓ a refresh takes the port the server passes, or reads it');
+  run('refresh', '9090', function (given) {
+    assert.deepEqual(JSON.parse(given.out), { ok: true, installed: true, refreshed: false });
+    assert.strictEqual(given.node, false, 'the server\'s own port is used');
 
-  // The page is compared with the port in place: another one is a page to install.
-  assert.ok(/no luna-send/.test(run('refresh', '8081').out), 'a changed port refreshes the app');
-  console.log('  ✓ a changed port still counts as a change');
-} finally {
-  clean(root);
-}
+    run('refresh', '', function (asked) {
+      assert.deepEqual(JSON.parse(asked.out), { ok: true, installed: true, refreshed: false });
+      assert.strictEqual(asked.node, true, 'without it config.json is read');
+      console.log('  ✓ a refresh takes the port the server passes, or reads it');
+
+      // The page is compared with the port in place: another one is a page to install.
+      run('refresh', '8081', function (other) {
+        assert.ok(/no luna-send/.test(other.out), 'a changed port refreshes the app');
+        console.log('  ✓ a changed port still counts as a change');
+      });
+    });
+  });
+});
