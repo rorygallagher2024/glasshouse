@@ -3028,6 +3028,10 @@ button.hm-card.warn .hm-name{color:var(--cand)}
 .ap-preview.transparent{--ap-tile:rgba(35,37,40,.72);--ap-bar:rgba(17,18,20,.38);--ap-panel:rgba(17,18,20,.72)}
 .ap-preview.blue-grey.transparent{--ap-tile:rgba(37,46,57,.72);--ap-bar:rgba(12,18,27,.38);--ap-panel:rgba(12,18,27,.72)}
 .ap-preview figure{margin:0;min-width:0}
+/* Bright where the bar and the panel are, so what shows through them can be seen. */
+.ap-preview .hm-bar-scene{background:radial-gradient(circle at 78% 34%,#ffd79a,transparent 34%),
+  linear-gradient(180deg,#5b9bd0 0%,#e6a58a 52%,#4f9c94 53%,#8fd0b4 78%,#3f8a86 100%)}
+.ap-preview .hm-bar-scene::after{display:none}
 .ap-preview figcaption{margin-top:8px;font-size:14px;color:var(--w80)}
 .ap-bar,.ap-panel{position:absolute;display:flex;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 .ap-bar{left:5%;right:5%;bottom:7%;height:25%;padding:0 2.5%;align-items:center;gap:3.2%;border-radius:12px;background:var(--ap-bar)}
@@ -3037,7 +3041,7 @@ button.hm-card.warn .hm-name{color:var(--cand)}
 .ap-preview.blue-grey .ap-panel i{background:#252e39}
 .ap-bar i.on,.ap-preview .ap-panel i.on{background:#f5f7fa}
 #appearance-colour{font-size:14px;max-width:100%}
-#appearancepane .prot-desc{color:var(--w80)}
+#appearancepane .prot-desc,#appearancepane .pv-sub{color:var(--w80)}
 @media (max-width:480px){.ap-preview{grid-template-columns:1fr}}
 
 /* Custom launcher */
