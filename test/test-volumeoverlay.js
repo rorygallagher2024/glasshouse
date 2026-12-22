@@ -71,16 +71,19 @@ step('a sound system that reports no level leaves LG\'s bar alone', function () 
   assert.strictEqual(overlay.hidden(), false);
 });
 
-step('a level reported before the TV has logged a volume key is drawn, and LG\'s bar kept until one is', function () {
+step('a level reported before the TV has logged a volume key is not drawn, and LG\'s bar kept until one is', function () {
   start();
   installed = true;
   keySeen = false;
   overlay.following(true);
-  overlay.show(10, false, function (r) { assert.strictEqual(r.ok, true); });
-  assert.deepEqual(configWrites(), [], 'one report as the TV comes on (#2296)');
+  overlay.show(10, false, function (r) { assert.strictEqual(r.ok, false); });
+  overlay.show(10, true);
+  assert.deepEqual(launches(), [], 'no second bar beside LG\'s (#2296)');
+  assert.deepEqual(configWrites(), []);
   assert.strictEqual(overlay.hidden(), false);
   keySeen = true;
   overlay.show(11, false);
+  assert.strictEqual(launches().length, 1, 'drawn from the first key on');
   assert.deepEqual(configWrites(), [false]);
   assert.strictEqual(overlay.hidden(), true);
 });

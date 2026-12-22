@@ -13,10 +13,10 @@
  * LG's own volume bar would show over it, without the level over ARC, so the
  * configd value com.webos.surfacemanager.volumeOSD is set false while the
  * sound goes out over ARC with the setting on, and true again when either
- * ends. It is hidden only once the sound system has reported a level and the
- * TV has logged sending it a volume key: an LG SC9S soundbar on a C2 (webOS
- * 11.2) reports once as the TV comes on and nothing for a press after, and
- * with LG's bar hidden no bar showed at all (#2251, #2296). A file beside the config marks it hidden, so a server that was killed,
+ * ends. It is hidden, and a level drawn, only once the sound system has
+ * reported one and the TV has logged sending it a volume key: with an LG SC9S
+ * soundbar on a C2 (webOS 11.2) the TV logs no keys and the soundbar reports
+ * only some presses, so LG's bar is left to show alone (#2251, #2296). A file beside the config marks it hidden, so a server that was killed,
  * or the restore before uninstalling, puts LG's bar back.
  *
  * Strict ES5: runs on node 0.12.
@@ -188,7 +188,10 @@ function passKey(domCode, cb) {
 function show(level, muted, cb) {
   cb = cb || function () {};
   if (!active || !lunaFn || !onFn() || !(level >= 0)) return cb({ ok: false });
-  if (!heard && keySeenFn()) {
+  // LG's bar is showing until then: a second one beside it, for the few presses
+  // the sound system reports, only came and went (#2296).
+  if (!heard && !keySeenFn()) return cb({ ok: false });
+  if (!heard) {
     heard = true;
     console.log('volumeoverlay: the sound system reports its level; LG\'s volume bar hidden');
     hideLgBar();
