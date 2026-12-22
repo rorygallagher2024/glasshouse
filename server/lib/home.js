@@ -3366,10 +3366,7 @@ function open(body, cb) {
     return toLgHome('tile', cb);
   }
   if (kind === 'app') {
-    return launchPoints(function (apps) {
-      /** @type {any} */
-      var hit = null;
-      (apps || []).forEach(function (a) { if (a.id === id) hit = a; });
+    return fromList(launchPoints, function (apps) { return byId(apps, id); }, function (hit) {
       if (!hit) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
       if (hit.page) return openPage(hit, opened('app', id, cb));
       if (id === AIRPLAY_APP) return openAirPlay(opened('app', id, cb));
@@ -3383,11 +3380,12 @@ function open(body, cb) {
     });
   }
   if (kind === 'dev') {
-    return devices(function (devs) {
-      /** @type {any} */
-      var hit = null;
-      (devs || []).forEach(function (d) { if (d.id === id) hit = d; });
-      if (!hit) hit = samePort(devs, id);
+    return fromList(devices, function (devs, fresh) {
+      var known = byId(devs, id);
+      // One of several devices on a port, behind a receiver, is picked by an id the list has to have right.
+      if (known && !fresh && devs.some(function (d) { return d !== known && d.port && d.port === known.port; })) return null;
+      return known || (fresh ? samePort(devs, id) : null);
+    }, function (hit) {
       if (!hit) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
       if (hit.kind === 'airplay') return openAirPlay(opened('dev', hit.id, cb));
       if (hit.appId) return launch(hit.appId, hit.params || (hit.deviceId ? { requestDevice: hit.deviceId } : null), opened('dev', hit.id, cb));
@@ -3406,10 +3404,7 @@ function open(body, cb) {
     });
   }
   if (kind === 'ch') {
-    return channelList(function (chans) {
-      /** @type {any} */
-      var hit = null;
-      (chans || []).forEach(function (c) { if (c.id === id) hit = c; });
+    return fromList(channelList, function (chans) { return byId(chans, id); }, function (hit) {
       if (!hit) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
       // Live TV's launch parameters do not change the channel while it is
       // open; openChannel tunes, and brings Live TV to the front.
@@ -3434,6 +3429,25 @@ function open(body, cb) {
     });
   }
   cb({ ok: false, error: 'kind must be app, dev, ch, iptv, rec or lg' });
+}
+
+function byId(list, id) {
+  return (list || []).filter(function (x) { return x && x.id === id; })[0] || null;
+}
+
+/*
+ * What a tile opens, found in the list the view was drawn from, however old,
+ * and read from the TV again only where it is not there. Reading the inputs
+ * first held the switch back about 0.55 s on a B8 (webOS 4.4.3) whenever the
+ * list was more than LIST_TTL_MS old. read is devices, launchPoints or
+ * channelList; find(list, fresh) gives the item or null; cb(item or null).
+ */
+function fromList(read, find, cb) {
+  read(function (list) {
+    var hit = find(list, false);
+    if (hit) return cb(hit);
+    read(function (now) { cb(find(now, true)); });
+  }, true);
 }
 
 // A tile's callback that first records it as opened, if it opened.
