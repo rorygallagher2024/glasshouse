@@ -15,7 +15,7 @@ The tab starts with a remote:
 
 Hold an arrow, volume or channel key and it repeats until it is let go, as on the TV's own remote. Each repeat waits for the TV to answer the last, so nothing runs on after the release.
 
-**Buttons**, **Touchpad**, **Keyboard** and **123** along the foot switch what fills the middle:
+**Buttons**, **Touchpad**, **Keyboard** and **123** along the foot switch what fills the middle. On a small phone, where the words do not all fit, they are icons and only the chosen one is named. In the [Android app](../apps/android.md) **Motion** is there too.
 
 * **Touchpad:** Moves the TV cursor as you drag over its pad; tap the pad or press **Click** to click, and use the mouse wheel or two-finger scroll to scroll. Moving, clicking or scrolling dismisses a Glasshouse screen saver. A WebSocket opens only while the touchpad is shown. Choose WebSocket or HTTP and the update rate under **Server → Advanced → Pointer input**.
 * **Keyboard:** types into the text field selected on the TV, such as a search box or a web address, as you type, backspace included, up to 500 characters at a time. **Enter** submits it and empties the box. On webOS 6 and later the note under it says whether LG's on-screen keyboard is up, and a line below says which way the last change was typed. Where the TV has a field of LG's in focus, or LG's keyboard is up, the text goes through LG's input method. Otherwise the server picks a way by the app in front:

@@ -502,10 +502,10 @@
 
     <!-- The remote's modes: its buttons, the pointer's touchpad or motion, the keyboard, or the rest of its keys. -->
     <div class="rp-modes" id="remote-modes" role="tablist">
-      <button type="button" role="tab" data-mode="buttons" onclick="remoteMode('buttons')" data-t="rp.buttons">Buttons</button>
-      <button type="button" role="tab" data-mode="touch" id="rp-mode-touch" onclick="remoteMode('touch')" data-t="rp.touchpad">Touchpad</button>
-      <button type="button" role="tab" data-mode="motion" id="rp-mode-motion" onclick="remoteMode('motion')" data-t="rp.motion" hidden>Motion</button>
-      <button type="button" role="tab" data-mode="keys" onclick="remoteMode('keys')" data-t="ctl.keyboard">Keyboard</button>
+      <button type="button" role="tab" data-mode="buttons" onclick="remoteMode('buttons')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg><span data-t="rp.buttons">Buttons</span></button>
+      <button type="button" role="tab" data-mode="touch" id="rp-mode-touch" onclick="remoteMode('touch')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M4 15.5h16M12 15.5v5"/></svg><span data-t="rp.touchpad">Touchpad</span></button>
+      <button type="button" role="tab" data-mode="motion" id="rp-mode-motion" onclick="remoteMode('motion')" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3.5" width="7" height="17" rx="2"/><path d="M5 8.5a8 8 0 0 0 0 7M19 8.5a8 8 0 0 1 0 7"/></svg><span data-t="rp.motion">Motion</span></button>
+      <button type="button" role="tab" data-mode="keys" onclick="remoteMode('keys')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7.5 14h9"/></svg><span data-t="ctl.keyboard">Keyboard</span></button>
       <button type="button" role="tab" data-mode="more" onclick="remoteMode('more')" aria-label="Numbers and colors" data-t-aria-label="rp.more" translate="no">123</button>
     </div>
     <p class="sub rp-hint" data-t="ctl.dpad.keys">On a keyboard: the arrows, Enter for OK, Esc or Backspace for Back, H for Home, M for Settings, Space to play or pause, K to mute.</p>

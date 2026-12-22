@@ -1094,16 +1094,24 @@ function remoteModal() { return q('remote-modal'); }
 /*
  * The Android app is told while the remote is showing: its volume keys then
  * step the TV's volume, and its pull-to-refresh is off, which otherwise took
- * a drag down the touchpad. The top page only: a frame has the bridge too.
+ * a drag down the touchpad and reloaded the page. So it is told on the Control
+ * tab too, while the touchpad or Motion is up there. The top page only: a frame
+ * has the bridge too.
  */
-function tellAppRemote(open) {
+let appRemoteTold = false;
+function tellAppRemote() {
+  const root = document.documentElement.classList;
+  const open = remoteView || root.contains('remote-open') ||
+    (q('tab-control') && !q('tab-control').hidden && (root.contains('remote-mode-touch') || root.contains('remote-mode-motion')));
+  if (open === appRemoteTold) return;
   try {
     if (window.top === window && window.GlasshouseApp && typeof window.GlasshouseApp.remoteState === 'function') {
-      window.GlasshouseApp.remoteState(!!open);
+      window.GlasshouseApp.remoteState(open);
+      appRemoteTold = open;
     }
   } catch (e) {}
 }
-if (remoteView) tellAppRemote(true);
+if (remoteView) tellAppRemote();
 let remoteHideTimer = null;
 function openRemote() {
   const m = remoteModal(), slot = q('remote-frame-slot');
@@ -1124,7 +1132,7 @@ function openRemote() {
   slot.appendChild(frame);
   m.hidden = false;
   document.documentElement.classList.add('remote-open');
-  tellAppRemote(true);
+  tellAppRemote();
   requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('shown')));
   try { history.pushState({ remote: true }, '', location.href); } catch (e) {}
 }
@@ -1133,7 +1141,7 @@ function hideRemote() {
   if (!m || m.hidden || !document.documentElement.classList.contains('remote-open')) return;
   m.classList.remove('shown');
   document.documentElement.classList.remove('remote-open');
-  tellAppRemote(false);
+  tellAppRemote();
   clearTimeout(remoteHideTimer);
   remoteHideTimer = setTimeout(() => { m.hidden = true; if (slot) slot.textContent = ''; }, 220);
   // Closed by opening the menu, the focus stays in the menu.
@@ -1184,6 +1192,7 @@ function remoteMode(mode, quiet) {
   if (q('disc-pointer')) q('disc-pointer').open = mode === 'touch' || mode === 'motion';
   if (q('disc-keyboard')) q('disc-keyboard').open = mode === 'keys';
   if (mode === 'keys' && !quiet && q('kb-text')) q('kb-text').focus();
+  tellAppRemote();
   // Kept for the remote on its own. The Control tab always opens on the buttons.
   if (remoteView && !quiet) { try { localStorage.setItem(REMOTE_MODE_KEY, mode); } catch (e) {} }
 }
@@ -1205,6 +1214,23 @@ function remoteAsleep() {
   return !!st && (st.classList.contains('standby') || st.classList.contains('comp'));
 }
 // Power on where the dashboard offers the power buttons (allowPower).
+/*
+ * The row of modes in words where they fit, else as icons: a small phone in
+ * the Android app has five, and some languages' words are long.
+ */
+function fitRemoteModes() {
+  const row = q('remote-modes');
+  if (!row || typeof ResizeObserver !== 'function') return;
+  const fit = () => {
+    row.classList.remove('tight');
+    row.classList.toggle('tight', row.scrollWidth > row.clientWidth);
+  };
+  // The row for the screen's width, the buttons for a language arriving or Touchpad appearing.
+  const watch = new ResizeObserver(() => requestAnimationFrame(fit));
+  watch.observe(row);
+  row.querySelectorAll('button').forEach(b => watch.observe(b));
+}
+
 function remotePowerOk() { return ctlAllowPower; }
 // Screen: Power on in standby, on while the screen is off, otherwise off.
 function remoteScreen() {
@@ -1256,6 +1282,7 @@ function remoteScreen() {
   });
   mirror();
   remoteMode(mode, true);
+  fitRemoteModes();
   // A source picked from Input: back to the buttons.
   if (q('inputs')) q('inputs').addEventListener('click', e => {
     if (e.target.closest('button') && document.documentElement.classList.contains('remote-inputs')) remoteMode('buttons');
