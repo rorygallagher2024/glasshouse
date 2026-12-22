@@ -5303,5 +5303,16 @@
  "audio.wowCastUnavailable": {"text": "LG WOWCAST není dostupný:", "from": "LG WOWCAST unavailable:"},
  "srv.lgs.soundOutput.wowCastPair": {"text": "Spárujte soundbar v nastavení zvukového výstupu LG.", "from": "Pair a soundbar in LG’s Sound Out settings."},
  "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Televizor hlásí, že WOWCAST není dostupný.", "from": "The TV reports that WOWCAST is unavailable."},
- "tv.audio.outputSelected": {"text": "Vybráno", "from": "Selected"}
+ "tv.audio.outputSelected": {"text": "Vybráno", "from": "Selected"},
+ "home.tv.fromSatellite": {"text": "Satelit", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Anténa", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Kabel", "from": "Cable"},
+ "home.tv.fromTv": {"text": "Živé vysílání", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "TV program", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "Program se objeví, až bude TV minutu naladěna na televizní kanál", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "Živé vysílání LG tento kanál neotevřelo", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, kanálů: {n}", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "Vlastní kanály této TV", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Přidá do programu satelitní, anténní nebo kabelové kanály naladěné v této TV vedle vašich ostatních kanálů. OK kanál otevře v živém vysílání LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "Kanály naladěné v této TV s jejími čísly", "from": "The channels tuned on this TV, with its own numbers"}
 }

@@ -5349,5 +5349,16 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Teraz odtwarzane (zegar i radio)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Odbieranie wiadomości z Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Zmieniając adres Home Assistant, podaj też token."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Aby to zrobić, otwórz panel na telefonie lub komputerze."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Aby to zrobić, otwórz panel na telefonie lub komputerze."},
+ "home.tv.fromSatellite": {"text": "Satelita", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Antena", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Kablówka", "from": "Cable"},
+ "home.tv.fromTv": {"text": "Telewizja na żywo", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "Program TV", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "Program pojawi się, gdy telewizor przez minutę będzie na kanale TV", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "Telewizja na żywo LG nie otworzyła tego kanału", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, kanały: {n}", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "Własne kanały tego telewizora", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Dodaje do programu kanały satelitarne, naziemne lub kablowe dostrojone w tym telewizorze obok pozostałych kanałów. OK otwiera kanał w telewizji na żywo LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "Kanały dostrojone w tym telewizorze, z jego numerami", "from": "The channels tuned on this TV, with its own numbers"}
 }

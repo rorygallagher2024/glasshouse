@@ -5329,5 +5329,16 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Сейчас играет (часы и радио)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Получать сообщения от Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "При смене адреса Home Assistant введите и токен."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Для этого откройте панель на телефоне или компьютере."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Для этого откройте панель на телефоне или компьютере."},
+ "home.tv.fromSatellite": {"text": "Спутник", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Антенна", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Кабель", "from": "Cable"},
+ "home.tv.fromTv": {"text": "Прямой эфир", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "Телепрограмма", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "Программа появится, когда телевизор минуту побудет на телеканале", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "Прямой эфир LG не открыл этот канал", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, каналов: {n}", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "Собственные каналы этого телевизора", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Добавляет в программу спутниковые, эфирные или кабельные каналы, настроенные на этом телевизоре, к остальным каналам. OK открывает канал в прямом эфире LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "Каналы, настроенные на этом телевизоре, с его номерами", "from": "The channels tuned on this TV, with its own numbers"}
 }

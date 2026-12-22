@@ -5211,5 +5211,16 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "In riproduzione (orologio e radio)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Ricevere messaggi da Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Inserisci anche il token quando cambi l'indirizzo di Home Assistant."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Per farlo, apri la dashboard su un telefono o un computer."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Per farlo, apri la dashboard su un telefono o un computer."},
+ "home.tv.fromSatellite": {"text": "Satellite", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Antenna", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Cavo", "from": "Cable"},
+ "home.tv.fromTv": {"text": "TV in diretta", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "Guida TV", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "I programmi arrivano dopo che il TV è rimasto un minuto su un canale TV", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "La TV in diretta di LG non ha aperto questo canale", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, {n} canali", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "I canali di questo TV", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Mette nella guida i canali satellitari, via antenna o via cavo sintonizzati su questo TV insieme agli altri canali. OK apre il canale nella TV in diretta di LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "I canali sintonizzati su questo TV, con i suoi numeri", "from": "The channels tuned on this TV, with its own numbers"}
 }

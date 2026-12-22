@@ -5360,5 +5360,16 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Spelas nu (klocka och radio)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Ta emot meddelanden från Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Ange även token när du ändrar adressen till Home Assistant."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Öppna kontrollpanelen på en mobil eller dator för att göra detta."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Öppna kontrollpanelen på en mobil eller dator för att göra detta."},
+ "home.tv.fromSatellite": {"text": "Satellit", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Antenn", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Kabel", "from": "Cable"},
+ "home.tv.fromTv": {"text": "Live-TV", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "TV-guide", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "Tablån visas när TV:n har varit på en TV-kanal i en minut", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "LG:s Live-TV öppnade inte den här kanalen", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, {n} kanaler", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "Den här TV:ns egna kanaler", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Lägger satellit-, antenn- eller kabelkanalerna som är inställda på den här TV:n i guiden bredvid dina andra kanaler. OK öppnar en kanal i LG:s Live-TV.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "Kanalerna som är inställda på den här TV:n, med dess egna nummer", "from": "The channels tuned on this TV, with its own numbers"}
 }

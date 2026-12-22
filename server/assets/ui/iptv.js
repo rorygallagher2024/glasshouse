@@ -188,7 +188,7 @@ async function iptvPlayChannel(pl, key) {
     showErr(e.message);
     try {
       const lu = await homeGet('/api/iptv/lineup');
-      if (lu && lu.ok) { homeTvLineup = lu; renderIptvWatchChips(); }
+      if (lu && lu.ok) { homeTvLineup = iptvNameTuner(lu); renderIptvWatchChips(); }
     } catch (e2) {}
   } finally {
     iptvPlayingId = null;
@@ -214,7 +214,7 @@ function scheduleIptvHealthPoll() {
     try {
       const [h, lu] = await Promise.all([homeGet('/api/iptv/health'), homeGet('/api/iptv/lineup')]);
       if (homeTv && h && h.health) homeTv.health = h.health;
-      if (lu && lu.ok) homeTvLineup = lu;
+      if (lu && lu.ok) homeTvLineup = iptvNameTuner(lu);
       if (homeTv && homeTv.health && homeTv.health.running) {
         renderIptvWatchChips();
         renderIptvWatchGrid();

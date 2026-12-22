@@ -5191,5 +5191,16 @@
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Đang phát (đồng hồ và radio)"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Nhận tin nhắn từ Home Assistant"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Hãy nhập cả token khi bạn đổi địa chỉ Home Assistant."},
- "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Hãy mở bảng điều khiển trên điện thoại hoặc máy tính để làm việc này."}
+ "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Hãy mở bảng điều khiển trên điện thoại hoặc máy tính để làm việc này."},
+ "home.tv.fromSatellite": {"text": "Vệ tinh", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Ăng-ten", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Cáp", "from": "Cable"},
+ "home.tv.fromTv": {"text": "Truyền hình trực tiếp", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "Lịch phát sóng", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "Lịch chiếu xuất hiện sau khi TV ở một kênh truyền hình trong một phút", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "Truyền hình trực tiếp của LG không mở kênh này", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, {n} kênh", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "Kênh của chính TV này", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Đưa các kênh vệ tinh, ăng-ten hoặc cáp đã dò trên TV này vào lịch cùng các kênh khác của bạn. OK mở kênh trong Truyền hình trực tiếp của LG.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "Các kênh đã dò trên TV này, với số kênh của TV", "from": "The channels tuned on this TV, with its own numbers"}
 }

@@ -21299,5 +21299,16 @@
  "audio.wowCastUnavailable": {"text": "LG WOWCAST nije dostupan:", "from": "LG WOWCAST unavailable:"},
  "srv.lgs.soundOutput.wowCastPair": {"text": "Uparite soundbar u LG podešavanjima izlaza zvuka.", "from": "Pair a soundbar in LG’s Sound Out settings."},
  "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Televizor javlja da WOWCAST nije dostupan.", "from": "The TV reports that WOWCAST is unavailable."},
- "tv.audio.outputSelected": {"text": "Izabrano", "from": "Selected"}
+ "tv.audio.outputSelected": {"text": "Izabrano", "from": "Selected"},
+ "home.tv.fromSatellite": {"text": "Satelit", "from": "Satellite"},
+ "home.tv.fromAerial": {"text": "Antena", "from": "Aerial"},
+ "home.tv.fromCable": {"text": "Kabl", "from": "Cable"},
+ "home.tv.fromTv": {"text": "TV uživo", "from": "Live TV"},
+ "home.tv.tvGuide": {"text": "TV vodič", "from": "TV Guide"},
+ "home.tv.tunerNoListings": {"text": "Program se pojavljuje kad televizor bude minut na TV kanalu", "from": "Listings arrive once the TV has been on a TV channel for a minute"},
+ "home.tv.tunerRefused": {"text": "LG TV uživo nije otvorio ovaj kanal", "from": "LG’s Live TV did not open this channel"},
+ "home.tv.tunerFound": {"text": "{source}, kanala: {n}", "from": "{source}, {n} channels"},
+ "home.tv.tunerTitle": {"text": "Kanali ovog televizora", "from": "This TV’s own channels"},
+ "home.tv.tunerDesc": {"text": "Stavlja satelitske, antenske ili kablovske kanale podešene na ovom televizoru u vodič uz ostale kanale. OK otvara kanal u LG TV uživo.", "from": "Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels. OK on one opens it in LG’s Live TV."},
+ "home.tvm.secTuner": {"text": "Kanali podešeni na ovom televizoru, sa njegovim brojevima", "from": "The channels tuned on this TV, with its own numbers"}
 }
