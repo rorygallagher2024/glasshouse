@@ -3671,6 +3671,7 @@
  "inputs.kind.dms": {"text": "Médiaszerver", "from": "Media server"},
  "inputs.kind.usb": {"text": "USB", "from": "USB"},
  "inputs.kind.screenshare": {"text": "Képernyőmegosztás", "from": "Screen Share"},
+ "inputs.kind.guide": {"text": "Csak a Glasshouse Home-on", "from": "On Glasshouse Home only"},
  "inputs.kind.allinputs": {"text": "Minden bemenet", "from": "All inputs"},
  "inputs.showMediaServers": {"text": "Médiaszerverek megjelenítése", "from": "Show media servers"},
  "inputs.showMediaServersDesc": {"text": "Megjeleníti a hálózaton talált DLNA-médiaszervereket a TV bemenetei mellett. Kikapcsolva az összes jelenlegi és jövőbeli médiaszervert elrejti.", "from": "Shows DLNA media servers discovered on your network alongside your TV’s inputs. Leave off to hide all current and future media servers."},

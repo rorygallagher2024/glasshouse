@@ -1639,6 +1639,7 @@
  "appearance.transparency": {"text": "Độ trong suốt", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Cho phép nhìn thấy hình ảnh phía sau. Mục đang chọn vẫn hiển thị đặc.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"text": "Thanh đầu vào hiện chưa được xác nhận hoạt động trên webOS {version}. Nếu hoạt động bất thường, hãy đặt lại phím Input về Danh sách của LG.", "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."},
+ "inputs.kind.guide": {"text": "Chỉ trên Glasshouse Home", "from": "On Glasshouse Home only"},
  "inputs.kind.allinputs": {"text": "Tất cả đầu vào", "from": "All inputs"},
  "inputs.kind.av": {"text": "AV", "from": "AV"},
  "inputs.kind.component": {"text": "Component", "from": "Component"},

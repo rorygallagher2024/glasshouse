@@ -58,8 +58,7 @@ function renderInputs() {
 function renderInputList() {
   const grp = q('inputs-grp-list');
   const cat = inputsCat;
-  const byId = {};
-  ((cat && cat.devices) || []).forEach(d => { byId[d.id] = d; });
+  const byId = inputTiles(cat);
   const order = cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(d => d.id)).filter(id => byId[id]) : [];
   const rk = appsData && appsData.remoteKeys;
   const barUsed = !!(rk && rk.keys && rk.keys.some(k => k.action === 'open' && k.id === INPUT_BAR));
@@ -101,6 +100,7 @@ function renderInputList() {
     const ico = typeof window.glasshouseDevIcon === 'function' ? window.glasshouseDevIcon(d) : '';
     let path;
     if (d.tuner) path = t('ctl.liveTv', 'Live TV');
+    else if (d.kind === 'guide') path = t('inputs.kind.guide', 'On Glasshouse Home only');
     else if (d.kind === 'dms') path = t('inputs.kind.dms', 'Media server');
     else if (d.kind === 'usb') path = t('inputs.kind.usb', 'USB');
     else if (d.kind === 'av') path = t('inputs.kind.av', 'AV');
@@ -109,9 +109,9 @@ function renderInputList() {
     else if (d.kind === 'screenshare') path = t('inputs.kind.screenshare', 'Screen Share');
     else if (d.kind === 'allinputs') path = t('inputs.kind.allinputs', 'All inputs');
     else path = d.via ? t('home.dev.through', 'HDMI {port}, through {via}', { port: d.port, via: d.via }) : t('home.dev.port', 'HDMI {port}', { port: d.port });
-    const isActionTile = !!(d.tuner || d.kind === 'airplay' || d.kind === 'screenshare' || d.kind === 'allinputs');
+    const isActionTile = !!(d.tuner || d.kind === 'guide' || d.kind === 'airplay' || d.kind === 'screenshare' || d.kind === 'allinputs');
     const defName = d.defaultName || d.name;
-    const nameHtml = d.tuner
+    const nameHtml = d.tuner || d.kind === 'guide'
       ? `<div class="inp-name" translate="no">${esc(d.name)}</div>`
       : `<input type="text" class="inp-name inp-name-in" translate="no" maxlength="60" value="${esc(d.name)}" placeholder="${esc(defName)}" data-dev-name="${esc(id)}" data-cur="${esc(d.name)}" data-def="${esc(defName)}" aria-label="${esc(t('inputs.nameLabel', 'Input name'))}" ${writable ? '' : 'disabled'} onkeydown="inputsNameKey(event, this)" onblur="inputsRename(this)">`;
     const stateHtml = isActionTile
@@ -162,10 +162,17 @@ function inputsSetSort(value) {
   inputsSave({ sort: { dev: value } });
 }
 
+// What the Inputs row can hold, by ID: the TV's inputs, and the TV Guide tile while Glasshouse Home is on and has it there.
+function inputTiles(cat) {
+  const out = {};
+  ((cat && cat.devices) || []).forEach(d => { out[d.id] = d; });
+  if (cat && cat.enabled && cat.guideTile) out[cat.guideTile.id] = Object.assign({}, cat.guideTile, { name: t('home.tv.tvGuide', 'TV Guide') });
+  return out;
+}
+
 function inputsMove(i, d) {
   const cat = inputsCat;
-  const byId = {};
-  ((cat && cat.devices) || []).forEach(x => { byId[x.id] = x; });
+  const byId = inputTiles(cat);
   const order = cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(x => x.id)).filter(id => byId[id]) : [];
   const j = i + d;
   if (j < 0 || j >= order.length) return;

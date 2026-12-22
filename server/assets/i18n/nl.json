@@ -2207,6 +2207,7 @@
   "appearance.transparency": {"text": "Transparantie", "from": "Transparency"},
   "appearance.transparencyDesc": {"text": "Laat het beeld doorschijnen. Wat geselecteerd is, blijft dekkend.", "from": "Lets the picture show through. What is highlighted stays solid."},
   "inputs.compat.untried": {"text": "De ingangsbalk is nog niet als werkend gemeld op webOS {version}. Als deze zich vreemd gedraagt, zet je de Ingang-toets terug op de lijst van LG.", "from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list."},
+ "inputs.kind.guide": {"text": "Alleen op Glasshouse Home", "from": "On Glasshouse Home only"},
   "inputs.kind.allinputs": {"text": "Alle ingangen", "from": "All inputs"},
   "inputs.kind.av": {"text": "AV", "from": "AV"},
   "inputs.kind.component": {"text": "Component", "from": "Component"},

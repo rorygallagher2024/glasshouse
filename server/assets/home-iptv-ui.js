@@ -2494,7 +2494,8 @@
       // invalidate replies still in flight. Playback above can reuse them.
       clearGuideCache();
       var ri = h.layout().rows.indexOf('iptv');
-      if (ri !== -1 && it) {
+      // A TV with only its own channels has no IPTV row: Home stays on the row it was on.
+      if (ri !== -1 && it && items('iptv').length) {
         state.row = ri;
         var c = indexIn(items('iptv'), it.id);
         if (c !== -1) state.col.iptv = c;

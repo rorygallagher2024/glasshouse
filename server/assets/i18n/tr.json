@@ -1979,6 +1979,7 @@
  "appearance.transparency": {"text": "Saydamlık", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Görüntü arkadan görünür. Seçili öğe saydam olmaz.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Giriş şeridinin webOS {version} üzerinde çalıştığı henüz bildirilmedi. Sorun çıkarırsa Input tuşunu yeniden LG'nin listesine ayarlayın."},
+ "inputs.kind.guide": {"text": "Yalnızca Glasshouse Home’da", "from": "On Glasshouse Home only"},
  "inputs.kind.allinputs": {"from": "All inputs", "text": "Tüm girişler"},
  "inputs.kind.av": {"from": "AV", "text": "AV"},
  "inputs.kind.component": {"from": "Component", "text": "Komponent"},

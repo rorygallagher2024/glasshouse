@@ -3671,6 +3671,7 @@
  "inputs.kind.dms": {"text": "Server multimediale", "from": "Media server"},
  "inputs.kind.usb": {"text": "USB", "from": "USB"},
  "inputs.kind.screenshare": {"text": "Condivisione schermo", "from": "Screen Share"},
+ "inputs.kind.guide": {"text": "Solo su Glasshouse Home", "from": "On Glasshouse Home only"},
  "inputs.kind.allinputs": {"text": "Tutti gli ingressi", "from": "All inputs"},
  "inputs.showMediaServers": {"text": "Mostra server multimediali", "from": "Show media servers"},
  "inputs.showMediaServersDesc": {"text": "Mostra i server multimediali DLNA rilevati sulla rete accanto agli ingressi della TV. Lascia spento per nascondere tutti i server multimediali attuali e futuri.", "from": "Shows DLNA media servers discovered on your network alongside your TV’s inputs. Leave off to hide all current and future media servers."},

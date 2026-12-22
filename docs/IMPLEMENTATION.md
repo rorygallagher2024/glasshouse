@@ -101,7 +101,10 @@ switch is off (`config.tuner === false`).
 - `/api/iptv/play` with one opens it with `tv/openChannel`. One with the PIN
   lock needs the token of a PIN just given.
 - On Home, `sources.iptv` (`onHome()`) stays false with no playlist and nothing
-  put on Home, so IPTV's row and scripts are not loaded there.
+  put on Home, so IPTV's row and scripts are not loaded there. The guide's tile
+  is in the Inputs row instead: `guideTile` in the catalogue and `tv-guide` in
+  `order.dev`. It is not in `devices`, as the bars and launchers open what they
+  find there as inputs. Home loads IPTV's scripts when the tile is pressed.
 
 ## IPTV: worker processes and published snapshots
 

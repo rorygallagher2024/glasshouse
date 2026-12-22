@@ -1969,6 +1969,7 @@
  "appearance.transparency": {"text": "Läpinäkyvyys", "from": "Transparency"},
  "appearance.transparencyDesc": {"text": "Kuva näkyy läpi. Valittu kohta pysyy peittävänä.", "from": "Lets the picture show through. What is highlighted stays solid."},
  "inputs.compat.untried": {"from": "The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG’s list.", "text": "Tulopalkin toimivuudesta webOS {version}:ssä ei ole vielä raportteja. Jos se toimii väärin, palauta Input-näppäin LG:n luetteloon."},
+ "inputs.kind.guide": {"text": "Vain Glasshouse Homessa", "from": "On Glasshouse Home only"},
  "inputs.kind.allinputs": {"from": "All inputs", "text": "Kaikki tulot"},
  "inputs.kind.av": {"from": "AV", "text": "AV"},
  "inputs.kind.component": {"from": "Component", "text": "Komponentti"},

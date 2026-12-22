@@ -1212,6 +1212,7 @@ function homeItemTitle(kind, id) {
     var appNames = homeData.layout && homeData.layout.appNames;
     return (appNames && appNames[id]) || t('home.lgHome', 'LG Home');
   }
+  if (kind === 'dev' && c.guideTile && c.guideTile.id === id) return t('home.tv.tvGuide', 'TV Guide');
   for (i = 0; i < list.length; i++) {
     if (list[i].id !== id) continue;
     if (kind === 'app') return list[i].title;
