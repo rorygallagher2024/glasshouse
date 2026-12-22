@@ -198,13 +198,14 @@ Selection and is greyed out in Game mode. Sound settings read again by name
 win over the whole category's, only keys the whole read returned are named,
 and a failed named read leaves the category's values. HDMI ARC and WOWCAST
 carry a WOW Orchestra badge only when the live audio service confirms the
-mode. The WOWCAST availability and selection tests also run on Node 0.10
-and 0.12. The browser checks that the TV app shows the badge before the output
-name and that the web dashboard lists the mode with the sound output
-details at desktop and phone widths. Both dashboards are checked with a
+mode. The WOWCAST tests cover pairing, availability, selection and the
+translated refusal on Node 0.10 and 0.12 as well. The browser checks that the
+TV app shows the badge before the output name and that the web dashboard
+lists the mode with the sound output details at desktop and phone widths. Both dashboards are checked with a
 DFS-blocked WOWCAST choice and LG's reason. The web check also verifies
 that the reason is on its own line. `test-names.js` covers the combined
-WOWCAST output name.
+WOWCAST output name. `visitSettingsBarSoundOutput` checks that Left and Right
+skip unavailable outputs in Glasshouse Settings.
 
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand.
 

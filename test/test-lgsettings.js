@@ -18,6 +18,7 @@ var described = {};
 var greyed = {};
 var liveVolume = null;
 var supportsWowcast = false, wowcastStatus = null, wowcastReadTtl;
+var refuseWrite = false;
 lgs.init({
   lunaCached: function (uri, payload, ttl, cb) {
     if (/Desc$/.test(uri)) return cb({ returnValue: true, results: described[payload.category] || [] });
@@ -36,7 +37,7 @@ lgs.init({
       return cb({ returnValue: true });
     }
     writes.push(payload);
-    cb({ returnValue: true });
+    cb({ returnValue: !refuseWrite });
   },
   masterVolume: function (cb) { cb(liveVolume); },
   clearLunaCache: function () { cleared++; }
@@ -205,10 +206,19 @@ console.log('  ✓ the sound outputs have the names module\'s English');
   });
   wowcastStatus = { returnValue: true, connectable: true, device: {} };
   wirelessChoices(function (choices) {
-    assert.strictEqual(choices.length, 1);
-    assert.strictEqual(choices[0].active, false);
-    assert.ok(/Pair a soundbar/.test(choices[0].reason), choices[0].reason);
+    assert.deepEqual(choices, [], 'WOWCAST stays hidden until LG has paired a soundbar');
   });
+  wowcastStatus.connectable = false;
+  wowcastStatus.reason = dfs;
+  wirelessChoices(function (choices) {
+    assert.deepEqual(choices, [], 'an unpaired TV does not show a wireless blocker');
+  });
+  lgs.set('soundOutput', 'wow_cast', function (r) {
+    assert.strictEqual(r.ok, false);
+    assert.ok(/Pair a soundbar/.test(r.error), r.error);
+    assert.strictEqual(writes.length, before);
+  });
+  wowcastStatus.connectable = true;
   wowcastStatus.device = device;
   wirelessChoices(function (choices) {
     assert.strictEqual(choices.length, 2);
@@ -226,6 +236,15 @@ console.log('  ✓ the sound outputs have the names module\'s English');
     assert.strictEqual(r.ok, true);
     assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { soundOutput: 'wow_cast' } });
   });
+  var say = require('../server/lib/say');
+  say.init(require('path').join(__dirname, '..', 'server', 'assets', 'i18n'));
+  refuseWrite = true;
+  lgs.set('soundOutput', 'wow_cast', function (r) {
+    assert.strictEqual(r.ok, false);
+    var translated = JSON.parse(say.translateBody(JSON.stringify(r), 'es'));
+    assert.strictEqual(translated.error, 'El televisor no aceptó el cambio.');
+  });
+  refuseWrite = false;
   supportsWowcast = false;
   wirelessChoices(function (choices) { assert.deepEqual(choices, []); });
   stored.sound = previous;

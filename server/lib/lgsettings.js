@@ -1121,17 +1121,19 @@ function readWowcast(ttl, cb) {
   });
 }
 
-function wowcastReason(status) {
-  var device = status.device || {};
+function pairedWowcastDevice(status) {
+  var device = status && status.device;
+  return device && (device.p2pAddress || device.state === 'connected') ? device : null;
+}
+
+function wowcastReason(status, device) {
   if (status.returnValue === true) {
+    if (!device) return msg('srv.lgs.soundOutput.wowCastPair', 'Pair a soundbar in LG’s Sound Out settings.');
     if (status.connectable === false && typeof status.reason === 'string' && status.reason.trim()) {
       return status.reason.trim();
     }
     if (status.connectable !== false && device.state === 'connected') return '';
-    if (status.connectable === true) {
-      if (!device.p2pAddress) return msg('srv.lgs.soundOutput.wowCastPair', 'Pair a soundbar in LG’s Sound Out settings.');
-      if (device.state === 'disconnected') return '';
-    }
+    if (status.connectable === true && device.state === 'disconnected') return '';
   }
   return msg('srv.lgs.soundOutput.wowCastUnavailable', 'The TV reports that WOWCAST is unavailable.');
 }
@@ -1146,10 +1148,11 @@ function enrichSoundOutput(rows, done) {
   var output = rows.filter(function (row) { return row.id === 'soundOutput'; })[0];
   if (!output) return done();
   readWowcast(5000, function (status) {
-    if (status) {
-      var reason = wowcastReason(status);
+    var device = pairedWowcastDevice(status);
+    if (device) {
+      var reason = wowcastReason(status, device);
       addWowcastChoice(output, 'wow_cast', reason);
-      if ((status.device && status.device.orchestraDevice === true) || output.value === 'tv_speaker_wow_cast') {
+      if (device.orchestraDevice === true || output.value === 'tv_speaker_wow_cast') {
         addWowcastChoice(output, 'tv_speaker_wow_cast', reason);
       }
     }
@@ -1205,9 +1208,9 @@ function set(id, value, cb) {
   function selectWowcast() {
     readWowcast(0, function (status) {
       if (!status) return cb(inactive);
-      var reason = wowcastReason(status);
+      var device = pairedWowcastDevice(status);
+      var reason = wowcastReason(status, device);
       if (reason) return cb({ ok: false, error: reason });
-      var device = status.device;
       if (value === 'tv_speaker_wow_cast' && device.orchestraDevice !== true) return cb(inactive);
       if (device.state === 'connected') return write({ soundOutput: value });
       // LG reconnects a registered bar with its requested route in one call.
@@ -1272,7 +1275,7 @@ function set(id, value, cb) {
       remember(r, value);
       return cb({ ok: true });
     }
-    cb({ ok: false, error: msg('srv.lgsettings.refused', 'The TV did not take the change.') });
+    cb({ ok: false, error: msg('srv.lgs.refused', 'The TV did not take the change.') });
   }
 }
 
