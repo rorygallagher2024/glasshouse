@@ -40,6 +40,12 @@ The **Privacy** tab (`/?tab=privacy`) surfaces the TV's telemetry, advertising, 
 
     Switches for whether the TV may send its debug logs and fault reports to LG, which LG's own menus don't have. Some TVs, such as a C5 on webOS 11.2, switch debug log upload back on at each start; an off chosen here is put back within a minute, and switching it on again leaves it to LG.
 
+-   **TV channels online**
+
+    ---
+
+    LG calls this HbbTV: the pages a TV channel can load from the internet, such as its catch-up service or red button. Switches for allowing them at all, for asking broadcasters not to track what is watched, and on newer TVs for giving them an ID for the TV.
+
 -   **On-TV ad & telemetry blocker**
 
     ---
