@@ -289,7 +289,7 @@ var PARTS = [
         var out = {};
         (r.keys || []).forEach(function (k) { out[k.key] = k.action === 'lg' ? null : k.action === 'nothing' ? '' : k.id; });
         cb(out);
-      });
+      }, null, true); // Save the owner's choices beneath the navigation preset.
     },
     merge: function (v, current) {
       var out = {};
@@ -323,7 +323,7 @@ var PARTS = [
         var out = {}, any = false;
         ((r && r.supported && r.keys) || []).forEach(function (k) { if (k.hold) { out[k.key] = k.hold.id || null; any = true; } });
         cb(any ? out : undefined);
-      });
+      }, null, true); // Save the owner's choices beneath the navigation preset.
     },
     merge: function (v, current) {
       var out = {};

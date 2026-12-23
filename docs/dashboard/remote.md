@@ -25,7 +25,7 @@ On webOS 4 to 10, most buttons can do one thing when pressed and another when he
 
 * A press left on **Default** still does what LG has it do, such as opening Netflix. LG's own hold, where a button has one, is replaced: holding Settings opens LG's Settings, and on some remotes holding Guide opens LG's guide, until you choose something else.
 * A remote with **List** printed on the button and Guide beside it (MR21N) has one box for it, **List / Guide**: Press is a short press and Hold a long one.
-* **Brightness**, **Volume**, **Home Assistant voice**, **Home Assistant** and **Screenshot** can only be set to a press. A button pressed for one of them has no Hold row. Nor does the microphone while LG has it, as LG listens while it is held.
+* **Brightness**, **Volume**, **Up**, **Down**, **Left**, **Right**, **Home Assistant voice**, **Home Assistant** and **Screenshot** can only be set to a press. A button pressed for one of them has no Hold row. Nor does the microphone while LG has it, as LG listens while it is held.
 
 On webOS 11, only the number keys and the **?** button have a Hold row.
 
@@ -41,6 +41,8 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 * A number set to a live TV channel on the TV shows the channel. It can be changed here, but not set to another channel.
 
 **Press** can be set like any other button. The number then no longer types itself, in Live TV or when entering a PIN, and no longer opens its Quick Access choice when held: its Hold row sets [a hold of its own](#hold) instead. **Default** brings both back. Press shows only where the TV's software lets Glasshouse change the number keys.
+
+**Use number keys for navigation** makes **2** Up, **4** Left, **5** OK, **6** Right and **8** Down. If any of them already has a job, the switch lists those choices and asks before taking over. Turn it off to bring back the previous presses and holds, including Quick Access. To set an arrow on just one number, choose **Press** and find it beside **OK** under **Buttons**.
 
 ### What a key can do {#available-actions}
 
@@ -58,7 +60,7 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 | **Brightness up** / **Brightness down** | Steps the panel brightness, and shows a level bar. See [Brightness keys](#brightness-keys). |
 | **Power off** | Puts the TV in standby when the button is let go. On a Magic Remote's radio buttons, this turns one TV off without the infrared reaching another beside it. |
 | **Ambient light** | Turns [PicCap](../piccap.md)'s capture on or off. Offered where PicCap is installed. |
-| **Buttons** | Acts as **OK**, or sends **Play**, **Pause**, **Stop**, **Rewind**, **Fast forward**, **Volume up**, **Volume down**, **Mute**, or **Red**, **Green**, **Yellow** or **Blue**. Volume repeats while held, and works a soundbar on HDMI ARC. |
+| **Buttons** | Acts as **Up**, **Down**, **Left**, **Right** or **OK**, or sends **Play**, **Pause**, **Stop**, **Rewind**, **Fast forward**, **Volume up**, **Volume down**, **Mute**, or **Red**, **Green**, **Yellow** or **Blue**. Arrows and volume repeat while held. Volume works a soundbar on HDMI ARC. |
 | **Home Assistant** | Does nothing on the TV, and leaves the button to your [Home Assistant automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md). |
 | **Home Assistant voice** | Hold the button and speak to ask Home Assistant's Assist, with its answer shown at the top of the screen. See [Home Assistant voice](../HOME-ASSISTANT.md#home-assistant-voice). Offered where Home Assistant is connected and the TV can read the remote's microphone. |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one (such as a C5 on webOS 11). |

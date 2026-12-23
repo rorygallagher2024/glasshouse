@@ -177,7 +177,7 @@ function getQuickAccess(cb, snapshot) {
         if (id === LIVE_TV && params.channelNumber) {
           title = msg('srv.quickAccess.channel', 'Live TV, channel {channel}', { channel: params.channelNumber });
         }
-        return { key: n, id: id, title: title, lgDefault: v.override === true, installed: !id || !known || !!titles[id],
+        return { key: n, id: id, title: title, channel: id === LIVE_TV && params.channelNumber ? String(params.channelNumber) : '', lgDefault: v.override === true, installed: !id || !known || !!titles[id],
                  changed: Object.prototype.hasOwnProperty.call(lg, String(n)) };
       });
       cb({ ok: true, supported: true, keys: keys, choices: inputs.concat(bar, appChoices(apps)) });
