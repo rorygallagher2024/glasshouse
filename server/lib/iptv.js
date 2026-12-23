@@ -4010,6 +4010,7 @@ module.exports = {
   onHome: function () { return config.playlists.length > 0 || getLineup().favourites.length > 0; },
   tunerId: tuner.ID,
   tunerItem: tunerItem,
+  tunerOn: function () { return tuner.active(); },
   playedAt: function () { return playedAt; },
   setTuner: setTuner,
   openTuner: openTuner,

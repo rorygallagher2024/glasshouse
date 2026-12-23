@@ -2641,7 +2641,9 @@ function noteLiveChannel(cb) {
  * is no active broadcast" from about 0.5 s after Live TV leaves. Subscribed
  * as Live TV opens, before it plays, the adapter there answered once with
  * "com.webos.service.utp/bind returns invalid result" and then sent nothing
- * more, so a refusal is followed by a subscription made again.
+ * more, so a refusal is followed by a subscription made again. An OLED65B8SLC
+ * (webOS 4.4.3) has no utp.boot, and the adapter stops answering there as soon
+ * as anything covers Live TV: following it is the only way to know.
  */
 var CHANNEL_RETRIES = 10;
 var CHANNEL_RETRY_MS = 1000;
@@ -5054,8 +5056,9 @@ function foregroundChanged(id) {
     lastChannelGen++;
   }
   if (id === LIVE_TV && was !== LIVE_TV && lastChannel) lastChannel = { id: lastChannel.id };
+  // With Home off too where the guide has the TV's own channels, to open on the one being watched.
+  if (id === LIVE_TV && (settings.enabled || (iptvModule && iptvModule.tunerOn && iptvModule.tunerOn()))) followLiveChannel(true);
   if (!settings.enabled) return;
-  if (id === LIVE_TV) followLiveChannel(true);
   noteForeground(was, id);
   if (id === homeId) {
     if (isStandalone()) escaped = false;

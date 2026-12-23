@@ -1340,6 +1340,36 @@ step('the guide is told the channel LG\'s Live TV shows behind it, and nothing a
   });
 });
 
+step('with Home off, Live TV\'s channel is followed for a guide with the TV\'s own channels, and otherwise not', function (done) {
+  var on = false;
+  subs = [];
+  start({ enabled: false }, { Subscription: FakeSub, iptv: {
+    rowItems: function () { return []; }, rowStatus: function () { return {}; }, front: function () {},
+    hasPlaylists: function () { return true; }, onHome: function () { return false; }, revision: function () { return 1; },
+    tunerOn: function () { return on; }, tunerItem: function (id) { return 'p0000000000:' + id; }, playedAt: function () { return 0; }
+  }, luna: function (uri, p, cb) {
+    // As an OLED65B8SLC (webOS 4.4.3).
+    if (uri === 'com.webos.service.utp.boot/getLastChannelId') return cb({ returnValue: false, errorText: 'Service does not exist' });
+    luna(uri, p, cb);
+  } });
+  function follower() { return subs.filter(function (s) { return s.uri === 'com.webos.service.apiadapter/tv/getCurrentChannel'; })[0]; }
+  at('com.webos.app.livetv');
+  assert.ok(!follower(), 'no channels of its own in the guide');
+  at('com.webos.app.hdmi1');
+  on = true;
+  at('com.webos.app.livetv');
+  var sub = follower();
+  assert.ok(sub && sub.started);
+  sub.handlers.message({ returnValue: true, channelId: '7_101' });
+  sub.handlers.message({ returnValue: true, channelId: '7_102' });
+  at('com.tvweb.iptv');
+  assert.strictEqual(sub.started, false, 'only while Live TV is in front');
+  home.catalogueReply(function (c) {
+    assert.strictEqual(c.onTv, 'p0000000000:7_102');
+    done();
+  }, { iptvOnly: true });
+});
+
 step('the TV\'s own channels alone put a TV Guide tile beside the TV\'s, sent apart from the inputs', function (done) {
   var onHome = false, own = true;
   start({ order: { app: [], dev: ['hdmi1'], ch: [] } }, { iptv: {
