@@ -20,10 +20,11 @@ volume** (Adaptive sound control, Acoustic tuning, TV installation type, Volume
 increase amount, DTV audio setting, TV Sound Mode Share, LG Sound Sync,
 Simultaneous Bluetooth devices, TV power sound and **Sound test**), **AV sync**
 (AV sync bypass, AV sync adjustment and per-output delay sliders) and each
-HDMI input's audio format, each shown only where the TV offers it. Sound mode
-and balance apply to the TV speakers only. Pass Through and Bitstream request
-encoded audio; PCM requests decoded audio. As in LG's menu, only the input on
-screen can have its audio format changed.
+HDMI input's audio format, each shown only where the TV offers it. With
+**TV Sound Mode Share** on, **Sound mode** can show **AI Sound Pro** for a
+compatible HDMI ARC soundbar. Balance applies to the TV speakers.
+Pass Through and Bitstream request encoded audio; PCM requests decoded audio.
+As in LG's menu, only the input on screen can have its audio format changed.
 
 The web dashboard's **Sound output** card lists **WOW Orchestra** in the
 details below the output name while the TV reports that mode over HDMI

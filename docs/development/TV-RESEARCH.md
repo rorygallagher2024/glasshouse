@@ -103,6 +103,12 @@ LG's sound output description lists `external_optical` for Optical alone and
 `tv_external_speaker` for Optical with the TV speakers. Both were visible
 and active. It marked `tv_speaker_optical_arc` hidden and inactive.
 
+## AI Sound Pro over HDMI ARC (webOS 10.3.1)
+
+With `soundOutput: external_arc` and `soundModeSync: on`, LG's Settings app
+shows AI Sound Pro for `soundMode: aiSound_soundbar`. The sound mode
+description marks that value visible and active and hides `aiSoundPlus`.
+
 ## LG DS90TR over Wi-Fi with HDMI eARC (webOS 10.3.1)
 
 A DS90TR connected to a TV on firmware 33.31.61 answered the LG Wi-Fi Speaker status requests on TCP port 9741 from a computer on the LAN. It advertised itself as an S90T over Google Cast and identified itself as DS90TR in the local control protocol. Its settings included Night mode, woofer, center, side, height and rear levels, bass, midrange and treble. Its woofer value was 19 with a reported range of −15 to +6. The local protocol counts levels from the minimum, giving +4. The bar also reported a calibration status.

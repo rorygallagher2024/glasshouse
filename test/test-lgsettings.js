@@ -150,6 +150,38 @@ lgs.set('systemPin', true, function (r) {
   console.log('  ✓ anything outside the table is refused');
 });
 
+// LG offers a distinct AI Sound Pro value while sharing sound mode over ARC.
+(function () {
+  var previousSound = stored.sound;
+  var previousDesc = described.sound;
+  stored.sound = { soundOutput: 'external_arc', soundMode: 'aiSound_soundbar', soundModeSync: 'on' };
+  described.sound = [{ key: 'soundMode', values: { arrayExt: [
+    { value: 'aiSoundPlus', visible: false, active: false },
+    { value: 'aiSound_soundbar', visible: true, active: true },
+    { value: 'standard', visible: true, active: true }
+  ] } }];
+  lgs.collect('sound', function (r) {
+    var mode = r.rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+    assert.strictEqual(mode.value, 'aiSound_soundbar');
+    assert.deepEqual(mode.choices.map(function (c) { return { value: c.value, label: c.label }; }), [
+      { value: 'aiSound_soundbar', label: 'AI Sound Pro' },
+      { value: 'standard', label: 'Standard' }
+    ]);
+  });
+  lgs.set('soundMode', 'aiSound_soundbar', function (r) { assert.strictEqual(r.ok, true); });
+  assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { soundMode: 'aiSound_soundbar' } });
+  described.sound = [];
+  lgs.collect('sound', function (r) {
+    var mode = r.rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+    var current = mode.choices.filter(function (choice) { return choice.value === mode.value; })[0];
+    assert.deepEqual(current, { value: 'aiSound_soundbar', label: 'AI Sound Pro', active: false });
+  });
+  lgs.set('soundMode', 'aiSound_soundbar', function (r) { assert.strictEqual(r.ok, false); });
+  stored.sound = previousSound;
+  described.sound = previousDesc;
+  console.log('  ✓ ARC sound mode uses the AI Sound Pro label and follows availability');
+})();
+
 // The sound outputs read as the names module names them everywhere else
 var names = require('../server/lib/names');
 lgs.ROWS.filter(function (x) { return x.id === 'soundOutput'; })[0].choices.forEach(function (c) {

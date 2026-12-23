@@ -209,6 +209,7 @@ var ROWS = [
   { id: 'soundMode', section: 'sound', category: 'sound', key: 'soundMode', type: 'choice',
     choices: [
       { value: 'aiSoundPlus', label: msg('srv.lgs.soundMode.aiSoundPlus', 'AI Sound Pro') },
+      { value: 'aiSound_soundbar', label: msg('srv.lgs.soundMode.aiSoundPlus', 'AI Sound Pro'), describedOnly: true },
       { value: 'aiSound', label: msg('srv.lgs.soundMode.aiSound', 'AI Sound') },
       { value: 'standard', label: msg('srv.lgs.soundMode.standard', 'Standard') },
       { value: 'news', label: msg('srv.lgs.soundMode.news', 'Clear Voice') },
