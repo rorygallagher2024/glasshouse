@@ -869,12 +869,19 @@ button.key-hit{background:var(--w10)}
 .ss-thumb-empty{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.07),#050608 74%);color:rgba(255,255,255,.32)}
 .ss-thumb-empty svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.ss-live-badge,.ss-card-badge{position:absolute;top:10px;left:10px;z-index:2;
-  display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;
+/* What is in use, the same label everywhere: outlined in green with a dot. In
+   a row it takes the page's colours; over a picture, a dark ground of its own. */
+.in-use{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 11px 6px 10px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--green) 55%,transparent);
+  font-family:'Manrope',sans-serif;font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--w100);line-height:1;white-space:nowrap}
+.in-use::before{content:'';width:7px;height:7px;border-radius:50%;flex:none;background:var(--green);
+  box-shadow:0 0 8px color-mix(in srgb,var(--green) 75%,transparent)}
+.in-use.over{position:absolute;top:10px;left:10px;z-index:2;max-width:calc(100% - 20px);padding:5px 10px 5px 9px;
+  border-color:color-mix(in srgb,#30DE61 50%,rgba(255,255,255,.16));
   background:rgba(8,10,12,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  border:1px solid color-mix(in srgb,#30DE61 50%,rgba(255,255,255,.16));
-  font-family:'Manrope',sans-serif;font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
-  color:#fff;line-height:1;pointer-events:none}
+  color:#fff;pointer-events:none}
+.in-use.over::before{background:#30DE61;box-shadow:0 0 8px rgba(48,222,97,.75)}
 .ss-live-dot{width:7px;height:7px;border-radius:50%;flex:none;background:#30DE61;
   box-shadow:0 0 8px rgba(48,222,97,.75)}
 .ss-card-upd{position:absolute;top:10px;right:10px;z-index:2;
@@ -900,8 +907,9 @@ button.key-hit{background:var(--w10)}
 .ss-hero-extra[hidden]{display:none}
 .ss-hero-extra .ss-level-row{margin-top:0;max-width:none}
 .ss-hero-foot{border-top:1px solid var(--w06);padding:11px clamp(18px,2.4vw,26px)}
-.ss-hero-foot:has(>#ss-note:empty){display:none}
-#ss-note{margin:0}
+.ss-hero-foot:has(>#ss-note:empty):has(>#ss-updates[hidden]){display:none}
+#ss-note,#ss-updates{margin:0}
+#ss-note:not(:empty)+#ss-updates{margin-top:12px}
 #ss-note:empty{display:none}
 /* Visual card gallery mimicking the community card rhythm. */
 .ss-gallery-sec{margin-top:clamp(24px,3.2vw,34px)}
@@ -937,17 +945,23 @@ button.ss-card.on,button.ss-card.on:where(:enabled):hover{background:rgba(var(--
   box-shadow:0 0 0 1px color-mix(in srgb,var(--green) 55%,transparent),0 8px 24px color-mix(in srgb,var(--green) 14%,transparent)}
 [data-theme="light"] button.ss-card.on,[data-theme="light"] button.ss-card.on:where(:enabled):hover{background:#fff;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--green) 45%,transparent),0 6px 18px color-mix(in srgb,var(--green) 14%,transparent)}
-.ss-thumb{position:relative;width:100%;aspect-ratio:16/9;background:#000;
+.ss-thumb{display:block;position:relative;width:100%;aspect-ratio:16/9;background:#000;
   border-bottom:1px solid var(--w10);overflow:hidden;flex:none}
 button.ss-card .ss-preview{transition:transform .28s ease}
 button.ss-card:hover:not([disabled]):not(.on) .ss-preview{transform:scale(1.03)}
 .ss-card-body{display:flex;flex-direction:column;gap:5px;padding:13px 15px 15px;flex:1;min-width:0}
 .ss-name{font-family:'Manrope',sans-serif;font-weight:600;font-size:15px;line-height:1.3;color:var(--w100)}
-.ss-desc{font-size:13.5px;color:var(--w70);line-height:1.45}
+.ss-desc{font-size:14px;color:var(--w70);line-height:1.45}
 .ss-meta{font-size:12px;color:var(--w60);margin-top:auto;padding-top:6px;line-height:1.4;letter-spacing:.01em}
 .ss-meta.bad{color:var(--red)}
 .ss-meta.warn{color:var(--cand)}
 button.ss-card.on .ss-name{color:var(--green)}
+/* The one in use that has a drawback: amber in place of green. */
+button.ss-card.on.warn,button.ss-card.on.warn:where(:enabled):hover{border-color:var(--cand);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--cand) 55%,transparent),0 8px 24px color-mix(in srgb,var(--cand) 14%,transparent)}
+button.ss-card.on.warn .ss-name{color:var(--cand)}
+button.ss-card.on.warn .in-use{border-color:color-mix(in srgb,#ffb04f 60%,rgba(255,255,255,.16))}
+button.ss-card.on.warn .in-use::before{background:#ffb04f;box-shadow:0 0 8px rgba(255,176,79,.7)}
 .ss-tag{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin-left:10px;font-weight:600}
 .ss-level-row{margin-top:22px;max-width:760px}
 .ss-leagues-box .sub{margin:4px 0 10px}
@@ -1711,7 +1725,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-voice-section .pill-sel{max-width:320px}
 .ha-voice-section .ha-bar-remote-hint{margin-top:10px}
 .ha-bar-cols{display:grid;grid-template-columns:1fr;gap:22px;margin-top:14px}
-@media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:minmax(0,1fr) minmax(96px,130px) auto}}
+@media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:auto minmax(0,1fr) minmax(96px,130px) auto}}
 .ha-bar-side,.ha-bar-main{min-width:0}
 /* One column: the list straight under the add box, the rest after it. */
 @media (max-width:1099px){.ha-bar-cols{gap:0}.ha-bar-side{display:contents}#ha-bar-addbox{order:1}.ha-bar-main{order:2;margin-top:14px}.ha-bar-open{order:3}.ha-bar-opts{order:4}.ha-bar-home-note{order:5}}
@@ -1727,7 +1741,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-list{margin:0}
 .ha-bar-list .ha-bar-row:last-child{border-bottom:0}
 .ha-bar-empty{padding:22px 0;font-size:13px;color:var(--w60);text-align:center}
-.ha-bar-row{display:grid;grid-template-columns:1fr minmax(120px,180px) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--w06)}
+.ha-bar-row{display:grid;grid-template-columns:auto 1fr minmax(120px,180px) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--w06)}
 .ha-bar-ent{min-width:0}
 .ha-bar-ent .nm{font-size:14px;font-weight:600;color:var(--w90);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ha-bar-ent .id{font-size:12px;color:var(--w60);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1742,7 +1756,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-remote-hint{margin:0}
 .ha-bar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .ha-bar-preview{text-decoration:none}
-@media (max-width:560px){.ha-bar-row{grid-template-columns:1fr}}
+@media (max-width:560px){.ha-bar-row{grid-template-columns:auto 1fr}.ha-bar-row>:nth-child(n+3){grid-column:2}}
 /* What the Settings key opens beside the panel's controls, where both fit. */
 @media (min-width:1200px){
   .sb-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 clamp(30px,4vw,52px);align-items:start}
@@ -1751,7 +1765,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .sb-ctl-list{border:1px solid var(--w06);border-radius:var(--r-sm);padding:2px 14px;max-width:640px}
 .sb-ctl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--w06)}
 .sb-ctl-row:last-child{border-bottom:0}
-.sb-ctl-name{min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.sb-ctl-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
 .sb-ctl-name span{display:block;margin-top:2px;font-weight:400;color:var(--w80)}
 .sb-ctl-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .sb-ctl-add select{max-width:100%;font-size:14px}
@@ -2956,10 +2970,6 @@ span.pic-tick{cursor:default}
 .home-launcher-grid .ss-thumb .hm-s-custom:not(.has) .hm-cus-tag{font-size:14px}
 .home-launcher-grid .ss-thumb .hm-cus-blocks{gap:6px}
 .home-launcher-grid .ss-thumb .hm-cus-blocks i{height:16px;border-radius:3px}
-.home-launcher-grid .ss-card.warn{border-color:var(--cand);
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--cand) 55%,transparent)}
-.home-launcher-grid .ss-card.warn .ss-name{color:var(--cand)}
-.home-launcher-grid .ss-card.warn .ss-card-badge{border-color:color-mix(in srgb,var(--cand) 60%,rgba(255,255,255,.16))}
 #homepane[data-home-view="rows"] [data-home-sub]:not([data-home-sub="rows"]),
 #homepane[data-home-view="appearance"] [data-home-sub]:not([data-home-sub="appearance"]),
 #homepane[data-home-view="behavior"] [data-home-sub]:not([data-home-sub="behavior"]){display:none !important}
@@ -2972,38 +2982,17 @@ span.pic-tick{cursor:default}
 #home-custom .pv-d>summary::after{font-size:18px}
 #home-custom .pv-d[open]>summary{border-bottom-color:transparent}
 #home-custom .pv-d[open]{padding-bottom:16px;border-bottom:1px solid var(--w06)}
-/* The choices as 16:9 miniature TV cards, keeping the launcher's name visible
-   below while any confirmation badge sits on the screen itself. */
+/* Two or three choices side by side, each a card with a small picture. */
 .hm-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px;max-width:1060px}
-.hm-grid.hm-grid-2{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,260px));max-width:540px}
+.hm-grid.hm-grid-2{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,290px));max-width:594px}
 .hm-grid.hm-grid-3{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,260px));max-width:808px}
 .hm-grid.hm-grid-4{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,220px));max-width:934px}
 @media (max-width:1100px){.hm-grid.hm-grid-4{grid-template-columns:repeat(2,minmax(0,260px));max-width:540px}}
 @media (max-width:860px){.hm-grid,.hm-grid.hm-grid-3{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){.hm-grid,.hm-grid.hm-grid-2,.hm-grid.hm-grid-3,.hm-grid.hm-grid-4{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
-button.hm-card{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;min-height:0;padding:0;
-  border:0;background:none;color:inherit;text-align:left;text-transform:none;letter-spacing:normal;font-weight:400}
-button.hm-card:where(:enabled):hover,button.hm-card:where(:enabled):active,button.hm-card.on,button.hm-card.on:where(:enabled):hover,button.hm-card.warn{
-  background:none;border:0;color:inherit;font-weight:400}
-button.hm-card:focus-visible{outline:2px solid var(--w90);outline-offset:6px}
-button.hm-card[disabled]{opacity:.45;cursor:not-allowed}
 .hm-screen{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:var(--r-md);overflow:hidden;background:#000;
-  border:1px solid rgba(255,255,255,.14);outline:2px solid transparent;outline-offset:3px;transition:border-color .16s ease,outline-color .16s ease}
+  border:1px solid rgba(255,255,255,.14)}
 [data-theme="light"] .hm-screen{border-color:rgba(0,0,0,.18)}
-button.hm-card:hover:not([disabled]):not(.on):not(.warn) .hm-screen{border-color:var(--w60)}
-button.hm-card.on .hm-screen{border-color:transparent;outline-color:var(--green)}
-button.hm-card.warn .hm-screen{border-color:transparent;outline-color:var(--cand)}
-.hm-badge{position:absolute;right:7px;top:7px;z-index:2;max-width:calc(100% - 14px);padding:3px 9px;border-radius:999px;
-  font-family:'Manrope',sans-serif;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
-  line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#000;background:#30de61;
-  box-shadow:0 2px 8px rgba(0,0,0,.55)}
-button.hm-card.warn .hm-badge{background:#ffb04f;color:#000}
-.hm-meta{display:flex;flex-direction:column;gap:4px;min-width:0}
-.hm-name{font-family:'Manrope',sans-serif;font-size:15px;font-weight:600;letter-spacing:.01em;color:var(--w90);line-height:1.35}
-button.hm-card:hover:not([disabled]) .hm-name,button.hm-card.on .hm-name{color:var(--w100)}
-button.hm-card.on .hm-name{color:var(--green)}
-button.hm-card.warn .hm-name{color:var(--cand)}
-.hm-sub{font-size:14px;line-height:1.45;color:var(--w60);overflow-wrap:anywhere}
 
 /* Miniature screen previews */
 .hm-s{position:relative;display:flex;flex-direction:column;width:100%;height:100%;padding:8px;overflow:hidden;pointer-events:none;color:#fff}
@@ -3277,18 +3266,21 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .home-app-group-head-inline{display:inline-flex;align-items:center;gap:8px;
   font:600 11.5px/1.2 'Manrope';letter-spacing:.1em;text-transform:uppercase;color:var(--w55)}
 .home-app-hidden-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px 14px;margin-top:8px}
-/* The grip sits at the card's bottom left, the arrows at its right. */
-.home-grip{display:flex;align-items:center;margin-inline-end:auto;padding-inline-end:8px;color:var(--w35);
-  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.home-grip:hover{color:var(--w90)}
-.home-grip.off{opacity:.35;cursor:default}
-.home-grip.off:hover{color:var(--w35)}
-.home-tile.home-dragging{opacity:.4}
-.home-tile.home-drop-before::after,.home-tile.home-drop-after::after{content:'';position:absolute;top:8px;bottom:8px;
-  width:3px;border-radius:2px;background:var(--w100)}
-.home-tile.home-drop-before::after{inset-inline-start:-9px}
-.home-tile.home-drop-after::after{inset-inline-end:-9px}
-body.home-app-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
+/* Dragging into order (dragorder.js): the grip, and the row or card in hand,
+   over the others as they make room for it. */
+.drag-grip{display:flex;align-items:center;justify-content:center;flex:none;width:28px;min-height:34px;margin-inline-start:-8px;
+  color:var(--w60);border-radius:var(--r-sm);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.drag-grip:hover{color:var(--w100)}
+.drag-grip.off,.drag-grip.off:hover{color:var(--w25);cursor:default}
+.home-tile .drag-grip{margin-inline-end:auto}
+[data-drag-id]{position:relative}
+.dragging-item{z-index:5;pointer-events:none;background:var(--bg);border-radius:var(--r-md);
+  outline:1px solid var(--w40);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.dragging-item .drag-grip{color:var(--w100)}
+[data-drag-axis="y"] .dragging-item{outline-offset:6px;box-shadow:0 0 0 6px var(--bg),0 14px 34px rgba(0,0,0,.5)}
+body.drag-order [data-drag-id]:not(.dragging-item){transition:transform .16s ease}
+@media (prefers-reduced-motion:reduce){body.drag-order [data-drag-id]:not(.dragging-item){transition:none}}
+body.drag-order,body.drag-order *{cursor:grabbing !important;user-select:none;-webkit-user-select:none}
 #home-recents .prot-row.home-tile,#home-ch-list .prot-row{align-items:center}
 #home-rows .prot-row.home-tile.home-hidden,#home-recents .prot-row.home-tile.home-hidden{border-style:dashed}
 span.pill.home-fixed-pill{min-width:116px;padding:0 12px;justify-content:center;text-align:center}
@@ -3619,7 +3611,7 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-gtab-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
 .iptv-gtab-row.is-hidden{border-style:dashed}
 .iptv-gtab-row.is-hidden .iptv-gtab-name{opacity:.52}
-.iptv-gtab-name{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.iptv-gtab-name{flex:1;display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
 .iptv-gtab-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iptv-gtab-name b{font-weight:600;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--w08);color:var(--w70);flex:none}
 .iptv-gtab-acts{display:flex;align-items:center;gap:6px;flex:none}
@@ -4032,19 +4024,13 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 /* Brightness is numeric, rather than a list of choices. */
 #huesync-brightness{background-image:none;padding-right:10px;width:116px}
 
-/* Privacy tab: Ad & telemetry blocker cards (matching .hm-card 16:9 tiles and Privacy tab 14px type) */
+/* Privacy tab: Ad & telemetry blocker cards */
 .pv-ab{margin-bottom:clamp(28px,4vw,42px)}
 .pv-adid-sec{margin-bottom:clamp(24px,3vw,36px)}
 .pv-ab .pv-h:first-child{margin-top:0}
 #ab-cards{grid-template-columns:repeat(3,minmax(0,1fr));max-width:980px;gap:18px;margin-top:8px;align-items:stretch}
 @media (max-width:860px){#ab-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
 @media (max-width:740px){#ab-cards{grid-template-columns:1fr;max-width:460px;gap:22px}}
-#ab-cards button.hm-card{height:100%;gap:11px;border-radius:var(--r-md)}
-#ab-cards .hm-meta{flex:1;gap:5px}
-#ab-cards button.hm-card.on.ab-warn .hm-name{color:var(--cand)}
-#ab-cards .hm-sub{line-height:1.5;margin-bottom:8px}
-.hm-card.on.ab-warn .hm-screen{border-color:transparent;outline-color:var(--cand)}
-.hm-card.on.ab-warn .hm-badge{background:#ffb04f;color:#000}
 .hm-s-ab{padding:0;background:#000;align-items:center;justify-content:center}
 .hm-s-ab.ab-ads{background:radial-gradient(circle at 74% 62%,rgba(48,222,97,.12),transparent 58%),#000}
 .hm-s-ab.ab-full{background:radial-gradient(circle at 58% 50%,rgba(255,176,79,.13),transparent 58%),#000}

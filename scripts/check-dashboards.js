@@ -756,6 +756,59 @@ async function visitSettingsBarControls(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// A list put in order by its grips: by mouse, by finger, and Escape or letting go well outside putting it back.
+async function visitDragOrder(browser, base, problems) {
+  const fail = m => problems.push('Dragging a list into order: ' + m);
+  const controls = ['a', 'b', 'c', 'd'].map(id => ({ id, section: 'tv', title: id, now: true }));
+  for (const touch of [false, true]) {
+    const context = await browser.newContext(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {});
+    const page = await context.newPage();
+    page.on('pageerror', e => fail(e.message));
+    let shown = ['a', 'b', 'c', 'd'];
+    const saved = [];
+    await page.route('**/api/settingsbar/controls', route => {
+      if (route.request().method() === 'POST') saved.push(shown = route.request().postDataJSON().controls);
+      return route.fulfill({ json: { ok: true, controls, shown, own: true } });
+    });
+    try {
+      await page.goto(base + '/?tab=settingspanel');
+      await page.evaluate(() => {
+        loadSettingsBar = () => {};
+        showSettingsPanelTab = () => {};
+        renderSettingsBar = () => {};
+        settingsBarInfo = { writable: true };
+        showTab('settingspanel');
+        return loadSettingsBarControls();
+      });
+      // Anything still loading could redraw the list or move it down the page under the pointer.
+      await page.waitForLoadState('networkidle');
+      await page.evaluate(() => document.fonts.ready);
+      const rows = page.locator('#settings-bar-list [data-drag-id]');
+      await rows.first().scrollIntoViewIfNeeded();
+      const cdp = touch ? await context.newCDPSession(page) : null;
+      const at = async (i, grip) => {
+        const r = await (grip ? rows.nth(i).locator('.drag-grip') : rows.nth(i)).boundingBox();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      };
+      const finger = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+      const down = async p => { if (touch) return finger('touchStart', p); await page.mouse.move(p.x, p.y); await page.mouse.down(); };
+      const move = async p => { if (touch) return finger('touchMove', p); await page.mouse.move(p.x, p.y, { steps: 4 }); };
+      const up = () => touch ? finger('touchEnd') : page.mouse.up();
+      const settled = () => page.waitForFunction(() => !settingsBarSaving && !dragNow);
+      const last = await at(2);
+      await down(await at(0, true)); await move({ x: last.x, y: last.y - 4 }); await move(last);
+      if (await page.locator('.dragging-item').count() !== 1) fail('nothing is in hand' + (touch ? ' by touch' : ''));
+      await up(); await settled();
+      if (JSON.stringify(saved) !== '[["b","c","a","d"]]') fail((touch ? 'by touch' : 'by mouse') + ' saved ' + JSON.stringify(saved));
+      if (touch) continue;
+      await down(await at(3, true)); await move(await at(0)); await page.keyboard.press('Escape'); await up(); await settled();
+      const out = await at(1);
+      await down(await at(3, true)); await move({ x: 5, y: out.y }); await up(); await settled();
+      if (saved.length !== 1) fail('a drag given up was saved: ' + JSON.stringify(saved.slice(1)));
+    } catch (e) { fail(e.message.split('\n')[0]); } finally { await context.close(); }
+  }
+}
+
 // The weather badge: Home Assistant's last push or Open-Meteo's, brought by the heartbeat.
 // The input bar over a Home screen: the input last watched is under it, not
 // on screen, so OK on it switches to it rather than closing the bar.
@@ -4048,13 +4101,13 @@ async function visitHomeOrder(browser, base, problems) {
     // Reloaded first, so the save's own reload has finished drawing the cards.
     await page.goto(base + '/?tab=home');
     await page.locator('details.home-row[data-kind="app"] summary').click();
-    await page.waitForSelector('#home-rows .home-row[data-kind="app"] .home-grip');
+    await page.waitForSelector('#home-rows .home-row[data-kind="app"] .drag-grip');
     const appCards = page.locator('#home-rows .home-row[data-kind="app"] .home-tile[data-home-app]');
     const cardCount = await appCards.count();
     if (cardCount !== 3) problems.push('Home order: the Apps row showed ' + cardCount + ' cards with a grip');
     const dropBox = await appCards.nth(1).boundingBox();
     saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
-    await appCards.nth(0).locator('.home-grip').dragTo(appCards.nth(1), { targetPosition: { x: dropBox.width - 12, y: 20 } });
+    await appCards.nth(0).locator('.drag-grip').dragTo(appCards.nth(1), { targetPosition: { x: dropBox.width - 12, y: 20 } });
     await saved;
     const dragged = saves[saves.length - 1].order && saves[saves.length - 1].order.app;
     if (JSON.stringify(dragged) !== JSON.stringify(['two', 'one', 'lg-home'])) {
@@ -4065,10 +4118,10 @@ async function visitHomeOrder(browser, base, problems) {
     await page.goto(base + '/?tab=home');
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     await page.locator('details.home-row[data-kind="app"] summary').click();
-    await page.waitForSelector('#home-rows .home-row[data-kind="app"] .home-grip');
+    await page.waitForSelector('#home-rows .home-row[data-kind="app"] .drag-grip');
     const savesBefore = saves.length;
     saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout', { timeout: 5000 }).catch(() => null);
-    await appCards.nth(0).locator('.home-grip').dragTo(appCards.nth(1), { targetPosition: { x: 12, y: 20 } });
+    await appCards.nth(0).locator('.drag-grip').dragTo(appCards.nth(1), { targetPosition: { x: 12, y: 20 } });
     await saved;
     const rtlDragged = saves.length > savesBefore && saves[saves.length - 1].order && saves[saves.length - 1].order.app;
     if (JSON.stringify(rtlDragged) !== JSON.stringify(['two', 'one', 'lg-home'])) {
@@ -7811,6 +7864,35 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
   } finally { await page.close(); }
 }
 
+// The warning about LG's updates: only while they are allowed and a saver of Glasshouse's is on, and one press blocks them.
+async function visitSaverUpdatesNote(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('screen saver updates note: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  let blocked = false, current = 'clock';
+  const writes = [];
+  try {
+    await page.route('**/api/screensaver', async route => {
+      const data = await (await route.fetch()).json();
+      Object.assign(data, { tvUpdatesBlocked: blocked, current, writable: true });
+      await route.fulfill({ json: data });
+    });
+    await page.route('**/api/control', async route => {
+      const cmd = route.request().postDataJSON();
+      if (cmd.action === 'blockTvUpdates') { writes.push(cmd.value); blocked = cmd.value; }
+      await route.fulfill({ json: { ok: true } });
+    });
+    await page.goto(base + '/?tab=screensaver');
+    await page.waitForSelector('#ss-updates:not([hidden])');
+    await page.locator('#ss-updates-block').click();
+    await page.waitForSelector('#ss-updates', { state: 'hidden' });
+    if (JSON.stringify(writes) !== '[true]') fail('unexpected writes: ' + JSON.stringify(writes));
+    blocked = false; current = 'stock';
+    await page.evaluate(() => loadScreensavers());
+    if (await page.locator('#ss-updates').isVisible()) fail("shown while LG's own screen saver is on");
+  } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
+}
+
 async function visitAdblockCards(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('adblock cards: ' + message);
@@ -7833,16 +7915,17 @@ async function visitAdblockCards(browser, base, problems) {
     });
     await page.goto(base + '/?tab=privacy');
     await page.locator('#pv-adv > summary').click();
-    await page.waitForSelector('#ab-cards #ab-ads.hm-card.on');
-    if (await page.locator('#ab-cards button.hm-card').count() !== 3) fail('expected 3 tier cards');
+    await page.waitForSelector('#ab-cards #ab-ads.ss-card.on');
+    if (await page.locator('#ab-cards button.ss-card').count() !== 3) fail('expected 3 tier cards');
     if (await page.locator('#ab-ads .ab-lrow').count() !== 3) fail('expected 3 ledger rows per card');
+    if (await page.locator('#ab-cards .in-use:not([hidden])').count() !== 1) fail('not one card marked in use');
     await page.locator('#ab-off').click();
     await page.waitForFunction(() => document.getElementById('ab-off').classList.contains('on'));
     acceptDialog = true;
     await page.locator('#ab-full').click();
     await page.waitForFunction(() => {
       const el = document.getElementById('ab-full');
-      return el.classList.contains('on') && el.classList.contains('ab-warn');
+      return el.classList.contains('on') && el.classList.contains('warn');
     });
     await page.locator('#ab-ads').click();
     await page.waitForFunction(() => !document.getElementById('adblock-reconnect').hidden);
@@ -8351,13 +8434,13 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
-      visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead] },
+      visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
     { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitTvChannels, visitTvGuideTile] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed

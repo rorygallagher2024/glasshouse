@@ -195,20 +195,8 @@ function renderSettingsBarPreview(kind) {
   </span>`;
 }
 
-function setSettingsBarCard(btn, kind, title, sub, active, disabled) {
-  if (!btn) return;
-  btn.className = 'hm-card' + (active ? ' on' : '');
-  btn.disabled = !!disabled;
-  btn.setAttribute('aria-pressed', String(!!active));
-  const badge = active ? t('ss.inUse', 'In use') : '';
-  btn.innerHTML = `<span class="hm-screen">
-      ${renderSettingsBarPreview(kind)}
-      <span class="hm-badge"${badge ? '' : ' hidden'}>${esc(badge)}</span>
-    </span>
-    <span class="hm-meta">
-      <span class="hm-name">${esc(title)}</span>
-      <span class="hm-sub">${esc(sub)}</span>
-    </span>`;
+function setSettingsBarCard(btn, kind, name, desc, on, disabled) {
+  setPickCard(btn, { picture: renderSettingsBarPreview(kind), name, desc, on, disabled });
 }
 
 // The Settings panel tab, and the line about it in System, where the TV can have
@@ -277,7 +265,7 @@ function renderSettingsBarControls() {
     [t('ss.entityList.remove', 'Remove'), 0, '&times;']];
   q('settings-bar-list').innerHTML = c.shown.map((id, i) => {
     const ctl = c.controls.find(x => x.id === id) || { title: id, now: true };
-    return '<div class="sb-ctl-row"><div class="sb-ctl-name">' + esc(ctl.title) +
+    return '<div class="sb-ctl-row" data-drag-id="' + esc(id) + '">' + dragGrip(!off) + '<div class="sb-ctl-name">' + esc(ctl.title) +
       (ctl.now ? '' : '<span>' + esc(t('adv.settingsBar.notNow', 'Not available right now, so the panel leaves it out.')) + '</span>') +
       '</div><div class="ss-li-acts">' + acts.map(([name, dir, sign]) => {
         return '<button type="button" aria-label="' + esc(name + ': ' + ctl.title) + '" title="' + esc(name) + '" onclick="settingsBarMove(' + i + ',' + dir + ')"' +
@@ -318,6 +306,11 @@ async function saveSettingsBarControls(ids) {
   settingsBarSaving = false;
   renderSettingsBarControls();
 }
+
+dragList('settings-bar', (id, targetId, after) => {
+  const ids = orderAfterDrop(settingsBarChoice.shown, id, targetId, after);
+  if (ids) saveSettingsBarControls(ids);
+});
 
 // One place up (-1) or down (1), or out of the panel (0).
 function settingsBarMove(i, dir) {

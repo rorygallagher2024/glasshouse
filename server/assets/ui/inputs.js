@@ -125,7 +125,7 @@ function renderInputList() {
           : d.noSignal
             ? `<span class="inp-status nosig"><i></i>${esc(t('home.dev.noSignal', 'No signal'))}</span>`
             : `<span class="inp-status conn"><i></i>${esc(t('home.dev.connected', 'Connected'))}</span>`;
-    return `<div class="inp-card home-tile${!isShown || leftOut ? ' home-hidden' : ''}${d.unused ? ' inp-unused' : isActionTile || d.noSignal ? '' : ' inp-conn'}">
+    return `<div class="inp-card home-tile${!isShown || leftOut ? ' home-hidden' : ''}${d.unused ? ' inp-unused' : isActionTile || d.noSignal ? '' : ' inp-conn'}" data-drag-id="${esc(id)}">
       <div class="inp-head">
         <div class="inp-ico">${ico}</div>
         <div class="inp-txt">
@@ -135,6 +135,7 @@ function renderInputList() {
         </div>
       </div>
       <div class="inp-foot">
+        ${dragGrip(movable)}
         <div class="inp-moves">
           <button type="button" class="pill idle home-move" ${movable && i > 0 ? '' : 'disabled'} onclick="inputsMove(${i}, -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">←</button>
           <button type="button" class="pill idle home-move" ${movable && i < order.length - 1 ? '' : 'disabled'} onclick="inputsMove(${i}, 1)" aria-label="${esc(t('home.later', 'Later'))}">→</button>
@@ -143,7 +144,7 @@ function renderInputList() {
       </div>
     </div>`;
   });
-  q('inputs-list').innerHTML = `<div class="prot-table">${sortRow}${unusedRow}${mediaRow}</div><div class="inp-grid">${rows.join('')}</div>`;
+  q('inputs-list').innerHTML = `<div class="prot-table">${sortRow}${unusedRow}${mediaRow}</div><div class="inp-grid" data-drag-list="inputs">${rows.join('')}</div>`;
   return true;
 }
 
@@ -170,10 +171,18 @@ function inputTiles(cat) {
   return out;
 }
 
+function inputsOrder() {
+  const cat = inputsCat, byId = inputTiles(cat);
+  return cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(x => x.id)).filter(id => byId[id]) : [];
+}
+
+dragList('inputs', (id, targetId, after) => {
+  const next = orderAfterDrop(inputsOrder(), id, targetId, after);
+  if (next) inputsSave({ order: { dev: next } });
+});
+
 function inputsMove(i, d) {
-  const cat = inputsCat;
-  const byId = inputTiles(cat);
-  const order = cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(x => x.id)).filter(id => byId[id]) : [];
+  const order = inputsOrder();
   const j = i + d;
   if (j < 0 || j >= order.length) return;
   const next = order.slice();
@@ -224,20 +233,8 @@ function renderInputsPreview(kind) {
   </span>`;
 }
 
-function setInputsCard(btn, kind, title, sub, active, disabled) {
-  if (!btn) return;
-  btn.className = 'hm-card' + (active ? ' on' : '');
-  btn.disabled = !!disabled;
-  btn.setAttribute('aria-pressed', String(!!active));
-  const badge = active ? t('ss.inUse', 'In use') : '';
-  btn.innerHTML = `<span class="hm-screen">
-      ${renderInputsPreview(kind)}
-      <span class="hm-badge"${badge ? '' : ' hidden'}>${esc(badge)}</span>
-    </span>
-    <span class="hm-meta">
-      <span class="hm-name">${esc(title)}</span>
-      <span class="hm-sub">${esc(sub)}</span>
-    </span>`;
+function setInputsCard(btn, kind, name, desc, on, disabled) {
+  setPickCard(btn, { picture: renderInputsPreview(kind), name, desc, on, disabled });
 }
 
 /*

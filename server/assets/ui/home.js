@@ -198,20 +198,11 @@ function renderHomePresets(st, glasshouseOn) {
   if (box.hidden) return;
   const meta = homePresetMeta();
   const can = homeWritable() && !homeSaving;
-  const activeLabel = t('home.presets.active', 'Active');
   grid.innerHTML = presets.map(p => {
     const m = meta[p.id] || { name: p.id, desc: '' };
     const on = homePresetMatches(p, homeLayout);
-    return `<button type="button" class="hm-card${on ? ' on' : ''}" onclick="homeApplyPreset('${esc(p.id)}')" ${can ? '' : 'disabled'} aria-pressed="${on}">
-      <span class="hm-screen">
-        ${renderHomePresetPreview(p, st)}
-        <span class="hm-badge"${on ? '' : ' hidden'}>${on ? esc(activeLabel) : ''}</span>
-      </span>
-      <span class="hm-meta">
-        <span class="hm-name">${esc(m.name)}</span>
-        <span class="hm-sub">${esc(m.desc)}</span>
-      </span>
-    </button>`;
+    return `<button type="button" class="${pickCardClass({ on })}" onclick="homeApplyPreset('${esc(p.id)}')" ${can ? '' : 'disabled'} aria-pressed="${on}">${
+      pickCardInner({ picture: renderHomePresetPreview(p, st), on, name: m.name, desc: m.desc })}</button>`;
   }).join('');
   if (undo) {
     undo.hidden = !homePresetUndo;
@@ -795,7 +786,6 @@ function renderHome() {
   syncHomeTopView();
   const lgBtn = q('home-mode-lg');
   const chosenId = homeLauncherOn() ? st.launchers.chosen : null;
-  const inUse = t('ss.inUse', 'In use');
   const ownKept = homeLaunchersKept().find(l => l.id === 'own');
   let customMeta = '';
   if (ownKept) {
@@ -808,17 +798,8 @@ function renderHome() {
   const choice = (el, kind, name, desc, on, hidden, disabled, metaText) => {
     if (!el) return;
     el.hidden = hidden;
-    el.disabled = disabled;
-    el.className = 'ss-card' + (on ? ' on' : '');
-    el.innerHTML = `<div class="ss-thumb">
-        ${renderLauncherPreview(kind, st)}
-        <span class="ss-card-badge"${on ? '' : ' hidden'}>${on ? `<span class="ss-live-dot" aria-hidden="true"></span>${esc(inUse)}` : ''}</span>
-      </div>
-      <div class="ss-card-body">
-        <div class="ss-name">${esc(name)}</div>
-        <div class="ss-desc">${esc(desc)}</div>
-        ${metaText ? `<div class="ss-meta">${esc(metaText)}</div>` : ''}
-      </div>`;
+    setPickCard(el, { picture: renderLauncherPreview(kind, st), name, desc, on, disabled,
+      meta: metaText ? `<span class="ss-meta">${esc(metaText)}</span>` : '' });
   };
   const cardBusy = !homeWritable() || homeLauncherBusy;
   if (btn) {
@@ -875,8 +856,6 @@ function renderHome() {
       const on = chosenId === l.id;
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'ss-card home-comm-card' + (on ? ' on' : '');
-      card.disabled = cardBusy;
       if (download) {
         card.dataset.homeDownload = slug;
         card.onclick = () => communityInstall('launcher', slug, true);
@@ -886,19 +865,10 @@ function renderHome() {
       }
       const action = download ? (commState.launcher.installing === slug
         ? t('community.installing', 'Installing…') : t('home.download', 'Download')) : '';
-      const fallbackSvg = typeof galleryFallbackSvg === 'function' ? galleryFallbackSvg() : '';
-      card.innerHTML = `<div class="ss-thumb">
-          ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
-          <div class="ss-thumb-empty"${prev ? ' hidden' : ''}>${fallbackSvg}</div>
-          <span class="ss-card-badge"${on ? '' : ' hidden'}>${on ? `<span class="ss-live-dot" aria-hidden="true"></span>${esc(inUse)}` : ''}</span>
-          ${upd ? `<span class="ss-card-upd">${esc(t('community.updateBadge', 'Update v{version}', { version: upd }))}</span>` : ''}
-        </div>
-        <div class="ss-card-body">
-          <div class="ss-name">${esc(l.title)}</div>
-          <div class="ss-desc">${esc(desc)}</div>
-          ${metaParts.length ? `<div class="ss-meta">${esc(metaParts.join(' · '))}
-            ${action ? `<strong><span aria-hidden="true">↓</span> ${esc(action)}</strong>` : ''}</div>` : ''}
-        </div>`;
+      setPickCard(card, { preview: prev, name: l.title, desc, on, disabled: cardBusy, updateVersion: upd,
+        meta: metaParts.length ? `<span class="ss-meta">${esc(metaParts.join(' · '))}
+            ${action ? `<strong><span aria-hidden="true">↓</span> ${esc(action)}</strong>` : ''}</span>` : '' });
+      card.classList.add('home-comm-card');
       modeGrid.insertBefore(card, customBtn);
     }
     if (!homeCommAutoChecked && commLaunchers.length > 0 && typeof commState === 'object' && commState.launcher && !commState.launcher.loaded && !commState.launcher.busy && typeof loadCommunity === 'function') {
@@ -1129,11 +1099,11 @@ function renderHomeRows() {
         }
         const prevId = idx > 0 ? groupIds[idx - 1] : null;
         const nextId = idx < groupIds.length - 1 ? groupIds[idx + 1] : null;
-        return `<div class="prot-row home-tile" data-home-app="${esc(id)}" data-home-group="${groupName}">
+        return `<div class="prot-row home-tile" data-home-app="${esc(id)}" data-drag-id="${esc(id)}" data-drag-group="${groupName}">
           <div class="prot-main"><div class="prot-title">${icon}${titleHtml}</div>
             ${it.sub ? `<div class="prot-desc">${esc(it.sub)}</div>` : ''}</div>
           <div class="prot-status">
-            ${homeAppGrip(movable)}
+            ${dragGrip(movable)}
             <button type="button" class="pill idle home-move" ${movable && prevId ? '' : 'disabled'} onclick="homeSwapApps('${jsq(id)}', '${prevId ? jsq(prevId) : ''}')" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
             <button type="button" class="pill idle home-move" ${movable && nextId ? '' : 'disabled'} onclick="homeSwapApps('${jsq(id)}', '${nextId ? jsq(nextId) : ''}')" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
             ${homePlaceSelect(id, hidden, folded, usable)}
@@ -1162,10 +1132,11 @@ function renderHomeRows() {
         const hidden = kind !== 'ch' && homeLayout.hidden[kind].includes(id);
         const icon = it.icon ? `<img class="rk-ico" src="${esc(api(it.icon))}" alt="">` : '';
         const titleHtml = `<span translate="no">${esc(it.title)}</span>`;
-        return `<div class="prot-row home-tile${hidden ? ' home-hidden' : ''}">
+        return `<div class="prot-row home-tile${hidden ? ' home-hidden' : ''}" data-drag-id="${esc(id)}">
           <div class="prot-main"><div class="prot-title">${icon}${titleHtml}</div>
             ${it.sub ? `<div class="prot-desc">${esc(it.sub)}</div>` : ''}</div>
           <div class="prot-status">
+            ${dragGrip(movable)}
             <button type="button" class="pill idle home-move" ${movable && i > 0 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
             <button type="button" class="pill idle home-move" ${movable && i < order.length - 1 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, 1)" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
             ${kind === 'iptv' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvRemoveFromRow('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
@@ -1178,7 +1149,7 @@ function renderHomeRows() {
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
-      <div class="prot-table">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the TV & Radio tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
+      <div class="prot-table" data-drag-list="home-${kind}">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the TV & Radio tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
       ${kind === 'ch' ? homeChannelPicker() : ''}
     </details>`;
   }).join('');
@@ -1295,113 +1266,19 @@ function homeSwapApps(id, targetId) {
   homeSaveLayout({ order: { app: order } });
 }
 
-// The grip at an app card's bottom left: a pointer drag works with a mouse and
-// a finger alike, where the native drag events would leave a phone behind.
-const HOME_APP_GRIP = '<svg viewBox="0 0 16 16" width="12" height="16" aria-hidden="true"><circle cx="5" cy="4" r="1.1" fill="currentColor"/><circle cx="11" cy="4" r="1.1" fill="currentColor"/><circle cx="5" cy="8" r="1.1" fill="currentColor"/><circle cx="11" cy="8" r="1.1" fill="currentColor"/><circle cx="5" cy="12" r="1.1" fill="currentColor"/><circle cx="11" cy="12" r="1.1" fill="currentColor"/></svg>';
+// The rows of tiles that can be put in order by dragging.
+const HOME_DRAG_KINDS = ['app', 'dev', 'ch', 'iptv'];
 
-function homeAppGrip(movable) {
-  return `<span class="home-grip${movable ? '' : ' off'}"${movable ? ' onpointerdown="homeAppDragStart(event)"' : ''}>${HOME_APP_GRIP}</span>`;
-}
-
-let homeAppDrag = null;
-
-function homeAppDragStart(e) {
-  if (!homeWritable() || homeSort('app') !== 'custom' || e.button !== 0) return;
-  const card = e.currentTarget.closest('.home-tile[data-home-app]');
-  if (!card) return;
-  e.preventDefault();
-  homeAppDrag = {
-    id: card.dataset.homeApp, pointerId: e.pointerId, card,
-    x: e.clientX, y: e.clientY, target: null, after: false, frame: 0
-  };
-  card.classList.add('home-dragging');
-  document.body.classList.add('home-app-dragging');
-  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* not every engine */ }
-  document.addEventListener('pointermove', homeAppDragMove);
-  document.addEventListener('pointerup', homeAppDragDrop);
-  document.addEventListener('pointercancel', homeAppDragCancel);
-  homeAppDrag.frame = requestAnimationFrame(homeAppDragScroll);
-}
-
-function homeAppDragMove(e) {
-  if (!homeAppDrag || e.pointerId !== homeAppDrag.pointerId) return;
-  homeAppDrag.x = e.clientX;
-  homeAppDrag.y = e.clientY;
-  homeAppDragHover();
-}
-
-// The card under the pointer marks one side of itself as where the app would
-// land: the half it is over decides which. Right to left, as in Arabic, the
-// right half is the earlier one.
-function homeAppDragHover() {
-  const drag = homeAppDrag;
-  if (!drag) return;
-  document.querySelectorAll('#home-rows .home-drop-before, #home-rows .home-drop-after')
-    .forEach(c => c.classList.remove('home-drop-before', 'home-drop-after'));
-  drag.target = null;
-  const el = document.elementFromPoint(drag.x, drag.y);
-  const card = el && el.closest ? el.closest('.home-tile[data-home-app]') : null;
-  if (!card || card === drag.card || card.dataset.homeGroup !== drag.card.dataset.homeGroup) return;
-  const rect = card.getBoundingClientRect();
-  drag.after = (drag.x > rect.left + rect.width / 2) !== (getComputedStyle(card).direction === 'rtl');
-  drag.target = card.dataset.homeApp;
-  card.classList.add(drag.after ? 'home-drop-after' : 'home-drop-before');
-}
-
-// A long row scrolls while the pointer rests near the window's edge.
-function homeAppDragScroll() {
-  const drag = homeAppDrag;
-  if (!drag) return;
-  const edge = 64;
-  let by = 0;
-  if (drag.y < edge) by = -Math.max(4, Math.round((edge - drag.y) / 4));
-  else if (drag.y > window.innerHeight - edge) by = Math.max(4, Math.round((drag.y - (window.innerHeight - edge)) / 4));
-  if (by) {
-    window.scrollBy(0, by);
-    homeAppDragHover();
-  }
-  drag.frame = requestAnimationFrame(homeAppDragScroll);
-}
-
-function homeAppDragDrop(e) {
-  if (!homeAppDrag || e.pointerId !== homeAppDrag.pointerId) return;
-  const drag = homeAppDrag;
-  homeAppDragEnd();
-  if (drag.target) homeDropTile('app', drag.id, drag.target, drag.after);
-}
-
-function homeAppDragCancel(e) {
-  if (!homeAppDrag || e.pointerId !== homeAppDrag.pointerId) return;
-  homeAppDragEnd();
-}
-
-function homeAppDragEnd() {
-  const drag = homeAppDrag;
-  if (!drag) return;
-  homeAppDrag = null;
-  cancelAnimationFrame(drag.frame);
-  document.removeEventListener('pointermove', homeAppDragMove);
-  document.removeEventListener('pointerup', homeAppDragDrop);
-  document.removeEventListener('pointercancel', homeAppDragCancel);
-  drag.card.classList.remove('home-dragging');
-  document.body.classList.remove('home-app-dragging');
-  document.querySelectorAll('#home-rows .home-drop-before, #home-rows .home-drop-after')
-    .forEach(c => c.classList.remove('home-drop-before', 'home-drop-after'));
-}
-
-// The dragged app goes before or after the card it was dropped on, in the
+// The dragged tile goes before or after the card it was dropped on, in the
 // whole row's order, hidden and folded tiles included.
 function homeDropTile(kind, id, targetId, after) {
   if (!homeWritable() || id === targetId) return;
-  const order = homeCat.order[kind].slice();
-  const from = order.indexOf(id);
-  if (from < 0) return;
-  order.splice(from, 1);
-  const at = order.indexOf(targetId);
-  order.splice(at < 0 ? order.length : at + (after ? 1 : 0), 0, id);
-  if (order.every((v, i) => v === homeCat.order[kind][i])) return;
+  const order = orderAfterDrop(homeCat.order[kind], id, targetId, after);
+  if (!order) return;
   homeSaveLayout({ order: { [kind]: order } });
 }
+
+HOME_DRAG_KINDS.forEach(kind => dragList('home-' + kind, (id, targetId, after) => homeDropTile(kind, id, targetId, after)));
 
 function homeMoveRow(i, d) {
   const rows = homeLayout.rows.slice();
@@ -1559,8 +1436,9 @@ function renderHomeCompat(st) {
 function homeBarOn() { return !!(homeStatus && homeStatus.bar && homeStatus.bar.enabled); }
 
 function homeShowUpdating(el) {
-  const badge = el && el.querySelector('.ss-card-badge, .hm-badge');
+  const badge = el && el.querySelector('.in-use');
   if (badge) {
+    el.pickHtml = '';
     badge.textContent = t('apps.service.updating', 'Updating…');
     badge.hidden = false;
   } else if (el) {
@@ -1688,7 +1566,7 @@ function renderHomeLauncher() {
       <div class="prot-main"><div class="prot-title">${esc(l.title)}</div><div class="prot-desc">${esc(homeLauncherDesc(l))}</div></div>
       <div class="prot-status">
         ${l.id === chosen
-          ? `<span class="ss-tag">${esc(t('ss.inUse', 'In use'))}</span>`
+          ? inUseBadge()
           : `<button type="button" class="pill idle" ${busy ? 'disabled' : ''} onclick="homeLauncherUse('${esc(l.id)}')">${esc(t('community.use', 'Use'))}</button>`}
         <button type="button" class="pill idle" ${busy ? 'disabled' : ''} onclick="homeLauncherRemove('${esc(l.id)}')">${esc(t('home.launcher.remove', 'Remove'))}</button>
       </div>
