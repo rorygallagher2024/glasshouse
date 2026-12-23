@@ -586,6 +586,8 @@ npm install --no-save playwright && npx playwright install chromium
 node scripts/check-dashboards.js
 ```
 
+The Game tab check narrows the frame rate chart with the pointer reading still visible. The whole reading must stay inside the chart before the next sample arrives.
+
 The Home Assistant row check verifies a rounded focus ring without a square outline, compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
 
 The App Cards checks cover dark transparent icons, custom artwork on black, hidden labels and visible focus inside More apps.

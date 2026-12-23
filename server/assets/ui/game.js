@@ -153,7 +153,8 @@ function drawHistory() {
   g.fillStyle = ink;
   g.beginPath(); g.arc(x(near[0]), y(near[1]), 4.5, 0, 7); g.fill();
   tip.textContent = new Date(near[0] * 1000).toLocaleTimeString() + ' \u00b7 ' + Math.round(near[1]) + ' fps';
-  tip.style.left = Math.max(80, Math.min(box.width - 80, x(near[0]))) + 'px';
+  // Keep the reading inside the chart if it shrinks before the next pointer event or poll.
+  tip.style.left = 'clamp(min(50%, 80px), ' + (100 * x(near[0]) / box.width) + '%, max(50%, 100% - 80px))';
 }
 q('gm-graph').addEventListener('pointermove', e => { gameHover = e.offsetX; drawHistory(); });
 q('gm-graph').addEventListener('pointerleave', () => { gameHover = null; drawHistory(); });
