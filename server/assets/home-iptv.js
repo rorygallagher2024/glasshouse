@@ -437,7 +437,8 @@
       var sb = tvStream.subs, v = deps.videoEl();
       if (!sb || !v || sb.latest < 0 || !tvStream.playing) return deps.showSubs && deps.showSubs(null);
       var t = Math.round(v.currentTime * 90000), now;
-      var mode = Math.abs(ptsDiff(t, sb.latest)) < 120 * 90000 ? 'pts' : 'start';
+      // Home's own player always counts from the first.
+      var mode = tvStream.engine !== 'mse' && Math.abs(ptsDiff(t, sb.latest)) < 120 * 90000 ? 'pts' : 'start';
       if (mode !== sb.mode) { sb.mode = mode; streamEvent('subs', { detail: mode }); }
       now = mode === 'pts' ? t % PTS_WRAP : (sb.base + t) % PTS_WRAP;
       var cue = null;
