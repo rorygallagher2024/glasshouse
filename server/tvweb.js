@@ -940,6 +940,8 @@ haCamera.init({
   tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
   haReady: function () { return haEntity.configured(); },
   webos: telemetry.detectWebosVersion(),
+  stateFile: path.join(__dirname, 'hacamera.json'),
+  software: function () { return CONFIG.device && CONFIG.device.sw_version; },
   // A camera card opening closes the question's window: tell Home Assistant now.
   onShow: function () { askQuestion.replace(); },
   publish: function (ev) {
