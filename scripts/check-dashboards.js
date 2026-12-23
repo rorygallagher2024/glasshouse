@@ -660,6 +660,38 @@ async function visitAppearance(browser, base, problems) {
   } catch (e) { fail('TV app: ' + e.message.split('\n')[0]); } finally { await tv.close(); }
 }
 
+// The header is one row at any width: a long name is cut short rather than wrapping or pushing the page wide.
+async function visitHeaderRow(browser, base, problems) {
+  const fail = m => problems.push('Header: ' + m);
+  for (const [width, state] of [[360, 'on'], [820, 'on'], [1440, 'on'], [360, 'standby'], [1440, 'standby']]) {
+    const page = await browser.newPage({ viewport: { width, height: 800 } });
+    const at = width + ' ' + state;
+    page.on('pageerror', e => fail(at + ': ' + e.message));
+    const on = state === 'on';
+    await page.route('**/api/stats*', async route => {
+      const d = await (await route.fetch()).json();
+      Object.assign(d, { display_title: 'The games console in the living room, by its longest name', sleepTimer: '30', volume: 100,
+        powerState: { raw: on ? 'Active' : 'Standby', label: on ? 'On' : 'Standby', systemOn: on, screenOn: on } });
+      return route.fulfill({ json: d });
+    });
+    try {
+      await page.goto(base + '/?tab=control');
+      await page.waitForFunction(cls => q('state').classList.contains(cls), state);
+      const s = await page.evaluate(() => {
+        const box = el => el.getBoundingClientRect();
+        const h = box(document.querySelector('header')), src = box(document.querySelector('.src.now')), end = box(document.querySelector('.hdr-status'));
+        return { height: h.height, clear: src.right <= end.left && end.right <= innerWidth, menu: box(q('nav-toggle')).width >= 44, tab: box(q('nav-current')).width > 0,
+          sleep: box(q('hdr-sleep')).height > 0, word: box(q('state').querySelector('span')).width > 2, signal: box(q('stream-primary').firstChild || q('hdr-sleep')).height > 0 };
+      });
+      if (s.height > 52) fail(at + ': ' + s.height + ' pixels tall');
+      if (!s.clear) fail(at + ': the source runs under the volume or remote');
+      if (s.menu !== width < 1024 || s.tab !== width < 1024) fail(at + ': the menu and the tab\'s name do not follow the sidebar');
+      if (s.word === on) fail(at + ': the state is ' + (on ? 'spelt out beside the green dot' : 'not named'));
+      if (!on && (s.sleep || s.signal)) fail(at + ': a sleep timer or signal shows in standby');
+    } catch (e) { fail(at + ': ' + e.message.split('\n')[0]); } finally { await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await page.close(); }
+  }
+}
+
 // The System tab's list of what the drawer shows: add, move, remove and reset.
 async function visitSettingsBarControls(browser, base, problems) {
   const page = await browser.newPage();
@@ -8313,7 +8345,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead] },
