@@ -56,11 +56,11 @@ It is close to being on: an OLED42C24LA draws 31 W showing the clock. The dashbo
 
 ### On and Off Timers
 
-![Timers: the On Timer and Off Timer, each with a time, a switch and the days of the week, and Auto power off](../screenshots/advanced-timers.png)
+![Timers: the On Timer and Off Timer, each with a time, a switch and the days of the week, Auto power off, and the two switches below it](../screenshots/advanced-timers.png)
 
 LG's On Timer and Off Timer switch the TV on or off at a scheduled time, once or on chosen days of the week. Both are configured under **System &rarr; Power** in the web dashboard, with the time and days. The TV dashboard shows them under **System &rarr; Power** and switches them on and off; the specific time and days are configured from a browser.
 
-A TV switched on by the On Timer shuts back off after two hours without a button press, provided LG's automatic shutoff setting is enabled. On webOS 6 and later, an On Timer set to Live TV with no channel tuned turns the TV on to Home instead when triggered here.
+A TV switched on by the On Timer goes back off if nobody uses the remote, after two hours, or four on newer TVs such as a C2. **Switch off again after the On Timer** turns that off. On webOS 6 and later, an On Timer set to Live TV with no channel tuned turns the TV on to Home instead when triggered here.
 
 ### Auto power off
 
@@ -70,7 +70,7 @@ LG switches the TV off after a number of hours without the remote being used, ev
 * LG counts 4 hours as 3 hours 45 minutes. The other choices run in full.
 * This is LG's own setting, so it stays as it is set if Glasshouse is removed. A TV without it does not show the row.
 * It is separate from [Power off when the remote isn't used](#power-off-when-the-remote-isnt-used), which is Glasshouse's own and can be shorter. With both on, whichever comes first switches the TV off.
-* The other things that switch a TV off are not changed: the sleep timer, the Off Timer, and LG's 15 minutes with no signal.
+* The other things that switch a TV off are not changed: the sleep timer, the Off Timer, and **Switch off with no signal**, LG's 15 minutes without a picture, which has a switch of its own below it.
 
 ## Screen time
 
@@ -116,6 +116,23 @@ It needs the TV's remote to be readable (most TVs) and power actions allowed (`a
 
 * **12-hour clock:** Shows the time as `9:40 PM` rather than `21:40` on the TV dashboard, Glasshouse Home and the clock screen savers. Sets the TV's `timeFormat` preference (`HH12` or `HH24`), which webOS seeds as `HH12` by default and gives no menu switch for.
 * **LG logo:** Controls whether the LG logo animation displays during power-on and power-off (LG Logo Display).
+
+## Accessibility
+
+![Accessibility: audio guidance with its speed, pitch and volume, audio description with its volume, high contrast and screen zoom](../screenshots/advanced-accessibility.png)
+
+LG's own accessibility settings, on both dashboards. A TV without one of them does not show it.
+
+* **Audio guidance** has the TV speak the names of LG's menus and settings. Its speed, pitch and volume appear once it is on.
+* **Audio description** is the voice some TV programmes are broadcast with, describing what is on screen. Its volume, beside the programme's own sound, appears once it is on.
+* **High contrast** makes the text in LG's menus stand out more.
+* **Screen zoom** enlarges everything on the screen. The TV shows how to use it: holding the Home button on the remote moves around, changes the size or stops. An OLED42C24LA (webOS 9) has it and an OLED65B8SLC (webOS 4) does not.
+
+## Subtitles
+
+![Subtitles: a switch, hard of hearing, and the first and second language](../screenshots/advanced-subtitles.png)
+
+LG's subtitle settings for TV channels: whether to show them, whether to use the ones that also describe sounds, and a first and second language. The languages are those the TV offers for its country. The TV app shows the languages, and a browser changes them. They apply to LG's Live TV; streaming apps and [internet TV](iptv.md) have their own.
 
 ## HDMI inputs
 

@@ -40,6 +40,12 @@ A Wi-Fi 7 router can offer a 6 GHz band. LG WOWCAST is unavailable over
 6 GHz Wi-Fi or on a 5 GHz DFS channel. If LG reports either reason, connect
 the TV to 5 GHz Wi-Fi on a non-DFS channel.
 
+### Equaliser
+
+![Equaliser: five sliders, from 100 Hz to 10 kHz](../screenshots/audio-equaliser.png)
+
+LG's five-band equaliser, from deep bass at 100 Hz to treble at 10 kHz, each from -10 to +10. LG uses it only in the **Standard** sound mode with sound on the TV's own speakers, so it is greyed out otherwise. A TV whose own menu has a switch for it, such as a B8, has it switched on by the first change; all five at 0 is the same as off.
+
 ## Volume display
 
 ![Volume display on the Audio tab: the look of the volume bar, the sound system's volume and dimming the picture while muted](../screenshots/audio-volume-display.png)

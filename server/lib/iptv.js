@@ -435,6 +435,17 @@ function tuneHere(body, cb) {
 // Whether the TV's own channels are on and open in Glasshouse, as chosen.
 function tunerHere() { return tuner.active() && config.tunerHere === true; }
 
+// The guide's id of a channel of the TV's, by the TV's own id, where it opens in Glasshouse; else null.
+function tunerHereItem(channelId) {
+  var id = tunerItem(channelId);
+  return id && tunerHere() && tunerPlaysHere(id.slice(tuner.ID.length + 1)) ? id : null;
+}
+// The TV's own id of a channel, by the guide's.
+function tunerChannelId(id) {
+  var c = String(id).indexOf(tuner.ID + ':') === 0 ? tuner.channel(id.slice(tuner.ID.length + 1)) : null;
+  return c ? c.id : null;
+}
+
 function tunerPlaysHere(key) {
   var c = getLineup().byId[tuner.ID + ':' + key];
   return config.tunerHere === true && !!c && !c.lg;
@@ -1054,10 +1065,11 @@ function finished(job, err, result, item) {
   }
   if (job.type === 'playlist') {
     p.state.playlist = { ok: t, step: 0, error: null };
-    p.due.playlist = nextDaily(t);
+    p.due.playlist = nextRead(p, t);
     // A refreshed list: clear transient health flags (new URLs may work) and re-read added channels.
     clearTransientHealth(p.id);
-    enqueue('select', p.id);
+    // Read again for a channel that would not play: its new address is wanted now.
+    enqueue('select', p.id, !!item.fresh);
   } else if (job.type === 'select') {
     var added = readSmall(path.join(job.tmp, 'added.json'), ADDED_MAX);
     if (added) applyRematch(p.id, added);
@@ -1085,6 +1097,32 @@ function finished(job, err, result, item) {
   if (job.type === 'select' && job.selGeneration !== selection.generation) enqueue('select', p.id, item.user);
   console.log('iptv: ' + job.type + ' for ' + p.id + ' published' + (job.peak ? ', peak ' + Math.round(job.peak / MB) + ' MB' : ''));
   changed();
+}
+
+/*
+ * How often the owner had an M3U link read again, in hours; without a choice,
+ * each night. Some providers put an address in each channel's link that stops
+ * working after a few hours.
+ */
+var READ_HOURS = [1, 3, 6, 12];
+function nextRead(p, t) {
+  return p.kind === 'm3u' && READ_HOURS.indexOf(p.readHours) !== -1 ? t + p.readHours * HOUR : nextDaily(t);
+}
+
+/*
+ * A channel that would not play: its playlist is read again, for an address
+ * that works, as it may have changed since. Once an hour at most, and not for
+ * one read in the last ten minutes: a channel can be off the air.
+ */
+var FRESH_EVERY_MS = HOUR, FRESH_AGE_MS = 10 * MINUTE;
+var freshAt = {};
+function readAfterFailure(p) {
+  var t = nowMs(), ok = p.state && p.state.playlist && p.state.playlist.ok || 0;
+  if (p.kind !== 'm3u' || t - ok < FRESH_AGE_MS || t - (freshAt[p.id] || -FRESH_EVERY_MS) < FRESH_EVERY_MS) return;
+  freshAt[p.id] = t;
+  console.log('iptv: ' + p.id + ' is read again, as a channel would not play');
+  enqueue('playlist', p.id, true);
+  queue.forEach(function (q) { if (q.pl === p.id && q.type === 'playlist') q.fresh = true; });
 }
 
 // Daily, between 03:00 and 05:00 local time, at a minute of its own.
@@ -1459,6 +1497,7 @@ function publicPlaylist(p) {
     hls: p.kind === 'enigma2' && !!hlsOf(p.id),
     transcoding: p.kind === 'enigma2' && transcodes(p.id),
     host: hostOf(p.kind === 'm3u' ? p.url : p.server),
+    readHours: p.kind === 'm3u' ? p.readHours || 0 : 0,
     hasGuideLink: !!p.guide,
     extraGuides: (p.extraGuides || []).map(function (url) { return !!url; }),
     channels: meta ? meta.channels : null,
@@ -1531,6 +1570,9 @@ function playlistsAction(body, cb) {
     if (kind === 'm3u' || kind === 'radiobrowser') {
       next.url = body.url !== undefined && body.url !== '' ? httpUrl(body.url) : p && p.kind === kind ? p.url : '';
       if (!next.url) return cb({ ok: false, error: 'url' });
+      var every = body.readHours !== undefined ? +body.readHours : p && p.readHours || 0;
+      if (every && READ_HOURS.indexOf(every) === -1) return cb({ ok: false, error: 'readHours' });
+      if (kind === 'm3u' && every) next.readHours = every;
       if (!label) next.label = kind === 'radiobrowser' ? 'Internet Radio' : hostOf(next.url);
     } else if (kind === 'hdhomerun') {
       next.server = body.server ? enigma2Server(body.server) : p && p.kind === kind ? p.server : '';
@@ -3600,6 +3642,7 @@ function streamEvent(body) {
     else if (typeof v === 'string' && /^[0-9A-Za-z._-]{1,20}$/.test(v)) parts.push(k + '=' + v);
   });
   console.log(parts.join(' '));
+  if (name === 'gave-up' && p) readAfterFailure(p);
   return { ok: true };
 }
 
@@ -3955,6 +3998,8 @@ module.exports = {
   onHome: function () { return config.playlists.length > 0 || getLineup().favourites.length > 0; },
   tunerId: tuner.ID,
   tunerItem: tunerItem,
+  tunerHereItem: tunerHereItem,
+  tunerChannelId: tunerChannelId,
   tunerOn: function () { return tuner.active(); },
   playedAt: function () { return playedAt; },
   setTuner: setTuner,

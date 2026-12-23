@@ -154,6 +154,8 @@ function renderPicture(d, fromPoll) {
       (off ? '<div class="sub pic-off-note">' + esc(t('pic.offNote', 'Greyed out: not available in the current picture mode, or for what is on screen.')) + '</div>' : '') +
       '<div class="prot-table">' + list.map(pictureRow).join('') + '</div>';
   });
+  const ai = rows.filter(r => r.section === 'aiPicture');
+  if (ai.length) html += '<div class="pv-sec pic-sec">' + esc(t('pic.ai', 'AI')) + '</div><div class="prot-table">' + ai.map(pictureRow).join('') + '</div>';
   const wb = rows.filter(r => r.group === 'whiteBalance' && r.type !== 'points');
   const points = rows.find(r => r.type === 'points');
   if (wb.length) {

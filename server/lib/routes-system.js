@@ -835,8 +835,8 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
             return send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(copy) : copy));
           }
           // The TV dashboard's System page, which reads one endpoint, also
-          // lists the sound, SIMPLINK and auto power off settings, and the service menu's.
-          lgSettingsModule.collect(['sound', 'hdmi', 'devices', 'timers'], function (ls) {
+          // lists the sound, SIMPLINK, timer, accessibility and subtitle settings, and the service menu's.
+          lgSettingsModule.collect(['sound', 'hdmi', 'devices', 'timers', 'accessibility', 'subtitles'], function (ls) {
             copy.lgSettings = ls.rows;
             oledModule.serviceMenuState(function (menu) {
               copy.serviceMenu = menu;
