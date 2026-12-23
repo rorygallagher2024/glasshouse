@@ -17,6 +17,8 @@ reused PIDs and missing running-app data. The dashboard check
 `visitProcessOwners` checks app labels in both Performance lists and
 a redacted diagnostics download when the memory sample fails.
 
+`test-signin.js` checks the dashboard's password: nothing changes until one is set, then other devices sign in while the TV and the tokens carry on, five wrong tries a minute, browsers signed out by a change of password, and a damaged file leaving the dashboard shut until the TV switches the password off.
+
 `test-tvchannels.js` checks the TV's own channels for Home Assistant: every option different, the channel on in Live TV or in Glasshouse, one put on by its option, number, name or id, and an empty answer asked again. `test-home.js` checks that Live TV's channel is followed for it with Home off.
 
 `test-ha.js` also checks that Home Assistant receives the TV display state, wake reason, and live IPTV programme metadata. It checks every known power state against the display enum, unknown readings, empty IPTV values and removal of retained sensor discovery when the media player is published.
@@ -149,6 +151,11 @@ Live channel counts carry no HDMI port name and no downmix flag; speakers come
 only from an InfoFrame allocation that agrees with the live count; the TV audio
 delay is read from the `Delay` line under the B8's `Speaker` or `Headphone`
 heading in `/proc/lg/amst0/status`, for those two outputs alone.
+
+For every successful Audio tab reading, the same suite checks that
+`GET /api/audio/now` returns the same public fields using only the two sound
+settings queries, ARC state and audio input. It checks that the add-on path
+skips the HDMI receiver map and starts no helper.
 
 Additional driver-fallback cases verify both Realtek (`Connect=HDMI0` with kHz `SamplingRate=48`) and
 `HDMI_PORT*` (Hz `SamplingRate=48000`) incoming HDMI audio. A named read of the sound output
@@ -586,8 +593,6 @@ npm install --no-save playwright && npx playwright install chromium
 node scripts/check-dashboards.js
 ```
 
-The Game tab check narrows the frame rate chart with the pointer reading still visible. The whole reading must stay inside the chart before the next sample arrives.
-
 The Home Assistant row check verifies a rounded focus ring without a square outline, compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
 
 The App Cards checks cover dark transparent icons, custom artwork on black, hidden labels and visible focus inside More apps.
@@ -875,6 +880,10 @@ stream's own program read for its sound track. A transcoded channel opened
 twice at once asks a stand-in encoder that, like a receiver's, gives its one
 stream to the latest request only once, and the first relay plays on after
 the second goes.
+
+`test-iptv-health.js` checks temporary provider and gateway errors on a stream
+and its first variant. A lineup check in `test-iptv.js` gives every channel
+a 503. A playable channel stays available and a protected one stays marked.
 
 `test-iptv.js` runs the server module with real worker processes and curl
 against a local provider: a playlist read and published 0600 in a 0700

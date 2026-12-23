@@ -1253,6 +1253,16 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
   text-decoration:underline;text-underline-offset:3px}
 .link-btn:hover:not([disabled]){color:var(--w100);border:0}
 .link-btn[disabled]{opacity:.45;cursor:default}
+.pw-form{max-width:420px;margin-top:14px}
+.pw-form label{display:block;margin-bottom:14px;font-size:14px;color:var(--w80)}
+.pw-form input:not([type=checkbox]){display:block;width:100%;margin-top:6px;padding:14px 12px;min-height:48px;box-sizing:border-box;
+  font:400 16px 'Manrope';color:var(--w100);background:transparent;border:1px solid var(--edge);border-radius:var(--r-sm);outline:none}
+.pw-form input:not([type=checkbox]):focus{border-color:var(--w100)}
+.pw-form .pw-user{position:absolute;width:1px;min-height:0;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+.pw-form .pw-show{display:flex;align-items:center;gap:10px;min-height:24px}
+.pw-form .sub{display:block;margin-top:6px;font-size:14px}
+.pw-links{display:flex;flex-wrap:wrap;gap:4px 22px}
+#pw-telnet a{color:var(--w80);text-decoration:underline;text-underline-offset:3px}
 .theme-seg{display:flex;gap:6px}
 .theme-seg button{height:32px;min-height:0;padding:0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .upd #upd-msg{margin-top:12px}
@@ -1888,6 +1898,10 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 
 /* HDMI view: the ports, then each input's link in detail. */
 .hdmi-ports-sec{margin:0 0 18px}
+.usb-ports-sec{margin:26px 0 0}
+.usb-ports-sec .ports,.usb-note{margin-top:14px}
+.metrics-hdmi-view .hdmi-badge,.metrics-hdmi-view .port .pst,.metrics-hdmi-view .port .pd{font-size:14px}
+.metrics-hdmi-view .port .pst{letter-spacing:.02em;text-transform:none}
 .hdmi-ports-sec .ports{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .hdmi-card .perf-top{margin-bottom:8px}
 .hdmi-card .pill{flex:none}
@@ -2177,7 +2191,21 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
 .prot-status{flex-shrink:0}
 .prot-main .pv-note{margin:10px 0 0}
 .timer-ctl{display:flex;gap:8px;align-items:center}
-.timer-ctl input[type=time]{min-width:0;width:112px}
+/* A time of day: its lists share one box and look like one time. */
+time-box{display:inline-flex;align-items:center;flex:none;direction:ltr;height:32px;box-sizing:border-box;padding:0 5px;border:1px solid var(--edge);border-radius:var(--r-sm);
+  font:500 14px 'Manrope';font-variant-numeric:tabular-nums;font-variant-ligatures:none;color:var(--w100);transition:border-color .12s}
+time-box:hover,time-box:focus-within{border-color:var(--w80)}
+time-box select{-webkit-appearance:none;appearance:none;border:0;margin:0;height:26px;min-width:26px;padding:0 4px;border-radius:3px;background:transparent;
+  font:inherit;font-variant-numeric:inherit;color:inherit;text-align:center;text-align-last:center;cursor:pointer}
+/* A single-figure hour stays against its colon. */
+time-box .time-h{text-align:right;text-align-last:right}
+time-box .time-m{text-align:left;text-align-last:left}
+time-box select:hover:enabled{background:var(--w12)}
+time-box select:focus-visible{outline:2px solid var(--w80);outline-offset:0}
+time-box.unset{color:var(--w60)}
+time-box.off{opacity:.35}
+time-box.off select{cursor:default}
+@media (pointer:coarse){time-box{padding:0 2px}time-box select{height:30px;min-width:28px}}
 /* The days take the row's full width, under the title and the time, so all
    seven fit on one line. */
 #row-ontimer,#row-offtimer{flex-wrap:wrap}
@@ -2711,8 +2739,6 @@ span.pic-tick{cursor:default}
 .pic-saved .prot-title{overflow-wrap:anywhere}
 .pic-at{flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--w80)}
 .pic-at .link-btn{margin-top:0}
-/* A time, not a list: no list arrow, nor the room kept for it. */
-.pic-at input.pill-sel{font-size:14px;letter-spacing:0;width:auto;min-width:0;padding:0 10px;background-image:none}
 .pic-at-note{margin:10px 0 0;max-width:72ch}
 .pic-prof-on,.pic-prof-off{font-size:14px;min-width:116px;text-align:center;color:var(--w100)}
 .pic-prof-off{color:var(--w60)}

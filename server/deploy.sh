@@ -60,7 +60,7 @@ SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=6 -o StrictHostKeyChecking=accept-n
 STAGE=/var/lib/tvweb/.deploy     # on the TV; beside the install so moves are renames
 
 FILES="tvweb.js tvwebctl assets/ui.html assets/dashboard.html assets/favicon.svg \
-assets/ui/ui.css assets/ui/core.js assets/ui/theme.js assets/ui/format.js assets/ui/readouts.js \
+assets/ui/ui.css assets/ui/core.js assets/ui/theme.js assets/ui/timebox.js assets/ui/format.js assets/ui/readouts.js \
 assets/ui/update.js assets/ui/motion.js assets/ui/controls.js assets/ui/privacy.js assets/ui/lgsettings.js assets/ui/game.js \
 assets/ui/system.js assets/ui/history.js assets/ui/ssh.js assets/ui/screentime.js assets/ui/apps.js assets/ui/inputs.js assets/ui/appearance.js assets/ui/install.js assets/ui/ha-picker.js assets/ui/home.js assets/ui/iptv.js assets/ui/tvchannels.js assets/ui/tabs.js assets/ui/servicemenu.js assets/ui/perf.js assets/ui/storage.js assets/ui/hdmi.js assets/ui/sysinfo.js assets/ui/glow.js \
 assets/ui/oled.js assets/ui/screensavers.js assets/ui/community.js assets/ui/addons.js assets/ui/mqtt.js assets/ui/habar.js assets/ui/havoice.js assets/ui/tools.js assets/ui/search-aliases.js assets/ui/search.js assets/ui/main.js assets/ui/audio.js assets/ui/soundbar.js assets/ui/sonos.js assets/ui/bluetooth.js assets/ui/picture.js \
@@ -106,6 +106,7 @@ assets/screensaver-previews/stock.webp assets/screensaver-previews/tesseract.web
 assets/screensaver-previews/video.webp assets/screensaver-previews/vitals.webp assets/screensaver-previews/vitals-tiles.webp assets/screensaver-previews/vortex.webp \
 assets/launcher-previews/prism-3d.webp assets/launcher-previews/solstice.webp assets/launcher-previews/meridian.webp \
 assets/nosignal-previews/lg.jpg assets/nosignal-previews/plain.jpg assets/nosignal-previews/icon.jpg \
+assets/sign-in.html assets/ui/signin.js lib/signin.js \
 assets/screensavers/ambient/main.qml assets/screensavers/ambient/saver.json \
 assets/screensavers/art/main.qml assets/screensavers/art/Frame.qml assets/screensavers/art/saver.json \
 assets/screensavers/bokeh/bokeh.png assets/screensavers/bokeh/main.qml \

@@ -2382,7 +2382,11 @@ function readSystemAndDisplayStats(out, done) {
       }
       // Stopping LG's Bluetooth services while off is for Quick Start+'s suspend (#1995).
       if (btStandbyModule && btStandbyModule.offered() && out.quickBoot) out.btStandby = btStandbyModule.enabled();
-      if (usbPowerModule && usbPowerModule.offered()) out.usbPower = usbPowerModule.mode();
+      if (usbPowerModule && usbPowerModule.offered()) {
+        out.usbPower = usbPowerModule.mode();
+        out.usbPowerKept = usbPowerModule.kept();
+        out.usbPowered = usbPowerModule.powered();
+      }
       var gpuHz = gpuClockHz();
       out.gpuMhz = gpuClockMhz(gpuHz);
       out.gpuHz = gpuHz;

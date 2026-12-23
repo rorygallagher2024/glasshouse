@@ -85,6 +85,13 @@ console.log('Running test-ha.js ...');
   assert.deepEqual(got.slice(1).map(function (e) { return e.payload.command_topic + ' ' + e.payload.payload_press; }), ['lgtv/command/channel up', 'lgtv/command/channel down']);
 })();
 
+(function testUsbPower() {
+  function got(on) { return ha.buildEntities({ pfx: 'lgtv', usbPower: on }).filter(function (e) { return e.id === 'usb_power'; }); }
+  assert.strictEqual(got(false).length, 0, 'only where the TV has the switches');
+  assert.strictEqual(got(true)[0].type, 'switch');
+  assert.strictEqual(got(true)[0].payload.command_topic, 'lgtv/command/usbPower');
+})();
+
 // 1. Categories and catalog integrity
 (function testCategoriesIntegrity() {
   assert.strictEqual(Array.isArray(ha.HA_CATEGORIES), true);

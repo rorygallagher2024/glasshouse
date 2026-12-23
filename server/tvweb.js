@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.191.0';
+var TVWEB_VERSION = '0.192.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -61,6 +61,7 @@ var appsModule = require('./lib/apps');
 var pushedApps = require('./lib/pushedapps');
 var btStandby = require('./lib/btstandby');
 var usbPower = require('./lib/usbpower');
+var signin = require('./lib/signin');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
@@ -501,7 +502,6 @@ function normalizeReadToken(cfg) {
   var reason = null;
   if (typeof cfg.readToken !== 'string') reason = 'not a string';
   else if (!cfg.readToken) return null;
-  else if (!cfg.token) reason = 'no token set';
   else if (cfg.readToken.length < 16) reason = 'shorter than 16 characters';
   else if (cfg.readToken === cfg.token) reason = 'same as token';
   if (!reason) return null;
@@ -1108,6 +1108,7 @@ nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap,
 nosignal.apply();
 btStandby.init({ stateDir: __dirname, webosVersion: telemetry.detectWebosVersion() });
 usbPower.init({ stateDir: __dirname });
+signin.init({ stateDir: __dirname });
 telemetry.init({
   btStandby: btStandby,
   usbPower: usbPower,
@@ -1681,6 +1682,7 @@ routes.init({
   configUnavailable: configUnavailable,
   controls: controls,
   telemetry: telemetry,
+  usbPower: usbPower,
   oled: oled,
   privacy: privacy,
   localConnectivity: localConnectivity,
@@ -1825,7 +1827,8 @@ if (CLI_MODE) {
                 (fellBack ? ' (IPv4 only, [::] gave ' + fellBack.code + ')' : '') +
                 ' (control: ' + (CONFIG.allowControl ? 'on' : 'off') +
                 ', power: ' + (CONFIG.allowPower ? 'on' : 'off') +
-                ', auth: ' + (CONFIG.token ? (CONFIG.readToken ? 'token + read token' : 'token') : 'none') + ')');
+                ', auth: ' + ([signin.on() && 'password', CONFIG.token && 'token', (CONFIG.token || signin.on()) && CONFIG.readToken && 'read token']
+                  .filter(Boolean).join(' + ') || 'none') + ')');
     if (CONFIG.apps && CONFIG.apps.sideload === true && !CONFIG.token) {
       console.warn('security: apps.sideload is on and no token is set; anyone who can reach port ' +
                     CONFIG.port + ' can install a package from a URL or a file');

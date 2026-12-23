@@ -89,6 +89,8 @@ All choices made during setup can be changed at any time from the TV app's **Sys
 
 Scanning the code automatically pairs the phone with the TV, passing the access token if one is configured, allowing the dashboard to be opened without typing an IP address with the remote.
 
+While the web dashboard has a [password](../dashboard/server.md#viewing-and-privacy), a **Password** row switches it off, with a second press to confirm. That is the way back in when it is forgotten.
+
 ![Settings in the TV app, showing web dashboard address and pairing QR code](../screenshots/tv-app-settings.png)
 
 *The Settings view, presenting the web dashboard's LAN address and phone pairing QR code.*

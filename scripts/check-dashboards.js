@@ -191,6 +191,7 @@ async function visitHomePicture(browser, base, problems) {
   const asleep = { ok: true, range: null, mode: null, light: null, oled: true, signal: null };
   let source = { kind: 'input', port: 4, title: 'HDMI 4' };
   let releaseCatalogue = null, latePicture = null, holdPicture = false, pictureReads = 0;
+  const topLine = {};
   const reply = (route, body) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
@@ -215,7 +216,7 @@ async function visitHomePicture(browser, base, problems) {
       }
       return reply(route, body);
     }
-    return reply(route, { ok: true, build: 'one' });
+    return reply(route, Object.assign({ ok: true, build: 'one' }, url.pathname.endsWith('/beat') ? topLine : {}));
   });
   async function returned() {
     const catalogue = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/catalogue');
@@ -258,8 +259,27 @@ async function visitHomePicture(browser, base, problems) {
     if (level.shown) problems.push('Home picture: no signal still showed a mode or OLED light');
     if (level.off > 1) problems.push('Home picture: no signal left its line off the source\'s first line');
     source = { kind: 'input', port: 4, title: 'HDMI 4' };
+    Object.assign(hdmi4.signal, { vrr: true, allm: true });
     await returned();
     await page.waitForFunction(() => document.getElementById('plMode').textContent === 'HDR Filmmaker');
+    // The top line filling up: the signal gives way, then all the picture details.
+    const fit = async lines => {
+      topLine.weather = lines === null ? null : { ok: true, temp: 9, condition: 'rainy', city: 'London', source: 'internet', unit: 'C' };
+      topLine.info = Array.from({ length: lines || 0 }, (_, i) => ({ icon: 'thermometer', label: 'Room ' + i, value: '21 °C' }));
+      const beat = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/beat');
+      await page.clock.fastForward(5000);
+      await beat;
+      await page.waitForFunction(n => document.querySelectorAll('#info .info-line').length === n, lines || 0);
+      return page.evaluate(() => {
+        const seen = id => { const el = document.getElementById(id); return !!el.offsetWidth && getComputedStyle(el).visibility === 'visible'; };
+        const now = document.getElementById('now');
+        return 'mode ' + seen('plMode') + ', signal ' + seen('plSig') + ', fits ' + (now.scrollWidth <= now.clientWidth);
+      });
+    };
+    for (const [lines, want] of [[4, 'mode false, signal false, fits true'], [0, 'mode true, signal false, fits true'], [null, 'mode true, signal true, fits true']]) {
+      const got = await fit(lines);
+      if (got !== want) problems.push('Home picture: beside ' + lines + ' lines: ' + got);
+    }
     await delayPicture();
     source = { kind: 'app', appId: 'netflix', title: 'Netflix' };
     await returned();
@@ -5606,13 +5626,13 @@ async function visitHomeInternetTv(browser, base, problems) {
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
   let guidePreview = 'home', guideView = 'compact';
-  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left';
+  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, transparent = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
@@ -5918,7 +5938,9 @@ async function visitHomeInternetTv(browser, base, problems) {
 
     // The B5 report opens a channel with the clock centred and live previews off.
     clockPosition = 'center';
-    guideOverlay = true;
+    // Following Appearance, with its Transparency on.
+    guideOverlay = 'appearance';
+    transparent = true;
     favourites = true;
     previewInTile = false;
     livePreview = false;
@@ -5929,6 +5951,8 @@ async function visitHomeInternetTv(browser, base, problems) {
 
     // Guide over a full-screen channel must never start a preview or release the decoder.
     await playing();
+    const bandColour = await page.evaluate(() => getComputedStyle(document.getElementById('band')).backgroundColor);
+    if (bandColour !== 'rgba(12, 18, 27, 0.72)') fail('the playback banner did not follow Appearance: ' + bandColour);
     const guideKey = () => page.evaluate(() => {
       window.PalmSystem = { launchParams: JSON.stringify({ glasshouse: 'guide' }) };
       document.dispatchEvent(new Event('webOSRelaunch'));
@@ -5962,6 +5986,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     // The standalone app also draws the guide over radio with the TV overlay off.
     // A hidden Home clock must not hide an independent guide clock.
     guideOverlay = false;
+    transparent = false;
     guidePreview = 'off';
     // The last channel from the previous playback can be either station.
     tv.forEach(station => { station.radio = true; });
@@ -8134,6 +8159,71 @@ async function visitRemoteThenMenu(browser, base, problems) {
   }
 }
 
+/*
+ * Times of day follow the TV's 12-hour clock, not the browser's language
+ * (#2598): the timers, bedtime, a picture profile's time and the nightly
+ * power-down, sent as 24-hour times whichever is shown.
+ */
+async function visitTimeBoxes(browser, base, problems) {
+  const fail = what => problems.push('Time boxes: ' + what);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
+  page.on('pageerror', e => fail(e.message));
+  let twelve = false;
+  const sent = [];
+  const timer = { enabled: true, time: '21:30', days: [1] };
+  try {
+    await page.route('**/api/stats*', async r => {
+      const d = await (await r.fetch()).json();
+      Object.assign(d, { clockHour12: twelve, powerTimers: { on: timer, off: { enabled: false, time: '00:05', days: [] } }, alwaysReady: true, alwaysReadyOff: { start: '23:00', end: '04:00' } });
+      await r.fulfill({ json: d });
+    });
+    await page.route('**/api/control*', async r => {
+      const d = JSON.parse(r.request().postData());
+      sent.push(d);
+      if (d.action === 'powerTimer' && d.value.time) timer.time = d.value.time;
+      await r.fulfill({ json: { ok: true } });
+    });
+    await page.goto(base + '/?tab=advanced');
+    const on = page.locator('#time_ontimer'), off = page.locator('#time_offtimer');
+    await on.locator('select').first().waitFor();
+    const shown = box => box.evaluate(el => [...el.querySelectorAll('select')].map(s => s.selectedOptions[0].textContent).join(' '));
+    const is = async (box, want, what) => { const got = await shown(box); if (got !== want) fail(what + ' shows ' + got + ', not ' + want); };
+    await is(on, '21 30', 'a 24-hour clock');
+    await is(off, '00 05', 'midnight on a 24-hour clock');
+    await on.locator('.time-m').selectOption('45');
+    await on.locator('.time-h').focus();
+    twelve = true;
+    await page.waitForFunction(() => document.querySelectorAll('#time_ontimer select').length === 3, null, { timeout: 8000 });
+    await is(on, '9 45 PM', 'a 12-hour clock');
+    await is(off, '12 05 AM', 'midnight on a 12-hour clock');
+    if (!/^11:00 PM . 4:00 AM$/.test(await page.locator('#sel_aroff option:checked').textContent())) fail('the nightly power-down is not on the 12-hour clock');
+    await on.locator('.time-half').selectOption('0');
+    await on.locator('.time-h').selectOption({ label: '12' });
+    for (let i = 0; i < 40 && sent.filter(d => d.action === 'powerTimer').length < 3; i++) await page.waitForTimeout(50);
+    const times = sent.filter(d => d.action === 'powerTimer').map(d => d.value.time).join();
+    if (times !== '21:45,09:45,00:45') fail('sent ' + times);
+    if (await on.locator('.time-h option[value=""]').evaluate(o => !o.disabled)) fail('a timer can be left with no time');
+    // One that can be empty, as bedtime can.
+    const got = await page.evaluate(() => {
+      const box = document.createElement('time-box'), out = [];
+      box.setAttribute('optional', '');
+      box.setAttribute('value', '');
+      document.body.appendChild(box);
+      box.addEventListener('change', e => out.push(e.target === box ? box.value : 'a list'));
+      const pick = (name, v) => { const s = box.querySelector('.time-' + name); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
+      pick('m', '15'); pick('h', '8'); pick('half', '12'); pick('h', '');
+      box.disabled = true;
+      out.push([...box.querySelectorAll('select')].every(s => s.disabled));
+      box.remove();
+      return out.join();
+    });
+    if (got !== '08:15,20:15,,true') fail('one that can be empty gave ' + got);
+  } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.close();
+  }
+}
+
 async function visitProcessOwners(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const top = [
@@ -8219,7 +8309,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
