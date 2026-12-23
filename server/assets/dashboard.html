@@ -748,6 +748,12 @@ function optionRows(d) {
     if (timers.off) r.push(timerRow(timers.off, 'off', t('adv.offTimer', 'Off Timer')));
     for (var ti = 0; ti < lgTimers.length; ti++) r.push(lgRow(lgTimers[ti]));
   }
+  // A row that only matters while another is on waits for it, as in the browser.
+  var access = ls.filter(function (x) {
+    return x.section === 'accessibility' && (!x.needs || ls.some(function (y) { return y.id === x.needs && y.on; }));
+  });
+  if (access.length) r.push(head(t('adv.accessibility', 'Accessibility')));
+  for (var ai = 0; ai < access.length; ai++) r.push(lgRow(access[ai]));
   // HDMI and SIMPLINK, from lgsettings.js; each shows only where the TV has it.
   // Sound, and each input's audio format, are on the Audio tab.
   var dev = ls.filter(function (x) { return x.section === 'devices'; });

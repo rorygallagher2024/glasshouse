@@ -42,6 +42,12 @@ var LEVELS = {
 };
 function lmh(value) { return { value: value, label: LEVELS[value] }; }
 
+// The voice of audio guidance has two more, one at each end.
+var FIVE_LEVELS = [
+  { value: 'veryLow', label: msg('srv.lgs.audioGuidance.veryLow', 'Very low') }, lmh('low'), lmh('medium'), lmh('high'),
+  { value: 'veryHigh', label: msg('srv.lgs.audioGuidance.veryHigh', 'Very high') }
+];
+
 /*
  * A row of the Picture tab. Like LG's own app, a change to one marks the
  * picture mode as adjusted (pictureSettingModified), which is what offers
@@ -668,6 +674,43 @@ var ROWS = [
     title: msg('srv.lgs.autoPowerOff', 'Auto power off'),
     desc: msg('srv.lgs.autoPowerOff.desc', 'LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before.') },
 
+  // LG's Accessibility menu. needs: a row that only matters while that one is
+  // on, so a page leaves it out until then. Screen zoom is newer than webOS 4.
+  { id: 'audioGuidance', section: 'accessibility', category: 'option', key: 'audioGuidance', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.audioGuidance', 'Audio guidance'),
+    desc: msg('srv.lgs.audioGuidance.desc', 'The TV speaks the names of LG’s menus and settings as you move through them.') },
+  { id: 'audioGuidanceSpeed', section: 'accessibility', category: 'option', key: 'audioGuidanceSpeed', type: 'choice', hideable: true, needs: 'audioGuidance',
+    choices: [
+      { value: 'verySlow', label: msg('srv.lgs.audioGuidance.verySlow', 'Very slow') },
+      { value: 'slow', label: msg('srv.lgs.pointerSpeed.slow', 'Slow') },
+      { value: 'medium', label: LEVELS.medium },
+      { value: 'fast', label: msg('srv.lgs.pointerSpeed.fast', 'Fast') },
+      { value: 'veryFast', label: msg('srv.lgs.audioGuidance.veryFast', 'Very fast') }
+    ],
+    title: msg('srv.lgs.audioGuidanceSpeed', 'Audio guidance speed'),
+    desc: msg('srv.lgs.audioGuidanceSpeed.desc', 'How fast the voice speaks.') },
+  { id: 'audioGuidancePitch', section: 'accessibility', category: 'option', key: 'audioGuidancePitch', type: 'choice', hideable: true, needs: 'audioGuidance',
+    choices: FIVE_LEVELS,
+    title: msg('srv.lgs.audioGuidancePitch', 'Audio guidance pitch'),
+    desc: msg('srv.lgs.audioGuidancePitch.desc', 'How high or deep the voice sounds.') },
+  { id: 'audioGuidanceVolume', section: 'accessibility', category: 'option', key: 'audioGuidanceVolume', type: 'choice', hideable: true, needs: 'audioGuidance',
+    choices: FIVE_LEVELS,
+    title: msg('srv.lgs.audioGuidanceVolume', 'Audio guidance volume'),
+    desc: msg('srv.lgs.audioGuidanceVolume.desc', 'How loud the voice is.') },
+  { id: 'audioDescription', section: 'accessibility', category: 'sound', key: 'audioDescription', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.audioDescription', 'Audio description'),
+    desc: msg('srv.lgs.audioDescription.desc', 'A voice describes what is happening on screen, on TV programmes that are broadcast with one.') },
+  { id: 'audioDescriptionVolume', section: 'accessibility', category: 'sound', key: 'audioDescriptionVolume', type: 'number', min: -15, max: 15, store: 'string',
+    hideable: true, needs: 'audioDescription',
+    title: msg('srv.lgs.audioDescriptionVolume', 'Audio description volume'),
+    desc: msg('srv.lgs.audioDescriptionVolume.desc', 'How loud the description is beside the programme’s own sound.') },
+  { id: 'highContrast', section: 'accessibility', category: 'option', key: 'highContrast', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.highContrast', 'High contrast'),
+    desc: msg('srv.lgs.highContrast.desc', 'Makes the text in LG’s own menus stand out more.') },
+  { id: 'screenZoom', section: 'accessibility', category: 'option', key: 'screenMagnification', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.screenZoom', 'Screen zoom'),
+    desc: msg('srv.lgs.screenZoom.desc', 'Enlarges everything on the TV’s screen. Hold the Home button on the remote to move around, change the size or stop.') },
+
   // The Magic Remote's pointer, as LG's Pointer options menu sets it. LG also
   // keeps pointerShape and pointerAlignment here, which its menus leave out.
   // hideable: a TV that keeps the keys but describes them as not shown, as one
@@ -780,6 +823,7 @@ function exportPicture(cb) {
 function rowValue(r, v, desc, factory) {
   var out = { id: r.id, section: r.section, type: r.type || 'switch', title: r.title, desc: r.desc };
   if (r.port) out.port = r.port;
+  if (r.needs) out.needs = r.needs;
   if (r.column) out.column = r.column;
   if (r.group) out.group = r.group;
   if (r.cms) { out.cms = r.cms; out.part = r.part; }

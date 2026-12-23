@@ -117,6 +117,17 @@ It needs the TV's remote to be readable (most TVs) and power actions allowed (`a
 * **12-hour clock:** Shows the time as `9:40 PM` rather than `21:40` on the TV dashboard, Glasshouse Home and the clock screen savers. Sets the TV's `timeFormat` preference (`HH12` or `HH24`), which webOS seeds as `HH12` by default and gives no menu switch for.
 * **LG logo:** Controls whether the LG logo animation displays during power-on and power-off (LG Logo Display).
 
+## Accessibility
+
+![Accessibility: audio guidance with its speed, pitch and volume, audio description with its volume, high contrast and screen zoom](../screenshots/advanced-accessibility.png)
+
+LG's own accessibility settings, on both dashboards. A TV without one of them does not show it.
+
+* **Audio guidance** has the TV speak the names of LG's menus and settings. Its speed, pitch and volume appear once it is on.
+* **Audio description** is the voice some TV programmes are broadcast with, describing what is on screen. Its volume, beside the programme's own sound, appears once it is on.
+* **High contrast** makes the text in LG's menus stand out more.
+* **Screen zoom** enlarges everything on the screen. The TV shows how to use it: holding the Home button on the remote moves around, changes the size or stops. An OLED42C24LA (webOS 9) has it and an OLED65B8SLC (webOS 4) does not.
+
 ## HDMI inputs
 
 ![HDMI inputs: Deep Colour and audio format for each input, changeable only for the input on screen](../screenshots/advanced-hdmi.png)
