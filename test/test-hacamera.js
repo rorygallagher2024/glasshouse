@@ -357,4 +357,122 @@ haCamera.close();
 haCamera.init({ busSubscribe: null });
 console.log('  \u2713 a camera another app covers lets go of the screen saver and the TV\'s limit');
 
+/*
+ * A TV whose own picture goes black under the page's video (#2523): the card
+ * goes back to the stills, and after two such cards later ones keep them.
+ */
+var fs = require('fs'), os = require('os'), path = require('path');
+var kept = path.join(os.tmpdir(), 'gh-hacamera-' + process.pid + '.json');
+var picture = null, reads = 0, stopped = 0, softwareNow = '03.53.45', realNow = Date.now, clock = realNow();
+Date.now = function () { return clock; };
+var hdmi = { sink: 'MAIN', connected: true, muted: false, appId: 'com.webos.app.hdmi3', context: 'abc' };
+function seen(more) {
+  var v = {};
+  Object.keys(hdmi).forEach(function (k) { v[k] = hdmi[k]; });
+  Object.keys(more || {}).forEach(function (k) { v[k] = more[k]; });
+  return { returnValue: true, video: [v, { sink: 'SUB0', connected: false, muted: true }] };
+}
+haCamera.init({
+  webos: '6.5.3', stateFile: kept, software: function () { return softwareNow; },
+  luna: function (uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/launch') { launches.push(params); return cb({ returnValue: true }); }
+    if (/Configs$/.test(uri)) return cb({ configs: {} });
+    assert.strictEqual(uri, 'com.webos.service.videooutput/getStatus');
+    reads++;
+    cb(picture);
+  }
+});
+// The looks at the picture are the timers of a second or less.
+function wait(n) {
+  for (var i = 0; i < n; i++) {
+    timers.filter(function (t) { return t.ms <= 1000; }).forEach(function (t) { clearTimeout(t); clock += t.ms; t.fn(); });
+  }
+}
+function video(extra) {
+  var c = { id: 'v', camera: 'camera.a' };
+  Object.keys(extra || {}).forEach(function (k) { c[k] = extra[k]; });
+  timers.length = 0;
+  picture = seen();
+  haCamera.show(c);
+  // The card before it, and its video, went as this one came.
+  reads = stopped = 0;
+  if (!haCamera.current(tok()).video) return null;
+  return haCamera.startWebRtc(tok(), function (onEvent) { onEvent({ type: 'answer' }); return function () { stopped++; }; });
+}
+function count() { return fs.existsSync(kept) ? JSON.parse(fs.readFileSync(kept, 'utf8')).blackouts : 0; }
+
+video();
+wait(2);
+picture = seen({ muted: true });
+wait(1);
+assert.strictEqual(stopped, 0, 'one black reading is not enough');
+picture = seen();
+wait(2);
+picture = seen({ muted: true });
+wait(2);
+assert.strictEqual(stopped, 1, 'black twice running: the video ends');
+assert.strictEqual(haCamera.current(tok()).video, false, 'and the card keeps to the stills');
+wait(3);
+assert.strictEqual(count(), 0, 'not kept while the picture stays black: the video may not be the cause');
+picture = seen();
+wait(1);
+assert.strictEqual(count(), 1, 'kept once the picture came back');
+console.log('  \u2713 a card whose video blacks out the TV\'s picture goes back to the stills');
+
+video();
+wait(1);
+picture = seen({ appId: 'com.tvweb.hacamera', context: 'new' });
+wait(2);
+assert.strictEqual(stopped, 1, 'the card\'s own video in the picture\'s place is the same');
+picture = seen();
+wait(1);
+assert.strictEqual(count(), 2);
+assert.strictEqual(video(), null, 'after two cards, the next one has no video at all');
+assert.strictEqual(reads, 0, 'and the picture is not looked at');
+assert.ok(video({ video: true }), '"video": true plays it even so');
+wait(2);
+assert.strictEqual(reads, 0);
+assert.ok(video({ size: 'full' }), 'a full-screen card covers the picture anyway');
+wait(2);
+assert.strictEqual(reads, 0);
+softwareNow = '03.60.10';
+assert.ok(video(), 'an update to the TV tries the video again');
+wait(1);
+picture = seen({ muted: true });
+wait(2);
+picture = seen();
+wait(1);
+assert.strictEqual(count(), 1, 'counted afresh');
+console.log('  \u2713 after two such cards later ones keep the stills, until the TV is updated');
+
+video();
+wait(40);
+assert.strictEqual(stopped, 0);
+assert.ok(reads >= 30 && reads <= 32, 'looked at for half a minute: ' + reads);
+assert.strictEqual(count(), 0, 'a card whose video left the picture alone starts the count again');
+video();
+picture = seen({ muted: true, context: 'other' });
+wait(4);
+assert.strictEqual(stopped, 0, 'another input or app, black as it opens, is not the video\'s doing');
+timers.length = 0;
+haCamera.show({ id: 'v', camera: 'camera.a' });
+stopped = 0;
+picture = { returnValue: false };
+haCamera.startWebRtc(tok(), function () { return function () { stopped++; }; });
+wait(5);
+assert.strictEqual(stopped, 0, 'a TV that does not say, as on webOS 4, plays on');
+haCamera.close('v');
+wait(1);
+reads = 0;
+wait(3);
+assert.strictEqual(reads, 0, 'nothing is read once the card has gone');
+haCamera.init({ webos: '9.2.2' });
+video();
+wait(3);
+assert.strictEqual(reads, 0, 'nor on a TV that draws the video itself');
+haCamera.close('v');
+Date.now = realNow;
+try { fs.unlinkSync(kept); } catch (e) {}
+console.log('  \u2713 another input, a TV that does not say, and one that draws the video itself play on');
+
 console.log('\nALL test-hacamera.js assertions passed!\n');
