@@ -140,6 +140,12 @@ on demand when the Audio tab opens). Where the HDMI source also says
 which speakers they are for, it draws them and names the layout, such as
 **5.1 Surround**.
 
+For native PCM playback, including LPCM in a transport stream, **Incoming
+audio** can show the source count and rate, such as **PCM · 6 channels ·
+48 kHz**. The TV can convert the signal before sending it to the receiver.
+If the TV doesn't identify a unique app input, its original format label
+may remain visible.
+
 On the B8 (webOS 4.4), with the sound on the TV speakers or headphones,
 **Sound output** also shows **TV audio delay**: how long the TV holds back its
 own sound, AV sync included. It is not the whole delay: the picture's

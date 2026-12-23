@@ -5889,6 +5889,44 @@ Start on Glasshouse Home (`lib/homeinput.js`, discussion #2255).
   tile with the app's icon and that name, ticked while it is the current
   input.
 
+## Native RAW audio and HDMI, 16 December 2026
+
+On a G3 (webOS 11) playing MKVs from DLNA, getAudioInputProperty returned raw and no
+channel count for both stereo and six-channel PCM. The dsp0 registry was
+empty. In dsp2, a pcmcvt module marked from-appsrc=1 had 16-bit 48 kHz
+input with two and six channels respectively. Both outputs were 32-bit
+stereo at 48 kHz. The dsp1 output_arc input also reported two channels.
+Unrelated nodes retained compressed codec names. Use the converter ports
+together and keep the result distinct from receiver telemetry.
+
+On a C2 (webOS 10) with a laptop connected over HDMI, audiod reported
+pcm and the active HDMI decoder reported two channels at 48 kHz. DSP0
+also showed stereo. The DSP2 pcmcvt module expanded two channels to
+eight internally and lacked the from-appsrc marker. When the same TV
+played the six-channel MKV over DLNA, audiod returned raw without
+audioSignalExist. The HDMI decoder remained visible with Start=0.
+The previous converter persisted alongside the app converter. Only the
+latter had from-appsrc=1 and showed six channels becoming two at 48 kHz.
+
+In a later dashboard test, the G3 showed six channels becoming two for
+PCM51 and two channels for PCM2. The C2 showed six and two respectively,
+with no conversion arrow. All readings were at 48 kHz. No simultaneous
+graph capture established whether the C2 converted PCM51 in that run.
+
+On 23 December the same G3 reported private-ts-lpcm for an M2TS with
+six-channel Blu-ray LPCM. The app converter took six channels at 48 kHz.
+After switching from HDMI to YouTube, audiod reported Opus while a stopped
+HDMI decoder still listed two PCM channels at 48 kHz. A Live TV screenshot
+also showed the previous PCM values alongside MPEG audio. Ignore those
+PCM properties when audiod identifies a different codec.
+
+Repeated native PCM51 tests on both TVs showed the six-to-two arrow in
+the original build. The HT Saturn has no active input channel display
+to check the receiver during playback. Report only the converter input.
+For an independent check, compare 48 kHz 16-bit PCM MKVs with stereo and
+six discrete channels in the native player. Keep the receiver's reading
+separate from the converter's output width.
+
 ## Auto power off (`time.automaticStandBy`)
 
 Read on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), both sold in Europe.

@@ -213,6 +213,7 @@ var HOME_ASSISTANT = 'action:homeAssistant';
  * Offered where there is an IPTV playlist (lib/iptv) and the guide can open.
  */
 var HOME_GUIDE = 'action:homeGuide';
+var IPTV_ONLY = 'action:iptvGuideOnly';
 /*
  * LG's own signal info overlay (the hidden VRR / HDMI info, which the Green
  * key opens when pressed 7 times), opened as LG's does: tvhotkey's
@@ -1324,6 +1325,7 @@ function filterSource() {
     ' * configd value ' + MAP_KEY + '. First in ' + CONFIG_KEY + ',',
     ' * so a key set there never reaches LG\'s filters. */',
     'var glasshouseKeyIds = {};',
+    'var glasshouseIptvPress = false;',
     'var glasshouseCodes = {};',
     '// What holding a key does, the code its short press is handed back to LG with, and the keys now down.',
     'var glasshouseHoldIds = {};',
@@ -1881,6 +1883,15 @@ function filterSource() {
     '            if (!pressed) glasshousePassCode = 0;',
     '            return KeyPolicy.NextPolicy;',
     '        }',
+    // Pair the release with its press even if focus or the saved mapping changes.
+    '        if (key === glasshouseCodes.guide) {',
+    '            if (!pressed && glasshouseIptvPress) {',
+    '                glasshouseIptvPress = false;',
+    '                return KeyPolicy.Accepted;',
+    '            }',
+    '            if (autoRepeat && glasshouseIptvPress) return KeyPolicy.Accepted;',
+    '            if (pressed && !autoRepeat) glasshouseIptvPress = false;',
+    '        }',
     '        if (pressed ? glasshouseHeldIds.hasOwnProperty(key) : glasshouseHeldDown.hasOwnProperty(key)) {',
     '            if (pressed && autoRepeat) return KeyPolicy.Accepted;',
     '            var heldId = pressed ? glasshouseHeldIds[key] : glasshouseHeldDown[key];',
@@ -1895,7 +1906,14 @@ function filterSource() {
     '            return KeyPolicy.Accepted;',
     '        }',
     '        if (!glasshouseKeyIds.hasOwnProperty(key)) return KeyPolicy.NextPolicy;',
-    '        return glasshouseAct(key, glasshouseKeyIds[key], pressed, autoRepeat);',
+    '        var id = glasshouseKeyIds[key];',
+    '        if (id === ' + JSON.stringify(IPTV_ONLY) + ') {',
+    '            if (key !== glasshouseCodes.guide || !pressed || autoRepeat || !glasshouseHomeInFront("com.tvweb.iptv")) return KeyPolicy.NextPolicy;',
+    '            applicationManager.launch("com.tvweb.iptv", JSON.stringify({ "glasshouse": "guide" }));',
+    '            glasshouseIptvPress = true;',
+    '            return KeyPolicy.Accepted;',
+    '        }',
+    '        return glasshouseAct(key, id, pressed, autoRepeat);',
     '    } catch (e) {',
     '        console.warn("glasshouse keyfilter: " + e + "; key passed on");',
     '        return KeyPolicy.NextPolicy;',
@@ -2002,7 +2020,7 @@ function inEffect(map) {
   var out = {}, on = null, piccap = null;
   for (var k in map) {
     if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
-    if (map[k] === HOME_GUIDE) {
+    if (map[k] === HOME_GUIDE || map[k] === IPTV_ONLY) {
       if (on === null) on = homeGuideOn();
       if (!on) continue;
     }
@@ -2041,7 +2059,7 @@ function availabilityChanged() {
   lastPiccap = pOn;
   var ids = idsInUse();
   var setGuide = ids.indexOf(HOME_GUIDE) !== -1, setPiccap = ids.indexOf(PICCAP_TOGGLE) !== -1, setAddon = ids.some(isAddon);
-  if ((!setGuide && !setPiccap && !(setAddon && addonsChanged) && !(swapsChanged && ids.length)) || !lunaFn) return;
+  if ((!setGuide && ids.indexOf(IPTV_ONLY) === -1 && !setPiccap && !(setAddon && addonsChanged) && !(swapsChanged && ids.length)) || !lunaFn) return;
   // Home's app, for a guide that became available (webOS 4, Home off): put on the TV should it be missing.
   if (setGuide && on && guideChanged && homeGuideAppFn()) return homeGuidePrepareFn(function () { applyAny(said); });
   applyAny(said);
@@ -3380,6 +3398,7 @@ function actionChoices() {
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
   if (homeAssistantOn()) out.push({ id: HOME_ASSISTANT, title: msg('srv.remoteKeys.homeAssistant', 'Home Assistant'), kind: 'ha' });
   if (signalInfoFn()) out.push({ id: SIGNAL_INFO_ACTION, title: msg('srv.remoteKeys.signalInfoAction', 'LG signal info (VRR, HDMI)'), kind: 'action' });
+  if (homeGuideOn()) out.push({ id: IPTV_ONLY, title: msg('srv.remoteKeys.iptvOnly', 'Guide only in Glasshouse IPTV'), kind: 'action' });
   if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'action' });
   if (haVoiceAvailableFn()) out.push({ id: HA_VOICE, title: msg('srv.remoteKeys.haVoice', 'Home Assistant voice'), kind: 'action' });
   return out;
@@ -3664,6 +3683,7 @@ function describeKeys(keys, inChain, cb, snapshot, native) {
       var media = native ? loggedActionChoices() : actionChoices().concat(mediaChoices(), captureChoices());
       var cc = country();
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
+      titles[IPTV_ONLY] = msg('srv.remoteKeys.iptvOnly', 'Guide only in Glasshouse IPTV');
       titles[HOME_GUIDE] = msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide');
       titles[HA_VOICE] = msg('srv.remoteKeys.haVoice', 'Home Assistant voice');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
@@ -3839,6 +3859,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
       }
       var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), loggedBarChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), addonChoices(), appChoices(apps))
         .some(function (c) { return c.id === id; });
+      if (id === IPTV_ONLY && (kind !== 'filter' || def.key !== 'guide')) allowed = false;
       if (id === HOME_ASSISTANT && !reported(def.key)) {
         return cb({ ok: false, error: msg('srv.remoteKeys.notReported', 'Home Assistant does not receive this key\'s presses') });
       }

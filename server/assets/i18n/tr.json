@@ -3887,6 +3887,7 @@
  "srv.remoteKeys.appSwitcher": {"text": "Uygulama değiştirici", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse Bar"},
  "srv.remoteKeys.homeBarInstall": {"from": "Glasshouse Bar could not be put on the TV. Try again in a moment.", "text": "Glasshouse Bar TV'ye yüklenemedi. Birazdan tekrar deneyin."},
+ "srv.remoteKeys.iptvOnly": {"text": "Rehber yalnızca Glasshouse IPTV’de", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"from": "Glasshouse IPTV guide", "text": "Glasshouse IPTV rehberi"},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment.", "text": "Glasshouse IPTV rehberi TV'ye yüklenemedi. Birazdan tekrar deneyin."},
  "srv.remoteKeys.inputBar": {"from": "Input bar", "text": "Giriş çubuğu"},
@@ -5368,5 +5369,13 @@
   "apps.inputApps.desc": {"text": "Canlı TV ve her HDMI girişi açıldıktan sonra yüklü kalır. Bu seçenek her birini 5 dakika ekranda olmadığında kapatır ve bellek boşaltır. Bir sonraki geçiş yaklaşık yarım saniye daha uzun sürer. Canlı TV yalnızca TV kanalları Glasshouse'ta açılırken kapatılır.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "webOS {version} üzerinde çalıştığı henüz bildirilmedi. Bir giriş açılmazsa bunu kapatın ve televizyonu yeniden başlatın.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "Canlı TV ve HDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "Bu televizyon giriş uygulamalarını kendiliğinden yeniden yükler, bu yüzden kapatmak işe yaramaz", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "Bu televizyon giriş uygulamalarını kendiliğinden yeniden yükler, bu yüzden kapatmak işe yaramaz", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"Görüntü ayarları","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Gelişmiş görüntü kontrolleri: parlaklık, renk, netlik, hareket, beyaz dengesi ve renk yönetimi. Varsayılan olarak kapalı.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Ses ayarları","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Gelişmiş ses kontrolleri: kurulum türü, ses önceliği, AV senkronizasyonu ve ses paylaşımı seçenekleri. Varsayılan olarak kapalı.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Giriş ayarları","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Her HDMI girişinin ses biçimi ve ekrandaki giriş için HDMI Deep Colour. Varsayılan olarak kapalı.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Diğer ayarlar","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"Magic Remote işaretçi hızı ve boyutu ile TV'nin hata ayıklama ve hata günlüğü yüklemeleri. Varsayılan olarak kapalı.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }
