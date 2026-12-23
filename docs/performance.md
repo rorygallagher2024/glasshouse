@@ -32,6 +32,22 @@ Three TVs are used: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C
 
 More comparisons will be added here as they are measured on the other TVs.
 
+## Does Glasshouse slow the TV down?
+
+No difference that matters was found on the B8, the oldest and slowest of the three. It was measured with Glasshouse running, and again on LG's software alone, with Glasshouse not started.
+
+| | LG's software alone | With Glasshouse |
+| --- | ---: | ---: |
+| Work in the background during Live TV, share of one of the TV's four processor cores | 22% (20 to 27%) | 24% (22 to 26%) |
+| Memory left for apps after five minutes of Live TV | 405 MB (365 to 425 MB) | 417 MB (407 to 424 MB) |
+| First opening of LG's own Inputs screen | 1.9 s | 1.9 s |
+| First opening of LG's Content Store | 4.7 s | 4.7 s |
+| First opening of LG's Settings | 1.9 s | 1.8 s |
+
+The three screens are **LG's own in both columns**: this shows whether the rest of the TV is held up while Glasshouse runs. For Glasshouse's own Inputs and Settings beside LG's, see [Home, Inputs and Settings](#home-inputs-and-settings).
+
+The other way round, LG's content recognition did not slow this TV either: it took about 0.4% of one core while it ran. What it and LG's adverts do send, and to whom, is in [What LG's ACR does](ACR.md#what-one-tv-contacted).
+
 ## TV guide
 
 LG's guide against the [Glasshouse guide](dashboard/iptv.md#the-tvs-own-channels), each opened from Live TV.
@@ -114,5 +130,7 @@ The guide was measured on 22 December 2026, before the release after 0.190.0. Ea
 * On the B8 both guides listed its 146 satellite channels. On the C2, Glasshouse's opened on internet channels for the processor time, memory and scrolling, and on the TV's own five channels, which come over the internet, for the time until programmes show.
 
 Changing channel was measured on the same day, over 18 changes in Glasshouse's way of playing them and 12 in LG's Live TV, through the same channels. The figures are the middle result of each round of six, from the moment the TV is told to change, without the remote's own delay.
+
+Whether Glasshouse slows the TV down was measured on 23 December 2026 with Glasshouse 0.191.0, over four runs with it and six on LG's software alone. Each run began with a restart, then measured five minutes of the same satellite channel, then opened each of LG's screens. The figures are averages, with the lowest and highest in brackets. In LG's runs its adverts and preloaded apps were on. The agreements were all accepted in four, with content recognition running in two of them, and the optional ones declined in two. Glasshouse's runs had its ad blocker on. TV updates stayed blocked throughout, and the TV was rooted in every run.
 
 The settings and method behind the rest, and how to repeat them, are in the [performance baseline](development/performance.md) for developers.
