@@ -43,7 +43,7 @@ var CEIL = {
   groupsBytes: 384 * 1024,
   // A lineup of 6,000 channels, about 250 bytes each.
   addedBytes: 3 * MB,
-  nownextBytes: MB,
+  nownextBytes: 2 * MB,
   resultBytes: 96 * 1024,
   streamBytes: 4 * 1024,
   logoBytes: 256 * 1024,
@@ -1204,7 +1204,7 @@ function nowNextWindow(programmes, now, history, ahead) {
 
 function writeNowNext(dir, progs, now) {
   var from = now - NOWNEXT_BACK_MS, to = now + NOWNEXT_AHEAD_MS;
-  var history = NOWNEXT_LIMIT, perChannel = NOWNEXT_LIMIT, text;
+  var history = NOWNEXT_LIMIT, perChannel = NOWNEXT_LIMIT, title = 80, text;
   for (;;) {
     var ch = {}, refreshAt = to - 3600000;
     Object.keys(progs).forEach(function (key) {
@@ -1217,11 +1217,13 @@ function writeNowNext(dir, progs, now) {
         refreshAt = Math.min(refreshAt, Math.max(now + 60000, window.upcoming[perChannel - 1].start - 120000));
       }
       var list = window.past.concat(window.upcoming);
-      if (list.length) ch[key] = list.map(function (p) { return [p.start, p.stop, parse.clip(p.title, 80)]; });
+      if (list.length) ch[key] = list.map(function (p) { return [p.start, p.stop, parse.clip(p.title, title)]; });
     });
     text = JSON.stringify({ at: now, from: from, to: to, refreshAt: refreshAt, ch: ch });
-    if (Buffer.byteLength(text, 'utf8') <= CEIL.nownextBytes || perChannel <= 2) break;
-    if (history) history = Math.floor(history / 2);
+    if (Buffer.byteLength(text, 'utf8') <= CEIL.nownextBytes || title < 80) break;
+    // Two each at the least, then shorter titles: 6,000 channels of long ones.
+    if (perChannel <= 2) title = 30;
+    else if (history) history = Math.floor(history / 2);
     else perChannel = Math.max(2, Math.floor(perChannel / 2));
   }
   writeLimited(path.join(dir, 'nownext.json'), text, CEIL.nownextBytes);

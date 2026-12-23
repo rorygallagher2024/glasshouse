@@ -78,7 +78,7 @@ var HOUR = 60 * MINUTE;
 var MAX_PLAYLISTS = 8;
 // Published files the server reads, as the worker limits them.
 var ADDED_MAX = 3 * MB;
-var NOWNEXT_MAX = MB;
+var NOWNEXT_MAX = 2 * MB;
 var GROUPS_MAX = 384 * 1024;
 /*
  * Each lane's share of memory, measured by the server over the worker's whole
@@ -1614,8 +1614,11 @@ function playlistsAction(body, cb) {
     delete current[gone.id];
     delete cache.meta[gone.id]; delete cache.added[gone.id]; delete cache.nownext[gone.id]; delete cache.groups[gone.id];
     lineupChanged();
-    try { saveConfig(); saveSelection(); } catch (e) { return cb({ ok: false, error: 'save' }); }
-    // Its files go at once: the login is not kept a minute longer.
+    // Its files go at once: the login is not kept a minute longer. Before the save, where the storage is full: they may be what filled it.
+    try { saveConfig(); saveSelection(); } catch (e) {
+      rmTree(plDir(gone.id));
+      try { saveConfig(); saveSelection(); } catch (e2) { return cb({ ok: false, error: 'save' }); }
+    }
     rmTree(plDir(gone.id));
     changed();
     return cb({ ok: true });
