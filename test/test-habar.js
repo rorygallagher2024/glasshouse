@@ -446,12 +446,27 @@ function testReadings(done) {
   haBar.saveConfig([{ id: 'sensor.hall_temperature', label: 'Hall' }, { id: 'sensor.attic_temperature', label: '' },
     { id: 'sensor.meter', label: '' }, { id: 'sensor.uptime', label: '' }]);
   var spanHours = function (r) { return (r.until - r.since) / 3600000; };
+  // The server under test polls. The means come over the WebSocket only.
+  var status = haEntity.status;
+  haEntity.status = function () { return { updateMode: 'websocket' }; };
   // Past three days the hourly means are asked for.
   var statistics = haEntity.statistics, periods = [];
   haEntity.statistics = function (id, since, cb, period) {
     periods.push(period);
     cb(id === 'sensor.hall_humidity' ? { ok: true, changes: [[since, '45']] } : { ok: false });
   };
+  // What makes a humidity one, and what makes one missing.
+  var humidity = require('../server/lib/hahumidity');
+  var beside = function (ent, errs) {
+    return humidity.beside('sensor.loft_temperature', ['sensor.loft_humidity'], ent ? { 'sensor.loft_humidity': ent } : {}, errs || {});
+  };
+  assert.ok(beside(reading('45', '%', 'humidity')));
+  assert.strictEqual(beside(reading('45', '%', 'moisture')), null, 'named as one but measuring something else');
+  assert.strictEqual(beside(reading('45', '%', 'humidity'), { 'sensor.loft_temperature': 'timeout' }), null, 'nothing beside a temperature that was not read');
+  beside(null, { 'sensor.loft_humidity': 'timeout' });
+  assert.deepEqual(humidity.wanted(['sensor.loft_temperature']), ['sensor.loft_humidity'], 'a failed read is asked for again');
+  beside(null, { 'sensor.loft_humidity': 'no entity sensor.loft_humidity' });
+  assert.deepEqual(humidity.wanted(['sensor.loft_temperature']), [], 'one that is not there is not');
   haBar.state(function (r) {
     assert.strictEqual(r.tiles[0].also.id, 'sensor.hall_humidity');
     assert.strictEqual(r.tiles[0].also.valueText, '45 %');
@@ -470,25 +485,27 @@ function testReadings(done) {
           assert.deepEqual(periods, ['hour', '5minute']);
           var readingsAsked = historyAsks.length;
           haBar.history('sensor.meter', function (rMeter) {
-          assert.strictEqual(rMeter.ok, false, 'a week without statistics is refused, not a day and a flat line');
-          assert.strictEqual(historyAsks.length, readingsAsked, 'and its every reading is not asked for');
-          haEntity.statistics = statistics;
-          haBar.history('sensor.attic_temperature_x', function (rNo) {
-            assert.strictEqual(rNo.ok, false);
-            haBar.saveConfig([{ id: 'sensor.hall_temperature', label: '' }, { id: 'sensor.hall_humidity', label: '' }]);
-            haBar.state(function (rBoth) {
-              assert.strictEqual(rBoth.tiles[0].also, undefined, 'a listed humidity keeps its own tile');
-              haBar.saveConfig([{ id: 'climate.living', label: '' }]);
-              haBar.history('climate.living', function (rClim) {
-                assert.strictEqual(spanHours(rClim), 24, 'a climate device keeps its day');
-                haBar.history('sensor.hall_humidity', function (rGone) {
-                  assert.strictEqual(rGone.ok, false, 'no history for a humidity whose temperature is not listed');
-                  console.log('  \u2713 a temperature shows its humidity, and history covers the hours asked for');
-                  done();
-                });
-              }, 720);
+            assert.strictEqual(rMeter.ok, false, 'a week without statistics is refused, not a day and a flat line');
+            assert.strictEqual(historyAsks.length, readingsAsked, 'and its every reading is not asked for');
+            haEntity.statistics = statistics;
+            haEntity.status = status;
+            haBar.history('sensor.attic_temperature_x', function (rNo) {
+              assert.strictEqual(rNo.ok, false);
+              haBar.saveConfig([{ id: 'sensor.hall_temperature', label: '' }, { id: 'sensor.hall_humidity', label: '' }]);
+              haBar.state(function (rBoth) {
+                assert.strictEqual(rBoth.tiles[0].also, undefined, 'a listed humidity keeps its own tile');
+                assert.strictEqual(rBoth.tiles[0].hasMeans, false, 'no means to a server that polls');
+                haBar.saveConfig([{ id: 'climate.living', label: '' }]);
+                haBar.history('climate.living', function (rClim) {
+                  assert.strictEqual(spanHours(rClim), 24, 'a climate device keeps its day');
+                  haBar.history('sensor.hall_humidity', function (rGone) {
+                    assert.strictEqual(rGone.ok, false, 'no history for a humidity whose temperature is not listed');
+                    console.log('  \u2713 a temperature shows its humidity, and history covers the hours asked for');
+                    done();
+                  });
+                }, 720);
+              });
             });
-          });
           }, 168);
         }, 5);
       }, 168);

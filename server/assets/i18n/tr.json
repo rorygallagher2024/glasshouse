@@ -1123,7 +1123,7 @@
  "home.ha.card.hintRange": {"from": "Left/Right for time range", "text": "Zaman aralığı için Sol/Sağ"},
  "home.ha.card.toTemperature": {"from": "Up/Down for temperature", "text": "Sıcaklık için Yukarı/Aşağı"},
  "home.ha.card.toHumidity": {"from": "Up/Down for humidity", "text": "Nem için Yukarı/Aşağı"},
- "home.row.haHintRead": {"from": "OK for its history", "text": "geçmiş için OK"},
+ "home.row.haHintRead": {"from": "OK for its history", "text": "Geçmiş için OK"},
  "habar.hint.read": {"from": "OK for its history", "text": "Geçmiş için OK"},
  "home.ha.card.noHistory": {"from": "No history", "text": "Geçmiş yok"},
  "home.ha.card.stateOpen": {"from": "Open", "text": "Açık"},

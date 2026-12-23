@@ -354,7 +354,8 @@ function tileFor(item, ent, err) {
     deviceClass: typeof attrs.device_class === 'string' ? attrs.device_class : '',
     // Home Assistant keeps the hourly means of a measurement, and not of a
     // total or of a sensor without a state class: how far back its graph goes.
-    hasMeans: domain === 'sensor' && /^measurement/.test(String(attrs.state_class || '')),
+    // Only the WebSocket gives them.
+    hasMeans: domain === 'sensor' && attrs.state_class === 'measurement' && haEntityFn.status().updateMode === 'websocket',
     // Shown, not acted on: OK does nothing and no hint offers it.
     readOnly: false,
     // When the state last changed, for the entity card.

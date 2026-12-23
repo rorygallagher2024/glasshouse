@@ -315,7 +315,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       parts.push(cur.domain === 'climate' ? t('habar.hint.temp', 'Up/Down for temperature') : t('habar.hint.adjust', 'Up/Down to adjust'));
     }
     // A reading's card opens at a press, having nothing else to do with one.
-    if (cur && card.canOpen(cur)) parts.push(cur.readOnly && !cur.error ? t('habar.hint.read', 'OK for its history') : t('habar.hint.card', 'Hold OK to open the card'));
+    if (cur && card.canOpen(cur)) parts.push(cur.readOnly && card.hasHistory(cur) ? t('habar.hint.read', 'OK for its history') : t('habar.hint.card', 'Hold OK to open the card'));
     parts.push(t('habar.hint.close', 'Back to close'));
     var hint = parts.join('  ·  ');
     if ($('hint').textContent !== hint) $('hint').textContent = hint;
@@ -584,7 +584,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (action === 'step' && !cur.adjustable) return;
     // A reading has nothing to switch: its card, with its history.
     if (cur.readOnly) {
-      if (card.canOpen(cur)) card.openFor(cur);
+      if (card.hasHistory(cur)) card.openFor(cur);
       return;
     }
     if (busyId === cur.id) return;
@@ -850,6 +850,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (!el || el === this) return;
     setFocus(+el.getAttribute('data-i'), true);
     sendAction('toggle');
+    // The click that opened a reading's card is off it, which would close it.
+    if (card.isOpen()) e.stopPropagation();
   });
   $('shade').addEventListener('click', function (e) {
     if (e.target === this) {

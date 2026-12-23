@@ -1515,6 +1515,7 @@ async function visitHaBar(browser, base, problems) {
   });
   let pct = 50;
   let showHints = true;
+  let reading = false;
   const acts = [];
   await page.route('**/api/ha/bar/**', route => {
     const req = route.request();
@@ -1532,9 +1533,13 @@ async function visitHaBar(browser, base, problems) {
             { id: 'light.desk', domain: 'light', label: 'Desk Lamp', state: 'on', active: true, adjustable: true, pct: pct, valueText: pct + '%', subText: '' },
             { id: 'climate.living', domain: 'climate', label: 'Thermostat', state: 'heat', active: true, adjustable: true, pct: null, valueText: 'heat · 20.1°C', subText: 'Target 22°C' },
             { id: 'scene.movie', domain: 'scene', label: 'Movie Time', state: 'scening', active: false, adjustable: false, pct: null, valueText: 'Activate', subText: '' }
-          ]
+          ].concat(reading ? [{ id: 'sensor.hall_temperature', domain: 'sensor', label: 'Hall', state: '21.3', valueText: '21.3 °C', readOnly: true, deviceClass: 'temperature' }] : [])
         }
       });
+    }
+    if (pathname.endsWith('/history')) {
+      const until = Date.now();
+      return route.fulfill({ json: { ok: true, numeric: true, since: until - 24 * 3600000, until, points: [[until - 24 * 3600000, 20], [until - 3600000, 21.3]] } });
     }
     if (pathname.endsWith('/act')) {
       const body = JSON.parse(req.postData() || '{}');
@@ -1586,6 +1591,18 @@ async function visitHaBar(browser, base, problems) {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => window.__closed === true);
     if (acts.length !== 3) fail('expected 3 act calls, got ' + acts.length);
+
+    // A click on a reading opens its card, and one off the card closes it.
+    reading = true;
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 4 && document.body.className === 'on');
+    await page.click('#row .tile[data-i="3"]');
+    const cardOpen = () => page.evaluate(() => document.getElementById('haCard').classList.contains('open'));
+    if (!await cardOpen()) fail('a click on a reading left its card shut');
+    await page.waitForSelector('#haCard .hc-line');
+    await page.mouse.click(960, 60);
+    if (await cardOpen()) fail('a click off the card left it open');
+    reading = false;
 
     showHints = false;
     await page.evaluate(() => { window.__closed = false; });

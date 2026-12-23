@@ -228,7 +228,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', none), 'right: longer');
   r.fire('keydown', keyEv(40));
   assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=72', none), 'down: the humidity');
-  assert.ok(/Humidity \u00b7 /.test(card.innerHTML) && /Up\/Down for temperature/.test(card.innerHTML));
+  assert.ok(/^Humidity \u00b7 /.test(heading()) && /Up\/Down for temperature/.test(card.innerHTML));
   r.fire('keydown', keyEv(38));
   r.fire('keydown', keyEv(37));
   assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=24', none), 'up and back, then shorter');
@@ -249,6 +249,36 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.ok(/data-hcrange="-1"/.test(card.innerHTML) && /data-hcrange="1"/.test(card.innerHTML), 'both arrows can be clicked');
   clickOn({ 'data-hcrange': '1' });
   assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', none), 'a click on the right arrow: longer');
+
+  // An answer that comes after the graph was changed again is not drawn.
+  var drawn = function (from) { return { ok: true, numeric: true, since: 0, until: 4000, points: [[0, from], [2000, from + 5], [4000, from + 1]] }; };
+  r.fire('keydown', keyEv(39));
+  r.fire('keydown', keyEv(37));
+  r.fire('keydown', keyEv(39));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=168', drawn(10)));
+  var week = card.innerHTML;
+  assert.ok(/<path|<polyline/.test(week), 'the week is drawn');
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', drawn(70)));
+  assert.strictEqual(card.innerHTML, week, 'not another span');
+  r.fire('keydown', keyEv(40));
+  r.fire('keydown', keyEv(38));
+  while (r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=168', drawn(10)));
+  week = card.innerHTML;
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=168', drawn(70)));
+  assert.strictEqual(card.innerHTML, week, 'nor the other reading');
+  r.fire('keydown', keyEv(37));
+  while (r.answer('/api/ha/bar/history', none));
+
+  // The humidity goes while its graph is up.
+  r.fire('keydown', keyEv(40));
+  while (r.answer('/api/ha/bar/history', none));
+  delete readings.tiles[0].also;
+  r.advance(1000);
+  r.answer('/api/ha/bar/state', readings);
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', none), 'back to the temperature');
+  readings.tiles[0].also = humid;
+  r.advance(1000);
+  r.answer('/api/ha/bar/state', readings);
 
   // A humidity Home Assistant keeps no means of has a day at most.
   delete humid.hasMeans;

@@ -36,7 +36,8 @@ function beside(id, read, ents, errs) {
   if (read.indexOf(humidity) === -1 || errs[id]) return null;
   var ent = ents[humidity];
   if (!ent) {
-    missing[humidity] = Date.now();
+    // One that could not be read this time is asked for again at the next.
+    if (/^no entity /.test(errs[humidity] || '')) missing[humidity] = Date.now();
     return null;
   }
   var attrs = ent.attributes || {};

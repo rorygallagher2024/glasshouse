@@ -133,9 +133,10 @@
     // "Humidity · ‹ Last 7 days ›": what the graph shows, and whether it goes shorter or longer.
     function haGraphTitleHtml(h) {
       var tile = findHaTile(haCard.id), what = '';
-      if (tile && tile.also) what = (haCard.also ? t('home.ha.card.humidity', 'Humidity') : t('home.ha.card.temperature', 'Temperature')) + ' \u00b7 ';
+      // Each in its own <bdi>, or a right-to-left language puts an arrow between the words.
+      if (tile && tile.also) what = '<bdi>' + esc(haCard.also ? t('home.ha.card.humidity', 'Humidity') : t('home.ha.card.temperature', 'Temperature')) + '</bdi> \u00b7 ';
       var ranged = haHasRanges(h), at = haRangeAt(h);
-      return esc(what) + (ranged && at > 0 ? haRangeArrow(-1, '\u2039') + ' ' : '') + esc(haRangeWord(at)) +
+      return what + (ranged && at > 0 ? haRangeArrow(-1, '\u2039') + ' ' : '') + '<bdi>' + esc(haRangeWord(at)) + '</bdi>' +
         (ranged && at < haRangeLast(h) ? ' ' + haRangeArrow(1, '\u203a') : '');
     }
     // A time under the graph: the hour within a day, the weekday too within
@@ -143,6 +144,9 @@
     function haAxisWord(date, spanMs) {
       if (spanMs <= 24 * 3600 * 1000) return hm(date);
       var lang = document.documentElement.lang || undefined;
+      // As the page writes these two: Serbian in Latin script, Arabic with 0 to 9.
+      if (/^sr\b/.test(lang)) lang = 'sr-Latn';
+      if (/^ar\b/.test(lang)) lang = 'ar-u-nu-latn';
       if (spanMs <= 72 * 3600 * 1000) return date.toLocaleDateString(lang, { weekday: 'short' }) + ' ' + hm(date);
       return date.toLocaleDateString(lang, { day: 'numeric', month: 'short' });
     }
@@ -697,7 +701,7 @@
       var hint = el.querySelector('.hl-hint span');
       if (hint) reach(rightOf(hint));
       // A few pixels over: offsetWidth rounds a choice's width, which a row of them can outgrow.
-      var fit = Math.max(/\bhc-tall\b/.test(el.className) ? HA_TALL_MIN_WIDTH : HA_CARD_MIN_WIDTH,Math.ceil(need + padL + padR + bordL + bordR) + HA_FIT_SLACK);
+      var fit = Math.max(/\bhc-tall\b/.test(el.className) ? HA_TALL_MIN_WIDTH : HA_CARD_MIN_WIDTH, Math.ceil(need + padL + padR + bordL + bordR) + HA_FIT_SLACK);
       var full = el.offsetWidth;
       if (fit >= full) return;
       // Never at the cost of a row's line: widened back until each row has the lines it had.
@@ -950,7 +954,8 @@
       wheel: haCardWheel,
       hover: hover,
       click: click,
-      canOpen: haHasCard
+      canOpen: haHasCard,
+      hasHistory: haHasHistory
     };
   }
   // A tile's value, with the humidity beside a temperature: the same words on
