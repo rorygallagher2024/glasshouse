@@ -1059,4 +1059,143 @@ lgs.reapply(function () {
   console.log('  \u2713 auto power off is offered with the hours the TV has');
 })();
 
+// Accessibility: only what the TV has, the voice's own rows named as waiting on
+// audio guidance, and the description volume written as text, as LG keeps it.
+(function () {
+  var kept = {
+    option: { audioGuidance: 'off', audioGuidanceSpeed: 'fast', audioGuidancePitch: 'medium', audioGuidanceVolume: 'veryHigh',
+      highContrast: 'off', screenMagnification: 'off' },
+    sound: { audioDescription: 'on', audioDescriptionVolume: '10' }
+  };
+  var sent = [];
+  function desc(payload) {
+    return { returnValue: true, results: payload.keys.map(function (k) {
+      return { key: k, ui: { visible: true, active: true },
+        values: k === 'audioDescriptionVolume' ? { range: { min: -15, max: 15, interval: 1 } } : {} };
+    }) };
+  }
+  lgs.init({
+    lunaCached: function (uri, payload, ttl, cb) {
+      cb(/Desc$/.test(uri) ? desc(payload) : { returnValue: true, settings: kept[payload.category] });
+    },
+    luna: function (uri, payload, cb) {
+      if (/Desc$/.test(uri)) return cb(desc(payload));
+      sent.push(payload);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  function rows() { var got; lgs.collect('accessibility', function (r) { got = r.rows; }); return got; }
+  function ids() { return rows().map(function (r) { return r.id; }); }
+  function set(id, v) { var got; lgs.set(id, v, function (r) { got = r; }); return got.ok; }
+
+  assert.deepEqual(ids(), ['audioGuidance', 'audioGuidanceSpeed', 'audioGuidancePitch', 'audioGuidanceVolume',
+    'audioDescription', 'audioDescriptionVolume', 'highContrast', 'screenZoom']);
+  assert.strictEqual(rows()[1].needs, 'audioGuidance');
+  assert.strictEqual(rows()[5].needs, 'audioDescription');
+  assert.strictEqual(rows()[0].needs, undefined);
+  assert.strictEqual(rows()[5].value, 10, 'the text LG keeps, as a number');
+  assert.strictEqual(set('audioDescriptionVolume', -4), true);
+  assert.strictEqual(set('audioDescriptionVolume', 16), false);
+  assert.strictEqual(set('screenZoom', true), true);
+  assert.deepEqual(sent, [
+    { category: 'sound', settings: { audioDescriptionVolume: '-4' } },
+    { category: 'option', settings: { screenMagnification: 'on' } }]);
+  delete kept.option.screenMagnification;
+  assert.strictEqual(ids().indexOf('screenZoom'), -1, 'webOS 4 has no screen zoom');
+  console.log('  \u2713 accessibility settings are offered where the TV has them');
+})();
+
+// Subtitles, the equaliser and HbbTV, as LG's own menus keep them.
+(function () {
+  var kept = {
+    caption: { captionEnable: 'off', hardOfHearing: 'off' },
+    option: { subtitleLanguageFirst: 'eng', subtitleLanguageSecond: 'zzz', hbbTV: 'onByUser', hbbTvDnt: 'off' },
+    sound: { soundMode: 'standard', soundOutput: 'tv_speaker', smartSoundMode: 'off', userEqualizer: 'off', userEqualizerValues: [1, 2, 3, 4, 5] }
+  };
+  var offered = { subtitleLanguageFirst: ['eng', 'fre', 'zzz'], subtitleLanguageSecond: ['eng', 'zzz'], hbbTV: ['on', 'off', 'onByUser', 'offByUser'] };
+  var sent = [];
+  function desc(payload) {
+    return { returnValue: true, results: payload.keys.filter(function (k) { return k !== 'hbbTvDnt'; }).map(function (k) {
+      return { key: k, ui: { visible: true, active: true },
+        values: k === 'userEqualizerValues' ? { range: { min: -10, max: 10, interval: 1 } }
+          : offered[k] ? { arrayExt: offered[k].map(function (v) { return { value: v, visible: true, active: true }; }) } : {} };
+    }) };
+  }
+  function answer(uri, payload) { return /Desc$/.test(uri) ? desc(payload) : { returnValue: true, settings: kept[payload.category] }; }
+  lgs.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) {
+      if (!/setSystemSettings$/.test(uri)) return cb(answer(uri, payload));
+      sent.push(payload.settings);
+      for (var k in payload.settings) kept[payload.category][k] = payload.settings[k];
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  function rows(section) { var got; lgs.collect(section, function (r) { got = r.rows; }); return got; }
+  function set(id, v) { var got; lgs.set(id, v, function (r) { got = r; }); return got.ok; }
+  function bands() { return rows('equaliser').map(function (r) { return r.value; }); }
+
+  var subs = rows('subtitles');
+  assert.deepEqual(subs.map(function (r) { return r.id; }), ['subtitles', 'hardOfHearing', 'subtitleLanguageFirst', 'subtitleLanguageSecond']);
+  assert.deepEqual(subs[2].choices.map(function (c) { return c.label; }), ['English', 'Français', 'zzz'], 'every language the TV has, by name or by its code');
+  assert.strictEqual(set('subtitleLanguageFirst', 'fre'), true);
+  assert.strictEqual(set('subtitleLanguageFirst', 'deu'), false);
+
+  assert.deepEqual(rows('hbbtv').map(function (r) { return r.id + r.on; }), ['hbbTvtrue', 'hbbTvDntfalse'], 'on as the user\u2019s own choice is on');
+  assert.strictEqual(set('hbbTv', false), true);
+  assert.strictEqual(set('hbbTvDnt', true), true);
+  offered.hbbTV = ['on', 'off'];
+  assert.strictEqual(set('hbbTv', false), true);
+  assert.deepEqual(sent.splice(0), [{ subtitleLanguageFirst: 'fre' }, { hbbTV: 'offByUser' }, { hbbTvDnt: 'on' }, { hbbTV: 'off' }]);
+
+  assert.deepEqual(bands(), [0, 0, 0, 0, 0], 'flat while LG\u2019s switch for it is off');
+  assert.strictEqual(set('eq1k', -4), true);
+  assert.deepEqual(sent.splice(0), [{ userEqualizerValues: [0, 0, -4, 0, 0], userEqualizer: 'on', soundModeModified: 'true' }]);
+  assert.strictEqual(set('eq100', 10), true);
+  assert.deepEqual(bands(), [10, 0, -4, 0, 0], 'the other bands are kept');
+  assert.strictEqual(set('eq100', 11), false);
+  // Two at once: the second waits for the first, and keeps it.
+  var plain = lgs.set, held = [];
+  lgs.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) {
+      held.push(function () {
+        if (!/setSystemSettings$/.test(uri)) return cb(answer(uri, payload));
+        for (var k in payload.settings) kept[payload.category][k] = payload.settings[k];
+        cb({ returnValue: true });
+      });
+    },
+    clearLunaCache: function () {}
+  });
+  var both = 0;
+  plain('eq300', 2, function (r) { if (r.ok) both++; });
+  plain('eq10k', -7, function (r) { if (r.ok) both++; });
+  while (held.length) held.shift()();
+  assert.strictEqual(both, 2);
+  assert.deepEqual(kept.sound.userEqualizerValues, [10, 2, -4, 0, -7]);
+  sent = [];
+  lgs.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) {
+      if (!/setSystemSettings$/.test(uri)) return cb(answer(uri, payload));
+      sent.push(payload.settings);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  [['soundMode', 'game', 'standard'], ['soundOutput', 'external_optical', 'tv_speaker'], ['smartSoundMode', 'on', 'off']].forEach(function (x) {
+    kept.sound[x[0]] = x[1];
+    assert.strictEqual(rows('equaliser')[0].inactive, 'equaliser', x[0]);
+    assert.strictEqual(set('eq100', 1), false, x[0]);
+    kept.sound[x[0]] = x[2];
+  });
+  assert.strictEqual(rows('equaliser')[0].active, undefined);
+  assert.deepEqual(sent, []);
+  delete kept.sound.userEqualizerValues;
+  assert.deepEqual(rows('equaliser'), [], 'a TV without an equaliser');
+  console.log('  \u2713 subtitles, HbbTV and the equaliser are kept as LG\u2019s menus keep them');
+})();
+
 console.log('ALL test-lgsettings.js assertions passed!\n');
