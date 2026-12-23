@@ -1248,6 +1248,16 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
   text-decoration:underline;text-underline-offset:3px}
 .link-btn:hover:not([disabled]){color:var(--w100);border:0}
 .link-btn[disabled]{opacity:.45;cursor:default}
+.pw-form{max-width:420px;margin-top:14px}
+.pw-form label{display:block;margin-bottom:14px;font-size:14px;color:var(--w80)}
+.pw-form input:not([type=checkbox]){display:block;width:100%;margin-top:6px;padding:14px 12px;min-height:48px;box-sizing:border-box;
+  font:400 16px 'Manrope';color:var(--w100);background:transparent;border:1px solid var(--edge);border-radius:var(--r-sm);outline:none}
+.pw-form input:not([type=checkbox]):focus{border-color:var(--w100)}
+.pw-form .pw-user{position:absolute;width:1px;min-height:0;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+.pw-form .pw-show{display:flex;align-items:center;gap:10px;min-height:24px}
+.pw-form .sub{display:block;margin-top:6px;font-size:14px}
+.pw-links{display:flex;flex-wrap:wrap;gap:4px 22px}
+#pw-telnet a{color:var(--w80);text-decoration:underline;text-underline-offset:3px}
 .theme-seg{display:flex;gap:6px}
 .theme-seg button{height:32px;min-height:0;padding:0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .upd #upd-msg{margin-top:12px}

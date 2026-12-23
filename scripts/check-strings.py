@@ -43,7 +43,7 @@ import html, html.parser, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'server' / 'assets'
-PAGES = ['ui.html', 'dashboard.html', 'setup.html', 'setup-phone.html', 'home.html', 'home-minimal.html', 'habar.html']
+PAGES = ['ui.html', 'dashboard.html', 'setup.html', 'setup-phone.html', 'sign-in.html', 'home.html', 'home-minimal.html', 'habar.html']
 I18N_JS = ASSETS / 'i18n.js'
 LANG_DIR = ASSETS / 'i18n'
 
@@ -56,6 +56,7 @@ CONVERTED = {
     'dashboard.html': ['<body>'],
     'setup.html': ['<body>'],
     'setup-phone.html': ['<body>'],
+    'sign-in.html': ['<body>'],
     'home.html': ['<body>'],
     'home-minimal.html': ['<body>'],
     'habar.html': ['<body>'],

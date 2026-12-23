@@ -2917,10 +2917,16 @@ function settingsRows(d) {
            act: d.writable ? 'net' : null, on: d.network,
            press: d.network ? t('tv.press.switchItOff', 'Press OK to switch it off') : t('tv.press.switchItOn', 'Press OK to switch it on'),
            hint: WEB + (d.network
-             ? (d.token
+             ? (d.password ? t('tv.settings.web.password', 'It is on for your home network, and asks for your password.')
+               : d.token
                ? t('tv.settings.web.token', 'It is on for your home network, and needs the dashboard’s access token, which the code under Address includes.')
                : t('tv.settings.web.open', 'It is on for your home network, with no password, so anyone on that network can use it.'))
              : t('tv.settings.web.off', 'It is off, so only this TV can reach the dashboard.')) });
+  if (d.password) {
+    r.push({ label: t('mqtt.password', 'Password'), value: t('common.on', 'On'), cls: 'on', act: 'passwordOff',
+             press: t('tv.press.switchItOff', 'Press OK to switch it off'),
+             hint: t('tv.settings.pw.hint', 'Other devices are asked for it to open the web dashboard. If it is forgotten, switch it off here and set a new one on the web dashboard’s Server tab.') });
+  }
   if (d.network && d.address) {
     // The TV's DNS name where the home network's DNS has one, and its local
     // addresses under it.
@@ -4323,6 +4329,9 @@ function activate() {
       return send({ action: 'serviceMenuOpen', value: { menu: r.key } }, t('tv.flash.opening', 'Opening…'));
     case 'net':
       return setNetwork(!r.on);
+    case 'passwordOff':
+      if (confirmFirst(r, t('tv.settings.pw.again', 'Press OK again, and anyone on your home network can open the dashboard'))) return;
+      return sendPost('/api/signin', { action: 'off' }, t('tv.settings.pw.isOff', 'The password is off'));
     case 'ha':
       return location.assign('/assets/setup.html#ha');
     case 'toggleTheme':

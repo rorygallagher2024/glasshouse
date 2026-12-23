@@ -30,6 +30,7 @@ var fetchLib = require('./fetch');
 var devtools = require('./devtools');
 var names = require('./names');
 var nosignal = require('./nosignal');
+var signin = require('./signin');
 /** @type {typeof import('./soundbar')} */
 var soundbar = require('./soundbar');
 var soundbarChanging = false;
@@ -792,6 +793,7 @@ function setupState(isDemo, hasAlwaysOn) {
     writable: config.allowControl,
     network: open,
     token: !!config.token,
+    password: signin.on(),
     address: addr,
     address6: ip6 ? hostPort(ip6, config.port) : null,
     hostname: name ? hostPort(name, config.port) : null,
@@ -1160,7 +1162,7 @@ function updateSummary() {
   return s;
 }
 
-function send(res, code, body, type) {
+function send(res, code, body, type, cookie) {
   if (!type || type.indexOf('application/json') === 0) {
     body = say.translateBody(body, res && res.glasshouseLang);
   }
@@ -1170,12 +1172,16 @@ function send(res, code, body, type) {
    * site the user happened to visit read all of it from their browser. The
    * dashboard is same-origin, so it needs no CORS grant.
    */
-  res.writeHead(code, {
+  var headers = {
     'Content-Type': type || 'application/json',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer'
-  });
+  };
+  // A page open since before the password, or signed out elsewhere, goes to the sign-in page by this.
+  if (code === 401 && signin.on()) headers['X-Glasshouse-Sign-In'] = '1';
+  if (cookie) headers['Set-Cookie'] = cookie;
+  res.writeHead(code, headers);
   res.end(body);
 }
 
@@ -1212,24 +1218,88 @@ function cookieToken(req) {
 // The read token comes as a header or ?k= only. The tvweb_k cookie is set
 // for the main token alone, and monitors send a header.
 function readAuthed(q, req) {
-  if (!config.token || !config.readToken) return false;
+  if ((!config.token && !signin.on()) || !config.readToken) return false;
   var bearer = /^Bearer\s+(\S+)$/i.exec((req && req.headers && req.headers.authorization) || '');
   if (bearer && readTokenMatches(bearer[1])) return true;
   return !!(q && readTokenMatches(q.k));
 }
 
 function authed(q, req) {
-  if (!config.token) return true;
+  if (!config.token && !signin.on()) return true;
+  if (config.token && carriesToken(q, req)) return true;
+  if (signin.signedIn(req)) return true;
+  // The on-TV dashboard app fetches from localhost and has no way to carry a
+  // token (there is no login prompt on a TV remote).  A process on the TV
+  // already has root, so the token adds nothing for local requests.
+  return !!(req && fromTV(req));
+}
+
+function carriesToken(q, req) {
   // RFC 7235 makes the scheme case-insensitive. Any other Authorization
   // header is ignored, so it neither allows nor refuses a valid ?k=.
   var bearer = /^Bearer\s+(\S+)$/i.exec((req && req.headers && req.headers.authorization) || '');
   if (bearer && tokenMatches(bearer[1])) return true;
   if (q && tokenMatches(q.k)) return true;
-  if (tokenMatches(cookieToken(req))) return true;
-  // The on-TV dashboard app fetches from localhost and has no way to carry a
-  // token (there is no login prompt on a TV remote).  A process on the TV
-  // already has root, so the token adds nothing for local requests.
-  return !!(req && fromTV(req));
+  return tokenMatches(cookieToken(req));
+}
+
+/*
+ * The password (lib/signin). GET says whether there is one, to whoever may use
+ * the dashboard. POST { action }: 'in' is open to all, as it is the way in; the
+ * rest need to be in already, and 'set' over a password and 'off' the password
+ * itself, but for the TV, whose remote is the way back in when it is forgotten.
+ *
+ * A password opens the dashboard and no more: what asks for a token in
+ * config.json (SSH keys, packages from anywhere) still does, since anyone on
+ * the network can set the first password but not a token.
+ */
+function handleSignIn(req, res, u) {
+  var from = String((req.connection && req.connection.remoteAddress) || '');
+  function reply(r, cookie) {
+    send(res, r.ok ? 200 : r.error === 'wait' ? 429 : r.error === 'save' ? 500 : 400,
+         JSON.stringify(r.ok ? { ok: true } : { ok: false, error: r.error }), undefined, cookie);
+  }
+  function keyed(r) { reply(r, r.ok && r.key ? signin.cookie(r.key) : undefined); }
+  if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'GET or POST' }));
+  if (req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'not signed in' }));
+    return send(res, 200, JSON.stringify({ ok: true, on: signin.on(), browsers: signin.browsers(), here: signin.signedIn(req),
+      writable: !!config.allowControl, telnet: signin.telnetOpen() }));
+  }
+  readJsonBody(req, res, function (body) {
+    if (body.action === 'in') {
+      if (!signin.on()) return reply({ ok: true });
+      return signin.signIn(body.password, from, keyed);
+    }
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'not signed in' }));
+    if (body.action === 'set') {
+      if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+      return signin.set(body.password, body.current, from, function (r) { if (r.ok) cutOff(); keyed(r); });
+    }
+    if (body.action === 'off') {
+      // hostAllowed: a page in the TV's browser under a name of its own is not the owner with the remote.
+      return signin.off(body.current, fromTV(req) && hostAllowed(req), from, function (r) { reply(r, r.ok ? signin.cookie('') : undefined); });
+    }
+    if (body.action === 'out' || body.action === 'outAll') {
+      if (!signin.signOut(req, body.action === 'outAll')) return reply({ ok: false, error: 'save' });
+      cutOff();
+      return reply({ ok: true }, signin.cookie(''));
+    }
+    reply({ ok: false, error: 'action' });
+  });
+}
+
+// The pointer's sockets were let in once: closed, so those still signed in open theirs again.
+function cutOff() { if (pointerModule && pointerModule.stop) pointerModule.stop(); }
+
+// The sign-in page, in the dashboard's place until this browser is let in.
+function sendSignInPage(res) {
+  var page = assetPath('sign-in.html');
+  if (!page) return send(res, 503, missingAssetsPage(), 'text/html; charset=utf-8');
+  fs.readFile(page, 'utf8', function (err, text) {
+    if (err) return send(res, 500, 'could not read the sign-in page', 'text/plain; charset=utf-8');
+    send(res, 200, text, 'text/html; charset=utf-8');
+  });
 }
 
 // The TV's menu language as a language file names it (sv, pt-br), or null
@@ -1677,6 +1747,7 @@ var NOT_HANDLED = {};
 
 function handleStaticRoute(req, res, u, pathname) {
   if (pathname === '/' || pathname === '/index.html') {
+    if (signin.on() && !authed(u.query, req)) return sendSignInPage(res);
     if (UI_HTML || UI_HTML_GZ) {
       var gzip = !!UI_HTML_GZ && acceptsGzip(req.headers && req.headers['accept-encoding']);
       // no-cache, not no-store: the browser keeps the page and asks each
@@ -1864,6 +1935,8 @@ function handleRequest(req, res) {
   /** @type {any} */ (res).glasshouseLang = say.langOf(req);
 
   if (handleStaticRoute(req, res, u, pathname) !== NOT_HANDLED) return;
+
+  if (pathname === '/api/signin') return handleSignIn(req, res, u);
 
   if (pathname.indexOf('/api/') === 0 && !authed(u.query, req)) {
     if (!readAuthed(u.query, req)) {

@@ -78,7 +78,12 @@ let lastArOff = null;
 // ("Failed to fetch" in Chrome, "Load failed" in Safari), which reads as a
 // fault in the page rather than a TV that is off.
 const netFetch = window.fetch.bind(window);
-window.fetch = (...a) => netFetch(...a).catch(e => {
+let signingIn = false;
+window.fetch = (...a) => netFetch(...a).then(r => {
+  // A password set since, or this browser signed out elsewhere: the page loaded again is the sign-in page.
+  if (r.status === 401 && r.headers.get('X-Glasshouse-Sign-In') && !signingIn) { signingIn = true; location.reload(); }
+  return r;
+}, e => {
   if (e && e.name === 'AbortError') throw e;
   const x = new Error(t('common.unreachable', 'Can’t reach the TV'));
   x.offline = true;

@@ -3608,6 +3608,34 @@
 
     <div class="pv-g" data-t="server.viewing">Viewing and privacy</div>
     <div class="prot-table">
+      <div class="prot-row" id="pw-row" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="mqtt.password">Password</div>
+          <div class="prot-desc" data-t="server.pw.desc">Asks for a password when the dashboard is opened on another device. The TV itself and Home Assistant are not asked.</div>
+          <div class="prot-desc" id="pw-browsers" hidden></div>
+          <form class="pw-form" id="pw-form" hidden onsubmit="event.preventDefault();submitPassword();">
+            <input class="pw-user" type="text" name="username" autocomplete="username" value="Glasshouse" readonly tabindex="-1" aria-hidden="true">
+            <label id="pw-cur-row"><span data-t="server.pw.current">Current password</span>
+              <input type="password" id="pw-cur" autocomplete="current-password" maxlength="200"></label>
+            <label id="pw-new-row"><span data-t="server.pw.new">New password</span>
+              <input type="password" id="pw-new" autocomplete="new-password" minlength="8" maxlength="200" aria-describedby="pw-hint">
+              <span class="sub" id="pw-hint" data-t="server.pw.hint">At least 8 characters. It crosses your home network unencrypted, so use one you use nowhere else.</span></label>
+            <label class="pw-show"><input type="checkbox" id="pw-show" onchange="showPassword(this.checked)"> <span data-t="server.pw.show">Show password</span></label>
+            <div class="btns">
+              <button type="submit" id="pw-go">&mdash;</button>
+              <button type="button" onclick="openPassword('')" data-t="common.cancel">Cancel</button>
+            </div>
+          </form>
+          <div class="prot-desc" id="pw-telnet" hidden><span data-t="server.pw.telnet">Telnet is open on this TV, so anyone on your network can still control it without the password.</span>
+            <a href="https://rorygallagher2024.github.io/glasshouse/SECURITY/#moving-from-telnet-to-ssh" target="_blank" rel="noopener noreferrer" data-t="server.pw.telnetHow">How to close it</a></div>
+          <div class="pw-links" id="pw-links" hidden>
+            <button type="button" class="link-btn" id="pw-change" onclick="openPassword('change')" data-t="server.pw.change">Change password</button>
+            <button type="button" class="link-btn" id="pw-out" onclick="signOutBrowser(false)" data-t="server.pw.out">Sign out</button>
+            <button type="button" class="link-btn" onclick="signOutBrowser(true)" data-t="server.pw.outAll">Sign out everywhere</button>
+          </div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="pw-toggle" onclick="togglePassword()">&mdash;</button></div>
+      </div>
       <div class="prot-row">
         <div class="prot-main">
           <div class="prot-title" data-t="server.watch.title">Watch time</div>
@@ -4150,6 +4178,7 @@
 <script src="/assets/ui/system.js"></script>
 <script src="/assets/ui/history.js"></script>
 <script src="/assets/ui/ssh.js"></script>
+<script src="/assets/ui/signin.js"></script>
 <script src="/assets/ui/screentime.js"></script>
 <script src="/assets/ui/apps.js"></script>
 <script src="/assets/ui/install.js"></script>

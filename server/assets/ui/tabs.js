@@ -137,6 +137,7 @@ function showTab(name) {
   if (name === 'advanced') { loadAdvSettings(); loadUpdate(); loadScreenTime(); loadServiceMenu(); }
   if (name === 'screensaver') loadScreensavers();
   if (name === 'privacy') loadPrivacy();
+  if (name === 'server') loadSignIn();
   if (name === 'mqtt') loadSettings();
   // Opened at the newest line, wherever it was left scrolled.
   if (name === 'tools') { toolsAutoScroll = true; if (toolsSubView === 'logs') loadLogs(); scheduleToolsPoll(); loadLogForwarding(); }
