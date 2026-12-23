@@ -2259,9 +2259,9 @@ function catalogue(cb) {
 
 /*
  * The view's catalogue: the rows, and beside them what viewStatus() gives
- * and layoutVersion. rev is a hash of all of it but layoutVersion, which
- * moves with every IPTV programme boundary while the rows carry no
- * programmes: a view that has this rev already has nothing to draw again.
+ * and layoutVersion. rev is a hash of all of it but onTv (channelOnTv), which
+ * nothing drawn shows, and layoutVersion, which moves with every IPTV
+ * programme boundary while the rows carry no programmes: a view that has this rev already has nothing to draw again.
  */
 /**
  * @param {function(Object): void} cb
@@ -2292,7 +2292,10 @@ function catalogueReply(cb, opts) {
     };
     slim.rev = crypto.createHash('sha1').update(JSON.stringify(slim)).digest('hex').slice(0, 16);
     slim.layoutVersion = version;
-    return cb(slim);
+    return channelOnTv(function (id) {
+      slim.onTv = id;
+      cb(slim);
+    });
   }
   catalogue(function (c) {
     markNoSignal(c, function () {
@@ -2305,8 +2308,11 @@ function catalogueReply(cb, opts) {
       c.text = catalogueText();
       c.rev = crypto.createHash('sha1').update(JSON.stringify(c)).digest('hex').slice(0, 16);
       c.layoutVersion = version;
-      cb(c);
-      if (st.enabled) early.note(c);
+      channelOnTv(function (id) {
+        c.onTv = id;
+        cb(c);
+        if (st.enabled) early.note(c);
+      });
     });
   });
 }
@@ -2590,6 +2596,26 @@ function lastChannelId(cb) {
 }
 
 /*
+ * The guide's id of the channel LG's Live TV is on, or was on just before
+ * the guide or Glasshouse Home opened over it, for the guide to open on; null
+ * after anything else, a channel played in Glasshouse included. The view
+ * waits for this, so not for long.
+ */
+var ON_TV_WAIT_MS = 300;
+var liveTvAt = 0;
+function channelOnTv(cb) {
+  if (!iptvModule || !iptvModule.tunerItem || !liveTvAt || (foreground !== LIVE_TV && iptvModule.playedAt() >= liveTvAt)) return cb(null);
+  var timer = setTimeout(function () { answer(null); }, ON_TV_WAIT_MS);
+  function answer(id) {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = null;
+    cb(id && iptvModule ? iptvModule.tunerItem(id) : null);
+  }
+  lastChannelId(answer);
+}
+
+/*
  * The channel Live TV is on, recorded as opened. A channel changed within
  * Live TV changes nothing in front, so it is read as Live TV leaves, and
  * when the view asks for its rows while Live TV is still in front: on a G3
@@ -2615,7 +2641,9 @@ function noteLiveChannel(cb) {
  * is no active broadcast" from about 0.5 s after Live TV leaves. Subscribed
  * as Live TV opens, before it plays, the adapter there answered once with
  * "com.webos.service.utp/bind returns invalid result" and then sent nothing
- * more, so a refusal is followed by a subscription made again.
+ * more, so a refusal is followed by a subscription made again. An OLED65B8SLC
+ * (webOS 4.4.3) has no utp.boot, and the adapter stops answering there as soon
+ * as anything covers Live TV: following it is the only way to know.
  */
 var CHANNEL_RETRIES = 10;
 var CHANNEL_RETRY_MS = 1000;
@@ -4990,6 +5018,8 @@ function wakeSeen(id) {
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  if (was === LIVE_TV || id === LIVE_TV) liveTvAt = nowMs();
+  if (id && id !== LIVE_TV && id !== IPTV_APP && !SKIP_CARD_APPS[id] && !OVER_LIVE_TV[id]) liveTvAt = 0;
   if (id !== was) watchNothingInFront();
   if (id === BAR_APP) barFromLgHome = was === LG_HOME || (was === BAR_APP && barFromLgHome);
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
@@ -5026,8 +5056,9 @@ function foregroundChanged(id) {
     lastChannelGen++;
   }
   if (id === LIVE_TV && was !== LIVE_TV && lastChannel) lastChannel = { id: lastChannel.id };
+  // With Home off too where the guide has the TV's own channels, to open on the one being watched.
+  if (id === LIVE_TV && (settings.enabled || (iptvModule && iptvModule.tunerOn && iptvModule.tunerOn()))) followLiveChannel(true);
   if (!settings.enabled) return;
-  if (id === LIVE_TV) followLiveChannel(true);
   noteForeground(was, id);
   if (id === homeId) {
     if (isStandalone()) escaped = false;

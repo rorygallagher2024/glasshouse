@@ -21,6 +21,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
+var monotonicMs = require('./util').monotonicMs;
 
 // Where the images keep it: /usr/lib/nodejs on webOS 9, /usr/palm/nodejs on webOS 4.
 var PLACES = (process.env.TVWEB_PALMBUS || '/usr/lib/nodejs/palmbus.js:/usr/palm/nodejs/palmbus.js').split(':');
@@ -44,6 +45,18 @@ var activeSubs = [];
  * answer is dropped, and the process used one CPU tick in 30 s afterwards.
  */
 var keepOnTimeout = /^v0\./.test(process.version);
+
+/*
+ * A wait that ends this late was held up by the server, not by LG: node runs
+ * its timers before it reads what has come in, so an answer that came
+ * meanwhile is still unread. The call then gets its wait again, LATE_WAITS
+ * times at most. On an OLED65B8SLC (webOS 4.4.3) the first start after an
+ * update compresses the dashboard's page, 1.3 s: the first five calls ran out
+ * 0.2 to 0.7 s late, their answers were read 0.2 to 0.4 s after that, and
+ * lib/luna.js had already switched palmbus off.
+ */
+var LATE_MS = 50;
+var LATE_WAITS = 3;
 
 function load() {
   if (handle) return handle;
@@ -127,13 +140,20 @@ function call(uri, payload, waitMs, cb) {
     return process.nextTick(function () { finish(e); });
   }
   inFlight.push(finish);
-  timer = setTimeout(function () {
+  var due = 0, late = 0;
+  function expired() {
+    if (monotonicMs() - due > LATE_MS && late++ < LATE_WAITS) return wait();
     // The handle goes first, so a call made from this one's callback opens the new one.
     var at = inFlight.indexOf(finish);
     if (at !== -1) inFlight.splice(at, 1);
     if (!keepOnTimeout) retire(h);
     finish(new Error('no answer in ' + waitMs + ' ms'));
-  }, waitMs);
+  }
+  function wait() {
+    due = monotonicMs() + waitMs;
+    timer = setTimeout(expired, waitMs);
+  }
+  wait();
   c.addListener('response', function (m) {
     var raw = '';
     try { raw = String(m.payload()); } catch (e) { return finish(e); }

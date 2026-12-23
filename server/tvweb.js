@@ -60,6 +60,7 @@ var nosignal = require('./lib/nosignal');
 var appsModule = require('./lib/apps');
 var pushedApps = require('./lib/pushedapps');
 var btStandby = require('./lib/btstandby');
+var usbPower = require('./lib/usbpower');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
@@ -1091,8 +1092,10 @@ nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap,
   skipSavers: Object.keys(screensavers.RENAMED).concat(screensavers.RETIRED_BUILTINS) });
 nosignal.apply();
 btStandby.init({ stateDir: __dirname, webosVersion: telemetry.detectWebosVersion() });
+usbPower.init({ stateDir: __dirname });
 telemetry.init({
   btStandby: btStandby,
+  usbPower: usbPower,
   // The sound system's own level in place of the TV's count, while it is followed.
   soundSystemLevel: function () { return speakerBar.level(); },
   luna: luna,
@@ -1229,6 +1232,7 @@ if (!CLI_MODE) remoteKeys.startChannelButtons();
 controls.init({
   luna: luna,
   btStandby: btStandby,
+  usbPower: usbPower,
   relayHolds: function () { return homerelay.running(); },
   inputBar: inputBar,
   homeBar: homebar,
@@ -2199,6 +2203,7 @@ if (!CLI_MODE) {
     // LG puts its own streaming buttons back around each change, not always announced.
     if (ev.group === 'power' && ev.key === 'state') remoteKeys.powerChanged(ev.value);
     if (ev.group === 'power' && ev.key === 'state') btStandby.powerChanged(ev.value);
+    if (ev.group === 'power' && ev.key === 'state') usbPower.powerChanged(ev.value);
     if (ev.group === 'surface' && ev.key === 'control_app_id' && ev.value === 'com.webos.app.home') refreshHomeTitles();
   });
 

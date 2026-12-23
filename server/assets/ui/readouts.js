@@ -404,6 +404,8 @@ async function tick() {
       advPill('quickboot', 'btn_quickboot', qbVal !== undefined ? qbVal : d.quickBoot);
       const btsVal = getLease('btStandby', d.btStandby);
       advPill('btstandby', 'btn_btstandby', btsVal !== undefined ? btsVal : d.btStandby);
+      const usbVal = getLease('usbPower', d.usbPower);
+      renderUsbPower(usbVal !== undefined ? usbVal : d.usbPower);
       const halVal = getLease('homeAutoLaunch', d.homeAutoLaunch);
       const halNow = halVal !== undefined ? halVal : d.homeAutoLaunch;
       if (typeof halNow === 'boolean' && typeof homeStatus === 'object' && homeStatus && homeStatus.homeAutoLaunch !== halNow) {
