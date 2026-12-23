@@ -1349,11 +1349,12 @@ step(function (next) {
 
 // ---------------------------------------------------------------- input bar
 // The Input key, which the CX's filters name too.
-var bar = { calls: [], installs: true, allowed: true, pokes: 0 };
+var bar = { calls: [], installs: true, allowed: true, pokes: 0, closes: false };
 step(function (next) {
   fs.appendFileSync(path.join(filtersDir, 'appLaunch.js'), ' case WebOS.Key_webOS_InputSource:');
   rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
     inputBarAllowed: function () { return bar.allowed; },
+    inputBarPressCloses: function () { return bar.closes; },
     inputBarApp: function (action, cb) {
       bar.calls.push(action);
       process.nextTick(function () { cb({ ok: action !== 'install' || bar.installs }); });
@@ -1413,7 +1414,7 @@ step(function (next) {
 
 step(function (next) {
   var front = false, focusKeys = [];
-  var f = loadFilter(null, {
+  var extra = {
     WebOS: { Key_webOS_Netflix: 1001, Key_webOS_Amazon: 1002, Key_webOS_TVGuide: 1003, Key_webOS_Red: 1004,
              Key_webOS_USP: 1005, Key_webOS_InputSource: 1006 },
     Qt: { Key_Super_L: 2001, Key_Right: 3001 },
@@ -1421,7 +1422,8 @@ step(function (next) {
       isForegroundApp: function (id) { return front && id === 'com.tvweb.inputbar'; },
       sendKeyToFocusWindow: function (key, pressed, code) { focusKeys.push([key, pressed, code]); }
     }
-  });
+  };
+  var f = loadFilter(null, extra);
   assert.strictEqual(f.handle(1006, true, false), 'accepted');
   f.handle(1006, false, false);
   assert.deepEqual(f.launched.map(function (l) { return l.id; }), ['com.tvweb.inputbar'], 'opened while not in front');
@@ -1432,7 +1434,32 @@ step(function (next) {
   assert.strictEqual(f.launched.length, 1, 'not opened again while in front');
   assert.deepEqual(focusKeys, [[3001, true, 106], [3001, false, 106]], 'handed to it as Right, held repeats left out');
   console.log('  ✓ the Input key opens the bar, and a press while it is in front goes to it as Right rather than relaunching it');
-  next();
+
+  // A further press set to close it (the Inputs tab).
+  front = false;
+  bar.closes = true;
+  rk.inputBarPressChanged();
+  setImmediate(guard(function () {
+    assert.strictEqual(tv.keys.inputBarPressCloses, true, 'the filter is told');
+    f = loadFilter(null, extra);
+    focusKeys = [];
+    f.handle(1006, true, false);
+    f.handle(1006, false, false);
+    front = true;
+    f.handle(1006, true, false);
+    f.handle(1006, true, true);
+    f.handle(1006, false, false);
+    assert.deepEqual(focusKeys, [], 'no Right');
+    assert.deepEqual(f.launched.map(function (l) { return [l.id, JSON.parse(l.params)]; }),
+      [['com.tvweb.inputbar', { pressCloses: true, press: 1 }], ['com.tvweb.inputbar', { pressCloses: true, press: 2 }]], 'one relaunch, which the page closes at');
+    bar.closes = false;
+    rk.inputBarPressChanged();
+    setImmediate(guard(function () {
+      assert.strictEqual(tv.keys.inputBarPressCloses, undefined, 'and told when it no longer does');
+      console.log('  ✓ or relaunches it, for its page to close, where a further press is set to');
+      next();
+    }));
+  }));
 });
 
 step(function (next) {

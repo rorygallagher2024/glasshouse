@@ -36,6 +36,18 @@ Experimental, off by default, and offered on webOS 11 with Quick Boot on. On som
 
 Lets Home Assistant, a mobile app, or another network device switch the TV on from deep sleep using a Wake-on-LAN magic packet. LG refers to this as Mobile TV On.
 
+### USB power
+
+Experimental, and left alone by default. LG keeps the TV's USB sockets powered whenever it is awake, which includes being switched off with **Stay connected when off** on, so a light strip or a charger plugged into one never goes out. **USB power** has three choices:
+
+* **On:** as LG has it.
+* **Off while the TV is off:** the sockets go off with the TV and come back on with it.
+* **Off:** they stay off.
+
+A socket with a drive, a keyboard, a network adapter or anything else the TV recognises is left on. With the sockets off, the TV can't notice something newly plugged in, so choose **On** before plugging in a drive.
+
+The TV's own Wi-Fi and Bluetooth are on a USB connection inside it, which Glasshouse never touches. The choice is shown only where it can tell that one from the sockets.
+
 ### Always Ready
 
 On TVs that support LG's Always Ready feature, the **Always Ready** switch makes the TV show LG's Always Ready screen (such as a clock or artwork) when switched off with the remote, instead of going dark.
@@ -44,11 +56,21 @@ It is close to being on: an OLED42C24LA draws 31 W showing the clock. The dashbo
 
 ### On and Off Timers
 
-![Timers: the On Timer and Off Timer, each with a time, a switch and the days of the week](../screenshots/advanced-timers.png)
+![Timers: the On Timer and Off Timer, each with a time, a switch and the days of the week, and Auto power off](../screenshots/advanced-timers.png)
 
 LG's On Timer and Off Timer switch the TV on or off at a scheduled time, once or on chosen days of the week. Both are configured under **System &rarr; Power** in the web dashboard, with the time and days. The TV dashboard shows them under **System &rarr; Power** and switches them on and off; the specific time and days are configured from a browser.
 
 A TV switched on by the On Timer shuts back off after two hours without a button press, provided LG's automatic shutoff setting is enabled. On webOS 6 and later, an On Timer set to Live TV with no channel tuned turns the TV on to Home instead when triggered here.
+
+### Auto power off
+
+LG switches the TV off after a number of hours without the remote being used, even in the middle of a film. **Auto power off** under **System &rarr; Power** sets how long: 2, 4, 6 or 8 hours, or **Off** so that it never does. It is on both dashboards, and a change applies at once.
+
+* The TV shows a message five minutes before and an alert one minute before. Any button except Power keeps it on.
+* LG counts 4 hours as 3 hours 45 minutes. The other choices run in full.
+* This is LG's own setting, so it stays as it is set if Glasshouse is removed. A TV without it does not show the row.
+* It is separate from [Power off when the remote isn't used](#power-off-when-the-remote-isnt-used), which is Glasshouse's own and can be shorter. With both on, whichever comes first switches the TV off.
+* The other things that switch a TV off are not changed: the sleep timer, the Off Timer, and LG's 15 minutes with no signal.
 
 ## Screen time
 
@@ -77,9 +99,15 @@ It needs the TV's remote to be readable (most TVs) and power actions allowed (`a
 
 ## System updates
 
-![System updates: Block TV software updates, set to Blocked](../screenshots/advanced-updates.png)
+![System updates: Block TV software updates set to Blocked, Stop LG's updater and Update apps automatically, both off](../screenshots/advanced-updates.png)
 
 * **Block TV software updates:** Stops the TV installing LG's system updates, which can take away the access Glasshouse runs with. Apps and Glasshouse's own updates are unaffected.
+* **Stop LG's updater (experimental):** Off by default, and shown while updates are blocked. Some TVs still offer an update they already know about after starting from cold, before the block is in place ([#2506](https://github.com/rorygallagher2024/glasshouse/issues/2506)). This stops LG's updater itself, so nobody can accept one by accident. While it is on:
+    * LG's own Software Update page stays on checking, and may show the version as 00.00.00.
+    * The TV can't be updated from a USB stick.
+    * The message may still appear once as the TV starts, as LG's updater can start before Glasshouse does.
+
+    Switching it off, or allowing updates again, starts LG's updater again. Nothing in LG's software is changed.
 * **Update apps automatically:** Updates apps from LG's store by themselves, LG's `option.appUpdateMode` set to `auto` (`manual` as LG ships it). LG keeps this switch out of its settings menus. Shown only where the TV has the setting.
 
 ## Display

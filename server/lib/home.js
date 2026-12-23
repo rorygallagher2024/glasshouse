@@ -501,6 +501,8 @@ var handOverFn = function () {};
 /** @type {function(): void} */
 var onDeviceNamesFn = function () {};
 var onSurfaceToneFn = function () {};
+// Told when a further press starts or stops closing the input bar: the key filter is given it.
+var onInputBarPressFn = function () {};
 // Told whether the plate's picture details are on, at start and on each change.
 /** @type {function(boolean): void} */
 var pictureDetailsFn = function () {};
@@ -906,6 +908,9 @@ function defaults() {
     // Stepping through the input bar only picks an input, and OK switches to
     // it, rather than the TV switching a second after the last step (#1532).
     inputBarSwitchOnOk: false,
+    // A further press of the key that opened the input bar closes it, rather
+    // than moving to the next input.
+    inputBarPressCloses: false,
     inputBarPrevious: false,
     // How strongly the wallpaper is darkened behind the text and rows, in
     // percent of the view's own darkening; 0 leaves the picture as it is.
@@ -1070,6 +1075,7 @@ function normalise(raw) {
   d.appIcons = validAppIcons(raw.appIcons);
   d.inputBarTransparent = raw.inputBarTransparent === true;
   d.inputBarSwitchOnOk = raw.inputBarSwitchOnOk === true;
+  d.inputBarPressCloses = raw.inputBarPressCloses === true;
   d.inputBarPrevious = raw.inputBarPrevious === true;
   // null, saved, is the view's own look; none saved keeps the default.
   if (Object.prototype.hasOwnProperty.call(raw, 'colours')) d.colours = validColours(raw.colours);
@@ -1367,6 +1373,7 @@ function setLayout(body, cb) {
     inputBarTransparent: typeof body.inputBarTransparent === 'boolean' ? body.inputBarTransparent : c.inputBarTransparent,
     inputBarPrevious: typeof body.inputBarPrevious === 'boolean' ? body.inputBarPrevious : c.inputBarPrevious,
     inputBarSwitchOnOk: typeof body.inputBarSwitchOnOk === 'boolean' ? body.inputBarSwitchOnOk : c.inputBarSwitchOnOk,
+    inputBarPressCloses: typeof body.inputBarPressCloses === 'boolean' ? body.inputBarPressCloses : c.inputBarPressCloses,
     // null puts the view's own colours back.
     colours: body.colours !== undefined ? body.colours : c.colours,
     tileHighlight: body.tileHighlight !== undefined ? body.tileHighlight : c.tileHighlight
@@ -1392,6 +1399,7 @@ function setLayout(body, cb) {
   if (c.picture !== config.picture) pictureDetailsFn(config.picture);
   if (JSON.stringify(c.deviceNames) !== JSON.stringify(config.deviceNames)) onDeviceNamesFn();
   if (c.surfaceTone !== config.surfaceTone) onSurfaceToneFn();
+  if (c.inputBarPressCloses !== config.inputBarPressCloses) onInputBarPressFn();
   if (config.weather === 'internet') setTimeout(internetWeatherTick, 0);
   if (JSON.stringify(c.infoLines) !== JSON.stringify(config.infoLines)) { entityInfo = null; entityInfoAt = 0; }
   if (!c.haBarInHomeBar && config.haBarInHomeBar && haBarAppFn) haBarAppFn();
@@ -1496,7 +1504,7 @@ function layoutOf(c) {
     searchHintSeen: c.searchHintSeen, picture: c.picture, livePreview: c.livePreview, search: c.search, recommended: c.recommended,
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
-    darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
+    darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
     showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
@@ -2259,9 +2267,9 @@ function catalogue(cb) {
 
 /*
  * The view's catalogue: the rows, and beside them what viewStatus() gives
- * and layoutVersion. rev is a hash of all of it but layoutVersion, which
- * moves with every IPTV programme boundary while the rows carry no
- * programmes: a view that has this rev already has nothing to draw again.
+ * and layoutVersion. rev is a hash of all of it but onTv (channelOnTv), which
+ * nothing drawn shows, and layoutVersion, which moves with every IPTV
+ * programme boundary while the rows carry no programmes: a view that has this rev already has nothing to draw again.
  */
 /**
  * @param {function(Object): void} cb
@@ -2292,7 +2300,10 @@ function catalogueReply(cb, opts) {
     };
     slim.rev = crypto.createHash('sha1').update(JSON.stringify(slim)).digest('hex').slice(0, 16);
     slim.layoutVersion = version;
-    return cb(slim);
+    return channelOnTv(function (id) {
+      slim.onTv = id;
+      cb(slim);
+    });
   }
   catalogue(function (c) {
     markNoSignal(c, function () {
@@ -2305,8 +2316,11 @@ function catalogueReply(cb, opts) {
       c.text = catalogueText();
       c.rev = crypto.createHash('sha1').update(JSON.stringify(c)).digest('hex').slice(0, 16);
       c.layoutVersion = version;
-      cb(c);
-      if (st.enabled) early.note(c);
+      channelOnTv(function (id) {
+        c.onTv = id;
+        cb(c);
+        if (st.enabled) early.note(c);
+      });
     });
   });
 }
@@ -2590,6 +2604,26 @@ function lastChannelId(cb) {
 }
 
 /*
+ * The guide's id of the channel LG's Live TV is on, or was on just before
+ * the guide or Glasshouse Home opened over it, for the guide to open on; null
+ * after anything else, a channel played in Glasshouse included. The view
+ * waits for this, so not for long.
+ */
+var ON_TV_WAIT_MS = 300;
+var liveTvAt = 0;
+function channelOnTv(cb) {
+  if (!iptvModule || !iptvModule.tunerItem || !liveTvAt || (foreground !== LIVE_TV && iptvModule.playedAt() >= liveTvAt)) return cb(null);
+  var timer = setTimeout(function () { answer(null); }, ON_TV_WAIT_MS);
+  function answer(id) {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = null;
+    cb(id && iptvModule ? iptvModule.tunerItem(id) : null);
+  }
+  lastChannelId(answer);
+}
+
+/*
  * The channel Live TV is on, recorded as opened. A channel changed within
  * Live TV changes nothing in front, so it is read as Live TV leaves, and
  * when the view asks for its rows while Live TV is still in front: on a G3
@@ -2615,7 +2649,9 @@ function noteLiveChannel(cb) {
  * is no active broadcast" from about 0.5 s after Live TV leaves. Subscribed
  * as Live TV opens, before it plays, the adapter there answered once with
  * "com.webos.service.utp/bind returns invalid result" and then sent nothing
- * more, so a refusal is followed by a subscription made again.
+ * more, so a refusal is followed by a subscription made again. An OLED65B8SLC
+ * (webOS 4.4.3) has no utp.boot, and the adapter stops answering there as soon
+ * as anything covers Live TV: following it is the only way to know.
  */
 var CHANNEL_RETRIES = 10;
 var CHANNEL_RETRY_MS = 1000;
@@ -3082,7 +3118,7 @@ function internetWeatherTick() {
       return console.error('home: could not read the weather from Open-Meteo: ' + err.message);
     }
     internetFailedAt = 0;
-    internetWeather = { condition: w.condition, temp: w.temp, unit: w.unit, city: place.name, place: key, at: nowMs() };
+    internetWeather = { condition: w.condition, temp: w.temp, unit: w.unit, high: w.high, low: w.low, rain: w.rain, city: place.name, place: key, at: nowMs() };
     try { writeJsonAtomic(internetWeatherFile(), internetWeather, 384); } catch (e) {}
   });
 }
@@ -3106,20 +3142,26 @@ function weatherPlaces(query, lang, cb) {
   });
 }
 
+function numberOrNull(n) { return typeof n === 'number' && isFinite(n) ? n : null; }
+
 /*
  * The weather to show, from the chosen source: null where it is off, where
- * nothing has come, or where what came is over 3 hours old.
+ * nothing has come, or where what came is over 3 hours old. Home Assistant
+ * gives no unit and nothing of the day.
  */
 function currentWeather() {
   var c = readConfig();
   if (c.weather === 'ha') {
     if (!weatherPush || nowMs() - weatherPush.at > WEATHER_STALE_MS) return null;
-    return { condition: weatherPush.condition, temp: weatherPush.temp, city: weatherPush.city, source: 'ha' };
+    return { condition: weatherPush.condition, temp: weatherPush.temp, city: weatherPush.city, source: 'ha',
+             unit: null, high: null, low: null, rain: null };
   }
   if (c.weather === 'internet') {
     var w = internetWeather;
     if (!w || w.place !== placeKey(c.weatherPlace) || nowMs() - w.at > WEATHER_STALE_MS) return null;
-    return { condition: w.condition, temp: w.temp, city: w.city, source: 'internet' };
+    // One kept by an earlier version has only the unit.
+    return { condition: w.condition, temp: w.temp, city: w.city, source: 'internet',
+             unit: w.unit || null, high: numberOrNull(w.high), low: numberOrNull(w.low), rain: numberOrNull(w.rain) };
   }
   return null;
 }
@@ -3127,7 +3169,8 @@ function currentWeather() {
 function weather(cb) {
   var w = currentWeather();
   if (!w) return cb({ ok: false });
-  cb({ ok: true, condition: w.condition, temp: w.temp, city: w.city, source: w.source });
+  cb({ ok: true, condition: w.condition, temp: w.temp, city: w.city, source: w.source,
+       unit: w.unit, high: w.high, low: w.low, rain: w.rain });
 }
 
 /*
@@ -4983,6 +5026,8 @@ function wakeSeen(id) {
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  if (was === LIVE_TV || id === LIVE_TV) liveTvAt = nowMs();
+  if (id && id !== LIVE_TV && id !== IPTV_APP && !SKIP_CARD_APPS[id] && !OVER_LIVE_TV[id]) liveTvAt = 0;
   if (id !== was) watchNothingInFront();
   if (id === BAR_APP) barFromLgHome = was === LG_HOME || (was === BAR_APP && barFromLgHome);
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
@@ -5019,8 +5064,9 @@ function foregroundChanged(id) {
     lastChannelGen++;
   }
   if (id === LIVE_TV && was !== LIVE_TV && lastChannel) lastChannel = { id: lastChannel.id };
+  // With Home off too where the guide has the TV's own channels, to open on the one being watched.
+  if (id === LIVE_TV && (settings.enabled || (iptvModule && iptvModule.tunerOn && iptvModule.tunerOn()))) followLiveChannel(true);
   if (!settings.enabled) return;
-  if (id === LIVE_TV) followLiveChannel(true);
   noteForeground(was, id);
   if (id === homeId) {
     if (isStandalone()) escaped = false;
@@ -5906,6 +5952,7 @@ function init(opts) {
   pictureDetailsFn = opts.pictureDetails || function () {};
   onDeviceNamesFn = opts.onDeviceNames || function () {};
   onSurfaceToneFn = opts.onSurfaceTone || function () {};
+  onInputBarPressFn = opts.onInputBarPress || function () {};
   setHomeKeyFn = opts.setHomeKey || function (id, cb) { cb({ ok: true, none: true }); };
   readsHomeKeyFn = opts.readsHomeKey || function () { return false; };
   if (opts.homeRelay) homeRelayModule = opts.homeRelay;
@@ -6404,6 +6451,7 @@ module.exports = {
   // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
   transparentBars: function () { return (config || readConfig()).inputBarTransparent; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
+  inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
   barClock: function () { return (config || readConfig()).homeBarClock !== false; },
   programme: programme,
   enabled: function () { return readConfig().enabled; },

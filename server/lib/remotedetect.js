@@ -225,6 +225,13 @@ function detect(cb, fresh) {
   });
 }
 
+// The catalogue entry of the remote paired now, or null.
+function pairedRemote() {
+  var info = null;
+  try { info = pairingFn(); } catch (e) { /* no pairing to read */ }
+  return info && typeof info.model === 'string' ? remotes.find(info.model, country()) : null;
+}
+
 // Automatic selection looks back this far for a remote seen in use.
 var AUTO_WINDOW_MS = 30 * 24 * 3600 * 1000;
 
@@ -245,6 +252,7 @@ module.exports = {
   init: init,
   detect: detect,
   autoSelected: autoSelected,
+  pairedRemote: pairedRemote,
   AUTO_WINDOW_MS: AUTO_WINDOW_MS,
   // For the tests.
   pressesIn: pressesIn,

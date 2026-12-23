@@ -91,6 +91,18 @@ function renderUpdate(d) {
     });
   }
 
+  // LG's updater itself: only beside blocked updates, and where the TV has it. An action's answer may leave it out.
+  const lgu = q('upd-lgupdater-row');
+  if (lgu && d.tvUpdaterStopped !== undefined) {
+    lgu.hidden = typeof d.tvUpdaterStopped !== 'boolean' || !(d.tvUpdatesBlocked || d.tvUpdaterStopped);
+    updateToggle('upd-lgupdater', {
+      cls: d.tvUpdaterStopped ? 'good' : 'idle',
+      label: d.tvUpdaterStopped ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: !!d.tvUpdaterStopped,
+      disabled: !d.writable
+    });
+  }
+
   // LG's switch for store apps updating by themselves: only where the TV has it.
   const appRow = q('upd-appauto-row');
   if (appRow && d.appAutoUpdate !== undefined) {
@@ -260,7 +272,7 @@ function renderUpdate(d) {
     applyPointerSettings(Object.assign({ allowControl: !!d.writable }, d.pointer));
   }
 
-  msg.textContent = (d.state === 'error' || d.state === 'offline') ? (d.error || t('server.checkFailed', 'the check failed'))
+  msg.textContent = (d.state === 'error' || d.state === 'offline') ? sentence(d.error || t('server.checkFailed', 'the check failed'))
     : d.state === 'installed' ? t('server.installed', 'Installed. The server is restarting - this page reconnects on its own.')
     : updArrival;
 
@@ -560,6 +572,15 @@ async function toggleTvUpdates() {
   const b = q('upd-tvblock');
   b.disabled = true;
   const r = await sendCommand('blockTvUpdates', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+async function toggleTvUpdater() {
+  const b = q('upd-lgupdater');
+  const stop = !b.dataset.on;
+  if (stop && !confirm(t('server.tvUpdater.confirm', "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."))) return;
+  b.disabled = true;
+  const r = await sendCommand('stopTvUpdater', stop);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 
@@ -1094,7 +1115,7 @@ async function toggleTvApp() {
   btn.textContent = adding ? t('server.tvApp.adding', 'Adding\u2026') : t('server.tvApp.removing', 'Removing\u2026');
   const r = await sendCommand(adding ? 'tvAppInstall' : 'tvAppRemove');
   tvAppBusy = false;
-  if (!r || !r.ok) q('upd-msg').textContent = (r && r.error) || t('server.tvApp.failed', 'Could not change it.');
+  if (!r || !r.ok) q('upd-msg').textContent = sentence((r && r.error) || t('server.tvApp.failed', 'Could not change it.'));
   loadTvApp();
 }
 
@@ -1111,5 +1132,5 @@ async function rollbackUpdate() {
   updBusy = false;
   updProg.show(false);
   await loadUpdate();
-  q('upd-msg').textContent = r.error || t('server.rollbackFailed', 'The rollback failed.');
+  q('upd-msg').textContent = sentence(r.error || t('server.rollbackFailed', 'The rollback failed.'));
 }

@@ -297,7 +297,7 @@ test('one locked on the TV, or sent over the internet, is LG\'s Live TV\'s alone
     assert.deepEqual(lu.channels.map(function (c) { return [c.tuner, !!c.lg]; }), [['tv', true], ['satellite', true], ['satellite', false]]);
     assert.equal(lu.sections[0].tuner, 'satellite', 'the tab is named by the channels with a source');
     assert.equal(tuner.status().here, 1);
-    assert.equal(tuner.status().source, 'satellite');
+    assert.deepEqual(tuner.status().sources, ['satellite']);
     tuner.tune(key('Locked'), '', function (r) {
       assert.deepEqual(r, { ok: false, error: 'lg' });
       channelList = was;
@@ -381,6 +381,73 @@ test('in the lineup: the TV\'s own numbers, taking none from the playlists', fun
   tuner.setOn(true);
   assert.equal(lineup.compute(sel, ctxFor(sel)).favourites.length, 1, 'and back as it was');
   done();
+});
+
+test('an aerial and a dish have a section each, as the owner left them', function (done) {
+  var was = channelList;
+  var air = { channelMode: 'Terrestrial', channelType: 'Terrestrial Digital TV' };
+  channelList = { returnValue: true, channelList: [ch(1, 'Air One', air), ch(2, 'Air Two', air), ch(3, 'Air Net', { channelMode: 'Terrestrial', rfIpChannel: true }),
+    ch(101, 'Sky One'), ch(102, 'Sky Two'), ch(700, 'Sky Radio', { Radio: true })] };
+  tuner.refresh(function () {
+    function names(sel) {
+      var lu = lineup.compute(sel, { added: function () { return tuner.added(sel.sections, sel.tunerSplit); },
+        hasPlaylist: function () { return true; }, isOff: function () { return false; }, selCurrent: function () { return true; } });
+      return lu.sections.map(function (s) {
+        return s.tuner + ': ' + lu.channels.filter(function (c) { return c.sid === s.id; }).map(function (c) { return c.name; }).join(', ');
+      });
+    }
+    var both = ['aerial: Air One, Air Two, Air Net', 'satellite: Sky One, Sky Two, Sky Radio'];
+    assert.deepEqual(tuner.status().sources, ['aerial', 'satellite']);
+    var sel = lineup.normalise({ version: 2, sections: [] });
+    assert.equal(tuner.place(sel, lineup.addSection), true);
+    assert.deepEqual(names(sel), both);
+    assert.equal(tuner.place(sel, lineup.addSection), false, 'once');
+    sel = lineup.normalise(JSON.parse(JSON.stringify(sel)));
+    assert.equal(tuner.place(sel, lineup.addSection), false, 'and after a restart');
+
+    // One section from an earlier version, with a channel of each taken out, an order, and a section after it.
+    var old = lineup.normalise({ version: 2, tunerPlaced: true, sections: [
+      { id: 's0000000a', kind: 'group', pl: tuner.ID, group: 'tuner', except: [key('Air One'), key('Sky One')], order: [key('Sky Radio'), key('Air Net')] },
+      { id: 's0000000b', kind: 'pick', name: 'Mine', channels: [{ pl: tuner.ID, key: key('Sky One') }] }] });
+    assert.equal(tuner.place(old, lineup.addSection), true);
+    assert.deepEqual(names(old), ['aerial: Air Net, Air Two', 'satellite: Sky Radio, Sky Two', 'undefined: Sky One']);
+
+    // Taken out, a source stays out, whichever it is, until the switch is turned on again.
+    var gone = sel.sections.pop();
+    assert.equal(tuner.place(sel, lineup.addSection), false);
+    assert.deepEqual(names(sel), both.slice(0, 1));
+    assert.equal(tuner.place(sel, lineup.addSection, true), true);
+    assert.deepEqual(names(sel), both);
+    assert.notEqual(sel.sections[1].id, gone.id);
+    sel.sections.shift();
+    assert.equal(tuner.place(sel, lineup.addSection), false);
+    assert.deepEqual(names(sel), both.slice(1));
+
+    // Named by the owner, it is theirs.
+    var named = lineup.normalise({ version: 2, tunerPlaced: true, sections: [{ id: 's0000000a', kind: 'group', pl: tuner.ID, group: 'tuner', name: 'Home' }] });
+    assert.equal(tuner.place(named, lineup.addSection), false);
+    assert.deepEqual(names(named), ['aerial: Air One, Air Two, Air Net, Sky One, Sky Two, Sky Radio']);
+
+    assert.equal(tuner.keyFor(ch(101, 'x').channelId), key('Sky One'), 'by LG\'s id');
+    assert.equal(tuner.keyFor('9_9'), null);
+    assert.equal(tuner.keyFor(null), null);
+    // A scan without the aerial, and one with it again.
+    sel = lineup.normalise({ version: 2, sections: [] });
+    tuner.place(sel, lineup.addSection);
+    var all = channelList;
+    channelList = { returnValue: true, channelList: all.channelList.slice(3) };
+    tuner.refresh(function () {
+      assert.equal(tuner.place(sel, lineup.addSection), false);
+      assert.deepEqual(names(sel), both.slice(1));
+      channelList = all;
+      tuner.refresh(function () {
+        assert.equal(tuner.place(sel, lineup.addSection), false);
+        assert.deepEqual(names(sel), both);
+        channelList = was;
+        tuner.refresh(function () { done(); });
+      });
+    });
+  });
 });
 
 test('a TV it is not known on is never asked', function (done) {

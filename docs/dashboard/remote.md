@@ -24,6 +24,7 @@ On webOS 4 to 10, most buttons can do one thing when pressed and another when he
 **With a hold set, a short press acts when you let go of the button** instead of as it goes down, because the TV cannot know sooner that it is not a hold. It can feel slightly slower. Buttons with no hold set work as fast as before.
 
 * A press left on **Default** still does what LG has it do, such as opening Netflix. LG's own hold, where a button has one, is replaced: holding Settings opens LG's Settings, and on some remotes holding Guide opens LG's guide, until you choose something else.
+* A remote with **List** printed on the button and Guide beside it (MR21N) has one box for it, **List / Guide**: Press is a short press and Hold a long one.
 * **Brightness**, **Volume**, **Home Assistant voice**, **Home Assistant** and **Screenshot** can only be set to a press. A button pressed for one of them has no Hold row. Nor does the microphone while LG has it, as LG listens while it is held.
 
 On webOS 11, only the number keys and the **?** button have a Hold row.

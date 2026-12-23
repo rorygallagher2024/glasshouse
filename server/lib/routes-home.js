@@ -571,6 +571,8 @@ function handleIptvRoute(req, res, u, pathname) {
       // Read again behind the answer when its copy is old: a change tells the page to ask again.
       return iptvModule.freshenTuner();
     }
+    // Channels of the lineup that look to be one on several sources, for the owner to combine.
+    if (pathname === '/api/iptv/same') return reply(iptvModule.sameSuggestions());
     if (pathname === '/api/iptv/health') return reply({ ok: true, health: iptvModule.healthStatus() });
     // Home's search: channels and programmes from the guide, never a link.
     if (pathname === '/api/iptv/find') return iptvModule.find(String(qs.q || ''), reply);
@@ -606,9 +608,10 @@ function handleIptvRoute(req, res, u, pathname) {
           res.end(JSON.stringify(list));
         });
       }
-      var shard = iptvModule.schedulePath(String(qs.pl || ''), String(qs.key || ''), String(qs.day || ''));
-      if (!shard) return send(res, 404, JSON.stringify({ ok: false, error: 'no schedule' }));
-      return pipeIptvFile(req, res, shard, 'application/json');
+      var day = iptvModule.schedule(String(qs.pl || ''), String(qs.key || ''), String(qs.day || ''));
+      if (!day) return send(res, 404, JSON.stringify({ ok: false, error: 'no schedule' }));
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(day, 'utf8'), 'Cache-Control': 'private, max-age=3600' });
+      return res.end(req.method === 'HEAD' ? '' : day);
     }
     if (pathname === '/api/iptv/stream') {
       // The play URL carries the login on Xtream: for the TV's own Home only.
@@ -620,7 +623,7 @@ function handleIptvRoute(req, res, u, pathname) {
         if (!stream) return send(res, 404, JSON.stringify({ ok: false, error: 'no-stream' }));
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         if (stream.error) return res.end(JSON.stringify({ ok: false, error: stream.error }));
-        res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, hdhomerun: stream.hdhomerun, account: stream.account, maxConnections: stream.maxConnections,
+        res.end(JSON.stringify({ ok: true, url: stream.url, fallback: stream.fallback, format: stream.format, hdhomerun: stream.hdhomerun, account: stream.account, maxConnections: stream.maxConnections,
           switchable: stream.switchable, timeshift: stream.timeshift === true, relay: stream.relay || null, tracks: stream.tracks || null,
           output: stream.output || null, outputs: stream.outputs || null, radio: stream.radio === true, bitrate: stream.bitrate || 0, codec: stream.codec || '' }));
       }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang }, qs.retry === '1');
@@ -696,6 +699,7 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/event') return reply(iptvModule.streamEvent(body));
       if (pathname === '/api/iptv/output') return reply(iptvModule.setOutput(body));
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));
+      if (pathname === '/api/iptv/tsfirst') return reply(iptvModule.setTsFirst(body));
       if (pathname === '/api/iptv/tuner') return iptvModule.setTuner(body, reply);
       if (pathname === '/api/iptv/tune') {
         // It moves the TV's tuner to a channel in the page's own <video>: for the TV's own pages only.
@@ -722,7 +726,11 @@ function handleIptvRoute(req, res, u, pathname) {
         }
         var chId = playPl + ':' + playKey;
         var luPlay = iptvModule.lineup();
-        var chPlay = (luPlay && luPlay.channels || []).filter(function (c) { return c.id === chId; })[0];
+        // By any of its sources, and played from the one the owner chose.
+        var chPlay = (luPlay && luPlay.channels || []).filter(function (c) {
+          return c.id === chId || (c.sources || []).some(function (s) { return s.id === chId; });
+        })[0];
+        if (chPlay) { playPl = chPlay.pl; playKey = chPlay.key; }
         if (!chPlay) return reply({ ok: false, error: msg('srv.iptv.unknownChannel', 'channel not in lineup') });
         // One of the TV's own channels opens in LG's Live TV, unless Glasshouse is to play it. The player asks for LG's itself with lg.
         if (chPlay.tuner && ((body && body.lg === true) || !iptvModule.tunerPlaysHere(playKey))) return iptvModule.openTuner(playKey, body && body.token, reply);
