@@ -1011,6 +1011,20 @@
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-transparent" disabled aria-labelledby="appearance-transparent-title appearance-transparent" onclick="toggleAppearanceTransparent()">&mdash;</button></div>
     </div>
   </div>
+  <!-- glow.js: the same choice as Preferences and the footer's button. -->
+  <div id="appearance-glow-sec" hidden>
+    <div class="pv-sec adv-sec" data-t="appearance.dashboard">This dashboard</div>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" id="appearance-glow-title" data-t="server.glow.title">Screen glow</div>
+          <div class="prot-desc" data-t="appearance.glowDesc">Lights the top of the page with the colours on the TV’s screen. Set for this browser only.</div>
+          <div class="prot-desc" id="appearance-glow-note" role="status" hidden></div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="appearance-glow" aria-labelledby="appearance-glow-title appearance-glow" onclick="toggleGlow()">&mdash;</button></div>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section class="priv panel" id="settingspane" role="tabpanel" hidden>
@@ -1022,8 +1036,8 @@
       <div>
         <div class="pv-g" data-t="adv.settingsBar.key">The Settings key opens</div>
         <div class="hm-grid hm-grid-2" id="settings-bar-choice">
-          <button type="button" class="hm-card" id="settings-bar-lg" onclick="setSettingsKey(false)">&mdash;</button>
-          <button type="button" class="hm-card" id="settings-bar-ours" onclick="setSettingsKey(true)">&mdash;</button>
+          <button type="button" class="ss-card" id="settings-bar-lg" onclick="setSettingsKey(false)">&mdash;</button>
+          <button type="button" class="ss-card" id="settings-bar-ours" onclick="setSettingsKey(true)">&mdash;</button>
         </div>
         <div class="pv-sub" id="settings-bar-choice-note" hidden></div>
       </div>
@@ -1332,8 +1346,8 @@
     <div class="prot-row">
       <div class="prot-main">
         <div class="prot-title" data-t="server.tvUpdates.block">Block TV software updates</div>
-        <div class="prot-desc" data-t="server.tvUpdates.block.desc">Stops the TV installing LG's system
-          updates, which can take away the access Glasshouse runs with. Apps and Glasshouse's own updates are
+        <div class="prot-desc" data-t="server.tvUpdates.block.why">Recommended. An LG system update could
+          break Glasshouse, or remove the root access it needs. Apps and Glasshouse's own updates are
           unaffected.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="upd-tvblock" onclick="toggleTvUpdates()">&mdash;</button></div>
@@ -1388,7 +1402,7 @@
         <div class="ss-hero-frame">
           <img class="ss-hero-img" id="ss-hero-img" alt="" hidden onerror="this.hidden=true;q('ss-hero-empty').hidden=false;">
           <div class="ss-thumb-empty" id="ss-hero-empty" hidden></div>
-          <span class="ss-live-badge"><span class="ss-live-dot" aria-hidden="true"></span><span data-t="ss.inUse">In use</span></span>
+          <span class="in-use over" data-t="ss.inUse">In use</span>
         </div>
         <div class="ss-hero-act">
           <button type="button" id="ss-toggle" onclick="pressScreensaver('ss-toggle')">&mdash;</button>
@@ -1512,6 +1526,12 @@
 
     <div class="ss-hero-foot">
       <div class="pv-note" id="ss-note"></div>
+      <div class="pv-note warn" id="ss-updates" hidden>
+        <div data-t="ss.updatesOn">LG software updates are switched on. An update puts LG’s own screen saver back, and could stop Glasshouse working. Blocking them is recommended.</div>
+        <div class="pv-note-acts">
+          <button type="button" class="pill idle" id="ss-updates-block" onclick="ssBlockTvUpdates()" data-t="home.hideLgBlockUpdates">Block TV updates</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1912,8 +1932,8 @@
     <div id="inputs-bar-compat"></div>
     <div class="pv-g" data-t="inputs.bar.inputKey">The Input key opens</div>
     <div class="hm-grid hm-grid-2" id="inputs-bar-choice">
-      <button type="button" class="hm-card" id="inputs-bar-lg" onclick="setInputKey(false)">&mdash;</button>
-      <button type="button" class="hm-card" id="inputs-bar-ours" onclick="setInputKey(true)">&mdash;</button>
+      <button type="button" class="ss-card" id="inputs-bar-lg" onclick="setInputKey(false)">&mdash;</button>
+      <button type="button" class="ss-card" id="inputs-bar-ours" onclick="setInputKey(true)">&mdash;</button>
     </div>
     <div class="pv-sub" id="inputs-bar-choice-note" hidden></div>
     <div class="prot-table" id="inputs-bar-opts" style="margin-top:12px"></div>
@@ -1934,7 +1954,7 @@
           <div class="ss-hero-frame">
             <img class="ss-hero-img" id="ns-hero-img" alt="" hidden onerror="this.hidden=true;q('ns-hero-empty').hidden=false;">
             <div class="ss-thumb-empty" id="ns-hero-empty" hidden></div>
-            <span class="ss-live-badge"><span class="ss-live-dot" aria-hidden="true"></span><span data-t="ss.inUse">In use</span></span>
+            <span class="in-use over" data-t="ss.inUse">In use</span>
           </div>
         </div>
         <div class="ss-hero-info">
@@ -2963,9 +2983,9 @@
     <div class="pv-h" data-t="pv.adblock">Ad &amp; telemetry blocker</div>
     <div class="pv-sub" data-t="pv.adblock.desc">Stops the TV reaching LG's ad, tracking and diagnostics servers.</div>
     <div class="hm-grid hm-grid-3" id="ab-cards">
-      <button type="button" class="hm-card" id="ab-off" onclick="setAdBlockMode('off')">&mdash;</button>
-      <button type="button" class="hm-card" id="ab-ads" onclick="setAdBlockMode('ads')">&mdash;</button>
-      <button type="button" class="hm-card" id="ab-full" onclick="setAdBlockMode('full')">&mdash;</button>
+      <button type="button" class="ss-card" id="ab-off" onclick="setAdBlockMode('off')">&mdash;</button>
+      <button type="button" class="ss-card" id="ab-ads" onclick="setAdBlockMode('ads')">&mdash;</button>
+      <button type="button" class="ss-card" id="ab-full" onclick="setAdBlockMode('full')">&mdash;</button>
     </div>
     <div class="sub" id="adblock-detail" style="margin-top:14px" hidden>&mdash;</div>
     <div class="pv-note" id="adblock-reconnect" hidden data-t="pv.adblock.reconnect">LG's apps, such as the Content Store and LG Channels, can take about a minute to connect again. If one shows an error, exit it and open it again after a minute.</div>
@@ -2983,9 +3003,9 @@
     <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
     <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.</div>
     <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
-      <button type="button" class="hm-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
-      <button type="button" class="hm-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
-      <button type="button" class="hm-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
+      <button type="button" class="ss-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
+      <button type="button" class="ss-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
+      <button type="button" class="ss-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
     </div>
     <div id="custom-box" hidden>
       <label class="pv-h" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>

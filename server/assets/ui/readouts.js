@@ -5,7 +5,9 @@
 const ROWS = [
   { k: 'cpu',   label: t('metrics.processor', 'Processor'), warn: 85 },
   { k: 'mem',   label: t('metrics.memory', 'Memory'),       warn: 90 },
-  { k: 'swap',  label: t('metrics.swap', 'Swap'),           warn: 70 },
+  /* No threshold either: these TVs keep a compressed swap mostly full in
+     ordinary use, so a high figure is not a fault. */
+  { k: 'swap',  label: t('metrics.swap', 'Swap'),           warn: 101, flat: true },
   /* Throughput has no threshold to cross - warn: 101 was the tell. A level
      hue on it would be a lie, and the fixed blue it used to carry read as
      level anyway, sitting in a column where every other bar meant exactly
@@ -550,7 +552,7 @@ async function tick() {
     const su = d.swap.total ? 100 * (d.swap.total - d.swap.free) / d.swap.total : 0;
     row('swap', su.toFixed(0) + '<small>%</small>', su,
         mb(d.swap.total - d.swap.free) + ' / ' + mb(d.swap.total) + ' MB' +
-        (d.swap.backing ? ' ' + d.swap.backing : ''), 70);
+        (d.swap.backing ? ' ' + d.swap.backing : ''), 101);
 
     // Wired sets report no wlan0; hide rather than showing a blank signal.
     q('row-net').hidden = !(d.wifi || d.net);

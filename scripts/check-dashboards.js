@@ -7770,6 +7770,35 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
   } finally { await page.close(); }
 }
 
+// The warning about LG's updates: only while they are allowed and a saver of Glasshouse's is on, and one press blocks them.
+async function visitSaverUpdatesNote(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('screen saver updates note: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  let blocked = false, current = 'clock';
+  const writes = [];
+  try {
+    await page.route('**/api/screensaver', async route => {
+      const data = await (await route.fetch()).json();
+      Object.assign(data, { tvUpdatesBlocked: blocked, current, writable: true });
+      await route.fulfill({ json: data });
+    });
+    await page.route('**/api/control', async route => {
+      const cmd = route.request().postDataJSON();
+      if (cmd.action === 'blockTvUpdates') { writes.push(cmd.value); blocked = cmd.value; }
+      await route.fulfill({ json: { ok: true } });
+    });
+    await page.goto(base + '/?tab=screensaver');
+    await page.waitForSelector('#ss-updates:not([hidden])');
+    await page.locator('#ss-updates-block').click();
+    await page.waitForSelector('#ss-updates', { state: 'hidden' });
+    if (JSON.stringify(writes) !== '[true]') fail('unexpected writes: ' + JSON.stringify(writes));
+    blocked = false; current = 'stock';
+    await page.evaluate(() => loadScreensavers());
+    if (await page.locator('#ss-updates').isVisible()) fail("shown while LG's own screen saver is on");
+  } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
+}
+
 async function visitAdblockCards(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('adblock cards: ' + message);
@@ -7792,16 +7821,17 @@ async function visitAdblockCards(browser, base, problems) {
     });
     await page.goto(base + '/?tab=privacy');
     await page.locator('#pv-adv > summary').click();
-    await page.waitForSelector('#ab-cards #ab-ads.hm-card.on');
-    if (await page.locator('#ab-cards button.hm-card').count() !== 3) fail('expected 3 tier cards');
+    await page.waitForSelector('#ab-cards #ab-ads.ss-card.on');
+    if (await page.locator('#ab-cards button.ss-card').count() !== 3) fail('expected 3 tier cards');
     if (await page.locator('#ab-ads .ab-lrow').count() !== 3) fail('expected 3 ledger rows per card');
+    if (await page.locator('#ab-cards .in-use:not([hidden])').count() !== 1) fail('not one card marked in use');
     await page.locator('#ab-off').click();
     await page.waitForFunction(() => document.getElementById('ab-off').classList.contains('on'));
     acceptDialog = true;
     await page.locator('#ab-full').click();
     await page.waitForFunction(() => {
       const el = document.getElementById('ab-full');
-      return el.classList.contains('on') && el.classList.contains('ab-warn');
+      return el.classList.contains('on') && el.classList.contains('warn');
     });
     await page.locator('#ab-ads').click();
     await page.waitForFunction(() => !document.getElementById('adblock-reconnect').hidden);
@@ -8310,7 +8340,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

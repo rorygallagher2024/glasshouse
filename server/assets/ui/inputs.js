@@ -224,20 +224,8 @@ function renderInputsPreview(kind) {
   </span>`;
 }
 
-function setInputsCard(btn, kind, title, sub, active, disabled) {
-  if (!btn) return;
-  btn.className = 'hm-card' + (active ? ' on' : '');
-  btn.disabled = !!disabled;
-  btn.setAttribute('aria-pressed', String(!!active));
-  const badge = active ? t('ss.inUse', 'In use') : '';
-  btn.innerHTML = `<span class="hm-screen">
-      ${renderInputsPreview(kind)}
-      <span class="hm-badge"${badge ? '' : ' hidden'}>${esc(badge)}</span>
-    </span>
-    <span class="hm-meta">
-      <span class="hm-name">${esc(title)}</span>
-      <span class="hm-sub">${esc(sub)}</span>
-    </span>`;
+function setInputsCard(btn, kind, name, desc, on, disabled) {
+  setPickCard(btn, { picture: renderInputsPreview(kind), name, desc, on, disabled });
 }
 
 /*

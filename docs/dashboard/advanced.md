@@ -158,7 +158,7 @@ Per-port settings for HDMI Deep Colour (extended bandwidth for 4K HDR). Each inp
 
 ![System updates: Block TV software updates set to Blocked, Stop LG's updater and Update apps automatically, both off](../screenshots/advanced-updates.png)
 
-* **Block TV software updates:** Stops the TV installing LG's system updates, which can take away the access Glasshouse runs with. Apps and Glasshouse's own updates are unaffected.
+* **Block TV software updates:** Recommended. An LG system update could break Glasshouse, or remove the root access it needs. Apps and Glasshouse's own updates are unaffected.
 * **Stop LG's updater (experimental):** Off by default, and shown while updates are blocked. Some TVs still offer an update they already know about after starting from cold, before the block is in place ([#2506](https://github.com/rorygallagher2024/glasshouse/issues/2506)). This stops LG's updater itself, so nobody can accept one by accident. While it is on:
     * LG's own Software Update page stays on checking, and may show the version as 00.00.00.
     * The TV can't be updated from a USB stick.

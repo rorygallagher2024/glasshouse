@@ -1209,7 +1209,7 @@ function saverRows(d) {
                hint: cs.description || '' });
     }
   }
-  r.push(head(t('tv.saver.head.aFirmwareUpdatePuts', 'A firmware update puts LG’s own back')));
+  if (d.tvUpdatesBlocked === false) r.push(head(t('tv.saver.head.aFirmwareUpdatePuts', 'A firmware update puts LG’s own back')));
   return r;
 }
 

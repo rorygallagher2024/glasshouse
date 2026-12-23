@@ -195,20 +195,8 @@ function renderSettingsBarPreview(kind) {
   </span>`;
 }
 
-function setSettingsBarCard(btn, kind, title, sub, active, disabled) {
-  if (!btn) return;
-  btn.className = 'hm-card' + (active ? ' on' : '');
-  btn.disabled = !!disabled;
-  btn.setAttribute('aria-pressed', String(!!active));
-  const badge = active ? t('ss.inUse', 'In use') : '';
-  btn.innerHTML = `<span class="hm-screen">
-      ${renderSettingsBarPreview(kind)}
-      <span class="hm-badge"${badge ? '' : ' hidden'}>${esc(badge)}</span>
-    </span>
-    <span class="hm-meta">
-      <span class="hm-name">${esc(title)}</span>
-      <span class="hm-sub">${esc(sub)}</span>
-    </span>`;
+function setSettingsBarCard(btn, kind, name, desc, on, disabled) {
+  setPickCard(btn, { picture: renderSettingsBarPreview(kind), name, desc, on, disabled });
 }
 
 // The Settings panel tab, and the line about it in System, where the TV can have

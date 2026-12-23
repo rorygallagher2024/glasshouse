@@ -198,20 +198,11 @@ function renderHomePresets(st, glasshouseOn) {
   if (box.hidden) return;
   const meta = homePresetMeta();
   const can = homeWritable() && !homeSaving;
-  const activeLabel = t('home.presets.active', 'Active');
   grid.innerHTML = presets.map(p => {
     const m = meta[p.id] || { name: p.id, desc: '' };
     const on = homePresetMatches(p, homeLayout);
-    return `<button type="button" class="hm-card${on ? ' on' : ''}" onclick="homeApplyPreset('${esc(p.id)}')" ${can ? '' : 'disabled'} aria-pressed="${on}">
-      <span class="hm-screen">
-        ${renderHomePresetPreview(p, st)}
-        <span class="hm-badge"${on ? '' : ' hidden'}>${on ? esc(activeLabel) : ''}</span>
-      </span>
-      <span class="hm-meta">
-        <span class="hm-name">${esc(m.name)}</span>
-        <span class="hm-sub">${esc(m.desc)}</span>
-      </span>
-    </button>`;
+    return `<button type="button" class="${pickCardClass({ on })}" onclick="homeApplyPreset('${esc(p.id)}')" ${can ? '' : 'disabled'} aria-pressed="${on}">${
+      pickCardInner({ picture: renderHomePresetPreview(p, st), on, name: m.name, desc: m.desc })}</button>`;
   }).join('');
   if (undo) {
     undo.hidden = !homePresetUndo;
@@ -795,7 +786,6 @@ function renderHome() {
   syncHomeTopView();
   const lgBtn = q('home-mode-lg');
   const chosenId = homeLauncherOn() ? st.launchers.chosen : null;
-  const inUse = t('ss.inUse', 'In use');
   const ownKept = homeLaunchersKept().find(l => l.id === 'own');
   let customMeta = '';
   if (ownKept) {
@@ -808,17 +798,8 @@ function renderHome() {
   const choice = (el, kind, name, desc, on, hidden, disabled, metaText) => {
     if (!el) return;
     el.hidden = hidden;
-    el.disabled = disabled;
-    el.className = 'ss-card' + (on ? ' on' : '');
-    el.innerHTML = `<div class="ss-thumb">
-        ${renderLauncherPreview(kind, st)}
-        <span class="ss-card-badge"${on ? '' : ' hidden'}>${on ? `<span class="ss-live-dot" aria-hidden="true"></span>${esc(inUse)}` : ''}</span>
-      </div>
-      <div class="ss-card-body">
-        <div class="ss-name">${esc(name)}</div>
-        <div class="ss-desc">${esc(desc)}</div>
-        ${metaText ? `<div class="ss-meta">${esc(metaText)}</div>` : ''}
-      </div>`;
+    setPickCard(el, { picture: renderLauncherPreview(kind, st), name, desc, on, disabled,
+      meta: metaText ? `<span class="ss-meta">${esc(metaText)}</span>` : '' });
   };
   const cardBusy = !homeWritable() || homeLauncherBusy;
   if (btn) {
@@ -875,8 +856,6 @@ function renderHome() {
       const on = chosenId === l.id;
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'ss-card home-comm-card' + (on ? ' on' : '');
-      card.disabled = cardBusy;
       if (download) {
         card.dataset.homeDownload = slug;
         card.onclick = () => communityInstall('launcher', slug, true);
@@ -886,19 +865,10 @@ function renderHome() {
       }
       const action = download ? (commState.launcher.installing === slug
         ? t('community.installing', 'Installing…') : t('home.download', 'Download')) : '';
-      const fallbackSvg = typeof galleryFallbackSvg === 'function' ? galleryFallbackSvg() : '';
-      card.innerHTML = `<div class="ss-thumb">
-          ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
-          <div class="ss-thumb-empty"${prev ? ' hidden' : ''}>${fallbackSvg}</div>
-          <span class="ss-card-badge"${on ? '' : ' hidden'}>${on ? `<span class="ss-live-dot" aria-hidden="true"></span>${esc(inUse)}` : ''}</span>
-          ${upd ? `<span class="ss-card-upd">${esc(t('community.updateBadge', 'Update v{version}', { version: upd }))}</span>` : ''}
-        </div>
-        <div class="ss-card-body">
-          <div class="ss-name">${esc(l.title)}</div>
-          <div class="ss-desc">${esc(desc)}</div>
-          ${metaParts.length ? `<div class="ss-meta">${esc(metaParts.join(' · '))}
-            ${action ? `<strong><span aria-hidden="true">↓</span> ${esc(action)}</strong>` : ''}</div>` : ''}
-        </div>`;
+      setPickCard(card, { preview: prev, name: l.title, desc, on, disabled: cardBusy, updateVersion: upd,
+        meta: metaParts.length ? `<span class="ss-meta">${esc(metaParts.join(' · '))}
+            ${action ? `<strong><span aria-hidden="true">↓</span> ${esc(action)}</strong>` : ''}</span>` : '' });
+      card.classList.add('home-comm-card');
       modeGrid.insertBefore(card, customBtn);
     }
     if (!homeCommAutoChecked && commLaunchers.length > 0 && typeof commState === 'object' && commState.launcher && !commState.launcher.loaded && !commState.launcher.busy && typeof loadCommunity === 'function') {
@@ -1559,8 +1529,9 @@ function renderHomeCompat(st) {
 function homeBarOn() { return !!(homeStatus && homeStatus.bar && homeStatus.bar.enabled); }
 
 function homeShowUpdating(el) {
-  const badge = el && el.querySelector('.ss-card-badge, .hm-badge');
+  const badge = el && el.querySelector('.in-use');
   if (badge) {
+    el.pickHtml = '';
     badge.textContent = t('apps.service.updating', 'Updating…');
     badge.hidden = false;
   } else if (el) {
@@ -1688,7 +1659,7 @@ function renderHomeLauncher() {
       <div class="prot-main"><div class="prot-title">${esc(l.title)}</div><div class="prot-desc">${esc(homeLauncherDesc(l))}</div></div>
       <div class="prot-status">
         ${l.id === chosen
-          ? `<span class="ss-tag">${esc(t('ss.inUse', 'In use'))}</span>`
+          ? inUseBadge()
           : `<button type="button" class="pill idle" ${busy ? 'disabled' : ''} onclick="homeLauncherUse('${esc(l.id)}')">${esc(t('community.use', 'Use'))}</button>`}
         <button type="button" class="pill idle" ${busy ? 'disabled' : ''} onclick="homeLauncherRemove('${esc(l.id)}')">${esc(t('home.launcher.remove', 'Remove'))}</button>
       </div>
