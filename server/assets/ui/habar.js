@@ -121,7 +121,7 @@ function renderHaBar() {
       ? '<button type="button" class="ha-bar-ctl" aria-pressed="' + (item.control !== false) + '" aria-label="' + ctlLbl + '" title="' + ctlLbl +
           '" onclick="haBarControl(' + i + ', ' + (item.control === false) + ')"' + dis + '>&#10003;</button>'
       : '<button type="button" class="ha-bar-ctl" aria-pressed="false" aria-label="' + roLbl + '" title="' + roLbl + '" disabled>&#10003;</button>';
-    return '<div class="ha-bar-row">' +
+    return '<div class="ha-bar-row" data-drag-id="' + esc(item.id) + '">' + dragGrip(cfgHaWritable) +
       '<div class="ha-bar-ent"><div class="nm">' + esc(title) + '</div><div class="id">' + esc(meta) + '</div></div>' +
       '<input type="text" class="ha-bar-label" value="' + esc(item.label || '') + '" placeholder="' + placeholder + '" onchange="haBarLabel(' + i + ', this.value)"' + dis + '>' +
       '<div class="ss-li-acts">' +
@@ -200,16 +200,26 @@ async function haBarRemove(idx) {
   }
 }
 
-async function haBarMove(idx, dir) {
-  const next = idx + dir;
-  if (next < 0 || next >= haBarEntities.length) return;
-  const prev = haBarEntities.slice();
-  const moved = haBarEntities.splice(idx, 1)[0];
-  haBarEntities.splice(next, 0, moved);
+async function haBarReorder(next) {
+  const prev = haBarEntities;
+  haBarEntities = next;
   if (!(await saveHaBar())) {
     haBarEntities = prev;
     renderHaBar();
   }
+}
+
+dragList('ha-bar', (id, targetId, after) => {
+  const next = orderAfterDrop(haBarEntities, id, targetId, after, item => item.id);
+  if (next) haBarReorder(next);
+});
+
+function haBarMove(idx, dir) {
+  const to = idx + dir;
+  if (to < 0 || to >= haBarEntities.length) return;
+  const next = haBarEntities.slice();
+  next.splice(to, 0, next.splice(idx, 1)[0]);
+  return haBarReorder(next);
 }
 
 async function haBarLabel(idx, val) {

@@ -549,7 +549,7 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
     </div>`;
 
   if (items.length) {
-    html += '<div class="ss-li-scroll">';
+    html += '<div class="ss-li-scroll" data-drag-list="saver-entities" data-drag-axis="y" data-saver="' + esc(saverId) + '">';
     items.forEach((it, idx) => {
       const hit = ssHaLookup(it.entity);
       const displayTitle = (hit && hit.name) ? hit.name : it.entity;
@@ -558,8 +558,9 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
         : (hit && hit.unit ? hit.unit : '');
       const lblPh = (hit && hit.name) ? hit.name : customPh;
       html += `
-        <div class="ss-li-item">
+        <div class="ss-li-item" data-drag-id="${idx}">
           <div class="ss-li-top">
+            ${dragGrip(!locked)}
             <span class="ss-li-num num">${idx + 1}</span>
             <div class="ss-li-info" title="${esc(it.entity)}">
               <div class="ss-li-name">${esc(displayTitle)}</div>
@@ -615,6 +616,13 @@ function addSsListEntity(saverId, explicitId) {
   if (input) input.value = '';
   return commitSsEntityList(saverId, next, true);
 }
+
+// By place rather than by entity.
+dragList('saver-entities', async (id, targetId, after) => {
+  const saver = document.querySelector('[data-drag-list="saver-entities"]').dataset.saver;
+  const next = orderAfterDrop(ssListItems.map((x, i) => i), +id, +targetId, after);
+  if (next) await commitSsEntityList(saver, next.map(i => ssListItems[i]), true);
+});
 
 function moveSsListEntity(saverId, idx, dir) {
   const target = idx + dir;
