@@ -76,6 +76,12 @@ var RCU_KEYS = {
   1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 0: 11
 };
 
+// List, 795 in LG's table less the 8 xkb adds.
+var LIST_KEY = 787;
+
+// Whether the paired remote sends its Guide button's press and hold the other way round (lib/remotekeys).
+var guideSwappedFn = function () { return false; };
+
 // What one Keyboard Text entry may insert into the focused field.
 var KEYBOARD_TEXT_MAX = 100;
 // The dashboard's keyboard box: enough for a web address.
@@ -1270,6 +1276,14 @@ function doControl(action, value, cb, verifyRouting) {
           cb({ ok: ok });
         });
       }
+      // With a remote paired that sends List for its Guide button pressed, Guide's
+      // own key is that button held. Network input refuses List's code.
+      if (rcuName === 'guide' && guideSwappedFn()) {
+        return injectKey(LIST_KEY, function (ok) {
+          telemetry.clearCache();
+          cb({ ok: ok });
+        });
+      }
       return lunaUrgent('com.webos.service.networkinput/test/sendKeyCode',
                   { keyCode: RCU_KEYS[rcuName] },
                   function (r, raw, timing) {
@@ -1871,6 +1885,7 @@ function init(opts) {
   if (opts.lunaUrgent) lunaUrgent = opts.lunaUrgent;
   if (opts.clearLunaCache) clearLunaCache = opts.clearLunaCache;
   if (opts.config) config = opts.config;
+  if (opts.guideSwapped) guideSwappedFn = opts.guideSwapped;
   if (opts.writeSettings) writeSettingsFn = opts.writeSettings;
   if (opts.pointerChanged) pointerChangedFn = opts.pointerChanged;
   if (opts.outputPreferenceChanged) outputPreferenceChangedFn = opts.outputPreferenceChanged;
