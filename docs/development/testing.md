@@ -874,6 +874,10 @@ twice at once asks a stand-in encoder that, like a receiver's, gives its one
 stream to the latest request only once, and the first relay plays on after
 the second goes.
 
+`test-iptv-health.js` checks temporary provider and gateway errors on a stream
+and its first variant. A lineup check in `test-iptv.js` gives every channel
+a 503. A playable channel stays available and a protected one stays marked.
+
 `test-iptv.js` runs the server module with real worker processes and curl
 against a local provider: a playlist read and published 0600 in a 0700
 folder, search leaving out a provider's `### NEWS ###` headings, an added

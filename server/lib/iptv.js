@@ -2407,6 +2407,9 @@ function classifyHttp(res) {
   if (!res || !res.status) return 'offline';
   // Rate limits are transient and must not mark a working channel unavailable (#2383).
   if (res.status === 429) return 'ratelimited';
+  // A busy provider or gateway can send an HTML error for every channel at once.
+  // Keep the last verdict until the server can answer for the stream itself.
+  if (res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504) return 'temporary';
   if (res.status === 401 || res.status === 403) return 'blocked';
   if (res.status >= 400) return 'gone';
   var ct = res.contentType || '';
@@ -2571,7 +2574,8 @@ function checkLineup(cb) {
           active--;
           if (host) delete activeHosts[host];
           var reason = res && res.reason ? res.reason : 'ok';
-          if (reason === 'ok' || reason === 'ratelimited') okCount++;
+          var inconclusive = reason === 'ratelimited' || reason === 'temporary';
+          if (reason === 'ok' || inconclusive) okCount++;
           else {
             healthJob.issues++;
             if (reason === 'offline') offlineCount++;
@@ -2585,7 +2589,7 @@ function checkLineup(cb) {
             console.log('iptv: health check aborted (all ' + offlineCount + ' streams unreachable; network may be offline)');
           } else {
             checkedAt[item.pl + ':' + item.key] = nowMs();
-            if (reason !== 'ratelimited' && setChannelHealth(item.pl, item.key, reason, mapFor(item.pl), plistFor(item.pl))) {
+            if (!inconclusive && setChannelHealth(item.pl, item.key, reason, mapFor(item.pl), plistFor(item.pl))) {
               dirtyPl[item.pl] = true;
             }
             if (okCount > 0 && healthJob.checked % 8 === 0) {
