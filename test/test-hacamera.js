@@ -361,6 +361,18 @@ haCamera.close();
 assert.strictEqual(holds[1].stopped, true);
 assert.strictEqual(limit, 120000);
 
+// A polite card gives way to a camera being watched, not to one another app covers.
+haCamera.watch('camera.street', 'Street', true, function () {});
+haCamera.current(tok());
+haCamera.show({ camera: 'camera.door', title: 'Door', polite: true }, function (r) { result = r; });
+assert.strictEqual(result.ok, false, 'not over a camera being watched');
+silences()[0].fn();
+haCamera.show({ camera: 'camera.door', title: 'Door', polite: true }, function (r) { result = r; });
+assert.strictEqual(result.ok, true, 'shown once another app covers the camera');
+assert.strictEqual(haCamera.current(tok()).title, 'Door');
+haCamera.close();
+holds = [{}, {}];
+
 // A page that never opens, as with Back pressed at once, asks for nothing.
 haCamera.watch('camera.street', 'Street', true, function () {});
 assert.ok(limit > 600000);

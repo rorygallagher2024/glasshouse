@@ -592,7 +592,7 @@ actions:
 | `size` | `large` (unless given), the picture over the text, `compact`, a 700 px banner with a 240x180 picture beside the title, the message and the buttons (shrinking to the picture alone when `title`, `message` and `options` are all omitted), or `full`, the picture filling the screen at its own shape with the title, message and buttons over its top. |
 | `timeout` | Seconds before it closes by itself: 30 unless given, at most 600. |
 | `extend` | `false` leaves out the round arrow button, so the card always closes after `timeout` seconds. `true` unless given. |
-| `polite` | `true` leaves a camera opened on the TV to watch, from Glasshouse Home or the control bar, where it is: this card is not shown, and `failed` fires. `false` unless given. |
+| `polite` | `true` leaves a camera opened on the TV to watch, from Glasshouse Home or the control bar, where it is: this card is not shown, and `failed` fires. A camera left behind another app does not count. `false` unless given. |
 | `video` | `false` keeps the picture as stills, about two a second at most, and never starts the camera's video. `true` always plays the video, even on a TV whose own picture goes black under it (below). Unless given, the card plays the video where the TV can. |
 | `keyDelay` | Seconds, up to 10, the card ignores the remote after it comes up, Back included, so a key pressed for the app behind it neither answers nor closes it. A ring in the card's corner fills up as they pass, the seconds left inside, then turns into an X, which the pointer can click to close it. None unless given. |
 
