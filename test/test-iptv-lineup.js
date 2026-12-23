@@ -143,14 +143,14 @@ test('many renames are one edit, and a refused one changes nothing', function ()
   assert.deepEqual(shown(), ['Channel x1', 'Two']);
 });
 
-test('the lineup stops at 4,000 channels and says it was cut', function () {
+test('the lineup stops at 6,000 channels and says it was cut', function () {
   var keys = [];
-  for (var i = 0; i < 4100; i++) keys.push('x' + (1000 + i));
+  for (var i = 0; i < 6100; i++) keys.push('x' + (1000 + i));
   var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'group', pl: PL, group: 'A', except: [] }] });
   var docs = {};
   docs[PL] = added({ s00000001: keys });
   var lu = lineup.compute(sel, ctxFor(sel, docs));
-  assert.equal(lu.channels.length, 4000);
+  assert.equal(lu.channels.length, 6000);
   assert.equal(lu.cut, true);
   assert.equal(lu.sections[0].cut, 'lineup');
 });
@@ -286,13 +286,13 @@ test('one edit takes out whole sections and single channels together', function 
 
 test('a bulk add counts only new picks against the lineup limit', function () {
   var channels = [];
-  for (var i = 0; i < 4000; i++) channels.push({ pl: PL, key: 'x' + i });
+  for (var i = 0; i < 6000; i++) channels.push({ pl: PL, key: 'x' + i });
   var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'pick', channels: channels.slice(0, 1000) }] });
   var ctx = ctxFor(sel, {});
   var r = lineup.apply(sel, { action: 'add', channels: channels }, ctx);
   assert.equal(r.ok, true);
-  assert.equal(lineup.compute(sel, ctx).channels.length, 4000);
-  assert.equal(lineup.apply(sel, { action: 'add', channels: [{ pl: PL, key: 'x4000' }] }, ctx).error, 'lineup-full');
+  assert.equal(lineup.compute(sel, ctx).channels.length, 6000);
+  assert.equal(lineup.apply(sel, { action: 'add', channels: [{ pl: PL, key: 'x6000' }] }, ctx).error, 'lineup-full');
   var gr = lineup.apply(sel, { action: 'add-group', pl: PL, group: 'Extra' }, ctx);
   assert.equal(gr.ok, true);
   assert.equal(gr.full, true);
@@ -301,7 +301,7 @@ test('a bulk add counts only new picks against the lineup limit', function () {
 test('a refused edit changes nothing, even part way through', function () {
   var sel = lineup.normalise({ version: 2, sections: [] });
   var ctx = ctxFor(sel, {});
-  ctx.lineup = function () { return { channels: new Array(3999), byId: {} }; };
+  ctx.lineup = function () { return { channels: new Array(5999), byId: {} }; };
   var before = JSON.stringify(sel);
   var r = lineup.apply(sel, { action: 'add', channels: [{ pl: PL, key: 'a1' }, { pl: PL, key: 'a2' }] }, ctx);
   assert.deepEqual([r.ok, r.error], [false, 'lineup-full']);
@@ -416,6 +416,155 @@ test('a lock follows its channel through a restart and a moved key, and goes wit
   lineup.apply(sel, { action: 'lock', id: PL + ':x1' }, ctxFor(sel, docs));
   lineup.dropPlaylist(sel, PL);
   assert.deepEqual(sel.locked, []);
+});
+
+// The TV's own channels, numbered by the TV, and a playlist that has some of them too.
+function twoSources() {
+  var sel = lineup.normalise({ version: 2, sections: [
+    { id: 's00000001', kind: 'group', pl: PL, group: 'A', from: 0, except: [] },
+    { id: 's00000002', kind: 'group', pl: OTHER, group: 'TV', from: 0, except: [] }] });
+  var docs = {};
+  docs[PL] = added({ s00000001: ['x1', 'x2', 'x3', 'x4'] });
+  docs[OTHER] = added({ s00000002: ['t1', 't2'] });
+  [['x1', 'UK| BBC ONE FHD'], ['x2', 'BBC Two HD'], ['x3', 'BBC Two +1'], ['x4', 'Film']].forEach(function (n) { docs[PL].channels[n[0]].name = n[1]; });
+  [['t1', 'BBC One', '101'], ['t2', 'BBC 2', '102']].forEach(function (n) {
+    docs[OTHER].channels[n[0]] = { name: n[1], group: 'TV', tuner: 'satellite', number: n[2] };
+  });
+  return { sel: sel, docs: docs, ctx: ctxFor(sel, docs) };
+}
+var ONE = PL + ':x1', TWO = PL + ':x2', SAT1 = OTHER + ':t1', SAT2 = OTHER + ':t2';
+function idsIn(lu) { return lu.channels.map(function (c) { return c.id; }); }
+
+test('one channel on two sources is offered by its name, never a +1 or two countries’ channels', function () {
+  var two = twoSources();
+  assert.deepEqual(lineup.suggestSame(two.ctx.lineup()).map(function (s) { return s.ids; }), [[SAT1, ONE], [SAT2, TWO]]);
+  // Two countries' channels of one name, and copies within one playlist, are left to the owner.
+  two.docs[PL].channels.x4.name = 'US| BBC One';
+  two.docs[PL].channels.x3.name = 'Film HD';
+  assert.deepEqual(lineup.suggestSame(two.ctx.lineup()).map(function (s) { return s.ids; }), [[SAT2, TWO]]);
+  // A radio station is not the television channel of its name.
+  two.docs[PL].channels.x2.radio = true;
+  assert.deepEqual(lineup.suggestSame(two.ctx.lineup()), []);
+  // Names in other alphabets are compared by their own letters, not only the number in them.
+  two.docs[PL].channels.x1.name = 'МАТЧ 1';
+  two.docs[OTHER].channels.t1.name = 'НТВ 1';
+  assert.deepEqual(lineup.suggestSame(two.ctx.lineup()), []);
+});
+
+test('channels combined are one entry, the TV’s own with its number and name; no other number moves', function () {
+  var two = twoSources();
+  assert.deepEqual(two.ctx.lineup().channels.map(function (c) { return c.number; }), [1, 2, 3, 4, '101', '102']);
+  assert.ok(lineup.apply(two.sel, { action: 'combine', sets: [[ONE, SAT1], [TWO, SAT2]] }, two.ctx).ok);
+  assert.ok(lineup.normalise(JSON.parse(JSON.stringify(two.sel))).same.length === 2, 'kept through a restart');
+  var lu = two.ctx.lineup();
+  assert.deepEqual(idsIn(lu), [PL + ':x3', PL + ':x4', SAT1, SAT2]);
+  assert.deepEqual(lu.channels.map(function (c) { return c.number; }), [3, 4, '101', '102']);
+  assert.deepEqual(lu.sections.map(function (s) { return s.count; }), [2, 2]);
+  assert.deepEqual(lu.byId[SAT1].sources.map(function (s) { return s.id; }), [SAT1, ONE]);
+  assert.equal(lu.byId[ONE].under, SAT1);
+  assert.deepEqual(lineup.suggestSame(lu), [], 'not offered again');
+  // The other source: played in its place, under the same name and number.
+  assert.ok(lineup.apply(two.sel, { action: 'source', id: SAT1, use: ONE }, two.ctx).ok);
+  lu = two.ctx.lineup();
+  assert.deepEqual(idsIn(lu), [PL + ':x3', PL + ':x4', ONE, SAT2]);
+  assert.equal(lu.byId[ONE].number, '101');
+  assert.equal(lu.byId[ONE].name, 'BBC One');
+  assert.equal(lu.byId[ONE].tuner, undefined);
+  assert.equal(lu.byId[SAT1].under, ONE);
+  // Its source gone, the channel is still there from the one left.
+  two.docs[PL].groups.s00000001 = ['x3', 'x4'];
+  assert.deepEqual(idsIn(two.ctx.lineup()), [PL + ':x3', PL + ':x4', SAT1, PL + ':x2'].filter(function (id) { return id !== TWO; }).concat(SAT2));
+  two.docs[PL].groups.s00000001 = ['x1', 'x2', 'x3', 'x4'];
+  // Apart again, each where it was.
+  assert.ok(lineup.apply(two.sel, { action: 'separate', id: ONE }, two.ctx).ok);
+  assert.ok(lineup.apply(two.sel, { action: 'separate', id: SAT2 }, two.ctx).ok);
+  assert.equal(two.sel.same, undefined);
+  assert.deepEqual(two.ctx.lineup().channels.map(function (c) { return c.number; }), [1, 2, 3, 4, '101', '102']);
+});
+
+test('a channel the owner picked keeps the place and number it was given, played from the TV’s own', function () {
+  var sel = lineup.normalise({ version: 2, sections: [
+    { id: 's00000001', kind: 'pick', channels: [{ pl: PL, key: 'x9', name: 'Nine' }, { pl: PL, key: 'x1', name: 'BBC One' }] },
+    { id: 's00000002', kind: 'group', pl: OTHER, group: 'TV', from: 0, except: [] }] });
+  var docs = {};
+  docs[PL] = added({ s0: ['x1', 'x9'] });
+  docs[OTHER] = added({ s00000002: ['t1'] });
+  docs[PL].channels.x1.name = 'BBC One';
+  docs[OTHER].channels.t1 = { name: 'BBC One HD', group: 'TV', tuner: 'satellite', number: '967' };
+  var ctx = ctxFor(sel, docs);
+  assert.deepEqual(lineup.suggestSame(ctx.lineup()), [{ name: 'BBC One', ids: [ONE, SAT1] }], 'the number it keeps first');
+  assert.ok(lineup.apply(sel, { action: 'combine', ids: [ONE, SAT1] }, ctx).ok);
+  var lu = ctx.lineup();
+  assert.deepEqual(idsIn(lu), [PL + ':x9', SAT1]);
+  assert.equal(lu.byId[SAT1].number, 2);
+  assert.equal(lu.byId[SAT1].name, 'BBC One');
+  assert.equal(lu.byId[SAT1].sid, 's00000001');
+});
+
+test('a source that cannot play here gives way to another, and is still the one chosen', function () {
+  var two = twoSources(), sel = two.sel, ctx = two.ctx;
+  assert.ok(lineup.apply(sel, { action: 'combine', ids: [ONE, SAT1] }, ctx).ok);
+  assert.ok(lineup.apply(sel, { action: 'source', id: SAT1, use: ONE }, ctx).ok);
+  two.docs[PL].channels.x1.drm = true;
+  var lu = ctx.lineup();
+  assert.equal(lu.byId[SAT1].number, 101);
+  assert.ok(idsIn(lu).indexOf(SAT1) !== -1 && idsIn(lu).indexOf(ONE) === -1);
+  assert.deepEqual(lu.byId[SAT1].sources.map(function (s) { return !!s.off; }), [false, true]);
+  delete two.docs[PL].channels.x1.drm;
+  assert.ok(idsIn(ctx.lineup()).indexOf(ONE) !== -1);
+  // With none that plays, the one chosen says why.
+  two.docs[PL].channels.x1.drm = true;
+  two.docs[OTHER].channels.t1.unsupported = true;
+  assert.equal(ctx.lineup().byId[ONE].unplayable, 'drm');
+});
+
+test('a star, a list, a lock, a name and taking out are the channel’s, whichever source has them', function () {
+  var two = twoSources(), sel = two.sel, ctx = two.ctx;
+  function edit(body) { var r = lineup.apply(sel, body, ctx); assert.ok(r.ok, body.action + ' ' + r.error); }
+  edit({ action: 'star', id: ONE, on: true });
+  edit({ action: 'list', list: 'new', name: 'Mine', id: ONE, on: true });
+  edit({ action: 'combine', ids: [ONE, SAT1] });
+  var lu = ctx.lineup();
+  assert.deepEqual(lu.favourites.map(function (c) { return c.id; }), [SAT1]);
+  assert.equal(lu.byId[SAT1].fav, true);
+  assert.deepEqual(lu.lists[0].ids, [SAT1]);
+  edit({ action: 'star', id: SAT1, on: true });
+  assert.equal(sel.favourites.length, 1, 'starred once');
+  edit({ action: 'lock', id: SAT1, on: true });
+  edit({ action: 'source', id: SAT1, use: ONE });
+  assert.equal(ctx.lineup().byId[ONE].locked, true, 'no way round the PIN');
+  assert.equal(ctx.lineup().byId[SAT1].locked, true);
+  edit({ action: 'rename', id: ONE, name: 'One' });
+  assert.equal(ctx.lineup().byId[ONE].name, 'One');
+  edit({ action: 'source', id: ONE, use: SAT1 });
+  assert.equal(ctx.lineup().byId[SAT1].name, 'One', 'the name is the entry’s');
+  edit({ action: 'lock', id: SAT1, on: false });
+  assert.deepEqual(sel.locked, []);
+  edit({ action: 'list', list: sel.lists[0].id, id: SAT1, on: false });
+  assert.deepEqual(sel.lists, []);
+  edit({ action: 'move', ids: [SAT1], section: 'new', name: 'Top', at: 0 });
+  assert.deepEqual(idsIn(ctx.lineup())[0], SAT1);
+  assert.equal(sel.sections[0].channels[1].name, 'UK| BBC ONE FHD', 'each kept under its own name');
+  edit({ action: 'remove', ids: [SAT1] });
+  assert.equal(ctx.lineup().byId[ONE], undefined, 'the other source does not take its place');
+  assert.equal(sel.same, undefined);
+  assert.deepEqual(sel.favourites, []);
+});
+
+test('combining more brings along what is combined; moved keys follow, and a playlist removed leaves the rest', function () {
+  var two = twoSources(), sel = two.sel, ctx = two.ctx;
+  assert.ok(lineup.apply(sel, { action: 'combine', ids: [ONE, SAT1] }, ctx).ok);
+  assert.ok(lineup.apply(sel, { action: 'combine', ids: [SAT1, PL + ':x4'] }, ctx).ok);
+  assert.deepEqual(sel.same.length, 1);
+  assert.deepEqual(ctx.lineup().byId[SAT1].sources.map(function (s) { return s.id; }), [SAT1, PL + ':x4', ONE], 'the TV’s own first, then in the lineup’s order');
+  assert.ok(lineup.apply(sel, { action: 'source', id: SAT1, use: ONE }, ctx).ok);
+  lineup.applyRematch(sel, PL, { x1: 'x9' });
+  assert.equal(sel.same[0].use, PL + ':x9');
+  assert.ok(lineup.trackedKeys(sel, PL).some(function (c) { return c.key === 'x9'; }));
+  lineup.dropPlaylist(sel, PL);
+  assert.equal(sel.same, undefined);
+  assert.equal(lineup.apply(sel, { action: 'combine', ids: [SAT1] }, ctx).error, 'channel');
+  assert.equal(lineup.apply(sel, { action: 'source', id: SAT1, use: ONE }, ctx).error, 'channel');
 });
 
 console.log('ALL test-iptv-lineup.js assertions passed!\n');

@@ -531,7 +531,7 @@ function testCameraWebRtc(done) {
 // run-start is held and goes out after it, headed by the handler id, the
 // empty frame ends the speech, and the pipeline's events are handed on.
 function testAssistRun(done) {
-  var clientSocket = null, binary = [], run = null;
+  var clientSocket = null, binary = [], run = null, listed = false;
   var srv = http.createServer(function (req, res) { res.writeHead(404); res.end(''); });
   srv.on('upgrade', function (req, socket) {
     var key = req.headers['sec-websocket-key'];
@@ -559,6 +559,12 @@ function testAssistRun(done) {
         var m = decoded.message;
         if (!m) continue;
         if (m.type === 'auth') socket.write(wsServerFrame({ type: 'auth_ok' }));
+        else if (m.type === 'config/device_registry/list') {
+          listed = true;
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: [
+            { id: 'hue1', identifiers: [['hue', 'lg_tv']] }, { id: 'tv1', identifiers: [['mqtt', 'lg_tv']] }, { id: 'tv2', identifiers: [['mqtt', 'lg_tv_2']] }
+          ] }));
+        } else if (m.type === 'assist_pipeline/pipeline/list') socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: {} }));
         else if (m.type === 'assist_pipeline/run') {
           run = m;
           socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: null }));
@@ -573,8 +579,11 @@ function testAssistRun(done) {
     var refused = [];
     haEntity.assistRun({}, function (ev) { refused.push(ev); });
     assert.strictEqual(refused[0].type, 'error', 'no socket: an error at once');
-    haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok' } }, wsBackoffMs: 20 });
-    waitFor(function () { return haEntity.status().wsConnected === true; }, function () {
+    haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok' } }, wsBackoffMs: 20,
+      tvMqttId: function () { return 'lg_tv'; } });
+    waitFor(function () { return listed; }, function () {
+     // Answered after the device list, so that has been read.
+     haEntity.assistPipelines(function () {
       var events = [];
       var r = haEntity.assistRun({ sampleRate: 16000 }, function (ev) { events.push(ev); });
       var audio = new Buffer(20000);
@@ -584,6 +593,7 @@ function testAssistRun(done) {
       waitFor(function () { return events.some(function (e) { return e.type === 'run-end'; }); }, function () {
         assert.strictEqual(run.start_stage, 'stt');
         assert.strictEqual(run.end_stage, 'intent');
+        assert.strictEqual(run.device_id, 'tv1', 'the TV\'s MQTT device, for its area');
         assert.strictEqual(run.input.sample_rate, 16000);
         assert.ok(binary.length >= 3, 'the audio in parts, then the end');
         binary.forEach(function (b) { assert.strictEqual(b[0], 7, 'each frame headed by the handler id'); });
@@ -597,6 +607,7 @@ function testAssistRun(done) {
         srv.close();
         done();
       });
+     });
     });
   });
 }

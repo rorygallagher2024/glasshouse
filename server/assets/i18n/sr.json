@@ -1,4 +1,30 @@
 {
+  "srv.lgs.autoPowerOff": {
+    "text": "Automatsko isključivanje",
+    "from": "Auto power off"
+  },
+  "srv.lgs.autoPowerOff.desc": {
+    "text": "LG-ovo podešavanje: isključuje TV kada se daljinski ne koristi ovoliko dugo, čak i dok se nešto reprodukuje. TV prikazuje poruku pet minuta ranije.",
+    "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."
+  },
+  "srv.lgs.autoPowerOff.h2": {
+    "text": "2 sata",
+    "from": "2 hours"
+  },
+  "srv.lgs.autoPowerOff.h4": {
+    "text": "4 sata",
+    "from": "4 hours"
+  },
+  "srv.lgs.autoPowerOff.h6": {
+    "text": "6 sati",
+    "from": "6 hours"
+  },
+  "srv.lgs.autoPowerOff.h8": {
+    "text": "8 sati",
+    "from": "8 hours"
+  },
+ "home.tv.tsFirstTitle": {"text": "Покрећи Xtream канале као MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
+ "home.tv.tsFirstDesc": {"text": "Где провајдер нуди оба, сваки канал почиње као MPEG-TS уместо HLS. Жуто дугме и даље пребацује канал, а телевизор то памти.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
   "tv.backRow.system": {
     "text": "‹ Sistem",
     "from": "\u2039 System"
@@ -302,6 +328,22 @@
   "adv.btStandby.desc": {
     "text": "Za televizore koji se, kada je Brzo pokretanje uključeno, ponovo pokreću umesto da odu u stanje mirovanja. Zaustavlja LG-jev Bluetooth dok je TV isključen i ponovo ga pokreće kada se TV uključi. Bluetooth slušalice, saundbarovi i gejmpedovi se prekidaju dok je TV isključen, i ne mogu da ga uključe.",
     "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."
+  },
+  "adv.usbPower": {
+    "text": "USB napajanje (eksperimentalno)",
+    "from": "USB power (experimental)"
+  },
+  "adv.usbPower.label": {
+    "text": "USB napajanje",
+    "from": "USB power"
+  },
+  "adv.usbPower.standby": {
+    "text": "Isključeno dok je TV isključen",
+    "from": "Off while the TV is off"
+  },
+  "adv.usbPower.desc": {
+    "text": "Isključuje napajanje USB priključaka televizora, na primer za lampu ili punjač. Priključak sa diskom, tastaturom ili drugim uređajem koji TV prepoznaje ostaje uključen.",
+    "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."
   },
   "adv.screenTime": {
     "text": "Vreme ispred ekrana",
@@ -7471,6 +7513,14 @@
     "text": "Strim nije dostupan",
     "from": "Stream unavailable"
   },
+  "home.tv.trying": {
+    "text": "Pokušava se: {name}",
+    "from": "Trying {name}"
+  },
+  "home.tv.sourceStands": {
+    "text": "Izvor ne radi. Za sada se pušta sa izvora: {name}",
+    "from": "Its source isn’t working. Played from {name} for now"
+  },
   "home.tv.ungrouped": {
     "text": "Kanali",
     "from": "Channels"
@@ -7627,6 +7677,50 @@
     "text": "Vraćeno naziva provajdera: {n}.",
     "from": "Gave {n} the provider’s names back."
   },
+  "home.tvm.bar.combine": {
+    "text": "Spoji u jedan",
+    "from": "Combine into one"
+  },
+  "home.tvm.bar.separate": {
+    "text": "Razdvoji",
+    "from": "Separate"
+  },
+  "home.tvm.said.combined": {
+    "text": "Spojeno u jedan kanal.",
+    "from": "Combined into one channel."
+  },
+  "home.tvm.said.combinedN": {
+    "text": "Kanali koji se sada prikazuju samo jednom: {n}.",
+    "from": "{n} channels are now shown once each."
+  },
+  "home.tvm.sourceOf": {
+    "text": "Izvor kanala {name}",
+    "from": "Source of {name}"
+  },
+  "home.tvm.same.lead1": {
+    "text": "1 kanal je na više od jednog izvora.",
+    "from": "1 channel is on more than one source."
+  },
+  "home.tvm.same.lead": {
+    "text": "Kanali na više od jednog izvora: {n}.",
+    "from": "{n} channels are on more than one source."
+  },
+  "home.tvm.same.open": {
+    "text": "Prikaži svaki jednom…",
+    "from": "Show each once…"
+  },
+  "home.tvm.same.title": {
+    "text": "Kanali na više od jednog izvora",
+    "from": "Channels on more than one source"
+  },
+  "home.tvm.same.desc": {
+    "text": "Svaki označeni kanal prikazuje se jednom, sa prvim brojem ispod. Birate odakle se pušta i možete ponovo da ga razdvojite.",
+    "from": "Each ticked channel is shown once, with the first number below. You choose where it is played from, and can separate it again."
+  },
+  "home.tvm.same.save": {
+    "text": "Spoji {n}",
+    "from": "Combine {n}"
+  },
   "home.tvm.quality": {
     "text": "Kvalitet slike",
     "from": "Picture quality"
@@ -7762,6 +7856,10 @@
   "home.tvm.cut": {
     "text": "Lista se zaustavlja na {n} kanala: odeljci posle toga nisu na TV-u.",
     "from": "The lineup stops at {n} channels: the sections after that are not on the TV."
+  },
+  "home.tvm.many": {
+    "text": "{n} kanala je mnogo za televizor. Vodič se duže ažurira, a druge aplikacije za to vreme mogu biti sporije.",
+    "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."
   },
   "home.tvm.entryNoStar": {
     "from": "{n} channels in the lineup. Manage channels is where to put some on Glasshouse Home’s IPTV row.",
@@ -8603,6 +8701,9 @@
     "text": "Kada otvorite traku, označena je prethodna aplikacija ili ulaz. Pritisnite OK za povratak.",
     "from": "Focus the previous app or input when the bar opens. Press OK to go back."
   },
+  "inputs.bar.pressCloses": {"text": "Pritisnite ponovo za zatvaranje", "from": "Press again to close"},
+  "inputs.bar.pressClosesDesc": {"text": "Pritisak na Input dok je traka otvorena zatvara je, umesto da pređe na sledeći ulaz.", "from": "Pressing Input while the bar is open closes it, instead of moving to the next input."},
+  "inputs.bar.isOursCloses": {"text": "Jedan pritisak je otvara, a sledeći zatvara. Ulaz birate tasterima Levo i Desno.", "from": "One press opens it and the next closes it. Left and Right choose the input."},
   "inputs.bar.switchOnOk": {
     "text": "Prebaci tek na OK",
     "from": "Switch only on OK"
@@ -11926,6 +12027,18 @@
   "server.appUpdates.auto.desc": {
     "text": "Samostalno ažurira aplikacije iz LG-jeve prodavnice. Kada je isključeno, TV pita da li želite da ažurirate aplikaciju za koju postoji dostupno ažuriranje kada je otvorite, sa LG-jevog početnog ekrana ili Glasshouse Home-a. LG drži ovaj prekidač van svojih menija.",
     "from": "Updates apps from LG's store by themselves. With it off, the TV asks whether to update an app that has one waiting when you open it, from LG's Home or Glasshouse Home. LG keeps this switch out of its menus."
+  },
+  "server.tvUpdater": {
+    "text": "Zaustavi LG-ov program za ažuriranje (eksperimentalno)",
+    "from": "Stop LG's updater (experimental)"
+  },
+  "server.tvUpdater.desc": {
+    "text": "Za televizor koji i posle pokretanja nudi ažuriranje. Dok je ovo uključeno, LG-ova stranica za ažuriranje softvera ne radi i televizor ne može da se ažurira sa USB-a. Poruka se i dalje može pojaviti jednom pri pokretanju.",
+    "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."
+  },
+  "server.tvUpdater.confirm": {
+    "text": "Zaustaviti LG-ov program za ažuriranje? LG-ova stranica za ažuriranje softvera i ažuriranja sa USB-a neće raditi dok se ovo ponovo ne isključi.",
+    "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."
   },
   "server.arrived.rolledBack": {
     "text": "Vraćeno na v{version}.",
@@ -21331,5 +21444,81 @@
  "home.tv.tunerWhereLg": {"text": "LG TV uživo", "from": "LG’s Live TV"},
  "home.tv.menuLg": {"text": "Otvori u LG TV uživo", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Za titlove, crveno dugme i LG menije", "from": "For subtitles, the red button and LG’s own menus"},
- "home.tvm.secTuner": {"text": "Kanali podešeni na ovom televizoru, sa njegovim brojevima", "from": "The channels tuned on this TV, with its own numbers"}
+  "home.tv.sourceNet": {
+    "text": "Internet",
+    "from": "Internet"
+  },
+  "home.tv.source": {
+    "text": "Izvor",
+    "from": "Source"
+  },
+  "home.tv.sourceRow": {
+    "text": "Izvor: {name}",
+    "from": "Source: {name}"
+  },
+  "home.tv.sourceDesc": {
+    "text": "Odakle se ovaj kanal pušta",
+    "from": "Where this channel is played from"
+  },
+  "home.tv.sourceSet": {
+    "text": "Sada se pušta sa izvora: {name}",
+    "from": "Now played from {name}"
+  },
+  "home.tv.separate": {
+    "text": "Razdvoji ove kanale",
+    "from": "Separate these channels"
+  },
+  "home.tv.separateDesc": {
+    "text": "Svaki se vraća na svoje mesto u vodiču",
+    "from": "Each goes back to its own place in the guide"
+  },
+  "home.tv.separated": {
+    "text": "Kanali su ponovo odvojeni",
+    "from": "Separate channels again"
+  },
+  "home.tv.same": {
+    "text": "Isti kanal kao…",
+    "from": "Same channel as…"
+  },
+  "home.tv.sameDesc": {
+    "text": "Kanal koji imate dvaput prikazuje samo jednom",
+    "from": "Shows a channel you have twice only once"
+  },
+  "home.tv.sameAs": {
+    "text": "{name} je isti kao",
+    "from": "{name} is the same as"
+  },
+  "home.tv.sameNone": {
+    "text": "Nema kanala sličnog imena",
+    "from": "No channel with a similar name"
+  },
+  "home.tv.sameNoneDesc": {
+    "text": "Bilo koja dva mogu da se spoje na veb tabli, u odeljku „Upravljanje kanalima“",
+    "from": "Any two can be combined in Manage channels on the web dashboard"
+  },
+  "home.tv.sameSet": {
+    "text": "Sada jedan kanal u vodiču, uz izbor izvora",
+    "from": "One channel in the guide now, with a choice of source"
+  },
+ "home.tvm.secTuner": {"text": "Kanali podešeni na ovom televizoru, sa njegovim brojevima", "from": "The channels tuned on this TV, with its own numbers"},
+  "apps.inputApps": {
+    "text": "Zatvaraj LG aplikacije ulaza kada se ne koriste",
+    "from": "Close LG's input apps when not in use"
+  },
+  "apps.inputApps.desc": {
+    "text": "TV uživo i svaki HDMI ulaz ostaju učitani nakon što se otvore. Ova opcija zatvara svaki od njih posle 5 minuta van ekrana, čime se oslobađa memorija. Sledeće prebacivanje na njega traje oko pola sekunde duže. TV uživo se zatvara samo dok se TV kanali otvaraju u Glasshouse-u.",
+    "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."
+  },
+  "apps.inputApps.untried": {
+    "text": "Još nije prijavljeno da radi na webOS {version}. Ako se neki ulaz ne otvori, isključite ovo i ponovo pokrenite televizor.",
+    "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."
+  },
+  "tv.apps.head.inputApps": {
+    "text": "TV uživo i HDMI",
+    "from": "Live TV and HDMI"
+  },
+  "srv.inputApps.reloaded": {
+    "text": "Ovaj televizor sam ponovo učitava aplikacije ulaza, pa njihovo zatvaranje ne bi pomoglo",
+    "from": "This TV loads its input apps again by itself, so closing them would not help"
+  }
 }

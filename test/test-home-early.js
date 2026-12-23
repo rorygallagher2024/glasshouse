@@ -83,10 +83,14 @@ early.write(cat(), function (changed) {
       console.log('  ✓ written only on a change, and tidied');
       early.note(cat({ hidden: { app: ['b'], dev: [] } }));
       early.note(cat({ hidden: { app: [], dev: [] } }));
-      setTimeout(function () {
-        assert.deepEqual(ids(kept().rows[1]), ['b', 'a', 'c'], 'the last of several changes');
+      // Written a moment later: waited for, as a busy computer can take a while.
+      var tries = 0;
+      (function settled() {
+        var now = ids(kept().rows[1]);
+        if (now.join() !== 'b,a,c' && tries++ < 250) return setTimeout(settled, 20);
+        assert.deepEqual(now, ['b', 'a', 'c'], 'the last of several changes');
         page();
-      }, 60);
+      })();
     });
   });
   });

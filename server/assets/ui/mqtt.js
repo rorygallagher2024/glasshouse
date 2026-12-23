@@ -282,7 +282,7 @@ let mqttConnecting = false;
 
 function cfgMsg(text, kind) {
   const el = q(mqttConnecting ? 'mqtt-connect-msg' : 'cfg-msg');
-  el.textContent = text;
+  el.textContent = sentence(text);
   el.className = 'cfg-msg' + (kind ? ' ' + kind : '');
 }
 
@@ -858,16 +858,16 @@ function setHaFeedback(text, kind, title) {
     if (errEl) {
       errEl.hidden = false;
       if (title && title !== text && typeof esc === 'function') {
-        errEl.innerHTML = '<b>' + esc(title) + '</b>' + esc(text || '');
+        errEl.innerHTML = '<b>' + esc(title) + '</b>' + esc(sentence(text));
       } else {
-        errEl.textContent = text || '';
+        errEl.textContent = sentence(text);
       }
     }
     return;
   }
   if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
   if (msgEl) {
-    msgEl.textContent = text || '';
+    msgEl.textContent = sentence(text);
     msgEl.className = kind ? 'cfg-msg ' + kind : 'cfg-msg';
   }
 }

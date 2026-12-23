@@ -46,7 +46,7 @@ function haBarDomainName(id) {
 function setHaBarMsg(text, kind) {
   const el = q('ha-bar-msg');
   if (!el) return;
-  el.textContent = text || '';
+  el.textContent = sentence(text);
   el.className = kind ? 'cfg-msg ' + kind : 'cfg-msg';
   clearTimeout(haBarMsgTimer);
   if (text && kind !== 'bad') {

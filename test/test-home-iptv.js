@@ -138,6 +138,7 @@ setTimeout(function () {
     getJson: function (url, cb) {
       calls.gets.push(url);
       if (url.indexOf('key=gone') >= 0) return cb(null, 404, { ok: false, error: 'no-stream' });
+      if (url.indexOf('key=prov') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=prov&native=1', format: 'ts' });
       if (url.indexOf('key=tvh') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=tvh', format: 'ts' });
       cb({ ok: true, url: 'http://cdn.example/live.m3u8', format: 'hls', account: true, switchable: true, timeshift: false });
     },
@@ -222,6 +223,14 @@ setTimeout(function () {
 
   fakeHold.getContext = function () { return { fillRect: function () {} }; };
   states = [];
+  // A provider's channel through the relay plays from its first picture, as over the provider's own link.
+  player.play({ pl: 'pl1', key: 'prov' }, false, function (s) { states.push(s); });
+  assert.strictEqual(fakeHold.className, '', 'no black cover over a provider\'s channel');
+  fakeVideo.onplaying();
+  assert.deepEqual(states, ['playing'], 'playing at once, not once the clock moves');
+  player.stop();
+  states.length = 0;
+
   player.play({ pl: 'pl1', key: 'tvh' }, false, function (s) { states.push(s); });
   fakeVideo.readyState = 4;
   fakeVideo.onplaying();
@@ -238,7 +247,7 @@ setTimeout(function () {
 
   // Run the player's own watch and retry timers without waiting on a real tuner.
   (function () {
-    var now = 1000, full = true, tuner = true, requests = [], events = [], states = [];
+    var now = 1000, full = true, tuner = true, alternate = false, spare = false, requests = [], events = [], states = [];
     var env = {
       Date: { now: function () { return now; } },
       setInterval: timer, setTimeout: timer, clearTimeout: cancel, clearInterval: cancel
@@ -252,9 +261,10 @@ setTimeout(function () {
       postJson: function (url, b) { if (b.event) events.push(b); },
       getJson: function (url, cb) {
         requests.push(url);
+        if (alternate) return cb({ ok: true, format: 'hls', url: 'https://a.example/live.m3u8', fallback: 'https://b.example/live.m3u8?q=1' });
         cb({ ok: true, format: 'ts', url: '/api/iptv/relay?pl=p1&key=a1', hdhomerun: tuner });
       },
-      wallVideoYield: function () {}, releaseVideo: function () {}, checkProtected: function () {}
+      wallVideoYield: function () {}, releaseVideo: function () {}, checkProtected: function () {}, spare: function () { return spare; }
     });
     function start() {
       states = [];
@@ -288,6 +298,16 @@ setTimeout(function () {
     assert.ok(pending.cancelled);
     pending.fn();
     assert.equal(requests.length, before);
+    // Another source to go to: one reconnect, then that one's turn.
+    spare = true;
+    requests.length = 0;
+    start();
+    timeout();
+    p.state.retryTimer.fn();
+    timeout();
+    assert.deepEqual(states, ['reconnecting', 'nopicture']);
+    assert.equal(requests.length, 2);
+    spare = false;
     full = false;
     start();
     timeout();
@@ -297,6 +317,38 @@ setTimeout(function () {
     start();
     timeout();
     assert.deepEqual(states, ['nopicture']);
+    alternate = true;
+    start();
+    assert.equal(fakeVideo.src, 'https://a.example/live.m3u8');
+    timeout();
+    p.state.retryTimer.fn();
+    assert.equal(fakeVideo.src, 'https://b.example/live.m3u8?q=1');
+    fakeVideo.onerror();
+    p.state.retryTimer.fn();
+    assert.equal(fakeVideo.src.split('?')[0], 'https://a.example/live.m3u8', 'return to the primary if the backup fails');
+    fakeVideo.onerror();
+    assert.deepEqual(states, ['reconnecting', 'reconnecting', 'stopped']);
+    start();
+    assert.equal(fakeVideo.src, 'https://a.example/live.m3u8');
+    fakeVideo.onerror();
+    p.state.retryTimer.fn();
+    assert.equal(fakeVideo.src, 'https://b.example/live.m3u8?q=1');
+    fakeVideo.onplaying();
+    assert.deepEqual(states, ['reconnecting', 'playing']);
+    assert.equal(JSON.stringify(events).indexOf('b.example'), -1);
+    full = false;
+    start();
+    timeout();
+    assert.deepEqual(states, ['nopicture']);
+    start();
+    fakeVideo.onplaying();
+    assert.equal(requests[requests.length - 1].indexOf('full=1'), -1);
+    full = true;
+    p.promote();
+    fakeVideo.onerror();
+    p.state.retryTimer.fn();
+    assert.ok(requests[requests.length - 1].indexOf('full=1') !== -1);
+    assert.equal(fakeVideo.src, 'https://b.example/live.m3u8?q=1', 'a preview opened full screen can use its backup');
     p.stop();
     console.log('  ✓ HDHomeRun startup retries twice, recovers, and cancels on stop');
   })();

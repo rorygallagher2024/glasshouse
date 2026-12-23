@@ -85,6 +85,11 @@
         r.push({ label: t('tv.iptv.pause', 'Pause live channels'), value: d.timeshift.on ? t('common.on', 'On') : t('common.off', 'Off'), cls: d.timeshift.on ? 'on' : 'off',
           act: 'iptvPause', on: !!d.timeshift.on, press: d.timeshift.on ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
           hint: t('tv.iptv.pause.hint', 'Records the channel being watched to a USB stick, so Pause and Left and Right work on it. Needs a stick in the TV.') });
+        if (d.playlists.some(function (p) { return p.kind === 'xtream'; })) {
+          r.push({ label: t('home.tv.tsFirstTitle', 'Start Xtream channels as MPEG-TS'), value: d.tsFirst ? t('common.on', 'On') : t('common.off', 'Off'), cls: d.tsFirst ? 'on' : 'off',
+            act: 'iptvTsFirst', on: !!d.tsFirst, press: d.tsFirst ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
+            hint: t('home.tv.tsFirstDesc', 'Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it.') });
+        }
       }
       return r;
     }
@@ -107,6 +112,8 @@
         });
       } else if (r.act === 'iptvPause') {
         h.postJson('/api/iptv/timeshift', { on: !r.on }, function (x) { if (!failed(x)) h.refetch(); });
+      } else if (r.act === 'iptvTsFirst') {
+        h.postJson('/api/iptv/tsfirst', { on: !r.on }, function (x) { if (!failed(x)) h.refetch(); });
       } else return false;
       return true;
     }

@@ -1098,6 +1098,17 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_wol" onclick="toggleWol()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="row-usbpower" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.usbPower">USB power (experimental)</div>
+        <div class="prot-desc" data-t="adv.usbPower.desc">Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="sel_usbpower" aria-label="USB power" data-t-aria-label="adv.usbPower.label" onchange="sendCommand('usbPower', this.value)">
+        <option value="on" data-t="common.on">On</option>
+        <option value="standby" data-t="adv.usbPower.standby">Off while the TV is off</option>
+        <option value="off" data-t="common.off">Off</option>
+      </select></div>
+    </div>
   </div>
 
   <div class="pv-sec adv-sec" id="adv-timers" hidden data-t="adv.timers">Timers</div>
@@ -1128,6 +1139,7 @@
       </div>
       <div class="timer-days" id="days_offtimer"></div>
     </div>
+    <div id="adv-lgs-timers" data-reload="loadAdvSettings" style="display:contents"></div>
   </div>
 
   <div class="pv-sec adv-sec" id="adv-screentime" data-t="adv.screenTime">Screen time</div>
@@ -1229,6 +1241,13 @@
           unaffected.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="upd-tvblock" onclick="toggleTvUpdates()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="upd-lgupdater-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="server.tvUpdater">Stop LG's updater (experimental)</div>
+        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="upd-lgupdater" onclick="toggleTvUpdater()">&mdash;</button></div>
     </div>
     <div class="prot-row" id="upd-appauto-row" hidden>
       <div class="prot-main">
@@ -1793,6 +1812,19 @@
         faster, including ones that are never used, and each takes up memory. An app switched off frees its
         memory once it is next closed or the TV restarts, and takes a few seconds longer to open.</div>
       <div id="apps-preload-list"></div>
+    </div>
+
+    <div class="apps-sec" id="disc-input-apps" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" id="apps-input-apps-title" data-t="apps.inputApps">Close LG's input apps when not in use</div>
+        </div>
+        <div class="apps-sec-acts">
+          <button type="button" class="pill idle" id="btn-input-apps" aria-describedby="apps-input-apps-title" onclick="toggleInputApps()">&mdash;</button>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.inputApps.desc">Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse.</div>
+      <div id="apps-input-apps-compat"></div>
     </div>
 
     <div class="apps-sec" id="disc-system-services" hidden>
@@ -4074,6 +4106,17 @@
   <div class="tvm-foot">
     <div id="tvm-toast" class="tvm-toast" role="status" aria-live="polite" hidden></div>
     <div id="tvm-dock" class="tvm-dock" role="toolbar" aria-label="Selected channels" data-t-aria-label="home.tvm.bar.label" hidden></div>
+  </div>
+  <div id="tvm-same" class="modal-backdrop tvm-bulk" hidden onclick="if(event.target===this)tvmSameClose()">
+    <form class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tvm-same-h" onsubmit="event.preventDefault();tvmSameSave();">
+      <h3 id="tvm-same-h" data-t="home.tvm.same.title">Channels on more than one source</h3>
+      <p class="tvm-same-desc" data-t="home.tvm.same.desc">Each ticked channel is shown once, with the first number below. You choose where it is played from, and can separate it again.</p>
+      <ul class="tvm-bulk-list tvm-same-list" id="tvm-same-list"></ul>
+      <div class="btns">
+        <button type="submit" class="on" id="tvm-same-save"></button>
+        <button type="button" onclick="tvmSameClose()" data-t="common.cancel">Cancel</button>
+      </div>
+    </form>
   </div>
   <div id="tvm-bulk" class="modal-backdrop tvm-bulk" hidden onclick="if(event.target===this)tvmBulkClose()">
     <form class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tvm-bulk-h" onsubmit="event.preventDefault();tvmBulkSave();">
