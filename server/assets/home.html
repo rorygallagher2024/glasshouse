@@ -967,6 +967,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     hasReminder: function () { return false; },
     inArchive: function () { return false; },
     judgeLogo: noop,
+    indexIn: function () { return -1; },
     lineupItems: function () { return []; },
     lineupReady: function () { return false; },
     listMenuClick: noop,
@@ -5283,7 +5284,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!want || !data || !layout) return;
     if (Date.now() - want.at > 20000) { playAsked = null; guideShown(); return; }
     var found = null, items = iptv.lineupItems();
-    for (var i = 0; i < items.length; i++) if (items[i].pl === want.pl && items[i].key === want.key) { found = items[i]; break; }
+    // By any of its sources: one chosen a moment ago is not the one shown until the lineup is read again.
+    var at = iptv.indexIn(items, want.pl + ':' + want.key);
+    if (at !== -1) found = items[at];
     // The lineup may still be on its way.
     if (!found) {
       if (iptvAppMode && iptv.lineupReady()) { playAsked = null; guideAsked = true; return openAskedGuide(); }
