@@ -754,6 +754,9 @@ function optionRows(d) {
   });
   if (access.length) r.push(head(t('adv.accessibility', 'Accessibility')));
   for (var ai = 0; ai < access.length; ai++) r.push(lgRow(access[ai]));
+  var subs = ls.filter(function (x) { return x.section === 'subtitles'; });
+  if (subs.length) r.push(head(t('adv.subtitles', 'Subtitles')));
+  for (var si = 0; si < subs.length; si++) r.push(lgRow(subs[si]));
   // HDMI and SIMPLINK, from lgsettings.js; each shows only where the TV has it.
   // Sound, and each input's audio format, are on the Audio tab.
   var dev = ls.filter(function (x) { return x.section === 'devices'; });
@@ -960,20 +963,23 @@ function lgRow(g) {
     if (g.type === 'choice') for (var gc = 0; gc < g.choices.length; gc++) if (g.choices[gc].value === g.value) shown = g.choices[gc].label;
     if (g.type === 'number') shown = lgNumber(g, g.value);
     return { label: g.title, value: shown, hint: g.desc + ' ' + (g.inactive === 'game' ? t('pic.cms.game', 'Not used in Game mode.')
+      : g.inactive === 'equaliser' ? t('lgs.equaliserInactive', 'Used only in the Standard sound mode, on the TV’s own speakers.')
       : g.inactive === 'colourAdjustment' ? t('pic.cms.needsUser', 'Set Colour adjustment to User Selection to use these.')
-      : g.section === 'picture' ? t('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
+      : g.section === 'picture' || g.section === 'aiPicture' ? t('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
       : t('lgs.inactive', 'Not available with the TV’s current input or sound output.')) };
   }
   if (g.type === 'choice') {
     var at = 0;
     for (var c = 0; c < g.choices.length; c++) if (g.choices[c].value === g.value) at = c;
+    // Dozens of languages are too many to step through one press at a time.
+    if (g.choices.length > 15) return { label: g.title, value: g.choices[at].label, hint: g.desc, web: '/?tab=advanced' };
     var nx = g.choices[(at + 1) % g.choices.length];
     return { label: g.title, value: g.choices[at].label, cls: 'act', act: 'lgValue', key: g.id, next: nx.value,
              press: t('tv.game.next', 'Press OK for {name}', { name: nx.label }), hint: g.desc };
   }
   // A picture setting is adjusted with a bar, as in LG's own menu, however
   // wide its range (see startAdjust).
-  if (g.type === 'number' && g.section === 'picture') {
+  if (g.type === 'number' && (g.section === 'picture' || g.section === 'equaliser' || g.section === 'accessibility')) {
     return { label: g.title, value: lgNumber(g, g.value), cls: 'act', act: 'lgAdjust', key: g.id, cur: g.value,
              min: g.min, max: g.max, fmt: g.track || 'signed', press: t('tv.pic.adjust', 'Press OK to adjust'), hint: g.desc };
   }
@@ -2416,6 +2422,10 @@ function privacyRows(d) {
     }
   }
 
+  var online = (d.lgSettings || []).filter(function (s) { return s.section === 'hbbtv'; });
+  if (online.length) r.push(head(t('pv.hbbtv', 'TV channels online')));
+  online.forEach(function (s) { r.push(lgRow(s)); });
+
   if (d.acr) {
     r.push(head(t('tv.privacy.head.screenContentRecognition', 'Screen content recognition')));
     var canAcr = d.consentWritable !== false;
@@ -2699,6 +2709,9 @@ function pictureRows(d) {
     r.push(head(grp[1]));
     list.forEach(function (g) { r.push(pictureDefault(g, lgRow(g))); });
   });
+  var ai = ls.filter(function (g) { return g.section === 'aiPicture'; });
+  if (ai.length) r.push(head(t('pic.ai', 'AI')));
+  ai.forEach(function (g) { r.push(lgRow(g)); });
   // Glasshouse's own (lib/mutedim), beside LG's.
   if (ls.length) {
     r.push(head(t('pic.group.muted', 'While muted')));
@@ -2793,7 +2806,12 @@ function audioRows(d) {
     }
     r.push(row);
   });
-  ls.forEach(function (g) { if (g.column === 'audioFormat') r.push(lgRow(g)); });
+  var bands = ls.filter(function (g) { return g.section === 'equaliser'; });
+  if (bands.length) r.push(head(t('audio.group.equaliser', 'Equaliser')));
+  bands.forEach(function (g) { r.push(lgRow(g)); });
+  var formats = ls.filter(function (g) { return g.column === 'audioFormat'; });
+  if (bands.length && formats.length) r.push(head(t('audio.group.hdmiFormat', 'HDMI audio formats')));
+  formats.forEach(function (g) { r.push(lgRow(g)); });
   if (d.sonos) {
     var bar = d.sonos.device, named = false;
     if (bar) {
