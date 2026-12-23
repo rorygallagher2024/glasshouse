@@ -36,6 +36,18 @@ Experimental, off by default, and offered on webOS 11 with Quick Boot on. On som
 
 Lets Home Assistant, a mobile app, or another network device switch the TV on from deep sleep using a Wake-on-LAN magic packet. LG refers to this as Mobile TV On.
 
+### USB power
+
+Experimental, and left alone by default. LG keeps the TV's USB sockets powered whenever it is awake, which includes being switched off with **Stay connected when off** on, so a light strip or a charger plugged into one never goes out. **USB power** has three choices:
+
+* **On:** as LG has it.
+* **Off while the TV is off:** the sockets go off with the TV and come back on with it.
+* **Off:** they stay off.
+
+A socket with a drive, a keyboard, a network adapter or anything else the TV recognises is left on. With the sockets off, the TV can't notice something newly plugged in, so choose **On** before plugging in a drive.
+
+The TV's own Wi-Fi and Bluetooth are on a USB connection inside it, which Glasshouse never touches. The choice is shown only where it can tell that one from the sockets.
+
 ### Always Ready
 
 On TVs that support LG's Always Ready feature, the **Always Ready** switch makes the TV show LG's Always Ready screen (such as a clock or artwork) when switched off with the remote, instead of going dark.

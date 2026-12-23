@@ -1098,6 +1098,17 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_wol" onclick="toggleWol()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="row-usbpower" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.usbPower">USB power (experimental)</div>
+        <div class="prot-desc" data-t="adv.usbPower.desc">Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="sel_usbpower" aria-label="USB power" data-t-aria-label="adv.usbPower.label" onchange="sendCommand('usbPower', this.value)">
+        <option value="on" data-t="common.on">On</option>
+        <option value="standby" data-t="adv.usbPower.standby">Off while the TV is off</option>
+        <option value="off" data-t="common.off">Off</option>
+      </select></div>
+    </div>
   </div>
 
   <div class="pv-sec adv-sec" id="adv-timers" hidden data-t="adv.timers">Timers</div>
