@@ -3,7 +3,7 @@
 var fs = require('fs');
 var path = require('path');
 var os = require('os');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var allocBuffer = require('./util').allocBuffer;
 
 var MESSAGES_LOG = '/var/log/messages';

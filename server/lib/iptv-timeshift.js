@@ -17,7 +17,7 @@ var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
 var spawn = require('child_process').spawn;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 
 var MB = 1024 * 1024;
 var FOLDER = 'glasshouse-timeshift';

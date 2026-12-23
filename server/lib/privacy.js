@@ -5,7 +5,7 @@ var list = say.list;
 var fs = require('fs');
 var util = require('./util');
 var readTrimmed = util.readTrimmed;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var execFn = execFile;
 
 var ADBLOCK_HOSTS_FILE = '/var/lib/tvweb/adblock_hosts';
