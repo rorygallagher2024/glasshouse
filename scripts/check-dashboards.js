@@ -729,6 +729,55 @@ async function visitInputBarSwitchOnOk(browser, base, problems) {
   }
 }
 
+async function visitInputBarPressCloses(browser, base, problems) {
+  for (const closes of [false, true]) {
+    const name = 'Input bar, a further press ' + (closes ? 'closes' : 'moves on') + ': ';
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    page.on('pageerror', e => problems.push(name + e.message));
+    await page.addInitScript(() => { window.close = () => { window.closeAsked = true; }; });
+    await page.route('http://localhost:8080/**', route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + '/assets/devicons.js' });
+      if (url.pathname === '/api/home/now') return route.fulfill({ json: { kind: 'input', port: 2, devices: ['hdmi2'], behindHome: false } });
+      if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout: { inputBarPressCloses: closes }, order: { dev: ['hdmi1', 'hdmi2'] },
+        devices: [{ id: 'hdmi1', name: 'HDMI 1', input: 'hdmi1', port: 1 }, { id: 'hdmi2', name: 'Mac', input: 'hdmi2', port: 2 }] } });
+      return route.fulfill({ json: {} });
+    });
+    try {
+      await page.goto(base + '/assets/inputbar-app/index.html');
+      await page.waitForFunction(() => localStorage.getItem('glasshouse.inputbar'));
+      const before = await page.locator('.tile.focus').textContent();
+      const press = () => page.evaluate(() => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: {} })));
+      await press();
+      if (closes) {
+        await page.waitForFunction(() => window.closeAsked);
+        if (await page.locator('.tile.focus').textContent() !== before) problems.push(name + 'it moved as well');
+        // One relaunch can reach the page twice: it opens the bar once, and closes it once.
+        const twice = n => page.evaluate(n => {
+          for (let i = 0; i < 2; i++) document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { pressCloses: true, press: n } }));
+          return document.body.classList.contains('on');
+        }, n);
+        if (!await twice(1)) problems.push(name + 'the press after that did not open it');
+        if (await twice(2)) problems.push(name + 'a press handed over twice did not close it');
+        await page.evaluate(() => localStorage.removeItem('glasshouse.inputbar'));
+        await twice(3);
+        // Open, with what it asked the server for in.
+        await page.waitForFunction(() => localStorage.getItem('glasshouse.inputbar'));
+        const up = await page.evaluate(() => {
+          const relaunch = detail => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail }));
+          relaunch({ glasshouse: 'osd', level: 50 });
+          relaunch({ glasshouse: 'osd', level: 'none' });
+          relaunch({});
+          return /\bon\b/.test(document.body.className);
+        });
+        if (!up) problems.push(name + 'a press as the level bar faded out was lost');
+      } else if (await page.locator('.tile.focus').textContent() === before) problems.push(name + 'it did not move');
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 async function visitAppSwitcher(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const writes = [];
@@ -6525,6 +6574,7 @@ async function visitInputsAndRemote(browser, base, problems) {
       if (patch.hidden) layout.hidden = patch.hidden;
       if (typeof patch.hideUnused === 'boolean') layout.hideUnused = patch.hideUnused;
       if (typeof patch.inputBarPrevious === 'boolean') layout.inputBarPrevious = patch.inputBarPrevious;
+      if (typeof patch.inputBarPressCloses === 'boolean') layout.inputBarPressCloses = patch.inputBarPressCloses;
       if (patch.deviceNames) Object.assign(layout.deviceNames, patch.deviceNames);
       await route.fulfill({ json: { ok: true } });
     });
@@ -6589,6 +6639,9 @@ async function visitInputsAndRemote(browser, base, problems) {
     await page.locator('#inputs-bar-previous').click();
     await page.locator('#inputs-bar-previous.good').waitFor();
     if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarPrevious: true })) fail('the previous app or input switch did not save');
+    await page.locator('#inputs-bar-press-closes').click();
+    await page.locator('#inputs-bar-press-closes.good').waitFor();
+    if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarPressCloses: true })) fail('the switch for closing the bar with a further press did not save');
     await page.locator('#ns-list [data-ns="lg"].on').waitFor();
     if (await page.locator('#ns-list .ss-card img.ss-preview').count() < 3) fail('the No Signal cards have no pictures');
     if (await page.locator('#ns-hero-title').textContent() !== 'LG\u2019s screen') fail('the No Signal stage does not show the screen in use');
@@ -7960,7 +8013,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead] },

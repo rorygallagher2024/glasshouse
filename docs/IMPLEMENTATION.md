@@ -1420,6 +1420,11 @@ opens it like any app, except that while it is in front
 `global.sendKeyToFocusWindow`, with Linux's `KEY_RIGHT` (106) as LG's
 `appLaunch.js` names it: launching a window already on screen redraws it,
 which shows as a flash. A relaunch that does reach the page moves it on too.
+With **Press again to close** on (`inputBarPressCloses` in `home.json`, given to
+the filter in `glasshouse.remoteKeys`), the filter relaunches the bar with
+`"pressCloses": true` instead, and the page closes: as a key, the press could
+not be told from the remote's own Right. Each such press has a number, as webOS
+4.4.3 hands the page one relaunch twice.
 
 `lib/inputbar.js` keeps the app loaded, hidden, while a key opens it and the
 TV is on: launched with `{ "preload": "full" }` 5 s after the server starts,

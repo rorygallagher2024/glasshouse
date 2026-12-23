@@ -501,6 +501,8 @@ var handOverFn = function () {};
 /** @type {function(): void} */
 var onDeviceNamesFn = function () {};
 var onSurfaceToneFn = function () {};
+// Told when a further press starts or stops closing the input bar: the key filter is given it.
+var onInputBarPressFn = function () {};
 // Told whether the plate's picture details are on, at start and on each change.
 /** @type {function(boolean): void} */
 var pictureDetailsFn = function () {};
@@ -906,6 +908,9 @@ function defaults() {
     // Stepping through the input bar only picks an input, and OK switches to
     // it, rather than the TV switching a second after the last step (#1532).
     inputBarSwitchOnOk: false,
+    // A further press of the key that opened the input bar closes it, rather
+    // than moving to the next input.
+    inputBarPressCloses: false,
     inputBarPrevious: false,
     // How strongly the wallpaper is darkened behind the text and rows, in
     // percent of the view's own darkening; 0 leaves the picture as it is.
@@ -1070,6 +1075,7 @@ function normalise(raw) {
   d.appIcons = validAppIcons(raw.appIcons);
   d.inputBarTransparent = raw.inputBarTransparent === true;
   d.inputBarSwitchOnOk = raw.inputBarSwitchOnOk === true;
+  d.inputBarPressCloses = raw.inputBarPressCloses === true;
   d.inputBarPrevious = raw.inputBarPrevious === true;
   // null, saved, is the view's own look; none saved keeps the default.
   if (Object.prototype.hasOwnProperty.call(raw, 'colours')) d.colours = validColours(raw.colours);
@@ -1367,6 +1373,7 @@ function setLayout(body, cb) {
     inputBarTransparent: typeof body.inputBarTransparent === 'boolean' ? body.inputBarTransparent : c.inputBarTransparent,
     inputBarPrevious: typeof body.inputBarPrevious === 'boolean' ? body.inputBarPrevious : c.inputBarPrevious,
     inputBarSwitchOnOk: typeof body.inputBarSwitchOnOk === 'boolean' ? body.inputBarSwitchOnOk : c.inputBarSwitchOnOk,
+    inputBarPressCloses: typeof body.inputBarPressCloses === 'boolean' ? body.inputBarPressCloses : c.inputBarPressCloses,
     // null puts the view's own colours back.
     colours: body.colours !== undefined ? body.colours : c.colours,
     tileHighlight: body.tileHighlight !== undefined ? body.tileHighlight : c.tileHighlight
@@ -1392,6 +1399,7 @@ function setLayout(body, cb) {
   if (c.picture !== config.picture) pictureDetailsFn(config.picture);
   if (JSON.stringify(c.deviceNames) !== JSON.stringify(config.deviceNames)) onDeviceNamesFn();
   if (c.surfaceTone !== config.surfaceTone) onSurfaceToneFn();
+  if (c.inputBarPressCloses !== config.inputBarPressCloses) onInputBarPressFn();
   if (config.weather === 'internet') setTimeout(internetWeatherTick, 0);
   if (JSON.stringify(c.infoLines) !== JSON.stringify(config.infoLines)) { entityInfo = null; entityInfoAt = 0; }
   if (!c.haBarInHomeBar && config.haBarInHomeBar && haBarAppFn) haBarAppFn();
@@ -1496,7 +1504,7 @@ function layoutOf(c) {
     searchHintSeen: c.searchHintSeen, picture: c.picture, livePreview: c.livePreview, search: c.search, recommended: c.recommended,
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
-    darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
+    darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
     showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
@@ -5913,6 +5921,7 @@ function init(opts) {
   pictureDetailsFn = opts.pictureDetails || function () {};
   onDeviceNamesFn = opts.onDeviceNames || function () {};
   onSurfaceToneFn = opts.onSurfaceTone || function () {};
+  onInputBarPressFn = opts.onInputBarPress || function () {};
   setHomeKeyFn = opts.setHomeKey || function (id, cb) { cb({ ok: true, none: true }); };
   readsHomeKeyFn = opts.readsHomeKey || function () { return false; };
   if (opts.homeRelay) homeRelayModule = opts.homeRelay;
@@ -6411,6 +6420,7 @@ module.exports = {
   // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
   transparentBars: function () { return (config || readConfig()).inputBarTransparent; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
+  inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
   barClock: function () { return (config || readConfig()).homeBarClock !== false; },
   programme: programme,
   enabled: function () { return readConfig().enabled; },

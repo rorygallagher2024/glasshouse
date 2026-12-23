@@ -8605,6 +8605,9 @@
     "text": "Kada otvorite traku, označena je prethodna aplikacija ili ulaz. Pritisnite OK za povratak.",
     "from": "Focus the previous app or input when the bar opens. Press OK to go back."
   },
+  "inputs.bar.pressCloses": {"text": "Pritisnite ponovo za zatvaranje", "from": "Press again to close"},
+  "inputs.bar.pressClosesDesc": {"text": "Pritisak na Input dok je traka otvorena zatvara je, umesto da pređe na sledeći ulaz.", "from": "Pressing Input while the bar is open closes it, instead of moving to the next input."},
+  "inputs.bar.isOursCloses": {"text": "Jedan pritisak je otvara, a sledeći zatvara. Ulaz birate tasterima Levo i Desno.", "from": "One press opens it and the next closes it. Left and Right choose the input."},
   "inputs.bar.switchOnOk": {
     "text": "Prebaci tek na OK",
     "from": "Switch only on OK"

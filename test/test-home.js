@@ -6547,6 +6547,23 @@ step('the input bar\'s Switch only on OK is off until switched on, and kept (#15
   })();
 });
 
+step('a further press closing the input bar is off until switched on, kept, and told of once', function (done) {
+  var told = 0;
+  start(null, { onInputBarPress: function () { told++; } });
+  assert.strictEqual(home.inputBarPressCloses(), false);
+  home.setLayout({ inputBarPressCloses: true }, function (r) {
+    assert.ok(r.ok, r.error);
+    assert.strictEqual(r.layout.inputBarPressCloses, true);
+    assert.strictEqual(home.inputBarPressCloses(), true);
+    home.setLayout({ inputBarPressCloses: 'no' }, function (r2) {
+      assert.strictEqual(r2.layout.inputBarPressCloses, true, 'only a true or false changes it');
+      assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).inputBarPressCloses, true, 'saved');
+      assert.strictEqual(told, 1);
+      done();
+    });
+  });
+});
+
 step('apps take card icons from the folder by title, or the one chosen, and the switches are kept', function (done) {
   start(null);
   var icons = path.join(dir, 'home-icons');
