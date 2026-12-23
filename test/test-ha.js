@@ -71,6 +71,20 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(published(false, ['iptv_channel']).indexOf('iptv_channel'), -1);
 })();
 
+(function testTvChannels() {
+  function ids(channels) {
+    return ha.buildEntities({ pfx: 'lgtv', tvChannels: channels }).filter(function (e) { return /^channel(_|$)/.test(e.id); });
+  }
+  assert.strictEqual(ids().length, 0);
+  assert.strictEqual(ids([]).length, 0, 'a TV without channels of its own gets none');
+  var got = ids(['1 BBC One', '2 BBC Two']);
+  assert.deepEqual(got.map(function (e) { return e.type + '.' + e.id; }), ['select.channel', 'button.channel_up', 'button.channel_down']);
+  assert.deepEqual(got[0].payload.options, ['1 BBC One', '2 BBC Two']);
+  assert.strictEqual(got[0].payload.command_topic, 'lgtv/command/tvChannel');
+  assert.strictEqual(got[0].payload.value_template, undefined, 'the list is not in a template too');
+  assert.deepEqual(got.slice(1).map(function (e) { return e.payload.command_topic + ' ' + e.payload.payload_press; }), ['lgtv/command/channel up', 'lgtv/command/channel down']);
+})();
+
 // 1. Categories and catalog integrity
 (function testCategoriesIntegrity() {
   assert.strictEqual(Array.isArray(ha.HA_CATEGORIES), true);

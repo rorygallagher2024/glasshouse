@@ -19,6 +19,11 @@ ways, on webOS 4 to 10 ([Remote keys](remote.md#available-actions)). Its setting
 they are changed; **Reset to defaults** puts them all back. An add-on that is
 open when its settings change reads them the next time it is opened.
 
+An add-on can ask to run in the background when you change apps or inputs.
+Agree only if you want it to know which app or input you select. For
+example, a volume preset add-on could adjust the sound when you switch
+from live TV to HDMI 2. Remove the add-on to stop sharing changes.
+
 An add-on that can **receive messages from Home Assistant** says so before it is
 installed. It sees only what your own automations send it
 ([Send a message to an add-on](../HOME-ASSISTANT.md#11-send-a-message-to-an-add-on)).

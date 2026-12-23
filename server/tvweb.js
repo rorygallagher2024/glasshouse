@@ -65,6 +65,7 @@ var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
 var haVoice = require('./lib/havoice');
+var nowPlaying = require('./lib/nowplaying');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
 var appHosts = require('./lib/apphosts');
@@ -944,6 +945,8 @@ askQuestion.init({
 var onCameraEvent = function (ev) { mqttBridge.onCameraEvent(ev); };
 haCamera.init({
   luna: luna,
+  Subscription: lunaTransport.Subscription,
+  busSubscribe: lunaTransport.busSubscribe,
   tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
   haReady: function () { return haEntity.configured(); },
   webos: telemetry.detectWebosVersion(),
@@ -1067,8 +1070,11 @@ haBar.init({
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
   }
 });
+// The Now playing card over the screen saver: written into it again when it is switched on or off.
+nowPlaying.init({ ha: haEntity, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 screensavers.init({
   luna: luna,
+  nowPlaying: nowPlaying,
   hour12: clockFormat.hour12,
   qtLocale: clockFormat.qtLocale,
   webosVersion: telemetry.detectWebosVersion(),
@@ -2095,6 +2101,9 @@ function startGlasshouseHome() {
     ensureHaBarApp: function () { tvApp('install', function () {}, 'habar-app'); },
     ensureWakeFocusApp: function () { tvApp('install', function () {}, 'wakefocus-app'); },
     cardShowing: function () { return askQuestion.busy() || haCamera.busy(); },
+    // Home Assistant's Channel select shows what Live TV is on.
+    channelWanted: function () { return mqttBridge.wantsTvChannel(); },
+    channelChanged: function () { mqttBridge.onTvChannelChanged(); },
     mqttOn: function () { return !!(CONFIG.mqtt && CONFIG.mqtt.enabled && CONFIG.mqtt.host); },
     // What the dashboard's Remote section shows: the level, the step it stands
     // in for, and whether it can be read at all. null with no remote paired.
@@ -2207,6 +2216,7 @@ if (!CLI_MODE) {
     }
   };
   // Its own start, as the MQTT bridge starts every group only with a broker.
+  require('./lib/addon-events').watch({ liveState: liveState, config: CONFIG, addons: addons });
   liveState.startGroup('power');
   liveState.state.onChange(function (ev) {
     if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) setTimeout(refreshHomeTitles, 20000);
@@ -2221,7 +2231,7 @@ if (!CLI_MODE) {
   ntpClient.init({ config: CONFIG, luna: luna });
   ntpClient.start();
 
-  history.init({ config: CONFIG, luna: luna, liveState: liveState, appTitle: telemetry.appTitle });
+  history.init({ config: CONFIG, luna: luna, liveState: liveState, appTitle: telemetry.appTitle, inputTitle: telemetry.inputTitle });
   history.start();
   perfHistory.init({ liveState: liveState, appTitle: telemetry.appTitle, presentCpus: telemetry.presentCpus, socTemp: telemetry.socTemp, socMhz: telemetry.socMhz });
   perfHistory.start();

@@ -169,12 +169,7 @@ WebOSWindow {
                         width: Math.round(58 * win.unit)
                         height: gauge.height
 
-                        SequentialAnimation on opacity {
-                            loops: Animation.Infinite
-                            running: true
-                            NumberAnimation { to: 0.2; duration: 1000; easing.type: Easing.InOutQuad }
-                            NumberAnimation { to: 1.0; duration: 1000; easing.type: Easing.InOutQuad }
-                        }
+                        opacity: win.pulse
 
                         Column {
                             anchors.centerIn: parent
@@ -373,6 +368,12 @@ WebOSWindow {
         block.x = nx;
         block.y = ny;
     }
+
+    // The colon fades out and in over two seconds, in ten steps a second: a
+    // running animation has the TV draw the screen 60 times a second for it.
+    property int beat: 0
+    property real pulse: 0.6 + 0.4 * Math.cos(win.beat * Math.PI / 10)
+    Timer { interval: 100; running: true; repeat: true; onTriggered: win.beat = (win.beat + 1) % 20 }
 
     Timer { interval: 1000; running: true; repeat: true; onTriggered: win.refresh() }
     Timer { interval: 60000; running: true; repeat: true; onTriggered: win.move() }

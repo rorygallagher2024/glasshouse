@@ -1117,8 +1117,6 @@
       <div class="prot-main">
         <div class="prot-title" data-t="adv.onTimer">On Timer</div>
         <div class="prot-desc" data-t="adv.onTimer.desc">Switches the TV on at this time, once or on the days picked.</div>
-        <div class="prot-desc" id="ontimer-autooff" hidden data-t="adv.onTimer.autoOff">Switched on this way, the TV goes
-          back off after two hours unless a button is pressed. That can be turned off in the TV's own Timers menu.</div>
       </div>
       <div class="prot-status timer-ctl">
         <input type="time" class="pill-sel" id="time_ontimer" aria-label="On Timer time" data-t-aria-label="adv.onTimer.time"
@@ -1276,6 +1274,12 @@
     </div>
   </div>
 
+  <div class="pv-sec adv-sec" id="adv-accessibility" hidden data-t="adv.accessibility">Accessibility</div>
+  <div class="prot-table" id="adv-lgs-accessibility" data-reload="loadAdvSettings"></div>
+
+  <div class="pv-sec adv-sec" id="adv-subtitles" hidden data-t="adv.subtitles">Subtitles</div>
+  <div class="prot-table" id="adv-lgs-subtitles" data-reload="loadAdvSettings"></div>
+
   <div class="pv-sec adv-sec" id="adv-hdmi" hidden data-t="adv.hdmi">HDMI inputs</div>
   <div class="hdmi-in" id="adv-lgs-hdmi" data-reload="loadAdvSettings"></div>
 
@@ -1399,6 +1403,18 @@
             <select class="pill-sel ss-sel" id="ss-poweroff" onchange="saveSsPowerOff()"
               aria-label="Minutes of screen saver before standby" data-t-aria-label="ss.powerOff.input"></select>
             <div class="pv-sub" id="ss-poweroff-desc"></div>
+          </div>
+
+          <!-- The Now playing card over any screen saver (lib/nowplaying) -->
+          <div class="ss-level-row ss-control-wide" id="ss-np-row" hidden>
+            <div class="ss-np-head">
+              <div class="ss-level-lbl" id="ss-np-lbl" data-t="ss.np.title">Now playing</div>
+              <button type="button" class="pill idle" id="ss-np-btn" onclick="ssNowPlayingToggle()" aria-labelledby="ss-np-lbl">&mdash;</button>
+              <select class="pill-sel ss-sel" id="ss-np-seconds" onchange="ssNowPlayingSave({ seconds: Number(this.value) })"
+                aria-label="How long the card shows" data-t-aria-label="ss.np.secondsLabel"></select>
+            </div>
+            <div class="pv-sub" id="ss-np-desc" data-t="ss.np.desc">When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on.</div>
+            <div class="ss-pool-box ss-np-box" id="ss-np-players"></div>
           </div>
 
           <!-- The picture frame (id "art", lib/art): what it shows now, and its settings in their own dialog -->
@@ -2987,6 +3003,11 @@
   <summary><span data-t="pv.uploads">Log uploads to LG</span> <span class="cur" id="pv-uploads-cur"></span></summary>
   <div class="pv-sub" data-t="pv.uploads.desc">Whether the TV may send its logs and fault reports to LG. LG&rsquo;s own menus have no switch for these; off keeps them on the TV.</div>
   <div class="prot-table" id="pv-uploads"></div>
+  </details>
+
+  <details class="pv-d" id="pv-hbbtv-d" hidden>
+  <summary><span data-t="pv.hbbtv">TV channels online</span></summary>
+  <div class="prot-table" id="pv-hbbtv" data-reload="loadPrivacy"></div>
   </details>
 
   <details class="pv-d">

@@ -2653,6 +2653,14 @@ function noteLiveChannel(cb) {
  * (webOS 4.4.3) has no utp.boot, and the adapter stops answering there as soon
  * as anything covers Live TV: following it is the only way to know.
  */
+// Whether someone besides Home follows Live TV's channel (Home Assistant), and who hears it changed or was left.
+var channelWantedFn = function () { return false; };
+/** @type {function(): void} */
+var channelChangedFn = function () {};
+// The id of the channel LG's Live TV shows now, or null with something else in front.
+function liveChannel() {
+  return foreground === LIVE_TV && lastChannel && lastChannel.followed ? lastChannel.id : null;
+}
 var CHANNEL_RETRIES = 10;
 var CHANNEL_RETRY_MS = 1000;
 var channelRetryMs = CHANNEL_RETRY_MS;
@@ -2677,8 +2685,10 @@ function followLiveChannel(on) {
     if (!r || r.returnValue === false) return refollowLiveChannel();
     if (typeof r.channelId !== 'string') return;
     channelRetries = 0;
+    var moved = !lastChannel || !lastChannel.followed || lastChannel.id !== r.channelId;
     lastChannel = { id: r.channelId, followed: true };
     lastChannelGen++;
+    if (moved) channelChangedFn();
     noteOpened('ch', r.channelId);
   };
   sub.start();
@@ -5062,10 +5072,11 @@ function foregroundChanged(id) {
     followLiveChannel(false);
     if (!lastChannel || !lastChannel.followed) lastChannel = null;
     lastChannelGen++;
+    channelChangedFn();
   }
   if (id === LIVE_TV && was !== LIVE_TV && lastChannel) lastChannel = { id: lastChannel.id };
-  // With Home off too where the guide has the TV's own channels, to open on the one being watched.
-  if (id === LIVE_TV && (settings.enabled || (iptvModule && iptvModule.tunerOn && iptvModule.tunerOn()))) followLiveChannel(true);
+  // With Home off too where the guide has the TV's own channels, to open on the one being watched, and for Home Assistant.
+  if (id === LIVE_TV && (settings.enabled || (iptvModule && iptvModule.tunerOn && iptvModule.tunerOn()) || channelWantedFn())) followLiveChannel(true);
   if (!settings.enabled) return;
   noteForeground(was, id);
   if (id === homeId) {
@@ -5862,6 +5873,8 @@ function init(opts) {
   liveState = opts.liveState || null;
   historyModule = opts.history || null;
   iptvModule = opts.iptv || null;
+  channelWantedFn = opts.channelWanted || function () { return false; };
+  channelChangedFn = opts.channelChanged || function () {};
   pageBrowserFn = typeof opts.pageBrowser === 'function' ? opts.pageBrowser : function () { return browsers.LG_BROWSER; };
   if (opts.stateDir) stateDir = opts.stateDir;
   if (opts.homeHubMain) homeHubMain = opts.homeHubMain;
@@ -6344,6 +6357,10 @@ module.exports = {
   barOpened: barOpened,
   reopenAfterCompositor: reopenAfterCompositor,
   playChannel: playChannel,
+  tvChannels: function (cb) { channelList(cb); },
+  liveChannel: liveChannel,
+  // For a Live TV already in front as someone begins to want its channel.
+  followChannel: function () { if (foreground === LIVE_TV && channelWantedFn()) followLiveChannel(true); },
   canOpenInternetTv: canOpenInternetTv,
   tvAwake: tvAwake,
   openInternetTv: openInternetTv,

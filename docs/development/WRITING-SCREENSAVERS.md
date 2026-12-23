@@ -169,8 +169,9 @@ a=$(cut -d' ' -f14,15 /proc/$pid/stat); sleep 20; b=$(cut -d' ' -f14,15 /proc/$p
 echo $a $b | awk '{printf "%.1f%% of one core\n", (($3+$4)-($1+$2))/20}'
 ```
 
-The reasons for each, with what was measured, are in the
-[design principles](SCREENSAVER-DESIGN.md).
+The reasons for each are in the [design principles](SCREENSAVER-DESIGN.md), and
+what Glasshouse's own take is in [Screen saver
+performance](screensaver-performance.md).
 
 ## What Glasshouse gives it
 

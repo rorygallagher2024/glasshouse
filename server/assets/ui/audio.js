@@ -440,6 +440,7 @@ function renderAudioSettings(settings, fromPoll) {
   const formatRows = rows.filter(r => r.column === 'audioFormat');
   const core = soundRows.filter(r => !r.group);
   const tuning = soundRows.filter(r => r.group === 'tuning');
+  const bands = rows.filter(r => r.section === 'equaliser');
   const avsync = soundRows.filter(r => r.group === 'avsync');
   const soundTestHtml = renderAudioSoundTestRow(settings.soundTestAvailable);
   const hasAny = soundRows.length || formatRows.length || !!soundTestHtml;
@@ -450,6 +451,13 @@ function renderAudioSettings(settings, fromPoll) {
   if (tuning.length || soundTestHtml) {
     sections.push('<div class="pv-g">' + esc(t('audio.group.tuning', 'Tuning & volume')) + '</div>' +
       '<div class="prot-table">' + tuning.map(renderAudioSettingRow).join('') + soundTestHtml + '</div>');
+  }
+  if (bands.length) {
+    // When it is greyed out, the reason is said once rather than on each band.
+    const off = bands.find(r => r.active === false);
+    sections.push('<div class="pv-g">' + esc(t('audio.group.equaliser', 'Equaliser')) + '</div>' +
+      (off ? '<div class="pv-sub">' + esc(lgsInactive(off)) + '</div>' : '') +
+      '<div class="prot-table">' + bands.map(r => renderAudioSettingRow(r).replace(' ' + esc(lgsInactive(r)), '')).join('') + '</div>');
   }
   if (avsync.length) {
     sections.push('<div class="pv-g">' + esc(t('audio.group.avsync', 'AV sync')) + '</div>' +

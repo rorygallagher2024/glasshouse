@@ -74,6 +74,24 @@ var mockStorage = {
   tr2.setAudioPref('');
   assert.strictEqual(tr2.preferredAudio(), '', 'the stream\'s own sound');
   console.log('  \u2713 sound and subtitle tracks are chosen from a list, and the languages chosen carry to the next stream');
+
+  // A channel's own choice goes before the language, also when it is the stream's own sound.
+  store = {};
+  var tr3 = homeIptv.createTracks(st), sounds = [['Svenska', 'swe'], ['English', 'eng']];
+  tr3.selectAudio(video(sounds, []), 1, 'pa:c1');
+  tr3.selectAudio(video(sounds, []), 0, 'pa:c2');
+  tr3.setAudioPref('eng');
+  var first = video(sounds, []), second = video(sounds, []);
+  tr3.applyPreferred(first, 'pa:c1');
+  tr3.applyPreferred(second, 'pa:c2');
+  assert.deepEqual([first.audioTracks[1].enabled, second.audioTracks[1].enabled], [true, false]);
+  tr3.keepChannel('pa:c1', 257, 'swe');
+  assert.deepEqual(homeIptv.createTracks(st).channelPick('pa:c1'), { id: 'pa:c1', p: 257, l: 'swe' });
+  assert.strictEqual(tr3.channelPick('pa:c3'), null);
+  for (var n = 0; n < 80; n++) tr3.keepChannel('pb:c' + n, 0, 'eng');
+  assert.strictEqual(tr3.channelPick('pa:c1'), null, 'the oldest go');
+  assert.ok(tr3.channelPick('pb:c79') && tr3.channelPick('pb:c25'));
+  console.log('  \u2713 the sound chosen on a channel is kept for that channel');
 })();
 
 var memo = homeIptv.createCushionMemo(mockStorage, { saveDelayMs: 5 });

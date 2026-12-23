@@ -153,6 +153,14 @@
     "text": "Prednje lampice",
     "from": "Front lights"
   },
+  "adv.accessibility": {
+    "text": "Pristupačnost",
+    "from": "Accessibility"
+  },
+  "adv.subtitles": {
+    "text": "Titlovi",
+    "from": "Subtitles"
+  },
   "adv.hdmi": {
     "text": "HDMI ulazi",
     "from": "HDMI inputs"
@@ -284,10 +292,6 @@
   "adv.onTimer": {
     "text": "Tajmer za uključivanje",
     "from": "On Timer"
-  },
-  "adv.onTimer.autoOff": {
-    "text": "Kada se uključi na ovaj način, TV se ponovo isključuje nakon dva sata ukoliko se ne pritisne nijedan taster. To se može isključiti u meniju „Tajmeri“ (Timers) na samom TV-u.",
-    "from": "Switched on this way, the TV goes back off after two hours unless a button is pressed. That can be turned off in the TV's own Timers menu."
   },
   "adv.onTimer.desc": {
     "text": "Uključuje TV u ovo vreme, jednokratno ili izabranim danima.",
@@ -2121,6 +2125,10 @@
   "audio.group.avsync": {
     "text": "AV sinhronizacija",
     "from": "AV sync"
+  },
+  "audio.group.equaliser": {
+    "text": "Ekvilajzer",
+    "from": "Equaliser"
   },
   "audio.group.hdmiFormat": {
     "text": "HDMI audio formati",
@@ -7533,6 +7541,26 @@
     "text": "{n} kanala zahteva plejer koji šalje sopstvena zaglavlja ili je zaštićeno (DRM) i ne može se dodati.",
     "from": "{n} channels need a player that sends its own headers, or are protected (DRM), and can’t be added."
   },
+  "home.tv.readEvery": {
+    "text": "Ponovo čitaj plejlistu",
+    "from": "Read the playlist again"
+  },
+  "home.tv.everyNight": {
+    "text": "Svake noći",
+    "from": "Every night"
+  },
+  "home.tv.everyHour": {
+    "text": "Svakog sata",
+    "from": "Every hour"
+  },
+  "home.tv.everyHours": {
+    "text": "Na svakih {n} h",
+    "from": "Every {n} hours"
+  },
+  "home.tv.readEveryNote": {
+    "text": "Češće pomaže ako linkovi kanala prestanu da rade posle nekoliko sati. Čeka dok se kanal prikazuje.",
+    "from": "More often helps where the channels’ links stop working after a few hours. It waits while a channel is playing."
+  },
   "home.tv.url": {
     "text": "Veza do plejliste",
     "from": "Playlist link"
@@ -8863,6 +8891,10 @@
   "lgs.hdmi.intro.onScreen": {
     "text": "Kao i u LG-jevom meniju, može se menjati samo ulaz koji je trenutno na ekranu.",
     "from": "As in LG’s own menu, only the input on screen can be changed."
+  },
+  "lgs.equaliserInactive": {
+    "text": "Koristi se samo u standardnom režimu zvuka, na zvučnicima televizora.",
+    "from": "Used only in the Standard sound mode, on the TV’s own speakers."
   },
   "lgs.inactive": {
     "text": "Nije dostupno sa trenutnim ulazom ili izlazom zvuka TV-a.",
@@ -10644,6 +10676,10 @@
     "text": "Nije moguće povezivanje sa TV-om. Proverite da li je vaš telefon na istoj mreži.",
     "from": "Could not reach the TV. Check your phone is on the same network."
   },
+  "pic.ai": {
+    "text": "AI",
+    "from": "AI"
+  },
   "pic.aspect": {
     "text": "Odnos stranica",
     "from": "Aspect ratio"
@@ -11887,6 +11923,10 @@
   "pv.uploads": {
     "text": "Slanje evidencija LG-ju",
     "from": "Log uploads to LG"
+  },
+  "pv.hbbtv": {
+    "text": "TV kanali na internetu",
+    "from": "TV channels online"
   },
   "pv.uploads.desc": {
     "text": "Da li TV sme da šalje svoje evidencije i izveštaje o greškama LG-ju. LG-jevi meniji nemaju prekidač za ovo; isključeno ih zadržava na TV-u.",
@@ -15835,6 +15875,202 @@
     "text": "Mali",
     "from": "Small"
   },
+  "srv.lgs.audioGuidance": {
+    "text": "Glasovno navođenje",
+    "from": "Audio guidance"
+  },
+  "srv.lgs.audioGuidance.desc": {
+    "text": "Televizor izgovara nazive LG menija i podešavanja dok se krećete kroz njih.",
+    "from": "The TV speaks the names of LG’s menus and settings as you move through them."
+  },
+  "srv.lgs.audioGuidance.verySlow": {
+    "text": "Veoma sporo",
+    "from": "Very slow"
+  },
+  "srv.lgs.audioGuidance.veryFast": {
+    "text": "Veoma brzo",
+    "from": "Very fast"
+  },
+  "srv.lgs.audioGuidanceSpeed": {
+    "text": "Brzina glasovnog navođenja",
+    "from": "Audio guidance speed"
+  },
+  "srv.lgs.audioGuidanceSpeed.desc": {
+    "text": "Koliko brzo glas govori.",
+    "from": "How fast the voice speaks."
+  },
+  "srv.lgs.audioGuidancePitch": {
+    "text": "Visina glasovnog navođenja",
+    "from": "Audio guidance pitch"
+  },
+  "srv.lgs.audioGuidancePitch.desc": {
+    "text": "Koliko visoko ili duboko glas zvuči.",
+    "from": "How high or deep the voice sounds."
+  },
+  "srv.lgs.audioGuidanceVolume": {
+    "text": "Jačina glasovnog navođenja",
+    "from": "Audio guidance volume"
+  },
+  "srv.lgs.audioGuidanceVolume.desc": {
+    "text": "Koliko je glas glasan.",
+    "from": "How loud the voice is."
+  },
+  "srv.lgs.audioGuidance.veryLow": {
+    "text": "Veoma nisko",
+    "from": "Very low"
+  },
+  "srv.lgs.audioGuidance.veryHigh": {
+    "text": "Veoma visoko",
+    "from": "Very high"
+  },
+  "srv.lgs.audioDescription": {
+    "text": "Audio-opis",
+    "from": "Audio description"
+  },
+  "srv.lgs.audioDescription.desc": {
+    "text": "Glas opisuje šta se dešava na ekranu, u TV emisijama koje se emituju s njim.",
+    "from": "A voice describes what is happening on screen, on TV programmes that are broadcast with one."
+  },
+  "srv.lgs.audioDescriptionVolume": {
+    "text": "Jačina audio-opisa",
+    "from": "Audio description volume"
+  },
+  "srv.lgs.audioDescriptionVolume.desc": {
+    "text": "Koliko je opis glasan u odnosu na zvuk same emisije.",
+    "from": "How loud the description is beside the programme’s own sound."
+  },
+  "srv.lgs.highContrast": {
+    "text": "Visoki kontrast",
+    "from": "High contrast"
+  },
+  "srv.lgs.highContrast.desc": {
+    "text": "Tekst u LG menijima se više ističe.",
+    "from": "Makes the text in LG’s own menus stand out more."
+  },
+  "srv.lgs.screenZoom": {
+    "text": "Uvećanje ekrana",
+    "from": "Screen zoom"
+  },
+  "srv.lgs.screenZoom.desc": {
+    "text": "Uvećava sve na ekranu televizora. Zadržite dugme Home na daljinskom da biste pomerali prikaz, promenili veličinu ili prekinuli.",
+    "from": "Enlarges everything on the TV’s screen. Hold the Home button on the remote to move around, change the size or stop."
+  },
+  "srv.lgs.subtitles": {
+    "text": "Titlovi",
+    "from": "Subtitles"
+  },
+  "srv.lgs.subtitles.desc": {
+    "text": "Prikazuje titlove na TV kanalima koji ih imaju.",
+    "from": "Shows subtitles, or closed captions, on TV channels that have them."
+  },
+  "srv.lgs.hardOfHearing": {
+    "text": "Za osobe oštećenog sluha",
+    "from": "Hard of hearing"
+  },
+  "srv.lgs.hardOfHearing.desc": {
+    "text": "Koristi titlove koji opisuju i zvukove, ako ih kanal ima.",
+    "from": "Uses the subtitles that also describe sounds, where a channel has them."
+  },
+  "srv.lgs.subtitleLanguageFirst": {
+    "text": "Jezik titlova",
+    "from": "Subtitle language"
+  },
+  "srv.lgs.subtitleLanguageFirst.desc": {
+    "text": "Jezik koji se prikazuje kada ih kanal ima više.",
+    "from": "The language to show where a channel has more than one."
+  },
+  "srv.lgs.subtitleLanguageSecond": {
+    "text": "Drugi jezik titlova",
+    "from": "Second subtitle language"
+  },
+  "srv.lgs.subtitleLanguageSecond.desc": {
+    "text": "Koristi se kada kanal nema prvi.",
+    "from": "Used where a channel does not have the first."
+  },
+  "srv.lgs.hbbTv": {
+    "text": "Onlajn usluge emitera",
+    "from": "Broadcasters’ online services"
+  },
+  "srv.lgs.hbbTv.desc": {
+    "text": "Omogućava TV kanalu da učitava svoje stranice sa interneta, kao što su odloženo gledanje ili crveno dugme. LG to zove HbbTV.",
+    "from": "Lets a TV channel load its own pages from the internet, such as its catch-up service or red button. LG calls this HbbTV."
+  },
+  "srv.lgs.hbbTvDnt": {
+    "text": "Zamoli emitere da ne prate",
+    "from": "Ask broadcasters not to track"
+  },
+  "srv.lgs.hbbTvDnt.desc": {
+    "text": "Govori tim stranicama da ne prate šta gledate. Na svakom emiteru je da to poštuje.",
+    "from": "Tells those pages not to follow what you watch. It is up to each broadcaster to respect it."
+  },
+  "srv.lgs.hbbTvDeviceId": {
+    "text": "Daj emiterima ID ovog televizora",
+    "from": "Give broadcasters an ID for this TV"
+  },
+  "srv.lgs.hbbTvDeviceId.desc": {
+    "text": "Omogućava tim stranicama da prepoznaju ovaj televizor kada im se vrati.",
+    "from": "Lets those pages recognise this TV when it comes back to them."
+  },
+  "srv.lgs.aiPicture": {
+    "text": "AI slika",
+    "from": "AI Picture"
+  },
+  "srv.lgs.aiPicture.desc": {
+    "text": "Izoštrava sliku i dodaje dubinu prema sadržaju. Ne utiče na video zaštićen od kopiranja.",
+    "from": "Sharpens the picture and adds depth to suit what is playing. It has no effect on copy-protected video."
+  },
+  "srv.lgs.aiBrightness": {
+    "text": "AI osvetljenost",
+    "from": "AI Brightness"
+  },
+  "srv.lgs.aiBrightness.desc": {
+    "text": "Posvetljava tamna mesta prema svetlu u sobi i sadržaju.",
+    "from": "Lifts dark areas to suit the light in the room and what is playing."
+  },
+  "srv.lgs.aiGenre": {
+    "text": "AI izbor žanra",
+    "from": "AI Genre Selection"
+  },
+  "srv.lgs.aiGenre.desc": {
+    "text": "Prilagođava sliku filmovima, sportu i drugim vrstama programa. Ne utiče na video zaštićen od kopiranja.",
+    "from": "Changes the picture to suit films, sport and other kinds of programme. It has no effect on copy-protected video."
+  },
+  "srv.lgs.noSignalOff": {
+    "text": "Isključi bez signala",
+    "from": "Switch off with no signal"
+  },
+  "srv.lgs.noSignalOff.desc": {
+    "text": "Isključuje televizor posle 15 minuta bez slike sa trenutnog kanala ili ulaza.",
+    "from": "Switches the TV off after 15 minutes with no picture from the channel or input it is on."
+  },
+  "srv.lgs.onTimerOff": {
+    "text": "Isključi ponovo posle tajmera uključivanja",
+    "from": "Switch off again after the On Timer"
+  },
+  "srv.lgs.onTimerOff.desc": {
+    "text": "Ako je televizor uključio tajmer i niko ne koristi daljinski, isključuje ga posle 2 sata, ili 4 na novijim.",
+    "from": "Where the On Timer switched the TV on and nobody uses the remote, switches it off after 2 hours, or 4 on newer TVs."
+  },
+  "srv.lgs.eq.100": {
+    "text": "Duboki bas",
+    "from": "Deep bass"
+  },
+  "srv.lgs.eq.300": {
+    "text": "Bas",
+    "from": "Bass"
+  },
+  "srv.lgs.eq.1k": {
+    "text": "Glasovi",
+    "from": "Voices"
+  },
+  "srv.lgs.eq.3k": {
+    "text": "Koliko je govor jasan",
+    "from": "How clear speech sounds"
+  },
+  "srv.lgs.eq.10k": {
+    "text": "Visoki tonovi",
+    "from": "Treble"
+  },
   "srv.lgs.pointerSpeed": {
     "text": "Brzina pokazivača",
     "from": "Pointer speed"
@@ -17515,6 +17751,30 @@
   "ss.art.fitFill": {
     "text": "Ispuni ekran",
     "from": "Fill the screen"
+  },
+  "ss.np.title": {
+    "text": "Sada svira",
+    "from": "Now playing"
+  },
+  "ss.np.desc": {
+    "text": "Kada na nekom od ovih Home Assistant plejera počne nova pesma, kartica je prikaže nekoliko sekundi u donjem desnom uglu aktivnog čuvara ekrana.",
+    "from": "When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on."
+  },
+  "ss.np.secondsLabel": {
+    "text": "Koliko dugo se kartica prikazuje",
+    "from": "How long the card shows"
+  },
+  "ss.np.seconds": {
+    "text": "{n} sekundi",
+    "from": "{n} seconds"
+  },
+  "ss.np.none": {
+    "text": "Home Assistant nema medijske plejere.",
+    "from": "Home Assistant has no media players."
+  },
+  "ss.np.pickOne": {
+    "text": "Izaberite bar jedan plejer da bi se kartica prikazivala.",
+    "from": "Pick at least one player for the card to show."
   },
   "ss.art.fitTitle": {
     "text": "Uklapanje",
@@ -21400,6 +21660,7 @@
     "from": "Now playing (clock and radio)",
     "text": "Sada svira (sat i radio)"
   },
+ "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Radi u pozadini i vidi koja aplikacija ili ulaz je izabran"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Prima poruke iz Home Assistant-a"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Unesite i token kada menjate adresu za Home Assistant."},
  "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Otvorite kontrolnu tablu na telefonu ili računaru da biste ovo uradili."},
