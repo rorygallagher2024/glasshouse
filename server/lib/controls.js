@@ -1488,7 +1488,20 @@ function doControl(action, value, cb, verifyRouting) {
       });
 
     case 'blockTvUpdates':
-      return privacy.setTvUpdatesBlocked(value === true || value === 'on' || value === 'true', function (r) {
+      var blockUpdates = value === true || value === 'on' || value === 'true';
+      return privacy.setTvUpdatesBlocked(blockUpdates, function (r) {
+        if (!r || !r.ok) return cb(r);
+        // Allowed again, LG's updater has to run.
+        if (blockUpdates || !servicesModule || !servicesModule.isDisabled('lgupdater')) return cb(getUpdateSummary());
+        servicesModule.switchHidden('lgupdater', false, function (s) { cb(s && s.ok ? getUpdateSummary() : s); });
+      });
+
+    // Experimental: LG's updater itself held down, beside its hosts being blocked (#2506).
+    case 'stopTvUpdater':
+      if (!servicesModule || !servicesModule.available('lgupdater')) return cb({ ok: false, error: 'not on this TV' });
+      var stopUpdater = value === true || value === 'on' || value === 'true';
+      if (stopUpdater && !privacy.tvUpdatesBlocked()) return cb({ ok: false, error: 'only while TV updates are blocked' });
+      return servicesModule.switchHidden('lgupdater', stopUpdater, function (r) {
         cb((r && r.ok) ? getUpdateSummary() : r);
       });
 

@@ -87,9 +87,15 @@ It needs the TV's remote to be readable (most TVs) and power actions allowed (`a
 
 ## System updates
 
-![System updates: Block TV software updates, set to Blocked](../screenshots/advanced-updates.png)
+![System updates: Block TV software updates set to Blocked, Stop LG's updater and Update apps automatically, both off](../screenshots/advanced-updates.png)
 
 * **Block TV software updates:** Stops the TV installing LG's system updates, which can take away the access Glasshouse runs with. Apps and Glasshouse's own updates are unaffected.
+* **Stop LG's updater (experimental):** Off by default, and shown while updates are blocked. Some TVs still offer an update they already know about after starting from cold, before the block is in place ([#2506](https://github.com/rorygallagher2024/glasshouse/issues/2506)). This stops LG's updater itself, so nobody can accept one by accident. While it is on:
+    * LG's own Software Update page stays on checking, and may show the version as 00.00.00.
+    * The TV can't be updated from a USB stick.
+    * The message may still appear once as the TV starts, as LG's updater can start before Glasshouse does.
+
+    Switching it off, or allowing updates again, starts LG's updater again. Nothing in LG's software is changed.
 * **Update apps automatically:** Updates apps from LG's store by themselves, LG's `option.appUpdateMode` set to `auto` (`manual` as LG ships it). LG keeps this switch out of its settings menus. Shown only where the TV has the setting.
 
 ## Display
