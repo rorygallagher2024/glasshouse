@@ -16691,7 +16691,8 @@
     "text": "Glasshouse traka nije mogla biti postavljena na TV. Pokušajte ponovo za trenutak.",
     "from": "Glasshouse Bar could not be put on the TV. Try again in a moment."
   },
-  "srv.remoteKeys.homeGuide": {
+  "srv.remoteKeys.iptvOnly": {"text": "Vodič samo u Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
+ "srv.remoteKeys.homeGuide": {
     "text": "Glasshouse IPTV vodič",
     "from": "Glasshouse IPTV guide"
   },
@@ -21536,5 +21537,13 @@
   "srv.inputApps.reloaded": {
     "text": "Ovaj televizor sam ponovo učitava aplikacije ulaza, pa njihovo zatvaranje ne bi pomoglo",
     "from": "This TV loads its input apps again by itself, so closing them would not help"
-  }
+  },
+"srv.ha.cat.pictureSettings": {"text":"Подешавања слике","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Напредне контроле слике: осветљеност, боја, оштрина, покрет, равнотежа белог и управљање бојама. Подразумевано искључено.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Подешавања звука","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Напредне контроле звука: тип инсталације, приоритет звука, АВ синхронизација и опције дељења звука. Подразумевано искључено.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Подешавања улаза","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Формат звука сваког HDMI улаза и HDMI Deep Colour за улаз на екрану. Подразумевано искључено.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Остала подешавања","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"Брзина и величина показивача Magic Remote и отпремање евиденција за отклањање грешака и грешака телевизора. Подразумевано искључено.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

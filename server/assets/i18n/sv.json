@@ -3221,6 +3221,7 @@
  "srv.remoteKeys.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse Bar"},
  "srv.remoteKeys.piccap": {"from": "Ambient light", "text": "Omgivningsljus"},
  "srv.remoteKeys.homeBarInstall": {"from": "Glasshouse Bar could not be put on the TV. Try again in a moment.", "text": "Glasshouse Bar kunde inte läggas på TV:n. Försök igen om en stund."},
+ "srv.remoteKeys.iptvOnly": {"text": "Guide endast i Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Glasshouse IPTV-guide", "from": "Glasshouse IPTV guide"},
  "srv.remoteKeys.inputBar": {"from": "Input bar", "text": "Ingångsfält"},
  "srv.remoteKeys.inputBarInstall": {"from": "The input bar could not be put on the TV. Try again in a moment.", "text": "Ingångsfältet kunde inte läggas på TV:n. Försök igen om en stund."},
@@ -5435,5 +5436,13 @@
   "apps.inputApps.desc": {"text": "Live-TV och varje HDMI-ingång förblir inlästa när de har öppnats. Det här stänger var och en efter 5 minuter utanför skärmen, vilket frigör minne. Nästa byte till den tar ungefär en halv sekund längre. Live-TV stängs bara när TV-kanaler öppnas i Glasshouse.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "Har ännu inte rapporterats fungera på webOS {version}. Om en ingång inte öppnas stänger du av detta och startar om TV:n.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "Live-TV och HDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "Den här TV:n läser själv in sina ingångsappar igen, så att stänga dem skulle inte hjälpa", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "Den här TV:n läser själv in sina ingångsappar igen, så att stänga dem skulle inte hjälpa", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"Bildinställningar","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Avancerade bildkontroller: ljusstyrka, färg, skärpa, rörelse, vitbalans och färghantering. Av som standard.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Ljudinställningar","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Avancerade ljudkontroller: installationstyp, ljudprioritet, AV-synk och alternativ för ljuddelning. Av som standard.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Ingångsinställningar","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Ljudformat för varje HDMI-ingång och HDMI Deep Colour för ingången på skärmen. Av som standard.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Övriga inställningar","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"Magic Remote-pekarens hastighet och storlek samt TV:ns uppladdning av felsöknings- och fel-loggar. Av som standard.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

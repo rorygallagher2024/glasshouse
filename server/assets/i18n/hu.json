@@ -3328,6 +3328,7 @@
  "home.tvm.unstarAll": {"from": "Take all off", "text": "Összes levétele"},
  "home.tvm.was": {"text": "Eredeti név: {name}", "from": "Listed as {name}"},
  "home.tvm.wholeGroup": {"text": "Teljes csoport", "from": "Whole group"},
+ "srv.remoteKeys.iptvOnly": {"text": "Műsorújság csak a Glasshouse IPTV-ben", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Glasshouse IPTV műsorújság", "from": "Glasshouse IPTV guide"},
  "tv.tvm.backHint": {"text": "Vissza az előző listához.", "from": "Back one list."},
  "tv.tvm.followOn": {"text": "Folytatás a(z) {n}. számtól", "from": "Follows on, at {n}"},
@@ -5425,5 +5426,13 @@
   "apps.inputApps.desc": {"text": "Az élő TV és minden HDMI-bemenet betöltve marad, miután egyszer megnyitották. Ez a beállítás mindegyiket bezárja, ha 5 perce nincs a képernyőn, ezzel memóriát szabadít fel. A következő átváltás körülbelül fél másodperccel tovább tart. Az élő TV csak akkor záródik be, ha a TV-csatornák a Glasshouse-ban nyílnak meg.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "A működését webOS {version} rendszeren még senki sem jelezte. Ha egy bemenet nem nyílik meg, kapcsolja ki ezt, és indítsa újra a tévét.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "Élő TV és HDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "Ez a tévé magától újra betölti a bemeneti alkalmazásait, így a bezárásuk nem segítene", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "Ez a tévé magától újra betölti a bemeneti alkalmazásait, így a bezárásuk nem segítene", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"Képbeállítások","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Speciális képbeállítások: fényerő, szín, élesség, mozgás, fehéregyensúly és színkezelés. Alapértelmezés szerint ki.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Hangbeállítások","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Speciális hangbeállítások: telepítés típusa, hangprioritás, AV-szinkron és hangmegosztási lehetőségek. Alapértelmezés szerint ki.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Bemeneti beállítások","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Az egyes HDMI-bemenetek hangformátuma és a képernyőn lévő bemenet HDMI Deep Colour beállítása. Alapértelmezés szerint ki.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Egyéb beállítások","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"A Magic Remote mutató sebessége és mérete, valamint a TV hibakeresési és hibanapló-feltöltése. Alapértelmezés szerint ki.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

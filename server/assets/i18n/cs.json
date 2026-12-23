@@ -3897,6 +3897,7 @@
  "srv.remoteKeys.appSwitcher": {"text": "Přepínač aplikací", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse Bar"},
  "srv.remoteKeys.homeBarInstall": {"from": "Glasshouse Bar could not be put on the TV. Try again in a moment.", "text": "Glasshouse Bar se nepodařilo umístit do televize. Zkuste to za chvíli znovu."},
+ "srv.remoteKeys.iptvOnly": {"text": "Průvodce pouze v Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"from": "Glasshouse IPTV guide", "text": "Průvodce Glasshouse IPTV"},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment.", "text": "Průvodce Glasshouse IPTV se nepodařilo nainstalovat do televize. Zkuste to za chvíli znovu."},
  "srv.remoteKeys.inputBar": {"from": "Input bar", "text": "Lišta vstupů"},
@@ -5378,5 +5379,13 @@
   "apps.inputApps.desc": {"text": "Živé vysílání a každý vstup HDMI zůstávají po otevření načtené. Tato volba každý z nich zavře po 5 minutách mimo obrazovku, čímž uvolní paměť. Další přepnutí na něj trvá asi o půl sekundy déle. Živé vysílání se zavírá jen tehdy, když se televizní kanály otevírají v Glasshouse.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "Na webOS {version} zatím nikdo nepotvrdil, že to funguje. Pokud se některý vstup neotevře, vypněte tuto volbu a restartujte televizor.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "Živé vysílání a HDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "Tento televizor si vstupní aplikace sám znovu načítá, takže jejich zavírání by nepomohlo", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "Tento televizor si vstupní aplikace sám znovu načítá, takže jejich zavírání by nepomohlo", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"Nastavení obrazu","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Pokročilá nastavení obrazu: jas, barvy, ostrost, pohyb, vyvážení bílé a správa barev. Ve výchozím nastavení vypnuto.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Nastavení zvuku","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Pokročilá nastavení zvuku: typ instalace, priorita zvuku, synchronizace AV a sdílení zvuku. Ve výchozím nastavení vypnuto.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Nastavení vstupů","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Formát zvuku každého vstupu HDMI a HDMI Deep Colour pro vstup na obrazovce. Ve výchozím nastavení vypnuto.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Další nastavení","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"Rychlost a velikost ukazatele Magic Remote a nahrávání protokolů ladění a chyb z TV. Ve výchozím nastavení vypnuto.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }
