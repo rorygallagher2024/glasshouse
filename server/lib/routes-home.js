@@ -608,9 +608,10 @@ function handleIptvRoute(req, res, u, pathname) {
           res.end(JSON.stringify(list));
         });
       }
-      var shard = iptvModule.schedulePath(String(qs.pl || ''), String(qs.key || ''), String(qs.day || ''));
-      if (!shard) return send(res, 404, JSON.stringify({ ok: false, error: 'no schedule' }));
-      return pipeIptvFile(req, res, shard, 'application/json');
+      var day = iptvModule.schedule(String(qs.pl || ''), String(qs.key || ''), String(qs.day || ''));
+      if (!day) return send(res, 404, JSON.stringify({ ok: false, error: 'no schedule' }));
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(day, 'utf8'), 'Cache-Control': 'private, max-age=3600' });
+      return res.end(req.method === 'HEAD' ? '' : day);
     }
     if (pathname === '/api/iptv/stream') {
       // The play URL carries the login on Xtream: for the TV's own Home only.

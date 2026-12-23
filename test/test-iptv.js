@@ -807,8 +807,8 @@ step('a programme from an Xtream channel\'s archive plays from its start in the 
     var line = iptv.lineup().channels.filter(function (c) { return c.key === withArchive.key; })[0];
     assert.equal(line.archive, 3, 'the lineup says how many days the archive keeps');
     var day = new Date(Math.floor(Date.now() / 3600000) * 3600000 - 26 * 3600000), p0 = function (n) { return (n < 10 ? '0' : '') + n; };
-    var shard = iptv.schedulePath(xc, withArchive.key, day.getUTCFullYear() + p0(day.getUTCMonth() + 1) + p0(day.getUTCDate()));
-    assert.ok(shard && /Yesterday's Match/.test(fs.readFileSync(shard, 'utf8')), 'its guide keeps the programmes the archive has');
+    var shard = iptv.schedule(xc, withArchive.key, day.getUTCFullYear() + p0(day.getUTCMonth() + 1) + p0(day.getUTCDate()));
+    assert.ok(shard && /Yesterday's Match/.test(shard), 'its guide keeps the programmes the archive has');
     // 10:30 to 11:15 UTC two hours ago: 11:30 on the panel's clock.
     var start = Math.floor(Date.now() / 3600000) * 3600000 - 2 * 3600000 + 30 * 60000;
     var d = new Date(start + 3600000), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
