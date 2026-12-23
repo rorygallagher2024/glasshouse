@@ -68,6 +68,8 @@ var GRACE_MS = 5000;
 // The page asks for its card every second. This long without a word, another
 // app has taken its place on the screen.
 var SILENT_MS = 5000;
+// The same for a page that has not asked yet, which a cold start keeps waiting.
+var OPEN_MS = 30000;
 
 var lunaFn = null;
 var tvAppFn = null;
@@ -183,22 +185,25 @@ function launch(c, cb) {
 function holdOn(c) {
   c.silent = false;
   saver.hold(c.until - Date.now());
-  if (c.timeout * 1000 > overlayStay.LG_MS) overlayStay.hold();
+  if (c.timeout * 1000 >= overlayStay.LG_MS) overlayStay.hold();
 }
 function letGo() {
   saver.release();
   overlayStay.release();
 }
 
-// The page asked for its card, so it is on the screen, again if it was silent.
-function heard(c) {
+function waitForWord(c, ms) {
   clearTimeout(silence);
   silence = setTimeout(function () {
     if (pending !== c) return;
     c.silent = true;
     letGo();
-  }, SILENT_MS);
+  }, ms);
   if (silence.unref) silence.unref();
+}
+// The page asked for its card, so it is on the screen, again if it was silent.
+function heard(c) {
+  waitForWord(c, SILENT_MS);
   if (c.silent) holdOn(c);
 }
 
@@ -237,7 +242,10 @@ function show(raw, cb, quiet) {
 
   function go() {
     launch(c, function (ok, r) {
-      if (ok) return cb({ ok: true });
+      if (ok) {
+        if (pending === c && !silence) waitForWord(c, OPEN_MS);
+        return cb({ ok: true });
+      }
       console.log('hacamera: launch refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer'));
       if (pending === c) finish('failed');
       cb({ ok: false, error: 'the TV would not open the camera card' });

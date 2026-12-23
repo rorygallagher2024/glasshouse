@@ -50,4 +50,41 @@ stay.release();
 assert.deepEqual(tv.sets, []);
 console.log('  \u2713 a TV without the setting is left alone');
 
-console.log('\nALL test-overlaystay.js assertions passed!');
+// A TV that takes its time: each call is answered by hand.
+var calls = [];
+function answerNext() {
+  var call = calls.shift();
+  luna(call.uri, call.params, call.cb);
+}
+function slow(uri, params, cb) { calls.push({ uri: uri, params: params, cb: cb }); }
+tv = { value: 120000, sets: [] };
+stay.init({ luna: slow });
+answerNext();
+stay.hold();
+answerNext();                       // read; the write that raises it is on its way
+stay.release();
+while (calls.length) answerNext();
+assert.strictEqual(tv.value, 120000, 'let go before it was raised');
+stay.hold();
+while (calls.length) answerNext();
+stay.release();
+answerNext();                       // read; the write that puts it back is on its way
+stay.hold();
+while (calls.length) answerNext();
+assert.ok(tv.value > 600000, 'held again before it was put back');
+console.log('  \u2713 a hold and a release that overlap end with the last one');
+
+// configd may not answer while the TV starts.
+var realSetTimeout = global.setTimeout, waits = [];
+global.setTimeout = function (fn, ms) { waits.push(ms); return realSetTimeout(fn, 0); };
+stay.release();
+while (calls.length) answerNext();
+tv.value = raised;
+stay.init({ luna: function (uri, params, cb) { if (waits.length < 2) return cb(null); luna(uri, params, cb); } });
+realSetTimeout(function () {
+  global.setTimeout = realSetTimeout;
+  assert.deepEqual(waits, [30000, 30000]);
+  assert.strictEqual(tv.value, 120000);
+  console.log('  \u2713 no answer: asked again later');
+  console.log('\nALL test-overlaystay.js assertions passed!');
+}, 200);

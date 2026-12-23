@@ -344,6 +344,16 @@ assert.strictEqual(haCamera.busy(), true);
 haCamera.close();
 assert.strictEqual(holds[1].stopped, true);
 assert.strictEqual(limit, 120000);
+
+// A page that never opens, as with Back pressed at once, asks for nothing.
+haCamera.watch('camera.street', 'Street', true, function () {});
+assert.ok(limit > 600000);
+var opening = timers.filter(function (t) { return t.ms === 30000; });
+assert.strictEqual(opening.length, 1);
+opening[0].fn();
+assert.strictEqual(holds[2].stopped, true, 'the screen saver may start');
+assert.strictEqual(limit, 120000);
+haCamera.close();
 haCamera.init({ busSubscribe: null });
 console.log('  \u2713 a camera another app covers lets go of the screen saver and the TV\'s limit');
 
