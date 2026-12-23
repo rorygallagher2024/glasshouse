@@ -46,7 +46,7 @@
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Son kanalda aç"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Glasshouse IPTV uygulaması rehber yerine uygulamada en son izlediğiniz kanalı başlatır."},
  "home.tv.followAppearance": {"text": "Görünüm sekmesine uy", "from": "Follow Appearance"},
- "home.tv.guideOverlayDesc": {"text": "“Görünüm sekmesine uy”: Görünüm sekmesinde Saydamlık açıkken kanal oynamaya devam eder.", "from": "Follow Appearance does so while Transparency is on in the Appearance tab."},
+ "home.tv.guideOverlayDesc": {"text": "“Görünüm sekmesine uy”: Görünüm sekmesinde Saydamlık açıkken kanal oynamaya devam eder.", "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Rehberin arkasında kanalı oynatmaya devam et"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Orijinali geri yükle"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "En fazla 25 MB boyutunda JPEG, PNG veya WebP. Resim yalnızca bu başlatıcı için kaydedilir."},

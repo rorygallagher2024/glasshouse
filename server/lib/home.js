@@ -795,7 +795,7 @@ function defaults() {
     tvLogoColours: false,
     // The channel plays on behind the guide: true, false, or 'appearance',
     // while the Appearance tab's Transparency is on.
-    guideOverlay: 'appearance',
+    guideOverlay: /** @type {boolean|string} */ ('appearance'),
     // The Glasshouse IPTV app opens on the channel last watched, not the guide.
     iptvOpenLast: false,
     // Back in that app goes to the channel watched before, and from the guide to the channel.

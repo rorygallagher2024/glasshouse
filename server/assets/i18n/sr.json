@@ -3848,7 +3848,7 @@
   },
   "home.tv.guideOverlayDesc": {
     "text": "„Prati karticu Izgled“: kanal nastavlja da se prikazuje dok je Providnost uključena na kartici Izgled.",
-    "from": "Follow Appearance does so while Transparency is on in the Appearance tab."
+    "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."
   },
   "home.tv.guideOverlay": {
     "from": "Keep the channel playing behind the guide",

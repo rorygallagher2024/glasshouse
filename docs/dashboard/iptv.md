@@ -200,7 +200,7 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 Under **TV & Radio → Settings → Guide and playback**, choose **Guide layout**. **Compact** shows nine channels with the description beside the programme title. **Detailed** shows eight channels with more room for the title, description and live preview. Both show the current time and date beside the timeline, whichever launcher is active.
 
-![Guide layout set to Compact and Guide live preview set to Follow Glasshouse Home](../screenshots/iptv-guide-options.png)
+![Guide layout, Guide live preview, Playback banner, and Keep the channel playing behind the guide set to Follow Appearance](../screenshots/iptv-guide-options.png)
 
 **Guide live preview** can preview the highlighted channel silently (**On**) or wait until you select it (**Off**). **Follow Glasshouse Home** is available when Glasshouse Home is the active launcher. If you switch launchers, linked previews stay off until you switch back.
 

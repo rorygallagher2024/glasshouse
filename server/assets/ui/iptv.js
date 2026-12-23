@@ -742,7 +742,7 @@ function homeGuideOverlayHtml() {
   const choices = [['on', t('common.on', 'On')], ['off', t('common.off', 'Off')], ['appearance', t('home.tv.followAppearance', 'Follow Appearance')]];
   return `<div class="prot-row iptv-guide-choice">
     <div class="prot-main"><div class="prot-title"><label for="home-guide-overlay">${esc(t('home.tv.guideOverlay', 'Keep the channel playing behind the guide'))}</label></div>
-      <div class="prot-desc">${esc(t('home.tv.guideOverlayDesc', 'Follow Appearance does so while Transparency is on in the Appearance tab.'))}</div></div>
+      <div class="prot-desc">${esc(t('home.tv.guideOverlayDesc', 'Follow Appearance keeps it playing while Transparency is on in the Appearance tab.'))}</div></div>
     <div class="prot-status"><select id="home-guide-overlay" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetGuideOverlay(this.value)">
       ${choices.map(([value, name]) => `<option value="${value}" ${at === value ? 'selected' : ''}>${esc(name)}</option>`).join('')}
     </select></div>
