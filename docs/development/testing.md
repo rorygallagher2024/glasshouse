@@ -929,6 +929,11 @@ cleared page as an empty cue, rows kept without the erase flag, cues asked for
 after a seq, other PIDs left alone, and a PES without its length dropped
 once past the most one can be.
 
+`test-iptv-dvbsub.js` builds DVB subtitles as a broadcaster sends them and
+checks what the relay draws: both fields, the colours sent and the standard
+ones, the place on the screen, the PTS, a cleared screen as an empty cue, and a
+damaged set passed over.
+
 `test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
 
 `test-iptv-timeshift.js` runs the recording for pausing live TV: the real
