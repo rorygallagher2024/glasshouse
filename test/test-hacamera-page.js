@@ -36,7 +36,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   }
 
   function page(card, win, clock) {
-    var xhrs = [], els = {}, on = {}, ticks = [];
+    var xhrs = [], els = {}, on = {}, ticks = [], timers = {}, timerId = 0;
     var document = {
       body: element(),
       getElementById: function (id) { return els[id] || (els[id] = element()); },
@@ -52,9 +52,9 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
       window: win || { close: function () {}, PalmSystem: null },
       XMLHttpRequest: XMLHttpRequest,
       Date: clock ? { now: function () { return clock.now; } } : Date,
-      setTimeout: function () { return 1; },
+      setTimeout: function (fn, ms) { timers[++timerId] = { fn: fn, ms: ms }; return timerId; },
       setInterval: function (fn) { ticks.push(fn); return ticks.length; },
-      clearTimeout: function () {},
+      clearTimeout: function (id) { delete timers[id]; },
       clearInterval: function () {},
       JSON: JSON, Math: Math, String: String, Number: Number, parseInt: parseInt, isNaN: isNaN
     };
@@ -65,6 +65,12 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     els._xhrs = xhrs;
     els._on = on;
     els._body = document.body;
+    // Runs the timers of this many milliseconds, and says how many there were.
+    els._run = function (ms) {
+      var due = Object.keys(timers).filter(function (id) { return timers[id].ms === ms; });
+      due.forEach(function (id) { var fn = timers[id].fn; delete timers[id]; fn(); });
+      return due.length;
+    };
     els._tick = function () { ticks.slice().forEach(function (fn) { fn(); }); };
     return els;
   }
@@ -234,6 +240,55 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   legacyBothFull.vid.ontimeupdate();
   assert.strictEqual(legacyBothFull.cam.style.display, 'none', 'advancing HLS reveals native video');
   console.log('  ✓ legacy webOS falls back to native WebRTC for WebRTC-only cameras and full-screen HLS');
+
+  // webOS 6 has WebRTC with addTransceiver and no WebCodecs. Its first frame can
+  // come nine seconds before the rest, so the stills stay until several have.
+  function resolved(value) { return { then: function (ok) { ok(value); } }; }
+  var modernPc = null;
+  function ModernRtc() { modernPc = this; }
+  ModernRtc.prototype.addTransceiver = function () {};
+  ModernRtc.prototype.createOffer = function () { return resolved({ type: 'offer', sdp: 'v=0' }); };
+  ModernRtc.prototype.setLocalDescription = function () { return resolved(); };
+  function playing(size, types, frames, clock) {
+    var els = page(card({ size: size }), { close: function () {}, PalmSystem: null, RTCPeerConnection: ModernRtc }, clock);
+    els.cam.naturalWidth = 1600;
+    els.cam.onload();
+    answer(els, '/api/hacamera/stream-types', { ok: true, types: types });
+    answer(els, '/api/hacamera/webrtc-config', { ok: true, config: {} });
+    els.vid.webkitDecodedFrameCount = frames;
+    els.vid.srcObject = null;
+    els.vid.play = function () {};
+    modernPc.ontrack({ streams: [{}] });
+    els.vid.onplaying();
+    return els;
+  }
+  var c1 = playing('large', ['web_rtc', 'hls'], 1);
+  assert.ok(/^\/api\/hacamera\/stream\?/.test(c1.cam.src), 'the stills keep running');
+  assert.strictEqual(c1.wait.className, '', 'with no spinner over them');
+  assert.notStrictEqual(c1.cam.style.display, 'none', 'one frame does not replace the stills');
+  assert.strictEqual(c1.liveBadge.className, '');
+  c1.vid.webkitDecodedFrameCount = 5;
+  c1._run(200);
+  assert.strictEqual(c1.cam.style.display, 'none', 'a running video does');
+  assert.strictEqual(c1.vid.style.display, 'block');
+  assert.strictEqual(c1.liveBadge.className, 'on');
+  assert.strictEqual(c1._run(200), 0, 'and the check is over');
+
+  var c1Full = playing('full', ['web_rtc', 'hls'], 1);
+  assert.strictEqual(c1Full.wait.className, '', 'no spinner in full screen either');
+  assert.strictEqual(c1Full._run(8000), 0, 'full screen does not go on to HLS once WebRTC plays');
+  assert.strictEqual(asked(c1Full, '/api/hacamera/hls-start'), 0);
+
+  var stuckClock = { now: 1000000 };
+  var stuck = playing('large', ['web_rtc'], 0, stuckClock);
+  stuckClock.now += 14999;
+  stuck._run(200);
+  assert.notStrictEqual(stuck.cam.style.display, 'none');
+  stuckClock.now += 1;
+  stuck._run(200);
+  assert.strictEqual(stuck.cam.style.display, 'none', 'a TV that counts no frames shows the video after 15 s');
+  assert.strictEqual(playing('large', ['web_rtc'], undefined).cam.style.display, 'none', 'and one without the count at once');
+  console.log('  \u2713 on native WebRTC, the stills stay up until the video is running');
 
   // Google's Nest on webOS 5's legacy WebRTC (#2210): audio is offered beside
   // the data channel, and the answer's media ids are put back to the offer's.
