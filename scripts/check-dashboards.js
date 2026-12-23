@@ -5469,7 +5469,14 @@ async function visitTvAudio(browser, base, problems) {
   output.value = 'tv_speaker_wow_cast';
   output.badge = 'WOW Orchestra';
   output.choices = [{ value: output.value, label: 'TV Speaker + WOWCAST' }, { value: 'tv_speaker', label: 'TV Speaker' }];
-  const posts = [];
+  const posts = [], outputWrites = [];
+  await page.route('**/api/control', route => {
+    const body = route.request().postDataJSON();
+    if (body.action !== 'lgSetting' || body.value.id !== 'soundOutput') return route.fallback();
+    outputWrites.push(body.value.value);
+    output.value = body.value.value;
+    return route.fulfill({ json: { ok: true } });
+  });
   state.live.hdmi = { channels: 6, channelAllocation: 11, sampleRate: null };
   let failed = false;
   await page.route('**/api/audio*', async route => {
@@ -5501,6 +5508,22 @@ async function visitTvAudio(browser, base, problems) {
     if (await forwarding().count() || await page.locator('#rows .row').filter({ hasText: 'DTS forwarding' }).count())
       problems.push('TV audio: a TV with no forwarding helper shows the override');
     delete output.badge;
+    output.value = 'tv_speaker';
+    output.choices = [{ value: 'tv_speaker', label: 'TV Speaker' }, { value: 'external_arc', label: 'HDMI ARC' }];
+    await open();
+    await page.keyboard.press('Enter');
+    const outputRow = label => page.locator('#rows .row').filter({ has: page.locator('.lbl').getByText(label, { exact: true }) });
+    const arc = outputRow('HDMI ARC');
+    const speaker = outputRow('TV Speaker');
+    if (await arc.count() !== 1 || await speaker.count() !== 1 || !await speaker.getByText('Selected', { exact: true }).count() ||
+        await page.getByText('LG WOWCAST', { exact: true }).count() || outputWrites.length) {
+      problems.push('TV audio: an unpaired TV should open the Sound output list without switching outputs');
+    } else {
+      await arc.click();
+      await page.keyboard.press('Enter');
+      await arc.getByText('Selected', { exact: true }).waitFor({ timeout: 3000 });
+      if (outputWrites.join() !== 'external_arc') problems.push('TV audio: selecting HDMI ARC in the list did not switch to it');
+    }
     const wowcastReason = 'Wi-Fi is connected to 5Ghz DFS';
     output.value = 'tv_speaker_external_arc';
     output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' },

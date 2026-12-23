@@ -2783,7 +2783,7 @@ function soundOutputRows(d) {
       value: disabled ? t('audio.unavailable', 'Unavailable') : current ? t('tv.audio.outputSelected', 'Selected') : '',
       cls: disabled ? 'off' : current ? 'on' : '', plain: true, disabledChoice: disabled,
       sub: choice.reason, hint: choice.reason || g.desc,
-      act: !disabled && !current && d.writable !== false ? 'lgValue' : null, key: g.id, next: choice.value };
+      act: !disabled && !current && g.active !== false && d.writable !== false ? 'lgValue' : null, key: g.id, next: choice.value };
   }));
 }
 
@@ -2798,7 +2798,7 @@ function audioRows(d) {
     if (g.section !== 'sound') return;
     var row = lgRow(g);
     row.valueBadge = g.badge;
-    if (g.id === 'soundOutput' && g.choices.some(function (c) { return c.value === 'wow_cast'; })) {
+    if (g.id === 'soundOutput') {
       row.act = 'open';
       row.key = 'soundOutput';
       row.cls = 'act opens';
