@@ -645,8 +645,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // A press sent again (lib/barpress.js) comes at most 1 s after the last try.
   var SHOWN_PRESS_MS = 1000;
   var openedByShowing = 0;
+  var shownOpenTimer = 0;
   function openIfShown() {
-    setTimeout(function () {
+    shownOpenTimer = setTimeout(function () {
+      shownOpenTimer = 0;
       if (!idleUntilOpened || closing || hidden()) return;
       idleUntilOpened = false;
       openedByShowing = visibleSince = Date.now();
@@ -654,6 +656,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }, SHOWN_OPEN_MS);
   }
   function visibilityChanged() {
+    clearTimeout(shownOpenTimer);
+    shownOpenTimer = 0;
     visibleSince = hidden() ? 0 : (visibleSince || Date.now());
     if (!hidden() && tellPress) { var press = tellPress; tellPress = 0; tell(press); }
     if (!hidden() && idleUntilOpened) openIfShown();

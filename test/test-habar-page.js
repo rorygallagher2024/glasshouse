@@ -202,6 +202,26 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.ok(!both.answer('/api/ha/bar/state', state('aaa')), 'and is not opened a second time');
   console.log('  \u2713 a bar shown with no relaunch opens, and a press sent again does not close it');
 
+  // A brief showing must not open the bar before the next relaunch arrives.
+  var shownAgain = page('?t=90&preload=1');
+  shownAgain.answer('/api/ha/bar/state', state('aaa'));
+  shownAgain.advance(1000);
+  shownAgain.document.hidden = false;
+  shownAgain.fire('visibilitychange');
+  shownAgain.fire('webkitvisibilitychange');
+  shownAgain.advance(100);
+  shownAgain.document.hidden = true;
+  shownAgain.fire('visibilitychange');
+  shownAgain.fire('webkitvisibilitychange');
+  shownAgain.advance(250);
+  shownAgain.document.hidden = false;
+  shownAgain.fire('visibilitychange');
+  shownAgain.fire('webkitvisibilitychange');
+  shownAgain.advance(350);
+  shownAgain.fire('webOSRelaunch', { detail: {} });
+  shownAgain.advance(100);
+  assert.strictEqual(shownAgain.document.body.className, 'on', 'the relaunch after a brief hiding leaves the bar open');
+
   var live = page('?t=6', { glasshouse: 'habar' });
   live.answer('/api/ha/bar/state', state('aaa'));
   var row = live.document.getElementById('row');
