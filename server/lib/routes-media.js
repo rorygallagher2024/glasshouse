@@ -132,7 +132,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
 
   // Add-on API level 1: the output and formats, without names or addresses.
   if (pathname === '/api/audio/now' && req.method === 'GET' && audioModule) {
-    return audioModule.status(function (r) { send(res, 200, JSON.stringify(audioModule.summary(r))); });
+    return audioModule.now(function (r) { send(res, 200, JSON.stringify(r)); });
   }
   if (pathname === '/api/audio' && audioModule) {
     if (req.method === 'GET' || req.method === 'HEAD') {

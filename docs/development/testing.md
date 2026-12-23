@@ -150,6 +150,11 @@ only from an InfoFrame allocation that agrees with the live count; the TV audio
 delay is read from the `Delay` line under the B8's `Speaker` or `Headphone`
 heading in `/proc/lg/amst0/status`, for those two outputs alone.
 
+For every successful Audio tab reading, the same suite checks that
+`GET /api/audio/now` returns the same public fields using only the two sound
+settings queries, ARC state and audio input. It checks that the add-on path
+skips the HDMI receiver map and starts no helper.
+
 Additional driver-fallback cases verify both Realtek (`Connect=HDMI0` with kHz `SamplingRate=48`) and
 `HDMI_PORT*` (Hz `SamplingRate=48000`) incoming HDMI audio. A named read of the sound output
 wins over a stale whole-category read, and a refused one leaves the category's

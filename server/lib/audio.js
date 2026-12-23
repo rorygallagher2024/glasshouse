@@ -627,17 +627,9 @@ function soundTestAvailable() {
 function build(replies, decoder) {
   var cfg = replies.config && replies.config.returnValue !== false && replies.config.configs || {};
   var info = replies.identity && replies.identity.returnValue !== false && replies.identity || {};
-  var sr = replies.settings && replies.settings.returnValue !== false && replies.settings || {};
-  var settings = {};
-  var categorySettings = sr.settings && typeof sr.settings === 'object' ? sr.settings : {};
-  Object.keys(categorySettings).forEach(function (key) { settings[key] = categorySettings[key]; });
-  var current = replies.outputSettings && replies.outputSettings.returnValue === true && replies.outputSettings.settings;
-  ['soundOutput', 'soundOutputDigital'].forEach(function (key) {
-    if (current && typeof current[key] === 'string') settings[key] = current[key];
-  });
   var arc = replies.arc && replies.arc.returnValue !== false ? replies.arc : null;
   var edid = replies.edid && replies.edid.returnValue !== false ? replies.edid : null;
-  var port = currentInputPort(sr);
+  var port = currentInputPort(replies.settings);
   var hawk2 = cfg['tv.model.hdmiSwitchType'] === 'HAWK2';
   var edids = records(edid && edid.edidInfo);
   var chosen = edids.filter(function (x) { return x.inputType === 'hdmi' && x.port === port; })[0];
@@ -664,7 +656,9 @@ function build(replies, decoder) {
   var receiverComplete = true;
   var details = records(arc && arc.advancedEarcCapability);
   if (arc && Array.isArray(arc.advancedEarcCapability) && details.length !== arc.advancedEarcCapability.length) receiverComplete = false;
-  var arcActive = arc ? /^(e?arc)$/i.test(String(arc.arcActivation || '')) : false;
+  var hdmiMeta = hawk2 ? hdmiChannelInfo(port, replies.receiverMap) : null;
+  var active = liveAudio(replies, hdmiMeta, true);
+  var arcActive = active.receiver.connected;
   if (arcActive && details.length) {
     receiverFormats = {};
     details.forEach(function (x) {
@@ -695,6 +689,44 @@ function build(replies, decoder) {
       playback: declarations ? declared.length > 0 : null,
       playbackChannels: declared.length ? declared[0].channels || null : null };
   });
+  var detected = detectedReceiver(replies.devices);
+  var arcPort = edid && Number(edid.arcHDMIPort) || (detected ? detected.port : null);
+  var devices = records(replies.devices && replies.devices.devices);
+  var detectedMatches = !!(detected && (detected.port === null || detected.port === arcPort));
+  var receiverName = detectedMatches ? detected.name : null;
+  devices.forEach(function (d) {
+    if (Number(d.port) !== arcPort) return;
+    records(d.subList).forEach(function (s) {
+      if (s.id === 'SIMPLINK' && s.cecpDevType === 5 && s.osdName) receiverName = s.osdName;
+    });
+  });
+  return {
+    ok: true, capturedAt: Date.now(),
+    identity: { model: info.modelName || cfg['tv.model.modelname'] || null,
+      firmware: info.firmwareVersion || null, webos: info.sdkVersion || null, kernel: os.release() },
+    tv: { edidType: edidType, input: port, dtsDecoder: decoder, formats: rows,
+      playbackDeclarations: declarations ? declarations.map(function (x) { return { name: String(x.name), channels: x.channels || null }; }) : null },
+    receiver: { name: receiverName, detected: detectedMatches ? true : null,
+      connected: arcActive, link: active.receiver.link, port: arcPort,
+      formatsKnown: receiverFormats !== null },
+    settings: active.settings, outputName: active.outputName, live: active.live,
+    soundTestAvailable: soundTestAvailable()
+  };
+}
+
+// The add-on and the full Audio tab use the same decoder and link evidence.
+// Only the dashboard needs the speakers, delay and bitrate history.
+function liveAudio(replies, hdmiMeta, full) {
+  var sr = replies.settings && replies.settings.returnValue !== false && replies.settings || {};
+  var settings = {};
+  var categorySettings = sr.settings && typeof sr.settings === 'object' ? sr.settings : {};
+  Object.keys(categorySettings).forEach(function (key) { settings[key] = categorySettings[key]; });
+  var current = replies.outputSettings && replies.outputSettings.returnValue === true && replies.outputSettings.settings;
+  ['soundOutput', 'soundOutputDigital'].forEach(function (key) {
+    if (current && typeof current[key] === 'string') settings[key] = current[key];
+  });
+  var arc = replies.arc && replies.arc.returnValue !== false ? replies.arc : null;
+  var arcActive = arc ? /^(e?arc)$/i.test(String(arc.arcActivation || '')) : false;
   var sound = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/sndout'));
   var hdmi = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/hdmi'))[''];
   var adecs = [0, 1].map(function (n) { return sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/adec.p' + n))['']; });
@@ -717,7 +749,7 @@ function build(replies, decoder) {
     (activeCodec.display === 'RAW' || activeCodec.display === 'PRIVATE-TS-LPCM');
   var pcm = nativePcm && audio.length === 1 && replies.input.audioSignalExist !== false
     ? appPcmInput() : null;
-  var aaudio = !nativePcm && !hdmiCodec ? aaudioDecoderInput(true) : null;
+  var aaudio = !nativePcm && !hdmiCodec ? aaudioDecoderInput(full) : null;
   // A stopped HDMI PCM decoder can remain visible after switching to an app or live TV.
   if (aaudio && activeCodec && aaudio.input.codec === 'PCM' && activeCodec.display !== 'PCM') aaudio = null;
   var activeImmersive = activeInput && activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null;
@@ -734,7 +766,6 @@ function build(replies, decoder) {
   // G3 returned true there while getARCState and its driver reported ARC.
   var earc = sound.EARC && sound.EARC.EArcOnOff === 'On';
   var link = earc ? 'eARC' : arcActive ? 'ARC' : arc ? 'inactive' : 'unknown';
-  var hdmiMeta = hawk2 ? hdmiChannelInfo(port, replies.receiverMap) : null;
   // The decoder slot that reported the HDMI audio above, read only when the
   // reading came from it: which port it names is not used, as LG counts
   // HDMI_PORT from 0 and Realtek's HDMI0 was not matched to a port.
@@ -759,34 +790,43 @@ function build(replies, decoder) {
     if (speakers && speakers.length === sigCh) sig.speakers = speakers.slice();
     if (Object.keys(sig).length) signal = sig;
   }
-  var tvDelayMs = tvAudioDelay(settings, amst, !!liveInput);
-  var detected = detectedReceiver(replies.devices);
-  var arcPort = edid && Number(edid.arcHDMIPort) || (detected ? detected.port : null);
-  var devices = records(replies.devices && replies.devices.devices);
-  var detectedMatches = !!(detected && (detected.port === null || detected.port === arcPort));
-  var receiverName = detectedMatches ? detected.name : null;
-  devices.forEach(function (d) {
-    if (Number(d.port) !== arcPort) return;
-    records(d.subList).forEach(function (s) {
-      if (s.id === 'SIMPLINK' && s.cecpDevType === 5 && s.osdName) receiverName = s.osdName;
-    });
-  });
+  var tvDelayMs = full ? tvAudioDelay(settings, amst, !!liveInput) : null;
   return {
-    ok: true, capturedAt: Date.now(),
-    identity: { model: info.modelName || cfg['tv.model.modelname'] || null,
-      firmware: info.firmwareVersion || null, webos: info.sdkVersion || null, kernel: os.release() },
-    tv: { edidType: edidType, input: port, dtsDecoder: decoder, formats: rows,
-      playbackDeclarations: declarations ? declarations.map(function (x) { return { name: String(x.name), channels: x.channels || null }; }) : null },
-    receiver: { name: receiverName, detected: detectedMatches ? true : null,
-      connected: arc ? arcActive : null, link: link, port: arcPort,
-      formatsKnown: receiverFormats !== null },
+    ok: true,
+    receiver: { connected: arc ? arcActive : null, link: link },
     settings: settings,
     outputName: settings.soundOutput ? names.soundOutput(settings.soundOutput).display : null,
     live: { input: liveInput, inputActive: inputActive, inputReadable: inputReadable, signal: signal, hdmi: hdmiMeta,
       output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null,
-      tvDelayMs: tvDelayMs },
-    soundTestAvailable: soundTestAvailable()
+      tvDelayMs: tvDelayMs }
   };
+}
+
+function askLive(ask) {
+  ask('arc', 'com.webos.service.arccontroller/getARCState', {}, 3000);
+  // The whole category, as lgsettings asks: webOS 4.4 answers nothing when a
+  // named key it lacks, such as eArcSupport, is in the list.
+  ask('settings', 'com.webos.service.settings/getSystemSettings', { category: 'sound' }, 3000);
+  // G5 33.31.68 returned auto for the whole category while a named query
+  // returned the actual Pass Through setting. A failed named query keeps the
+  // category values and dimension metadata used by older TVs.
+  ask('outputSettings', 'com.webos.service.settings/getSystemSettings',
+    { category: 'sound', keys: ['soundOutput', 'soundOutputDigital'] }, 3000);
+  ask('input', 'com.webos.service.audio/tv/getAudioInputProperty', {}, 3000);
+}
+
+// A visible add-on can refresh every few seconds. Leave EDID, device
+// inventory, decoder discovery and helper verification to the Audio tab.
+function now(cb) {
+  /** @type {Object.<string, any>} */
+  var replies = {};
+  var left = 4;
+  askLive(function (key, uri, params, ttl) {
+    cached(uri, params, ttl, function (r) {
+      replies[key] = r;
+      if (!--left) cb(summary(liveAudio(replies, null, false)));
+    });
+  });
 }
 
 function status(cb, force) {
@@ -816,18 +856,9 @@ function status(cb, force) {
   }
   ask('config', 'com.webos.service.config/getConfigs', { configNames: ['tv.model.edidType', 'tv.model.modelname', 'tv.model.hdmiSwitchType'] }, 300000);
   ask('identity', 'com.webos.service.tv.systemproperty/getSystemInfo', { keys: ['modelName', 'firmwareVersion', 'sdkVersion'] }, 300000);
-  ask('arc', 'com.webos.service.arccontroller/getARCState', {}, 3000);
   ask('edid', 'com.webos.service.arccontroller/getARCEDIDInfo', {}, 3000);
   ask('devices', 'com.webos.service.eim/getAllInputStatus', {}, 10000);
-  // The whole category, as lgsettings asks: webOS 4.4 answers nothing when a
-  // named key it lacks, such as eArcSupport, is in the list.
-  ask('settings', 'com.webos.service.settings/getSystemSettings', { category: 'sound' }, 3000);
-  // G5 33.31.68 returned auto for the whole category while a named query
-  // returned the actual Pass Through setting. A failed named query keeps the
-  // category values and dimension metadata used by older TVs.
-  ask('outputSettings', 'com.webos.service.settings/getSystemSettings',
-    { category: 'sound', keys: ['soundOutput', 'soundOutputDigital'] }, 3000);
-  ask('input', 'com.webos.service.audio/tv/getAudioInputProperty', {}, 3000);
+  askLive(ask);
   inspectDts(function (value) { decoder = value; done(); });
   if (receiverMap) receiverMap(function (map) { replies.receiverMap = map; done(); });
   else done();
@@ -995,4 +1026,4 @@ function summary(r) {
   };
 }
 
-module.exports = { summary: summary, init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };
+module.exports = { now: now, summary: summary, init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };

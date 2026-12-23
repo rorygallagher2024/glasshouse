@@ -19,6 +19,7 @@ var responses;
 var launches = 0;
 var reads = 0;
 var calls = [];
+var mapReads = 0;
 var before;
 var cases = [];
 function refuseLaunch() { launches++; throw new Error('A refused override must not start a process'); }
@@ -30,11 +31,11 @@ function call(uri, params, cb) {
   cb(typeof response === 'function' ? response(params) : response || null);
 }
 audio.init({ luna: call, lunaCached: function (uri, params, ttl, cb) { call(uri, params, cb); },
-  hdmiReceiverMap: function (cb) { cb({ 1: 3, 2: 2, 3: 1, 4: 0 }); } });
+  hdmiReceiverMap: function (cb) { mapReads++; cb({ 1: 3, 2: 2, 3: 1, 4: 0 }); } });
 
-function request(method, body, headers, callback) {
+function request(method, body, headers, callback, url) {
   var req = new PassThrough();
-  req.url = '/api/audio'; req.method = method;
+  req.url = url || '/api/audio'; req.method = method;
   req.headers = headers || { host: '127.0.0.1', 'content-type': 'application/json' };
   req.connection = { remoteAddress: '127.0.0.1' };
   var code;
@@ -1002,7 +1003,18 @@ function next() {
   request(task.body === undefined ? 'GET' : 'POST', task.body, task.headers, function (code, st) {
     try { task.check(code, st); console.log('  audio: ' + task.name); }
     catch (e) { clearTimeout(guard); restore(); throw e; }
-    next();
+    if (task.body !== undefined || !st.ok) return next();
+    var expected = audio.summary(st), maps = mapReads, processes = launches;
+    calls = [];
+    request('GET', undefined, null, function (status, result) {
+      assert.strictEqual(status, 200);
+      assert.deepEqual(result, expected, task.name);
+      assert.deepEqual(calls.map(function (c) { return c.uri.split('/').pop(); }).sort(),
+        ['getARCState', 'getAudioInputProperty', 'getSystemSettings', 'getSystemSettings']);
+      assert.strictEqual(mapReads, maps);
+      assert.strictEqual(launches, processes);
+      process.nextTick(next);
+    }, '/api/audio/now');
   });
 }
 next();
