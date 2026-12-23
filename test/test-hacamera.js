@@ -372,6 +372,34 @@ assert.strictEqual(limit, 120000);
 haCamera.close();
 haCamera.init({ busSubscribe: null });
 console.log('  \u2713 a camera another app covers lets go of the screen saver and the TV\'s limit');
+// The camera app is started ahead, out of sight and without a card's token,
+// once in a while and never over a card.
+var ahead = [];
+haCamera.init({ webos: '3.4.0', luna: function (uri, params, cb) { if (/launch$/.test(uri)) ahead.push(params); cb({ returnValue: true }); } });
+haCamera.warm();
+assert.strictEqual(ahead.length, 0, 'not on a webOS the overlay bars are not preloaded on');
+haCamera.init({ webos: '10.3.1' });
+var realNow = Date.now, at = realNow() + 60000;
+var started = function () { return ahead.filter(function (p) { return p.preload; }).length; };
+Date.now = function () { return at; };
+haCamera.warm();
+haCamera.warm();
+assert.deepEqual(ahead, [{ id: haCamera.APP, preload: 'full', params: { warm: true } }]);
+at += 80000;
+haCamera.warm();
+assert.strictEqual(started(), 2);
+haCamera.watch('camera.street', 'Street', true, function () {});
+at += 80000;
+haCamera.warm();
+assert.strictEqual(started(), 2, 'not while a card is up');
+haCamera.close();
+haCamera.warm();
+assert.strictEqual(started(), 2, 'nor into the app closing');
+at += 2500;
+haCamera.warm();
+assert.strictEqual(started(), 3);
+Date.now = realNow;
+console.log('  \u2713 the camera app is started ahead of the card');
 
 /*
  * A TV whose own picture goes black under the page's video (#2523): the card
