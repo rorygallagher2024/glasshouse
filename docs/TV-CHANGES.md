@@ -444,6 +444,14 @@ settings.
 
 Color assignments are kept with the other keys in `/var/lib/tvweb/remotekeys.json`, included in settings backups and retained by the updater. While a color is assigned, the existing remote-button worker reads the physical key and the server launches the saved app or input. No native library, LG mapping or filter chain is changed. The original key still reaches LG and the foreground app. **As LG has it** removes that shortcut; `tvwebctl restore-keys` clears all shortcuts and releases the reader when no other feature needs it.
 
+### Bose Smart Soundbars
+
+An optional owner-only `/var/lib/tvweb/bose.json` holds the private IPv4
+address, device ID, certificate fingerprint and control token. While following
+ARC without a CEC log, Glasshouse reads volume and mute over TLS on port 8082
+and sends absolute volume changes from the web dashboard. Delete the file
+and restart Glasshouse to stop using it.
+
 ### Sonos soundbars
 
 Pairing saves the soundbar's private IPv4 address and device identity in

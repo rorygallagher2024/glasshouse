@@ -2466,7 +2466,11 @@ function readSoundAndMediaStats(out, done) {
       // system moved (a Sonos Beam moves two): its own level goes beside the
       // TV's, which is what setVolume sets.
       var system = soundSystemLevelFn();
-      if (system >= 0) out.sound_system_volume = system;
+      if (system >= 0) {
+        out.sound_system_volume = system;
+        var bose = require('./sonosvolume').boseState();
+        if (bose) out.bose_muted = bose.muted;
+      }
       lunaCachedFn('com.webos.service.settings/getSystemSettings',
         { category: 'sound', keys: ['soundOutput', 'soundMode'] }, 15000,
         function (snd) {

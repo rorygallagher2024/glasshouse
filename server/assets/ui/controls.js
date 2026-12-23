@@ -371,10 +371,11 @@ async function sendCommand(action, value, btn, again) {
   if (remoteView && triggerBtn && !again && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
   setBusy(true, 'tx');
   applyOptimistic(action, value);
+  const command = action === 'volume' && q('vol-slider')?.bose ? 'boseVolume' : action;
   try {
     const r = await fetch(api('/api/control'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, value })
+      body: JSON.stringify({ action: command, value })
     });
     setBusy(true, 'rx');
     const j = await r.json();

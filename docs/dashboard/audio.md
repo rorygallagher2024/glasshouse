@@ -50,9 +50,36 @@ On supported TVs, the Dial and Slim bar show the **WOW Orchestra** badge when LG
 
 ### Show the sound system's volume
 
-With a receiver or soundbar on HDMI ARC or eARC, the TV's own volume bar can keep showing the level the sound system first reported. **Show the sound system's volume** shows its real level in the TV's volume bar instead, as it changes, whichever remote changes it. It takes effect only while the TV's sound goes out over ARC, and only where the sound system reports its volume to the TV. Some TVs, among them those on webOS 4 and 5, keep no record of those reports, and there the setting is offered only with a [Sonos soundbar connected](#with-a-sonos-soundbar). Between its reports, the TV's own volume buttons move the level by the sound system's step, which Glasshouse learns, such as half a level on a Denon receiver.
+With a receiver or soundbar on HDMI ARC or eARC, the TV's own volume bar can keep showing the level the sound system first reported. **Show the sound system's volume** shows its real level in the TV's volume bar instead, as it changes, whichever remote changes it. It takes effect only while the TV's sound goes out over ARC, and only where the sound system reports its volume to the TV. Some TVs, among them those on webOS 4 and 5, keep no record of those reports, and there the setting is offered with a [Sonos soundbar](#with-a-sonos-soundbar) or a [configured Bose soundbar](#with-a-bose-smart-soundbar-experimental). Between its reports, the TV's own volume buttons move the level by the sound system's step, which Glasshouse learns, such as half a level on a Denon receiver.
 
 On webOS 11, where Glasshouse cannot draw in the TV's volume bar, the level is shown in a bar of Glasshouse's own at the right edge instead, with a speaker icon that is crossed while the sound system is muted. The TV's own volume bar and mute icon are hidden once the sound system reports its level and a volume button has been pressed, for as long as the sound goes out over ARC, and come back when it no longer does or the setting is switched off. A sound system that never reports its level leaves the TV's own bar as it is, and so does a TV that keeps no record of its volume buttons being sent to the sound system, as with an LG SC9S soundbar. A press of another key while the bar is up closes it, and the arrows, **OK** and **Back** are passed on to what is on the screen; other keys are not. Once Glasshouse has learned the sound system's step, after four presses, each press is shown at once rather than when the sound system reports it; while a key is held, the sound system's later reports do not take the bar back, and its last one is shown once the key is let go.
+
+#### With a Bose Smart Soundbar (experimental)
+
+On a TV without a CEC log, Glasshouse can ask a Bose Music soundbar for its
+volume and mute state over the local network. This is intended for the
+Soundbar 700. SoundTouch uses a different protocol.
+
+1. On a computer, use [pybose](https://github.com/cavefire/pybose#quick-start)
+   to discover the soundbar's private IPv4 address and GUID and obtain the
+   Bose control `access_token`. Sign-in needs the Bose cloud. Keep the token private.
+2. Verify the soundbar's address and certificate on a trusted network. To see
+   its fingerprint, run `openssl s_client -connect 192.168.1.7:8082 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256`
+   with the soundbar's address. Copy the 64 hex digits without colons.
+3. Over SSH, create `/var/lib/tvweb/bose.json` with permissions `600` and
+   replace the example values below. Restart Glasshouse and switch on
+   **Show the sound system's volume** under Audio.
+
+```json
+{"host":"192.168.1.7","id":"DEVICE-GUID","sha256":"CERTIFICATE-FINGERPRINT","token":"CONTROL-ACCESS-TOKEN"}
+```
+
+Bose takes precedence over a paired Sonos. While ARC is active, Glasshouse
+reads the level at startup and after volume or mute keys. Once a reading
+arrives, the web dashboard slider sets the soundbar's volume directly.
+The step buttons and mute still use the TV. If the bar stops answering,
+use those buttons. Replace the token when it expires and restart Glasshouse.
+To disconnect, delete the file and restart Glasshouse.
 
 #### With a Sonos soundbar
 
@@ -60,7 +87,7 @@ On a TV that keeps no record of the sound system's reports, connect the soundbar
 
 #### On the dashboards
 
-While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). It shows once the sound system has reported its level since the server started, with **−** and **+** to step it in place of the slider, which would set the TV's count instead. Home Assistant's volume keeps the TV's count.
+While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). It shows once the sound system has reported its level since the server started, with **−** and **+** to step it. Only the Bose connection also offers a slider for the soundbar. Home Assistant's volume keeps the TV's count.
 
 ### Dim the picture while muted
 

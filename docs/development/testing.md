@@ -164,6 +164,10 @@ receiver naming, escaping and the distinction between device detection,
 unknown live status and negotiated transport. It loads the web Audio
 script directly on Node 8.12 and later.
 
+`test-bose.js` simulates the soundbar's TLS socket to check certificate
+pinning, split replies, rejected tokens, volume and mute, invalid levels
+and absolute writes only while following the soundbar.
+
 `test-sonos.js` simulates soundbar responses to check local addresses, device
 identity, TV input formats, optional controls and setting readback. It rejects
 speech changes on Arc Ultra and writes to devices with a different identity.

@@ -1,5 +1,5 @@
 /*
- * lib/sonosvolume.js - a paired Sonos soundbar's volume, read after each volume key
+ * lib/sonosvolume.js - a paired network soundbar's volume, read after each volume key
  *
  * For a TV that keeps no CEC log (lib/cecvolume.js), such as an OLED55G19LA
  * (webOS 6.5.3), and so has no level for a sound system over ARC. The TV still
@@ -31,6 +31,31 @@ var KEY_CAUSE = /^(volume|mute|unmute)/i;
 
 /** @type {typeof import('./sonos') | null} */
 var sonos = null;
+var bose = require('./bose');
+var boseBar = null;
+var boseState = null;
+var writing = false;
+
+function readVolume(target, done) {
+  if (target !== boseBar) return sonos.volume(target, done);
+  bose.volume(target, done);
+}
+
+// Only a live network source over ARC may accept a dashboard write.
+// A stale slider must never fall through to the TV's own volume.
+function setBoseVolume(value, done) {
+  if (!onLevel || !boseState || writing || targetFn() !== boseBar) return done({ok: false});
+  var active = sub;
+  writing = true;
+  bose.setVolume(boseBar, value, function (err) {
+    writing = false;
+    if (sub === active) {
+      if (err) noAnswer(boseBar);
+      else keyPressed();
+    }
+    done({ok: !err});
+  });
+}
 var SubscriptionCtor = null; // luna.Subscription
 /** @type {function(): ({host: string, id: string} | null)} */
 var targetFn = function () { return null; };
@@ -98,8 +123,9 @@ function readFirst() {
   var target = targetFn();
   if (!target || burst || shown) return;
   var mine = ++gen;
-  sonos.volume(target, function (err, r) {
+  readVolume(target, function (err, r) {
     if (mine !== gen || err || target !== targetFn() || !onLevel) return;
+    if (target === boseBar) boseState = r;
     onLevel({ level: r.level, muted: r.muted, quiet: true });
   });
 }
@@ -108,6 +134,7 @@ function noAnswer(target) {
   endReads();
   unshown = false;
   shown = '';
+  boseState = null;
   quietTarget = target;
   quietUntil = util.monotonicMs() + RETRY_MS;
   if (onLevel) onLevel({ level: -1, muted: false });
@@ -118,7 +145,7 @@ function read() {
   if (!target) return endReads();
   var mine = ++gen;
   wait(function () { noAnswer(target); }, ANSWER_MS);
-  sonos.volume(target, function (err, r) {
+  readVolume(target, function (err, r) {
     if (mine !== gen) return;
     if (err) return noAnswer(target);
     // Another soundbar was paired meanwhile: the next read asks that one.
@@ -131,6 +158,7 @@ function read() {
 
 // A level that changed, or the same one after another key, which keeps the bar on the screen.
 function handOn(r) {
+  if (boseBar) boseState = r;
   var key = r.level + (r.muted ? ' muted' : '');
   if (key === shown && !unshown) return;
   shown = key;
@@ -142,6 +170,7 @@ function handOn(r) {
 function init(opts) {
   stop();
   sonos = opts.sonos;
+  boseBar = opts.boseBar || null;
   SubscriptionCtor = opts.subscription;
   targetFn = opts.target;
   quietUntil = 0;
@@ -165,12 +194,15 @@ function start(opts) {
 
 function stop() {
   endReads();
+  boseState = null;
   onLevel = null;
   last = null;
   if (sub) { sub.stop(); sub = null; }
 }
 
 module.exports = {
+  boseState: function () { return boseState; },
+  setBoseVolume: setBoseVolume,
   init: init,
   start: start,
   stop: stop,

@@ -976,6 +976,9 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
       }
       // A command from the dashboard is someone using the TV.
       if (idlePowerOffModule) idlePowerOffModule.used();
+      if (j.action === 'boseVolume') {
+        return require('./sonosvolume').setBoseVolume(j.value, function (r) { send(res, 200, JSON.stringify(r)); });
+      }
       doControl(j.action, j.value, function (r) { send(res, 200, JSON.stringify(r)); });
     });
     return;
