@@ -257,6 +257,21 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     ['a=group:BUNDLE audio video data', 'a=mid:audio', 'a=mid:video', 'a=mid:data']);
   console.log('  ✓ on legacy WebRTC, a Nest camera is offered audio and its answer\'s media ids match the offer\'s');
 
+  // The server ends the session where the video blacks out the TV's picture:
+  // the stills take its place, and no video is tried again.
+  nest.cam.style.display = 'none';
+  nest.vid.style.display = 'block';
+  nest.cam.src = '';
+  var polls = nest._xhrs.filter(function (r) { return r.url.indexOf('/api/hacamera/webrtc-events') === 0; });
+  assert.strictEqual(polls.length, 2, 'waiting for the next events');
+  polls[1].responseText = JSON.stringify({ ok: true, next: 1, events: [], ended: true });
+  polls[1].onload();
+  assert.strictEqual(nest.vid.style.display, 'none', 'the video goes');
+  assert.strictEqual(nest.cam.style.display, '', 'the stills are back');
+  assert.ok(/^\/api\/hacamera\/stream\?/.test(nest.cam.src), 'and running');
+  assert.strictEqual(asked(nest, '/api/hacamera/stream-types'), 1, 'with no video tried again');
+  console.log('  \u2713 on legacy WebRTC, a video that ends leaves the stills, not an empty card');
+
   // A card with a key delay ignores the remote until it is over: Back is
   // swallowed, so it neither dismisses the card nor closes the app, and OK
   // dismisses nothing either. Without one, Back dismisses at once.
