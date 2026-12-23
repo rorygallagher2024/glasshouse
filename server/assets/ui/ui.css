@@ -61,6 +61,8 @@
   --gut:clamp(20px,5vw,64px);
   /* The header is one row, level with the sidebar's own head. */
   --hdr-top:clamp(10px,2.4vw,28px); --hdr-h:44px;
+  /* A phone's camera cutout. The Android app keeps the page below it already. */
+  --safe-top:env(safe-area-inset-top,0px);
   --panels-gap:clamp(20px,2.6vw,32px);
   /* Active/selected button foreground - inverted against the surface. */
   --btn-on-fg:#000;
@@ -92,7 +94,7 @@ body{
   background:var(--bg);color:var(--w80);
   font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   font-weight:400;font-size:16px;line-height:1.5;
-  padding:calc(var(--hdr-top) + env(safe-area-inset-top)) var(--gut) calc(var(--gut) * 2);
+  padding:calc(var(--hdr-top) + var(--safe-top)) var(--gut) calc(var(--gut) * 2);
   max-width:1440px;margin:0 auto;
   -webkit-font-smoothing:antialiased;
 }
@@ -147,9 +149,10 @@ header{display:flex;align-items:center;gap:20px;min-height:var(--hdr-h)}
 .nav-current{font:300 21px/1.2 'Outfit','Onest',sans-serif;letter-spacing:.01em;color:var(--w100);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .src.now{--src-h:24px;display:flex;flex-wrap:wrap;gap:0 10px;height:var(--src-h);overflow:hidden}
-.src.now>*{height:var(--src-h);display:flex;align-items:center;flex:none}
-.src.now>[hidden]{display:none}
-.src-lead{gap:8px;max-width:100%;min-width:0}
+.src-lead,.hdr-sleep{height:var(--src-h);display:flex;align-items:center;flex:none}
+/* A long name leaves room for the format beside it. */
+.src-lead{gap:8px;max-width:62%;min-width:0}
+.src.last .src-lead,.src.blank .src-lead{max-width:100%}
 .src.now .t,.src.now .st{font:500 14px/var(--src-h) 'Manrope';letter-spacing:.01em}
 .src.now .t{color:var(--w80)}
 .src.now .t.src-btn{appearance:none;position:relative;display:block;min-width:0;height:var(--src-h);min-height:0;padding:0;
@@ -165,8 +168,9 @@ header{display:flex;align-items:center;gap:20px;min-height:var(--hdr-h)}
 [dir=rtl] .src-menu{left:auto;right:0}
 .src.now .t.src-btn.has-menu:hover::after{border-color:var(--w90)}
 .src.now .t.src-btn.has-menu[aria-expanded="true"]::after{transform:translateY(4px) rotate(-135deg);border-color:var(--w100)}
-.hdr-sleep{gap:5px;font-size:14px;color:var(--w70);white-space:nowrap}
+.hdr-sleep{order:2;gap:5px;font-size:14px;color:var(--w70);white-space:nowrap}
 .hdr-sleep svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+html.android-app{--safe-top:0px}
 /* Beside the sidebar, in the Android app, whose own bar has the menu and the
    tab's name, and over the remote on its own: the source alone, larger. */
 html.in-app .nav-bar,html.in-app .nav-current,
@@ -228,14 +232,27 @@ html.in-app .src.now .t,html.remote-view .src.now .t{color:var(--w100)}
 html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 /* A phone: the remote's icon alone, round. Its label stays for screen readers. */
 @media (max-width:620px){
-  header{gap:12px}
+  /* What the TV is doing has the width of the page, under the menu, the tab's name and the buttons. */
+  header{position:relative;display:grid;grid-template:"menu name end" auto "now now now" auto / auto 1fr auto;gap:0 12px}
+  .hdr-main{display:contents}
+  .nav-bar{grid-area:menu}
+  .nav-current{grid-area:name;font-size:22px}
+  .hdr-status{grid-area:end}
+  .src.now{grid-area:now;--src-h:28px;margin-top:4px}
+  /* With no tab's name to show, the source is beside the buttons and its signal under it. */
+  html.in-app header,html.remote-view header{grid-template:"now end" auto "signal signal" auto / 1fr auto}
+  html.in-app .src.now,html.remote-view .src.now{display:contents}
+  html.in-app .src-lead,html.remote-view .src-lead{grid-area:now;max-width:100%}
+  html.in-app .hdr-signal,html.remote-view .hdr-signal{grid-area:signal;display:flex;flex-wrap:wrap;gap:0 10px;max-height:30px;overflow:hidden}
+  html.in-app .hdr-sleep,html.in-app .stream-primary>*,
+  html.remote-view .hdr-sleep,html.remote-view .stream-primary>*{margin-top:8px}
+  html.in-app .hdr-sleep,html.remote-view .hdr-sleep{height:20px}
   .hdr-vol{height:44px;min-width:84px;padding:0 10px;border-radius:22px}
   .hdr-remote{width:44px;height:44px;padding:0;justify-content:center;border-radius:22px}
   .hdr-remote .hdr-remote-ico{width:22px;height:22px}
   .hdr-remote-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 @media (max-width:380px){
-  header{gap:10px}
   .nav-current{font-size:20px}
   .hdr-vol{min-width:70px}
 }
@@ -270,7 +287,7 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .src.dim .t,.src.dim .stream-primary{opacity:.8}
 /* In standby, the last source seen, faded; with none seen, the TV's own name. */
 .src.now.last .t.src-btn,.src.now.blank .t.src-btn{font:500 14px/var(--src-h) 'Manrope';color:var(--w60);opacity:1}
-.src.now.last>.stream-primary,.src.now.blank>.stream-primary{display:none}
+.src.now.last .hdr-signal,.src.now.blank .hdr-signal{display:none}
 /* Panel state. A blanked screen is a normal state, not a fault, so it is
    carried by weight rather than by an alarm colour. */
 .st{color:var(--w70);display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
@@ -288,8 +305,11 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 [data-theme="light"] .st.standby i{box-shadow:0 0 4px rgba(156,98,24,.4)}
 
 /* The signal, each part of it an item of the source's line. */
-.src.now>.stream-primary{display:contents}
+.hdr-signal,.stream-primary{display:contents}
 .stream-primary>*{align-self:center;white-space:nowrap}
+/* The format comes first, and the picture mode is the first to go where the line is short. */
+.stream-tag,.stream-mode{order:1}
+.stream-mode.stream-pic{order:3}
 .stream-tag{
   font-family:'Manrope',sans-serif;font-size:11.5px;font-weight:600;
   letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;
@@ -450,14 +470,14 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 /* The drawer: below 1024px, and on a wide screen whose sidebar is hidden
    (Preferences, kept per browser). */
 @media (max-width:1023px){
-  .sidenav{width:min(300px,84vw);padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
+  .sidenav{width:min(300px,84vw);padding-top:max(16px,var(--safe-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
   .sidenav.open{transform:none;visibility:visible;transition:transform .22s ease}
   .nav-pref-sidebar{display:none}
   .nav-pref .theme-seg button{height:32px;font-size:12px}
   .nav-close{display:block}
   body.nav-open{overflow:hidden}
 }
-html.nav-hidden .sidenav{width:min(300px,84vw);padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
+html.nav-hidden .sidenav{width:min(300px,84vw);padding-top:max(16px,var(--safe-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
 html.nav-hidden .sidenav.open{transform:none;visibility:visible;transition:transform .22s ease}
 html.nav-hidden .nav-close{display:block}
 html.nav-hidden body.nav-open{overflow:hidden}
@@ -4065,7 +4085,7 @@ html.remote-embed body{padding-top:4px}
 .remote-frame.loaded{opacity:1}
 html.remote-open,html.remote-open body{overflow:hidden}
 @media (max-width:620px){
-  .remote-sheet{left:0;right:0;top:auto;bottom:0;width:auto;height:calc(100% - 28px - env(safe-area-inset-top));
+  .remote-sheet{left:0;right:0;top:auto;bottom:0;width:auto;height:calc(100% - 28px - var(--safe-top));
     border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:0;transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
   .remote-modal.shown .remote-sheet{transform:translateY(0)}
 }

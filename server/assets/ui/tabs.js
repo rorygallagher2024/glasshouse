@@ -48,6 +48,8 @@ let activeTab = null;
 const appBridge = /Glasshouse-Android\//.test(navigator.userAgent) && window.GlasshouseApp &&
   typeof window.GlasshouseApp.navState === 'function' ? window.GlasshouseApp : null;
 if (appBridge) document.documentElement.classList.add('in-app');
+// Any version of the app keeps the page clear of the camera cutout itself.
+if (/Glasshouse-Android\//.test(navigator.userAgent)) document.documentElement.classList.add('android-app');
 
 /*
  * Tells the app whether the tabs are a drawer here, the tab's name, and

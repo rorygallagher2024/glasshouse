@@ -499,11 +499,11 @@ async function tick() {
     }
     const drBadge = dr ? `<span class="stream-tag ${drClass}">${esc(dr)}</span>` : '';
     const modeName = picModeName(pic);
-    const modeBadge = modeName ? `<span class="stream-mode">${esc(modeName)}</span>` : '';
+    const modeBadge = modeName ? `<span class="stream-mode stream-pic">${esc(modeName)}</span>` : '';
     const resStr = d.signal ? `<span class="stream-mode">${esc(d.signal)}</span>` : '';
     lastInputNames = d.inputs || {};
 
-    const primList = [resStr, drBadge, modeBadge].filter(Boolean);
+    const primList = [drBadge, resStr, modeBadge].filter(Boolean);
     q('stream-primary').innerHTML = primList.length ? primList.join('') : '';
 
     if (typeof hdmiStats === 'function') hdmiStats(d);
