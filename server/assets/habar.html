@@ -491,12 +491,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(refreshTimer);
     refreshTimer = null;
     document.body.className = '';
-    closeTimer = setTimeout(function () {
-      closeTimer = null;
-      window.close();
-      if (pageStale) setTimeout(reloadIfHidden, 1000);
-    }, 180);
+    closeTimer = setTimeout(leave, 180);
   }
+  function leave() {
+    closeTimer = null;
+    window.close();
+    if (pageStale) setTimeout(reloadIfHidden, 1000);
+  }
+  // A number key that reaches a closing page may be Quick Access being held.
+  // Going now lost that press (webOS 5.6.2, OLED CX): the page stays while the
+  // TV acts on it, about 1 s, and ends here where the TV does nothing.
+  var KEY_WAIT_MS = 1500;
   // closing stays set from a close to the next open, so it is no sign of being on screen.
   function onScreen() { return !!closeTimer || document.body.className === 'on'; }
   function reloadIfHidden() {
@@ -711,6 +716,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   });
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    if (closing && closeTimer && k >= 48 && k <= 57) {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(leave, KEY_WAIT_MS);
+      return;
+    }
     if (card.isOpen()) {
       if (k === KEY.ok) {
         e.preventDefault();

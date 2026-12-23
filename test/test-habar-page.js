@@ -202,6 +202,28 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.ok(!both.answer('/api/ha/bar/state', state('aaa')), 'and is not opened a second time');
   console.log('  \u2713 a bar shown with no relaunch opens, and a press sent again does not close it');
 
+  // A number key on a closing page (Quick Access being held) keeps the page. A
+  // relaunch opens it again, and with none it still goes.
+  function closingWithNumber() {
+    var v = page('?t=12', { glasshouse: 'habar' });
+    v.answer('/api/ha/bar/state', state('aaa'));
+    v.advance(1000);
+    v.fire('keydown', { keyCode: 461, preventDefault: function () {} });
+    v.advance(60);
+    v.fire('keydown', { keyCode: 56, preventDefault: function () {} });
+    v.advance(600);
+    assert.strictEqual(v.closedCount(), 0, 'the page waits');
+    return v;
+  }
+  var held8 = closingWithNumber();
+  held8.fire('webOSRelaunch', { detail: {} });
+  assert.strictEqual(held8.document.body.className, 'on', 'the relaunch opens it again');
+  held8.advance(2000);
+  assert.strictEqual(held8.closedCount(), 0, 'and it stays');
+  var tapped8 = closingWithNumber();
+  tapped8.advance(1000);
+  assert.strictEqual(tapped8.closedCount(), 1, 'with no relaunch it closes after the wait');
+
   // A brief showing must not open the bar before the next relaunch arrives.
   var shownAgain = page('?t=90&preload=1');
   shownAgain.answer('/api/ha/bar/state', state('aaa'));
