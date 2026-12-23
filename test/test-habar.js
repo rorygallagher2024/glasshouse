@@ -434,25 +434,31 @@ function testReadings(done) {
   // A temperature sensor brings the humidity named beside it, and its graph
   // covers the hours asked for.
   var reading = function (value, unit, deviceClass) {
-    return { state: value, attributes: { unit_of_measurement: unit, device_class: deviceClass } };
+    return { state: value, attributes: { unit_of_measurement: unit, device_class: deviceClass, state_class: 'measurement' } };
   };
   states['sensor.hall_temperature'] = reading('21.3', '\u00b0C', 'temperature');
   states['sensor.hall_humidity'] = reading('45', '%', 'humidity');
   states['sensor.attic_temperature'] = reading('17', '\u00b0C', 'temperature');
+  // A meter's statistics are its sums, and a sensor without a state class has none.
+  states['sensor.meter'] = { state: '812', attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } };
+  states['sensor.uptime'] = { state: '5', attributes: { unit_of_measurement: 'd' } };
   histories['sensor.hall_humidity'] = [{ entity_id: 'sensor.hall_humidity', state: '45', last_changed: new Date(Date.now() - 3600000).toISOString() }];
-  haBar.saveConfig([{ id: 'sensor.hall_temperature', label: 'Hall' }, { id: 'sensor.attic_temperature', label: '' }]);
+  haBar.saveConfig([{ id: 'sensor.hall_temperature', label: 'Hall' }, { id: 'sensor.attic_temperature', label: '' },
+    { id: 'sensor.meter', label: '' }, { id: 'sensor.uptime', label: '' }]);
   var spanHours = function (r) { return (r.until - r.since) / 3600000; };
   // Past three days the hourly means are asked for.
   var statistics = haEntity.statistics, periods = [];
   haEntity.statistics = function (id, since, cb, period) {
     periods.push(period);
-    cb({ ok: false });
+    cb(id === 'sensor.hall_humidity' ? { ok: true, changes: [[since, '45']] } : { ok: false });
   };
   haBar.state(function (r) {
     assert.strictEqual(r.tiles[0].also.id, 'sensor.hall_humidity');
     assert.strictEqual(r.tiles[0].also.valueText, '45 %');
     assert.strictEqual(r.tiles[0].also.label, 'Hall');
     assert.strictEqual(r.tiles[1].also, undefined, 'no humidity by that name');
+    assert.deepEqual([r.tiles[0], r.tiles[0].also, r.tiles[2], r.tiles[3]].map(function (tile) { return tile.hasMeans; }), [true, true, false, false],
+      'the tile says whether Home Assistant keeps its means');
     var asked = reads['sensor.attic_humidity'];
     haBar.state(function () {
       assert.strictEqual(reads['sensor.attic_humidity'], asked, 'one that is not there is not asked for each time');
@@ -462,6 +468,10 @@ function testReadings(done) {
         haBar.history('sensor.hall_humidity', function (rOdd) {
           assert.strictEqual(spanHours(rOdd), 24, 'only the spans the card offers');
           assert.deepEqual(periods, ['hour', '5minute']);
+          var readingsAsked = historyAsks.length;
+          haBar.history('sensor.meter', function (rMeter) {
+          assert.strictEqual(rMeter.ok, false, 'a week without statistics is refused, not a day and a flat line');
+          assert.strictEqual(historyAsks.length, readingsAsked, 'and its every reading is not asked for');
           haEntity.statistics = statistics;
           haBar.history('sensor.attic_temperature_x', function (rNo) {
             assert.strictEqual(rNo.ok, false);
@@ -479,6 +489,7 @@ function testReadings(done) {
               }, 720);
             });
           });
+          }, 168);
         }, 5);
       }, 168);
     });

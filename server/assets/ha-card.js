@@ -87,7 +87,11 @@
     }
     // A card with choices keeps the arrows for them, and a climate device its day.
     function haHasRanges(h) { return !haCard.rows.length && h.domain !== 'climate'; }
-    function haRangeHours(h) { return HA_RANGES[haHasRanges(h) ? haRange : HA_DAY]; }
+    // Past a day only where Home Assistant keeps the reading's means.
+    function haRangeLast(h) { return haShown(h).hasMeans ? HA_RANGES.length - 1 : HA_DAY; }
+    // The span chosen, or a day where this reading goes no further.
+    function haRangeAt(h) { return haHasRanges(h) ? Math.min(haRange, haRangeLast(h)) : HA_DAY; }
+    function haRangeHours(h) { return HA_RANGES[haRangeAt(h)]; }
     // The reading in the graph: the tile's, or the humidity beside its temperature.
     function haShown(h) { return haCard.also && h.also ? h.also : h; }
     function haShownId() {
@@ -102,8 +106,8 @@
       loadHaHistory(haShownId());
     }
     function haRangeStep(h, step) {
-      var to = Math.max(0, Math.min(HA_RANGES.length - 1, haRange + step));
-      if (to === haRange || !haHasRanges(h) || !haCard.hist) return;
+      var at = haRangeAt(h), to = Math.max(0, Math.min(haRangeLast(h), at + step));
+      if (to === at || !haHasRanges(h) || !haCard.hist) return;
       haRange = to;
       haReloadGraph();
     }
@@ -124,12 +128,15 @@
       if (h.also) out.push(haCard.also ? t('home.ha.card.toTemperature', 'Up/Down for temperature') : t('home.ha.card.toHumidity', 'Up/Down for humidity'));
       return out;
     }
+    // An arrow beside the time range, which the pointer can click.
+    function haRangeArrow(step, sign) { return '<span class="hc-range" data-hcrange="' + step + '">' + sign + '</span>'; }
     // "Humidity · ‹ Last 7 days ›": what the graph shows, and whether it goes shorter or longer.
-    function haGraphTitle(h) {
+    function haGraphTitleHtml(h) {
       var tile = findHaTile(haCard.id), what = '';
       if (tile && tile.also) what = (haCard.also ? t('home.ha.card.humidity', 'Humidity') : t('home.ha.card.temperature', 'Temperature')) + ' \u00b7 ';
-      var ranged = haHasRanges(h), at = ranged ? haRange : HA_DAY;
-      return what + (ranged && at > 0 ? '\u2039 ' : '') + haRangeWord(at) + (ranged && at < HA_RANGES.length - 1 ? ' \u203a' : '');
+      var ranged = haHasRanges(h), at = haRangeAt(h);
+      return esc(what) + (ranged && at > 0 ? haRangeArrow(-1, '\u2039') + ' ' : '') + esc(haRangeWord(at)) +
+        (ranged && at < haRangeLast(h) ? ' ' + haRangeArrow(1, '\u203a') : '');
     }
     // A time under the graph: the hour within a day, the weekday too within
     // three, the date beyond.
@@ -508,7 +515,7 @@
           // The lines start right of the scale, which sits inside the graph at its left.
           '<div class="hc-plot' + (hist.numeric ? '' : ' bands') + '">' + (scale ? '<div class="hc-lines">' + svg + '</div>' : svg) + labels + '</div></div><div class="hc-axis' + (scale ? ' scaled' : '') + '">' + axis + '</div>';
       }
-      return '<div class="hc-graph"><div class="hc-slhead"><span class="hl-lbl">' + esc(haGraphTitle(h)) + '</span>' +
+      return '<div class="hc-graph"><div class="hc-slhead"><span class="hl-lbl">' + haGraphTitleHtml(h) + '</span>' +
         (legend ? '<span class="hc-legend">' + legend + '</span>' : '') + '</div>' + body + '</div>';
     }
     // "On · 52%" with room either side of the dot, which a plain space leaves tight.
@@ -885,9 +892,11 @@
       if (r !== haCard.r) { haCard.r = r; haCard.c = 0; }
       haSliderMove(tile, row, (d > 0 ? -1 : 1) * HA_WHEEL_STEPS);
     }
-    function haCardAt(target) {
+    function haCardAt(target) { return haUnder(target, 'data-hlr'); }
+    // The nearest element from target up that has the attribute.
+    function haUnder(target, attr) {
       while (target && target !== document.body) {
-        if (target.hasAttribute && target.hasAttribute('data-hlr')) return target;
+        if (target.hasAttribute && target.hasAttribute(attr)) return target;
         target = target.parentNode;
       }
       return null;
@@ -900,9 +909,15 @@
       var r = +btn.getAttribute('data-hlr'), c = +btn.getAttribute('data-hlc');
       if (r !== haCard.r || c !== haCard.c) { haCard.r = r; haCard.c = c; navTick(); renderHaCard(); }
     }
-    // A click on a choice picks it, and on a slider sets it where it was
-    // clicked. False where it was not on one, for the page to decide.
+    // A click on a choice picks it, on a slider sets it where it was clicked,
+    // and on an arrow beside the time range changes that. False where it was
+    // not on one, for the page to decide.
     function click(target, clientX, clientY) {
+      var arrow = haUnder(target, 'data-hcrange'), reading = findHaTile(haCard.id);
+      if (arrow && reading) {
+        haRangeStep(reading, Number(arrow.getAttribute('data-hcrange')));
+        return true;
+      }
       var pick = haCardAt(target);
       if (!pick) return false;
       haCard.r = +pick.getAttribute('data-hlr');

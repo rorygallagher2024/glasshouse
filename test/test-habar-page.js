@@ -205,10 +205,10 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
 
   // A short OK on a reading opens its card. Left and right change the time,
   // up and down go between a temperature and the humidity beside it.
-  var humid = { id: 'sensor.hall_humidity', domain: 'sensor', label: 'Hall', state: '45', valueText: '45 %', readOnly: true };
+  var humid = { id: 'sensor.hall_humidity', domain: 'sensor', label: 'Hall', state: '45', valueText: '45 %', readOnly: true, hasMeans: true };
   var readings = state('aaa');
   readings.tiles = [{ id: 'sensor.hall_temperature', domain: 'sensor', label: 'Hall', state: '21.3', valueText: '21.3 \u00b0C',
-    readOnly: true, deviceClass: 'temperature', also: humid }];
+    readOnly: true, hasMeans: true, deviceClass: 'temperature', also: humid }];
   var r = page('?t=7', { glasshouse: 'habar', t: 7 });
   readings.locale = 'fr-FR';
   r.answer('/api/ha/bar/state', readings);
@@ -221,7 +221,8 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.ok(/\bopen\b.*\bhc-tall\b/.test(card.className), 'a short press opens it: ' + card.className);
   var none = { ok: true, numeric: true, since: 0, until: 1, points: [] };
   assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=24', none));
-  assert.ok(/Temperature \u00b7 \u2039 Last 24 hours \u203a/.test(card.innerHTML), 'the heading names what and how long');
+  var heading = function () { return (/<span class="hl-lbl">(.*?)<\/span>(?:<span class="hc-legend"|<\/div>)/.exec(card.innerHTML) || [])[1].replace(/<[^>]*>/g, ''); };
+  assert.strictEqual(heading(), 'Temperature \u00b7 \u2039 Last 24 hours \u203a', 'the heading names what and how long');
   assert.ok(/Left\/Right for time range.*Up\/Down for humidity/.test(card.innerHTML), 'the hint names the keys');
   r.fire('keydown', keyEv(39));
   assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', none), 'right: longer');
@@ -235,6 +236,36 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   r.fire('keyup', keyEv(13));
   assert.ok(!/\bopen\b/.test(card.className), 'OK closes it');
   console.log('  \u2713 a reading\'s card opens at a press, and the arrows choose its graph');
+
+  // The pointer clicks the arrows beside the time range, and what is not one leaves the card as it is.
+  var clickOn = function (attrs) {
+    r.fire('click', { target: { parentNode: null, hasAttribute: function (n) { return n in attrs; }, getAttribute: function (n) { return attrs[n]; } } });
+  };
+  var nothingAsked = function (why) { assert.ok(!r.answer('/api/ha/bar/history', none), why); };
+  while (r.answer('/api/ha/bar/history', none));
+  r.fire('keydown', keyEv(13));
+  r.fire('keyup', keyEv(13));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=24', none));
+  assert.ok(/data-hcrange="-1"/.test(card.innerHTML) && /data-hcrange="1"/.test(card.innerHTML), 'both arrows can be clicked');
+  clickOn({ 'data-hcrange': '1' });
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_temperature&hours=72', none), 'a click on the right arrow: longer');
+
+  // A humidity Home Assistant keeps no means of has a day at most.
+  delete humid.hasMeans;
+  r.advance(1000);
+  r.answer('/api/ha/bar/state', readings);
+  r.fire('keydown', keyEv(40));
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=24', none), 'the day, not the three asked for beside it');
+  assert.strictEqual(heading(), 'Humidity \u00b7 \u2039 Last 24 hours', 'and no arrow to go further');
+  r.fire('keydown', keyEv(39));
+  nothingAsked('nor does Right');
+  clickOn({ 'data-hcrange': '-1' });
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=6', none), 'a click on the left arrow: shorter');
+  assert.strictEqual(heading(), 'Humidity \u00b7 Last 6 hours \u203a');
+  clickOn({ 'data-hcrange': '1' });
+  assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=24', none), 'and back to the day');
+  assert.ok(/\bopen\b/.test(card.className), 'the card is still up');
+  console.log('  \u2713 the pointer clicks the arrows, and a reading without statistics stops at a day');
 
   console.log('ALL test-habar-page.js assertions passed!');
 }

@@ -352,6 +352,9 @@ function tileFor(item, ent, err) {
     hvacModes: Array.isArray(attrs.hvac_modes) ? attrs.hvac_modes : [],
     // What a sensor measures, for its icon (temperature, humidity, battery...).
     deviceClass: typeof attrs.device_class === 'string' ? attrs.device_class : '',
+    // Home Assistant keeps the hourly means of a measurement, and not of a
+    // total or of a sensor without a state class: how far back its graph goes.
+    hasMeans: domain === 'sensor' && /^measurement/.test(String(attrs.state_class || '')),
     // Shown, not acted on: OK does nothing and no hint offers it.
     readOnly: false,
     // When the state last changed, for the entity card.
@@ -1126,10 +1129,13 @@ function climateHistory(id, since, until, cb) {
 
 /*
  * Anything else's history. A sensor with long-term statistics gives their
- * means, a few kilobytes where its every reading can be far more.
+ * means, a few kilobytes where its every reading can be far more. Past a day
+ * there is only that: every reading of a month would be too much for the TV,
+ * and Home Assistant answers with the span's first day.
  */
 function entityHistory(id, since, until, cb) {
   var fromHistory = function () {
+    if (until - since > HISTORY_MS) return cb({ ok: false, error: 'no statistics' });
     haEntityFn.history(id, since, function (r) {
       if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || 'no history' });
       cb(historyPoints(r.changes, since, until));
