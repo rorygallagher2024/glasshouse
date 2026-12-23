@@ -10,12 +10,12 @@ console.log('Running test-timers.js ...');
 // As a C2 (webOS 9.2) reports them, with LG's range for the hour running to 24.
 var c2 = {
   onTimerEnable: 'on', onTimerHour: '7', onTimerMinute: '5', onTimerWeekday: '62',
-  onTimerAppId: 'com.webos.app.livetv', onTimerChannel: 'noChannel', autoOff2HourOnTimer: 'on',
+  onTimerAppId: 'com.webos.app.livetv', onTimerChannel: 'noChannel',
   offTimerEnable: 'off', offTimerHour: '24', offTimerMinute: '0', offTimerWeekday: '0',
   sleepTimer: 'off'
 };
 var t = timers.fromSettings(c2);
-assert.deepEqual(t.on, { enabled: true, time: '07:05', days: [1, 2, 3, 4, 5], autoOff: true });
+assert.deepEqual(t.on, { enabled: true, time: '07:05', days: [1, 2, 3, 4, 5] });
 assert.deepEqual(t.off, { enabled: false, time: '00:00', days: [] });
 console.log('  ✓ days come from a Sunday-first bitmask, 0 being once');
 

@@ -457,8 +457,6 @@ function powerTimerRows(timers) {
   if (q('adv-timers')) {
     q('adv-timers').hidden = !shownPowerTimer('on') && !shownPowerTimer('off') && !advLgsTimers;
   }
-  const note = q('ontimer-autooff');
-  if (note) note.hidden = !(timers && timers.on && timers.on.autoOff);
 }
 function setPowerTimer(which, patch) {
   if (patch.time === '') return;

@@ -436,6 +436,17 @@ function tuneHere(body, cb) {
 // Whether the TV's own channels are on and open in Glasshouse, as chosen.
 function tunerHere() { return tuner.active() && config.tunerHere === true; }
 
+// The guide's id of a channel of the TV's, by the TV's own id, where it opens in Glasshouse; else null.
+function tunerHereItem(channelId) {
+  var id = tunerItem(channelId);
+  return id && tunerHere() && tunerPlaysHere(id.slice(tuner.ID.length + 1)) ? id : null;
+}
+// The TV's own id of a channel, by the guide's.
+function tunerChannelId(id) {
+  var c = String(id).indexOf(tuner.ID + ':') === 0 ? tuner.channel(id.slice(tuner.ID.length + 1)) : null;
+  return c ? c.id : null;
+}
+
 function tunerPlaysHere(key) {
   var c = getLineup().byId[tuner.ID + ':' + key];
   return config.tunerHere === true && !!c && !c.lg;
@@ -4067,6 +4078,8 @@ module.exports = {
   onHome: function () { return config.playlists.length > 0 || getLineup().favourites.length > 0; },
   tunerId: tuner.ID,
   tunerItem: tunerItem,
+  tunerHereItem: tunerHereItem,
+  tunerChannelId: tunerChannelId,
   tunerOn: function () { return tuner.active(); },
   playedAt: function () { return playedAt; },
   setTuner: setTuner,
