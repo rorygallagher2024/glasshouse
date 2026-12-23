@@ -46,6 +46,20 @@ The **Metrics** tab (`/?tab=metrics`) exposes live hardware and software telemet
 
 </div>
 
+## Room light
+
+![Room light: the level in lux, a bar and a word for it](../screenshots/metrics-room-light.png)
+
+How bright the room is, from the light sensor in the TV's bezel: the level in lux, and Dark (under 10), Dim (under 50), Moderate (under 200) or Bright. The TV gives the figure and does not say how it is calibrated, so take it as approximate: good for telling a dark room from a lit one, not for measuring light.
+
+It is shown only while the TV is reading its sensor, and is hidden the rest of the time:
+
+* **Energy saving has to be on Auto.** That is the step that adjusts the picture to the room, and on an OLED65B8SLC (webOS 4.4) the sensor is read on no other. On any other step the TV keeps repeating its last reading, which Glasshouse leaves out. Auto also lets the TV change the screen's brightness, and Glasshouse has found no way to read the sensor without it.
+* It appears within about half a minute of choosing Auto, with no restart needed. The TV can take longer after waking from standby.
+* Some TVs give no reading at all. An OLED42C24LA (webOS 9.2) gave none with Energy saving on Auto, tried in Game mode.
+
+Home Assistant gets the same figure as [Ambient Light](../HOME-ASSISTANT-ENTITIES.md), which is `unknown` while the TV is not reading its sensor.
+
 ## Performance
 
 ![Performance: the processor over the last five minutes with a bar for each core, then memory, network and temperature](../screenshots/metrics-performance.png)

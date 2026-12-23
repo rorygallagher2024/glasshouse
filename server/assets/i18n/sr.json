@@ -8996,14 +8996,6 @@
     "text": "Aktivnost TV-a",
     "from": "TV activity"
   },
-  "metrics.ambient": {
-    "text": "Ambijent",
-    "from": "Ambient"
-  },
-  "metrics.ambientSensor": {
-    "text": "Senzor ambijentalnog osvetljenja",
-    "from": "Ambient sensor"
-  },
   "metrics.appSpace": {
     "text": "Prostor za aplikacije",
     "from": "App space"
@@ -9531,6 +9523,26 @@
   "metrics.remote.standby": {
     "text": "Pripravnost",
     "from": "Standby"
+  },
+  "metrics.light.dark": {
+    "text": "Mračno",
+    "from": "Dark"
+  },
+  "metrics.light.dim": {
+    "text": "Prigušeno",
+    "from": "Dim"
+  },
+  "metrics.light.moderate": {
+    "text": "Umereno",
+    "from": "Moderate"
+  },
+  "metrics.light.bright": {
+    "text": "Svetlo",
+    "from": "Bright"
+  },
+  "metrics.light.from": {
+    "text": "približno, sa senzora svetla na televizoru",
+    "from": "approximate, from the TV’s light sensor"
   },
   "metrics.roomLight": {
     "text": "Osvetljenje prostorije",

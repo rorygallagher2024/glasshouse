@@ -86,6 +86,33 @@ function noteLightSensorSeen() {
   hasLightSensor = true;
   try { fs.writeFileSync(LIGHT_SENSOR_SEEN_FILE, '1\n', 'utf8'); } catch (e) {}
 }
+/*
+ * Whether the light sensor's reading is of the room now. On a B8 (webOS 4.4)
+ * it is read only while Energy saving is on Auto, and any other step leaves
+ * the last value standing for good. On a TV where something else keeps the
+ * sensor going the value still moves: twice, as the first can be a change made
+ * on the way out of Auto, and lately.
+ */
+var LIGHT_MOVED_MS = 10 * 60 * 1000;
+var lightOffAuto = null; // { lux, moves, at } since Auto was left
+var lightAskAgain = false;
+var lightStep = null;    // the step last read, kept over a read that fails
+function lightIsLive(step, lux) {
+  if (step) lightStep = step;
+  if (!lightStep || lightStep === 'auto') {
+    // Just back on Auto: the reading in hand is from before, so ask again.
+    lightAskAgain = !!lightOffAuto;
+    lightOffAuto = null;
+    return !lightAskAgain;
+  }
+  if (!lightOffAuto) lightOffAuto = { lux: lux, moves: 0, at: 0 };
+  if (lux !== lightOffAuto.lux) {
+    lightOffAuto.lux = lux;
+    lightOffAuto.moves++;
+    lightOffAuto.at = Date.now();
+  }
+  return lightOffAuto.moves >= 2 && Date.now() - lightOffAuto.at < LIGHT_MOVED_MS;
+}
 var lightSensorFailures = 0;
 var lastLightSensorProbe = 0;
 /*
@@ -2311,7 +2338,8 @@ function probeLightSensor(out, next) {
     return next();
   }
   lastLightSensorProbe = Date.now();
-  lunaCachedFn('com.webos.service.tv.display/getLightSensorData', {}, 30000, function (ls) {
+  lunaCachedFn('com.webos.service.tv.display/getLightSensorData', {}, lightAskAgain ? 0 : 30000, function (ls) {
+    lightAskAgain = false;
     if (!ls || ls.returnValue === false) {
       lightSensorFailures++;
     } else {
@@ -2630,6 +2658,7 @@ function readForegroundAndPictureStats(out, receiverMap, hdmiStatus, done) {
 }
 
 function finishStats(out, pic, flushStats) {
+  if (out.lightSensor && !lightIsLive(pic && pic.settings && pic.settings.energySaving, out.lightSensor.lux)) out.lightSensor = null;
   refreshInstalledApps(function (apps) {
     out.apps = apps || [];
     out.privacy = {
