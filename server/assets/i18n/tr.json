@@ -1788,6 +1788,7 @@
  "home.tvm.clearSure": {"from": "Press again to take out all {n}", "text": "{n} kanalın tümünü çıkarmak için tekrar basın"},
  "home.tvm.collapseAll": {"from": "Fold every section", "text": "Tüm bölümleri daralt"},
  "home.tvm.cut": {"from": "The lineup stops at {n} channels: the sections after that are not on the TV.", "text": "Liste {n} kanalda sona eriyor: bundan sonraki bölümler TV'de yok."},
+ "home.tvm.many": {"text": "{n} kanal bir TV için çok. Rehberin güncellenmesi daha uzun sürer ve bu sırada diğer uygulamalar yavaşlayabilir.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
  "home.tvm.entryOpen": {"from": "Manage channels", "text": "Kanalları yönet"},
  "home.tvm.err.from": {"from": "A section starts at a whole number from 1 to 9999.", "text": "Bir bölüm 1 ile 9999 arasında bir tam sayıyla başlar."},
  "home.tvm.err.full": {"from": "Home’s row holds {n} channels. Take one off first.", "text": "Home satırı {n} kanal alır. Önce birini çıkarın."},

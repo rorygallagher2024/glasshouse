@@ -40,6 +40,7 @@ var path = require('path');
 var crypto = require('crypto');
 var lineupLib = require('./iptv-lineup');
 var memory = require('./iptv-memory');
+var iptvPack = require('./iptv-pack');
 var timeshift = require('./iptv-timeshift');
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
@@ -76,8 +77,8 @@ var MINUTE = 60000;
 var HOUR = 60 * MINUTE;
 var MAX_PLAYLISTS = 8;
 // Published files the server reads, as the worker limits them.
-var ADDED_MAX = 2 * MB;
-var NOWNEXT_MAX = MB;
+var ADDED_MAX = 3 * MB;
+var NOWNEXT_MAX = 2 * MB;
 var GROUPS_MAX = 384 * 1024;
 /*
  * Each lane's share of memory, measured by the server over the worker's whole
@@ -97,6 +98,8 @@ var MEMORY_BACKOFF_MS = 60000;
  */
 var DISK_SPARE = 50 * MB;
 var MIN_JOB_DISK = 20 * MB;
+// Files left on the storage, which LG's services share, for a job to start: a B8's holds 32,768, however small.
+var FILES_SPARE = 3000;
 var WALL_MS = { playlist: 10 * MINUTE, guide: 20 * MINUTE, epg: 5 * MINUTE, select: 10 * MINUTE, nownext: 2 * MINUTE,
   browse: 30000, search: 30000 };
 var GUIDE_EVERY_MS = 6 * HOUR;
@@ -699,18 +702,20 @@ function measure() {
 
 // ---------------------------------------------------------------- disk
 
-// Free bytes where the snapshots live, from df: node 0.12 has no statfs.
-function freeBytes(cb) {
+// What df says is free where the snapshots live: node 0.12 has no statfs. '-k': KB; '-i': files.
+function dfFree(what, cb) {
   launchFn(function () {
-    execFile('df', ['-k', dir], { timeout: 5000 }, function (err, out) {
+    execFile('df', [what, dir], { timeout: 5000 }, function (err, out) {
       if (err) return cb(null);
       var lines = String(out).replace(/\s+$/, '').split('\n');
       var cols = lines[lines.length - 1].split(/\s+/);
       var avail = parseInt(cols[cols.length - 3], 10);
-      cb(avail >= 0 ? avail * 1024 : null);
+      cb(avail >= 0 ? avail : null);
     });
   });
 }
+
+function freeBytes(cb) { dfFree('-k', function (kb) { cb(kb === null ? null : kb * 1024); }); }
 
 /*
  * Before a job writes a candidate: room for it, the snapshots kept, and a
@@ -725,7 +730,12 @@ function hasRoom(job, cb) {
     lastDiskCheck = { at: nowMs(), ok: free !== null && free >= need, free: free, need: need };
     // The worker stops with 'disk' once it has written all but the margin.
     if (free !== null) job.diskLimit = Math.max(0, free - DISK_SPARE);
-    cb(lastDiskCheck.ok);
+    if (!lastDiskCheck.ok) return cb(false);
+    // A df with no count of files says nothing against it.
+    dfFree('-i', function (files) {
+      if (files !== null && files < FILES_SPARE) lastDiskCheck.ok = false;
+      cb(lastDiskCheck.ok);
+    });
   });
 }
 
@@ -1008,7 +1018,8 @@ function finished(job, err, result, item) {
       // refreshes: panels block an address after repeated failures.
       if (err.code === 'login') p.loginRefused = true;
     }
-    saveConfig();
+    // The storage may be what failed the job: that is no reason to stop.
+    try { saveConfig(); } catch (e) { console.error('iptv: could not save its settings: ' + (e.code || e.message)); }
     return changed();
   }
   if (job.type === 'select' && cur.snap !== job.snapName) { dropCandidate(); enqueue('select', p.id); return changed(); }
@@ -1608,9 +1619,15 @@ function playlistsAction(body, cb) {
     delete current[gone.id];
     delete cache.meta[gone.id]; delete cache.added[gone.id]; delete cache.nownext[gone.id]; delete cache.groups[gone.id];
     lineupChanged();
-    try { saveConfig(); saveSelection(); } catch (e) { return cb({ ok: false, error: 'save' }); }
-    // Its files go at once: the login is not kept a minute longer.
-    rmTree(plDir(gone.id));
+    var saved = false;
+    try { saveConfig(); saveSelection(); saved = true; } catch (e) {}
+    // Its files go at once: the login is not kept a minute longer. They may be what filled the storage, so a save that failed is tried again after.
+    rmTree(plDir(gone.id), saved ? null : function () {
+      try { saveConfig(); saveSelection(); } catch (e2) { return cb({ ok: false, error: 'save' }); }
+      changed();
+      cb({ ok: true });
+    });
+    if (!saved) return;
     changed();
     return cb({ ok: true });
   }
@@ -2014,10 +2031,7 @@ function streamUrl(id, key, as) {
   var a = added && added.channels && added.channels[key];
   if (!a || a.drm || a.headers || a.unsupported) return null;
   try {
-    var f = path.join(plDir(id), cur.sel, 'streams', key);
-    var st = fs.statSync(f);
-    if (st.size > 4096) return null;
-    var url = String(fs.readFileSync(f, 'utf8')).replace(/\s+$/, '');
+    var url = String(iptvPack.read(path.join(plDir(id), cur.sel, 'streams'), key, '') || '').replace(/\s+$/, '');
     if (!/^https?:\/\//i.test(url)) return null;
     if (p.kind === 'enigma2' && p.streamPort) url = url.replace(/^(https?:\/\/[^\/:]+)(?::\d+)?/i, '$1:' + p.streamPort);
     /*
@@ -2405,10 +2419,7 @@ function rawStreamUrl(id, key) {
   var a = added && added.channels && added.channels[key];
   if (!a || a.headers || a.unsupported) return null;
   try {
-    var f = path.join(plDir(id), cur.sel, 'streams', key);
-    var st = fs.statSync(f);
-    if (st.size > 4096) return null;
-    var url = String(fs.readFileSync(f, 'utf8')).replace(/\s+$/, '');
+    var url = String(iptvPack.read(path.join(plDir(id), cur.sel, 'streams'), key, '') || '').replace(/\s+$/, '');
     return /^https?:\/\//i.test(url) ? url : null;
   } catch (e) { return null; }
 }
@@ -2558,12 +2569,11 @@ function checkLineup(cb) {
   next();
 }
 
-// A schedule shard for the guide grid, piped to Home unread.
-function schedulePath(id, key, day) {
+// A channel's programmes on a UTC day, for the guide grid, as the JSON text the worker wrote; or null.
+function schedule(id, key, day) {
   var cur = current[id] || {};
   if (!cur.guide || !/^[a-z][0-9a-z]{1,24}$/.test(String(key)) || !/^\d{8}$/.test(String(day))) return null;
-  var f = path.join(plDir(id), cur.guide, 'schedule', key, day + '.json');
-  return fs.existsSync(f) ? f : null;
+  return iptvPack.read(path.join(plDir(id), cur.guide, 'schedule'), String(key), String(day));
 }
 
 /*
@@ -3232,12 +3242,8 @@ function playUrl(id, key, full, cb, as, pick, retry) {
   var owner = playlist(id);
   // Only the TV's full-screen live player needs the alternate. Keep recording and probing on the primary.
   if (full && owner && owner.kind === 'm3u' && !owner.login && !s.radio && s.format === 'hls') {
-    var file = path.join(plDir(id), current[id].sel, 'streams', key + '.fallback');
-    if (fs.existsSync(file)) {
-      try {
-        if (fs.statSync(file).size <= 4096) s.fallback = fs.readFileSync(file, 'utf8');
-      } catch (e) { /* The primary can still play. */ }
-    }
+    var backup = iptvPack.read(path.join(plDir(id), current[id].sel, 'streams'), key, 'fallback');
+    if (backup) s.fallback = backup;
   }
   if (owner && owner.kind === 'hdhomerun' && tunerBusy && tunerBusy.channel === id + ':' + key) {
     var busy = retry && nowMs() < tunerBusy.until;
@@ -3711,13 +3717,11 @@ function setSeries(body, cb) {
 function seriesEpisodes(rule) {
   var at = rule.id.indexOf(':'), pl = rule.id.slice(0, at), key = rule.id.slice(at + 1), cur = current[pl] || {};
   if (!cur.guide || !/^[a-z][0-9a-z]{1,24}$/.test(key)) return [];
-  var dir = path.join(plDir(pl), cur.guide, 'schedule', key), now = nowMs(), found = [], seen = {};
-  var days;
-  try { days = fs.readdirSync(dir); } catch (e) { return []; }
-  days.forEach(function (f) {
-    if (!/^\d{8}\.json$/.test(f)) return;
+  var now = nowMs(), found = [], seen = {};
+  var days = iptvPack.readAll(path.join(plDir(pl), cur.guide, 'schedule'), key) || {};
+  Object.keys(days).forEach(function (d) {
     var progs;
-    try { progs = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e2) { return; }
+    try { progs = JSON.parse(days[d]); } catch (e2) { return; }
     if (Object.prototype.toString.call(progs) !== '[object Array]') return;
     progs.forEach(function (p) {
       if (!p || typeof p[0] !== 'number' || typeof p[1] !== 'number' || !(p[1] > p[0])) return;
@@ -3992,7 +3996,7 @@ module.exports = {
   setTimeshift: setTimeshift,
   setTsFirst: setTsFirst,
   timeshiftStatus: timeshiftStatus,
-  schedulePath: schedulePath,
+  schedule: schedule,
   lease: lease,
   front: front,
   inFront: function () { return nowMs() < frontUntil; },

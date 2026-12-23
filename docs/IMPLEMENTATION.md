@@ -291,12 +291,31 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   leaves the last good snapshot published. Folders nothing points at go a
   minute later.
 - **The server reads only small, bounded files**: `meta.json` (16 KB),
-  `groups.json` (384 KB, every group with its count), `added.json` (1 MB,
-  the lineup's channels), `nownext.json` (512 KB), a play link (4 KB) and a
+  `groups.json` (384 KB, every group with its count), `added.json` (3 MB,
+  the lineup's channels), `nownext.json` (2 MB), a play link (4 KB) and a
   browse or search result (96 KB), each held under its limit by the worker
   before it reports.
   `index.tsv`, `urls.tsv` and `keys.tsv` are read only by workers; logos and
-  guide shards are piped to Home unread.
+  a channel's day of the guide go to Home unread.
+- **Guides and play links in few files** (`iptv-pack.js`): `schedule/` and
+  `streams/` have at most 65 files each, a channel's texts in one of 64 by a
+  hash of its key, in deflated blocks of 32 KB with an index at the end. A
+  file for each came to 17,000 for 6,000 channels, twice that while a guide is
+  replaced, and an OLED65B8SLC (webOS 4.4.3) holds 32,768 on that storage, LG's
+  own among them. A job starts only with 3,000 of them free. The short EPG,
+  read every half hour, links the last guide's files and puts its channels in
+  `OVER`, which is read first. A guide written by an earlier version is read
+  as it is until the next one.
+- **A guide is never whole in memory.** Its programmes go to a file as they are
+  read (`Spill`), then each channel's are put in order and written in turn.
+  Node 0.12 is slow to let go of small buffers, and keeps some 3 KB of each
+  deflate for good, hence the shared buffers and the blocks. On the same B8,
+  with 64 half-hour programmes a channel:
+
+  | Channels | Before | Now |
+  |---|---|---|
+  | 2,000 | 81 s, 82 MB, 5,337 files | 49 s, 60 MB, 67 files |
+  | 6,000 | ran out of memory | 99 s, 90 MB, 67 files |
 - **Keys.** An Xtream channel's key is its stream id. An M3U entry gets a
   random key, carried to the next read by the SHA-1 of its full URL, else by
   a hint (name, group, tvg-id, host and last path segment) only when exactly
@@ -479,7 +498,7 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   owner's lists (`lists`: 20 of 300 channels, a channel in any number, shown
   only while the lineup carries it) are kept beside them. The selection's generation moves only when which channels
   are carried does, so a star, rename or new number reaches Home without the
-  select job running. At most 2,000 channels, 1,000 from a group, 100
+  select job running. At most 6,000 channels, 2,000 from a group, 100
   sections. An edit can name many channels, groups or sections at once (a
   lineup edit's body may be 512 KB, other POSTs 8 KB); one that is refused
   part way leaves the selection as it was. Moving a channel out of a group

@@ -7857,6 +7857,10 @@
     "text": "Lista se zaustavlja na {n} kanala: odeljci posle toga nisu na TV-u.",
     "from": "The lineup stops at {n} channels: the sections after that are not on the TV."
   },
+  "home.tvm.many": {
+    "text": "{n} kanala je mnogo za televizor. Vodič se duže ažurira, a druge aplikacije za to vreme mogu biti sporije.",
+    "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."
+  },
   "home.tvm.entryNoStar": {
     "from": "{n} channels in the lineup. Manage channels is where to put some on Glasshouse Home’s IPTV row.",
     "text": "Kanala na listi: {n}. U odeljku „Upravljanje kanalima“ možete neke od njih staviti u IPTV red ekrana Glasshouse Home."

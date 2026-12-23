@@ -32,7 +32,7 @@
 var crypto = require('crypto');
 var parse = require('./iptv-parse');
 
-var LIMITS = { favourites: 60, lineup: 4000, group: 2000, sections: 100, picks: 4000, name: 60, hidden: 4000, except: 4000, names: 4000,
+var LIMITS = { favourites: 60, lineup: 6000, group: 2000, sections: 100, picks: 6000, name: 60, hidden: 4000, except: 4000, names: 4000,
   lists: 20, listChannels: 300, same: 1000, sameSources: 8 };
 var KEY_RE = /^[a-z][0-9a-z]{1,24}$/;
 var PL_RE = /^p[0-9a-f]{6,12}$/;

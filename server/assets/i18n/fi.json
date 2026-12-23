@@ -1783,6 +1783,7 @@
  "home.tvm.clearSure": {"from": "Press again to take out all {n}", "text": "Paina uudelleen poistaaksesi kaikki {n}"},
  "home.tvm.collapseAll": {"from": "Fold every section", "text": "Sulje kaikki osiot"},
  "home.tvm.cut": {"from": "The lineup stops at {n} channels: the sections after that are not on the TV.", "text": "Kanavaluettelo päättyy {n} kanavaan: sen jälkeiset osiot eivät ole TV:ssä."},
+ "home.tvm.many": {"text": "{n} kanavaa on paljon TV:lle. Ohjelmaoppaan päivitys kestää pidempään, ja muut sovellukset voivat hidastua sen aikana.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
  "home.tvm.entryOpen": {"from": "Manage channels", "text": "Hallitse kanavia"},
  "home.tvm.err.from": {"from": "A section starts at a whole number from 1 to 9999.", "text": "Osio alkaa kokonaisluvusta väliltä 1–9999."},
  "home.tvm.err.full": {"from": "Home’s row holds {n} channels. Take one off first.", "text": "Homen rivillä on tilaa {n} kanavalle. Poista ensin yksi."},

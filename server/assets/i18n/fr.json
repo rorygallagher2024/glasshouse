@@ -1329,6 +1329,7 @@
  "home.tvm.clearSure": {"from": "Press again to take out all {n}", "text": "Appuyez à nouveau pour retirer les {n}"},
  "home.tvm.collapseAll": {"from": "Fold every section", "text": "Replier toutes les sections"},
  "home.tvm.cut": {"from": "The lineup stops at {n} channels: the sections after that are not on the TV.", "text": "La liste s'arrête à {n} chaînes : les sections après celle-ci ne sont pas sur la TV."},
+ "home.tvm.many": {"text": "{n} chaînes, c'est beaucoup pour une TV. Le guide met plus de temps à se mettre à jour, et les autres applications peuvent être plus lentes pendant ce temps.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
  "home.tvm.entryOpen": {"from": "Manage channels", "text": "Gérer les chaînes"},
  "home.tvm.err.from": {"from": "A section starts at a whole number from 1 to 9999.", "text": "Une section commence à un nombre entier de 1 à 9999."},
  "home.tvm.err.full": {"from": "Home’s row holds {n} channels. Take one off first.", "text": "La rangée d'Accueil contient {n} chaînes. Retirez-en une d'abord."},

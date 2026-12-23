@@ -1994,6 +1994,7 @@
   "home.tvm.clearSure": {"text": "Druk nogmaals om alle {n} te verwijderen", "from": "Press again to take out all {n}"},
   "home.tvm.collapseAll": {"text": "Alle secties inklappen", "from": "Fold every section"},
   "home.tvm.cut": {"text": "De zenderlijst stopt bij {n} zenders: de daaropvolgende secties staan niet op de tv.", "from": "The lineup stops at {n} channels: the sections after that are not on the TV."},
+  "home.tvm.many": {"text": "{n} zenders is veel voor een tv. Het bijwerken van de gids duurt langer en andere apps kunnen ondertussen trager zijn.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
   "home.tvm.entryNoStar": {"text": "{n} zenders in het aanbod. Bij Zenders beheren kun je er een aantal op de IPTV-rij van Glasshouse-startscherm zetten.", "from": "{n} channels in the lineup. Manage channels is where to put some on Glasshouse Home’s IPTV row."},
   "home.tvm.entryOpen": {"text": "Zenders beheren", "from": "Manage channels"},
   "home.tvm.entryStarred": {"text": "{n} zenders in het aanbod. {f} daarvan staan op de IPTV-rij van Glasshouse-startscherm.", "from": "{n} channels in the lineup. {f} of them are on Glasshouse Home’s IPTV row."},

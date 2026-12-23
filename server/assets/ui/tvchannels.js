@@ -38,6 +38,8 @@ const tvm = {
 };
 const TVM_PAGE = 100;
 const TVM_ALL_MAX = 2000;
+// A lineup longer than this says what it costs the TV.
+const TVM_MANY = 3000;
 
 // Controls can be off in config.json; the server says so with the playlists.
 function tvmWritable() { return !tvm.status || tvm.status.writable !== false; }
@@ -182,7 +184,7 @@ async function tvmUndo() {
 }
 
 function tvmError(code) {
-  const max = tvm.lineup ? tvm.lineup.max : 4000;
+  const max = tvm.lineup ? tvm.lineup.max : 6000;
   return {
     full: t('home.tvm.err.full', 'Home’s row holds {n} channels. Take one off first.', { n: tvm.lineup ? tvm.lineup.maxFavourites : 60 }),
     'lineup-full': t('home.tvm.err.lineupFull', 'The lineup holds {n} channels. Take a section or some channels out first.', { n: max.toLocaleString() }),
@@ -565,7 +567,7 @@ async function tvmBarAction(act) {
       const names = list.filter(g => !g.section).map(g => g.name);
       const r = await tvmEdit({ action: 'add-group', pl: tvm.pl, groups: names }, false,
         res => res && res.full
-          ? t('home.tvm.said.addedGroupFull', 'Added, but the lineup is full ({n} channels). Remove a section or move it up to show it on the TV.', { n: (tvm.lineup ? tvm.lineup.max : 4000).toLocaleString() })
+          ? t('home.tvm.said.addedGroupFull', 'Added, but the lineup is full ({n} channels). Remove a section or move it up to show it on the TV.', { n: (tvm.lineup ? tvm.lineup.max : 6000).toLocaleString() })
           : names.length === 1 ? t('home.tvm.said.addedGroup', 'Added {name}. The TV is reading its channels.', { name: tvmPlain(names[0]) })
           : t('home.tvm.said.addedGroups', 'Added {n} groups. The TV is reading their channels.', { n: names.length }));
       if (r && r.section) { tvm.collapsed[r.section] = false; tvmScrollTo(r.section); }
@@ -1064,7 +1066,7 @@ function tvmAddShown() {
 async function tvmAddGroup(group) {
   const r = await tvmEdit({ action: 'add-group', pl: tvm.pl, group }, false,
     res => res && res.full
-      ? t('home.tvm.said.addedGroupFull', 'Added, but the lineup is full ({n} channels). Remove a section or move it up to show it on the TV.', { n: (tvm.lineup ? tvm.lineup.max : 4000).toLocaleString() })
+      ? t('home.tvm.said.addedGroupFull', 'Added, but the lineup is full ({n} channels). Remove a section or move it up to show it on the TV.', { n: (tvm.lineup ? tvm.lineup.max : 6000).toLocaleString() })
       : t('home.tvm.said.addedGroup', 'Added {name}. The TV is reading its channels.', { name: tvmPlain(group) }));
   if (r && r.section) { tvm.collapsed[r.section] = false; tvmScrollTo(r.section); }
 }
@@ -1223,6 +1225,7 @@ function renderTvmLineup() {
   }).join('');
 
   box.innerHTML = (lu.cut ? `<div class="tvm-note warn" role="status">${esc(t('home.tvm.cut', 'The lineup stops at {n} channels: the sections after that are not on the TV.', { n: lu.max.toLocaleString() }))}</div>` : '') +
+    (lu.channels.length > TVM_MANY ? `<div class="tvm-note warn" role="status">${esc(t('home.tvm.many', '{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does.', { n: lu.channels.length.toLocaleString() }))}</div>` : '') +
     tvmSameHtml(usable) + favHtml + (secHtml || `<div class="tvm-empty tvm-start"><p>${esc(t('home.tvm.lineupEmpty', 'The lineup is empty. Add a whole group, or pick channels from the middle.'))}</p></div>`);
   box.scrollTop = top;
   tvmSyncSel();
