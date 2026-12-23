@@ -1107,6 +1107,8 @@ function loadUI() {
 function updateSummary() {
   var s = updaterModule.updateSummary();
   s.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
+  // Whether LG's updater itself is held down; null where the TV has none to hold.
+  s.tvUpdaterStopped = servicesModule && servicesModule.available && servicesModule.available('lgupdater') ? servicesModule.isDisabled('lgupdater') : null;
   // LG's own switch for store apps updating by themselves; null where the TV has none.
   s.appAutoUpdate = controlsModule && controlsModule.appAutoUpdate ? controlsModule.appAutoUpdate() : null;
   s.devtools = devtools.status();

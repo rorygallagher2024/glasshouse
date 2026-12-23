@@ -561,6 +561,7 @@ var NOT_CARRIED = {
   // An On or Off Timer wakes or switches off the TV it was set on.
   powerTimer: 'choose',
   blockTvUpdates: 'choose',
+  stopTvUpdater: 'experimental',
   appAutoUpdate: 'choose',
   // Rewrites LG's app list and restarts its app manager; Glasshouse Home's own hiding is in the layout.
   tileHiding: 'choose',

@@ -1,4 +1,7 @@
 {
+ "server.tvUpdater": {"text": "LG'nin güncelleyicisini durdur (deneysel)", "from": "Stop LG's updater (experimental)"},
+ "server.tvUpdater.desc": {"text": "Açıldıktan sonra hâlâ güncelleme öneren bir TV için. Bu açıkken LG'nin Yazılım Güncelleme sayfası çalışmaz ve TV USB'den güncellenemez. Mesaj, TV başlarken yine bir kez görünebilir.", "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."},
+ "server.tvUpdater.confirm": {"text": "LG'nin güncelleyicisi durdurulsun mu? Bu yeniden kapatılana kadar LG'nin Yazılım Güncelleme sayfası ve USB'den güncellemeler çalışmaz.", "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."},
  "home.tv.tsFirstTitle": {"text": "Xtream kanallarını MPEG-TS olarak başlat", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Sağlayıcı ikisini de sunuyorsa her kanal HLS yerine MPEG-TS olarak başlar. Sarı düğme bir kanalı yine değiştirir ve televizyon bunu hatırlar.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Sistem", "from": "‹ System"},

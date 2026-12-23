@@ -91,6 +91,18 @@ function renderUpdate(d) {
     });
   }
 
+  // LG's updater itself: only beside blocked updates, and where the TV has it. An action's answer may leave it out.
+  const lgu = q('upd-lgupdater-row');
+  if (lgu && d.tvUpdaterStopped !== undefined) {
+    lgu.hidden = typeof d.tvUpdaterStopped !== 'boolean' || !(d.tvUpdatesBlocked || d.tvUpdaterStopped);
+    updateToggle('upd-lgupdater', {
+      cls: d.tvUpdaterStopped ? 'good' : 'idle',
+      label: d.tvUpdaterStopped ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: !!d.tvUpdaterStopped,
+      disabled: !d.writable
+    });
+  }
+
   // LG's switch for store apps updating by themselves: only where the TV has it.
   const appRow = q('upd-appauto-row');
   if (appRow && d.appAutoUpdate !== undefined) {
@@ -560,6 +572,15 @@ async function toggleTvUpdates() {
   const b = q('upd-tvblock');
   b.disabled = true;
   const r = await sendCommand('blockTvUpdates', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+async function toggleTvUpdater() {
+  const b = q('upd-lgupdater');
+  const stop = !b.dataset.on;
+  if (stop && !confirm(t('server.tvUpdater.confirm', "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."))) return;
+  b.disabled = true;
+  const r = await sendCommand('stopTvUpdater', stop);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 

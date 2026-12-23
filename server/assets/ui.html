@@ -1230,6 +1230,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="upd-tvblock" onclick="toggleTvUpdates()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="upd-lgupdater-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="server.tvUpdater">Stop LG's updater (experimental)</div>
+        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="upd-lgupdater" onclick="toggleTvUpdater()">&mdash;</button></div>
+    </div>
     <div class="prot-row" id="upd-appauto-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="server.appUpdates.auto">Update apps automatically</div>

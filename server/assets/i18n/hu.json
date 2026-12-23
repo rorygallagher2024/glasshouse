@@ -1,4 +1,7 @@
 {
+ "server.tvUpdater": {"text": "Az LG frissítőjének leállítása (kísérleti)", "from": "Stop LG's updater (experimental)"},
+ "server.tvUpdater.desc": {"text": "Olyan tévéhez, amely indulás után még mindig frissítést kínál. Amíg be van kapcsolva, az LG szoftverfrissítési oldala nem működik, és a tévé nem frissíthető USB-ről. Az üzenet induláskor még egyszer megjelenhet.", "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."},
+ "server.tvUpdater.confirm": {"text": "Leállítja az LG frissítőjét? Az LG szoftverfrissítési oldala és az USB-s frissítés nem működik, amíg ezt ki nem kapcsolja.", "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."},
  "home.tv.tsFirstTitle": {"text": "Xtream-csatornák indítása MPEG-TS-ként", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Ahol a szolgáltató mindkettőt kínálja, minden csatorna MPEG-TS-ként indul HLS helyett. A sárga gomb továbbra is átvált egy csatornát, és a tévé megjegyzi.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Rendszer", "from": "‹ System"},

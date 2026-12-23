@@ -1,4 +1,7 @@
 {
+ "server.tvUpdater": {"text": "Updater van LG stoppen (experimenteel)", "from": "Stop LG's updater (experimental)"},
+ "server.tvUpdater.desc": {"text": "Voor een tv die na het opstarten nog steeds een update aanbiedt. Zolang dit aanstaat, werkt de pagina Software-update van LG niet en kan de tv niet via USB worden bijgewerkt. De melding kan bij het opstarten nog één keer verschijnen.", "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."},
+ "server.tvUpdater.confirm": {"text": "Updater van LG stoppen? De pagina Software-update van LG en updates via USB werken pas weer als dit wordt uitgezet.", "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."},
  "home.tv.tsFirstTitle": {"text": "Xtream-zenders als MPEG-TS starten", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Waar de aanbieder beide aanbiedt, start elke zender als MPEG-TS in plaats van HLS. Geel schakelt een zender nog steeds om, en de tv onthoudt dat.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
   "tv.backRow.system": {"text": "‹ Systeem", "from": "‹ System"},

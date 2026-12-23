@@ -1,4 +1,7 @@
 {
+ "server.tvUpdater": {"text": "Sustabdyti LG naujinimo programą (eksperimentinė)", "from": "Stop LG's updater (experimental)"},
+ "server.tvUpdater.desc": {"text": "Televizoriui, kuris paleistas vis dar siūlo naujinį. Kol tai įjungta, LG programinės įrangos naujinimo puslapis neveikia ir televizoriaus negalima atnaujinti iš USB. Paleidžiant televizorių pranešimas dar gali pasirodyti vieną kartą.", "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."},
+ "server.tvUpdater.confirm": {"text": "Sustabdyti LG naujinimo programą? LG programinės įrangos naujinimo puslapis ir naujinimai iš USB neveiks, kol tai nebus išjungta.", "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."},
  "home.tv.tsFirstTitle": {"text": "Paleisti Xtream kanalus kaip MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Kai tiekėjas siūlo abu, kiekvienas kanalas paleidžiamas kaip MPEG-TS, o ne HLS. Geltonas mygtukas vis dar perjungia kanalą, ir televizorius tai įsimena.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Sistema", "from": "‹ System"},

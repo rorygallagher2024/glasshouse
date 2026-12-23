@@ -1,4 +1,7 @@
 {
+ "server.tvUpdater": {"text": "Zastavit aktualizátor LG (experimentální)", "from": "Stop LG's updater (experimental)"},
+ "server.tvUpdater.desc": {"text": "Pro televizor, který po spuštění stále nabízí aktualizaci. Dokud je tato volba zapnutá, stránka aktualizace softwaru LG nefunguje a televizor nelze aktualizovat z USB. Zpráva se při spuštění může ještě jednou objevit.", "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."},
+ "server.tvUpdater.confirm": {"text": "Zastavit aktualizátor LG? Stránka aktualizace softwaru LG a aktualizace z USB nebudou fungovat, dokud se tato volba nevypne.", "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."},
  "home.tv.tsFirstTitle": {"text": "Spouštět kanály Xtream jako MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Kde poskytovatel nabízí obojí, začne každý kanál jako MPEG-TS místo HLS. Žluté tlačítko kanál dál přepne a televizor si to zapamatuje.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Systém", "from": "‹ System"},
