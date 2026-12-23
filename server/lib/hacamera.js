@@ -26,9 +26,6 @@
  *
  * "extend": false leaves out the button that starts the card's timeout again.
  *
- * "polite": true leaves a camera the viewer opened to watch where it is: the
- * card is not shown, and Home Assistant hears "failed".
- *
  * "keyDelay": 2 has the card ignore the remote for its first 2 seconds (up
  * to 10), so a key pressed just as it comes up, meant for the app behind it,
  * neither answers nor dismisses it. Without it the card takes keys at once.
@@ -135,8 +132,7 @@ function parse(raw) {
       focus: focus,
       timeout: timeout,
       keyDelay: keyDelay,
-      extend: c.extend !== false,
-      polite: c.polite === true
+      extend: c.extend !== false
     }
   };
 }
@@ -201,10 +197,6 @@ function show(raw, cb, quiet) {
   if (parsed.card.camera && !haReadyFn()) {
     if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
     return cb({ ok: false, error: 'Home Assistant API not set up in Glasshouse' });
-  }
-  if (parsed.card.polite && pending && pending.quiet) {
-    if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
-    return cb({ ok: false, error: 'a camera is being watched' });
   }
   onShowFn();
   finish('replaced');
