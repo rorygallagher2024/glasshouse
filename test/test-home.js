@@ -1295,6 +1295,51 @@ step('the TV\'s tuner is the first tile in the Inputs row, on the channel it was
   });
 });
 
+step('the guide is told the channel LG\'s Live TV shows behind it, and nothing after anything else', function (done) {
+  var played = 0, silent = false;
+  start({ enabled: false }, { iptv: {
+    rowItems: function () { return []; }, rowStatus: function () { return { tuner: true }; }, front: function () {},
+    hasPlaylists: function () { return true; }, onHome: function () { return false; }, revision: function () { return 1; },
+    tunerItem: function (id) { return 'p0000000000:' + id; }, playedAt: function () { return played; }
+  }, luna: function (uri, p, cb) {
+    if (silent && uri === 'com.webos.service.utp.boot/getLastChannelId') return;
+    luna(uri, p, cb);
+  } });
+  tv.lastChannel = '1_1';
+  function onTv(cb) { home.catalogueReply(function (c) { cb(c.onTv, c.rev); }, { iptvOnly: true }); }
+  onTv(function (before, rev) {
+    assert.strictEqual(before, null, 'Live TV was not in front');
+    at('com.webos.app.livetv');
+    onTv(function (inLive, rev2) {
+      assert.strictEqual(inLive, 'p0000000000:1_1');
+      assert.strictEqual(rev2, rev, 'which gives the view nothing to draw again');
+      tv.lastChannel = '1_2';
+      at('com.tvweb.iptv');
+      onTv(function (over) {
+        assert.strictEqual(over, 'p0000000000:1_2', 'the guide over it, the channel changed there');
+        at('com.webos.app.hdmi1');
+        at('com.tvweb.iptv');
+        onTv(function (hdmi) {
+          assert.strictEqual(hdmi, null, 'an input since');
+          at('com.webos.app.livetv');
+          at('com.tvweb.home');
+          played = Infinity;
+          onTv(function (after) {
+            assert.strictEqual(after, null, 'a channel played in Glasshouse since');
+            played = 0;
+            silent = true;
+            at('com.webos.app.livetv');
+            onTv(function (none) {
+              assert.strictEqual(none, null, 'a TV that does not say keeps the guide waiting no longer');
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('the TV\'s own channels alone put a TV Guide tile beside the TV\'s, sent apart from the inputs', function (done) {
   var onHome = false, own = true;
   start({ order: { app: [], dev: ['hdmi1'], ch: [] } }, { iptv: {

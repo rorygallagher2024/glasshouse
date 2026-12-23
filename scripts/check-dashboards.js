@@ -6022,14 +6022,16 @@ async function visitTvGuideTile(browser, base, problems) {
   const layout = { rows: ['app', 'dev', 'ch', 'sport', 'iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
     channels: [], hintSeen: true, searchHintSeen: true, picture: true };
   const own = [1, 2].map(n => ({ id: 'p0000000000:t' + n, pl: 'p0000000000', key: 't' + n, sid: 's0000000a', number: '10' + n, name: 'Harbour ' + n, group: 'satellite', tuner: 'satellite' }));
+  let onTv = null;
   const files = [];
   page.on('request', r => { if (/home-iptv-ui\.js/.test(r.url())) files.push(r.url()); });
   await page.route('**/api/iptv/**', r => r.fulfill({ json: /\/lineup/.test(r.request().url())
     ? { ok: true, revision: 1, channels: own, favourites: [], lists: [], max: 4000, maxFavourites: 60,
-      sections: [{ id: 's0000000a', kind: 'group', pl: 'p0000000000', group: 'tuner', name: '', tuner: 'satellite', start: 101, end: 102, count: 2, state: 'ready' }] }
+      sections: [{ id: 's0000000a', kind: 'group', pl: 'p0000000000', group: 'tuner', name: '', tuner: 'satellite', start: 101, end: 102, count: 2, state: 'ready' },
+        { id: 's0000000b', kind: 'group', pl: 'p0000000000', group: 'tuner-aerial', name: '', tuner: 'aerial', start: 11, end: 13, count: 3, state: 'ready' }] }
     : /\/schedule/.test(r.request().url()) ? [] : { ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] } }));
   await page.route('**/api/home/**', r => r.fulfill({ json: !/\/catalogue/.test(r.request().url()) ? { ok: true, build: 'tv', layoutVersion: 1, kind: null }
-    : { ok: true, rev: 'a', layoutVersion: 1, layout, apps: [{ id: 'app0', title: 'App 0' }], channels: [], iptv: [],
+    : { ok: true, rev: 'a', layoutVersion: 1, onTv, layout, apps: [{ id: 'app0', title: 'App 0' }], channels: [], iptv: [],
       devices: [{ id: 'tv', name: 'TV', input: 'tv', tuner: true, port: 0 }, { id: 'hdmi1', name: 'Console', input: 'hdmi1', port: 1 }],
       guideTile: { id: 'tv-guide', name: 'TV Guide', kind: 'guide' }, iptvStatus: { count: 0, lineup: 2, lineupRevision: 1, tuner: true },
       sources: { apps: true, devices: true, channels: 1, iptv: false }, order: { app: ['app0'], dev: ['tv', 'tv-guide', 'hdmi1'], ch: [], iptv: [] } } }));
@@ -6057,6 +6059,27 @@ async function visitTvGuideTile(browser, base, problems) {
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(800);
     if (await page.locator('#gBody .gr').count()) fail('the guide opened after the focus had moved on');
+    // An aerial and a dish, on a satellite channel in LG's Live TV: its own list, on that channel.
+    const opened = async () => {
+      await page.reload();
+      await page.waitForSelector('.row[data-key="dev"] .tile');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length > 1);
+      return page.evaluate(() => [[...document.querySelectorAll('[data-gt]')].map(e => e.textContent).join(),
+        (document.querySelector('[data-gt].on') || {}).textContent, document.querySelector('#gBody .gr.focus .gnm').textContent].join(' | '));
+    };
+    own.push(...[11, 12, 13].map(n => ({ ...own[0], id: 'p0000000000:t' + n, key: 't' + n, sid: 's0000000b', number: String(n), name: 'Hill ' + n, tuner: 'aerial' })));
+    own[1].radio = true;
+    onTv = 'p0000000000:t12';
+    let saw = await opened();
+    if (saw !== 'All,Radio,Satellite,Aerial | Aerial | Hill 12') fail('with an aerial and a dish the guide opened on ' + saw);
+    // One source is All again, with a radio tab beside it too.
+    own.splice(2);
+    onTv = 'p0000000000:t1';
+    saw = await opened();
+    if (saw !== 'All,Radio | All | Harbour 1') fail('with a dish alone the guide opened on ' + saw);
   } catch (e) { fail(e.message.split('\n')[0]); }
   await page.close();
 }
@@ -6064,7 +6087,7 @@ async function visitTvGuideTile(browser, base, problems) {
 async function visitTvChannels(browser, base, problems) {
   const fail = m => problems.push('the TV\'s own channels: ' + m);
   const posts = [];
-  let tuner = { supported: true, on: true, channels: 2, here: 2, playsHere: false, reading: false, source: 'satellite' };
+  let tuner = { supported: true, on: true, channels: 2, here: 2, playsHere: false, reading: false, sources: ['satellite'] };
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const own = [
     { id: 'p0000000000:t1', pl: 'p0000000000', key: 't1', sid: 's0000000a', number: '101', name: 'Harbour One', group: 'satellite', tuner: 'satellite' },
@@ -6082,7 +6105,7 @@ async function visitTvChannels(browser, base, problems) {
     if (url.pathname.endsWith('/tuner')) {
       posts.push(post);
       tuner = 'playsHere' in post ? Object.assign({}, tuner, post)
-        : Object.assign({}, tuner, { on: post.on, channels: post.on ? 2 : 0, source: post.on ? 'satellite' : null });
+        : Object.assign({}, tuner, { on: post.on, channels: post.on ? 2 : 0, sources: post.on ? ['satellite'] : [] });
       return reply({ ok: true, tuner });
     }
     if (url.pathname.endsWith('/tune')) { posts.push(post); return reply({ ok: true, url: 'tv://7_1' }); }

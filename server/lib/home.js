@@ -2259,9 +2259,9 @@ function catalogue(cb) {
 
 /*
  * The view's catalogue: the rows, and beside them what viewStatus() gives
- * and layoutVersion. rev is a hash of all of it but layoutVersion, which
- * moves with every IPTV programme boundary while the rows carry no
- * programmes: a view that has this rev already has nothing to draw again.
+ * and layoutVersion. rev is a hash of all of it but onTv (channelOnTv), which
+ * nothing drawn shows, and layoutVersion, which moves with every IPTV
+ * programme boundary while the rows carry no programmes: a view that has this rev already has nothing to draw again.
  */
 /**
  * @param {function(Object): void} cb
@@ -2292,7 +2292,10 @@ function catalogueReply(cb, opts) {
     };
     slim.rev = crypto.createHash('sha1').update(JSON.stringify(slim)).digest('hex').slice(0, 16);
     slim.layoutVersion = version;
-    return cb(slim);
+    return channelOnTv(function (id) {
+      slim.onTv = id;
+      cb(slim);
+    });
   }
   catalogue(function (c) {
     markNoSignal(c, function () {
@@ -2305,8 +2308,11 @@ function catalogueReply(cb, opts) {
       c.text = catalogueText();
       c.rev = crypto.createHash('sha1').update(JSON.stringify(c)).digest('hex').slice(0, 16);
       c.layoutVersion = version;
-      cb(c);
-      if (st.enabled) early.note(c);
+      channelOnTv(function (id) {
+        c.onTv = id;
+        cb(c);
+        if (st.enabled) early.note(c);
+      });
     });
   });
 }
@@ -2587,6 +2593,26 @@ function lastChannelId(cb) {
     if (lastChannelReads === mine) lastChannelReads = null;
     mine.waiting.forEach(function (fn) { fn(id); });
   });
+}
+
+/*
+ * The guide's id of the channel LG's Live TV is on, or was on just before
+ * the guide or Glasshouse Home opened over it, for the guide to open on; null
+ * after anything else, a channel played in Glasshouse included. The view
+ * waits for this, so not for long.
+ */
+var ON_TV_WAIT_MS = 300;
+var liveTvAt = 0;
+function channelOnTv(cb) {
+  if (!iptvModule || !iptvModule.tunerItem || !liveTvAt || (foreground !== LIVE_TV && iptvModule.playedAt() >= liveTvAt)) return cb(null);
+  var timer = setTimeout(function () { answer(null); }, ON_TV_WAIT_MS);
+  function answer(id) {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = null;
+    cb(id && iptvModule ? iptvModule.tunerItem(id) : null);
+  }
+  lastChannelId(answer);
 }
 
 /*
@@ -4990,6 +5016,8 @@ function wakeSeen(id) {
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  if (was === LIVE_TV || id === LIVE_TV) liveTvAt = nowMs();
+  if (id && id !== LIVE_TV && id !== IPTV_APP && !SKIP_CARD_APPS[id] && !OVER_LIVE_TV[id]) liveTvAt = 0;
   if (id !== was) watchNothingInFront();
   if (id === BAR_APP) barFromLgHome = was === LG_HOME || (was === BAR_APP && barFromLgHome);
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
