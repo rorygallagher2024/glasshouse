@@ -101,14 +101,19 @@ function subPes(pts, segType, page, data) {
 
 // ---------------------------------------------------------------- the provider
 
-var queue = [], live = null, playerRes = null;
+// The provider's response, kept writable: packets queue until it drains.
+var queue = [], live = null, playerRes = null, draining = false;
 var provider = http.createServer(function (req, res) {
   res.writeHead(200, { 'Content-Type': 'video/mp2t' });
   live = res;
+  draining = false;
   flush();
 });
 function flush() {
-  while (queue.length && live) live.write(queue.shift());
+  while (queue.length && live && !draining) {
+    if (!live.write(queue.shift())) draining = true;
+  }
+  if (draining && live) live.once('drain', function () { draining = false; flush(); });
 }
 function pushPacket(p) { queue.push(p); flush(); }
 function push(list) {
@@ -175,6 +180,7 @@ step('a control line after the job is accepted', function (done) {
     res.on('data', function () {});
   });
   waitFor(function () { return msgs.some(function (m) { return m.s && m.s[4]; }); }, function () {
+    // Tables only, no forwarding yet: Home has only asked what the channel has.
     child.stdin.write(JSON.stringify({ k: 'subs', on: true }) + '\n');
     // PSI repeats as a real stream does, so the tap reads it from the pumped bytes.
     push(patPacket());
@@ -182,6 +188,9 @@ step('a control line after the job is accepted', function (done) {
     push(videoPes(90000));
     waitFor(function () { return subMsgs().some(function (s) { return s.t; }); }, function () {
       assert.ok(!msgs.some(function (m) { return m.error; }), 'no error after a control line');
+      assert.ok(!subMsgs().some(function (s) { return s.p; }), 'no packets forwarded while only tables were asked');
+      // Now a page is chosen: forwarding starts.
+      child.stdin.write(JSON.stringify({ k: 'subs', on: true, fwd: true }) + '\n');
       done();
     }, 'tracks report', 8000);
   }, 'player attached', 8000);
@@ -192,8 +201,8 @@ step('the PAT and PMT give the channel\'s subtitle tracks', function (done) {
     var t = subMsgs().filter(function (s) { return s.t && s.t.length; })[0].t;
     var dvb = t.filter(function (x) { return x.dvb; })[0];
     var tel = t.filter(function (x) { return !x.dvb; })[0];
-    assert.ok(dvb, 'a DVB track'); assert.equal(dvb.page, 'D2401-1'); assert.equal(dvb.lang, 'eng');
-    assert.ok(tel, 'a teletext track'); assert.equal(tel.page, '128');
+    assert.ok(dvb, 'a DVB track'); assert.equal(dvb.id, 'D2401-1'); assert.equal(dvb.lang, 'eng');
+    assert.ok(tel, 'a teletext track'); assert.equal(tel.id, '128');
     done();
   }, 'tracks', 2000);
 });
@@ -209,7 +218,7 @@ step('subtitle packets and the video clock come while on', function (done) {
     push(videoPes(90000));
     push(subPes(90000, 0x10, 1, [0x00, 0x00, 0x03, 0xfc, 0, 0, 0, 0, 0, 0, 0x03, 0xff, 0xf0, 0, 0, 0, 0]));
     push(videoPes(180000));
-  }, 120);
+  }, 40);
   waitFor(function () {
     var fwd = subMsgs().filter(function (s) { return s.p; });
     var clk = subMsgs().filter(function (s) { return s.v; });

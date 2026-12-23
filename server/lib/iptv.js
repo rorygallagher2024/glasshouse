@@ -2773,6 +2773,7 @@ var tunerBusy = null;
 var soundTracks = {};
 function tracksOf(id, key) {
   var t = soundTracks[id + ':' + key];
+  if (!t && timeshift.recording() === id + ':' + key) mirrorAsked(id + ':' + key);
   return t ? { audio: t.audio, chosen: t.chosen, text: t.text } : null;
 }
 
@@ -2825,6 +2826,82 @@ function releaseTracks(at, reader) {
   if (soundTracks[at] && soundTracks[at].run === reader.run) delete soundTracks[at];
 }
 
+/*
+ * The recording of a channel (lib/iptv-timeshift) taps the tables of what it
+ * pumps to the player and sends them here: the tracks when read, the
+ * subtitle packets while a page is asked for, and the video's PTS span. The
+ * mirror below stands in subtitleReaders exactly as a relay's reader does, so
+ * Home's polls and drawings are the relay's path unchanged. The tap is asked
+ * for by those polls and left to fall asleep when they stop.
+ */
+var mirrorRuns = 0;
+var mirrorTimers = {};
+var SUBS_IDLE_MS = 6000;
+
+// Home is asking what this channel's subtitles are, or for a page's cues.
+function mirrorAsked(at) {
+  if (timeshift.recording() !== at) return false;
+  clearTimeout(mirrorTimers[at]);
+  var open = subtitleReaders[at] || [], reading = false;
+  for (var i = 0; i < open.length; i++) if (open[i].mirror && open[i].mirror !== 'gone') reading = true;
+  timeshift.subs(at, true, true);
+  // Falls back to tables-only, and off, when the asking stops.
+  mirrorWakeIdle(at, reading);
+  return true;
+}
+function mirrorWakeIdle(at, hadReader) {
+  clearTimeout(mirrorTimers[at]);
+  mirrorTimers[at] = setTimeout(function () {
+    delete mirrorTimers[at];
+    (subtitleReaders[at] || []).forEach(function (r) { if (r.mirror) r.fwd = false; });
+    timeshift.subs(at, true, false);
+  }, SUBS_IDLE_MS);
+  if (hadReader) return;
+  clearTimeout(mirrorTimers[at + ':off']);
+  mirrorTimers[at + ':off'] = setTimeout(function () {
+    delete mirrorTimers[at + ':off'];
+    if (timeshift.recording() === at) timeshift.subs(at, false, false);
+  }, SUBS_IDLE_MS * 3);
+}
+
+// What the worker of the recording of at sent (lib/iptv-timeshift-worker).
+function timeshiftSubs(at, m) {
+  if (!m) {
+    clearTimeout(mirrorTimers[at]); clearTimeout(mirrorTimers[at + ':asked']); clearTimeout(mirrorTimers[at + ':off']);
+    var open = subtitleReaders[at] || [];
+    open.forEach(function (r) { if (r.mirror) r.mirror = 'gone'; });
+    subtitleReaders[at] = open.filter(function (r) { return !r.mirror; });
+    if (!subtitleReaders[at].length) delete subtitleReaders[at];
+    if (soundTracks[at] && soundTracks[at].mirror) delete soundTracks[at];
+    return;
+  }
+  var reader = null, open = subtitleReaders[at] || [];
+  for (var i = 0; i < open.length; i++) if (open[i].mirror && open[i].mirror !== 'gone') reader = open[i];
+  if (!reader) {
+    reader = { mirror: true, fwd: false, tele: null, dvb: null, pictures: [], base: -1, latest: -1, run: ++mirrorRuns };
+    open.push(reader);
+    subtitleReaders[at] = open;
+  }
+  if (m.t) {
+    var pages = m.t.filter(function (x) { return !x.dvb; });
+    var pictures = m.t.filter(function (x) { return x.dvb; });
+    if (JSON.stringify(pictures) !== JSON.stringify(reader.pictures)) { reader.pictures = pictures; reader.dvb = null; }
+    if (pages.length && !reader.tele) reader.tele = new Teletext(pages);
+    soundTracks[at] = { mirror: true, run: reader.run, audio: [], chosen: -1,
+      text: m.t.map(function (x) { return { page: x.id, lang: x.lang, hoh: x.hoh, dvb: !!x.dvb }; }) };
+  }
+  if (m.p) m.p.forEach(function (x) {
+    var buf = Buffer.from(x[1], 'base64');
+    if (buf.length !== 188) return;
+    if (reader.tele) reader.tele.packet(buf, x[0]);
+    if (reader.dvb) reader.dvb.packet(buf, x[0]);
+  });
+  if (m.v) {
+    if (reader.base < 0) reader.base = m.v[0];
+    reader.latest = m.v[1];
+  }
+}
+
 // A packet's PES PTS, where it starts one with a PTS; else -1.
 function pesPts(p) {
   var at = 4;
@@ -2835,7 +2912,9 @@ function pesPts(p) {
 
 // A page's subtitles after seq, with the relay's clock: { cues: [{ seq, pts, lines }], base, latest, run }, or null.
 function subtitlesOf(id, key, page, since) {
-  var open = subtitleReaders[id + ':' + key] || [], reader = null;
+  var at = id + ':' + key;
+  mirrorAsked(at);
+  var open = subtitleReaders[at] || [], reader = null;
   var dvb = /^D\d{1,4}-\d{1,5}$/.test(page);
   // The newest relay that has read its PMT.
   for (var i = open.length - 1; i >= 0 && !reader; i--) if (dvb ? open[i].pictures && open[i].pictures.length : open[i].tele) reader = open[i];
@@ -3368,7 +3447,7 @@ function deliverStream(id, key, full, s, cb) {
     return cb(s);
   }
   var local = timeshift.current(at);
-  if (local) { s.url = local; s.timeshift = true; return cb(s); }
+  if (local) { s.url = local; s.timeshift = true; s.tracks = 'relay'; return cb(s); }
   // Home's own player reads MPEG-TS through the relay (relayStream), and so does the TV's (native=1):
   // the relays of a channel share one connection, and an account's limit is kept (makeRoomFor).
   var direct = s.url;
@@ -3397,7 +3476,7 @@ function deliverStream(id, key, full, s, cb) {
   if (account && account.maxConnections > 0) makeRoomFor(id, key, account.maxConnections);
   timeshift.open(at, direct, function (r) {
     if (!r) return live();
-    s.url = r.url; s.timeshift = true; delete s.relay; delete s.tracks;
+    s.url = r.url; s.timeshift = true; delete s.relay; s.tracks = 'relay';
     cb(s);
   });
 }
@@ -3874,7 +3953,7 @@ function init(opts) {
   niceBin = findNice();
   timeshift.init({ launch: launchFn, clients: clientsFn, nodePath: nodePath, nowMs: nowMs, usbRoot: opts.usbRoot,
     mountsFile: opts.mountsFile, chunkBytes: opts.timeshiftChunkBytes, maxBytes: opts.timeshiftMaxBytes,
-    spareBytes: opts.timeshiftSpareBytes, minBytes: opts.timeshiftMinBytes });
+    spareBytes: opts.timeshiftSpareBytes, minBytes: opts.timeshiftMinBytes, onSubs: timeshiftSubs });
 }
 
 /*

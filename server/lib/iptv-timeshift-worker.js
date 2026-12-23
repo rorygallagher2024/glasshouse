@@ -115,9 +115,9 @@ function quit(code, status) {
  * no messages, no buffers.
  */
 var tap = null;
-function tapOn() {
-  if (tap) return;
-  tap = { sound: null, base: -1, latest: -1, said: '', b64: [], pids: {} };
+function tapOn(fwd) {
+  if (tap) { tap.fwd = !!fwd || tap.fwd; return; }
+  tap = { sound: null, base: -1, latest: -1, said: '', b64: [], pids: {}, fwd: !!fwd };
   var sound = new tsAudio.TsAudio(null, 0);
   tap.sound = sound;
   sound.onTracks = function (tracks, chosen, subs) {
@@ -128,15 +128,18 @@ function tapOn() {
     var said = JSON.stringify(subs);
     if (said === tap.said) return;
     tap.said = said;
+    // The raw fields the parent needs to rebuild the readers, plus the page
+    // ids Home lists: the same strings a live relay's track answer gives.
     say({ sub: { t: subs.map(function (x) {
-      if (x.dvb) return { dvb: true, lang: x.lang, hoh: x.hoh, page: dvbSub.idOf(x) };
-      return { page: String(x.magazine) + (x.page < 16 ? '0' : '') + x.page.toString(16).toUpperCase(), lang: x.lang, hoh: x.hoh };
+      if (x.dvb) return { dvb: true, pid: x.pid, page: x.page, extra: x.extra, lang: x.lang, hoh: x.hoh, id: dvbSub.idOf(x) };
+      return { pid: x.pid, magazine: x.magazine, page: x.page, lang: x.lang, hoh: x.hoh,
+        id: String(x.magazine) + (x.page < 16 ? '0' : '') + x.page.toString(16).toUpperCase() };
     }) } });
   };
   // Only what the tap needs: subtitle packets whole, video only where a PES starts.
   sound.wants = function (pid, start) { return pid === sound.videoPid ? start : !!tap.pids[pid]; };
   sound.onPacket = function (p, pid) {
-    if (tap.pids[pid]) { tap.b64.push([pid, p.toString('base64')]); return; }
+    if (tap.pids[pid]) { if (tap.fwd) tap.b64.push([pid, p.toString('base64')]); return; }
     if (pid !== sound.videoPid) return;
     var pts = pesPts(p);
     if (pts < 0) return;
@@ -460,7 +463,7 @@ process.stdin.on('data', function (d) {
       // Control lines after the job: the subtitle tap on and off.
       var c;
       try { c = JSON.parse(line); } catch (e) { continue; }
-      if (c && c.k === 'subs') { if (c.on) tapOn(); else tapOff(); }
+      if (c && c.k === 'subs') { if (c.on) tapOn(c.fwd); else tapOff(); }
       continue;
     }
     if (line.length > 16384) { quit('job'); return; }
