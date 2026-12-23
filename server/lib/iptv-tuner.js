@@ -197,15 +197,78 @@ function freshen(cb) {
   refresh(cb);
 }
 
-// The channels as lib/iptv-lineup reads a playlist's: every group section of the tuner's carries them all.
-function added(sections) {
+/*
+ * A TV on an aerial and a dish has a section for each. GROUP holds every
+ * channel but those of the sources split from it (the selection's tunerSplit),
+ * and GROUP with a source's name holds that source's. One LG's list does not
+ * place ('tv') stays in GROUP.
+ */
+var SPLIT_RE = /^tuner-(satellite|aerial|cable)$/;
+function splitSource(group) { var m = SPLIT_RE.exec(group); return m ? m[1] : ''; }
+function sourcesOf(channels) {
+  var out = [];
+  channels.forEach(function (c) { if (c.src !== 'tv' && out.indexOf(c.src) === -1) out.push(c.src); });
+  return out;
+}
+
+/*
+ * The sections in the selection: one the first time there are channels, and
+ * one more for each further source, after it. Each is made once, so one the
+ * owner takes out stays out, until again (the switch turned on). One the owner
+ * named is left whole. Whether the selection changed.
+ */
+function place(sel, addSection, again) {
+  var changed = false, after = 0;
+  function find(group) { return sel.sections.filter(function (s) { return s.kind === 'group' && s.pl === ID && s.group === group; })[0]; }
+  function add(group) {
+    var s = find(group) || addSection(sel, ID, group);
+    if (s) changed = true;
+    return s;
+  }
+  var whole = find(GROUP), split = sel.tunerSplit || [];
+  if (!whole && (again || !sel.tunerPlaced)) {
+    whole = add(GROUP);
+    if (!whole) return false;
+  }
+  if (whole && !sel.tunerPlaced) { sel.tunerPlaced = true; changed = true; }
+  if (again) split.forEach(function (src) { if (!find(GROUP + '-' + src)) add(GROUP + '-' + src); });
+  if (!whole || whole.name) return changed;
+  sourcesOf(list.channels).filter(function (src) { return split.indexOf(src) === -1; }).slice(1).forEach(function (src) {
+    var s = add(GROUP + '-' + src);
+    if (!s) return;
+    var its = function (k) { return !!byKey[k] && byKey[k].src === src; }, others = function (k) { return !its(k); };
+    sel.sections.splice(sel.sections.indexOf(s), 1);
+    sel.sections.splice(sel.sections.indexOf(whole) + (++after), 0, s);
+    // What the owner took out or put in order stays so.
+    s.except = whole.except.filter(its);
+    whole.except = whole.except.filter(others);
+    if (whole.order) { s.order = whole.order.filter(its); whole.order = whole.order.filter(others); }
+    sel.tunerSplit = (sel.tunerSplit || []).concat(src);
+  });
+  return changed;
+}
+
+// The channels as lib/iptv-lineup reads a playlist's, with those of each section of the tuner's and where they come from.
+function added(sections, split) {
   if (!active()) return null;
-  var doc = { channels: {}, groups: {}, missing: [] }, keys = list.channels.map(function (c) { return c.key; });
+  var doc = { channels: {}, groups: {}, from: {}, missing: [] };
   list.channels.forEach(function (c) {
     doc.channels[c.key] = { name: c.name, group: c.src, number: c.number, radio: !!c.radio, tuner: c.src, lg: !!c.lg, logo: c.logo ? c.key : '' };
   });
-  sections.forEach(function (s) { if (s.kind === 'group' && s.pl === ID) doc.groups[s.id] = keys; });
+  sections.forEach(function (s) {
+    if (s.kind !== 'group' || s.pl !== ID) return;
+    var src = splitSource(s.group);
+    var its = list.channels.filter(function (c) { return src ? c.src === src : !split || split.indexOf(c.src) === -1; });
+    doc.groups[s.id] = its.map(function (c) { return c.key; });
+    doc.from[s.id] = src || sourcesOf(its)[0] || 'tv';
+  });
   return doc;
+}
+
+// The key of the channel LG calls channelId, or null.
+function keyFor(channelId) {
+  var k = active() && typeof channelId === 'string' ? keyOf(channelId) : '';
+  return k && channel(k) ? k : null;
 }
 
 function channel(key) { return byKey.hasOwnProperty(key) ? byKey[key] : null; }
@@ -445,20 +508,19 @@ function picture(media, cb) {
   });
 }
 
-// What the TV's channels are called together: by the first that says where it comes from.
-function sourceNow() {
-  var l = list.channels, i;
-  for (i = 0; i < l.length; i++) if (l[i].src !== 'tv') return l[i].src;
-  return l.length ? 'tv' : null;
+// Where the TV's channels come from: 'tv' alone where none of them says.
+function sourcesNow() {
+  var out = sourcesOf(list.channels);
+  return out.length || !list.channels.length ? out : ['tv'];
 }
 
 function status() {
-  return { supported: supported(), on: on, channels: list.channels.length, here: list.channels.filter(function (c) { return !c.lg; }).length, reading: !!reading, source: sourceNow() };
+  return { supported: supported(), on: on, channels: list.channels.length, here: list.channels.filter(function (c) { return !c.lg; }).length, reading: !!reading, sources: sourcesNow() };
 }
 
 module.exports = {
   ID: ID, GROUP: GROUP,
-  init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, channel: channel,
+  init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, place: place, keyFor: keyFor, channel: channel,
   logoPath: logoPath, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, status: status,
   isBlock: function (v) { return BLOCK_RE.test(v); }
 };

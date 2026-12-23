@@ -161,6 +161,7 @@ var shownUntil = 0;
 // Home has IPTV in front, its guide or a channel, as its heartbeat says.
 var FRONT_MS = 15000;
 var frontUntil = 0;
+var playedAt = 0;     // when a channel last played full screen
 var playing = null;   // 'playlist:key' of the channel Home plays full screen
 // Background jobs waiting, and the one running, and the interactive one.
 var queue = [];
@@ -320,7 +321,7 @@ var undoStack = [];
 var UNDO_MAX = 20;
 
 var lineupCtx = {
-  added: function (pl) { return pl === tuner.ID ? tuner.added(selection.sections) : cache.added[pl] || null; },
+  added: function (pl) { return pl === tuner.ID ? tuner.added(selection.sections, selection.tunerSplit) : cache.added[pl] || null; },
   hasPlaylist: function (pl) { return pl === tuner.ID ? tuner.active() : !!playlist(pl); },
   isOff: function (pl) { return pl === tuner.ID && !tuner.active(); },
   // Its channels were read for a selection: one it did not find is missing, not waiting.
@@ -334,16 +335,14 @@ function getLineup() {
 }
 
 /*
- * The TV's own channels, last in the lineup: a section made the first time
- * there are any, which the owner can then move, name or thin out as any
- * other. Taken out whole, it comes back when the switch is turned on again.
+ * The TV's own channels, last in the lineup: a section for each source made
+ * the first time there are any, which the owner can then move, name or thin
+ * out as any other. Taken out whole, it comes back when the switch is turned
+ * on again.
  */
 function placeTuner(again) {
   if (!tuner.active()) return;
-  var has = selection.sections.some(function (s) { return s.kind === 'group' && s.pl === tuner.ID; });
-  if (has || (selection.tunerPlaced && !again)) return;
-  if (!lineupLib.addSection(selection, tuner.ID, tuner.GROUP)) return;
-  selection.tunerPlaced = true;
+  if (!tuner.place(selection, lineupLib.addSection, again)) return;
   lineupChanged();
   try { saveSelection(); } catch (e) { console.error('iptv: could not save the lineup: ' + e.message); }
 }
@@ -389,6 +388,12 @@ function setTuner(body, cb) {
   changed();
   if (!body.on) return cb({ ok: true, tuner: tunerStatus() });
   tuner.refresh(function () { cb({ ok: true, tuner: tunerStatus() }); });
+}
+
+// The lineup's id of a channel as LG calls it, or null where the lineup has it not.
+function tunerItem(channelId) {
+  var key = tuner.keyFor(channelId), id = tuner.ID + ':' + key;
+  return key && getLineup().byId[id] ? id : null;
 }
 
 function tunerNowNext() {
@@ -3557,6 +3562,7 @@ function syncRadioSaverHold(hold) {
 function lease(on, full, open, radio) {
   var shown = on && (full || open === true);
   if (!shown) playing = null;
+  if (on && full) playedAt = nowMs();
   leaseUntil = on ? nowMs() + LEASE_MS : 0;
   fullUntil = on && full ? leaseUntil : 0;
   shownUntil = shown ? leaseUntil : 0;
@@ -4003,6 +4009,9 @@ module.exports = {
   // channels alone add no row and load nothing there: the guide is opened by the remote or its app.
   onHome: function () { return config.playlists.length > 0 || getLineup().favourites.length > 0; },
   tunerId: tuner.ID,
+  tunerItem: tunerItem,
+  tunerOn: function () { return tuner.active(); },
+  playedAt: function () { return playedAt; },
   setTuner: setTuner,
   openTuner: openTuner,
   tuneHere: tuneHere,

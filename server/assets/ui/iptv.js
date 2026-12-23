@@ -773,7 +773,9 @@ function iptvGuideTabsAvailable() {
     const count = chans.filter(x => (x.sid || x.group || '') === key).length;
     base.push({ key, label, count, custom: true });
   });
-  if (base.length === 2 && !ownKeys.has(base[1].key) && base[1].count === chans.length) base.pop();
+  // As on the TV: one group holding every channel is All again, unless All is hidden.
+  const whole = base.findIndex(x => x.key !== '~all' && !ownKeys.has(x.key) && x.count === chans.length);
+  if (whole > 0 && !((homeLayout && homeLayout.guideTabHidden) || []).includes('~all')) base.splice(whole, 1);
   if (homeTvOwn && homeTvOwn.recordings && homeTvOwn.recordings.length) base.push({ key: 'R', label: t('home.tv.recordings', 'Recordings'), count: homeTvOwn.recordings.length });
   if (base.length <= 1) return [];
 
@@ -1290,7 +1292,7 @@ function homeTvTunerHtml() {
       <div class="iptv-source-head">
         <span class="iptv-dot ${u.on ? 'ok' : ''}" aria-hidden="true"></span>
         <span class="iptv-source-name">${esc(t('home.tv.tunerTitle', 'This TV’s own channels'))}</span>
-        ${u.on ? `<span class="iptv-kind-badge">${esc(iptvTunerName(u.source))}</span>` : ''}
+        ${u.on ? `<span class="iptv-kind-badge">${esc((u.sources || []).map(iptvTunerName).join(' \u00b7 '))}</span>` : ''}
       </div>
       <div class="iptv-source-meta">${esc(u.on ? t('home.tv.channels', '{n} channels', { n: u.channels.toLocaleString() }) + ' · ' : '')}${esc(t('home.tv.tunerDesc', 'Puts the satellite, aerial or cable channels tuned on this TV in the guide with your other channels.'))}</div>
     </div>
