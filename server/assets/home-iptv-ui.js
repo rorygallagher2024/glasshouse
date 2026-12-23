@@ -72,7 +72,7 @@
       '<section id="adder"><h2>' + esc(t('home.tv.addTitle', 'Add channels')) + '</h2></section>' +
       '' +
       '<section id="player">' +
-      '  <div id="tvsubs"></div>' +
+      '  <div id="tvsubs"></div><div id="tvsubpics"></div>' +
       '  <div id="radioArt"></div>' +
       '  <div id="pmsg"></div>' +
       '  <div id="digits"></div>' +
@@ -446,13 +446,24 @@
       pinToken: function () { return pin.token; }
     });
 
-    // A tuner channel's teletext subtitles over the picture, in the full-screen player only; null hides them.
+    /*
+     * A channel's subtitles over the picture, in the full-screen player only; null hides
+     * them. Lines of teletext, or DVB's pictures ({ seq, width, height, images }), each
+     * placed where it goes on the screen they were made for.
+     */
     var subsShown = '';
-    function showSubs(lines) {
-      var text = lines && player.open ? lines.join('\n') : '';
+    function showSubs(cue) {
+      var on = cue && player.open, lines = on && !cue.images ? cue : null;
+      var text = lines ? lines.join('\n') : on ? 'picture ' + cue.seq + ' ' + cue.pts : '';
       if (text === subsShown) return;
       subsShown = text;
-      var el = $('tvsubs');
+      var el = $('tvsubs'), pic = $('tvsubpics');
+      pic.innerHTML = on && !lines ? cue.images.map(function (i) {
+        var of = function (n, all) { return (n / all * 100).toFixed(3) + '%'; };
+        return '<img alt="" src="data:image/png;base64,' + i.png + '" style="left:' + of(i.x, cue.width) + ';top:' + of(i.y, cue.height) +
+          ';width:' + of(i.w, cue.width) + ';height:' + of(i.h, cue.height) + '">';
+      }).join('') : '';
+      if (!lines) text = '';
       el.innerHTML = text ? lines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('<br>') : '';
       el.className = text ? 'on' : '';
     }
