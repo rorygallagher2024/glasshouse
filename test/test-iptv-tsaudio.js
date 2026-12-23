@@ -234,6 +234,12 @@ assert.deepEqual(subsSeen, [
 ], 'subtitle pages, magazine 0 as 8');
 assert.equal(packetsSeen, 3, 'every packet handed on for teletext');
 assert.equal(fs4.videoPid, VIDEO);
+// Asked for by PID, the rest go on without being handed over, and the bytes out are the same.
+var asked = [], all = new tsaudio.TsAudio(null), some = new tsaudio.TsAudio(null), mixed = Buffer.concat([PAT, withTtx, data(VIDEO, true, 0, 1), data(TELETEXT, true, 0, 4), data(VIDEO, false, 1, 1)]);
+some.wants = function (pid, start) { return pid === TELETEXT || (pid === VIDEO && start); };
+some.onPacket = function (p, pid) { asked.push(pid); };
+assert.equal(some.feed(mixed).toString('hex'), all.feed(mixed).toString('hex'));
+assert.deepEqual(asked.filter(function (pid) { return pid === VIDEO || pid === TELETEXT; }), [VIDEO, TELETEXT]);
 
 // The subtitling descriptor: DVB's subtitles (0x14, HD) and those for the hard of hearing (0x24), not teletext named in it (0x01).
 var dvb = [0x59, 24, 0x65, 0x6e, 0x67, 0x14, 0, 1, 0, 2, 0x65, 0x6e, 0x67, 0x24, 0, 3, 0, 3, 0x65, 0x6e, 0x67, 0x01, 0, 4, 0, 4];

@@ -83,6 +83,8 @@ function TsAudio(want, program) {
   this.subs = [];
   // Every packet, for lib/iptv-teletext and lib/iptv-dvbsub; the channel's video PID, for the relay's clock.
   this.onPacket = null;
+  // Which of them it needs, by PID and whether one starts a PES; without this, all.
+  this.wants = null;
   this.videoPid = -1;
   this.chosen = -1;
   this.drop = {};
@@ -98,6 +100,13 @@ TsAudio.prototype.feed = function (chunk) {
     if (data[i] !== SYNC) {
       if (runFrom >= 0) { out.push(data.slice(runFrom, i)); runFrom = -1; }
       i = alignment(data, i + 1);
+      continue;
+    }
+    // Most packets are picture and sound that go on as they came: passed over without a slice of their own.
+    var pid = ((data[i + 1] & 0x1f) << 8) | data[i + 2];
+    if (pid !== 0 && pid !== this.pmtPid && !this.drop[pid] && (!this.onPacket || (this.wants && !this.wants(pid, (data[i + 1] & 0x40) !== 0)))) {
+      if (runFrom < 0) runFrom = i;
+      i += PACKET;
       continue;
     }
     var p = data.slice(i, i + PACKET);

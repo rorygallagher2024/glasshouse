@@ -2756,6 +2756,9 @@ function relayTracks(at, sound) {
     // Its pictures are drawn only once Home asks for them (subtitlesOf).
     if (JSON.stringify(pictures) !== JSON.stringify(reader.pictures || [])) { reader.pictures = pictures; reader.dvb = null; }
   };
+  sound.wants = function (pid, start) {
+    return pid === sound.videoPid ? start : !!((reader.tele && reader.tele.wanted(pid)) || (reader.dvb && reader.dvb.byPid[pid]));
+  };
   sound.onPacket = function (p, pid) {
     if (reader.tele) reader.tele.packet(p, pid);
     if (reader.dvb) reader.dvb.packet(p, pid);
