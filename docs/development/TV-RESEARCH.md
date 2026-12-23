@@ -5853,3 +5853,17 @@ In a later dashboard test, the G3 showed six channels becoming two for
 PCM51 and two channels for PCM2. The C2 showed six and two respectively,
 with no conversion arrow. All readings were at 48 kHz. No simultaneous
 graph capture established whether the C2 converted PCM51 in that run.
+
+On 23 December the same G3 reported private-ts-lpcm for an M2TS with
+six-channel Blu-ray LPCM. The app converter took six channels at 48 kHz.
+After switching from HDMI to YouTube, audiod reported Opus while a stopped
+HDMI decoder still listed two PCM channels at 48 kHz. A Live TV screenshot
+also showed the previous PCM values alongside MPEG audio. Ignore those
+PCM properties when audiod identifies a different codec.
+
+Repeated native PCM51 tests on both TVs showed the six-to-two arrow in
+the original build. The HT Saturn has no active input channel display
+to check the receiver during playback. Report only the converter input.
+For an independent check, compare 48 kHz 16-bit PCM MKVs with stereo and
+six discrete channels in the native player. Keep the receiver's reading
+separate from the converter's output width.

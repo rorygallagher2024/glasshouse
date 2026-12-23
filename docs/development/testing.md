@@ -1169,9 +1169,8 @@ rejected, and authenticated DPG and cube replies preserve the stored bytes and
 metadata with controls disabled. `test-lutslots.js` covers refusal when multiple
 color spaces match and no `colorSpace` is supplied.
 
-### Native PCM conversion
+### Native PCM input
 
-The audio route tests cover native RAW playback with stereo and
-six-channel PCM, missing and false signal flags, retained HDMI state,
-and the fallback for ambiguous converters. The audio
-detection UI test checks the arrow between the input and converted counts.
+The audio route tests cover stereo and six-channel RAW, transport-stream
+LPCM, missing and false signal flags, and ambiguous converters. They also
+check that Opus and MPEG audio do not inherit stale HDMI PCM properties.

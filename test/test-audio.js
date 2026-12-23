@@ -800,7 +800,7 @@ function rawPcm(ch) {
 }
 add('native six-channel RAW enters a stereo converter', function () { rawPcm(6); }, function (code, st) {
   assert.strictEqual(st.live.input.codec, 'PCM');
-  assert.deepEqual(st.live.signal, { channels: 6, sampleRate: 48000, convertedChannels: 2 });
+  assert.deepEqual(st.live.signal, { channels: 6, sampleRate: 48000 });
 });
 add('RAW with no signal field ignores the previous HDMI path', function () {
   rawPcm(6);
@@ -810,7 +810,7 @@ add('RAW with no signal field ignores the previous HDMI path', function () {
   mock.files['/proc/aaudio/dsp2/dot_registry'] += pcmGraph(2, 8, false);
 }, function (code, st) {
   assert.strictEqual(st.live.input.codec, 'PCM');
-  assert.deepEqual(st.live.signal, { channels: 6, sampleRate: 48000, convertedChannels: 2 });
+  assert.deepEqual(st.live.signal, { channels: 6, sampleRate: 48000 });
 });
 add('explicitly absent signal does not pick up a retained decoder or converter', function () {
   rawPcm(6);
@@ -820,8 +820,28 @@ add('explicitly absent signal does not pick up a retained decoder or converter',
   assert.strictEqual(st.live.input.codec, 'RAW');
   assert.strictEqual(st.live.signal, null);
 });
+add('transport-stream LPCM uses the app input count', function () {
+  rawPcm(6);
+  responses['com.webos.service.audio/tv/getAudioInputProperty'].audioInputProperty[0].codec = 'private-ts-lpcm';
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  assert.deepEqual(st.live.signal, { channels: 6, sampleRate: 48000 });
+});
+['opus', 'mpeg'].forEach(function (codec) {
+  add(codec + ' does not inherit PCM channels or rate after HDMI', function () {
+    responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+      returnValue: true, audioInputProperty: [{ codec: codec }]
+    };
+    mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=0\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+    mock.files['/proc/aaudio/dsp0/dot_registry'] =
+      ' subgraph cluster_dec_pcm_1 {\n  dec_pcm_1_in0 [label="in0\npassed:0\ncodec=(str)pcm, channels=(int)2, rate=(int)48000"];\n }\n';
+  }, function (code, st) {
+    assert.strictEqual(st.live.input.codec, codec === 'opus' ? 'Opus' : 'MPEG audio');
+    assert.strictEqual(st.live.signal, null);
+  });
+});
 add('native stereo remains stereo', function () { rawPcm(2); }, function (code, st) {
-  assert.deepEqual(st.live.signal, { channels: 2, sampleRate: 48000, convertedChannels: 2 });
+  assert.deepEqual(st.live.signal, { channels: 2, sampleRate: 48000 });
 });
 add('HDMI stereo keeps the decoder count when the TV expands it to eight channels', function () {
   responses['com.webos.service.audio/tv/getAudioInputProperty'] = {

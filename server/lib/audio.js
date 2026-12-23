@@ -101,30 +101,22 @@ function amstSections(text) {
   return sections;
 }
 
-// Native playback may report "raw" with no count. The appsrc PCM converter can
-// expose the incoming channel count and the TV's conversion separately. Other
-// modules can retain old compressed formats, even on an active PCM path.
+// Native PCM can arrive without a count. Only the app converter input
+// describes the source here. Its output may be an internal working format.
 function appPcmInput() {
   var text = util.readTrimmed('/proc/aaudio/dsp2/dot_registry');
   if (!text) return null;
   var blocks = /subgraph\s+cluster_pcmcvt_\w+\s*\{([\s\S]*?)\n\s*\}/g;
   var found = null;
   var m;
-  function port(label) {
-    if (!label || !/\bpassed:[1-9]\d*/.test(label)) return null;
-    var channels = /\s+channels=\(int\)(\d+)/.exec(label);
-    var rate = /\s+rate=\(int\)(\d+)/.exec(label);
-    if (!channels || !validChannels(channels[1]) || !rate || !normaliseRate(rate[1])) return null;
-    return { channels: validChannels(channels[1]), sampleRate: normaliseRate(rate[1]) };
-  }
   while ((m = blocks.exec(text)) !== null) {
-    var before = /_in0\s+\[label="in0([^"]*)"/.exec(m[1]);
-    if (!before || !/from-appsrc=\(int\)1\b/.test(before[1]) || /(?:es=\(bool\)true|codec=\(str\)\w)/.test(before[1])) continue;
-    var after = /_out0\s+\[label="out0([^"]*)"/.exec(m[1]);
-    var input = port(before[1]);
-    var output = port(after && after[1]);
-    if (!input || !output || found) return null;
-    found = { channels: input.channels, sampleRate: input.sampleRate, convertedChannels: output.channels };
+    var port = /_in0\s+\[label="in0([^"]*)"/.exec(m[1]);
+    if (!port || !/from-appsrc=\(int\)1\b/.test(port[1]) || !/\bpassed:[1-9]\d*/.test(port[1])) continue;
+    if (found || /(?:es=\(bool\)true|codec=\(str\)\w)/.test(port[1])) return null;
+    var channels = /\s+channels=\(int\)(\d+)/.exec(port[1]);
+    var rate = /\s+rate=\(int\)(\d+)/.exec(port[1]);
+    if (!channels || !validChannels(channels[1]) || !rate || !normaliseRate(rate[1])) return null;
+    found = { channels: validChannels(channels[1]), sampleRate: normaliseRate(rate[1]) };
   }
   return found;
 }
@@ -721,12 +713,13 @@ function build(replies, decoder) {
   var sampleRate = rawRate > 0 ? (rawRate < 1000 ? rawRate * 1000 : rawRate) : 0;
   var hdmiCodec = !activeInput && started && hdmi.AudioData === '1' && sampleRate > 0 ? names.audioCodec(hdmi.Codec) : null;
   var fromHdmiDriver = !!hdmiCodec;
-  // A stopped HDMI decoder can remain in DSP0 during native RAW playback.
-  // Some replies omit audioSignalExist. An explicit false rules out a live converter.
-  var nativeRaw = activeCodec && activeCodec.display === 'RAW' && !started;
-  var pcm = nativeRaw && audio.length === 1 && replies.input.audioSignalExist !== false &&
-    !activeInput.channels && !activeInput.samplingRate ? appPcmInput() : null;
-  var aaudio = !nativeRaw && !hdmiCodec ? aaudioDecoderInput(true) : null;
+  var nativePcm = !started && activeCodec &&
+    (activeCodec.display === 'RAW' || activeCodec.display === 'PRIVATE-TS-LPCM');
+  var pcm = nativePcm && audio.length === 1 && replies.input.audioSignalExist !== false
+    ? appPcmInput() : null;
+  var aaudio = !nativePcm && !hdmiCodec ? aaudioDecoderInput(true) : null;
+  // A stopped HDMI PCM decoder can remain visible after switching to an app or live TV.
+  if (aaudio && activeCodec && aaudio.input.codec === 'PCM' && activeCodec.display !== 'PCM') aaudio = null;
   var activeImmersive = activeInput && activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null;
   var liveInput = pcm ? { codec: 'PCM', immersive: null } : activeInput && activeCodec ? { codec: activeCodec.display,
     immersive: activeImmersive ? activeImmersive.display : null } :
@@ -750,11 +743,12 @@ function build(replies, decoder) {
   var signal = null;
   if (liveInput) {
     var sig = {};
-    if (pcm) sig.convertedChannels = pcm.convertedChannels;
-    var sigCh = (pcm && pcm.channels) || (activeInput && validChannels(activeInput.channels)) || (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
+    var sigCh = (activeInput && validChannels(activeInput.channels)) || (pcm && pcm.channels) ||
+      (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
       (aaudio ? aaudio.channels : 0) ||
       (liveInput === amst.input ? amst.channels : 0);
-    var sigRate = (pcm && pcm.sampleRate) || liveInput.sampleRate || (activeInput && normaliseRate(activeInput.samplingRate)) ||
+    var sigRate = liveInput.sampleRate || (activeInput && normaliseRate(activeInput.samplingRate)) ||
+      (pcm && pcm.sampleRate) ||
       (aaudio && aaudio.input.sampleRate) || 0;
     if (sigRate && !liveInput.sampleRate) sig.sampleRate = sigRate;
     if (sigCh) sig.channels = sigCh;
