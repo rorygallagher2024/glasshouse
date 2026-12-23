@@ -19,6 +19,8 @@
  "home.launcher.settingsDefaults": {"from": "Restore defaults", "text": "Återställ standardvärden"},
  "srv.home.launcher.settingsChanged": {"from": "The launcher changed. Reload the page and try again.", "text": "Startprogrammet har ändrats. Ladda om sidan och försök igen."},
  "srv.home.launcher.settingBad": {"from": "{label} cannot be set to that.", "text": "{label} kan inte sättas till det värdet."},
+ "adv.sub.devices": {"text": "Skärm och enheter", "from": "Display and devices"},
+ "adv.sub.updates": {"text": "Uppdateringar och service", "from": "Updates and service"},
  "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Stäng av när fjärrkontrollen inte används"},
  "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Stänger av tv:n när ingen knapp på dess fjärrkontroll har tryckts på så här länge, för när någon somnar eller går ut med den på. Tv:n varnar en minut innan, och vilken knapp som helst håller den på. Att använda Glasshouse eller Home Assistant räknas också, att röra pekaren gör det inte."},
  "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "Volymknapparna räknas som användning"},

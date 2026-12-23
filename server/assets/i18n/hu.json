@@ -19,6 +19,8 @@
  "home.launcher.settingsDefaults": {"from": "Restore defaults", "text": "Alapértékek visszaállítása"},
  "srv.home.launcher.settingsChanged": {"from": "The launcher changed. Reload the page and try again.", "text": "Az indító megváltozott. Töltse be újra az oldalt, és próbálja újra."},
  "srv.home.launcher.settingBad": {"from": "{label} cannot be set to that.", "text": "A(z) {label} nem állítható erre az értékre."},
+ "adv.sub.devices": {"text": "Kijelző és eszközök", "from": "Display and devices"},
+ "adv.sub.updates": {"text": "Frissítések és szerviz", "from": "Updates and service"},
  "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Kikapcsolás, ha a távirányítót nem használják"},
  "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Kikapcsolja a tévét, ha ennyi ideig egyik gombot sem nyomták meg a távirányítóján, például ha valaki elalszik vagy elmegy, és bekapcsolva hagyja. A tévé egy perccel előtte figyelmeztet, és bármelyik gomb bekapcsolva tartja. A Glasshouse vagy a Home Assistant használata is számít, a mutató mozgatása nem."},
  "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "A hangerőgombok használatnak számítanak"},

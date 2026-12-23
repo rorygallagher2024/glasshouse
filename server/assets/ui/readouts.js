@@ -467,6 +467,7 @@ async function tick() {
       const scanVal = getLease('deviceScans', d.deviceScans);
       advPill('devscans', 'btn_devscans', scanVal !== undefined ? scanVal : d.deviceScans);
       if (q('adv-devices')) q('adv-devices').hidden = d.deviceDetection === undefined && d.deviceScans === undefined && !advLgsDevices;
+      if (typeof syncAdvSubTabs === 'function') syncAdvSubTabs();
       if (q('tl-cur')) {
         q('tl-cur').textContent = st === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: st });
       }

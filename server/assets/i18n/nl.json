@@ -64,6 +64,8 @@
   "adv.huesync.syncmode": {"text": "Synchronisatiemodus", "from": "Synchronization mode"},
   "adv.huesync.title": {"text": "Hue Sync", "from": "Hue Sync"},
   "adv.huesync.video": {"text": "Video", "from": "Video"},
+  "adv.sub.devices": {"text": "Beeldscherm en apparaten", "from": "Display and devices"},
+  "adv.sub.updates": {"text": "Updates en service", "from": "Updates and service"},
   "adv.idleOff": {"text": "Uitschakelen wanneer de afstandsbediening niet wordt gebruikt", "from": "Power off when the remote isn’t used"},
   "adv.idleOff.desc": {"text": "Schakelt de tv uit zodra er zo lang geen knop op de afstandsbediening is ingedrukt, bijvoorbeeld wanneer iemand in slaap valt of weggaat. De tv waarschuwt een minuut van tevoren en elke knop houdt hem aan. Bediening via Glasshouse of Home Assistant telt ook mee; het bewegen van de aanwijzer niet.", "from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not."},
   "adv.idleOff.game": {"text": "Aan laten in Gamemodus", "from": "Keep on in Game mode"},

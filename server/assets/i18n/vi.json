@@ -19,6 +19,8 @@
  "home.launcher.settingsDefaults": {"from": "Restore defaults", "text": "Khôi phục mặc định"},
  "srv.home.launcher.settingsChanged": {"from": "The launcher changed. Reload the page and try again.", "text": "Trình khởi chạy đã thay đổi. Hãy tải lại trang và thử lại."},
  "srv.home.launcher.settingBad": {"from": "{label} cannot be set to that.", "text": "Không thể đặt {label} thành giá trị đó."},
+ "adv.sub.devices": {"text": "Hiển thị và thiết bị", "from": "Display and devices"},
+ "adv.sub.updates": {"text": "Cập nhật và dịch vụ", "from": "Updates and service"},
  "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Tắt khi không dùng điều khiển"},
  "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Tắt TV khi không có nút nào trên điều khiển được nhấn trong khoảng thời gian này, phòng khi ai đó ngủ quên hoặc ra ngoài mà để TV bật. TV cảnh báo trước một phút và nhấn bất kỳ nút nào sẽ giữ TV bật. Dùng Glasshouse hoặc Home Assistant cũng được tính; di chuyển con trỏ thì không."},
  "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "Nút âm lượng được tính là có dùng"},
