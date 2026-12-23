@@ -6015,3 +6015,28 @@ Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.
   allows ARC), and writes `soundModeModified` `"true"` with it.
 - In Game picture mode the C2 describes `ai_Picture` and `ai_Genre` as not
   active, and `ai_Brightness` as active.
+
+## The light sensor (B8, webOS 4.4.3; C2, webOS 9.2.2)
+
+- `com.webos.service.tv.display/getLightSensorData` on the B8 answers
+  `luminance` and `visibleLuminance`. With `picture.energySaving` on `auto` it
+  followed the room at dusk (147 to 132 over 100 s, read every 10 s). On `max`
+  ten reads over the same time all gave 132, the last value from `auto`, and
+  back on `auto` it moved again within 10 s. It keeps reading with the screen
+  off. Until the TV has first read it, the value is 65535.
+- On an LG 75SM8670 (webOS 4.10.2) it answered 65535 for about 15 minutes
+  after a deploy, and again after a wake or a Glasshouse restart.
+- No call that starts the sensor without `auto` was found on the B8.
+- The C2 has no `com.webos.service.tv.display`.
+  `com.webos.service.pqcontroller/getEyeqSensorData` answers
+  `{"Eyeqsensorcheck":true,"backlightValue":100}` with no level, the same with
+  `energySaving` on `auto` for 55 s (Game mode, HDMI). Other picture modes and
+  `aiPicture.ai_Brightness` were not tried.
+
+## Energy saving's Screen off step (B8, webOS 4.4.3)
+
+Writing `picture.energySaving` `screen_off` turns the screen off, but it is a
+step like the others and takes the place of the one chosen: from `max`, the TV
+woke on `auto`. Writing another step from there wakes the screen.
+`tvpower/power/turnOffScreen` turns it off and leaves the step at `max`;
+writing another step after that does not wake it.
