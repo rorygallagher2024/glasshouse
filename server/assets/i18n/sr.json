@@ -7541,6 +7541,26 @@
     "text": "{n} kanala zahteva plejer koji šalje sopstvena zaglavlja ili je zaštićeno (DRM) i ne može se dodati.",
     "from": "{n} channels need a player that sends its own headers, or are protected (DRM), and can’t be added."
   },
+  "home.tv.readEvery": {
+    "text": "Ponovo čitaj plejlistu",
+    "from": "Read the playlist again"
+  },
+  "home.tv.everyNight": {
+    "text": "Svake noći",
+    "from": "Every night"
+  },
+  "home.tv.everyHour": {
+    "text": "Svakog sata",
+    "from": "Every hour"
+  },
+  "home.tv.everyHours": {
+    "text": "Na svakih {n} h",
+    "from": "Every {n} hours"
+  },
+  "home.tv.readEveryNote": {
+    "text": "Češće pomaže ako linkovi kanala prestanu da rade posle nekoliko sati. Čeka dok se kanal prikazuje.",
+    "from": "More often helps where the channels’ links stop working after a few hours. It waits while a channel is playing."
+  },
   "home.tv.url": {
     "text": "Veza do plejliste",
     "from": "Playlist link"
