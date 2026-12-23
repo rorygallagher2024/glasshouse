@@ -87,11 +87,20 @@ The children are the five subscriptions held open for live state, to which a TV 
 `lib/iptv-tuner.js` gives the tuner's channels to `lib/iptv` as one more
 playlist, with a fixed id (`p0000000000`) that is never in `config.playlists`,
 so no job, refresh or health check touches it. They are one group section of
-the lineup, made once (`tunerPlaced` in `selection.json`), so names, lists,
+the lineup for each source, made once (`place()`; `tunerPlaced` and
+`tunerSplit` in `selection.json`), so names, lists,
 favourites, order and the PIN need nothing of their own. `iptv-lineup`'s
 `compute()` keeps the TV's numbers for them and skips the section while the
 switch is off (`config.tuner === false`).
 
+- The first source's section is the group `tuner`, which holds every channel no
+  other section has: those of a source in `tunerSplit` are in `tuner-<source>`.
+  A section with no channels tuned stays in the selection and out of the lineup.
+- The guide opens on the channel LG's Live TV is on: `onTv` in the catalogue,
+  outside its `rev`. `lib/home` follows `tv/getCurrentChannel` while Live TV is
+  in front (a `luna-send`, about 0.25 MB on an OLED65B8SLC), with Glasshouse
+  Home off too. It is null once anything else has been in front or a channel
+  has played in Glasshouse, and the catalogue waits 300 ms for it at most.
 - The channel list is read once and kept in `tv-channels.json`, then again only
   when a page asks for the lineup and the copy is over an hour old. An empty
   answer does not replace it. Nothing runs on a timer.
