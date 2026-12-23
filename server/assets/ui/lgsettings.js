@@ -51,9 +51,10 @@ function lgsControl(r) {
       '</select>';
   }
   if (r.type === 'number') {
-    // A picture setting reads as LG's menu shows it; its track, where it has
-    // one, shows what the slider changes.
-    const fmt = r.section === 'picture' ? (r.track || 'signed') : '';
+    // As LG's menu shows it: the sound settings' balance as Left and Right, the
+    // rest as signed numbers. A track, where a picture setting has one, shows
+    // what the slider changes.
+    const fmt = r.section === 'sound' ? '' : (r.track || 'signed');
     const cls = r.track ? ' class="lgs-track" data-track="' + esc(r.track) + '"' : '';
     return '<label class="lgs-range"><input type="range"' + id + cls + (fmt ? ' data-fmt="' + fmt + '"' : '') +
       ' min="' + r.min + '" max="' + r.max + '" step="1" value="' + r.value + '"' +
@@ -134,6 +135,12 @@ function hdmiTable(rows, dims, inputs) {
       return '<div class="in"><b>' + esc(label) + '</b>' + (label !== 'HDMI ' + n ? '<span>HDMI ' + n + '</span>' : '') + '</div>' +
         cols.map(c => cell(n, c[0])).join('');
     }).join('') + '</div>';
+}
+
+// Without the rows that only matter while another is on, such as how fast audio
+// guidance speaks.
+function lgsShown(rows) {
+  return rows.filter(r => !r.needs || rows.some(x => x.id === r.needs && x.on));
 }
 
 // One of lgsettings.js's rows, for a .prot-table.
@@ -330,7 +337,7 @@ async function setSettingsKey(ours) {
 
 async function loadAdvSettings() {
   let d;
-  try { d = await (await fetch(api('/api/lgsettings?section=hdmi,devices,timers'), { cache: 'no-store' })).json(); } catch (e) { return; }
+  try { d = await (await fetch(api('/api/lgsettings?section=hdmi,devices,timers,accessibility'), { cache: 'no-store' })).json(); } catch (e) { return; }
   const devices = (d.rows || []).filter(r => r.section === 'devices');
   const hdmi = (d.rows || []).filter(r => r.section === 'hdmi' && r.column !== 'audioFormat');
   const hdmiHtml = hdmi.length ? hdmiTable(hdmi, d.dimensions || {}, d.inputs) : '';
@@ -343,4 +350,7 @@ async function loadAdvSettings() {
   advLgsTimers = timers.length > 0;
   if (advLgsTimers) q('adv-timers').hidden = false;
   q('adv-lgs-timers').innerHTML = timers.map(r => lgsRow(r)).join('');
+  const access = lgsShown((d.rows || []).filter(r => r.section === 'accessibility'));
+  q('adv-accessibility').hidden = !access.length;
+  q('adv-lgs-accessibility').innerHTML = access.map(r => lgsRow(r)).join('');
 }

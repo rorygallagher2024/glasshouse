@@ -113,6 +113,7 @@ nav:
       - Home performance baseline: development/performance.md
       - TV research: development/TV-RESEARCH.md
       - Screen saver design: development/SCREENSAVER-DESIGN.md
+      - Screen saver performance: development/screensaver-performance.md
       - Writing a screen saver: development/WRITING-SCREENSAVERS.md
       - Writing a No Signal screen: development/WRITING-NOSIGNAL.md
       - Writing a launcher: development/WRITING-LAUNCHERS.md

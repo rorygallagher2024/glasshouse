@@ -119,7 +119,7 @@ assets/screensavers/news/main.qml assets/screensavers/news/saver.json \
 assets/screensavers/pelagia/main.qml assets/screensavers/pelagia/saver.json \
 assets/screensavers/starfield/main.qml assets/screensavers/starfield/saver.json \
 assets/screensavers/starfield/star.png assets/screensavers/tesseract/main.qml \
-assets/screensavers/tesseract/saver.json assets/screensavers/tesseract/tesseract.js \
+assets/screensavers/tesseract/saver.json \
 assets/screensavers/video/saver.json assets/screensavers/video/web/index.html \
 assets/screensavers/veils/main.qml \
 assets/screensavers/veils/saver.json assets/screensavers/vitals/main.qml \
