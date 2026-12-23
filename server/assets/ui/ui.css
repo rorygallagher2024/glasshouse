@@ -1724,7 +1724,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-voice-section .pill-sel{max-width:320px}
 .ha-voice-section .ha-bar-remote-hint{margin-top:10px}
 .ha-bar-cols{display:grid;grid-template-columns:1fr;gap:22px;margin-top:14px}
-@media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:minmax(0,1fr) minmax(96px,130px) auto}}
+@media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:auto minmax(0,1fr) minmax(96px,130px) auto}}
 .ha-bar-side,.ha-bar-main{min-width:0}
 /* One column: the list straight under the add box, the rest after it. */
 @media (max-width:1099px){.ha-bar-cols{gap:0}.ha-bar-side{display:contents}#ha-bar-addbox{order:1}.ha-bar-main{order:2;margin-top:14px}.ha-bar-open{order:3}.ha-bar-opts{order:4}.ha-bar-home-note{order:5}}
@@ -1740,7 +1740,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-list{margin:0}
 .ha-bar-list .ha-bar-row:last-child{border-bottom:0}
 .ha-bar-empty{padding:22px 0;font-size:13px;color:var(--w60);text-align:center}
-.ha-bar-row{display:grid;grid-template-columns:1fr minmax(120px,180px) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--w06)}
+.ha-bar-row{display:grid;grid-template-columns:auto 1fr minmax(120px,180px) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--w06)}
 .ha-bar-ent{min-width:0}
 .ha-bar-ent .nm{font-size:14px;font-weight:600;color:var(--w90);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ha-bar-ent .id{font-size:12px;color:var(--w60);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1755,7 +1755,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-remote-hint{margin:0}
 .ha-bar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .ha-bar-preview{text-decoration:none}
-@media (max-width:560px){.ha-bar-row{grid-template-columns:1fr}}
+@media (max-width:560px){.ha-bar-row{grid-template-columns:auto 1fr}.ha-bar-row>:nth-child(n+3){grid-column:2}}
 /* What the Settings key opens beside the panel's controls, where both fit. */
 @media (min-width:1200px){
   .sb-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 clamp(30px,4vw,52px);align-items:start}
@@ -1764,7 +1764,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .sb-ctl-list{border:1px solid var(--w06);border-radius:var(--r-sm);padding:2px 14px;max-width:640px}
 .sb-ctl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--w06)}
 .sb-ctl-row:last-child{border-bottom:0}
-.sb-ctl-name{min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.sb-ctl-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
 .sb-ctl-name span{display:block;margin-top:2px;font-weight:400;color:var(--w80)}
 .sb-ctl-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .sb-ctl-add select{max-width:100%;font-size:14px}
@@ -3265,18 +3265,21 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .home-app-group-head-inline{display:inline-flex;align-items:center;gap:8px;
   font:600 11.5px/1.2 'Manrope';letter-spacing:.1em;text-transform:uppercase;color:var(--w55)}
 .home-app-hidden-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px 14px;margin-top:8px}
-/* The grip sits at the card's bottom left, the arrows at its right. */
-.home-grip{display:flex;align-items:center;margin-inline-end:auto;padding-inline-end:8px;color:var(--w35);
-  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.home-grip:hover{color:var(--w90)}
-.home-grip.off{opacity:.35;cursor:default}
-.home-grip.off:hover{color:var(--w35)}
-.home-tile.home-dragging{opacity:.4}
-.home-tile.home-drop-before::after,.home-tile.home-drop-after::after{content:'';position:absolute;top:8px;bottom:8px;
-  width:3px;border-radius:2px;background:var(--w100)}
-.home-tile.home-drop-before::after{inset-inline-start:-9px}
-.home-tile.home-drop-after::after{inset-inline-end:-9px}
-body.home-app-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
+/* Dragging into order (dragorder.js): the grip, and the row or card in hand,
+   over the others as they make room for it. */
+.drag-grip{display:flex;align-items:center;justify-content:center;flex:none;width:28px;min-height:34px;margin-inline-start:-8px;
+  color:var(--w60);border-radius:var(--r-sm);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.drag-grip:hover{color:var(--w100)}
+.drag-grip.off,.drag-grip.off:hover{color:var(--w25);cursor:default}
+.home-tile .drag-grip{margin-inline-end:auto}
+[data-drag-id]{position:relative}
+.dragging-item{z-index:5;pointer-events:none;background:var(--bg);border-radius:var(--r-md);
+  outline:1px solid var(--w40);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.dragging-item .drag-grip{color:var(--w100)}
+[data-drag-axis="y"] .dragging-item{outline-offset:6px;box-shadow:0 0 0 6px var(--bg),0 14px 34px rgba(0,0,0,.5)}
+body.drag-order [data-drag-id]:not(.dragging-item){transition:transform .16s ease}
+@media (prefers-reduced-motion:reduce){body.drag-order [data-drag-id]:not(.dragging-item){transition:none}}
+body.drag-order,body.drag-order *{cursor:grabbing !important;user-select:none;-webkit-user-select:none}
 #home-recents .prot-row.home-tile,#home-ch-list .prot-row{align-items:center}
 #home-rows .prot-row.home-tile.home-hidden,#home-recents .prot-row.home-tile.home-hidden{border-style:dashed}
 span.pill.home-fixed-pill{min-width:116px;padding:0 12px;justify-content:center;text-align:center}
@@ -3607,7 +3610,7 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-gtab-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
 .iptv-gtab-row.is-hidden{border-style:dashed}
 .iptv-gtab-row.is-hidden .iptv-gtab-name{opacity:.52}
-.iptv-gtab-name{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.iptv-gtab-name{flex:1;display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
 .iptv-gtab-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iptv-gtab-name b{font-weight:600;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--w08);color:var(--w70);flex:none}
 .iptv-gtab-acts{display:flex;align-items:center;gap:6px;flex:none}

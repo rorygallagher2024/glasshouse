@@ -804,7 +804,8 @@ function homeGuideTabsHtml() {
   const firstShown = tabs.find(x => !x.hidden) || tabs[0];
   const customised = !!((homeLayout && homeLayout.guideTabOrder && homeLayout.guideTabOrder.length) ||
     (homeLayout && homeLayout.guideTabHidden && homeLayout.guideTabHidden.length));
-  const rows = tabs.map((tab, i) => `<div class="iptv-gtab-row${tab.hidden ? ' is-hidden' : ''}">
+  const rows = tabs.map((tab, i) => `<div class="iptv-gtab-row${tab.hidden ? ' is-hidden' : ''}" data-drag-id="${esc(tab.key)}">
+    ${dragGrip(usable)}
     <div class="iptv-gtab-name"><span${tab.custom ? ' translate="no"' : ''}>${esc(tab.label)}</span><b>${tab.count}</b></div>
     <div class="iptv-gtab-acts">
       <button type="button" class="pill idle home-move" ${usable && i > 0 ? '' : 'disabled'} onclick="iptvMoveGuideTab('${jsq(tab.key)}', -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
@@ -819,7 +820,7 @@ function homeGuideTabsHtml() {
         <div class="prot-desc">${esc(t('home.tv.guideTabsDesc', 'Starts on {name}. Reorder or hide the filter tabs at the top of the TV guide.', { name: firstShown.label }))}</div>
       </div>
     </summary>
-    <div class="iptv-gtab-list">${rows}</div>
+    <div class="iptv-gtab-list" data-drag-list="guide-tabs">${rows}</div>
     ${customised ? `<div class="iptv-gtab-foot"><button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="iptvResetGuideTabs()">${esc(t('home.tv.guideTabsReset', 'Reset to default'))}</button></div>` : ''}
   </details>`;
 }
@@ -832,6 +833,11 @@ async function iptvSaveGuideTabs(patch) {
   } catch (e) { showErr(e.message); }
   renderHomeTv();
 }
+
+dragList('guide-tabs', (id, targetId, after) => {
+  const keys = orderAfterDrop(iptvGuideTabsAvailable().map(x => x.key), id, targetId, after);
+  if (keys) iptvSaveGuideTabs({ guideTabOrder: keys });
+});
 
 function iptvMoveGuideTab(key, delta) {
   const tabs = iptvGuideTabsAvailable();
