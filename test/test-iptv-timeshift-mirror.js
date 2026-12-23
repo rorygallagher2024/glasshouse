@@ -98,6 +98,13 @@ step('asking again keeps forwarding without waking a second tap', function (done
   done();
 });
 
+step('the connection clock replaces the one the pump woke to', function (done) {
+  workerSays({ a: 100 });
+  var s = iptv.subtitles(PL, KEY, 'D2401-1', 0);
+  assert.equal(s.base, 100, 'Home will line cues up against where the player began');
+  done();
+});
+
 step('an ended recording drops the mirror and the list', function (done) {
   workerSays(null);
   assert.strictEqual(iptv.tracks(PL, KEY), null, 'the tracks went with the recording');

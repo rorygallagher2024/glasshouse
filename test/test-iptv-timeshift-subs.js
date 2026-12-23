@@ -250,6 +250,11 @@ step('an ask while the player reads nothing still gets the tracks', function (do
   waitFor(function () { return subMsgs().slice(before).some(function (s) { return s.t; }); }, function () {
     var t = subMsgs().slice(before).filter(function (s) { return s.t; })[0].t;
     assert.ok(t.some(function (x) { return x.id === 'D2401-1'; }), 'the list came from the stick while nothing was pumped');
+    // And the same search takes the clock from where the connection began,
+    // not from where the tap woke: the player counts its time from the first.
+    var am = subMsgs().slice(before).filter(function (s) { return s.a >= 0; });
+    assert.ok(am.length, 'the connection clock was reported');
+    assert.equal(am[0].a, 90000, 'it is the first video PTS of the connection');
     done();
   }, 'paused ask', 5000);
 });

@@ -69,6 +69,8 @@ var job = null;
 var written = 0;     // bytes recorded, at offsets counted from the first
 var first = 0;       // the oldest chunk still on the stick
 var pos = 0;         // where the player's stream goes on from
+var connPos = 0;     // where the playing connection itself began: the place
+                     // the player counts its time from, hence the clock base
 var reader = null;   // { sock, fd, fdChunk, busy }
 var waiting = [];    // requests that came before the first bytes
 var recorder = null;
@@ -120,10 +122,10 @@ function tapOn(fwd) {
     tap.fwd = !!fwd || tap.fwd;
     // Still asking with nothing found, and the first search over: search again,
     // the writer may only now have reached a place the tables can be read from.
-    if (tap.fwd && !tap.said && !scan) startScan(pos);
+    if (tap.fwd && !tap.said && !scan) startScan(connPos);
     return;
   }
-  tap = { sound: null, base: -1, latest: -1, said: '', b64: [], pids: {}, fwd: !!fwd };
+  tap = { sound: null, base: -1, latest: -1, said: '', b64: [], pids: {}, fwd: !!fwd, connBase: -1 };
   var sound = new tsAudio.TsAudio(null, 0);
   tap.sound = sound;
   sound.onTracks = function (tracks, chosen, subs) { reportTracks(subs); };
@@ -137,15 +139,18 @@ function tapOn(fwd) {
     if (tap.base < 0) tap.base = pts;
     if (pts >= tap.base && pts !== tap.latest) { tap.latest = pts; say({ sub: { v: [tap.base, pts] } }); }
   };
-  // The tables may lie ahead of a place the player is not reading: a paused
-  // or pre-buffered picture, where pump() feeds nothing. Search the stick.
-  if (!scan) startScan(pos);
+  // The tables, and the place the player began counting from, may lie behind
+  // or ahead of what pump() is sending: search the stick from the beginning
+  // of the playing connection.
+  if (!scan) startScan(connPos);
 }
 
 function startScan(at) {
   var snd = new tsAudio.TsAudio(null, 0);
-  scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: snd, found: null };
-  snd.onTracks = function (tracks, chosen, subs) { if (scan) scan.found = subs; };
+  scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: snd, found: null, base: -1, upto: pos };
+  snd.wants = function (pid, start) { return pid === snd.videoPid && start; };
+  snd.onPacket = function (p) { if (scan && scan.base < 0) { var v = pesPts(p); if (v >= 0) scan.base = v; } };
+  snd.onTracks = function (tracks, chosen, subs) { if (scan && !scan.found) scan.found = subs; };
   scanStep();
 }
 
@@ -175,7 +180,7 @@ function tapOff() { tap = null; scanStop('off'); }
  * what was played, and the resume feeds the tap as normal. A stream with no
  * subtitle PIDs reports an empty list, so Home can say so by knowledge.
  */
-var SCAN_BYTES = 2 * 1024 * 1024;
+var SCAN_BYTES = 8 * 1024 * 1024;
 var scan = null;
 
 function scanStop(why) {
@@ -186,8 +191,8 @@ function scanStop(why) {
 
 function scanStep() {
   if (!scan || ended) return scanStop('done');
-  if (tap && tap.said) return scanStop('pump got there');
-  if (scan.seen >= SCAN_BYTES) return scanReport([]);
+  if (scan.base >= 0 && (scan.found || (tap && tap.said))) return scanReport(false);
+  if (scan.seen >= SCAN_BYTES || scan.at >= scan.upto) return scanReport(true);
   scan.at = Math.max(scan.at, first * job.chunkBytes);
   if (scan.at >= written) { setTimeout(scanStep, 250); return; }
   var chunk = Math.floor(scan.at / job.chunkBytes);
@@ -219,9 +224,20 @@ function scanFd(chunk, cb) {
   });
 }
 
-function scanReport(subs) {
+// The search ends: what it found, and by exhaustion (true) a stream's own
+// empty answer where the pump has not said either.
+function scanReport(exhausted) {
+  var found = scan.found, base = scan.base;
   scanStop('report');
-  reportTracks(subs);
+  if (found) reportTracks(found);
+  // A search that ran out without the pump having read a PMT either says the
+  // stream has no subtitle PIDs, or that the clock is all it found; it never
+  // contradicts a list the pump itself reported.
+  else if (exhausted && tap && !tap.said) reportTracks([]);
+  if (base >= 0 && tap && tap.connBase !== base && connPos >= first * job.chunkBytes) {
+    tap.connBase = base;
+    say({ sub: { a: base } });
+  }
 }
 
 // A packet's PES PTS, where it starts one with a PTS; else -1. As lib/iptv.js.
@@ -442,6 +458,8 @@ function attach(sock, seek) {
     pos = Math.max(first * job.chunkBytes, written - Math.max(back, Math.min(written, preroll)));
   }
   pos -= pos % PACKET;
+  connPos = pos;
+  if (tap) { tap.connBase = -1; startScan(connPos); }
   var r = { sock: sock, fd: null, fdChunk: -1, busy: false };
   reader = r;
   sock.on('close', function () { if (reader === r) drop(r); });

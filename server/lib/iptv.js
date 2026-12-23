@@ -2900,6 +2900,10 @@ function timeshiftSubs(at, m) {
     if (reader.base < 0) reader.base = m.v[0];
     reader.latest = m.v[1];
   }
+  // The stream's own place where the player's connection began: the player
+  // counts its time from there, so it, and not the tap's starting PTS, is
+  // what a cue must be lined up against. (lib/iptv-timeshift-worker connPos.)
+  if (m.a >= 0) reader.base = m.a;
 }
 
 // A packet's PES PTS, where it starts one with a PTS; else -1.
