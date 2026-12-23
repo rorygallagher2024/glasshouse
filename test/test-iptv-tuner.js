@@ -431,8 +431,22 @@ test('an aerial and a dish have a section each, as the owner left them', functio
     assert.equal(tuner.keyFor(ch(101, 'x').channelId), key('Sky One'), 'by LG\'s id');
     assert.equal(tuner.keyFor('9_9'), null);
     assert.equal(tuner.keyFor(null), null);
-    channelList = was;
-    tuner.refresh(function () { done(); });
+    // A scan without the aerial, and one with it again.
+    sel = lineup.normalise({ version: 2, sections: [] });
+    tuner.place(sel, lineup.addSection);
+    var all = channelList;
+    channelList = { returnValue: true, channelList: all.channelList.slice(3) };
+    tuner.refresh(function () {
+      assert.equal(tuner.place(sel, lineup.addSection), false);
+      assert.deepEqual(names(sel), both.slice(1));
+      channelList = all;
+      tuner.refresh(function () {
+        assert.equal(tuner.place(sel, lineup.addSection), false);
+        assert.deepEqual(names(sel), both);
+        channelList = was;
+        tuner.refresh(function () { done(); });
+      });
+    });
   });
 });
 

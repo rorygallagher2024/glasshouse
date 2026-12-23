@@ -1341,8 +1341,10 @@ step('the guide is told the channel LG\'s Live TV shows behind it, and nothing a
 });
 
 step('with Home off, Live TV\'s channel is followed for a guide with the TV\'s own channels, and otherwise not', function (done) {
-  var on = false;
-  subs = [];
+  var on = false, subs = [];
+  function FakeSub(uri, payload) { this.uri = uri; this.payload = payload; this.handlers = {}; subs.push(this); }
+  FakeSub.prototype.start = function () { this.started = true; };
+  FakeSub.prototype.stop = function () { this.started = false; };
   start({ enabled: false }, { Subscription: FakeSub, iptv: {
     rowItems: function () { return []; }, rowStatus: function () { return {}; }, front: function () {},
     hasPlaylists: function () { return true; }, onHome: function () { return false; }, revision: function () { return 1; },

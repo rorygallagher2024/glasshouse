@@ -532,6 +532,9 @@ function compute(sel, ctx) {
   }
   sel.sections.forEach(function (s) {
     if (s.kind === 'group' && off(s.pl)) return;
+    // One of the TV's sources with no channels tuned now (a scan without the aerial): kept for when it has some.
+    var tuned = s.kind === 'group' && addedOf(s.pl);
+    if (tuned && tuned.from && !(tuned.groups[s.id] || []).length) return;
     var start = s.from > 0 ? Math.max(s.from, next) : next;
     var out = { id: s.id, kind: s.kind, name: s.name, from: s.from, start: start, count: 0, state: 'ready' };
     if (s.from > 0 && s.from < next) out.clash = true;
