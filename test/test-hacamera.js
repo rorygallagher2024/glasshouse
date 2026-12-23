@@ -99,7 +99,7 @@ assert.strictEqual(haCamera.hlsFor('0000'), '');
 assert.strictEqual(haCamera.firstSegment(token), true, 'the first segment is logged');
 assert.strictEqual(haCamera.firstSegment(token), false, 'once');
 // The restart button: the server's own end moves with it.
-var backstopBefore = timers[timers.length - 1];
+var backstopBefore = timers.filter(function (t) { return t.ms === 30 * 1000 + 5000; })[0];
 assert.strictEqual(haCamera.restart('0000'), false, 'not for another token');
 assert.strictEqual(haCamera.restart(token), true);
 assert.strictEqual(timers.indexOf(backstopBefore), -1, 'the old end is dropped');
@@ -297,6 +297,7 @@ console.log('  \u2713 the screen saver waits while a camera is up');
 // raised for a card that stands longer, and put back as it goes.
 var limit = 120000, limits = [];
 haCamera.init({ luna: function (uri, params, cb) {
+  if (/\/launch$/.test(uri)) launches.push(params);
   if (/getConfigs$/.test(uri)) return cb({ configs: { 'com.webos.surfacemanager.userActivityTimeout': limit } });
   if (/setConfigs$/.test(uri)) {
     limit = params.configs['com.webos.surfacemanager.userActivityTimeout'];
@@ -312,5 +313,35 @@ assert.ok(limit > 600000);
 haCamera.close();
 assert.strictEqual(limit, 120000);
 console.log('  \u2713 a camera being watched is not closed by the TV');
+
+// Another app opened over the camera closes its page without a word: both are
+// given back after a few seconds, and taken again if the page asks again.
+holds = [];
+haCamera.init({ busSubscribe: function (uri, payload, onMessage) {
+  var held = { stopped: false };
+  holds.push(held);
+  return { stop: function () { held.stopped = true; } };
+} });
+function silences() { return timers.filter(function (t) { return t.ms === 5000; }); }
+haCamera.watch('camera.street', 'Street', true, function () {});
+assert.strictEqual(silences().length, 0, 'a page still opening is not silent');
+haCamera.current(tok());
+haCamera.current(tok());
+assert.strictEqual(silences().length, 1, 'each word from the page starts the wait again');
+assert.strictEqual(holds[0].stopped, false);
+silences()[0].fn();
+assert.strictEqual(holds[0].stopped, true, 'the screen saver may start again');
+assert.strictEqual(limit, 120000, 'and the TV has its own limit back');
+assert.strictEqual(haCamera.busy(), false, 'no card is in the way of a question');
+assert.ok(haCamera.current(tok()), 'the card itself still stands');
+assert.strictEqual(holds.length, 2, 'a page heard again holds the screen saver again');
+assert.strictEqual(holds[1].stopped, false);
+assert.ok(limit > 600000);
+assert.strictEqual(haCamera.busy(), true);
+haCamera.close();
+assert.strictEqual(holds[1].stopped, true);
+assert.strictEqual(limit, 120000);
+haCamera.init({ busSubscribe: null });
+console.log('  \u2713 a camera another app covers lets go of the screen saver and the TV\'s limit');
 
 console.log('\nALL test-hacamera.js assertions passed!\n');

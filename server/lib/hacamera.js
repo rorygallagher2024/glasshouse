@@ -62,6 +62,9 @@ var CAMERA_ID = /^camera\.[a-z0-9_]+$/;
 // The server ends the card itself this long after the page should have, for
 // a page that never opened or never got its answer back.
 var GRACE_MS = 5000;
+// The page asks for its card every second. This long without a word, another
+// app has taken its place on the screen.
+var SILENT_MS = 5000;
 
 var lunaFn = null;
 var tvAppFn = null;
@@ -76,6 +79,7 @@ var webosMajor = 0;
 var installed = null;   // whether the app is on the TV, once looked at
 var pending = null;     // { id, title, message, camera, position, size, options, focus, timeout, keyDelay, seq, token }
 var backstop = null;
+var silence = null;
 var seq = 0;
 // tvpower counts minutes without a button press, not the card's live video, and
 // would start the screen saver over a camera being watched.
@@ -151,8 +155,9 @@ function finish(eventType, choice) {
   stopWebRtc(c);
   clearTimeout(backstop);
   backstop = null;
-  saver.release();
-  overlayStay.release();
+  clearTimeout(silence);
+  silence = null;
+  letGo();
   // A card opened from the bar is the viewer's own: Home Assistant asked for none.
   if (c.quiet) return true;
   var out = { event_type: eventType, id: c.id };
@@ -170,15 +175,38 @@ function launch(c, cb) {
   });
 }
 
+// Keeps the TV from covering or closing the card while it is on the screen.
+function holdOn(c) {
+  c.silent = false;
+  saver.hold(c.until - Date.now());
+  if (c.timeout * 1000 > overlayStay.LG_MS) overlayStay.hold();
+}
+function letGo() {
+  saver.release();
+  overlayStay.release();
+}
+
+// The page asked for its card, so it is on the screen, again if it was silent.
+function heard(c) {
+  clearTimeout(silence);
+  silence = setTimeout(function () {
+    if (pending !== c) return;
+    c.silent = true;
+    letGo();
+  }, SILENT_MS);
+  if (silence.unref) silence.unref();
+  if (c.silent) holdOn(c);
+}
+
 // The server's own end of the card, its timeout after it went up or was last restarted.
 function armBackstop(c) {
   clearTimeout(backstop);
   backstop = setTimeout(function () {
     if (pending === c) finish('timeout');
   }, c.timeout * 1000 + GRACE_MS);
-  saver.hold(c.timeout * 1000 + GRACE_MS);
-  if (c.timeout * 1000 > overlayStay.LG_MS) overlayStay.hold();
   if (backstop.unref) backstop.unref();
+  c.until = Date.now() + c.timeout * 1000 + GRACE_MS;
+  holdOn(c);
 }
 
 // Shows a card; cb({ ok, error }). quiet: what becomes of it is not published.
@@ -271,6 +299,7 @@ function tokenMatches(token) {
 // What the page shows: the card waiting, or null, for its token only.
 function current(token) {
   if (!tokenMatches(token)) return null;
+  heard(pending);
   var mjpegLive = !!(pending.mjpegFrames >= 2 && (Date.now() - pending.mjpegLastAt) < 10000);
   return {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message, picture: !!pending.camera,
@@ -410,8 +439,8 @@ module.exports = {
   canvasVideoOnTv: canvasVideoOnTv,
   noteMjpegFrame: noteMjpegFrame,
   current: current,
-  // Whether a card is up.
-  busy: function () { return !!pending; },
+  // Whether a card is up, and not behind another app.
+  busy: function () { return !!pending && !pending.silent; },
   cameraFor: cameraFor,
   setHls: setHls,
   startWebRtc: startWebRtc,
