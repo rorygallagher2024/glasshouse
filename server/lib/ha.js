@@ -219,8 +219,9 @@ var HA_ENTITIES = [
  * number each, published only where the TV has the setting - buildEntities is
  * given its rows. Those an automation is likely to want are enabled; the rest
  * are published disabled, as configuration, for anyone to enable. An HDMI
- * input's settings are left out, since LG changes them only while that input
- * is on screen, and Sound output has its own entity already.
+ * input's settings are in the off-by-default input_settings category: Deep
+ * Colour still changes for the input on screen only, and Sound output has its
+ * own entity already.
  */
 var LG_SETTING_ENTITIES = [
   { type: 'select', id: 'sound_mode', row: 'soundMode', name: 'Sound Mode', cat: 'controls', enabled: true, icon: 'mdi:tune-vertical' },

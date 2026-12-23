@@ -468,11 +468,20 @@ function setupHomeAssistant() {
   }
 
   /*
-   * LG's own settings for Home Assistant, from lgsettings.js. An HDMI input's
-   * are not published (see ha.js). The rows decide which entities exist and
-   * a select's options, so a change in them means republishing discovery.
+   * LG's own settings for Home Assistant, from lgsettings.js. The rows decide
+   * which entities exist and a select's options, so a change in them means
+   * republishing discovery. The off-by-default categories' sections are
+   * collected only while their category is on: pointer and uploads with
+   * other_settings, HDMI inputs with input_settings (see ha.js).
    */
-  var LGS_SECTIONS = ['sound', 'devices', 'game', 'promotions', 'picture', 'pointer', 'uploads', 'hdmi'];
+  var LGS_SECTIONS = ['sound', 'devices', 'game', 'promotions', 'picture'];
+  function lgsSections() {
+    var ents = (CONFIG.mqtt && CONFIG.mqtt.entities) || {};
+    var out = LGS_SECTIONS.slice();
+    if (ents.other_settings === true) out.push('pointer', 'uploads');
+    if (ents.input_settings === true) out.push('hdmi');
+    return out;
+  }
   var lgsRows = [];
   var lastLgsSig = '';
 
@@ -495,7 +504,7 @@ function setupHomeAssistant() {
     if (!statusOnReconnect.pending()) mqttClient.publish(mqttTopics.status, statusPayload(), true);
     // The descriptions for ten minutes: re-read with the values, they were
     // a fifth of the luna-send processes an idle TV with MQTT started.
-    lgSettings.collect(LGS_SECTIONS, function (ls) {
+    lgSettings.collect(lgsSections(), function (ls) {
     currentProfile(function (profile) {
     telemetry.collectStats(function(s) {
       // No collection has finished yet, as when the first after a cold boot
