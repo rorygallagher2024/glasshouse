@@ -360,17 +360,27 @@
       var l = tracks.list(v);
       if (!tvStream.serverTracks) return streamEvent('tracks', { audio: l.audio.length, text: l.text.length, listed: v.audioTracks ? 'yes' : 'no' });
       var it = tvStream.item;
-      deps.getJson('/api/iptv/tracks?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
-        if (gen !== tvStream.gen) return;
-        tvStream.serverAudio = r && r.ok && r.audio ? { audio: r.audio, chosen: r.chosen } : null;
-        tvStream.serverText = r && r.ok && r.text ? r.text : [];
-        // The subtitle language chosen last, where the channel's teletext has it.
-        var want = tracks.preferredText();
-        if (!tvStream.subsPage && want !== 'off') {
-          for (var i = 0; i < tvStream.serverText.length; i++) if (tvStream.serverText[i].lang === want) { startSubs(tvStream.serverText[i].page); break; }
-        }
-        streamEvent('tracks', { audio: tvStream.serverAudio ? tvStream.serverAudio.audio.length : 0, text: tvStream.serverText.length, listed: 'relay' });
-      });
+      /*
+       * A channel recorded for Pause answers from the recording's tap, which
+       * reads the tables when Home asks and may still be reading them: an
+       * empty answer on a recording is asked for again a few times, so the
+       * Blue list and the chosen language arrive without another press.
+       */
+      function read(tried) {
+        deps.getJson('/api/iptv/tracks?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
+          if (gen !== tvStream.gen) return;
+          tvStream.serverAudio = r && r.ok && r.audio ? { audio: r.audio, chosen: r.chosen } : null;
+          tvStream.serverText = r && r.ok && r.text ? r.text : [];
+          if (!tvStream.serverText.length && tvStream.timeshift && tried < 3) return setTimeout(function () { read(tried + 1); }, 1500);
+          // The subtitle language chosen last, where the channel's teletext has it.
+          var want = tracks.preferredText();
+          if (!tvStream.subsPage && want !== 'off') {
+            for (var i = 0; i < tvStream.serverText.length; i++) if (tvStream.serverText[i].lang === want) { startSubs(tvStream.serverText[i].page); break; }
+          }
+          streamEvent('tracks', { audio: tvStream.serverAudio ? tvStream.serverAudio.audio.length : 0, text: tvStream.serverText.length, listed: 'relay' });
+        });
+      }
+      read(0);
     }
 
     function serverTextList() {

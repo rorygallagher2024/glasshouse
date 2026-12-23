@@ -232,6 +232,23 @@ step('subtitle packets and the video clock come while on', function (done) {
   }, 'packets and clock', 6000);
 });
 
+step('an ask while the player reads nothing still gets the tracks', function (done) {
+  // The pause, as the TV's player causes it: the connection goes away, the
+  // pump stands still, and the recording keeps its bytes on the stick alone.
+  if (playerRes) { try { playerRes.destroy(); } catch (e) {} playerRes = null; }
+  child.stdin.write(JSON.stringify({ k: 'subs', on: false }) + '\n');
+  push(patPacket());
+  push(pmtPacket());
+  push(videoPes(450000));
+  var before = subMsgs().length;
+  child.stdin.write(JSON.stringify({ k: 'subs', on: true, fwd: true }) + '\n');
+  waitFor(function () { return subMsgs().slice(before).some(function (s) { return s.t; }); }, function () {
+    var t = subMsgs().slice(before).filter(function (s) { return s.t; })[0].t;
+    assert.ok(t.some(function (x) { return x.id === 'D2401-1'; }), 'the list came from the stick while nothing was pumped');
+    done();
+  }, 'paused ask', 5000);
+});
+
 step('a second control line turns the tap off again', function (done) {
   child.stdin.write(JSON.stringify({ k: 'subs', on: false }) + '\n');
   var before = subMsgs().length;

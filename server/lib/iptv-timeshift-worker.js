@@ -116,26 +116,17 @@ function quit(code, status) {
  */
 var tap = null;
 function tapOn(fwd) {
-  if (tap) { tap.fwd = !!fwd || tap.fwd; return; }
+  if (tap) {
+    tap.fwd = !!fwd || tap.fwd;
+    // Still asking with nothing found, and the first search over: search again,
+    // the writer may only now have reached a place the tables can be read from.
+    if (tap.fwd && !tap.said && !scan) startScan(pos);
+    return;
+  }
   tap = { sound: null, base: -1, latest: -1, said: '', b64: [], pids: {}, fwd: !!fwd };
   var sound = new tsAudio.TsAudio(null, 0);
   tap.sound = sound;
-  sound.onTracks = function (tracks, chosen, subs) {
-    var pids = {};
-    subs.forEach(function (x) { pids[x.pid] = true; });
-    tap.pids = pids;
-    if (!subs.length) return;
-    var said = JSON.stringify(subs);
-    if (said === tap.said) return;
-    tap.said = said;
-    // The raw fields the parent needs to rebuild the readers, plus the page
-    // ids Home lists: the same strings a live relay's track answer gives.
-    say({ sub: { t: subs.map(function (x) {
-      if (x.dvb) return { dvb: true, pid: x.pid, page: x.page, extra: x.extra, lang: x.lang, hoh: x.hoh, id: dvbSub.idOf(x) };
-      return { pid: x.pid, magazine: x.magazine, page: x.page, lang: x.lang, hoh: x.hoh,
-        id: String(x.magazine) + (x.page < 16 ? '0' : '') + x.page.toString(16).toUpperCase() };
-    }) } });
-  };
+  sound.onTracks = function (tracks, chosen, subs) { reportTracks(subs); };
   // Only what the tap needs: subtitle packets whole, video only where a PES starts.
   sound.wants = function (pid, start) { return pid === sound.videoPid ? start : !!tap.pids[pid]; };
   sound.onPacket = function (p, pid) {
@@ -146,8 +137,92 @@ function tapOn(fwd) {
     if (tap.base < 0) tap.base = pts;
     if (pts >= tap.base && pts !== tap.latest) { tap.latest = pts; say({ sub: { v: [tap.base, pts] } }); }
   };
+  // The tables may lie ahead of a place the player is not reading: a paused
+  // or pre-buffered picture, where pump() feeds nothing. Search the stick.
+  if (!scan) startScan(pos);
 }
-function tapOff() { tap = null; }
+
+function startScan(at) {
+  scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: null, found: null };
+  scan.sound = new tsAudio.TsAudio(null, 0);
+  scan.sound.onTracks = function (tracks, chosen, subs) { if (scan) scan.found = subs; };
+  scanStep();
+}
+
+// Tracks as the relay's reader names them: the raw fields the parent rebuilds
+// readers from, plus the page ids Home lists, in a live relay's own shapes.
+function reportTracks(subs) {
+  var pids = {};
+  subs.forEach(function (x) { pids[x.pid] = true; });
+  tap.pids = pids;
+  var said = JSON.stringify(subs);
+  if (said === tap.said) return;
+  tap.said = said;
+  say({ sub: { t: subs.map(function (x) {
+    if (x.dvb) return { dvb: true, pid: x.pid, page: x.page, extra: x.extra, lang: x.lang, hoh: x.hoh, id: dvbSub.idOf(x) };
+    return { pid: x.pid, magazine: x.magazine, page: x.page, lang: x.lang, hoh: x.hoh,
+      id: String(x.magazine) + (x.page < 16 ? '0' : '') + x.page.toString(16).toUpperCase() };
+  }) } });
+}
+function tapOff() { tap = null; scanStop('off'); }
+
+/*
+ * A paused player stops reading, so pump() feeds the tap nothing and the
+ * tables never come: the stick has them all the same, ahead of the paused
+ * place. This reads forward from it once per ask, through a second table
+ * reader kept from the tap's own, to report the track list while the picture
+ * stands still. It sends no subtitle packets and no clock: cues stay with
+ * what was played, and the resume feeds the tap as normal. A stream with no
+ * subtitle PIDs reports an empty list, so Home can say so by knowledge.
+ */
+var SCAN_BYTES = 2 * 1024 * 1024;
+var scan = null;
+
+function scanStop(why) {
+  if (!scan) return;
+  if (scan.fd !== null) fs.close(scan.fd, noop);
+  scan = null;
+}
+
+function scanStep() {
+  if (!scan || ended) return scanStop('done');
+  if (tap && tap.said) return scanStop('pump got there');
+  if (scan.seen >= SCAN_BYTES) return scanReport([]);
+  scan.at = Math.max(scan.at, first * job.chunkBytes);
+  if (scan.at >= written) { setTimeout(scanStep, 250); return; }
+  var chunk = Math.floor(scan.at / job.chunkBytes);
+  var n = Math.min(READ_BYTES, written - scan.at, (chunk + 1) * job.chunkBytes - scan.at);
+  scanFd(chunk, function (err, fd) {
+    if (err) return scanStop('no chunk');
+    var buf = allocBuffer(n);
+    fs.read(fd, buf, 0, n, scan.at - chunk * job.chunkBytes, function (e2, got) {
+      if (scan === null) return;
+      if (e2 || !got) return scanStop('read');
+      scan.seen += got;
+      scan.sound.feed(buf.slice(0, got));
+      if (scan.found) return scanReport(scan.found);
+      scan.at += got;
+      scanStep();
+    });
+  });
+}
+
+function scanFd(chunk, cb) {
+  if (scan.fdChunk === chunk && scan.fd !== null) return cb(null, scan.fd);
+  if (scan.fd !== null) fs.close(scan.fd, noop);
+  scan.fd = null;
+  fs.open(chunkFile(chunk), 'r', function (err, fd) {
+    if (err) return cb(err);
+    scan.fd = fd;
+    scan.fdChunk = chunk;
+    cb(null, fd);
+  });
+}
+
+function scanReport(subs) {
+  scanStop('report');
+  reportTracks(subs);
+}
 
 // A packet's PES PTS, where it starts one with a PTS; else -1. As lib/iptv.js.
 function pesPts(p) {
