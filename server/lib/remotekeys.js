@@ -422,6 +422,7 @@ var KEYS = [
   // heldSymbol: a Magic Remote times these itself and, held, sends another key
   // in place of the button's own (an MR22N's Guide sends List, its Settings
   // LG's all settings key), so the filter never sees the button stay down.
+  // An MR21N sends the two the other way round: remotes.json's swappedHolds.
   { key: 'guide', lg: 'IR_KEY_GUIDE', log: 'KEY_GUIDE', symbol: 'WebOS.Key_webOS_TVGuide', title: 'Guide', heldSymbol: 'WebOS.Key_webOS_ProgramList' },
   { key: 'input', lg: 'IR_KEY_TV_VIDEO', symbol: 'WebOS.Key_webOS_InputSource', title: 'Input', heldSymbol: 'Qt.Key_Video' },
   { key: 'settings', lg: 'IR_KEY_MENU', symbol: 'WebOS.Key_webOS_Settings', title: 'Settings', heldSymbol: 'Qt.Key_Option' },
@@ -484,6 +485,8 @@ var haVoiceChangedFn = function (on) { return on; }; // told whether a key is se
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
 var barAppFn = null;
+// Whether a further press closes the input bar, as the Inputs tab sets it.
+var inputBarPressClosesFn = function () { return false; };
 // Whether this TV is offered the input bar (lib/inputbar.js allowed).
 var barAllowedFn = function () { return false; };
 /*
@@ -563,6 +566,8 @@ var messagesPath = MESSAGES_LOG;
 var reapplyDelayMs = 1000;
 // The LG remotes in use, as cb({ auto: catalogue entries (null for one not catalogued), detected: what lib/remotedetect found }).
 var detectRemotesFn = null;
+// The catalogue entry of the remote paired now, or null.
+var pairedRemoteFn = function () { return null; };
 
 function init(opts) {
   opts = opts || {};
@@ -595,6 +600,7 @@ function init(opts) {
   surfaceToneFn = typeof opts.surfaceTone === 'function' ? opts.surfaceTone : function () { return 'graphite'; };
   barAppFn = typeof opts.inputBarApp === 'function' ? opts.inputBarApp : null;
   barAllowedFn = typeof opts.inputBarAllowed === 'function' ? opts.inputBarAllowed : function () { return false; };
+  inputBarPressClosesFn = typeof opts.inputBarPressCloses === 'function' ? opts.inputBarPressCloses : function () { return false; };
   homeBarAppFn = typeof opts.homeBarApp === 'function' ? opts.homeBarApp : null;
   homeBarAllowedFn = typeof opts.homeBarAllowed === 'function' ? opts.homeBarAllowed : function () { return false; };
   homeBarKeySetFn = typeof opts.onHomeBarKey === 'function' ? opts.onHomeBarKey : null;
@@ -652,6 +658,8 @@ function init(opts) {
   compositorRestartedFn = opts.compositorRestarted || function () {};
   messagesPath = opts.messagesPath || MESSAGES_LOG;
   detectRemotesFn = typeof opts.detectRemotes === 'function' ? opts.detectRemotes : null;
+  pairedRemoteFn = typeof opts.pairedRemote === 'function' ? opts.pairedRemote : function () { return null; };
+  lastSwaps = null;
   if (typeof opts.reapplyDelayMs === 'number') reapplyDelayMs = opts.reapplyDelayMs;
   muteToastsMs = opts.muteToastsMs || 0;
   powerTimers.forEach(function (t) { clearTimeout(t); });
@@ -1145,6 +1153,21 @@ function surfaceToneChanged() {
   });
 }
 
+/*
+ * Whether a further press closes the input bar changed: the filter hands it to
+ * the bar the other way from now on. Only where a key opens the bar, and not on
+ * webOS 11, whose bar's page goes by the setting itself.
+ */
+function inputBarPressChanged() {
+  if (!lunaFn || !opensInputBar()) return;
+  hasNativeFilters(function (yes) {
+    if (yes) return;
+    writeKeys(readMap(), function (ok) {
+      if (!ok) console.log('remotekeys: the TV did not take what a further press does to the input bar');
+    }, readHome(), readStarting());
+  });
+}
+
 // The server follows HDR only while the dial or slim bar is chosen and dimming is on.
 function followHdr() {
   levelBar.watchHdr(volumeDisplayOn() && readStoredVolume().hdrDim && readPictureFn ? readPictureFn : null);
@@ -1326,6 +1349,7 @@ function filterSource() {
     // Glasshouse Home has a Home Assistant tile in focus that steps: Channel
     // up and down set to Brightness go to Home instead, while it is in front.
     'var glasshouseHomeAdjust = false;',
+    'var glasshouseInputBarPressCloses = false;',
     'var glasshouseGuideApp = "";',
     'var glasshouseChannelCodes = {};',
     'var glasshousePiccapRun = 0;',
@@ -1380,12 +1404,27 @@ function filterSource() {
     '            if (sent === undefined || !holdIds.hasOwnProperty(codes[button])) continue;',
     '            if (!ids.hasOwnProperty(sent) && !holdIds.hasOwnProperty(sent)) heldIds[sent] = holdIds[codes[button]];',
     '        }',
+    '        // A remote that sends a button\'s own key when held, and the other when pressed.',
+    '        var swapped = value.swapped || [];',
+    '        for (var i = 0; i < swapped.length; i++) {',
+    '            var own = codes[swapped[i]], pressSends = sends[swapped[i]];',
+    '            if (own === undefined || pressSends === undefined) continue;',
+    '            delete heldIds[pressSends];',
+    '            // With the press set and no hold, the hold is None: LG gets neither.',
+    '            if (holdIds.hasOwnProperty(own)) heldIds[own] = holdIds[own];',
+    '            else if (ids.hasOwnProperty(own)) heldIds[own] = "";',
+    '            if (ids.hasOwnProperty(own)) ids[pressSends] = ids[own];',
+    '            delete holdIds[own];',
+    '            delete holdCodes[own];',
+    '            delete ids[own];',
+    '        }',
     '        glasshouseHeldIds = heldIds;',
     '        glasshouseHoldIds = holdIds;',
     '        glasshouseHoldCodes = holdCodes;',
     '        glasshouseKeyIds = ids;',
     '        glasshouseCodes = codes;',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
+    '        glasshouseInputBarPressCloses = value.inputBarPressCloses === true;',
     '        glasshouseGuideApp = typeof value.guideApp === "string" ? value.guideApp : "";',
     '        glasshouseChannelCodes = {};',
     '        if (codes.channelup !== undefined) glasshouseChannelCodes[codes.channelup] = true;',
@@ -1402,6 +1441,9 @@ function filterSource() {
     '    }',
     '}',
     '',
+    // The page is told at each press, as one can come before it has read the setting,
+    // with the press's number, as webOS 4.4.3 hands the page a relaunch twice.
+    'function glasshouseInputBarParams() { return glasshouseInputBarPressCloses ? JSON.stringify({ "pressCloses": true, "press": ++glasshouseBarPress }) : "{}"; }',
     // Whether the input bar is the window in front, by the compositor's own
     // helpers as LG's appLaunch.js uses them on webOS 6. Where they are missing
     // the bar is opened again, and the page moves on at the relaunch instead.
@@ -1746,7 +1788,10 @@ function filterSource() {
     // Relaunching a window already on screen redraws it, which shows as a
     // flash, so a further press goes to the bar as Right (Linux KEY_RIGHT 106,
     // as LG's appLaunch.js names it), which moves it to the next input.
-    '        if (!autoRepeat) global.sendKeyToFocusWindow(Qt.Key_Right, pressed, 106);',
+    // Set to close it instead, the press is a relaunch, which the page closes
+    // at: as a key it could not be told from the Right button's.
+    '        if (!glasshouseInputBarPressCloses) { if (!autoRepeat) global.sendKeyToFocusWindow(Qt.Key_Right, pressed, 106); }',
+    '        else if (pressed && !autoRepeat) applicationManager.launch(id, glasshouseInputBarParams());',
     '    } else if (pressed && !autoRepeat && id) {',
     '        console.info("glasshouse keyfilter: key", key, "opens", id);',
     // Home opened as the Home key opens it, so Glasshouse Home opens as Home;
@@ -1755,7 +1800,7 @@ function filterSource() {
     '        var glasshouseBar = id === ' + JSON.stringify(HOME_BAR) + ' || id === ' + JSON.stringify(HA_BAR) + ' || id === ' + JSON.stringify(SETTINGS_BAR) + ';',
     '        applicationManager.launch(id, id === ' + JSON.stringify(HOME_APP),
     '            ? JSON.stringify({ "activateType": "home", "launchType": "homeKey" })',
-    '            : (glasshouseBar ? JSON.stringify({ "glasshouse": "bar", "press": ++glasshouseBarPress }) : "{}"));',
+    '            : (glasshouseBar ? JSON.stringify({ "glasshouse": "bar", "press": ++glasshouseBarPress }) : id === ' + JSON.stringify(INPUT_BAR) + ' ? glasshouseInputBarParams() : "{}"));',
     '        if (glasshouseBar || id === ' + JSON.stringify(INPUT_BAR) + ') glasshouseBarSpinnerShow(id);',
     '        if (glasshouseBar) glasshouseTellBarPress(id, glasshouseBarPress);',
     '    }',
@@ -1868,6 +1913,41 @@ function readChain(cb) {
   });
 }
 
+// The buttons whose press and hold the paired remote sends the other way round (swappedHolds in remotes.json).
+function pairedSwaps() {
+  var remote = pairedRemoteFn();
+  return (remote && remote.swappedHolds) || [];
+}
+
+/*
+ * Those of them to put right, out of the ones set here. A sent key set to
+ * something itself (List / Guide) keeps that, and its button is then left as
+ * the TV reports it. So is a button whose press is one that cannot have a hold
+ * beside it: a screenshot follows the button's own key in the TV's log, and
+ * Home Assistant voice listens while that key is down.
+ */
+function swappedButtons(map, holds) {
+  // A press set to do nothing is '', and is set.
+  function isSet(name) { return map[name] !== undefined || !!holds[name]; }
+  return pairedSwaps().filter(function (name) {
+    var def = keyByName(name);
+    if (!def || !def.heldSymbol || !isSet(name) || usesHold(map[name])) return false;
+    return !KEYS.some(function (k) { return k.symbol === def.heldSymbol && isSet(k.key); });
+  });
+}
+
+// Whether a press of this button reaches the filter as the key the remote sends for it held.
+function pressSwapped(name) {
+  return nativeFilters !== true && swappedButtons(readMap(), readHolds()).indexOf(name) !== -1;
+}
+
+// Whether the key is only what the paired remote sends for a press of a button
+// it swaps, so that the button's own row covers it. One already set stays.
+function coveredBySwap(k, swaps, map, holds) {
+  if (map[k.key] !== undefined || holds[k.key]) return false;
+  return swaps.some(function (name) { return keyByName(name).heldSymbol === k.symbol && !usesHold(map[name]); });
+}
+
 // What each key does, for the filter. cb(ok).
 function writeKeys(map, cb, home, starting) {
   var configs = {};
@@ -1879,6 +1959,8 @@ function writeKeys(map, cb, home, starting) {
     value.holdCodes = {};
     holdNames.forEach(function (k) { if (handBackCode(k)) value.holdCodes[k] = handBackCode(k); });
   }
+  var swapped = swappedButtons(value.keys, holds);
+  if (swapped.length) value.swapped = swapped;
   if (home) value.home = home;
   if (starting) value.starting = starting;
   var step = readStoredBrightnessStep();
@@ -1895,6 +1977,7 @@ function writeKeys(map, cb, home, starting) {
   if (volumeDisplayOn()) value.volumeStyle = volumeStyle();
   if (!readStoredVolume().hdrDim) value.volumeHdrDim = false;
   if (blueGrey()) value.blueGrey = true;
+  if (inputBarPressClosesFn()) value.inputBarPressCloses = true;
   if (counterOn()) value.frameCounter = readStoredCounter();
   if (serverHolds()) value.serverHolds = true;
   if (Object.keys(value.keys).some(function (k) { return value.keys[k] === HA_VOICE; })) {
@@ -1937,15 +2020,20 @@ function inEffect(map) {
 // Glasshouse Home, its playlists, or PicCap came or went: keys set to them follow.
 var lastHomeGuide = null;
 var lastHomeGuideApp = null;
+// The buttons the paired remote swaps, when last looked.
+var lastSwaps = null;
 var lastPiccap = null;
 var lastAddons = null;
 function availabilityChanged() {
+  // A remote that sends its buttons another way round was paired, or gave way to one that does not.
+  var swaps = pairedSwaps().join(','), swapsChanged = lastSwaps !== null && swaps !== lastSwaps && nativeFilters !== true;
+  lastSwaps = swaps;
   var on = homeGuideOn(), app = on ? homeGuideAppFn() : '', pOn = piccapOn();
   // The add-on choices this TV can act on, as one string to compare.
   var addonSig = addonChoices().map(function (c) { return c.id; }).join(',');
   var addonsChanged = lastAddons !== null && addonSig !== lastAddons;
   lastAddons = addonSig;
-  if (on === lastHomeGuide && app === lastHomeGuideApp && pOn === lastPiccap && !addonsChanged) return;
+  if (on === lastHomeGuide && app === lastHomeGuideApp && pOn === lastPiccap && !addonsChanged && !swapsChanged) return;
   var firstGuide = lastHomeGuide === null && on !== lastHomeGuide;
   var guideChanged = on !== lastHomeGuide || app !== lastHomeGuideApp;
   lastHomeGuide = on;
@@ -1953,7 +2041,7 @@ function availabilityChanged() {
   lastPiccap = pOn;
   var ids = idsInUse();
   var setGuide = ids.indexOf(HOME_GUIDE) !== -1, setPiccap = ids.indexOf(PICCAP_TOGGLE) !== -1, setAddon = ids.some(isAddon);
-  if ((!setGuide && !setPiccap && !(setAddon && addonsChanged)) || !lunaFn) return;
+  if ((!setGuide && !setPiccap && !(setAddon && addonsChanged) && !(swapsChanged && ids.length)) || !lunaFn) return;
   // Home's app, for a guide that became available (webOS 4, Home off): put on the TV should it be missing.
   if (setGuide && on && guideChanged && homeGuideAppFn()) return homeGuidePrepareFn(function () { applyAny(said); });
   applyAny(said);
@@ -3582,7 +3670,8 @@ function describeKeys(keys, inChain, cb, snapshot, native) {
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
       var addons = addonChoices();
       switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false), addons).forEach(function (c) { titles[c.id] = c.title; });
-      var out = keys.map(function (k) {
+      var swaps = native ? [] : pairedSwaps();
+      var out = keys.filter(function (k) { return !coveredBySwap(k, swaps, map, holds); }).map(function (k) {
         // A key set to an add-on since removed or revoked is left to LG (inEffect), and shows so.
         var set = Object.prototype.hasOwnProperty.call(map, k.key) && !(isAddon(map[k.key]) && !titles[map[k.key]]);
         var id = set ? map[k.key] : null;
@@ -4264,6 +4353,7 @@ module.exports = {
   hasCustomKeys: function () { return idsInUse().length > 0; },
   dropInputBar: dropInputBar,
   availabilityChanged: availabilityChanged,
+  pressSwapped: pressSwapped,
   getRemoteKeys: getRemoteKeys,
   keyTitles: keyTitles,
   startColorButtons: startColorButtons,
@@ -4296,6 +4386,7 @@ module.exports = {
   setFrameCounter: setFrameCounter,
   volumeDisplayOn: volumeDisplayOn,
   surfaceToneChanged: surfaceToneChanged,
+  inputBarPressChanged: inputBarPressChanged,
   speakerBarOn: speakerBarOn,
   speakerOverlayOn: speakerOverlayOn,
   speakerBarWanted: speakerBarWanted,

@@ -706,7 +706,8 @@ console.log('Running test-controls.js ...');
       telemetry: { clearCache: function () {} },
       luna: function (uri, payload, cb) { cb({ returnValue: true }); },
       lunaUrgent: function (uri, payload, cb) { urgent.push(uri + ' ' + JSON.stringify(payload)); cb({ returnValue: true }); },
-      keyboardVisible: function () { return keyboardUp; }
+      keyboardVisible: function () { return keyboardUp; },
+      guideSwapped: function () { return true; }
     });
   }
   fs.openSync = function () { return 99; };
@@ -719,15 +720,19 @@ console.log('Running test-controls.js ...');
   ['up', 'down', 'left', 'right', 'ok', 'back'].forEach(function (k) {
     controls.doControl('rcu', k, function (r) { answers.push(r); });
   });
+  // Guide, for a remote whose Guide button sends List pressed.
+  keyboardUp = false;
+  controls.doControl('rcu', 'guide', function (r) { answers.push(r); });
+  keyboardUp = true;
   // After the releases, which follow each press by 50 ms.
   setTimeout(function () {
     fs.openSync = realOpen;
     fs.writeSync = realWrite;
     fs.closeSync = realClose;
     console.debug = realDebug;
-    assert.deepEqual(pressed, [103, 108, 105, 106, 28, 412], 'evdev presses on the remote device');
+    assert.deepEqual(pressed, [103, 108, 105, 106, 28, 412, 787], 'evdev presses on the remote device');
     assert.deepEqual(urgent, [], 'no network input key while the keyboard is up');
-    assert.strictEqual(answers.length, 6);
+    assert.strictEqual(answers.length, 7);
     assert.ok(answers.every(function (r) { return r.ok === true; }));
 
     // The power-off test below runs meanwhile with its own luna; only the

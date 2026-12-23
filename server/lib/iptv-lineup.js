@@ -32,7 +32,7 @@
 var crypto = require('crypto');
 var parse = require('./iptv-parse');
 
-var LIMITS = { favourites: 60, lineup: 4000, group: 2000, sections: 100, picks: 4000, name: 60, hidden: 4000, except: 4000, names: 4000,
+var LIMITS = { favourites: 60, lineup: 6000, group: 2000, sections: 100, picks: 6000, name: 60, hidden: 4000, except: 4000, names: 4000,
   lists: 20, listChannels: 300, same: 1000, sameSources: 8 };
 var KEY_RE = /^[a-z][0-9a-z]{1,24}$/;
 var PL_RE = /^p[0-9a-f]{6,12}$/;
@@ -106,6 +106,11 @@ function normalise(raw) {
   sel.generation = typeof raw.generation === 'number' ? raw.generation : 0;
   // The TV's own channels were given a section once (lib/iptv placeTuner).
   if (raw.tunerPlaced === true) sel.tunerPlaced = true;
+  // The sources given one of their own since (lib/iptv-tuner place).
+  var split = (isArray(raw.tunerSplit) ? raw.tunerSplit : []).filter(function (s, i, all) {
+    return (s === 'satellite' || s === 'aerial' || s === 'cable') && all.indexOf(s) === i;
+  });
+  if (split.length) sel.tunerSplit = split;
   if (raw.version !== 2) {
     // Version 1: the row's channels, in its order.
     var old = isArray(raw.channels) ? raw.channels.map(channelRef).filter(Boolean).slice(0, LIMITS.favourites) : [];
@@ -485,11 +490,17 @@ function compute(sel, ctx) {
   sel.favourites.forEach(function (c) { favs[idOf(c)] = true; });
   // A source switched off keeps its place in the selection and is left out whole (the TV's tuner).
   function off(pl) { return !!ctx.isOff && ctx.isOff(pl); }
+  // Asked for once: the TV's own channels are put together at each asking, which for every channel took seconds with a dish's 1,500.
+  var docs = {};
+  function addedOf(pl) {
+    if (!docs.hasOwnProperty(pl)) docs[pl] = ctx.added(pl);
+    return docs[pl];
+  }
   function push(sec, pl, key, hint) {
     var id = pl + ':' + key;
     if (byId[id] || off(pl)) return false;
     if (channels.length >= LIMITS.lineup) { cut = true; hitLineup = true; return false; }
-    var added = ctx.added(pl);
+    var added = addedOf(pl);
     var a = added && added.channels && added.channels[key];
     var c = { id: id, pl: pl, key: key, sid: sec.id, number: a && a.tuner ? a.number : next++,
       name: sel.names[id] || (a && a.name) || (hint && hint.name) || key,
@@ -521,6 +532,9 @@ function compute(sel, ctx) {
   }
   sel.sections.forEach(function (s) {
     if (s.kind === 'group' && off(s.pl)) return;
+    // One of the TV's sources with no channels tuned now (a scan without the aerial): kept for when it has some.
+    var tuned = s.kind === 'group' && addedOf(s.pl);
+    if (tuned && tuned.from && !(tuned.groups[s.id] || []).length) return;
     var start = s.from > 0 ? Math.max(s.from, next) : next;
     var out = { id: s.id, kind: s.kind, name: s.name, from: s.from, start: start, count: 0, state: 'ready' };
     if (s.from > 0 && s.from < next) out.clash = true;
@@ -530,8 +544,9 @@ function compute(sel, ctx) {
       out.pl = s.pl;
       out.group = s.group;
       out.except = s.except.length;
-      var added = ctx.added(s.pl);
+      var added = addedOf(s.pl);
       var keys = added && added.groups && added.groups[s.id];
+      if (added && added.from && added.from[s.id]) out.tuner = added.from[s.id];
       if (!ctx.hasPlaylist(s.pl)) out.state = 'gone';
       // Added since the select job last ran: its channels are being read.
       else if (!keys) out.state = 'pending';
@@ -553,8 +568,6 @@ function compute(sel, ctx) {
     if (out.count && next === start) {
       // The tuner's own numbers, which take none from the sections after it.
       var nums = channels.slice(-out.count).map(function (c) { return parseInt(c.number, 10); }).filter(function (n) { return n >= 0; });
-      // Named by the first that says where it comes from: a few on an aerial may come over the internet ('tv').
-      if (s.kind === 'group') out.tuner = channels.slice(-out.count).map(function (c) { return c.tuner; }).filter(function (s) { return s !== 'tv'; })[0] || 'tv';
       out.start = nums.length ? Math.min.apply(null, nums) : 0;
       out.end = nums.length ? Math.max.apply(null, nums) : 0;
     }

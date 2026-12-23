@@ -29,6 +29,9 @@
  * "polite": true leaves a camera the viewer opened to watch where it is: the
  * card is not shown, and Home Assistant hears "failed".
  *
+ * "video": false keeps the picture as Home Assistant's stills, for a TV whose
+ * own picture goes black under a playing video (#2523).
+ *
  * "keyDelay": 2 has the card ignore the remote for its first 2 seconds (up
  * to 10), so a key pressed just as it comes up, meant for the app behind it,
  * neither answers nor dismisses it. Without it the card takes keys at once.
@@ -136,7 +139,8 @@ function parse(raw) {
       timeout: timeout,
       keyDelay: keyDelay,
       extend: c.extend !== false,
-      polite: c.polite === true
+      polite: c.polite === true,
+      video: c.video !== false
     }
   };
 }
@@ -273,6 +277,7 @@ function current(token) {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message, picture: !!pending.camera,
     position: pending.position, size: pending.size, options: pending.options, focus: pending.focus, timeout: pending.timeout,
     extend: pending.extend,
+    video: pending.video,
     keyDelay: pending.keyDelay || 0,
     // Opened from the bar to watch: no countdown shown.
     watch: !!pending.quiet,

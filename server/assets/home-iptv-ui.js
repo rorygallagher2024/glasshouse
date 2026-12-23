@@ -721,6 +721,7 @@
       stopPreview();
       // Where the guide opens next.
       player.lastId = it.id;
+      if (h.data()) h.data().onTv = null;
       try { window.localStorage.setItem(LAST_KEY, it.id); } catch (e) {}
       postJson('/api/iptv/play', { id: it.id, lg: true, token: token || pin.token || '' }, function (r) {
         if (!r || !r.ok) return toast(it.name, t('home.tv.tunerRefused', 'LG\u2019s Live TV did not open this channel'));
@@ -753,6 +754,7 @@
       player.idx = Math.max(0, indexIn(player.items, it.id));
       if (player.lastId && player.lastId !== it.id) player.prevId = player.lastId;
       player.open = true;
+      if (h.data()) h.data().onTv = null;
       player.list = false;
       player.stale = false;
       player.gone = '';
@@ -2310,12 +2312,13 @@
         var key = sectionOf(it), sec = tvLineup && tvLineup.bySection[key];
         if (groups.indexOf(key) === -1 && !(sec && sec.kind !== 'group' && !sec.name)) groups.push(key);
       });
-      // One group holding every channel is All again.
-      if (groups.length === 2 && !ownList(groups[1]) && guideTabList(groups[1]).length === all.length) groups.pop();
-      // Last: what is recorded, or set to be.
-      if (recs.length) groups.push(REC_TAB);
       var lay = h.layout() || {};
       var hidden = lay.guideTabHidden || [];
+      // One group holding every channel is All again, whatever other tabs there are.
+      var only = all.length ? sectionOf(all[0]) : '', at = only && hidden.indexOf('~all') === -1 ? groups.indexOf(only) : -1;
+      if (at !== -1 && all.every(function (it) { return sectionOf(it) === only; })) groups.splice(at, 1);
+      // Last: what is recorded, or set to be.
+      if (recs.length) groups.push(REC_TAB);
       if (hidden.length) {
         var shown = groups.filter(function (k) { return hidden.indexOf(guideTabConfigKey(k)) === -1; });
         if (shown.length) groups = shown;
@@ -2338,7 +2341,7 @@
       // Opened on Home's channels alone, before the lineup came: the channel last watched may be in it now.
       if (guide.early) {
         guide.early = false;
-        if (!guide.tabs && !guide.group && !guide.row && !player.open && indexIn(guideAll(), player.lastId) !== -1) return openGuide(null, true);
+        if (!guide.tabs && !guide.group && !guide.row && !player.open && indexIn(guideAll(), guideStart()) !== -1) return openGuide(null, true);
       }
       var key = guide.groups[guide.group], it = guide.list[guide.row];
       guide.groups = guideGroupsOf(guideAll());
@@ -2373,20 +2376,27 @@
       radioArt();
     }
 
+    // The channel the guide opens on: the one LG's Live TV is showing behind it (lib/home channelOnTv), else the one last watched here.
+    function onTv() { return (h.data() && h.data().onTv) || ''; }
+    function guideStart() {
+      var id = onTv();
+      return id && indexIn(guideAll(), id) !== -1 ? id : player.lastId;
+    }
+
     function openGuide(fromId, keepRead) {
       var all = guideAll();
       if (!all.length) return;
       var explicitFrom = !!fromId, lastTuner = false;
-      // Opened on no channel in particular: on the one last watched.
-      if (!fromId && player.lastId) {
-        fromId = player.lastId;
+      // Told apart from a lineup that no longer has it.
+      guide.early = !tvLineup && [onTv(), player.lastId].some(function (id) { return !!id && indexIn(all, id) === -1; });
+      // Opened on no channel in particular: on the one being watched.
+      if (!fromId && guideStart()) {
+        fromId = guideStart();
         // One of the TV's own channels is found in its own list, which is seldom the first.
         var lastAt = indexIn(all, fromId);
         lastTuner = lastAt !== -1 && !!all[lastAt].tuner;
-        explicitFrom = lastTuner;
+        explicitFrom = lastTuner || fromId === onTv();
       }
-      // Told apart from a lineup that no longer has it.
-      guide.early = !tvLineup && !!player.lastId && indexIn(all, player.lastId) === -1;
       stopPreview();
       guide.open = true;
       guide.tabs = false;

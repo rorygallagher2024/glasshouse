@@ -6666,6 +6666,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function sameCatalogue(r, answer) {
     if (iptvWanted(r)) return loadIptv(function () { iptv.loadLineup(); sameCatalogue(r, answer); });
     if (r.layoutVersion) layoutVersion = r.layoutVersion;
+    data.onTv = r.onTv;
     clearTimeout(loadRetry);
     iptv.loadLineup();
     // A return left the rows where they were headed without drawing them there.
