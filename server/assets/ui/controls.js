@@ -36,13 +36,74 @@ function flip(id) { const el = q(id); return el && el.dataset.on ? 'off' : 'on';
 function toggleLight(which) { sendCommand(which, flip(which === 'standbyLight' ? 'lt_standby' : 'lt_logo')); }
 function toggleQuickBoot() { sendCommand('quickBoot', flip('btn_quickboot')); }
 function toggleBtStandby() { sendCommand('btStandby', flip('btn_btstandby')); }
-function renderUsbPower(mode, kept) {
+function renderUsbPower(mode) {
   const row = q('row-usbpower'), sel = q('sel_usbpower');
   if (!row || !sel) return;
   row.hidden = mode === undefined;
-  q('usbpower_kept').hidden = !kept || mode === 'on';
   // Not under an open list.
   if (mode !== undefined && document.activeElement !== sel) sel.value = mode;
+}
+
+// A tile for each USB socket, ticked where USB power is for it.
+let usbSockets = null;
+let usbPickLoad = { of: '', at: 0 };
+
+// With each reading of the TV: at once when its USB power has changed, else now and then for what is plugged in.
+function usbPicksTick(d) {
+  if (d.usbPower === undefined || activeTab !== 'advanced') return;
+  const of = d.usbPower + d.usbPowered;
+  if (of === usbPickLoad.of && Date.now() - usbPickLoad.at < 5000) return;
+  usbPickLoad = { of, at: Date.now() };
+  loadUsbPicks();
+}
+
+async function loadUsbPicks() {
+  try {
+    const r = await fetch(api('/api/usb'), { cache: 'no-store' });
+    const d = await r.json();
+    // Not over a choice still on its way to the TV.
+    if (!d.ok || getLease('usbSockets') !== undefined) return;
+    usbSockets = d.sockets;
+    renderUsbPicks();
+  } catch (e) { /* the row above says when the TV can't be reached */ }
+}
+
+function usbPickState(s) {
+  if (!s.chosen) return t('adv.usbPower.always', 'Always on');
+  if (s.inUse) return t('adv.usbPower.inUse', 'In use, stays on');
+  return s.on ? t('metrics.usb.powerOn', 'Power on') : t('metrics.usb.powerOff', 'Power off');
+}
+
+function renderUsbPicks() {
+  const box = q('usb-picks');
+  q('usb-picks-sec').hidden = !usbSockets.length;
+  // Built once for the sockets the TV has, so a tick keeps the keyboard's focus as the rest changes.
+  if (box.children.length !== usbSockets.length) {
+    box.innerHTML = usbSockets.map(s => '<label class="usb-pick"><span class="usb-pick-n" translate="no">USB ' + s.n + '</span>' +
+      '<input type="checkbox" class="tvm-cb" onchange="pickUsbSocket(' + s.n + ', this.checked)">' +
+      '<span class="usb-pick-s">' + USB_JACK + '<span></span></span><span class="usb-pick-d"></span></label>').join('');
+  }
+  usbSockets.forEach((s, i) => {
+    const el = box.children[i], what = s.devices.map(d => d.name || usbKind(d.kind)).join(', ');
+    el.classList.toggle('picked', s.chosen);
+    el.classList.toggle('dark', !s.on);
+    el.querySelector('input').checked = s.chosen;
+    el.querySelector('.usb-pick-s span').textContent = usbPickState(s);
+    el.querySelector('.usb-pick-d').textContent = what;
+    el.title = what;
+  });
+}
+
+async function pickUsbSocket(n, on) {
+  usbSockets.forEach(s => { if (s.n === n) s.chosen = on; });
+  renderUsbPicks();
+  setLease('usbSockets', n + ':' + on, 10000);
+  const mine = leases.usbSockets;
+  await sendCommand('usbSockets', usbSockets.filter(s => s.chosen).map(s => s.n));
+  // A later tick waits for its own answer.
+  if (leases.usbSockets && leases.usbSockets !== mine) return;
+  clearLease('usbSockets');
+  loadUsbPicks();
 }
 function toggleHomeAutoLaunch(id) { sendCommand('homeAutoLaunch', flip(id || 'home-autolaunch')); }
 function toggleClockHour12() { sendCommand('clockHour12', flip('btn_clock12')); }

@@ -58,6 +58,9 @@ function start(more) {
   asked = 0; answer = PINS; fail = null;
   usb.init(o);
 }
+function sockets() { var out; usb.connected(function (r) { out = r.sockets; }); return out; }
+function pick(l) { var out; usb.setSockets(l, function (r) { out = r; }); return out; }
+function noted() { return fs.existsSync(offFile) ? fs.readFileSync(offFile, 'utf8') : null; }
 function set(m) { var out; usb.setMode(m, function (r) { out = r; }); return out; }
 
 c2();
@@ -85,7 +88,6 @@ plug('7-1', '18d1', null);
 start();
 assert.ok(set('off').ok);
 assert.strictEqual(pins(), '000');
-assert.strictEqual(usb.kept(), 0);
 assert.ok(set('on').ok);
 assert.strictEqual(pins(), '111');
 unplug('7-1');
@@ -94,7 +96,7 @@ plug('4-1', '0781', 'usb-storage');
 plug('5-1.2', '046d', 'usbhid');
 assert.ok(set('off').ok);
 assert.strictEqual(pins(), '101', 'only the phone\'s is off');
-assert.strictEqual(usb.kept(), 2);
+assert.deepEqual(sockets().map(function (s) { return s.inUse; }), [true, false, true]);
 unplug('4-1');
 usb.powerChanged('Active');
 assert.strictEqual(pins(), '100', 'off once the drive is out and the TV next comes on');
@@ -108,9 +110,9 @@ start();
 var seen = null;
 usb.connected(function (r) { seen = r; });
 assert.deepEqual(seen, { ok: true, devices: [], sockets: [
-  { n: 1, on: true, devices: [] },
-  { n: 2, on: true, devices: [{ name: 'Pixel', maker: 'Google', kind: 'phone', mbps: 480, milliamps: 500 }] },
-  { n: 3, on: true, devices: [{ name: null, maker: null, kind: 'drive', mbps: 5000, milliamps: 896 }] }
+  { n: 1, on: true, chosen: true, inUse: false, devices: [] },
+  { n: 2, on: true, chosen: true, inUse: false, devices: [{ name: 'Pixel', maker: 'Google', kind: 'phone', mbps: 480, milliamps: 500 }] },
+  { n: 3, on: true, chosen: true, inUse: true, devices: [{ name: null, maker: null, kind: 'drive', mbps: 5000, milliamps: 896 }] }
 ] });
 usb.powerChanged('Active');
 assert.ok(set('standby').ok);
@@ -125,6 +127,60 @@ usb.connected(function (r) { seen = r; });
 assert.deepEqual(seen.sockets, []);
 assert.deepEqual(seen.devices.map(function (d) { return d.kind; }).sort(), ['drive', 'phone'], 'without the map, the devices alone, and never the TV\'s own');
 console.log('  \u2713 lists what is plugged in');
+
+// Some of the sockets, the others staying on.
+c2();
+start();
+assert.ok(pick([3]).ok, 'chosen before anything is turned off');
+assert.strictEqual(pins(), '111');
+usb.powerChanged('Active');
+assert.ok(set('standby').ok);
+usb.powerChanged('Active Standby');
+assert.strictEqual(pins(), '110');
+assert.strictEqual(noted(), '3\n');
+assert.deepEqual(sockets().map(function (s) { return s.chosen; }), [false, false, true]);
+assert.ok(pick([1, 2]).ok);
+assert.strictEqual(pins(), '001', 'one left out has its power back at once');
+assert.strictEqual(noted(), '1\n2\n');
+start();
+assert.strictEqual(pins(), '001');
+usb.powerChanged('Active');
+assert.strictEqual(pins(), '111', 'a new server knows which it turned off');
+assert.strictEqual(noted(), null);
+assert.deepEqual(sockets().map(function (s) { return s.chosen; }), [true, true, false], 'and which were chosen');
+assert.ok(set('off').ok);
+assert.strictEqual(usb.powered(), false);
+assert.ok(pick([]).ok);
+assert.strictEqual(pins(), '111');
+assert.strictEqual(usb.powered(), true, 'none chosen, so all have power');
+[[4], ['1'], '1', null, [97]].forEach(function (l) { assert.strictEqual(pick(l).ok, false); });
+// One that was off before Glasshouse is not turned on by it.
+c2();
+fs.writeFileSync(path.join(gpio, 'gpio97', 'value'), '0');
+start();
+assert.ok(set('off').ok);
+assert.ok(set('on').ok);
+assert.strictEqual(pins(), '011');
+console.log('  \u2713 only the sockets chosen, the rest left on');
+
+// tvwebctl stop, also after 0.192.0, which left the file empty.
+[null, ''].forEach(function (old) {
+  c2();
+  start();
+  assert.ok(set('off').ok);
+  if (old !== null) fs.writeFileSync(offFile, old);
+  start();
+  var ok = null;
+  usb.restore(function (r) { ok = r; });
+  assert.strictEqual(ok, true);
+  assert.strictEqual(pins(), '111');
+  assert.strictEqual(noted(), null);
+  start();
+  usb.powerChanged('Active');
+  assert.strictEqual(pins(), '000', 'the next server turns them off again');
+});
+rm(offFile);
+console.log('  \u2713 power back when the server is stopped');
 
 // LG powers the sockets as the TV wakes, after the server has seen it wake; a new server puts back what it turned off.
 c2();

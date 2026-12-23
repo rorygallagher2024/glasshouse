@@ -657,7 +657,7 @@ action:
 ```
 
 ### 13. Switch a light on the TV's USB
-On a TV that has [USB power](dashboard/advanced.md#usb-power), the **USB Power** switch turns a light plugged into one of its USB sockets on and off. It switches every socket together, except one the TV is using, such as for a drive. To have it as a light, open the switch's settings in Home Assistant and set **Show as** to **Light**.
+On a TV that has [USB power](dashboard/advanced.md#usb-power), the **USB Power** switch turns a light plugged into one of its USB sockets on and off. It switches the sockets ticked there together, except one the TV is using, such as for a drive. With only the light's socket ticked, it leaves a charger in another alone. To have it as a light, open the switch's settings in Home Assistant and set **Show as** to **Light**.
 
 ```yaml
 alias: "Light behind the TV at sunset"
@@ -767,7 +767,7 @@ When the TV is switched off, its entities stay available and show a switched-off
 
 A TV in standby is asleep and cannot receive commands, so it is switched back on over the network with Wake-on-LAN.
 
-1. Turn on **Wake-on-LAN** on the TV: in the web dashboard under **System &rarr; Power**, on the TV dashboard under **System &rarr; Power**, or in LG's menu under **Settings &rarr; General &rarr; Mobile TV On**. Wake-on-LAN works over Ethernet and, on most models, Wi-Fi.
+1. Turn on **Wake-on-LAN** on the TV: in the web dashboard under **System &rarr; Power & standby**, on the TV dashboard under **System &rarr; Power**, or in LG's menu under **Settings &rarr; General &rarr; Mobile TV On**. Wake-on-LAN works over Ethernet and, on most models, Wi-Fi.
 2. In Home Assistant, add the **Wake on LAN** integration (**Settings &rarr; Devices &amp; services &rarr; Add integration &rarr; Wake on LAN**) with the TV's MAC address. The address is listed under **Connections** on the TV's device page in Home Assistant, and as the **MAC Address** sensor. A TV has one MAC address for Ethernet and another for Wi-Fi: use the one Glasshouse lists, which is the connection in use. As the broadcast address, give the network's (`192.168.1.255` on a `192.168.1.x` network), not the TV's own: a TV asleep does not answer at its address, so a packet sent there never leaves Home Assistant.
 
 This creates a button that wakes the TV from standby. To make one switch that shows whether the TV is on and turns it on or off, add a template switch to `configuration.yaml`, with the TV's MAC address. If it already has a `template:` key, add the `switch:` entry under it:

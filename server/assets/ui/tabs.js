@@ -72,7 +72,7 @@ function showTab(name) {
   // The tab was System for a while, and links and remembered tabs still say so.
   if (name === 'system') name = 'metrics';
   // Service menu moved under System; deep links and remembered tabs follow.
-  if (name === 'servicemenu') name = 'advanced';
+  if (name === 'servicemenu') { name = 'advanced'; setAdvSubView('updates'); }
   if (!TABS[name] || remoteView) name = 'control';
   /*
    * The panel is about the OLED panel, so an LCD set has no tab for it - but a

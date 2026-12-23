@@ -8183,7 +8183,8 @@ async function visitTimeBoxes(browser, base, problems) {
       if (d.action === 'powerTimer' && d.value.time) timer.time = d.value.time;
       await r.fulfill({ json: { ok: true } });
     });
-    await page.goto(base + '/?tab=advanced');
+    // The timers have a view of their own in the System tab, which a link can open.
+    await page.goto(base + '/?tab=advanced&open=timers');
     const on = page.locator('#time_ontimer'), off = page.locator('#time_offtimer');
     await on.locator('select').first().waitFor();
     const shown = box => box.evaluate(el => [...el.querySelectorAll('select')].map(s => s.selectedOptions[0].textContent).join(' '));

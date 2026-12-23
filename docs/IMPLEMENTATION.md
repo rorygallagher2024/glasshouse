@@ -1997,7 +1997,8 @@ the lock, starts again. The driver's `PHY Error Count` climbs on a clean link
 too and is not used.
 
 `GET /api/usb` (`server/lib/usbpower.js`) is the USB part of the same view: each
-socket with its power and devices, and any device that is in none of them. It is
+socket with its power, whether USB power is for it (`chosen`), whether the TV
+is using it and its devices, and any device that is in none of them. It is
 read from `/sys/bus/usb/devices` at each request, without serial numbers.
 
 ---

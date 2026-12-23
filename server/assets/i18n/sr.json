@@ -77,6 +77,14 @@
     "from": "{label} cannot be set to that.",
     "text": "{label} ne može da se postavi na tu vrednost."
   },
+  "adv.sub.devices": {
+    "text": "Ekran i uređaji",
+    "from": "Display and devices"
+  },
+  "adv.sub.updates": {
+    "text": "Ažuriranja i servis",
+    "from": "Updates and service"
+  },
   "adv.idleOff": {
     "from": "Power off when the remote isn’t used",
     "text": "Isključi kada se daljinski ne koristi"
@@ -345,9 +353,17 @@
     "text": "Isključeno dok je TV isključen",
     "from": "Off while the TV is off"
   },
-  "adv.usbPower.kept": {
-    "text": "Priključak koji TV koristi ostavljen je uključen.",
-    "from": "A socket the TV is using has been left on."
+  "adv.usbPower.sockets": {
+    "text": "Priključci kojima se upravlja",
+    "from": "Sockets to switch"
+  },
+  "adv.usbPower.always": {
+    "text": "Uvek uključeno",
+    "from": "Always on"
+  },
+  "adv.usbPower.inUse": {
+    "text": "U upotrebi, ostaje uključeno",
+    "from": "In use, stays on"
   },
   "adv.usbPower.desc": {
     "text": "Isključuje napajanje USB priključaka televizora, na primer za lampu ili punjač. Priključak sa diskom, tastaturom ili drugim uređajem koji TV koristi ostaje uključen.",

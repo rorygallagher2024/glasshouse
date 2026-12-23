@@ -342,7 +342,8 @@ async function setSettingsKey(ours) {
 
 async function loadAdvSettings() {
   let d;
-  try { d = await (await fetch(api('/api/lgsettings?section=hdmi,devices,timers,accessibility,subtitles'), { cache: 'no-store' })).json(); } catch (e) { return; }
+  try { d = await (await fetch(api('/api/lgsettings?section=hdmi,devices,timers,accessibility,subtitles'), { cache: 'no-store' })).json(); }
+  catch (e) { advAsked = true; syncAdvSubTabs(); return; }
   const devices = (d.rows || []).filter(r => r.section === 'devices');
   const hdmi = (d.rows || []).filter(r => r.section === 'hdmi' && r.column !== 'audioFormat');
   const hdmiHtml = hdmi.length ? hdmiTable(hdmi, d.dimensions || {}, d.inputs) : '';
@@ -361,4 +362,6 @@ async function loadAdvSettings() {
   const subs = (d.rows || []).filter(r => r.section === 'subtitles');
   q('adv-subtitles').hidden = !subs.length;
   q('adv-lgs-subtitles').innerHTML = subs.map(r => lgsRow(r)).join('');
+  advAsked = true;
+  syncAdvSubTabs();
 }
