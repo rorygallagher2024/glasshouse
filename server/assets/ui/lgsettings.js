@@ -161,7 +161,7 @@ function lgsInactive(r) {
   if (r.inactive === 'game') return t('pic.cms.game', 'Not used in Game mode.');
   if (r.inactive === 'equaliser') return t('lgs.equaliserInactive', 'Used only in the Standard sound mode, on the TV’s own speakers.');
   if (r.inactive === 'colourAdjustment') return t('pic.cms.needsUser', 'Set Colour adjustment to User Selection to use these.');
-  return r.section === 'picture'
+  return r.section === 'picture' || r.section === 'aiPicture'
     ? t('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
     : t('lgs.inactive', 'Not available with the TV’s current input or sound output.');
 }

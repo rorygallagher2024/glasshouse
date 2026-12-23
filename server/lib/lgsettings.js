@@ -1315,6 +1315,16 @@ function bandsOf(store) {
   return list.map(function (v) { return store.userEqualizer === 'on' ? Number(v) : 0; });
 }
 
+var bandWaiting = [];
+function bandTurn(work) {
+  bandWaiting.push(work);
+  if (bandWaiting.length === 1) work(done);
+  function done() {
+    bandWaiting.shift();
+    if (bandWaiting.length) bandWaiting[0](done);
+  }
+}
+
 // Greyed out as in LG's menu, which uses it in the Standard sound mode, with
 // sound on the TV's speakers or HDMI ARC (LG's menus on a C2 and a B8).
 function equaliserUsed(sound) {
@@ -1356,7 +1366,7 @@ function set(id, value, cb) {
   var r = rowById(id);
   if (!r || r.type === 'pointsData') return cb({ ok: false, error: msg('srv.lgsettings.unknown', 'Unknown setting') });
   if (r.type === 'points') return setPoint(r, value, cb);
-  var inactive = { ok: false, error: r.section === 'picture'
+  var inactive = { ok: false, error: r.section === 'picture' || r.section === 'aiPicture'
     ? msg('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
     : msg('lgs.inactive', 'Not available with the TV’s current input or sound output.') };
   if (id === 'soundOutput' && (value === 'wow_cast' || value === 'tv_speaker_wow_cast')) return selectWowcast();
@@ -1397,18 +1407,23 @@ function set(id, value, cb) {
        */
       if (r.greyable && desc && desc.active === false) return cb(inactive);
       if (r.at !== undefined) {
-        // One of the list LG writes whole, from the TV's own reading now.
-        return luna('com.webos.service.settings/getSystemSettings', { category: r.category }, function (cur) {
-          var sound = cur && cur.settings || {};
-          if (bandsOf(sound).length <= r.at || !equaliserUsed(sound)) return cb(inactive);
-          // Named, as the whole category can lag a change (see collect), and
-          // the band moved just before would be put back.
-          luna('com.webos.service.settings/getSystemSettings', { category: r.category, keys: [r.key, 'userEqualizer'] }, function (now) {
-            var bands = bandsOf(now && now.settings || {});
-            if (bands.length <= r.at) bands = bandsOf(sound);
-            bands[r.at] = stored;
-            settings[r.key] = bands;
-            write(settings);
+        // One of the list LG writes whole, from the TV's own reading now, and one
+        // at a time: two together would each write the other's old value.
+        return bandTurn(function (done) {
+          var answer = cb;
+          cb = function (res) { done(); answer(res); };
+          luna('com.webos.service.settings/getSystemSettings', { category: r.category }, function (cur) {
+            var sound = cur && cur.settings || {};
+            if (bandsOf(sound).length <= r.at || !equaliserUsed(sound)) return cb(inactive);
+            // Named, as the whole category can lag a change (see collect), and
+            // the band moved just before would be put back.
+            luna('com.webos.service.settings/getSystemSettings', { category: r.category, keys: [r.key, 'userEqualizer'] }, function (now) {
+              var bands = bandsOf(now && now.settings || {});
+              if (bands.length <= r.at) bands = bandsOf(sound);
+              bands[r.at] = stored;
+              settings[r.key] = bands;
+              write(settings);
+            });
           });
         });
       }

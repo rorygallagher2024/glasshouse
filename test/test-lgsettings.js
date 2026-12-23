@@ -1156,7 +1156,35 @@ lgs.reapply(function () {
   assert.strictEqual(set('eq100', 10), true);
   assert.deepEqual(bands(), [10, 0, -4, 0, 0], 'the other bands are kept');
   assert.strictEqual(set('eq100', 11), false);
+  // Two at once: the second waits for the first, and keeps it.
+  var plain = lgs.set, held = [];
+  lgs.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) {
+      held.push(function () {
+        if (!/setSystemSettings$/.test(uri)) return cb(answer(uri, payload));
+        for (var k in payload.settings) kept[payload.category][k] = payload.settings[k];
+        cb({ returnValue: true });
+      });
+    },
+    clearLunaCache: function () {}
+  });
+  var both = 0;
+  plain('eq300', 2, function (r) { if (r.ok) both++; });
+  plain('eq10k', -7, function (r) { if (r.ok) both++; });
+  while (held.length) held.shift()();
+  assert.strictEqual(both, 2);
+  assert.deepEqual(kept.sound.userEqualizerValues, [10, 2, -4, 0, -7]);
   sent = [];
+  lgs.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) {
+      if (!/setSystemSettings$/.test(uri)) return cb(answer(uri, payload));
+      sent.push(payload.settings);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
   [['soundMode', 'game', 'standard'], ['soundOutput', 'external_optical', 'tv_speaker'], ['smartSoundMode', 'on', 'off']].forEach(function (x) {
     kept.sound[x[0]] = x[1];
     assert.strictEqual(rows('equaliser')[0].inactive, 'equaliser', x[0]);

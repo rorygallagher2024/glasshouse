@@ -965,7 +965,7 @@ function lgRow(g) {
     return { label: g.title, value: shown, hint: g.desc + ' ' + (g.inactive === 'game' ? t('pic.cms.game', 'Not used in Game mode.')
       : g.inactive === 'equaliser' ? t('lgs.equaliserInactive', 'Used only in the Standard sound mode, on the TV’s own speakers.')
       : g.inactive === 'colourAdjustment' ? t('pic.cms.needsUser', 'Set Colour adjustment to User Selection to use these.')
-      : g.section === 'picture' ? t('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
+      : g.section === 'picture' || g.section === 'aiPicture' ? t('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
       : t('lgs.inactive', 'Not available with the TV’s current input or sound output.')) };
   }
   if (g.type === 'choice') {
