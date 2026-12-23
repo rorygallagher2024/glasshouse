@@ -3329,6 +3329,7 @@
  "home.tvm.unstarAll": {"from": "Take all off", "text": "إخراج الكل"},
  "home.tvm.was": {"text": "مُدرج باسم {name}", "from": "Listed as {name}"},
  "home.tvm.wholeGroup": {"text": "المجموعة كاملة", "from": "Whole group"},
+ "srv.remoteKeys.iptvOnly": {"text": "الدليل في Glasshouse IPTV فقط", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "دليل Glasshouse IPTV", "from": "Glasshouse IPTV guide"},
  "tv.tvm.backHint": {"text": "الرجوع إلى القائمة السابقة.", "from": "Back one list."},
  "tv.tvm.followOn": {"text": "يستمر الترقيم من {n}", "from": "Follows on, at {n}"},
@@ -5262,5 +5263,13 @@
   "apps.inputApps.desc": {"text": "يبقى البث التلفزيوني المباشر وكل مدخل HDMI محمّلاً بعد فتحه. يغلق هذا كلاً منها بعد 5 دقائق من مغادرته الشاشة، ما يحرّر الذاكرة. ويستغرق التبديل التالي إليه نحو نصف ثانية إضافية. ولا يُغلق البث التلفزيوني المباشر إلا عندما تُفتح القنوات التلفزيونية في Glasshouse.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "لم يُبلَّغ بعد عن عمله على webOS {version}. إذا لم يُفتح أحد المداخل، فأوقف هذا الخيار وأعد تشغيل التلفزيون.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "البث المباشر وHDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "يعيد هذا التلفزيون تحميل تطبيقات المداخل بنفسه، لذا لن يفيد إغلاقها", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "يعيد هذا التلفزيون تحميل تطبيقات المداخل بنفسه، لذا لن يفيد إغلاقها", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"إعدادات الصورة","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"عناصر تحكم متقدمة في الصورة: السطوع واللون والوضوح والحركة وتوازن اللون الأبيض وإدارة الألوان. معطّلة افتراضياً.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"إعدادات الصوت","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"عناصر تحكم صوتية متقدمة: نوع التركيب وأولوية الصوت ومزامنة الصوت وخيارات مشاركة الصوت. معطّلة افتراضياً.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"إعدادات المدخلات","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"تنسيق الصوت لكل مدخل HDMI وHDMI Deep Colour للمدخل المعروض على الشاشة. معطّلة افتراضياً.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"إعدادات أخرى","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"سرعة وحجم مؤشر Magic Remote، ورفع سجلات التصحيح والأعطال من التلفاز. معطّلة افتراضياً.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

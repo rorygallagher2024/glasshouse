@@ -102,6 +102,18 @@ console.log('Running test-ha.js ...');
     assert.strictEqual(!!catMap[cat], true, 'Category mapping ' + key + ' maps to unknown category: ' + cat);
   }
 
+  // The extra LG settings categories start off, and their rows enable once on.
+  var entryById = {};
+  ha.LG_SETTING_ENTITIES.forEach(function (e) { entryById[e.id] = e; });
+  ['picture_settings', 'sound_settings', 'input_settings', 'other_settings'].forEach(function (id) {
+    var def = ha.HA_CATEGORIES.filter(function (c) { return c.id === id; })[0];
+    assert.strictEqual(def && def.offByDefault, true, id + ' starts off');
+    assert.ok(ha.HA_ENTITIES.some(function (e) { return e.cat === id; }), id + ' has entities');
+  });
+  ['contrast', 'support_atmos', 'deep_color', 'pointer_speed'].forEach(function (id) {
+    assert.strictEqual(entryById[id] && entryById[id].enabled, true, id + ' is enabled when its category is on');
+  });
+
   console.log('  ✓ Category definitions and entity catalogue are valid');
 })();
 
@@ -292,6 +304,26 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(!ufIds.mute, true, 'controls:false withholds mute');
   assert.strictEqual(!ufIds.cpu_load, true, 'disabled cpu_load withholds cpu_load');
   assert.strictEqual(ufIds.memory_usage, true, 'other categories remain untouched');
+
+  // The additional LG settings categories stay off until turned on, and their
+  // entities are not born disabled.
+  var extraRows = [
+    { id: 'contrast', type: 'number', value: 50, min: 0, max: 100 },
+    { id: 'soundMode', type: 'choice', value: 'standard', choices: [{ value: 'standard', label: 'Standard' }] },
+    { id: 'deepColor', type: 'choice', value: 'off', choices: [{ value: 'off', label: 'Off' }] },
+    { id: 'pointerSpeed', type: 'choice', value: 'slow', choices: [{ value: 'slow', label: 'Slow' }] }
+  ];
+  var extra = ha.buildEntities({ pfx: 'lgtv', lgRows: extraRows });
+  var extraPayload = {};
+  extra.forEach(function (e) { extraPayload[e.id] = e.payload; });
+  assert.strictEqual(extraPayload.contrast.enabled_by_default, undefined, 'a new settings entity is enabled once published');
+  var offIds = ha.filterWithholds(extra, { capabilities: { userEntities: {} } }).map(function (e) { return e.id; });
+  assert.strictEqual(offIds.indexOf('contrast'), -1, 'picture_settings off withholds contrast');
+  assert.strictEqual(offIds.indexOf('deep_color'), -1, 'input_settings off withholds deep_color');
+  assert.ok(offIds.indexOf('sound_mode') !== -1, 'an existing category stays on');
+  var onIds = ha.filterWithholds(extra, { capabilities: { userEntities: { picture_settings: true } } }).map(function (e) { return e.id; });
+  assert.ok(onIds.indexOf('contrast') !== -1, 'picture_settings on publishes contrast');
+  assert.strictEqual(onIds.indexOf('deep_color'), -1, 'input_settings still off withholds deep_color');
 
   console.log('  ✓ filterWithholds properly respects panel capabilities, hardware sensors, and user preferences');
 })();

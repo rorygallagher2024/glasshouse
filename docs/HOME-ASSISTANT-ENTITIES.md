@@ -137,7 +137,7 @@ of Unknowns.
 
 ## LG settings
 
-The TV's own settings that the dashboard's Picture, System, Game and Privacy tabs change, as switches, selects and numbers. Each is published only on TVs that have it: a webOS 4 TV has no Game Optimizer, eARC or Bluetooth speaker mode, for example. Those marked disabled by default appear under the device's configuration and can be enabled in Home Assistant. An HDMI input's own settings, such as Deep Colour, are not published: LG changes them only while that input is on screen.
+The TV's own settings that the dashboard's Picture, System, Game and Privacy tabs change, as switches, selects and numbers. Each is published only on TVs that have it: a webOS 4 TV has no Game Optimizer, eARC or Bluetooth speaker mode, for example. Those marked disabled by default appear under the device's configuration and can be enabled in Home Assistant. An HDMI input's own settings, such as Deep Colour, are in the off-by-default **Input settings** category below: LG changes Deep Colour only while that input is on screen.
 
 | Domain | Entity ID | Name | Description |
 | :--- | :--- | :--- | :--- |
@@ -166,6 +166,116 @@ The TV's own settings that the dashboard's Picture, System, Game and Privacy tab
 | `switch` | `switch.lg_tv_ads_while_watching` | Ads While Watching | *Disabled by default.* Adverts and offers shown over what is on screen, with Live Plus on |
 | `switch` | `switch.lg_tv_smart_tips` | Smart Tips | *Disabled by default.* Feature suggestions that pop up while watching |
 | `switch` | `switch.lg_tv_smart_tips_in_settings` | Smart Tips in Settings | *Disabled by default.* Suggested settings in LG's Settings menu |
+
+### Advanced settings categories (off by default)
+
+Four more categories of LG settings can be turned on under **What Home Assistant gets** on the **MQTT** tab. Their entities are published only while the category is on, and are created enabled. Values and commands follow the same rows as above; a setting that does not apply to what is on screen reads unknown.
+
+#### Picture settings
+
+Off unless **Picture settings** is on under **What Home Assistant gets** on the MQTT tab. Each is a setting of the picture on screen, like the Picture tab's own.
+
+| Domain | Entity ID | Name | Description |
+| :--- | :--- | :--- | :--- |
+| `switch` | `switch.lg_tv_film_maker_mode` | FILMMAKER MODE Auto Start | Switches to Filmmaker Mode by itself when a film or show asks for it. |
+| `number` | `number.lg_tv_contrast` | Contrast | The difference between bright and dark areas. |
+| `number` | `number.lg_tv_black_level` | Black Level | How bright the darkest parts of the picture are. |
+| `select` | `select.lg_tv_peak_brightness` | Peak Brightness | Lets small bright highlights, such as a lamp or the sun, go brighter than the rest of the picture. |
+| `select` | `select.lg_tv_dynamic_contrast` | Auto Dynamic Contrast | Adjusts contrast scene by scene, from how bright each one is. |
+| `select` | `select.lg_tv_gamma` | Gamma | How quickly the picture brightens from black. |
+| `select` | `select.lg_tv_video_range` | Video Range | Match it to the range the device on this input sends. |
+| `number` | `number.lg_tv_color_depth` | Colour Depth | How saturated colours are. |
+| `number` | `number.lg_tv_tint` | Tint | The balance between red and green in the picture. |
+| `number` | `number.lg_tv_color_temperature` | Colour Temperature | From warm, which is yellower, to cool, which is bluer. |
+| `select` | `select.lg_tv_color_gamut` | Colour Gamut | The range of colours shown. |
+| `select` | `select.lg_tv_color_adjustment` | Colour Adjustment | User Selection turns on the colour adjustments below. |
+| `number` | `number.lg_tv_skin_color` | Skin Colour | Fine-tunes one kind of colour without touching the rest. |
+| `number` | `number.lg_tv_sky_color` | Sky Colour | Fine-tunes one kind of colour without touching the rest. |
+| `number` | `number.lg_tv_grass_color` | Grass Colour | Fine-tunes one kind of colour without touching the rest. |
+| `number` | `number.lg_tv_wb_red_gain` | Red Gain | This colour in the bright tones. |
+| `number` | `number.lg_tv_wb_red_offset` | Red Offset | This colour in the dark tones. |
+| `number` | `number.lg_tv_wb_green_gain` | Green Gain | This colour in the bright tones. |
+| `number` | `number.lg_tv_wb_green_offset` | Green Offset | This colour in the dark tones. |
+| `number` | `number.lg_tv_wb_blue_gain` | Blue Gain | This colour in the bright tones. |
+| `number` | `number.lg_tv_wb_blue_offset` | Blue Offset | This colour in the dark tones. |
+| `select` | `select.lg_tv_wb_method` | White Balance Method | With 2 points, the gain and offset set the white balance. |
+| `number` | `number.lg_tv_cms_saturation_red` | Red Saturation | How strong this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_hue_red` | Red Hue | Shifts this colour towards its neighbours on the colour wheel. |
+| `number` | `number.lg_tv_cms_luminance_red` | Red Luminance | How bright this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_saturation_green` | Green Saturation | How strong this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_hue_green` | Green Hue | Shifts this colour towards its neighbours on the colour wheel. |
+| `number` | `number.lg_tv_cms_luminance_green` | Green Luminance | How bright this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_saturation_blue` | Blue Saturation | How strong this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_hue_blue` | Blue Hue | Shifts this colour towards its neighbours on the colour wheel. |
+| `number` | `number.lg_tv_cms_luminance_blue` | Blue Luminance | How bright this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_saturation_cyan` | Cyan Saturation | How strong this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_hue_cyan` | Cyan Hue | Shifts this colour towards its neighbours on the colour wheel. |
+| `number` | `number.lg_tv_cms_luminance_cyan` | Cyan Luminance | How bright this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_saturation_magenta` | Magenta Saturation | How strong this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_hue_magenta` | Magenta Hue | Shifts this colour towards its neighbours on the colour wheel. |
+| `number` | `number.lg_tv_cms_luminance_magenta` | Magenta Luminance | How bright this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_saturation_yellow` | Yellow Saturation | How strong this colour is, without changing the others. |
+| `number` | `number.lg_tv_cms_hue_yellow` | Yellow Hue | Shifts this colour towards its neighbours on the colour wheel. |
+| `number` | `number.lg_tv_cms_luminance_yellow` | Yellow Luminance | How bright this colour is, without changing the others. |
+| `number` | `number.lg_tv_sharpness` | Sharpness | Sharpens edges. |
+| `select` | `select.lg_tv_super_resolution` | Super Resolution | Sharpens blurred and low-resolution parts of the picture. |
+| `select` | `select.lg_tv_noise_reduction` | Noise Reduction | Smooths out grain and stray pixels. |
+| `select` | `select.lg_tv_mpeg_noise_reduction` | MPEG Noise Reduction | Smooths the blocks and halos that compression leaves in streamed and recorded video. |
+| `select` | `select.lg_tv_smooth_gradation` | Smooth Gradation | Smooths visible bands in gradients, such as a sky. |
+| `select` | `select.lg_tv_tru_motion_mode` | TruMotion | Adds frames between the source's own to smooth motion. |
+| `number` | `number.lg_tv_tru_motion_judder` | De-judder | How much TruMotion smooths stutter in slow pans. |
+| `number` | `number.lg_tv_tru_motion_blur` | De-blur | How much TruMotion clears blur from fast motion. |
+| `switch` | `switch.lg_tv_real_cinema` | Real Cinema | Shows 24 fps films at a multiple of their own frame rate, so pans move as in a cinema. |
+| `switch` | `switch.lg_tv_motion_pro` | Motion Pro | Shows black between frames to make motion clearer. |
+| `select` | `select.lg_tv_arc_per_app` | Aspect Ratio | How the picture fills the screen. |
+| `select` | `select.lg_tv_just_scan` | Just Scan | Shows every pixel the source sends, without cropping the edges. |
+
+#### Sound settings
+
+Off unless **Sound settings** is on under **What Home Assistant gets** on the MQTT tab.
+
+| Domain | Entity ID | Name | Description |
+| :--- | :--- | :--- | :--- |
+| `switch` | `switch.lg_tv_support_atmos` | Dolby Atmos | Enables Dolby Atmos processing for the TV’s built-in speakers. |
+| `switch` | `switch.lg_tv_adaptive_sound` | Adaptive Sound Control | Adjusts the sound mode to what is playing, such as speech, music or cinema. |
+| `select` | `select.lg_tv_acoustic_tuning` | Acoustic Tuning | Selects the room-tuned sound profile from LG’s One Touch Sound Tuning or AI Acoustic Tuning. |
+| `select` | `select.lg_tv_installation_type` | TV Installation Type | Tunes the TV speakers for a stand or wall mount. |
+| `select` | `select.lg_tv_volume_step` | Volume Increase Amount | How much each press of Volume Up or Down changes the level. |
+| `select` | `select.lg_tv_dtv_audio` | DTV Audio Setting | Preferred audio format for digital broadcast channels carrying more than one track. |
+| `switch` | `switch.lg_tv_sound_mode_share` | TV Sound Mode Share | Applies the TV’s sound mode processing to a compatible LG soundbar over HDMI ARC or eARC. |
+| `switch` | `switch.lg_tv_lg_sound_sync` | LG Sound Sync | Lets the TV remote control the volume of a compatible LG soundbar connected over optical. |
+| `select` | `select.lg_tv_bt_simultaneous` | Simultaneous Bluetooth Devices | Allows one or two Bluetooth headphones or speakers to connect at the same time. |
+| `switch` | `switch.lg_tv_tv_power_sound` | TV Power Sound | Plays a chime when the TV turns on or off. |
+| `switch` | `switch.lg_tv_av_sync_bypass` | AV Sync Bypass | Sends audio without the TV’s lip-sync delay. |
+| `switch` | `switch.lg_tv_av_sync` | AV Sync Adjustment | Enables manual lip-sync delay adjustments for the current input. |
+| `number` | `number.lg_tv_av_sync_speaker` | TV Speaker Delay | Adjusts the lip-sync delay for the TV speakers on the current input. |
+| `number` | `number.lg_tv_av_sync_spdif` | Optical & HDMI ARC Delay | Adjusts the lip-sync delay for Optical and HDMI ARC on the current input. |
+| `number` | `number.lg_tv_av_sync_bluetooth` | Bluetooth Surround Delay | Adjusts the lip-sync delay for Bluetooth surround speakers on the current input. |
+| `number` | `number.lg_tv_av_sync_wisa` | WiSA Speakers Delay | Adjusts the lip-sync delay for WiSA speakers on the current input. |
+
+#### Input settings
+
+Off unless **Input settings** is on under **What Home Assistant gets** on the MQTT tab. HDMI Deep Colour is for the input on screen; each audio format is for its HDMI input.
+
+| Domain | Entity ID | Name | Description |
+| :--- | :--- | :--- | :--- |
+| `select` | `select.lg_tv_deep_color` | HDMI Deep Colour | For the input on screen. |
+| `select` | `select.lg_tv_audio_format_hdmi1` | HDMI 1 Audio Format | What the TV asks the device on this input to send. |
+| `select` | `select.lg_tv_audio_format_hdmi2` | HDMI 2 Audio Format | What the TV asks the device on this input to send. |
+| `select` | `select.lg_tv_audio_format_hdmi3` | HDMI 3 Audio Format | What the TV asks the device on this input to send. |
+| `select` | `select.lg_tv_audio_format_hdmi4` | HDMI 4 Audio Format | What the TV asks the device on this input to send. |
+
+#### Other settings
+
+Off unless **Other settings** is on under **What Home Assistant gets** on the MQTT tab.
+
+| Domain | Entity ID | Name | Description |
+| :--- | :--- | :--- | :--- |
+| `select` | `select.lg_tv_pointer_speed` | Pointer Speed | How far the pointer moves for a turn of the Magic Remote. |
+| `select` | `select.lg_tv_pointer_size` | Pointer Size | The size of the Magic Remote's pointer on the screen. |
+| `switch` | `switch.lg_tv_debug_log_upload` | Debug Log Upload | Lets the TV send its debug logs to LG. |
+| `switch` | `switch.lg_tv_fault_log_upload` | Fault Log Upload | Lets the TV send crash and fault reports to LG. |
+
 
 </div>
 

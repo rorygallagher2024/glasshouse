@@ -850,7 +850,26 @@ step(function (next) {
                 assert.strictEqual(tv.keys.keys.guide, 'action:homeGuide', 'back once available');
                 rk.setRemoteKey('guide', 'lg', '', guard(function () {
                   console.log('  ✓ with Glasshouse Home on and a playlist, Guide can open its IPTV guide instead of LG\'s, and is LG\'s again while it cannot');
-                  next();
+                  rk.setRemoteKey('guide', 'open', 'action:iptvGuideOnly', guard(function (saved) {
+                    assert.strictEqual(saved.ok, true);
+                    on = false;
+                    rk.availabilityChanged();
+                    setTimeout(function () {
+                      rk.setRemoteKey('red', 'open', 'action:screenOff', guard(function (changed) {
+                        assert.strictEqual(changed.ok, true);
+                        assert.ok(!('guide' in tv.keys.keys));
+                        on = true;
+                        rk.availabilityChanged();
+                        setTimeout(function () {
+                          assert.strictEqual(tv.keys.keys.guide, 'action:iptvGuideOnly', 'playlist restored after another key changed');
+                          assert.strictEqual(tv.keys.keys.red, 'action:screenOff');
+                          rk.setRemoteKey('red', 'lg', '', guard(function () {
+                            rk.setRemoteKey('guide', 'lg', '', guard(function () { next(); }));
+                          }));
+                        }, 50);
+                      }));
+                    }, 50);
+                  }));
                 }));
               }, 50);
             }));
@@ -877,6 +896,21 @@ step(function (next) {
       assert.strictEqual(prepared, 2);
       assert.strictEqual(tv.keys.guideApp, 'com.tvweb.home', 'the filter is told which app');
       var f = loadFilter();
+      var front = false;
+      var scoped = loadFilter(null, { global: { isForegroundApp: function (id) { return front && id === 'com.tvweb.iptv'; } } });
+      scoped.tell({ keys: { guide: 'action:iptvGuideOnly' } });
+      assert.strictEqual(scoped.handle(1003, true, false), 'next');
+      front = true;
+      assert.strictEqual(scoped.handle(1003, true, true), 'next');
+      assert.strictEqual(scoped.handle(1003, false, false), 'next');
+      assert.strictEqual(scoped.handle(1003, true, false), 'accepted');
+      front = false;
+      assert.strictEqual(scoped.handle(1003, true, true), 'accepted');
+      assert.strictEqual(scoped.handle(1003, false, false), 'accepted');
+      assert.strictEqual(scoped.handle(1003, true, false), 'next');
+      assert.strictEqual(scoped.launched.length, 1);
+      assert.strictEqual(scoped.launched[0].id, 'com.tvweb.iptv');
+      assert.strictEqual(JSON.parse(scoped.launched[0].params).glasshouse, 'guide');
       var active = loadFilter(null, { global: { isForegroundApp: function (id) { return id === 'com.tvweb.iptv'; } } });
       active.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
       active.handle(1003, true, false);
