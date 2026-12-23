@@ -5,7 +5,8 @@
  * options has the restart button before them, and a spinner covers the
  * picture until there is something in it. A camera Home Assistant offers
  * WebRTC for plays over WebRTC first, with HLS behind it. A card with a key
- * delay ignores the remote, Back included, until the delay is over.
+ * delay ignores the remote, Back included, until the delay is over. A camera
+ * being watched leaves nothing of the card's own still on the panel.
  */
 var fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 
@@ -63,6 +64,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     request.onload();
     els._xhrs = xhrs;
     els._on = on;
+    els._body = document.body;
     els._tick = function () { ticks.slice().forEach(function (fn) { fn(); }); };
     return els;
   }
@@ -316,6 +318,63 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   early.keys.onclick();
   assert.strictEqual(asked(early, '/api/hacamera/answer'), 1, 'a click on the X dismisses the card');
   console.log('  \u2713 the key delay fills a ring with the seconds left, which turns into an X that a click closes, shown only on a card with one');
+
+  // A camera being watched can stay up for a long time: its name goes from a full
+  // screen once left alone, and a card in a corner moves a little at a time.
+  function pass(els, ms) { clock.now += ms; els._tick(); }
+  function move(els, x) { els._on.mousemove.forEach(function (fn) { fn({ screenX: x, screenY: 5 }); }); }
+  var watching = page(card({ size: 'full', watch: true, video: false, timeout: 3600 }), null, clock);
+  pass(watching, 20000);
+  assert.strictEqual(watching._body.className, 'on', 'the name stays while the picture is awaited');
+  watching.cam.onload();
+  pass(watching, 4900);
+  assert.strictEqual(watching._body.className, 'on');
+  pass(watching, 200);
+  assert.strictEqual(watching._body.className, 'on rest', 'gone five seconds after the picture came');
+  key(watching, 38);
+  assert.strictEqual(watching._body.className, 'on', 'an arrow key brings it back');
+  pass(watching, 5000);
+  assert.strictEqual(watching._body.className, 'on rest');
+  move(watching, 1);
+  move(watching, 1);
+  assert.strictEqual(watching._body.className, 'on rest', 'a pointer that has not moved does not');
+  move(watching, 2);
+  assert.strictEqual(watching._body.className, 'on', 'and one that has does');
+  pass(watching, 600000);
+  assert.ok(!watching.card.style.transform, 'the full-screen picture never moves');
+  ['.rest .full.watch #text', '.rest .watch #liveBadge{opacity:0}'].forEach(function (rule) {
+    assert.notStrictEqual(html.indexOf(rule), -1, rule);
+  });
+  var sent = page(card({ size: 'full', video: false, timeout: 600 }), null, clock);
+  sent.cam.onload();
+  pass(sent, 60000);
+  assert.strictEqual(sent._body.className, 'on', 'a card Home Assistant sent keeps its words');
+  console.log('  \u2713 a camera watched full screen loses its name when left alone, until an arrow key or the pointer');
+
+  // Where the card is after each half minute: always inwards from its corner, a
+  // step of 2 px at most, over the whole of a 26 by 16 px patch.
+  [['top-right', -1, 1], ['bottom-left', 1, -1]].forEach(function (corner) {
+    var els = page(card({ size: 'large', watch: true, position: corner[0], timeout: 36000 }), null, clock);
+    pass(els, 29000);
+    assert.ok(!els.card.style.transform, 'a short card does not move');
+    pass(els, 1000);
+    var last = [0, 0], far = [0, 0], places = {};
+    for (var i = 0; i < 250; i++) {
+      var at = /^translate\((-?\d+)px,(-?\d+)px\)$/.exec(els.card.style.transform);
+      assert.ok(at, els.card.style.transform);
+      var x = at[1] * corner[1], y = at[2] * corner[2];
+      assert.ok(x >= 0 && x <= 26 && y >= 0 && y <= 16, corner[0] + ' stays inside: ' + x + ',' + y);
+      assert.ok(Math.abs(x - last[0]) <= 2 && Math.abs(y - last[1]) <= 2, 'a small step');
+      last = [x, y]; far = [Math.max(far[0], x), Math.max(far[1], y)]; places[x + ',' + y] = 1;
+      pass(els, 30000);
+    }
+    assert.deepEqual(far, [26, 16]);
+    assert.ok(Object.keys(places).length > 50, 'many places: ' + Object.keys(places).length);
+    key(els, 461);
+    els._xhrs.filter(function (r) { return r.url === '/api/hacamera/answer'; })[0].onload();
+    assert.strictEqual(els.card.style.transform, '', 'back in its corner to slide away');
+  });
+  console.log('  \u2713 a card in a corner moves 2 px every half minute, inwards from its corner');
 
   console.log('ALL test-hacamera-page.js assertions passed!');
 }
