@@ -2010,6 +2010,12 @@ among them) tuned and no aerial, cable or satellite channels:
   broadcast" from about 0.5 s after Live TV left. With `subscribe: true` it
   answered at once and again on each channel change within Live TV (686, 910,
   686).
+- On an OLED65B8SLC (webOS 4.4.3, satellite; 23 December 2026)
+  `com.webos.service.utp.boot` is not on the TV. `tv/getCurrentChannel` named
+  the channel while Live TV was in front, and failed with "internal error" by
+  the first poll after the guide opened over it, so the channel has to be
+  followed with `subscribe: true`. That named a channel reached with the
+  remote's Channel Up as well.
 - A subscription made in the same moment Live TV came to the front answered
   once with `returnValue: false`, `errorCode: -1000` and "com.webos.service.utp/bind
   returns invalid result(response error)", and then stayed silent through
@@ -4630,7 +4636,16 @@ own requests to the server show it is running.
 - **The updater** (`/usr/sbin/update`) checks `https://snu.lge.com/...laf`
   (`snu-dev.lge.com` and an IP for test), which the Homebrew Channel's update
   block covers; `http://nsu.lge.com:5100/` is the download CDN it uses after a
-  check answers (`responseUpdate.cdnUrl`).
+  check answers (`responseUpdate.cdnUrl`). On a C2 (webOS 9.2.2) the hub
+  launches it on demand from the D-Bus service file
+  `com.webos.service.update.service`; `update.service`, wanted by
+  `webos-mbd.target`, only pings it once. On a B8 (webOS 4.4.3) the upstart job
+  `update` runs it at `minimal-boot-done`, with no respawn.
+- **Automatic standby.** `time.automaticStandBy` in the settings service, in
+  hours: `0`, `2`, `4`, `6` or `8`. `nopd` counts it from
+  `/etc/palm/nop-conf.json`, with a message 5 minutes before and an alert 1
+  minute before. It read `8` on a C2 (webOS 9.2.2) and `4` on a B8 (webOS
+  4.4.3).
 - **No preload list in configd.** `com.webos.service.preloadmanager.supportAppList`
   is a missing config; `preloadmanager/getPreloadPolicy` answers the list, with
   the same fields (`id`, `isEnabled`, `isAllowed`, `requiredMemory`,
@@ -5844,3 +5859,49 @@ Start on Glasshouse Home (`lib/homeinput.js`, discussion #2255).
   (`com.webos.app.homeconnect`, the C2's input list) shows the input as a
   tile with the app's icon and that name, ticked while it is the current
   input.
+
+## Auto power off (`time.automaticStandBy`)
+
+Read on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), both sold in Europe.
+
+- Hours as text: `"0"`, `"2"`, `"4"`, `"6"` or `"8"`, all described as visible
+  and active on both. The C2 was on `8` and the B8 on `4`.
+- `nopd` runs it from `/etc/palm/nop-conf.json`: a toast 5 minutes before, an
+  alert 1 minute before, then `tvpower` `powerOff` with reason `autoOff`. `0`
+  matches no policy. `4` has a policy of its own (`automaticStandbyDefault`)
+  that ends 15 minutes early.
+- `com.webos.service.nop/getTimerInfo {"subscribe":true}` lists the timers
+  running, each with its length in seconds. Without `subscribe` it is refused.
+  While the TV was on, each value written with `setSystemSettings` replaced the
+  timers within 3 seconds, on both TVs:
+
+  | Value | Toast | Alert | Power off |
+  | --- | --- | --- | --- |
+  | `0` | none | none | none |
+  | `2` | 6900 | 7140 | 7200 |
+  | `4` | 13200 | 13440 | 13500 |
+  | `6` | 21300 | 21540 | 21600 |
+  | `8` | 28500 | 28740 | 28800 |
+
+- The policies need home mode and hotel mode off. In Active Standby the C2 ran
+  none of them.
+- The same file has the shutoff after an On Timer start (`autoOff2HourOnTimer`):
+  2 hours on the B8 and 4 on the C2, each ending 2 minutes early. Japan has its
+  own setting, `noOperationAutoOff` (3, 6, 12 or 24 hours).
+
+## The USB sockets' power
+
+Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
+
+- In Active Standby the C2 keeps every socket powered. The B8 is there for
+  about 5 s before Suspend, in which nothing can be read.
+- Each socket is a root hub with one port. `ClearPortFeature(PORT_POWER)` sent
+  through usbfs (`/dev/bus/usb/<bus>/001`) clears the port's power bit, and it
+  stays clear until `SetPortFeature`: on the C2 through standby and a wake.
+- **The TV's Wi-Fi and Bluetooth are on one of these hubs**: `043e:3106` on
+  `generic-ehci.2` on the B8, `043e:3110` on the first `xhci` hub on the C2.
+  Clearing that one would take the network and the Magic Remote away.
+- The B8's USB 3 hub (`usb2`, one socket with `usb1`) reports power, status
+  `02a0`, whatever it is sent. The C2's goes from `02a0` to `0080`.
+- Not known: whether the 5 V itself goes with the bit, as nothing was plugged
+  in, and what the sockets do in Suspend.

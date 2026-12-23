@@ -60,6 +60,7 @@ var nosignal = require('./lib/nosignal');
 var appsModule = require('./lib/apps');
 var pushedApps = require('./lib/pushedapps');
 var btStandby = require('./lib/btstandby');
+var usbPower = require('./lib/usbpower');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
@@ -853,6 +854,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!
   // The input bar: offered where lib/inputbar.js allows it, its app installed
   // when a key is set to it, and preloaded from then on.
   inputBarAllowed: function () { return inputBar.allowed(); },
+  inputBarPressCloses: function () { return !!glasshouseHome && glasshouseHome.inputBarPressCloses(); },
   inputBarApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); },
   onInputBarKey: function () { inputBar.poke(); },
   // Glasshouse Bar on a key beside Glasshouse Home (#1499): offered where the
@@ -1091,8 +1093,10 @@ nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap,
   skipSavers: Object.keys(screensavers.RENAMED).concat(screensavers.RETIRED_BUILTINS) });
 nosignal.apply();
 btStandby.init({ stateDir: __dirname, webosVersion: telemetry.detectWebosVersion() });
+usbPower.init({ stateDir: __dirname });
 telemetry.init({
   btStandby: btStandby,
+  usbPower: usbPower,
   // The sound system's own level in place of the TV's count, while it is followed.
   soundSystemLevel: function () { return speakerBar.level(); },
   luna: luna,
@@ -1229,6 +1233,7 @@ if (!CLI_MODE) remoteKeys.startChannelButtons();
 controls.init({
   luna: luna,
   btStandby: btStandby,
+  usbPower: usbPower,
   relayHolds: function () { return homerelay.running(); },
   inputBar: inputBar,
   homeBar: homebar,
@@ -2131,6 +2136,7 @@ function startGlasshouseHome() {
     pictureDetails: function (on) { homePicture.want('details', on); },
     onDeviceNames: function () { telemetry.expireInputNames(); },
     onSurfaceTone: remoteKeys.surfaceToneChanged,
+    onInputBarPress: remoteKeys.inputBarPressChanged,
     handOverTileHiding: function (hide) { appsModule.handOverToHome(hide); }
   });
   homeLauncher.init({
@@ -2199,6 +2205,7 @@ if (!CLI_MODE) {
     // LG puts its own streaming buttons back around each change, not always announced.
     if (ev.group === 'power' && ev.key === 'state') remoteKeys.powerChanged(ev.value);
     if (ev.group === 'power' && ev.key === 'state') btStandby.powerChanged(ev.value);
+    if (ev.group === 'power' && ev.key === 'state') usbPower.powerChanged(ev.value);
     if (ev.group === 'surface' && ev.key === 'control_app_id' && ev.value === 'com.webos.app.home') refreshHomeTitles();
   });
 

@@ -161,6 +161,7 @@ var shownUntil = 0;
 // Home has IPTV in front, its guide or a channel, as its heartbeat says.
 var FRONT_MS = 15000;
 var frontUntil = 0;
+var playedAt = 0;     // when a channel last played full screen
 var playing = null;   // 'playlist:key' of the channel Home plays full screen
 // Background jobs waiting, and the one running, and the interactive one.
 var queue = [];
@@ -320,7 +321,7 @@ var undoStack = [];
 var UNDO_MAX = 20;
 
 var lineupCtx = {
-  added: function (pl) { return pl === tuner.ID ? tuner.added(selection.sections) : cache.added[pl] || null; },
+  added: function (pl) { return pl === tuner.ID ? tuner.added(selection.sections, selection.tunerSplit) : cache.added[pl] || null; },
   hasPlaylist: function (pl) { return pl === tuner.ID ? tuner.active() : !!playlist(pl); },
   isOff: function (pl) { return pl === tuner.ID && !tuner.active(); },
   // Its channels were read for a selection: one it did not find is missing, not waiting.
@@ -334,16 +335,14 @@ function getLineup() {
 }
 
 /*
- * The TV's own channels, last in the lineup: a section made the first time
- * there are any, which the owner can then move, name or thin out as any
- * other. Taken out whole, it comes back when the switch is turned on again.
+ * The TV's own channels, last in the lineup: a section for each source made
+ * the first time there are any, which the owner can then move, name or thin
+ * out as any other. Taken out whole, it comes back when the switch is turned
+ * on again.
  */
 function placeTuner(again) {
   if (!tuner.active()) return;
-  var has = selection.sections.some(function (s) { return s.kind === 'group' && s.pl === tuner.ID; });
-  if (has || (selection.tunerPlaced && !again)) return;
-  if (!lineupLib.addSection(selection, tuner.ID, tuner.GROUP)) return;
-  selection.tunerPlaced = true;
+  if (!tuner.place(selection, lineupLib.addSection, again)) return;
   lineupChanged();
   try { saveSelection(); } catch (e) { console.error('iptv: could not save the lineup: ' + e.message); }
 }
@@ -391,6 +390,12 @@ function setTuner(body, cb) {
   tuner.refresh(function () { cb({ ok: true, tuner: tunerStatus() }); });
 }
 
+// The lineup's id of a channel as LG calls it, or null where the lineup has it not.
+function tunerItem(channelId) {
+  var key = tuner.keyFor(channelId), id = tuner.ID + ':' + key;
+  return key && getLineup().byId[id] ? id : null;
+}
+
 function tunerNowNext() {
   if (!tuner.active()) return;
   var keys = favouritesOf(tuner.ID).map(function (c) { return c.key; });
@@ -432,8 +437,41 @@ function tunerPlaysHere(key) {
   return config.tunerHere === true && !!c && !c.lg;
 }
 
-function lineupOf(pl) { return getLineup().channels.filter(function (c) { return c.pl === pl; }); }
-function favouritesOf(pl) { return selection.favourites.filter(function (c) { return c.pl === pl; }); }
+// A playlist's channels in the lineup, those shown as another source's channel (iptv-lineup combineSame) with them.
+function lineupOf(pl) {
+  var lu = getLineup(), out = [];
+  lu.channels.forEach(function (c) {
+    if (!c.sources) { if (c.pl === pl) out.push(c); return; }
+    c.sources.forEach(function (s) { if (s.pl === pl && lu.byId[s.id]) out.push(lu.byId[s.id]); });
+  });
+  return out;
+}
+// Its favourites: of one starred and on several sources, the one shown, or else its first there.
+function favouritesOf(pl) {
+  var out = [];
+  getLineup().favourites.forEach(function (c) {
+    var one = c.pl === pl ? c : (c.sources || []).filter(function (s) { return s.pl === pl; })[0];
+    if (one) out.push(one);
+  });
+  return out;
+}
+
+/*
+ * Where a channel's programmes are read from when it is on several sources
+ * and the one shown has none: another of them whose guide lists it, or the
+ * TV's own channel, which the TV has listings for. null when it has its own.
+ */
+function listingsFrom(c) {
+  if (!c.sources || c.tuner) return null;
+  // Something on now or to come: a guide that has run out lists only what is over.
+  function listed(s) {
+    var nn = cache.nownext[s.pl], list = nn && nn.ch && nn.ch[s.key];
+    return !!(list && nowAndNext(list, nowMs()));
+  }
+  if (listed(c)) return null;
+  var others = c.sources.filter(function (s) { return s.id !== c.id; });
+  return others.filter(function (s) { return !s.tuner && listed(s); })[0] || others.filter(function (s) { return s.tuner; })[0] || null;
+}
 
 function saveConfig() { writeSecret(file('config.json'), config); }
 function saveSelection() { writeSecret(file('selection.json'), selection); }
@@ -1259,8 +1297,8 @@ function nowNext() {
   var t = nowMs(), out = {}, nextChange = null;
   var lu = getLineup();
   lu.channels.concat(lu.favourites.filter(function (c) { return !lu.byId[c.id]; })).forEach(function (c) {
-    var nn = cache.nownext[c.pl];
-    var list = nn && nn.ch && nn.ch[c.key];
+    var from = listingsFrom(c) || c, nn = cache.nownext[from.pl];
+    var list = nn && nn.ch && nn.ch[from.key];
     var entry = list && nowAndNext(list, t);
     if (!entry) return;
     out[c.pl + ':' + c.key] = entry;
@@ -1284,6 +1322,11 @@ function scheduleNowNextTimer() {
 
 // ---------------------------------------------------------------- the row
 
+// The source of a channel that has a stream to play elsewhere, record or search the guide of; the tuner's has none.
+function onlineSource(c) {
+  return !c.tuner ? c : (c.sources || []).filter(function (s) { return !s.tuner && !s.off; })[0] || null;
+}
+
 // A lineup channel as Home and the dashboards show it.
 function itemOf(c) {
   var item = { id: c.id, pl: c.pl, key: c.key, name: c.name, group: c.group || '', number: c.number ? String(c.number) : '' };
@@ -1301,6 +1344,23 @@ function itemOf(c) {
     // A receiver's picons are full-colour pictures on a transparent box, which Home would draw as white shapes.
     var owner = playlist(c.pl);
     if (a.guideLogo || (owner && owner.kind === 'enigma2')) item.logo += '&look=plate';
+  }
+  if (c.sources) {
+    // On several sources: each by where it comes from, for the owner to choose between.
+    item.sources = c.sources.map(function (s) {
+      var o = { id: s.id, name: s.name }, p = playlist(s.pl);
+      if (s.tuner) o.tuner = s.tuner; else o.label = p ? p.label : '';
+      if (s.off) o.off = true;
+      return o;
+    });
+    var epg = listingsFrom(c);
+    if (epg) item.epg = epg.tuner ? { pl: epg.pl, key: epg.key, tuner: true } : { pl: epg.pl, key: epg.key };
+    var online = c.tuner && onlineSource(c);
+    if (online) item.rec = online.id;
+    for (var i = 0; !item.logo && i < c.sources.length; i++) {
+      if (c.sources[i].id !== c.id && getLineup().byId[c.sources[i].id]) item.logo = itemOf(getLineup().byId[c.sources[i].id]).logo;
+    }
+    if (!item.logo) delete item.logo;
   }
   if (c.sid) item.sid = c.sid;
   if (c.fav) item.fav = true;
@@ -1670,11 +1730,14 @@ function find(q, cb) {
   q = typeof q === 'string' ? q.replace(/[\u0000-\u001f]/g, ' ').slice(0, 80) : '';
   var words = iptvParse.fold(q).split(/\s+/).filter(Boolean);
   if (q.replace(/\s+/g, '').length < 2) return cb({ ok: true, q: q, channels: [], programmes: [] });
-  var lu = getLineup(), channels = [], byPl = {}, order = [];
+  var lu = getLineup(), channels = [], byPl = {}, order = [], shownAs = {};
   lu.channels.forEach(function (c) {
     if (c.missing || c.pending || c.unplayable) return;
-    if (!byPl[c.pl]) { byPl[c.pl] = []; order.push(c.pl); }
-    byPl[c.pl].push({ key: c.key, archive: c.archive || 0 });
+    // One of the TV's own that is on the internet too: that one's guide is searched for it.
+    var from = onlineSource(c) || c;
+    if (from !== c) shownAs[from.id] = c.id;
+    if (!byPl[from.pl]) { byPl[from.pl] = []; order.push(from.pl); }
+    byPl[from.pl].push({ key: from.key, archive: c.archive || 0 });
     if (channels.length >= FIND_CHANNELS) return;
     var name = iptvParse.fold(c.name);
     for (var i = 0; i < words.length; i++) if (name.indexOf(words[i]) === -1) return;
@@ -1688,7 +1751,7 @@ function find(q, cb) {
     interactive('find', id, { q: q, keys: byPl[id] }, function (err, doc) {
       if (err && err.code === 'replaced') return cb({ ok: false, error: 'replaced' });
       (doc && isArray(doc.channels) ? doc.channels : []).forEach(function (h) {
-        programmes.push({ id: id + ':' + h.key, start: h.start, end: h.stop, title: h.title });
+        programmes.push({ id: shownAs[id + ':' + h.key] || id + ':' + h.key, start: h.start, end: h.stop, title: h.title });
       });
       next(i + 1);
     });
@@ -1779,6 +1842,14 @@ function setEvents(body) {
   return { ok: true, zone: zone === 'tv' ? null : zone };
 }
 
+// The lineup's channels that look to be one on several sources (iptv-lineup suggestSame), each with where it is.
+function sameSuggestions() {
+  var lu = getLineup();
+  return { ok: true, revision: lineupRevision, same: lineupLib.suggestSame(lu).map(function (s) {
+    return { name: s.name, channels: s.ids.map(function (id) { return itemOf(lu.byId[id]); }) };
+  }) };
+}
+
 // Each result marked with its place in the lineup, if it has one.
 function markAdded(id, list) {
   var lu = getLineup();
@@ -1786,6 +1857,7 @@ function markAdded(id, list) {
     c.pl = id;
     var l = lu.byId[id + ':' + c.key];
     c.added = !!l;
+    if (l && l.under) l = lineupLib.entryOf(lu.byId, l.id);
     if (l) { c.number = String(l.number); c.sid = l.sid; if (l.fav) c.fav = true; if (l.renamed) c.lineupName = l.name; }
   });
 }
@@ -1827,6 +1899,7 @@ function setLineup(body, cb) {
       JSON.parse(before).favourites.forEach(function (c) { was[c.pl + ':' + c.key] = true; });
       var pls = {};
       selection.favourites.forEach(function (c) { if (!was[c.pl + ':' + c.key]) pls[c.pl] = true; });
+      if (body.action === 'combine' || body.action === 'source') selection.favourites.forEach(function (c) { if (getLineup().byId[c.pl + ':' + c.key] && getLineup().byId[c.pl + ':' + c.key].under) pls[c.pl] = true; });
       Object.keys(pls).forEach(function (id) { var sp = playlist(id); if (sp && hasEpg(sp) && !epgDown(sp)) enqueue('epg', sp.id, true); });
     }
     changed();
@@ -3272,8 +3345,9 @@ function nowPlaying() {
   var name = (l && l.name) || (a && a.name) || null;
   if (!name) return null;
   // The guide's programme on now, when the playlist has a guide: times in ms.
-  var nn = cache.nownext[pl];
-  var list = nn && nn.ch && nn.ch[playing.slice(cut + 1)];
+  var from = (l && l.id === playing && listingsFrom(l)) || { pl: pl, key: playing.slice(cut + 1) };
+  var nn = cache.nownext[from.pl];
+  var list = nn && nn.ch && nn.ch[from.key];
   var t = nowMs(), prog = null;
   for (var i = 0; list && i < list.length; i++) {
     if (list[i][0] <= t && list[i][1] > t) prog = { title: list[i][2], start: list[i][0], end: list[i][1] };
@@ -3289,10 +3363,11 @@ function haChannels() {
   var out = [];
   getLineup().channels.forEach(function (c) {
     // The TV's own channels have no stream for Home's player, which these are played in.
-    if (c.tuner || c.missing || c.unplayable || c.pending || out.length >= 500) return;
-    var added = cache.added[c.pl];
-    var a = added && added.channels && added.channels[c.key];
-    out.push({ id: c.pl + ':' + c.key, name: c.name, pl: c.pl, logo: (a && a.logo) || null });
+    var from = onlineSource(c);
+    if (!from || c.missing || c.unplayable || c.pending || out.length >= 500) return;
+    var added = cache.added[from.pl];
+    var a = added && added.channels && added.channels[from.key];
+    out.push({ id: from.pl + ':' + from.key, name: c.name, pl: from.pl, logo: (a && a.logo) || null });
   });
   return out;
 }
@@ -3487,6 +3562,7 @@ function syncRadioSaverHold(hold) {
 function lease(on, full, open, radio) {
   var shown = on && (full || open === true);
   if (!shown) playing = null;
+  if (on && full) playedAt = nowMs();
   leaseUntil = on ? nowMs() + LEASE_MS : 0;
   fullUntil = on && full ? leaseUntil : 0;
   shownUntil = shown ? leaseUntil : 0;
@@ -3898,6 +3974,7 @@ module.exports = {
   setReminder: iptvReminders.set,
   pinAction: pinAction,
   canRecord: canRecord,
+  sameSuggestions: sameSuggestions,
   recordings: function () { return { ok: true, revision: recordingsRevision, recordings: iptvRecordings.all(), series: iptvRecordings.allSeries(), margins: recordMargins() }; },
   setSeries: setSeries,
   planSeries: planSeries,
@@ -3932,6 +4009,9 @@ module.exports = {
   // channels alone add no row and load nothing there: the guide is opened by the remote or its app.
   onHome: function () { return config.playlists.length > 0 || getLineup().favourites.length > 0; },
   tunerId: tuner.ID,
+  tunerItem: tunerItem,
+  tunerOn: function () { return tuner.active(); },
+  playedAt: function () { return playedAt; },
   setTuner: setTuner,
   openTuner: openTuner,
   tuneHere: tuneHere,

@@ -571,6 +571,8 @@ function handleIptvRoute(req, res, u, pathname) {
       // Read again behind the answer when its copy is old: a change tells the page to ask again.
       return iptvModule.freshenTuner();
     }
+    // Channels of the lineup that look to be one on several sources, for the owner to combine.
+    if (pathname === '/api/iptv/same') return reply(iptvModule.sameSuggestions());
     if (pathname === '/api/iptv/health') return reply({ ok: true, health: iptvModule.healthStatus() });
     // Home's search: channels and programmes from the guide, never a link.
     if (pathname === '/api/iptv/find') return iptvModule.find(String(qs.q || ''), reply);
@@ -723,7 +725,11 @@ function handleIptvRoute(req, res, u, pathname) {
         }
         var chId = playPl + ':' + playKey;
         var luPlay = iptvModule.lineup();
-        var chPlay = (luPlay && luPlay.channels || []).filter(function (c) { return c.id === chId; })[0];
+        // By any of its sources, and played from the one the owner chose.
+        var chPlay = (luPlay && luPlay.channels || []).filter(function (c) {
+          return c.id === chId || (c.sources || []).some(function (s) { return s.id === chId; });
+        })[0];
+        if (chPlay) { playPl = chPlay.pl; playKey = chPlay.key; }
         if (!chPlay) return reply({ ok: false, error: msg('srv.iptv.unknownChannel', 'channel not in lineup') });
         // One of the TV's own channels opens in LG's Live TV, unless Glasshouse is to play it. The player asks for LG's itself with lg.
         if (chPlay.tuner && ((body && body.lg === true) || !iptvModule.tunerPlaysHere(playKey))) return iptvModule.openTuner(playKey, body && body.token, reply);

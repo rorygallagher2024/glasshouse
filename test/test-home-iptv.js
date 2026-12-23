@@ -247,7 +247,7 @@ setTimeout(function () {
 
   // Run the player's own watch and retry timers without waiting on a real tuner.
   (function () {
-    var now = 1000, full = true, tuner = true, alternate = false, requests = [], events = [], states = [];
+    var now = 1000, full = true, tuner = true, alternate = false, spare = false, requests = [], events = [], states = [];
     var env = {
       Date: { now: function () { return now; } },
       setInterval: timer, setTimeout: timer, clearTimeout: cancel, clearInterval: cancel
@@ -264,7 +264,7 @@ setTimeout(function () {
         if (alternate) return cb({ ok: true, format: 'hls', url: 'https://a.example/live.m3u8', fallback: 'https://b.example/live.m3u8?q=1' });
         cb({ ok: true, format: 'ts', url: '/api/iptv/relay?pl=p1&key=a1', hdhomerun: tuner });
       },
-      wallVideoYield: function () {}, releaseVideo: function () {}, checkProtected: function () {}
+      wallVideoYield: function () {}, releaseVideo: function () {}, checkProtected: function () {}, spare: function () { return spare; }
     });
     function start() {
       states = [];
@@ -298,6 +298,16 @@ setTimeout(function () {
     assert.ok(pending.cancelled);
     pending.fn();
     assert.equal(requests.length, before);
+    // Another source to go to: one reconnect, then that one's turn.
+    spare = true;
+    requests.length = 0;
+    start();
+    timeout();
+    p.state.retryTimer.fn();
+    timeout();
+    assert.deepEqual(states, ['reconnecting', 'nopicture']);
+    assert.equal(requests.length, 2);
+    spare = false;
     full = false;
     start();
     timeout();

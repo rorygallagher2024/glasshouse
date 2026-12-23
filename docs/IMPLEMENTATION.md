@@ -87,11 +87,20 @@ The children are the five subscriptions held open for live state, to which a TV 
 `lib/iptv-tuner.js` gives the tuner's channels to `lib/iptv` as one more
 playlist, with a fixed id (`p0000000000`) that is never in `config.playlists`,
 so no job, refresh or health check touches it. They are one group section of
-the lineup, made once (`tunerPlaced` in `selection.json`), so names, lists,
+the lineup for each source, made once (`place()`; `tunerPlaced` and
+`tunerSplit` in `selection.json`), so names, lists,
 favourites, order and the PIN need nothing of their own. `iptv-lineup`'s
 `compute()` keeps the TV's numbers for them and skips the section while the
 switch is off (`config.tuner === false`).
 
+- The first source's section is the group `tuner`, which holds every channel no
+  other section has: those of a source in `tunerSplit` are in `tuner-<source>`.
+  A section with no channels tuned stays in the selection and out of the lineup.
+- The guide opens on the channel LG's Live TV is on: `onTv` in the catalogue,
+  outside its `rev`. `lib/home` follows `tv/getCurrentChannel` while Live TV is
+  in front (a `luna-send`, about 0.25 MB on an OLED65B8SLC), with Glasshouse
+  Home off too. It is null once anything else has been in front or a channel
+  has played in Glasshouse, and the catalogue waits 300 ms for it at most.
 - The channel list is read once and kept in `tv-channels.json`, then again only
   when a page asks for the lineup and the copy is over an hour old. An empty
   answer does not replace it. Nothing runs on a timer.
@@ -479,6 +488,26 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   **Put back** restores that selection only if the removal is still the last
   edit. After another edit it adds the channel again.
   A failed save leaves both the selection and that history unchanged.
+- **A channel on several sources** (`same` in `selection.json`: sets of up to
+  eight channels, with `use` for the source chosen). `compute()` numbers the
+  lineup as if nothing were combined, then `combineSame()` leaves one entry for
+  each set, so no other number moves. The entry is the channel of the source in
+  use (its id, and so its links, logos and listings), with the number and name
+  of the member whose place it takes: one the owner picked by hand, else the
+  TV's own, else the first. `sources` on the entry lists them all, `rec` is the
+  one a recording is made from where the entry's own has no stream, and `epg`
+  the one whose listings are shown where its own guide has nothing on or to
+  come. Edits name any of the ids and reach all of them, a lock included. The
+  actions on `POST /api/iptv/lineup` are `combine` (`ids`, or `sets` for many
+  in one edit), `separate` and `source`. `GET /api/iptv/same` suggests sets:
+  the same name on two sources once quality marks are off, television with
+  television, and never where their prefixes name two countries.
+  A source marked as one the TV cannot play gives way to another in
+  `combineSame()`. One that fails while watched is left to the player: after
+  one reconnect (three for a stream that had played, `RETRIES_SPARE` in
+  `home-iptv.js`) it plays another source as a copy of the channel
+  (`standsFor`), without changing the owner's choice, and leaves the one that
+  failed alone for ten minutes.
 - **Logos come in batches.** A select job the owner is waiting on fetches 12
   new logos and publishes; later jobs, a minute apart, fetch 300 each (two a
   second), carrying the rest by hard link, until none is left. One the owner
@@ -1420,6 +1449,11 @@ opens it like any app, except that while it is in front
 `global.sendKeyToFocusWindow`, with Linux's `KEY_RIGHT` (106) as LG's
 `appLaunch.js` names it: launching a window already on screen redraws it,
 which shows as a flash. A relaunch that does reach the page moves it on too.
+With **Press again to close** on (`inputBarPressCloses` in `home.json`, given to
+the filter in `glasshouse.remoteKeys`), the filter relaunches the bar with
+`"pressCloses": true` instead, and the page closes: as a key, the press could
+not be told from the remote's own Right. Each such press has a number, as webOS
+4.4.3 hands the page one relaunch twice.
 
 `lib/inputbar.js` keeps the app loaded, hidden, while a key opens it and the
 TV is on: launched with `{ "preload": "full" }` 5 s after the server starts,

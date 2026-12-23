@@ -288,6 +288,55 @@
       return src === 'satellite' ? t('home.tv.fromSatellite', 'Satellite') : src === 'aerial' ? t('home.tv.fromAerial', 'Aerial')
         : src === 'cable' ? t('home.tv.fromCable', 'Cable') : t('home.tv.fromTv', 'Live TV');
     }
+    // One of the sources of a channel on several of them (lib/iptv-lineup combineSame).
+    function sourceName(s) { return s.tuner ? tunerName(s.tuner) : s.label || t('home.tv.sourceNet', 'Internet'); }
+    function sourceRows(it) {
+      var now = streaming(it) ? tvStream.item.id : it.id;
+      return (it.sources || []).map(function (s) {
+        return { act: 'source', source: s, on: s.id === now, label: sourceName(s), sub: s.off ? t('home.tv.unavailable', 'Stream unavailable') : tidyName(s.name).name };
+      });
+    }
+    function sourceNow(it) {
+      var now = sourceRows(it).filter(function (r) { return r.on; })[0];
+      return now ? now.label : ' ';
+    }
+
+    /*
+     * A channel on several sources whose own will not play goes on from
+     * another of them. The one the owner chose stays chosen: it is tried
+     * again once SOURCE_BAD_MS have passed, or with OK when none plays. What
+     * plays then is a copy of the channel with the other source's address
+     * (standsFor: the channel), so the guide, the band and the list keep
+     * theirs.
+     */
+    var SOURCE_BAD_MS = 10 * 60000, sourceBad = {};
+    function streaming(it) { var s = tvStream.item; return !!s && !!it && (s === it || s.standsFor === it); }
+    function badNow(id) { return !!sourceBad[id] && Date.now() - sourceBad[id] < SOURCE_BAD_MS; }
+    // The next source to try after the one playing (it), in the player alone.
+    function spareFor(it) {
+      var ch = it && (it.standsFor || it);
+      if (!ch || !ch.sources || !player.open || player.catchup || ch !== playerChannel()) return null;
+      return ch.sources.filter(function (s) { return s.id !== it.id && !s.off && !badNow(s.id) && (!s.tuner || playsHere(s)); })[0] || null;
+    }
+    function standIn(ch, s) {
+      var cut = s.id.indexOf(':'), o = {}, k;
+      for (k in ch) if (ch.hasOwnProperty(k)) o[k] = ch[k];
+      ['tuner', 'lg', 'archive', 'codec', 'bitrate', 'unplayable'].forEach(function (f) { delete o[f]; });
+      o.id = s.id;
+      o.pl = s.id.slice(0, cut);
+      o.key = s.id.slice(cut + 1);
+      if (s.tuner) o.tuner = s.tuner;
+      o.standsFor = ch;
+      return o;
+    }
+    // The source that plays this channel now: its own, or another while that one is known not to.
+    function toPlay(ch) {
+      if (!ch.sources || !badNow(ch.id)) return ch;
+      var s = spareFor(ch);
+      return s ? standIn(ch, s) : ch;
+    }
+    function sourcesAgain(ch) { (ch.sources || []).forEach(function (s) { delete sourceBad[s.id]; }); }
+
     // Applied once as the catalogue arrives; the provider's name stays in raw.
     function tidyItem(it) {
       if (it.raw !== undefined) return it;
@@ -314,12 +363,13 @@
     var ownShows = {}, ownTimer = null;
     function readOwn(it) {
       var had = ownShows[it.id], now = Date.now();
-      if (!it.tuner || tvGuide[it.id] || (had && (had.left || now - had.at < 60000 || tvShows(it.id)[0]))) return;
+      var from = it.epg || it;
+      if (!from.tuner || tvGuide[it.id] || (had && (had.left || now - had.at < 60000 || tvShows(it.id)[0]))) return;
       var blocks = [tunerBlock(now)], later = tunerBlock(now + 2 * 3600000);
       if (later !== blocks[0]) blocks.push(later);
       var own = ownShows[it.id] = { at: now, left: blocks.length, list: had ? had.list : [] }, got = [];
       blocks.forEach(function (block) {
-        getJson('/api/iptv/schedule?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + '&day=' + block, function (r) {
+        getJson('/api/iptv/schedule?pl=' + encodeURIComponent(from.pl) + '&key=' + encodeURIComponent(from.key) + '&day=' + block, function (r) {
           (Object.prototype.toString.call(r) === '[object Array]' ? r : []).forEach(function (p) {
             if (!got.some(function (g) { return g.start === p[0]; })) got.push({ start: p[0], end: p[1], title: String(p[2] || '') });
           });
@@ -389,6 +439,7 @@
       releaseVideo: releaseVideo,
       wallVideoYield: wallVideoYield,
       checkProtected: checkProtected,
+      spare: function (it) { return !!spareFor(it); },
       onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; },
       onLease: function (r) { if (typeof r.lineupRevision === 'number') loadLineup(r.lineupRevision); },
       showSubs: showSubs,
@@ -670,6 +721,7 @@
       stopPreview();
       // Where the guide opens next.
       player.lastId = it.id;
+      if (h.data()) h.data().onTv = null;
       try { window.localStorage.setItem(LAST_KEY, it.id); } catch (e) {}
       postJson('/api/iptv/play', { id: it.id, lg: true, token: token || pin.token || '' }, function (r) {
         if (!r || !r.ok) return toast(it.name, t('home.tv.tunerRefused', 'LG\u2019s Live TV did not open this channel'));
@@ -702,6 +754,7 @@
       player.idx = Math.max(0, indexIn(player.items, it.id));
       if (player.lastId && player.lastId !== it.id) player.prevId = player.lastId;
       player.open = true;
+      if (h.data()) h.data().onTv = null;
       player.list = false;
       player.stale = false;
       player.gone = '';
@@ -747,8 +800,11 @@
 
     function indexIn(list, id) {
       for (var i = 0; i < list.length; i++) if (list[i].id === id) return i;
+      // One of a channel's other sources: the channel.
+      for (i = 0; i < list.length; i++) if (list[i].sources && hasSource(list[i], id)) return i;
       return -1;
     }
+    function hasSource(it, id) { return (it.sources || []).some(function (s) { return s.id === id; }); }
 
     function playerChannel() { return player.items[player.idx]; }
 
@@ -769,9 +825,19 @@
       if (at === -1) {
         at = Math.min(player.idx, list.length);
         list.splice(at, 0, cur);
+      } else if (list[at].id !== cur.id && cur.sources && !player.catchup) {
+        // Another of its sources was chosen: that one plays now, unless it was already standing in.
+        var there = streaming(cur) && !player.failed && tvStream.item.id === list[at].id;
+        player.items = list;
+        player.idx = at;
+        if (!there) return startPlayerStream();
+        tvStream.item = list[at];
+        return renderBand();
       } else {
         // The stream is tied to this object, so it takes the new name and number itself.
         var now = list[at], k;
+        // Combined just now with the one shown in its place: what is playing plays on.
+        if (now.id !== cur.id) { list[at] = cur; cur.name = now.name; cur.number = now.number; now = cur; }
         for (k in cur) if (cur.hasOwnProperty(k) && !now.hasOwnProperty(k) && k !== 'unplayable') delete cur[k];
         for (k in now) if (now.hasOwnProperty(k)) cur[k] = now[k];
         list[at] = cur;
@@ -790,10 +856,12 @@
       var it = playerChannel();
       if (lockedNow(it)) return lockedChannel(it, startPlayerStream);
       if (!inPlayer(it)) return openTuner(it);
+      // OK after none of its sources played: each is tried again.
+      if (player.failed) sourcesAgain(it);
       player.failed = false;
       noteWatched(it);
-      renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }));
-      playTvStream(it, false, playerState);
+      renderConnecting(it.name);
+      playTvStream(toPlay(it), false, playerState);
     }
 
     /*
@@ -895,7 +963,8 @@
       function poll() {
         radioMeta.timer = null;
         if (mySeq !== radioMeta.seq || radioMeta.id !== myId) return;
-        getJson('/api/iptv/radiometa?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + '&t=' + Date.now(), function (r) {
+        var from = streaming(it) ? tvStream.item : it;
+        getJson('/api/iptv/radiometa?pl=' + encodeURIComponent(from.pl) + '&key=' + encodeURIComponent(from.key) + '&t=' + Date.now(), function (r) {
           if (mySeq !== radioMeta.seq || radioMeta.id !== myId) return;
           if (!r || r.supported === false) {
             radioMeta.supported = false;
@@ -957,7 +1026,7 @@
       var box = $('radioArt'), it = playerChannel();
       var rawMode = (h.layout() && h.layout().radioScreen) || 'nowPlaying';
       var mode = rawMode === 'glow' ? 'nowPlaying' : rawMode;
-      var playingRadio = player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      var playingRadio = player.open && !player.catchup && tvStream.radio && tvStream.playing && streaming(it);
       syncRadioMeta(it, playingRadio && mode !== 'black');
       var on = mode !== 'black' && playingRadio && !guide.open;
       if (!on) {
@@ -1016,8 +1085,16 @@
       else if (s === 'format') renderBand();
       else if (s === 'reconnecting') renderPmsg(t('home.tv.reconnecting', 'Reconnecting to {name}', { name: tvStream.item ? tvStream.item.name : '' }));
       else if (s === 'nopicture' || s === 'failed' || s === 'stopped') {
+        // Another of the channel's sources goes on with it.
+        var ch = playerChannel(), was = tvStream.item, spare = spareFor(was);
+        if (was && ch.sources) sourceBad[was.id] = Date.now();
+        if (spare) {
+          renderPmsg(t('home.tv.trying', 'Trying {name}', { name: sourceName(spare) }));
+          toast(ch.name, t('home.tv.sourceStands', 'Its source isn\u2019t working. Played from {name} for now', { name: sourceName(spare) }));
+          return playTvStream(standIn(ch, spare), false, playerState);
+        }
         // LG's Live TV says why a TV channel shows nothing, or shows it: an app of the broadcaster's, or its PIN.
-        var own = tvStream.item;
+        var own = was && was.standsFor ? ch : was;
         if (own && own.tuner) {
           handed[own.id] = Date.now();
           return openTuner(own);
@@ -1049,13 +1126,24 @@
         var reason = r && r.reason && r.reason !== 'ok' ? r.reason : (r && r.protected === true ? 'drm' : '');
         if (!reason) return;
         it.unplayable = reason;
-        if (player.open && player.failed && tvStream.item === it) renderPmsg(tvUnplayable(it), '');
+        if (player.open && player.failed && streaming(it)) renderPmsg(tvUnplayable(it), '');
         if (guide.open) renderGuide();
       });
     }
 
+    // Said once a channel has taken this long: most start sooner, and the words would only flash up.
+    var CONNECTING_AFTER_MS = 2000;
+    var connectingTimer = null;
+    function renderConnecting(name, detail) {
+      renderPmsg();
+      connectingTimer = setTimeout(function () {
+        renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: name }), detail);
+      }, CONNECTING_AFTER_MS);
+    }
+
     function renderPmsg(title, detail) {
       var el = $('pmsg');
+      clearTimeout(connectingTimer);
       if (!title) { el.className = ''; return; }
       el.innerHTML = '<b>' + esc(title) + '</b>' + (detail ? '<span>' + esc(detail) + '</span>' : '');
       el.className = 'show';
@@ -1229,7 +1317,7 @@
         details.push(t('home.tv.position', '{n} of {total}', { n: indexIn(scope, it.id) + 1, total: scope.length }));
       }
       if (fmt.length) details.push(fmt.join('\u2002\u2002'));
-      if (tvStream.item === it && tsText()) details.push(tsText());
+      if (streaming(it) && tsText()) details.push(tsText());
       bandHtml('bdFmt', spans(details.concat(keyHints(it))));
     }
 
@@ -1327,7 +1415,7 @@
       showBand();
     }
 
-    function tsCanSeek() { return tvStream.timeshift && tvStream.everPlayed && !player.failed && tvStream.item === playerChannel(); }
+    function tsCanSeek() { return tvStream.timeshift && tvStream.everPlayed && !player.failed && streaming(playerChannel()); }
 
     // Left and right: presses within a moment add up, then the recording opens there.
     function tsSeek(delta) {
@@ -1716,7 +1804,7 @@
     function openPick(kind) {
       if (!player.open) return;
       if (kind === 'audio' || kind === 'text' || kind === 'format') {
-        var mine = tvStream.item === playerChannel();
+        var mine = streaming(playerChannel());
         if (!mine || (kind !== 'format' && !tvStream.playing)) return;
         if (kind === 'format' && player.catchup) return;
         if (kind === 'format' && !tvStream.switchable) return toast(t('home.tv.streamTitle', 'Stream'), t('home.tv.oneFormat', 'This channel has one kind of stream here'));
@@ -1764,7 +1852,7 @@
     // The row taken from a list.
     function takePick(kind, row) {
       if (kind === 'menu') {
-        if (row.act === 'audio' || row.act === 'text' || row.act === 'format' || row.act === 'sport' || row.act === 'recent') return openPick(row.act);
+        if (row.act === 'audio' || row.act === 'text' || row.act === 'format' || row.act === 'sport' || row.act === 'recent' || row.act === 'source') return openPick(row.act);
         if (row.act === 'list') return pickChannels();
         closeList();
         if (row.act === 'pause') return playerKey(KEY.pause);
@@ -1793,6 +1881,7 @@
         return;
       }
       closeList();
+      if (kind === 'source') return chooseSource(playerChannel(), row.source);
       if (kind === 'format') { if (!row.on) switchFormat(row.out); return; }
       // Said in a toast where it changes the stream's tracks.
       var done = kind === 'audio' ? iptvPlayer.selectAudio(row.track) : iptvPlayer.selectText(row.track);
@@ -1801,6 +1890,7 @@
 
     function pickRows(kind) {
       if (kind === 'menu') return menuRows();
+      if (kind === 'source') return sourceRows(playerChannel() || {});
       if (kind === 'sport') {
         return sportTiles().map(function (e) {
           return { ev: e, on: hasReminder(e.item, e), item: e.item, sub: e.item.name,
@@ -1836,7 +1926,9 @@
       if (own) rows.push({ act: 'lg', label: t('home.tv.menuLg', 'Open in LG\u2019s Live TV'), sub: t('home.tv.menuLgDesc', 'For subtitles, the red button and LG\u2019s own menus') });
       if (!had || had.audio.length > 1) rows.push({ act: 'audio', label: t('home.tv.sound', 'Sound'), sub: t('home.tv.menuSoundDesc', 'The language or sound track to hear') });
       if (!had || had.text.length) rows.push({ act: 'text', label: t('home.tv.subtitles', 'Subtitles'), sub: t('home.tv.menuSubsDesc', 'Subtitles to show, or none') });
-      if (!player.catchup && tvStream.switchable && tvStream.item === playerChannel()) {
+      var playing = playerChannel();
+      if (!player.catchup && playing && playing.sources) rows.push({ act: 'source', label: t('home.tv.source', 'Source'), sub: sourceNow(playing) });
+      if (!player.catchup && tvStream.switchable && streaming(playerChannel())) {
         var outs = streamOutputs().join(' ');
         rows.push({ act: 'format', label: t('home.tv.streamTitle', 'Stream'), sub: outs === 'ts hls transcode' ? t('home.tv.menuStreamDescAll', 'Choose the MPEG-TS, HLS or transcoded stream')
           : outs === 'ts transcode' ? t('home.tv.menuStreamDescTc', 'Choose the MPEG-TS or transcoded stream') : t('home.tv.menuStreamDesc', 'Choose the MPEG-TS or HLS stream') });
@@ -1856,6 +1948,8 @@
     var PICK_SPEAKER = '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>';
     var PICK_CAPTIONS = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M13 15h4M7 11h10"/>';
     var PICK_MENU = {
+      // Two ways in to one.
+      source: '<path d="M4 6h5l3 6h8M4 18h5l3-6"/><path d="M17 9l3 3-3 3"/>',
       // A curved arrow back.
       prev: '<path d="M9 13 4 8l5-5"/><path d="M4 8h10a6 6 0 0 1 0 12h-4"/>',
       // A broadcast: a dot with waves either side.
@@ -1925,9 +2019,9 @@
     // The keys' hints, each "Key: what it does", in the order of the remote's colour keys.
     // it: the channel playing live, for Yellow's choice of stream; extra: a hint of the archive's.
     function keyHints(it, extra) {
-      var l = tvStream.playing && tvStream.item === playerChannel() ? iptvPlayer.tracks() : null, hints = [];
+      var l = tvStream.playing && streaming(playerChannel()) ? iptvPlayer.tracks() : null, hints = [];
       if (l && l.audio.length > 1) hints.push(t('home.tv.keySound', 'Green: Sound track'));
-      if (it && tvStream.switchable && tvStream.item === it && tvStream.format) {
+      if (it && tvStream.switchable && streaming(it) && tvStream.format) {
         hints.push(streamOutputs().length > 2 ? t('home.tv.keyStream', 'Yellow: Stream')
           : t('home.tv.keyPlayAs', 'Yellow: Play as {format}', { format: outputLabel(otherOutput()) }));
       }
@@ -1955,7 +2049,7 @@
       var it = playerChannel(), cu = player.catchup;
       if (lockedNow(it)) return lockedChannel(it, function () { startCatchup(offset); });
       player.failed = false;
-      renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: cu.prog.title }));
+      renderConnecting(cu.prog.title);
       clearInterval(cu.tick);
       // The time played, on the band while it shows.
       cu.tick = setInterval(function () {
@@ -2120,7 +2214,8 @@
       iptvPlayer.clearFormatMemo(it.pl + ':' + it.key);
       stopTvStream();
       var gen = tvStream.gen;
-      renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }), outputLabel(to));
+      renderConnecting(it.name, outputLabel(to));
+      showBand();
       postJson('/api/iptv/output', { pl: it.pl, key: it.key, output: to }, function (r) {
         if (gen !== tvStream.gen || !player.open || playerChannel() !== it) return;
         if (r && r.ok) return startPlayerStream();
@@ -2217,12 +2312,13 @@
         var key = sectionOf(it), sec = tvLineup && tvLineup.bySection[key];
         if (groups.indexOf(key) === -1 && !(sec && sec.kind !== 'group' && !sec.name)) groups.push(key);
       });
-      // One group holding every channel is All again.
-      if (groups.length === 2 && !ownList(groups[1]) && guideTabList(groups[1]).length === all.length) groups.pop();
-      // Last: what is recorded, or set to be.
-      if (recs.length) groups.push(REC_TAB);
       var lay = h.layout() || {};
       var hidden = lay.guideTabHidden || [];
+      // One group holding every channel is All again, whatever other tabs there are.
+      var only = all.length ? sectionOf(all[0]) : '', at = only && hidden.indexOf('~all') === -1 ? groups.indexOf(only) : -1;
+      if (at !== -1 && all.every(function (it) { return sectionOf(it) === only; })) groups.splice(at, 1);
+      // Last: what is recorded, or set to be.
+      if (recs.length) groups.push(REC_TAB);
       if (hidden.length) {
         var shown = groups.filter(function (k) { return hidden.indexOf(guideTabConfigKey(k)) === -1; });
         if (shown.length) groups = shown;
@@ -2245,7 +2341,7 @@
       // Opened on Home's channels alone, before the lineup came: the channel last watched may be in it now.
       if (guide.early) {
         guide.early = false;
-        if (!guide.tabs && !guide.group && !guide.row && !player.open && indexIn(guideAll(), player.lastId) !== -1) return openGuide(null, true);
+        if (!guide.tabs && !guide.group && !guide.row && !player.open && indexIn(guideAll(), guideStart()) !== -1) return openGuide(null, true);
       }
       var key = guide.groups[guide.group], it = guide.list[guide.row];
       guide.groups = guideGroupsOf(guideAll());
@@ -2280,20 +2376,27 @@
       radioArt();
     }
 
+    // The channel the guide opens on: the one LG's Live TV is showing behind it (lib/home channelOnTv), else the one last watched here.
+    function onTv() { return (h.data() && h.data().onTv) || ''; }
+    function guideStart() {
+      var id = onTv();
+      return id && indexIn(guideAll(), id) !== -1 ? id : player.lastId;
+    }
+
     function openGuide(fromId, keepRead) {
       var all = guideAll();
       if (!all.length) return;
       var explicitFrom = !!fromId, lastTuner = false;
-      // Opened on no channel in particular: on the one last watched.
-      if (!fromId && player.lastId) {
-        fromId = player.lastId;
+      // Told apart from a lineup that no longer has it.
+      guide.early = !tvLineup && [onTv(), player.lastId].some(function (id) { return !!id && indexIn(all, id) === -1; });
+      // Opened on no channel in particular: on the one being watched.
+      if (!fromId && guideStart()) {
+        fromId = guideStart();
         // One of the TV's own channels is found in its own list, which is seldom the first.
         var lastAt = indexIn(all, fromId);
         lastTuner = lastAt !== -1 && !!all[lastAt].tuner;
-        explicitFrom = lastTuner;
+        explicitFrom = lastTuner || fromId === onTv();
       }
-      // Told apart from a lineup that no longer has it.
-      guide.early = !tvLineup && !!player.lastId && indexIn(all, player.lastId) === -1;
       stopPreview();
       guide.open = true;
       guide.tabs = false;
@@ -2374,11 +2477,14 @@
       }
     }
     // The recording of a programme, made or to be made: by its channel and overlapping hours.
+    // One of the TV's own channels that is on the internet too is recorded from there (rec).
+    function recordId(it) { return it.rec || it.id; }
+    function canRecordIt(it) { return !it.tuner || !!it.rec; }
     function recordingOf(it, p) {
       if (!it || !p) return null;
       for (var i = 0; i < recs.length; i++) {
         var r = recs[i];
-        if (r.id === it.id && (r.state === 'scheduled' || r.state === 'recording') && r.start < p.end && p.start < r.end) return r;
+        if ((r.id === it.id || r.id === it.rec || hasSource(it, r.id)) && (r.state === 'scheduled' || r.state === 'recording') && r.start < p.end && p.start < r.end) return r;
       }
       return null;
     }
@@ -2394,7 +2500,7 @@
     function toggleRecording(it, p) {
       var had = recordingOf(it, p);
       var body = had ? { action: had.state === 'recording' ? 'stop' : 'remove', rid: had.rid }
-        : { id: it.id, start: p.start, end: p.end, title: p.title };
+        : { id: recordId(it), start: p.start, end: p.end, title: p.title };
       postJson('/api/iptv/record', body, function (r, status, no) {
         if (!r || !r.ok) return toast(p.title, recordRefusal(no));
         setRecordings(r.recordings);
@@ -2593,8 +2699,10 @@
     var tunerListed = false;
     function needSchedule(it) {
       var days = [];
-      (it.tuner ? [guide.start, guide.start + GUIDE_SPAN_MS - 1] : [guide.start - GUIDE_LOOKBACK_MS, guide.start, guide.start + GUIDE_SPAN_MS]).forEach(function (ms) {
-        var d = it.tuner ? tunerBlock(ms) : utcDay(ms);
+      // On several sources, and the one shown without a guide: another's listings.
+      var from = it.epg || it;
+      (from.tuner ? [guide.start, guide.start + GUIDE_SPAN_MS - 1] : [guide.start - GUIDE_LOOKBACK_MS, guide.start, guide.start + GUIDE_SPAN_MS]).forEach(function (ms) {
+        var d = from.tuner ? tunerBlock(ms) : utcDay(ms);
         if (days.indexOf(d) === -1) days.push(d);
       });
       days.forEach(function (day) {
@@ -2602,7 +2710,7 @@
         if (was === 'loading' || was === 'done' || (typeof was === 'number' && Date.now() - was < 60000)) return;
         guide.days[key] = 'loading';
         var stamp = guide.loadedAt;
-        getJson('/api/iptv/schedule?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + '&day=' + day, function (r, status) {
+        getJson('/api/iptv/schedule?pl=' + encodeURIComponent(from.pl) + '&key=' + encodeURIComponent(from.key) + '&day=' + day, function (r, status) {
           if (stamp !== guide.loadedAt) return;
           if (Object.prototype.toString.call(r) !== '[object Array]') {
             // No file for that day is an answer; anything else is tried again.
@@ -2610,8 +2718,8 @@
             return scheduleReady(it);
           }
           // The TV has listings only once it has been on a channel: none yet is asked again.
-          guide.days[key] = it.tuner && !r.length ? Date.now() : 'done';
-          if (it.tuner && r.length) tunerListed = true;
+          guide.days[key] = from.tuner && !r.length ? Date.now() : 'done';
+          if (from.tuner && r.length) tunerListed = true;
           var list = [];
           r.forEach(function (p) {
             if (p && typeof p[0] === 'number' && typeof p[1] === 'number') list.push({ start: p[0], end: p[1], title: String(p[2] || ''), desc: String(p[3] || '') });
@@ -2710,7 +2818,7 @@
           '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i></div>';
       });
       if (!progs.length) {
-        var loading = guide.days[it.id + '@' + (it.tuner ? tunerBlock(guide.start) : utcDay(guide.start))] === 'loading';
+        var loading = guide.days[it.id + '@' + ((it.epg || it).tuner ? tunerBlock(guide.start) : utcDay(guide.start))] === 'loading';
         cells = '<div class="gc none' + (focusRow ? ' focus' : '') + '" style="left:0;width:' + (GUIDE_LANE_PX - 4) + 'px"><b>' +
           esc(loading ? '\u2026' : it.tuner && !tunerListed ? t('home.tv.tunerNoListings', 'Listings arrive once the TV has been on a TV channel for a minute') : t('home.tv.noListings', 'No listings')) + '</b></div>';
       }
@@ -3187,6 +3295,14 @@
             label: (e.live ? t('home.tv.onNow', 'On now') : hm(new Date(e.start))) + ' \u00b7 ' + titleCase(e.title) };
         });
       }
+      if (lmenu.kind === 'source') {
+        return sourceRows(it).concat({ act: '', kind: 'separate', add: true, on: false, label: t('home.tv.separate', 'Separate these channels'), sub: t('home.tv.separateDesc', 'Each goes back to its own place in the guide') });
+      }
+      if (lmenu.kind === 'same') {
+        var alike = alikeTo(it);
+        if (!alike.length) return [{ kind: 'none', label: t('home.tv.sameNone', 'No channel with a similar name'), sub: t('home.tv.sameNoneDesc', 'Any two can be combined in Manage channels on the web dashboard') }];
+        return alike.map(function (c) { return { kind: 'with', item: c, label: c.name, sub: c.group || ' ' }; });
+      }
       if (lmenu.kind === 'groups') {
         return guide.groups.map(function (g, i) {
           var count = g === REC_TAB ? -1 : guideTabList(g).length;
@@ -3205,8 +3321,9 @@
         rows.push({ kind: 'move', dir: 1, add: true, label: t('home.tv.moveDown', 'Move down in {list}', { list: inOwn.name }), sub: t('home.tv.moveDownDesc', 'The channel one place lower') });
         rows.push({ kind: 'move', dir: 'first', add: true, label: t('home.tv.moveFirst', 'Move first in {list}', { list: inOwn.name }), sub: t('home.tv.moveFirstDesc', 'The channel at the top of the list') });
       }
-      if (lmenu.prog && !it.tuner) rows.push({ kind: 'record', on: !!recordingOf(it, lmenu.prog), label: t('home.tv.recordRow', 'Record: {title}', { title: lmenu.prog.title }), sub: t('home.tv.recordDesc', 'To the USB stick, until the programme ends') });
-      if (lmenu.prog && !it.tuner && plainTitle(lmenu.prog.title)) rows.push({ kind: 'series', on: !!seriesOf(it, lmenu.prog), label: t('home.tv.seriesRow', 'Record every episode'), sub: t('home.tv.seriesDesc', 'Each one the guide lists on this channel, to the USB stick') });
+      if (lmenu.prog && canRecordIt(it)) rows.push({ kind: 'record', on: !!recordingOf(it, lmenu.prog), label: t('home.tv.recordRow', 'Record: {title}', { title: lmenu.prog.title }), sub: t('home.tv.recordDesc', 'To the USB stick, until the programme ends') });
+      if (lmenu.prog && !it.tuner && !it.epg && plainTitle(lmenu.prog.title)) rows.push({ kind: 'series', on: !!seriesOf(it, lmenu.prog), label: t('home.tv.seriesRow', 'Record every episode'), sub: t('home.tv.seriesDesc', 'Each one the guide lists on this channel, to the USB stick') });
+      if (it.sources) rows.push({ kind: 'sources', add: true, label: t('home.tv.sourceRow', 'Source: {name}', { name: sourceNow(it) }), sub: t('home.tv.sourceDesc', 'Where this channel is played from') });
       tvLineup.lists.forEach(function (l) { rows.push({ kind: 'list', list: l, on: l.ids.indexOf(it.id) !== -1, label: l.name, sub: t('home.tv.listsSub', 'OK puts the channel in a list or takes it out') }); });
       rows.push({ kind: 'new', add: true, label: t('home.tv.listNew', 'New list'), sub: t('home.tv.listNewDesc', 'A list of its own, starting with this channel') });
       rows.push({ kind: 'home', on: !!it.fav, label: t('tv.iptv.onHome', 'On Home'), sub: it.fav ? t('tv.iptv.says.offHome', 'OK takes it off Home’s row') : t('tv.iptv.says.toHome', 'OK puts it on Home’s row') });
@@ -3217,6 +3334,7 @@
         rows.push({ kind: 'day-back', add: true, label: t('home.tv.menuDayBack', 'A day back'), sub: t('home.tv.menuDayBackDesc', 'The guide 24 hours earlier') });
         rows.push({ kind: 'day-on', add: true, label: t('home.tv.menuDayOn', 'A day on'), sub: t('home.tv.menuDayOnDesc', 'The guide 24 hours later') });
       }
+      rows.push({ kind: 'sames', add: true, label: t('home.tv.same', 'Same channel as\u2026'), sub: t('home.tv.sameDesc', 'Shows a channel you have twice only once') });
       if (tvLineup.bySection[it.sid]) {
         rows.push({ kind: 'drop', add: true, label: lmenu.sure ? t('home.tv.dropSure', 'Press OK again to remove it') : t('home.tv.drop', 'Remove from my channels'),
           sub: t('home.tv.dropDesc', 'It stays with the provider, to add again') });
@@ -3236,6 +3354,10 @@
       series: '<circle cx="9.5" cy="12" r="6.5"/><circle cx="9.5" cy="12" r="2.5"/><path d="M16 6.2a6.5 6.5 0 0 1 0 11.6"/>',
       new: '<path d="M12 5v14M5 12h14"/>',
       home: '<path d="M4 11l8-7 8 7v9H4z"/>',
+      // Two ways in to one screen; two screens as one; and apart again.
+      sources: '<path d="M4 6h5l3 6h8M4 18h5l3-6"/><path d="M17 9l3 3-3 3"/>',
+      sames: '<rect x="3" y="5" width="12" height="9" rx="1.5"/><path d="M9 14v5h12V10h-6"/>',
+      separate: '<rect x="3" y="7" width="7" height="10" rx="1.5"/><rect x="14" y="7" width="7" height="10" rx="1.5"/>',
       drop: '<path d="M5 12h14"/>',
       lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
       find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/>',
@@ -3258,7 +3380,8 @@
     }
     function listMenuPicture(r) {
       if (r.kind === 'group') return groupPicture(guide.groups[r.group], guide.groups[r.group] === '');
-      if (r.kind === 'sport') return glyphHtml(r.item);
+      if (r.kind === 'sport' || r.kind === 'with') return glyphHtml(r.item);
+      if (r.act === 'source') return pickIcon('source', r);
       var drawing = r.kind === 'move' ? LM_PICTURES.move[String(r.dir)] : r.kind === 'sports' ? PICK_MENU.sport
         : r.kind === 'list' ? PICK_MENU.list : r.kind === 'rec-play' ? PICK_MENU.play : LM_PICTURES[r.kind];
       return drawing ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + drawing + '</svg>' : '';
@@ -3266,7 +3389,8 @@
     function renderListMenu() {
       var rows = listMenuRows();
       lmenu.row = Math.max(0, Math.min(lmenu.row, rows.length - 1));
-      $('lmTitle').textContent = lmenu.kind === 'rec' ? lmenu.rec.title : lmenu.kind === 'groups' ? t('home.tv.groups', 'Groups') : lmenu.kind === 'sport' ? ROW_TITLES.sport : lmenu.it.name;
+      $('lmTitle').textContent = lmenu.kind === 'rec' ? lmenu.rec.title : lmenu.kind === 'groups' ? t('home.tv.groups', 'Groups') : lmenu.kind === 'sport' ? ROW_TITLES.sport
+        : lmenu.kind === 'same' ? t('home.tv.sameAs', '{name} is the same as', { name: lmenu.it.name }) : lmenu.it.name;
       // A long menu shows the rows around the one in focus.
       var from = Math.max(0, Math.min(lmenu.row - LIST_MIDDLE, rows.length - LIST_ROWS));
       $('lmItems').innerHTML = rows.slice(from, from + LIST_ROWS).map(function (r, n) {
@@ -3275,8 +3399,52 @@
           '<div class="glyph">' + listMenuPicture(r) + '</div><div class="n">' + (i + 1) + '</div>' +
           '<div class="c"><div class="nm">' + esc(r.label) + '</div><div class="pg">' + esc(r.sub || ' ') + '</div></div></div>';
       }).join('');
-      if (lmenu.kind === 'sport') wireGlyphs($('lmItems'));
+      if (lmenu.kind === 'sport' || lmenu.kind === 'same') wireGlyphs($('lmItems'));
       $('lmenu').className = 'on' + (lmenu.typing ? ' typing' : '');
+    }
+
+    /*
+     * The channels a channel may be: those sharing words of its name, the
+     * nearest first. Radio is offered with radio alone.
+     */
+    function alikeTo(it) {
+      function words(name) { return String(name).toLowerCase().split(/[\s.,&\/|:()\[\]-]+/).filter(Boolean); }
+      var mine = words(it.name), out = [];
+      tvLineup.channels.forEach(function (c, i) {
+        if (c.id === it.id || !!c.radio !== !!it.radio) return;
+        var theirs = words(c.name), score = 0;
+        // A word shortened counts for the part it has: "Scot" for "Scotland".
+        mine.forEach(function (w) {
+          var best = 0;
+          theirs.forEach(function (x) {
+            var short = Math.min(w.length, x.length);
+            if (w === x) best = Math.max(best, 1 + short);
+            else if (short > 2 && w.slice(0, short) === x.slice(0, short)) best = Math.max(best, short);
+          });
+          score += best;
+        });
+        if (!score) return;
+        if (mine.join('') === theirs.join('')) score += 100;
+        out.push({ c: c, i: i, score: score - Math.abs(mine.length - theirs.length) });
+      });
+      out.sort(function (a, b) { return b.score - a.score || a.i - b.i; });
+      return out.slice(0, 20).map(function (x) { return x.c; });
+    }
+
+    // Another of a channel's sources from now on. The lineup read again brings it to the guide and the player.
+    function chooseSource(it, s) {
+      if (s.off) return toast(it.name, t('home.tv.unavailable', 'Stream unavailable'));
+      // Asked for: tried again, also where it would not play a moment ago.
+      delete sourceBad[s.id];
+      if (s.id === it.id) {
+        if (player.open && !guide.open && it === playerChannel() && tvStream.item && tvStream.item.standsFor === it) startPlayerStream();
+        return;
+      }
+      editChannel(it, { action: 'source', id: it.id, use: s.id }, function () {
+        toast(it.name, t('home.tv.sourceSet', 'Now played from {name}', { name: sourceName(s) }));
+        // One that opens in LG's Live TV leaves the player.
+        if (player.open && !guide.open && s.tuner && !playsHere(s)) openTuner({ id: s.id, name: it.name, locked: it.locked, tuner: s.tuner });
+      });
     }
 
     // The channel on Home's row or off it, or out of the lineup; Home draws its row again once the guide closes.
@@ -3504,7 +3672,7 @@
       }
       var rows = listMenuRows(), row = /** @type {any} */ (rows[lmenu.row]);
       // Mirrored from the channel list: Left closes, as Right closes that, and Right comes back from Groups or Sport now.
-      if (k === KEY.right && (lmenu.kind === 'groups' || lmenu.kind === 'sport') && lmenu.it) {
+      if (k === KEY.right && lmenu.kind !== 'guide' && lmenu.kind !== 'rec' && lmenu.it) {
         lmenu.row = 0;
         lmenu.kind = 'guide';
         renderListMenu();
@@ -3517,7 +3685,7 @@
       else if (k === KEY.ok) {
         if (!row) return true;
         if (row.kind === 'find' && player.open) closePlayer();
-        if (row.kind.charAt(1) === '-' || row.kind === 'rec-play' || row.kind === 'rec-remove' || row.kind === 'search' || row.kind === 'day-back' || row.kind === 'day-on') {
+        if ((row.kind || '').charAt(1) === '-' || row.kind === 'rec-play' || row.kind === 'rec-remove' || row.kind === 'search' || row.kind === 'day-back' || row.kind === 'day-on') {
           // These act and close the menu.
           var rec = lmenu.rec;
           closeListMenu();
@@ -3526,6 +3694,23 @@
           else if (row.kind === 'search') guideKey(KEY.blue);
           else if (row.kind === 'day-back') guideKey(KEY.red);
           else if (row.kind === 'day-on') guideKey(KEY.green);
+          return true;
+        }
+        if (row.kind === 'none') return true;
+        if (row.act === 'source') { closeListMenu(); chooseSource(lmenu.it, row.source); return true; }
+        if (row.kind === 'with' || row.kind === 'separate') {
+          var one = lmenu.it, joined = row.kind === 'with';
+          closeListMenu();
+          editChannel(one, joined ? { action: 'combine', ids: [one.id, row.item.id] } : { action: 'separate', id: one.id }, function () {
+            toast(one.name, joined ? t('home.tv.sameSet', 'One channel in the guide now, with a choice of source') : t('home.tv.separated', 'Separate channels again'));
+          });
+          return true;
+        }
+        if (row.kind === 'sources' || row.kind === 'sames') {
+          lmenu.kind = row.kind === 'sources' ? 'source' : 'same';
+          lmenu.row = 0;
+          listMenuRows().forEach(function (x, i) { if (x.on) lmenu.row = i; });
+          renderListMenu();
           return true;
         }
         if (row.kind === 'sports') {
@@ -3656,6 +3841,7 @@
       inArchive: inArchive,
       judgeLogo: judgeLogo,
       lineupItems: lineupItems,
+      indexIn: indexIn,
       lineupReady: function () { return tvLineup !== null; },
       listMenuClick: listMenuClick,
       listMenuKey: listMenuKey,
