@@ -31,7 +31,11 @@ lgs.init({
     cb({ returnValue: true, settings: stored[payload.category] || {} });
   },
   luna: function (uri, payload, cb) {
-    if (/Desc$/.test(uri)) return cb({ returnValue: true, results: greyed[payload.keys[0]] ? [{ key: payload.keys[0], ui: { active: false } }] : [] });
+    if (/Desc$/.test(uri)) {
+      var key = payload.keys[0];
+      return cb({ returnValue: true, results: greyed[key] ? [{ key: key, ui: { active: false } }]
+        : (described[payload.category] || []).filter(function (entry) { return entry.key === key; }) });
+    }
     if (uri === 'com.webos.service.wowplay/p2pConnect') {
       writes.push({ uri: uri, payload: payload });
       return cb({ returnValue: true });
@@ -250,6 +254,39 @@ console.log('  ✓ the sound outputs have the names module\'s English');
   stored.sound = previous;
   wowcastStatus = null;
   console.log('  ✓ WOWCAST choices and writes follow LG’s connection status');
+})();
+
+(function () {
+  var previousSound = stored.sound;
+  var previousDesc = described.sound;
+  stored.sound = { soundOutput: 'external_optical' };
+  described.sound = [];
+  function opticalChoices() {
+    var optical;
+    lgs.collect('sound', function (r) {
+      var output = r.rows.filter(function (row) { return row.id === 'soundOutput'; })[0];
+      optical = output.choices.filter(function (choice) {
+        return choice.value === 'external_optical' || choice.value === 'tv_external_speaker';
+      });
+    });
+    return optical;
+  }
+  assert.deepEqual(opticalChoices().map(function (choice) { return choice.value; }), ['external_optical']);
+  var supported = { value: 'tv_external_speaker', active: true, visible: true };
+  described.sound = [{ key: 'soundOutput', values: { arrayExt: [{ value: 'external_optical' }, supported] } }];
+  assert.deepEqual(opticalChoices().map(function (choice) { return choice.label; }), ['Optical', 'TV Speaker + Optical']);
+  lgs.set('soundOutput', 'tv_external_speaker', function (r) { assert.strictEqual(r.ok, true); });
+  assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { soundOutput: 'tv_external_speaker' } });
+  supported.active = false;
+  assert.strictEqual(opticalChoices().length, 1);
+  var before = writes.length;
+  lgs.set('soundOutput', 'tv_external_speaker', function (r) { assert.strictEqual(r.ok, false); });
+  assert.strictEqual(writes.length, before);
+  stored.sound.soundOutput = 'tv_external_speaker';
+  assert.strictEqual(opticalChoices()[1].active, false, 'keep a current route readable when LG stops offering it');
+  stored.sound = previousSound;
+  described.sound = previousDesc;
+  console.log('  ✓ combined Optical is offered and writable only when LG describes it');
 })();
 
 // 6. Picture: what the TV describes decides the rows, their values and ranges

@@ -200,6 +200,7 @@ var ROWS = [
       { value: 'bt_soundbar', label: msg('srv.lgs.soundOutput.btSoundbar', 'Bluetooth') },
       { value: 'headphone', label: msg('srv.lgs.soundOutput.headphone', 'Headphone / AUX') },
       { value: 'tv_speaker_external_arc', label: msg('srv.lgs.soundOutput.tvSpeakerExternalArc', 'TV Speaker + HDMI ARC') },
+      { value: 'tv_external_speaker', label: msg('srv.lgs.soundOutput.tvSpeakerOptical', 'TV Speaker + Optical'), describedOnly: true },
       { value: 'tv_speaker_bluetooth', label: msg('srv.lgs.soundOutput.tvSpeakerBluetooth', 'TV Speaker + Bluetooth') },
       { value: 'tv_speaker_headphone', label: msg('srv.lgs.soundOutput.tvSpeakerHeadphone', 'TV Speaker + Headphone') }
     ],
@@ -923,7 +924,11 @@ function rowValue(r, v, desc, factory) {
     // is shown by its own name rather than as the first choice.
     var known = false;
     for (var k = 0; k < out.choices.length; k++) if (out.choices[k].value === v) known = true;
-    if (!known) out.choices = out.choices.concat([{ value: v, label: labelFor(r, v) }]);
+    if (!known) {
+      var current = { value: v, label: labelFor(r, v) };
+      if (r.choices.some(function (choice) { return choice.value === v && choice.describedOnly; })) current.active = false;
+      out.choices = out.choices.concat([current]);
+    }
   }
   if (out.type === 'number') {
     out.min = desc && typeof desc.min === 'number' ? desc.min : r.min;
@@ -948,7 +953,7 @@ function rowValue(r, v, desc, factory) {
  */
 function choicesFor(r, desc) {
   var shown = desc && desc.arrayExt;
-  if (!shown) return r.choices;
+  if (!shown) return r.choices.filter(function (choice) { return !choice.describedOnly; });
   var visible = shown.filter(function (c) {
     return c.visible !== false && c.active !== false && !(r.exclude && r.exclude.indexOf(c.value) !== -1);
   });

@@ -2767,24 +2767,49 @@ function audioDeclaration(value) {
     ? t('audio.notAdvertised', 'Not advertised') : t('audio.unknown', 'Unknown');
 }
 
-/*
- * The Audio tab: LG's sound settings first, as the rows most often changed,
- * then what the TV and the receiver report. A failed read shows nothing stale.
- */
+// LG stores the device and the TV speaker switch together as one sound output.
+var COMBINED_SOUND_OUTPUTS = {
+  external_arc: 'tv_speaker_external_arc',
+  external_optical: 'tv_external_speaker',
+  bt_soundbar: 'tv_speaker_bluetooth',
+  headphone: 'tv_speaker_headphone',
+  wow_cast: 'tv_speaker_wow_cast'
+};
+
+function soundOutputPairs(setting) {
+  var choices = Object.create(null), pairs = Object.create(null);
+  setting.choices.forEach(function (choice) { choices[choice.value] = choice; });
+  Object.keys(COMBINED_SOUND_OUTPUTS).forEach(function (value) {
+    var solo = choices[value], combined = choices[COMBINED_SOUND_OUTPUTS[value]];
+    // A blocked or lone route keeps its own row, with any reason LG supplied.
+    if (solo && combined && solo.active !== false && combined.active !== false) {
+      pairs[solo.value] = pairs[combined.value] = { solo: solo, combined: combined };
+    }
+  });
+  return pairs;
+}
+
 function soundOutputRows(d) {
   var g = (d.lgSettings || []).filter(function (row) { return row.id === 'soundOutput'; })[0];
   var r = [{ label: '‹ ' + t('tab.audio', 'Audio'), value: '', act: 'close',
     press: t('tv.backRow.privacy.press', 'Press OK or Back to return') }];
   if (!g) return r;
+  var pairs = soundOutputPairs(g);
+  var currentPair = pairs[g.value];
+  var withTvSpeakers = currentPair && currentPair.combined.value === g.value;
   r.push(head(g.title));
-  return r.concat(g.choices.map(function (choice) {
-    var current = choice.value === g.value, disabled = choice.active === false;
-    return { label: choice.label,
+  g.choices.forEach(function (choice) {
+    var pair = pairs[choice.value];
+    if (pair && pair.combined === choice) return;
+    var target = withTvSpeakers && pair ? pair.combined : choice;
+    var current = target.value === g.value, disabled = target.active === false;
+    r.push({ label: choice.label,
       value: disabled ? t('audio.unavailable', 'Unavailable') : current ? t('tv.audio.outputSelected', 'Selected') : '',
       cls: disabled ? 'off' : current ? 'on' : '', plain: true, disabledChoice: disabled,
-      sub: choice.reason, hint: choice.reason || g.desc,
-      act: !disabled && !current && g.active !== false && d.writable !== false ? 'lgValue' : null, key: g.id, next: choice.value };
-  }));
+      sub: target.reason, hint: target.reason || g.desc,
+      act: !disabled && !current && g.active !== false && d.writable !== false ? 'lgValue' : null, key: g.id, next: target.value });
+  });
+  return r;
 }
 
 function audioRows(d) {
@@ -2798,13 +2823,26 @@ function audioRows(d) {
     if (g.section !== 'sound') return;
     var row = lgRow(g);
     row.valueBadge = g.badge;
-    if (g.id === 'soundOutput') {
-      row.act = 'open';
-      row.key = 'soundOutput';
-      row.cls = 'act opens';
-      row.press = t('tv.home.openList', 'Press OK to open');
+    if (g.id !== 'soundOutput') {
+      r.push(row);
+      return;
     }
+    var pair = soundOutputPairs(g)[g.value];
+    if (pair) row.value = pair.solo.label;
+    row.act = 'open';
+    row.key = g.id;
+    row.cls = 'act opens';
+    row.press = t('tv.home.openList', 'Press OK to open');
     r.push(row);
+    if (!pair) return;
+    var on = pair.combined.value === g.value;
+    r.push({ label: t('tv.audio.alsoUseTvSpeakers', 'Also use TV speakers'),
+      value: on ? t('common.on', 'On') : t('common.off', 'Off'), cls: on ? 'on' : 'off',
+      act: g.active !== false && d.writable !== false ? 'lgValue' : null, key: g.id,
+      next: on ? pair.solo.value : pair.combined.value,
+      press: on ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
+      hint: d.writable === false ? t('tv.audio.readOnly', 'TV controls are disabled in the server configuration.') :
+        g.active === false ? t('lgs.inactive', 'Not available with the TV’s current input or sound output.') : '' });
   });
   var bands = ls.filter(function (g) { return g.section === 'equaliser'; });
   if (bands.length) r.push(head(t('audio.group.equaliser', 'Equaliser')));

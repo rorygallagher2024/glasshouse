@@ -5475,6 +5475,7 @@ async function visitTvAudio(browser, base, problems) {
     if (body.action !== 'lgSetting' || body.value.id !== 'soundOutput') return route.fallback();
     outputWrites.push(body.value.value);
     output.value = body.value.value;
+    output.badge = output.value === 'tv_speaker_external_arc' ? 'WOW Orchestra' : undefined;
     return route.fulfill({ json: { ok: true } });
   });
   state.live.hdmi = { channels: 6, channelAllocation: 11, sampleRate: null };
@@ -5509,20 +5510,58 @@ async function visitTvAudio(browser, base, problems) {
       problems.push('TV audio: a TV with no forwarding helper shows the override');
     delete output.badge;
     output.value = 'tv_speaker';
-    output.choices = [{ value: 'tv_speaker', label: 'TV Speaker' }, { value: 'external_arc', label: 'HDMI ARC' }];
-    await open();
-    await page.keyboard.press('Enter');
+    output.choices = [
+      { value: 'tv_speaker', label: 'TV Speaker' },
+      { value: 'external_arc', label: 'HDMI ARC' },
+      { value: 'tv_speaker_external_arc', label: 'TV Speaker + HDMI ARC' },
+      { value: 'bt_soundbar', label: 'Bluetooth' },
+      { value: 'tv_speaker_bluetooth', label: 'TV Speaker + Bluetooth' },
+      { value: 'external_optical', label: 'Optical' },
+      { value: 'tv_external_speaker', label: 'TV Speaker + Optical' }
+    ];
     const outputRow = label => page.locator('#rows .row').filter({ has: page.locator('.lbl').getByText(label, { exact: true }) });
+    const alsoSpeakers = outputRow('Also use TV speakers');
+    async function activateRow(row) {
+      if (!await row.evaluate(el => el.classList.contains('sel'))) await row.click();
+      await page.keyboard.press('Enter');
+    }
+    await open();
+    if (await alsoSpeakers.count()) problems.push('TV audio: the extra speaker switch should be absent on TV Speaker');
+    await page.keyboard.press('Enter');
     const arc = outputRow('HDMI ARC');
     const speaker = outputRow('TV Speaker');
     if (await arc.count() !== 1 || await speaker.count() !== 1 || !await speaker.getByText('Selected', { exact: true }).count() ||
         await page.getByText('LG WOWCAST', { exact: true }).count() || outputWrites.length) {
       problems.push('TV audio: an unpaired TV should open the Sound output list without switching outputs');
     } else {
-      await arc.click();
-      await page.keyboard.press('Enter');
+      if (await outputRow('TV Speaker + HDMI ARC').count() || await outputRow('TV Speaker + Bluetooth').count())
+        problems.push('TV audio: the output list duplicates routes that have a separate speaker switch');
+      await activateRow(arc);
       await arc.getByText('Selected', { exact: true }).waitFor({ timeout: 3000 });
-      if (outputWrites.join() !== 'external_arc') problems.push('TV audio: selecting HDMI ARC in the list did not switch to it');
+      await page.keyboard.press('ArrowLeft');
+      await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+      await activateRow(alsoSpeakers);
+      await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+      const mode = await outputRow('Sound output').locator('.val').textContent();
+      if (mode !== 'WOW Orchestra HDMI ARC') problems.push('TV audio: the HDMI ARC name lost its WOW Orchestra badge');
+      await activateRow(outputRow('Sound output'));
+      const bluetooth = outputRow('Bluetooth');
+      await activateRow(bluetooth);
+      await bluetooth.getByText('Selected', { exact: true }).waitFor({ timeout: 3000 });
+      await page.keyboard.press('ArrowLeft');
+      await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+      await activateRow(alsoSpeakers);
+      await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+      await activateRow(outputRow('Sound output'));
+      const optical = outputRow('Optical');
+      await activateRow(optical);
+      await optical.getByText('Selected', { exact: true }).waitFor({ timeout: 3000 });
+      await page.keyboard.press('ArrowLeft');
+      await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+      await activateRow(alsoSpeakers);
+      await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+      if (outputWrites.join() !== 'external_arc,tv_speaker_external_arc,tv_speaker_bluetooth,bt_soundbar,external_optical,tv_external_speaker')
+        problems.push('TV audio: wrong route writes for the extra speaker switch');
     }
     const wowcastReason = 'Wi-Fi is connected to 5Ghz DFS';
     output.value = 'tv_speaker_external_arc';

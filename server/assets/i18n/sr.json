@@ -16482,6 +16482,7 @@
     "text": "Zvučnik TV-a + slušalice",
     "from": "TV Speaker + Headphone"
   },
+  "srv.lgs.soundOutput.tvSpeakerOptical": {"text": "Zvučnik TV-a + optički izlaz", "from": "TV Speaker + Optical"},
   "srv.lgs.soundOutput.tvSpeakerWowCast": {
     "text": "Zvučnik TV-a + WOWCAST",
     "from": "TV Speaker + WOWCAST"
@@ -21906,6 +21907,7 @@
  "audio.wowCastUnavailable": {"text": "LG WOWCAST nije dostupan:", "from": "LG WOWCAST unavailable:"},
  "srv.lgs.soundOutput.wowCastPair": {"text": "Uparite soundbar u LG podešavanjima izlaza zvuka.", "from": "Pair a soundbar in LG’s Sound Out settings."},
  "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Televizor javlja da WOWCAST nije dostupan.", "from": "The TV reports that WOWCAST is unavailable."},
+ "tv.audio.alsoUseTvSpeakers": {"text": "Koristi i zvučnike TV-a", "from": "Also use TV speakers"},
  "tv.audio.outputSelected": {"text": "Izabrano", "from": "Selected"},
  "home.tv.fromSatellite": {"text": "Satelit", "from": "Satellite"},
  "home.tv.fromAerial": {"text": "Antena", "from": "Aerial"},
