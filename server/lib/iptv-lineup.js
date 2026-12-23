@@ -341,9 +341,11 @@ function combineSame(sel, channels, byId, sections) {
     var here = s.channels.map(function (c) { return byId[idOf(c)]; }).filter(Boolean);
     if (here.length < 2) return;
     var there = here.filter(function (c) { return !c.missing; });
-    var use = there[0] || here[0];
+    // One known not to play here gives way to one that does, chosen or not, until it plays again.
+    var plays = there.filter(function (c) { return !c.unplayable; });
+    var use = plays[0] || there[0] || here[0];
     var place = placeAmong((there.length ? there : here).slice().sort(function (a, b) { return at[a.id] - at[b.id]; }), sections);
-    there.forEach(function (c) { if (c.id === s.use) use = c; });
+    (plays.length ? plays : there).forEach(function (c) { if (c.id === s.use) use = c; });
     var entry = {}, k;
     for (k in use) if (use.hasOwnProperty(k)) entry[k] = use[k];
     ['number', 'sid', 'name', 'provName'].forEach(function (f) { entry[f] = place[f]; });

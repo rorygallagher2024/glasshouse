@@ -4948,6 +4948,8 @@
   "home.tv.offline": {"text": "Flux hors ligne ou inaccessible", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "Flux bloqué ou connexion requise", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "Flux indisponible", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "Essai de {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Sa source ne fonctionne pas. Lue pour l’instant depuis {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Vérifier les chaînes", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Vérification {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "État des chaînes", "from": "Channel health"},

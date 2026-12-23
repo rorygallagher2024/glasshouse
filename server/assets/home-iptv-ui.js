@@ -291,14 +291,52 @@
     // One of the sources of a channel on several of them (lib/iptv-lineup combineSame).
     function sourceName(s) { return s.tuner ? tunerName(s.tuner) : s.label || t('home.tv.sourceNet', 'Internet'); }
     function sourceRows(it) {
+      var now = streaming(it) ? tvStream.item.id : it.id;
       return (it.sources || []).map(function (s) {
-        return { act: 'source', source: s, on: s.id === it.id, label: sourceName(s), sub: s.off ? t('home.tv.unavailable', 'Stream unavailable') : tidyName(s.name).name };
+        return { act: 'source', source: s, on: s.id === now, label: sourceName(s), sub: s.off ? t('home.tv.unavailable', 'Stream unavailable') : tidyName(s.name).name };
       });
     }
     function sourceNow(it) {
       var now = sourceRows(it).filter(function (r) { return r.on; })[0];
       return now ? now.label : ' ';
     }
+
+    /*
+     * A channel on several sources whose own will not play goes on from
+     * another of them. The one the owner chose stays chosen: it is tried
+     * again once SOURCE_BAD_MS have passed, or with OK when none plays. What
+     * plays then is a copy of the channel with the other source's address
+     * (standsFor: the channel), so the guide, the band and the list keep
+     * theirs.
+     */
+    var SOURCE_BAD_MS = 10 * 60000, sourceBad = {};
+    function streaming(it) { var s = tvStream.item; return !!s && !!it && (s === it || s.standsFor === it); }
+    function badNow(id) { return !!sourceBad[id] && Date.now() - sourceBad[id] < SOURCE_BAD_MS; }
+    // The next source to try after the one playing (it), in the player alone.
+    function spareFor(it) {
+      var ch = it && (it.standsFor || it);
+      if (!ch || !ch.sources || !player.open || player.catchup || ch !== playerChannel()) return null;
+      return ch.sources.filter(function (s) { return s.id !== it.id && !s.off && !badNow(s.id) && (!s.tuner || playsHere(s)); })[0] || null;
+    }
+    function standIn(ch, s) {
+      var cut = s.id.indexOf(':'), o = {}, k;
+      for (k in ch) if (ch.hasOwnProperty(k)) o[k] = ch[k];
+      ['tuner', 'lg', 'archive', 'codec', 'bitrate', 'unplayable'].forEach(function (f) { delete o[f]; });
+      o.id = s.id;
+      o.pl = s.id.slice(0, cut);
+      o.key = s.id.slice(cut + 1);
+      if (s.tuner) o.tuner = s.tuner;
+      o.standsFor = ch;
+      return o;
+    }
+    // The source that plays this channel now: its own, or another while that one is known not to.
+    function toPlay(ch) {
+      if (!ch.sources || !badNow(ch.id)) return ch;
+      var s = spareFor(ch);
+      return s ? standIn(ch, s) : ch;
+    }
+    function sourcesAgain(ch) { (ch.sources || []).forEach(function (s) { delete sourceBad[s.id]; }); }
+
     // Applied once as the catalogue arrives; the provider's name stays in raw.
     function tidyItem(it) {
       if (it.raw !== undefined) return it;
@@ -401,6 +439,7 @@
       releaseVideo: releaseVideo,
       wallVideoYield: wallVideoYield,
       checkProtected: checkProtected,
+      spare: function (it) { return !!spareFor(it); },
       onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; },
       onLease: function (r) { if (typeof r.lineupRevision === 'number') loadLineup(r.lineupRevision); },
       showSubs: showSubs,
@@ -785,10 +824,13 @@
         at = Math.min(player.idx, list.length);
         list.splice(at, 0, cur);
       } else if (list[at].id !== cur.id && cur.sources && !player.catchup) {
-        // Another of its sources was chosen: that one plays now.
+        // Another of its sources was chosen: that one plays now, unless it was already standing in.
+        var there = streaming(cur) && !player.failed && tvStream.item.id === list[at].id;
         player.items = list;
         player.idx = at;
-        return startPlayerStream();
+        if (!there) return startPlayerStream();
+        tvStream.item = list[at];
+        return renderBand();
       } else {
         // The stream is tied to this object, so it takes the new name and number itself.
         var now = list[at], k;
@@ -812,10 +854,12 @@
       var it = playerChannel();
       if (lockedNow(it)) return lockedChannel(it, startPlayerStream);
       if (!inPlayer(it)) return openTuner(it);
+      // OK after none of its sources played: each is tried again.
+      if (player.failed) sourcesAgain(it);
       player.failed = false;
       noteWatched(it);
       renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }));
-      playTvStream(it, false, playerState);
+      playTvStream(toPlay(it), false, playerState);
     }
 
     /*
@@ -917,7 +961,8 @@
       function poll() {
         radioMeta.timer = null;
         if (mySeq !== radioMeta.seq || radioMeta.id !== myId) return;
-        getJson('/api/iptv/radiometa?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + '&t=' + Date.now(), function (r) {
+        var from = streaming(it) ? tvStream.item : it;
+        getJson('/api/iptv/radiometa?pl=' + encodeURIComponent(from.pl) + '&key=' + encodeURIComponent(from.key) + '&t=' + Date.now(), function (r) {
           if (mySeq !== radioMeta.seq || radioMeta.id !== myId) return;
           if (!r || r.supported === false) {
             radioMeta.supported = false;
@@ -979,7 +1024,7 @@
       var box = $('radioArt'), it = playerChannel();
       var rawMode = (h.layout() && h.layout().radioScreen) || 'nowPlaying';
       var mode = rawMode === 'glow' ? 'nowPlaying' : rawMode;
-      var playingRadio = player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      var playingRadio = player.open && !player.catchup && tvStream.radio && tvStream.playing && streaming(it);
       syncRadioMeta(it, playingRadio && mode !== 'black');
       var on = mode !== 'black' && playingRadio && !guide.open;
       if (!on) {
@@ -1038,8 +1083,16 @@
       else if (s === 'format') renderBand();
       else if (s === 'reconnecting') renderPmsg(t('home.tv.reconnecting', 'Reconnecting to {name}', { name: tvStream.item ? tvStream.item.name : '' }));
       else if (s === 'nopicture' || s === 'failed' || s === 'stopped') {
+        // Another of the channel's sources goes on with it.
+        var ch = playerChannel(), was = tvStream.item, spare = spareFor(was);
+        if (was && ch.sources) sourceBad[was.id] = Date.now();
+        if (spare) {
+          renderPmsg(t('home.tv.trying', 'Trying {name}', { name: sourceName(spare) }));
+          toast(ch.name, t('home.tv.sourceStands', 'Its source isn\u2019t working. Played from {name} for now', { name: sourceName(spare) }));
+          return playTvStream(standIn(ch, spare), false, playerState);
+        }
         // LG's Live TV says why a TV channel shows nothing, or shows it: an app of the broadcaster's, or its PIN.
-        var own = tvStream.item;
+        var own = was && was.standsFor ? ch : was;
         if (own && own.tuner) {
           handed[own.id] = Date.now();
           return openTuner(own);
@@ -1071,7 +1124,7 @@
         var reason = r && r.reason && r.reason !== 'ok' ? r.reason : (r && r.protected === true ? 'drm' : '');
         if (!reason) return;
         it.unplayable = reason;
-        if (player.open && player.failed && tvStream.item === it) renderPmsg(tvUnplayable(it), '');
+        if (player.open && player.failed && streaming(it)) renderPmsg(tvUnplayable(it), '');
         if (guide.open) renderGuide();
       });
     }
@@ -1251,7 +1304,7 @@
         details.push(t('home.tv.position', '{n} of {total}', { n: indexIn(scope, it.id) + 1, total: scope.length }));
       }
       if (fmt.length) details.push(fmt.join('\u2002\u2002'));
-      if (tvStream.item === it && tsText()) details.push(tsText());
+      if (streaming(it) && tsText()) details.push(tsText());
       bandHtml('bdFmt', spans(details.concat(keyHints(it))));
     }
 
@@ -1349,7 +1402,7 @@
       showBand();
     }
 
-    function tsCanSeek() { return tvStream.timeshift && tvStream.everPlayed && !player.failed && tvStream.item === playerChannel(); }
+    function tsCanSeek() { return tvStream.timeshift && tvStream.everPlayed && !player.failed && streaming(playerChannel()); }
 
     // Left and right: presses within a moment add up, then the recording opens there.
     function tsSeek(delta) {
@@ -1738,7 +1791,7 @@
     function openPick(kind) {
       if (!player.open) return;
       if (kind === 'audio' || kind === 'text' || kind === 'format') {
-        var mine = tvStream.item === playerChannel();
+        var mine = streaming(playerChannel());
         if (!mine || (kind !== 'format' && !tvStream.playing)) return;
         if (kind === 'format' && player.catchup) return;
         if (kind === 'format' && !tvStream.switchable) return toast(t('home.tv.streamTitle', 'Stream'), t('home.tv.oneFormat', 'This channel has one kind of stream here'));
@@ -1862,7 +1915,7 @@
       if (!had || had.text.length) rows.push({ act: 'text', label: t('home.tv.subtitles', 'Subtitles'), sub: t('home.tv.menuSubsDesc', 'Subtitles to show, or none') });
       var playing = playerChannel();
       if (!player.catchup && playing && playing.sources) rows.push({ act: 'source', label: t('home.tv.source', 'Source'), sub: sourceNow(playing) });
-      if (!player.catchup && tvStream.switchable && tvStream.item === playerChannel()) {
+      if (!player.catchup && tvStream.switchable && streaming(playerChannel())) {
         var outs = streamOutputs().join(' ');
         rows.push({ act: 'format', label: t('home.tv.streamTitle', 'Stream'), sub: outs === 'ts hls transcode' ? t('home.tv.menuStreamDescAll', 'Choose the MPEG-TS, HLS or transcoded stream')
           : outs === 'ts transcode' ? t('home.tv.menuStreamDescTc', 'Choose the MPEG-TS or transcoded stream') : t('home.tv.menuStreamDesc', 'Choose the MPEG-TS or HLS stream') });
@@ -1953,9 +2006,9 @@
     // The keys' hints, each "Key: what it does", in the order of the remote's colour keys.
     // it: the channel playing live, for Yellow's choice of stream; extra: a hint of the archive's.
     function keyHints(it, extra) {
-      var l = tvStream.playing && tvStream.item === playerChannel() ? iptvPlayer.tracks() : null, hints = [];
+      var l = tvStream.playing && streaming(playerChannel()) ? iptvPlayer.tracks() : null, hints = [];
       if (l && l.audio.length > 1) hints.push(t('home.tv.keySound', 'Green: Sound track'));
-      if (it && tvStream.switchable && tvStream.item === it && tvStream.format) {
+      if (it && tvStream.switchable && streaming(it) && tvStream.format) {
         hints.push(streamOutputs().length > 2 ? t('home.tv.keyStream', 'Yellow: Stream')
           : t('home.tv.keyPlayAs', 'Yellow: Play as {format}', { format: outputLabel(otherOutput()) }));
       }
@@ -3358,7 +3411,13 @@
 
     // Another of a channel's sources from now on. The lineup read again brings it to the guide and the player.
     function chooseSource(it, s) {
-      if (s.id === it.id) return;
+      if (s.off) return toast(it.name, t('home.tv.unavailable', 'Stream unavailable'));
+      // Asked for: tried again, also where it would not play a moment ago.
+      delete sourceBad[s.id];
+      if (s.id === it.id) {
+        if (player.open && !guide.open && it === playerChannel() && tvStream.item && tvStream.item.standsFor === it) startPlayerStream();
+        return;
+      }
       editChannel(it, { action: 'source', id: it.id, use: s.id }, function () {
         toast(it.name, t('home.tv.sourceSet', 'Now played from {name}', { name: sourceName(s) }));
         // One that opens in LG's Live TV leaves the player.

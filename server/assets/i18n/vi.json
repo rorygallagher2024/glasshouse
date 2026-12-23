@@ -4942,6 +4942,8 @@
   "home.tv.offline": {"text": "Luồng ngoại tuyến hoặc không thể kết nối", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "Luồng bị chặn hoặc yêu cầu đăng nhập", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "Luồng không khả dụng", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "Đang thử {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Nguồn không hoạt động. Tạm thời phát từ {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Kiểm tra kênh", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Đang kiểm tra {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "Tình trạng kênh", "from": "Channel health"},

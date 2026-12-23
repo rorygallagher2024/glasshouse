@@ -4948,6 +4948,8 @@
   "home.tv.offline": {"text": "Emisión sin conexión o inaccesible", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "Emisión bloqueada o requiere inicio de sesión", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "Emisión no disponible", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "Probando {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Su fuente no funciona. Por ahora se reproduce desde {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Comprobar canales", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Comprobando {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "Estado de los canales", "from": "Channel health"},

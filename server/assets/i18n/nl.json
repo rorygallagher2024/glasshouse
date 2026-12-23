@@ -1918,6 +1918,8 @@
   "home.tv.tunerLead": {"text": "Heb je een tuner in je netwerk?", "from": "Have a tuner on your network?"},
   "home.tv.tunerWhich": {"text": "Welke tuner?", "from": "Which tuner?"},
   "home.tv.unavailable": {"text": "Stream niet beschikbaar", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "{name} proberen", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "De bron werkt niet. Wordt voorlopig afgespeeld via {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.ungrouped": {"text": "Zenders", "from": "Channels"},
   "home.tv.unlockedNow": {"text": "Niet meer vergrendeld", "from": "No longer locked"},
   "home.tv.unplayableNote": {"text": "{n} zenders vereisen een speler die eigen headers meestuurt of zijn beveiligd (DRM), en kunnen niet worden toegevoegd.", "from": "{n} channels need a player that sends its own headers, or are protected (DRM), and can’t be added."},

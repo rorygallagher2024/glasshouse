@@ -5101,6 +5101,8 @@
   "home.tv.offline": {"text": "A stream offline vagy nem érhető el", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "A stream blokkolva van vagy bejelentkezést kér", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "A stream nem érhető el", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "Próba: {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "A forrása nem működik. Egyelőre innen szól: {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Csatornák ellenőrzése", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Ellenőrzés: {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "Csatornák állapota", "from": "Channel health"},

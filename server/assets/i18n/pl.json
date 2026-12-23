@@ -5100,6 +5100,8 @@
   "home.tv.offline": {"text": "Strumień offline lub nieosiągalny", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "Strumień zablokowany lub wymaga logowania", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "Strumień niedostępny", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "Próba: {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Źródło nie działa. Na razie odtwarzany z: {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Sprawdź kanały", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Sprawdzanie {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "Stan kanałów", "from": "Channel health"},

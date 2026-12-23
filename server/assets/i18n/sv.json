@@ -5067,6 +5067,8 @@
   "home.tv.offline": {"text": "Strömmen är offline eller kan inte nås", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "Strömmen är blockerad eller kräver inloggning", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "Strömmen är inte tillgänglig", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "Försöker med {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Källan fungerar inte. Spelas tills vidare från {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Kontrollera kanaler", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Kontrollerar {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "Kanalstatus", "from": "Channel health"},

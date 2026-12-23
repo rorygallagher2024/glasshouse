@@ -7497,6 +7497,14 @@
     "text": "Strim nije dostupan",
     "from": "Stream unavailable"
   },
+  "home.tv.trying": {
+    "text": "Pokušava se: {name}",
+    "from": "Trying {name}"
+  },
+  "home.tv.sourceStands": {
+    "text": "Izvor ne radi. Za sada se pušta sa izvora: {name}",
+    "from": "Its source isn’t working. Played from {name} for now"
+  },
   "home.tv.ungrouped": {
     "text": "Kanali",
     "from": "Channels"

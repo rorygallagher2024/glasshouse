@@ -5050,6 +5050,8 @@
   "home.tv.offline": {"text": "Stream je offline nebo nedostupný", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "Stream je blokovaný nebo vyžaduje přihlášení", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "Stream není dostupný", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "Zkouší se {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Zdroj nefunguje. Zatím se přehrává z: {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Zkontrolovat kanály", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Kontrola {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "Stav kanálů", "from": "Channel health"},

@@ -493,6 +493,12 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   in one edit), `separate` and `source`. `GET /api/iptv/same` suggests sets:
   the same name on two sources once quality marks are off, television with
   television, and never where their prefixes name two countries.
+  A source marked as one the TV cannot play gives way to another in
+  `combineSame()`. One that fails while watched is left to the player: after
+  one reconnect (three for a stream that had played, `RETRIES_SPARE` in
+  `home-iptv.js`) it plays another source as a copy of the channel
+  (`standsFor`), without changing the owner's choice, and leaves the one that
+  failed alone for ten minutes.
 - **Logos come in batches.** A select job the owner is waiting on fetches 12
   new logos and publishes; later jobs, a minute apart, fetch 300 each (two a
   second), carrying the rest by hard link, until none is left. One the owner

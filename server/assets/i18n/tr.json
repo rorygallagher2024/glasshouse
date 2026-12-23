@@ -5050,6 +5050,8 @@
   "home.tv.offline": {"text": "Yayın çevrimdışı veya ulaşılamıyor", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "Yayın engellendi veya giriş gerektiriyor", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "Yayın kullanılamıyor", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "{name} deneniyor", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Kaynağı çalışmıyor. Şimdilik buradan oynatılıyor: {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Kanalları kontrol et", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Kontrol ediliyor {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "Kanal durumu", "from": "Channel health"},

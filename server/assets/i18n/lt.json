@@ -1881,6 +1881,8 @@
  "home.tv.tunerLead": {"from": "Have a tuner on your network?", "text": "Turite imtuvą savo tinkle?"},
  "home.tv.tunerWhich": {"from": "Which tuner?", "text": "Kuris imtuvas?"},
  "home.tv.unavailable": {"from": "Stream unavailable", "text": "Srautas nepasiekiamas"},
+ "home.tv.trying": {"text": "Bandoma: {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Šaltinis neveikia. Kol kas leidžiama iš: {name}", "from": "Its source isn’t working. Played from {name} for now"},
  "home.tv.ungrouped": {"from": "Channels", "text": "Kanalai"},
  "home.tv.unlockedNow": {"from": "No longer locked", "text": "Nebeužrakinta"},
  "home.tv.unplayableNote": {"from": "{n} channels need a player that sends its own headers, or are protected (DRM), and can’t be added.", "text": "Kanalų, kuriems reikia grotuvo, siunčiančio savo antraštes, arba apsaugotų (DRM), kurių negalima pridėti: {n}."},

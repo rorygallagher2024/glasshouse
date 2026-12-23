@@ -5077,6 +5077,8 @@
   "home.tv.offline": {"text": "Striimi on offline-tilassa tai tavoittamattomissa", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "Striimi on estetty tai vaatii kirjautumisen", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "Striimi ei ole käytettävissä", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "Yritetään: {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Lähde ei toimi. Toistetaan toistaiseksi lähteestä {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Tarkista kanavat", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Tarkistetaan {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "Kanavien kunto", "from": "Channel health"},

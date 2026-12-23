@@ -4948,6 +4948,8 @@
   "home.tv.offline": {"text": "البث غير متصل أو يتعذر الوصول إليه", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "البث محظور أو يتطلب تسجيل الدخول", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "البث غير متاح", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "تجربة {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "مصدرها لا يعمل. تُشغَّل مؤقتًا من {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "فحص القنوات", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "جارٍ الفحص {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "حالة القنوات", "from": "Channel health"},

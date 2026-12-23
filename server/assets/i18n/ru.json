@@ -5080,6 +5080,8 @@
   "home.tv.offline": {"text": "Поток офлайн или недоступен", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "Поток заблокирован или требует входа", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "Поток недоступен", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "Пробуем: {name}", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Источник не работает. Пока воспроизводится из источника: {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Проверить каналы", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Проверка {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "Состояние каналов", "from": "Channel health"},

@@ -1757,6 +1757,8 @@
   "home.tv.offline": {"text": "Stream offline oder nicht erreichbar", "from": "Stream offline or unreachable"},
   "home.tv.blocked": {"text": "Stream blockiert oder erfordert Anmeldung", "from": "Stream blocked or requires login"},
   "home.tv.unavailable": {"text": "Stream nicht verfügbar", "from": "Stream unavailable"},
+ "home.tv.trying": {"text": "{name} wird versucht", "from": "Trying {name}"},
+ "home.tv.sourceStands": {"text": "Die Quelle funktioniert nicht. Vorerst wiedergegeben von {name}", "from": "Its source isn’t working. Played from {name} for now"},
   "home.tv.healthCheck": {"text": "Sender prüfen", "from": "Check channels"},
   "home.tv.healthChecking": {"text": "Prüfe {done} / {total}…", "from": "Checking {done} / {total}…"},
   "home.tv.healthTitle": {"text": "Senderstatus", "from": "Channel health"},
