@@ -259,16 +259,18 @@ function renderInputBar() {
   q('inputs-bar-compat').innerHTML = (bar.standing === 'untried' && bar.report
     ? homeCompatNote(t('inputs.compat.untried', 'The input bar has not yet been reported working on webOS {version}. If it misbehaves, set the Input key back to LG\u2019s list.', { version: bar.webos || '?' }), bar.report)
     : '') + (input.nativeInput ? `<div class="pv-note">${esc(t('apps.remoteKeys.inputNative', 'On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>` : '');
+  const layout = (inputsCat && inputsCat.layout) || {};
+  const pressCloses = layout.inputBarPressCloses === true;
   const ours = opens(input), lg = input.action === 'lg';
   setInputsCard(q('inputs-bar-lg'), 'inplg', t('inputs.bar.lg', 'LG\u2019s list'),
     t('inputs.bar.isLg', 'LG\u2019s own list of inputs, as the TV came.'), lg, !writable);
   setInputsCard(q('inputs-bar-ours'), 'inpbar', t('apps.inputBar', 'Glasshouse Input bar'),
-    t('inputs.bar.isOurs', 'Each press steps to the next input, and the TV switches a second after the last.'), ours, !writable);
+    pressCloses ? t('inputs.bar.isOursCloses', 'One press opens it and the next closes it. Left and Right choose the input.')
+      : t('inputs.bar.isOurs', 'Each press steps to the next input, and the TV switches a second after the last.'), ours, !writable);
   const note = q('inputs-bar-choice-note');
   note.hidden = lg || ours;
   note.textContent = lg || ours ? ''
     : t('inputs.bar.isOther', 'Set to something else on the Remote tab: {opens}.', { opens: input.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') });
-  const layout = (inputsCat && inputsCat.layout) || {};
   const onOk = layout.inputBarSwitchOnOk === true;
   const previous = layout.inputBarPrevious === true;
   q('inputs-bar-opts').innerHTML = `<div class="prot-row">
@@ -276,6 +278,11 @@ function renderInputBar() {
       <div class="prot-desc">${esc(t('inputs.bar.switchOnOkDesc', 'Moving along the bar only picks an input, and OK switches to it. Off, the TV switches a second after the last press.'))}</div></div>
     <div class="prot-status">${renderToggle({ id: 'inputs-bar-switch-on-ok', cls: onOk ? 'good' : 'idle', label: onOk ? t('common.on', 'On') : t('common.off', 'Off'),
       on: onOk, disabled: !writable, onclick: `inputsSave({ inputBarSwitchOnOk: ${onOk ? 'false' : 'true'} })` })}</div></div>
+    <div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('inputs.bar.pressCloses', 'Press again to close'))}</div>
+      <div class="prot-desc">${esc(t('inputs.bar.pressClosesDesc', 'Pressing Input while the bar is open closes it, instead of moving to the next input.'))}</div></div>
+    <div class="prot-status">${renderToggle({ id: 'inputs-bar-press-closes', cls: pressCloses ? 'good' : 'idle', label: pressCloses ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: pressCloses, disabled: !writable, onclick: `inputsSave({ inputBarPressCloses: ${!pressCloses} })` })}</div></div>
     <div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(t('inputs.bar.previous', 'Back to previous app or input'))}</div>
       <div class="prot-desc">${esc(t('inputs.bar.previousDesc', 'Focus the previous app or input when the bar opens. Press OK to go back.'))}</div></div>
