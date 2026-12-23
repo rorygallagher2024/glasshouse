@@ -478,8 +478,8 @@ var signalInfoFn = function () { return false; };
 // Whether the TV keeps LG's CEC log, where a sound system's level is read
 // (lib/cecvolume): not on webOS 4 (a B8) or 5 (a CX), so nothing would show.
 var cecLogFn = function () { return true; };
-// Whether a Sonos is paired, which gives its own level where there is no log (lib/sonosvolume).
-var sonosPairedFn = function () { return false; };
+// Whether a network soundbar is paired, which gives its own level where there is no log (lib/networkvolume).
+var soundbarPairedFn = function () { return false; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
@@ -587,7 +587,7 @@ function init(opts) {
   haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
   signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
   cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
-  sonosPairedFn = typeof opts.sonosPaired === 'function' ? opts.sonosPaired : function () { return false; };
+  soundbarPairedFn = typeof opts.soundbarPaired === 'function' ? opts.soundbarPaired : function () { return false; };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
@@ -1015,7 +1015,7 @@ function readStoredSpeakerBar() {
  * volume view compiled in and has nowhere for the bar, so that is checked for.
  */
 function speakerBarOffered() {
-  return barAvailable() && (cecLogFn() || (sonosPairedFn() && volumeViewFound()));
+  return barAvailable() && (cecLogFn() || (soundbarPairedFn() && volumeViewFound()));
 }
 
 // On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
@@ -1026,7 +1026,7 @@ function speakerBarOn() {
 // Where webOS 11's native filters leave that bar nowhere to be drawn, the
 // bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
 function speakerOverlayOffered() {
-  return nativeFilters === true && !!barAppFn && (cecLogFn() || sonosPairedFn());
+  return nativeFilters === true && !!barAppFn && (cecLogFn() || soundbarPairedFn());
 }
 
 function speakerOverlayOn() {

@@ -3,6 +3,7 @@
  * Strict ES5 for Node 0.12.2 on webOS 4.
  */
 var fs = require('fs');
+var net = require('net');
 var path = require('path');
 var os = require('os');
 var tls = require('tls');
@@ -300,7 +301,17 @@ function listApps(luna, snapshot, cb) {
   });
 }
 
+// Take exactly an RFC 1918 literal. No DNS, redirect, user info or custom ports.
+function isPrivateIPv4(host) {
+  if (typeof host !== 'string' || !net.isIPv4(host)) return false;
+  var parts = host.split('.').map(Number);
+  if (parts.join('.') !== host) return false;
+  return parts[0] === 10 || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+    (parts[0] === 192 && parts[1] === 168);
+}
+
 module.exports = {
+  isPrivateIPv4: isPrivateIPv4,
   listApps: listApps,
   toInt: toInt,
   mkdirp: mkdirp,

@@ -166,7 +166,8 @@ script directly on Node 8.12 and later.
 
 `test-bose.js` simulates the soundbar's TLS socket to check certificate
 pinning, split replies, rejected tokens, volume and mute, invalid levels
-and absolute writes only while following the soundbar.
+and absolute writes only while following the soundbar. A CEC log appearing
+or a switch to the TV speaker blocks a stale slider command.
 
 `test-sonos.js` simulates soundbar responses to check local addresses, device
 identity, TV input formats, optional controls and setting readback. It rejects

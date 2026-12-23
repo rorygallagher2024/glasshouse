@@ -3,14 +3,14 @@
  *
  * While the setting is on (the Remote tab, kept by lib/remotekeys.js), the
  * receiver's levels are read from LG's CEC log (lib/cecvolume.js), or, on a TV
- * that keeps none, from a paired Sonos (lib/sonosvolume.js), and handed
+ * that keeps none, from a paired soundbar (lib/networkvolume.js), and handed
  * to the remote key filter's bar (lib/levelbar.js), only while the TV's sound
  * goes out over ARC or eARC: optical, Bluetooth and the like are exterior to
  * LG's volume bar too, but no CEC report is theirs. The sound output is
  * followed by a subscription to the settings service, and leaving ARC, or
  * switching the setting off, clears the level kept in configd, so the filter
  * gives LG's volume bar back. A muted report from the log draws nothing: LG
- * shows its mute icon. A muted Sonos is drawn, as LG shows none for it.
+ * shows its mute icon. A muted network soundbar is drawn, as LG shows none for it.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -19,7 +19,7 @@
 var ARC_OUTPUTS = ['external_arc', 'external_arc_sound_mode_sync'];
 
 var cecVolumeLib = null;  // lib/cecvolume.js
-var sonosVolumeLib = null; // lib/sonosvolume.js
+var networkVolumeLib = null; // lib/networkvolume.js
 var source = null;        // the one of them the levels come from while running
 var SubscriptionCtor = null; // luna.Subscription
 /** @type {function(number, boolean=, boolean=): void} */
@@ -36,6 +36,7 @@ var learnedWaitFn = function () { return undefined; };
 var sub = null;
 var arc = false;
 var running = false;
+var lastMuted = false;
 var lastLevel = -1;        // the receiver's level last handed on over ARC, -1 none
 
 function isArc(output) {
@@ -49,15 +50,15 @@ function clearLevel() {
 
 /*
  * The CEC log wherever the TV keeps one, as it has every change. It may be
- * written only after the server starts, so a Sonos is asked only until then.
+ * written only after the server starts, so a network soundbar is asked only until then.
  */
 function pickSource() {
-  return sonosVolumeLib && sonosVolumeLib.target() && !cecVolumeLib.hasLog() ? sonosVolumeLib : cecVolumeLib;
+  return networkVolumeLib && networkVolumeLib.target() && !cecVolumeLib.hasLog() ? networkVolumeLib : cecVolumeLib;
 }
 
 function startSource() {
   source = pickSource();
-  if (source === sonosVolumeLib) {
+  if (source === networkVolumeLib) {
     if (arc) source.start({ onLevel: onReport });
     return;
   }
@@ -72,7 +73,7 @@ function stopSource() {
 
 function onReport(r) {
   if (!arc) return;
-  if (source === sonosVolumeLib && pickSource() !== source) {
+  if (source === networkVolumeLib && pickSource() !== source) {
     stopSource();
     return startSource();
   }
@@ -81,9 +82,10 @@ function onReport(r) {
     return lostFn();
   }
   lastLevel = r.level;
+  lastMuted = r.muted;
   // The level as it was before any key: known to the bar, so that the first key's bar is not LG's.
   if (r.quiet) return setLevelFn(r.level, r.muted, true);
-  if (r.muted) return mutedFn(r.level, source === sonosVolumeLib);
+  if (r.muted) return mutedFn(r.level, source === networkVolumeLib);
   setLevelFn(r.level);
 }
 
@@ -92,8 +94,8 @@ function setArc(now) {
   arc = now;
   if (!now) lastLevel = -1;
   if (was === now) return;
-  // The Sonos source runs only over ARC: the TV's keys are not the soundbar's otherwise.
-  if (running && source === sonosVolumeLib) {
+  // The network source runs only over ARC: the TV's keys are not the soundbar's otherwise.
+  if (running && source === networkVolumeLib) {
     if (now) source.start({ onLevel: onReport });
     else source.stop();
   }
@@ -109,14 +111,14 @@ function outputMessage(r) {
 }
 
 /*
- * opts.cecVolume: lib/cecvolume.js, opts.sonosVolume: lib/sonosvolume.js,
+ * opts.cecVolume: lib/cecvolume.js, opts.networkVolume: lib/networkvolume.js,
  * where there is one, opts.subscription: luna.Subscription,
  * opts.setLevel(level, muted, quiet): hands a level (-1 to clear) to the filter's bar,
  * quiet not to draw it yet,
  * opts.enabled(): whether the setting is on where the bar can draw it,
  * opts.following(on): told as the sound starts and stops going out over ARC
- * while it is on, opts.muted(level, sonos): a report of a muted receiver, which
- * the filter's bar leaves to LG's mute icon unless a Sonos gave it, opts.lost(): the sound system stopped
+ * while it is on, opts.muted(level, network): a report of a muted receiver, which
+ * the filter's bar leaves to LG's mute icon unless a network soundbar gave it, opts.lost(): the sound system stopped
  * answering, opts.learnedWaitMs(): how long a
  * key's level waits for a report once the step is learned, where not
  * lib/cecvolume's own.
@@ -125,7 +127,7 @@ function init(opts) {
   opts = opts || {};
   stop();
   cecVolumeLib = opts.cecVolume || null;
-  sonosVolumeLib = opts.sonosVolume || null;
+  networkVolumeLib = opts.networkVolume || null;
   SubscriptionCtor = opts.subscription || null;
   setLevelFn = typeof opts.setLevel === 'function' ? opts.setLevel : function () {};
   enabledFn = typeof opts.enabled === 'function' ? opts.enabled : function () { return false; };
@@ -139,7 +141,7 @@ function init(opts) {
 function refresh() {
   if (enabledFn()) {
     if (running && pickSource() !== source) {
-      // A Sonos was paired or removed.
+      // A soundbar was paired or removed.
       stopSource();
       clearLevel();
       startSource();
@@ -191,15 +193,29 @@ function level() {
   return running && arc ? lastLevel : -1;
 }
 
-// Whether volume keys are known to reach the source: a Sonos is read only after one.
+function state() {
+  if (level() < 0) return null;
+  return { level: lastLevel, muted: lastMuted,
+    control: source === networkVolumeLib && source.canSetVolume() ? 'level' : 'steps' };
+}
+
+// A stale dashboard slider must never change the TV's own volume.
+function setVolume(value, done) {
+  if (level() < 0 || source !== networkVolumeLib || source !== pickSource()) return done({ok: false});
+  source.setVolume(value, done);
+}
+
+// Whether volume keys are known to reach the source: a network soundbar is read only after one.
 function keySeen() {
-  return !!source && (source === sonosVolumeLib || cecVolumeLib.keySeen());
+  return !!source && (source === networkVolumeLib || cecVolumeLib.keySeen());
 }
 
 module.exports = {
   init: init,
   keySeen: keySeen,
   level: level,
+  state: state,
+  setVolume: setVolume,
   refresh: refresh,
   stop: stop,
   shutdown: shutdown,

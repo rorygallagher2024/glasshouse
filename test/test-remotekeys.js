@@ -1739,7 +1739,7 @@ step(function (next) {
   fs.writeFileSync(view, 'text: LS.audioService.volume');
   function init(file) {
     rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
-      cecLog: function () { return false; }, sonosPaired: function () { return paired; }, starfishVolume: file,
+      cecLog: function () { return false; }, soundbarPaired: function () { return paired; }, starfishVolume: file,
       speakerBarChanged: function (on) {
         told.push(on);
         if (told.length === 2) removed();

@@ -4,7 +4,6 @@ var crypto = require('crypto');
 var tls = require('tls');
 var fs = require('fs');
 var util = require('./util');
-var sonos = require('./sonos');
 
 // Keep the control token out of config exports and the dashboard.
 function load(file) {
@@ -12,7 +11,7 @@ function load(file) {
     var stat = fs.lstatSync(file);
     if (!stat.isFile() || (stat.mode & 63) || stat.size > 16384) return null;
     var bar = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (bar && sonos.validHost(bar.host) && typeof bar.id === 'string' && /^[\w-]{1,128}$/.test(bar.id) &&
+    if (bar && util.isPrivateIPv4(bar.host) && typeof bar.id === 'string' && /^[\w-]{1,128}$/.test(bar.id) &&
         typeof bar.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(bar.sha256) &&
         typeof bar.token === 'string' && bar.token.length && bar.token.length <= 12000) return bar;
   } catch (e) {}

@@ -6,7 +6,7 @@ var crypto = require('crypto');
 var EventEmitter = require('events').EventEmitter;
 var util = require('../server/lib/util');
 var bose = require('../server/lib/bose');
-var volume = require('../server/lib/sonosvolume');
+var volume = require('../server/lib/networkvolume');
 var clock = require('./fake-clock');
 clock.install();
 
@@ -72,22 +72,38 @@ connect();
 bose.setVolume(target, -1, rejected);
 assert.strictEqual(failed, 4);
 
-var audio, reported, written;
-function Subscription(uri, payload, app, handlers) { audio = handlers.message; }
+var speakerBar = require('../server/lib/speakerbar');
+var audio, output, written, log = false;
+function Subscription(uri, payload, app, handlers) {
+  if (uri.indexOf('getSystemSettings') >= 0) output = handlers.message;
+  else audio = handlers.message;
+}
 Subscription.prototype.start = Subscription.prototype.stop = function () {};
-volume.init({boseBar: target, target: function () { return target; }, subscription: Subscription});
-volume.start({onLevel: function (r) { reported = r; }});
+volume.init({driver: bose, target: function () { return target; }, subscription: Subscription});
+speakerBar.init({networkVolume: volume, subscription: Subscription, enabled: function () { return true; },
+  cecVolume: {hasLog: function () { return log; }}});
+speakerBar.refresh();
+output({settings: {soundOutput: 'external_arc'}});
+assert.strictEqual(speakerBar.state(), null);
 level = 21;
 audio({volumeStatus: {volume: 60, soundOutput: 'external_arc'}});
 connect();
-assert.strictEqual(reported.level, 21);
-assert.strictEqual(volume.boseState().muted, true);
-volume.setBoseVolume(16, function (r) { written = r.ok; });
+assert.deepEqual(speakerBar.state(), {level: 21, muted: true, control: 'level'});
+speakerBar.setVolume(16, function (r) { written = r.ok; });
 connect();
 assert.strictEqual(written, true);
 assert.strictEqual(level, 16);
 assert.strictEqual(requests.pop(), 'PUT');
-volume.stop();
-assert.strictEqual(volume.boseState(), null);
-volume.setBoseVolume(50, function (r) { assert(!r.ok); });
+function refusesWrite() {
+  var refused = false;
+  speakerBar.setVolume(50, function (r) { refused = !r.ok; });
+  assert(refused);
+}
+log = true;
+refusesWrite();
+log = false;
+output({settings: {soundOutput: 'tv_speaker'}});
+assert.strictEqual(speakerBar.state(), null);
+refusesWrite();
+speakerBar.stop();
 console.log('test-bose.js passed');

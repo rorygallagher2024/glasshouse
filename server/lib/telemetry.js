@@ -274,7 +274,7 @@ function init(opts) {
   resettimeModule = opts.resettime || null;
   remoteBatteryModule = opts.remoteBattery || null;
   homeModule = opts.home || null;
-  soundSystemLevelFn = typeof opts.soundSystemLevel === 'function' ? opts.soundSystemLevel : function () { return -1; };
+  soundSystemStateFn = typeof opts.soundSystemState === 'function' ? opts.soundSystemState : function () { return null; };
   onSiliconInfoFn = typeof opts.onSiliconInfo === 'function' ? opts.onSiliconInfo : null;
   siliconTries = typeof opts.siliconInfoTries === 'number' ? opts.siliconInfoTries : SILICON_INFO_TRIES;
   siliconRetryMs = typeof opts.siliconInfoRetryMs === 'number' ? opts.siliconInfoRetryMs : SILICON_INFO_RETRY_MS;
@@ -2443,8 +2443,8 @@ function readAlwaysOnAndDisplayStats(out, done) {
 }
 
 // A sound system's own level over ARC, where Show the sound system's volume
-// follows it (lib/speakerbar.js); -1 where it does not.
-var soundSystemLevelFn = function () { return -1; };
+// follows it (lib/speakerbar.js), otherwise null.
+var soundSystemStateFn = function () { return null; };
 
 function readSoundAndMediaStats(out, done) {
   lunaCachedFn('com.webos.audio/getSoundOut', {}, 10000, function (sound) {
@@ -2465,11 +2465,11 @@ function readSoundAndMediaStats(out, done) {
       // Over ARC the TV counts its keys one level each, whatever the sound
       // system moved (a Sonos Beam moves two): its own level goes beside the
       // TV's, which is what setVolume sets.
-      var system = soundSystemLevelFn();
-      if (system >= 0) {
-        out.sound_system_volume = system;
-        var bose = require('./sonosvolume').boseState();
-        if (bose) out.bose_muted = bose.muted;
+      var system = soundSystemStateFn();
+      if (system) {
+        out.sound_system_volume = system.level;
+        out.sound_system_muted = system.muted;
+        out.sound_system_volume_control = system.control;
       }
       lunaCachedFn('com.webos.service.settings/getSystemSettings',
         { category: 'sound', keys: ['soundOutput', 'soundMode'] }, 15000,

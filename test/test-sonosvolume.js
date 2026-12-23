@@ -12,7 +12,7 @@ var http = require('http');
 var clock = require('./fake-clock');
 clock.install();
 var sonos = require('../server/lib/sonos');
-var sonosVolume = require('../server/lib/sonosvolume');
+var networkVolume = require('../server/lib/networkvolume');
 var speakerBar = require('../server/lib/speakerbar');
 
 console.log('Running test-sonosvolume.js ...');
@@ -75,9 +75,9 @@ function start() {
   cec.log = false; cec.following = false;
   paired = { host: '192.168.1.6', id: ID };
   sonos.forget();
-  speakerBar.init({ cecVolume: cec, sonosVolume: sonosVolume, subscription: FakeSub, enabled: function () { return on; },
+  speakerBar.init({ cecVolume: cec, networkVolume: networkVolume, subscription: FakeSub, enabled: function () { return on; },
     setLevel: function (l, m, quiet) { (quiet ? first : levels).push(l); }, muted: function (l, sonos) { muted.push(l); assert.strictEqual(sonos, true, 'said to be a Sonos, which LG shows no mute icon for'); }, lost: function () { lost++; } });
-  sonosVolume.init({ sonos: sonos, subscription: FakeSub, target: function () { return paired; } });
+  networkVolume.init({ driver: sonos, subscription: FakeSub, target: function () { return paired; } });
   speakerBar.refresh();
 }
 function output(value) { subs[0].handlers.message({ returnValue: true, settings: { soundOutput: value } }); }
@@ -115,6 +115,10 @@ step('the soundbar is asked once at the start, and then nothing until a key is p
   setTimeout(function () {
     assert.deepEqual(asked, ['identity', 'GetVolume', 'GetMute'], 'one read');
     assert.deepEqual(first, [20], 'known for the first key');
+    assert.deepEqual(speakerBar.state(), {level: 20, muted: false, control: 'steps'});
+    var rejected = false;
+    speakerBar.setVolume(42, function (result) { rejected = !result.ok; });
+    assert(rejected, 'an adapter without setVolume only supports steps');
     assert.deepEqual(levels, [-1], 'and not drawn, since the TV speaker cleared it: the first message is no key');
     output('tv_speaker');
     assert.strictEqual(audio().running, false);
@@ -211,15 +215,15 @@ step('a soundbar that does not answer has its level cleared, and is left alone f
             assert.deepEqual(levels.slice(3), [23, 24], 'and followed again after it');
             next();
           }, 3000);
-        }, sonosVolume.RETRY_MS);
+        }, networkVolume.RETRY_MS);
       }, 3000);
-    }, sonosVolume.ANSWER_MS + 200);
+    }, networkVolume.ANSWER_MS + 200);
   }, 3000);
 });
 
 step('an answer later than the wait is dropped', function (next) {
   overArc();
-  bar.delay = sonosVolume.ANSWER_MS;
+  bar.delay = networkVolume.ANSWER_MS;
   press(1);
   setTimeout(function () { assert.deepEqual(levels, [-1]); next(); }, 10000);
 });
