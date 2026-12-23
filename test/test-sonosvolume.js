@@ -1,8 +1,8 @@
 /**
- * test/test-sonosvolume.js - a paired Sonos's volume where the TV keeps no CEC
- * log, against a simulated soundbar: read only after a volume key and only over
- * ARC, until it settles; given up at once where the soundbar does not answer;
- * and left for the CEC log where there is one
+ * test/test-sonosvolume.js - a paired Sonos's volume against a simulated
+ * soundbar: stepped by one with no press lost, read only after a volume key and
+ * only over ARC, until it settles; given up at once where the soundbar does not
+ * answer, for the CEC log where there is one, and taken back once it does
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -80,6 +80,7 @@ var cec = {
   stop: function () { this.following = false; }
 };
 
+var events = { onEvent: null, subscribe: function (target, onEvent) { this.onEvent = onEvent; return { stop: function () { events.onEvent = null; } }; } };
 var levels, first, muted, lost, on, paired; // first: a level read before any key
 function start() {
   bar = { id: ID, volume: 20, mute: 0, delay: 20, gone: false, status: 200 };
@@ -90,7 +91,7 @@ function start() {
   sonos.forget();
   speakerBar.init({ cecVolume: cec, sonosVolume: sonosVolume, subscription: FakeSub, enabled: function () { return on; },
     setLevel: function (l, m, quiet) { (quiet ? first : levels).push(l); }, muted: function (l, sonos) { muted.push(l); assert.strictEqual(sonos, true, 'said to be a Sonos, which LG shows no mute icon for'); }, lost: function () { lost++; } });
-  sonosVolume.init({ sonos: sonos, subscription: FakeSub, target: function () { return paired; } });
+  sonosVolume.init({ sonos: sonos, events: events, subscription: FakeSub, target: function () { return paired; } });
   speakerBar.refresh();
 }
 function output(value) { subs[0].handlers.message({ returnValue: true, settings: { soundOutput: value } }); }
@@ -293,6 +294,110 @@ step('direct step coalesces rapid presses into 1-point UPnP writes without jumpi
       next();
     }, 200);
   }, 100);
+});
+
+step('presses faster than the soundbar answers all reach it, and the bar never goes back', function (next) {
+  overArc();
+  setTimeout(function () {
+    var answers = [];
+    for (var i = 0; i < 9; i++) sonosVolume.step(1, function (r) { answers.push(r.ok); });
+    setTimeout(function () {
+      assert.strictEqual(bar.volume, 29);
+      assert.deepEqual(levels, [21, 22, 23, 24, 25, 26, 27, 28, 29]);
+      assert.strictEqual(asked.filter(function (a) { return a === 'SetRelativeVolume'; }).length, 3, 'one, then five, then three');
+      assert.strictEqual(answers.length, 9);
+      assert(answers.every(Boolean));
+      next();
+    }, 1000);
+  }, 100);
+});
+
+step('presses still reach the soundbar while a key of the TV is being read', function (next) {
+  overArc();
+  setTimeout(function () {
+    bar.delay = 100;
+    audioSays({ cause: 'volumeMute' });
+    for (var i = 0; i < 12; i++) setTimeout(function () { sonosVolume.step(1); }, 100 + i * 40);
+    setTimeout(function () { assert.strictEqual(bar.volume, 32); assert.strictEqual(speakerBar.level(), 32); next(); }, 5000);
+  }, 200);
+});
+
+step('a slider dragged sends the last level, one write at a time', function (next) {
+  overArc();
+  setTimeout(function () {
+    [30, 31, 32, 40].forEach(function (l) { sonosVolume.setVolume(l); });
+    setTimeout(function () {
+      assert.strictEqual(bar.volume, 40);
+      assert.deepEqual(levels, [30, 31, 32, 40]);
+      assert.strictEqual(asked.filter(function (a) { return a === 'SetVolume'; }).length, 2);
+      next();
+    }, 1000);
+  }, 100);
+});
+
+step('a press before the level is known waits for the soundbar\'s answer', function (next) {
+  start();
+  output('external_arc');
+  levels = [];
+  sonosVolume.step(1);
+  assert.deepEqual(levels, [], 'no made-up level');
+  setTimeout(function () { assert.deepEqual(levels, [21]); next(); }, 500);
+});
+
+step('a step of a muted soundbar is heard again', function (next) {
+  overArc();
+  setTimeout(function () {
+    sonosVolume.setMute(true);
+    assert.deepEqual(muted, [20]);
+    sonosVolume.step(1);
+    assert.deepEqual(levels, [21]);
+    setTimeout(function () { assert.strictEqual(bar.mute, 0); assert.strictEqual(bar.volume, 21); next(); }, 500);
+  }, 100);
+});
+
+step('an event is drawn as it comes, but not the state as it was at the start', function (next) {
+  start();
+  output('external_arc');
+  levels = [];
+  events.onEvent({ level: 20, muted: false, initial: true });
+  assert.deepEqual(first, [20], 'known for the first key');
+  assert.deepEqual(levels, [], 'and not drawn');
+  events.onEvent({ level: 25, muted: false, initial: false });
+  events.onEvent({ level: -1, muted: true, initial: false });
+  assert.deepEqual(levels, [25]);
+  assert.deepEqual(muted, [25]);
+  sonosVolume.step(1);
+  events.onEvent({ level: 25, muted: true, initial: false });
+  assert.deepEqual(levels, [25, 26], 'one from before a press is left out');
+  next();
+});
+
+step('a write not answered says so, and the volume comes back from the CEC log once the soundbar answers', function (next) {
+  overArc();
+  cec.log = true;
+  bar.status = 500;
+  var ok = null;
+  sonosVolume.step(1, function (r) { ok = r.ok; });
+  setTimeout(function () {
+    assert.strictEqual(ok, false);
+    assert.strictEqual(speakerBar.sonosActive(), false);
+    assert.strictEqual(cec.following, true);
+    setTimeout(function () {
+      cec.onLevel({ level: 33, muted: false });
+      setTimeout(function () {
+        assert.strictEqual(cec.following, true, 'still not answering, so the keys stay with the TV');
+        bar.status = 200;
+        setTimeout(function () {
+          cec.onLevel({ level: 34, muted: false });
+          setTimeout(function () {
+            assert.strictEqual(cec.following, false);
+            assert.strictEqual(speakerBar.sonosActive(), true);
+            next();
+          }, 500);
+        }, sonosVolume.RETRY_MS);
+      }, 500);
+    }, sonosVolume.RETRY_MS);
+  }, 500);
 });
 
 step('a Sonos paired while the setting is followed takes over, and removed is let go', function (next) {

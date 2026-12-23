@@ -1887,6 +1887,7 @@ function filterSource() {
     '            if (!pressed) glasshousePassCode = 0;',
     '            return KeyPolicy.NextPolicy;',
     '        }',
+    // A paired Sonos is stepped by the server: over CEC, one press moves it by two.
     '        if (key === Qt.Key_VolumeUp || key === Qt.Key_VolumeDown) {',
     '            if (!pressed && glasshouseSonosVolumeHeld === key) {',
     '                glasshouseSonosVolumeHeld = 0;',
@@ -3028,6 +3029,14 @@ function buttonPressed(button) {
   });
 }
 
+// A Volume key's step of a paired Sonos, asked of the server by the filter. cb({ ok, level }).
+function sonosVolumeFromFilter(delta, cb) {
+  cb = cb || function () {};
+  var adj = Math.round(Number(delta) || 0);
+  if (adj !== 1 && adj !== -1) return cb({ ok: false, error: 'bad delta' });
+  sonosStepFn(adj, cb);
+}
+
 /*
  * A Brightness key's step, asked of the server by the filter (routes.js):
  * on webOS 4 the compositor's lunaCall.send cancels its request a moment after
@@ -3036,13 +3045,6 @@ function buttonPressed(button) {
  * #1815). from is the level the filter knows, for a step of a key held down,
  * or null to read it. cb({ ok, level, unchanged }).
  */
-function sonosVolumeFromFilter(delta, cb) {
-  cb = cb || function () {};
-  var adj = Math.round(Number(delta) || 0);
-  if (adj !== 1 && adj !== -1) return cb({ ok: false, error: 'bad delta' });
-  sonosStepFn(adj, cb);
-}
-
 function brightnessFromFilter(delta, from, cb) {
   cb = cb || function () {};
   if (!lunaFn) return cb({ ok: false, error: 'no luna' });

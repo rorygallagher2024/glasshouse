@@ -537,6 +537,19 @@ function switchingOff(raw) {
   return false;
 }
 
+// Whether the volume is a paired Sonos's, set over the network rather than by the TV's keys.
+function sonosDirect() {
+  return !!speakerBar && !!sonosVolume && speakerBar.sonosActive();
+}
+
+// A step larger than one write takes is set as a level, once the level is known.
+function stepSonos(step, cb) {
+  var level = speakerBar.level();
+  var answer = function (r) { cb({ ok: r.ok }); };
+  if (Math.abs(step) <= sonosVolume.MAX_STEP || level < 0) return sonosVolume.step(step, answer);
+  sonosVolume.setVolume(level + step, answer);
+}
+
 /** @param {boolean} [verifyRouting] Require confirmation from the audio service when restoring an output. */
 function doControl(action, value, cb, verifyRouting) {
   cb = cb || function () {};
@@ -554,24 +567,14 @@ function doControl(action, value, cb, verifyRouting) {
   switch (action) {
     case 'volume':
       var targetVol = Math.max(0, Math.min(100, toInt(value, 10)));
-      if (speakerBar && speakerBar.sonosActive() && sonosVolume) {
-        return sonosVolume.setVolume(targetVol, function (r) { cb({ ok: !!(r && r.ok) }); });
-      }
+      if (sonosDirect()) return sonosVolume.setVolume(targetVol, function (r) { cb({ ok: r.ok }); });
       return luna('com.webos.audio/setVolume',
                   { volume: targetVol },
                   function (r) { cb(volumeAnswer(r)); });
 
     case 'volumeStep':
       var step = Math.max(-100, Math.min(100, toInt(value, 1)));
-      if (speakerBar && speakerBar.sonosActive() && sonosVolume) {
-        if (step >= -5 && step <= 5) {
-          return sonosVolume.step(step, function (r) { cb({ ok: !!(r && r.ok) }); });
-        }
-        var base = speakerBar.level();
-        if (base >= 0) {
-          return sonosVolume.setVolume(Math.max(0, Math.min(100, base + step)), function (r) { cb({ ok: !!(r && r.ok) }); });
-        }
-      }
+      if (sonosDirect()) return stepSonos(step, cb);
       /*
        * A single step is the remote's own volume key, which the TV passes to
        * a receiver on HDMI ARC over CEC. The audio service's volumeUp only
@@ -606,9 +609,7 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'mute':
       var shouldMute = (value === 'true' || value === true || value === 'ON' || value === '1' || value === 1);
-      if (speakerBar && speakerBar.sonosActive() && sonosVolume) {
-        return sonosVolume.setMute(shouldMute, function (r) { cb({ ok: !!(r && r.ok) }); });
-      }
+      if (sonosDirect()) return sonosVolume.setMute(shouldMute, function (r) { cb({ ok: r.ok }); });
       return luna('com.webos.audio/setMuted',
                   { muted: shouldMute },
                   function (r) { cb(volumeAnswer(r)); });

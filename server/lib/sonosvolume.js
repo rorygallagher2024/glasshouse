@@ -1,9 +1,15 @@
 /*
- * lib/sonosvolume.js - a paired Sonos soundbar's volume, read after each volume key
+ * lib/sonosvolume.js - a paired Sonos soundbar's volume, set and followed over the network
  *
- * For a TV that keeps no CEC log (lib/cecvolume.js), such as an OLED55G19LA
- * (webOS 6.5.3), and so has no level for a sound system over ARC. The TV still
- * knows a key was pressed: LG's own volume bar shows its plus and minus from
+ * A volume key sent over CEC moves a Sonos by two, so where the key can be taken
+ * before the TV sends it (lib/remotekeys.js, lib/homerelay.js), and for the
+ * dashboards, the soundbar is stepped by one from here. One write runs at a
+ * time, and the presses that come meanwhile go together in the next. The level
+ * is shown as it will be, and reads and events are left out until DIRECT_BUSY_MS
+ * after the last press, as they can still tell of the level before it.
+ *
+ * Changes made elsewhere come from lib/sonosevents.js, and a key that did go
+ * over CEC is followed by reading. The TV tells of such a key: LG's own volume bar shows its plus and minus from
  * the audio service's master/getVolume subscription, whose messages name the
  * key in `cause`. The same subscription starts the reads here. The soundbar is
  * asked once as that starts, so that the first key already finds a level and
@@ -27,6 +33,8 @@ var SETTLE_MS = 1200;
 var ANSWER_MS = 1500;
 var RETRY_MS = 10000;
 var DIRECT_BUSY_MS = 250;
+// The most one write steps by, so that no mistake makes the sound jump.
+var MAX_STEP = 5;
 // The `cause` of a message for a volume or mute key.
 var KEY_CAUSE = /^(volume|mute|unmute)/i;
 
@@ -35,9 +43,10 @@ var sonos = null;
 var SubscriptionCtor = null; // luna.Subscription
 /** @type {function(): ({host: string, id: string} | null)} */
 var targetFn = function () { return null; };
-var useGena = false;
+/** @type {typeof import('./sonosevents') | null} */
+var sonosEvents = null;
 var sub = null;
-var genaSub = null;
+var eventSub = null;
 var onLevel = null;
 var last = null;             // the audio service's last volumeStatus, null until the first
 var timer = null;            // the next read, or the wait for an answer
@@ -49,11 +58,15 @@ var quietUntil = 0;
 var quietTarget = null;      // the soundbar that did not answer
 var lastLevel = -1;
 var lastMuted = false;
+var pendingLevel = -1;       // a level to set, and then steps to take from it, not yet sent
 var pendingDelta = 0;
 var writing = false;
+var writeCbs = [];           // told once the next write is answered
 var lastDirectCmdMs = 0;
 // Bumped as a read ends or is given up on: a late answer is dropped.
 var gen = 0;
+// The same for writes, which a read must not cut short.
+var writeGen = 0;
 
 /*
  * Whether a message tells of a key. `cause` says so where it is given. Without
@@ -88,32 +101,41 @@ function endReads() {
   clearTimeout(timer);
   timer = null;
   burst = false;
+}
+
+function dropWrites() {
+  writeGen++;
+  pendingLevel = -1;
   pendingDelta = 0;
   writing = false;
+  answerWrites(writeCbs.splice(0), false);
+}
+
+function answerWrites(cbs, ok) {
+  cbs.forEach(function (cb) { cb({ ok: ok, level: lastLevel }); });
 }
 
 function isQuiet(target) {
   return !!target && target === quietTarget && util.monotonicMs() < quietUntil;
 }
 
-function directBusy() {
-  return (util.monotonicMs() - lastDirectCmdMs < DIRECT_BUSY_MS) || writing || pendingDelta !== 0;
+function writesWait() {
+  return pendingLevel >= 0 || pendingDelta !== 0;
 }
 
-function applyUpdate(vol, muted, fromDirect, quiet) {
+function directBusy() {
+  return (util.monotonicMs() - lastDirectCmdMs < DIRECT_BUSY_MS) || writing || writesWait();
+}
+
+// A level, a mute (null where not told) or both, from a read or an event. quiet: not a change, so not drawn.
+function applyUpdate(level, muted, quiet) {
+  if (directBusy()) return;
   if (typeof muted === 'boolean') lastMuted = muted;
-  var applyVol = !directBusy() || (fromDirect && pendingDelta === 0);
-  if (applyVol && typeof vol === 'number' && vol >= 0 && vol <= 100) {
-    lastLevel = vol;
-  }
+  if (level >= 0 && level <= 100) lastLevel = level;
   if (lastLevel < 0) return;
-  if (quiet) {
-    if (onLevel) onLevel({ level: lastLevel, muted: lastMuted, quiet: true });
-    return;
-  }
-  if (applyVol || typeof muted === 'boolean') {
-    handOn({ level: lastLevel, muted: lastMuted });
-  }
+  if (!quiet) return handOn({ level: lastLevel, muted: lastMuted });
+  // A key's own reads are under way, and draw it.
+  if (!burst && onLevel) onLevel({ level: lastLevel, muted: lastMuted, quiet: true });
 }
 
 function keyPressed() {
@@ -134,18 +156,23 @@ function readFirst() {
   var mine = ++gen;
   sonos.volume(target, function (err, r) {
     if (mine !== gen || err || target !== targetFn() || !onLevel) return;
-    applyUpdate(r.level, r.muted, false, true);
+    applyUpdate(r.level, r.muted, true);
   });
+}
+
+function leaveAlone(target) {
+  quietTarget = target;
+  quietUntil = util.monotonicMs() + RETRY_MS;
 }
 
 function noAnswer(target) {
   endReads();
+  leaveAlone(target);
+  dropWrites();
   unshown = false;
   shown = '';
   lastLevel = -1;
   lastMuted = false;
-  quietTarget = target;
-  quietUntil = util.monotonicMs() + RETRY_MS;
   if (onLevel) onLevel({ level: -1, muted: false });
 }
 
@@ -158,94 +185,114 @@ function read() {
     if (mine !== gen) return;
     if (err) return noAnswer(target);
     // Another soundbar was paired meanwhile: the next read asks that one.
-    if (target === targetFn()) applyUpdate(r.level, r.muted, false, false);
+    if (target === targetFn()) applyUpdate(r.level, r.muted, false);
     if (mine !== gen) return; // stopped by what the level was handed to
     if (util.monotonicMs() - keyAt >= SETTLE_MS) return endReads();
     wait(read, READ_MS);
   });
 }
 
-function flushDelta(target) {
-  if (writing || pendingDelta === 0) return;
-  var batch = pendingDelta;
-  pendingDelta = 0;
-  writing = true;
-  var mine = gen;
-  sonos.setRelativeVolume(target, batch, function (err, r) {
-    writing = false;
-    if (mine !== gen || target !== targetFn()) return;
-    if (err) return noAnswer(target);
-    if (pendingDelta !== 0) return flushDelta(target);
-    if (r && typeof r.level === 'number') {
-      applyUpdate(r.level, null, true, false);
-    }
+// Whether the soundbar answers, before the volume is taken back from the CEC log. cb(ok).
+function check(cb) {
+  var target = targetFn();
+  if (!target || isQuiet(target)) return cb(false);
+  sonos.volume(target, function (err) {
+    if (err) leaveAlone(target);
+    cb(!err && target === targetFn());
   });
 }
 
-function step(delta, cb) {
-  cb = cb || function () {};
-  var target = targetFn();
-  if (!target || !sonos || !sonos.setRelativeVolume || isQuiet(target)) {
-    return cb({ ok: false });
+// The next write: the level asked for last, and else the steps since, as many as go in one.
+function sendNext(target, done) {
+  if (pendingLevel >= 0) {
+    var level = pendingLevel;
+    pendingLevel = -1;
+    return sonos.setVolume(target, level, done);
   }
-  var adj = Math.round(Number(delta) || 0);
-  if (adj > 5) adj = 5;
-  if (adj < -5) adj = -5;
-  if (adj === 0) return cb({ ok: true, level: lastLevel });
-  lastDirectCmdMs = util.monotonicMs();
-  if (lastMuted) {
-    lastMuted = false;
-    if (sonos.setMute) sonos.setMute(target, false, function () {});
-  }
-  if (lastLevel < 0) lastLevel = 0;
-  lastLevel = Math.max(0, Math.min(100, lastLevel + adj));
-  unshown = true;
-  handOn({ level: lastLevel, muted: false });
-  pendingDelta = Math.max(-5, Math.min(5, pendingDelta + adj));
-  flushDelta(target);
-  cb({ ok: true, level: lastLevel });
+  var batch = Math.max(-MAX_STEP, Math.min(MAX_STEP, pendingDelta));
+  pendingDelta -= batch;
+  sonos.setRelativeVolume(target, batch, done);
 }
 
+function flushWrites(target) {
+  if (writing || !writesWait()) return;
+  writing = true;
+  var mine = writeGen;
+  var cbs = writeCbs.splice(0);
+  sendNext(target, function (err, r) {
+    if (mine !== writeGen) return answerWrites(cbs, false);
+    writing = false;
+    if (err || target !== targetFn()) {
+      noAnswer(target);
+      return answerWrites(cbs, false);
+    }
+    if (!writesWait() && r && typeof r.level === 'number') {
+      lastLevel = r.level;
+      handOn({ level: lastLevel, muted: lastMuted });
+    }
+    answerWrites(cbs, true);
+    flushWrites(target);
+  });
+}
+
+// The paired soundbar where a write can go to it now, or null.
+function writable() {
+  var target = targetFn();
+  return target && sonos && !isQuiet(target) ? target : null;
+}
+
+// The level as it will be, drawn at once. One not known yet waits for the soundbar's answer.
+function showExpected(level) {
+  lastDirectCmdMs = util.monotonicMs();
+  unshown = true;
+  if (level < 0) return;
+  lastLevel = level;
+  handOn({ level: lastLevel, muted: lastMuted });
+}
+
+// Steps the soundbar's volume, by MAX_STEP at most. cb({ ok, level }) once it answers.
+function step(delta, cb) {
+  cb = cb || function () {};
+  var target = writable();
+  if (!target) return cb({ ok: false });
+  var by = Math.max(-MAX_STEP, Math.min(MAX_STEP, Math.round(Number(delta) || 0)));
+  if (by === 0) return cb({ ok: true, level: lastLevel });
+  pendingDelta = Math.max(-100, Math.min(100, pendingDelta + by));
+  writeCbs.push(cb);
+  // A muted soundbar is heard again at a step, as with the remote's own keys.
+  if (lastMuted) sendMute(target, false, function () {});
+  showExpected(lastLevel < 0 ? -1 : Math.max(0, Math.min(100, lastLevel + by)));
+  flushWrites(target);
+}
+
+// Sets the soundbar's volume, 0 to 100. cb({ ok, level }) once it answers.
 function setVolume(level, cb) {
   cb = cb || function () {};
-  var target = targetFn();
-  if (!target || !sonos || !sonos.setVolume || isQuiet(target)) {
-    return cb({ ok: false });
-  }
-  var next = Math.max(0, Math.min(100, Math.round(Number(level) || 0)));
-  lastDirectCmdMs = util.monotonicMs();
+  var target = writable();
+  if (!target) return cb({ ok: false });
+  pendingLevel = Math.max(0, Math.min(100, Math.round(Number(level) || 0)));
   pendingDelta = 0;
-  writing = true;
-  lastLevel = next;
-  unshown = true;
-  handOn({ level: lastLevel, muted: lastMuted });
-  var mine = gen;
-  sonos.setVolume(target, next, function (err, r) {
-    writing = false;
-    if (mine !== gen || target !== targetFn()) return cb({ ok: false });
-    if (err) { noAnswer(target); return cb({ ok: false }); }
-    applyUpdate(r && typeof r.level === 'number' ? r.level : next, null, true, false);
-    cb({ ok: true, level: lastLevel });
+  writeCbs.push(cb);
+  showExpected(pendingLevel);
+  flushWrites(target);
+}
+
+function sendMute(target, muted, cb) {
+  lastMuted = muted;
+  var mine = writeGen;
+  sonos.setMute(target, muted, function (err) {
+    if (mine !== writeGen) return cb({ ok: false });
+    if (err) noAnswer(target);
+    cb({ ok: !err });
   });
 }
 
 function setMute(muted, cb) {
   cb = cb || function () {};
-  var target = targetFn();
-  if (!target || !sonos || !sonos.setMute || isQuiet(target)) {
-    return cb({ ok: false });
-  }
-  var next = !!muted;
-  lastDirectCmdMs = util.monotonicMs();
-  lastMuted = next;
-  unshown = true;
-  if (lastLevel >= 0) handOn({ level: lastLevel, muted: lastMuted });
-  var mine = gen;
-  sonos.setMute(target, next, function (err) {
-    if (mine !== gen || target !== targetFn()) return cb({ ok: false });
-    if (err) { noAnswer(target); return cb({ ok: false }); }
-    cb({ ok: true, muted: lastMuted });
-  });
+  var target = writable();
+  if (!target) return cb({ ok: false });
+  sendMute(target, !!muted, cb);
+  showExpected(lastLevel);
 }
 
 // A level that changed, or the same one after another key, which keeps the bar on the screen.
@@ -257,13 +304,14 @@ function handOn(r) {
   if (onLevel) onLevel(r);
 }
 
-// opts.sonos: lib/sonos.js, opts.subscription: luna.Subscription, opts.target(): the paired soundbar, or null.
+// opts.sonos: lib/sonos.js, opts.events: lib/sonosevents.js, where changes made elsewhere are followed,
+// opts.subscription: luna.Subscription, opts.target(): the paired soundbar, or null.
 function init(opts) {
   stop();
   sonos = opts.sonos;
   SubscriptionCtor = opts.subscription;
   targetFn = opts.target;
-  useGena = !!opts.gena;
+  sonosEvents = opts.events || null;
   quietUntil = 0;
   quietTarget = null;
   lastLevel = -1;
@@ -285,10 +333,9 @@ function start(opts) {
     { message: audioMessage, close: function () { last = null; } });
   sub.start();
   var curTarget = targetFn();
-  if (useGena && curTarget && sonos && sonos.subscribeEvents) {
-    genaSub = sonos.subscribeEvents(curTarget, function (ev) {
-      if (targetFn() !== curTarget) return;
-      applyUpdate(ev.level, ev.muted, false, false);
+  if (sonosEvents && curTarget) {
+    eventSub = sonosEvents.subscribe(curTarget, function (ev) {
+      if (targetFn() === curTarget) applyUpdate(ev.level, ev.muted, ev.initial);
     });
   }
 }
@@ -296,9 +343,10 @@ function start(opts) {
 function stop() {
   endReads();
   onLevel = null;
+  dropWrites();
   last = null;
   if (sub) { sub.stop(); sub = null; }
-  if (genaSub) { genaSub.stop(); genaSub = null; }
+  if (eventSub) { eventSub.stop(); eventSub = null; }
 }
 
 module.exports = {
@@ -306,10 +354,12 @@ module.exports = {
   start: start,
   stop: stop,
   target: target,
+  check: check,
   step: step,
   setVolume: setVolume,
   setMute: setMute,
   isQuiet: function () { return isQuiet(targetFn()); },
+  MAX_STEP: MAX_STEP,
   ANSWER_MS: ANSWER_MS,
   RETRY_MS: RETRY_MS
 };

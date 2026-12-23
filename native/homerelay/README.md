@@ -1,4 +1,4 @@
-# homerelay: the remote's Home before LG's ribbon
+# homerelay: the remote's Home before LG's ribbon, and its volume keys
 
 webOS 2 and 3 have no remote key filters, so every Home press opens LG's
 ribbon before Glasshouse Home, which reads the press from the remote alongside
@@ -19,6 +19,17 @@ hands it to Glasshouse Home, which opens on a short press and opens LG's ribbon
 on a held one, as it does for the presses it only reads. It runs whenever
 Glasshouse Home is on, on webOS 2 and 3, where the package has the relay and
 the TV has both devices; there is nothing to switch on.
+
+webOS 11 has no JavaScript key filters either. There it takes Volume Up and Down
+instead, and leaves Home alone, while a paired Sonos soundbar over ARC is
+stepped by `server/lib/sonosvolume.js`: over CEC, one press moves it by two. Each
+press and repeat is printed as `VOL 1` or `VOL -1`.
+
+What it takes can be changed as it runs, by a byte on stdin: `H` and `h` for Home
+taken or not, `V` and `v` for the volume keys. It prints `MODES home volume`
+before `READY`. A relay from before the volume keys prints no `MODES` and takes
+Home whatever it is asked, so the server does not run one for the volume keys.
+Only the package brings a new relay: `server/deploy.sh` does not copy it.
 
 It lets go of the remote:
 

@@ -1,12 +1,13 @@
 /*
  * homerelay: takes the remote's Home button before LG's compositor sees it, on
- * TVs with no remote key filters (webOS 2 and 3).
+ * TVs with no remote key filters (webOS 2 and 3), or its volume keys, on webOS
+ * 11, where the filters are native.
  *
  * The Magic Remote shows up as two input devices with the same capabilities,
  * "LGE M-RCU - Builtin [0]", which the remote's events arrive on, and
  * "LGE M-RCU - Builtin [1]" beside it. This holds [0] exclusively (EVIOCGRAB)
- * and writes every event except Home into [1], where the compositor reads
- * them as before. Home is reported on stdout instead.
+ * and writes every event except the keys it takes into [1], where the compositor
+ * reads them as before. Those are reported on stdout instead.
  *
  * Where the standard IR remote ("LGE RCU") and "LGE Simple Premium" are also
  * present, "LGE RCU" is held the same way and its events written into
@@ -18,9 +19,11 @@
  * a 60UJ6519-ZA on webOS 3.9.3 ran with Glasshouse (#1222).
  *
  * stdin, one byte each: P keeps it running (with none for 2 s it lets go, with
- * a 10 s grace after waking from Quick Start+ suspend), Q stops it.
- * stdout, one line each: DEVICE <path> <name>, READY, HOME 1, HOME 0,
- * RELEASED (three quick Home taps), FAIL <why>, EXIT <code>.
+ * a 10 s grace after waking from Quick Start+ suspend), Q stops it, H and h take
+ * Home or leave it (taken unless told), V and v the same for Volume Up and Down
+ * (left unless told).
+ * stdout, one line each: MODES <what it can take>, DEVICE <path> <name>, READY,
+ * HOME 1, HOME 0, VOL 1, VOL -1 (each press and repeat), RELEASED (three quick Home taps), FAIL <why>, EXIT <code>.
  *
  * Whatever way it ends, the kernel drops the grab when the process exits, so
  * the remotes go back to LG.
@@ -252,6 +255,7 @@ int main(void) {
     return RUNNING;
   }
 
+  report("MODES home volume\n");
   int out = find_device(SIBLING, O_RDWR);
   if (out < 0) { report("FAIL no-sibling\n"); return NO_SIBLING; }
   int in = find_device(SOURCE, O_RDONLY);

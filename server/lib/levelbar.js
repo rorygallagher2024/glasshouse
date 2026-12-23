@@ -181,7 +181,7 @@ function watch() {
  * One luna-send runs at a time and only the latest level waits behind it, so
  * a held key's levels cannot queue up. muted: true draws it as muted. cb({ ok }).
  */
-// quiet: kept for the next key, and not drawn now.
+// quiet: kept for the next key, and not drawn now. sonosDirect: the filter takes the volume keys for a Sonos.
 function setSpeakerVolume(value, cb, muted, quiet, sonosDirect) {
   cb = cb || function () {};
   var n = Math.round(parseFloat(value));

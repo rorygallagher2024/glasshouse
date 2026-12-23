@@ -49,6 +49,11 @@ the defaults above.
   the on-TV app, which connects over the TV's own loopback, keeps working. The
   app's QR codes are hidden in this mode, since they would point a phone at an
   address the server no longer answers on.
+- **A second port opens with a Sonos soundbar.** While its volume is followed
+  over ARC, the server listens on a port the system picks, on the TV's network
+  address, for the soundbar's own volume events. It takes nothing else: a post
+  from another address, or without the subscription's id, is refused, and an
+  event only changes the level shown. `host` does not apply to it.
 - No CORS headers are sent, so other websites cannot read your telemetry from
   your browser. Cross-origin `POST`s are refused, and `/api/control` requires
   `Content-Type: application/json`.

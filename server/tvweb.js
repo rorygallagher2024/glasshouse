@@ -896,7 +896,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!
 volumeOverlay.init({ luna: luna, stateDir: __dirname, keySeen: speakerBar.keySeen,
   blueGrey: function () { return !!glasshouseHome && glasshouseHome.surfaceTone() === 'blue-grey'; },
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
-sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, gena: true });
+sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: require('./lib/sonosevents') });
 speakerBar.init({ cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level, muted, quiet, sonosDirect) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet, sonosDirect);
@@ -910,7 +910,7 @@ speakerBar.init({ cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: 
   },
   muted: function (level, sonos) {
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
-    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
+    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true, false, speakerBar.sonosActive());
   },
   lost: function () {
     homerelay.wantVolume(false);

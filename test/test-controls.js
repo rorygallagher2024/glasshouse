@@ -398,6 +398,35 @@ console.log('  \u2713 Screen off among the energy saving steps keeps the step ch
   console.log('  ✓ a volume step presses the remote\'s key, with the audio service as fallback');
 })();
 
+// A paired Sonos over ARC takes the volume itself; the TV has it again once that ends.
+(function testVolumeOfASonos() {
+  var luna = [], sent = [], active = true, level = 20, works = true;
+  function record(name) { return function (value, cb) { sent.push([name, value]); cb({ ok: works }); }; }
+  controls.init({
+    config: { allowControl: true },
+    telemetry: { clearCache: function () {} },
+    luna: function (uri, payload, cb) { luna.push(uri); cb({ returnValue: true }); },
+    speakerBar: { sonosActive: function () { return active; }, level: function () { return level; } },
+    sonosVolume: { MAX_STEP: 5, step: record('step'), setVolume: record('level'), setMute: record('mute') }
+  });
+  var results = [];
+  function ask(action, value) { controls.doControl(action, value, function (r) { results.push(r.ok); }); }
+  ask('volume', 150);
+  ask('volumeStep', '-1');
+  ask('volumeStep', '10');
+  ask('mute', 'true');
+  assert.deepEqual(sent, [['level', 100], ['step', -1], ['level', 30], ['mute', true]]);
+  assert.deepEqual(luna, [], 'nothing of it to the TV');
+  works = false;
+  ask('volumeStep', '1');
+  assert.deepEqual(results, [true, true, true, true, false], 'one not answered is said to have failed');
+  active = false;
+  ask('volumeStep', '1');
+  assert.strictEqual(luna.length, 1);
+  assert.strictEqual(sent.length, 5);
+  console.log('  ✓ the volume and mute go to a paired Sonos while it is active');
+})();
+
 // A volume or mute change the TV refuses where the sound goes now is passed to
 // telemetry; any other failure is not.
 (function testVolumeRefusalNoted() {

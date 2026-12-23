@@ -2,7 +2,9 @@
  * homerelay.js - Runs bin/homerelay (native/homerelay), which takes the Magic
  * Remote's Home button before LG's compositor sees it on webOS 2 and 3, where
  * there are no remote key filters, so Home opens Glasshouse Home without LG's
- * ribbon showing first (#1522).
+ * ribbon showing first (#1522). On webOS 11, which has no such filters either,
+ * it takes Volume Up and Down instead while a paired Sonos is stepped directly
+ * (lib/sonosvolume.js), and leaves Home alone.
  *
  * The relay holds "LGE M-RCU - Builtin [0]" and writes every other key into
  * "LGE M-RCU - Builtin [1]". It lets go of the remote if it hears nothing for
@@ -11,6 +13,11 @@
  * it stays with LG until Glasshouse Home is switched on again or the server
  * restarts. It runs wherever it can, with nothing to switch on: webOS 2 and 3,
  * Glasshouse Home on, and the remote's two devices there.
+ *
+ * Only the package brings a new relay: server/deploy.sh and an update of an
+ * install made by it leave the one there. One from before the volume keys takes
+ * Home whatever it is asked, so it says what it can do (MODES) before it is
+ * READY, and one that does not is run for Home only.
  *
  * Strict ES5 for Node 0.12.2.
  */
@@ -55,6 +62,7 @@ var state = 'off';
 var lastWhy = '';
 var failures = [];
 var released = false;
+var takesVolume = true;      // false once the relay there turned out to be one from before the volume keys
 
 function deviceNames() {
   var names = [];
@@ -109,6 +117,7 @@ function start() {
   setState('starting');
   var buf = '';
   var gotRelease = false;
+  var saidVolume = false;
   child.stdout.on('data', function (d) {
     buf += d.toString();
     var lines = buf.split('\n');
@@ -116,7 +125,12 @@ function start() {
     lines.forEach(function (line) {
       if (line === 'HOME 1' || line === 'HOME 0') return onHomeFn(line === 'HOME 1');
       if (line === 'VOL 1' || line === 'VOL -1') return onVolumeFn(line === 'VOL 1' ? 1 : -1);
-      if (line === 'READY') { failures = []; return setState('running'); }
+      if (line === 'MODES home volume') { saidVolume = true; return; }
+      if (line === 'READY') {
+        failures = [];
+        if (!saidVolume) withoutVolume();
+        return wanted ? setState('running') : undefined;
+      }
       if (line === 'RELEASED') { gotRelease = true; return; }
       if (/^(DEVICE|FAIL|EXIT) /.test(line)) console.log('homerelay: ' + line);
     });
@@ -126,7 +140,7 @@ function start() {
   keepalive = setInterval(function () {
     try { child.stdin.write('P'); } catch (e) {}
   }, KEEPALIVE_MS);
-  try { child.stdin.write('P' + (wantedHome ? 'H' : 'h') + (wantedVol ? 'V' : 'v')); } catch (e) {}
+  try { child.stdin.write('P' + modes()); } catch (e) {}
   child.on('error', function (e) { console.error('homerelay: ' + e.message); });
   child.on('exit', function (code, signal) {
     if (keepalive) clearInterval(keepalive);
@@ -166,14 +180,26 @@ function stop() {
   }, 1000);
 }
 
+// The relay's commands for the keys it is to take.
+function modes() {
+  return (wantedHome ? 'H' : 'h') + (wantedVol ? 'V' : 'v');
+}
+
+function withoutVolume() {
+  takesVolume = false;
+  if (!wantedVol) return;
+  console.log('homerelay: this relay cannot take the volume keys; install the package for one that can');
+  syncDesired();
+}
+
 /*
  * Run it or not. Wanted again after it was not (Glasshouse Home switched off
  * and on), it also undoes three quick Home presses.
  */
 function syncDesired() {
-  var next = wantedHome || wantedVol;
+  var next = wantedHome || (wantedVol && takesVolume);
   if (proc) {
-    try { proc.stdin.write((wantedHome ? 'H' : 'h') + (wantedVol ? 'V' : 'v')); } catch (e) {}
+    try { proc.stdin.write(modes()); } catch (e) {}
   }
   if (next === wanted) return;
   wanted = next;

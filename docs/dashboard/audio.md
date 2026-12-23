@@ -62,11 +62,13 @@ On webOS 11, where Glasshouse cannot draw in the TV's volume bar, the level is s
 
 #### With a Sonos soundbar
 
-Connect a soundbar under [**Sonos**](#sonos-soundbars) and Glasshouse uses its local UPnP control directly over ARC instead of relying on HDMI-CEC alone. On webOS 4–10, volume keys on the TV remote and presses on the dashboards step the soundbar by 1 instead of 2, update the bar immediately without jumping back on release, and receive live changes from the Sonos app over UPnP events. Muted, the speaker is crossed and the level is fainter. If the soundbar stops answering, Glasshouse falls back to the TV's CEC log where available or leaves the TV's own bar as it is. It is not offered on webOS 4, where the bar cannot be drawn.
+Connect the soundbar under [**Sonos**](#sonos-soundbars) and switch on **Show the sound system's volume**. The volume buttons on the TV's remote and on the dashboards then move the soundbar by 1 instead of 2, and the bar follows each press at once. A change made in the Sonos app or on the soundbar shows too. Muted, the speaker is crossed and the level is fainter, and turning the volume up or down unmutes it.
+
+If the soundbar stops answering, the TV's remote controls it as it did before, until it answers again. It is not offered on webOS 4, where the bar cannot be drawn. On webOS 11 the remote's buttons need the relay in Glasshouse's Homebrew Channel package; without it they move the soundbar as before.
 
 #### On the dashboards
 
-While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). It shows once the sound system has reported its level since the server started, with **−** and **+** to step it in place of the slider, which would set the TV's count instead. Home Assistant's volume keeps the TV's count.
+While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). It shows once the sound system has reported its level since the server started, with **−** and **+** to step it in place of the slider, which would set the TV's count instead. Home Assistant's volume shows the TV's count, but with a Sonos connected this way, setting or stepping it there moves the soundbar.
 
 ### Dim the picture while muted
 
