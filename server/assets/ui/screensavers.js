@@ -596,10 +596,11 @@ async function commitSsEntityList(saverId, nextItems, forceRender) {
   const r = await sendCommand('screensaverEntities', { saver: saverId, entities: nextItems });
   if (r && r.ok) {
     ssListItems = nextItems;
-    ssEntitiesKey_ = '';
-    if (forceRender) ssForceEntityRender = true;
-    loadScreensavers();
   }
+  // Refused, a dragged row goes back to its place.
+  ssEntitiesKey_ = '';
+  if (forceRender) ssForceEntityRender = true;
+  loadScreensavers();
 }
 
 function addSsListEntity(saverId, explicitId) {
