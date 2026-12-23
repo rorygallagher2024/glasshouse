@@ -106,6 +106,7 @@ assets/screensaver-previews/stock.webp assets/screensaver-previews/tesseract.web
 assets/screensaver-previews/video.webp assets/screensaver-previews/vitals.webp assets/screensaver-previews/vitals-tiles.webp assets/screensaver-previews/vortex.webp \
 assets/launcher-previews/prism-3d.webp assets/launcher-previews/solstice.webp assets/launcher-previews/meridian.webp \
 assets/nosignal-previews/lg.jpg assets/nosignal-previews/plain.jpg assets/nosignal-previews/icon.jpg \
+assets/sign-in.html assets/ui/signin.js lib/signin.js \
 assets/screensavers/ambient/main.qml assets/screensavers/ambient/saver.json \
 assets/screensavers/art/main.qml assets/screensavers/art/Frame.qml assets/screensavers/art/saver.json \
 assets/screensavers/bokeh/bokeh.png assets/screensavers/bokeh/main.qml \

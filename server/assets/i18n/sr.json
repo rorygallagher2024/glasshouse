@@ -12847,6 +12847,86 @@
     "text": "Meri koliko dugo je ekran uključen, po aplikaciji i ulazu, za karticu Metrike i Home Assistant. Čuva se na TV-u 13 meseci. Beleži šta domaćinstvo gleda, pa ostaje isključeno dok se ovde ne uključi.",
     "from": "Counts how long the screen is on, per app and input, for the Metrics tab and Home Assistant. Kept on the TV for 13 months. It records what the household watches, so it stays off until turned on here."
   },
+  "signin.title": {
+    "text": "Prijavite se na Glasshouse",
+    "from": "Sign in to Glasshouse"
+  },
+  "signin.go": {
+    "text": "Prijavi se",
+    "from": "Sign in"
+  },
+  "signin.forgot": {
+    "text": "Zaboravili ste je? Otvorite aplikaciju Glasshouse na TV-u i isključite lozinku u odeljku Podešavanja.",
+    "from": "Forgotten it? Open the Glasshouse app on the TV and turn the password off under Settings."
+  },
+  "signin.wrong": {
+    "text": "Ta lozinka nije ispravna.",
+    "from": "That password is not right."
+  },
+  "signin.wait": {
+    "text": "Previše pogrešnih pokušaja. Sačekajte minut, pa pokušajte ponovo.",
+    "from": "Too many wrong tries. Wait a minute, then try again."
+  },
+  "server.pw.desc": {
+    "text": "Traži lozinku kada se kontrolna tabla otvori na drugom uređaju. Od samog TV-a i Home Assistant-a se ne traži.",
+    "from": "Asks for a password when the dashboard is opened on another device. The TV itself and Home Assistant are not asked."
+  },
+  "server.pw.browsers": {
+    "text": "Prijavljeni pregledači: {n}",
+    "from": "Browsers signed in: {n}"
+  },
+  "server.pw.current": {
+    "text": "Trenutna lozinka",
+    "from": "Current password"
+  },
+  "server.pw.new": {
+    "text": "Nova lozinka",
+    "from": "New password"
+  },
+  "server.pw.hint": {
+    "text": "Najmanje 8 znakova. Kroz kućnu mrežu prolazi nešifrovana, zato upotrebite onu koju ne koristite nigde drugde.",
+    "from": "At least 8 characters. It crosses your home network unencrypted, so use one you use nowhere else."
+  },
+  "server.pw.short": {
+    "text": "Upotrebite najmanje 8 znakova.",
+    "from": "Use at least 8 characters."
+  },
+  "server.pw.show": {
+    "text": "Prikaži lozinku",
+    "from": "Show password"
+  },
+  "server.pw.telnet": {
+    "text": "Telnet je otvoren na ovom TV-u, pa svako na vašoj mreži i dalje može da njime upravlja bez lozinke.",
+    "from": "Telnet is open on this TV, so anyone on your network can still control it without the password."
+  },
+  "server.pw.telnetHow": {
+    "text": "Kako da ga zatvorite",
+    "from": "How to close it"
+  },
+  "server.pw.set": {
+    "text": "Postavi lozinku",
+    "from": "Set password"
+  },
+  "server.pw.change": {
+    "text": "Promeni lozinku",
+    "from": "Change password"
+  },
+  "server.pw.off": {
+    "text": "Isključi lozinku",
+    "from": "Turn password off"
+  },
+  "server.pw.out": {
+    "text": "Odjavi se",
+    "from": "Sign out"
+  },
+  "server.pw.outAll": {
+    "text": "Odjavi se svuda",
+    "from": "Sign out everywhere"
+  },
+  "server.pw.outAllConfirm": {
+    "text": "Odjaviti sve pregledače, uključujući i ovaj?",
+    "from": "Sign out every browser, this one included?"
+  },
   "server.watch.title": {
     "text": "Vreme gledanja",
     "from": "Watch time"
@@ -20427,6 +20507,22 @@
   "tv.settings.web.off": {
     "text": "Isključena je, tako da samo ovaj TV može da pristupi kontrolnoj tabli.",
     "from": "It is off, so only this TV can reach the dashboard."
+  },
+  "tv.settings.web.password": {
+    "text": "Uključena je za vašu kućnu mrežu i traži vašu lozinku.",
+    "from": "It is on for your home network, and asks for your password."
+  },
+  "tv.settings.pw.hint": {
+    "text": "Traži se od drugih uređaja da bi otvorili veb kontrolnu tablu. Ako je zaboravite, isključite je ovde i postavite novu na kartici Server u veb kontrolnoj tabli.",
+    "from": "Other devices are asked for it to open the web dashboard. If it is forgotten, switch it off here and set a new one on the web dashboard’s Server tab."
+  },
+  "tv.settings.pw.again": {
+    "text": "Pritisnite OK ponovo i svako na vašoj kućnoj mreži moći će da otvori kontrolnu tablu",
+    "from": "Press OK again, and anyone on your home network can open the dashboard"
+  },
+  "tv.settings.pw.isOff": {
+    "text": "Lozinka je isključena",
+    "from": "The password is off"
   },
   "tv.settings.web.open": {
     "text": "Uključena je za vašu kućnu mrežu, bez lozinke, tako da svako na toj mreži može da je koristi.",
