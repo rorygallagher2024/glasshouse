@@ -2752,7 +2752,6 @@ function getCapabilities(extra) {
   };
 }
 
-// An app's title, by its full id, once the installed apps have been read.
 // An HDMI input's name, with its port where the name is not just that: "PC (HDMI2)". Null for anything else.
 function inputTitle(key) {
   var name = /^hdmi\d$/.test(key) ? inputNameMap[key] : null;
@@ -2760,6 +2759,7 @@ function inputTitle(key) {
   return name.replace(/\s/g, '').toLowerCase() === key ? name : names.inputTitle(key, name);
 }
 
+// An app's title, by its full id, once the installed apps have been read.
 function appTitle(appId) {
   return appTitles[appId] || BUILTIN_APP_TITLES[appId] || null;
 }
