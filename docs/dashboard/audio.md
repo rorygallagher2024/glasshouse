@@ -62,7 +62,7 @@ On webOS 11, where Glasshouse cannot draw in the TV's volume bar, the level is s
 
 #### With a Sonos soundbar
 
-On a TV that keeps no record of the sound system's reports, connect the soundbar under [**Sonos**](#sonos-soundbars) and the setting appears here. Glasshouse then asks the soundbar for its level after each press of a volume or mute button on the TV's remote, so the bar follows a moment behind the press. Muted, the speaker is crossed and the level is fainter. A change made in the Sonos app or on the soundbar shows at the next press. If the soundbar does not answer, the TV's own bar is left as it is. It is not offered on webOS 4, where the bar cannot be drawn. A TV that does keep the record goes on using it, with or without a Sonos connected.
+Connect a soundbar under [**Sonos**](#sonos-soundbars) and Glasshouse uses its local UPnP control directly over ARC instead of relying on HDMI-CEC alone. On webOS 4–10, volume keys on the TV remote and presses on the dashboards step the soundbar by 1 instead of 2, update the bar immediately without jumping back on release, and receive live changes from the Sonos app over UPnP events. Muted, the speaker is crossed and the level is fainter. If the soundbar stops answering, Glasshouse falls back to the TV's CEC log where available or leaves the TV's own bar as it is. It is not offered on webOS 4, where the bar cannot be drawn.
 
 #### On the dashboards
 

@@ -22,7 +22,7 @@ var cecVolumeLib = null;  // lib/cecvolume.js
 var sonosVolumeLib = null; // lib/sonosvolume.js
 var source = null;        // the one of them the levels come from while running
 var SubscriptionCtor = null; // luna.Subscription
-/** @type {function(number, boolean=, boolean=): void} */
+/** @type {function(number, boolean=, boolean=, boolean=): void} */
 var setLevelFn = function () {};
 var enabledFn = function () { return false; };
 /** @type {function(boolean): void} */
@@ -52,7 +52,8 @@ function clearLevel() {
  * written only after the server starts, so a Sonos is asked only until then.
  */
 function pickSource() {
-  return sonosVolumeLib && sonosVolumeLib.target() && !cecVolumeLib.hasLog() ? sonosVolumeLib : cecVolumeLib;
+  var sonosReady = sonosVolumeLib && sonosVolumeLib.target() && (!sonosVolumeLib.isQuiet || !sonosVolumeLib.isQuiet());
+  return sonosReady ? sonosVolumeLib : cecVolumeLib;
 }
 
 function startSource() {
@@ -72,19 +73,25 @@ function stopSource() {
 
 function onReport(r) {
   if (!arc) return;
+  if (r.level < 0) {
+    if (source === sonosVolumeLib && cecVolumeLib && cecVolumeLib.hasLog()) {
+      stopSource();
+      clearLevel();
+      return startSource();
+    }
+    clearLevel();
+    return lostFn();
+  }
   if (source === sonosVolumeLib && pickSource() !== source) {
     stopSource();
     return startSource();
   }
-  if (r.level < 0) {
-    clearLevel();
-    return lostFn();
-  }
   lastLevel = r.level;
   // The level as it was before any key: known to the bar, so that the first key's bar is not LG's.
-  if (r.quiet) return setLevelFn(r.level, r.muted, true);
-  if (r.muted) return mutedFn(r.level, source === sonosVolumeLib);
-  setLevelFn(r.level);
+  var isSonos = source === sonosVolumeLib;
+  if (r.quiet) return setLevelFn(r.level, r.muted, true, isSonos);
+  if (r.muted) return mutedFn(r.level, isSonos);
+  setLevelFn(r.level, false, false, isSonos);
 }
 
 function setArc(now) {
@@ -200,6 +207,7 @@ module.exports = {
   init: init,
   keySeen: keySeen,
   level: level,
+  sonosActive: function () { return running && arc && source === sonosVolumeLib && (!sonosVolumeLib.isQuiet || !sonosVolumeLib.isQuiet()); },
   refresh: refresh,
   stop: stop,
   shutdown: shutdown,

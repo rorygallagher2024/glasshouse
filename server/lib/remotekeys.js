@@ -482,6 +482,7 @@ var signalInfoFn = function () { return false; };
 var cecLogFn = function () { return true; };
 // Whether a Sonos is paired, which gives its own level where there is no log (lib/sonosvolume).
 var sonosPairedFn = function () { return false; };
+var sonosStepFn = function (delta, cb) { if (cb) cb({ ok: false }); };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
@@ -594,6 +595,7 @@ function init(opts) {
   signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
   cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
   sonosPairedFn = typeof opts.sonosPaired === 'function' ? opts.sonosPaired : function () { return false; };
+  sonosStepFn = typeof opts.sonosStep === 'function' ? opts.sonosStep : function (delta, cb) { if (cb) cb({ ok: false }); };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
@@ -1177,11 +1179,11 @@ function followHdr() {
 // An external speaker's level, for the filter's bar: only where that bar can be
 // drawn (the filter in the compositor, not webOS 11's native filters). muted: true draws it as muted.
 // quiet: true hands it on for the next key, without drawing it.
-function setSpeakerVolume(level, cb, muted, quiet) {
+function setSpeakerVolume(level, cb, muted, quiet, sonosDirect) {
   if (speakerOverlayOn() && quiet) return (cb || function () {})({ ok: false });
   if (speakerOverlayOn()) return speakerOverlayFn(level, cb || function () {});
   if (!speakerBarOn()) return (cb || function () {})({ ok: false });
-  levelBar.setSpeakerVolume(level, cb, muted, quiet);
+  levelBar.setSpeakerVolume(level, cb, muted, quiet, sonosDirect);
 }
 
 // What the bar's app is launched with to show a Brightness key's level.
@@ -1338,6 +1340,8 @@ function filterSource() {
     'var glasshouseStarting = "";',
     'var glasshouseHomeReady = false;',
     'var glasshouseHoldingHome = false;',
+    'var glasshouseSonosDirect = false;',
+    'var glasshouseSonosVolumeHeld = 0;',
     'var glasshouseHoldOver = false;',
     'var glasshouseMediaCodes = ' + JSON.stringify(MEDIA_CODES) + ';',
     'var glasshouseMediaRepeats = ' + JSON.stringify(MEDIA_REPEATS) + ';',
@@ -1882,6 +1886,22 @@ function filterSource() {
     '        if (glasshousePassCode && key === glasshousePassCode && Date.now() < glasshousePassUntil) {',
     '            if (!pressed) glasshousePassCode = 0;',
     '            return KeyPolicy.NextPolicy;',
+    '        }',
+    '        if (key === Qt.Key_VolumeUp || key === Qt.Key_VolumeDown) {',
+    '            if (!pressed && glasshouseSonosVolumeHeld === key) {',
+    '                glasshouseSonosVolumeHeld = 0;',
+    '                return KeyPolicy.Accepted;',
+    '            }',
+    '            if (pressed && glasshouseSpeaker && glasshouseSonosDirect) {',
+    '                glasshouseSonosVolumeHeld = key;',
+    '                try {',
+    '                    var sx = new XMLHttpRequest();',
+    '                    sx.open("POST", "http://127.0.0.1:' + serverPort + '/api/remotekeys/sonos-volume");',
+    '                    sx.setRequestHeader("Content-Type", "application/json");',
+    '                    sx.send(JSON.stringify({ "delta": key === Qt.Key_VolumeUp ? 1 : -1 }));',
+    '                } catch (e) {}',
+    '                return KeyPolicy.Accepted;',
+    '            }',
     '        }',
     // Pair the release with its press even if focus or the saved mapping changes.
     '        if (key === glasshouseCodes.guide) {',
@@ -3016,6 +3036,13 @@ function buttonPressed(button) {
  * #1815). from is the level the filter knows, for a step of a key held down,
  * or null to read it. cb({ ok, level, unchanged }).
  */
+function sonosVolumeFromFilter(delta, cb) {
+  cb = cb || function () {};
+  var adj = Math.round(Number(delta) || 0);
+  if (adj !== 1 && adj !== -1) return cb({ ok: false, error: 'bad delta' });
+  sonosStepFn(adj, cb);
+}
+
 function brightnessFromFilter(delta, from, cb) {
   cb = cb || function () {};
   if (!lunaFn) return cb({ ok: false, error: 'no luna' });
@@ -4417,6 +4444,7 @@ module.exports = {
   getBrightness: levelBar.getBrightness,
   setSpeakerVolume: setSpeakerVolume,
   brightnessFromFilter: brightnessFromFilter,
+  sonosVolumeFromFilter: sonosVolumeFromFilter,
   brightnessHoldFromFilter: brightnessHoldFromFilter,
   setRemoteSelection: setRemoteSelection,
   setStarting: setStarting,

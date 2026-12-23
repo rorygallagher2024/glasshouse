@@ -44,6 +44,19 @@ http.request = function (options, onResponse) {
       onResponse(res);
       res.emit('data', action === 'identity' ? '<root><UDN>' + bar.id + '</UDN><modelName>Sonos Arc</modelName></root>'
         : action === 'GetVolume' ? '<CurrentVolume>' + bar.volume + '</CurrentVolume>'
+          : action === 'SetRelativeVolume' ? (function () {
+            var adj = Number(/<Adjustment>(-?\d+)<\/Adjustment>/.exec(data)[1]);
+            bar.volume = Math.max(0, Math.min(100, bar.volume + adj));
+            return '<NewVolume>' + bar.volume + '</NewVolume>';
+          })()
+          : action === 'SetVolume' ? (function () {
+            bar.volume = Number(/<DesiredVolume>(\d+)<\/DesiredVolume>/.exec(data)[1]);
+            return '<Response/>';
+          })()
+          : action === 'SetMute' ? (function () {
+            bar.mute = Number(/<DesiredMute>([01])<\/DesiredMute>/.exec(data)[1]);
+            return '<Response/>';
+          })()
           : '<CurrentMute>' + bar.mute + '</CurrentMute>');
       res.emit('end');
     }, bar.delay);
@@ -252,19 +265,34 @@ step('leaving ARC, or switching off, during a read hands nothing on', function (
   }, 160);
 });
 
-step('the CEC log is the source where there is one, also once it turns up later', function (next) {
+step('a paired Sonos takes priority over the CEC log, and falls back to CEC if Sonos fails', function (next) {
   overArc();
   cec.log = true;
-  press(1);
+  speakerBar.refresh();
+  assert.strictEqual(cec.following, false, 'Sonos stays active over CEC log');
+  bar.gone = true;
+  audioSays({ cause: 'volumeUp' });
   setTimeout(function () {
-    assert.strictEqual(cec.following, true);
-    assert.strictEqual(audio().running, false);
-    assert.strictEqual(speakerBar.keySeen(), false, 'the log\'s own answer');
-    assert.deepEqual(levels, []);
+    assert.strictEqual(cec.following, true, 'falls back to CEC log when Sonos is unreachable');
     cec.onLevel({ level: 33, muted: false });
-    assert.deepEqual(levels, [33]);
+    assert.deepEqual(levels, [-1, 33]);
     next();
   }, 3000);
+});
+
+step('direct step coalesces rapid presses into 1-point UPnP writes without jumping', function (next) {
+  overArc();
+  setTimeout(function () {
+    sonosVolume.step(1);
+    sonosVolume.step(1);
+    sonosVolume.step(1);
+    assert.deepEqual(levels, [21, 22, 23], 'optimistic 1-point steps shown immediately');
+    setTimeout(function () {
+      assert.strictEqual(bar.volume, 23, 'coalesced SetRelativeVolume reached 23');
+      assert.deepEqual(levels, [21, 22, 23], 'no jump after writes settle');
+      next();
+    }, 200);
+  }, 100);
 });
 
 step('a Sonos paired while the setting is followed takes over, and removed is let go', function (next) {

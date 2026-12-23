@@ -40,10 +40,14 @@ var MAX_QUICK_FAILURES = 5;
 
 /** @type {function(boolean): void} */
 var onHomeFn = function () {};
+/** @type {function(number): void} */
+var onVolumeFn = function () {};
 var spawnFn = child_process.spawn;
 var binPath = BIN;
 var namesFn = deviceNames;
 var wanted = false;
+var wantedHome = false;
+var wantedVol = false;
 var proc = null;
 var keepalive = null;
 var retryTimer = null;
@@ -111,6 +115,7 @@ function start() {
     buf = lines.pop();
     lines.forEach(function (line) {
       if (line === 'HOME 1' || line === 'HOME 0') return onHomeFn(line === 'HOME 1');
+      if (line === 'VOL 1' || line === 'VOL -1') return onVolumeFn(line === 'VOL 1' ? 1 : -1);
       if (line === 'READY') { failures = []; return setState('running'); }
       if (line === 'RELEASED') { gotRelease = true; return; }
       if (/^(DEVICE|FAIL|EXIT) /.test(line)) console.log('homerelay: ' + line);
@@ -121,7 +126,7 @@ function start() {
   keepalive = setInterval(function () {
     try { child.stdin.write('P'); } catch (e) {}
   }, KEEPALIVE_MS);
-  try { child.stdin.write('P'); } catch (e) {}
+  try { child.stdin.write('P' + (wantedHome ? 'H' : 'h') + (wantedVol ? 'V' : 'v')); } catch (e) {}
   child.on('error', function (e) { console.error('homerelay: ' + e.message); });
   child.on('exit', function (code, signal) {
     if (keepalive) clearInterval(keepalive);
@@ -165,19 +170,32 @@ function stop() {
  * Run it or not. Wanted again after it was not (Glasshouse Home switched off
  * and on), it also undoes three quick Home presses.
  */
-function want(on) {
-  on = !!on;
-  if (on === wanted) return;
-  wanted = on;
-  if (!on) return stop();
+function syncDesired() {
+  var next = wantedHome || wantedVol;
+  if (proc) {
+    try { proc.stdin.write((wantedHome ? 'H' : 'h') + (wantedVol ? 'V' : 'v')); } catch (e) {}
+  }
+  if (next === wanted) return;
+  wanted = next;
+  if (!next) return stop();
   released = false;
   failures = [];
   start();
 }
 
+function want(on) {
+  wantedHome = !!on;
+  syncDesired();
+}
+
+function wantVolume(on) {
+  wantedVol = !!on;
+  syncDesired();
+}
+
 // Whether the Magic Remote's Home is going through the relay now.
 function running() {
-  return state === 'running';
+  return state === 'running' && wantedHome;
 }
 
 function status() {
@@ -187,6 +205,7 @@ function status() {
 function init(opts) {
   opts = opts || {};
   if (typeof opts.onHome === 'function') onHomeFn = opts.onHome;
+  if (typeof opts.onVolume === 'function') onVolumeFn = opts.onVolume;
   if (opts.spawn) spawnFn = opts.spawn;
   if (opts.bin) binPath = opts.bin;
   if (opts.deviceNames) namesFn = opts.deviceNames;
@@ -195,6 +214,7 @@ function init(opts) {
 module.exports = {
   init: init,
   want: want,
+  wantVolume: wantVolume,
   running: running,
   available: available,
   status: status,

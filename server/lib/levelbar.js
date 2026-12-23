@@ -182,13 +182,14 @@ function watch() {
  * a held key's levels cannot queue up. muted: true draws it as muted. cb({ ok }).
  */
 // quiet: kept for the next key, and not drawn now.
-function setSpeakerVolume(value, cb, muted, quiet) {
+function setSpeakerVolume(value, cb, muted, quiet, sonosDirect) {
   cb = cb || function () {};
   var n = Math.round(parseFloat(value));
   if (!lunaFn || !isFinite(n)) return cb({ ok: false });
-  /** @type {{level: number, at: number, muted?: boolean}} */
+  /** @type {{level: number, at: number, muted?: boolean, sonosDirect?: boolean}} */
   var next = { level: n < 0 ? -1 : Math.min(100, n), at: 0 };
   if (muted === true && n >= 0) next.muted = true;
+  if (sonosDirect === true && n >= 0) next.sonosDirect = true;
   speakerQuiet = quiet === true;
   speakerNext = next;
   if (!speakerWriting) writeSpeaker();
@@ -927,6 +928,7 @@ function filterShow(inputBarId) {
     // to give way to, and drawn now if it was written just now.
     'function glasshouseSpeakerClear() {',
     '    glasshouseSpeakerLevel = -1;',
+    '    glasshouseSonosDirect = false;',
     '    try { if (glasshouseOsdBar) { glasshouseOsdBar.speakerLevel = -1; glasshouseOsdBar.speakerMuted = false; } } catch (e) {}',
     '}',
     'function glasshouseSpeakerChanged(payload) {',
@@ -943,6 +945,7 @@ function filterShow(inputBarId) {
     'function glasshouseSpeakerApply(v) {',
     '    try {',
     '        if (!glasshouseSpeaker || v.level < 0) return glasshouseSpeakerClear();',
+    '        glasshouseSonosDirect = v.sonosDirect === true;',
     '        glasshouseSpeakerLevel = Math.min(100, Math.round(v.level));',
     '        var bar = glasshouseCompositorBar();',
     '        if (!bar) return;',

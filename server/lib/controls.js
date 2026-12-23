@@ -16,6 +16,10 @@ var names = require('./names');
 var browsers = require('./browsers');
 var typing = require('./typing');
 var barPress = require('./barpress');
+/** @type {typeof import('./speakerbar') | null} */
+var speakerBar = null;
+/** @type {typeof import('./sonosvolume') | null} */
+var sonosVolume = null;
 
 /*
  * Measured on a B8 against the built-in player, watching playStateNow move:
@@ -549,12 +553,25 @@ function doControl(action, value, cb, verifyRouting) {
 
   switch (action) {
     case 'volume':
+      var targetVol = Math.max(0, Math.min(100, toInt(value, 10)));
+      if (speakerBar && speakerBar.sonosActive() && sonosVolume) {
+        return sonosVolume.setVolume(targetVol, function (r) { cb({ ok: !!(r && r.ok) }); });
+      }
       return luna('com.webos.audio/setVolume',
-                  { volume: Math.max(0, Math.min(100, toInt(value, 10))) },
+                  { volume: targetVol },
                   function (r) { cb(volumeAnswer(r)); });
 
     case 'volumeStep':
       var step = Math.max(-100, Math.min(100, toInt(value, 1)));
+      if (speakerBar && speakerBar.sonosActive() && sonosVolume) {
+        if (step >= -5 && step <= 5) {
+          return sonosVolume.step(step, function (r) { cb({ ok: !!(r && r.ok) }); });
+        }
+        var base = speakerBar.level();
+        if (base >= 0) {
+          return sonosVolume.setVolume(Math.max(0, Math.min(100, base + step)), function (r) { cb({ ok: !!(r && r.ok) }); });
+        }
+      }
       /*
        * A single step is the remote's own volume key, which the TV passes to
        * a receiver on HDMI ARC over CEC. The audio service's volumeUp only
@@ -589,6 +606,9 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'mute':
       var shouldMute = (value === 'true' || value === true || value === 'ON' || value === '1' || value === 1);
+      if (speakerBar && speakerBar.sonosActive() && sonosVolume) {
+        return sonosVolume.setMute(shouldMute, function (r) { cb({ ok: !!(r && r.ok) }); });
+      }
       return luna('com.webos.audio/setMuted',
                   { muted: shouldMute },
                   function (r) { cb(volumeAnswer(r)); });
@@ -1916,6 +1936,8 @@ function init(opts) {
   if (opts.pointerChanged) pointerChangedFn = opts.pointerChanged;
   if (opts.outputPreferenceChanged) outputPreferenceChangedFn = opts.outputPreferenceChanged;
   if (opts.telemetry) telemetry = opts.telemetry;
+  if (opts.speakerBar) speakerBar = opts.speakerBar;
+  if (opts.sonosVolume) sonosVolume = opts.sonosVolume;
   if (opts.oled) oled = opts.oled;
   if (opts.privacy) privacy = opts.privacy;
   if (opts.piccap) piccap = opts.piccap;

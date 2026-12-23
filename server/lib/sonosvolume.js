@@ -26,6 +26,7 @@ var READ_MS = 250;
 var SETTLE_MS = 1200;
 var ANSWER_MS = 1500;
 var RETRY_MS = 10000;
+var DIRECT_BUSY_MS = 250;
 // The `cause` of a message for a volume or mute key.
 var KEY_CAUSE = /^(volume|mute|unmute)/i;
 
@@ -34,7 +35,9 @@ var sonos = null;
 var SubscriptionCtor = null; // luna.Subscription
 /** @type {function(): ({host: string, id: string} | null)} */
 var targetFn = function () { return null; };
+var useGena = false;
 var sub = null;
+var genaSub = null;
 var onLevel = null;
 var last = null;             // the audio service's last volumeStatus, null until the first
 var timer = null;            // the next read, or the wait for an answer
@@ -44,6 +47,11 @@ var unshown = false;         // a key has come since a level was last handed on
 var shown = '';              // the level and mute last handed on
 var quietUntil = 0;
 var quietTarget = null;      // the soundbar that did not answer
+var lastLevel = -1;
+var lastMuted = false;
+var pendingDelta = 0;
+var writing = false;
+var lastDirectCmdMs = 0;
 // Bumped as a read ends or is given up on: a late answer is dropped.
 var gen = 0;
 
@@ -80,6 +88,32 @@ function endReads() {
   clearTimeout(timer);
   timer = null;
   burst = false;
+  pendingDelta = 0;
+  writing = false;
+}
+
+function isQuiet(target) {
+  return !!target && target === quietTarget && util.monotonicMs() < quietUntil;
+}
+
+function directBusy() {
+  return (util.monotonicMs() - lastDirectCmdMs < DIRECT_BUSY_MS) || writing || pendingDelta !== 0;
+}
+
+function applyUpdate(vol, muted, fromDirect, quiet) {
+  if (typeof muted === 'boolean') lastMuted = muted;
+  var applyVol = !directBusy() || (fromDirect && pendingDelta === 0);
+  if (applyVol && typeof vol === 'number' && vol >= 0 && vol <= 100) {
+    lastLevel = vol;
+  }
+  if (lastLevel < 0) return;
+  if (quiet) {
+    if (onLevel) onLevel({ level: lastLevel, muted: lastMuted, quiet: true });
+    return;
+  }
+  if (applyVol || typeof muted === 'boolean') {
+    handOn({ level: lastLevel, muted: lastMuted });
+  }
 }
 
 function keyPressed() {
@@ -100,7 +134,7 @@ function readFirst() {
   var mine = ++gen;
   sonos.volume(target, function (err, r) {
     if (mine !== gen || err || target !== targetFn() || !onLevel) return;
-    onLevel({ level: r.level, muted: r.muted, quiet: true });
+    applyUpdate(r.level, r.muted, false, true);
   });
 }
 
@@ -108,6 +142,8 @@ function noAnswer(target) {
   endReads();
   unshown = false;
   shown = '';
+  lastLevel = -1;
+  lastMuted = false;
   quietTarget = target;
   quietUntil = util.monotonicMs() + RETRY_MS;
   if (onLevel) onLevel({ level: -1, muted: false });
@@ -122,10 +158,93 @@ function read() {
     if (mine !== gen) return;
     if (err) return noAnswer(target);
     // Another soundbar was paired meanwhile: the next read asks that one.
-    if (target === targetFn()) handOn(r);
+    if (target === targetFn()) applyUpdate(r.level, r.muted, false, false);
     if (mine !== gen) return; // stopped by what the level was handed to
     if (util.monotonicMs() - keyAt >= SETTLE_MS) return endReads();
     wait(read, READ_MS);
+  });
+}
+
+function flushDelta(target) {
+  if (writing || pendingDelta === 0) return;
+  var batch = pendingDelta;
+  pendingDelta = 0;
+  writing = true;
+  var mine = gen;
+  sonos.setRelativeVolume(target, batch, function (err, r) {
+    writing = false;
+    if (mine !== gen || target !== targetFn()) return;
+    if (err) return noAnswer(target);
+    if (pendingDelta !== 0) return flushDelta(target);
+    if (r && typeof r.level === 'number') {
+      applyUpdate(r.level, null, true, false);
+    }
+  });
+}
+
+function step(delta, cb) {
+  cb = cb || function () {};
+  var target = targetFn();
+  if (!target || !sonos || !sonos.setRelativeVolume || isQuiet(target)) {
+    return cb({ ok: false });
+  }
+  var adj = Math.round(Number(delta) || 0);
+  if (adj > 5) adj = 5;
+  if (adj < -5) adj = -5;
+  if (adj === 0) return cb({ ok: true, level: lastLevel });
+  lastDirectCmdMs = util.monotonicMs();
+  if (lastMuted) {
+    lastMuted = false;
+    if (sonos.setMute) sonos.setMute(target, false, function () {});
+  }
+  if (lastLevel < 0) lastLevel = 0;
+  lastLevel = Math.max(0, Math.min(100, lastLevel + adj));
+  unshown = true;
+  handOn({ level: lastLevel, muted: false });
+  pendingDelta = Math.max(-5, Math.min(5, pendingDelta + adj));
+  flushDelta(target);
+  cb({ ok: true, level: lastLevel });
+}
+
+function setVolume(level, cb) {
+  cb = cb || function () {};
+  var target = targetFn();
+  if (!target || !sonos || !sonos.setVolume || isQuiet(target)) {
+    return cb({ ok: false });
+  }
+  var next = Math.max(0, Math.min(100, Math.round(Number(level) || 0)));
+  lastDirectCmdMs = util.monotonicMs();
+  pendingDelta = 0;
+  writing = true;
+  lastLevel = next;
+  unshown = true;
+  handOn({ level: lastLevel, muted: lastMuted });
+  var mine = gen;
+  sonos.setVolume(target, next, function (err, r) {
+    writing = false;
+    if (mine !== gen || target !== targetFn()) return cb({ ok: false });
+    if (err) { noAnswer(target); return cb({ ok: false }); }
+    applyUpdate(r && typeof r.level === 'number' ? r.level : next, null, true, false);
+    cb({ ok: true, level: lastLevel });
+  });
+}
+
+function setMute(muted, cb) {
+  cb = cb || function () {};
+  var target = targetFn();
+  if (!target || !sonos || !sonos.setMute || isQuiet(target)) {
+    return cb({ ok: false });
+  }
+  var next = !!muted;
+  lastDirectCmdMs = util.monotonicMs();
+  lastMuted = next;
+  unshown = true;
+  if (lastLevel >= 0) handOn({ level: lastLevel, muted: lastMuted });
+  var mine = gen;
+  sonos.setMute(target, next, function (err) {
+    if (mine !== gen || target !== targetFn()) return cb({ ok: false });
+    if (err) { noAnswer(target); return cb({ ok: false }); }
+    cb({ ok: true, muted: lastMuted });
   });
 }
 
@@ -144,8 +263,12 @@ function init(opts) {
   sonos = opts.sonos;
   SubscriptionCtor = opts.subscription;
   targetFn = opts.target;
+  useGena = !!opts.gena;
   quietUntil = 0;
   quietTarget = null;
+  lastLevel = -1;
+  lastMuted = false;
+  lastDirectCmdMs = 0;
 }
 
 // The soundbar paired, { host, id }, or null.
@@ -161,6 +284,13 @@ function start(opts) {
   sub = new SubscriptionCtor('com.webos.service.audio/master/getVolume', { subscribe: true }, null,
     { message: audioMessage, close: function () { last = null; } });
   sub.start();
+  var curTarget = targetFn();
+  if (useGena && curTarget && sonos && sonos.subscribeEvents) {
+    genaSub = sonos.subscribeEvents(curTarget, function (ev) {
+      if (targetFn() !== curTarget) return;
+      applyUpdate(ev.level, ev.muted, false, false);
+    });
+  }
 }
 
 function stop() {
@@ -168,6 +298,7 @@ function stop() {
   onLevel = null;
   last = null;
   if (sub) { sub.stop(); sub = null; }
+  if (genaSub) { genaSub.stop(); genaSub = null; }
 }
 
 module.exports = {
@@ -175,6 +306,10 @@ module.exports = {
   start: start,
   stop: stop,
   target: target,
+  step: step,
+  setVolume: setVolume,
+  setMute: setMute,
+  isQuiet: function () { return isQuiet(targetFn()); },
   ANSWER_MS: ANSWER_MS,
   RETRY_MS: RETRY_MS
 };

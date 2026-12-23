@@ -85,6 +85,8 @@ enum exit_code {
 
 static volatile sig_atomic_t stopping;
 static int output_failed;
+static int home_enabled = 1;
+static int vol_enabled = 0;
 
 static void on_signal(int n) { (void)n; stopping = 1; }
 
@@ -201,8 +203,13 @@ static int read_commands(uint64_t *last_keepalive) {
   if (n < 0 && (errno == EAGAIN || errno == EINTR)) return 0;
   if (n <= 0) return STDIN_CLOSED;
   *last_keepalive = now_ms();
-  for (ssize_t i = 0; i < n; i++)
+  for (ssize_t i = 0; i < n; i++) {
     if (b[i] == 'Q') stopping = 1;
+    else if (b[i] == 'V') vol_enabled = 1;
+    else if (b[i] == 'v') vol_enabled = 0;
+    else if (b[i] == 'H') home_enabled = 1;
+    else if (b[i] == 'h') home_enabled = 0;
+  }
   return 0;
 }
 
@@ -334,6 +341,8 @@ int main(void) {
             }
             continue;
           }
+          irf.pass_home = !home_enabled;
+          irf.take_vol = vol_enabled;
           int a = filter_event(&irf, &e[i], now_ms());
           if (a == PASS && e[i].type == EV_KEY_TYPE && e[i].code != CURSOR_SHOW &&
               !key_supported(ir_bits, e[i].code)) {
@@ -347,6 +356,8 @@ int main(void) {
           switch (a) {
             case HOME_DOWN: report("HOME 1\n"); break;
             case HOME_UP: report("HOME 0\n"); break;
+            case VOL_UP: report("VOL 1\n"); break;
+            case VOL_DOWN: report("VOL -1\n"); break;
             case DROP: break;
             case RELEASE:
               if (e[i].code == HOME_KEY) {
@@ -372,9 +383,13 @@ int main(void) {
     if (n < 0 && errno == ENODEV) { reason = SOURCE_GONE; break; }
     if (n <= 0 || n % sizeof e[0]) { reason = READ_FAILED; break; }
     for (int i = 0; i < (int)(n / sizeof e[0]) && !reason; i++) {
+      f.pass_home = !home_enabled;
+      f.take_vol = vol_enabled;
       switch (filter_event(&f, &e[i], now_ms())) {
         case HOME_DOWN: report("HOME 1\n"); break;
         case HOME_UP: report("HOME 0\n"); break;
+        case VOL_UP: report("VOL 1\n"); break;
+        case VOL_DOWN: report("VOL -1\n"); break;
         case DROP: break;
         case RELEASE:
           if (e[i].code == HOME_KEY) {

@@ -822,7 +822,7 @@ screenshots.init({
   writeSettings: routes.writeSettings,
   onChange: remoteKeys.screenshotsChanged
 });
-remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!pairedSonos(); }, sonosStep: function (delta, cb) { sonosVolume.step(delta, cb); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
@@ -896,16 +896,26 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!
 volumeOverlay.init({ luna: luna, stateDir: __dirname, keySeen: speakerBar.keySeen,
   blueGrey: function () { return !!glasshouseHome && glasshouseHome.surfaceTone() === 'blue-grey'; },
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
-sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos });
+sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, gena: true });
 speakerBar.init({ cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
-  setLevel: function (level, muted, quiet) { remoteKeys.setSpeakerVolume(level, null, muted, quiet); },
+  setLevel: function (level, muted, quiet, sonosDirect) {
+    remoteKeys.setSpeakerVolume(level, null, muted, quiet, sonosDirect);
+    homerelay.wantVolume(remoteKeys.speakerOverlayOn() && speakerBar.sonosActive());
+  },
   enabled: remoteKeys.speakerBarWanted,
-  following: function (on) { volumeOverlay.following(on && remoteKeys.speakerOverlayOn()); },
+  following: function (on) {
+    var overlay = on && remoteKeys.speakerOverlayOn();
+    volumeOverlay.following(overlay);
+    homerelay.wantVolume(overlay && speakerBar.sonosActive());
+  },
   muted: function (level, sonos) {
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
     else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
   },
-  lost: volumeOverlay.lost,
+  lost: function () {
+    homerelay.wantVolume(false);
+    volumeOverlay.lost();
+  },
   // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
   learnedWaitMs: function () { return remoteKeys.speakerOverlayOn() ? 0 : undefined; } });
 speakerBar.refresh();
@@ -1214,6 +1224,9 @@ var onRemoteButton = function (button, code) { mqttBridge.onRemoteButton(button,
 homerelay.init({
   onHome: function (down) {
     if (glasshouseHome) glasshouseHome.homeKey(down, 'relay');
+  },
+  onVolume: function (dir) {
+    sonosVolume.step(dir);
   }
 });
 
@@ -1261,6 +1274,8 @@ controls.init({
   pointerChanged: function () { if (!pointer.isEnabled()) pointer.stop(); },
   outputPreferenceChanged: audioCapabilities.refreshOutputPreference,
   telemetry: telemetry,
+  speakerBar: speakerBar,
+  sonosVolume: sonosVolume,
   oled: oled,
   privacy: privacy,
   services: servicesModule,

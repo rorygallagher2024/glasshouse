@@ -2,6 +2,7 @@
 
 var http = require('http');
 var net = require('net');
+var keepAliveAgent = http.Agent ? new http.Agent({ keepAlive: true, maxSockets: 2 }) : undefined;
 
 // Values obtained from the Arc's DeviceProperties.GetZoneInfo HTAudioIn field.
 var formats = {
@@ -35,7 +36,7 @@ function read(host, path, headers, data, done) {
     clearTimeout(timer);
     done(error, result);
   }
-  req = http.request({host: host, port: 1400, path: path, method: data ? 'POST' : 'GET', headers: headers}, function (res) {
+  req = http.request({host: host, port: 1400, path: path, method: data ? 'POST' : 'GET', headers: headers, agent: keepAliveAgent}, function (res) {
     var body = '', size = 0;
     if (res.statusCode !== 200) {
       req.abort();
@@ -213,10 +214,194 @@ function setMode(config, mode, enabled, done) {
   });
 }
 
+function setRelativeVolume(config, delta, done) {
+  var adj = Math.round(Number(delta) || 0);
+  if (adj > 5) adj = 5;
+  if (adj < -5) adj = -5;
+  if (adj === 0) {
+    return process.nextTick(function () { done(null, {level: null}); });
+  }
+  resolve(config, false, function (error, device) {
+    if (error) return done(error);
+    var args = '<InstanceID>0</InstanceID><Channel>Master</Channel><Adjustment>' + adj + '</Adjustment>';
+    soap(device.host, 'RenderingControl', 'SetRelativeVolume', args, function (err, xml) {
+      if (err) return done(err);
+      var v = element(xml, 'NewVolume');
+      var level = /^\d{1,3}$/.test(v) ? Number(v) : null;
+      if (level !== null && level > 100) level = null;
+      done(null, {level: level});
+    });
+  });
+}
+
+function setVolume(config, level, done) {
+  var targetLevel = Math.max(0, Math.min(100, Math.round(Number(level) || 0)));
+  resolve(config, false, function (error, device) {
+    if (error) return done(error);
+    var args = '<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredVolume>' + targetLevel + '</DesiredVolume>';
+    soap(device.host, 'RenderingControl', 'SetVolume', args, function (err) {
+      done(err, err ? null : {level: targetLevel});
+    });
+  });
+}
+
+function setMute(config, muted, done) {
+  var desired = muted ? 1 : 0;
+  resolve(config, false, function (error, device) {
+    if (error) return done(error);
+    var args = '<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredMute>' + desired + '</DesiredMute>';
+    soap(device.host, 'RenderingControl', 'SetMute', args, function (err) {
+      done(err, err ? null : {muted: !!muted});
+    });
+  });
+}
+
+function localAddressFor(host, done) {
+  var doneCalled = false;
+  var sock = net.connect({host: host, port: 1400});
+  var timer = setTimeout(function () {
+    finish(new Error('Local address lookup timed out'));
+  }, 1000);
+  if (timer.unref) timer.unref();
+  function finish(err, addr) {
+    if (doneCalled) return;
+    doneCalled = true;
+    clearTimeout(timer);
+    try { sock.destroy(); } catch (e) {}
+    done(err, addr);
+  }
+  sock.on('connect', function () {
+    var addr = sock.localAddress || '';
+    if (addr.indexOf('::ffff:') === 0) addr = addr.slice(7);
+    finish(addr ? null : new Error('No local address'), addr);
+  });
+  sock.on('error', function (err) { finish(err); });
+}
+
+function parseNotifyAttr(xml, attr) {
+  var re = new RegExp(attr + '\\s+channel=(?:"|&quot;)Master(?:"|&quot;)\\s+val=(?:"|&quot;)(\\d+)(?:"|&quot;)');
+  var m = re.exec(xml);
+  return m ? Number(m[1]) : -1;
+}
+
+function subscribeEvents(config, onEvent, onError) {
+  var stopped = false;
+  var server = null;
+  var renewTimer = null;
+  var sid = null;
+  var deviceHost = null;
+  var callbackUrl = null;
+
+  function sendSubscribe(isRenew) {
+    if (stopped || !deviceHost) return;
+    var headers = {'HOST': deviceHost + ':1400', 'TIMEOUT': 'Second-1800', 'Content-Length': 0};
+    if (isRenew && sid) {
+      headers.SID = sid;
+    } else {
+      headers.CALLBACK = '<' + callbackUrl + '>';
+      headers.NT = 'upnp:event';
+    }
+    var ended = false;
+    var req = http.request({
+      host: deviceHost, port: 1400, path: '/MediaRenderer/RenderingControl/Event',
+      method: 'SUBSCRIBE', headers: headers, agent: keepAliveAgent
+    }, function (res) {
+      res.resume();
+      if (ended || stopped) return;
+      ended = true;
+      clearTimeout(timer);
+      if (res.statusCode !== 200) {
+        sid = null;
+        if (onError) onError(new Error('Sonos GENA subscribe status ' + res.statusCode));
+        return;
+      }
+      if (res.headers && res.headers.sid) sid = String(res.headers.sid);
+    });
+    var timer = setTimeout(function () {
+      if (ended) return;
+      ended = true;
+      req.abort();
+      if (!stopped && onError) onError(new Error('Sonos GENA subscribe timed out'));
+    }, 1800);
+    if (timer.unref) timer.unref();
+    req.on('error', function (err) {
+      if (ended) return;
+      ended = true;
+      clearTimeout(timer);
+      if (!stopped && onError) onError(err);
+    });
+    req.end();
+  }
+
+  resolve(config, false, function (error, device) {
+    if (stopped) return;
+    if (error) { if (onError) onError(error); return; }
+    deviceHost = device.host;
+    localAddressFor(deviceHost, function (addrErr, localIp) {
+      if (stopped) return;
+      if (addrErr) { if (onError) onError(addrErr); return; }
+      server = http.createServer(function (req, res) {
+        var body = '';
+        var size = 0;
+        req.setEncoding('utf8');
+        req.on('data', function (chunk) {
+          size += Buffer.byteLength(chunk);
+          if (size <= 65536) body += chunk;
+        });
+        req.on('end', function () {
+          res.writeHead(200, {'Content-Length': 0, 'Connection': 'close'});
+          res.end();
+          if (stopped || !onEvent) return;
+          var vol = parseNotifyAttr(body, 'Volume');
+          var muteVal = parseNotifyAttr(body, 'Mute');
+          if ((vol >= 0 && vol <= 100) || muteVal === 0 || muteVal === 1) {
+            onEvent({
+              level: (vol >= 0 && vol <= 100) ? vol : -1,
+              muted: muteVal === 1 ? true : (muteVal === 0 ? false : null)
+            });
+          }
+        });
+      });
+      server.on('error', function (err) { if (!stopped && onError) onError(err); });
+      server.listen(0, localIp, function () {
+        if (stopped) { try { server.close(); } catch (e) {} return; }
+        var addr = server.address();
+        callbackUrl = 'http://' + localIp + ':' + addr.port + '/notify';
+        sendSubscribe(false);
+        renewTimer = setInterval(function () { sendSubscribe(true); }, 900000);
+        if (renewTimer.unref) renewTimer.unref();
+      });
+    });
+  });
+
+  return {
+    stop: function () {
+      if (stopped) return;
+      stopped = true;
+      if (renewTimer) { clearInterval(renewTimer); renewTimer = null; }
+      if (sid && deviceHost) {
+        try {
+          var ureq = http.request({
+            host: deviceHost, port: 1400, path: '/MediaRenderer/RenderingControl/Event',
+            method: 'UNSUBSCRIBE', headers: {'HOST': deviceHost + ':1400', 'SID': sid}
+          }, function (res) { res.resume(); });
+          ureq.on('error', function () {});
+          ureq.end();
+        } catch (e) {}
+      }
+      if (server) { try { server.close(); } catch (e) {} server = null; }
+    }
+  };
+}
+
 exports.validHost = validHost;
 exports.identify = identify;
 exports.status = getStatus;
 exports.setMode = setMode;
 exports.volume = getVolume;
+exports.setRelativeVolume = setRelativeVolume;
+exports.setVolume = setVolume;
+exports.setMute = setMute;
+exports.subscribeEvents = subscribeEvents;
 // Drops the identities checked so far, for the tests' simulated bars.
 exports.forget = function () { known = {}; };
