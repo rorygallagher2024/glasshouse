@@ -1722,7 +1722,7 @@ function collectPrivacy(cb) {
               acrSwitch(out.acr, out.consent, daemons, function () {
                 readMicSwitch(function (mic) {
                   if (mic) out.microphone = mic;
-                  lgSettingsModule.collect(['promotions', 'uploads'], function (ls) {
+                  lgSettingsModule.collect(['promotions', 'uploads', 'hbbtv'], function (ls) {
                     out.lgSettings = ls.rows;
                     out.simple = simpleSummary(out);
                     cachedPrivacy = out;

@@ -1372,6 +1372,29 @@ step('with Home off, Live TV\'s channel is followed for a guide with the TV\'s o
   }, { iptvOnly: true });
 });
 
+step('Home Assistant hears which channel Live TV is on, with Home off and no channels in the guide', function (done) {
+  var wanted = false, heard = [], subs = [];
+  function FakeSub(uri, payload) { this.uri = uri; this.payload = payload; this.handlers = {}; subs.push(this); }
+  FakeSub.prototype.start = function () { this.started = true; };
+  FakeSub.prototype.stop = function () { this.started = false; };
+  start({ enabled: false }, { Subscription: FakeSub, channelWanted: function () { return wanted; }, channelChanged: function () { heard.push(home.liveChannel()); } });
+  function follower() { return subs.filter(function (s) { return s.uri === 'com.webos.service.apiadapter/tv/getCurrentChannel'; })[0]; }
+  at('com.webos.app.livetv');
+  assert.ok(!follower(), 'nobody asks');
+  wanted = true;
+  home.followChannel();
+  var sub = follower();
+  assert.ok(sub && sub.started, 'followed where Live TV was in front already');
+  sub.handlers.message({ returnValue: true, channelId: '7_101' });
+  sub.handlers.message({ returnValue: true, channelId: '7_101' });
+  sub.handlers.message({ returnValue: true, channelId: '7_102' });
+  at('com.webos.app.hdmi1');
+  assert.deepEqual(heard, ['7_101', '7_102', null], 'each change once, and none once it is left');
+  home.followChannel();
+  assert.strictEqual(sub.started, false);
+  done();
+});
+
 step('the TV\'s own channels alone put a TV Guide tile beside the TV\'s, sent apart from the inputs', function (done) {
   var onHome = false, own = true;
   start({ order: { app: [], dev: ['hdmi1'], ch: [] } }, { iptv: {

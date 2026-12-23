@@ -132,6 +132,11 @@ dashboard, puts the method, gain, offset and every point of the picture mode on
 screen back to LG's defaults, as Reset in LG's White Balance menu does. It asks
 first, and leaves other inputs and picture modes alone.
 
+On TVs that have them, **AI** has LG's AI Picture, AI Brightness and AI Genre
+Selection. They are not part of a picture mode, so a picture profile does not
+carry them. LG greys out AI Picture and AI Genre Selection in some modes, such
+as Game.
+
 Colour management follows LG's **Colour adjustment** where the TV has one, as
 a C2 does: it heads the section, and the colours are greyed out until it is set
 to **User Selection**. On a TV without it, such as a B8, colour management

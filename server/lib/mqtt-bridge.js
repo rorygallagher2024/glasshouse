@@ -41,6 +41,10 @@ var iconServer = null;
 var updater = null;
 var askQuestion = null;
 var haCamera = null;
+var tvChannels = require('./tvchannels');
+// Says which of the TV's own channels is on; does nothing until the bridge starts.
+/** @type {function(): void} */
+var tvChannelChanged = function () {};
 var addons = null;
 var glasshouseHome = null;
 var iptv = null;
@@ -216,6 +220,21 @@ function setupHomeAssistant() {
     channelsSig = JSON.stringify(list);
     return list;
   }
+  // The TV's own channels, for the Channel select. Its state is sent when it changes, not with each telemetry.
+  var lastTvChannel = null;
+  function publishTvChannel(always) {
+    if (!mqttClient.connected || !tvChannels.options().length) return;
+    var now = tvChannels.state();
+    if (!always && now === lastTvChannel) return;
+    lastTvChannel = now;
+    mqttClient.publish(mqttTopics.state('tv_channel'), now, true);
+  }
+  tvChannelChanged = function () { publishTvChannel(false); };
+  tvChannels.init({ home: glasshouseHome, iptv: iptv, onList: function () {
+    requestDiscoveryRepublish('TV channels');
+    publishTvChannel(true);
+  } });
+
   // IPTV coming to the front or leaving it affects the channel sensors and media player.
   iptvFrontChanged = function () { setTimeout(publishTelemetry, 300); };
   iptvLineupChanged = function () {
@@ -244,6 +263,7 @@ function setupHomeAssistant() {
       pfx: pfx,
       installedApps: telemetry.getInstalledApps(),
       channels: playableChannels(),
+      tvChannels: tvChannels.options(),
       inputNames: telemetry.inputNameMap,
       pictureModes: telemetry.getPictureModes(),
       pictureProfiles: savedPictures ? savedPictures.all() : [],
@@ -278,6 +298,13 @@ function setupHomeAssistant() {
     // Once the last profile is deleted.
     if (capsSettled && !entities.some(function (e) { return e.id === 'picture_profile'; })) {
       mqttClient.publish(discPfx + '/select/' + devId + '/picture_profile/config', '', true);
+    }
+
+    // A TV whose channels were all removed.
+    if (tvChannels.known() && !tvChannels.options().length) {
+      ['select/' + devId + '/channel', 'button/' + devId + '/channel_up', 'button/' + devId + '/channel_down'].forEach(function (path) {
+        mqttClient.publish(discPfx + '/' + path + '/config', '', true);
+      });
     }
 
     // Settings unsupported after an upgrade/removal must not leave retained controls.
@@ -579,6 +606,7 @@ function setupHomeAssistant() {
       pub.tvActivity = ha.tvActivityState(s, currentChannel);
       lastPub = pub;
       mqttClient.publish(mqttTopics.telemetry, JSON.stringify(pub), true);
+      publishTvChannel(false);
       if (CONFIG.mqtt.universalMediaPlayer) {
         mqttClient.publish(mqttTopics.state('media_player'), JSON.stringify(ha.mediaPlayerState(pub, iconServer.baseUrl(), playingChannel(currentChannel))), true);
       }
@@ -698,6 +726,11 @@ function setupHomeAssistant() {
     piccap.refreshAndPublishState(true);
     huesync.refreshAndPublishState(true);
     publishUpdate();
+    if (wantsTvChannel()) {
+      tvChannels.read();
+      glasshouseHome.followChannel();
+      publishTvChannel(true);
+    }
   });
 
   /*
@@ -917,6 +950,16 @@ function setupHomeAssistant() {
       });
       return;
     }
+    // One of the TV's own channels, by its option in the select, its number or its name.
+    if (action === 'tvChannel') {
+      if (!CONFIG.allowControl) return console.error('mqtt: tvChannel failed: ' + msg('srv.controlsOff', 'controls disabled in config'));
+      tvChannels.tune(val, function (id, cb) { doControl('openChannel', id, cb); }, function (r) {
+        if (!r || r.ok === false) console.error('mqtt: tvChannel failed: ' + ((r && r.error) || 'unknown error'));
+        // Said again either way: Home Assistant has moved the select already, and a refused channel puts it back.
+        setTimeout(function () { publishTvChannel(true); }, r && r.ok ? 4000 : 0);
+      });
+      return;
+    }
     if (action === 'haCameraClose') {
       haCamera.close(val);
       return;
@@ -1125,8 +1168,17 @@ function mqttTry(kind, cb) {
   cb({ ok: true });
 }
 
+// Whether Home Assistant is shown the TV's channels: with MQTT on, and neither the select nor the Controls switched off.
+function wantsTvChannel() {
+  var m = CONFIG && CONFIG.mqtt, ents = (m && m.entities) || {}, off = ents.disabled || [];
+  return !!(m && m.enabled && m.host && glasshouseHome) && ents.controls !== false &&
+    off.indexOf('channel') === -1 && off.indexOf('select.channel') === -1;
+}
+
 module.exports = {
   init: init,
+  wantsTvChannel: wantsTvChannel,
+  onTvChannelChanged: function () { tvChannelChanged(); },
   start: setupHomeAssistant,
   getStatus: getStatus,
   publishSoundOutputRestored: publishSoundOutputRestored,
