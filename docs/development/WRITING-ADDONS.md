@@ -241,17 +241,25 @@ the background with these launch parameters for HDMI 2:
 For an app, `appId` is its webOS ID and `hdmi` is `null`. HDMI numbers
 identify TV ports. Devices behind the same receiver share a port.
 
-Read the parameters on load and on `webOSRelaunch`. Finish promptly and
-close a page opened solely for the event. Leave an existing visible page
-open. Check the current source with `GET /api/stats` before applying a
-preset in case the source changed while the page loaded.
+**The add-on must close its background page after each source change.**
+Call `window.close()` as soon as the work finishes, including on error or
+timeout. On the B8, C9 and CX, a page left open missed every change
+after the first. A preload can succeed without the page receiving a
+`webOSRelaunch` event.
+
+Read `window.PalmSystem.launchParams` on load. Before applying a preset,
+check the current source with `GET /api/stats` in case it changed while
+the page loaded. If it changed, skip the preset and close the background
+page. If the viewer already has the add-on open in the foreground, leave
+that page open.
 
 Glasshouse waits half a second for the selection to settle. It skips
 initial and reconnect snapshots, other add-ons and changes while the
 screen is off or showing a screen saver. Controls must be enabled.
 Delivery depends on webOS honouring `preload: 'full'` and passing the
 parameters to the page. A refused request is not retried in front.
-Test both a fresh launch and an already loaded page on each target model.
+Test several changes in a row on each target model. Check that the add-on
+receives each change and the app in front keeps focus.
 
 ### Messages from Home Assistant
 
