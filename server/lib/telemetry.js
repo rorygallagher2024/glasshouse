@@ -2384,7 +2384,6 @@ function readSystemAndDisplayStats(out, done) {
       if (btStandbyModule && btStandbyModule.offered() && out.quickBoot) out.btStandby = btStandbyModule.enabled();
       if (usbPowerModule && usbPowerModule.offered()) {
         out.usbPower = usbPowerModule.mode();
-        out.usbPowerKept = usbPowerModule.kept();
         out.usbPowered = usbPowerModule.powered();
       }
       var gpuHz = gpuClockHz();

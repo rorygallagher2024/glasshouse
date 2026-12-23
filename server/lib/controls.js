@@ -1024,6 +1024,14 @@ function doControl(action, value, cb, verifyRouting) {
         cb(r);
       });
 
+    // The numbers of the sockets USB power is for.
+    case 'usbSockets':
+      if (!usbPowerModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return usbPowerModule.setSockets(value, function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
+
     case 'btStandby':
       if (!btStandbyModule) return cb({ ok: false, error: 'not offered on this TV' });
       return btStandbyModule.setEnabled(value === true || value === 'on' || value === 'ON' || value === 'true', function (r) {

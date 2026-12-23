@@ -44,11 +44,15 @@ Experimental, and left alone by default. LG keeps the TV's USB sockets powered w
 * **Off while the TV is off:** the sockets go off with the TV and come back on with it.
 * **Off:** they stay off.
 
-A socket with a drive, a keyboard, a network adapter or anything else the TV is using is left on, and the row says so. A phone that is only charging is switched off. With the sockets off, the TV can't notice something newly plugged in, so choose **On** before plugging in a drive.
+![USB power set to Off: USB 1 with a phone is not ticked and always on, USB 2 is off, and USB 3 stays on for its drive](../screenshots/advanced-usb-power.png)
+
+**Sockets to switch** picks the sockets this is for. Untick one to keep its power on, such as to switch only a light and keep a charger going. Not sure which socket is which? Plug a phone in and see where its name comes up.
+
+A socket with a drive, a keyboard, a network adapter or anything else the TV is using is left on, and its tile says so. A phone that is only charging is switched off. With the sockets off, the TV can't notice something newly plugged in, so choose **On** before plugging in a drive.
 
 Home Assistant can switch it too, with [USB Power](../HOME-ASSISTANT.md#13-switch-a-light-on-the-tvs-usb). What is plugged in is on the Metrics tab, under [Connections](metrics.md#connections).
 
-It uses the switches LG's own software has for each socket. The choice is shown only on a TV where Glasshouse finds them and can tell the sockets from the connection the TV's own Wi-Fi and Bluetooth are on, which it never touches.
+Stopping or removing Glasshouse turns the sockets back on. It uses the switches LG's own software has for each socket. The choice is shown only on a TV where Glasshouse finds them and can tell the sockets from the connection the TV's own Wi-Fi and Bluetooth are on, which it never touches.
 
 ### Always Ready
 
