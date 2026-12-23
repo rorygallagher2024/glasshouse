@@ -159,6 +159,49 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.notStrictEqual(preloaded.document.body.className, 'on', 'a preload waits to be opened');
   console.log('  \u2713 a bar the server opens shows even when its page is hidden as it loads');
 
+  // LG's Quick Access launches with no parameters: the page can be hidden as it
+  // loads and then shown with no relaunch, and being shown opens it.
+  function shownWithNoRelaunch(search) {
+    var bar = page(search);
+    bar.answer('/api/ha/bar/state', state('aaa'));
+    bar.advance(1000);
+    assert.notStrictEqual(bar.document.body.className, 'on', 'nothing is drawn while hidden');
+    bar.document.hidden = false;
+    bar.fire('visibilitychange');
+    bar.advance(400);
+    return bar;
+  }
+  var quick = shownWithNoRelaunch('?t=8');
+  assert.strictEqual(quick.document.body.className, 'on', 'a bar shown with no relaunch opens');
+  assert.ok(quick.answer('/api/ha/bar/state', state('aaa')), 'opening reads the state');
+  quick.advance(1000);
+  quick.fire('webOSRelaunch', { detail: {} });
+  assert.notStrictEqual(quick.document.body.className, 'on', 'the next launch closes it');
+
+  // A remote key's press the page never had is sent again: it must not close
+  // the bar it showed, and the next press does.
+  var again = shownWithNoRelaunch('?t=9');
+  again.advance(300);
+  again.fire('webOSRelaunch', { detail: { press: 5 } });
+  assert.strictEqual(again.document.body.className, 'on', 'the press sent again leaves the bar open');
+  assert.ok(again.answer('/api/bar/seen?app=com.tvweb.habar&press=5', {}), 'and the server is told of it');
+  again.advance(300);
+  again.fire('webOSRelaunch', { detail: { press: 6 } });
+  assert.notStrictEqual(again.document.body.className, 'on', 'the next press closes it');
+
+  // A relaunch that does arrive opens the bar, and the wait then changes nothing.
+  var both = page('?t=10&preload=1');
+  both.answer('/api/ha/bar/state', state('aaa'));
+  both.document.hidden = false;
+  both.fire('visibilitychange');
+  both.fire('webOSRelaunch', { detail: { press: 5 } });
+  assert.strictEqual(both.document.body.className, 'on', 'the relaunch opens it at once');
+  assert.ok(both.answer('/api/ha/bar/state', state('aaa')));
+  both.advance(400);
+  assert.strictEqual(both.document.body.className, 'on', 'the bar stays open');
+  assert.ok(!both.answer('/api/ha/bar/state', state('aaa')), 'and is not opened a second time');
+  console.log('  \u2713 a bar shown with no relaunch opens, and a press sent again does not close it');
+
   var live = page('?t=6', { glasshouse: 'habar' });
   live.answer('/api/ha/bar/state', state('aaa'));
   var row = live.document.getElementById('row');
