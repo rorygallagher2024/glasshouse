@@ -1,4 +1,10 @@
 {
+ "srv.lgs.autoPowerOff": {"text": "Otomatik kapanma", "from": "Auto power off"},
+ "srv.lgs.autoPowerOff.desc": {"text": "LG’nin kendi ayarı: kumanda bu süre boyunca kullanılmazsa, bir şey oynatılırken bile TV’yi kapatır. TV beş dakika önce bir mesaj gösterir.", "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."},
+ "srv.lgs.autoPowerOff.h2": {"text": "2 saat", "from": "2 hours"},
+ "srv.lgs.autoPowerOff.h4": {"text": "4 saat", "from": "4 hours"},
+ "srv.lgs.autoPowerOff.h6": {"text": "6 saat", "from": "6 hours"},
+ "srv.lgs.autoPowerOff.h8": {"text": "8 saat", "from": "8 hours"},
  "home.tv.tsFirstTitle": {"text": "Xtream kanallarını MPEG-TS olarak başlat", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Sağlayıcı ikisini de sunuyorsa her kanal HLS yerine MPEG-TS olarak başlar. Sarı düğme bir kanalı yine değiştirir ve televizyon bunu hatırlar.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Sistem", "from": "‹ System"},

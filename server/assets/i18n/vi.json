@@ -1,4 +1,10 @@
 {
+ "srv.lgs.autoPowerOff": {"text": "Tự động tắt nguồn", "from": "Auto power off"},
+ "srv.lgs.autoPowerOff.desc": {"text": "Cài đặt của chính LG: tắt TV sau khoảng thời gian này nếu không dùng điều khiển từ xa, kể cả khi đang phát nội dung. TV hiển thị thông báo trước năm phút.", "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."},
+ "srv.lgs.autoPowerOff.h2": {"text": "2 giờ", "from": "2 hours"},
+ "srv.lgs.autoPowerOff.h4": {"text": "4 giờ", "from": "4 hours"},
+ "srv.lgs.autoPowerOff.h6": {"text": "6 giờ", "from": "6 hours"},
+ "srv.lgs.autoPowerOff.h8": {"text": "8 giờ", "from": "8 hours"},
  "home.tv.tsFirstTitle": {"text": "Bắt đầu kênh Xtream ở dạng MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Khi nhà cung cấp có cả hai, mỗi kênh bắt đầu ở dạng MPEG-TS thay vì HLS. Nút vàng vẫn chuyển một kênh, và TV sẽ ghi nhớ.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Hệ thống", "from": "‹ System"},

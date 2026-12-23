@@ -1,4 +1,10 @@
 {
+ "srv.lgs.autoPowerOff": {"text": "Automatikus kikapcsolás", "from": "Auto power off"},
+ "srv.lgs.autoPowerOff.desc": {"text": "Az LG saját beállítása: ennyi idő után kikapcsolja a tévét, ha a távirányítót nem használják, akkor is, ha éppen megy valami. A tévé öt perccel előtte üzenetet jelenít meg.", "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."},
+ "srv.lgs.autoPowerOff.h2": {"text": "2 óra", "from": "2 hours"},
+ "srv.lgs.autoPowerOff.h4": {"text": "4 óra", "from": "4 hours"},
+ "srv.lgs.autoPowerOff.h6": {"text": "6 óra", "from": "6 hours"},
+ "srv.lgs.autoPowerOff.h8": {"text": "8 óra", "from": "8 hours"},
  "home.tv.tsFirstTitle": {"text": "Xtream-csatornák indítása MPEG-TS-ként", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Ahol a szolgáltató mindkettőt kínálja, minden csatorna MPEG-TS-ként indul HLS helyett. A sárga gomb továbbra is átvált egy csatornát, és a tévé megjegyzi.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Rendszer", "from": "‹ System"},

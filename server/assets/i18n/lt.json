@@ -1,4 +1,10 @@
 {
+ "srv.lgs.autoPowerOff": {"text": "Automatinis išsijungimas", "from": "Auto power off"},
+ "srv.lgs.autoPowerOff.desc": {"text": "Paties LG nustatymas: išjungia televizorių, kai pultas tiek laiko nenaudojamas, net jei kas nors rodoma. Prieš penkias minutes televizorius parodo pranešimą.", "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."},
+ "srv.lgs.autoPowerOff.h2": {"text": "2 valandos", "from": "2 hours"},
+ "srv.lgs.autoPowerOff.h4": {"text": "4 valandos", "from": "4 hours"},
+ "srv.lgs.autoPowerOff.h6": {"text": "6 valandos", "from": "6 hours"},
+ "srv.lgs.autoPowerOff.h8": {"text": "8 valandos", "from": "8 hours"},
  "home.tv.tsFirstTitle": {"text": "Paleisti Xtream kanalus kaip MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Kai tiekėjas siūlo abu, kiekvienas kanalas paleidžiamas kaip MPEG-TS, o ne HLS. Geltonas mygtukas vis dar perjungia kanalą, ir televizorius tai įsimena.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Sistema", "from": "‹ System"},

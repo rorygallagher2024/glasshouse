@@ -1,4 +1,10 @@
 {
+ "srv.lgs.autoPowerOff": {"text": "Automaattinen virrankatkaisu", "from": "Auto power off"},
+ "srv.lgs.autoPowerOff.desc": {"text": "LG:n oma asetus: sammuttaa television, kun kaukosäädintä ei ole käytetty näin pitkään aikaan, vaikka jotain olisi toistossa. Televisio näyttää viestin viisi minuuttia ennen.", "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."},
+ "srv.lgs.autoPowerOff.h2": {"text": "2 tuntia", "from": "2 hours"},
+ "srv.lgs.autoPowerOff.h4": {"text": "4 tuntia", "from": "4 hours"},
+ "srv.lgs.autoPowerOff.h6": {"text": "6 tuntia", "from": "6 hours"},
+ "srv.lgs.autoPowerOff.h8": {"text": "8 tuntia", "from": "8 hours"},
  "home.tv.tsFirstTitle": {"text": "Aloita Xtream-kanavat MPEG-TS-muodossa", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Kun palveluntarjoaja tarjoaa molempia, jokainen kanava alkaa MPEG-TS-muodossa HLS:n sijaan. Keltainen vaihtaa yhä kanavan muodon, ja televisio muistaa sen.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ Järjestelmä", "from": "‹ System"},

@@ -1,4 +1,10 @@
 {
+ "srv.lgs.autoPowerOff": {"text": "Automatisk avstängning", "from": "Auto power off"},
+ "srv.lgs.autoPowerOff.desc": {"text": "LG:s egen inställning: stänger av TV:n när fjärrkontrollen inte har använts så här länge, även när något spelas upp. TV:n visar ett meddelande fem minuter innan.", "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."},
+ "srv.lgs.autoPowerOff.h2": {"text": "2 timmar", "from": "2 hours"},
+ "srv.lgs.autoPowerOff.h4": {"text": "4 timmar", "from": "4 hours"},
+ "srv.lgs.autoPowerOff.h6": {"text": "6 timmar", "from": "6 hours"},
+ "srv.lgs.autoPowerOff.h8": {"text": "8 timmar", "from": "8 hours"},
  "home.tv.tsFirstTitle": {"text": "Starta Xtream-kanaler som MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "När leverantören erbjuder båda startar varje kanal som MPEG-TS i stället för HLS. Gul växlar fortfarande en kanal, och tv:n kommer ihåg det.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ System", "from": "‹ System"},
