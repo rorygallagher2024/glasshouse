@@ -811,6 +811,10 @@ do not count as layout edits.
 headings left out of search and browse (`### UK General ###`), and that one
 written the same way that names a guide (`*** DYN Programm Guide ***`) is not.
 
+`test-iptv-reread.js` has a provider whose channel links change with every
+read: the playlist is read again as often as chosen and after a channel gives
+up, and the lineup's channel plays from the new link.
+
 `test-iptv-parse.js` feeds IPTV's readers in chunks of every size,
 from one character up: an M3U with a BOM, CRLF, a name with commas after a
 quoted group with commas, `#EXTGRP`, `#EXTVLCOPT` and `|User-Agent=` headers,

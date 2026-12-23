@@ -16,7 +16,7 @@ With no source yet, the **TV & Radio** tab says what IPTV adds to the TV and off
 
 ![The TV & Radio tab once Free-TV is read: 2,182 channels in the playlist, none in the lineup yet, and Pick channels](../screenshots/iptv-pick-channels.jpg)
 
-* **Background sync:** The playlist is parsed locally on the TV upon entry and refreshed automatically every night; the TV guide (XMLTV) is updated every six hours. When Glasshouse starts or the TV wakes, it can rebuild expired now and next listings from the saved schedule while it waits to contact the provider. If the schedule has run out, listings have to wait for fresh data.
+* **Background sync:** The playlist is parsed locally on the TV upon entry and refreshed automatically every night. If a provider's links stop working after a few hours, **Read the playlist again** in an M3U source's form reads it every 12, 6 or 3 hours, or every hour. An M3U playlist is also read again when one of its channels will not play, at most once an hour, so choosing the channel again a minute later uses its new link. The TV guide (XMLTV) is updated every six hours. When Glasshouse starts or the TV wakes, it can rebuild expired now and next listings from the saved schedule while it waits to contact the provider. If the schedule has run out, listings have to wait for fresh data.
 * **Account status:** Each configured playlist displays its live channel count, last sync timestamp, subscription expiry date, and maximum simultaneous streams allowed.
 * **Playlist actions:**
     * **Refresh:** Re-reads the playlist and guide immediately.
