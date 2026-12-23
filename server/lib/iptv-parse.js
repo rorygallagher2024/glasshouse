@@ -419,6 +419,7 @@ function unescapeXml(s) {
 
 // An element's text: CDATA as written, the rest unescaped, tags dropped.
 function xmlText(s) {
+  if (s.indexOf('<') === -1) return s.indexOf('&') === -1 ? s : unescapeXml(s);
   var out = '', re = /<!\[CDATA\[([\s\S]*?)\]\]>/g, last = 0, m;
   while ((m = re.exec(s))) {
     out += unescapeXml(s.slice(last, m.index).replace(/<[^>]*>/g, '')) + m[1];
@@ -434,8 +435,10 @@ function xmlAttrs(tag) {
 }
 
 // The first child element named name, its text, preferring lang when given.
+var CHILD_RE = {};
 function childText(body, name, lang) {
-  var re = new RegExp('<' + name + '(\\s[^>]*)?>([\\s\\S]*?)</' + name + '\\s*>', 'g'), m, first = null;
+  var re = CHILD_RE[name] = CHILD_RE[name] || new RegExp('<' + name + '(\\s[^>]*)?>([\\s\\S]*?)</' + name + '\\s*>', 'g'), m, first = null;
+  re.lastIndex = 0;
   while ((m = re.exec(body))) {
     var text = xmlText(m[2]);
     if (first === null) first = text;
@@ -470,7 +473,9 @@ function xmltvTime(v) {
  * time. Everything else (the DOCTYPE, comments, the <tv> wrapper) is passed
  * over unread. An element larger than elementBytes fails with limit-entry.
  */
-function XmltvReader(onChannel, onProgramme) {
+// wants(channel id), where given: a programme it says no to is counted, and its text not read.
+function XmltvReader(onChannel, onProgramme, wants) {
+  this.wants = wants || null;
   this.buf = '';
   this.onChannel = onChannel;
   this.onProgramme = onProgramme;
@@ -504,10 +509,12 @@ XmltvReader.prototype.noteClose = function (between) {
   if (open === -1 || open > close) this.closed = true;
 };
 XmltvReader.prototype.scan = function (final) {
-  var s = this.buf, pos = 0;
+  var s = this.buf, pos = 0, ch = -2, pr = -2;
   this.unfinished = false;
   for (;;) {
-    var ch = s.indexOf('<channel', pos), pr = s.indexOf('<programme', pos);
+    // Looked for again only once passed: a guide has its channels first, and each programme searched the rest for one more.
+    if (ch !== -1 && ch < pos) ch = s.indexOf('<channel', pos);
+    if (pr !== -1 && pr < pos) pr = s.indexOf('<programme', pos);
     var at = ch === -1 ? pr : pr === -1 ? ch : Math.min(ch, pr);
     this.noteClose(s.slice(pos, at === -1 ? s.length : at));
     if (at === -1) {
@@ -551,7 +558,7 @@ XmltvReader.prototype.scan = function (final) {
       this.onChannel(channel);
     } else {
       this.programmes++;
-      this.onProgramme({
+      if (!this.wants || this.wants(attrs.channel || '')) this.onProgramme({
         channel: attrs.channel || '',
         start: xmltvTime(attrs.start),
         stop: xmltvTime(attrs.stop),

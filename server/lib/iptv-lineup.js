@@ -21,15 +21,19 @@
  * Version 1 ({ generation, channels }) becomes one pick section, every
  * channel a favourite: the row looks as it did.
  *
+ * same, when there is any: [{ channels: [ref, ...], use: 'pl:key' }], one
+ * channel found on several sources, shown once (combineSame below).
+ *
  * Pure functions over the selection: lib/iptv owns the file, the jobs and
  * what the worker published, and hands that in as ctx.
  *
  * Strict ES5: runs on node 0.12.
  */
 var crypto = require('crypto');
+var parse = require('./iptv-parse');
 
-var LIMITS = { favourites: 60, lineup: 4000, group: 2000, sections: 100, picks: 4000, name: 60, hidden: 4000, except: 4000, names: 4000,
-  lists: 20, listChannels: 300 };
+var LIMITS = { favourites: 60, lineup: 6000, group: 2000, sections: 100, picks: 6000, name: 60, hidden: 4000, except: 4000, names: 4000,
+  lists: 20, listChannels: 300, same: 1000, sameSources: 8 };
 var KEY_RE = /^[a-z][0-9a-z]{1,24}$/;
 var PL_RE = /^p[0-9a-f]{6,12}$/;
 var SECTION_RE = /^s[0-9a-f]{8}$/;
@@ -102,6 +106,11 @@ function normalise(raw) {
   sel.generation = typeof raw.generation === 'number' ? raw.generation : 0;
   // The TV's own channels were given a section once (lib/iptv placeTuner).
   if (raw.tunerPlaced === true) sel.tunerPlaced = true;
+  // The sources given one of their own since (lib/iptv-tuner place).
+  var split = (isArray(raw.tunerSplit) ? raw.tunerSplit : []).filter(function (s, i, all) {
+    return (s === 'satellite' || s === 'aerial' || s === 'cable') && all.indexOf(s) === i;
+  });
+  if (split.length) sel.tunerSplit = split;
   if (raw.version !== 2) {
     // Version 1: the row's channels, in its order.
     var old = isArray(raw.channels) ? raw.channels.map(channelRef).filter(Boolean).slice(0, LIMITS.favourites) : [];
@@ -168,6 +177,21 @@ function normalise(raw) {
     seenLock[idOf(r)] = true;
     sel.locked.push({ pl: r.pl, key: r.key });
   });
+  var seenSame = {};
+  (isArray(raw.same) ? raw.same : []).forEach(function (s) {
+    if (!s || !isArray(s.channels) || (sel.same || []).length >= LIMITS.same) return;
+    var out = [];
+    s.channels.forEach(function (c) {
+      var r = channelRef(c);
+      if (!r || seenSame[idOf(r)] || out.length >= LIMITS.sameSources) return;
+      seenSame[idOf(r)] = true;
+      out.push(r);
+    });
+    if (out.length < 2) return;
+    var one = { channels: out };
+    if (out.some(function (c) { return idOf(c) === s.use; })) one.use = s.use;
+    (sel.same = sel.same || []).push(one);
+  });
   if (raw.hidden && typeof raw.hidden === 'object') {
     Object.keys(raw.hidden).forEach(function (pl) {
       if (!PL_RE.test(pl) || !isArray(raw.hidden[pl])) return;
@@ -195,6 +219,7 @@ function trackedKeys(sel, pl) {
   }
   sel.sections.forEach(function (s) { if (s.kind === 'pick') s.channels.forEach(add); });
   sel.favourites.forEach(add);
+  sameOf(sel).forEach(function (s) { s.channels.forEach(add); });
   Object.keys(sel.names).forEach(function (id) {
     var r = splitId(id);
     if (r && r.pl === pl && !seen[r.key]) { seen[r.key] = true; out.push({ key: r.key, name: '', group: '', epgId: '' }); }
@@ -232,6 +257,11 @@ function applyRematch(sel, pl, moves) {
   sel.favourites.forEach(move);
   sel.lists.forEach(function (l) { l.channels.forEach(move); });
   sel.locked.forEach(move);
+  sameOf(sel).forEach(function (s) {
+    var used = s.use && splitId(s.use);
+    s.channels.forEach(move);
+    if (used) { move(used); s.use = idOf(used); }
+  });
   Object.keys(sel.names).forEach(function (id) {
     var r = splitId(id);
     if (r && r.pl === pl && moves.hasOwnProperty(r.key) && KEY_RE.test(moves[r.key])) {
@@ -254,8 +284,184 @@ function dropPlaylist(sel, pl) {
   sel.lists.forEach(function (l) { l.channels = l.channels.filter(function (c) { return c.pl !== pl; }); });
   sel.lists = sel.lists.filter(function (l) { return l.channels.length; });
   sel.locked = sel.locked.filter(function (c) { return c.pl !== pl; });
+  forgetSame(sel, function (c) { return c.pl === pl; });
   Object.keys(sel.names).forEach(function (id) { if (id.indexOf(pl + ':') === 0) delete sel.names[id]; });
   delete sel.hidden[pl];
+}
+
+// ---------------------------------------------------------------- one channel on several sources
+
+function sameOf(sel) { return sel.same || []; }
+
+// The set a channel is combined in, or null.
+function sameHolding(sel, id) {
+  var all = sameOf(sel);
+  for (var i = 0; i < all.length; i++) {
+    for (var j = 0; j < all[i].channels.length; j++) if (idOf(all[i].channels[j]) === id) return all[i];
+  }
+  return null;
+}
+
+// Every id the owner sees as this one channel: itself alone, unless it is combined.
+function idsOf(sel, id) {
+  var s = sameHolding(sel, id);
+  return s ? s.channels.map(idOf) : [id];
+}
+
+// The channels gone(ref) names leave their sets; one left with a single channel is no set.
+function forgetSame(sel, gone) {
+  if (!sel.same) return;
+  sel.same.forEach(function (s) {
+    s.channels = s.channels.filter(function (c) { return !gone(c); });
+    if (s.use && !s.channels.some(function (c) { return idOf(c) === s.use; })) delete s.use;
+  });
+  sel.same = sel.same.filter(function (s) { return s.channels.length > 1; });
+  if (!sel.same.length) delete sel.same;
+}
+
+/*
+ * Which of a channel's places in the lineup it keeps: the one the owner
+ * picked it into, else the TV's own, else the first. list is in the
+ * lineup's order.
+ */
+function placeAmong(list, sections) {
+  var picked = {};
+  sections.forEach(function (s) { if (s.kind === 'pick') picked[s.id] = true; });
+  return list.filter(function (c) { return picked[c.sid]; })[0] || list.filter(function (c) { return c.tuner; })[0] || list[0];
+}
+
+/*
+ * The channels combined, shown once each. The entry stands in one's place,
+ * with that one's name and number, and is otherwise the source chosen
+ * (use), or the first one still there: its id, playlist and key, so
+ * playing, recording and the rest need know nothing of the others. The
+ * others leave the list, and keep their object in byId with under, the id
+ * of the entry. No other channel's number changes.
+ */
+function combineSame(sel, channels, byId, sections) {
+  if (!sel.same) return channels;
+  var instead = {}, less = {}, at = {};
+  channels.forEach(function (c, i) { at[c.id] = i; });
+  sel.same.forEach(function (s) {
+    var here = s.channels.map(function (c) { return byId[idOf(c)]; }).filter(Boolean);
+    if (here.length < 2) return;
+    var there = here.filter(function (c) { return !c.missing; });
+    // One known not to play here gives way to one that does, chosen or not, until it plays again.
+    var plays = there.filter(function (c) { return !c.unplayable; });
+    var use = plays[0] || there[0] || here[0];
+    var place = placeAmong((there.length ? there : here).slice().sort(function (a, b) { return at[a.id] - at[b.id]; }), sections);
+    (plays.length ? plays : there).forEach(function (c) { if (c.id === s.use) use = c; });
+    var entry = {}, k;
+    for (k in use) if (use.hasOwnProperty(k)) entry[k] = use[k];
+    ['number', 'sid', 'name', 'provName'].forEach(function (f) { entry[f] = place[f]; });
+    delete entry.renamed;
+    if (place.renamed) entry.renamed = true;
+    if (here.some(function (c) { return c.fav; })) entry.fav = true;
+    entry.place = place.id;
+    entry.sources = here.map(function (c) {
+      var o = { id: c.id, pl: c.pl, key: c.key, name: c.provName || c.name, group: c.group };
+      if (c.tuner) o.tuner = c.tuner;
+      if (c.missing || c.unplayable) o.off = true;
+      return o;
+    });
+    here.forEach(function (c) {
+      instead[c.id] = c === place ? entry : null;
+      if (c !== place) less[c.sid] = (less[c.sid] || 0) + 1;
+      if (c === use) return;
+      c.under = entry.id;
+      c.name = entry.name;
+      c.number = entry.number;
+      if (entry.fav) c.fav = true;
+    });
+    byId[entry.id] = entry;
+  });
+  sections.forEach(function (s) { s.count -= less[s.id] || 0; });
+  var out = [];
+  channels.forEach(function (c) {
+    var to = instead.hasOwnProperty(c.id) ? instead[c.id] : c;
+    if (to) out.push(to);
+  });
+  return out;
+}
+
+// The entry that stands for a channel of the lineup: itself, or the one it is combined in.
+function entryOf(byId, id) {
+  var c = byId[id];
+  return c && c.under ? byId[c.under] : c;
+}
+
+// A lineup channel as the selection keeps it, under its own source's name rather than its entry's.
+function refOf(c) {
+  var own = (c.sources || []).filter(function (s) { return s.id === c.id; })[0];
+  return { pl: c.pl, key: c.key, name: own ? own.name : c.provName || c.name || '', group: (own || c).group || '' };
+}
+
+/*
+ * Channels that look to be one, on different sources: the same name once
+ * quality marks, spaces and punctuation are set aside, "One" read as "1".
+ * +1 and regional versions have names of their own, and two countries'
+ * channels of one name are left alone. Only offered: the owner says which
+ * are the same. [{ name, ids }], in the lineup's order.
+ */
+var NUMBER_WORDS = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6' };
+function sameName(name) {
+  return parse.bareName(name).replace(/\b(one|two|three|four|five|six)\b/g, function (w) { return NUMBER_WORDS[w]; })
+    .replace(/&/g, 'and').replace(/[\s.,'\u2019"\-_\/|:!?()\[\]]+/g, '');
+}
+function countryIn(name) {
+  var m = /^\s*\[?([A-Z]{2}|USA)\]?\s*[:|\]\u2022-]/.exec(String(name || ''));
+  return m && m[1] !== 'HD' && m[1] !== 'TV' ? m[1].slice(0, 2) : '';
+}
+function suggestSame(lineup) {
+  var byName = {}, order = [];
+  lineup.channels.forEach(function (c) {
+    if (c.missing || c.pending) return;
+    var named = c.provName || c.name, key = sameName(named);
+    if (!key) return;
+    key = (c.radio ? 'r ' : 't ') + key;
+    if (!byName.hasOwnProperty(key)) { byName[key] = []; order.push(key); }
+    byName[key].push({ c: c, country: countryIn(named) || countryIn(c.group) });
+  });
+  return order.map(function (key) { return byName[key]; }).filter(function (list) {
+    var pls = {}, country = '', clash = false;
+    list.forEach(function (x) {
+      (x.c.sources || [x.c]).forEach(function (s) { pls[s.pl] = true; });
+      if (x.country && country && x.country !== country) clash = true;
+      country = country || x.country;
+    });
+    return list.length > 1 && list.length <= LIMITS.sameSources && Object.keys(pls).length > 1 && !clash;
+  }).map(function (list) {
+    // The one whose place and number it takes first.
+    var all = list.map(function (x) { return x.c; }), place = placeAmong(all, lineup.sections);
+    return { name: place.name, ids: [place].concat(all.filter(function (c) { return c !== place; })).map(function (c) { return c.id; }) };
+  });
+}
+
+/*
+ * Channels of the lineup made one, the TV's own first and the rest in the
+ * lineup's order; those combined already bring theirs along.
+ */
+function combine(sel, ids, lineup) {
+  var all = {}, any = false;
+  ids.forEach(function (id) {
+    if (!lineup.byId[id]) return;
+    idsOf(sel, id).forEach(function (x) { if (lineup.byId[x]) { all[x] = true; any = true; } });
+  });
+  if (!any) return 'channel';
+  var list = [], use = '';
+  lineup.channels.forEach(function (c) {
+    (c.sources || [c]).forEach(function (s) { if (all[s.id]) list.push(s.id === c.id ? lineup.byId[s.id] : s); });
+  });
+  if (list.length < 2) return 'channel';
+  if (list.length > LIMITS.sameSources) return 'same-full';
+  // A source chosen before for one of them stays chosen.
+  list.forEach(function (c) { var was = sameHolding(sel, c.id); if (was && was.use && !use) use = was.use; });
+  forgetSame(sel, function (c) { return all[idOf(c)]; });
+  if (sameOf(sel).length >= LIMITS.same) return 'same-full';
+  var one = { channels: list.filter(function (c) { return c.tuner; }).concat(list.filter(function (c) { return !c.tuner; })).map(refOf) };
+  if (use) one.use = use;
+  (sel.same = sel.same || []).push(one);
+  return null;
 }
 
 // ---------------------------------------------------------------- the lineup
@@ -284,11 +490,17 @@ function compute(sel, ctx) {
   sel.favourites.forEach(function (c) { favs[idOf(c)] = true; });
   // A source switched off keeps its place in the selection and is left out whole (the TV's tuner).
   function off(pl) { return !!ctx.isOff && ctx.isOff(pl); }
+  // Asked for once: the TV's own channels are put together at each asking, which for every channel took seconds with a dish's 1,500.
+  var docs = {};
+  function addedOf(pl) {
+    if (!docs.hasOwnProperty(pl)) docs[pl] = ctx.added(pl);
+    return docs[pl];
+  }
   function push(sec, pl, key, hint) {
     var id = pl + ':' + key;
     if (byId[id] || off(pl)) return false;
     if (channels.length >= LIMITS.lineup) { cut = true; hitLineup = true; return false; }
-    var added = ctx.added(pl);
+    var added = addedOf(pl);
     var a = added && added.channels && added.channels[key];
     var c = { id: id, pl: pl, key: key, sid: sec.id, number: a && a.tuner ? a.number : next++,
       name: sel.names[id] || (a && a.name) || (hint && hint.name) || key,
@@ -320,6 +532,9 @@ function compute(sel, ctx) {
   }
   sel.sections.forEach(function (s) {
     if (s.kind === 'group' && off(s.pl)) return;
+    // One of the TV's sources with no channels tuned now (a scan without the aerial): kept for when it has some.
+    var tuned = s.kind === 'group' && addedOf(s.pl);
+    if (tuned && tuned.from && !(tuned.groups[s.id] || []).length) return;
     var start = s.from > 0 ? Math.max(s.from, next) : next;
     var out = { id: s.id, kind: s.kind, name: s.name, from: s.from, start: start, count: 0, state: 'ready' };
     if (s.from > 0 && s.from < next) out.clash = true;
@@ -329,8 +544,9 @@ function compute(sel, ctx) {
       out.pl = s.pl;
       out.group = s.group;
       out.except = s.except.length;
-      var added = ctx.added(s.pl);
+      var added = addedOf(s.pl);
       var keys = added && added.groups && added.groups[s.id];
+      if (added && added.from && added.from[s.id]) out.tuner = added.from[s.id];
       if (!ctx.hasPlaylist(s.pl)) out.state = 'gone';
       // Added since the select job last ran: its channels are being read.
       else if (!keys) out.state = 'pending';
@@ -352,26 +568,28 @@ function compute(sel, ctx) {
     if (out.count && next === start) {
       // The tuner's own numbers, which take none from the sections after it.
       var nums = channels.slice(-out.count).map(function (c) { return parseInt(c.number, 10); }).filter(function (n) { return n >= 0; });
-      // Named by the first that says where it comes from: a few on an aerial may come over the internet ('tv').
-      if (s.kind === 'group') out.tuner = channels.slice(-out.count).map(function (c) { return c.tuner; }).filter(function (s) { return s !== 'tv'; })[0] || 'tv';
       out.start = nums.length ? Math.min.apply(null, nums) : 0;
       out.end = nums.length ? Math.max.apply(null, nums) : 0;
     }
     sections.push(out);
   });
+  channels = combineSame(sel, channels, byId, sections);
   var favourites = [];
   sel.favourites.forEach(function (c) {
-    var id = idOf(c);
-    if (byId[id]) return favourites.push(byId[id]);
+    var id = idOf(c), entry = entryOf(byId, id);
+    if (entry) { if (favourites.indexOf(entry) === -1) favourites.push(entry); return; }
     if (off(c.pl)) return;
     // Starred, and its section not read yet: shown waiting, under its last name.
     favourites.push({ id: id, pl: c.pl, key: c.key, name: sel.names[id] || c.name || c.key, provName: c.name, group: c.group,
       fav: true, pending: ctx.hasPlaylist(c.pl), missing: !ctx.hasPlaylist(c.pl) });
   });
-  (sel.locked || []).forEach(function (c) { var l = byId[idOf(c)]; if (l) l.locked = true; });
+  (sel.locked || []).forEach(function (c) {
+    idsOf(sel, idOf(c)).forEach(function (id) { if (byId[id]) byId[id].locked = true; });
+  });
   // The owner's lists, each with the channels of it the lineup carries, in the list's order.
   var lists = (sel.lists || []).map(function (l) {
-    return { id: l.id, name: l.name, ids: l.channels.map(idOf).filter(function (id) { return byId[id]; }) };
+    return { id: l.id, name: l.name, ids: l.channels.map(function (c) { return (entryOf(byId, idOf(c)) || {}).id; })
+      .filter(function (id, i, all) { return id && all.indexOf(id) === i; }) };
   });
   return { sections: sections, channels: channels, byId: byId, favourites: favourites, cut: cut, lists: lists };
 }
@@ -423,12 +641,16 @@ function pickCount(sel) {
   return n;
 }
 
-function isFav(sel, id) { return sel.favourites.some(function (c) { return idOf(c) === id; }); }
+function isFav(sel, id) {
+  var ids = idsOf(sel, id);
+  return sel.favourites.some(function (c) { return ids.indexOf(idOf(c)) !== -1; });
+}
 
 function star(sel, ref, on) {
   var id = idOf(ref);
   if (!on) {
-    sel.favourites = sel.favourites.filter(function (c) { return idOf(c) !== id; });
+    var ids = idsOf(sel, id);
+    sel.favourites = sel.favourites.filter(function (c) { return ids.indexOf(idOf(c)) === -1; });
     return null;
   }
   if (isFav(sel, id)) return null;
@@ -503,7 +725,10 @@ function run(sel, action, body, ctx) {
       var rs = run(sel, 'remove-section', { sections: body.sections }, ctx);
       if (!rs.ok) return rs;
     }
-    ids.forEach(function (r) {
+    // A channel on several sources goes with all of them, or the next would stand in its place.
+    var each = [];
+    ids.forEach(function (r) { idsOf(sel, idOf(r)).forEach(function (id) { each.push(splitId(id)); }); });
+    each.forEach(function (r) {
       var id = idOf(r);
       sel.sections.forEach(function (sec) {
         if (sec.kind === 'pick') sec.channels = sec.channels.filter(function (c) { return idOf(c) !== id; });
@@ -515,6 +740,9 @@ function run(sel, action, body, ctx) {
       star(sel, r, false);
       delete sel.names[id];
     });
+    var goneIds = {};
+    each.forEach(function (r) { goneIds[idOf(r)] = true; });
+    forgetSame(sel, function (c) { return goneIds[idOf(c)]; });
     dropEmptyPicks(sel);
     return { ok: true };
   }
@@ -525,11 +753,12 @@ function run(sel, action, body, ctx) {
     if (!drop.length) return fail('section');
     var gone = {}, dropIds = {};
     drop.forEach(function (d) { dropIds[d.id] = true; });
-    ctx.lineup().channels.forEach(function (c) { if (dropIds[c.sid]) gone[c.id] = true; });
+    var before0 = ctx.lineup();
+    before0.channels.forEach(function (c) { if (dropIds[c.sid]) gone[c.id] = true; });
     sel.sections = sel.sections.filter(function (d) { return !dropIds[d.id]; });
     // A starred channel carried by another section keeps its star.
     var after = compute(sel, ctx);
-    sel.favourites = sel.favourites.filter(function (c) { return !gone[idOf(c)] || after.byId[idOf(c)]; });
+    sel.favourites = sel.favourites.filter(function (c) { return !gone[(entryOf(before0.byId, idOf(c)) || {}).id] || after.byId[idOf(c)]; });
     return { ok: true };
   }
   if (action === 'section') {
@@ -554,15 +783,17 @@ function run(sel, action, body, ctx) {
     // A section's channels in a new order; any not named keep theirs, after.
     s = sectionById(sel, body.section);
     if (!s || !isArray(body.ids)) return fail('section');
+    var inOrder = [];
+    body.ids.forEach(function (id) { inOrder = inOrder.concat(sel.same ? idsOf(sel, id) : id); });
     if (s.kind === 'group') {
-      s.order = body.ids.map(splitId).filter(function (r) { return r && r.pl === s.pl; })
+      s.order = inOrder.map(splitId).filter(function (r) { return r && r.pl === s.pl; })
         .map(function (r) { return r.key; }).slice(0, LIMITS.lineup);
       return { ok: true };
     }
     var byId = {};
     s.channels.forEach(function (c) { byId[idOf(c)] = c; });
     var out = [];
-    body.ids.forEach(function (id) { if (byId[id] && out.indexOf(byId[id]) === -1) out.push(byId[id]); });
+    inOrder.forEach(function (id) { if (byId[id] && out.indexOf(byId[id]) === -1) out.push(byId[id]); });
     s.channels.forEach(function (c) { if (out.indexOf(c) === -1) out.push(c); });
     s.channels = out;
     return { ok: true };
@@ -574,8 +805,7 @@ function run(sel, action, body, ctx) {
     if (body.on !== false) {
       var lc = ctx.lineup().byId[body.id];
       if (!lc) return fail('not-in-lineup');
-      ref.name = lc.provName || lc.name;
-      ref.group = lc.group;
+      ref = refOf(lc);
     }
     var err = star(sel, ref, body.on !== false);
     return err ? fail(err, { max: LIMITS.favourites }) : { ok: true };
@@ -587,7 +817,9 @@ function run(sel, action, body, ctx) {
     var favById = {};
     sel.favourites.forEach(function (c) { favById[idOf(c)] = c; });
     var favs = [];
-    body.ids.forEach(function (id) { if (favById[id] && favs.indexOf(favById[id]) === -1) favs.push(favById[id]); });
+    body.ids.forEach(function (shown) {
+      idsOf(sel, shown).forEach(function (id) { if (favById[id] && favs.indexOf(favById[id]) === -1) favs.push(favById[id]); });
+    });
     // The finder can only move channels present in its copy of the lineup.
     if (body.keepOthers) sel.favourites.forEach(function (c) { if (favs.indexOf(c) === -1) favs.push(c); });
     sel.favourites = favs;
@@ -596,11 +828,11 @@ function run(sel, action, body, ctx) {
   if (action === 'rename') {
     var rr = splitId(body.id);
     if (!rr) return fail('ids');
-    var name = str(body.name, LIMITS.name);
+    var name = str(body.name, LIMITS.name), nameOn = namedBy(ctx, body.id);
     if (name) {
-      if (!sel.names[body.id] && Object.keys(sel.names).length >= LIMITS.names) return fail('names');
-      sel.names[body.id] = name;
-    } else delete sel.names[body.id];
+      if (!sel.names[nameOn] && Object.keys(sel.names).length >= LIMITS.names) return fail('names');
+      sel.names[nameOn] = name;
+    } else delete sel.names[nameOn];
     return { ok: true };
   }
   if (action === 'rename-many') {
@@ -610,7 +842,7 @@ function run(sel, action, body, ctx) {
     for (i = 0; i < many.length; i++) {
       if (!splitId(many[i])) return fail('ids');
       var newName = str(body.names[many[i]], LIMITS.name);
-      if (newName) sel.names[many[i]] = newName; else delete sel.names[many[i]];
+      if (newName) sel.names[namedBy(ctx, many[i])] = newName; else delete sel.names[namedBy(ctx, many[i])];
     }
     if (Object.keys(sel.names).length > LIMITS.names) return fail('names');
     return { ok: true };
@@ -632,11 +864,12 @@ function run(sel, action, body, ctx) {
     }
     if (!l) return fail('list');
     var listAt = -1;
-    for (i = 0; i < l.channels.length; i++) if (idOf(l.channels[i]) === body.id) listAt = i;
+    var listIds = idsOf(sel, body.id);
+    for (i = 0; i < l.channels.length; i++) if (listIds.indexOf(idOf(l.channels[i])) !== -1) listAt = i;
     if (body.on === false) { if (listAt !== -1) l.channels.splice(listAt, 1); }
     else if (listAt === -1) {
       if (l.channels.length >= LIMITS.listChannels) return fail('list-full', { max: LIMITS.listChannels });
-      l.channels.push({ pl: listRef.pl, key: listRef.key, name: listed.provName || listed.name || '', group: listed.group || '' });
+      l.channels.push(refOf(listed));
     }
     sel.lists = sel.lists.filter(function (x) { return x.channels.length; });
     return { ok: true, list: l.channels.length ? l.id : null };
@@ -645,8 +878,10 @@ function run(sel, action, body, ctx) {
     // lib/iptv checks the PIN before this.
     var lockRef = splitId(body.id);
     if (!lockRef || !ctx.lineup().byId[body.id]) return fail('channel');
-    sel.locked = sel.locked.filter(function (c) { return idOf(c) !== body.id; });
-    if (body.on !== false) sel.locked.push({ pl: lockRef.pl, key: lockRef.key });
+    // Every source of it: none is a way round the PIN.
+    var lockIds = idsOf(sel, body.id);
+    sel.locked = sel.locked.filter(function (c) { return lockIds.indexOf(idOf(c)) === -1; });
+    if (body.on !== false) lockIds.forEach(function (id) { sel.locked.push(splitId(id)); });
     return { ok: true };
   }
   if (action === 'list-name') {
@@ -666,12 +901,35 @@ function run(sel, action, body, ctx) {
     if (!moved) return fail('list');
     if (!dir) return fail('move');
     var inList = body.id !== undefined, row = inList ? moved.channels : sel.lists, carried = ctx.lineup().byId, from = -1;
-    for (i = 0; i < row.length; i++) if (inList ? idOf(row[i]) === body.id : row[i] === moved) from = i;
+    for (i = 0; i < row.length; i++) if (inList ? idsOf(sel, body.id).indexOf(idOf(row[i])) !== -1 : row[i] === moved) from = i;
     if (from === -1) return fail('channel');
     var to = dir === 'first' ? 0 : from + dir;
     while (inList && dir !== 'first' && to >= 0 && to < row.length && !carried[idOf(row[to])]) to += dir;
     if (to < 0 || to >= row.length) return { ok: true };
     row.splice(to, 0, row.splice(from, 1)[0]);
+    return { ok: true };
+  }
+  if (action === 'combine') {
+    // One channel (ids), or several in one edit, so one Undo (sets: [[id, ...], ...]).
+    var sets = isArray(body.sets) ? body.sets : [body.ids];
+    if (!sets.length || sets.length > LIMITS.same || sets.some(function (x) { return !isArray(x); })) return fail('ids');
+    var luNow = ctx.lineup();
+    for (i = 0; i < sets.length; i++) {
+      var no = combine(sel, sets[i], luNow);
+      if (no) return fail(no, { max: LIMITS.sameSources });
+    }
+    return { ok: true };
+  }
+  if (action === 'separate') {
+    if (!sameHolding(sel, body.id)) return fail('channel');
+    var apart = idsOf(sel, body.id);
+    forgetSame(sel, function (c) { return apart.indexOf(idOf(c)) !== -1; });
+    return { ok: true };
+  }
+  if (action === 'source') {
+    var set = sameHolding(sel, body.id);
+    if (!set || idsOf(sel, body.id).indexOf(body.use) === -1) return fail('channel');
+    set.use = body.use;
     return { ok: true };
   }
   if (action === 'list-remove') {
@@ -710,9 +968,7 @@ function starMany(sel, ids, on, ctx) {
       var lc = lineup.byId[idOf(ref)];
       if (!lc) continue;
       if (isFav(sel, lc.id)) continue;
-      ref.name = lc.provName || lc.name;
-      ref.group = lc.group;
-      if (star(sel, ref, true)) { full = true; break; }
+      if (star(sel, refOf(lc), true)) { full = true; break; }
       starred++;
     } else star(sel, ref, false);
   }
@@ -727,7 +983,10 @@ function starMany(sel, ids, on, ctx) {
  */
 function move(sel, body, ctx) {
   var lineup = ctx.lineup();
-  var list = (isArray(body.ids) ? body.ids : []).map(function (id) { return lineup.byId[id]; }).filter(Boolean);
+  var list = [];
+  (isArray(body.ids) ? body.ids : []).forEach(function (id) {
+    if (lineup.byId[id]) idsOf(sel, id).forEach(function (x) { if (lineup.byId[x]) list.push(lineup.byId[x]); });
+  });
   if (!list.length) return fail('ids');
   var target;
   if (body.section === 'new') {
@@ -749,10 +1008,17 @@ function move(sel, body, ctx) {
   });
   // In the order given, after what the section already holds.
   target.channels = target.channels.filter(function (c) { return !moving[idOf(c)]; });
-  list.forEach(function (c) { target.channels.push({ pl: c.pl, key: c.key, name: c.provName || c.name, group: c.group }); });
+  list.forEach(function (c) { target.channels.push(refOf(c)); });
   if (pickCount(sel) > LIMITS.picks) return fail('lineup-full', { max: LIMITS.lineup });
   dropEmptyPicks(sel);
   return { ok: true, section: target.id };
+}
+
+// The channel a name given to this one is kept on: the first of those it is combined with.
+function namedBy(ctx, id) {
+  var c = ctx.lineup().byId[id];
+  c = c && c.under ? ctx.lineup().byId[c.under] : c;
+  return (c && c.place) || id;
 }
 
 function groupHas(ctx, sec, key) {
@@ -821,6 +1087,8 @@ module.exports = {
   apply: apply,
   addSection: addSection,
   carried: carried,
+  suggestSame: suggestSame,
+  entryOf: entryOf,
   restore: restore,
   splitId: splitId
 };
