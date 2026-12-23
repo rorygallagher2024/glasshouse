@@ -239,6 +239,8 @@ Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible
 
 ## Stream handling and reliability
 
+* **Checking channels:** When the provider or its gateway returns a temporary error (500, 502, 503 or 504), a lineup check keeps the previous result for that channel. Check again after the provider recovers.
+
 * **Single-stream enforcement:** Many IPTV subscriptions permit only one or two simultaneous streams across an entire household. Glasshouse ensures the active stream is cleanly closed before opening the next. If all account streams are currently occupied by other devices, pressing **OK** retries the connection.
 * **HDHomeRun startup:** If the TV’s native player gets no picture when opening a live channel full screen, Glasshouse retries twice. Changing channels or leaving the player cancels the retry. A busy tuner still reports that it is in use.
 * **Backup stream:** If you maintain your own M3U, put a second HTTPS HLS link for the same station on its `#EXTINF` line. For example, use `#EXTINF:-1 glasshouse-fallback="https://backup.example/news.m3u8",News` followed by the usual live `.m3u8` address on the next line. Refresh the source after editing. Full-screen playback tries the backup if the primary fails, even when opened from a preview. Further retries alternate between the two links. Selecting the channel again starts with the primary link. Both feeds share one guide entry, so choose the same edition and schedule. Only use trusted playlists. The backup must work without credentials or custom headers. Previews, radio, recordings and channel checks still use the primary stream. A channel hidden by a health check must be restored before it can be played.
