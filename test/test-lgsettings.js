@@ -1059,4 +1059,51 @@ lgs.reapply(function () {
   console.log('  \u2713 auto power off is offered with the hours the TV has');
 })();
 
+// Accessibility: only what the TV has, the voice's own rows named as waiting on
+// audio guidance, and the description volume written as text, as LG keeps it.
+(function () {
+  var kept = {
+    option: { audioGuidance: 'off', audioGuidanceSpeed: 'fast', audioGuidancePitch: 'medium', audioGuidanceVolume: 'veryHigh',
+      highContrast: 'off', screenMagnification: 'off' },
+    sound: { audioDescription: 'on', audioDescriptionVolume: '10' }
+  };
+  var sent = [];
+  function desc(payload) {
+    return { returnValue: true, results: payload.keys.map(function (k) {
+      return { key: k, ui: { visible: true, active: true },
+        values: k === 'audioDescriptionVolume' ? { range: { min: -15, max: 15, interval: 1 } } : {} };
+    }) };
+  }
+  lgs.init({
+    lunaCached: function (uri, payload, ttl, cb) {
+      cb(/Desc$/.test(uri) ? desc(payload) : { returnValue: true, settings: kept[payload.category] });
+    },
+    luna: function (uri, payload, cb) {
+      if (/Desc$/.test(uri)) return cb(desc(payload));
+      sent.push(payload);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  function rows() { var got; lgs.collect('accessibility', function (r) { got = r.rows; }); return got; }
+  function ids() { return rows().map(function (r) { return r.id; }); }
+  function set(id, v) { var got; lgs.set(id, v, function (r) { got = r; }); return got.ok; }
+
+  assert.deepEqual(ids(), ['audioGuidance', 'audioGuidanceSpeed', 'audioGuidancePitch', 'audioGuidanceVolume',
+    'audioDescription', 'audioDescriptionVolume', 'highContrast', 'screenZoom']);
+  assert.strictEqual(rows()[1].needs, 'audioGuidance');
+  assert.strictEqual(rows()[5].needs, 'audioDescription');
+  assert.strictEqual(rows()[0].needs, undefined);
+  assert.strictEqual(rows()[5].value, 10, 'the text LG keeps, as a number');
+  assert.strictEqual(set('audioDescriptionVolume', -4), true);
+  assert.strictEqual(set('audioDescriptionVolume', 16), false);
+  assert.strictEqual(set('screenZoom', true), true);
+  assert.deepEqual(sent, [
+    { category: 'sound', settings: { audioDescriptionVolume: '-4' } },
+    { category: 'option', settings: { screenMagnification: 'on' } }]);
+  delete kept.option.screenMagnification;
+  assert.strictEqual(ids().indexOf('screenZoom'), -1, 'webOS 4 has no screen zoom');
+  console.log('  \u2713 accessibility settings are offered where the TV has them');
+})();
+
 console.log('ALL test-lgsettings.js assertions passed!\n');
