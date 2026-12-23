@@ -63,6 +63,9 @@ var kept = {}, keptOrder = [];
 var waiting = [], waitTimer = null, asking = false;
 // How far the TV's zone is from this process's, learnt from the listings' own two times.
 var skewMs = 0;
+// How far the listings' startTime is ahead of UTC (aheadOf), and the TV's own offset, read hourly.
+var aheadMs = 0, tvZone = { at: 0, ms: 0 };
+var ZONE_MS = 3600000;
 var nows = { at: 0, key: '', ch: {}, busy: false };
 var cards = {};
 
@@ -197,15 +200,78 @@ function freshen(cb) {
   refresh(cb);
 }
 
-// The channels as lib/iptv-lineup reads a playlist's: every group section of the tuner's carries them all.
-function added(sections) {
+/*
+ * A TV on an aerial and a dish has a section for each. GROUP holds every
+ * channel but those of the sources split from it (the selection's tunerSplit),
+ * and GROUP with a source's name holds that source's. One LG's list does not
+ * place ('tv') stays in GROUP.
+ */
+var SPLIT_RE = /^tuner-(satellite|aerial|cable)$/;
+function splitSource(group) { var m = SPLIT_RE.exec(group); return m ? m[1] : ''; }
+function sourcesOf(channels) {
+  var out = [];
+  channels.forEach(function (c) { if (c.src !== 'tv' && out.indexOf(c.src) === -1) out.push(c.src); });
+  return out;
+}
+
+/*
+ * The sections in the selection: one the first time there are channels, and
+ * one more for each further source, after it. Each is made once, so one the
+ * owner takes out stays out, until again (the switch turned on). One the owner
+ * named is left whole. Whether the selection changed.
+ */
+function place(sel, addSection, again) {
+  var changed = false, after = 0;
+  function find(group) { return sel.sections.filter(function (s) { return s.kind === 'group' && s.pl === ID && s.group === group; })[0]; }
+  function add(group) {
+    var s = find(group) || addSection(sel, ID, group);
+    if (s) changed = true;
+    return s;
+  }
+  var whole = find(GROUP), split = sel.tunerSplit || [];
+  if (!whole && (again || !sel.tunerPlaced)) {
+    whole = add(GROUP);
+    if (!whole) return false;
+  }
+  if (whole && !sel.tunerPlaced) { sel.tunerPlaced = true; changed = true; }
+  if (again) split.forEach(function (src) { if (!find(GROUP + '-' + src)) add(GROUP + '-' + src); });
+  if (!whole || whole.name) return changed;
+  sourcesOf(list.channels).filter(function (src) { return split.indexOf(src) === -1; }).slice(1).forEach(function (src) {
+    var s = add(GROUP + '-' + src);
+    if (!s) return;
+    var its = function (k) { return !!byKey[k] && byKey[k].src === src; }, others = function (k) { return !its(k); };
+    sel.sections.splice(sel.sections.indexOf(s), 1);
+    sel.sections.splice(sel.sections.indexOf(whole) + (++after), 0, s);
+    // What the owner took out or put in order stays so.
+    s.except = whole.except.filter(its);
+    whole.except = whole.except.filter(others);
+    if (whole.order) { s.order = whole.order.filter(its); whole.order = whole.order.filter(others); }
+    sel.tunerSplit = (sel.tunerSplit || []).concat(src);
+  });
+  return changed;
+}
+
+// The channels as lib/iptv-lineup reads a playlist's, with those of each section of the tuner's and where they come from.
+function added(sections, split) {
   if (!active()) return null;
-  var doc = { channels: {}, groups: {}, missing: [] }, keys = list.channels.map(function (c) { return c.key; });
+  var doc = { channels: {}, groups: {}, from: {}, missing: [] };
   list.channels.forEach(function (c) {
     doc.channels[c.key] = { name: c.name, group: c.src, number: c.number, radio: !!c.radio, tuner: c.src, lg: !!c.lg, logo: c.logo ? c.key : '' };
   });
-  sections.forEach(function (s) { if (s.kind === 'group' && s.pl === ID) doc.groups[s.id] = keys; });
+  sections.forEach(function (s) {
+    if (s.kind !== 'group' || s.pl !== ID) return;
+    var src = splitSource(s.group);
+    var its = list.channels.filter(function (c) { return src ? c.src === src : !split || split.indexOf(c.src) === -1; });
+    doc.groups[s.id] = its.map(function (c) { return c.key; });
+    doc.from[s.id] = src || sourcesOf(its)[0] || 'tv';
+  });
   return doc;
+}
+
+// The key of the channel LG calls channelId, or null.
+function keyFor(channelId) {
+  var k = active() && typeof channelId === 'string' ? keyOf(channelId) : '';
+  return k && channel(k) ? k : null;
 }
 
 function channel(key) { return byKey.hasOwnProperty(key) ? byKey[key] : null; }
@@ -230,7 +296,7 @@ function localTime(ms) {
   return [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate()), two(d.getHours()), two(d.getMinutes()), two(d.getSeconds())].join(',');
 }
 
-// "2026,10,17,13,40,00", in UTC.
+// "2026,10,17,13,40,00", in UTC (less aheadMs, for a programme's own times).
 function utcTime(v) {
   var p = typeof v === 'string' ? v.split(',') : [];
   if (p.length < 5) return null;
@@ -253,6 +319,8 @@ function programmes(r) {
     var start = p && utcTime(p.startTime), end = p && utcTime(p.endTime);
     var title = p ? String(p.programName || '').replace(/^\s+|\s+$/g, '') : '';
     if (!title || start === null || end === null || end <= start) return;
+    start -= aheadMs;
+    end -= aheadMs;
     var id = String(p.signalChannelId || '');
     (out[id] = out[id] || []).push([start, end, title.slice(0, 200), String(p.description || '').slice(0, DESC_MAX)]);
   }
@@ -274,25 +342,52 @@ function programmesOf(found, c) {
   return [];
 }
 
-// The zone the listings are in, less this process's: 0 unless the two differ.
-function skewOf(r) {
+// The first programme's start as { utc, local }, or null.
+function firstStart(r) {
   var l = r && isArray(r.programList) ? r.programList : [], p = isArray(l[0]) ? l[0][0] : l[0];
   var utc = p && utcTime(p.startTime), local = p && utcTime(p.localStartTime);
-  if (!utc || !local || Math.abs(local - utc) > 15 * 3600000) return skewMs;
-  return local - utc + new Date(utc).getTimezoneOffset() * 60000;
+  return !utc || !local || Math.abs(local - utc) > 15 * 3600000 ? null : { utc: utc, local: local };
+}
+
+/*
+ * How far startTime is ahead of UTC: cb(ms). 0 on most TVs, whose startTime is
+ * UTC. An OLED55G1PJA in Japan (webOS 6.5.3) gives its local time there, the
+ * same as localStartTime. A TV on UTC gives two equal times as well, so the
+ * TV's own offset tells which it is.
+ */
+function aheadOf(first, cb) {
+  if (first.utc !== first.local) return cb(0);
+  if (tvZone.at && Math.abs(nowMs() - tvZone.at) < ZONE_MS) return cb(tvZone.ms);
+  lunaFn('com.webos.service.systemservice/time/getSystemTime', {}, function (r) {
+    var lt = r && r.localtime;
+    var local = lt && typeof r.utc === 'number' ? Date.UTC(lt.year, lt.month - 1, lt.day, lt.hour, lt.minute, lt.second) : NaN;
+    if (!isFinite(local)) return cb(aheadMs);
+    // To the quarter hour, the finest any time zone uses.
+    tvZone = { at: nowMs(), ms: Math.round((local - r.utc * 1000) / 900000) * 900000 };
+    cb(tvZone.ms);
+  });
 }
 
 function ask(channels, from, to, cb, again) {
   lunaFn('com.webos.service.iepg/getEventList', { dataType: 0, sort: 0, localStartTime: localTime(from), localEndTime: localTime(to),
     channelId: channels.map(function (c) { return c.id; }) }, function (r) {
     if (!r || r.returnValue === false) return cb(null);
-    var skew = skewOf(r);
-    if (skew !== skewMs && !again) {
-      skewMs = skew;
-      return ask(channels, from, to, cb, true);
+    var first = firstStart(r);
+    if (!first) return give();
+    aheadOf(first, function (ahead) {
+      aheadMs = ahead;
+      // The zone the listings are in, less this process's: 0 unless the two differ.
+      var utc = first.utc - ahead, skew = first.local - utc + new Date(utc).getTimezoneOffset() * 60000;
+      if (skew !== skewMs && !again) {
+        skewMs = skew;
+        return ask(channels, from, to, cb, true);
+      }
+      give();
+    });
+    function give() {
+      var found = programmes(r);
+      cb(channels.map(function (c) { return programmesOf(found, c); }));
     }
-    var found = programmes(r);
-    cb(channels.map(function (c) { return programmesOf(found, c); }));
   });
 }
 
@@ -445,20 +540,19 @@ function picture(media, cb) {
   });
 }
 
-// What the TV's channels are called together: by the first that says where it comes from.
-function sourceNow() {
-  var l = list.channels, i;
-  for (i = 0; i < l.length; i++) if (l[i].src !== 'tv') return l[i].src;
-  return l.length ? 'tv' : null;
+// Where the TV's channels come from: 'tv' alone where none of them says.
+function sourcesNow() {
+  var out = sourcesOf(list.channels);
+  return out.length || !list.channels.length ? out : ['tv'];
 }
 
 function status() {
-  return { supported: supported(), on: on, channels: list.channels.length, here: list.channels.filter(function (c) { return !c.lg; }).length, reading: !!reading, source: sourceNow() };
+  return { supported: supported(), on: on, channels: list.channels.length, here: list.channels.filter(function (c) { return !c.lg; }).length, reading: !!reading, sources: sourcesNow() };
 }
 
 module.exports = {
   ID: ID, GROUP: GROUP,
-  init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, channel: channel,
+  init: init, load: load, setOn: setOn, active: active, refresh: refresh, freshen: freshen, added: added, place: place, keyFor: keyFor, channel: channel,
   logoPath: logoPath, schedule: schedule, nowNext: nowNext, nowNextOf: nowNextOf, open: open, tune: tune, picture: picture, status: status,
   isBlock: function (v) { return BLOCK_RE.test(v); }
 };

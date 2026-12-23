@@ -87,6 +87,9 @@
    */
   var RETRIES_FIRST = 2;
   var RETRIES_PLAYING = 8;
+  // With another source to go to (deps.spare): about two seconds of reconnects, or five for one that played.
+  var RETRIES_SPARE = 1;
+  var RETRIES_SPARE_PLAYING = 3;
   var RETRY_WAIT_MS = [400, 1500, 3000, 5000, 8000, 10000];
   // Playing this long since the last reconnect, a stream has all its reconnects back.
   var STEADY_MS = 30000;
@@ -1309,6 +1312,9 @@
        * still give up immediately, including those on previews.
        */
       var limit = tvStream.everPlayed ? RETRIES_PLAYING : why === 'nopicture' && !retryTune && !tvStream.tries ? 0 : RETRIES_FIRST;
+      // The channel is on another source too: that one is tried after a reconnect or two.
+      var spare = !!it && deps.isFullOpen() && !!deps.spare && deps.spare(it);
+      if (spare) limit = Math.min(limit, tvStream.everPlayed ? RETRIES_SPARE_PLAYING : RETRIES_SPARE);
       /*
        * With the TV's network down, it is waited for without using up the
        * reconnects. A channel that played, in the full-screen player, is asked
@@ -1316,7 +1322,7 @@
        * outage often ends (TiviBro's).
        */
       var now = Date.now(), offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-      var slow = !offline && tvStream.tries >= limit && tvStream.everPlayed && deps.isFullOpen() && now - (tvStream.slowSince || now) < SLOW_FOR_MS;
+      var slow = !offline && !spare && tvStream.tries >= limit && tvStream.everPlayed && deps.isFullOpen() && now - (tvStream.slowSince || now) < SLOW_FOR_MS;
       if (!offline && !slow && tvStream.tries >= limit) {
         if (tvStream.lostAt) detail.lostFor = Date.now() - tvStream.lostAt;
         streamEvent('gave-up', detail);
