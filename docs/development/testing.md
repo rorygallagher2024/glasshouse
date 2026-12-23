@@ -218,8 +218,12 @@ well. The browser checks that the
 TV app shows the badge before **On** in **Also use TV speakers**, or beside the
 output name when the switch is unavailable. It checks that the web dashboard
 lists the mode with the sound output details at desktop and phone widths.
-The TV app cycles outputs, switches the extra TV speakers on and off,
-carries that state to Bluetooth and switches to the combined Optical route.
+The TV app previews outputs and modes while cycling and applies the final
+choice after a pause or when the selection moves away. The browser check
+covers restarting the delay on each press, restoring a refused mode and
+keeping the extra TV speakers on while previewing another output. It also
+checks switching the extra TV speakers and selecting the combined Optical
+route.
 The settings test checks that combined Optical can be selected only when LG
 lists it as available. Both dashboards show LG's DFS reason. The TV app
 skips blocked WOWCAST choices when cycling, and the web dashboard disables

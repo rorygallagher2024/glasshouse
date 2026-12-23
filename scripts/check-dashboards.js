@@ -5469,13 +5469,24 @@ async function visitTvAudio(browser, base, problems) {
   output.value = 'tv_speaker_wow_cast';
   output.badge = 'WOW Orchestra';
   output.choices = [{ value: output.value, label: 'TV Speaker + WOWCAST' }, { value: 'tv_speaker', label: 'TV Speaker' }];
-  const posts = [], outputWrites = [];
+  const mode = { id: 'soundMode', section: 'sound', title: 'Sound mode', type: 'choice', value: 'standard',
+    choices: [{ value: 'standard', label: 'Standard' }, { value: 'movie', label: 'Cinema' },
+      { value: 'music', label: 'Music' }, { value: 'aiSound_soundbar', label: 'AI Sound Pro', active: false }] };
+  state.lgSettings = state.lgSettings.filter(row => row.id !== mode.id).concat(mode);
+  const posts = [], outputWrites = [], modeWrites = [];
+  let refuseMode = false;
   await page.route('**/api/control', route => {
     const body = route.request().postDataJSON();
-    if (body.action !== 'lgSetting' || body.value.id !== 'soundOutput') return route.fallback();
-    outputWrites.push(body.value.value);
-    output.value = body.value.value;
-    output.badge = output.value === 'tv_speaker_external_arc' ? 'WOW Orchestra' : undefined;
+    if (body.action !== 'lgSetting') return route.fallback();
+    if (body.value.id === output.id) {
+      outputWrites.push(body.value.value);
+      output.value = body.value.value;
+      output.badge = output.value === 'tv_speaker_external_arc' ? 'WOW Orchestra' : undefined;
+    } else if (body.value.id === mode.id) {
+      modeWrites.push(body.value.value);
+      if (refuseMode) return route.fulfill({ json: { ok: false, error: 'Mode unavailable' } });
+      mode.value = body.value.value;
+    } else return route.fallback();
     return route.fulfill({ json: { ok: true } });
   });
   state.live.hdmi = { channels: 6, channelAllocation: 11, sampleRate: null };
@@ -5499,6 +5510,7 @@ async function visitTvAudio(browser, base, problems) {
     await page.waitForSelector(failed ? '#rows .row:has-text("Audio readings unavailable")' : state.override.offered ? '#rows .bdg' : '#rows .row');
   }
   try {
+    await page.clock.install();
     await open();
     if (await selected() !== 'Sound output') problems.push('TV audio: did not open on the Sound settings');
     const value = page.locator('#rows .row.sel .val');
@@ -5526,6 +5538,15 @@ async function visitTvAudio(browser, base, problems) {
       await page.keyboard.press('Enter');
     }
     const sound = outputRow('Sound output');
+    const soundMode = outputRow('Sound mode');
+    const waitForChange = () => page.waitForResponse(r => new URL(r.url()).pathname === '/api/control');
+    const ready = () => page.waitForFunction(() => !busy, null, { timeout: 3000 });
+    async function applyPreview() {
+      const changed = waitForChange();
+      await page.clock.runFor(650);
+      await changed;
+      await ready();
+    }
     const soundSays = name => page.waitForFunction(expected => {
       const value = document.querySelector('#rows .row.sel .val');
       return value && value.firstChild && value.firstChild.nodeValue === expected;
@@ -5537,6 +5558,7 @@ async function visitTvAudio(browser, base, problems) {
     await soundSays('HDMI ARC');
     if (await sound.locator('.sub').count()) problems.push('TV audio: an unpaired TV shows a WOWCAST warning');
     await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await applyPreview();
     await activateRow(alsoSpeakers);
     const speakerValue = alsoSpeakers.locator('.val');
     await speakerValue.locator('.value-badge').waitFor({ timeout: 3000 });
@@ -5547,18 +5569,58 @@ async function visitTvAudio(browser, base, problems) {
     await activateRow(sound);
     await soundSays('Bluetooth');
     await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+    await applyPreview();
     await activateRow(alsoSpeakers);
     await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
     await activateRow(sound);
     await soundSays('Optical');
     await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await applyPreview();
     await activateRow(alsoSpeakers);
     await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
     if (outputWrites.join() !== 'external_arc,tv_speaker_external_arc,tv_speaker_bluetooth,bt_soundbar,external_optical,tv_external_speaker')
       problems.push('TV audio: wrong route writes when cycling outputs and using the extra speaker switch');
 
+    const previousOutputWrites = outputWrites.length;
+    await activateRow(sound);
+    await soundSays('TV Speaker');
+    await page.clock.runFor(340);
+    await activateRow(sound);
+    await soundSays('HDMI ARC');
+    await page.clock.runFor(340);
+    if (outputWrites.length !== previousOutputWrites)
+      problems.push('TV audio: an output preview applied before the delay after the last press');
+    await applyPreview();
+    if (outputWrites.slice(previousOutputWrites).join() !== 'tv_speaker_external_arc')
+      problems.push('TV audio: cycling should apply only the final output and preserve the extra TV speakers');
+
+    await activateRow(soundMode);
+    await soundSays('Cinema');
+    await page.keyboard.press('Enter');
+    await soundSays('Music');
+    if (modeWrites.length) problems.push('TV audio: an intermediate sound mode was written');
+    await applyPreview();
+    if (modeWrites.join() !== 'music') problems.push('TV audio: only the final sound mode should apply');
+    await page.keyboard.press('Enter');
+    await soundSays('Standard');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await soundSays('Music');
+    await page.clock.runFor(650);
+    if (modeWrites.length !== 1) problems.push('TV audio: cycling back to the current mode wrote a setting');
+
+    refuseMode = true;
+    await page.keyboard.press('Enter');
+    await soundSays('Standard');
+    await applyPreview();
+    await soundSays('Music');
+    refuseMode = false;
+    if (await page.locator('#flash').textContent() !== 'Mode unavailable')
+      problems.push('TV audio: a refused mode write lost its error');
+
     const wowcastReason = 'Wi-Fi is connected to 5Ghz DFS';
     output.value = 'tv_speaker_external_arc';
+    delete output.badge;
     output.choices = [
       { value: 'tv_speaker', label: 'TV Speaker' },
       { value: output.value, label: 'TV Speaker + HDMI ARC' },
@@ -5575,9 +5637,12 @@ async function visitTvAudio(browser, base, problems) {
     const writesBefore = outputWrites.length;
     await activateRow(sound);
     await soundSays('TV Speaker');
-    if (outputWrites.slice(writesBefore).join() !== 'tv_speaker' || !(await reason.allTextContents()).includes(wowcastReason))
-      problems.push('TV audio: cycling should skip both blocked WOWCAST choices and keep LG’s reason visible');
+    const changedOnMove = waitForChange();
     await forwarding().click();
+    await changedOnMove;
+    await ready();
+    if (outputWrites.slice(writesBefore).join() !== 'tv_speaker' || !(await reason.allTextContents()).includes(wowcastReason))
+      problems.push('TV audio: moving away should apply the preview and keep LG’s WOWCAST reason visible');
     await page.keyboard.press('Enter');
     if (posts.length) problems.push('TV audio: unsupported helper offered an override');
     if (!/Experimental/.test(await forwarding().textContent())) problems.push('TV audio: missing experimental label');

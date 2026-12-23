@@ -972,9 +972,7 @@ function lgRow(g) {
     for (var c = 0; c < g.choices.length; c++) if (g.choices[c].value === g.value) at = c;
     // Dozens of languages are too many to step through one press at a time.
     if (g.choices.length > 15) return { label: g.title, value: g.choices[at].label, hint: g.desc, web: '/?tab=advanced' };
-    var nx = g.choices[(at + 1) % g.choices.length];
-    return { label: g.title, value: g.choices[at].label, cls: 'act', act: 'lgValue', key: g.id, next: nx.value,
-             press: t('tv.game.next', 'Press OK for {name}', { name: nx.label }), hint: g.desc };
+    return lgChoiceRow(g, g.choices[at], g.choices[(at + 1) % g.choices.length]);
   }
   // A picture setting is adjusted with a bar, as in LG's own menu, however
   // wide its range (see startAdjust).
@@ -992,6 +990,12 @@ function lgRow(g) {
            act: 'lgSetting', key: g.id, on: g.on,
            press: g.on ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
            hint: g.desc };
+}
+
+function lgChoiceRow(setting, choice, next) {
+  return { label: setting.title, value: choice.label, cls: next ? 'act' : '', act: next ? 'lgValue' : null,
+    key: setting.id, next: next && next.value, press: next && t('tv.game.next', 'Press OK for {name}', { name: next.label }),
+    hint: setting.desc };
 }
 
 function oledRows(d) {
@@ -2775,6 +2779,58 @@ var COMBINED_SOUND_OUTPUTS = {
   wow_cast: 'tv_speaker_wow_cast'
 };
 
+var AUDIO_CHOICE_DELAY_MS = 600;
+var pendingAudioChoice = null, audioChoiceVersion = 0;
+
+function audioChoiceValue(setting) {
+  return pendingAudioChoice && pendingAudioChoice.id === setting.id ? pendingAudioChoice.value : setting.value;
+}
+
+function nextAudioChoice(choices, current) {
+  var at = choices.map(function (choice) { return choice.value; }).indexOf(current);
+  return choices.slice(at + 1).concat(choices.slice(0, Math.max(0, at))).filter(function (choice) {
+    return choice.active !== false;
+  })[0];
+}
+
+function queueAudioChoice(row) {
+  if (pendingAudioChoice) clearTimeout(pendingAudioChoice.timer);
+  audioChoiceVersion++;
+  pendingAudioChoice = { id: row.key, value: row.next, original: row.current,
+    timer: setTimeout(applyAudioChoice, AUDIO_CHOICE_DELAY_MS) };
+  rows = buildRows(T(), data.audio);
+  render();
+}
+
+function applyAudioChoice() {
+  var choice = pendingAudioChoice;
+  if (!choice || choice.timer === null) return;
+  clearTimeout(choice.timer);
+  choice.timer = null;
+  if (choice.value === choice.original) {
+    pendingAudioChoice = null;
+    return;
+  }
+  send({ action: 'lgSetting', value: { id: choice.id, value: choice.value } }, null, function () {
+    pendingAudioChoice = null;
+    if (T().key !== 'audio') { delete data.audio; return; }
+    // A new output can change which sound modes and other settings apply.
+    busy = true;
+    fetchTab(true).then(function () { busy = false; });
+  });
+}
+
+function soundModeRow(setting, audio) {
+  if (setting.active === false) return lgRow(setting);
+  var value = audioChoiceValue(setting);
+  var choice = setting.choices.filter(function (entry) { return entry.value === value; })[0];
+  var next = audio.writable !== false && nextAudioChoice(setting.choices, value);
+  var row = lgChoiceRow(setting, choice, next);
+  if (next) row.act = 'cycleAudioChoice';
+  row.current = setting.value;
+  return row;
+}
+
 function soundOutputPairs(setting) {
   var choices = Object.create(null), pairs = Object.create(null);
   setting.choices.forEach(function (choice) { choices[choice.value] = choice; });
@@ -2790,25 +2846,25 @@ function soundOutputPairs(setting) {
 
 function soundOutputRows(g, d) {
   var pairs = soundOutputPairs(g);
-  var pair = pairs[g.value], current = pair ? pair.solo.value : g.value;
-  var on = pair && pair.combined.value === g.value;
+  var value = audioChoiceValue(g);
+  var pair = pairs[value], current = pair ? pair.solo.value : value;
+  var on = pair && pair.combined.value === value;
+  // Previewing a solo-only output does not turn the TV speakers off.
+  var appliedPair = pairs[g.value], keepSpeakers = appliedPair && appliedPair.combined.value === g.value;
   var choices = g.choices.filter(function (choice) {
     var entry = pairs[choice.value];
     return !entry || entry.solo === choice;
   });
-  var at = choices.map(function (choice) { return choice.value; }).indexOf(current);
-  var next = choices.slice(at + 1).concat(choices.slice(0, Math.max(0, at))).filter(function (choice) {
-    return choice.active !== false;
-  })[0];
+  var next = nextAudioChoice(choices, current);
   var nextPair = next && pairs[next.value];
   var writable = g.active !== false && d.writable !== false;
-  var row = lgRow(g);
-  if (pair) row.value = pair.solo.label;
-  if (!on) row.valueBadge = g.badge;
-  row.cls = writable && next ? 'act' : '';
-  row.act = writable && next ? 'lgValue' : null;
-  row.next = next && (on && nextPair ? nextPair.combined.value : next.value);
-  row.press = next && t('tv.game.next', 'Press OK for {name}', { name: next.label });
+  var shown = pair ? pair.solo : choices.filter(function (choice) { return choice.value === current; })[0];
+  var row = lgChoiceRow(g, shown, writable && next);
+  if (row.act) row.act = 'cycleAudioChoice';
+  row.current = g.value;
+  row.next = next && (keepSpeakers && nextPair ? nextPair.combined.value : next.value);
+  var badge = value === g.value ? g.badge : undefined;
+  if (!on) row.valueBadge = badge;
 
   var blocked = g.choices.filter(function (choice) {
     return (choice.value === 'wow_cast' || choice.value === 'tv_speaker_wow_cast') && choice.active === false && choice.reason;
@@ -2820,7 +2876,7 @@ function soundOutputRows(g, d) {
   if (!pair) return [row];
   return [row, { label: t('tv.audio.alsoUseTvSpeakers', 'Also use TV speakers'),
     value: on ? t('common.on', 'On') : t('common.off', 'Off'),
-    valueBadge: on ? g.badge : undefined, cls: on ? 'on' : 'off',
+    valueBadge: on ? badge : undefined, cls: on ? 'on' : 'off',
     act: writable ? 'lgValue' : null, key: g.id, next: on ? pair.solo.value : pair.combined.value,
     press: on ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
     hint: d.writable === false ? t('tv.audio.readOnly', 'TV controls are disabled in the server configuration.') :
@@ -2837,6 +2893,7 @@ function audioRows(d) {
   ls.forEach(function (g) {
     if (g.section !== 'sound') return;
     if (g.id === 'soundOutput') r = r.concat(soundOutputRows(g, d));
+    else if (g.id === 'soundMode') r.push(soundModeRow(g, d));
     else r.push(lgRow(g));
   });
   var bands = ls.filter(function (g) { return g.section === 'equaliser'; });
@@ -3667,6 +3724,7 @@ function move(d) {
   var i = sel;
   do { i += d; } while (i >= 0 && i < rows.length && rows[i].head);
   if (i < 0 || i >= rows.length) return;
+  applyAudioChoice();
   var from = sel, drawn = document.getElementById('rows').children;
   sel = i;
   // Only the highlight moves: drawing a list of hundreds of rows at every press is slow. A catalog row's icon is drawn as it nears.
@@ -3691,6 +3749,7 @@ function page(d) {
     else if (d > 0) target = lastSel();
   }
   if (target !== sel && !rows[target].head) {
+    applyAudioChoice();
     sel = target;
     render();
   }
@@ -3699,8 +3758,10 @@ function page(d) {
 function pickRow(i) {
   if (adjusting) return endAdjust();
   if (i < 0 || i >= rows.length || rows[i].head) return;
-  if (sel === i && rows[i].act) activate();
-  else { sel = i; render(); }
+  if (sel === i && rows[i].act) return activate();
+  if (sel !== i) applyAudioChoice();
+  sel = i;
+  render();
 }
 
 function renderTabs() {
@@ -3735,10 +3796,13 @@ function flash(text) {
 
 function fetchTab(keepSel) {
   var section = T(), key = section.key, view = sub;
-  fetch(section.url, { cache: 'no-store' })
+  var audioVersion = audioChoiceVersion;
+  if (key === 'audio' && pendingAudioChoice) return Promise.resolve();
+  return fetch(section.url, { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (d) {
       if (T().key !== key || sub !== view) return; // the user moved on while this was in flight
+      if (key === 'audio' && audioVersion !== audioChoiceVersion) return;
       if (adjusting || adjustInFlight) return; // a picture setting is being adjusted
       if (section.optional && removeUnavailableTab(section, d)) return;
       data[key] = d;
@@ -3753,6 +3817,7 @@ function fetchTab(keepSel) {
     })
     .catch(function () {
       if (T().key !== key || sub !== view) return;
+      if (key === 'audio' && audioVersion !== audioChoiceVersion) return;
       if (key === 'audio') {
         data.audio = { ok: false, error: t('tv.msg.noResponse', 'The dashboard’s server on this TV did not respond.') };
         rows = buildRows(section, data.audio);
@@ -3771,6 +3836,7 @@ function fetchTab(keepSel) {
 }
 
 function openTab(i, keepSel) {
+  applyAudioChoice();
   iptvFinder.close();
   if (tvCheckTimer !== null) clearTimeout(tvCheckTimer);
   if (!tvCheckWriting) { tvCheckVersion++; tvCheckState = null; }
@@ -4350,6 +4416,8 @@ function activate() {
     case 'huesyncAdjust':
     case 'lgAdjust':
       return startAdjust();
+    case 'cycleAudioChoice':
+      return queueAudioChoice(r);
     case 'lgValue':
       return send({ action: 'lgSetting', value: { id: r.key, value: r.next } });
     case 'muteDim':
@@ -4510,11 +4578,12 @@ document.addEventListener('webOSRelaunch', reloadPage);
 // Back in front by any other way, ask at once rather than at the next sixth tick.
 document.addEventListener('visibilitychange', function () {
   renderScreenshotPreview(rows[sel]);
-  if (document.hidden) { closeScreenshot(); clearTimeout(tvCheckTimer); }
+  if (document.hidden) { applyAudioChoice(); closeScreenshot(); clearTimeout(tvCheckTimer); }
   else { refreshCaps(); refreshTvCheck(); }
 });
 
 function leaveApp() {
+  applyAudioChoice();
   if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
     window.PalmSystem.platformBack();
   } else {
