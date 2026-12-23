@@ -66,18 +66,22 @@ function regionOf(id, w, h, depth, table, fill, objects) {
 }
 
 // The picture of a PNG: its size, and each pixel's [r, g, b, a].
-function read(base64) {
+function read(base64, cb) {
   var b = toBuffer(base64, 'base64'), at = 8, parts = {};
   while (at < b.length) {
     var n = b.readUInt32BE(at);
     parts[b.toString('ascii', at + 4, at + 8)] = b.slice(at + 8, at + 8 + n);
     at += 12 + n;
   }
-  var w = parts.IHDR.readUInt32BE(0), h = parts.IHDR.readUInt32BE(4), raw = zlib.inflateSync(parts.IDAT);
-  return { w: w, h: h, at: function (x, y) {
-    var c = raw[y * (w + 1) + 1 + x];
-    return [parts.PLTE[c * 3], parts.PLTE[c * 3 + 1], parts.PLTE[c * 3 + 2], parts.tRNS[c]];
-  } };
+  var w = parts.IHDR.readUInt32BE(0), h = parts.IHDR.readUInt32BE(4);
+  // Not inflateSync, which node 0.10 does not have.
+  zlib.inflate(parts.IDAT, function (err, raw) {
+    if (err) throw err;
+    cb({ w: w, h: h, at: function (x, y) {
+      var c = raw[y * (w + 1) + 1 + x];
+      return [parts.PLTE[c * 3], parts.PLTE[c * 3 + 1], parts.PLTE[c * 3 + 2], parts.tRNS[c]];
+    } });
+  });
 }
 
 var track = { pid: PID, lang: 'eng', page: PAGE, extra: EXTRA }, id = dvbsub.idOf(track);
@@ -110,7 +114,15 @@ feed(packets(630000, [segment(0x10, PAGE, pageOf(2, [[3, 10, 20]])), segment(0x1
   var cues = subs.cues(id, 0);
   if (cues.length < 4) return setTimeout(ready, 10);
   assert.deepEqual(cues.map(function (c) { return [c.pts, c.images.length]; }), [[180000, 1], [360000, 0], [450000, 1], [630000, 1]]);
-  var c = cues[0], i = c.images[0], pic = read(i.png);
+  read(cues[0].images[0].png, function (pic) {
+    read(cues[2].images[0].png, function (red) {
+      read(cues[3].images[0].png, function (white) { check(cues, pic, red, white); });
+    });
+  });
+})();
+
+function check(cues, pic, red, white) {
+  var c = cues[0], i = c.images[0];
   assert.deepEqual([c.width, c.height, c.hold], [1920, 1080, 7]);
   assert.deepEqual([i.x, i.y, i.w, i.h], [620, 904, 12, 4], 'cut to what can be seen, at its place on the screen');
   assert.deepEqual([pic.w, pic.h], [12, 4]);
@@ -122,8 +134,8 @@ feed(packets(630000, [segment(0x10, PAGE, pageOf(2, [[3, 10, 20]])), segment(0x1
       else assert.deepEqual(got, COLOURS[n], x + ',' + y);
     });
   });
-  assert.deepEqual(read(cues[2].images[0].png).at(0, 0), [255, 0, 0, 255], 'colour 1 of the standard table');
-  assert.deepEqual(read(cues[3].images[0].png).at(7, 5), [255, 255, 255, 255]);
+  assert.deepEqual(red.at(0, 0), [255, 0, 0, 255], 'colour 1 of the standard table');
+  assert.deepEqual(white.at(7, 5), [255, 255, 255, 255]);
   console.log('  ✓ display sets are drawn, placed, timed and cleared, and a damaged one is passed over');
   assert.deepEqual(subs.cues(id, cues[2].seq).map(function (x) { return x.pts; }), [630000], 'only those after the last one read');
   assert.deepEqual(subs.cues('D1-1', 0), []);
@@ -131,4 +143,4 @@ feed(packets(630000, [segment(0x10, PAGE, pageOf(2, [[3, 10, 20]])), segment(0x1
   assert.strictEqual(subs.tracks[id].cues.length, dvbsub.MAX_CUES);
   console.log('  ✓ Home gets the new ones, and only so many are kept');
   console.log('test-iptv-dvbsub.js passed');
-})();
+}
