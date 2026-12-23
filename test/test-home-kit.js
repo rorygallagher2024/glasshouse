@@ -75,7 +75,7 @@ sandbox.window = sandbox;
 vm.runInNewContext(src, sandbox);
 
 var G = sandbox.Glasshouse;
-assert.strictEqual(G.version, 7);
+assert.strictEqual(G.version, 8);
 assert.strictEqual(sent[0].url, '/api/home/beat');
 assert.strictEqual('iptv' in sent[0].body, false, 'no IPTV flag until the launcher sets one');
 
@@ -107,10 +107,10 @@ assert.strictEqual(got.err, null);
 assert.strictEqual(got.w, null);
 
 // 2. Weather configured -> normalised object
-routes['GET /api/home/weather'] = { status: 200, body: { ok: true, condition: 'Clear', temp: 14, city: 'London', source: 'open-meteo' } };
+routes['GET /api/home/weather'] = { status: 200, body: { ok: true, condition: 'Clear', temp: 14, city: 'London', source: 'internet', unit: 'C', high: 16, low: 0, rain: 20 } };
 G.weather(function (err, w) { got = { err: err, w: w }; });
 assert.strictEqual(got.err, null);
-assert.deepEqual(got.w, { condition: 'Clear', temp: 14, city: 'London' });
+assert.deepEqual(got.w, { condition: 'Clear', temp: 14, city: 'London', unit: 'C', high: 16, low: 0, rain: 20 });
 console.log('  ✓ Glasshouse.weather handles configured and unconfigured states');
 
 // 3. HA unconfigured -> (null, [])
@@ -243,7 +243,7 @@ nextBeat();
 assert.strictEqual(views.length, 1);
 assert.deepEqual(views[0], {
   covered: false, saver: false, screenOff: false,
-  weather: { condition: 'Rain', temp: 9, city: 'Leeds' },
+  weather: { condition: 'Rain', temp: 9, city: 'Leeds', unit: null, high: null, low: null, rain: null },
   info: [{ icon: 'trash-can', label: 'Bins', value: 'Tuesday', unit: '', before: '' },
          { icon: 'thermometer', label: 'Hall', value: '19.5', unit: '°C', before: '' }],
   board: { title: 'Scores', lines: [{ icon: '', label: 'Leeds 2-1 Hull', value: "67'" }] },

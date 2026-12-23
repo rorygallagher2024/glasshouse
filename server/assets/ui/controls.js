@@ -16,7 +16,7 @@ function showErr(m) {
   if (errTimer) clearTimeout(errTimer);
   const off = q('offline'), offMsg = q('offline-msg'), e = q('err');
   if (offMsg) offMsg.style.display = 'none';
-  if (e) { e.textContent = m; e.style.display = 'inline'; }
+  if (e) { e.textContent = sentence(m); e.style.display = 'inline'; }
   if (off) off.hidden = false;
   errTimer = setTimeout(clearErr, 6000);
 }
@@ -445,7 +445,7 @@ function powerTimerRows(timers) {
     if (days) for (const b of days.children) b.classList.toggle('on', tm.days.indexOf(Number(b.dataset.day)) !== -1);
   });
   if (q('adv-timers')) {
-    q('adv-timers').hidden = !shownPowerTimer('on') && !shownPowerTimer('off');
+    q('adv-timers').hidden = !shownPowerTimer('on') && !shownPowerTimer('off') && !advLgsTimers;
   }
   const note = q('ontimer-autooff');
   if (note) note.hidden = !(timers && timers.on && timers.on.autoOff);
