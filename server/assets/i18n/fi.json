@@ -375,6 +375,7 @@
  "apps.remoteKeys.channelNative": {"from": "On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel.", "text": "Tässä TV:ssä kanavanäppäimet vaativat muutoksen LG:n näppäinkäsittelijään. Näppäimen asettaminen tai palauttaminen tilaan Oletus käynnistää TV:n näytön kerran uudelleen, ja muutos tehdään uudelleen aina TV:n käynnistyessä. Kun näppäin on asetettu, se ei enää vaihda kanavaa."},
  "apps.remoteKeys.close": {"from": "Close", "text": "Sulje"},
  "apps.remoteKeys.colour": {"from": "Color keys", "text": "Värinäppäimet"},
+ "apps.remoteKeys.changed": {"text": "Muutetut", "from": "Changed"},
  "apps.remoteKeys.count": {"from": "{n} changed", "text": "{n} muutettu"},
  "apps.remoteKeys.desc": {"from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead.", "text": "Mitä näppäin tekee: kuten LG:n oletuksessa, ei mitään, tai avaa sen sijaan sovelluksen tai tulon."},
  "apps.remoteKeys.doesNothing": {"from": "Does nothing", "text": "Ei tee mitään"},

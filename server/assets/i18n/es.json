@@ -320,6 +320,7 @@
  "apps.remoteKeys.blocksAlexa": {"text": "Configurar esta tecla impide que Alexa se abra hasta que vuelva a estar como LG la tiene. Amazon sigue mostrando durante unos segundos que Alexa se está cargando.", "from": "Setting this key stops Alexa from opening until it is As LG has it again. Amazon still shows that Alexa is loading for a few seconds."},
  "apps.remoteKeys.close": {"text": "Cerrar", "from": "Close"},
  "apps.remoteKeys.colour": {"text": "Teclas de colores", "from": "Color keys"},
+ "apps.remoteKeys.changed": {"text": "Cambiados", "from": "Changed"},
  "apps.remoteKeys.count": {"text": "{n} cambiadas", "from": "{n} changed"},
  "apps.remoteKeys.desc": {"text": "Lo que hace una tecla del mando: como lo tiene LG, nada, o abrir en su lugar una app o una entrada.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "No hace nada", "from": "Does nothing"},

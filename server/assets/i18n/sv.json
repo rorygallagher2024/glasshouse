@@ -355,6 +355,7 @@
  "apps.remoteKeys.buttons": {"from": "Buttons", "text": "Knappar"},
  "apps.remoteKeys.close": {"from": "Close", "text": "Stäng"},
  "apps.remoteKeys.colour": {"from": "Color keys", "text": "Färgknappar"},
+ "apps.remoteKeys.changed": {"text": "Ändrade", "from": "Changed"},
  "apps.remoteKeys.count": {"from": "{n} changed", "text": "{n} ändrade"},
  "apps.remoteKeys.desc": {"from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead.", "text": "Vad en knapp på fjärrkontrollen gör: som LG har det, ingenting, eller öppnar en app eller ingång i stället."},
  "apps.remoteKeys.doesNothing": {"from": "Does nothing", "text": "Gör ingenting"},

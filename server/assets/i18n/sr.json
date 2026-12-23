@@ -1321,6 +1321,10 @@
     "text": "Tasteri u boji",
     "from": "Color keys"
   },
+  "apps.remoteKeys.changed": {
+    "text": "Promenjeni",
+    "from": "Changed"
+  },
   "apps.remoteKeys.count": {
     "text": "Promenjeno: {n}",
     "from": "{n} changed"

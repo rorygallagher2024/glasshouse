@@ -363,6 +363,7 @@
  "apps.remoteKeys.channelNative": {"from": "On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel.", "text": "Bu TV'de kanal tuşları için LG'nin tuş işleyicisinde değişiklik gerekir. Birini ayarlamak veya Varsayılan'a geri almak TV'nin ekranını bir kez yeniden başlatır ve değişiklik TV her açıldığında yeniden uygulanır. Ayarlıyken tuş artık kanalı değiştirmez."},
  "apps.remoteKeys.close": {"from": "Close", "text": "Kapat"},
  "apps.remoteKeys.colour": {"from": "Color keys", "text": "Renk tuşları"},
+ "apps.remoteKeys.changed": {"text": "Değiştirilenler", "from": "Changed"},
  "apps.remoteKeys.count": {"from": "{n} changed", "text": "{n} değiştirildi"},
  "apps.remoteKeys.desc": {"from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead.", "text": "Kumandadaki bir tuşun ne yapacağı: LG'nin varsayılanı, hiçbir şey veya bunun yerine bir uygulama ya da giriş açmak."},
  "apps.remoteKeys.doesNothing": {"from": "Does nothing", "text": "Hiçbir şey yapmaz"},

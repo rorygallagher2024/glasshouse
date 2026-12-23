@@ -363,6 +363,7 @@
  "apps.remoteKeys.channelNative": {"from": "On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel.", "text": "Na této televizi je pro tlačítka kanálů nutné upravit obsluhu tlačítek LG. Po nastavení některého tlačítka nebo po jeho návratu na výchozí hodnotu se obrazovka jednou restartuje a úprava se provede znovu při každém spuštění televize. Dokud je tlačítko nastaveno jinak, kanál nemění."},
  "apps.remoteKeys.close": {"from": "Close", "text": "Zavřít"},
  "apps.remoteKeys.colour": {"from": "Color keys", "text": "Barevná tlačítka"},
+ "apps.remoteKeys.changed": {"text": "Změněné", "from": "Changed"},
  "apps.remoteKeys.count": {"from": "{n} changed", "text": "Změněno: {n}"},
  "apps.remoteKeys.desc": {"from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead.", "text": "Určuje, co tlačítko na ovladači dělá: výchozí funkce LG, žádná akce nebo otevření aplikace či vstupu."},
  "apps.remoteKeys.doesNothing": {"from": "Does nothing", "text": "Bez akce"},

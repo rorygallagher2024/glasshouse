@@ -296,6 +296,7 @@
  "apps.remoteKeys.blocksAlexa": {"text": "تخصيص هذا الزر يمنع فتح Alexa حتى تعيده إلى وضع LG الافتراضي. ستستمر شاشة تحميل Alexa بالظهور لثوانٍ عند الضغط عليه.", "from": "Setting this key stops Alexa from opening until it is As LG has it again. Amazon still shows that Alexa is loading for a few seconds."},
  "apps.remoteKeys.close": {"text": "إغلاق", "from": "Close"},
  "apps.remoteKeys.colour": {"text": "الأزرار الملونة", "from": "Color keys"},
+ "apps.remoteKeys.changed": {"text": "تم تغييرها", "from": "Changed"},
  "apps.remoteKeys.count": {"text": "تم تعديل {n}", "from": "{n} changed"},
  "apps.remoteKeys.desc": {"text": "تحديد وظيفة كل زر في الريموت: إما وضعه الافتراضي من LG، أو تعطيله، أو فتح تطبيق أو مدخل بدلاً من ذلك.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "بلا وظيفة", "from": "Does nothing"},

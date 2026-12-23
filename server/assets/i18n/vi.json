@@ -355,6 +355,7 @@
  "apps.remoteKeys.buttons": {"text": "Các nút", "from": "Buttons"},
  "apps.remoteKeys.close": {"text": "Đóng", "from": "Close"},
  "apps.remoteKeys.colour": {"text": "Phím màu", "from": "Color keys"},
+ "apps.remoteKeys.changed": {"text": "Đã thay đổi", "from": "Changed"},
  "apps.remoteKeys.count": {"text": "Đã đổi {n}", "from": "{n} changed"},
  "apps.remoteKeys.desc": {"text": "Chức năng của từng phím trên điều khiển từ xa: giữ mặc định của LG, không làm gì, hoặc mở một ứng dụng hay đầu vào.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "Không làm gì", "from": "Does nothing"},

@@ -296,6 +296,7 @@
  "apps.remoteKeys.blocksAlexa": {"text": "Ustawienie tego przycisku nie pozwala otwierać Alexy, dopóki nie zostanie przywrócony na Domyślny. Amazon nadal przez kilka sekund pokazuje, że Alexa się wczytuje.", "from": "Setting this key stops Alexa from opening until it is set back to Default. Amazon still shows that Alexa is loading for a few seconds."},
  "apps.remoteKeys.close": {"text": "Zamknij", "from": "Close"},
  "apps.remoteKeys.colour": {"text": "Kolorowe przyciski", "from": "Color keys"},
+ "apps.remoteKeys.changed": {"text": "Zmienione", "from": "Changed"},
  "apps.remoteKeys.count": {"text": "Zmienione: {n}", "from": "{n} changed"},
  "apps.remoteKeys.desc": {"text": "Co robi przycisk na pilocie: to, co u LG, nic albo zamiast tego otwiera aplikację lub wejście.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "Nic nie robi", "from": "Does nothing"},
