@@ -147,7 +147,7 @@ function tapOn(fwd) {
 
 function startScan(at) {
   var snd = new tsAudio.TsAudio(null, 0);
-  scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: snd, found: null, base: -1, upto: pos };
+  scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: snd, found: null, base: -1, born: Date.now() };
   snd.wants = function (pid, start) { return pid === snd.videoPid && start; };
   snd.onPacket = function (p) { if (scan && scan.base < 0) { var v = pesPts(p); if (v >= 0) scan.base = v; } };
   snd.onTracks = function (tracks, chosen, subs) { if (scan && !scan.found) scan.found = subs; };
@@ -181,6 +181,7 @@ function tapOff() { tap = null; scanStop('off'); }
  * subtitle PIDs reports an empty list, so Home can say so by knowledge.
  */
 var SCAN_BYTES = 8 * 1024 * 1024;
+var SCAN_WAIT_MS = 20000;
 var scan = null;
 
 function scanStop(why) {
@@ -192,9 +193,15 @@ function scanStop(why) {
 function scanStep() {
   if (!scan || ended) return scanStop('done');
   if (scan.base >= 0 && (scan.found || (tap && tap.said))) return scanReport(false);
-  if (scan.seen >= SCAN_BYTES || scan.at >= scan.upto) return scanReport(true);
+  if (scan.seen >= SCAN_BYTES) return scanReport(true);
   scan.at = Math.max(scan.at, first * job.chunkBytes);
-  if (scan.at >= written) { setTimeout(scanStep, 250); return; }
+  // Past the written head the search waits for the recorder, a while: a fresh
+  // connection sits exactly there, and its clock can only be read as the
+  // bytes arrive.
+  if (scan.at >= written) {
+    if (Date.now() - scan.born > SCAN_WAIT_MS) return scanReport(true);
+    return setTimeout(scanStep, 250);
+  }
   var chunk = Math.floor(scan.at / job.chunkBytes);
   var n = Math.min(READ_BYTES, written - scan.at, (chunk + 1) * job.chunkBytes - scan.at);
   scanFd(chunk, function (err, fd) {

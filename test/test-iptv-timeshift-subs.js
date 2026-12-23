@@ -259,6 +259,28 @@ step('an ask while the player reads nothing still gets the tracks', function (do
   }, 'paused ask', 5000);
 });
 
+step('a new connection re-anchors the clock', function (done) {
+  // Back to live, as Home's player causes it: a fresh request at the live
+  // point, which restarts the picture's time. The tap stays on throughout.
+  var before = subMsgs().filter(function (s) { return s.a >= 0; }).length;
+  var again = http.get('http://127.0.0.1:' + lastPort() + '/' + token + '/live.ts?live=1', function (res) {
+    res.on('data', function () {});
+  });
+  again.on('error', function () {});
+  // The recorder must run on for the new place to have bytes to read.
+  var fed2 = setInterval(function () {
+    push(patPacket());
+    push(pmtPacket());
+    push(videoPes(270000));
+  }, 40);
+  waitFor(function () { return subMsgs().filter(function (s) { return s.a >= 0; }).length > before; }, function () {
+    clearInterval(fed2);
+    var a = subMsgs().filter(function (s) { return s.a >= 0; });
+    assert.ok(a[a.length - 1].a >= 90000, 'the new connection reports its own starting PTS');
+    done();
+  }, 're-anchored clock', 6000);
+});
+
 step('a second control line turns the tap off again', function (done) {
   child.stdin.write(JSON.stringify({ k: 'subs', on: false }) + '\n');
   var before = subMsgs().length;
