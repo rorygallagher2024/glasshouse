@@ -1,4 +1,10 @@
 {
+ "srv.lgs.autoPowerOff": {"text": "إيقاف التشغيل التلقائي", "from": "Auto power off"},
+ "srv.lgs.autoPowerOff.desc": {"text": "إعداد من LG نفسها: يوقف تشغيل التلفاز بعد هذه المدة من عدم استخدام جهاز التحكم، حتى أثناء تشغيل المحتوى. يعرض التلفاز رسالة قبل ذلك بخمس دقائق.", "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."},
+ "srv.lgs.autoPowerOff.h2": {"text": "ساعتان", "from": "2 hours"},
+ "srv.lgs.autoPowerOff.h4": {"text": "4 ساعات", "from": "4 hours"},
+ "srv.lgs.autoPowerOff.h6": {"text": "6 ساعات", "from": "6 hours"},
+ "srv.lgs.autoPowerOff.h8": {"text": "8 ساعات", "from": "8 hours"},
  "home.tv.tsFirstTitle": {"text": "بدء قنوات Xtream بصيغة MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "حيث يوفّر المزوّد الصيغتين، تبدأ كل قناة بصيغة MPEG-TS بدلًا من HLS. يظل الزر الأصفر يبدّل القناة، ويتذكّر التلفزيون ذلك.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
  "tv.backRow.system": {"text": "‹ النظام", "from": "‹ System"},
