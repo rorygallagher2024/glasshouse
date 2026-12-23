@@ -46,7 +46,11 @@
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);opacity:0;visibility:hidden;
   -webkit-transition:opacity .2s,visibility 0s .2s;transition:opacity .2s,visibility 0s .2s}
 .blue-grey #band{background:#181f29}
-#band.black{background:#000;box-shadow:none}
+/* As dark as Glasshouse Settings', with its dimmer lines lighter: the picture behind can be white. */
+.see-through #band{background:rgba(17,18,20,.72)}
+.blue-grey.see-through #band{background:rgba(12,18,27,.72)}
+.see-through #bdNext b,.see-through #bdFmt{color:#ddd9d3}
+#band.black,.see-through #band.black{background:#000;box-shadow:none}
 #player.band #band{opacity:1;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
 #band .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 #bdHead,#bdLine,#bdNext{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;white-space:nowrap}
@@ -185,8 +189,8 @@
 /* A programme to come with a reminder set: an amber dot after its title. */
 .gc.rem b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#e9ad55;margin-left:10px;vertical-align:3px}
 .gc.live{background:#303236}
-.blue-grey .gc{background:#181f29}
-.blue-grey .gc.live,.blue-grey #guide:not(.plain) .gr.focus .gch{background:#303c49}
+.blue-grey .gc,.blue-grey #guide.plain .gr{background:#181f29}
+.blue-grey .gc.live,.blue-grey #guide.plain .gr.focus,.blue-grey #guide:not(.plain) .gr.focus .gch{background:#303c49}
 .blue-grey .gc.past{background:#10151b}
 /* Keep the time line behind the selection, including short programmes. */
 #guide .gc.focus{z-index:1;background:#f5f6f7;color:#111214;box-shadow:inset 0 0 0 2px #e9ad55}

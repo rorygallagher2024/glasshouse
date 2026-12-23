@@ -160,7 +160,7 @@ Multiple channels and groups can be selected across searches and filters:
 
 Opening a channel from the IPTV row or a live preview fills the screen in every clock position, including the centred clock in the **Bottom Dock** layout.
 
-The playback banner shows the current programme, its progress and what’s next. Without listings, the channel or station name takes the lead. The bottom line shows the channel’s position in its group, the stream format and available remote shortcuts. Under **TV & Radio → Settings → Guide and playback → Playback banner**, **Standard** uses the guide’s graphite or blue-grey finish. **Black** gives the same information a pure black background without a border.
+The playback banner shows the current programme, its progress and what’s next. Without listings, the channel or station name takes the lead. The bottom line shows the channel’s position in its group, the stream format and available remote shortcuts. Under **TV & Radio → Settings → Guide and playback → Playback banner**, **Standard** uses the guide’s graphite or blue-grey finish, and lets the picture show through while **Transparency** is on in the [Appearance](appearance.md) tab. **Black** gives the same information a pure black background without a border.
 
 The banner disappears after five seconds during playback or 30 seconds when paused or after a stream fails. Press **Info** to bring it back. Hiding the banner leaves playback paused or the retry message on screen.
 
@@ -200,11 +200,11 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 Under **TV & Radio → Settings → Guide and playback**, choose **Guide layout**. **Compact** shows nine channels with the description beside the programme title. **Detailed** shows eight channels with more room for the title, description and live preview. Both show the current time and date beside the timeline, whichever launcher is active.
 
-![Guide layout set to Compact and Guide live preview set to Follow Glasshouse Home](../screenshots/iptv-guide-options.png)
+![Guide layout, Guide live preview, Playback banner, and Keep the channel playing behind the guide set to Follow Appearance](../screenshots/iptv-guide-options.png)
 
 **Guide live preview** can preview the highlighted channel silently (**On**) or wait until you select it (**Off**). **Follow Glasshouse Home** is available when Glasshouse Home is the active launcher. If you switch launchers, linked previews stay off until you switch back.
 
-To keep watching while browsing, turn on **TV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide**. It is off by default. Radio stations always keep playing while the guide is open, even with the toggle off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
+To keep watching while browsing, set **TV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide** to **On**, or to **Follow Appearance** to have it on while **Transparency** is on in the [Appearance](appearance.md) tab. New installs follow Appearance, where Transparency starts off. The guide’s live preview of each highlighted channel is not shown over a playing channel. Radio stations always keep playing while the guide is open, even with it off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
 
 The filter tabs at the top of the guide (**All**, **On Home**, **Radio**, custom lists, sections, and **Recordings**) can be reordered or hidden under **TV & Radio → Settings → Guide and playback → Guide filters**. The first visible tab is the one the guide opens on by default.
 

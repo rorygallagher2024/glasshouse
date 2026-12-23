@@ -3842,6 +3842,14 @@
     "from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.",
     "text": "Апликација Glasshouse IPTV уместо водича покреће канал који сте у њој последњи гледали."
   },
+  "home.tv.followAppearance": {
+    "text": "Prati karticu Izgled",
+    "from": "Follow Appearance"
+  },
+  "home.tv.guideOverlayDesc": {
+    "text": "„Prati karticu Izgled“: kanal nastavlja da se prikazuje dok je Providnost uključena na kartici Izgled.",
+    "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."
+  },
   "home.tv.guideOverlay": {
     "from": "Keep the channel playing behind the guide",
     "text": "Настави репродукцију канала у позадини водича"

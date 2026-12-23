@@ -2365,10 +2365,11 @@
     }
 
     // Keep the player's stream open behind the guide when the owner turned that
-    // on, or always for radio (audio-only, no video decoder or preview conflict).
+    // on, or has it follow the Appearance tab's Transparency; or always for radio (audio-only, no video decoder or preview conflict).
     function keepBehindGuide() {
       if (!player.open) return false;
-      if (h.layout() && h.layout().guideOverlay) return true;
+      var lay = h.layout();
+      if (lay && (lay.guideOverlay === true || lay.guideOverlay === 'appearance' && lay.inputBarTransparent === true)) return true;
       var cur = playerChannel();
       return !!((tvStream && tvStream.radio) || (cur && cur.radio));
     }
