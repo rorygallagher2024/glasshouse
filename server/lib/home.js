@@ -3824,6 +3824,9 @@ function copy(o) { return JSON.parse(JSON.stringify(o)); }
 // and no blockSystemApp). After that restart LG's video output service no
 // longer follows the app in front, so each input's picture settings stopped
 // being applied until a reboot (#1698).
+// And webOS 8 from 8.4, where sam can block LG's Home and not release it, and
+// has no list to be nudged with (a G3, OLED77G3PUA, on 8.4.0, #1493). A C3 on
+// 8.3.1 took the takeover (#1368), so earlier builds keep it.
 function isStandalone() {
   return /^[23456]\./.test(String(webosVersion || '')) || newerStandalone();
 }
@@ -3831,6 +3834,7 @@ function isStandalone() {
 function newerStandalone() {
   var v = String(webosVersion || '');
   if (/^10\./.test(v)) return !!webosLite;
+  if (/^8\.([4-9]|\d\d)/.test(v)) return true;
   if (!/^7\./.test(v)) return false;
   return webosLite || samCannotReread();
 }

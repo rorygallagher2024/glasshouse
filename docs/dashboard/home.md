@@ -364,7 +364,7 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
     * **Animations:** Fade in and out, Wallpaper drift, Wallpaper cross-fade, Smooth scrolling, Sliding panels.
 * While LG's Home is: **Home screen layout** and **Hide home screen system apps** (with **Open Home at power-on** in **Starting up** above).
 
-Each appears where the TV has it. A TV Glasshouse Home is not offered on, such as a webOS 8 TV, still has the Home tab for these; there it holds Open Home at power-on and whichever of LG's Home options the TV has. The TV app's Home section has the same rows.
+Each appears where the TV has it. A TV Glasshouse Home is not offered on still has the Home tab for these; there it holds Open Home at power-on and whichever of LG's Home options the TV has. The TV app's Home section has the same rows.
 
 ### Rows & tiles
 

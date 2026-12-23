@@ -2317,7 +2317,8 @@ until a reboot cleared the block, and `blockedSystemAppList` was not on disk
 `/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema` is there, so
 the schema does not say the release is. A release of an app that is not
 blocked changes nothing (a C5 answers `returnValue: true`), so it is asked
-first, and nothing is blocked where it is unknown.
+first, and nothing is blocked where it is unknown. Glasshouse Home runs as an app
+of its own from 8.4 for that reason; a C3 on 8.3.1 took the takeover (#1368).
 
 webOS 11 changes the block's parameters. On a G3 (OLED65G36LA, webOS 11.2.0,
 firmware 43.21.71) `/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema`
