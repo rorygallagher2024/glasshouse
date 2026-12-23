@@ -5453,6 +5453,7 @@
   "tv.update.slow": {"text": "Opnieuw opstarten duurt langer dan verwacht", "from": "Restart is taking longer than expected"},
   "tv.update.whatsNew.more.hint": {"text": "De releaseopmerkingen staan op GitHub bij de releases van Glasshouse.", "from": "Their notes are on GitHub, under Glasshouse’s releases."},
   "tv.viewOnly": {"text": "Alleen bekijken", "from": "View only"},
+ "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Op de achtergrond werken en zien welke app of ingang is geselecteerd"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Berichten van Home Assistant ontvangen"},
  "srv.ha.tokenForNewAddress": {"from": "Enter the token too when you change the Home Assistant address.", "text": "Voer ook het token in als je het adres van Home Assistant wijzigt."},
  "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Open het dashboard op een telefoon of computer om dit te doen."},

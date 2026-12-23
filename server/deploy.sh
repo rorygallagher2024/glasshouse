@@ -93,6 +93,7 @@ assets/fonts/Outfit.ttf assets/fonts/Onest.ttf assets/fonts/Manrope.ttf \
 assets/fonts/Outfit-Light.ttf assets/fonts/Outfit-Regular.ttf \
 assets/fonts/Manrope-Regular.ttf assets/fonts/Manrope-SemiBold.ttf \
 assets/fonts/OFL-Outfit.txt assets/fonts/OFL-Onest.txt assets/fonts/OFL-Manrope.txt \
+lib/addon-events.js \
 assets/sounds/click.wav assets/sounds/rollover.wav assets/sounds/LICENSE-Kenney.txt \
 assets/screensaver-previews/ambient.webp assets/screensaver-previews/art.webp assets/screensaver-previews/bokeh.webp \
 assets/screensaver-previews/clock.webp assets/screensaver-previews/currents.webp assets/screensaver-previews/filament.webp \
