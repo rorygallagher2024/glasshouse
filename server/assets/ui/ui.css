@@ -796,7 +796,7 @@ button.key-hit{background:var(--w10)}
 .gm-stats b{color:var(--w100);font-weight:600;margin-left:6px;font-variant-numeric:tabular-nums}
 .gm-chart{position:relative;margin-bottom:12px}
 .gm-chart canvas{display:block;width:100%;height:220px;touch-action:pan-y}
-.gm-tip{position:absolute;top:0;padding:4px 9px;border-radius:8px;background:var(--w100);color:var(--bg);font-size:14px;white-space:nowrap;pointer-events:none;transform:translateX(-50%)}
+.gm-tip{position:absolute;top:0;padding:4px 9px;border-radius:8px;background:var(--w100);color:var(--bg);font-size:14px;width:max-content;max-width:min(160px,100%);white-space:normal;overflow-wrap:anywhere;pointer-events:none;transform:translateX(-50%)}
 /* A number setting: a slider that shows its value as it moves and sends it
    once, on release, so dragging is not a round trip to the TV per step. */
 .lgs-range{display:flex;align-items:center;gap:14px}
