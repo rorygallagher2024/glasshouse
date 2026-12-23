@@ -1922,6 +1922,10 @@ channels) and an OLED42C24LA (webOS 9.2.2, five terrestrial ones):
   `signalChannelId`, which is the last three numbers of the channel's
   `channelId` (`2050_6943_2` of `7_141_101_101_2050_6943_2`). `channelId` in
   the answer is empty. A programme already on at the start is included.
+- An OLED55G1PJA in Japan (webOS 6.5.3, `Asia/Tokyo`) gives `startTime` and
+  `endTime` in its local time instead, equal to `localStartTime` and
+  `localEndTime` (#2562). `systemservice/time/getSystemTime` tells it from a TV
+  on UTC, whose times are equal too.
 - Eight channels for six hours took 0.28 s and 108 KB on the B8; all 146 took
   11.5 s.
 - After a restart there are none until a channel has been tuned; they then
