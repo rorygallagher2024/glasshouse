@@ -807,8 +807,8 @@ step('a programme from an Xtream channel\'s archive plays from its start in the 
     var line = iptv.lineup().channels.filter(function (c) { return c.key === withArchive.key; })[0];
     assert.equal(line.archive, 3, 'the lineup says how many days the archive keeps');
     var day = new Date(Math.floor(Date.now() / 3600000) * 3600000 - 26 * 3600000), p0 = function (n) { return (n < 10 ? '0' : '') + n; };
-    var shard = iptv.schedulePath(xc, withArchive.key, day.getUTCFullYear() + p0(day.getUTCMonth() + 1) + p0(day.getUTCDate()));
-    assert.ok(shard && /Yesterday's Match/.test(fs.readFileSync(shard, 'utf8')), 'its guide keeps the programmes the archive has');
+    var shard = iptv.schedule(xc, withArchive.key, day.getUTCFullYear() + p0(day.getUTCMonth() + 1) + p0(day.getUTCDate()));
+    assert.ok(shard && /Yesterday's Match/.test(shard), 'its guide keeps the programmes the archive has');
     // 10:30 to 11:15 UTC two hours ago: 11:30 on the panel's clock.
     var start = Math.floor(Date.now() / 3600000) * 3600000 - 2 * 3600000 + 30 * 60000;
     var d = new Date(start + 3600000), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -1346,8 +1346,18 @@ step('a full 2,000-channel lineup reaches the worker and publishes every play li
             assert.equal(carried.length, 2000);
             assert.ok(carried.every(function (c) { return !c.pending; }), 'every channel was read by the worker');
             assert.ok(iptv.streamUrl(pl, carried[1999].key), 'the last channel has its play link');
+            var links = fs.readdirSync(path.join(stateDir, 'iptv', pl)).filter(function (n) { return /^sel-/.test(n); })[0];
+            assert.ok(fs.readdirSync(path.join(stateDir, 'iptv', pl, links, 'streams')).length <= 64, 'and not a file for each channel');
+            // A full storage, until the source's own files are off it.
+            var write = fs.writeFileSync, refused = 0;
+            fs.writeFileSync = function (f) {
+              if (/config\.json\.tmp$/.test(f) && fs.existsSync(path.join(stateDir, 'iptv', pl))) { refused++; throw new Error('ENOSPC'); }
+              return write.apply(fs, arguments);
+            };
             iptv.playlistsAction({ action: 'remove', id: pl }, function (removed) {
-              assert.equal(removed.ok, true);
+              fs.writeFileSync = write;
+              assert.equal(removed.ok, true, 'a source goes even when the storage is full');
+              assert.equal(refused, 1);
               mode = 'ok';
               done();
             });

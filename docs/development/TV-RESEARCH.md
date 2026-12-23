@@ -2024,6 +2024,12 @@ among them) tuned and no aerial, cable or satellite channels:
   broadcast" from about 0.5 s after Live TV left. With `subscribe: true` it
   answered at once and again on each channel change within Live TV (686, 910,
   686).
+- On an OLED65B8SLC (webOS 4.4.3, satellite; 23 December 2026)
+  `com.webos.service.utp.boot` is not on the TV. `tv/getCurrentChannel` named
+  the channel while Live TV was in front, and failed with "internal error" by
+  the first poll after the guide opened over it, so the channel has to be
+  followed with `subscribe: true`. That named a channel reached with the
+  remote's Channel Up as well.
 - A subscription made in the same moment Live TV came to the front answered
   once with `returnValue: false`, `errorCode: -1000` and "com.webos.service.utp/bind
   returns invalid result(response error)", and then stayed silent through
@@ -2609,6 +2615,11 @@ it skips the remote. `lginput2` names a table of long keys that varies by
 country (Guide in Europe, Green and Yellow in Japan), but
 `com.webos.service.mrcu/getLongpressKeyInfo` answered "No Info". Input was not
 tried: `KEY_INPUTHUB` (`Qt.Key_Video`) is in the same list of names.
+
+An MR21N on a C1 (webOS 6.5.3), whose button has List printed on it and Guide in
+grey beside it, sends `KEY_LIST` pressed and `KEY_GUIDE` held. Its Input, held,
+sends only `KEY_INPUTHUB`, the Home Hub key, though it has no such button, and its
+Settings only `KEY_ADVANCE_SETTING`.
 
 ## Which Magic Remote model the TV knows (C5, webOS 10.3.0)
 
@@ -4648,7 +4659,16 @@ own requests to the server show it is running.
 - **The updater** (`/usr/sbin/update`) checks `https://snu.lge.com/...laf`
   (`snu-dev.lge.com` and an IP for test), which the Homebrew Channel's update
   block covers; `http://nsu.lge.com:5100/` is the download CDN it uses after a
-  check answers (`responseUpdate.cdnUrl`).
+  check answers (`responseUpdate.cdnUrl`). On a C2 (webOS 9.2.2) the hub
+  launches it on demand from the D-Bus service file
+  `com.webos.service.update.service`; `update.service`, wanted by
+  `webos-mbd.target`, only pings it once. On a B8 (webOS 4.4.3) the upstart job
+  `update` runs it at `minimal-boot-done`, with no respawn.
+- **Automatic standby.** `time.automaticStandBy` in the settings service, in
+  hours: `0`, `2`, `4`, `6` or `8`. `nopd` counts it from
+  `/etc/palm/nop-conf.json`, with a message 5 minutes before and an alert 1
+  minute before. It read `8` on a C2 (webOS 9.2.2) and `4` on a B8 (webOS
+  4.4.3).
 - **No preload list in configd.** `com.webos.service.preloadmanager.supportAppList`
   is a missing config; `preloadmanager/getPreloadPolicy` answers the list, with
   the same fields (`id`, `isEnabled`, `isAllowed`, `requiredMemory`,
@@ -5493,6 +5513,21 @@ Across webOS 5, 6, 7 and 10, `com.webos.service.audio/master/getVolume` was cons
 
 webOS 7 and 10 were added to `tried` once the only failures on either (`#1868`, `#1874`, `#2088`) were all traced to `master/*`, and a webOS 7.6 TV with the bypass ran cleanly (`#2187`). Three changes that went unanswered on a tried version also go straight to `luna-send`, since a change is not sent a second time and the first would be lost: `preloadmanager/setPreloadPolicy` (webOS 6.5, 7.3, 7.6), `applicationManager/launch` (webOS 7.3) and `tvpower/power/powerOff` (webOS 10.2).
 
+### Unregistering a palmbus handle can abort node (C1, webOS 6.5.3)
+
+LG's binding watches its sockets with `uv_poll`, and stops only when a prepare
+callback finds glib no longer lists them, at most once a millisecond. `unregister()`
+closes the sockets at once. A socket node opens in between takes the lowest free
+number, often one of those, and the binding's `uv_poll_stop` then aborts the
+process: ``uv__io_stop: Assertion `loop->watchers[w->fd] == w' failed``. On an
+OLED65C17LB (firmware 03.53.45, node 8.12.0, libuv 1.19.2) the server aborted
+that way. So did a test with calls timing out beside local sockets opening and
+closing, in 5 of 6 runs of 20 s, and in none of 6 runs of 50 s with the numbers
+held for a moment, as `lib/palmbus.js` does.
+
+What timed the call out there was the server standing still: timers run before
+sockets are read, so an answer that had come was given up.
+
 ## An ARC receiver's volume in the CEC log (OLED65C44LA, webOS 10.3.1)
 
 Over ARC, LG's volume view (`StarfishVolume.qml`) is `exterior` while
@@ -5847,3 +5882,49 @@ Start on Glasshouse Home (`lib/homeinput.js`, discussion #2255).
   (`com.webos.app.homeconnect`, the C2's input list) shows the input as a
   tile with the app's icon and that name, ticked while it is the current
   input.
+
+## Auto power off (`time.automaticStandBy`)
+
+Read on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), both sold in Europe.
+
+- Hours as text: `"0"`, `"2"`, `"4"`, `"6"` or `"8"`, all described as visible
+  and active on both. The C2 was on `8` and the B8 on `4`.
+- `nopd` runs it from `/etc/palm/nop-conf.json`: a toast 5 minutes before, an
+  alert 1 minute before, then `tvpower` `powerOff` with reason `autoOff`. `0`
+  matches no policy. `4` has a policy of its own (`automaticStandbyDefault`)
+  that ends 15 minutes early.
+- `com.webos.service.nop/getTimerInfo {"subscribe":true}` lists the timers
+  running, each with its length in seconds. Without `subscribe` it is refused.
+  While the TV was on, each value written with `setSystemSettings` replaced the
+  timers within 3 seconds, on both TVs:
+
+  | Value | Toast | Alert | Power off |
+  | --- | --- | --- | --- |
+  | `0` | none | none | none |
+  | `2` | 6900 | 7140 | 7200 |
+  | `4` | 13200 | 13440 | 13500 |
+  | `6` | 21300 | 21540 | 21600 |
+  | `8` | 28500 | 28740 | 28800 |
+
+- The policies need home mode and hotel mode off. In Active Standby the C2 ran
+  none of them.
+- The same file has the shutoff after an On Timer start (`autoOff2HourOnTimer`):
+  2 hours on the B8 and 4 on the C2, each ending 2 minutes early. Japan has its
+  own setting, `noOperationAutoOff` (3, 6, 12 or 24 hours).
+
+## The USB sockets' power
+
+Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
+
+- In Active Standby the C2 keeps every socket powered. The B8 is there for
+  about 5 s before Suspend, in which nothing can be read.
+- Each socket is a root hub with one port. `ClearPortFeature(PORT_POWER)` sent
+  through usbfs (`/dev/bus/usb/<bus>/001`) clears the port's power bit, and it
+  stays clear until `SetPortFeature`: on the C2 through standby and a wake.
+- **The TV's Wi-Fi and Bluetooth are on one of these hubs**: `043e:3106` on
+  `generic-ehci.2` on the B8, `043e:3110` on the first `xhci` hub on the C2.
+  Clearing that one would take the network and the Magic Remote away.
+- The B8's USB 3 hub (`usb2`, one socket with `usb1`) reports power, status
+  `02a0`, whatever it is sent. The C2's goes from `02a0` to `0080`.
+- Not known: whether the 5 V itself goes with the bit, as nothing was plugged
+  in, and what the sockets do in Suspend.

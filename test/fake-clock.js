@@ -97,4 +97,7 @@ function install() {
   };
 }
 
-module.exports = { install: install, now: function () { return now; } };
+// The process busy for ms: every timer due meanwhile fires late, as it would.
+function block(ms) { now += ms; }
+
+module.exports = { install: install, now: function () { return now; }, block: block };

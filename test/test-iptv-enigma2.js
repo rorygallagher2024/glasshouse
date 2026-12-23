@@ -364,20 +364,20 @@ step('a channel numbered in its bouquet, with the receiver\'s stream URL and a p
 step('the receiver\'s guide for the lineup: each channel by its service reference, a week ahead and no further', function (done) {
   wait(function () { return iptv.nowNext().guide[pl + ':' + tvp.key]; }, function () {
     var nn = iptv.nowNext().guide[pl + ':' + tvp.key];
-    var dayFile = iptv.schedulePath(pl, tvp.key, utcDay(Date.now() + 1800000));
-    var guide = path.resolve(dayFile, '../../..');
+    var plHome = fs.readdirSync(path.join(stateDir, 'iptv', pl)).filter(function (n) { return /^guide-/.test(n); })[0];
+    var guide = path.join(stateDir, 'iptv', pl, plHome);
     var cached = JSON.parse(fs.readFileSync(path.join(guide, 'nownext.json'), 'utf8'));
     assert.equal(cached.ch[tvp.key][0][2], 'Earlier News');
     assert.equal(nn[0].title, 'Evening News');
     assert.equal(nn[1].title, 'Late Film: "Sundown" & More', 'the receiver\'s HTML escapes are undone');
     assert.deepEqual(hits.epg, [POLSKIE], 'one read, of the bouquet the lineup has a channel in');
-    var today = JSON.parse(fs.readFileSync(dayFile, 'utf8'));
+    var today = JSON.parse(iptv.schedule(pl, tvp.key, utcDay(Date.now() + 1800000)));
     assert.ok(today.some(function (p) { return p[3] === 'About Late Film: "Sundown" & More'; }), 'and in the description');
     var week = utcDay(Date.now() + 6 * 86400000);
-    var file = iptv.schedulePath(pl, tvp.key, week);
-    assert.ok(file, 'a day six days ahead is in the grid');
-    assert.ok(JSON.parse(fs.readFileSync(file, 'utf8')).some(function (p) { return p[2] === 'Week Ahead'; }));
-    assert.strictEqual(iptv.schedulePath(pl, tvp.key, utcDay(Date.now() + 9 * 86400000)), null, 'nothing past the week');
+    var ahead = iptv.schedule(pl, tvp.key, week);
+    assert.ok(ahead, 'a day six days ahead is in the grid');
+    assert.ok(JSON.parse(ahead).some(function (p) { return p[2] === 'Week Ahead'; }));
+    assert.strictEqual(iptv.schedule(pl, tvp.key, utcDay(Date.now() + 9 * 86400000)), null, 'nothing past the week');
     done();
   });
 });

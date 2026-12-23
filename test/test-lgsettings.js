@@ -1015,4 +1015,48 @@ lgs.reapply(function () {
   console.log('  ✓ a range of signal levels, as a B8 describes them, gives the entries LG\'s menu uses');
 })();
 
+// Auto power off: LG's hours as text, only the ones the TV offers, and no row
+// on a TV that has no such setting or does not show it.
+(function () {
+  var time = { sleepTimer: 'off', automaticStandBy: '8' };
+  var ui = { visible: true, active: true }, sent = [], offered = ['0', '2', '4', '6', '8'];
+  function desc() {
+    return { returnValue: true, results: [{ key: 'automaticStandBy', ui: ui,
+      values: { arrayExt: offered.map(function (v) { return { value: v, visible: true, active: true }; }) } }] };
+  }
+  lgs.init({
+    lunaCached: function (uri, payload, ttl, cb) {
+      assert.strictEqual(payload.category, 'time');
+      cb(/Desc$/.test(uri) ? desc() : { returnValue: true, settings: time });
+    },
+    luna: function (uri, payload, cb) {
+      if (/Desc$/.test(uri)) return cb(desc());
+      sent.push(payload);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  function row() { var got; lgs.collect('timers', function (r) { got = r.rows; }); return got; }
+  function values() { return row()[0].choices.map(function (c) { return c.value; }); }
+  function set(v) { var got; lgs.set('autoPowerOff', v, function (r) { got = r; }); return got.ok; }
+
+  assert.strictEqual(row().length, 1);
+  assert.strictEqual(row()[0].value, '8');
+  assert.deepEqual(values(), ['0', '2', '4', '6', '8']);
+  assert.strictEqual(set('0'), true);
+  assert.deepEqual(sent, [{ category: 'time', settings: { automaticStandBy: '0' } }]);
+  assert.strictEqual(set('3'), false, 'not an hour LG offers');
+  assert.strictEqual(set(4), false, 'LG stores text');
+  offered = ['0', '4'];
+  assert.deepEqual(values(), ['0', '4', '8'], 'the TV’s own choices, and the one it is on');
+  assert.strictEqual(set('2'), false);
+  assert.strictEqual(sent.length, 1);
+  ui = { visible: false, active: true };
+  assert.deepEqual(row(), []);
+  ui = { visible: true, active: true };
+  delete time.automaticStandBy;
+  assert.deepEqual(row(), [], 'a TV without the setting');
+  console.log('  \u2713 auto power off is offered with the hours the TV has');
+})();
+
 console.log('ALL test-lgsettings.js assertions passed!\n');
