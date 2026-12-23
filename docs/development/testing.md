@@ -1177,3 +1177,9 @@ and wrong bearer tokens are refused before reading files, malformed JSON is
 rejected, and authenticated DPG and cube replies preserve the stored bytes and
 metadata with controls disabled. `test-lutslots.js` covers refusal when multiple
 color spaces match and no `colorSpace` is supplied.
+
+### Native PCM input
+
+The audio route tests cover stereo and six-channel RAW, transport-stream
+LPCM, missing and false signal flags, and ambiguous converters. They also
+check that Opus and MPEG audio do not inherit stale HDMI PCM properties.

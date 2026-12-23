@@ -4189,6 +4189,7 @@
  "srv.remoteKeys.appSwitcher": {"text": "Programėlių perjungiklis", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse Bar"},
  "srv.remoteKeys.homeBarInstall": {"from": "Glasshouse Bar could not be put on the TV. Try again in a moment.", "text": "Nepavyko įdiegti Glasshouse Bar į televizorių. Netrukus bandykite dar kartą."},
+ "srv.remoteKeys.iptvOnly": {"text": "Gidas tik „Glasshouse IPTV“", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"from": "Glasshouse IPTV guide", "text": "Glasshouse IPTV programų gidas"},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment.", "text": "Nepavyko įdiegti Glasshouse IPTV programų gido į televizorių. Netrukus bandykite dar kartą."},
  "srv.remoteKeys.inputBar": {"from": "Input bar", "text": "Įvesčių juosta"},
@@ -5416,5 +5417,13 @@
   "apps.inputApps.desc": {"text": "Tiesioginė televizija ir kiekviena HDMI įvestis lieka įkeltos, kai kartą atidaromos. Ši parinktis kiekvieną uždaro po 5 minučių ne ekrane ir taip atlaisvina atmintį. Kitas perjungimas į ją užtrunka maždaug puse sekundės ilgiau. Tiesioginė televizija uždaroma tik tada, kai TV kanalai atidaromi „Glasshouse“.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "Dar nepranešta, kad veikia „webOS {version}“. Jei įvestis neatsidaro, išjunkite šią parinktį ir paleiskite televizorių iš naujo.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "Tiesioginė televizija ir HDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "Šis televizorius pats vėl įkelia savo įvesčių programas, todėl jų uždarymas nepadėtų", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "Šis televizorius pats vėl įkelia savo įvesčių programas, todėl jų uždarymas nepadėtų", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"Vaizdo nustatymai","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Išplėstiniai vaizdo valdikliai: ryškumas, spalva, aiškumas, judėjimas, baltos balansas ir spalvų valdymas. Išjungta pagal numatytuosius nustatymus.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Garso nustatymai","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Išplėstiniai garso valdikliai: montavimo tipas, garso prioritetas, AV sinchronizavimas ir garso bendrinimo parinktys. Išjungta pagal numatytuosius nustatymus.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Įėjimų nustatymai","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Kiekvieno HDMI įėjimo garso formatas ir „HDMI Deep Colour“ ekrane rodomam įėjimui. Išjungta pagal numatytuosius nustatymus.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Kiti nustatymai","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"„Magic Remote“ žymeklio greitis ir dydis bei televizoriaus derinimo ir klaidų žurnalų įkėlimas. Išjungta pagal numatytuosius nustatymus.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }
