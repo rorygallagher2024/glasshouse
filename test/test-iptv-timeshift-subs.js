@@ -219,15 +219,20 @@ step('subtitle packets and the video clock come while on', function (done) {
     push(subPes(90000, 0x10, 1, [0x00, 0x00, 0x03, 0xfc, 0, 0, 0, 0, 0, 0, 0x03, 0xff, 0xf0, 0, 0, 0, 0]));
     push(videoPes(180000));
   }, 40);
+  // Wait for the whole picture: a forwarded packet and the clock at both PTSes.
   waitFor(function () {
     var fwd = subMsgs().filter(function (s) { return s.p; });
     var clk = subMsgs().filter(function (s) { return s.v; });
-    return fwd.length && clk.length;
+    return fwd.length && clk.some(function (s) { return s.v[0] === 90000 && s.v[1] === 180000; });
   }, function () {
     clearInterval(fed);
     var pid = 0;
     subMsgs().filter(function (s) { return s.p; }).forEach(function (s) { s.p.forEach(function (x) { pid = x[0]; }); });
     assert.equal(pid, SUBPID, 'forwarded packets are the subtitle PID');
+    // The clock is the stream's own PTS, not bytes read from the wrong place.
+    var clk = subMsgs().filter(function (s) { return s.v; });
+    assert.equal(clk[0].v[0], 90000, 'the base is the pumped video PTS');
+    assert.ok(clk.every(function (s) { return s.v[0] === 90000 && (s.v[1] === 90000 || s.v[1] === 180000); }), 'no invented clock values');
     done();
   }, 'packets and clock', 6000);
 });

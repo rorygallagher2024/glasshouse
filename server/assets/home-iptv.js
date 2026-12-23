@@ -445,7 +445,7 @@
     }
     function drawSubs() {
       var sb = tvStream.subs, v = deps.videoEl();
-      if (!sb || !v || sb.latest < 0 || !tvStream.playing) return deps.showSubs && deps.showSubs(null);
+      if (!sb || !v || sb.latest < 0 || (!tvStream.playing && !tvStream.paused)) return deps.showSubs && deps.showSubs(null);
       var t = Math.round(v.currentTime * 90000), now;
       // Home's own player always counts from the first.
       var mode = tvStream.engine !== 'mse' && Math.abs(ptsDiff(t, sb.latest)) < 120 * 90000 ? 'pts' : 'start';

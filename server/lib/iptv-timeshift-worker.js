@@ -143,9 +143,9 @@ function tapOn(fwd) {
 }
 
 function startScan(at) {
-  scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: null, found: null };
-  scan.sound = new tsAudio.TsAudio(null, 0);
-  scan.sound.onTracks = function (tracks, chosen, subs) { if (scan) scan.found = subs; };
+  var snd = new tsAudio.TsAudio(null, 0);
+  scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: snd, found: null };
+  snd.onTracks = function (tracks, chosen, subs) { if (scan) scan.found = subs; };
   scanStep();
 }
 
@@ -228,11 +228,8 @@ function scanReport(subs) {
 function pesPts(p) {
   var at = 4;
   if (p[3] & 0x20) at += 1 + p[4];
-  if (at + 14 > PACKET || p[at] !== 0 || p[at + 1] !== 0 || p[at + 2] !== 1) return -1;
-  var flags = p[at + 7];
-  if (!(flags & 0x80)) return -1;
-  return (((p[at + 8] & 14) >>> 1) * 536870912 + (((p[at + 9] << 8) | p[at + 10]) >>> 1) * 16384 +
-    (((p[at + 11] << 8) | p[at + 12]) >>> 1)) >>> 0;
+  if (at + 14 > PACKET || p[at] !== 0 || p[at + 1] !== 0 || p[at + 2] !== 1 || !(p[at + 7] & 0x80)) return -1;
+  return ((p[at + 9] & 0x0e) * 536870912) + (p[at + 10] << 22) + ((p[at + 11] & 0xfe) << 14) + (p[at + 12] << 7) + (p[at + 13] >> 1);
 }
 
 // A chunk the player is being sent: the tables and subtitle PIDs are read from it.
