@@ -39,6 +39,8 @@
  "home.tv.menuGuideDesc": {"from": "What is on now and later, on every channel", "text": "Kas rodoma dabar ir vėliau visuose kanaluose"},
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Atidaryti paskutinį kanalą"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "„Glasshouse IPTV“ programėlė vietoj programų gido paleidžia paskutinį joje žiūrėtą kanalą."},
+ "home.tv.blackSwitch": {"from": "Black screen while a channel starts", "text": "Juodas ekranas, kol paleidžiamas kanalas"},
+ "home.tv.blackSwitchDesc": {"from": "Leaves out “Connecting to” in the middle of the screen. A channel that does not play still says so.", "text": "Nerodomas tekstas „Jungiamasi prie“ ekrano viduryje. Jei kanalas nerodomas, apie tai vis tiek pranešama."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Toliau rodyti kanalą programų gido fone"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Atkurti pradinį"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG arba WebP iki 25 MB. Paveikslėlis išsaugomas tik šiai paleidyklei."},

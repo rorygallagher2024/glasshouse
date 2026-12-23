@@ -39,6 +39,8 @@
  "home.tv.menuGuideDesc": {"from": "What is on now and later, on every channel", "text": "Ce qui passe maintenant et plus tard sur toutes les chaînes"},
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Ouvrir sur la dernière chaîne"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "L’application Glasshouse IPTV lance la dernière chaîne que vous y avez regardée au lieu du guide."},
+ "home.tv.blackSwitch": {"from": "Black screen while a channel starts", "text": "Écran noir pendant le démarrage d’une chaîne"},
+ "home.tv.blackSwitchDesc": {"from": "Leaves out “Connecting to” in the middle of the screen. A channel that does not play still says so.", "text": "Supprime « Connexion à » au milieu de l’écran. Une chaîne qui ne fonctionne pas le signale toujours."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Continuer à regarder la chaîne en arrière-plan du guide"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Rétablir l’original"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG ou WebP de 25 Mo maximum. L’image est enregistrée uniquement pour ce lanceur."},

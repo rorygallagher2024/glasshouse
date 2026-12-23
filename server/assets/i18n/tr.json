@@ -39,6 +39,8 @@
  "home.tv.menuGuideDesc": {"from": "What is on now and later, on every channel", "text": "Tüm kanallarda şimdi ve sonra ne olduğu"},
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Son kanalda aç"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Glasshouse IPTV uygulaması rehber yerine uygulamada en son izlediğiniz kanalı başlatır."},
+ "home.tv.blackSwitch": {"from": "Black screen while a channel starts", "text": "Kanal başlarken siyah ekran"},
+ "home.tv.blackSwitchDesc": {"from": "Leaves out “Connecting to” in the middle of the screen. A channel that does not play still says so.", "text": "Ekranın ortasındaki “Bağlanılıyor” yazısını göstermez. Oynatılamayan bir kanal bunu yine de bildirir."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Rehberin arkasında kanalı oynatmaya devam et"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Orijinali geri yükle"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "En fazla 25 MB boyutunda JPEG, PNG veya WebP. Resim yalnızca bu başlatıcı için kaydedilir."},

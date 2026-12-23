@@ -3794,6 +3794,8 @@
     "from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.",
     "text": "Апликација Glasshouse IPTV уместо водича покреће канал који сте у њој последњи гледали."
   },
+  "home.tv.blackSwitch": {"from": "Black screen while a channel starts", "text": "Crni ekran dok se kanal pokreće"},
+  "home.tv.blackSwitchDesc": {"from": "Leaves out “Connecting to” in the middle of the screen. A channel that does not play still says so.", "text": "Izostavlja tekst „Povezivanje sa“ na sredini ekrana. Ako kanal ne radi, poruka se i dalje prikazuje."},
   "home.tv.guideOverlay": {
     "from": "Keep the channel playing behind the guide",
     "text": "Настави репродукцију канала у позадини водича"

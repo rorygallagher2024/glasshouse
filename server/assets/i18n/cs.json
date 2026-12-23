@@ -39,6 +39,8 @@
  "home.tv.menuGuideDesc": {"from": "What is on now and later, on every channel", "text": "Co běží teď a později na všech kanálech"},
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Otevřít na posledním kanálu"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Aplikace Glasshouse IPTV spustí místo průvodce kanál, který jste v ní naposledy sledovali."},
+ "home.tv.blackSwitch": {"from": "Black screen while a channel starts", "text": "Černá obrazovka při spouštění kanálu"},
+ "home.tv.blackSwitchDesc": {"from": "Leaves out “Connecting to” in the middle of the screen. A channel that does not play still says so.", "text": "Vynechá text „Připojuje se k“ uprostřed obrazovky. Pokud kanál nehraje, zpráva se dál zobrazí."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Přehrávat kanál na pozadí průvodce"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Obnovit původní"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG nebo WebP do 25 MB. Obrázek se uloží jen pro tento spouštěč."},

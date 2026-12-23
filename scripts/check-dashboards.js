@@ -5528,13 +5528,13 @@ async function visitHomeInternetTv(browser, base, problems) {
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
   let guidePreview = 'home', guideView = 'compact';
-  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left';
+  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, iptvOpenLast = false, iptvBackPrevious = false, iptvBlackSwitch = false, refuseStream = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, iptvOpenLast, iptvBackPrevious, iptvBlackSwitch, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
@@ -5552,6 +5552,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     if (url.pathname.endsWith('/stream')) {
       const key = url.searchParams.get('key'), ts = outputs[key] === 'ts';
       streams.push(key); trace.push('request ' + key);
+      if (refuseStream) return reply({ ok: false, error: 'gone' });
       return reply({ ok: true, url: 'http://s.test/' + key + (ts ? '.ts' : '.m3u8'), format: ts ? 'ts' : 'hls', switchable: true });
     }
     if (url.pathname.endsWith('/output')) {
@@ -5995,10 +5996,34 @@ async function visitHomeInternetTv(browser, base, problems) {
     await page.goto(base + '/assets/home.html');
     await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
     await key(13);
+    await page.locator('#pmsg.show', { hasText: 'Connecting to' }).waitFor({ timeout: 4000 });
     await playing();
     await leavePlayer();
     await page.waitForSelector('#stage:not(.playing):not(.guiding)', { timeout: 4000 });
     iptvBackPrevious = false;
+
+    // A black screen while a channel starts, where that is chosen.
+    iptvBlackSwitch = true;
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
+    started = streams.length;
+    await key(13);
+    if (!await waitUntil(page, () => streams.length > started)) fail('no channel started with the black screen chosen');
+    if (await page.locator('#pmsg').isVisible()) fail('Connecting to showed with the black screen chosen');
+    await playing();
+    // Only the banner while a stream format is changed, and a channel that fails still says so.
+    if (/band/.test(await page.locator('#player').getAttribute('class'))) await key(461);
+    holdOutput = true;
+    finishOutput = null;
+    await otherFormat();
+    if (!await waitUntil(page, () => finishOutput)) fail('the format was not changed with the black screen chosen');
+    if (await page.locator('#pmsg').isVisible() || !await page.locator('#player.band').count()) fail('not the banner alone while the format changed');
+    refuseStream = true;
+    await finishOutput();
+    holdOutput = false;
+    await page.locator('#pmsg.show', { hasText: 'isn\u2019t playing' }).waitFor({ timeout: 4000 });
+    refuseStream = false;
+    iptvBlackSwitch = false;
   } finally {
     await page.close();
   }
@@ -6293,6 +6318,9 @@ async function visitIptvOpenLast(browser, base, problems) {
     await page.click('#iptv-back-previous');
     if (!await waitUntil(page, async () => await page.locator('#iptv-back-previous').textContent() === 'On')) fail('Back goes to the previous channel did not turn on');
     if (JSON.stringify(posts[1]) !== '{"iptvBackPrevious":true}') fail('sent ' + JSON.stringify(posts[1]));
+    await page.click('#iptv-black-switch');
+    if (!await waitUntil(page, async () => await page.locator('#iptv-black-switch').textContent() === 'On')) fail('Black screen while a channel starts did not turn on');
+    if (JSON.stringify(posts[2]) !== '{"iptvBlackSwitch":true}') fail('sent ' + JSON.stringify(posts[2]));
   } catch (e) {
     fail(e.message);
   }

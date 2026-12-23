@@ -792,7 +792,7 @@
       if (!inPlayer(it)) return openTuner(it);
       player.failed = false;
       noteWatched(it);
-      renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }));
+      renderConnecting(it.name);
       playTvStream(it, false, playerState);
     }
 
@@ -1052,6 +1052,15 @@
         if (player.open && player.failed && tvStream.item === it) renderPmsg(tvUnplayable(it), '');
         if (guide.open) renderGuide();
       });
+    }
+
+    // The band alone where the screen is to stay black until the picture (layout.iptvBlackSwitch).
+    function renderConnecting(name, detail) {
+      if (h.layout() && h.layout().iptvBlackSwitch) {
+        renderPmsg();
+        return showBand();
+      }
+      renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: name }), detail);
     }
 
     function renderPmsg(title, detail) {
@@ -1955,6 +1964,7 @@
       var it = playerChannel(), cu = player.catchup;
       if (lockedNow(it)) return lockedChannel(it, function () { startCatchup(offset); });
       player.failed = false;
+      // Always said: an archive that never answers gives no error to show later.
       renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: cu.prog.title }));
       clearInterval(cu.tick);
       // The time played, on the band while it shows.
@@ -2120,7 +2130,7 @@
       iptvPlayer.clearFormatMemo(it.pl + ':' + it.key);
       stopTvStream();
       var gen = tvStream.gen;
-      renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }), outputLabel(to));
+      renderConnecting(it.name, outputLabel(to));
       postJson('/api/iptv/output', { pl: it.pl, key: it.key, output: to }, function (r) {
         if (gen !== tvStream.gen || !player.open || playerChannel() !== it) return;
         if (r && r.ok) return startPlayerStream();

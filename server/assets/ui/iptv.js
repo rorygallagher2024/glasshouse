@@ -743,6 +743,15 @@ function homeGuideOverlayHtml() {
   </div>`;
 }
 
+function iptvBlackSwitchHtml() {
+  const on = !!(homeLayout && homeLayout.iptvBlackSwitch);
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.blackSwitch', 'Black screen while a channel starts'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.blackSwitchDesc', 'Leaves out “Connecting to” in the middle of the screen. A channel that does not play still says so.'))}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="iptv-black-switch" ${iptvWritable() && homeLayout ? '' : 'disabled'} onclick="iptvToggleLayout('iptvBlackSwitch')">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>`;
+}
+
 let iptvGuideTabsOpen = false;
 
 function iptvGuideTabsAvailable() {
@@ -1054,7 +1063,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (iptvPlaybackChoices() + homeGuideOverlayHtml() + homeGuideTabsHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvTsFirstHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (iptvPlaybackChoices() + homeGuideOverlayHtml() + iptvBlackSwitchHtml() + homeGuideTabsHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvTsFirstHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>

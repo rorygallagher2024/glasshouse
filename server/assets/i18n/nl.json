@@ -1649,6 +1649,8 @@
   "home.tv.menuGuideDesc": {"from": "What is on now and later, on every channel", "text": "Wat er nu en later op alle zenders is"},
   "home.tv.openLast": {"from": "Open on the last channel", "text": "Openen op de laatste zender"},
   "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "De Glasshouse IPTV-app start de zender die je er het laatst in hebt bekeken in plaats van de tv-gids."},
+  "home.tv.blackSwitch": {"from": "Black screen while a channel starts", "text": "Zwart scherm terwijl een zender start"},
+  "home.tv.blackSwitchDesc": {"from": "Leaves out “Connecting to” in the middle of the screen. A channel that does not play still says so.", "text": "Laat ‘Verbinden met’ midden op het scherm weg. Een zender die niet afspeelt, meldt dat nog steeds."},
   "home.tv.guideOverlay": {"text": "Zender op de achtergrond blijven afspelen terwijl de tv-gids geopend is", "from": "Keep the channel playing behind the guide"},
   "home.tv.guidePh": {"text": "XMLTV-link, als de afspeellijst er geen bevat", "from": "XMLTV link, if the playlist has none"},
   "home.tv.guidePhX": {"text": "Niet nodig: de gids komt via de aanmelding", "from": "Not needed: the guide comes from the login"},

@@ -5004,9 +5004,10 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
   assert.strictEqual(home.normalise({}).guideOverlay, false);
   assert.strictEqual(home.normalise({}).iptvOpenLast, false);
   assert.strictEqual(home.normalise({}).iptvBackPrevious, false);
+  assert.strictEqual(home.normalise({}).iptvBlackSwitch, false);
   assert.deepEqual(home.normalise({}).guideTabOrder, []);
   assert.deepEqual(home.normalise({}).guideTabHidden, []);
-  home.setLayout({ guideOverlay: true, iptvOpenLast: true, iptvBackPrevious: true, guideTabOrder: ['~radio', '~all', 's12345678'], guideTabHidden: ['~all'], showCec: false, showTvLogos: false, showAppLabels: false }, function (r) {
+  home.setLayout({ guideOverlay: true, iptvOpenLast: true, iptvBackPrevious: true, iptvBlackSwitch: true, guideTabOrder: ['~radio', '~all', 's12345678'], guideTabHidden: ['~all'], showCec: false, showTvLogos: false, showAppLabels: false }, function (r) {
     assert.deepEqual(r.layout.guideTabOrder, ['~radio', '~all', 's12345678']);
     assert.deepEqual(r.layout.guideTabHidden, ['~all']);
     assert.deepEqual([r.layout.showLastOn, r.layout.showAppCount, r.layout.showAppLabels, r.layout.showCec, r.layout.showTvLogos], [true, true, false, false, false]);
@@ -5016,6 +5017,7 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
       assert.strictEqual(saved.guideOverlay, true);
       assert.strictEqual(saved.iptvOpenLast, true);
       assert.strictEqual(saved.iptvBackPrevious, true);
+      assert.strictEqual(saved.iptvBlackSwitch, true);
       assert.deepEqual(saved.guideTabOrder, ['~radio', '~all', 's12345678']);
       assert.deepEqual(saved.guideTabHidden, ['~all']);
       assert.deepEqual([saved.showLastOn, saved.showAppCount, saved.showAppLabels, saved.showCec, saved.showTvLogos], [false, true, false, false, false]);
@@ -5023,6 +5025,7 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
         assert.strictEqual(r3.layout.guideOverlay, true);
         assert.strictEqual(r3.layout.iptvOpenLast, true, 'kept when another setting is saved');
         assert.strictEqual(r3.layout.iptvBackPrevious, true, 'kept when another setting is saved');
+        assert.strictEqual(r3.layout.iptvBlackSwitch, true, 'kept when another setting is saved');
         assert.deepEqual(r3.layout.guideTabOrder, ['~radio', '~all', 's12345678']);
         assert.deepEqual(r3.layout.guideTabHidden, ['~all']);
         assert.deepEqual([r3.layout.showLastOn, r3.layout.showAppCount, r3.layout.showAppLabels, r3.layout.showCec, r3.layout.showTvLogos], [false, false, false, false, false]);

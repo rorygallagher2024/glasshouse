@@ -39,6 +39,8 @@
  "home.tv.menuGuideDesc": {"from": "What is on now and later, on every channel", "text": "Mitä kaikilla kanavilla näkyy nyt ja myöhemmin"},
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Avaa viimeisimmältä kanavalta"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Glasshouse IPTV -sovellus käynnistää ohjelmaoppaan sijaan kanavan, jota katsoit siinä viimeksi."},
+ "home.tv.blackSwitch": {"from": "Black screen while a channel starts", "text": "Musta näyttö kanavan käynnistyessä"},
+ "home.tv.blackSwitchDesc": {"from": "Leaves out “Connecting to” in the middle of the screen. A channel that does not play still says so.", "text": "Jättää pois ruudun keskellä näkyvän ”Yhdistetään”-tekstin. Jos kanava ei toimi, siitä kerrotaan edelleen."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Jatka kanavan toistoa ohjelmaoppaan taustalla"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Palauta alkuperäinen"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG tai WebP, enintään 25 Mt. Kuva tallennetaan vain tälle käynnistimelle."},
