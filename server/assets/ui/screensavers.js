@@ -276,8 +276,9 @@ async function loadScreensavers() {
     ? t('ss.controlsOff', 'Controls are disabled in config.json, so the screen saver cannot be changed from here.')
     : ssSwitching ? SS_SWITCHING
     : d.held && d.current !== 'stock' ? t('ss.held', 'Custom screen savers are turned off on this TV for now, as they have not been tried on its webOS version. Switch to LG\'s screen saver to stop using this one now; otherwise it goes when the TV is next fully restarted.')
-    : (d.slowSwitch ? t('ss.slowSwitch', 'On this TV, switching to or from the LG default takes about a minute, and the screen goes dark while it does.') + ' ' : '')
-      + t('ss.firmwareNote', 'Note: if a firmware update is applied, the screen saver will be restored to the LG default.'));
+    : d.slowSwitch ? t('ss.slowSwitch', 'On this TV, switching to or from the LG default takes about a minute, and the screen goes dark while it does.') : '');
+  // Only while LG's updates are allowed, and one of ours is there to lose.
+  q('ss-updates').hidden = d.tvUpdatesBlocked !== false || d.current === 'stock' || !d.writable;
   renderSsPowerOff(d);
   loadSsNowPlaying();
   ssWritable = d.writable;
@@ -286,6 +287,12 @@ async function loadScreensavers() {
 
   clearTimeout(ssSwitchPoll);
   if (ssSwitching) ssSwitchPoll = setTimeout(() => { if (activeTab === 'screensaver') loadScreensavers(); }, 4000);
+}
+
+async function ssBlockTvUpdates() {
+  await sendCommand('blockTvUpdates', true);
+  loadScreensavers();
+  loadUpdate();
 }
 
 /*

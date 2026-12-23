@@ -12,7 +12,7 @@ The **Metrics** tab (`/?tab=metrics`) exposes live hardware and software telemet
 
     ---
 
-    SoC temperature, overall and per-core CPU load, GPU clock, memory, and swap. The [Performance](#performance) view charts them over time, beside a breakdown of resident memory (with RAM percentage) and the top CPU processes with their PIDs, both colour-coded by usage level.
+    SoC temperature, overall and per-core CPU load, GPU clock, memory, and swap. A mostly full swap is normal on these TVs. The [Performance](#performance) view charts them over time, beside a breakdown of resident memory (with RAM percentage) and the top CPU processes with their PIDs, both colour-coded by usage level.
 
 -   **Network & storage**
 

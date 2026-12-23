@@ -5620,10 +5620,6 @@
     "text": "Pregled uživo i detalji slike",
     "from": "Live preview and picture details"
   },
-  "home.presets.active": {
-    "text": "Aktivno",
-    "from": "Active"
-  },
   "home.presets.desc": {
     "text": "Izaberite unapred podešeni izgled kao početnu tačku, a zatim fino podesite bilo koju opciju ispod. Vaše aplikacije, ulazi i pozadine ostaju kakvi jesu.",
     "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."
@@ -8826,6 +8822,9 @@
   "appearance.colour": {"text": "Boja", "from": "Colour"},
   "appearance.colourDesc": {"text": "Koriste je i prikazi jačine zvuka i osvetljenosti, osim ako su LG-jevi. Takođe i Glasshouse Home, za red Home Assistant i pločice u alternativnom prikazu.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
   "appearance.transparency": {"text": "Providnost", "from": "Transparency"},
+  "appearance.dashboard": {"text": "Ova kontrolna tabla", "from": "This dashboard"},
+  "appearance.glowDesc": {"text": "Osvetljava vrh stranice bojama sa ekrana TV-a. Čuva se za ovaj pregledač.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
+  "appearance.glowOff": {"text": "Isključeno za sve pregledače na kartici Server.", "from": "Switched off for every browser on the Server tab."},
   "appearance.transparencyDesc": {"text": "Slika se vidi kroz njih. Izabrana stavka ostaje neprovidna.", "from": "Lets the picture show through. What is highlighted stays solid."},
   "inputs.compat.untried": {
     "text": "Još uvek nije potvrđeno da traka ulaza radi na sistemu webOS {version}. Ako se ponaša neispravno, vratite taster Input na LG-jevu listu.",
@@ -11736,10 +11735,6 @@
     "text": "Provera je u toku",
     "from": "Check in progress"
   },
-  "pv.connectivity.selected": {
-    "text": "Izabrano",
-    "from": "Selected"
-  },
   "pv.connectivity.sim": {
     "text": "Simuliraj pristup internetu",
     "from": "Simulate internet access"
@@ -12894,9 +12889,9 @@
     "text": "Blokiraj ažuriranja softvera TV-a",
     "from": "Block TV software updates"
   },
-  "server.tvUpdates.block.desc": {
-    "text": "Sprečava TV da instalira LG-jeva sistemska ažuriranja, koja mogu ukloniti pristup pomoću kojeg Glasshouse radi. Aplikacije i ažuriranja samog Glasshouse-a ostaju nepromenjeni.",
-    "from": "Stops the TV installing LG's system updates, which can take away the access Glasshouse runs with. Apps and Glasshouse's own updates are unaffected."
+  "server.tvUpdates.block.why": {
+    "text": "Preporučeno. LG-jevo ažuriranje sistema može da pokvari Glasshouse ili ukloni root pristup koji mu je potreban. Aplikacije i ažuriranja samog Glasshouse-a ostaju nepromenjeni.",
+    "from": "Recommended. An LG system update could break Glasshouse, or remove the root access it needs. Apps and Glasshouse's own updates are unaffected."
   },
   "server.tvUpdates.blocked": {
     "text": "Blokirano",
@@ -18304,10 +18299,6 @@
     "text": "Na TV-u je trenutno aktivan homebrew čuvar ekrana treće strane. Izborom Glasshouse čuvara ekrana on će biti zamenjen.",
     "from": "A third-party homebrew screen saver is currently active on the TV. Selecting a Glasshouse screen saver will replace it."
   },
-  "ss.firmwareNote": {
-    "text": "Napomena: ako se primeni ažuriranje firmvera, čuvar ekrana će biti vraćen na LG podrazumevani.",
-    "from": "Note: if a firmware update is applied, the screen saver will be restored to the LG default."
-  },
   "ss.galleryCount": {
     "text": "Čuvari ekrana: {n}",
     "from": "{n} screen savers"
@@ -18343,6 +18334,10 @@
   "ss.held": {
     "text": "Prilagođeni čuvari ekrana su za sada isključeni na ovom TV-u, jer nisu isprobani na njegovoj verziji sistema webOS. Prebacite na LG-jev čuvar ekrana da biste odmah prestali da koristite ovaj; u suprotnom, ukloniće se pri sledećem potpunom ponovnom pokretanju TV-a.",
     "from": "Custom screen savers are turned off on this TV for now, as they have not been tried on its webOS version. Switch to LG's screen saver to stop using this one now; otherwise it goes when the TV is next fully restarted."
+  },
+  "ss.updatesOn": {
+    "text": "LG ažuriranja softvera su uključena. Ažuriranje vraća LG-jev čuvar ekrana i može da onemogući rad Glasshouse-a. Preporučuje se da ih blokirate.",
+    "from": "LG software updates are switched on. An update puts LG’s own screen saver back, and could stop Glasshouse working. Blocking them is recommended."
   },
   "ss.inUse": {
     "text": "U upotrebi",

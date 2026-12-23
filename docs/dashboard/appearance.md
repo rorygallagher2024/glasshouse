@@ -1,6 +1,6 @@
 # Appearance
 
-The **Appearance** tab, `/?tab=appearance`, sets how Glasshouse looks over the picture. The settings apply to [Glasshouse Bar](launchers.md), the [Input bar](inputs.md), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [app switcher](remote.md) and [Glasshouse Settings](settings-panel.md). The two pictures at the top show each choice as you make it.
+The **Appearance** tab, `/?tab=appearance`, sets how Glasshouse looks over the picture. **Colour** and **Transparency** apply to [Glasshouse Bar](launchers.md), the [Input bar](inputs.md), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [app switcher](remote.md) and [Glasshouse Settings](settings-panel.md). The two pictures at the top show each choice as you make it.
 
 ![The Appearance tab with pictures of a bar and Glasshouse Settings above the Colour and Transparency settings](../screenshots/appearance.png)
 
@@ -11,6 +11,8 @@ The **Appearance** tab, `/?tab=appearance`, sets how Glasshouse looks over the p
 | --- | --- |
 | ![Floating Glasshouse Bar with YouTube selected and a green dot under the current input](../screenshots/home-bar-floating.jpg) | ![Glasshouse Bar with the picture visible through the background](../screenshots/home-bar-transparent.jpg) |
 
-Both are in the [TV app](../apps/tv-app.md) as well, under **Appearance**, and are part of a [backup](server.md).
+**Screen glow**, under **This dashboard**, lights the top of the page with the colours on the TV's screen. It is set for each browser, and is also in the sidebar's **Preferences**. [Screen glow](index.md#screen-glow) has the details.
+
+Colour and Transparency are in the [TV app](../apps/tv-app.md) as well, under **Appearance**, and are part of a [backup](server.md).
 
 Text colours, the accent, wallpapers and animations belong to Glasshouse Home, and are on the [Home tab](home.md#home-customisation) under **Colours & wallpaper**.

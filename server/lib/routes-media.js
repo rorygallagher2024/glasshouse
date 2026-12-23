@@ -396,6 +396,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
       }
     }
     ssList.noSignal = noSignalStatus();
+    if (privacyModule && privacyModule.tvUpdatesBlocked) ssList.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
     return send(res, 200, JSON.stringify(ssList));
   }
 
