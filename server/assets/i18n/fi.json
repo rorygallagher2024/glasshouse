@@ -3632,6 +3632,7 @@
  "srv.remoteKeys.appSwitcher": {"text": "Sovellusten vaihto", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse Bar"},
  "srv.remoteKeys.homeBarInstall": {"from": "Glasshouse Bar could not be put on the TV. Try again in a moment.", "text": "Glasshouse Baria ei voitu asentaa TV:hen. Yritä hetken kuluttua uudelleen."},
+ "srv.remoteKeys.iptvOnly": {"text": "Ohjelmaopas vain Glasshouse IPTV:ssä", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Glasshouse IPTV -opas", "from": "Glasshouse IPTV guide"},
  "srv.remoteKeys.inputBar": {"from": "Input bar", "text": "Tulopalkki"},
  "srv.remoteKeys.inputBarInstall": {"from": "The input bar could not be put on the TV. Try again in a moment.", "text": "Tulopalkkia ei voitu asentaa TV:hen. Yritä hetken kuluttua uudelleen."},
@@ -5391,5 +5392,13 @@
   "apps.inputApps.desc": {"text": "Live-TV ja jokainen HDMI-tulo pysyvät ladattuina, kun ne on kerran avattu. Tämä sulkee kunkin, kun se on ollut 5 minuuttia pois näytöltä, mikä vapauttaa muistia. Seuraava vaihto siihen kestää noin puoli sekuntia kauemmin. Live-TV suljetaan vain, kun TV-kanavat avautuvat Glasshousessa.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "Toimivuutta webOS-versiossa {version} ei ole vielä vahvistettu. Jos jokin tulo ei avaudu, poista tämä käytöstä ja käynnistä televisio uudelleen.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "Live-TV ja HDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "Tämä televisio lataa tulosovelluksensa itse uudelleen, joten niiden sulkemisesta ei olisi apua", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "Tämä televisio lataa tulosovelluksensa itse uudelleen, joten niiden sulkemisesta ei olisi apua", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"Kuvan asetukset","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Kuvan lisäasetukset: kirkkaus, väri, terävyys, liike, valkotasapaino ja värinhallinta. Oletuksena pois.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Äänen asetukset","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Äänen lisäasetukset: asennustyyppi, äänen prioriteetti, AV-synkronointi ja äänen jakaminen. Oletuksena pois.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Tulojen asetukset","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Kunkin HDMI-tulon äänimuoto ja HDMI Deep Colour näytöllä olevalle tulolle. Oletuksena pois.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Muut asetukset","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"Magic Remote -osoittimen nopeus ja koko sekä TV:n virheenkorjaus- ja virhelokien lähetys. Oletuksena pois.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

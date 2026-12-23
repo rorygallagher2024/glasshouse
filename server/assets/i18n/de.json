@@ -1669,6 +1669,7 @@
  "srv.iptv.unknownChannel": {"text": "Sender nicht in der Liste", "from": "channel not in lineup"},
  "home.tv.watchStandby": {"text": "Der TV befindet sich im Standby. Schalten Sie ihn ein, um einen Sender anzusehen.", "from": "The TV is in standby. Switch it on to watch a channel."},
  "srv.iptv.tvStandby": {"text": "Der TV befindet sich im Standby", "from": "The TV is in standby"},
+ "srv.remoteKeys.iptvOnly": {"text": "Programmführer nur in Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
  "home.tv.guideKeyHome": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
  "home.tv.guideKeyDesc": {"text": "LGs Programmführer listet die eigenen Sender des Fernsehers. Der von Glasshouse listet diese und die hier hinzugefügten Sender. Info in der IPTV-Reihe von Home öffnet ihn in beiden Fällen.", "from": "LG’s guide lists the TV’s own channels. Glasshouse’s lists those and the channels you add here. Info on Home’s IPTV row opens it either way."},
@@ -2093,5 +2094,13 @@
   "apps.inputApps.desc": {"text": "Live-TV und jeder HDMI-Eingang bleiben geladen, sobald sie einmal geöffnet wurden. Diese Option schließt sie jeweils, wenn sie 5 Minuten nicht auf dem Bildschirm waren, und gibt so Speicher frei. Der nächste Wechsel dorthin dauert etwa eine halbe Sekunde länger. Live-TV wird nur geschlossen, solange TV-Sender in Glasshouse geöffnet werden.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "Noch nicht als funktionierend unter webOS {version} gemeldet. Falls sich ein Eingang nicht öffnet, schalten Sie dies aus und starten Sie den Fernseher neu.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "Live-TV und HDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "Dieser Fernseher lädt seine Eingangs-Apps von selbst wieder, daher würde das Schließen nichts bringen", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "Dieser Fernseher lädt seine Eingangs-Apps von selbst wieder, daher würde das Schließen nichts bringen", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"Bildeinstellungen","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Erweiterte Bildeinstellungen: Helligkeit, Farbe, Klarheit, Bewegung, Weißabgleich und Farbmanagement. Standardmäßig aus.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Ton-Einstellungen","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Erweiterte Toneinstellungen: Installationsart, Audio-Priorität, AV-Synchronisierung und Tonfreigabe. Standardmäßig aus.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Eingangseinstellungen","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Audioformat jedes HDMI-Eingangs und HDMI Deep Colour für den gerade angezeigten Eingang. Standardmäßig aus.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Weitere Einstellungen","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"Zeigergeschwindigkeit und -größe der Magic Remote sowie Debug- und Fehlerprotokoll-Upload des TVs. Standardmäßig aus.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }
