@@ -1177,7 +1177,7 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-quickaccess-restore.js` checks that what LG had on a Quick Access key is kept the first time it is changed and only then, that As LG has it puts it back, Quick Help on 9 among them, that restoring puts back every key changed, the owner's own choices included, and that a key changed before anything was kept gets LG's default.
 
-`test-remote-numberpad.js` checks the five navigation keys, arrow repeats, conflicting assignments, stale confirmations, rollback, restart, backups and restoring previous presses and holds. `test-remotekeys-ui.js` checks the confirmation list, cancel and the switch in read-only mode.
+`test-remote-numberpad.js` checks the five navigation keys, arrow repeats, conflicting assignments, stale confirmations, rollback, restart and a settings backup restored with navigation on. It checks that the five keys still navigate until the switch goes off and the restored presses and holds take effect. `test-remotekeys-ui.js` checks the confirmation list, cancel and the switch in read-only mode.
 
 `test-remotekeys-ui.js` checks the Remote tab's number pad (a press and a hold for each number, Quick Access's hold gone once the press is set, a hold of its own in its place where the TV allows one, and which numbers show for a remote without them) and the Audio tab's volume rows. The Remote folding dashboard check sets a hold through the picker's search and resets every button.
 

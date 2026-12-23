@@ -48,7 +48,7 @@ Under **Updates**, **Check for updates daily** looks once a day on its own, and 
 | Glasshouse Home's layout | Whether Glasshouse Home is on, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
 | Logging, the log server, the time server, watch time and daily backups being on, screen glow being allowed, the browser saved web pages open in, Prometheus, the daily update check, Ask on the TV and the screenshot storage target, and the controls chosen for Glasshouse Settings | Who can reach the dashboard (password, port, host, token, controls), MQTT, Home Assistant API, per-screen-saver entity, colour and random pool choices, the TV's name, the experimental switches, the screenshot opt-in, and watch time itself |
 
-Backups keep the original presses and holds under **Use number keys for navigation**. The switch stays local to the TV. Turn it off before restoring changes to those five keys.
+Backups save the presses and holds underneath **Use number keys for navigation**. Restoring a backup updates those choices and leaves the switch as it is. If navigation is on, the restored choices take effect when you turn it off.
 
 A remote key or Quick Access key set to an app the TV doesn't have is named as not set. A key, input or service only one TV has is left as it is.
 

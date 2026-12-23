@@ -5,6 +5,8 @@ var os = require('os');
 var path = require('path');
 var vm = require('vm');
 var rk = require('../server/lib/remotekeys');
+var backup = require('../server/lib/backup');
+var parts = require('../server/lib/backup-parts');
 var dir = path.join(os.tmpdir(), 'tvweb-numberpad-' + process.pid);
 fs.mkdirSync(dir);
 var filters = path.join(dir, 'KeyFilters');
@@ -113,6 +115,35 @@ function test() {
   assert.deepEqual(state().numberPad.assigned, previous);
   assert.deepEqual(configs[rk.MAP_KEY].keys, { num1: 'media:left', num2: 'media:up', num4: '', num5: 'media:ok', num6: 'netflix' });
   assert.deepEqual(configs[rk.MAP_KEY].holds, { num6: 'media:pause' });
+  // Back up the owner's choices, change all five, then restore under the switch.
+  parts.init({ remoteKeys: rk });
+  backup.init({ config: {}, lgSettings: { collect: function (_, cb) { cb({ ok: true, rows: [] }); } },
+    parts: { PARTS: parts.PARTS.filter(function (p) { return p.id === 'remoteKeys' || p.id === 'remoteHolds'; }) } });
+  var saved, restored;
+  backup.create(function (b) { saved = JSON.parse(JSON.stringify(b)); });
+  ['num2', 'num4', 'num5', 'num6', 'num8'].forEach(function (key) { assign(key, 'media:play'); });
+  rk.setRemoteKey('num6', 'lg', '', function (r) { assert.ok(r.ok); }, true);
+  rk.setRemoteKey('num5', 'open', 'media:pause', function (r) { assert.ok(r.ok); }, true);
+  toggle(true, state().numberPad.assigned);
+  var active = configs[rk.MAP_KEY];
+  backup.restore(saved, function (r) { restored = r; });
+  assert.deepEqual(restored.lg.failed, []);
+  assert.deepEqual(restored.lg.skipped, []);
+  assert.deepEqual(restored.lg.applied, ['remoteKeys', 'remoteHolds']);
+  assert.strictEqual(state().numberPad.on, true);
+  assert.deepEqual(configs[rk.MAP_KEY], active, 'navigation stays in effect');
+  assign('num2', 'netflix', false);
+  var again;
+  backup.create(function (b) { again = b; });
+  assert.deepEqual(again.settings, saved.settings);
+  saved.settings.remoteKeys.num6 = 'missing.app';
+  backup.restore(saved, function (r) { restored = r; });
+  assert.deepEqual(restored.lg.failed, [{ id: 'remoteKeys', error: 'num6' }], 'restore still validates targets');
+  toggle(false);
+  assert.deepEqual(state().numberPad.assigned, previous);
+  assert.deepEqual(configs[rk.MAP_KEY].holds, { num6: 'media:pause' });
+  assert.strictEqual(configs[rk.MAP_KEY].keys.num8, undefined);
+
   toggle(true, previous);
   call(rk.resetKeys, []);
   assert.deepEqual(state().numberPad, { on: false, assigned: {} });

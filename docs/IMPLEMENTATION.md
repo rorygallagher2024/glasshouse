@@ -1292,8 +1292,9 @@ chain, passing every key on, and `tvwebctl restore-keys` takes it out, deletes
 the file and leaves `glasshouse.remoteKeys` as an empty map.
 
 With `numberPad` on in `remotekeys.json`, the filter gets four arrows and OK
-in place of the five numbers' presses and holds. The file and settings
-backups keep the original assignments. The switch checks the five keys
+in place of the five numbers' presses and holds. A settings backup reads and restores
+the underlying presses and holds without changing the switch. Manual edits
+to those five keys stay locked. The switch checks the five keys
 against the assignments confirmed on the dashboard before taking over.
 
 Only keys this TV's own filter files name are offered, found by searching them

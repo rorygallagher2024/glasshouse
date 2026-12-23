@@ -306,7 +306,7 @@ var PARTS = [
         remoteKeys.setRemoteKey(keys[i], to === null ? 'lg' : to === '' ? 'nothing' : 'open', to || '', function (r) {
           if (!r || !r.ok) failed.push(keys[i]);
           next(i + 1);
-        });
+        }, false, 'backup');
       })(0);
     }
   },
@@ -339,7 +339,7 @@ var PARTS = [
         remoteKeys.setRemoteKey(keys[i], to ? 'open' : 'lg', to || '', function (r) {
           if (!r || !r.ok) failed.push(keys[i]);
           next(i + 1);
-        }, true);
+        }, true, 'backup');
       })(0);
     }
   },

@@ -3870,12 +3870,17 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
  * LG's own values. hold: what holding the key does instead, where 'lg' takes the
  * hold away. cb({ ok, error }).
  */
-function setRemoteKey(key, action, id, cb, hold) {
+function setRemoteKey(key, action, id, cb, hold, source) {
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   var def = keyByName(String(key || ''));
   offeredKeys(function (onTv, kind) {
     if (!def || !onTv || onTv.indexOf(def) === -1) {
       return cb({ ok: false, error: msg('srv.remoteKeys.badKey', 'This TV does not have that key') });
+    }
+    // A restore writes the same underlying choices that the backup read.
+    // The active map still covers them until navigation is switched off.
+    if (source !== 'backup' && NUMBER_PAD[def.key] && numberPadOn()) {
+      return cb({ ok: false, error: msg('apps.remoteKeys.numberPadLocked', 'Turn off navigation to change these keys.') });
     }
     setOfferedKey(def, action, String(id || '').trim(), kind, cb, hold === true);
   });
@@ -3883,9 +3888,6 @@ function setRemoteKey(key, action, id, cb, hold) {
 
 function setOfferedKey(def, action, id, kind, cb, hold) {
   var map = readMap(), holds = readHolds();
-  if (NUMBER_PAD[def.key] && numberPadOn()) {
-    return cb({ ok: false, error: msg('apps.remoteKeys.numberPadLocked', 'Turn off navigation to change these keys.') });
-  }
   // What is being set: the presses, or the holds.
   var target = hold ? holds : map;
   // A press can take the key's hold away with it (fittingHolds), so both count as they were.
