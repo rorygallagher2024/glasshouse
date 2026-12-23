@@ -45,10 +45,17 @@ var epg = function (params) {
   });
   return { returnValue: true, programList: list };
 };
+// The TV's clock, offset ahead of UTC.
+function systemTime() {
+  var d = new Date(clock + offset);
+  return { returnValue: true, utc: Math.floor(clock / 1000), localtime: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(),
+    hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds() } };
+}
 function luna(uri, params, cb) {
   calls.push({ uri: uri, params: params });
   setTimeout(function () {
     if (/getChannelList$/.test(uri)) return cb(channelList);
+    if (/getSystemTime$/.test(uri)) return cb(systemTime());
     if (/getEventList$/.test(uri)) return cb(epg(params));
     if (/changeChannel$/.test(uri)) return cb({ returnValue: !refuseTune });
     if (/getVideoInfo$/.test(uri)) return cb(video);
@@ -179,6 +186,44 @@ test('a TV whose clock is in another zone than the server is asked in its own ti
     assert.equal(at(c[1].params.localStartTime) - at(c[0].params.localStartTime), 2 * 3600000);
     offset = here;
     tuner.schedule(key('BBC One'), '20261222-3', function () { done(); });
+  });
+});
+
+// What a TV with this offset gives for a programme at 12:30 UTC, its startTime in local time or in UTC.
+function zoneCase(hours, inLocal, day, done) {
+  var was = epg, here = offset, airs = Date.UTC(2026, 11, day, 12, 30);
+  offset = hours * 3600000;
+  // An hour on, so that the TV's offset is read again.
+  clock += 2 * 3600000;
+  calls = [];
+  epg = function (params) {
+    return { returnValue: true, programList: params.channelId.map(function (id) {
+      return { signalChannelId: id.split('_').slice(-3).join('_'), programName: 'News', description: '', localStartTime: stamp(airs + offset),
+        startTime: stamp(airs + (inLocal ? offset : 0)), endTime: stamp(airs + 3600000 + (inLocal ? offset : 0)) };
+    }) };
+  };
+  tuner.schedule(key('BBC One'), '202612' + day + '-2', function (list) {
+    var c = asked(/getEventList$/), last = c[c.length - 1].params.localStartTime;
+    epg = was;
+    offset = here;
+    assert.deepEqual(list.map(function (p) { return [p[0], p[1]]; }), [[airs, airs + 3600000]], hours + ' hours, ' + (inLocal ? 'local' : 'UTC'));
+    assert.equal(last, stamp(Date.UTC(2026, 11, day, 12) + hours * 3600000), 'asked in the TV\'s own time');
+    done();
+  });
+}
+test('programmes at the right time where startTime is the TV\'s local time, as in Japan', function (done) {
+  var before = clock;
+  zoneCase(9, true, 24, function () {
+    // West of UTC, a TV on UTC, and startTime in UTC again.
+    zoneCase(-3, true, 25, function () {
+      zoneCase(0, false, 26, function () {
+        zoneCase(9, false, 27, function () {
+          // The zone of the TV the other tests are of, learnt again.
+          clock = before;
+          tuner.schedule(key('BBC One'), '20261223-0', function () { done(); });
+        });
+      });
+    });
   });
 });
 

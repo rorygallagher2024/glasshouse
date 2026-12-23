@@ -26,8 +26,10 @@
  *
  * "extend": false leaves out the button that starts the card's timeout again.
  *
- * "video": false keeps the picture as Home Assistant's stills, for a TV whose
- * own picture goes black under a playing video (#2523).
+ * "video": false keeps the picture as Home Assistant's stills, and "video":
+ * true plays it whatever the TV's own picture does. Without either, a TV whose
+ * picture goes black under a playing video (#2523) goes back to the stills by
+ * itself: watchPicture() below.
  *
  * "keyDelay": 2 has the card ignore the remote for its first 2 seconds (up
  * to 10), so a key pressed just as it comes up, meant for the app behind it,
@@ -49,6 +51,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var crypto = require('crypto');
+var util = require('./util');
 
 var APP = 'com.tvweb.hacamera';
 var MAX_OPTIONS = 4;
@@ -63,6 +66,16 @@ var CAMERA_ID = /^camera\.[a-z0-9_]+$/;
 // The server ends the card itself this long after the page should have, for
 // a page that never opened or never got its answer back.
 var GRACE_MS = 5000;
+// The TV's picture is looked at this often as a pop-up card's video starts,
+// and again soon after it read black, for as long as the page waits for video.
+var LOOK_MS = 1000;
+var CONFIRM_MS = 300;
+var LOOK_FOR_MS = 30000;
+// The picture has this long to come back once the video has stopped.
+var BACK_MS = 4000;
+// The cards in a row whose video blacked the picture out before later ones
+// keep the stills. One can be chance: a source changing to HDR as it starts.
+var BLACKOUTS = 2;
 
 var lunaFn = null;
 var tvAppFn = null;
@@ -74,6 +87,9 @@ var onShowFn = function () {};
 var publishFn = function () {};
 // The TV's webOS version's major number, for videoOnTv().
 var webosMajor = 0;
+// Where the blackouts are kept, and the TV's software version now, or ''.
+var stateFile = '';
+var softwareFn = function () { return ''; };
 var installed = null;   // whether the app is on the TV, once looked at
 var pending = null;     // { id, title, message, camera, position, size, options, focus, timeout, keyDelay, seq, token }
 var backstop = null;
@@ -136,7 +152,9 @@ function parse(raw) {
       timeout: timeout,
       keyDelay: keyDelay,
       extend: c.extend !== false,
-      video: c.video !== false
+      video: c.video !== false,
+      // Asked for by name: played even where it blacks out the TV's picture.
+      alwaysVideo: c.video === true
     }
   };
 }
@@ -208,6 +226,7 @@ function show(raw, cb, quiet) {
   finish('replaced');
   var c = parsed.card;
   if (quiet) c.quiet = true;
+  if (watched(c) && blackouts() >= BLACKOUTS) c.video = false;
   c.seq = ++seq;
   c.token = crypto.randomBytes(16).toString('hex');
   pending = c;
@@ -264,6 +283,82 @@ function canvasVideoOnTv() {
 }
 function videoOnTv() {
   return webosMajor >= 4;
+}
+
+/*
+ * On webOS 4 to 7 the page's <video> can take the TV's one video output: the
+ * TV then mutes its own picture, sound playing on, until the video stops (an
+ * OLED55A16LA on webOS 6 with HDR10 on HDMI, #2523). An OLED65B8SLC on webOS
+ * 4.4.3 draws the video with the page instead, and its picture stays; it has
+ * no videooutput service, so nothing is read there and the video plays on.
+ *
+ * So the picture is looked at while a pop-up card's video starts. Gone black
+ * twice running, the card goes back to the stills. The picture coming back
+ * then shows the video was the cause, which is kept in stateFile, for the TV's
+ * present software only, so an update to it tries the video again.
+ */
+function watched(c) {
+  return !!c.camera && c.video && !c.alwaysVideo && c.size !== 'full' && videoOnTv() && !canvasVideoOnTv();
+}
+function software() {
+  return String(softwareFn() || '');
+}
+function blackouts() {
+  var s = stateFile ? util.readJson(stateFile, null) : null;
+  if (!s || !(s.blackouts > 0)) return 0;
+  var now = software();
+  return now && s.software !== now ? 0 : s.blackouts;
+}
+function keepBlackouts(n) {
+  if (!stateFile || blackouts() === n) return;
+  try { util.writeJsonAtomic(stateFile, { blackouts: n, software: software() }); } catch (e) {
+    console.log('hacamera: could not keep what the video did to the picture: ' + e.message);
+  }
+}
+// The main picture as { context, black, ours }, or null with none on screen.
+function mainPicture(cb) {
+  lunaFn('com.webos.service.videooutput/getStatus', {}, function (r) {
+    var v = (r && Array.isArray(r.video) ? r.video : []).filter(function (x) { return x && x.sink === 'MAIN'; })[0];
+    cb(v && v.connected === true ? { context: v.context, black: v.muted === true, ours: v.appId === APP } : null);
+  });
+}
+function later(fn, ms) {
+  var t = setTimeout(fn, ms);
+  if (t.unref) t.unref();
+}
+function watchPicture(c, rtc) {
+  var before = null, suspect = false, until = Date.now() + LOOK_FOR_MS;
+  function here() { return pending === c && c.webrtc === rtc; }
+  function look() {
+    if (!here()) return;
+    mainPicture(function (p) {
+      if (!here()) return;
+      if (before !== null && p && (p.ours || (p.black && p.context === before))) {
+        if (suspect) return blackedOut(c, before);
+        suspect = true;
+        return later(look, CONFIRM_MS);
+      }
+      suspect = false;
+      if (p && !p.black && !p.ours) before = p.context;
+      if (Date.now() < until) return later(look, LOOK_MS);
+      // Home Assistant's end took the call, and the picture has stayed.
+      if (before !== null && rtc.events.some(function (ev) { return ev.type === 'answer'; })) keepBlackouts(0);
+    });
+  }
+  look();
+}
+function blackedOut(c, context) {
+  console.log('hacamera: ' + c.camera + ': the video blacked out the TV\'s picture; back to stills');
+  c.video = false;
+  // The page hears its session has ended, and shows the stills.
+  stopWebRtc(c);
+  var until = Date.now() + BACK_MS;
+  (function look() {
+    mainPicture(function (p) {
+      if (p && !p.black && p.context === context) return keepBlackouts(Math.min(blackouts() + 1, BLACKOUTS));
+      if (Date.now() < until) later(look, CONFIRM_MS);
+    });
+  })();
 }
 
 // Takes the card away, as when the door was answered elsewhere: id, where
@@ -346,6 +441,7 @@ function startWebRtc(token, start) {
     rtc.waiting = [];
     w.forEach(function (f) { f(); });
   });
+  if (watched(c)) watchPicture(c, rtc);
   return rtc;
 }
 function webRtcFor(token) {
@@ -389,7 +485,8 @@ function answer(token, choice, how) {
  * opts: luna (call), tvApp(action, cb) the app's install script,
  * publish(event) what became of the card, to MQTT, haReady() whether Home
  * Assistant's API is set up, onShow() as a card goes up, webos the TV's
- * webOS version.
+ * webOS version, stateFile where the blackouts are kept, software() the TV's
+ * software version, or '' while unknown.
  */
 function init(opts) {
   opts = opts || {};
@@ -398,6 +495,8 @@ function init(opts) {
   if (typeof opts.publish === 'function') publishFn = opts.publish;
   if (typeof opts.haReady === 'function') haReadyFn = opts.haReady;
   if (typeof opts.onShow === 'function') onShowFn = opts.onShow;
+  if (opts.stateFile) stateFile = opts.stateFile;
+  if (typeof opts.software === 'function') softwareFn = opts.software;
   if (opts.webos) webosMajor = parseInt(String(opts.webos), 10) || 0;
 }
 
