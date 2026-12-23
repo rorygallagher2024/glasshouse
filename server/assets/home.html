@@ -2004,11 +2004,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    */
   var warmFocus = '';
   function warmCamera() {
-    var it = isUnseen() || saverUp ? null : haTileInFocus();
+    var it = isUnseen() ? null : haTileInFocus();
     var id = it && it.camera ? it.id : '';
     if (id === warmFocus) return;
     warmFocus = id;
-    if (id) getJson('/api/hacamera/warm', function () {});
+    if (id) postJson('/api/hacamera/warm');
   }
   // The tile that steps in focus, by its entity ID, or ''. The card takes the
   // channel keys for its slider in focus (ha-card.js).

@@ -280,7 +280,10 @@ console.log('  \u2713 MJPEG stream marks the card live once multiple frames are 
 // The camera app is started ahead, out of sight and without a card's token,
 // once in a while and never over a card.
 var ahead = [];
-haCamera.init({ luna: function (uri, params, cb) { ahead.push(params); cb({ returnValue: true }); } });
+haCamera.init({ webos: '3.4.0', luna: function (uri, params, cb) { ahead.push(params); cb({ returnValue: true }); } });
+haCamera.warm();
+assert.strictEqual(ahead.length, 0, 'not on a webOS the overlay bars are not preloaded on');
+haCamera.init({ webos: '10.3.1' });
 var realNow = Date.now, at = realNow() + 60000;
 var started = function () { return ahead.filter(function (p) { return p.preload; }).length; };
 Date.now = function () { return at; };
@@ -297,7 +300,7 @@ assert.strictEqual(started(), 2, 'not while a card is up');
 haCamera.close();
 haCamera.warm();
 assert.strictEqual(started(), 2, 'nor into the app closing');
-at += 1500;
+at += 2500;
 haCamera.warm();
 assert.strictEqual(started(), 3);
 Date.now = realNow;

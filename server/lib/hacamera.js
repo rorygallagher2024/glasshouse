@@ -180,10 +180,12 @@ function armBackstop(c) {
  * The camera app started out of sight, so that the card asked for next does
  * not wait for the app to start. The app closes itself where none follows;
  * WARM_AGAIN_MS is short of its own wait, so it is asked for again in time.
+ * On the webOS versions the overlay bars are preloaded on (lib/inputbar.js).
  */
-var WARM_AGAIN_MS = 80000, WARM_AFTER_CARD_MS = 1500;
+var WARM_AGAIN_MS = 80000, WARM_AFTER_CARD_MS = 2500;
 var warmedAt = 0;
 function warm() {
+  if (webosMajor < 4 || webosMajor > 10) return;
   if (pending || !lunaFn || Date.now() - warmedAt < WARM_AGAIN_MS) return;
   warmedAt = Date.now();
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full', params: { warm: true } }, function () {});
