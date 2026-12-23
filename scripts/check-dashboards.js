@@ -488,6 +488,18 @@ async function visitGameHistory(browser, base, problems) {
     if (!/Lowest\s*41 fps/.test(stats) || !/Highest\s*118 fps/.test(stats)) fail('figures: ' + stats);
     await page.locator('#gm-graph').hover({ position: { x: 300, y: 80 } });
     if (!/fps/.test(await page.locator('#gm-tip').textContent())) fail('no reading under the pointer');
+    // A resize can land before pointerleave. Check in one frame while the tip is still up.
+    const fits = await page.locator('#gm-tip').evaluate(tip => {
+      const chart = tip.parentElement, old = chart.style.width;
+      try {
+        return [350, 280, 150].every(width => {
+          chart.style.width = width + 'px';
+          const box = chart.getBoundingClientRect(), label = tip.getBoundingClientRect();
+          return label.width > 0 && label.left >= box.left && label.right <= box.right;
+        });
+      } finally { chart.style.width = old; }
+    });
+    if (!fits) fail('the reading sticks out when the chart narrows');
     await page.locator('#gm-counter').selectOption('right');
     await page.waitForFunction(() => document.getElementById('gm-counter').value === 'right' && !document.getElementById('gm-counter').disabled, null, { timeout: 5000 });
     if (corner !== 'right') fail('the frame rate on screen was not sent: ' + corner);
