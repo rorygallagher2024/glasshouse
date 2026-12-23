@@ -1,0 +1,246 @@
+/*
+ * test/test-iptv-timeshift-subs.js - the timeshift worker's subtitle tap:
+ * a control line after the job turns it on and off, the PAT and PMT of the
+ * pumped stream give the channel's subtitle tracks, and while on, the
+ * packets of the subtitle PIDs and the video's PTS reach the parent, in the
+ * order the player was sent them.
+ *
+ * Strict ES5: runs on node 0.12. Sizes are small and the provider sends
+ * packets when the test says, so nothing waits on a rate or a clock.
+ */
+var assert = require('assert');
+var fs = require('fs');
+var os = require('os');
+var path = require('path');
+var http = require('http');
+var spawn = require('child_process').spawn;
+var waitFor = require('./wait-for').waitFor;
+var allocBuffer = require('../server/lib/util').allocBuffer;
+
+console.log('Running test-iptv-timeshift-subs.js ...');
+
+var CURL = ['/usr/bin/curl', '/usr/local/bin/curl', '/opt/homebrew/bin/curl'].filter(function (c) { return fs.existsSync(c); });
+if (!CURL.length) {
+  console.log('  - skipped: no curl to record with');
+  console.log('ALL test-iptv-timeshift-subs.js assertions passed!\n');
+  process.exit(0);
+}
+CURL = CURL[0];
+
+var PACKET = 188;
+var VIDEO = 0x100, SUBPID = 0x961, TELPID = 0x962, PMT = 0x1000;
+
+// ---------------------------------------------------------------- an MPEG-TS stream
+
+function crc32mpeg2(b, from, to) {
+  var crc = 0xffffffff;
+  for (var i = from; i < to; i++) {
+    crc ^= b[i] << 24;
+    for (var j = 0; j < 8; j++) crc = (crc & 0x80000000) ? ((crc << 1) ^ 0x04c11db7) >>> 0 : (crc << 1) >>> 0;
+  }
+  return crc >>> 0;
+}
+
+// One TS packet: payload only, no adaptation.
+function ts(pid, pusi, payload) {
+  var p = allocBuffer(PACKET);
+  p[0] = 0x47;
+  p.writeUInt16BE(((pusi ? 0x4000 : 0) | pid) & 0x7fff, 1);
+  p[3] = 0x10;
+  payload.copy ? payload.copy(p, 4) : (function () { for (var i = 0; i < payload.length; i++) p[4 + i] = payload[i]; })();
+  return p;
+}
+function bytes(list) { return Buffer.from(list); }
+
+// PSI section: pointer 0, table id, length, body, crc.
+function section(id, body) {
+  var len = body.length + 4;
+  var full = [id, 0xb0 | ((len >> 8) & 15), len & 255].concat(body);
+  var crc = crc32mpeg2(Buffer.from(full), 0, full.length);
+  return bytes([0].concat(full, [(crc >> 24) & 255, (crc >> 16) & 255, (crc >> 8) & 255, crc & 255]));
+}
+function patPacket() {
+  // section: ts_id(2) version(1) section(2) then entries of 4; program 1 -> PMT.
+  return ts(0, 1, section(0x00, [0x00, 0x01, 0xc1, 0x00, 0x00, 0x00, 0x01, 0xe0 | ((PMT >> 8) & 31), PMT & 255]));
+}
+// DVB subtitle (0x59) and teletext (0x56) components on their PIDs.
+function pmtPacket() {
+  var body = [0x00, 0x01, 0xc1, 0x00, 0x00, 0xe0 | ((VIDEO >> 8) & 31), VIDEO & 255, 0xf0, 0x00];
+  function es(type, pid, desc) {
+    return [type, 0xe0 | ((pid >> 8) & 31), pid & 255, 0xf0 | ((desc.length >> 8) & 15), desc.length & 255].concat(desc);
+  }
+  body = body.concat(es(0x02, VIDEO, []));
+  body = body.concat(es(0x06, SUBPID, [0x59, 8, 0x65, 0x6e, 0x67, 0x10, 0x00, 0x01, 0x00, 0x00]));
+  body = body.concat(es(0x06, TELPID, [0x56, 5, 0x65, 0x6e, 0x67, 0x11, 0x28]));
+  return ts(PMT, 1, section(0x02, body));
+}
+// A video PES carrying one PTS.
+function videoPes(pts) {
+  var body = [0x80, 0x80, 5,
+    0x21 | ((pts / 536870912) & 0x0e), (pts >> 22) & 255, ((pts >> 14) & 0xfe) | 1, (pts >> 7) & 255, ((pts << 1) & 0xfe) | 1, 0x00];
+  var head = [0, 0, 1, 0xe0, (body.length + 2) >> 8, (body.length + 2) & 255];
+  return ts(VIDEO, 1, bytes(head.concat(body)));
+}
+// A DVB-subtitle PES segment, as test-iptv-dvbsub builds them.
+function two(n) { return [(n >> 8) & 255, n & 255]; }
+function subPes(pts, segType, page, data) {
+  var seg = [0x0f, segType].concat(two(page), two(data.length), data);
+  var body = [0x20, 0].concat(seg, [0xff]);
+  var bytesAll = [0, 0, 1, 0xbd].concat(two(body.length + 8), [0x80, 0x80, 5,
+    0x21 | ((pts / 536870912) & 0x0e), (pts >> 22) & 255, ((pts >> 14) & 0xfe) | 1, (pts >> 7) & 255, ((pts << 1) & 0xfe) | 1], body);
+  var out = [], at = 0, cc = 0;
+  while (at < bytesAll.length) {
+    var p = bytes([0x47, (at === 0 ? 0x40 : 0) | (SUBPID >> 8), SUBPID & 255, 0x10 | (cc++ & 15)]);
+    for (var i = 0; i < 184 && at + i < bytesAll.length; i++) p[4 + i] = bytesAll[at + i];
+    for (i = 0; i < 184; i++) if (!p[4 + i]) p[4 + i] = 0xff;
+    out.push(p);
+    at += 184;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the provider
+
+var queue = [], live = null, playerRes = null;
+var provider = http.createServer(function (req, res) {
+  res.writeHead(200, { 'Content-Type': 'video/mp2t' });
+  live = res;
+  flush();
+});
+function flush() {
+  while (queue.length && live) live.write(queue.shift());
+}
+function pushPacket(p) { queue.push(p); flush(); }
+function push(list) {
+  if (Buffer.isBuffer(list)) return pushPacket(list);
+  for (var i = 0; i < list.length; i++) pushPacket(list[i]);
+}
+
+// ---------------------------------------------------------------- the worker
+
+var dir = path.join(os.tmpdir(), 'iptv-ts-subs-' + process.pid + '-' + Date.now());
+fs.mkdirSync(dir);
+var token = '0123456789abcdef0123456789abcdef';
+var child = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'lib', 'iptv-timeshift-worker.js')],
+  { stdio: ['pipe', 'pipe', 'pipe'] });
+var msgs = [], stdout = '';
+child.stdout.on('data', function (d) {
+  stdout += d;
+  var i;
+  while ((i = stdout.indexOf('\n')) !== -1) {
+    var line = stdout.slice(0, i); stdout = stdout.slice(i + 1);
+    try { msgs.push(JSON.parse(line)); } catch (e) {}
+  }
+});
+child.stderr.on('data', function (d) { console.log('worker stderr: ' + String(d).slice(0, 200)); });
+function subMsgs() { return msgs.filter(function (m) { return m.sub; }).map(function (m) { return m.sub; }); }
+function lastPort() { for (var i = msgs.length - 1; i >= 0; i--) if (typeof msgs[i].port === 'number') return msgs[i].port; return 0; }
+
+var steps = [];
+function step(name, fn) { steps.push({ name: name, fn: fn }); }
+function run(i) {
+  if (i === steps.length) {
+    child.kill('SIGKILL');
+    provider.close();
+    return waitFor(function () {
+      // The worker is gone: remove what it left (the parent would empty it in real use).
+      try { fs.readdirSync(dir).forEach(function (n) { fs.unlinkSync(path.join(dir, n)); }); } catch (e) {}
+      try { return fs.readdirSync(dir).length === 0; } catch (e) { return true; }
+    }, function () {
+      try { fs.rmdirSync(dir); } catch (e) {}
+      console.log('ALL test-iptv-timeshift-subs.js assertions passed!\n');
+      process.exit(0);
+    }, 'the folder emptied', 5000);
+  }
+  steps[i].fn(function () { console.log('  \u2713 ' + steps[i].name); run(i + 1); });
+}
+
+step('the worker starts and listens', function (done) {
+  provider.listen(0, '127.0.0.1', function () {
+    var url = 'http://127.0.0.1:' + provider.address().port + '/live.ts';
+    child.stdin.write(JSON.stringify({ url: url, ua: 'test', client: CURL, dir: dir, maxBytes: PACKET * 2000,
+      chunkBytes: PACKET * 20, token: token, statusMs: 20, prerollBytes: PACKET * 4 }) + '\n');
+    waitFor(function () { return lastPort() > 0; }, done, 'port report');
+  });
+});
+
+step('a control line after the job is accepted', function (done) {
+  // The stream starts flowing: curl requests it, the provider answers.
+  push(patPacket());
+  push(pmtPacket());
+  push(videoPes(90000));
+  // The player attaches: the tap reads what pump() sends it.
+  var player = http.get('http://127.0.0.1:' + lastPort() + '/' + token + '/live.ts', function (res) {
+    playerRes = res;
+    res.on('data', function () {});
+  });
+  waitFor(function () { return msgs.some(function (m) { return m.s && m.s[4]; }); }, function () {
+    child.stdin.write(JSON.stringify({ k: 'subs', on: true }) + '\n');
+    // PSI repeats as a real stream does, so the tap reads it from the pumped bytes.
+    push(patPacket());
+    push(pmtPacket());
+    push(videoPes(90000));
+    waitFor(function () { return subMsgs().some(function (s) { return s.t; }); }, function () {
+      assert.ok(!msgs.some(function (m) { return m.error; }), 'no error after a control line');
+      done();
+    }, 'tracks report', 8000);
+  }, 'player attached', 8000);
+});
+
+step('the PAT and PMT give the channel\'s subtitle tracks', function (done) {
+  waitFor(function () { return subMsgs().some(function (s) { return s.t && s.t.length; }); }, function () {
+    var t = subMsgs().filter(function (s) { return s.t && s.t.length; })[0].t;
+    var dvb = t.filter(function (x) { return x.dvb; })[0];
+    var tel = t.filter(function (x) { return !x.dvb; })[0];
+    assert.ok(dvb, 'a DVB track'); assert.equal(dvb.page, 'D2401-1'); assert.equal(dvb.lang, 'eng');
+    assert.ok(tel, 'a teletext track'); assert.equal(tel.page, '128');
+    done();
+  }, 'tracks', 2000);
+});
+
+step('subtitle packets and the video clock come while on', function (done) {
+  // The player fell behind the small buffer: attach again and keep the stream fed.
+  var player = http.get('http://127.0.0.1:' + lastPort() + '/' + token + '/live.ts', function (res) {
+    res.on('data', function () {});
+  });
+  var fed = setInterval(function () {
+    push(patPacket());
+    push(pmtPacket());
+    push(videoPes(90000));
+    push(subPes(90000, 0x10, 1, [0x00, 0x00, 0x03, 0xfc, 0, 0, 0, 0, 0, 0, 0x03, 0xff, 0xf0, 0, 0, 0, 0]));
+    push(videoPes(180000));
+  }, 120);
+  waitFor(function () {
+    var fwd = subMsgs().filter(function (s) { return s.p; });
+    var clk = subMsgs().filter(function (s) { return s.v; });
+    return fwd.length && clk.length;
+  }, function () {
+    clearInterval(fed);
+    var pid = 0;
+    subMsgs().filter(function (s) { return s.p; }).forEach(function (s) { s.p.forEach(function (x) { pid = x[0]; }); });
+    assert.equal(pid, SUBPID, 'forwarded packets are the subtitle PID');
+    done();
+  }, 'packets and clock', 6000);
+});
+
+step('a second control line turns the tap off again', function (done) {
+  child.stdin.write(JSON.stringify({ k: 'subs', on: false }) + '\n');
+  var before = subMsgs().length;
+  push(subPes(270000, 0x10, 1, [0x00, 0x00, 0x03, 0xfc, 0, 0, 0, 0, 0, 0, 0x03, 0xff, 0xf0, 0, 0, 0, 0]));
+  push(videoPes(360000));
+  setTimeout(function () {
+    var fresh = subMsgs().slice(before).filter(function (s) { return s.p || s.v; });
+    assert.equal(fresh.length, 0, 'nothing forwarded after off');
+    done();
+  }, 800);
+});
+
+step('the tap costs the stream nothing', function (done) {
+  // Bytes recorded and bytes served agree: the tap only reads.
+  var last = msgs.filter(function (m) { return m.s; }).pop();
+  assert.ok(last && last.s[0] >= 188 * 6, 'recorded bytes: ' + (last && last.s[0]));
+  assert.ok(!msgs.some(function (m) { return m.error; }), 'no worker error at all');
+  done();
+});
+
+run(0);

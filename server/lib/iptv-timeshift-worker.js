@@ -14,10 +14,13 @@
  * it, 64 KB at a time.
  *
  * stdin: one JSON line { url, ua, client, dir, maxBytes, chunkBytes, token,
- *   statusMs, prerollBytes };
+ *   statusMs, prerollBytes }, then control lines { k: 'subs', on: true|false };
  *   it exits when stdin closes, as when the server dies.
  * stdout, a JSON line each: { port }, { child }, { s: [written, kept, behind,
- *   bytesPerSecond, playerAttached] } every 2 s, { error: { code, status } }.
+ *   bytesPerSecond, playerAttached] } every 2 s, { error: { code, status } },
+ *   and while the subtitle tap is on: { sub: { t: [tracks] } } when the PMT
+ *   was read, { sub: { p: [[pid, b64], ...] } } for the subtitle packets the
+ *   player was sent, { sub: { v: [base, latest] } } for the video's PTS span.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -26,6 +29,8 @@ var net = require('net');
 var path = require('path');
 var spawn = require('child_process').spawn;
 var allocBuffer = require('./util').allocBuffer;
+var tsAudio = require('./iptv-tsaudio');
+var dvbSub = require('./iptv-dvbsub');
 
 var PACKET = 188;
 var SYNC = 0x47;
@@ -95,6 +100,72 @@ function quit(code, status) {
   // A moment for the 502s to go out. The server empties the folder once
   // this process is gone.
   setTimeout(function () { process.exit(code ? 1 : 0); }, 200);
+}
+
+// ---------------------------------------------------------------- subtitle tap
+
+/*
+ * While on, the bytes pump() hands the player go through the relay's own
+ * table reader (lib/iptv-tsaudio): its PMT gives the channel's subtitle
+ * streams exactly as a live relay's would, and the packets of those PIDs and
+ * the video's PES PTS are passed to the parent, which runs the real DvbSub
+ * and Teletext readers (lib/iptv.js). Nothing is kept here beyond what the
+ * reader itself keeps: a pause or a rewind needs no index, because what the
+ * player was sent is what is read. Off costs nothing: no reader, no parse,
+ * no messages, no buffers.
+ */
+var tap = null;
+function tapOn() {
+  if (tap) return;
+  tap = { sound: null, base: -1, latest: -1, said: '', b64: [], pids: {} };
+  var sound = new tsAudio.TsAudio(null, 0);
+  tap.sound = sound;
+  sound.onTracks = function (tracks, chosen, subs) {
+    var pids = {};
+    subs.forEach(function (x) { pids[x.pid] = true; });
+    tap.pids = pids;
+    if (!subs.length) return;
+    var said = JSON.stringify(subs);
+    if (said === tap.said) return;
+    tap.said = said;
+    say({ sub: { t: subs.map(function (x) {
+      if (x.dvb) return { dvb: true, lang: x.lang, hoh: x.hoh, page: dvbSub.idOf(x) };
+      return { page: String(x.magazine) + (x.page < 16 ? '0' : '') + x.page.toString(16).toUpperCase(), lang: x.lang, hoh: x.hoh };
+    }) } });
+  };
+  // Only what the tap needs: subtitle packets whole, video only where a PES starts.
+  sound.wants = function (pid, start) { return pid === sound.videoPid ? start : !!tap.pids[pid]; };
+  sound.onPacket = function (p, pid) {
+    if (tap.pids[pid]) { tap.b64.push([pid, p.toString('base64')]); return; }
+    if (pid !== sound.videoPid) return;
+    var pts = pesPts(p);
+    if (pts < 0) return;
+    if (tap.base < 0) tap.base = pts;
+    if (pts >= tap.base && pts !== tap.latest) { tap.latest = pts; say({ sub: { v: [tap.base, pts] } }); }
+  };
+}
+function tapOff() { tap = null; }
+
+// A packet's PES PTS, where it starts one with a PTS; else -1. As lib/iptv.js.
+function pesPts(p) {
+  var at = 4;
+  if (p[3] & 0x20) at += 1 + p[4];
+  if (at + 14 > PACKET || p[at] !== 0 || p[at + 1] !== 0 || p[at + 2] !== 1) return -1;
+  var flags = p[at + 7];
+  if (!(flags & 0x80)) return -1;
+  return (((p[at + 8] & 14) >>> 1) * 536870912 + (((p[at + 9] << 8) | p[at + 10]) >>> 1) * 16384 +
+    (((p[at + 11] << 8) | p[at + 12]) >>> 1)) >>> 0;
+}
+
+// A chunk the player is being sent: the tables and subtitle PIDs are read from it.
+function tapFeed(buf, got) {
+  if (!tap) return;
+  tap.sound.feed(buf.slice(0, got));
+}
+function tapFlush() {
+  if (!tap || !tap.b64.length) return;
+  say({ sub: { p: tap.b64 } });
+  tap.b64 = [];
 }
 
 // ---------------------------------------------------------------- recording
@@ -344,6 +415,7 @@ function pump() {
       // The buffer moved past this place while it was read.
       if (pos !== at) return setImmediate(pump);
       pos = at + got;
+      if (tap) { tapFeed(buf, got); tapFlush(); }
       if (r.sock.write(got === n ? buf : buf.slice(0, got))) setImmediate(pump);
     });
   });
@@ -379,13 +451,23 @@ function begin(j) {
 
 var input = '';
 process.stdin.on('data', function (d) {
-  if (job) return;
   input += d;
-  var i = input.indexOf('\n');
-  if (i === -1) { if (input.length > 16384) quit('job'); return; }
-  var j;
-  try { j = JSON.parse(input.slice(0, i)); } catch (e) { return quit('job'); }
-  begin(j);
+  var i;
+  while ((i = input.indexOf('\n')) !== -1) {
+    var line = input.slice(0, i);
+    input = input.slice(i + 1);
+    if (job) {
+      // Control lines after the job: the subtitle tap on and off.
+      var c;
+      try { c = JSON.parse(line); } catch (e) { continue; }
+      if (c && c.k === 'subs') { if (c.on) tapOn(); else tapOff(); }
+      continue;
+    }
+    if (line.length > 16384) { quit('job'); return; }
+    var j;
+    try { j = JSON.parse(line); } catch (e) { return quit('job'); }
+    begin(j);
+  }
 });
 process.stdin.on('end', function () { quit(null); });
 process.stdin.on('error', function () { quit(null); });
