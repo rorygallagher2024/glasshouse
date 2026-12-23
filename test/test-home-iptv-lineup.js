@@ -90,6 +90,7 @@ function home(keys) {
   x.on = function () { return x.api.player.items[x.api.player.idx].key; };
   x.fail = function () { stream.onState('failed', 'no-stream'); };
   x.message = function () { return els.pmsg.innerHTML; };
+  x.said = function () { return els.pmsg && els.pmsg.className === 'show' ? els.pmsg.innerHTML : ''; };
   x.stream = stream;
   return x;
 }
@@ -183,6 +184,28 @@ function home(keys) {
   x.lease();
   assert.strictEqual(x.reads, 3);
   console.log('  ✓ a change heard of during a read is not lost');
+})();
+
+(function () {
+  var x = home(['a', 'b']);
+  x.open('a');
+  x.run(1900);
+  assert.strictEqual(x.said(), '', 'nothing over the picture while a channel starts');
+  x.run(2000);
+  assert.ok(/Connecting to/.test(x.said()), 'said once it takes longer');
+  x.stream.onState('playing');
+  assert.strictEqual(x.said(), '');
+  var y = home(['a', 'b']);
+  y.open('a');
+  y.stream.onState('playing');
+  y.run(2000);
+  assert.strictEqual(y.said(), '', 'a channel that started in time never says it');
+  var z = home(['a', 'b']);
+  z.open('a');
+  z.fail();
+  z.run(2000);
+  assert.ok(/isn.t playing/.test(z.said()), 'a failure is not covered by it');
+  console.log('  \u2713 Connecting to shows only when a channel is slow to start');
 })();
 
 console.log('ALL test-home-iptv-lineup.js assertions passed!\n');
