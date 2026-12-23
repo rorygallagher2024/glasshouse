@@ -4608,6 +4608,46 @@
     "text": "Poslednja 24 sata",
     "from": "Last 24 hours"
   },
+  "home.ha.card.history6h": {
+    "text": "Poslednjih 6 sati",
+    "from": "Last 6 hours"
+  },
+  "home.ha.card.history3d": {
+    "text": "Poslednja 3 dana",
+    "from": "Last 3 days"
+  },
+  "home.ha.card.history7d": {
+    "text": "Poslednjih 7 dana",
+    "from": "Last 7 days"
+  },
+  "home.ha.card.history30d": {
+    "text": "Poslednjih 30 dana",
+    "from": "Last 30 days"
+  },
+  "home.ha.card.temperature": {
+    "text": "Temperatura",
+    "from": "Temperature"
+  },
+  "home.ha.card.hintRange": {
+    "text": "Levo/Desno za period",
+    "from": "Left/Right for time range"
+  },
+  "home.ha.card.toTemperature": {
+    "text": "Gore/Dole za temperaturu",
+    "from": "Up/Down for temperature"
+  },
+  "home.ha.card.toHumidity": {
+    "text": "Gore/Dole za vlažnost",
+    "from": "Up/Down for humidity"
+  },
+  "home.row.haHintRead": {
+    "text": "OK za istoriju",
+    "from": "OK for its history"
+  },
+  "habar.hint.read": {
+    "text": "OK za istoriju",
+    "from": "OK for its history"
+  },
   "home.ha.card.humidity": {
     "text": "Vlažnost vazduha",
     "from": "Humidity"
