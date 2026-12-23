@@ -3360,6 +3360,7 @@
  "home.tvm.unstarAll": {"from": "Take all off", "text": "Togli tutti"},
  "home.tvm.was": {"text": "Nome del fornitore: {name}", "from": "Listed as {name}"},
  "home.tvm.wholeGroup": {"text": "Gruppo intero", "from": "Whole group"},
+ "srv.remoteKeys.iptvOnly": {"text": "Guida solo in Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Guida Glasshouse IPTV", "from": "Glasshouse IPTV guide"},
  "tv.tvm.backHint": {"text": "Torna all’elenco precedente.", "from": "Back one list."},
  "tv.tvm.followOn": {"text": "Prosegue dal {n}", "from": "Follows on, at {n}"},
@@ -5282,5 +5283,13 @@
   "apps.inputApps.desc": {"text": "La TV in diretta e ogni ingresso HDMI restano caricati dopo essere stati aperti. Questa opzione li chiude dopo 5 minuti fuori dallo schermo, liberando memoria. Il passaggio successivo richiede circa mezzo secondo in più. La TV in diretta viene chiusa solo quando i canali TV si aprono in Glasshouse.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "Non ancora segnalato come funzionante su webOS {version}. Se un ingresso non si apre, disattiva questa opzione e riavvia il televisore.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "TV in diretta e HDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "Questo televisore ricarica da solo le app degli ingressi, quindi chiuderle non servirebbe", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "Questo televisore ricarica da solo le app degli ingressi, quindi chiuderle non servirebbe", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"Impostazioni immagine","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Controlli avanzati dell'immagine: luminosità, colore, nitidezza, movimento, bilanciamento del bianco e gestione del colore. Disattivata di default.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Impostazioni audio","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Controlli audio avanzati: tipo di installazione, priorità audio, sincronizzazione AV e condivisione della modalità audio. Disattivata di default.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Impostazioni ingressi","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Formato audio di ogni ingresso HDMI e HDMI Deep Colour per l'ingresso a schermo. Disattivata di default.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Altre impostazioni","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"Velocità e dimensione del puntatore del Magic Remote e caricamento dei log di debug e guasti. Disattivata di default.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

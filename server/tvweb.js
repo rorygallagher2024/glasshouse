@@ -348,6 +348,11 @@ var CONFIG = {
       video: true,
       system: true,
       diagnostics: true,
+      // The advanced settings categories stay off until turned on on the MQTT tab.
+      picture_settings: false,
+      sound_settings: false,
+      input_settings: false,
+      other_settings: false,
       disabled: []
     }
   },

@@ -2520,6 +2520,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .rk-opt{display:flex;align-items:center;gap:10px;min-height:42px;padding:8px 14px}
 .rk-opts-grid .rk-opt{width:100%;min-width:0;justify-content:flex-start;text-align:left;min-height:46px;padding:8px 11px;border-radius:var(--r-md);text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--h-row)}
 .rk-opt-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-opt[data-value="action:iptvGuideOnly"] .rk-opt-label{white-space:normal;overflow-wrap:anywhere}
 .rk-opt .rk-ico{width:22px;height:22px;border-radius:var(--r-sm)}
 .rk-opt .rk-ico-svg{width:24px;height:24px;border-radius:var(--r-sm);padding:4px}
 .rk-opt.on{color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100)}

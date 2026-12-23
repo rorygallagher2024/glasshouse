@@ -2738,6 +2738,7 @@
  "srv.remoteKeys.chainFailed": {"from": "The TV did not take the change", "text": "La TV n'a pas accepté le changement"},
  "srv.remoteKeys.fastForward": {"from": "Fast forward", "text": "Avance rapide"},
  "srv.remoteKeys.homeAssistant": {"from": "Home Assistant", "text": "Home Assistant"},
+ "srv.remoteKeys.iptvOnly": {"text": "Guide uniquement dans Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Guide Glasshouse IPTV", "from": "Glasshouse IPTV guide"},
  "srv.remoteKeys.inputSwitcher": {"from": "Input switcher", "text": "Sélecteur d'entrée"},
  "srv.remoteKeys.liveTv": {"from": "Live TV", "text": "TV en direct"},
@@ -5268,5 +5269,13 @@
   "apps.inputApps.desc": {"text": "La TV en direct et chaque entrée HDMI restent chargées une fois ouvertes. Cette option ferme chacune après 5 minutes hors de l’écran, ce qui libère de la mémoire. Le passage suivant à cette entrée prend environ une demi-seconde de plus. La TV en direct n’est fermée que lorsque les chaînes TV s’ouvrent dans Glasshouse.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "Fonctionnement pas encore signalé sur webOS {version}. Si une entrée ne s’ouvre pas, désactivez cette option et redémarrez le téléviseur.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "TV en direct et HDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "Ce téléviseur recharge lui-même ses applications d’entrée, les fermer ne servirait donc à rien", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "Ce téléviseur recharge lui-même ses applications d’entrée, les fermer ne servirait donc à rien", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"Paramètres d’image","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Réglages avancés de l’image : luminosité, couleur, netteté, mouvement, balance des blancs et gestion des couleurs. Désactivée par défaut.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Paramètres du son","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Réglages avancés du son : type d’installation, priorité audio, synchronisation A/V et partage du son. Désactivée par défaut.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Paramètres des entrées","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Format audio de chaque entrée HDMI et HDMI Deep Colour pour l’entrée affichée. Désactivée par défaut.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Autres paramètres","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"Vitesse et taille du pointeur de la Magic Remote, et envoi des journaux de débogage et d’erreurs du téléviseur. Désactivée par défaut.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }
