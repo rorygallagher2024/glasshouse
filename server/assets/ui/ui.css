@@ -1900,6 +1900,36 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .hdmi-ports-sec{margin:0 0 18px}
 .usb-ports-sec{margin:26px 0 0}
 .usb-ports-sec .ports,.usb-note{margin-top:14px}
+
+/* USB power: a tile for each socket. Its jack is lit while the socket has power. */
+.usb-row{flex-wrap:wrap}
+.usb-picks-sec{flex:1 0 100%;min-width:0}
+.usb-picks-h{font-size:14px;color:var(--w80);margin-bottom:10px}
+.usb-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:10px}
+.usb-pick{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:center;gap:8px 10px;min-height:86px;box-sizing:border-box;padding:12px 14px;
+  border:1px solid var(--w12);border-radius:var(--r-md);color:var(--w60);font-size:14px;line-height:1.35;cursor:pointer;transition:border-color .16s ease,background .16s ease}
+.usb-pick:hover{border-color:var(--w40)}
+.usb-pick.picked{border-color:var(--w35);background:var(--w06)}
+.usb-pick.picked:hover{border-color:var(--w80)}
+.usb-pick-n{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--w80)}
+.usb-pick.picked .usb-pick-n{color:var(--w100)}
+.usb-pick-s{grid-column:1/-1;display:flex;align-items:center;gap:8px;color:var(--w80)}
+.usb-pick .port-jack{flex:none;color:var(--w90);transition:color .16s ease}
+.usb-pick .port-jack rect+rect{transition:opacity .16s ease}
+.usb-pick.dark .port-jack{color:var(--w40)}
+.usb-pick.dark .port-jack rect+rect{opacity:0}
+.usb-pick.dark .usb-pick-s{color:var(--w70)}
+.usb-pick-d{grid-column:1/-1;color:var(--w70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usb-pick-d:empty{display:none}
+@media (max-width:560px){
+  .usb-row .prot-main,.usb-row .prot-status{flex:1 0 100%}
+  .usb-row .pill-sel{width:100%;height:44px}
+  .usb-picks{grid-template-columns:1fr;gap:8px}
+  .usb-pick{grid-template-columns:44px minmax(0,1fr) auto;min-height:48px;gap:4px 12px}
+  .usb-pick-s{grid-column:2;grid-row:1}
+  .usb-pick .tvm-cb{grid-column:3;grid-row:1}
+  .usb-pick-d{grid-column:2/-1}
+}
 .metrics-hdmi-view .hdmi-badge,.metrics-hdmi-view .port .pst,.metrics-hdmi-view .port .pd{font-size:14px}
 .metrics-hdmi-view .port .pst{letter-spacing:.02em;text-transform:none}
 .hdmi-ports-sec .ports{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}

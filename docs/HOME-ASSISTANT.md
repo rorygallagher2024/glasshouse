@@ -657,7 +657,7 @@ action:
 ```
 
 ### 13. Switch a light on the TV's USB
-On a TV that has [USB power](dashboard/advanced.md#usb-power), the **USB Power** switch turns a light plugged into one of its USB sockets on and off. It switches every socket together, except one the TV is using, such as for a drive. To have it as a light, open the switch's settings in Home Assistant and set **Show as** to **Light**.
+On a TV that has [USB power](dashboard/advanced.md#usb-power), the **USB Power** switch turns a light plugged into one of its USB sockets on and off. It switches the sockets ticked there together, except one the TV is using, such as for a drive. With only the light's socket ticked, it leaves a charger in another alone. To have it as a light, open the switch's settings in Home Assistant and set **Show as** to **Light**.
 
 ```yaml
 alias: "Light behind the TV at sunset"
