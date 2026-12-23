@@ -5867,3 +5867,20 @@ Read on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), both sold in Europe.
 - The same file has the shutoff after an On Timer start (`autoOff2HourOnTimer`):
   2 hours on the B8 and 4 on the C2, each ending 2 minutes early. Japan has its
   own setting, `noOperationAutoOff` (3, 6, 12 or 24 hours).
+
+## The USB sockets' power
+
+Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
+
+- In Active Standby the C2 keeps every socket powered. The B8 is there for
+  about 5 s before Suspend, in which nothing can be read.
+- Each socket is a root hub with one port. `ClearPortFeature(PORT_POWER)` sent
+  through usbfs (`/dev/bus/usb/<bus>/001`) clears the port's power bit, and it
+  stays clear until `SetPortFeature`: on the C2 through standby and a wake.
+- **The TV's Wi-Fi and Bluetooth are on one of these hubs**: `043e:3106` on
+  `generic-ehci.2` on the B8, `043e:3110` on the first `xhci` hub on the C2.
+  Clearing that one would take the network and the Magic Remote away.
+- The B8's USB 3 hub (`usb2`, one socket with `usb1`) reports power, status
+  `02a0`, whatever it is sent. The C2's goes from `02a0` to `0080`.
+- Not known: whether the 5 V itself goes with the bit, as nothing was plugged
+  in, and what the sockets do in Suspend.

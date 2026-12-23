@@ -36,6 +36,13 @@ function flip(id) { const el = q(id); return el && el.dataset.on ? 'off' : 'on';
 function toggleLight(which) { sendCommand(which, flip(which === 'standbyLight' ? 'lt_standby' : 'lt_logo')); }
 function toggleQuickBoot() { sendCommand('quickBoot', flip('btn_quickboot')); }
 function toggleBtStandby() { sendCommand('btStandby', flip('btn_btstandby')); }
+function renderUsbPower(mode) {
+  const row = q('row-usbpower'), sel = q('sel_usbpower');
+  if (!row || !sel) return;
+  row.hidden = mode === undefined;
+  // Not under an open list.
+  if (mode !== undefined && document.activeElement !== sel) sel.value = mode;
+}
 function toggleHomeAutoLaunch(id) { sendCommand('homeAutoLaunch', flip(id || 'home-autolaunch')); }
 function toggleClockHour12() { sendCommand('clockHour12', flip('btn_clock12')); }
 function toggleLgLogo() { sendCommand('lgLogo', flip('btn_lglogo')); }
@@ -172,6 +179,9 @@ function applyOptimistic(action, value) {
     const on = value === 'on' || value === true;
     setLease('quickBoot', on);
     advPill('quickboot', 'btn_quickboot', on);
+  } else if (action === 'usbPower') {
+    setLease('usbPower', value);
+    renderUsbPower(value);
   } else if (action === 'btStandby') {
     const on = value === 'on' || value === true;
     setLease('btStandby', on);

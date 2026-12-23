@@ -153,6 +153,7 @@ var resettimeModule = null;
 /** @type {typeof import('./home')} */
 var homeModule = null;
 var btStandbyModule = null;
+var usbPowerModule = null;
 /** @type {typeof import('./homebar')} */
 var homeBarModule = null;
 var republishDiscoveryFn = null;
@@ -983,6 +984,13 @@ function doControl(action, value, cb, verifyRouting) {
                     telemetry.clearCache();
                     cb({ ok: !!(r && r.returnValue) });
                   });
+
+    case 'usbPower':
+      if (!usbPowerModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return usbPowerModule.setMode(String(value), function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
 
     case 'btStandby':
       if (!btStandbyModule) return cb({ ok: false, error: 'not offered on this TV' });
@@ -1888,6 +1896,7 @@ function init(opts) {
   if (opts.resettime) resettimeModule = opts.resettime;
   if (opts.home) homeModule = opts.home;
   if (opts.btStandby) btStandbyModule = opts.btStandby;
+  if (opts.usbPower) usbPowerModule = opts.usbPower;
   if (opts.homeBar) homeBarModule = opts.homeBar;
   if (opts.republishDiscovery) republishDiscoveryFn = opts.republishDiscovery;
   if (opts.deviceNameChanged) deviceNameChangedFn = opts.deviceNameChanged;
