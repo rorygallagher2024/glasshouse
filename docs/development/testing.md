@@ -213,7 +213,8 @@ and a failed named read leaves the category's values. HDMI ARC and WOWCAST
 carry a WOW Orchestra badge only when the live audio service confirms the
 mode. The WOWCAST tests cover pairing, availability, selection and the
 translated refusal on Node 0.10 and 0.12 as well. The browser checks that the
-TV app shows the badge before the output name and that the web dashboard
+TV app shows the badge before **On** in **Also use TV speakers**, or beside the
+output name when the switch is unavailable. It checks that the web dashboard
 lists the mode with the sound output details at desktop and phone widths.
 The TV app cycles outputs, switches the extra TV speakers on and off,
 carries that state to Bluetooth and switches to the combined Optical route.

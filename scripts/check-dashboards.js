@@ -5503,7 +5503,7 @@ async function visitTvAudio(browser, base, problems) {
     if (await selected() !== 'Sound output') problems.push('TV audio: did not open on the Sound settings');
     const value = page.locator('#rows .row.sel .val');
     if (await value.locator('.value-badge').count() !== 1 || await value.textContent() !== 'WOW Orchestra TV Speaker + WOWCAST')
-      problems.push('TV audio: WOW Orchestra badge and sound output name did not appear together');
+      problems.push('TV audio: WOW Orchestra badge did not appear beside the output without a TV speaker switch');
     if (await page.locator('#rows .row').filter({ hasText: /HDMI channel information|Return channel|TV playback/ }).count())
       problems.push('TV audio: lists readings, which only the web dashboard does');
     if (await forwarding().count() || await page.locator('#rows .row').filter({ hasText: 'DTS forwarding' }).count())
@@ -5538,9 +5538,12 @@ async function visitTvAudio(browser, base, problems) {
     if (await sound.locator('.sub').count()) problems.push('TV audio: an unpaired TV shows a WOWCAST warning');
     await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
     await activateRow(alsoSpeakers);
-    await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
-    const mode = await sound.locator('.val').textContent();
-    if (mode !== 'WOW Orchestra HDMI ARC') problems.push('TV audio: the HDMI ARC name lost its WOW Orchestra badge');
+    const speakerValue = alsoSpeakers.locator('.val');
+    await speakerValue.locator('.value-badge').waitFor({ timeout: 3000 });
+    if (await speakerValue.textContent() !== 'WOW Orchestra On')
+      problems.push('TV audio: WOW Orchestra badge did not appear before On');
+    if (await sound.locator('.val').textContent() !== 'HDMI ARC')
+      problems.push('TV audio: Sound output still includes the WOW Orchestra badge');
     await activateRow(sound);
     await soundSays('Bluetooth');
     await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });

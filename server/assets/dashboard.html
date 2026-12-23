@@ -2804,7 +2804,7 @@ function soundOutputRows(g, d) {
   var writable = g.active !== false && d.writable !== false;
   var row = lgRow(g);
   if (pair) row.value = pair.solo.label;
-  row.valueBadge = g.badge;
+  if (!on) row.valueBadge = g.badge;
   row.cls = writable && next ? 'act' : '';
   row.act = writable && next ? 'lgValue' : null;
   row.next = next && (on && nextPair ? nextPair.combined.value : next.value);
@@ -2819,7 +2819,8 @@ function soundOutputRows(g, d) {
   }
   if (!pair) return [row];
   return [row, { label: t('tv.audio.alsoUseTvSpeakers', 'Also use TV speakers'),
-    value: on ? t('common.on', 'On') : t('common.off', 'Off'), cls: on ? 'on' : 'off',
+    value: on ? t('common.on', 'On') : t('common.off', 'Off'),
+    valueBadge: on ? g.badge : undefined, cls: on ? 'on' : 'off',
     act: writable ? 'lgValue' : null, key: g.id, next: on ? pair.solo.value : pair.combined.value,
     press: on ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
     hint: d.writable === false ? t('tv.audio.readOnly', 'TV controls are disabled in the server configuration.') :
