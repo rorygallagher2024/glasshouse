@@ -81,6 +81,7 @@ assets/settingsbar-app/appinfo.json assets/settingsbar-app/index.html assets/set
 assets/saver-preview-qml-app/appinfo.json assets/saver-preview-qml-app/main.qml assets/saver-preview-qml-app/packageinfo.json \
 assets/saver-preview-web-app/appinfo.json assets/saver-preview-web-app/index.html assets/saver-preview-web-app/packageinfo.json \
 assets/wakefocus-app/appinfo.json assets/wakefocus-app/index.html assets/wakefocus-app/packageinfo.json \
+assets/nowplaying/GlasshouseNowPlaying.qml assets/nowplaying/nowplaying-web.js lib/nowplaying.js \
 assets/habar-app/assets/icon80.png assets/habar-app/assets/icon130.png \
 assets/settingsbar-app/assets/icon80.png assets/settingsbar-app/assets/icon130.png \
 assets/home-early.js lib/boothook.js assets/home-app/appinfo.json assets/home-app/index.html assets/home-app/packageinfo.json \

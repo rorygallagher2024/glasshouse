@@ -17752,6 +17752,30 @@
     "text": "Ispuni ekran",
     "from": "Fill the screen"
   },
+  "ss.np.title": {
+    "text": "Sada svira",
+    "from": "Now playing"
+  },
+  "ss.np.desc": {
+    "text": "Kada na nekom od ovih Home Assistant plejera počne nova pesma, kartica je prikaže nekoliko sekundi u donjem desnom uglu aktivnog čuvara ekrana.",
+    "from": "When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on."
+  },
+  "ss.np.secondsLabel": {
+    "text": "Koliko dugo se kartica prikazuje",
+    "from": "How long the card shows"
+  },
+  "ss.np.seconds": {
+    "text": "{n} sekundi",
+    "from": "{n} seconds"
+  },
+  "ss.np.none": {
+    "text": "Home Assistant nema medijske plejere.",
+    "from": "Home Assistant has no media players."
+  },
+  "ss.np.pickOne": {
+    "text": "Izaberite bar jedan plejer da bi se kartica prikazivala.",
+    "from": "Pick at least one player for the card to show."
+  },
   "ss.art.fitTitle": {
     "text": "Uklapanje",
     "from": "Fit"

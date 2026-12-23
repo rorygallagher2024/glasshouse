@@ -50,6 +50,7 @@ var newsModule = null;
 var noSignalStatus = null;
 /** @type {typeof import('./nosignal') | null} */
 var nosignal = null;
+var nowPlayingModule = require('./nowplaying');
 var postGuard = null;
 /** @type {typeof import('./privacy') | null} */
 var privacyModule = null;
@@ -261,6 +262,35 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     if (!newsModule || !homeModule) return send(res, 503, JSON.stringify({ ok: false, error: 'news is not available' }));
     return newsModule.status(homeModule.newsFeeds(), function (list) {
       send(res, 200, JSON.stringify({ ok: true, feeds: list }));
+    });
+  }
+
+  /* The Now playing card in the screen saver (lib/nowplaying): what has just
+     started, its cover, and the Screensaver tab's settings for it. */
+  if (pathname === '/api/nowplaying' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return nowPlayingModule.poll(function (r) { send(res, 200, JSON.stringify(r)); });
+  }
+  if (pathname === '/api/nowplaying/cover' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    var npCover = nowPlayingModule.coverFor(String(u.query && u.query.id || ''));
+    if (!npCover) return send(res, 404, JSON.stringify({ ok: false, error: 'no such cover' }));
+    res.writeHead(200, { 'Content-Type': npCover.type, 'Content-Length': npCover.body.length, 'Cache-Control': 'no-store' });
+    return res.end(npCover.body);
+  }
+  if (pathname === '/api/nowplaying/settings' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    var npStatus = nowPlayingModule.status();
+    npStatus.writable = !!config.allowControl;
+    return send(res, 200, JSON.stringify(npStatus));
+  }
+  if (pathname === '/api/nowplaying/settings' && req.method === 'POST') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return readJsonBody(req, res, function (body) {
+      nowPlayingModule.save(body, function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); });
     });
   }
 

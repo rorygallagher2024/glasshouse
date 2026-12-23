@@ -111,6 +111,30 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
   console.log('  ✓ a built-in that asks for stats gets the address with the token');
 })();
 
+// 3b. With the Now playing card on, it is the last child of the staged saver, with its component beside it
+(function testNowPlayingCard() {
+  screensavers.init({
+    luna: env.mockLuna,
+    config: { port: 8123, allowControl: true, token: 'abc' },
+    saverRoots: [{ dir: BUILTIN, builtin: true }],
+    nowPlaying: { active: function () { return true; } }
+  });
+  env.files[path.join(APP, '.tvweb-screensaver')] = 'vitals';
+  screensavers.restageScreensaver();
+  var main = env.files[path.join(STAGE, 'qml', 'main.qml')];
+  assert.ok(/GlasshouseNowPlaying \{ anchors\.fill: parent; z: 1000001; feed: "http:\/\/127\.0\.0\.1:8123\/api\/nowplaying\?k=abc" \}\n\}\s*$/.test(main), 'the card last, with its address');
+  assert.ok(/Item \{/.test(env.files[path.join(STAGE, 'qml', 'GlasshouseNowPlaying.qml')] || ''), 'its component staged beside it');
+  screensavers.init({
+    luna: env.mockLuna,
+    config: { port: 8123, allowControl: true, token: 'abc' },
+    saverRoots: [{ dir: BUILTIN, builtin: true }],
+    nowPlaying: { active: function () { return false; } }
+  });
+  screensavers.restageScreensaver();
+  assert.strictEqual(env.files[path.join(STAGE, 'qml', 'main.qml')].indexOf('GlasshouseNowPlaying'), -1, 'off: not in it');
+  console.log('  ✓ the Now playing card goes into the staged screen saver only while it is on');
+})();
+
 // 6b. A community saver asking for audio gets the levels address without the dashboard token
 (function testAudio() {
   screensavers.init({
