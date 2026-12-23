@@ -323,7 +323,8 @@ function stop() {
  * @param {{ launch?: function(function(): void): void, clients?: function(): string[], nodePath?: string,
  *   nowMs?: function(): number, usbRoot?: string, mountsFile?: string, chunkBytes?: number, maxBytes?: number,
  *   spareBytes?: number, minBytes?: number, statusMs?: number, prerollBytes?: number,
- *   free?: function(string, function((number|null)): void): void }} opts
+ *   free?: function(string, function((number|null)): void): void,
+ *   onSubs?: function(string, ?Object): void }} opts
  */
 function init(opts) {
   opts = opts || {};
