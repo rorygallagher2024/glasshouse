@@ -1451,6 +1451,13 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 #appspane[data-apps-view="network"] [data-apps-sub]:not([data-apps-sub="network"]){display:none !important}
 #toolspane[data-tools-view="logs"] [data-tools-sub]:not([data-tools-sub="logs"]),
 #toolspane[data-tools-view="screenshots"] [data-tools-sub]:not([data-tools-sub="screenshots"]){display:none !important}
+#advpane[data-adv-view="power"] [data-adv-sub]:not([data-adv-sub="power"]),
+#advpane[data-adv-view="timers"] [data-adv-sub]:not([data-adv-sub="timers"]),
+#advpane[data-adv-view="screentime"] [data-adv-sub]:not([data-adv-sub="screentime"]),
+#advpane[data-adv-view="accessibility"] [data-adv-sub]:not([data-adv-sub="accessibility"]),
+#advpane[data-adv-view="devices"] [data-adv-sub]:not([data-adv-sub="devices"]),
+#advpane[data-adv-view="updates"] [data-adv-sub]:not([data-adv-sub="updates"]){display:none !important}
+#advpane [data-adv-sub]>.adv-sec:first-child,#advpane [data-adv-sub]>.adv-sec[hidden]+.prot-table+.adv-sec{margin-top:0}
 #serverpane[data-server-view="general"] [data-server-sub]:not([data-server-sub="general"]),
 #serverpane[data-server-view="advanced"] [data-server-sub]:not([data-server-sub="advanced"]){display:none !important}
 .apps-sub-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;

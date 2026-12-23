@@ -19,6 +19,8 @@
  "home.launcher.settingsDefaults": {"from": "Restore defaults", "text": "Przywróć domyślne"},
  "srv.home.launcher.settingsChanged": {"from": "The launcher changed. Reload the page and try again.", "text": "Launcher się zmienił. Odśwież stronę i spróbuj ponownie."},
  "srv.home.launcher.settingBad": {"from": "{label} cannot be set to that.", "text": "Nie można ustawić {label} na tę wartość."},
+ "adv.sub.devices": {"text": "Ekran i urządzenia", "from": "Display and devices"},
+ "adv.sub.updates": {"text": "Aktualizacje i serwis", "from": "Updates and service"},
  "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Wyłącz, gdy pilot nie jest używany"},
  "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Wyłącza telewizor, gdy przez ten czas nie naciśnięto żadnego przycisku na jego pilocie, na wypadek gdy ktoś zaśnie lub wyjdzie, zostawiając go włączonego. Telewizor ostrzega minutę wcześniej, a dowolny przycisk utrzymuje go włączonym. Korzystanie z Glasshouse lub Home Assistant też się liczy, ruch wskaźnika nie."},
  "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "Przyciski głośności liczą się jako użycie"},
