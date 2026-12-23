@@ -2095,6 +2095,9 @@ function startGlasshouseHome() {
     ensureHaBarApp: function () { tvApp('install', function () {}, 'habar-app'); },
     ensureWakeFocusApp: function () { tvApp('install', function () {}, 'wakefocus-app'); },
     cardShowing: function () { return askQuestion.busy() || haCamera.busy(); },
+    // Home Assistant's Channel select shows what Live TV is on.
+    channelWanted: function () { return mqttBridge.wantsTvChannel(); },
+    channelChanged: function () { mqttBridge.onTvChannelChanged(); },
     mqttOn: function () { return !!(CONFIG.mqtt && CONFIG.mqtt.enabled && CONFIG.mqtt.host); },
     // What the dashboard's Remote section shows: the level, the step it stands
     // in for, and whether it can be read at all. null with no remote paired.
@@ -2222,7 +2225,7 @@ if (!CLI_MODE) {
   ntpClient.init({ config: CONFIG, luna: luna });
   ntpClient.start();
 
-  history.init({ config: CONFIG, luna: luna, liveState: liveState, appTitle: telemetry.appTitle });
+  history.init({ config: CONFIG, luna: luna, liveState: liveState, appTitle: telemetry.appTitle, inputTitle: telemetry.inputTitle });
   history.start();
   perfHistory.init({ liveState: liveState, appTitle: telemetry.appTitle, presentCpus: telemetry.presentCpus, socTemp: telemetry.socTemp, socMhz: telemetry.socMhz });
   perfHistory.start();

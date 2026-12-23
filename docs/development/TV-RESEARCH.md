@@ -5954,3 +5954,46 @@ Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
   `02a0`, whatever it is sent. The C2's goes from `02a0` to `0080`.
 - Not known: whether the 5 V itself goes with the bit, as nothing was plugged
   in, and what the sockets do in Suspend.
+
+## Accessibility settings
+
+Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.
+
+| Setting | Category and key | Values |
+| --- | --- | --- |
+| Audio guidance | `option.audioGuidance` | `on`, `off` |
+| Its speed | `option.audioGuidanceSpeed` | `verySlow`, `slow`, `medium`, `fast`, `veryFast` |
+| Its pitch and volume | `option.audioGuidancePitch`, `audioGuidanceVolume` | `veryLow`, `low`, `medium`, `high`, `veryHigh` |
+| Audio description | `sound.audioDescription` | `on`, `off` |
+| Its volume | `sound.audioDescriptionVolume` | -15 to 15, kept as text |
+| High contrast | `option.highContrast` | `on`, `off` |
+| Screen zoom | `option.screenMagnification` | `on`, `off`; the B8 has no such key |
+
+- Screen zoom applies as soon as it is written, over whatever is on screen.
+- LG's menu on the C2 greys out high contrast while `option.adjustments` has
+  `blackAndWhite` or `colorInversion` on, and writes both `off` with it.
+
+## Subtitles, equaliser, HbbTV and AI Picture settings
+
+Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.
+
+| Setting | Category and key | Values |
+| --- | --- | --- |
+| Subtitles | `caption.captionEnable`, `caption.hardOfHearing` | `on`, `off` |
+| Their languages | `option.subtitleLanguageFirst`, `subtitleLanguageSecond` | three-letter codes, 34 on both |
+| Equaliser | `sound.userEqualizerValues` | five numbers, -10 to 10, for 100 Hz, 300 Hz, 1, 3 and 10 kHz |
+| Its switch | `sound.userEqualizer` | `on`, `off`; only the B8's menu shows it |
+| HbbTV | `option.hbbTV` | `on`, `off`; on the C2 also `onByUser`, `offByUser`, which its menu writes |
+| Do not track | `option.hbbTvDnt` | `on`, `off`; `getSystemSettingDesc` has no entry for it on either |
+| Distinctive ID | `option.hbbTvDeviceId` | as `hbbTV`; C2 only |
+| AI Picture | `aiPicture.ai_Picture`, `ai_Brightness`, `ai_Genre` | `on`, `off`; the B8 has no such category |
+| No signal, 15 minutes | `time.autoOff15Min` | `on`, `off` |
+| After the On Timer | `time.autoOff2HourOnTimer` | `on`, `off` |
+
+- `time.noSignalAutoOff` is described as not visible on both. The switch LG's
+  menu calls No Signal Auto Off is `autoOff15Min`.
+- The equaliser is one list, written whole. LG's menu greys it out unless
+  `soundMode` is `standard` and sound is on the TV's speakers (the C2 also
+  allows ARC), and writes `soundModeModified` `"true"` with it.
+- In Game picture mode the C2 describes `ai_Picture` and `ai_Genre` as not
+  active, and `ai_Brightness` as active.

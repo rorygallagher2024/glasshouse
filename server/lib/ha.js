@@ -88,6 +88,9 @@ var HA_ENTITIES = [
   { id: 'mute', type: 'switch', name: 'Mute', cat: 'controls' },
   { id: 'volume', type: 'number', name: 'Volume', cat: 'controls' },
   { id: 'input_source', type: 'select', name: 'Input Source', cat: 'controls' },
+  { id: 'channel', type: 'select', name: 'Channel', cat: 'controls' },
+  { id: 'channel_up', type: 'button', name: 'Channel Up', cat: 'controls' },
+  { id: 'channel_down', type: 'button', name: 'Channel Down', cat: 'controls' },
   { id: 'piccap', type: 'switch', name: 'PicCap Capture', cat: 'controls' },
   { id: 'huesync', type: 'switch', name: 'Hue Sync', cat: 'controls' },
   { id: 'huesync_brightness', type: 'number', name: 'Hue Sync Brightness', cat: 'controls' },
@@ -1974,6 +1977,29 @@ function buildEntities(opts) {
         state_topic: topic.telemetry,
         icon: 'mdi:palette-outline'
       }, namedSelect(profIds, profNames, 'value_json.get("picture_profile")'))
+    });
+  }
+
+  // The TV's own channels (lib/tvchannels), only where it has some. The state
+  // is the option itself, so no template has the whole list in it.
+  if (opts.tvChannels && opts.tvChannels.length) {
+    entities.push({
+      type: 'select', id: 'channel',
+      payload: {
+        name: 'Channel',
+        command_topic: topic.command('tvChannel'),
+        state_topic: topic.state('tv_channel'),
+        options: opts.tvChannels,
+        icon: 'mdi:television-classic'
+      }
+    });
+    entities.push({
+      type: 'button', id: 'channel_up',
+      payload: { name: 'Channel Up', command_topic: topic.command('channel'), payload_press: 'up', icon: 'mdi:chevron-up' }
+    });
+    entities.push({
+      type: 'button', id: 'channel_down',
+      payload: { name: 'Channel Down', command_topic: topic.command('channel'), payload_press: 'down', icon: 'mdi:chevron-down' }
     });
   }
 

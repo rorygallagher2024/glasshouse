@@ -634,6 +634,25 @@ action:
 
 The fields are listed in [Messages from Home Assistant](development/WRITING-ADDONS.md#messages-from-home-assistant).
 
+### 12. Put a TV channel on
+On a TV with channels of its own (aerial, satellite or cable), the **Channel** select lists them by number and name. Selecting one opens it in Live TV, or in Glasshouse where [Open TV channels in](dashboard/iptv.md) is set to that. An automation can also publish the channel's number or its name to `<topicPrefix>/command/tvChannel`, so it need not match the select's text exactly:
+
+```yaml
+alias: "News at ten"
+trigger:
+  - platform: time
+    at: "22:00:00"
+condition:
+  - condition: state
+    entity_id: binary_sensor.lg_tv_power
+    state: "on"
+action:
+  - service: mqtt.publish
+    data:
+      topic: lgtv/command/tvChannel
+      payload: "101"
+```
+
 ## Universal Media Player Setup
 
 Home Assistant's own MQTT discovery has no `media_player` platform, so Glasshouse cannot create one through discovery alone. Two ways to still get one media control card:
