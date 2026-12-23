@@ -65,6 +65,7 @@ var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
 var haVoice = require('./lib/havoice');
+var nowPlaying = require('./lib/nowplaying');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
 var appHosts = require('./lib/apphosts');
@@ -944,6 +945,8 @@ askQuestion.init({
 var onCameraEvent = function (ev) { mqttBridge.onCameraEvent(ev); };
 haCamera.init({
   luna: luna,
+  Subscription: lunaTransport.Subscription,
+  busSubscribe: lunaTransport.busSubscribe,
   tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
   haReady: function () { return haEntity.configured(); },
   webos: telemetry.detectWebosVersion(),
@@ -1067,8 +1070,11 @@ haBar.init({
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
   }
 });
+// The Now playing card over the screen saver: written into it again when it is switched on or off.
+nowPlaying.init({ ha: haEntity, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 screensavers.init({
   luna: luna,
+  nowPlaying: nowPlaying,
   hour12: clockFormat.hour12,
   qtLocale: clockFormat.qtLocale,
   webosVersion: telemetry.detectWebosVersion(),
@@ -2210,6 +2216,7 @@ if (!CLI_MODE) {
     }
   };
   // Its own start, as the MQTT bridge starts every group only with a broker.
+  require('./lib/addon-events').watch({ liveState: liveState, config: CONFIG, addons: addons });
   liveState.startGroup('power');
   liveState.state.onChange(function (ev) {
     if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) setTimeout(refreshHomeTitles, 20000);

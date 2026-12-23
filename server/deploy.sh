@@ -73,6 +73,7 @@ assets/vendor/mpegts.js assets/vendor/mpegts-LICENSE.txt assets/vendor/mpegts-Ti
 assets/inputbar-app/appinfo.json assets/inputbar-app/index.html assets/inputbar-app/switcher.js assets/inputbar-app/switcher.css assets/inputbar-app/packageinfo.json \
 assets/homebar-app/appinfo.json assets/homebar-app/index.html assets/homebar-app/packageinfo.json \
 assets/homebar-app/assets/icon80.png assets/homebar-app/assets/icon130.png \
+lib/overlaystay.js lib/saverhold.js \
 assets/inputbar-app/assets/icon80.png assets/inputbar-app/assets/icon130.png \
 assets/ask-app/appinfo.json assets/ask-app/index.html assets/ask-app/packageinfo.json assets/ask.html \
 assets/hacamera-app/appinfo.json assets/hacamera-app/index.html assets/hacamera-app/packageinfo.json assets/hacamera.html assets/hacamera-live.js assets/hacamera-webrtc.js \
@@ -81,6 +82,7 @@ assets/settingsbar-app/appinfo.json assets/settingsbar-app/index.html assets/set
 assets/saver-preview-qml-app/appinfo.json assets/saver-preview-qml-app/main.qml assets/saver-preview-qml-app/packageinfo.json \
 assets/saver-preview-web-app/appinfo.json assets/saver-preview-web-app/index.html assets/saver-preview-web-app/packageinfo.json \
 assets/wakefocus-app/appinfo.json assets/wakefocus-app/index.html assets/wakefocus-app/packageinfo.json \
+assets/nowplaying/GlasshouseNowPlaying.qml assets/nowplaying/nowplaying-web.js lib/nowplaying.js \
 assets/habar-app/assets/icon80.png assets/habar-app/assets/icon130.png \
 assets/settingsbar-app/assets/icon80.png assets/settingsbar-app/assets/icon130.png \
 assets/home-early.js lib/boothook.js assets/home-app/appinfo.json assets/home-app/index.html assets/home-app/packageinfo.json \
@@ -93,6 +95,7 @@ assets/fonts/Outfit.ttf assets/fonts/Onest.ttf assets/fonts/Manrope.ttf \
 assets/fonts/Outfit-Light.ttf assets/fonts/Outfit-Regular.ttf \
 assets/fonts/Manrope-Regular.ttf assets/fonts/Manrope-SemiBold.ttf \
 assets/fonts/OFL-Outfit.txt assets/fonts/OFL-Onest.txt assets/fonts/OFL-Manrope.txt \
+lib/addon-events.js \
 assets/sounds/click.wav assets/sounds/rollover.wav assets/sounds/LICENSE-Kenney.txt \
 assets/screensaver-previews/ambient.webp assets/screensaver-previews/art.webp assets/screensaver-previews/bokeh.webp \
 assets/screensaver-previews/clock.webp assets/screensaver-previews/currents.webp assets/screensaver-previews/filament.webp \
