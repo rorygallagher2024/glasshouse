@@ -1101,7 +1101,8 @@
     <div class="prot-row" id="row-usbpower" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="adv.usbPower">USB power (experimental)</div>
-        <div class="prot-desc" data-t="adv.usbPower.desc">Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on.</div>
+        <div class="prot-desc" data-t="adv.usbPower.desc">Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV is using stays on.</div>
+        <div class="prot-desc" id="usbpower_kept" data-t="adv.usbPower.kept" hidden>A socket the TV is using has been left on.</div>
       </div>
       <div class="prot-status"><select class="pill-sel" id="sel_usbpower" aria-label="USB power" data-t-aria-label="adv.usbPower.label" onchange="sendCommand('usbPower', this.value)">
         <option value="on" data-t="common.on">On</option>

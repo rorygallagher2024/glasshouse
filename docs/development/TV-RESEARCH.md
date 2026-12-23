@@ -5962,16 +5962,25 @@ Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
 
 - In Active Standby the C2 keeps every socket powered. The B8 is there for
   about 5 s before Suspend, in which nothing can be read.
-- Each socket is a root hub with one port. `ClearPortFeature(PORT_POWER)` sent
-  through usbfs (`/dev/bus/usb/<bus>/001`) clears the port's power bit, and it
-  stays clear until `SetPortFeature`: on the C2 through standby and a wake.
-- **The TV's Wi-Fi and Bluetooth are on one of these hubs**: `043e:3106` on
-  `generic-ehci.2` on the B8, `043e:3110` on the first `xhci` hub on the C2.
-  Clearing that one would take the network and the Magic Remote away.
-- The B8's USB 3 hub (`usb2`, one socket with `usb1`) reports power, status
-  `02a0`, whatever it is sent. The C2's goes from `02a0` to `0080`.
-- Not known: whether the 5 V itself goes with the bit, as nothing was plugged
-  in, and what the sockets do in Suspend.
+- **Each socket's 5 V has a switch, a GPIO**: 1 is on, 0 is off. LG's
+  `libdile_gpio.so.1` gives the number by name, `GPIO_WR_USB1_CTRL` to
+  `GPIO_WR_USB3_CTRL`, through `DILE_GPIO_GetGPIOPortNum(name, int *)`: 97, 22
+  and 44 on the C2, and 90, 95 and 14 on the B8. All are exported in
+  `/sys/class/gpio`.
+- On the C2, clearing 22 stopped a phone charging and took it off the bus, and
+  setting it brought it back. Not tried on the B8.
+- LG's device manager writes the same switches (`UsbPortManager::setUSBVbus` in
+  `libpdm-plugin.so.1`), and its `resetVbus` method clears one for up to half a
+  second. The permission files name `getUsbPowerControl` and
+  `setUsbPowerControl`, but the C2's service has neither.
+- `/etc/usb_port_map_o22.conf` on the C2 has the devices of each socket in the
+  order of those names: `5-1` and `6-1`, `7-1` and `8-1`, `3-1` and `4-1`. The
+  fourth, `1-1` and `2-1`, has the TV's own Wi-Fi and Bluetooth, and no switch.
+  The same file has another order for sets with a hub inside. The B8 has no
+  such file; its Wi-Fi and Bluetooth are `043e:3106` on `generic-ehci.2`.
+- **The power bit of a root hub's port does not cut the 5 V.** With
+  `ClearPortFeature(PORT_POWER)` sent to all three sockets of the C2, a phone
+  still charged, though the TV no longer saw it.
 
 ## Accessibility settings
 

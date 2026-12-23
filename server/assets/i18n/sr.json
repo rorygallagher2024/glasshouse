@@ -345,9 +345,13 @@
     "text": "Isključeno dok je TV isključen",
     "from": "Off while the TV is off"
   },
+  "adv.usbPower.kept": {
+    "text": "Priključak koji TV koristi ostavljen je uključen.",
+    "from": "A socket the TV is using has been left on."
+  },
   "adv.usbPower.desc": {
-    "text": "Isključuje napajanje USB priključaka televizora, na primer za lampu ili punjač. Priključak sa diskom, tastaturom ili drugim uređajem koji TV prepoznaje ostaje uključen.",
-    "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."
+    "text": "Isključuje napajanje USB priključaka televizora, na primer za lampu ili punjač. Priključak sa diskom, tastaturom ili drugim uređajem koji TV koristi ostaje uključen.",
+    "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV is using stays on."
   },
   "adv.screenTime": {
     "text": "Vreme ispred ekrana",
