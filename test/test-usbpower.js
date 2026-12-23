@@ -21,10 +21,12 @@ function rm(d) {
   if (!isLink(d) && fs.statSync(d).isDirectory()) { fs.readdirSync(d).forEach(function (f) { rm(path.join(d, f)); }); fs.rmdirSync(d); } else fs.unlinkSync(d);
 }
 // A device, with the driver of its first interface if it has one.
-function plug(name, vendor, driver) {
+function plug(name, vendor, driver, cls, about) {
   mk(path.join(bus, name));
+  Object.keys(about || {}).forEach(function (k) { fs.writeFileSync(path.join(bus, name, k), about[k] + '\n'); });
   fs.writeFileSync(path.join(bus, name, 'idVendor'), vendor + '\n');
   mk(path.join(bus, name + ':1.0'));
+  if (cls) fs.writeFileSync(path.join(bus, name + ':1.0', 'bInterfaceClass'), cls + '\n');
   if (driver) { mk(path.join(root, 'drivers', driver)); fs.symlinkSync(path.join(root, 'drivers', driver), path.join(bus, name + ':1.0', 'driver')); }
 }
 function unplug(name) { rm(path.join(bus, name)); rm(path.join(bus, name + ':1.0')); }
@@ -45,7 +47,7 @@ function c2() {
     fs.writeFileSync(path.join(gpio, 'gpio' + p, 'direction'), 'out\n');
     fs.writeFileSync(path.join(gpio, 'gpio' + p, 'value'), '1\n');
   });
-  plug('1-1', '043e', 'btusb');
+  plug('1-1', '043e', 'btusb', 'e0');
 }
 function pins() { return [97, 22, 44].map(function (p) { return fs.readFileSync(path.join(gpio, 'gpio' + p, 'value'), 'utf8').trim(); }).join(''); }
 var asked = 0, answer = PINS, fail = null;
@@ -97,6 +99,32 @@ unplug('4-1');
 usb.powerChanged('Active');
 assert.strictEqual(pins(), '100', 'off once the drive is out and the TV next comes on');
 console.log('  \u2713 a socket with a device in use stays on, and a phone\'s does not');
+
+// What the Metrics tab and Home Assistant are told.
+c2();
+plug('7-1', '18d1', null, '06', { product: 'Pixel', manufacturer: 'Google', speed: '480', bMaxPower: '500mA', serial: 'SECRET' });
+plug('4-1', '043e', 'usb-storage', '08', { speed: '5000', bMaxPower: '896mA' });
+start();
+var seen = null;
+usb.connected(function (r) { seen = r; });
+assert.deepEqual(seen, { ok: true, devices: [], sockets: [
+  { n: 1, on: true, devices: [] },
+  { n: 2, on: true, devices: [{ name: 'Pixel', maker: 'Google', kind: 'phone', mbps: 480, milliamps: 500 }] },
+  { n: 3, on: true, devices: [{ name: null, maker: null, kind: 'drive', mbps: 5000, milliamps: 896 }] }
+] });
+usb.powerChanged('Active');
+assert.ok(set('standby').ok);
+assert.strictEqual(usb.powered(), true);
+usb.powerChanged('Active Standby');
+assert.strictEqual(usb.powered(), false);
+usb.connected(function (r) { seen = r; });
+assert.deepEqual(seen.sockets.map(function (s) { return s.on; }), [false, false, true]);
+rm(path.join(etc, 'usb_port_map_o22.conf'));
+start();
+usb.connected(function (r) { seen = r; });
+assert.deepEqual(seen.sockets, []);
+assert.deepEqual(seen.devices.map(function (d) { return d.kind; }).sort(), ['drive', 'phone'], 'without the map, the devices alone, and never the TV\'s own');
+console.log('  \u2713 lists what is plugged in');
 
 // LG powers the sockets as the TV wakes, after the server has seen it wake; a new server puts back what it turned off.
 c2();

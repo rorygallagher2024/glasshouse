@@ -46,6 +46,8 @@ Experimental, and left alone by default. LG keeps the TV's USB sockets powered w
 
 A socket with a drive, a keyboard, a network adapter or anything else the TV is using is left on, and the row says so. A phone that is only charging is switched off. With the sockets off, the TV can't notice something newly plugged in, so choose **On** before plugging in a drive.
 
+Home Assistant can switch it too, with [USB Power](../HOME-ASSISTANT.md#13-switch-a-light-on-the-tvs-usb). What is plugged in is on the Metrics tab, under [Connections](metrics.md#connections).
+
 It uses the switches LG's own software has for each socket. The choice is shown only on a TV where Glasshouse finds them and can tell the sockets from the connection the TV's own Wi-Fi and Bluetooth are on, which it never touches.
 
 ### Always Ready

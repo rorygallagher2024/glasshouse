@@ -264,6 +264,7 @@ function setupHomeAssistant() {
       installedApps: telemetry.getInstalledApps(),
       channels: playableChannels(),
       tvChannels: tvChannels.options(),
+      usbPower: usbPowerSeen,
       inputNames: telemetry.inputNameMap,
       pictureModes: telemetry.getPictureModes(),
       pictureProfiles: savedPictures ? savedPictures.all() : [],
@@ -427,6 +428,8 @@ function setupHomeAssistant() {
    * as Sound Format on a C2 (webOS 9.2), was taken away and put back 2 s later.
    */
   var capsSettled = false;
+  // Set by the first reading that has it, as the TV is asked for its switches only then.
+  var usbPowerSeen = false;
 
   /*
    * Switched off is a state of the TV, not a loss of it. While the TV is off
@@ -557,6 +560,10 @@ function setupHomeAssistant() {
         if (lastLgsSig) {
           requestDiscoveryRepublish('LG settings');
         }
+      }
+      if (s.usbPower !== undefined && !usbPowerSeen) {
+        usbPowerSeen = true;
+        requestDiscoveryRepublish('USB power');
       }
       s.picture_profile = profile;
       liveState.reconcile(s);
