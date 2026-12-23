@@ -1898,6 +1898,10 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 
 /* HDMI view: the ports, then each input's link in detail. */
 .hdmi-ports-sec{margin:0 0 18px}
+.usb-ports-sec{margin:26px 0 0}
+.usb-ports-sec .ports,.usb-note{margin-top:14px}
+.metrics-hdmi-view .hdmi-badge,.metrics-hdmi-view .port .pst,.metrics-hdmi-view .port .pd{font-size:14px}
+.metrics-hdmi-view .port .pst{letter-spacing:.02em;text-transform:none}
 .hdmi-ports-sec .ports{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .hdmi-card .perf-top{margin-bottom:8px}
 .hdmi-card .pill{flex:none}

@@ -186,7 +186,7 @@
     <button type="button" class="subtab on" role="tab" data-metrics-view="overview" aria-selected="true" onclick="setMetricsSubView('overview')" data-t="pv.overview">Overview</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="performance" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('performance')" data-t="metrics.performance">Performance</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="storage" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('storage')" data-t="metrics.storage">Storage</button>
-    <button type="button" class="subtab" role="tab" data-metrics-view="hdmi" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('hdmi')" translate="no">HDMI</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="hdmi" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('hdmi')" data-t="metrics.connections">Connections</button>
     <button type="button" class="subtab" role="tab" id="metrics-sub-watch" data-metrics-view="watch" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('watch')" hidden data-t="metrics.watch">Watch time</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="activity" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('activity')" data-t="metrics.activity.title">TV activity</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="advanced" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('advanced')" data-t="metrics.systemInfo">System info</button>
@@ -381,11 +381,16 @@
   </div>
   <div class="metrics-hdmi-view" id="hdmiview" data-metrics-sub="hdmi">
     <div class="grp-sec hdmi-ports-sec" id="hdmiblock">
-      <div class="grp"><span data-t="metrics.hdmiv.ports">Ports</span><span class="cur" id="hdmi-cur"></span></div>
+      <div class="grp"><span translate="no">HDMI</span><span class="cur" id="hdmi-cur"></span></div>
       <div class="ports" id="hdmi-grid"></div>
       <div class="sub" id="hdmi-diag-row" hidden style="margin-top:12px;line-height:1.5"></div>
     </div>
     <div class="perf-grid hdmi-links" id="hdmi-links"></div>
+    <div class="grp-sec usb-ports-sec" id="usbblock" hidden>
+      <div class="grp"><span translate="no">USB</span></div>
+      <div class="ports" id="usb-grid"></div>
+      <div class="hdmi-sub usb-note" data-t="metrics.usb.note">The TV sees drives, keyboards, phones and the like. A light or a charger takes power without showing here.</div>
+    </div>
   </div>
   <div class="metrics-adv-view" id="advblock" data-metrics-sub="advanced">
     <div class="metrics-adv-cols si-cols" id="sysinfo"></div>

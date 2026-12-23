@@ -656,6 +656,22 @@ action:
       payload: "101"
 ```
 
+### 13. Switch a light on the TV's USB
+On a TV that has [USB power](dashboard/advanced.md#usb-power), the **USB Power** switch turns a light plugged into one of its USB sockets on and off. It switches every socket together, except one the TV is using, such as for a drive. To have it as a light, open the switch's settings in Home Assistant and set **Show as** to **Light**.
+
+```yaml
+alias: "Light behind the TV at sunset"
+trigger:
+  - platform: sun
+    event: sunset
+action:
+  - service: switch.turn_on
+    target:
+      entity_id: switch.lg_tv_usb_power
+```
+
+The switch sets **USB power** to **On** or **Off**, so using it replaces **Off while the TV is off**. It works while the TV is off only as long as the TV stays on the network.
+
 ## Universal Media Player Setup
 
 Home Assistant's own MQTT discovery has no `media_player` platform, so Glasshouse cannot create one through discovery alone. Two ways to still get one media control card:

@@ -9128,6 +9128,62 @@
     "text": "Na ovaj kabl je povezan uređaj, ali ne šalje sliku: možda je isključen, u stanju mirovanja ili ništa ne prikazuje dok se ne izabere.",
     "from": "A device is connected to this cable but is not sending a picture: it may be switched off, asleep, or showing nothing until it is chosen."
   },
+  "metrics.connections": {
+    "text": "Veze",
+    "from": "Connections"
+  },
+  "metrics.usb.note": {
+    "text": "TV vidi diskove, tastature, telefone i slično. Lampa ili punjač uzima struju, ali se ovde ne prikazuje.",
+    "from": "The TV sees drives, keyboards, phones and the like. A light or a charger takes power without showing here."
+  },
+  "metrics.usb.drive": {
+    "text": "Disk",
+    "from": "Drive"
+  },
+  "metrics.usb.input": {
+    "text": "Tastatura, miš ili kontroler",
+    "from": "Keyboard, mouse or controller"
+  },
+  "metrics.usb.audio": {
+    "text": "Zvučni uređaj",
+    "from": "Sound device"
+  },
+  "metrics.usb.camera": {
+    "text": "Kamera",
+    "from": "Camera"
+  },
+  "metrics.usb.phone": {
+    "text": "Telefon ili fotoaparat",
+    "from": "Phone or camera"
+  },
+  "metrics.usb.network": {
+    "text": "Mrežni adapter",
+    "from": "Network adapter"
+  },
+  "metrics.usb.hub": {
+    "text": "USB hab",
+    "from": "USB hub"
+  },
+  "metrics.usb.device": {
+    "text": "USB uređaj",
+    "from": "USB device"
+  },
+  "metrics.usb.draw": {
+    "text": "Do {n} mA",
+    "from": "Up to {n} mA"
+  },
+  "metrics.usb.powerOn": {
+    "text": "Napajanje uključeno",
+    "from": "Power on"
+  },
+  "metrics.usb.powerOff": {
+    "text": "Napajanje isključeno",
+    "from": "Power off"
+  },
+  "metrics.usb.none": {
+    "text": "Nijedan uređaj nije prepoznat",
+    "from": "No device seen"
+  },
   "metrics.hdmiv.bandwidth": {
     "text": "Propusni opseg",
     "from": "Bandwidth"
@@ -9243,10 +9299,6 @@
   "metrics.hdmiv.port": {
     "text": "HDMI {n}",
     "from": "HDMI {n}"
-  },
-  "metrics.hdmiv.ports": {
-    "text": "Portovi",
-    "from": "Ports"
   },
   "metrics.hdmiv.qmsTitle": {
     "text": "Izvor menja brzinu osvežavanja bez zatamnjenja ekrana",

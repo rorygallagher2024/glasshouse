@@ -93,8 +93,7 @@ function pair(map, pins) {
     if (read(path.join(dirs.gpio, 'gpio' + pin, 'direction')) === 'out') out.push({ n: i + 1, pin: pin, paths: p });
   });
   var inside = devices().some(function (d) {
-    return read(path.join(dirs.usb, d, 'idVendor')).toLowerCase() === LG &&
-      out.some(function (s) { return s.paths.some(function (p) { return under(d, p); }); });
+    return builtIn.indexOf(d) !== -1 && read(path.join(dirs.usb, d, 'idVendor')).toLowerCase() === LG && out.some(function (s) { return holds(s, d); });
   });
   return inside ? [] : out;
 }
@@ -116,7 +115,45 @@ function find(cb) {
   });
 }
 
-function inUse(s) { return devices().some(function (d) { return s.paths.some(function (p) { return under(d, p); }) && held(d); }); }
+function holds(s, device) { return s.paths.some(function (p) { return under(device, p); }); }
+function inUse(s) { return devices().some(function (d) { return holds(s, d) && held(d); }); }
+
+// What a device is, from the classes of its interfaces: the first of these it has.
+var KINDS = [['08', 'drive'], ['03', 'input'], ['01', 'audio'], ['0e', 'camera'], ['06', 'phone'], ['02', 'network'], ['0a', 'network'], ['09', 'hub']];
+
+function describe(d) {
+  var dir = path.join(dirs.usb, d), classes = {}, network = false;
+  list(dirs.usb).forEach(function (i) {
+    if (i.indexOf(d + ':') !== 0) return;
+    classes[read(path.join(dirs.usb, i, 'bInterfaceClass')).toLowerCase()] = true;
+    if (fs.existsSync(path.join(dirs.usb, i, 'net'))) network = true;
+  });
+  // The TV's own Wi-Fi and Bluetooth, and LG's virtual hubs, are not something plugged in.
+  if (classes.e0 && read(path.join(dir, 'idVendor')).toLowerCase() === LG) return null;
+  try { if (/\/vhci/.test(fs.realpathSync(dir))) return null; } catch (e) { return null; }
+  var kind = network ? 'network' : (KINDS.filter(function (k) { return classes[k[0]]; })[0] || [])[1] || null;
+  return { name: read(path.join(dir, 'product')) || null, maker: read(path.join(dir, 'manufacturer')) || null, kind: kind,
+    mbps: parseFloat(read(path.join(dir, 'speed'))) || null, milliamps: parseInt(read(path.join(dir, 'bMaxPower')), 10) || null };
+}
+
+/*
+ * What is plugged in, for the Metrics tab: by socket where they are known, and
+ * the devices alone elsewhere. No serial numbers.
+ */
+function connected(cb) {
+  find(function () {
+    var seen = devices().map(function (d) { return { at: d, is: describe(d) }; }).filter(function (d) { return d.is; });
+    var rest = seen.filter(function (d) { return !sockets.some(function (s) { return holds(s, d.at); }); });
+    function is(d) { return d.is; }
+    cb({
+      ok: true,
+      sockets: sockets.map(function (s) {
+        return { n: s.n, on: read(valueFile(s.pin)) === '1', devices: seen.filter(function (d) { return holds(s, d.at); }).map(is) };
+      }),
+      devices: rest.map(is)
+    });
+  });
+}
 
 function init(opts) {
   opts = opts || {};
@@ -144,6 +181,7 @@ function offered() {
   return !!sockets && sockets.length > 0;
 }
 function mode() { return saved.mode; }
+function powered() { return !wantOff(); }
 
 // How many sockets are on although they were to be off.
 function kept() {
@@ -219,7 +257,9 @@ module.exports = {
   init: init,
   offered: offered,
   mode: mode,
+  powered: powered,
   kept: kept,
+  connected: connected,
   setMode: setMode,
   powerChanged: powerChanged,
   MODES: MODES,

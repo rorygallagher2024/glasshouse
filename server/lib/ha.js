@@ -91,6 +91,7 @@ var HA_ENTITIES = [
   { id: 'channel', type: 'select', name: 'Channel', cat: 'controls' },
   { id: 'channel_up', type: 'button', name: 'Channel Up', cat: 'controls' },
   { id: 'channel_down', type: 'button', name: 'Channel Down', cat: 'controls' },
+  { id: 'usb_power', type: 'switch', name: 'USB Power', cat: 'controls' },
   { id: 'piccap', type: 'switch', name: 'PicCap Capture', cat: 'controls' },
   { id: 'huesync', type: 'switch', name: 'Hue Sync', cat: 'controls' },
   { id: 'huesync_brightness', type: 'number', name: 'Hue Sync Brightness', cat: 'controls' },
@@ -2000,6 +2001,24 @@ function buildEntities(opts) {
     entities.push({
       type: 'button', id: 'channel_down',
       payload: { name: 'Channel Down', command_topic: topic.command('channel'), payload_press: 'down', icon: 'mdi:chevron-down' }
+    });
+  }
+
+  // The power of the USB sockets (lib/usbpower), such as for a light in one. Only where the TV has the switches.
+  if (opts.usbPower) {
+    entities.push({
+      type: 'switch', id: 'usb_power',
+      payload: {
+        name: 'USB Power',
+        command_topic: topic.command('usbPower'),
+        state_topic: topic.telemetry,
+        value_template: '{{ "ON" if value_json.usbPowered else "OFF" }}',
+        payload_on: 'on',
+        payload_off: 'off',
+        state_on: 'ON',
+        state_off: 'OFF',
+        icon: 'mdi:usb-port'
+      }
     });
   }
 

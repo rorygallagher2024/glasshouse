@@ -1682,6 +1682,7 @@ routes.init({
   configUnavailable: configUnavailable,
   controls: controls,
   telemetry: telemetry,
+  usbPower: usbPower,
   oled: oled,
   privacy: privacy,
   localConnectivity: localConnectivity,
