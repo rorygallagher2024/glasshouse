@@ -901,6 +901,8 @@ speakerBar.init({ cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: 
   setLevel: function (level, muted, quiet, sonosDirect) {
     remoteKeys.setSpeakerVolume(level, null, muted, quiet, sonosDirect);
     homerelay.wantVolume(remoteKeys.speakerOverlayOn() && speakerBar.sonosActive());
+    // Home Assistant shows a Sonos's level, or the TV's again.
+    if (sonosDirect || level < 0) tvChanged({ group: 'audio' });
   },
   enabled: remoteKeys.speakerBarWanted,
   following: function (on) {
@@ -909,6 +911,7 @@ speakerBar.init({ cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: 
     homerelay.wantVolume(overlay && speakerBar.sonosActive());
   },
   muted: function (level, sonos) {
+    if (sonos) tvChanged({ group: 'audio' });
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
     else if (sonos) remoteKeys.setSpeakerVolume(level, null, true, false, speakerBar.sonosActive());
   },
@@ -1550,6 +1553,7 @@ function pictureOnChanged(raw) {
   if (on && !pictureOn && pictureOffSince) {
     pictureOffSince = false;
     updateAsk.onWake();
+    sonosVolume.woke();
   }
   pictureOn = on;
 }
@@ -1932,6 +1936,7 @@ function setupHomeAssistant() {
     doControl: doControl,
     telemetry: telemetry,
     liveState: liveState,
+    directVolume: speakerBar.directVolume,
     notificationState: notificationState,
     oled: oled,
     game: game,

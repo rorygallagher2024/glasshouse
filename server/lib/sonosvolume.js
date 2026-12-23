@@ -64,6 +64,7 @@ var pendingDelta = 0;
 var writing = false;
 var writeCbs = [];           // told once the next write is answered
 var lastDirectCmdMs = 0;
+var justWoke = false;        // nothing has been answered since the TV woke
 // Bumped as a read ends or is given up on: a late answer is dropped.
 var gen = 0;
 // The same for writes, which a read must not cut short.
@@ -205,16 +206,26 @@ function check(cb) {
   });
 }
 
+// The first write after the TV wakes can go before its network is back: made once more.
+// Where the first did arrive, only its answer lost, a step counts twice: by MAX_STEP at most.
+function retried(send, done) {
+  send(function (err, r) {
+    if (!err || !justWoke) return done(err, r);
+    justWoke = false;
+    send(done);
+  });
+}
+
 // The next write: the level asked for last, and else the steps since, as many as go in one.
 function sendNext(target, done) {
   if (pendingLevel >= 0) {
     var level = pendingLevel;
     pendingLevel = -1;
-    return sonos.setVolume(target, level, done);
+    return retried(function (cb) { sonos.setVolume(target, level, cb); }, done);
   }
   var batch = Math.max(-MAX_STEP, Math.min(MAX_STEP, pendingDelta));
   pendingDelta -= batch;
-  sonos.setRelativeVolume(target, batch, done);
+  retried(function (cb) { sonos.setRelativeVolume(target, batch, cb); }, done);
 }
 
 function flushWrites(target) {
@@ -225,6 +236,7 @@ function flushWrites(target) {
   sendNext(target, function (err, r) {
     if (mine !== writeGen) return answerWrites(cbs, false);
     writing = false;
+    justWoke = false;
     if (err || target !== targetFn()) {
       noAnswer(target);
       return answerWrites(cbs, false);
@@ -321,7 +333,13 @@ function init(opts) {
   lastLevel = -1;
   lastMuted = false;
   confirmed = -1;
+  justWoke = false;
   lastDirectCmdMs = 0;
+}
+
+// The TV's picture came on.
+function woke() {
+  justWoke = true;
 }
 
 // The soundbar paired, { host, id }, or null.
@@ -364,6 +382,7 @@ module.exports = {
   step: step,
   setVolume: setVolume,
   setMute: setMute,
+  woke: woke,
   isQuiet: function () { return isQuiet(targetFn()); },
   MAX_STEP: MAX_STEP,
   ANSWER_MS: ANSWER_MS,

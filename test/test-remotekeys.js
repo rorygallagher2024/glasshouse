@@ -1726,6 +1726,29 @@ step(function (next) {
           assert.strictEqual(f.handle(2003, false, false), 'accepted', 'its release, though the soundbar is gone');
           assert.strictEqual(f.handle(2004, true, false), 'next');
           assert.deepEqual(steps, ['POST /api/remotekeys/sonos-volume {"delta":1}', 'POST /api/remotekeys/sonos-volume {"delta":1}']);
+          // The server gone: the press goes to the TV, and so do the next, until a level comes again.
+          var asks = [];
+          function LostXhr() { asks.push(this); }
+          LostXhr.prototype = StepXhr.prototype;
+          var gone = loadFilter(null, { XMLHttpRequest: LostXhr });
+          gone.speaker({ level: 20, at: 0, sonosDirect: true });
+          assert.strictEqual(gone.handle(2003, true, false), 'accepted');
+          asks[0].readyState = 4; asks[0].status = 0;
+          asks[0].onreadystatechange();
+          assert.deepEqual(gone.sent.slice(-1), [{ uri: 'com.webos.service.networkinput/test/sendKeyCode', payload: { keyCode: 115 } }]);
+          assert.strictEqual(gone.handle(2003, true, false), 'next', 'the press sent again is let through');
+          assert.strictEqual(gone.handle(2003, false, false), 'next', 'with its release');
+          assert.strictEqual(gone.handle(2003, true, true), 'next', 'still held, it is the TV\'s');
+          assert.strictEqual(gone.handle(2003, false, false), 'next', 'to its release');
+          assert.strictEqual(gone.handle(2004, true, false), 'next');
+          assert.strictEqual(asks.length, 1, 'and the server is not asked');
+          gone.speaker({ level: 21, at: 1, sonosDirect: true });
+          assert.strictEqual(gone.handle(2004, true, false), 'accepted', 'back once it writes a level');
+          asks[1].readyState = 4; asks[1].status = 502;
+          asks[1].onreadystatechange();
+          assert.strictEqual(gone.handle(2004, true, true), 'accepted', 'a server that answers keeps them');
+          gone.timers[gone.timers.length - 1].fn();
+          assert.strictEqual(gone.handle(2004, true, false), 'next', 'one that says nothing does not');
           rk.sonosVolumeFromFilter(3, function (r3) { assert.strictEqual(r3.ok, false, 'one step at a time'); });
           bar.allowed = false;
           assert.strictEqual(rk.speakerBarOn(), false, 'not where the filter\'s bar cannot draw it');

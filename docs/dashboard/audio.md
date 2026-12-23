@@ -68,7 +68,7 @@ If the soundbar stops answering, presses do nothing for about two seconds, and t
 
 #### On the dashboards
 
-While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). It shows once the sound system has reported its level since the server started, with **−** and **+** to step it in place of the slider, which would set the TV's count instead. Home Assistant's volume shows the TV's count, but with a Sonos connected this way, setting or stepping it there moves the soundbar.
+While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). It shows once the sound system has reported its level since the server started, with **−** and **+** to step it in place of the slider, which would set the TV's count instead. Home Assistant's volume shows the TV's count, except with a Sonos connected this way: there it shows and sets the soundbar's level, and mute the soundbar's.
 
 ### Dim the picture while muted
 

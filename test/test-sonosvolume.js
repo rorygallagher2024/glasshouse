@@ -418,6 +418,48 @@ step('a write not answered says so, and the volume comes back from the CEC log o
   }, 500);
 });
 
+step('the first press after the TV wakes is sent once more where it is not answered, and later ones are not', function (next) {
+  overArc();
+  setTimeout(function () {
+    sonosVolume.woke();
+    bar.gone = true;
+    asked = [];
+    sonosVolume.step(1);
+    setTimeout(function () { bar.gone = false; }, 1000);
+    setTimeout(function () {
+      assert.deepEqual(asked, ['SetRelativeVolume', 'SetRelativeVolume']);
+      assert.strictEqual(bar.volume, 21);
+      assert.strictEqual(speakerBar.sonosActive(), true);
+      bar.gone = true;
+      asked = [];
+      sonosVolume.step(1);
+      setTimeout(function () {
+        assert.strictEqual(asked.length, 1);
+        assert.strictEqual(speakerBar.sonosActive(), false);
+        next();
+      }, 5000);
+    }, 5000);
+  }, 1000);
+});
+
+step('what is set in the TV\'s place is told for Home Assistant, only while the soundbar is', function (next) {
+  start();
+  assert.strictEqual(speakerBar.directVolume(), null, 'not off ARC');
+  output('external_arc');
+  assert.deepEqual(speakerBar.directVolume(), { level: null, muted: false }, 'no level of the TV\'s until its own is known');
+  events.onEvent({ level: 16, muted: false, initial: true });
+  assert.deepEqual(speakerBar.directVolume(), { level: 16, muted: false });
+  events.onEvent({ level: -1, muted: true, initial: false });
+  assert.deepEqual(speakerBar.directVolume(), { level: 16, muted: true });
+  cec.log = true;
+  bar.gone = true;
+  sonosVolume.step(1);
+  setTimeout(function () {
+    assert.strictEqual(speakerBar.directVolume(), null, 'the TV\'s again');
+    next();
+  }, 3000);
+});
+
 step('a Sonos paired while the setting is followed takes over, and removed is let go', function (next) {
   start();
   var kept = paired;

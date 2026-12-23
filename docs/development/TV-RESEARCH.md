@@ -5585,6 +5585,14 @@ Tried on 23 December 2026 with the Beam on eARC. `LGE M-RCU - Builtin [0]` and
 take Volume Up (115) and Down (114) before `surface-manager`. Each press then
 moves the Beam by one through `SetRelativeVolume`.
 
+A held volume key repeats every 0.05 s after a first wait of about 0.5 s, and LG
+moves the TV's own speakers by one level for each repeat, 20 a second. Taken by
+the relay, the same repeats step the soundbar at 19 to 20 a second.
+
+Over CEC the Beam moves by two for each key. It reports its level only now and
+then: for five keys 2 s apart it sent one report, as the first or last was
+pressed, and one 5 to 15 s after the last.
+
 ## A volume key without the CEC log (OLED55G19LA, webOS 6.5.3, Sonos Arc)
 
 Reported in issue #2397, with the Arc on eARC.

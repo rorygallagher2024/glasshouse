@@ -39,6 +39,7 @@ var sub = null;
 var arc = false;
 var running = false;
 var checking = false;      // a Sonos is being asked whether it answers again
+var lastMuted = false;
 var lastLevel = -1;        // the receiver's level last handed on over ARC, -1 none
 
 function isArc(output) {
@@ -117,6 +118,7 @@ function onReport(r) {
     return startSource();
   }
   lastLevel = r.level;
+  lastMuted = !!r.muted;
   // The level as it was before any key: known to the bar, so that the first key's bar is not LG's.
   var isSonos = source === sonosVolumeLib;
   if (r.quiet) return setLevelFn(r.level, r.muted, true, isSonos);
@@ -229,6 +231,13 @@ function level() {
   return running && arc ? lastLevel : -1;
 }
 
+// What is set in place of the TV's own volume while a Sonos is: { level, muted }, the level null
+// until it is known. Null where the TV's own is what is set.
+function directVolume() {
+  if (!sonosActive()) return null;
+  return { level: lastLevel < 0 ? null : lastLevel, muted: lastLevel >= 0 && lastMuted };
+}
+
 // Whether volume keys are known to reach the source: a Sonos is read only after one.
 function keySeen() {
   return !!source && (source === sonosVolumeLib || cecVolumeLib.keySeen());
@@ -239,6 +248,7 @@ module.exports = {
   keySeen: keySeen,
   level: level,
   sonosActive: sonosActive,
+  directVolume: directVolume,
   refresh: refresh,
   stop: stop,
   shutdown: shutdown,
