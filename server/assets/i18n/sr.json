@@ -1,15 +1,27 @@
 {
-  "server.tvUpdater": {
-    "text": "Zaustavi LG-ov program za ažuriranje (eksperimentalno)",
-    "from": "Stop LG's updater (experimental)"
+  "srv.lgs.autoPowerOff": {
+    "text": "Automatsko isključivanje",
+    "from": "Auto power off"
   },
-  "server.tvUpdater.desc": {
-    "text": "Za televizor koji i posle pokretanja nudi ažuriranje. Dok je ovo uključeno, LG-ova stranica za ažuriranje softvera ne radi i televizor ne može da se ažurira sa USB-a. Poruka se i dalje može pojaviti jednom pri pokretanju.",
-    "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."
+  "srv.lgs.autoPowerOff.desc": {
+    "text": "LG-ovo podešavanje: isključuje TV kada se daljinski ne koristi ovoliko dugo, čak i dok se nešto reprodukuje. TV prikazuje poruku pet minuta ranije.",
+    "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."
   },
-  "server.tvUpdater.confirm": {
-    "text": "Zaustaviti LG-ov program za ažuriranje? LG-ova stranica za ažuriranje softvera i ažuriranja sa USB-a neće raditi dok se ovo ponovo ne isključi.",
-    "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."
+  "srv.lgs.autoPowerOff.h2": {
+    "text": "2 sata",
+    "from": "2 hours"
+  },
+  "srv.lgs.autoPowerOff.h4": {
+    "text": "4 sata",
+    "from": "4 hours"
+  },
+  "srv.lgs.autoPowerOff.h6": {
+    "text": "6 sati",
+    "from": "6 hours"
+  },
+  "srv.lgs.autoPowerOff.h8": {
+    "text": "8 sati",
+    "from": "8 hours"
   },
  "home.tv.tsFirstTitle": {"text": "Покрећи Xtream канале као MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Где провајдер нуди оба, сваки канал почиње као MPEG-TS уместо HLS. Жуто дугме и даље пребацује канал, а телевизор то памти.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
@@ -11940,6 +11952,18 @@
   "server.appUpdates.auto.desc": {
     "text": "Samostalno ažurira aplikacije iz LG-jeve prodavnice. Kada je isključeno, TV pita da li želite da ažurirate aplikaciju za koju postoji dostupno ažuriranje kada je otvorite, sa LG-jevog početnog ekrana ili Glasshouse Home-a. LG drži ovaj prekidač van svojih menija.",
     "from": "Updates apps from LG's store by themselves. With it off, the TV asks whether to update an app that has one waiting when you open it, from LG's Home or Glasshouse Home. LG keeps this switch out of its menus."
+  },
+  "server.tvUpdater": {
+    "text": "Zaustavi LG-ov program za ažuriranje (eksperimentalno)",
+    "from": "Stop LG's updater (experimental)"
+  },
+  "server.tvUpdater.desc": {
+    "text": "Za televizor koji i posle pokretanja nudi ažuriranje. Dok je ovo uključeno, LG-ova stranica za ažuriranje softvera ne radi i televizor ne može da se ažurira sa USB-a. Poruka se i dalje može pojaviti jednom pri pokretanju.",
+    "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."
+  },
+  "server.tvUpdater.confirm": {
+    "text": "Zaustaviti LG-ov program za ažuriranje? LG-ova stranica za ažuriranje softvera i ažuriranja sa USB-a neće raditi dok se ovo ponovo ne isključi.",
+    "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."
   },
   "server.arrived.rolledBack": {
     "text": "Vraćeno na v{version}.",

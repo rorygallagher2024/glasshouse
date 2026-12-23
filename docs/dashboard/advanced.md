@@ -44,11 +44,21 @@ It is close to being on: an OLED42C24LA draws 31 W showing the clock. The dashbo
 
 ### On and Off Timers
 
-![Timers: the On Timer and Off Timer, each with a time, a switch and the days of the week](../screenshots/advanced-timers.png)
+![Timers: the On Timer and Off Timer, each with a time, a switch and the days of the week, and Auto power off](../screenshots/advanced-timers.png)
 
 LG's On Timer and Off Timer switch the TV on or off at a scheduled time, once or on chosen days of the week. Both are configured under **System &rarr; Power** in the web dashboard, with the time and days. The TV dashboard shows them under **System &rarr; Power** and switches them on and off; the specific time and days are configured from a browser.
 
 A TV switched on by the On Timer shuts back off after two hours without a button press, provided LG's automatic shutoff setting is enabled. On webOS 6 and later, an On Timer set to Live TV with no channel tuned turns the TV on to Home instead when triggered here.
+
+### Auto power off
+
+LG switches the TV off after a number of hours without the remote being used, even in the middle of a film. **Auto power off** under **System &rarr; Power** sets how long: 2, 4, 6 or 8 hours, or **Off** so that it never does. It is on both dashboards, and a change applies at once.
+
+* The TV shows a message five minutes before and an alert one minute before. Any button except Power keeps it on.
+* LG counts 4 hours as 3 hours 45 minutes. The other choices run in full.
+* This is LG's own setting, so it stays as it is set if Glasshouse is removed. A TV without it does not show the row.
+* It is separate from [Power off when the remote isn't used](#power-off-when-the-remote-isnt-used), which is Glasshouse's own and can be shorter. With both on, whichever comes first switches the TV off.
+* The other things that switch a TV off are not changed: the sleep timer, the Off Timer, and LG's 15 minutes with no signal.
 
 ## Screen time
 
