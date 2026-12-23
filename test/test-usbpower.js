@@ -43,7 +43,8 @@ var calls = [], stuck = false;
 function exec(cmd, args, opts, cb) {
   var what = args[2], items = args.slice(3);
   calls.push(what + ' ' + items.join(' '));
-  cb(null, items.map(function (i) { return i.split(':').slice(0, 2).join(':') + ':' + ((what === 'on') !== stuck ? 1 : 0); }).join('\n') + '\n');
+  // As on the B8, the USB 3 hub says it has power all the time.
+  cb(null, items.map(function (i) { return i.split(':').slice(0, 2).join(':') + ':' + (/:1$/.test(i) || (what === 'on') !== stuck ? 1 : 0); }).join('\n') + '\n');
 }
 function start(more) {
   var o = { stateDir: state, sysDir: sys, offFile: offFile, exec: exec, pythons: [process.execPath], settleMs: 1000000 };

@@ -162,8 +162,10 @@ function send(what, groups, cb) {
       console.error('usbpower: ' + String(err.message).split('\n').pop());
       return cb(false);
     }
-    var want = what === 'on' ? '1' : '0';
-    cb(String(out).trim().split('\n').every(function (l) { return l.split(':')[2] === want; }));
+    // A USB 3 hub's bit is not asked for: on a B8 (webOS 4.4.3) it reads as on whatever it is sent.
+    var want = what === 'on' ? '1' : '0', fast = {};
+    groups.forEach(function (g) { g.ports.forEach(function (p) { if (p.fast) fast[p.bus] = true; }); });
+    cb(String(out).trim().split('\n').every(function (l) { return fast[l.split(':')[0]] || l.split(':')[2] === want; }));
   });
 }
 
