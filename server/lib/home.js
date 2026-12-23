@@ -469,7 +469,7 @@ var samrescanMod = null;
  * manager is told not to keep LG's Home loaded (its setPreloadPolicy, not
  * configd, so a TV restarted without Glasshouse Home has LG's as it was), and
  * an LG Home that starts anyway is stopped. Both are undone with the place.
- * The policy is also needed on webOS 10, see preloadHeld().
+ * The policy is also needed on webOS 5.6 and 10, see preloadHeld().
  */
 var LG_HOME_WATCH_MS = 10000;
 // The policy is told again once a minute: the preload manager loses it when it restarts.
@@ -3724,6 +3724,9 @@ function flutterHome() {
  * LG's Home is left loaded there.
  */
 function preloadHeld() {
+  // A CX resets the policy on wake and preloads the native Home behind the
+  // standalone view within seconds. The screen-on handler reapplies it.
+  if (/^5\.6(?:\.|$)/.test(String(webosVersion || ''))) return true;
   return !isStandalone() && parseInt(String(webosVersion || ''), 10) >= 10;
 }
 
@@ -3741,6 +3744,13 @@ function preloadLgHome(enabled) {
 // LG's Home kept from coming back while Glasshouse Home has its place, or let back.
 function holdLgHome(on) {
   if (!preloadHeld()) return;
+  // Standalone Home has no mount to watch. Leave any running LG Home alone.
+  if (isStandalone()) {
+    if (on && powerActive) preloadLgHome(false);
+    if (!on && lgHomeHeld) preloadLgHome(true);
+    lgHomeHeld = on;
+    return;
+  }
   if (on === lgHomeHeld) {
     if (on) preloadLgHome(false);
     return;

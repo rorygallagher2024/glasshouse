@@ -2957,6 +2957,16 @@ by luna-send still drew the view. Stopping LG's Home every few seconds and
 "isEnabled":false}}`, sent again about once a minute, kept Home opening through
 reboots.
 
+## Native Home preload on the CX (webOS 5.6.2)
+
+On an OLED55CX6LA, LG's snapshot boot service launches `com.webos.app.home`
+with a full preload. Disabling its runtime preload policy and asking webOS
+to close it left the same process resident. With the process stopped
+separately for measurement, the TV reset the policy on wake and LG's Home
+was back within 19 seconds. Reapplying the policy on wake kept it absent
+for the 81 seconds observed, including HDMI changes and a return to
+Glasshouse Home. The independent cold boot launch is still possible.
+
 ## The preload manager launching Home during playback (B4, webOS 10.3.2)
 
 Reported in #1372 from an OLED77B46LA, with Glasshouse Home in LG's Home's

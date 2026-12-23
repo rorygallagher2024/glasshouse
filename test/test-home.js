@@ -1928,6 +1928,7 @@ step('on webOS 5 defaultApps.home is left alone, preserving Widevine DRM and ESN
         assert.strictEqual(tv.settings.defaultApps.home, 'com.webos.app.fullhome', 'left untouched when enabled');
         assert.strictEqual(tv.settings.defaultApps.MembershipApp, 'com.webos.app.overlaymembership', 'the rest of the setting is kept');
         assert.strictEqual(tv.homeKey, OLD_APP, 'Home key filter pointed to standalone app');
+        assert.deepEqual(tv.preload, [LG_HOME + ' false']);
         home.disable(function (r2) {
           assert.ok(r2.ok, r2.error);
           assert.strictEqual(tv.settings.defaultApps.home, 'com.webos.app.fullhome');
@@ -3631,6 +3632,46 @@ step('on webOS 11 LG\'s Flutter Home is kept from coming back while Glasshouse H
           assert.ok(tv.events.indexOf('stop LG 4403') === -1, 'LG\'s Home left alone once it has its place');
           done();
         });
+      });
+    });
+  });
+});
+
+step('webOS 5.6 suspends LG Home preload across wake without stopping the native Home', function (done) {
+  start({ enabled: true }, { webosVersion: '5.6.2', allowExperimental: function () { return true; } });
+  home.start(function () {
+    assert.deepEqual(tv.preload, [LG_HOME + ' false']);
+    power(false);
+    assert.strictEqual(tv.preload.length, 1);
+    power(true);
+    power(true);
+    assert.deepEqual(tv.preload, [LG_HOME + ' false', LG_HOME + ' false']);
+    assert.ok(!tv.events.some(function (event) { return /^stop LG/.test(event); }));
+    home.disable(function (r) {
+      assert.ok(r.ok, r.error);
+      power(false);
+      power(true);
+      assert.deepEqual(tv.preload, [LG_HOME + ' false', LG_HOME + ' false', LG_HOME + ' true']);
+      done();
+    });
+  });
+});
+
+step('on webOS 5.6 a start in standby defers the preload request until wake', function (done) {
+  start({ enabled: true }, { webosVersion: '5.6.2' });
+  power(false);
+  home.start(function () {
+    assert.deepEqual(tv.preload, []);
+    power(true);
+    assert.deepEqual(tv.preload, [LG_HOME + ' false']);
+    home.disable(function (r) {
+      assert.ok(r.ok, r.error);
+      start({ enabled: true }, { webosVersion: '6.5.3' });
+      home.start(function () {
+        power(false);
+        power(true);
+        assert.deepEqual(tv.preload, []);
+        done();
       });
     });
   });
