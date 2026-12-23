@@ -7,6 +7,10 @@
 function renderLgSettings(rows) {
   renderLgSection(rows, 'promotions', 'pv-promo');
   renderLgSection(rows, 'uploads', 'pv-uploads');
+  // Not all of these are private when off, so they are drawn as plain switches.
+  const own = rows.filter(r => r.section === 'hbbtv');
+  q('pv-hbbtv-d').hidden = !own.length;
+  q('pv-hbbtv').innerHTML = own.map(r => lgsRow(r)).join('');
 }
 function renderLgSection(rows, section, box) {
   const own = rows.filter(r => r.section === section);
@@ -155,6 +159,7 @@ function lgsRow(r, note) {
 // Why a setting is greyed out: colour management says which (lgsettings.js colourManagementState).
 function lgsInactive(r) {
   if (r.inactive === 'game') return t('pic.cms.game', 'Not used in Game mode.');
+  if (r.inactive === 'equaliser') return t('lgs.equaliserInactive', 'Used only in the Standard sound mode, on the TV’s own speakers.');
   if (r.inactive === 'colourAdjustment') return t('pic.cms.needsUser', 'Set Colour adjustment to User Selection to use these.');
   return r.section === 'picture'
     ? t('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
@@ -337,7 +342,7 @@ async function setSettingsKey(ours) {
 
 async function loadAdvSettings() {
   let d;
-  try { d = await (await fetch(api('/api/lgsettings?section=hdmi,devices,timers,accessibility'), { cache: 'no-store' })).json(); } catch (e) { return; }
+  try { d = await (await fetch(api('/api/lgsettings?section=hdmi,devices,timers,accessibility,subtitles'), { cache: 'no-store' })).json(); } catch (e) { return; }
   const devices = (d.rows || []).filter(r => r.section === 'devices');
   const hdmi = (d.rows || []).filter(r => r.section === 'hdmi' && r.column !== 'audioFormat');
   const hdmiHtml = hdmi.length ? hdmiTable(hdmi, d.dimensions || {}, d.inputs) : '';
@@ -353,4 +358,7 @@ async function loadAdvSettings() {
   const access = lgsShown((d.rows || []).filter(r => r.section === 'accessibility'));
   q('adv-accessibility').hidden = !access.length;
   q('adv-lgs-accessibility').innerHTML = access.map(r => lgsRow(r)).join('');
+  const subs = (d.rows || []).filter(r => r.section === 'subtitles');
+  q('adv-subtitles').hidden = !subs.length;
+  q('adv-lgs-subtitles').innerHTML = subs.map(r => lgsRow(r)).join('');
 }
