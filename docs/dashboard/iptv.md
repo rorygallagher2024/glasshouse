@@ -78,7 +78,7 @@ A channel you have by satellite, aerial or cable and in a playlist too, or in tw
 
 IPTV subscriptions often contain tens of thousands of streams. Glasshouse organizes them into two tiers:
 
-* **The Lineup (up to 4,000 channels, 2,000 per group):** The active channel collection stored on the TV, numbered like a traditional broadcaster guide.
+* **The Lineup (up to 6,000 channels, 2,000 per group):** The active channel collection stored on the TV, numbered like a traditional broadcaster guide. Past 3,000 channels the guide takes noticeably longer to update, and **Manage channels** says so.
 * **Home's row (up to 60 channels):** The channels put **On Home**, which appear directly on the Glasshouse Home screen. On the web dashboard the star beside a channel does it.
 
 Clicking **Manage channels** on the **TV & Radio** tab (**Pick channels** while the lineup is empty) opens a dedicated three-column channel manager:
