@@ -357,7 +357,7 @@ async function tick() {
     const isStandby = !isComp && (ps.systemOn === false || ps.raw === 'Standby' || ps.raw === 'Active Standby');
     const isScreenOff = !isComp && !isStandby && ps.screenOn === false;
     const isOn = !isComp && !isStandby && !isScreenOff && ps.screenOn !== false && (ps.systemOn === true || ps.label === 'On');
-    const stEl = q('state');
+    const stEl = q('state'), srcEl = q('source').closest('.src');
     stEl.classList.toggle('comp', isComp);
     stEl.classList.toggle('standby', isStandby);
     stEl.classList.toggle('off', isScreenOff);
@@ -369,7 +369,7 @@ async function tick() {
       stEl.querySelector('span').textContent = ps.label || '—';
       q('source').textContent = d.display_title || d.app_name || d.app || '—';
     }
-    q('source').parentElement.classList.toggle('dim', ps.screenOn === false && !isComp);
+    srcEl.classList.toggle('dim', ps.screenOn === false && !isComp);
     // In standby the source and picture lines are the last ones seen, not what
     // the TV is doing, so they are labelled as such. With only the screen off
     // it is still playing them.
@@ -378,13 +378,16 @@ async function tick() {
     // started, the headline is the TV's own name.
     const nothingSeen = asleep && q('source').textContent === '—';
     if (nothingSeen) q('source').textContent = deviceName || '—';
-    q('source').parentElement.classList.toggle('last', asleep && !nothingSeen);
-    q('source').parentElement.classList.toggle('blank', nothingSeen);
+    srcEl.classList.toggle('last', asleep && !nothingSeen);
+    srcEl.classList.toggle('blank', nothingSeen);
     const sleepEl = q('hdr-sleep');
     if (sleepEl) {
       const sl = d.sleepTimer && d.sleepTimer !== 'off' ? d.sleepTimer : '';
       sleepEl.hidden = asleep || !sl;
-      if (sl) sleepEl.textContent = t('header.sleep', 'Sleep timer {n} min', { n: sl });
+      if (sl) {
+        sleepEl.title = t('header.sleep', 'Sleep timer {n} min', { n: sl });
+        sleepEl.querySelector('span').textContent = t('ctl.sleep.minutes', '{n} min', { n: sl });
+      }
     }
     const pic = d.picture || {};
 
@@ -498,12 +501,12 @@ async function tick() {
     }
     const drBadge = dr ? `<span class="stream-tag ${drClass}">${esc(dr)}</span>` : '';
     const modeName = picModeName(pic);
-    const modeBadge = modeName ? `<span class="stream-mode">${esc(modeName)}</span>` : '';
-    const resStr = d.signal ? esc(d.signal) : '';
+    const modeBadge = modeName ? `<span class="stream-mode stream-pic">${esc(modeName)}</span>` : '';
+    const resStr = d.signal ? `<span class="stream-mode">${esc(d.signal)}</span>` : '';
     lastInputNames = d.inputs || {};
 
-    const primList = [resStr, drBadge, modeBadge].filter(Boolean);
-    q('stream-primary').innerHTML = primList.length ? primList.join('  ') : '&mdash;';
+    const primList = [drBadge, resStr, modeBadge].filter(Boolean);
+    q('stream-primary').innerHTML = primList.length ? primList.join('') : '';
 
     if (typeof hdmiStats === 'function') hdmiStats(d);
     renderHdmiDiag(d.hdmi_diag, d.colorimetry || (d.picture_engine && d.picture_engine.colorimetry) || '');

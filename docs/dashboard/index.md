@@ -6,7 +6,13 @@ The dashboard is a web page served by the TV itself. Open `http://<tv-address>:8
 
 On a wide screen the tabs are listed down the left, under the TV's name. On a phone, or wherever **Preferences** hides the sidebar, they open from the menu button at the top of the page; in the Android app that button is in the app's bottom bar.
 
-The top of every tab shows what the TV is doing: its state (On, Screen off, Screen saver or Standby), what is on screen in large type, and the picture's resolution, dynamic range and picture mode. Opposite them, **Remote** brings up [the remote](control.md#the-remote-on-its-own) over the tab, with any sleep timer under it.
+One row at the top of every tab shows what the TV is doing: a green dot while it is on, or its state (Screen off, Screen saver or Standby); what is on screen; the picture's dynamic range and resolution; any sleep timer; and the picture mode. Where the line is short, the last of these are left out first. Click what is on screen to switch input. Opposite are the volume, clicked to mute or dragged to change, and **Remote**, which brings up [the remote](control.md#the-remote-on-its-own) over the tab.
+
+![The top of the dashboard on a wide screen: Apple TV on screen in Dolby Vision, the volume and Remote](../screenshots/header.png)
+
+On a phone the menu button and the tab's name share the row with the volume and remote, and what is on screen has a line of its own under them:
+
+![The top of the dashboard on a phone: the menu button, the tab's name, the volume and the remote, then Apple TV in Dolby Vision at 3840×2160](../screenshots/header-phone.png)
 
 **Search**, at the top of the sidebar (or `/`, or `Ctrl`/`Cmd` + `K`), finds sections, settings, controls and installed apps. The star beside a result pins it to the sidebar.
 

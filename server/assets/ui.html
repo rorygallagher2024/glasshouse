@@ -13,13 +13,29 @@
 <body>
 
 <header>
-  <div class="src now">
-    <div class="st" id="state"><i></i><span>&mdash;</span></div>
-    <button type="button" class="t src-btn" id="source" aria-haspopup="true" aria-expanded="false" onclick="toggleSourceMenu(event)">&mdash;</button>
-    <div class="src-menu" id="source-menu" role="menu" aria-label="Switch input" data-t-aria-label="header.switchInput" hidden></div>
-    <div class="stream-info">
-      <div class="stream-primary num" id="stream-primary">&mdash;</div>
+  <!-- The menu, where the tabs are a drawer: on a phone, or with the sidebar hidden. -->
+  <div class="nav-bar">
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="sidenav" aria-expanded="false" onclick="openNav()">
+      <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <span class="sr-only" data-t="nav.open">Open menu</span>
+    </button>
+  </div>
+  <div class="hdr-main">
+    <div class="nav-current" id="nav-current" onclick="openNav()"></div>
+    <!-- What the TV is doing, on one line: what does not fit is left out, last first. -->
+    <div class="src now">
+      <div class="src-lead">
+        <div class="st" id="state"><i></i><span></span></div>
+        <button type="button" class="t src-btn" id="source" aria-haspopup="true" aria-expanded="false" onclick="toggleSourceMenu(event)">&mdash;</button>
+      </div>
+      <div class="hdr-signal">
+        <div class="stream-primary num" id="stream-primary"></div>
+        <div class="hdr-sleep" id="hdr-sleep" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7z"/></svg><span></span>
+        </div>
+      </div>
     </div>
+    <div class="src-menu" id="source-menu" role="menu" aria-label="Switch input" data-t-aria-label="header.switchInput" hidden></div>
   </div>
   <div class="hdr-status">
     <!-- The remote at any time (#1586), with a live volume/mute badge beside it. -->
@@ -34,28 +50,12 @@
         <span class="hdr-remote-label" data-t="header.remote">Remote</span>
       </button>
     </div>
-    <div class="hdr-line" id="hdr-sleep" hidden></div>
   </div>
 </header>
 
 <div id="offline" role="status" hidden><span id="offline-msg"><b data-t="offline.title">Can’t reach the TV.</b> <span data-t="offline.body">It may be switched off or in standby. This page reconnects by itself when the TV is back.</span></span><span id="err" role="alert" style="display:none"></span></div>
 
-
-
-
-
-
-
-
-
-<!-- The tabs: a sidebar on a wide screen, a drawer behind the menu bar on a narrow one. -->
-<div class="nav-bar">
-  <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="sidenav" aria-expanded="false" onclick="openNav()">
-    <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    <span class="nav-current" id="nav-current"></span>
-    <span class="sr-only" data-t="nav.open">Open menu</span>
-  </button>
-</div>
+<!-- The tabs: a sidebar on a wide screen, a drawer behind the header's menu button on a narrow one. -->
 <div class="nav-backdrop" id="nav-backdrop" hidden onclick="closeNav()"></div>
 <aside class="sidenav" id="sidenav" aria-label="Sections" data-t-aria-label="nav.sections">
   <div class="sidenav-head">

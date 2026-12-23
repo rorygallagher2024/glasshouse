@@ -59,12 +59,11 @@
   --pf-a:#4B8BFF; --pf-b:#D07828;
   --wt0:#4B8BFF; --wt1:#30DE61; --wt2:#FFB04F; --wt3:#B57BFF; --wt4:#FF5454; --wt5:var(--w35);
   --gut:clamp(20px,5vw,64px);
-  /* The masthead's type and the gap under it, shared with the sidebar so its
-     head and first tab line up with them at every width. */
-  --mh-model:clamp(22px,2.6vw,30px);
-  --mh-source:clamp(15px,1.8vw,19px);
-  --mh-stream:clamp(15px,1.7vw,18px);
-  --panels-gap:clamp(24px,3.5vw,36px);
+  /* The header is one row, level with the sidebar's own head. */
+  --hdr-top:clamp(10px,2.4vw,28px); --hdr-h:44px;
+  /* A phone's camera cutout. The Android app keeps the page below it already. */
+  --safe-top:env(safe-area-inset-top,0px);
+  --panels-gap:clamp(20px,2.6vw,32px);
   /* Active/selected button foreground - inverted against the surface. */
   --btn-on-fg:#000;
   /* Corner radii and 3-tier heading scale */
@@ -95,7 +94,7 @@ body{
   background:var(--bg);color:var(--w80);
   font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   font-weight:400;font-size:16px;line-height:1.5;
-  padding:var(--gut) var(--gut) calc(var(--gut) * 2);
+  padding:calc(var(--hdr-top) + var(--safe-top)) var(--gut) calc(var(--gut) * 2);
   max-width:1440px;margin:0 auto;
   -webkit-font-smoothing:antialiased;
 }
@@ -141,26 +140,54 @@ html::-webkit-scrollbar-thumb:hover,
    restate it with priority. Without this, hiding those blocks silently fails. */
 [hidden]{display:none !important}
 
-/* ---- masthead ---- */
-header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
-/* The masthead: what the TV is showing, in the page's two voices - a tracked
-   label, then the source in the thin display face the big readings use, with
-   its signal under it. The TV's state, volume and sleep timer sit opposite.
-   The model is in the footer, and the TV's name under the sidebar's mark. */
-.src.now{position:relative;text-align:left;min-width:0}
-.src.now .st{justify-content:flex-start;margin-bottom:7px}
-.src.now .t{font-family:'Outfit','Onest',sans-serif;font-weight:200;font-size:var(--mh-model);line-height:1.1;
-  letter-spacing:.01em;color:var(--w100)}
-.src.now .t.src-btn{appearance:none;display:inline-flex;align-items:center;gap:12px;max-width:100%;
-  background:none;border:0;padding:0;min-height:0;border-radius:var(--r-sm);
-  text-transform:none;text-align:left;cursor:default}
-.src.blank .t.src-btn{color:var(--w60)}
-.src.now .t.src-btn.has-menu{cursor:pointer}
-.src.now .t.src-btn.has-menu::after{content:'';width:7px;height:7px;flex:none;margin-top:3px;
+/* ---- header ----
+   One row: the menu where the tabs are a drawer, what the TV is showing, and
+   the volume and remote. Beside the sidebar, which marks the tab on show, the
+   source takes the line; with a menu the tab's name does, over the source. */
+header{display:flex;align-items:center;gap:20px;min-height:var(--hdr-h)}
+.hdr-main{position:relative;flex:1 1 auto;min-width:0}
+.nav-current{font:300 21px/1.2 'Outfit','Onest',sans-serif;letter-spacing:.01em;color:var(--w100);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.src.now{--src-h:24px;display:flex;flex-wrap:wrap;gap:0 10px;height:var(--src-h);overflow:hidden}
+.src-lead,.hdr-sleep{height:var(--src-h);display:flex;align-items:center;flex:none}
+/* A long name leaves room for the format beside it. */
+.src-lead{gap:8px;max-width:62%;min-width:0}
+.src.last .src-lead,.src.blank .src-lead{max-width:100%}
+.src.now .t,.src.now .st{font:500 14px/var(--src-h) 'Manrope';letter-spacing:.01em}
+.src.now .t{color:var(--w80)}
+.src.now .t.src-btn{appearance:none;position:relative;display:block;min-width:0;height:var(--src-h);min-height:0;padding:0;
+  background:none;border:0;border-radius:var(--r-sm);text-transform:none;text-align:start;cursor:default;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src.now .t.src-btn:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
+.src.now .t.src-btn.has-menu{cursor:pointer;padding-inline-end:18px}
+.src.now .t.src-btn.has-menu:hover{color:var(--w100)}
+.src.now .t.src-btn.has-menu::after{content:'';position:absolute;right:3px;top:calc(50% - 5px);width:7px;height:7px;
   border-right:1.5px solid var(--w50);border-bottom:1.5px solid var(--w50);
   transform:rotate(45deg);transition:transform .16s ease,border-color .16s ease}
+[dir=rtl] .src.now .t.src-btn.has-menu::after{right:auto;left:3px}
+[dir=rtl] .src-menu{left:auto;right:0}
 .src.now .t.src-btn.has-menu:hover::after{border-color:var(--w90)}
-.src.now .t.src-btn.has-menu[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:8px;border-color:var(--w100)}
+.src.now .t.src-btn.has-menu[aria-expanded="true"]::after{transform:translateY(4px) rotate(-135deg);border-color:var(--w100)}
+.hdr-sleep{order:2;gap:5px;font-size:14px;color:var(--w70);white-space:nowrap}
+.hdr-sleep svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+html.android-app{--safe-top:0px}
+/* Beside the sidebar, in the Android app, whose own bar has the menu and the
+   tab's name, and over the remote on its own: the source alone, larger. */
+html.in-app .nav-bar,html.in-app .nav-current,
+html.remote-view .nav-current{display:none}
+html.in-app .src.now,html.remote-view .src.now{--src-h:32px;gap:0 14px}
+html.in-app .src.now .t,html.remote-view .src.now .t,
+html.in-app .src.now .st,html.remote-view .src.now .st{font:300 22px/var(--src-h) 'Outfit','Onest',sans-serif}
+html.in-app .src.now .t,html.remote-view .src.now .t{color:var(--w100)}
+@media (min-width:1024px){
+  html:not(.nav-hidden) .nav-bar,html:not(.nav-hidden) .nav-current{display:none}
+  html:not(.nav-hidden) .src.now{--src-h:32px;gap:0 14px}
+  html:not(.nav-hidden) .src.now .t,html:not(.nav-hidden) .src.now .st{font:300 24px/var(--src-h) 'Outfit','Onest',sans-serif}
+  html:not(.nav-hidden) .src.now .t{color:var(--w100)}
+  html:not(.nav-hidden) .src-lead,html:not(.nav-hidden) .st{gap:12px}
+  /* The TV's name is under the sidebar's mark. */
+  html:not(.nav-hidden) .src.blank .src-btn{display:none}
+}
 .src-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:70;min-width:210px;max-width:min(320px,90vw);
   padding:6px;background:var(--bg);border:1px solid var(--w25);border-radius:var(--r-md);
   box-shadow:0 16px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px}
@@ -171,15 +198,10 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:24p
 .src-menu button.on{color:var(--w100);background:var(--w06);font-weight:600}
 .src-menu button::after{content:'';width:6px;height:6px;border-radius:50%;margin-left:auto;flex:none;background:transparent}
 .src-menu button.on::after{background:var(--green);box-shadow:0 0 6px color-mix(in srgb,var(--green) 65%,transparent)}
-.src.now .stream-primary{justify-content:flex-start;margin-top:6px}
-.hdr-status{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.hdr-status{flex:none}
 .hdr-actions{display:flex;align-items:center;gap:8px}
-.hdr-line{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60)}
-/* The remote, from any tab: a quiet pill that lights on hover, a full 44 px
-   to touch, centred against the masthead beside it rather than its top line. */
-header .hdr-status{align-self:center}
 .hdr-vol{position:relative;overflow:hidden;appearance:none;display:inline-flex;align-items:center;justify-content:center;
-  gap:7px;min-width:118px;min-height:0;height:44px;padding:0 16px 0 14px;border:1px solid var(--w12);border-radius:22px;
+  gap:7px;min-width:118px;min-height:0;height:40px;padding:0 16px 0 14px;border:1px solid var(--w12);border-radius:20px;
   background:transparent;color:var(--w80);font:500 12.5px/1 'Manrope';letter-spacing:.08em;text-transform:uppercase;
   cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;
   transition:border-color .15s,background .15s,color .15s}
@@ -199,8 +221,8 @@ header .hdr-status{align-self:center}
 .hdr-vol .vol-x{display:none}
 .hdr-vol.muted .vol-waves{display:none}
 .hdr-vol.muted .vol-x{display:block}
-.hdr-remote{appearance:none;display:inline-flex;align-items:center;gap:10px;min-height:0;height:44px;
-  padding:0 20px 0 16px;border:1px solid var(--w12);border-radius:22px;background:transparent;color:var(--w70);
+.hdr-remote{appearance:none;display:inline-flex;align-items:center;gap:10px;min-height:0;height:40px;
+  padding:0 18px 0 14px;border:1px solid var(--w12);border-radius:20px;background:transparent;color:var(--w70);
   font:500 12.5px/1 'Manrope';letter-spacing:.10em;text-transform:uppercase;cursor:pointer;
   transition:border-color .15s,background .15s,color .15s}
 .hdr-remote:where(:not(:disabled)):hover{border-color:var(--w40);background:var(--w06);color:var(--w100)}
@@ -208,16 +230,31 @@ header .hdr-status{align-self:center}
 .hdr-remote-ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 /* Already the remote there. */
 html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
-/* A phone: the icon alone, round, at the top right beside what is showing,
-   rather than a row of its own under it. Its label stays for screen readers. */
+/* A phone: the remote's icon alone, round. Its label stays for screen readers. */
 @media (max-width:620px){
-  header{flex-wrap:nowrap}
-  header .src.now{flex:1 1 auto}
-  header .hdr-status{flex:none;align-items:flex-end;text-align:right}
-  .hdr-vol{height:48px;min-width:98px;padding:0 12px;border-radius:24px;font-size:12px}
-  .hdr-remote{width:48px;height:48px;padding:0;justify-content:center;border-radius:24px}
+  /* What the TV is doing has the width of the page, under the menu, the tab's name and the buttons. */
+  header{position:relative;display:grid;grid-template:"menu name end" auto "now now now" auto / auto 1fr auto;gap:0 12px}
+  .hdr-main{display:contents}
+  .nav-bar{grid-area:menu}
+  .nav-current{grid-area:name;font-size:22px}
+  .hdr-status{grid-area:end}
+  .src.now{grid-area:now;--src-h:28px;margin-top:4px}
+  /* With no tab's name to show, the source is beside the buttons and its signal under it. */
+  html.in-app header,html.remote-view header{grid-template:"now end" auto "signal signal" auto / 1fr auto}
+  html.in-app .src.now,html.remote-view .src.now{display:contents}
+  html.in-app .src-lead,html.remote-view .src-lead{grid-area:now;max-width:100%}
+  html.in-app .hdr-signal,html.remote-view .hdr-signal{grid-area:signal;display:flex;flex-wrap:wrap;gap:0 10px;max-height:30px;overflow:hidden}
+  html.in-app .hdr-sleep,html.in-app .stream-primary>*,
+  html.remote-view .hdr-sleep,html.remote-view .stream-primary>*{margin-top:8px}
+  html.in-app .hdr-sleep,html.remote-view .hdr-sleep{height:20px}
+  .hdr-vol{height:44px;min-width:84px;padding:0 10px;border-radius:22px}
+  .hdr-remote{width:44px;height:44px;padding:0;justify-content:center;border-radius:22px}
   .hdr-remote .hdr-remote-ico{width:22px;height:22px}
   .hdr-remote-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+@media (max-width:380px){
+  .nav-current{font-size:20px}
+  .hdr-vol{min-width:70px}
 }
 .foot-tv{margin-right:auto}
 .sidenav-titles{display:flex;flex-direction:column;min-width:0}
@@ -245,20 +282,17 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 
 /* Remote peripheral badge */
 
-.src{text-align:right}
-.src .t{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:var(--mh-source);color:var(--w80)}
 /* Stale while the TV is off, so faded - but only to .8: at .55 the picture
    mode fell to 3.4:1 on black, under AA for small text. */
-.src.dim .t,.src.dim .stream-info{opacity:.8}
-/* In standby, the last source seen, labelled Last on and faded like a blank
-   screen's; with none seen, just Standby, with no label or stale signal. */
-.src.last .t,.src.last .stream-info{opacity:.8}
-.src.blank .stream-info{visibility:hidden}
-.src.blank .t{color:var(--w60)}
+.src.dim .t,.src.dim .stream-primary{opacity:.8}
+/* In standby, the last source seen, faded; with none seen, the TV's own name. */
+.src.now.last .t.src-btn,.src.now.blank .t.src-btn{font:500 14px/var(--src-h) 'Manrope';color:var(--w60);opacity:1}
+.src.now.last .hdr-signal,.src.now.blank .hdr-signal{display:none}
 /* Panel state. A blanked screen is a normal state, not a fault, so it is
    carried by weight rather than by an alarm colour. */
-.st{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60);
-    display:flex;align-items:center;gap:7px;justify-content:flex-end;margin-bottom:4px}
+.st{color:var(--w70);display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
+/* On is the green dot alone, its word left for screen readers: the source beside it says the rest. */
+.st.on span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .st i{width:7px;height:7px;border-radius:50%;background:var(--w100);flex:none}
 .st.on i{background:var(--green);box-shadow:0 0 6px rgba(48,222,97,.6)}
 .st.standby i{background:var(--cand);box-shadow:0 0 6px rgba(255,176,79,.6)}
@@ -270,16 +304,12 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 [data-theme="light"] .st.on i{box-shadow:0 0 4px rgba(21,127,55,.4)}
 [data-theme="light"] .st.standby i{box-shadow:0 0 4px rgba(156,98,24,.4)}
 
-/* Tiered stream diagnostics */
-.stream-info{margin-top:3px}
-.stream-primary{
-  font-family:'Outfit','Onest',sans-serif;font-weight:300;
-  font-size:var(--mh-stream);color:var(--w100);
-  display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;
-  /* A full line even when it holds only the tags: the masthead keeps one
-     height, which the sidebar's first tab lines up under. */
-  min-height:1.5em;
-}
+/* The signal, each part of it an item of the source's line. */
+.hdr-signal,.stream-primary{display:contents}
+.stream-primary>*{align-self:center;white-space:nowrap}
+/* The format comes first, and the picture mode is the first to go where the line is short. */
+.stream-tag,.stream-mode{order:1}
+.stream-mode.stream-pic{order:3}
 .stream-tag{
   font-family:'Manrope',sans-serif;font-size:11.5px;font-weight:600;
   letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;
@@ -292,13 +322,6 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
   font-family:'Manrope',sans-serif;font-size:13px;font-weight:400;
   color:var(--w70);letter-spacing:.02em;
 }
-@media (max-width:620px){
-  .st{justify-content:flex-start}
-  .src{text-align:left}
-  .stream-primary{justify-content:flex-start}
-  .hdr-status{align-items:flex-start;text-align:left}
-}
-
 /* ---- the spectacle ---- */
 .hero{margin:clamp(20px,4vw,34px) 0 0;display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap}
 .hero .big{font-family:'Outfit','Onest',sans-serif;font-weight:200;color:var(--hot,var(--w100));transition:color .8s ease;
@@ -352,30 +375,21 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 /* Tabs. Twelve no longer fit a strip across a phone, so they are a sidebar:
    always open from 1024px, and below that a drawer behind the menu bar,
    which also names the tab being shown. */
-:root{--nav-w:232px;
-  /* Its padding, and the 4 of 24 units the icon's lines are inset by at 20px:
-     the lines then start on the content's edge. */
-  --nav-toggle-pull:calc(-4px - 20px * 4 / 24)}
+:root{--nav-w:232px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .nav-ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
 .sidenav{position:fixed;top:0;bottom:0;left:0;z-index:60;width:var(--nav-w);background:var(--bg);
   border-right:1px solid var(--w12);overflow-y:auto;overscroll-behavior:contain;
-  padding:var(--gut) 0 calc(var(--gut) + 4.18px - 16.75px);display:flex;flex-direction:column}
+  padding:var(--hdr-top) 0 calc(var(--hdr-top) + 4.18px);display:flex;flex-direction:column}
 /* The mark, the width of a tab's icon and in the same column, with the name
-   where the tabs' labels start (12 + 12px in, then 20 + 14px). As tall as the
-   masthead's label (18px), gap (7px) and model beside it, so the tabs below
-   can line up with the panels. */
-.sidenav-head{display:flex;align-items:center;gap:14px;padding:0 12px 0 24px;color:var(--w100);
-  height:calc(25px + var(--mh-model));flex:none}
+   where the tabs' labels start (12 + 12px in, then 20 + 14px). */
+.sidenav-head{display:flex;align-items:center;gap:14px;padding:0 12px 0 24px;color:var(--w100);height:var(--hdr-h);flex:none}
 .sidenav-brand{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
 .sidenav-head .mark-logo{width:20px;height:auto;flex:none;color:var(--w100)}
 .sidenav-title{font:300 21px 'Outfit','Onest',sans-serif;line-height:1;letter-spacing:.01em}
 
-/* The first tab level with the panels. The masthead's right column sets its
-   height: the same 18px label row and 7px of gaps as the left, then the
-   source and stream lines at 1.5x their size, where the left has the model. */
-.sidenav .tabs{margin-top:calc(1.5 * var(--mh-source) + 1.5 * var(--mh-stream) - var(--mh-model) + var(--panels-gap))}
+.sidenav .tabs{margin-top:14px}
 .nav-close{display:none;width:40px;height:40px;min-height:0;border:0;background:transparent;color:var(--w60);font-size:24px;
   line-height:1;cursor:pointer;padding:0;letter-spacing:0}
 .nav-close:hover{color:var(--w100)}
@@ -434,7 +448,11 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .nav-ext{width:12px;height:12px;margin-left:auto;fill:none;stroke:currentColor;stroke-width:2;
   stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 
-.nav-bar{display:none}
+.nav-toggle{appearance:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:0;padding:0;
+  /* Its lines start on the content's edge: 12px of the button, and 4 of the icon's 24 units. */
+  margin-inline-start:calc(-12px - 20px * 4 / 24);margin-inline-end:-8px;background:transparent;border:0;border-radius:50%;color:var(--w100);cursor:pointer}
+.nav-toggle:hover{background:var(--w06)}
+.nav-toggle:focus-visible{outline:2px solid var(--w80);outline-offset:-4px}
 .nav-backdrop{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.55)}
 .nav-backdrop[hidden]{display:none}
 [data-theme="light"] .nav-backdrop{background:rgba(0,0,0,.3)}
@@ -443,11 +461,6 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
   /* Alongside the sidebar, not centred under it. */
   html:not(.nav-hidden) body{margin-left:var(--nav-w);margin-right:auto}
   html:not(.nav-hidden) .nav-backdrop{display:none}
-  /* The top of the mark on the top of the masthead's "LG OLED TV": its
-     capitals start 4.18px into their 18px line (Manrope 12px), and the
-     mark's ink 0.76px into its box. */
-  html:not(.nav-hidden) .sidenav-head{align-items:flex-start}
-  html:not(.nav-hidden) .sidenav-brand{margin-top:calc(4.18px - 0.76px)}
 }
 /* Twelve tabs and Help need about 850px: on a shorter window the tabs close
    up so Help still shows without scrolling. */
@@ -457,27 +470,15 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 /* The drawer: below 1024px, and on a wide screen whose sidebar is hidden
    (Preferences, kept per browser). */
 @media (max-width:1023px){
-  .nav-bar{display:block;margin-top:clamp(20px,3vw,30px);border-bottom:1px solid var(--w12)}
-  .nav-toggle{display:flex;align-items:center;gap:14px;min-height:0;height:46px;padding:0 4px;margin-left:var(--nav-toggle-pull);background:transparent;border:0;color:var(--w100);cursor:pointer;font:500 13px 'Manrope';letter-spacing:.10em;text-transform:uppercase}
-  .nav-toggle:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
-  .sidenav{width:min(300px,84vw);padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
+  .sidenav{width:min(300px,84vw);padding-top:max(16px,var(--safe-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
   .sidenav.open{transform:none;visibility:visible;transition:transform .22s ease}
-  .sidenav-head{height:auto;padding-bottom:6px}
-  .sidenav .tabs{margin-top:12px}
   .nav-pref-sidebar{display:none}
   .nav-pref .theme-seg button{height:32px;font-size:12px}
   .nav-close{display:block}
   body.nav-open{overflow:hidden}
 }
-html.nav-hidden .nav-bar{display:block;margin-top:clamp(20px,3vw,30px);border-bottom:1px solid var(--w12)}
-html.nav-hidden .nav-toggle{display:flex;align-items:center;gap:14px;min-height:0;height:46px;padding:0 4px;margin-left:var(--nav-toggle-pull);background:transparent;border:0;color:var(--w100);cursor:pointer;font:500 13px 'Manrope';letter-spacing:.10em;text-transform:uppercase}
-html.nav-hidden .nav-toggle:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
-/* In the Android app the menu button is in the app's own top bar: see tabs.js. */
-html.in-app .nav-bar{display:none}
-html.nav-hidden .sidenav{width:min(300px,84vw);padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
+html.nav-hidden .sidenav{width:min(300px,84vw);padding-top:max(16px,var(--safe-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
 html.nav-hidden .sidenav.open{transform:none;visibility:visible;transition:transform .22s ease}
-html.nav-hidden .sidenav-head{height:auto;padding-bottom:6px}
-html.nav-hidden .sidenav .tabs{margin-top:12px}
 html.nav-hidden .nav-close{display:block}
 html.nav-hidden body.nav-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){
@@ -3482,7 +3483,7 @@ button.set-item:where(:enabled):hover{color:var(--w100)}
 
 /* Cross-panel search: opened from the sidebar or keyboard, so it does not
    occupy space in the dashboard itself. */
-.nav-search{display:flex;align-items:center;gap:14px;width:calc(100% - 24px);min-height:0;margin:18px 12px 4px;padding:10px 12px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--w60);font:500 13.5px 'Manrope';letter-spacing:.10em;text-transform:uppercase;text-align:left;cursor:pointer}
+.nav-search{display:flex;align-items:center;gap:14px;width:calc(100% - 24px);min-height:0;margin:20px 12px 0;padding:10px 12px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--w60);font:500 13.5px 'Manrope';letter-spacing:.10em;text-transform:uppercase;text-align:left;cursor:pointer}
 .nav-search:hover{color:var(--w90);background:var(--w06)}
 .nav-search:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
 .nav-search kbd{margin-left:auto;color:var(--w40);font:500 11px 'Manrope';letter-spacing:0;border:1px solid var(--w25);border-radius:var(--r-sm);padding:2px 6px}
@@ -4070,7 +4071,7 @@ html.remote-embed body{padding-top:4px}
 .remote-frame.loaded{opacity:1}
 html.remote-open,html.remote-open body{overflow:hidden}
 @media (max-width:620px){
-  .remote-sheet{left:0;right:0;top:auto;bottom:0;width:auto;height:calc(100% - 28px - env(safe-area-inset-top));
+  .remote-sheet{left:0;right:0;top:auto;bottom:0;width:auto;height:calc(100% - 28px - var(--safe-top));
     border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:0;transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
   .remote-modal.shown .remote-sheet{transform:translateY(0)}
 }
@@ -4197,8 +4198,6 @@ html.remote-asleep #disc-pointer,html.remote-asleep #disc-keyboard{opacity:.4;po
    keeps to the version rather than breaking after the TV's host name. */
 @media (max-width:520px){
   .btns button{font-size:12px;letter-spacing:.03em;padding:12px 2px}
-  header{gap:12px}
-  .src.now .t{font-size:20px}
   #tv-name{display:none}
 }
 
