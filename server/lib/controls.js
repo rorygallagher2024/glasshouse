@@ -101,6 +101,8 @@ var POWER_SETTLE_MS = 1500;
 
 var SLEEP_TIMER_VALUES = ['off', '10', '30', '60', '90', '120'];
 var ENERGY_SAVING_VALUES = names.ENERGY_SAVING_STEPS;
+// The screen was turned off from the energy saving steps.
+var offFromStep = false;
 var LOGO_DIMMING_VALUES = Object.keys(names.LOGO_DIMMING);
 
 var luna = null;
@@ -712,10 +714,34 @@ function doControl(action, value, cb, verifyRouting) {
       if (ENERGY_SAVING_VALUES.indexOf(energySaving) === -1) {
         return cb({ ok: false, error: 'energy saving must be one of ' + ENERGY_SAVING_VALUES.join(', ') });
       }
-      return luna('com.webos.service.settings/setSystemSettings', {
-        category: 'picture',
-        settings: { energySaving: energySaving, energySavingModified: 'true' }
-      }, function (r) { cb({ ok: !!(r && r.returnValue) }); });
+      var writeStep = function (done) {
+        luna('com.webos.service.settings/setSystemSettings', {
+          category: 'picture',
+          settings: { energySaving: energySaving, energySavingModified: 'true' }
+        }, function (r) { done({ ok: !!(r && r.returnValue) }); });
+      };
+      /*
+       * LG's Screen off step takes the place of the step the owner chose, and
+       * the TV wakes on Auto (a B8 on Maximum). The screen is turned off by
+       * itself instead, and the step is left alone; LG's is for a TV without
+       * that call.
+       */
+      if (energySaving === 'screen_off') {
+        return luna('com.webos.service.tvpower/power/turnOffScreen', {}, function (r) {
+          offFromStep = !!(r && r.returnValue);
+          if (offFromStep) return cb({ ok: true });
+          writeStep(cb);
+        });
+      }
+      // Another step brings the screen back, as it does after LG's own.
+      return writeStep(function (res) {
+        if (!offFromStep || !res.ok) return cb(res);
+        offFromStep = false;
+        luna('com.webos.service.tvpower/power/getPowerState', {}, function (st) {
+          if (!st || st.state !== 'Screen Off') return cb(res);
+          luna('com.webos.service.tvpower/power/turnOnScreen', {}, function () { cb(res); });
+        });
+      });
 
     case 'backlight':
       // OLED Light, or Backlight on an LCD: the current picture mode's own,
