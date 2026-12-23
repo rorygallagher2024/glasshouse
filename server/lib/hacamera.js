@@ -26,6 +26,9 @@
  *
  * "extend": false leaves out the button that starts the card's timeout again.
  *
+ * "polite": true leaves a camera the viewer opened to watch where it is: the
+ * card is not shown, and Home Assistant hears "failed".
+ *
  * "video": false keeps the picture as Home Assistant's stills, and "video":
  * true plays it whatever the TV's own picture does. Without either, a TV whose
  * picture goes black under a playing video (#2523) goes back to the stills by
@@ -152,6 +155,7 @@ function parse(raw) {
       timeout: timeout,
       keyDelay: keyDelay,
       extend: c.extend !== false,
+      polite: c.polite === true,
       video: c.video !== false,
       // Asked for by name: played even where it blacks out the TV's picture.
       alwaysVideo: c.video === true
@@ -204,6 +208,10 @@ function show(raw, cb, quiet) {
   if (parsed.card.camera && !haReadyFn()) {
     if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
     return cb({ ok: false, error: 'Home Assistant API not set up in Glasshouse' });
+  }
+  if (parsed.card.polite && pending && pending.quiet) {
+    if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
+    return cb({ ok: false, error: 'a camera is being watched' });
   }
   onShowFn();
   finish('replaced');

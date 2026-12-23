@@ -247,6 +247,22 @@ assert.strictEqual(haCamera.close('door'), true);
 assert.deepEqual(events, [{ event_type: 'closed', id: 'door' }], 'the watched cards were not published');
 console.log('  \u2713 a camera watched from the bar opens large or full screen, and Home Assistant hears nothing of it');
 
+// A polite card never takes the place of a camera the viewer is watching.
+events = [];
+launches = [];
+haCamera.watch('camera.street', 'Street', true, function () {});
+haCamera.show({ id: 'door', camera: 'camera.door', polite: true }, function (r) { result = r; });
+assert.strictEqual(result.ok, false);
+assert.strictEqual(launches.length, 1);
+assert.strictEqual(haCamera.current(launches[0].params.token).title, 'Street', 'the camera stays up');
+assert.deepEqual(events, [{ event_type: 'failed', id: 'door' }], 'the automation hears it was not shown');
+haCamera.show({ camera: 'camera.door' }, function (r) { result = r; });
+assert.strictEqual(result.ok, true);
+haCamera.show({ camera: 'camera.side', polite: true }, function (r) { result = r; });
+assert.strictEqual(result.ok, true, 'a card from Home Assistant gives way');
+haCamera.close();
+console.log('  \u2713 a polite card leaves a watched camera up');
+
 // Video in the card: webOS 4-7 uses native <video> (WebRTC in pop-ups and full
 // screen, HLS in full screen); webOS 8+ (Chromium 94) decodes onto a canvas.
 haCamera.init({ webos: '3.9.0' });
