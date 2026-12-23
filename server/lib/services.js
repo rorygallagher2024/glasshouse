@@ -221,6 +221,21 @@ var CATALOG = [
     badge: '',
     desc: msg('srv.service.voiceconductor.desc', 'LG\'s voice assistant: the AI button, voice search and the microphone.'),
     hidden: true
+  },
+  /*
+   * LG's software updater, stopped from the Advanced tab under Block TV
+   * software updates (#2506). It runs from before the update hosts are blocked
+   * at a start, and has fixed addresses no hosts table covers. The hub starts
+   * it at any call, so it is held down by the stub; its unit only calls it once
+   * at boot, and is masked so that call is not left waiting for an answer.
+   */
+  {
+    id: 'lgupdater',
+    bins: ['update'],
+    unit: 'update.service',
+    upstart: 'update',
+    stub: '/usr/sbin/update',
+    hidden: true
   }
 ];
 
@@ -497,6 +512,29 @@ function unstub(item, cb) {
   });
 }
 
+/*
+ * The unit or job of a stubbed program: masked and stopped, or unmasked and
+ * started again, which starts the program as the TV's own boot does.
+ */
+function switchStubUnits(item, disabled, cb) {
+  var systemctl = getSystemctl(), initctl = getInitctl(), units = targetUnits(item).filter(unitExists);
+  if (systemctl && units.length) {
+    try {
+      if (!fs.existsSync(transientDir)) fs.mkdirSync(transientDir, 493);
+      units.forEach(function (u) {
+        var mask = path.join(transientDir, u);
+        if (disabled && !fs.existsSync(mask)) fs.symlinkSync('/dev/null', mask);
+        if (!disabled && fs.existsSync(mask)) fs.unlinkSync(mask);
+      });
+    } catch (e) {}
+    return daemonReload(systemctl, function () {
+      run(systemctl, [disabled ? 'stop' : 'start', '--no-block'].concat(units), function () { cb(); });
+    });
+  }
+  if (initctl && item.upstart) return run(initctl, [disabled ? 'stop' : 'start', item.upstart], function () { cb(); });
+  cb();
+}
+
 // For the uninstall: the paths a stub may be mounted on.
 function stubTargets() {
   return CATALOG.filter(function (item) { return item.stub; }).map(stubTarget);
@@ -676,6 +714,8 @@ function syncBootScript(disabledList) {
     if (!item.stub || disabledList.indexOf(item.id) === -1) return;
     var target = stubTarget(item);
     lines.push('[ -e "' + target + '" ] && [ -x "' + stubFile() + '" ] && ! grep -q " ' + target + ' " /proc/mounts && mount --bind "' + stubFile() + '" "' + target + '"');
+    // One already running is ended at once, before the slow reload below.
+    if (Array.isArray(item.bins)) lines.push('killall -q ' + item.bins.map(function (b) { return '"' + b + '"'; }).join(' ') + ' 2>/dev/null');
   });
   lines.push('if which systemctl >/dev/null 2>&1; then');
   lines.push('  mkdir -p /run/systemd/transient');
@@ -982,7 +1022,9 @@ function switchService(id, disabled, cb, hiddenToo) {
   if (catItem.stub) {
     return (disabled ? stub : unstub)(catItem, function (ok) {
       if (!ok) return cb({ ok: false, error: msg('srv.service.stubFailed', 'The TV did not allow the change') });
-      cb({ ok: true, id: id, disabled: !!disabled, running: false });
+      switchStubUnits(catItem, !!disabled, function () {
+        cb({ ok: true, id: id, disabled: !!disabled, running: false });
+      });
     });
   } else if (systemctl && unitList(catItem).length) {
     var units = targetUnits(catItem);

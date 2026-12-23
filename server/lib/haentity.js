@@ -90,6 +90,10 @@ var wsPingId = 0;
 // Commands sent over the socket that wait for their result (cameraHls), by id.
 var wsCalls = {};
 var WS_CALL_MS = 10000;
+// The TV's device in Home Assistant, found by its MQTT identifier: Assist
+// takes a request that names no room to be about that device's area.
+var tvMqttId = null;
+var tvDeviceId = '';
 
 function isEnabled(ha) {
   if (!ha) return false;
@@ -117,6 +121,7 @@ function init(opts) {
   watchedAt = {};
   cache = {};
   wsBackoffMs = typeof opts.wsBackoffMs === 'number' ? opts.wsBackoffMs : WS_BACKOFF_MS;
+  tvMqttId = opts.tvMqttId || null;
   wsStop();
   applyUpdateMode();
 }
@@ -414,6 +419,18 @@ function wsCommand(message, cb) {
   wsSend(ws, message);
 }
 
+// Home Assistant has no command for one device by its identifier, so its list is read.
+function findTvDevice() {
+  var mqttId = tvMqttId ? tvMqttId() : '';
+  if (!mqttId) return;
+  wsCommand({ type: 'config/device_registry/list' }, function (err, devices) {
+    if (err || !Array.isArray(devices)) return;
+    devices.forEach(function (d) {
+      if ((d.identifiers || []).some(function (i) { return i[0] === 'mqtt' && i[1] === mqttId; })) tvDeviceId = d.id;
+    });
+  });
+}
+
 // Subscriptions that send events after their result (camera/webrtc/offer), by id.
 var wsSubs = {};
 
@@ -492,6 +509,8 @@ function assistRun(options, onEvent) {
     if (ev.type === 'run-end' || ev.type === 'closed') finish();
     if (ev.type === 'closed') return onEvent({ type: 'error', message: ev.message });
     onEvent(ev);
+    // Voice switched on, or the TV announced, since the socket opened: known for the next request.
+    if (ev.type === 'run-end' && !tvDeviceId) findTvDevice();
   };
   wsCalls[id] = {
     cb: function (err) {
@@ -512,6 +531,7 @@ function assistRun(options, onEvent) {
     input: { sample_rate: options.sampleRate || 16000 }, timeout: options.timeoutSec || 30 };
   if (options.conversationId) run.conversation_id = options.conversationId;
   if (options.pipeline) run.pipeline = options.pipeline;
+  if (tvDeviceId) run.device_id = tvDeviceId;
   wsSend(ws, run);
   return {
     // Large chunks are cut to stay inside a 16-bit frame length.
@@ -884,6 +904,7 @@ function wsStop() {
   wsPingTimer = null;
   wsPingSentAt = 0;
   wsAuthed = false;
+  tvDeviceId = '';
   clearTimeout(wsResubTimer);
   wsResubTimer = null;
   wsSubscribeId = 0;
@@ -1065,6 +1086,7 @@ function wsConnect() {
         wsAuthed = true;
         wsBackoffMs = WS_BACKOFF_MS;
         wsResubscribe();
+        findTvDevice();
         wsPing();
         clearInterval(wsPingTimer);
         wsPingTimer = setInterval(wsPing, WS_PING_MS);

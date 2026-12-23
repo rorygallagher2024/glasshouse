@@ -5,7 +5,8 @@
  *
  * Strict ES5: runs on node 0.10.
  */
-require('./fake-clock').install();
+var clock = require('./fake-clock');
+clock.install();
 var assert = require('assert');
 var fs = require('fs');
 var os = require('os');
@@ -315,6 +316,30 @@ step(function (next) {
     palmbus.setKeepOnTimeout(/^v0\./.test(process.version));
     console.log('  ✓ on Node 0.x a timeout keeps the handle: calls waiting on it answer, only the one that timed out goes to luna-send');
     next();
+  }, 9000);
+});
+
+// 8c. The server busy past the wait, as at the first start after an update:
+// the answers are there, unread, and nothing is wrong with the bus.
+step(function (next) {
+  start();
+  var left = 6, vias = {};
+  for (var i = 0; i < 6; i++) bus.delays['com.webos.service.busy/get' + i] = 2700;
+  for (i = 0; i < 6; i++) luna.call('com.webos.service.busy/get' + i, {}, function (r) { vias[r && r.via] = (vias[r && r.via] || 0) + 1; left--; });
+  clock.block(2500);
+  bus.answers['com.webos.service.busy/getNothing'] = null;
+  setTimeout(function () {
+    assert.strictEqual(left, 0);
+    assert.deepEqual(vias, { palmbus: 6 }, 'each answered on the bus');
+    assert.ok(!state().off, 'and palmbus stays on');
+    // One that never answers still ends, however long the server was busy.
+    luna.call('com.webos.service.busy/getNothing', {}, function (r) {
+      assert.strictEqual(r.via, 'luna-send');
+      bus.delays = {};
+      console.log('  \u2713 a server too busy to read the answers does not count them as missing');
+      next();
+    });
+    clock.block(2500);
   }, 9000);
 });
 

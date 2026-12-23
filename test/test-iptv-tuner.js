@@ -45,10 +45,17 @@ var epg = function (params) {
   });
   return { returnValue: true, programList: list };
 };
+// The TV's clock, offset ahead of UTC.
+function systemTime() {
+  var d = new Date(clock + offset);
+  return { returnValue: true, utc: Math.floor(clock / 1000), localtime: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(),
+    hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds() } };
+}
 function luna(uri, params, cb) {
   calls.push({ uri: uri, params: params });
   setTimeout(function () {
     if (/getChannelList$/.test(uri)) return cb(channelList);
+    if (/getSystemTime$/.test(uri)) return cb(systemTime());
     if (/getEventList$/.test(uri)) return cb(epg(params));
     if (/changeChannel$/.test(uri)) return cb({ returnValue: !refuseTune });
     if (/getVideoInfo$/.test(uri)) return cb(video);
@@ -182,6 +189,44 @@ test('a TV whose clock is in another zone than the server is asked in its own ti
   });
 });
 
+// What a TV with this offset gives for a programme at 12:30 UTC, its startTime in local time or in UTC.
+function zoneCase(hours, inLocal, day, done) {
+  var was = epg, here = offset, airs = Date.UTC(2026, 11, day, 12, 30);
+  offset = hours * 3600000;
+  // An hour on, so that the TV's offset is read again.
+  clock += 2 * 3600000;
+  calls = [];
+  epg = function (params) {
+    return { returnValue: true, programList: params.channelId.map(function (id) {
+      return { signalChannelId: id.split('_').slice(-3).join('_'), programName: 'News', description: '', localStartTime: stamp(airs + offset),
+        startTime: stamp(airs + (inLocal ? offset : 0)), endTime: stamp(airs + 3600000 + (inLocal ? offset : 0)) };
+    }) };
+  };
+  tuner.schedule(key('BBC One'), '202612' + day + '-2', function (list) {
+    var c = asked(/getEventList$/), last = c[c.length - 1].params.localStartTime;
+    epg = was;
+    offset = here;
+    assert.deepEqual(list.map(function (p) { return [p[0], p[1]]; }), [[airs, airs + 3600000]], hours + ' hours, ' + (inLocal ? 'local' : 'UTC'));
+    assert.equal(last, stamp(Date.UTC(2026, 11, day, 12) + hours * 3600000), 'asked in the TV\'s own time');
+    done();
+  });
+}
+test('programmes at the right time where startTime is the TV\'s local time, as in Japan', function (done) {
+  var before = clock;
+  zoneCase(9, true, 24, function () {
+    // West of UTC, a TV on UTC, and startTime in UTC again.
+    zoneCase(-3, true, 25, function () {
+      zoneCase(0, false, 26, function () {
+        zoneCase(9, false, 27, function () {
+          // The zone of the TV the other tests are of, learnt again.
+          clock = before;
+          tuner.schedule(key('BBC One'), '20261223-0', function () { done(); });
+        });
+      });
+    });
+  });
+});
+
 test('a bad block, an unknown channel and a refused read give nothing', function (done) {
   tuner.schedule(key('BBC One'), '20261222', function (a) {
     assert.equal(a, null);
@@ -297,7 +342,7 @@ test('one locked on the TV, or sent over the internet, is LG\'s Live TV\'s alone
     assert.deepEqual(lu.channels.map(function (c) { return [c.tuner, !!c.lg]; }), [['tv', true], ['satellite', true], ['satellite', false]]);
     assert.equal(lu.sections[0].tuner, 'satellite', 'the tab is named by the channels with a source');
     assert.equal(tuner.status().here, 1);
-    assert.equal(tuner.status().source, 'satellite');
+    assert.deepEqual(tuner.status().sources, ['satellite']);
     tuner.tune(key('Locked'), '', function (r) {
       assert.deepEqual(r, { ok: false, error: 'lg' });
       channelList = was;
@@ -381,6 +426,73 @@ test('in the lineup: the TV\'s own numbers, taking none from the playlists', fun
   tuner.setOn(true);
   assert.equal(lineup.compute(sel, ctxFor(sel)).favourites.length, 1, 'and back as it was');
   done();
+});
+
+test('an aerial and a dish have a section each, as the owner left them', function (done) {
+  var was = channelList;
+  var air = { channelMode: 'Terrestrial', channelType: 'Terrestrial Digital TV' };
+  channelList = { returnValue: true, channelList: [ch(1, 'Air One', air), ch(2, 'Air Two', air), ch(3, 'Air Net', { channelMode: 'Terrestrial', rfIpChannel: true }),
+    ch(101, 'Sky One'), ch(102, 'Sky Two'), ch(700, 'Sky Radio', { Radio: true })] };
+  tuner.refresh(function () {
+    function names(sel) {
+      var lu = lineup.compute(sel, { added: function () { return tuner.added(sel.sections, sel.tunerSplit); },
+        hasPlaylist: function () { return true; }, isOff: function () { return false; }, selCurrent: function () { return true; } });
+      return lu.sections.map(function (s) {
+        return s.tuner + ': ' + lu.channels.filter(function (c) { return c.sid === s.id; }).map(function (c) { return c.name; }).join(', ');
+      });
+    }
+    var both = ['aerial: Air One, Air Two, Air Net', 'satellite: Sky One, Sky Two, Sky Radio'];
+    assert.deepEqual(tuner.status().sources, ['aerial', 'satellite']);
+    var sel = lineup.normalise({ version: 2, sections: [] });
+    assert.equal(tuner.place(sel, lineup.addSection), true);
+    assert.deepEqual(names(sel), both);
+    assert.equal(tuner.place(sel, lineup.addSection), false, 'once');
+    sel = lineup.normalise(JSON.parse(JSON.stringify(sel)));
+    assert.equal(tuner.place(sel, lineup.addSection), false, 'and after a restart');
+
+    // One section from an earlier version, with a channel of each taken out, an order, and a section after it.
+    var old = lineup.normalise({ version: 2, tunerPlaced: true, sections: [
+      { id: 's0000000a', kind: 'group', pl: tuner.ID, group: 'tuner', except: [key('Air One'), key('Sky One')], order: [key('Sky Radio'), key('Air Net')] },
+      { id: 's0000000b', kind: 'pick', name: 'Mine', channels: [{ pl: tuner.ID, key: key('Sky One') }] }] });
+    assert.equal(tuner.place(old, lineup.addSection), true);
+    assert.deepEqual(names(old), ['aerial: Air Net, Air Two', 'satellite: Sky Radio, Sky Two', 'undefined: Sky One']);
+
+    // Taken out, a source stays out, whichever it is, until the switch is turned on again.
+    var gone = sel.sections.pop();
+    assert.equal(tuner.place(sel, lineup.addSection), false);
+    assert.deepEqual(names(sel), both.slice(0, 1));
+    assert.equal(tuner.place(sel, lineup.addSection, true), true);
+    assert.deepEqual(names(sel), both);
+    assert.notEqual(sel.sections[1].id, gone.id);
+    sel.sections.shift();
+    assert.equal(tuner.place(sel, lineup.addSection), false);
+    assert.deepEqual(names(sel), both.slice(1));
+
+    // Named by the owner, it is theirs.
+    var named = lineup.normalise({ version: 2, tunerPlaced: true, sections: [{ id: 's0000000a', kind: 'group', pl: tuner.ID, group: 'tuner', name: 'Home' }] });
+    assert.equal(tuner.place(named, lineup.addSection), false);
+    assert.deepEqual(names(named), ['aerial: Air One, Air Two, Air Net, Sky One, Sky Two, Sky Radio']);
+
+    assert.equal(tuner.keyFor(ch(101, 'x').channelId), key('Sky One'), 'by LG\'s id');
+    assert.equal(tuner.keyFor('9_9'), null);
+    assert.equal(tuner.keyFor(null), null);
+    // A scan without the aerial, and one with it again.
+    sel = lineup.normalise({ version: 2, sections: [] });
+    tuner.place(sel, lineup.addSection);
+    var all = channelList;
+    channelList = { returnValue: true, channelList: all.channelList.slice(3) };
+    tuner.refresh(function () {
+      assert.equal(tuner.place(sel, lineup.addSection), false);
+      assert.deepEqual(names(sel), both.slice(1));
+      channelList = all;
+      tuner.refresh(function () {
+        assert.equal(tuner.place(sel, lineup.addSection), false);
+        assert.deepEqual(names(sel), both);
+        channelList = was;
+        tuner.refresh(function () { done(); });
+      });
+    });
+  });
 });
 
 test('a TV it is not known on is never asked', function (done) {
