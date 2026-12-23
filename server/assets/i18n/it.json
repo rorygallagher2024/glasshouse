@@ -3255,6 +3255,7 @@
  "home.tvm.clearSure": {"text": "Premi di nuovo per rimuoverli tutti e {n}", "from": "Press again to take out all {n}"},
  "home.tvm.collapseAll": {"text": "Comprimi tutte le sezioni", "from": "Fold every section"},
  "home.tvm.cut": {"text": "L’elenco si ferma a {n} canali: le sezioni successive non sono sulla TV.", "from": "The lineup stops at {n} channels: the sections after that are not on the TV."},
+ "home.tvm.many": {"text": "{n} canali sono tanti per una TV. La guida impiega più tempo ad aggiornarsi e, nel frattempo, le altre app possono essere più lente.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
  "home.tvm.entryOpen": {"text": "Gestisci canali", "from": "Manage channels"},
  "home.tvm.err.from": {"text": "Una sezione inizia con un numero intero da 1 a 9999.", "from": "A section starts at a whole number from 1 to 9999."},
  "home.tvm.err.full": {"from": "Home’s row holds {n} channels. Take one off first.", "text": "La riga della Home contiene {n} canali. Togline prima uno."},

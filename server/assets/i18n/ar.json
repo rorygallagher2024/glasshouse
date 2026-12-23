@@ -3224,6 +3224,7 @@
  "home.tvm.clearSure": {"text": "اضغط مجدداً لإخراج الكل ({n})", "from": "Press again to take out all {n}"},
  "home.tvm.collapseAll": {"text": "طيّ كل الأقسام", "from": "Fold every section"},
  "home.tvm.cut": {"text": "تتوقّف قائمة القنوات عند {n} قناة: لا تظهر الأقسام اللاحقة على التلفزيون.", "from": "The lineup stops at {n} channels: the sections after that are not on the TV."},
+ "home.tvm.many": {"text": "{n} قناة عدد كبير على تلفزيون. يستغرق تحديث الدليل وقتًا أطول، وقد تصبح التطبيقات الأخرى أبطأ أثناء ذلك.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
  "home.tvm.entryOpen": {"text": "إدارة القنوات", "from": "Manage channels"},
  "home.tvm.err.from": {"text": "يبدأ القسم بعدد صحيح من 1 إلى 9999.", "from": "A section starts at a whole number from 1 to 9999."},
  "home.tvm.err.full": {"from": "Home’s row holds {n} channels. Take one off first.", "text": "يتّسع صف الرئيسية لـ {n} قناة. أخرج قناة أولاً."},

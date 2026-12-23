@@ -30,7 +30,6 @@ var spawn = require('child_process').spawn;
 var StringDecoder = require('string_decoder').StringDecoder;
 var parse = require('./iptv-parse');
 var allocBuffer = require('./util').allocBuffer;
-var toBuffer = require('./util').toBuffer;
 var pack = require('./iptv-pack');
 
 var MB = 1024 * 1024;
@@ -1186,7 +1185,7 @@ function scheduleIn(guideDir) { return guideDir ? new pack.Reader(path.join(guid
 // What nownext.json needs of a channel's programmes, and no more: a title cut from a larger text keeps all of it in memory.
 function soon(list, now) {
   var w = nowNextWindow(list, now, NOWNEXT_LIMIT, NOWNEXT_LIMIT);
-  return w.past.concat(w.upcoming).map(function (p) { return { start: p.start, stop: p.stop, title: toBuffer(parse.clip(p.title, 80)).toString('utf8') }; });
+  return w.past.concat(w.upcoming).map(function (p) { return { start: p.start, stop: p.stop, title: JSON.parse(JSON.stringify(parse.clip(p.title, 80))) }; });
 }
 
 function pad2(n) { return (n < 10 ? '0' : '') + n; }

@@ -1784,6 +1784,7 @@
  "home.tvm.clearSure": {"from": "Press again to take out all {n}", "text": "Dalším stisknutím odeberete vše ({n})"},
  "home.tvm.collapseAll": {"from": "Fold every section", "text": "Sbalit všechny sekce"},
  "home.tvm.cut": {"from": "The lineup stops at {n} channels: the sections after that are not on the TV.", "text": "Limit seznamu kanálů: {n}. Sekce za tímto limitem v televizi nejsou."},
+ "home.tvm.many": {"text": "{n} kanálů je na televizi hodně. Aktualizace programu trvá déle a ostatní aplikace mohou být během ní pomalejší.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
  "home.tvm.entryOpen": {"from": "Manage channels", "text": "Spravovat kanály"},
  "home.tvm.err.from": {"from": "A section starts at a whole number from 1 to 9999.", "text": "Sekce začíná celým číslem od 1 do 9999."},
  "home.tvm.err.full": {"from": "Home’s row holds {n} channels. Take one off first.", "text": "Řádek na Home pojme nejvýše kanálů: {n}. Nejprve jeden odeberte."},

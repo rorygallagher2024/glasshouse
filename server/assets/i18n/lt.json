@@ -1967,6 +1967,7 @@
  "home.tvm.clearSure": {"from": "Press again to take out all {n}", "text": "Spauskite dar kartą, kad išimtumėte visus ({n})"},
  "home.tvm.collapseAll": {"from": "Fold every section", "text": "Suskleisti visus skyrius"},
  "home.tvm.cut": {"from": "The lineup stops at {n} channels: the sections after that are not on the TV.", "text": "Rinkinys baigiasi ties {n} kanalu: tolesnių skyrių televizoriuje nėra."},
+ "home.tvm.many": {"text": "{n} kanalų televizoriui yra daug. Programų gidas atnaujinamas ilgiau, o kitos programėlės tuo metu gali veikti lėčiau.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
  "home.tvm.entryNoStar": {"from": "{n} channels in the lineup. Manage channels is where to put some on Glasshouse Home’s IPTV row.", "text": "Kanalų rinkinyje: {n}. Skiltyje „Tvarkyti kanalus“ galite kai kuriuos padėti į Glasshouse Home IPTV eilutę."},
  "home.tvm.entryOpen": {"from": "Manage channels", "text": "Tvarkyti kanalus"},
  "home.tvm.entryStarred": {"from": "{n} channels in the lineup. {f} of them are on Glasshouse Home’s IPTV row.", "text": "Kanalų rinkinyje: {n}. Iš jų Glasshouse Home IPTV eilutėje yra {f}."},

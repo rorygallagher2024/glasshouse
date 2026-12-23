@@ -3223,6 +3223,7 @@
  "home.tvm.clearSure": {"text": "Nyomja meg újra mind a(z) {n} eltávolításához", "from": "Press again to take out all {n}"},
  "home.tvm.collapseAll": {"text": "Összes szakasz összecsukása", "from": "Fold every section"},
  "home.tvm.cut": {"text": "A csatornalista {n} csatornáig tart; a későbbi szakaszok nincsenek a TV-n.", "from": "The lineup stops at {n} channels: the sections after that are not on the TV."},
+ "home.tvm.many": {"text": "{n} csatorna sok egy TV-nek. A műsorújság frissítése tovább tart, és közben más alkalmazások lassabbak lehetnek.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
  "home.tvm.entryOpen": {"text": "Csatornák kezelése", "from": "Manage channels"},
  "home.tvm.err.from": {"text": "Egy szakasz 1 és 9999 közötti egész számmal kezdődhet.", "from": "A section starts at a whole number from 1 to 9999."},
  "home.tvm.err.full": {"from": "Home’s row holds {n} channels. Take one off first.", "text": "A Kezdőképernyő sora {n} csatornát fogad. Előbb vegyen le egyet."},

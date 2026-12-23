@@ -42,7 +42,7 @@ var HOLD_BYTES = 1024 * 1024;
 var BLOCK_BYTES = 32 * 1024;
 function squeeze(buf) {
   if (!zlib.deflateRawSync) return null;
-  var out = zlib.deflateRawSync(buf, { level: 1 });
+  var out = zlib.deflateRawSync(buf, { level: 1, chunkSize: 4096 });
   return out.length < buf.length ? out : null;
 }
 
@@ -75,18 +75,23 @@ Writer.prototype.file = function (key) {
 };
 
 Writer.prototype.add = function (key, sub, text) {
-  var f = this.file(key), buf = util.toBuffer(text);
+  // Kept as text until the block is whole: a buffer for each stays in memory long after on node 0.12.
+  var f = this.file(key), bytes = Buffer.byteLength(text, 'utf8');
   if (!own(f.keys, key)) f.keys[key] = {};
-  f.keys[key][sub] = [f.base + f.bytes, buf.length];
-  f.texts.push(buf);
-  f.bytes += buf.length;
+  f.keys[key][sub] = [f.base + f.bytes, bytes];
+  f.texts.push(text);
+  f.bytes += bytes;
   if (f.bytes >= BLOCK_BYTES) this.seal(f);
   if (this.held >= HOLD_BYTES) this.flush();
 };
 
 Writer.prototype.seal = function (f) {
   if (!f.bytes) return;
-  var plain = Buffer.concat(f.texts, f.bytes), small = squeeze(plain), buf = small || plain;
+  // One buffer for every block's text, copied only where it is kept as it is.
+  if (!this.plain || this.plain.length < f.bytes) this.plain = util.allocBuffer(Math.max(f.bytes, BLOCK_BYTES * 2));
+  this.plain.write(f.texts.join(''), 0, f.bytes, 'utf8');
+  var plain = this.plain.slice(0, f.bytes), small = squeeze(plain), buf = small;
+  if (!small) plain.copy(buf = util.allocBuffer(f.bytes));
   f.blocks.push([f.base, f.size, buf.length, small ? 1 : 0]);
   f.parts.push(buf);
   f.size += buf.length;
@@ -303,18 +308,18 @@ Spill.prototype.flush = function () {
   var self = this, parts = [], bytes = 0;
   function out() {
     if (!parts.length) return;
-    var buf = Buffer.concat(parts, bytes), done = 0;
+    var buf = util.toBuffer(parts.join('')), done = 0;
     self.charge(buf.length);
     while (done < buf.length) done += fs.writeSync(self.fd, buf, done, buf.length - done, null);
     parts = [];
     bytes = 0;
   }
   Object.keys(this.lines).forEach(function (id) {
-    var buf = util.toBuffer(self.lines[id].join('\n') + '\n');
-    (self.blocks[id] = self.blocks[id] || []).push(self.at, buf.length);
-    self.at += buf.length;
-    parts.push(buf);
-    bytes += buf.length;
+    var text = self.lines[id].join('\n') + '\n', n = Buffer.byteLength(text, 'utf8');
+    (self.blocks[id] = self.blocks[id] || []).push(self.at, n);
+    self.at += n;
+    parts.push(text);
+    bytes += n;
     if (bytes >= 256 * 1024) out();
   });
   out();

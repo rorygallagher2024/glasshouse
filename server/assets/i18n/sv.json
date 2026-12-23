@@ -1449,6 +1449,7 @@
  "home.tvm.clearSure": {"from": "Press again to take out all {n}", "text": "Tryck igen för att ta ut alla {n}"},
  "home.tvm.collapseAll": {"from": "Fold every section", "text": "Fäll ihop alla sektioner"},
  "home.tvm.cut": {"from": "The lineup stops at {n} channels: the sections after that are not on the TV.", "text": "Kanallistan slutar vid {n} kanaler: sektionerna efter det finns inte på TV:n."},
+ "home.tvm.many": {"text": "{n} kanaler är många för en TV. Guiden tar längre tid att uppdatera och andra appar kan vara långsammare under tiden.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
  "home.tvm.entryOpen": {"from": "Manage channels", "text": "Hantera kanaler"},
  "home.tvm.err.from": {"from": "A section starts at a whole number from 1 to 9999.", "text": "En sektion börjar på ett heltal från 1 till 9999."},
  "home.tvm.err.full": {"from": "Home’s row holds {n} channels. Take one off first.", "text": "Homes rad rymmer {n} kanaler. Ta bort en först."},

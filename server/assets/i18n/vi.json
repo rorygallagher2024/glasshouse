@@ -1449,6 +1449,7 @@
  "home.tvm.clearSure": {"text": "Nhấn lại để bỏ tất cả {n} kênh", "from": "Press again to take out all {n}"},
  "home.tvm.collapseAll": {"text": "Thu gọn mọi mục", "from": "Fold every section"},
  "home.tvm.cut": {"text": "Danh sách kênh dừng ở {n} kênh: các mục sau đó sẽ không có trên TV.", "from": "The lineup stops at {n} channels: the sections after that are not on the TV."},
+ "home.tvm.many": {"text": "{n} kênh là nhiều đối với TV. Lịch phát sóng cập nhật lâu hơn và trong lúc đó các ứng dụng khác có thể chậm hơn.", "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."},
  "home.tvm.entryOpen": {"text": "Quản lý kênh", "from": "Manage channels"},
  "home.tvm.err.from": {"text": "Số bắt đầu của một mục phải là số nguyên từ 1 đến 9999.", "from": "A section starts at a whole number from 1 to 9999."},
  "home.tvm.err.full": {"from": "Home’s row holds {n} channels. Take one off first.", "text": "Hàng trên Home chứa tối đa {n} kênh. Hãy gỡ bớt một kênh trước."},
