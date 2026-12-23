@@ -149,7 +149,14 @@ function startScan(at) {
   var snd = new tsAudio.TsAudio(null, 0);
   scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: snd, found: null, base: -1, born: Date.now() };
   snd.wants = function (pid, start) { return pid === snd.videoPid && start; };
-  snd.onPacket = function (p) { if (scan && scan.base < 0) { var v = pesPts(p); if (v >= 0) scan.base = v; } };
+  snd.onPacket = function (p) {
+    if (!scan) return;
+    var v = pesPts(p);
+    if (v < 0) return;
+    // Keep the earliest: a chunk read spans several frames, and the first
+    // carries the connection's own moment.
+    if (scan.base < 0 || v < scan.base) scan.base = v;
+  };
   snd.onTracks = function (tracks, chosen, subs) { if (scan && !scan.found) scan.found = subs; };
   scanStep();
 }
