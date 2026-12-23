@@ -294,6 +294,7 @@
  "apps.remoteKeys.blocksAlexa": {"text": "Impostando questo tasto, Alexa non si apre più finché non torna a Come da LG. Amazon mostra comunque per qualche secondo che Alexa si sta caricando.", "from": "Setting this key stops Alexa from opening until it is As LG has it again. Amazon still shows that Alexa is loading for a few seconds."},
  "apps.remoteKeys.close": {"text": "Chiudi", "from": "Close"},
  "apps.remoteKeys.colour": {"text": "Tasti colorati", "from": "Color keys"},
+ "apps.remoteKeys.changed": {"text": "Modificati", "from": "Changed"},
  "apps.remoteKeys.count": {"text": "{n} modificati", "from": "{n} changed"},
  "apps.remoteKeys.desc": {"text": "Cosa fa un tasto del telecomando: come da LG, niente, oppure apre un'app o un ingresso.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "Non fa nulla", "from": "Does nothing"},

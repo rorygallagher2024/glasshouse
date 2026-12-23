@@ -305,6 +305,7 @@
  "apps.remoteKeys.blocksAlexa": {"text": "Definir este botão impede a Alexa de abrir até ele voltar a Como a LG deixou. A Amazon ainda mostra por alguns segundos que a Alexa está carregando.", "from": "Setting this key stops Alexa from opening until it is As LG has it again. Amazon still shows that Alexa is loading for a few seconds."},
  "apps.remoteKeys.close": {"text": "Fechar", "from": "Close"},
  "apps.remoteKeys.colour": {"text": "Botões coloridos", "from": "Color keys"},
+ "apps.remoteKeys.changed": {"text": "Alterados", "from": "Changed"},
  "apps.remoteKeys.count": {"text": "{n} alterados", "from": "{n} changed"},
  "apps.remoteKeys.desc": {"text": "O que um botão do controle remoto faz: como a LG deixou, nada, ou abrir um app ou entrada.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "Não faz nada", "from": "Does nothing"},

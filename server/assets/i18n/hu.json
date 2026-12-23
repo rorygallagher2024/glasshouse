@@ -288,6 +288,7 @@
  "apps.remoteKeys.blocksAlexa": {"text": "Ennek a gombnak a beállítása megakadályozza az Alexa megnyitását, amíg vissza nem állítják Alapértelmezettre. Az Amazon ettől még néhány másodpercig mutatja, hogy az Alexa töltődik.", "from": "Setting this key stops Alexa from opening until it is set back to Default. Amazon still shows that Alexa is loading for a few seconds."},
  "apps.remoteKeys.close": {"text": "Bezárás", "from": "Close"},
  "apps.remoteKeys.colour": {"text": "Színes gombok", "from": "Color keys"},
+ "apps.remoteKeys.changed": {"text": "Módosított", "from": "Changed"},
  "apps.remoteKeys.count": {"text": "{n} módosítva", "from": "{n} changed"},
  "apps.remoteKeys.desc": {"text": "A távirányító gombjainak működése: az LG alapbeállítása, semmilyen művelet, vagy egy alkalmazás, illetve bemenet megnyitása.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "Nincs művelet", "from": "Does nothing"},

@@ -116,7 +116,7 @@ function showTab(name) {
     if (typeof hdmiViewChanged === 'function') hdmiViewChanged();
   }
   if (name === 'apps') { loadApps(); loadCatalog(false); pollInstall(); loadRestoredApps(); }
-  if (name === 'remote') { loadApps(); loadRemotePointer(); }
+  if (name === 'remote') { rkStartOver(); loadApps(); loadRemotePointer(); }
   if (name === 'inputs') loadInputs();
   if (name === 'settingspanel') loadSettingsBar();
   if (name === 'server') checkOnOpen();

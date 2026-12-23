@@ -288,6 +288,7 @@
  "apps.remoteKeys.blocksAlexa": {"text": "Пока для этой кнопки задано другое, Alexa не открывается, до возврата к значению «Как задано в LG». Amazon при этом несколько секунд показывает, что Alexa загружается.", "from": "Setting this key stops Alexa from opening until it is As LG has it again. Amazon still shows that Alexa is loading for a few seconds."},
  "apps.remoteKeys.close": {"text": "Закрыть", "from": "Close"},
  "apps.remoteKeys.colour": {"text": "Цветные кнопки", "from": "Color keys"},
+ "apps.remoteKeys.changed": {"text": "Изменённые", "from": "Changed"},
  "apps.remoteKeys.count": {"text": "Изменено: {n}", "from": "{n} changed"},
  "apps.remoteKeys.desc": {"text": "Что делает кнопка пульта: как задано в LG, ничего или открывает приложение либо вход.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "Ничего не делает", "from": "Does nothing"},

@@ -7082,7 +7082,7 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     if (!await stepSel.isVisible() || !await styleSel.isVisible()) fail('the step or the style row is missing from the section');
     const [hy, sy, by] = await Promise.all([heading.boundingBox(), stepSel.boundingBox(), styleSel.boundingBox()]);
     if (!(hy.y < sy.y && Math.abs(sy.y - by.y) < 10 && sy.x < by.x)) fail('step and style are not side by side under the heading on desktop');
-    if (await page.locator('#apps-rk-list .rk-key').last().boundingBox().then(b => b.y) > hy.y) fail('the section is above the keys');
+    if (await page.locator('#apps-rk-list .rk-key:visible, #apps-rk-list .rk-more summary').last().boundingBox().then(b => b.y) > hy.y) fail('the section is above the keys');
     const options = await styleSel.locator('option').evaluateAll(o => o.map(x => x.value));
     if (JSON.stringify(options) !== JSON.stringify(['lg', 'horizontal', 'vertical', 'none'])) fail('the style offers ' + options + ', not lg, horizontal, vertical and none');
     if (await styleSel.inputValue() !== 'lg') fail('the style does not start on the LG-style bar');
@@ -7223,10 +7223,14 @@ async function visitRemoteFolding(browser, base, problems) {
     state.mode = 'auto';
     state.known = false;
     await page.goto(base + '/?tab=remote');
-    await page.locator('#apps-rk-list .rk-key[data-key="netflix"]').waitFor();
+    await page.locator('#apps-rk-changed').waitFor();
     if (await filter.isVisible()) fail('folding switch was shown for an unlisted remote');
     if (await otherGroup.count()) fail('Buttons on other remotes was shown for an unlisted remote');
-    if (!await page.locator('#apps-rk-list .rk-key[data-key="red"]').isVisible()) fail('Red key was not shown for an unlisted remote');
+    // Holding 1 is changed, so it is listed first and the groups are folded.
+    if (!await page.locator('#apps-rk-changed .rk-box[data-num="1"]').isVisible()) fail('a changed key is not listed first');
+    if (await redKey.isVisible()) fail('the groups are not folded while a key is changed');
+    await page.locator('#apps-rk-list .rk-more summary', { hasText: 'Color keys' }).click();
+    if (!await redKey.isVisible()) fail('Red key was not shown for an unlisted remote');
 
     // A number's hold is set from the number pad, with the picker's search, and Reset puts it back.
     const holdWrites = [];
@@ -7253,6 +7257,8 @@ async function visitRemoteFolding(browser, base, problems) {
     await page.locator('#apps-remote-reset').waitFor({ state: 'hidden' });
     if (JSON.stringify(holdWrites[1]) !== JSON.stringify({ reset: true })) fail('Reset did not put the holds back');
     if (writes.some(w => w.reset)) fail('Reset saved the presses where none is set');
+    if (await page.locator('#apps-rk-changed').count()) fail('Changed stayed after Reset');
+    if (!await redKey.isVisible()) fail('the groups are folded with nothing changed');
   } catch (e) {
     fail(e.message);
   } finally {

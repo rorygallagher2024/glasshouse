@@ -345,6 +345,7 @@
   "apps.remoteKeys.channelNative": {"text": "Op deze tv vereisen de zendertoetsen een wijziging in de toetsafhandeling van LG. Als je een toets instelt of terugzet op Standaard, wordt het tv-scherm eenmaal opnieuw gestart. De wijziging wordt bij elke start opnieuw toegepast. Zolang de toets is aangepast, wisselt deze niet meer van zender.", "from": "On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel."},
   "apps.remoteKeys.close": {"text": "Sluiten", "from": "Close"},
   "apps.remoteKeys.colour": {"text": "Gekleurde toetsen", "from": "Color keys"},
+  "apps.remoteKeys.changed": {"text": "Gewijzigd", "from": "Changed"},
   "apps.remoteKeys.count": {"text": "{n} gewijzigd", "from": "{n} changed"},
   "apps.remoteKeys.desc": {"text": "Wat een toets op de afstandsbediening doet: de standaardfunctie van LG, niets, of in plaats daarvan een app of ingang openen.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
   "apps.remoteKeys.doesNothing": {"text": "Doet niets", "from": "Does nothing"},

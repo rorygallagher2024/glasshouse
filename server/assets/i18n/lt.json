@@ -353,6 +353,7 @@
  "apps.remoteKeys.channelNative": {"from": "On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to Default, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel.", "text": "Šiame televizoriuje kanalų mygtukams reikia pakeisti LG mygtukų apdorojimą. Nustačius mygtuką arba grąžinus jį į numatytąjį, televizoriaus ekranas vieną kartą paleidžiamas iš naujo, o pakeitimas atliekamas kaskart įjungus televizorių. Kol nustatytas, mygtukas nebekeičia kanalo."},
  "apps.remoteKeys.close": {"from": "Close", "text": "Uždaryti"},
  "apps.remoteKeys.colour": {"from": "Color keys", "text": "Spalvoti mygtukai"},
+ "apps.remoteKeys.changed": {"text": "Pakeisti", "from": "Changed"},
  "apps.remoteKeys.count": {"from": "{n} changed", "text": "Pakeista: {n}"},
  "apps.remoteKeys.desc": {"from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead.", "text": "Ką daro pulto mygtukas: kaip nustatė LG, nieko arba vietoj to atidaro programą ar įvestį."},
  "apps.remoteKeys.doesNothing": {"from": "Does nothing", "text": "Nieko nedaro"},
