@@ -36,10 +36,11 @@ function flip(id) { const el = q(id); return el && el.dataset.on ? 'off' : 'on';
 function toggleLight(which) { sendCommand(which, flip(which === 'standbyLight' ? 'lt_standby' : 'lt_logo')); }
 function toggleQuickBoot() { sendCommand('quickBoot', flip('btn_quickboot')); }
 function toggleBtStandby() { sendCommand('btStandby', flip('btn_btstandby')); }
-function renderUsbPower(mode) {
+function renderUsbPower(mode, kept) {
   const row = q('row-usbpower'), sel = q('sel_usbpower');
   if (!row || !sel) return;
   row.hidden = mode === undefined;
+  q('usbpower_kept').hidden = !kept || mode === 'on';
   // Not under an open list.
   if (mode !== undefined && document.activeElement !== sel) sel.value = mode;
 }

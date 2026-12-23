@@ -405,7 +405,7 @@ async function tick() {
       const btsVal = getLease('btStandby', d.btStandby);
       advPill('btstandby', 'btn_btstandby', btsVal !== undefined ? btsVal : d.btStandby);
       const usbVal = getLease('usbPower', d.usbPower);
-      renderUsbPower(usbVal !== undefined ? usbVal : d.usbPower);
+      renderUsbPower(usbVal !== undefined ? usbVal : d.usbPower, d.usbPowerKept);
       const halVal = getLease('homeAutoLaunch', d.homeAutoLaunch);
       const halNow = halVal !== undefined ? halVal : d.homeAutoLaunch;
       if (typeof halNow === 'boolean' && typeof homeStatus === 'object' && homeStatus && homeStatus.homeAutoLaunch !== halNow) {
