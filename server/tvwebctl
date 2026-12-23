@@ -87,6 +87,10 @@ stop_app() {
   done
   rm -f "$PIDFILE" "$BEAT"
   clear_local_connectivity
+  # A wedged server or a forced stop may have missed its exit handler.
+  if [ -z "$TVWEB_APP" ] && [ -f /var/run/tvweb-c1-usb3-off ]; then
+    "$NODE" "$(dirname "$SELF")/lib/usb3.js" --restore || echo 'Could not restore USB 3 power' >&2
+  fi
 }
 
 # Node 0.x keeps its heap at its peak: on a B8 (webOS 4, node 0.12.2) the

@@ -93,6 +93,8 @@
  "adv.usbPower": {"text": "Питание USB (экспериментально)", "from": "USB power (experimental)"},
  "adv.usbPower.label": {"text": "Питание USB", "from": "USB power"},
  "adv.usbPower.standby": {"text": "Выключено, пока телевизор выключен", "from": "Off while the TV is off"},
+ "adv.usbPower.standby3": {"text": "В режиме ожидания выключать только USB 3", "from": "Only USB 3 off in standby"},
+ "adv.usbPower.standby3.desc": {"text": "USB 3 питает подсветку только при включённом телевизоре. Если обнаружено внешнее USB-устройство, питание порта сохраняется. Перед подключением диска выберите «Вкл.».", "from": "USB 3 powers lights only while the TV is on. Any detected external USB device keeps the socket powered. Choose On before connecting a drive."},
  "adv.usbPower.desc": {"text": "Отключает питание USB-разъёмов телевизора, например для лампы или зарядного устройства. Разъём с диском, клавиатурой или другим устройством, которое распознаёт телевизор, остаётся включённым.", "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."},
  "adv.screenTime": {"text": "Экранное время", "from": "Screen time"},
  "adv.screenTime.action": {"text": "При достижении дневного лимита или времени сна", "from": "At the daily limit or bedtime"},

@@ -131,6 +131,8 @@
  "adv.usbPower": {"text": "Nguồn USB (thử nghiệm)", "from": "USB power (experimental)"},
  "adv.usbPower.label": {"text": "Nguồn USB", "from": "USB power"},
  "adv.usbPower.standby": {"text": "Tắt khi TV tắt", "from": "Off while the TV is off"},
+ "adv.usbPower.standby3": {"text": "Chỉ tắt USB 3 khi ở chế độ chờ", "from": "Only USB 3 off in standby"},
+ "adv.usbPower.standby3.desc": {"text": "USB 3 chỉ cấp điện cho đèn khi TV bật. Cổng vẫn có điện nếu TV phát hiện thiết bị USB ngoài. Chọn Bật trước khi kết nối ổ đĩa.", "from": "USB 3 powers lights only while the TV is on. Any detected external USB device keeps the socket powered. Choose On before connecting a drive."},
  "adv.usbPower.desc": {"text": "Ngắt nguồn các cổng USB của TV, dành cho đèn hoặc bộ sạc đang cắm. Cổng có ổ đĩa, bàn phím hoặc thiết bị khác mà TV nhận ra vẫn bật.", "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."},
  "adv.screenTime": {"text": "Thời gian xem", "from": "Screen time"},
  "adv.screenTime.action": {"text": "Khi đạt giới hạn ngày hoặc giờ đi ngủ", "from": "At the daily limit or bedtime"},

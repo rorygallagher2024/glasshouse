@@ -102,6 +102,8 @@
  "adv.usbPower": {"text": "Alimentation USB (expérimental)", "from": "USB power (experimental)"},
  "adv.usbPower.label": {"text": "Alimentation USB", "from": "USB power"},
  "adv.usbPower.standby": {"text": "Coupée quand le téléviseur est éteint", "from": "Off while the TV is off"},
+ "adv.usbPower.standby3": {"text": "Couper uniquement USB 3 en veille", "from": "Only USB 3 off in standby"},
+ "adv.usbPower.standby3.desc": {"text": "Le port USB 3 alimente les lumières uniquement quand le téléviseur est allumé. Il reste alimenté si un périphérique USB externe est détecté. Choisissez Activé avant de brancher un disque.", "from": "USB 3 powers lights only while the TV is on. Any detected external USB device keeps the socket powered. Choose On before connecting a drive."},
  "adv.usbPower.desc": {"text": "Coupe le courant des ports USB du téléviseur, pour une lampe ou un chargeur branché. Un port avec un disque, un clavier ou tout autre appareil reconnu par le téléviseur reste alimenté.", "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."},
  "adv.screenTime": {"from": "Screen time", "text": "Temps d'écran"},
  "adv.screenTime.action": {"from": "At the daily limit or bedtime", "text": "À la limite quotidienne ou au coucher"},

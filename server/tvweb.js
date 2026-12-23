@@ -1417,6 +1417,7 @@ function checkHomebrewChannelApp() {
     var rule = devtools.RULE.join(' ');
     // Unloaded, it cannot say whether it holds LG's Home's place, so the server is kept.
     if (!glasshouseHome) return console.error('uninstall: Glasshouse Home is not loaded; server kept for retry');
+    if (!usbPower.restoreThird()) return console.error('uninstall: USB 3 restore failed; server kept for retry');
     glasshouseHome.uninstall(function (restored) {
       if (!restored.ok) return console.error('uninstall: Home restore failed: ' + restored.error);
       // Quick Access keys as LG had them; one LG will not take is logged, as
@@ -1965,6 +1966,7 @@ var BEAT_FILE = '/var/run/tvweb.beat';
 function heartbeat() {
   fs.writeFile(BEAT_FILE, String(Math.floor(Date.now() / 1000)), function () {});
   screenshots.cleanup();
+  usbPower.retryRestore();
 }
 
 /*
@@ -2177,6 +2179,8 @@ function startGlasshouseHome() {
 }
 
 if (!CLI_MODE) {
+  usbPower.restoreThird();
+  process.on('exit', usbPower.restoreThird);
   heartbeat();
   clockFormat.refresh();
   setInterval(heartbeat, 20000);

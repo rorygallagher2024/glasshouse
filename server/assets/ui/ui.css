@@ -1609,9 +1609,9 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 .abc-warn{margin-top:16px}
 .abc-table{margin-top:14px}
 /* On a phone the controls go under their text rather than squeezing it to a word a line. */
-.abc-table .prot-row{flex-wrap:wrap}
-.abc-table .prot-main{flex:1 1 240px}
-.abc-table .prot-status{max-width:100%}
+#row-usbpower.row-alone,.abc-table .prot-row{flex-wrap:wrap}
+#row-usbpower.row-alone .prot-main,.abc-table .prot-main{flex:1 1 240px}
+#row-usbpower.row-alone .prot-status,#sel_usbpower,.abc-table .prot-status{max-width:100%}
 .abc-list-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #abc-detail{margin:12px 0 18px}
 #abc-detail:empty{display:none}

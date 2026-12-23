@@ -99,6 +99,8 @@
  "adv.usbPower": {"text": "طاقة USB (تجريبي)", "from": "USB power (experimental)"},
  "adv.usbPower.label": {"text": "طاقة USB", "from": "USB power"},
  "adv.usbPower.standby": {"text": "إيقاف أثناء إطفاء التلفزيون", "from": "Off while the TV is off"},
+ "adv.usbPower.standby3": {"text": "إيقاف USB 3 فقط في وضع الاستعداد", "from": "Only USB 3 off in standby"},
+ "adv.usbPower.standby3.desc": {"text": "يشغّل منفذ USB 3 الإضاءة عند تشغيل التلفزيون فقط. يظل المنفذ مزودًا بالطاقة عند اكتشاف أي جهاز USB خارجي. اختر تشغيل قبل توصيل محرك أقراص.", "from": "USB 3 powers lights only while the TV is on. Any detected external USB device keeps the socket powered. Choose On before connecting a drive."},
  "adv.usbPower.desc": {"text": "يفصل الطاقة عن منافذ USB في التلفزيون، لمصباح أو شاحن موصول بأحدها. المنفذ الموصول به قرص أو لوحة مفاتيح أو أي جهاز آخر يتعرّف عليه التلفزيون يبقى قيد التشغيل.", "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."},
  "adv.screenTime": {"text": "وقت استخدام الشاشة", "from": "Screen time"},
  "adv.screenTime.action": {"text": "عند بلوغ الحد اليومي أو وقت النوم", "from": "At the daily limit or bedtime"},

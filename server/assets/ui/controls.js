@@ -36,10 +36,19 @@ function flip(id) { const el = q(id); return el && el.dataset.on ? 'off' : 'on';
 function toggleLight(which) { sendCommand(which, flip(which === 'standbyLight' ? 'lt_standby' : 'lt_logo')); }
 function toggleQuickBoot() { sendCommand('quickBoot', flip('btn_quickboot')); }
 function toggleBtStandby() { sendCommand('btStandby', flip('btn_btstandby')); }
-function renderUsbPower(mode) {
+function renderUsbPower(mode, hubs, third) {
   const row = q('row-usbpower'), sel = q('sel_usbpower');
   if (!row || !sel) return;
   row.hidden = mode === undefined;
+  q('usb-all-desc').hidden = mode === 'standby3';
+  q('usb-third-desc').hidden = mode !== 'standby3';
+  if (hubs !== undefined) {
+    row.classList.toggle('row-alone', third);
+    for (const choice of sel.options) {
+      const show = choice.value === 'on' || (choice.value === 'standby3' ? third : hubs);
+      choice.hidden = choice.disabled = !show;
+    }
+  }
   // Not under an open list.
   if (mode !== undefined && document.activeElement !== sel) sel.value = mode;
 }
@@ -389,6 +398,7 @@ async function sendCommand(action, value, btn, again) {
     setBusy(true, 'rx');
     const j = await r.json();
     if (!j.ok) {
+      if (action === 'usbPower') q('sel_usbpower').blur();
       clearLease(action);
       showErr(j.error || t('common.actionFailed', 'Action failed'));
       setTimeout(tick, 0);

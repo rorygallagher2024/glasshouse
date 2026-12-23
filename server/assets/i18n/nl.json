@@ -29,6 +29,8 @@
   "adv.usbPower": {"text": "USB-stroom (experimenteel)", "from": "USB power (experimental)"},
   "adv.usbPower.label": {"text": "USB-stroom", "from": "USB power"},
   "adv.usbPower.standby": {"text": "Uit zolang de tv uit is", "from": "Off while the TV is off"},
+  "adv.usbPower.standby3": {"text": "Alleen USB 3 uit in stand-by", "from": "Only USB 3 off in standby"},
+  "adv.usbPower.standby3.desc": {"text": "USB 3 voedt de verlichting alleen als de tv aan staat. De poort blijft aan als de tv een extern USB-apparaat herkent. Kies Aan voordat je een schijf aansluit.", "from": "USB 3 powers lights only while the TV is on. Any detected external USB device keeps the socket powered. Choose On before connecting a drive."},
   "adv.usbPower.desc": {"text": "Schakelt de stroom van de USB-poorten van de tv uit, voor een lamp of oplader die erin zit. Een poort met een schijf, toetsenbord of ander apparaat dat de tv herkent, blijft aan.", "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."},
   "adv.clock12": {"text": "12-uursklok", "from": "12-hour clock"},
   "adv.clock12.desc": {"text": "Toont de tijd als 9:40 PM in plaats van 21:40 op het tv-dashboard, Glasshouse Home en de klokschermbeveiligingen.", "from": "Shows the time as 9:40 PM rather than 21:40 on the TV dashboard, Glasshouse Home and the clock screen savers."},

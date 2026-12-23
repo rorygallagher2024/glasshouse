@@ -111,6 +111,8 @@
  "adv.usbPower": {"text": "USB maitinimas (eksperimentinis)", "from": "USB power (experimental)"},
  "adv.usbPower.label": {"text": "USB maitinimas", "from": "USB power"},
  "adv.usbPower.standby": {"text": "Išjungtas, kol televizorius išjungtas", "from": "Off while the TV is off"},
+ "adv.usbPower.standby3": {"text": "Budint išjungti tik USB 3", "from": "Only USB 3 off in standby"},
+ "adv.usbPower.standby3.desc": {"text": "USB 3 maitina šviesas tik įjungus televizorių. Aptikus bet kurį išorinį USB įrenginį, lizdas lieka įjungtas. Prieš prijungdami diską pasirinkite Įjungta.", "from": "USB 3 powers lights only while the TV is on. Any detected external USB device keeps the socket powered. Choose On before connecting a drive."},
  "adv.usbPower.desc": {"text": "Išjungia televizoriaus USB lizdų maitinimą, pavyzdžiui, lemputei ar įkrovikliui. Lizdas, prie kurio prijungtas diskas, klaviatūra ar kitas televizoriaus atpažįstamas įrenginys, lieka įjungtas.", "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."},
  "adv.screenTime": {"from": "Screen time", "text": "Ekrano laikas"},
  "adv.screenTime.action": {"from": "At the daily limit or bedtime", "text": "Pasiekus dienos ribą ar miego laiką"},

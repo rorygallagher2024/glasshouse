@@ -5973,6 +5973,13 @@ Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
 - Not known: whether the 5 V itself goes with the bit, as nothing was plugged
   in, and what the sockets do in Suspend.
 
+On two OLED65C1PUB sets (webOS 6.5.3, O20N_ATSC_US, firmware 03.53.45), LG's
+`DILE_GPIO_GetGPIOPortNum` identified GPIO 86 as `GPIO_WR_USB3_CTRL` and 85
+as `GPIO_RD_USB3_OCD`. Both were exported with `active_low` at 0. Setting
+86 low extinguished the lights on the socket marked USB 3 and high restored
+them. USB 1 and 2 stayed powered. The internal wireless device was 043e:310e
+on 5-1. These readings identify the physical socket on this firmware only.
+
 ## Accessibility settings
 
 Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.

@@ -2018,6 +2018,7 @@ function detectDeviceInfo(cb, triesLeft) {
         if (!configObj.device.name) configObj.device.name = 'LG webOS TV';
         if (!configObj.device.model) configObj.device.model = 'webOS TV';
       }
+      if (usbPowerModule) usbPowerModule.identify(res);
       detectHardwareInfo((res && res.sdkVersion) || null, function () {
         if (cb) cb();
       });
@@ -2383,6 +2384,7 @@ function readSystemAndDisplayStats(out, done) {
       // Stopping LG's Bluetooth services while off is for Quick Start+'s suspend (#1995).
       if (btStandbyModule && btStandbyModule.offered() && out.quickBoot) out.btStandby = btStandbyModule.enabled();
       if (usbPowerModule && usbPowerModule.offered()) out.usbPower = usbPowerModule.mode();
+      if (usbPowerModule && usbPowerModule.thirdOffered()) out.usb3Standby = usbPowerModule.mode();
       var gpuHz = gpuClockHz();
       out.gpuMhz = gpuClockMhz(gpuHz);
       out.gpuHz = gpuHz;

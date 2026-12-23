@@ -131,6 +131,8 @@
  "adv.usbPower": {"text": "USB-ström (experimentell)", "from": "USB power (experimental)"},
  "adv.usbPower.label": {"text": "USB-ström", "from": "USB power"},
  "adv.usbPower.standby": {"text": "Av medan TV:n är av", "from": "Off while the TV is off"},
+ "adv.usbPower.standby3": {"text": "Stäng bara av USB 3 i standby", "from": "Only USB 3 off in standby"},
+ "adv.usbPower.standby3.desc": {"text": "USB 3 ger bara ström till belysningen när tv:n är på. Om tv:n hittar en extern USB-enhet förblir uttaget på. Välj På innan du ansluter en disk.", "from": "USB 3 powers lights only while the TV is on. Any detected external USB device keeps the socket powered. Choose On before connecting a drive."},
  "adv.usbPower.desc": {"text": "Stänger av strömmen till TV:ns USB-uttag, för en lampa eller laddare som sitter i. Ett uttag med en enhet, ett tangentbord eller något annat som TV:n känner igen förblir på.", "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."},
  "adv.screenTime": {"from": "Screen time", "text": "Skärmtid"},
  "adv.screenTime.action": {"from": "At the daily limit or bedtime", "text": "Vid daglig gräns eller läggdags"},

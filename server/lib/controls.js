@@ -1018,8 +1018,8 @@ function doControl(action, value, cb, verifyRouting) {
                   });
 
     case 'usbPower':
-      if (!usbPowerModule) return cb({ ok: false, error: 'not offered on this TV' });
-      return usbPowerModule.setMode(String(value), function (r) {
+      if (!usbPowerModule || typeof value !== 'string') return cb({ ok: false, error: 'not offered on this TV' });
+      return usbPowerModule.setMode(value, function (r) {
         telemetry.clearCache();
         cb(r);
       });

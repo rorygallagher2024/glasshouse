@@ -345,6 +345,14 @@
     "text": "Isključeno dok je TV isključen",
     "from": "Off while the TV is off"
   },
+  "adv.usbPower.standby3": {
+    "text": "U stanju pripravnosti isključi samo USB 3",
+    "from": "Only USB 3 off in standby"
+  },
+  "adv.usbPower.standby3.desc": {
+    "text": "USB 3 napaja svetla samo dok je TV uključen. Ako TV prepozna spoljni USB uređaj, priključak ostaje pod naponom. Pre povezivanja diska izaberite Uključeno.",
+    "from": "USB 3 powers lights only while the TV is on. Any detected external USB device keeps the socket powered. Choose On before connecting a drive."
+  },
   "adv.usbPower.desc": {
     "text": "Isključuje napajanje USB priključaka televizora, na primer za lampu ili punjač. Priključak sa diskom, tastaturom ili drugim uređajem koji TV prepoznaje ostaje uključen.",
     "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."

@@ -119,6 +119,8 @@
  "adv.usbPower": {"text": "USB-virta (kokeellinen)", "from": "USB power (experimental)"},
  "adv.usbPower.label": {"text": "USB-virta", "from": "USB power"},
  "adv.usbPower.standby": {"text": "Pois, kun televisio on pois päältä", "from": "Off while the TV is off"},
+ "adv.usbPower.standby3": {"text": "Valmiustilassa vain USB 3 pois", "from": "Only USB 3 off in standby"},
+ "adv.usbPower.standby3.desc": {"text": "USB 3 antaa valoille virtaa vain television ollessa päällä. Jos televisio havaitsee ulkoisen USB-laitteen, porttiin jää virta. Valitse Päällä ennen aseman liittämistä.", "from": "USB 3 powers lights only while the TV is on. Any detected external USB device keeps the socket powered. Choose On before connecting a drive."},
  "adv.usbPower.desc": {"text": "Katkaisee virran television USB-liitännöistä, esimerkiksi valolta tai laturilta. Liitäntä, jossa on asema, näppäimistö tai muu television tunnistama laite, pysyy päällä.", "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."},
  "adv.screenTime": {"from": "Screen time", "text": "Ruutuaika"},
  "adv.screenTime.action": {"from": "At the daily limit or bedtime", "text": "Päivärajan tai nukkumaanmenoajan täyttyessä"},

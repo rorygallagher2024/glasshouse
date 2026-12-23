@@ -93,6 +93,8 @@
  "adv.usbPower": {"text": "USB-tápellátás (kísérleti)", "from": "USB power (experimental)"},
  "adv.usbPower.label": {"text": "USB-tápellátás", "from": "USB power"},
  "adv.usbPower.standby": {"text": "Kikapcsolva, amíg a tévé ki van kapcsolva", "from": "Off while the TV is off"},
+ "adv.usbPower.standby3": {"text": "Készenlétben csak az USB 3 ki", "from": "Only USB 3 off in standby"},
+ "adv.usbPower.standby3.desc": {"text": "Az USB 3 csak bekapcsolt tévénél táplálja a világítást. Ha a tévé külső USB-eszközt észlel, az aljzat áram alatt marad. Meghajtó csatlakoztatása előtt válassza a Be lehetőséget.", "from": "USB 3 powers lights only while the TV is on. Any detected external USB device keeps the socket powered. Choose On before connecting a drive."},
  "adv.usbPower.desc": {"text": "Lekapcsolja a tévé USB-aljzatainak áramát, például egy lámpánál vagy töltőnél. Az az aljzat, amelyben meghajtó, billentyűzet vagy más, a tévé által felismert eszköz van, bekapcsolva marad.", "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."},
  "adv.screenTime": {"text": "Képernyőidő", "from": "Screen time"},
  "adv.screenTime.action": {"text": "A napi korlát elérésekor vagy lefekvéskor", "from": "At the daily limit or bedtime"},

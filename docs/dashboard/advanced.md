@@ -38,11 +38,13 @@ Lets Home Assistant, a mobile app, or another network device switch the TV on fr
 
 ### USB power
 
-Experimental, and left alone by default. LG keeps the TV's USB sockets powered whenever it is awake, which includes being switched off with **Stay connected when off** on, so a light strip or a charger plugged into one never goes out. **USB power** has three choices:
+Experimental, and left alone by default. LG keeps the TV's USB sockets powered whenever it is awake, which includes being switched off with **Stay connected when off** on, so a light strip or a charger plugged into one never goes out. **USB power** has these choices:
 
 * **On:** as LG has it.
 * **Off while the TV is off:** the sockets go off with the TV and come back on with it.
 * **Off:** they stay off.
+
+On an OLED65C1PUB with firmware 03.53.45, **Only USB 3 off in standby** switches just the socket marked USB 3 for a light strip. It stays on if the TV detects an external USB device. Restarting, updating or removing Glasshouse restores power. After a restart or update it stays on until the TV wakes and goes back into standby.
 
 A socket with a drive, a keyboard, a network adapter or anything else the TV recognises is left on. With the sockets off, the TV can't notice something newly plugged in, so choose **On** before plugging in a drive.
 

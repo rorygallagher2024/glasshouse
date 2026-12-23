@@ -18,7 +18,7 @@
  *     adapter) is left on. A light or a charger is not a device to the TV.
  *
  * Modes: 'on' (LG's own, the default), 'standby' (off while the TV is off) and
- * 'off'. A restart of the TV powers every socket again.
+ * 'off'. The C1 also has 'standby3' for its labelled third socket alone.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -26,13 +26,14 @@ var fs = require('fs');
 var path = require('path');
 var execFile = require('child_process').execFile;
 var util = require('./util');
+var usb3 = require('./usb3');
 
 var SYS = '/sys/bus/usb/devices';
 var PYTHONS = ['/usr/bin/python3', '/usr/bin/python', '/usr/bin/python2'];
 var STATE_FILE = 'usb-power.json';
 // In /tmp: a restart of the TV powers the sockets itself, and forgets it.
 var OFF_FILE = '/tmp/tvweb-usb-off';
-var MODES = ['on', 'standby', 'off'];
+var MODES = ['on', 'standby', 'off', 'standby3'];
 var LG = '043e';
 // How soon after the TV comes on the sockets are looked at again: its own devices take a moment to come back.
 var SETTLE_MS = 20000;
@@ -69,6 +70,7 @@ var python = null;
 var settleMs = SETTLE_MS;
 var saved = { mode: 'on', own: [] };
 var tvOn = null;
+var armed = false;
 var found = false;
 var settleTimer = null;
 var busy = false, again = false;
@@ -143,6 +145,8 @@ function init(opts) {
   settleMs = opts.settleMs === undefined ? SETTLE_MS : opts.settleMs;
   python = (opts.pythons || PYTHONS).filter(function (p) { return fs.existsSync(p); })[0] || null;
   tvOn = null;
+  armed = false;
+  usb3.init(opts.root);
   found = false;
   clearTimeout(settleTimer);
   var j = util.readJson(path.join(stateDir, STATE_FILE), null) || {};
@@ -151,7 +155,23 @@ function init(opts) {
 
 // Asked with every reading of the TV; its hubs don't change once it has been found to have some.
 function offered() { return found || (found = !!python && ownersSockets().length > 0); }
-function mode() { return saved.mode; }
+function mode() { return saved.mode === 'standby3' && !usb3.offered() ? 'on' : saved.mode; }
+
+// A fresh server may first hear Active Standby. Leave the socket powered
+// until the TV wakes, or the owner explicitly selects this mode again.
+function applyThird() {
+  return usb3.apply(armed && tvOn === false && saved.mode === 'standby3' && usb3.offered());
+}
+
+function restoreThird() {
+  armed = false;
+  return usb3.restore();
+}
+
+function identify(device) {
+  usb3.identify(device);
+  if (saved.mode === 'standby3' && usb3.offered()) apply();
+}
 
 function send(what, groups, cb) {
   var args = [];
@@ -175,12 +195,18 @@ function send(what, groups, cb) {
  */
 function apply(cb) {
   cb = cb || function () {};
-  if (!python) return cb(false);
   if (busy) { again = true; return cb(true); }
+  // Never let the socket switch and the hub controls fight each other.
+  // Returning from a hub mode must power the hubs first.
+  if (saved.mode === 'standby3') {
+    if (!fs.existsSync(offFile)) return cb(applyThird());
+  } else if (!usb3.restore()) return cb(false);
+  if (!python) return cb(saved.mode === 'on' && !fs.existsSync(offFile));
   var off = saved.mode === 'off' || (saved.mode === 'standby' && tvOn === false);
   var ours = ownersSockets();
   if (!off) {
     if (!fs.existsSync(offFile)) return cb(true);
+    if (!ours.length) return cb(false);
   } else {
     ours = ours.filter(function (g) { return !g.used; });
     if (!ours.length) return cb(true);
@@ -191,6 +217,7 @@ function apply(cb) {
     busy = false;
     if (ok) console.log('usbpower: ' + ours.length + ' USB socket' + (ours.length === 1 ? '' : 's') + (off ? ' off' : ' on'));
     if (ok && !off) try { fs.unlinkSync(offFile); } catch (e) {}
+    if (ok && saved.mode === 'standby3') ok = applyThird();
     if (again) { again = false; apply(); }
     cb(ok);
   });
@@ -199,8 +226,10 @@ function apply(cb) {
 // The TV's power state as it changes, and as first read at the server's start.
 function powerChanged(state) {
   if (state === 'Active Standby') tvOn = false;
-  else if (state === 'Active') tvOn = true;
-  else return;
+  else if (state === 'Active' || (saved.mode === 'standby3' && (state === 'Screen Off' || state === 'Screen Saver'))) {
+    tvOn = true;
+    armed = true;
+  } else return;
   clearTimeout(settleTimer);
   apply();
   // Linux powers the sockets again as the TV wakes from a deeper sleep.
@@ -212,14 +241,18 @@ function powerChanged(state) {
 
 function setMode(m, cb) {
   if (MODES.indexOf(m) === -1) return cb({ ok: false, error: 'mode' });
-  if (m !== 'on' && !offered()) return cb({ ok: false, error: 'not offered on this TV' });
-  var was = saved.mode;
+  if (m !== 'on' && !(m === 'standby3' ? usb3.offered() : offered())) return cb({ ok: false, error: 'not offered on this TV' });
+  if (busy) return cb({ ok: false, error: 'the TV did not switch its USB sockets' });
+  var was = saved.mode, wasArmed = armed;
   saved.mode = m;
   if (!save()) { saved.mode = was; return cb({ ok: false, error: 'save' }); }
+  if (m === 'standby3') armed = true;
   apply(function (ok) {
     if (ok) return cb({ ok: true });
     saved.mode = was;
+    armed = wasArmed;
     save();
+    if (was === 'standby3' || m === 'standby3') apply();
     cb({ ok: false, error: 'the TV did not switch its USB sockets' });
   });
 }
@@ -227,6 +260,10 @@ function setMode(m, cb) {
 module.exports = {
   init: init,
   offered: offered,
+  thirdOffered: usb3.offered,
+  identify: identify,
+  restoreThird: restoreThird,
+  retryRestore: usb3.retryRestore,
   mode: mode,
   setMode: setMode,
   powerChanged: powerChanged,
