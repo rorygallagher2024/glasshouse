@@ -385,6 +385,17 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   against the `<video>`'s `currentTime`, read as PTS when it is within two
   minutes of the latest, else as time since the first (which one the TV's
   player does is logged as a `subs` stream event).
+  Every other MPEG-TS channel goes through the same reader: a playlist's or an
+  Xtream login's after `lib/iptv-splice`, and an HDHomeRun's. Home sends both
+  the PID kept for the channel and its language, and the language stands in
+  where the channel no longer has that PID.
+  A subtitling descriptor (0x59) names DVB subtitles, which are pictures
+  (EN 300 743). `/api/iptv/subs?page=D<PID>-<page>` has `lib/iptv-dvbsub` draw
+  them from then on: regions and objects as the display sets change them, 2, 4
+  and 8 bits a pixel, both fields, the colours sent or the standard ones. A cue
+  is the visible part of each region as a palette PNG, with its place on the
+  screen the display definition gives (720x576 without one) and how long it may
+  stay. The first is shown from the next page that starts afresh.
   A tuner that serves HLS (openATV's `enigma2-live555`, HLS in Transcoding
   Settings) is found when its playlist is read: OpenWebif's `/ajax/webtv`
   page passes the HLS server's address to its player setup
