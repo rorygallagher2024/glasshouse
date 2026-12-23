@@ -737,17 +737,19 @@ function optionRows(d) {
       r.push(toggle(t('adv.wol', 'Wake-on-LAN'), d.wakeOnLan, 'wakeOnLan',
         t('tv.options.wol.hint', 'Lets Home Assistant, a phone or another device on the network switch the TV on from standby. Requires Quick Boot (Quick Start+) to keep the network connection responsive while off. LG calls this Mobile TV On.')));
   }
-  if (d.sleepTimer !== undefined || timers.on || timers.off) {
+  var ls = d.lgSettings || [];
+  var lgTimers = ls.filter(function (x) { return x.section === 'timers'; });
+  if (d.sleepTimer !== undefined || timers.on || timers.off || lgTimers.length) {
     r.push(head(t('adv.timers', 'Timers')));
     if (d.sleepTimer !== undefined) r.push(sleepRow(d.sleepTimer));
     // The time and days are set from the browser dashboard; here they are
     // shown, and the timer switched on or off.
     if (timers.on) r.push(timerRow(timers.on, 'on', t('adv.onTimer', 'On Timer')));
     if (timers.off) r.push(timerRow(timers.off, 'off', t('adv.offTimer', 'Off Timer')));
+    for (var ti = 0; ti < lgTimers.length; ti++) r.push(lgRow(lgTimers[ti]));
   }
   // HDMI and SIMPLINK, from lgsettings.js; each shows only where the TV has it.
   // Sound, and each input's audio format, are on the Audio tab.
-  var ls = d.lgSettings || [];
   var dev = ls.filter(function (x) { return x.section === 'devices'; });
   var hin = ls.filter(function (x) { return x.section === 'hdmi' && x.column !== 'audioFormat'; });
   if (hin.length) {

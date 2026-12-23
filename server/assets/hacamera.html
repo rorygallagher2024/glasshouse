@@ -647,7 +647,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if ($('wait').className) showWait();
     placeLiveBadge();
   }
-  // stillsOnly: the video failed once already for this card.
+  // stillsOnly: the card asks for no video, or the video failed once already for it.
   function startCamera(stillsOnly) {
     stopLive();
     var img = $('cam');
@@ -764,7 +764,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
     $('buttons').innerHTML = html;
     setFocus(c.focus || 0);
-    if (c.picture) startCamera(false);
+    if (c.picture) startCamera(c.video === false);
     else { stopCamera(); $('cam').style.display = 'none'; }
     keysFrom = Date.now() + (c.keyDelay || 0) * 1000;
     deadline = Date.now() + c.timeout * 1000;

@@ -12,6 +12,7 @@ The **Inputs** tab (`/?tab=inputs`) controls how the remote's **Input** key beha
 
 * **When you press Input on the remote:** Preview cards choose between **LG's list** and **Glasshouse Input bar**. This is the same setting as the **Input** key under [Remote keys](remote.md#remote-keys), where you can also assign the bar to any other remote key.
 * **Switch only on OK:** Off by default, so the TV switches a second after your last press. Switched on, moving along the bar only picks an input, and **OK** switches to it.
+* **Press again to close:** Off by default. Switched on, pressing **Input** while the bar is open closes it instead of moving to the next input, and **Left** and **Right** choose one.
 * **Back to previous app or input** adds a shortcut at the start of the bar. For example, after switching from YouTube to HDMI 2, press **Input**, then **OK** to reopen YouTube. The shortcut never switches automatically. It is off by default and only appears when Glasshouse knows the previous destination. Apps hidden from Home or Recent apps and hidden inputs stay out of the shortcut.
 
 The bar's colour and transparency are on the [Appearance tab](appearance.md).
@@ -20,7 +21,7 @@ The bar's colour and transparency are on the [Appearance tab](appearance.md).
 
 ### How it works
 
-* **Stepping & switching:** Unless the **Back to** shortcut is available, pressing **Input** opens the bar on the current input (marked with a green dot). Over Glasshouse Home or another launcher, it starts on the last watched input with **OK** switching straight back to it. Each press moves to the next input, wrapping round to the first, and the TV switches a second after the last press.
+* **Stepping & switching:** Unless the **Back to** shortcut is available, pressing **Input** opens the bar on the current input (marked with a green dot). Over Glasshouse Home or another launcher, it starts on the last watched input with **OK** switching straight back to it. Each press moves to the next input, wrapping round to the first, and the TV switches a second after the last press. With **Press again to close** on, a further press closes the bar instead.
 * **Navigation:** **Left** and **Right** step horizontally (**Up** and **Down** move between rows in the two-row layout), **OK** switches at once, and **Back** closes it. With the Magic Remote pointer, hovering focuses a tile and clicking switches immediately. The highlighted tile turns white. Rapid steps skip the zoom animation.
 * **Auto-close:** Left alone, the bar closes after 3 seconds on the input already on screen, or after 6 seconds on another input highlighted by the pointer.
 * **Two-row layout:** When **6 or more** inputs are shown, the bar automatically stacks them into two rows so every source fits on screen without horizontal scrolling.
