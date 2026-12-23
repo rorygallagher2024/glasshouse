@@ -309,6 +309,12 @@ step('a speaker level is written to configd one at a time, only the latest waiti
   levelBar.setSpeakerVolume(20, null, true);
   assert.deepEqual([writes[3].level, writes[3].muted], [20, true], 'a muted one says so');
   answers[3]({ returnValue: true });
+  levelBar.setSpeakerVolume(21, null, false, true);
+  assert.deepEqual([writes[4].level, writes[4].at], [21, 0], 'one for the next key is written as long ago, so it is not drawn');
+  answers[4]({ returnValue: true });
+  levelBar.setSpeakerVolume(22);
+  assert.ok(writes[5].at > 0, 'and the next is drawn');
+  answers[5]({ returnValue: true });
   levelBar.init({});
   levelBar.setSpeakerVolume(10, function (r) { assert.strictEqual(r.ok, false, 'no luna, no write'); done(); });
 });
@@ -418,11 +424,12 @@ step('switched off or cleared, the filter forgets the level and gives LG\'s bar 
 step('over ARC the bar takes the place of LG\'s volume bar, and gives way to it otherwise', function (done) {
   var qml = levelBar.COMPOSITOR_BAR_QML;
   assert.ok(/property bool speakerOwns: speakerLevel >= 0 && volumeBar !== null && volumeBar\.exterior === true/.test(qml));
-  assert.ok(/onOpening: bar\.lgVolume\(false\); onOpened: bar\.lgVolume\(true\)/.test(qml), 'LG\'s volume bar goes through lgVolume');
-  assert.ok(/onClosed: \{ bar\.hideLg\(false\); bar\.endTv\(\); \}/.test(qml), 'LG\'s bar gets its content back as it closes, and the TV\'s own volume look goes with it');
+  assert.ok(/onOpening: \{ bar\.lgOpen = true; bar\.lgVolume\(false\); \} onOpened: bar\.lgVolume\(true\)/.test(qml), 'LG\'s volume bar goes through lgVolume');
+  assert.ok(/onClosed: \{ bar\.lgOpen = false; bar\.hideLg\(false\); bar\.endTv\(\); \}/.test(qml), 'LG\'s bar gets its content back as it closes, and the TV\'s own volume look goes with it');
   var flat = qml.replace(/\n/g, ' ');
   assert.ok(/if \(!done\) \{ hideLg\(true\); show\(speakerLevel, speakerStyle, "volume", 100, speakerMuted\); \}/.test(flat), 'as LG\'s opens, its content is hidden and this one drawn');
   assert.ok(!/volumeBar\.closeView\(\); \}\s*'?,?\s*'?\s*else show\(speakerLevel/.test(flat), 'LG\'s bar is no longer closed against its own reopening');
+  assert.ok(/if \(which === "volume" && speakerOwns && lgOpen\) hideLg\(true\);/.test(flat), 'a first level that comes with LG\'s bar open hides it then');
   assert.ok(/volumeBar\.isOpen && !lgHidden\) volumeBar\.closeView\(\)/.test(flat), 'a hidden LG bar is left to close by itself');
   assert.ok(/lgScale = volumeBar\.scale; volumeBar\.scale = 0;/.test(flat) && /else volumeBar\.scale = lgScale;/.test(flat), 'hidden by its scale, which LG\'s open animation leaves alone, and put back');
   assert.ok(/if \(tvLevelShown\(\)\) \{ if \(!done\) showTv\(\); return; \}\s*'?,?\s*'?\s*giveWay\(done\);/.test(flat), 'without a speaker level it stands in for the TV\'s own level where a look is chosen, else gives way as before');

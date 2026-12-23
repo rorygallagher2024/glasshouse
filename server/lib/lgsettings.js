@@ -654,6 +654,20 @@ var ROWS = [
     title: msg('srv.lgs.ipControl', 'IP control'),
     desc: msg('srv.lgs.ipControl.desc', 'Lets home automation systems control the TV over the network with LG\'s own protocol. Off unless something needs it.') },
 
+  // How long the TV stays on without its remote being used, in hours. LG's nopd
+  // counts it and follows a change at once (a C2 on webOS 9.2.2 and a B8 on
+  // 4.4.3). It counts 4 hours as 3 hours 45 minutes, and the others in full.
+  { id: 'autoPowerOff', section: 'timers', category: 'time', key: 'automaticStandBy', type: 'choice', hideable: true,
+    choices: [
+      { value: '0', label: LEVELS.off },
+      { value: '2', label: msg('srv.lgs.autoPowerOff.h2', '2 hours') },
+      { value: '4', label: msg('srv.lgs.autoPowerOff.h4', '4 hours') },
+      { value: '6', label: msg('srv.lgs.autoPowerOff.h6', '6 hours') },
+      { value: '8', label: msg('srv.lgs.autoPowerOff.h8', '8 hours') }
+    ],
+    title: msg('srv.lgs.autoPowerOff', 'Auto power off'),
+    desc: msg('srv.lgs.autoPowerOff.desc', 'LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before.') },
+
   // The Magic Remote's pointer, as LG's Pointer options menu sets it. LG also
   // keeps pointerShape and pointerAlignment here, which its menus leave out.
   // hideable: a TV that keeps the keys but describes them as not shown, as one

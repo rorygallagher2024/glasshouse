@@ -4,7 +4,7 @@
 let cfgPasswordSet = false;
 let cfgTls = false;
 let cfgVerify = false;
-let cfgHaEnabled = true;
+let cfgHaEnabled = false;
 let cfgHaUrl = '';
 let cfgHaTokenSet = false;
 let cfgHaWritable = true;
@@ -282,7 +282,7 @@ let mqttConnecting = false;
 
 function cfgMsg(text, kind) {
   const el = q(mqttConnecting ? 'mqtt-connect-msg' : 'cfg-msg');
-  el.textContent = text;
+  el.textContent = sentence(text);
   el.className = 'cfg-msg' + (kind ? ' ' + kind : '');
 }
 
@@ -656,7 +656,7 @@ async function loadSettings(keepMsg) {
     cfgSyncTls();
 
     const ha = j.homeAssistant || {};
-    cfgHaEnabled = ha.enabled !== false;
+    cfgHaEnabled = ha.enabled === true;
     cfgHaUrl = ha.url || '';
     cfgHaTokenSet = !!ha.tokenSet;
     cfgHaWritable = !!j.writable;
@@ -858,16 +858,16 @@ function setHaFeedback(text, kind, title) {
     if (errEl) {
       errEl.hidden = false;
       if (title && title !== text && typeof esc === 'function') {
-        errEl.innerHTML = '<b>' + esc(title) + '</b>' + esc(text || '');
+        errEl.innerHTML = '<b>' + esc(title) + '</b>' + esc(sentence(text));
       } else {
-        errEl.textContent = text || '';
+        errEl.textContent = sentence(text);
       }
     }
     return;
   }
   if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
   if (msgEl) {
-    msgEl.textContent = text || '';
+    msgEl.textContent = sentence(text);
     msgEl.className = kind ? 'cfg-msg ' + kind : 'cfg-msg';
   }
 }
@@ -898,7 +898,7 @@ async function toggleHaEnabled() {
       setHaFeedback(j.error || saveErrTitle, 'bad', j.error ? saveErrTitle : '');
       return;
     }
-    cfgHaEnabled = j.enabled !== false;
+    cfgHaEnabled = j.enabled === true;
     renderHaEnabledToggle();
     if (typeof resetHaEntitiesCache === 'function') resetHaEntitiesCache();
     if (typeof loadScreensavers === 'function') loadScreensavers();
@@ -1060,7 +1060,8 @@ async function saveHaSettings() {
   if (!btn) return;
   const url = q('cfg-ha-url') ? q('cfg-ha-url').value.trim() : '';
   const token = q('cfg-ha-token') ? q('cfg-ha-token').value.trim() : '';
-  const payload = { enabled: cfgHaEnabled, url: url, tlsRejectUnauthorized: cfgHaVerify };
+  const enabling = cfgHaEnabled || (!cfgHaUrl && !cfgHaTokenSet && url !== '');
+  const payload = { enabled: enabling, url: url, tlsRejectUnauthorized: cfgHaVerify };
   if (token !== '') payload.token = token;
   else if (url === '') payload.clearToken = true;
 
@@ -1079,7 +1080,7 @@ async function saveHaSettings() {
       setHaFeedback(j.error || saveErrTitle, 'bad', j.error ? saveErrTitle : '');
       return;
     }
-    cfgHaEnabled = j.enabled !== false;
+    cfgHaEnabled = j.enabled === true;
     cfgHaUrl = j.url || '';
     cfgHaTokenSet = !!j.tokenSet;
     haEditing.ha = false;

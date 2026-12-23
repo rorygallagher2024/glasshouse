@@ -87,6 +87,7 @@ var levelBar = require('./levelbar');
 var volumeOverlay = require('./volumeoverlay');
 var voiceCard = require('./voicecard');
 var frameCounter = require('./framecounter');
+var barSpinner = require('./barspinner');
 var remotes = require('./remotes');
 
 var CONFIG_KEY = 'com.webos.surfacemanager.keyFilters';
@@ -120,7 +121,6 @@ var INPUT_BAR = 'com.tvweb.inputbar';
 var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
 var SETTINGS_BAR = 'com.tvweb.settingsbar';
-var IPTV_APP = 'com.tvweb.iptv';
 var INPUT_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + INPUT_BAR;
 // The separate app earlier Glasshouse Home builds installed, now removed; a key
 // still set to it opened nothing, and is moved to HOME_APP at start.
@@ -1152,10 +1152,12 @@ function followHdr() {
 
 // An external speaker's level, for the filter's bar: only where that bar can be
 // drawn (the filter in the compositor, not webOS 11's native filters). muted: true draws it as muted.
-function setSpeakerVolume(level, cb, muted) {
+// quiet: true hands it on for the next key, without drawing it.
+function setSpeakerVolume(level, cb, muted, quiet) {
+  if (speakerOverlayOn() && quiet) return (cb || function () {})({ ok: false });
   if (speakerOverlayOn()) return speakerOverlayFn(level, cb || function () {});
   if (!speakerBarOn()) return (cb || function () {})({ ok: false });
-  levelBar.setSpeakerVolume(level, cb, muted);
+  levelBar.setSpeakerVolume(level, cb, muted, quiet);
 }
 
 // What the bar's app is launched with to show a Brightness key's level.
@@ -1329,6 +1331,7 @@ function filterSource() {
     'var glasshousePiccapRun = 0;',
     voiceCard.filterSource(serverPort, INPUT_BAR),
     frameCounter.filterSource(serverPort),
+    barSpinner.filterSource(SETTINGS_BAR),
     '',
     '// Key code by name; a name this firmware lacks is left out.',
     'function glasshouseKeyCodes() {',
@@ -1753,6 +1756,7 @@ function filterSource() {
     '        applicationManager.launch(id, id === ' + JSON.stringify(HOME_APP),
     '            ? JSON.stringify({ "activateType": "home", "launchType": "homeKey" })',
     '            : (glasshouseBar ? JSON.stringify({ "glasshouse": "bar", "press": ++glasshouseBarPress }) : "{}"));',
+    '        if (glasshouseBar || id === ' + JSON.stringify(INPUT_BAR) + ') glasshouseBarSpinnerShow(id);',
     '        if (glasshouseBar) glasshouseTellBarPress(id, glasshouseBarPress);',
     '    }',
     '    return KeyPolicy.Accepted;',
@@ -3398,7 +3402,7 @@ function appChoices(apps) {
   var seen = {};
   return (apps || []).filter(function (a) {
     if (!a || !a.id || seen[a.id] || a.visible === false) return false;
-    if (a.id === LIVE_TV || a.id === HA_BAR || a.id === SETTINGS_BAR || a.id === IPTV_APP || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
+    if (a.id === LIVE_TV || a.id === HA_BAR || a.id === SETTINGS_BAR || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
     // An add-on is offered as one (addonChoices), which a revoked one is not.
     if (a.id.indexOf(ADDON_APP_PREFIX) === 0) return false;
     seen[a.id] = true;

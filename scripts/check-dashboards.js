@@ -6014,10 +6014,57 @@ async function visitHomeInternetTv(browser, base, problems) {
 // A first visit with no source: Free-TV is added in one click, and with a playlist read but no lineup yet the
 // tab offers Pick channels alone, leaving out the settings that act on channels.
 // The TV's own channels in the guide: the dashboard's switch, and the guide page with a playlist beside them.
+// With only the TV's own channels, Home has a TV Guide tile in the Inputs row and loads IPTV's files when it is pressed.
+async function visitTvGuideTile(browser, base, problems) {
+  const fail = m => problems.push('TV Guide tile: ' + m);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  const layout = { rows: ['app', 'dev', 'ch', 'sport', 'iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
+    channels: [], hintSeen: true, searchHintSeen: true, picture: true };
+  const own = [1, 2].map(n => ({ id: 'p0000000000:t' + n, pl: 'p0000000000', key: 't' + n, sid: 's0000000a', number: '10' + n, name: 'Harbour ' + n, group: 'satellite', tuner: 'satellite' }));
+  const files = [];
+  page.on('request', r => { if (/home-iptv-ui\.js/.test(r.url())) files.push(r.url()); });
+  await page.route('**/api/iptv/**', r => r.fulfill({ json: /\/lineup/.test(r.request().url())
+    ? { ok: true, revision: 1, channels: own, favourites: [], lists: [], max: 4000, maxFavourites: 60,
+      sections: [{ id: 's0000000a', kind: 'group', pl: 'p0000000000', group: 'tuner', name: '', tuner: 'satellite', start: 101, end: 102, count: 2, state: 'ready' }] }
+    : /\/schedule/.test(r.request().url()) ? [] : { ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] } }));
+  await page.route('**/api/home/**', r => r.fulfill({ json: !/\/catalogue/.test(r.request().url()) ? { ok: true, build: 'tv', layoutVersion: 1, kind: null }
+    : { ok: true, rev: 'a', layoutVersion: 1, layout, apps: [{ id: 'app0', title: 'App 0' }], channels: [], iptv: [],
+      devices: [{ id: 'tv', name: 'TV', input: 'tv', tuner: true, port: 0 }, { id: 'hdmi1', name: 'Console', input: 'hdmi1', port: 1 }],
+      guideTile: { id: 'tv-guide', name: 'TV Guide', kind: 'guide' }, iptvStatus: { count: 0, lineup: 2, lineupRevision: 1, tuner: true },
+      sources: { apps: true, devices: true, channels: 1, iptv: false }, order: { app: ['app0'], dev: ['tv', 'tv-guide', 'hdmi1'], ch: [], iptv: [] } } }));
+  const focused = () => page.evaluate(() => { const e = document.querySelector('.tile.focus .nm'); return e ? e.textContent : ''; });
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="dev"] .tile');
+    const names = await page.locator('.row[data-key="dev"] .tile .nm').allTextContents();
+    if (names.join() !== 'TV,TV Guide,Console') fail('the Inputs row has ' + names.join());
+    if (await page.locator('.row[data-key="iptv"]:not(.empty) .tile').count()) fail('there is an IPTV row as well');
+    if (files.length) fail('IPTV\'s files were loaded before the guide was asked for');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    if (await focused() !== 'TV Guide') fail('Down and Right chose "' + await focused() + '"');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 2);
+    await page.keyboard.press('Escape');
+    if (!await waitUntil(page, async () => await focused() === 'TV Guide')) fail('leaving the guide went to "' + await focused() + '"');
+    // Moved on before the guide came: it stays away.
+    await page.reload();
+    await page.waitForSelector('.row[data-key="dev"] .tile');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(800);
+    if (await page.locator('#gBody .gr').count()) fail('the guide opened after the focus had moved on');
+  } catch (e) { fail(e.message.split('\n')[0]); }
+  await page.close();
+}
+
 async function visitTvChannels(browser, base, problems) {
   const fail = m => problems.push('the TV\'s own channels: ' + m);
   const posts = [];
-  let tuner = { supported: true, on: true, channels: 2, reading: false, source: 'satellite' };
+  let tuner = { supported: true, on: true, channels: 2, here: 2, playsHere: false, reading: false, source: 'satellite' };
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const own = [
     { id: 'p0000000000:t1', pl: 'p0000000000', key: 't1', sid: 's0000000a', number: '101', name: 'Harbour One', group: 'satellite', tuner: 'satellite' },
@@ -6027,21 +6074,28 @@ async function visitTvChannels(browser, base, problems) {
   const tunerSection = { id: 's0000000a', kind: 'group', pl: 'p0000000000', group: 'tuner', name: '', tuner: 'satellite', start: 101, end: 102, count: 2, state: 'ready' };
   const webSection = { id: 's00000001', kind: 'group', pl: 'p1', group: 'News', name: '', start: 1, end: 1, count: 1, state: 'ready' };
   const asked = [];
-  let starred = false;
+  let starred = false, playsHere = false, mixed = false;
+  const cards = [];
   const route = page => page.route('**/api/iptv/**', r => {
     const url = new URL(r.request().url()), reply = body => r.fulfill({ json: body });
     const post = r.request().method() === 'POST' ? JSON.parse(r.request().postData() || '{}') : null;
     if (url.pathname.endsWith('/tuner')) {
       posts.push(post);
-      tuner = Object.assign({}, tuner, { on: post.on, channels: post.on ? 2 : 0, source: post.on ? 'satellite' : null });
+      tuner = 'playsHere' in post ? Object.assign({}, tuner, post)
+        : Object.assign({}, tuner, { on: post.on, channels: post.on ? 2 : 0, source: post.on ? 'satellite' : null });
       return reply({ ok: true, tuner });
     }
+    if (url.pathname.endsWith('/tune')) { posts.push(post); return reply({ ok: true, url: 'tv://7_1' }); }
     if (url.pathname.endsWith('/play')) { posts.push(post); return reply({ ok: true }); }
     if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: tuner.on ? 2 : 0, playlists: [], tuner });
     if (url.pathname.endsWith('/lineup')) {
-      const guide = page.url().includes('/assets/home.html');
+      const guide = mixed || page.url().includes('/assets/home.html');
       return reply({ ok: true, revision: 1, channels: guide ? [web].concat(own) : tuner.on ? own : [], favourites: [], lists: [], max: 4000, maxFavourites: 60,
         sections: guide ? [webSection, tunerSection] : tuner.on ? [tunerSection] : [] });
+    }
+    if (url.pathname.endsWith('/guide') && url.searchParams.get('tv')) {
+      cards.push(url.searchParams.get('tv'));
+      return reply({ ok: true, guide: { 'p0000000000:t1': [{ start: at, end: at + half * 2, title: 'The Lighthouse' }] } });
     }
     if (url.pathname.endsWith('/schedule')) {
       asked.push(url.searchParams.get('pl') + ' ' + url.searchParams.get('day'));
@@ -6059,13 +6113,34 @@ async function visitTvChannels(browser, base, problems) {
     await settings.first().click();
     const row = page.locator('#iptv-tuner-row');
     await row.waitFor();
-    if (!/Satellite, 2 channels/.test(await row.textContent())) fail('the switch does not say what was found: ' + await row.textContent());
+    if (!/Satellite\s+2 channels/.test(await row.textContent())) fail('the switch does not say what was found: ' + await row.textContent());
     await page.click('#iptv-tuner');
     if (!await waitUntil(page, async () => await page.locator('#iptv-tuner').count() === 1 && await page.locator('#iptv-tuner').textContent() === 'Off')) fail('the switch did not turn off, or went with its channels');
     if (!await page.locator('#iptvpane .iptv-hero-empty').count()) fail('with nothing left, the ways to add a source are not shown');
     await page.click('#iptv-tuner');
     if (!await waitUntil(page, async () => await page.locator('#iptv-tuner').textContent() === 'On')) fail('the switch did not turn on again');
     if (JSON.stringify(posts) !== '[{"on":false},{"on":true}]') fail('the switch sent ' + JSON.stringify(posts));
+    const where = page.locator('#iptv-tuner-where');
+    if (await where.inputValue() !== 'lg') fail('LG\'s Live TV is not where they open to begin with');
+    await where.selectOption('here');
+    if (!await waitUntil(page, async () => await where.isEnabled() && await where.inputValue() === 'here')) fail('Open TV channels in did not take Glasshouse');
+    if (JSON.stringify(posts[2]) !== '{"playsHere":true}') fail('Open TV channels in sent ' + JSON.stringify(posts[2]));
+    tuner = Object.assign({}, tuner, { here: 0 });
+    await page.reload();
+    await page.waitForSelector('#iptv-tuner', { state: 'attached' });
+    if (await where.count()) fail('a choice of player where only LG\'s can show the channels');
+    // On cards: what is on, read for them alone, and Satellite by the name while other channels are listed too.
+    const card = id => page.locator(`.iptv-ch-card[data-id="${id}"]`);
+    if (!await waitUntil(page, async () => /The Lighthouse/.test(await card('p0000000000:t1').textContent()))) fail('a satellite card does not say what is on');
+    if (cards[0] !== 't1,t2') fail('the cards asked for the listings of ' + cards[0]);
+    if (/Satellite/.test(await card('p0000000000:t1').textContent())) fail('Satellite is said on each card where nothing else is listed');
+    mixed = true;
+    await page.reload();
+    await card('p1:x1').waitFor();
+    if (!/Satellite/.test(await card('p0000000000:t2').textContent()) || /Satellite/.test(await card('p1:x1').textContent())) fail('Satellite is not on the satellite cards alone');
+    await page.locator('#iptv-watch-chips .chip', { hasText: 'Satellite' }).click();
+    if (/Satellite/.test(await card('p0000000000:t2').textContent())) fail('Satellite is said on each card under its own filter');
+    mixed = false;
     tuner = { supported: true, on: true, channels: 0, reading: false, source: null };
     await page.reload();
     await page.waitForSelector('#iptvpane .iptv-hero');
@@ -6081,7 +6156,7 @@ async function visitTvChannels(browser, base, problems) {
       if (!new URL(r.request().url()).pathname.endsWith('/catalogue')) return r.fulfill({ json: { ok: true, build: 'tv', layoutVersion: 1, kind: null } });
       return r.fulfill({ json: { ok: true, layoutVersion: 1,
         layout: { rows: ['iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] }, channels: [], hintSeen: true, searchHintSeen: true, picture: true },
-        apps: [], devices: [], channels: [], iptv: starred ? [web] : [], iptvStatus: { count: 0, lineup: 3, lineupRevision: 1, tuner: true }, sources: { iptv: true }, order: { iptv: starred ? [web.id] : [] } } });
+        apps: [], devices: [], channels: [], iptv: starred ? [web] : [], iptvStatus: { count: 0, lineup: 3, lineupRevision: 1, tuner: true, tunerHere: playsHere }, sources: { iptv: true }, order: { iptv: starred ? [web.id] : [] } } });
     });
     await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
     await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 3);
@@ -6111,10 +6186,177 @@ async function visitTvChannels(browser, base, problems) {
     await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
     await page.waitForSelector('#gBody .gr.focus');
     if (!await waitUntil(page, async () => /Harbour One/.test(await page.locator('#gBody .gr.focus').textContent()))) fail('with a channel on Home, the guide did not go to the channel last chosen');
+    // Played here: this browser has no tuner, so no picture comes and LG's Live TV is asked for it.
+    playsHere = true;
+    posts.length = 0;
+    await page.goto(base + '/assets/home.html?mode=iptv&guide=1');
+    await page.waitForSelector('#gBody .gr.focus');
+    await waitUntil(page, async () => /Harbour One/.test(await page.locator('#gBody .gr.focus').textContent()));
+    await page.keyboard.press('Enter');
+    if (!await waitUntil(page, () => posts.some(p => p.key === 't1' && p.full === true))) fail('OK did not tune the channel in Glasshouse: ' + JSON.stringify(posts));
+    if (!await page.evaluate(() => /full/.test(document.getElementById('preview').className))) fail('Glasshouse\'s player did not open');
+    if (!await waitUntil(page, () => posts.some(p => p.id === 'p0000000000:t1' && p.lg === true))) fail('a channel with no picture was not handed to LG\'s Live TV: ' + JSON.stringify(posts));
   } catch (e) { fail('guide: ' + e.message); }
   await page.close();
 }
 
+// One channel on two sources: offered on the dashboard's channel manager, shown once, its source chosen there and from the
+// guide's and the player's menus on the TV, and another channel combined by hand.
+async function visitSameChannel(browser, base, problems) {
+  const fail = m => problems.push('One channel on two sources: ' + m);
+  const TV = 'p0000000000', posts = [];
+  const net = { id: 'p1:x1', name: 'Harbour One', label: 'Harbour TV' }, sat = { id: TV + ':t1', name: 'Harbour One HD', tuner: 'satellite' };
+  const film = { id: TV + ':t2', pl: TV, key: 't2', sid: 's0000000b', number: '102', name: 'Harbour Films', group: 'satellite', tuner: 'satellite' };
+  let joined = false, use = sat.id;
+  const lineup = () => {
+    const one = use === sat.id ? { id: sat.id, pl: TV, key: 't1', group: 'satellite', tuner: 'satellite' }
+      : { id: net.id, pl: 'p1', key: 'x1', group: 'UK', epg: { pl: TV, key: 't1', tuner: true } };
+    const channels = joined ? [Object.assign(one, { sid: 's0000000a', number: '1', name: 'Harbour One', sources: [sat, net] }), film]
+      : [{ id: net.id, pl: 'p1', key: 'x1', sid: 's0000000a', number: '1', name: 'Harbour One', group: 'UK' },
+        { id: sat.id, pl: TV, key: 't1', sid: 's0000000b', number: '101', name: 'Harbour One HD', group: 'satellite', tuner: 'satellite' }, film];
+    return { ok: true, revision: posts.length + 1, max: 4000, maxFavourites: 60, channels, favourites: [], lists: [],
+      sections: [{ id: 's0000000a', kind: 'pick', name: '', from: 0, start: 1, end: 1, count: 1, state: 'ready' },
+        { id: 's0000000b', kind: 'group', pl: TV, group: 'tuner', name: '', tuner: 'satellite', from: 0, start: 101, end: 102, count: joined ? 1 : 2, state: 'ready' }] };
+  };
+  const now = Date.now(), asked = [];
+  const route = page => page.route('**/api/iptv/**', r => {
+    const url = new URL(r.request().url()), reply = json => r.fulfill({ json });
+    if (r.request().method() === 'POST') {
+      const body = JSON.parse(r.request().postData() || '{}');
+      if (url.pathname.endsWith('/lineup')) {
+        posts.push(body);
+        if (body.action === 'combine') joined = true;
+        if (body.action === 'separate') joined = false;
+        if (body.action === 'source') use = body.use;
+      }
+      return reply({ ok: true, lineup: 2, revision: posts.length + 1 });
+    }
+    if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, playlists: [{ id: 'p1', label: 'Harbour TV', ready: true, channels: 200, groups: 1 }] });
+    if (url.pathname.endsWith('/groups')) return reply({ ok: true, total: 1, channels: 200, groups: [{ name: 'UK', count: 200 }] });
+    if (url.pathname.endsWith('/lineup')) return reply(lineup());
+    if (url.pathname.endsWith('/same')) return reply({ ok: true, same: joined ? [] : [{ name: 'Harbour One', channels: lineup().channels.slice(0, 2) }] });
+    if (url.pathname.endsWith('/schedule')) {
+      asked.push(url.searchParams.get('pl') + ':' + url.searchParams.get('key'));
+      return reply(url.searchParams.get('pl') === TV ? [[now - 3600000, now + 3600000, 'Harbour News', '']] : []);
+    }
+    return reply({ ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] });
+  });
+  let page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', e => fail(e.message));
+  try {
+    await route(page);
+    await page.goto(base + '/?tab=home&tv=channels');
+    await page.click('.tvm-same-lead button');
+    await page.waitForSelector('#tvm-same:not([hidden])');
+    await page.click('#tvm-same-list .tvm-cb');
+    if (!await page.locator('#tvm-same-save').isDisabled()) fail('with nothing ticked it could still be saved');
+    await page.click('#tvm-same-list .tvm-cb');
+    await page.click('#tvm-same-save');
+    await page.waitForSelector('.tvm-source select');
+    if (JSON.stringify(posts) !== JSON.stringify([{ action: 'combine', sets: [[net.id, sat.id]] }])) fail('combining sent ' + JSON.stringify(posts));
+    if (await page.locator('.tvm-same-lead').count()) fail('it is offered again');
+    await page.selectOption('.tvm-source select', net.id);
+    await waitUntil(page, () => use === net.id);
+    if (use !== net.id) fail('the choice under the channel did not set its source');
+    // Escape closes the panel alone; separating is on the bar.
+    await page.click('.tvm-lc .tvm-c-name >> nth=0');
+    await page.click('#tvm-dock button:has-text("Separate")');
+    await waitUntil(page, () => !joined);
+    if (joined) fail('Separate did not separate them');
+    await page.waitForSelector('.tvm-same-lead button');
+    await page.click('.tvm-same-lead button');
+    await page.keyboard.press('Escape');
+    if (await page.locator('#tvm-same').isVisible() || !await page.locator('#tvm').isVisible()) fail('Escape did not close the panel alone');
+  } catch (e) { fail(e.message.split('\n')[0]); }
+  await page.close();
+  joined = true;
+  use = sat.id;
+  posts.length = 0;
+  page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail('on the TV: ' + e.message));
+  const layout = { rows: ['app', 'dev', 'ch', 'sport', 'iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
+    channels: [], hintSeen: true, searchHintSeen: true, picture: true };
+  try {
+    await route(page);
+    await page.route('**/api/home/**', r => r.fulfill({ json: !/\/catalogue/.test(r.request().url()) ? { ok: true, build: 'tv', layoutVersion: 1, kind: null }
+      : { ok: true, rev: 'a' + posts.length, layoutVersion: 1, layout, apps: [{ id: 'app0', title: 'App 0' }], channels: [], iptv: [],
+        devices: [{ id: 'tv', name: 'TV', input: 'tv', tuner: true, port: 0 }],
+        guideTile: { id: 'tv-guide', name: 'TV Guide', kind: 'guide' }, iptvStatus: { count: 0, lineup: 2, lineupRevision: posts.length + 1, tuner: true, tunerHere: true },
+        sources: { apps: true, devices: true, channels: 1, iptv: false }, order: { app: ['app0'], dev: ['tv', 'tv-guide'], ch: [], iptv: [] } } }));
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="dev"] .tile');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 2);
+    const hold = async () => {
+      await page.keyboard.down('Enter');
+      await page.waitForSelector('#lmenu.on');
+      await page.keyboard.up('Enter');
+    };
+    const choose = async (name, last) => {
+      for (let i = 0; i < 20; i++) {
+        const at = await page.locator('#lmItems .focus .nm').textContent();
+        if (at.indexOf(name) === 0) { if (!last) await page.keyboard.press('Enter'); return true; }
+        await page.keyboard.press('ArrowDown');
+      }
+      fail('the menu has no "' + name + '"');
+      return false;
+    };
+    await hold();
+    if (await choose('Source: Satellite')) {
+      if (await page.locator('#lmItems .on .nm').textContent() !== 'Satellite') fail('the source in use is not marked');
+      await choose('Harbour TV');
+      await waitUntil(page, () => use === net.id);
+      if (use !== net.id) fail('the guide\'s menu did not set the source: ' + JSON.stringify(posts));
+    }
+    // By hand, the likeliest first.
+    await hold();
+    if (await choose('Same channel as')) {
+      if (await page.locator('#lmItems .nm').first().textContent() !== 'Harbour Films') fail('no other channel was offered by name');
+      await page.keyboard.press('Enter');
+      await waitUntil(page, () => posts.some(p => p.action === 'combine'));
+      const sent = posts.filter(p => p.action === 'combine')[0];
+      if (!sent || sent.ids[1] !== film.id) fail('combining by hand sent ' + JSON.stringify(posts));
+    }
+  } catch (e) { fail('on the TV: ' + e.message.split('\n')[0]); }
+  await page.close();
+  // The source chosen will not play: the other is tried, then all is said to have failed, and OK starts over.
+  page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail('a source failing: ' + e.message));
+  const tried = [];
+  let works = '';
+  try {
+    const two = [{ id: 'p1:x1', name: 'Harbour One', label: 'Harbour TV' }, { id: 'p2:y1', name: 'Harbour 1', label: 'Island TV' }];
+    const only = Object.assign({ pl: 'p1', key: 'x1', sid: 's0000000a', number: '1', name: 'Harbour One', group: 'UK', sources: two }, { id: two[0].id });
+    await page.route('**/api/iptv/**', r => {
+      const url = new URL(r.request().url());
+      if (url.pathname.endsWith('/stream')) {
+        const id = url.searchParams.get('pl') + ':' + url.searchParams.get('key');
+        tried.push(id);
+        return r.fulfill({ json: id === works ? { ok: true, format: 'hls', url: base + '/never.m3u8' } : { ok: false, error: 'gone' } });
+      }
+      return r.fulfill({ json: url.pathname.endsWith('/lineup') ? { ok: true, revision: 1, max: 4000, maxFavourites: 60, channels: [only], favourites: [only.id], lists: [],
+        sections: [{ id: 's0000000a', kind: 'pick', name: '', from: 0, start: 1, end: 1, count: 1, state: 'ready' }] } : { ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] } });
+    });
+    await page.route('**/api/home/**', r => r.fulfill({ json: !/\/catalogue/.test(r.request().url()) ? { ok: true, build: 'tv', layoutVersion: 1, kind: null }
+      : { ok: true, rev: 'a', layoutVersion: 1, layout: Object.assign({}, layout, { rows: ['iptv'] }), apps: [], channels: [], iptv: [only], devices: [],
+        iptvStatus: { count: 1, lineup: 1, lineupRevision: 1 }, sources: { apps: true, devices: true, channels: 1, iptv: true }, order: { app: [], dev: [], ch: [], iptv: [only.id] } } }));
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="iptv"] .tile');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /OK/.test(document.getElementById('pmsg').textContent));
+    if (tried.filter((x, i) => x !== tried[i - 1]).join() !== 'p1:x1,p2:y1') fail('the sources were tried as ' + tried.join());
+    tried.length = 0;
+    works = 'p2:y1';
+    await page.keyboard.press('Enter');
+    await waitUntil(page, () => tried.indexOf('p2:y1') !== -1);
+    if (tried[0] !== 'p1:x1' || tried.indexOf('p2:y1') === -1) fail('OK tried ' + tried.join());
+    if (!/Island TV/.test(await page.locator('#toast').textContent())) fail('nothing said which source took over');
+  } catch (e) { fail('a source failing: ' + e.message.split('\n')[0]); }
+  await page.close();
+}
 async function visitIptvFirstRun(browser, base, problems) {
   const fail = m => problems.push('IPTV first run: ' + m);
   const posts = [];
@@ -7879,7 +8121,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun, visitIptvOpenLast, visitTvChannels] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitTvChannels, visitTvGuideTile] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

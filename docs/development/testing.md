@@ -168,8 +168,8 @@ script directly on Node 8.12 and later.
 identity, TV input formats, optional controls and setting readback. It rejects
 speech changes on Arc Ultra and writes to devices with a different identity.
 Reads check the soundbar's identity once a minute and a change every time.
-`test-sonosvolume.js` runs the volume reads against a simulated soundbar: none
-until a volume key and none off ARC, one at a time until the level settles, the
+`test-sonosvolume.js` runs the volume reads against a simulated soundbar: one
+at the start, then none until a volume key and none off ARC, one at a time until the level settles, the
 level cleared and the soundbar left alone for a while where it does not answer,
 and the CEC log used instead where there is one.
 The TV's Audio page waits for the first Sonos read only; after that it is
@@ -809,6 +809,10 @@ cannot refill a closed panel, and switching search off removes its entry point.
 Home interaction fixtures mark both introductory hints as seen so hint saves
 do not count as layout edits.
 
+`test-iptv-headings.js` checks which names in a provider's list are
+headings left out of search and browse (`### UK General ###`), and that one
+written the same way that names a guide (`*** DYN Programm Guide ***`) is not.
+
 `test-iptv-parse.js` feeds IPTV's readers in chunks of every size,
 from one character up: an M3U with a BOM, CRLF, a name with commas after a
 quoted group with commas, `#EXTGRP`, `#EXTVLCOPT` and `|User-Agent=` headers,
@@ -982,7 +986,14 @@ one, sections and single channels taken out in one edit, and a refused
 edit leaving the selection as it was. The owner's lists hold a channel in
 several, only from the lineup, through a restart, a moved key and a removed
 playlist, with an empty list going and no number moving. A lock follows its
-channel through a restart and a moved key, and goes with its playlist.
+channel through a restart and a moved key, and goes with its playlist. Channels
+combined into one keep every other number, the place the owner picked or the
+TV's own, and the chosen source; edits and locks reach all of them; and only
+the same name on two sources is suggested.
+
+`test-iptv-same.js` checks what the pages are given for a combined channel,
+from saved files: its sources, the one it is recorded from, another source's
+listings where its own have run out, Home Assistant's channels, and Undo.
 
 `test-iptv-icy.js` checks ICY Now Playing metadata extraction (`lib/iptv-icy.js`):
 `parseIcyMeta` parsing `Artist - Track`, apostrophes, HTML entities and blank

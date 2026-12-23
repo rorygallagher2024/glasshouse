@@ -18,7 +18,7 @@ Hardware specifications directly determine runtime compatibility and performance
 
 ## Hardware comparison across generations
 
-The table below summarizes hardware specifications across key LG TV generations tested with the project, spanning webOS 3.x (2016) through webOS 11 (2026, LG's webOS 26). Versions are the ones the TV reports; [webOS version numbers](../../tested-tvs.md#webos-version-numbers) gives LG's names for them. Rows linked to a profile were read from a TV; the others come from published specifications, corrected where Glasshouse's test fixtures or a rooted TV disagree. The C1's CPU and GPU are from a rooted C1 in [webos-browser-lab](https://github.com/ViieeS/webos-browser-lab).
+The table below summarizes hardware specifications across key LG TV generations tested with the project, spanning webOS 3.x (2016) through webOS 11 (2026, LG's webOS 26). Versions are the ones the TV reports; [webOS version numbers](../../tested-tvs.md#webos-version-numbers) gives LG's names for them. Rows linked to a profile were read from a TV; the others come from published specifications, corrected where Glasshouse's test fixtures or a rooted TV disagree.
 
 | Series / Year | webOS (native) | SoC / Board | CPU | GPU | RAM | eMMC | Kernel | Node / Chromium | HDMI |
 |---|---|---|---|---|---|---|---|---|---|
@@ -29,7 +29,7 @@ The table below summarizes hardware specifications across key LG TV generations 
 | **LM57 / UP80** (2019–21 LCD) | webOS 4.5–6.5 | MediaTek / Realtek | 4× Cortex-A53 @ 1.1 GHz (ARMv7/v8) | Mali-G31 / G52 | 1.5–2.0 GB | 8 GB | Linux 4.9 / 4.19 | Node 8–12 / Chr 68–87 | 2–3× HDMI 2.0 |
 | **[C9](c9.md)** (2019) | webOS 4.10 | Alpha 9 Gen 2 (O18) | 4× Cortex-A73 (3 online; no cpufreq exposed) | Mali-G71 MP2 | 2.2 GB to Linux | 8 GB | Linux 4.4 (aarch64) | Node 0.12 / Chr 53 | 4× HDMI 2.1 (48 Gbps) |
 | **[CX](cx.md)** / **GX** (2020) | webOS 5.0–5.6 | Alpha 9 Gen 3 (LG1212 / O20) | 4× Cortex-A55 (ARMv8.2-A; no cpufreq exposed) | Mali-G51 MP3 | 3.0 GB (2.6 GB to Linux) | 8 GB | Linux 4.4 | Node 8.12 / Chr 68 | 4× HDMI 2.1 (40 Gbps) |
-| **C1 / G1** (2021) | webOS 6.0–6.5 | Alpha 9 Gen 4 (O20 / K7LP) | 4× Cortex-A55 (ARMv8.2-A; clock unverified) | Mali-G51 | 3.0 GB | 8 GB | Linux 5.4 | Node 12.x / Chr 87 | 4× HDMI 2.1 (40 Gbps) |
+| **[C1](c1.md)** / **G1** (2021) | webOS 6.0–6.5 | Alpha 9 Gen 4 (LG1212 / O20N) | 4× Cortex-A55 (ARMv8.2-A; no cpufreq exposed) | Mali-G51 MP3 | 3.0 GB (2.6 GB to Linux) | 8 GB | Linux 4.4 | Node 8.12 / Chr 79 | 4× HDMI 2.1 (40 Gbps) |
 | **[C2](c2.md)** / **G2** (2022) | webOS 7.x, updated to 9.x | Alpha 9 Gen 5 (LG1213 / O22) | 4× Cortex-A76 @ 1.4 GHz (ARMv8.2-A) | Mali-G52 MP3 | 2.0–3.0 GB | 8 GB | Linux 5.4 | Node 16.19 / Chr 108 | 4× HDMI 2.1 (48 Gbps) |
 | **C3 / G3** (2023) | webOS 8.x, updated to 10.x | Alpha 9 Gen 6 (LG1213+ / O22) | 4× Cortex-A76 @ 1.4 GHz (ARMv8.2-A) | Mali-G52 MP3 | 3.0 GB | 8 GB | Linux 5.4 / 5.15 | Node 18.x / Chr 108+ | 4× HDMI 2.1 (48 Gbps) |
 | **B4** (2024) | webOS 9.x, updated to 10.x | Alpha 8 (Realtek RTD2885p) | 4× Cortex-A73 @ 1.8 GHz (ARMv8-A) | unverified | 1.65 GB to Linux | unverified | aarch64, version unverified | unverified | unverified |
@@ -49,6 +49,7 @@ Detailed diagnostic scrapes gathered directly from live hardware via root shells
 - [LG OLED65B8SLC (2018 — webOS 4)](b8.md): Alpha 7 Gen 1 (LG1313 rev.C0), 4× Cortex-A53 @ 1.0 GHz, Mali-T820 MP2, Node v0.12.2, Chromium 38, Linux 4.4.
 - [LG OLED65C97LA (2019 — webOS 4.10)](c9.md): Alpha 9 Gen 2 ("O18"), 4× Cortex-A73, Mali-G71 MP2, Node v0.12.2, Chromium 53, Linux 4.4 (aarch64).
 - [LG OLED48CXPUB (2020 — webOS 5)](cx.md): Alpha 9 Gen 3 (LG1212 / "O20"), 4× Cortex-A55, Mali-G51 MP3, Node v8.12.0, Chromium 68, Linux 4.4.
+- [LG OLED48C14LB (2021, webOS 6)](c1.md): Alpha 9 Gen 4 (LG1212 / "O20N"), 4× Cortex-A55, Mali-G51 MP3, Node v8.12.0, Chromium 79, Linux 4.4.
 - [LG OLED42C24LA (2022 — webOS 6/9)](c2.md): Alpha 9 Gen 5 (LG1213 / "O22"), 4× Cortex-A76 @ 1.4 GHz, Mali-G52 MP3, Node v16.19.1, Chromium 108, Linux 5.4.
 - [LG OLED48C5PUA (2025 — webOS 10)](c5.md): Alpha 9 Gen 8 (LG1213 / "O22"), 4× Cortex-A76 @ 1.4 GHz, Mali-G52 MP3, Node v16.20.2, Chromium 120, Linux 5.4.
 - [LG 55UA73006LA (2025 — webOS 10)](ua73.md): Realtek RTD2875q / "K25LP", 4× Cortex-A73 @ 1.24 GHz, PowerVR Rogue (`rgx_merlin9`, BVNC 46.72.102.389), Node v16.20.2, Chromium 120, Linux 5.4.

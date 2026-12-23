@@ -5,8 +5,9 @@
  * (webOS 6.5.3), and so has no level for a sound system over ARC. The TV still
  * knows a key was pressed: LG's own volume bar shows its plus and minus from
  * the audio service's master/getVolume subscription, whose messages name the
- * key in `cause`. The same subscription starts the reads here, so nothing is
- * asked of the soundbar until a key is pressed.
+ * key in `cause`. The same subscription starts the reads here. The soundbar is
+ * asked once as that starts, so that the first key already finds a level and
+ * LG's bar gives way to it (#2517), and then nothing until a key is pressed.
  *
  * The TV passes the key on over CEC and the soundbar moves a moment later (a
  * Sonos Beam took 0.3 to 0.5 s), so the level is read every READ_MS until
@@ -64,7 +65,8 @@ function audioMessage(r) {
   var before = last;
   last = now;
   // The first message is the state as it was, not a key.
-  if (before && isKey(before, now, String(now.cause || r.cause || ''))) keyPressed();
+  if (!before) return readFirst();
+  if (isKey(before, now, String(now.cause || r.cause || ''))) keyPressed();
 }
 
 function wait(fn, ms) {
@@ -89,6 +91,17 @@ function keyPressed() {
   if (burst) return;
   burst = true;
   wait(read, FIRST_MS);
+}
+
+// The level as it is, not drawn. No answer, as from a network still starting, leaves it to the first key.
+function readFirst() {
+  var target = targetFn();
+  if (!target || burst || shown) return;
+  var mine = ++gen;
+  sonos.volume(target, function (err, r) {
+    if (mine !== gen || err || target !== targetFn() || !onLevel) return;
+    onLevel({ level: r.level, muted: r.muted, quiet: true });
+  });
 }
 
 function noAnswer(target) {

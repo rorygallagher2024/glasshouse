@@ -67,16 +67,16 @@ var cec = {
   stop: function () { this.following = false; }
 };
 
-var levels, muted, lost, on, paired;
+var levels, first, muted, lost, on, paired; // first: a level read before any key
 function start() {
   bar = { id: ID, volume: 20, mute: 0, delay: 20, gone: false, status: 200 };
   asked = []; pending = 0; mostPending = 0;
-  subs = []; levels = []; muted = []; lost = 0; on = true;
+  subs = []; levels = []; first = []; muted = []; lost = 0; on = true;
   cec.log = false; cec.following = false;
   paired = { host: '192.168.1.6', id: ID };
   sonos.forget();
   speakerBar.init({ cecVolume: cec, sonosVolume: sonosVolume, subscription: FakeSub, enabled: function () { return on; },
-    setLevel: function (l) { levels.push(l); }, muted: function (l, sonos) { muted.push(l); assert.strictEqual(sonos, true, 'said to be a Sonos, which LG shows no mute icon for'); }, lost: function () { lost++; } });
+    setLevel: function (l, m, quiet) { (quiet ? first : levels).push(l); }, muted: function (l, sonos) { muted.push(l); assert.strictEqual(sonos, true, 'said to be a Sonos, which LG shows no mute icon for'); }, lost: function () { lost++; } });
   sonosVolume.init({ sonos: sonos, subscription: FakeSub, target: function () { return paired; } });
   speakerBar.refresh();
 }
@@ -102,7 +102,7 @@ function press(by) {
 var steps = [];
 function step(name, fn) { steps.push({ name: name, fn: fn }); }
 
-step('nothing is asked of the soundbar until a key is pressed, nor followed off ARC', function (next) {
+step('the soundbar is asked once at the start, and then nothing until a key is pressed, nor followed off ARC', function (next) {
   start();
   assert.strictEqual(subs.length, 1, 'the sound output only');
   output('tv_speaker');
@@ -113,7 +113,9 @@ step('nothing is asked of the soundbar until a key is pressed, nor followed off 
   assert.strictEqual(audio().running, true);
   audioSays({});
   setTimeout(function () {
-    assert.deepEqual(asked, [], 'the first message is no key');
+    assert.deepEqual(asked, ['identity', 'GetVolume', 'GetMute'], 'one read');
+    assert.deepEqual(first, [20], 'known for the first key');
+    assert.deepEqual(levels, [-1], 'and not drawn, since the TV speaker cleared it: the first message is no key');
     output('tv_speaker');
     assert.strictEqual(audio().running, false);
     next();
@@ -128,7 +130,7 @@ step('a key is followed to the level it ends at, and the reads then stop', funct
     assert.strictEqual(speakerBar.level(), 22, 'for the dashboards');
     assert.strictEqual(speakerBar.keySeen(), true);
     var n = asked.length;
-    assert(n <= 13, n + ' requests for one key');
+    assert(n <= 16, n + ' requests for one key');
     setTimeout(function () {
       assert.strictEqual(asked.length, n, 'none while no key is pressed');
       next();
@@ -161,7 +163,8 @@ step('without a cause a level that moved, or the same message again, is a key; a
   audioSays({ activeStatus: true });
   audioSays({ activeStatus: true, soundOutput: 'external_optical', volume: 9 });
   setTimeout(function () {
-    assert.deepEqual(asked, []);
+    assert.strictEqual(asked.length, 3, 'the read at the start alone');
+    assert.deepEqual(levels, []);
     audioSays({ volume: 6 });
     setTimeout(function () {
       assert.deepEqual(levels, [20]);
