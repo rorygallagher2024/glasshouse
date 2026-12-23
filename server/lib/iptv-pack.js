@@ -12,9 +12,10 @@
  *                short guide, so that the rest, linked from the last guide,
  *                is not written again every half hour
  *
- * A file is the texts one after another, then its index as JSON,
- * { key: { sub: [offset, bytes, 1 where deflated] } }, then the index's length
- * in ten digits.
+ * A file is blocks of texts, each deflated where that is smaller, then its
+ * index as JSON, { keys: { key: { sub: [start, bytes] } }, blocks: [[start,
+ * place in the file, bytes there, 1 where deflated]] }, start counted in the
+ * texts before they were deflated, then the index's length in ten digits.
  * A folder from an earlier version, a file (or a folder of files) named for
  * each key, is read too, until the next refresh replaces it.
  *
@@ -32,19 +33,18 @@ var TAIL = 10;
 var HOLD_BYTES = 1024 * 1024;
 
 /*
- * Deflated where that is worth it: a day's guide for 6,000 channels is some
- * 70 MB of text, as much as a B8 has free. Node 0.10 cannot at once, and
- * keeps the text as it is.
+ * Deflated: a day's guide for 6,000 channels is some 70 MB of text, as much
+ * as a B8 has free. In blocks of many texts, as node 0.12 keeps 3 KB or so of
+ * every deflate and inflate it starts, however it is closed: a call for each
+ * channel's day took a job from 96 to 269 MB. Node 0.10 cannot do it in one
+ * step, and keeps the text as it is.
  */
-var DEFLATE_FROM = 400;
-// Small work areas: node 0.12 keeps each call's until it next collects, and with zlib's own sizes a job grew by 80 MB.
-var ZIP = { level: 1, windowBits: 12, memLevel: 4, chunkSize: 2048 };
+var BLOCK_BYTES = 32 * 1024;
 function squeeze(buf) {
-  if (buf.length < DEFLATE_FROM || !zlib.deflateRawSync) return null;
-  var out = zlib.deflateRawSync(buf, ZIP);
+  if (!zlib.deflateRawSync) return null;
+  var out = zlib.deflateRawSync(buf, { level: 1 });
   return out.length < buf.length ? out : null;
 }
-function unsqueeze(buf, deflated) { return (deflated ? zlib.inflateRawSync(buf, { windowBits: ZIP.windowBits, chunkSize: 8192 }) : buf).toString('utf8'); }
 
 function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
@@ -68,23 +68,38 @@ function Writer(dir, opts) {
   this.held = 0;
 }
 
-Writer.prototype.add = function (key, sub, text) {
+Writer.prototype.file = function (key) {
   var name = this.over ? OVER : shardOf(key);
-  var f = this.files[name] = this.files[name] || { parts: [], held: 0, size: 0, index: {} };
-  var plain = util.toBuffer(text), small = squeeze(plain), buf = small || plain;
-  if (!own(f.index, key)) f.index[key] = {};
-  f.index[key][sub] = small ? [f.size, buf.length, 1] : [f.size, buf.length];
+  // texts: the block being filled, from base on; parts: blocks not yet written.
+  return this.files[name] = this.files[name] || { texts: [], bytes: 0, base: 0, parts: [], held: 0, size: 0, keys: {}, blocks: [] };
+};
+
+Writer.prototype.add = function (key, sub, text) {
+  var f = this.file(key), buf = util.toBuffer(text);
+  if (!own(f.keys, key)) f.keys[key] = {};
+  f.keys[key][sub] = [f.base + f.bytes, buf.length];
+  f.texts.push(buf);
+  f.bytes += buf.length;
+  if (f.bytes >= BLOCK_BYTES) this.seal(f);
+  if (this.held >= HOLD_BYTES) this.flush();
+};
+
+Writer.prototype.seal = function (f) {
+  if (!f.bytes) return;
+  var plain = Buffer.concat(f.texts, f.bytes), small = squeeze(plain), buf = small || plain;
+  f.blocks.push([f.base, f.size, buf.length, small ? 1 : 0]);
   f.parts.push(buf);
   f.size += buf.length;
   f.held += buf.length;
   this.held += buf.length;
-  if (this.held >= HOLD_BYTES) this.flush();
+  f.base += f.bytes;
+  f.texts = [];
+  f.bytes = 0;
 };
 
 // A key with nothing: what a file under OVER has of it is not read.
 Writer.prototype.none = function (key) {
-  var name = this.over ? OVER : shardOf(key);
-  (this.files[name] = this.files[name] || { parts: [], held: 0, size: 0, index: {} }).index[key] = {};
+  this.file(key).keys[key] = {};
 };
 
 Writer.prototype.append = function (name, buf) {
@@ -106,9 +121,10 @@ Writer.prototype.flush = function () {
 
 Writer.prototype.finish = function () {
   var self = this;
+  Object.keys(this.files).forEach(function (name) { self.seal(self.files[name]); });
   this.flush();
   Object.keys(this.files).forEach(function (name) {
-    var index = util.toBuffer(JSON.stringify(self.files[name].index));
+    var f = self.files[name], index = util.toBuffer(JSON.stringify({ keys: f.keys, blocks: f.blocks }));
     self.append(name, Buffer.concat([index, util.toBuffer(('000000000' + index.length).slice(-TAIL))]));
   });
   this.files = {};
@@ -116,11 +132,18 @@ Writer.prototype.finish = function () {
 
 // ---------------------------------------------------------------- reading
 
-function readAt(fd, at, bytes) {
-  var buf = util.allocBuffer(bytes), got = 0, n;
+function readInto(buf, fd, at, bytes) {
+  var got = 0, n;
   while (got < bytes && (n = fs.readSync(fd, buf, got, bytes - got, at + got)) > 0) got += n;
   if (got < bytes) throw new Error('short read');
   return buf;
+}
+
+function readAt(fd, at, bytes) { return readInto(util.allocBuffer(bytes), fd, at, bytes); }
+
+function block(fd, b) {
+  var buf = readAt(fd, b[1], b[2]);
+  return b[3] ? zlib.inflateRawSync(buf) : buf;
 }
 
 // fn(fd, index) on an open file, or null where there is none or it is cut short.
@@ -157,9 +180,13 @@ function readAll(dir, key, only) {
   var names = [OVER, shardOf(key)], out = {};
   for (var i = 0; i < names.length; i++) {
     var hit = withFile(path.join(dir, names[i]), function (fd, index) {
-      if (!own(index, key)) return null;
-      Object.keys(index[key]).forEach(function (sub) {
-        if (only === undefined || sub === only) out[sub] = unsqueeze(readAt(fd, index[key][sub][0], index[key][sub][1]), index[key][sub][2]);
+      if (!own(index.keys, key)) return null;
+      var held = null, text = null;
+      Object.keys(index.keys[key]).forEach(function (sub) {
+        if (only !== undefined && sub !== only) return;
+        var at = index.keys[key][sub], b = index.blocks.filter(function (x) { return x[0] <= at[0]; }).pop();
+        if (b !== held) { text = block(fd, b); held = b; }
+        out[sub] = text.toString('utf8', at[0] - b[0], at[0] - b[0] + at[1]);
       });
       return out;
     });
@@ -191,21 +218,23 @@ function Reader(dir) {
 }
 
 Reader.prototype.load = function (name) {
-  return withFile(path.join(this.dir, name), function (fd, index) { return { buf: readAt(fd, 0, fs.fstatSync(fd).size), index: index }; });
+  return withFile(path.join(this.dir, name), function (fd, index) {
+    return { buf: Buffer.concat(index.blocks.map(function (b) { return block(fd, b); })), keys: index.keys };
+  });
 };
 
 // { sub: text } for a key, or null.
 Reader.prototype.get = function (key) {
   var f = this.overFile, out = {};
-  if (!f || !own(f.index, key)) {
+  if (!f || !own(f.keys, key)) {
     var name = shardOf(key);
     if (name !== this.name) { this.name = name; this.file = null; this.file = this.load(name); }
     f = this.file;
   }
-  if (f && own(f.index, key)) {
-    Object.keys(f.index[key]).forEach(function (sub) {
-      var at = f.index[key][sub];
-      out[sub] = unsqueeze(f.buf.slice(at[0], at[0] + at[1]), at[2]);
+  if (f && own(f.keys, key)) {
+    Object.keys(f.keys[key]).forEach(function (sub) {
+      var at = f.keys[key][sub];
+      out[sub] = f.buf.toString('utf8', at[0], at[0] + at[1]);
     });
     return out;
   }
@@ -216,7 +245,7 @@ Reader.prototype.get = function (key) {
 };
 
 // The keys in OVER.
-Reader.prototype.overKeys = function () { return this.overFile ? Object.keys(this.overFile.index) : []; };
+Reader.prototype.overKeys = function () { return this.overFile ? Object.keys(this.overFile.keys) : []; };
 
 // Every key there is, in the order to read them.
 Reader.prototype.keys = function () {
@@ -226,7 +255,7 @@ Reader.prototype.keys = function () {
   var names = [];
   try { names = fs.readdirSync(dir); } catch (e) {}
   names.forEach(function (n) {
-    if (/^P\d\d$/.test(n)) withFile(path.join(dir, n), function (fd, index) { Object.keys(index).forEach(note); });
+    if (/^P\d\d$/.test(n)) withFile(path.join(dir, n), function (fd, index) { Object.keys(index.keys).forEach(note); });
     else if (/^[a-z][0-9a-z]{1,24}$/.test(n)) note(n);
   });
   return inOrder(Object.keys(seen));
@@ -281,8 +310,8 @@ Spill.prototype.flush = function () {
     bytes = 0;
   }
   Object.keys(this.lines).forEach(function (id) {
-    var plain = util.toBuffer(self.lines[id].join('\n') + '\n'), small = squeeze(plain), buf = small || plain;
-    (self.blocks[id] = self.blocks[id] || []).push(self.at, buf.length, small ? 1 : 0);
+    var buf = util.toBuffer(self.lines[id].join('\n') + '\n');
+    (self.blocks[id] = self.blocks[id] || []).push(self.at, buf.length);
     self.at += buf.length;
     parts.push(buf);
     bytes += buf.length;
@@ -296,7 +325,11 @@ Spill.prototype.flush = function () {
 // An id's lines, in the order they were added.
 Spill.prototype.read = function (id) {
   var b = this.blocks[id] || [], text = '';
-  for (var i = 0; i < b.length; i += 3) text += unsqueeze(readAt(this.fd, b[i], b[i + 1]), b[i + 2]);
+  for (var i = 0; i < b.length; i += 2) {
+    // One buffer for all of them: thousands of their own stay in memory until node next collects.
+    if (!this.buf || this.buf.length < b[i + 1]) this.buf = util.allocBuffer(b[i + 1] * 2);
+    text += readInto(this.buf, this.fd, b[i], b[i + 1]).toString('utf8', 0, b[i + 1]);
+  }
   var out = text ? text.slice(0, -1).split('\n') : [];
   return this.lines[id] ? out.concat(this.lines[id]) : out;
 };
