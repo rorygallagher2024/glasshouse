@@ -101,6 +101,26 @@ function amstSections(text) {
   return sections;
 }
 
+// Native PCM can arrive without a count. Only the app converter input
+// describes the source here. Its output may be an internal working format.
+function appPcmInput() {
+  var text = util.readTrimmed('/proc/aaudio/dsp2/dot_registry');
+  if (!text) return null;
+  var blocks = /subgraph\s+cluster_pcmcvt_\w+\s*\{([\s\S]*?)\n\s*\}/g;
+  var found = null;
+  var m;
+  while ((m = blocks.exec(text)) !== null) {
+    var port = /_in0\s+\[label="in0([^"]*)"/.exec(m[1]);
+    if (!port || !/from-appsrc=\(int\)1\b/.test(port[1]) || !/\bpassed:[1-9]\d*/.test(port[1])) continue;
+    if (found || /(?:es=\(bool\)true|codec=\(str\)\w)/.test(port[1])) return null;
+    var channels = /\s+channels=\(int\)(\d+)/.exec(port[1]);
+    var rate = /\s+rate=\(int\)(\d+)/.exec(port[1]);
+    if (!channels || !validChannels(channels[1]) || !rate || !normaliseRate(rate[1])) return null;
+    found = { channels: validChannels(channels[1]), sampleRate: normaliseRate(rate[1]) };
+  }
+  return found;
+}
+
 function normaliseRate(raw) {
   var rate = Number(raw);
   return rate > 0 ? (rate < 1000 ? rate * 1000 : rate) : 0;
@@ -693,9 +713,15 @@ function build(replies, decoder) {
   var sampleRate = rawRate > 0 ? (rawRate < 1000 ? rawRate * 1000 : rawRate) : 0;
   var hdmiCodec = !activeInput && started && hdmi.AudioData === '1' && sampleRate > 0 ? names.audioCodec(hdmi.Codec) : null;
   var fromHdmiDriver = !!hdmiCodec;
-  var aaudio = !hdmiCodec ? aaudioDecoderInput(true) : null;
+  var nativePcm = !started && activeCodec &&
+    (activeCodec.display === 'RAW' || activeCodec.display === 'PRIVATE-TS-LPCM');
+  var pcm = nativePcm && audio.length === 1 && replies.input.audioSignalExist !== false
+    ? appPcmInput() : null;
+  var aaudio = !nativePcm && !hdmiCodec ? aaudioDecoderInput(true) : null;
+  // A stopped HDMI PCM decoder can remain visible after switching to an app or live TV.
+  if (aaudio && activeCodec && aaudio.input.codec === 'PCM' && activeCodec.display !== 'PCM') aaudio = null;
   var activeImmersive = activeInput && activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null;
-  var liveInput = activeInput && activeCodec ? { codec: activeCodec.display,
+  var liveInput = pcm ? { codec: 'PCM', immersive: null } : activeInput && activeCodec ? { codec: activeCodec.display,
     immersive: activeImmersive ? activeImmersive.display : null } :
     hdmiCodec ?
       { codec: hdmiCodec.display, sampleRate: sampleRate } :
@@ -717,17 +743,19 @@ function build(replies, decoder) {
   var signal = null;
   if (liveInput) {
     var sig = {};
-    var sigCh = (activeInput && validChannels(activeInput.channels)) || (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
+    var sigCh = (activeInput && validChannels(activeInput.channels)) || (pcm && pcm.channels) ||
+      (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
       (aaudio ? aaudio.channels : 0) ||
       (liveInput === amst.input ? amst.channels : 0);
     var sigRate = liveInput.sampleRate || (activeInput && normaliseRate(activeInput.samplingRate)) ||
+      (pcm && pcm.sampleRate) ||
       (aaudio && aaudio.input.sampleRate) || 0;
     if (sigRate && !liveInput.sampleRate) sig.sampleRate = sigRate;
     if (sigCh) sig.channels = sigCh;
     if (aaudio && aaudio.bitrateKbps > 0) sig.bitrateKbps = aaudio.bitrateKbps;
     // Speakers are drawn only where the source's InfoFrame names them and
     // agrees with the live channel count; a count alone does not say which.
-    var speakers = hdmiMeta && sigCh === hdmiMeta.channels ? SPEAKER_ALLOCATIONS[hdmiMeta.channelAllocation] : null;
+    var speakers = !pcm && hdmiMeta && sigCh === hdmiMeta.channels ? SPEAKER_ALLOCATIONS[hdmiMeta.channelAllocation] : null;
     if (speakers && speakers.length === sigCh) sig.speakers = speakers.slice();
     if (Object.keys(sig).length) signal = sig;
   }
