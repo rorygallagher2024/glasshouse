@@ -940,6 +940,8 @@ Found while playing a Ring doorbell's live view in the camera card, on 10 Decemb
 - **A Ring camera's stills stop once its live view starts**: the card's picture went black for about two seconds between the two, until the card held the last still instead.
 - **A Generic camera with only a stream URL** (an RTSP feed of the same Ring cameras) gives a still from `camera_proxy` in about 3.7 s, but `camera_proxy_stream` (MJPEG) ends at once with no frames, so its card shows no picture on a TV without video.
 
+An OLED55A16LA (webOS 6, HDR10 at 3840x2160 50 Hz on HDMI 3) blacks out its own picture while the card's `<video>` plays WebRTC, the sound carrying on (#2523). Its log shows `videooutputd` lifting a video mute on the HDMI source's own context (`setMuteOnOff() sink:MAIN ... MuteFlag [1 -> 0]`, mute owner `com.webos.service.videooutput`) as the video stopped, 250 ms before the card closed. `videooutput/getStatus` gives that mute as `muted` on the `MAIN` sink. The B8 has no `com.webos.service.videooutput`, and keeps its picture. Whether other models on webOS 5 to 7 black out is not known; `lib/hacamera.js` looks on each.
+
 ## WebRTC frames on webOS 11 (G5, webOS 11.2.0)
 
 Found on 11 December 2026 on an OLED G5 (webOS 11.2.0, Chrome 132), playing a Frigate camera (Home Assistant 2026.12.2, its built-in go2rtc) and a Ring doorbell's live view in the camera card over WebRTC.
@@ -1922,6 +1924,10 @@ channels) and an OLED42C24LA (webOS 9.2.2, five terrestrial ones):
   `signalChannelId`, which is the last three numbers of the channel's
   `channelId` (`2050_6943_2` of `7_141_101_101_2050_6943_2`). `channelId` in
   the answer is empty. A programme already on at the start is included.
+- An OLED55G1PJA in Japan (webOS 6.5.3, `Asia/Tokyo`) gives `startTime` and
+  `endTime` in its local time instead, equal to `localStartTime` and
+  `localEndTime` (#2562). `systemservice/time/getSystemTime` tells it from a TV
+  on UTC, whose times are equal too.
 - Eight channels for six hours took 0.28 s and 108 KB on the B8; all 146 took
   11.5 s.
 - After a restart there are none until a channel has been tuned; they then
@@ -2010,6 +2016,12 @@ among them) tuned and no aerial, cable or satellite channels:
   broadcast" from about 0.5 s after Live TV left. With `subscribe: true` it
   answered at once and again on each channel change within Live TV (686, 910,
   686).
+- On an OLED65B8SLC (webOS 4.4.3, satellite; 23 December 2026)
+  `com.webos.service.utp.boot` is not on the TV. `tv/getCurrentChannel` named
+  the channel while Live TV was in front, and failed with "internal error" by
+  the first poll after the guide opened over it, so the channel has to be
+  followed with `subscribe: true`. That named a channel reached with the
+  remote's Channel Up as well.
 - A subscription made in the same moment Live TV came to the front answered
   once with `returnValue: false`, `errorCode: -1000` and "com.webos.service.utp/bind
   returns invalid result(response error)", and then stayed silent through
@@ -2595,6 +2607,11 @@ it skips the remote. `lginput2` names a table of long keys that varies by
 country (Guide in Europe, Green and Yellow in Japan), but
 `com.webos.service.mrcu/getLongpressKeyInfo` answered "No Info". Input was not
 tried: `KEY_INPUTHUB` (`Qt.Key_Video`) is in the same list of names.
+
+An MR21N on a C1 (webOS 6.5.3), whose button has List printed on it and Guide in
+grey beside it, sends `KEY_LIST` pressed and `KEY_GUIDE` held. Its Input, held,
+sends only `KEY_INPUTHUB`, the Home Hub key, though it has no such button, and its
+Settings only `KEY_ADVANCE_SETTING`.
 
 ## Which Magic Remote model the TV knows (C5, webOS 10.3.0)
 
@@ -5484,6 +5501,21 @@ Across webOS 5, 6, 7 and 10, `com.webos.service.audio/master/getVolume` was cons
 
 webOS 7 and 10 were added to `tried` once the only failures on either (`#1868`, `#1874`, `#2088`) were all traced to `master/*`, and a webOS 7.6 TV with the bypass ran cleanly (`#2187`). Three changes that went unanswered on a tried version also go straight to `luna-send`, since a change is not sent a second time and the first would be lost: `preloadmanager/setPreloadPolicy` (webOS 6.5, 7.3, 7.6), `applicationManager/launch` (webOS 7.3) and `tvpower/power/powerOff` (webOS 10.2).
 
+### Unregistering a palmbus handle can abort node (C1, webOS 6.5.3)
+
+LG's binding watches its sockets with `uv_poll`, and stops only when a prepare
+callback finds glib no longer lists them, at most once a millisecond. `unregister()`
+closes the sockets at once. A socket node opens in between takes the lowest free
+number, often one of those, and the binding's `uv_poll_stop` then aborts the
+process: ``uv__io_stop: Assertion `loop->watchers[w->fd] == w' failed``. On an
+OLED65C17LB (firmware 03.53.45, node 8.12.0, libuv 1.19.2) the server aborted
+that way. So did a test with calls timing out beside local sockets opening and
+closing, in 5 of 6 runs of 20 s, and in none of 6 runs of 50 s with the numbers
+held for a moment, as `lib/palmbus.js` does.
+
+What timed the call out there was the server standing still: timers run before
+sockets are read, so an answer that had come was given up.
+
 ## An ARC receiver's volume in the CEC log (OLED65C44LA, webOS 10.3.1)
 
 Over ARC, LG's volume view (`StarfishVolume.qml`) is `exterior` while
@@ -5839,6 +5871,44 @@ Start on Glasshouse Home (`lib/homeinput.js`, discussion #2255).
   tile with the app's icon and that name, ticked while it is the current
   input.
 
+## Native RAW audio and HDMI, 16 December 2026
+
+On a G3 (webOS 11) playing MKVs from DLNA, getAudioInputProperty returned raw and no
+channel count for both stereo and six-channel PCM. The dsp0 registry was
+empty. In dsp2, a pcmcvt module marked from-appsrc=1 had 16-bit 48 kHz
+input with two and six channels respectively. Both outputs were 32-bit
+stereo at 48 kHz. The dsp1 output_arc input also reported two channels.
+Unrelated nodes retained compressed codec names. Use the converter ports
+together and keep the result distinct from receiver telemetry.
+
+On a C2 (webOS 10) with a laptop connected over HDMI, audiod reported
+pcm and the active HDMI decoder reported two channels at 48 kHz. DSP0
+also showed stereo. The DSP2 pcmcvt module expanded two channels to
+eight internally and lacked the from-appsrc marker. When the same TV
+played the six-channel MKV over DLNA, audiod returned raw without
+audioSignalExist. The HDMI decoder remained visible with Start=0.
+The previous converter persisted alongside the app converter. Only the
+latter had from-appsrc=1 and showed six channels becoming two at 48 kHz.
+
+In a later dashboard test, the G3 showed six channels becoming two for
+PCM51 and two channels for PCM2. The C2 showed six and two respectively,
+with no conversion arrow. All readings were at 48 kHz. No simultaneous
+graph capture established whether the C2 converted PCM51 in that run.
+
+On 23 December the same G3 reported private-ts-lpcm for an M2TS with
+six-channel Blu-ray LPCM. The app converter took six channels at 48 kHz.
+After switching from HDMI to YouTube, audiod reported Opus while a stopped
+HDMI decoder still listed two PCM channels at 48 kHz. A Live TV screenshot
+also showed the previous PCM values alongside MPEG audio. Ignore those
+PCM properties when audiod identifies a different codec.
+
+Repeated native PCM51 tests on both TVs showed the six-to-two arrow in
+the original build. The HT Saturn has no active input channel display
+to check the receiver during playback. Report only the converter input.
+For an independent check, compare 48 kHz 16-bit PCM MKVs with stereo and
+six discrete channels in the native player. Keep the receiver's reading
+separate from the converter's output width.
+
 ## Auto power off (`time.automaticStandBy`)
 
 Read on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), both sold in Europe.
@@ -5867,3 +5937,20 @@ Read on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), both sold in Europe.
 - The same file has the shutoff after an On Timer start (`autoOff2HourOnTimer`):
   2 hours on the B8 and 4 on the C2, each ending 2 minutes early. Japan has its
   own setting, `noOperationAutoOff` (3, 6, 12 or 24 hours).
+
+## The USB sockets' power
+
+Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
+
+- In Active Standby the C2 keeps every socket powered. The B8 is there for
+  about 5 s before Suspend, in which nothing can be read.
+- Each socket is a root hub with one port. `ClearPortFeature(PORT_POWER)` sent
+  through usbfs (`/dev/bus/usb/<bus>/001`) clears the port's power bit, and it
+  stays clear until `SetPortFeature`: on the C2 through standby and a wake.
+- **The TV's Wi-Fi and Bluetooth are on one of these hubs**: `043e:3106` on
+  `generic-ehci.2` on the B8, `043e:3110` on the first `xhci` hub on the C2.
+  Clearing that one would take the network and the Magic Remote away.
+- The B8's USB 3 hub (`usb2`, one socket with `usb1`) reports power, status
+  `02a0`, whatever it is sent. The C2's goes from `02a0` to `0080`.
+- Not known: whether the 5 V itself goes with the bit, as nothing was plugged
+  in, and what the sockets do in Suspend.

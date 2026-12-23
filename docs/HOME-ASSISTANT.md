@@ -209,6 +209,8 @@ Hold the remote's microphone button, ask, and let go: Home Assistant's [Assist](
 4. Optionally, under **Speak replies on**, pick a Home Assistant `media_player` speaker to read Assist's reply aloud using the pipeline's text-to-speech voice (`announce: true`; works with speakers that accept audio playback such as Sonos, Google Cast, HomePod or Music Assistant, not Alexa Media Player Echo entities). When a speaker is selected, **Dismiss card quickly** can be switched on so the on-screen card hides after a few seconds while the speaker finishes reading.
 5. Another button can be set to **Home Assistant voice** on the [**Remote** tab](dashboard/remote.md#available-actions) instead.
 
+For a request that names no room, such as "turn on the lights", Home Assistant uses the area of the TV's MQTT device: set it in Home Assistant under **Settings → Devices & services → MQTT**. This needs [MQTT](#setting-it-up-from-the-dashboard) connected.
+
 On the TV, a capsule drops in at the top with a level meter while the button is held, then **Thinking** with what was heard, then the answer, which stays for a time that suits its length. A tap shows how to use it, and nothing heard or an error from Home Assistant is said there too. A request of up to 12 seconds is heard.
 
 ![The voice capsule at the top of the TV screen, listening, with a microphone badge and a level meter](screenshots/ha-voice-listening.jpg)
@@ -237,6 +239,15 @@ Categories:
 * **Video & HDMI Signal** (`video`): Active picture mode, dynamic range, refresh rate, VRR, ALLM, and link mode.
 * **System & Telemetry** (`system`): CPU, RAM, swap, SoC temperature, network rates, and storage health.
 * **Diagnostics & Settings** (`diagnostics`): Standby light, logo light, sleep timer, ad blocker, and update status.
+
+Four categories of the TV's own additional settings start **off** and appear only once turned on:
+
+* **Picture settings** (`picture_settings`): the rest of the Picture tab's settings, such as contrast, colour, gamma, white balance, colour management, clarity and motion.
+* **Sound settings** (`sound_settings`): the rest of the Sound tab's settings, such as installation type, audio priority, AV sync and sound sharing.
+* **Input settings** (`input_settings`): each HDMI input's audio format, and HDMI Deep Colour for the input on screen.
+* **Other settings** (`other_settings`): Magic Remote pointer speed and size, and the TV's debug and fault log uploads.
+
+![What Home Assistant gets with the four new settings categories: Picture settings and Other settings on, Sound settings and Input settings off](screenshots/ha-settings-categories.png)
 
 ---
 
@@ -579,6 +590,7 @@ actions:
 | `size` | `large` (unless given), the picture over the text, `compact`, a 700 px banner with a 240x180 picture beside the title, the message and the buttons (shrinking to the picture alone when `title`, `message` and `options` are all omitted), or `full`, the picture filling the screen at its own shape with the title, message and buttons over its top. |
 | `timeout` | Seconds before it closes by itself: 30 unless given, at most 600. |
 | `extend` | `false` leaves out the round arrow button, so the card always closes after `timeout` seconds. `true` unless given. |
+| `video` | `false` keeps the picture as stills, about two a second at most, and never starts the camera's video. `true` always plays the video, even on a TV whose own picture goes black under it (below). Unless given, the card plays the video where the TV can. |
 | `keyDelay` | Seconds, up to 10, the card ignores the remote after it comes up, Back included, so a key pressed for the app behind it neither answers nor closes it. A ring in the card's corner fills up as they pass, the seconds left inside, then turns into an X, which the pointer can click to close it. None unless given. |
 
 `event.lg_tv_camera_answer` fires when the card ends: `answer` with the button's `id` in its `choice` attribute, or `dismissed` (Back), `timeout`, `replaced` (another camera card, or a question, took its place: the TV shows one of the two at a time), `closed` or `failed` (the TV would not show it). Its `id` attribute is the card's. Sending the card's `id` to `<topicPrefix>/command/haCameraClose` takes it off the screen, as when the door was answered elsewhere; an empty payload closes whichever card is up. A camera card and a [question](#8-ask-a-question-on-the-tv) are separate, but the TV shows one at a time: the newer takes the other's place.
@@ -589,7 +601,9 @@ The picture is Home Assistant's MJPEG stream for the camera at first, at the fra
 - a TV whose browser has WebCodecs with an H.264 decoder: a C3 on webOS 11.2 has it. The video is decoded in software, which took about 1.2 of the C3's cores for 1080p while the card was up. A TV that cannot keep up, or has no WebCodecs, keeps the stills in pop-up cards (older TVs on webOS 4 to 7 fall back to native `<video>` for full-screen HLS where the TV's pipeline is free), as does a card whose HLS stream does not start.
 - Home Assistant's websocket connection (`updateMode` left at `websocket`), which is how a stream is asked for.
 
-Some cameras play in Home Assistant's dashboard only over WebRTC, with no HLS stream: a Ring doorbell's live view (`camera.front_door_live_view`) is one. For those, the card asks Home Assistant for a WebRTC session instead and shows its video in the stills' place, about two seconds after the card comes up on a C2 (webOS 9.2) or B8 (webOS 4.4) with a Ring Doorbell Pro 2. The last still stays on screen until the video's first frame, as a Ring camera's stills stop once its live view starts, and a spinner covers the picture while the video is on its way. On webOS 8 and later (Chrome 94+), the TV reads or decodes the track onto a canvas. On webOS 4 to 7 (such as a B8 on Chrome 53), WebRTC plays natively in `<video>` inside Chromium's UI layer — working in pop-up cards as well as full screen without blacking out the TV picture underneath. The Glasshouse server passes the session's setup between the TV and Home Assistant, so Home Assistant's token stays on the server; the video itself comes from the camera's side, which for Ring is Ring's servers.
+Some cameras play in Home Assistant's dashboard only over WebRTC, with no HLS stream: a Ring doorbell's live view (`camera.front_door_live_view`) is one. For those, the card asks Home Assistant for a WebRTC session instead and shows its video in the stills' place, about two seconds after the card comes up on a C2 (webOS 9.2) or B8 (webOS 4.4) with a Ring Doorbell Pro 2. The last still stays on screen until the video's first frame, as a Ring camera's stills stop once its live view starts, and a spinner covers the picture while the video is on its way. On webOS 8 and later (Chrome 94+), the TV reads or decodes the track onto a canvas. On webOS 4 to 7 (such as a B8 on Chrome 53), WebRTC plays natively in `<video>`, in pop-up cards as well as full screen. The Glasshouse server passes the session's setup between the TV and Home Assistant, so Home Assistant's token stays on the server; the video itself comes from the camera's side, which for Ring is Ring's servers.
+
+Some of these TVs, such as an OLED55A16LA on webOS 6, black out their own picture while a pop-up card plays video, though the sound carries on. A B8 does not. Glasshouse notices within about two seconds and changes the card to stills, which brings the picture back. After two such cards in a row, later pop-up cards start with stills, so the picture stays on. An update to the TV's software makes Glasshouse try the video again, as does sending a card with `"video": true`, which always plays it. Full-screen cards always play the video, as they cover the picture anyway.
 
 A camera that has both, as Home Assistant's dashboard shows it, plays over WebRTC first: the card asks Home Assistant which stream types the camera has (`camera/capabilities`, as the dashboard does), and where they include WebRTC and HLS it tries WebRTC, going on to HLS if no frame has come within eight seconds. WebRTC's picture is within about a second of live; Home Assistant's HLS stream starts several seconds behind and can fall further behind as it runs. A camera Home Assistant restreams through its built-in go2rtc, such as a Frigate camera, is one: on a G5 (webOS 11.2) its video came about 0.7 s after the card. A camera with HLS alone, or a Home Assistant that does not answer, plays HLS as before.
 

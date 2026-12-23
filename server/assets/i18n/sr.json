@@ -329,6 +329,22 @@
     "text": "Za televizore koji se, kada je Brzo pokretanje uključeno, ponovo pokreću umesto da odu u stanje mirovanja. Zaustavlja LG-jev Bluetooth dok je TV isključen i ponovo ga pokreće kada se TV uključi. Bluetooth slušalice, saundbarovi i gejmpedovi se prekidaju dok je TV isključen, i ne mogu da ga uključe.",
     "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."
   },
+  "adv.usbPower": {
+    "text": "USB napajanje (eksperimentalno)",
+    "from": "USB power (experimental)"
+  },
+  "adv.usbPower.label": {
+    "text": "USB napajanje",
+    "from": "USB power"
+  },
+  "adv.usbPower.standby": {
+    "text": "Isključeno dok je TV isključen",
+    "from": "Off while the TV is off"
+  },
+  "adv.usbPower.desc": {
+    "text": "Isključuje napajanje USB priključaka televizora, na primer za lampu ili punjač. Priključak sa diskom, tastaturom ili drugim uređajem koji TV prepoznaje ostaje uključen.",
+    "from": "Switches off the TV's USB sockets, for a light or a charger plugged into one. A socket with a drive, a keyboard or anything else the TV recognises stays on."
+  },
   "adv.screenTime": {
     "text": "Vreme ispred ekrana",
     "from": "Screen time"
@@ -7841,6 +7857,10 @@
     "text": "Lista se zaustavlja na {n} kanala: odeljci posle toga nisu na TV-u.",
     "from": "The lineup stops at {n} channels: the sections after that are not on the TV."
   },
+  "home.tvm.many": {
+    "text": "{n} kanala je mnogo za televizor. Vodič se duže ažurira, a druge aplikacije za to vreme mogu biti sporije.",
+    "from": "{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does."
+  },
   "home.tvm.entryNoStar": {
     "from": "{n} channels in the lineup. Manage channels is where to put some on Glasshouse Home’s IPTV row.",
     "text": "Kanala na listi: {n}. U odeljku „Upravljanje kanalima“ možete neke od njih staviti u IPTV red ekrana Glasshouse Home."
@@ -8681,6 +8701,9 @@
     "text": "Kada otvorite traku, označena je prethodna aplikacija ili ulaz. Pritisnite OK za povratak.",
     "from": "Focus the previous app or input when the bar opens. Press OK to go back."
   },
+  "inputs.bar.pressCloses": {"text": "Pritisnite ponovo za zatvaranje", "from": "Press again to close"},
+  "inputs.bar.pressClosesDesc": {"text": "Pritisak na Input dok je traka otvorena zatvara je, umesto da pređe na sledeći ulaz.", "from": "Pressing Input while the bar is open closes it, instead of moving to the next input."},
+  "inputs.bar.isOursCloses": {"text": "Jedan pritisak je otvara, a sledeći zatvara. Ulaz birate tasterima Levo i Desno.", "from": "One press opens it and the next closes it. Left and Right choose the input."},
   "inputs.bar.switchOnOk": {
     "text": "Prebaci tek na OK",
     "from": "Switch only on OK"
@@ -16628,7 +16651,8 @@
     "text": "Glasshouse traka nije mogla biti postavljena na TV. Pokušajte ponovo za trenutak.",
     "from": "Glasshouse Bar could not be put on the TV. Try again in a moment."
   },
-  "srv.remoteKeys.homeGuide": {
+  "srv.remoteKeys.iptvOnly": {"text": "Vodič samo u Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
+ "srv.remoteKeys.homeGuide": {
     "text": "Glasshouse IPTV vodič",
     "from": "Glasshouse IPTV guide"
   },
@@ -21474,5 +21498,13 @@
   "srv.inputApps.reloaded": {
     "text": "Ovaj televizor sam ponovo učitava aplikacije ulaza, pa njihovo zatvaranje ne bi pomoglo",
     "from": "This TV loads its input apps again by itself, so closing them would not help"
-  }
+  },
+"srv.ha.cat.pictureSettings": {"text":"Подешавања слике","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Напредне контроле слике: осветљеност, боја, оштрина, покрет, равнотежа белог и управљање бојама. Подразумевано искључено.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Подешавања звука","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Напредне контроле звука: тип инсталације, приоритет звука, АВ синхронизација и опције дељења звука. Подразумевано искључено.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Подешавања улаза","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Формат звука сваког HDMI улаза и HDMI Deep Colour за улаз на екрану. Подразумевано искључено.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Остала подешавања","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"Брзина и величина показивача Magic Remote и отпремање евиденција за отклањање грешака и грешака телевизора. Подразумевано искључено.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }

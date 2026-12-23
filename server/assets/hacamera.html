@@ -255,6 +255,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var img = $('cam');
     if (img.naturalWidth > 0 || img.style.visibility === 'hidden' || img.style.display === 'none') hideWait();
   }
+  // The stills back after the video failed, or where holdStill froze them.
+  function backToStills(seq, shown) {
+    var held = /^data:/.test($('cam').getAttribute('src') || '');
+    liveTrying = false;
+    if ((shown || held) && !closing && c && c.seq === seq) return startCamera(true);
+    liveOver();
+  }
   function stopCamera() {
     liveTrying = false;
     hideWait();
@@ -298,6 +305,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
    * - WebRTC (<video>.srcObject) is decoded and composited inside Chromium's
    *   UI layer, so it works in pop-up cards as well as full screen without
    *   punching a hole through the overlay or conflicting with starfish media.
+   *   A TV that takes its video output for it blacks out its own picture; the
+   *   server sees that, and ends the session (watchPicture, lib/hacamera.js).
    *   On Chrome < 69 (no addTransceiver, e.g. webOS 4's Chrome 53), go2rtc's
    *   WebRTC answers segfault the renderer once media arrives, whereas
    *   WebRTC-only cameras (such as Ring live views) play cleanly; so legacy
@@ -342,7 +351,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var shown = $('cam').style.display === 'none' && $('vid').style.display === 'block';
       stopNativeVideo();
       if (!shown && orElse && !closing && c && c.seq === seq) return orElse();
-      liveOver();
+      backToStills(seq, shown);
     }
     request('GET', '/api/hacamera/hls-start?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
       if (closing || !c || c.seq !== seq) return;
@@ -409,7 +418,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var shown = $('cam').style.display === 'none' && $('vid').style.display === 'block';
       stopNativeVideo();
       if (!shown && orElse && !closing && c && c.seq === seq) return orElse();
-      liveOver();
+      backToStills(seq, shown);
     }
     liveWait = setTimeout(function () {
       if ($('cam').style.display === 'none' && $('vid').style.display === 'block') return;
@@ -613,26 +622,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       stopStills();
       setLiveBadge(true);
     };
-    // The stills back after the video failed, or where holdStill froze them.
-    function backToStills(shown) {
-      var held = /^data:/.test($('cam').getAttribute('src') || '');
-      liveTrying = false;
-      if ((shown || held) && !closing && c && c.seq === seq) return startCamera(true);
-      liveOver();
-    }
     opts.onFail = function () {
       var shown = canvas.style.display === 'block';
       live = null;
       stopLive();
       if (!shown && orElse && !closing && c && c.seq === seq) return orElse();
-      backToStills(shown);
+      backToStills(seq, shown);
     };
     live = new Player(opts);
     liveWait = setTimeout(function () {
       if (canvas.style.display === 'block') return;
       stopLive();
       if (orElse && !closing && c && c.seq === seq) return orElse();
-      backToStills(false);
+      backToStills(seq, false);
     }, LIVE_WAIT_MS);
   }
   // The picture's box to the camera's own shape, at the card's width.
@@ -647,7 +649,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if ($('wait').className) showWait();
     placeLiveBadge();
   }
-  // stillsOnly: the video failed once already for this card.
+  // stillsOnly: the card asks for no video, or the video failed once already for it.
   function startCamera(stillsOnly) {
     stopLive();
     var img = $('cam');
@@ -764,7 +766,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
     $('buttons').innerHTML = html;
     setFocus(c.focus || 0);
-    if (c.picture) startCamera(false);
+    if (c.picture) startCamera(c.video === false);
     else { stopCamera(); $('cam').style.display = 'none'; }
     keysFrom = Date.now() + (c.keyDelay || 0) * 1000;
     deadline = Date.now() + c.timeout * 1000;
