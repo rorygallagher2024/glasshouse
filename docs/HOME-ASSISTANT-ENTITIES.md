@@ -123,7 +123,7 @@ of Unknowns.
 | `sensor` | `sensor.lg_tv_memory_usage` | Memory Usage | System RAM usage (`%`) |
 | `sensor` | `sensor.lg_tv_swap_usage` | Swap Usage | Swap usage (`%`), backed by zram or a flash partition depending on the TV |
 | `sensor` | `sensor.lg_tv_app_storage_free` | App Storage Free | Available storage on `/media/developer` (`GB`) |
-| `sensor` | `sensor.lg_tv_ambient_light` | Ambient Light | Ambient room illuminance (`lux`, if sensor present). Published once the TV has given a reading, and kept from then on |
+| `sensor` | `sensor.lg_tv_ambient_light` | Ambient Light | Ambient room illuminance in `lux`, approximate, from the TV's own light sensor. Published once the TV has given a reading, and kept from then on. Many TVs only read the sensor with Energy Saving Step on **Auto**; on any other step it is `unknown` ([Room light](dashboard/metrics.md#room-light)) |
 | `sensor` | `sensor.lg_tv_wifi_signal` | Wi-Fi Signal | Wi-Fi signal strength (`dBm`) |
 | `sensor` | `sensor.lg_tv_download_rate` | Download Rate | Live network throughput (`kB/s`) |
 | `sensor` | `sensor.lg_tv_upload_rate` | Upload Rate | Live network upload throughput (`kB/s`) |
