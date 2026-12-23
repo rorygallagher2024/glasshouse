@@ -2596,6 +2596,11 @@ country (Guide in Europe, Green and Yellow in Japan), but
 `com.webos.service.mrcu/getLongpressKeyInfo` answered "No Info". Input was not
 tried: `KEY_INPUTHUB` (`Qt.Key_Video`) is in the same list of names.
 
+An MR21N on a C1 (webOS 6.5.3), whose button has List printed on it and Guide in
+grey beside it, sends `KEY_LIST` pressed and `KEY_GUIDE` held. Its Input, held,
+sends only `KEY_INPUTHUB`, the Home Hub key, though it has no such button, and its
+Settings only `KEY_ADVANCE_SETTING`.
+
 ## Which Magic Remote model the TV knows (C5, webOS 10.3.0)
 
 On an OLED48C56LB (webOS 10.3.0, firmware 33.30.80) with an MR25GA, by its label, the remote's

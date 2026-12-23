@@ -1205,6 +1205,17 @@ so the timer above never starts. The filter takes the key each of these sends
 (`heldSymbol` in `KEYS`) as the button's hold, unless that key has a press or
 hold of its own. Input is given the same with `Qt.Key_Video`, the Home Hub key.
 
+An MR21N sends the two the other way round: List pressed, Guide held. Its entry
+in `remotes.json` says so (`swappedHolds`), and while it is the paired remote
+the filter does Guide's press for List and its hold for Guide, at once. With the
+press set and no hold, it keeps Guide from LG too, as the tab says None. The
+Remote tab then leaves out the separate List / Guide key, unless it is set. The
+filter is not told which remote a press came from, so a second remote used
+beside it follows the paired one. A press that cannot have a hold beside it (a
+screenshot, Home Assistant voice, Brightness, Volume) is not swapped, so it
+takes the button held. The dashboard's Guide button sends List while the two are
+swapped.
+
 A short press of a key LG still has is pressed again for LG's filters, and this
 filter lets that press and release through once (`glasshousePassCode`). Codes up
 to 511 go through `networkinput/test/sendKeyCode`. It answers "invalid key" for
