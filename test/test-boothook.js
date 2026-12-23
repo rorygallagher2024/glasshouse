@@ -60,15 +60,19 @@ function ownApp() {
   var sh = fs.readFileSync(path.join(__dirname, '..', 'server', '50-tvweb.sh'), 'utf8');
   var from = sh.indexOf('webos_minor=$('), to = sh.indexOf('# Only Glasshouse Home\'s own staged copy');
   assert.ok(from > 0 && to > from);
-  var issue = path.join(os.tmpdir(), 'boothook-issue-' + process.pid);
-  var part = sh.slice(from, to).split('/etc/issue').join(issue).split('/etc/starfish-release').join('/nonexistent');
-  function read(version) {
-    fs.writeFileSync(issue, 'webOS TV ' + version + ' \\n \\l\n');
-    var out = require('child_process').spawnSync('/bin/sh', ['-c', 'webos_major=' + version.split('.')[0] + '\n' + part + 'echo "$home_own $home_os"']);
-    return String(out.stdout).trim();
-  }
+  var part = sh.slice(from, to).split('/etc/starfish-release').join('/nonexistent');
   var want = { '4.4.3': '1 0', '6.5.3': '1 0', '7.6.0': '0 1', '8.3.1': '0 1', '8.4.0': '1 0', '8.10.0': '1 0', '9.2.2': '0 1', '10.4.1': '0 1', '11.2.0': '0 1' };
-  for (var v in want) assert.strictEqual(read(v), want[v], v);
-  fs.unlinkSync(issue);
-  console.log('  \u2713 the hook opens Home\'s own app on webOS 2 to 6 and from 8.4');
+  var left = Object.keys(want).length;
+  // Not spawnSync, which Node 0.10 does not have.
+  Object.keys(want).forEach(function (version) {
+    var issue = path.join(os.tmpdir(), 'boothook-issue-' + process.pid + '-' + version);
+    fs.writeFileSync(issue, 'webOS TV ' + version + ' \\n \\l\n');
+    var script = 'webos_major=' + version.split('.')[0] + '\n' + part.split('/etc/issue').join(issue) + 'echo "$home_own $home_os"';
+    require('child_process').execFile('/bin/sh', ['-c', script], function (err, stdout) {
+      fs.unlinkSync(issue);
+      assert.ifError(err);
+      assert.strictEqual(String(stdout).trim(), want[version], version);
+      if (--left === 0) console.log('  \u2713 the hook opens Home\'s own app on webOS 2 to 6 and from 8.4');
+    });
+  });
 }
