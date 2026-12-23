@@ -1552,12 +1552,14 @@ function renderSsNowPlaying(players) {
   if (sel.innerHTML !== html) sel.innerHTML = html;
   sel.value = String(ssNp.seconds);
   sel.disabled = locked;
+  // How long and which players matter only while it is on.
+  sel.hidden = !on;
   const desc = q('ss-np-desc');
   desc.textContent = !players.length ? t('ss.np.none', 'Home Assistant has no media players.')
     : on && !ssNp.players.length ? t('ss.np.pickOne', 'Pick at least one player for the card to show.')
     : t('ss.np.desc', 'When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on.');
   const picked = ssNp.players || [];
-  q('ss-np-players').innerHTML = players.map(p => {
+  q('ss-np-players').innerHTML = !on ? '' : players.map(p => {
     const id = p.id;
     const name = p.name || id;
     return `<label class="ss-pool-item${locked ? ' dis' : ''}">
