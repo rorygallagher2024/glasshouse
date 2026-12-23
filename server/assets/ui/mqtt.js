@@ -365,9 +365,15 @@ function prefillBrokerHost() {
   renderMqttTopology(cfgLastStatus);
 }
 
-let cfgEntities = { controls: true, oled: true, video: true, system: true, diagnostics: true, disabled: [] };
+let cfgEntities = { controls: true, oled: true, video: true, system: true, diagnostics: true,
+  picture_settings: false, sound_settings: false, input_settings: false, other_settings: false, disabled: [] };
 let cfgCatalogue = [];
 let cfgCategories = [];
+
+// Whether a category's toggle is on: the new settings categories start off.
+function cfgCatOn(cat) {
+  return cat.offByDefault ? cfgEntities[cat.id] === true : cfgEntities[cat.id] !== false;
+}
 
 function renderEntitiesUI() {
   const container = q('cfg-ents');
@@ -381,7 +387,7 @@ function renderEntitiesUI() {
   for (const cat of cfgCategories) {
     const catEnts = cfgCatalogue.filter(e => e.cat === cat.id);
     const count = catEnts.length;
-    const catOn = cfgEntities[cat.id] !== false;
+    const catOn = cfgCatOn(cat);
     let activeInCat = 0;
     if (catOn) {
       for (const e of catEnts) {
@@ -412,7 +418,7 @@ function renderEntitiesUI() {
     for (const cat of cfgCategories) {
       const catEnts = cfgCatalogue.filter(e => e.cat === cat.id);
       if (!catEnts.length) continue;
-      const catOn = cfgEntities[cat.id] !== false;
+      const catOn = cfgCatOn(cat);
       subHtml += `<div class="pv-g" style="margin-top:16px"><span>${esc(cat.name)}</span></div>`;
       subHtml += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:4px 12px;margin-top:8px">`;
       for (const e of catEnts) {
@@ -465,7 +471,8 @@ function cfgToggleMediaPlayer() {
 }
 
 function cfgToggleCat(catId) {
-  cfgEntities[catId] = !(cfgEntities[catId] !== false);
+  const cat = cfgCategories.filter(c => c.id === catId)[0] || {};
+  cfgEntities[catId] = !(cat.offByDefault ? cfgEntities[catId] === true : cfgEntities[catId] !== false);
   renderEntitiesUI();
 }
 
@@ -760,14 +767,13 @@ async function saveSettings() {
       discoveryPrefix: q('cfg-disc').value,
       telemetryIntervalMs: cfgIntervalMs(q('cfg-interval').value),
       universalMediaPlayer: cfgMediaPlayer,
-      entities: {
-        controls: cfgEntities.controls !== false,
-        oled: cfgEntities.oled !== false,
-        video: cfgEntities.video !== false,
-        system: cfgEntities.system !== false,
-        diagnostics: cfgEntities.diagnostics !== false,
-        disabled: cfgEntities.disabled || []
-      }
+      entities: (function () {
+        // Every category the server knows: the new settings ones start off, the rest on.
+        const ents = {};
+        for (const c of cfgCategories) ents[c.id] = cfgCatOn(c);
+        ents.disabled = cfgEntities.disabled || [];
+        return ents;
+      })()
     },
     device: { id: q('cfg-devid').value },
     iconServer: cfgIcons

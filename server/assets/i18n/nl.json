@@ -5428,5 +5428,13 @@
   "apps.inputApps.desc": {"text": "Live-tv en elke HDMI-ingang blijven geladen nadat ze zijn geopend. Deze optie sluit elk ervan na 5 minuten buiten beeld, waardoor geheugen vrijkomt. De volgende keer overschakelen duurt ongeveer een halve seconde langer. Live-tv wordt alleen gesloten zolang tv-zenders in Glasshouse worden geopend.", "from": "Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse."},
   "apps.inputApps.untried": {"text": "Nog niet gemeld als werkend op webOS {version}. Gaat een ingang niet open, zet dit dan uit en start de tv opnieuw op.", "from": "Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV."},
   "tv.apps.head.inputApps": {"text": "Live-tv en HDMI", "from": "Live TV and HDMI"},
-  "srv.inputApps.reloaded": {"text": "Deze tv laadt zijn ingang-apps zelf opnieuw, dus sluiten zou niet helpen", "from": "This TV loads its input apps again by itself, so closing them would not help"}
+  "srv.inputApps.reloaded": {"text": "Deze tv laadt zijn ingang-apps zelf opnieuw, dus sluiten zou niet helpen", "from": "This TV loads its input apps again by itself, so closing them would not help"},
+"srv.ha.cat.pictureSettings": {"text":"Beeldinstellingen","from":"Picture settings"},
+"srv.ha.cat.pictureSettings.desc": {"text":"Geavanceerde beeldbediening: helderheid, kleur, scherpte, beweging, witbalans en kleurbeheer. Standaard uit.","from":"Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default."},
+"srv.ha.cat.soundSettings": {"text":"Geluidsinstellingen","from":"Sound settings"},
+"srv.ha.cat.soundSettings.desc": {"text":"Geavanceerde geluidsbediening: installatietype, audioprioriteit, AV-synchronisatie en opties voor geluidsdeling. Standaard uit.","from":"Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default."},
+"srv.ha.cat.inputSettings": {"text":"Ingangsinstellingen","from":"Input settings"},
+"srv.ha.cat.inputSettings.desc": {"text":"Audioformaat van elke HDMI-ingang en HDMI Deep Colour voor de ingang op het scherm. Standaard uit.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
+"srv.ha.cat.otherSettings": {"text":"Overige instellingen","from":"Other settings"},
+"srv.ha.cat.otherSettings.desc": {"text":"Snelheid en grootte van de Magic Remote-aanwijzer en het uploaden van foutopsporings- en foutenlogboeken van de tv. Standaard uit.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
 }
