@@ -4125,7 +4125,6 @@
  "ss.np.desc": {"text": "Cuando empieza una canción nueva en uno de estos reproductores de Home Assistant, una tarjeta la muestra unos segundos en la esquina inferior derecha del salvapantallas activo.", "from": "When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on."},
  "ss.np.secondsLabel": {"text": "Cuánto tiempo se muestra la tarjeta", "from": "How long the card shows"},
  "ss.np.seconds": {"text": "{n} segundos", "from": "{n} seconds"},
- "ss.np.noHa": {"text": "Conecta Home Assistant en la pestaña Home Assistant para elegir aquí sus reproductores.", "from": "Connect Home Assistant on the Home Assistant tab to pick its players here."},
  "ss.np.none": {"text": "Home Assistant no tiene reproductores multimedia.", "from": "Home Assistant has no media players."},
  "ss.np.pickOne": {"text": "Elige al menos un reproductor para que se muestre la tarjeta.", "from": "Pick at least one player for the card to show."},
  "ss.art.capBrief": {"text": "Un momento", "from": "Briefly"},

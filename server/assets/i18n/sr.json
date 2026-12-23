@@ -17418,10 +17418,6 @@
     "text": "{n} sekundi",
     "from": "{n} seconds"
   },
-  "ss.np.noHa": {
-    "text": "Povežite Home Assistant na kartici Home Assistant da biste ovde izabrali njegove plejere.",
-    "from": "Connect Home Assistant on the Home Assistant tab to pick its players here."
-  },
   "ss.np.none": {
     "text": "Home Assistant nema medijske plejere.",
     "from": "Home Assistant has no media players."

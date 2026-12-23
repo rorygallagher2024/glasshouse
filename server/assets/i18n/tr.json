@@ -4066,7 +4066,6 @@
  "ss.np.desc": {"from": "When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on.", "text": "Bu Home Assistant oynatıcılarından birinde yeni bir şarkı başladığında, bir kart onu açık olan ekran koruyucunun sağ alt köşesinde birkaç saniye gösterir."},
  "ss.np.secondsLabel": {"from": "How long the card shows", "text": "Kartın ne kadar görüneceği"},
  "ss.np.seconds": {"from": "{n} seconds", "text": "{n} saniye"},
- "ss.np.noHa": {"from": "Connect Home Assistant on the Home Assistant tab to pick its players here.", "text": "Oynatıcılarını burada seçmek için Home Assistant'ı Home Assistant sekmesinde bağlayın."},
  "ss.np.none": {"from": "Home Assistant has no media players.", "text": "Home Assistant'ta medya oynatıcı yok."},
  "ss.np.pickOne": {"from": "Pick at least one player for the card to show.", "text": "Kartın görünmesi için en az bir oynatıcı seçin."},
  "ss.art.fitTitle": {"from": "Fit", "text": "Sığdırma"},

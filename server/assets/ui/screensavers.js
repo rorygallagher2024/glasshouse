@@ -1539,21 +1539,21 @@ async function loadSsNowPlaying() {
 function renderSsNowPlaying(players) {
   const row = q('ss-np-row');
   if (!row || !ssNp) return;
-  row.hidden = false;
+  // Nothing to set without Home Assistant: hidden as its screen savers are.
+  row.hidden = !ssNp.configured;
+  if (row.hidden) return;
   const locked = !ssNp.writable || ssNpBusy;
   const on = !!ssNp.enabled;
   updateToggle(q('ss-np-btn'), { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
-  q('ss-np-btn').disabled = locked || !ssNp.configured;
+  q('ss-np-btn').disabled = locked;
   const sel = q('ss-np-seconds');
   const html = (ssNp.choices || []).map(n => '<option value="' + n + '"' + (n === ssNp.seconds ? ' selected' : '') + '>' +
     esc(t('ss.np.seconds', '{n} seconds', { n })) + '</option>').join('');
   if (sel.innerHTML !== html) sel.innerHTML = html;
   sel.value = String(ssNp.seconds);
-  sel.disabled = locked || !ssNp.configured;
+  sel.disabled = locked;
   const desc = q('ss-np-desc');
-  desc.textContent = !ssNp.configured
-    ? t('ss.np.noHa', 'Connect Home Assistant on the Home Assistant tab to pick its players here.')
-    : !players.length ? t('ss.np.none', 'Home Assistant has no media players.')
+  desc.textContent = !players.length ? t('ss.np.none', 'Home Assistant has no media players.')
     : on && !ssNp.players.length ? t('ss.np.pickOne', 'Pick at least one player for the card to show.')
     : t('ss.np.desc', 'When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on.');
   const picked = ssNp.players || [];

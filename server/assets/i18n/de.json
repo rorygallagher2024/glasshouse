@@ -908,7 +908,6 @@
  "ss.np.desc": {"text": "Wenn auf einem dieser Home-Assistant-Player ein neuer Titel beginnt, zeigt ihn eine Karte einige Sekunden lang unten rechts im gerade laufenden Bildschirmschoner.", "from": "When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on."},
  "ss.np.secondsLabel": {"text": "Wie lange die Karte erscheint", "from": "How long the card shows"},
  "ss.np.seconds": {"text": "{n} Sekunden", "from": "{n} seconds"},
- "ss.np.noHa": {"text": "Verbinde Home Assistant im Tab Home Assistant, um hier seine Player auszuwählen.", "from": "Connect Home Assistant on the Home Assistant tab to pick its players here."},
  "ss.np.none": {"text": "Home Assistant hat keine Mediaplayer.", "from": "Home Assistant has no media players."},
  "ss.np.pickOne": {"text": "Wähle mindestens einen Player, damit die Karte erscheint.", "from": "Pick at least one player for the card to show."},
  "ss.art.capBrief": {"text": "Kurz", "from": "Briefly"},
