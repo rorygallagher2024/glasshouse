@@ -116,7 +116,7 @@ It needs the TV's remote to be readable (most TVs) and power actions allowed (`a
 
 ![Display: the LG logo switch](../screenshots/advanced-display.png)
 
-* **12-hour clock:** Shows the time as `9:40 PM` rather than `21:40` on the TV dashboard, Glasshouse Home and the clock screen savers. Sets the TV's `timeFormat` preference (`HH12` or `HH24`), which webOS seeds as `HH12` by default and gives no menu switch for.
+* **12-hour clock:** Shows the time as `9:40 PM` rather than `21:40` on the TV dashboard, Glasshouse Home and the clock screen savers, and for the times set in the web dashboard: the timers, bedtime, the nightly power-down and a picture profile's time. Sets the TV's `timeFormat` preference (`HH12` or `HH24`), which webOS seeds as `HH12` by default and gives no menu switch for.
 * **LG logo:** Controls whether the LG logo animation displays during power-on and power-off (LG Logo Display).
 
 ## Accessibility

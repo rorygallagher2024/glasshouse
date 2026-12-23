@@ -22,6 +22,7 @@ var context = {
   Promise: Promise, JSON: JSON,
   q: function () { return { hidden: false, innerHTML: '' }; },
   t: function (key, text, vars) { return String(text).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] !== undefined ? vars[k] : m; }); },
+  clockTime: function (at) { return at; },
   esc: function (text) { return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); },
   confirm: function (text) { confirms.push(text); return agree; },
   prompt: function () { return typed; },
