@@ -37,12 +37,14 @@ var HOLD_BYTES = 1024 * 1024;
  * keeps the text as it is.
  */
 var DEFLATE_FROM = 400;
+// Small work areas: node 0.12 keeps each call's until it next collects, and with zlib's own sizes a job grew by 80 MB.
+var ZIP = { level: 1, windowBits: 12, memLevel: 4, chunkSize: 2048 };
 function squeeze(buf) {
   if (buf.length < DEFLATE_FROM || !zlib.deflateRawSync) return null;
-  var out = zlib.deflateRawSync(buf, { level: 1 });
+  var out = zlib.deflateRawSync(buf, ZIP);
   return out.length < buf.length ? out : null;
 }
-function unsqueeze(buf, deflated) { return (deflated ? zlib.inflateRawSync(buf) : buf).toString('utf8'); }
+function unsqueeze(buf, deflated) { return (deflated ? zlib.inflateRawSync(buf, { windowBits: ZIP.windowBits, chunkSize: 8192 }) : buf).toString('utf8'); }
 
 function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
@@ -250,7 +252,7 @@ function packs(dir) {
  * memory for a few thousand channels. Held in memory up to HOLD_CHARS, then
  * written a block for each id.
  */
-var HOLD_CHARS = 3 * 1024 * 1024;
+var HOLD_CHARS = 1024 * 1024;
 
 function Spill(file, charge) {
   this.fd = fs.openSync(file, 'w+', 384);

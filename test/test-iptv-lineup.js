@@ -301,7 +301,7 @@ test('a bulk add counts only new picks against the lineup limit', function () {
 test('a refused edit changes nothing, even part way through', function () {
   var sel = lineup.normalise({ version: 2, sections: [] });
   var ctx = ctxFor(sel, {});
-  ctx.lineup = function () { return { channels: new Array(3999), byId: {} }; };
+  ctx.lineup = function () { return { channels: new Array(5999), byId: {} }; };
   var before = JSON.stringify(sel);
   var r = lineup.apply(sel, { action: 'add', channels: [{ pl: PL, key: 'a1' }, { pl: PL, key: 'a2' }] }, ctx);
   assert.deepEqual([r.ok, r.error], [false, 'lineup-full']);

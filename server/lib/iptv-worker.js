@@ -1503,11 +1503,13 @@ function guideJob(cb) {
       });
       if (relevant && c.icon) images[c.id] = c.icon;
     }, function (p) {
-      if (dirty) resolve();
-      if ((!byGuide[p.channel] && !byVariant[p.channel]) || p.start === null) return;
+      if (p.start === null) return;
       if (p.start > to || (p.stop !== null && p.stop < from)) return;
       var title = p.title + (p.sub && p.sub !== p.title ? ': ' + p.sub : '');
       spill.add(p.channel, p.start + '\t' + (p.stop === null ? '' : p.stop) + '\t' + parse.clip(title, 120) + '\t' + parse.clip(p.desc, descMax[p.channel]));
+    }, function (id) {
+      if (dirty) resolve();
+      return !!(byGuide[id] || byVariant[id]);
     });
     download(g.url, { maxBytes: CEIL.downloadBytes, timeoutS: 1200, auth: g.auth }, reader, function (err) {
       if (err) {
