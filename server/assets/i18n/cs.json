@@ -5465,7 +5465,6 @@
  "srv.lgs.soundOutput.wowCastPair": {"text": "Spárujte soundbar v nastavení zvukového výstupu LG.", "from": "Pair a soundbar in LG’s Sound Out settings."},
  "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Televizor hlásí, že WOWCAST není dostupný.", "from": "The TV reports that WOWCAST is unavailable."},
  "tv.audio.alsoUseTvSpeakers": {"text": "Použít také reproduktory televizoru", "from": "Also use TV speakers"},
- "tv.audio.outputSelected": {"text": "Vybráno", "from": "Selected"},
  "home.tv.fromSatellite": {"text": "Satelit", "from": "Satellite"},
  "home.tv.fromAerial": {"text": "Anténa", "from": "Aerial"},
  "home.tv.fromCable": {"text": "Kabel", "from": "Cable"},

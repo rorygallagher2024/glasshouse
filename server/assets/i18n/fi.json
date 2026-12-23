@@ -4865,7 +4865,6 @@
  "audio.soundTestRunning": {"text": "Avataan…", "from": "Opening…"},
  "audio.soundTestOpened": {"text": "Avattu TV:ssä", "from": "Opened on TV"},
  "tv.audio.alsoUseTvSpeakers": {"text": "Käytä myös TV:n kaiuttimia", "from": "Also use TV speakers"},
- "tv.audio.outputSelected": {"text": "Valittu", "from": "Selected"},
  "tv.audio.soundTestPress": {"text": "Avaa LG:n kaiutintesti painamalla OK", "from": "Press OK to open LG’s speaker test"},
  "srv.lgs.supportATMOS": {"text": "Dolby Atmos", "from": "Dolby Atmos"},
  "srv.lgs.supportATMOS.desc": {"text": "Ottaa Dolby Atmos -käsittelyn käyttöön television omille kaiuttimille.", "from": "Enables Dolby Atmos processing for the TV’s built-in speakers."},

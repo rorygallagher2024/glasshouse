@@ -5465,7 +5465,6 @@
  "srv.lgs.soundOutput.wowCastPair": {"text": "LG’nin Ses Çıkışı ayarlarında bir ses çubuğunu eşleştirin.", "from": "Pair a soundbar in LG’s Sound Out settings."},
  "srv.lgs.soundOutput.wowCastUnavailable": {"text": "TV, WOWCAST’in kullanılamadığını bildiriyor.", "from": "The TV reports that WOWCAST is unavailable."},
  "tv.audio.alsoUseTvSpeakers": {"text": "TV hoparlörlerini de kullan", "from": "Also use TV speakers"},
- "tv.audio.outputSelected": {"text": "Seçili", "from": "Selected"},
  "home.tv.fromSatellite": {"text": "Uydu", "from": "Satellite"},
  "home.tv.fromAerial": {"text": "Anten", "from": "Aerial"},
  "home.tv.fromCable": {"text": "Kablo", "from": "Cable"},

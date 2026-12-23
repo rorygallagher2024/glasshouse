@@ -4794,7 +4794,6 @@
  "audio.soundTestRunning": {"text": "Megnyitás…", "from": "Opening…"},
  "audio.soundTestOpened": {"text": "Megnyitva a TV-n", "from": "Opened on TV"},
  "tv.audio.alsoUseTvSpeakers": {"text": "A tévé hangszóróinak használata is", "from": "Also use TV speakers"},
- "tv.audio.outputSelected": {"text": "Kiválasztva", "from": "Selected"},
  "tv.audio.soundTestPress": {"text": "Nyomja meg az OK gombot az LG hangteszt megnyitásához", "from": "Press OK to open LG’s speaker test"},
  "srv.lgs.supportATMOS": {"text": "Dolby Atmos", "from": "Dolby Atmos"},
  "srv.lgs.supportATMOS.desc": {"text": "Bekapcsolja a Dolby Atmos feldolgozást a TV beépített hangszóróin.", "from": "Enables Dolby Atmos processing for the TV’s built-in speakers."},

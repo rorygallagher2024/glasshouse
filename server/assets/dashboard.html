@@ -109,7 +109,6 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#fff;
 .row:not(.head){cursor:pointer}
 .row.sel{opacity:1;-webkit-transform:scale(1.03);transform:scale(1.03)}
 .lbl{font-family:'Manrope',sans-serif;font-weight:500;font-size:3.1vh;letter-spacing:.01em}
-.row[aria-disabled=true] .lbl{opacity:.65}
 .val{font-family:'Manrope',sans-serif;font-weight:400;font-size:3.1vh;color:rgba(255,255,255,.75);
   text-align:right;white-space:nowrap;padding-left:2vw}
 .row.sel .val{font-weight:600;color:rgba(255,255,255,.90)}
@@ -2492,10 +2491,10 @@ function privacyRows(d) {
  */
 var SUBLISTS = { consents: consentRows, services: serviceRows, catalog: catalogRows, homeChannels: homeChannelRows,
   homeApps: homeAppsRows, homeInputs: homeInputsRows, homeCh: homeChRows, homeMotion: homeMotionListRows, homeOrder: homeOrderRows,
-  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows, soundOutput: soundOutputRows };
+  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows };
 var SUBTAB = { consents: 'privacy', services: 'privacy', catalog: 'apps', homeChannels: 'home',
   homeApps: 'home', homeInputs: 'home', homeCh: 'home', homeMotion: 'home', homeOrder: 'home',
-  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv', soundOutput: 'audio' };
+  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv' };
 var sub = null, subFrom = 0;
 
 function buildRows(section, d) {
@@ -2781,7 +2780,7 @@ function soundOutputPairs(setting) {
   setting.choices.forEach(function (choice) { choices[choice.value] = choice; });
   Object.keys(COMBINED_SOUND_OUTPUTS).forEach(function (value) {
     var solo = choices[value], combined = choices[COMBINED_SOUND_OUTPUTS[value]];
-    // A blocked or lone route keeps its own row, with any reason LG supplied.
+    // Only combine choices when either mode can be selected.
     if (solo && combined && solo.active !== false && combined.active !== false) {
       pairs[solo.value] = pairs[combined.value] = { solo: solo, combined: combined };
     }
@@ -2789,27 +2788,42 @@ function soundOutputPairs(setting) {
   return pairs;
 }
 
-function soundOutputRows(d) {
-  var g = (d.lgSettings || []).filter(function (row) { return row.id === 'soundOutput'; })[0];
-  var r = [{ label: '‹ ' + t('tab.audio', 'Audio'), value: '', act: 'close',
-    press: t('tv.backRow.privacy.press', 'Press OK or Back to return') }];
-  if (!g) return r;
+function soundOutputRows(g, d) {
   var pairs = soundOutputPairs(g);
-  var currentPair = pairs[g.value];
-  var withTvSpeakers = currentPair && currentPair.combined.value === g.value;
-  r.push(head(g.title));
-  g.choices.forEach(function (choice) {
-    var pair = pairs[choice.value];
-    if (pair && pair.combined === choice) return;
-    var target = withTvSpeakers && pair ? pair.combined : choice;
-    var current = target.value === g.value, disabled = target.active === false;
-    r.push({ label: choice.label,
-      value: disabled ? t('audio.unavailable', 'Unavailable') : current ? t('tv.audio.outputSelected', 'Selected') : '',
-      cls: disabled ? 'off' : current ? 'on' : '', plain: true, disabledChoice: disabled,
-      sub: target.reason, hint: target.reason || g.desc,
-      act: !disabled && !current && g.active !== false && d.writable !== false ? 'lgValue' : null, key: g.id, next: target.value });
+  var pair = pairs[g.value], current = pair ? pair.solo.value : g.value;
+  var on = pair && pair.combined.value === g.value;
+  var choices = g.choices.filter(function (choice) {
+    var entry = pairs[choice.value];
+    return !entry || entry.solo === choice;
   });
-  return r;
+  var at = choices.map(function (choice) { return choice.value; }).indexOf(current);
+  var next = choices.slice(at + 1).concat(choices.slice(0, Math.max(0, at))).filter(function (choice) {
+    return choice.active !== false;
+  })[0];
+  var nextPair = next && pairs[next.value];
+  var writable = g.active !== false && d.writable !== false;
+  var row = lgRow(g);
+  if (pair) row.value = pair.solo.label;
+  row.valueBadge = g.badge;
+  row.cls = writable && next ? 'act' : '';
+  row.act = writable && next ? 'lgValue' : null;
+  row.next = next && (on && nextPair ? nextPair.combined.value : next.value);
+  row.press = next && t('tv.game.next', 'Press OK for {name}', { name: next.label });
+
+  var blocked = g.choices.filter(function (choice) {
+    return (choice.value === 'wow_cast' || choice.value === 'tv_speaker_wow_cast') && choice.active === false && choice.reason;
+  })[0];
+  if (blocked) {
+    row.sub = [blocked.value === 'wow_cast' ? t('audio.wowCastUnavailable', 'LG WOWCAST unavailable:') :
+      blocked.label + ' · ' + t('audio.unavailable', 'Unavailable'), blocked.reason];
+  }
+  if (!pair) return [row];
+  return [row, { label: t('tv.audio.alsoUseTvSpeakers', 'Also use TV speakers'),
+    value: on ? t('common.on', 'On') : t('common.off', 'Off'), cls: on ? 'on' : 'off',
+    act: writable ? 'lgValue' : null, key: g.id, next: on ? pair.solo.value : pair.combined.value,
+    press: on ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
+    hint: d.writable === false ? t('tv.audio.readOnly', 'TV controls are disabled in the server configuration.') :
+      g.active === false ? t('lgs.inactive', 'Not available with the TV’s current input or sound output.') : '' }];
 }
 
 function audioRows(d) {
@@ -2821,28 +2835,8 @@ function audioRows(d) {
   r.push(head(t('adv.sound', 'Sound')));
   ls.forEach(function (g) {
     if (g.section !== 'sound') return;
-    var row = lgRow(g);
-    row.valueBadge = g.badge;
-    if (g.id !== 'soundOutput') {
-      r.push(row);
-      return;
-    }
-    var pair = soundOutputPairs(g)[g.value];
-    if (pair) row.value = pair.solo.label;
-    row.act = 'open';
-    row.key = g.id;
-    row.cls = 'act opens';
-    row.press = t('tv.home.openList', 'Press OK to open');
-    r.push(row);
-    if (!pair) return;
-    var on = pair.combined.value === g.value;
-    r.push({ label: t('tv.audio.alsoUseTvSpeakers', 'Also use TV speakers'),
-      value: on ? t('common.on', 'On') : t('common.off', 'Off'), cls: on ? 'on' : 'off',
-      act: g.active !== false && d.writable !== false ? 'lgValue' : null, key: g.id,
-      next: on ? pair.solo.value : pair.combined.value,
-      press: on ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
-      hint: d.writable === false ? t('tv.audio.readOnly', 'TV controls are disabled in the server configuration.') :
-        g.active === false ? t('lgs.inactive', 'Not available with the TV’s current input or sound output.') : '' });
+    if (g.id === 'soundOutput') r = r.concat(soundOutputRows(g, d));
+    else r.push(lgRow(g));
   });
   var bands = ls.filter(function (g) { return g.section === 'equaliser'; });
   if (bands.length) r.push(head(t('audio.group.equaliser', 'Equaliser')));
@@ -3546,7 +3540,7 @@ function render() {
   box.innerHTML = rows.map(function (r, i) {
     if (r.head) return '<div class="row head"><span class="lbl">' + esc(r.label) + '</span></div>';
     return '<div class="row' + (i === sel ? ' sel' : '') + (r === adjusting ? ' adj' : '') + (r.act ? ' doable' : '') + (r.cat ? ' cat' : '') + (isTall(r) ? ' tall' : '') + '"' +
-             (r.disabledChoice ? ' aria-disabled="true"' : '') + ' onclick="pickRow(' + i + ')">' +
+             ' onclick="pickRow(' + i + ')">' +
              '<span class="lbl">' + labelHtml(r, i) + '</span>' +
              '<span class="val' + valClass(r) + '">' +
                (r.valueBadge ? '<span class="value-badge">' + esc(r.valueBadge) + '</span> ' : '') +

@@ -5525,58 +5525,55 @@ async function visitTvAudio(browser, base, problems) {
       if (!await row.evaluate(el => el.classList.contains('sel'))) await row.click();
       await page.keyboard.press('Enter');
     }
+    const sound = outputRow('Sound output');
+    const soundSays = name => page.waitForFunction(expected => {
+      const value = document.querySelector('#rows .row.sel .val');
+      return value && value.firstChild && value.firstChild.nodeValue === expected;
+    }, name, { timeout: 3000 });
+
     await open();
     if (await alsoSpeakers.count()) problems.push('TV audio: the extra speaker switch should be absent on TV Speaker');
-    await page.keyboard.press('Enter');
-    const arc = outputRow('HDMI ARC');
-    const speaker = outputRow('TV Speaker');
-    if (await arc.count() !== 1 || await speaker.count() !== 1 || !await speaker.getByText('Selected', { exact: true }).count() ||
-        await page.getByText('LG WOWCAST', { exact: true }).count() || outputWrites.length) {
-      problems.push('TV audio: an unpaired TV should open the Sound output list without switching outputs');
-    } else {
-      if (await outputRow('TV Speaker + HDMI ARC').count() || await outputRow('TV Speaker + Bluetooth').count())
-        problems.push('TV audio: the output list duplicates routes that have a separate speaker switch');
-      await activateRow(arc);
-      await arc.getByText('Selected', { exact: true }).waitFor({ timeout: 3000 });
-      await page.keyboard.press('ArrowLeft');
-      await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
-      await activateRow(alsoSpeakers);
-      await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
-      const mode = await outputRow('Sound output').locator('.val').textContent();
-      if (mode !== 'WOW Orchestra HDMI ARC') problems.push('TV audio: the HDMI ARC name lost its WOW Orchestra badge');
-      await activateRow(outputRow('Sound output'));
-      const bluetooth = outputRow('Bluetooth');
-      await activateRow(bluetooth);
-      await bluetooth.getByText('Selected', { exact: true }).waitFor({ timeout: 3000 });
-      await page.keyboard.press('ArrowLeft');
-      await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
-      await activateRow(alsoSpeakers);
-      await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
-      await activateRow(outputRow('Sound output'));
-      const optical = outputRow('Optical');
-      await activateRow(optical);
-      await optical.getByText('Selected', { exact: true }).waitFor({ timeout: 3000 });
-      await page.keyboard.press('ArrowLeft');
-      await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
-      await activateRow(alsoSpeakers);
-      await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
-      if (outputWrites.join() !== 'external_arc,tv_speaker_external_arc,tv_speaker_bluetooth,bt_soundbar,external_optical,tv_external_speaker')
-        problems.push('TV audio: wrong route writes for the extra speaker switch');
-    }
+    await activateRow(sound);
+    await soundSays('HDMI ARC');
+    if (await sound.locator('.sub').count()) problems.push('TV audio: an unpaired TV shows a WOWCAST warning');
+    await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await activateRow(alsoSpeakers);
+    await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+    const mode = await sound.locator('.val').textContent();
+    if (mode !== 'WOW Orchestra HDMI ARC') problems.push('TV audio: the HDMI ARC name lost its WOW Orchestra badge');
+    await activateRow(sound);
+    await soundSays('Bluetooth');
+    await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+    await activateRow(alsoSpeakers);
+    await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await activateRow(sound);
+    await soundSays('Optical');
+    await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await activateRow(alsoSpeakers);
+    await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+    if (outputWrites.join() !== 'external_arc,tv_speaker_external_arc,tv_speaker_bluetooth,bt_soundbar,external_optical,tv_external_speaker')
+      problems.push('TV audio: wrong route writes when cycling outputs and using the extra speaker switch');
+
     const wowcastReason = 'Wi-Fi is connected to 5Ghz DFS';
     output.value = 'tv_speaker_external_arc';
-    output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' },
-      { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason }];
+    output.choices = [
+      { value: 'tv_speaker', label: 'TV Speaker' },
+      { value: output.value, label: 'TV Speaker + HDMI ARC' },
+      { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason },
+      { value: 'tv_speaker_wow_cast', label: 'TV Speaker + WOWCAST', active: false, reason: wowcastReason }
+    ];
     // Installed but not verified: shown, and refused.
     state.override = { ...state.override, offered: true };
     await open();
     if (await page.locator('#rows .value-badge').count()) problems.push('TV audio: WOW Orchestra badge shown for regular combined output');
-    await page.keyboard.press('Enter');
-    const wowcast = page.locator('#rows .row').filter({ has: page.getByText('LG WOWCAST', { exact: true }) });
-    if (await wowcast.count() !== 1 || await wowcast.getAttribute('aria-disabled') !== 'true' ||
-        !(await wowcast.textContent()).includes(wowcastReason))
-      problems.push('TV audio: the Sound output list should show the disabled WOWCAST choice and its reason');
-    await page.keyboard.press('ArrowLeft');
+    const reason = sound.locator('.sub');
+    if ((await reason.allTextContents()).join('\n') !== 'LG WOWCAST unavailable:\n' + wowcastReason)
+      problems.push('TV audio: Sound output should display LG’s reason while WOWCAST is blocked');
+    const writesBefore = outputWrites.length;
+    await activateRow(sound);
+    await soundSays('TV Speaker');
+    if (outputWrites.slice(writesBefore).join() !== 'tv_speaker' || !(await reason.allTextContents()).includes(wowcastReason))
+      problems.push('TV audio: cycling should skip both blocked WOWCAST choices and keep LG’s reason visible');
     await forwarding().click();
     await page.keyboard.press('Enter');
     if (posts.length) problems.push('TV audio: unsupported helper offered an override');

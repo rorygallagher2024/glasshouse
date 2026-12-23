@@ -4852,7 +4852,6 @@
  "audio.soundTestRunning": {"text": "Apertura…", "from": "Opening…"},
  "audio.soundTestOpened": {"text": "Aperto sul TV", "from": "Opened on TV"},
  "tv.audio.alsoUseTvSpeakers": {"text": "Usa anche gli altoparlanti del TV", "from": "Also use TV speakers"},
- "tv.audio.outputSelected": {"text": "Selezionato", "from": "Selected"},
  "tv.audio.soundTestPress": {"text": "Premi OK per aprire il test audio LG", "from": "Press OK to open LG’s speaker test"},
  "srv.lgs.supportATMOS": {"text": "Dolby Atmos", "from": "Dolby Atmos"},
  "srv.lgs.supportATMOS.desc": {"text": "Attiva l’elaborazione Dolby Atmos per gli altoparlanti integrati del TV.", "from": "Enables Dolby Atmos processing for the TV’s built-in speakers."},

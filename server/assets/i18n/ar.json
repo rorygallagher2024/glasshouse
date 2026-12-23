@@ -4838,7 +4838,6 @@
  "audio.soundTestRunning": {"text": "جارٍ الفتح…", "from": "Opening…"},
  "audio.soundTestOpened": {"text": "تم الفتح على التلفاز", "from": "Opened on TV"},
  "tv.audio.alsoUseTvSpeakers": {"text": "استخدام مكبرات صوت التلفزيون أيضًا", "from": "Also use TV speakers"},
- "tv.audio.outputSelected": {"text": "محدد", "from": "Selected"},
  "tv.audio.soundTestPress": {"text": "اضغط OK لفتح اختبار سماعات LG", "from": "Press OK to open LG’s speaker test"},
  "srv.lgs.supportATMOS": {"text": "Dolby Atmos", "from": "Dolby Atmos"},
  "srv.lgs.supportATMOS.desc": {"text": "يفعّل معالجة Dolby Atmos لسماعات التلفاز المدمجة.", "from": "Enables Dolby Atmos processing for the TV’s built-in speakers."},

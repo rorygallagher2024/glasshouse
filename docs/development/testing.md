@@ -215,12 +215,12 @@ mode. The WOWCAST tests cover pairing, availability, selection and the
 translated refusal on Node 0.10 and 0.12 as well. The browser checks that the
 TV app shows the badge before the output name and that the web dashboard
 lists the mode with the sound output details at desktop and phone widths.
-The TV app also opens the output list on an unpaired TV, switches the extra
-TV speakers on and off, carries that state to Bluetooth and switches to the
-combined Optical route. The settings test checks that combined Optical can
-be selected only when the TV lists it as available.
-Both dashboards are checked with a DFS-blocked WOWCAST choice and LG's reason. The web check also verifies
-that the reason is on its own line. `test-names.js` covers the combined
+The TV app cycles outputs, switches the extra TV speakers on and off,
+carries that state to Bluetooth and switches to the combined Optical route.
+The settings test checks that combined Optical can be selected only when LG
+lists it as available. Both dashboards show LG's DFS reason. The TV app
+skips blocked WOWCAST choices when cycling, and the web dashboard disables
+them in its selector. `test-names.js` covers the combined
 WOWCAST output name. `visitSettingsBarSoundOutput` checks that Left and Right
 skip unavailable outputs in Glasshouse Settings. The Audio browser check
 also verifies that a blocked WOWCAST preference can be cleared.

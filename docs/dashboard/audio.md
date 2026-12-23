@@ -28,16 +28,16 @@ screen can have its audio format changed.
 The web dashboard's **Sound output** card lists **WOW Orchestra** in the
 details below the output name while the TV reports that mode over HDMI
 ARC or wireless WOWCAST. On the TV dashboard, the badge sits beside the
-output name. Press OK on **Sound output** to open the list. When LG offers
-both modes for the selected output, **Also use TV speakers** switches between
-that output alone and the combined mode, including Optical where LG offers it.
+output name. Press OK on **Sound output** to cycle through available outputs.
+When LG offers both modes for the selected output, **Also use TV speakers**
+switches between that output alone and the combined mode, including Optical.
 When switching between outputs that offer both modes, the TV speakers stay on
 if they were on before.
 
 Pair a new soundbar in LG's **Sound Out** settings to see WOWCAST in
 **Sound output** and **Preferred sound output**. Both selectors disable
 the wireless choices if LG reports a blocker, such as a DFS Wi-Fi channel.
-On the web dashboard, LG's reason appears below **Sound output**. A saved
+On both dashboards, LG's reason appears below **Sound output**. A saved
 WOWCAST preference can be cleared while it is unavailable. Glasshouse can
 reconnect a paired soundbar when the wireless connection is available.
 
