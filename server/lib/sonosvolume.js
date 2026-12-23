@@ -58,6 +58,7 @@ var quietUntil = 0;
 var quietTarget = null;      // the soundbar that did not answer
 var lastLevel = -1;
 var lastMuted = false;
+var confirmed = -1;          // the level the soundbar last told of, without the presses it has yet to answer
 var pendingLevel = -1;       // a level to set, and then steps to take from it, not yet sent
 var pendingDelta = 0;
 var writing = false;
@@ -131,7 +132,7 @@ function directBusy() {
 function applyUpdate(level, muted, quiet) {
   if (directBusy()) return;
   if (typeof muted === 'boolean') lastMuted = muted;
-  if (level >= 0 && level <= 100) lastLevel = level;
+  if (level >= 0 && level <= 100) lastLevel = confirmed = level;
   if (lastLevel < 0) return;
   if (!quiet) return handOn({ level: lastLevel, muted: lastMuted });
   // A key's own reads are under way, and draw it.
@@ -173,7 +174,9 @@ function noAnswer(target) {
   shown = '';
   lastLevel = -1;
   lastMuted = false;
-  if (onLevel) onLevel({ level: -1, muted: false });
+  var known = target === targetFn() ? confirmed : -1;
+  confirmed = -1;
+  if (onLevel) onLevel({ level: -1, muted: false, confirmed: known });
 }
 
 function read() {
@@ -226,6 +229,7 @@ function flushWrites(target) {
       noAnswer(target);
       return answerWrites(cbs, false);
     }
+    if (r && typeof r.level === 'number') confirmed = r.level;
     if (!writesWait() && r && typeof r.level === 'number') {
       lastLevel = r.level;
       handOn({ level: lastLevel, muted: lastMuted });
@@ -316,6 +320,7 @@ function init(opts) {
   quietTarget = null;
   lastLevel = -1;
   lastMuted = false;
+  confirmed = -1;
   lastDirectCmdMs = 0;
 }
 
@@ -324,7 +329,8 @@ function target() {
   return targetFn();
 }
 
-// opts.onLevel({ level, muted }) for each level read; a level of -1 where the soundbar did not answer.
+// opts.onLevel({ level, muted }) for each level read; a level of -1 where the soundbar did not answer,
+// with confirmed the level it last told of, or -1.
 function start(opts) {
   stop();
   onLevel = opts.onLevel;

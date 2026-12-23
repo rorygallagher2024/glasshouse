@@ -17,6 +17,8 @@
 
 // The settings service's soundOutput values that are ARC; eARC is reported as external_arc.
 var ARC_OUTPUTS = ['external_arc', 'external_arc_sound_mode_sync'];
+// What a Sonos moves by for one of the TV's keys over CEC (a Beam Gen 2).
+var SONOS_CEC_STEP = 2;
 
 var cecVolumeLib = null;  // lib/cecvolume.js
 var sonosVolumeLib = null; // lib/sonosvolume.js
@@ -78,14 +80,20 @@ function sonosActive() {
   return running && arc && source === sonosVolumeLib && sonosReady();
 }
 
-function startSource() {
+// fromLevel: where a Sonos that stopped answering was. It may not report over CEC until
+// seconds after a key, and with LG's bar hidden no key would show meanwhile.
+function startSource(fromLevel) {
   source = pickSource();
   if (source === sonosVolumeLib) {
     if (arc) source.start({ onLevel: onReport });
     return;
   }
   var wait = learnedWaitFn();
-  source.start(typeof wait === 'number' ? { onLevel: onReport, learnedWaitMs: wait } : { onLevel: onReport });
+  /** @type {{onLevel: function, learnedWaitMs?: number, from?: {level: number, step: number}}} */
+  var opts = { onLevel: onReport };
+  if (typeof wait === 'number') opts.learnedWaitMs = wait;
+  if (fromLevel >= 0) opts.from = { level: fromLevel, step: SONOS_CEC_STEP };
+  source.start(opts);
 }
 
 function stopSource() {
@@ -99,7 +107,7 @@ function onReport(r) {
     if (source === sonosVolumeLib && cecVolumeLib && cecVolumeLib.hasLog()) {
       stopSource();
       clearLevel();
-      return startSource();
+      return startSource(r.confirmed);
     }
     clearLevel();
     return lostFn();

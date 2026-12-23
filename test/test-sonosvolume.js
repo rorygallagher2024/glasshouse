@@ -76,7 +76,7 @@ var cec = {
   log: false, following: false, onLevel: null,
   hasLog: function () { return this.log; },
   keySeen: function () { return false; },
-  start: function (opts) { this.following = true; this.onLevel = opts.onLevel; },
+  start: function (opts) { this.following = true; this.onLevel = opts.onLevel; this.from = opts.from; },
   stop: function () { this.following = false; }
 };
 
@@ -279,6 +279,24 @@ step('a paired Sonos takes priority over the CEC log, and falls back to CEC if S
     assert.deepEqual(levels, [-1, 33]);
     next();
   }, 3000);
+});
+
+step('the CEC log goes on from the level the soundbar last confirmed, not from a press it never took', function (next) {
+  overArc();
+  cec.log = true;
+  setTimeout(function () {
+    sonosVolume.step(1);
+    setTimeout(function () {
+      bar.gone = true;
+      sonosVolume.step(1);
+      sonosVolume.step(1);
+      setTimeout(function () {
+        assert.strictEqual(cec.following, true);
+        assert.deepEqual(cec.from, { level: 21, step: 2 });
+        next();
+      }, 3000);
+    }, 1000);
+  }, 1000);
 });
 
 step('direct step coalesces rapid presses into 1-point UPnP writes without jumping', function (next) {

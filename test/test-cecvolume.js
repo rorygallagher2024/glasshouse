@@ -281,4 +281,25 @@ step('a volume key the TV logs is noted, before any level too, and forgotten at 
   });
 });
 
+// A Sonos Beam that stopped answering on the network (webOS 11.2.0): five keys, and one report, sent as the last was pressed.
+step('given a level and step to go on from, each key shows, and a report behind the keys does not put it back', function (done) {
+  var own = path.join(dir, 'from'), got = [];
+  fs.writeFileSync(own, '');
+  cecVolume.start({ path: own, pollMs: 20, learnedWaitMs: 0, settleMs: 5, from: { level: 11, step: 2 }, onLevel: function (r) { got.push(r.level); } });
+  fs.appendFileSync(own, '[CECMSG] TM1 TX054442\n[CECMSG] TM2 TX0545\n[CECMSG] TM3 TX054442\n[CECMSG] TM4 TX054442\n' +
+    '[CECMSG] TM5 TX054442\n[CECMSG] TM6 TX054442\n[CECMSG] TM7 RX507A03\n');
+  until(got, 5, function () {
+    setTimeout(function () {
+      assert.deepEqual(got, [9, 7, 5, 3, 1], 'not back to 3 once the keys have stopped');
+      fs.appendFileSync(own, '[CECMSG] TM8 RX507A01\n[CECMSG] TM9 TX054441\n[CECMSG] TM10 RX507A07\n' +
+        '[CECMSG] TM11 RX507A87\n[CECMSG] TM12 RX507A07\n');
+      until(got, 9, function () {
+        assert.deepEqual(got.slice(5), [3, 7, 7, 7], 'a late report of the level shown opens no bar; a key, a change, a mute and its end do');
+        cecVolume.stop();
+        done();
+      });
+    }, 40);
+  });
+});
+
 next();
