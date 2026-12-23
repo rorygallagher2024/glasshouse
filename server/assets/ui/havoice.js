@@ -10,7 +10,7 @@ let haVoiceMsgTimer = null;
 function setHaVoiceMsg(text, kind) {
   const el = q('ha-voice-msg');
   if (!el) return;
-  el.textContent = text || '';
+  el.textContent = sentence(text);
   el.className = kind ? 'cfg-msg ' + kind : 'cfg-msg';
   clearTimeout(haVoiceMsgTimer);
   if (text && kind !== 'bad') {

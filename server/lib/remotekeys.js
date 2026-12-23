@@ -1152,10 +1152,12 @@ function followHdr() {
 
 // An external speaker's level, for the filter's bar: only where that bar can be
 // drawn (the filter in the compositor, not webOS 11's native filters). muted: true draws it as muted.
-function setSpeakerVolume(level, cb, muted) {
+// quiet: true hands it on for the next key, without drawing it.
+function setSpeakerVolume(level, cb, muted, quiet) {
+  if (speakerOverlayOn() && quiet) return (cb || function () {})({ ok: false });
   if (speakerOverlayOn()) return speakerOverlayFn(level, cb || function () {});
   if (!speakerBarOn()) return (cb || function () {})({ ok: false });
-  levelBar.setSpeakerVolume(level, cb, muted);
+  levelBar.setSpeakerVolume(level, cb, muted, quiet);
 }
 
 // What the bar's app is launched with to show a Brightness key's level.

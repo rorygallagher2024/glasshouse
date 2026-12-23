@@ -1,103 +1,27 @@
 {
-  "home.tv.sourceNet": {
-    "text": "Internet",
-    "from": "Internet"
+  "srv.lgs.autoPowerOff": {
+    "text": "Automatsko isključivanje",
+    "from": "Auto power off"
   },
-  "home.tv.source": {
-    "text": "Izvor",
-    "from": "Source"
+  "srv.lgs.autoPowerOff.desc": {
+    "text": "LG-ovo podešavanje: isključuje TV kada se daljinski ne koristi ovoliko dugo, čak i dok se nešto reprodukuje. TV prikazuje poruku pet minuta ranije.",
+    "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."
   },
-  "home.tv.sourceRow": {
-    "text": "Izvor: {name}",
-    "from": "Source: {name}"
+  "srv.lgs.autoPowerOff.h2": {
+    "text": "2 sata",
+    "from": "2 hours"
   },
-  "home.tv.sourceDesc": {
-    "text": "Odakle se ovaj kanal pušta",
-    "from": "Where this channel is played from"
+  "srv.lgs.autoPowerOff.h4": {
+    "text": "4 sata",
+    "from": "4 hours"
   },
-  "home.tv.sourceSet": {
-    "text": "Sada se pušta sa izvora: {name}",
-    "from": "Now played from {name}"
+  "srv.lgs.autoPowerOff.h6": {
+    "text": "6 sati",
+    "from": "6 hours"
   },
-  "home.tv.separate": {
-    "text": "Razdvoji ove kanale",
-    "from": "Separate these channels"
-  },
-  "home.tv.separateDesc": {
-    "text": "Svaki se vraća na svoje mesto u vodiču",
-    "from": "Each goes back to its own place in the guide"
-  },
-  "home.tv.separated": {
-    "text": "Kanali su ponovo odvojeni",
-    "from": "Separate channels again"
-  },
-  "home.tv.same": {
-    "text": "Isti kanal kao…",
-    "from": "Same channel as…"
-  },
-  "home.tv.sameDesc": {
-    "text": "Kanal koji imate dvaput prikazuje samo jednom",
-    "from": "Shows a channel you have twice only once"
-  },
-  "home.tv.sameAs": {
-    "text": "{name} je isti kao",
-    "from": "{name} is the same as"
-  },
-  "home.tv.sameNone": {
-    "text": "Nema kanala sličnog imena",
-    "from": "No channel with a similar name"
-  },
-  "home.tv.sameNoneDesc": {
-    "text": "Bilo koja dva mogu da se spoje na veb tabli, u odeljku „Upravljanje kanalima“",
-    "from": "Any two can be combined in Manage channels on the web dashboard"
-  },
-  "home.tv.sameSet": {
-    "text": "Sada jedan kanal u vodiču, uz izbor izvora",
-    "from": "One channel in the guide now, with a choice of source"
-  },
-  "home.tvm.bar.combine": {
-    "text": "Spoji u jedan",
-    "from": "Combine into one"
-  },
-  "home.tvm.bar.separate": {
-    "text": "Razdvoji",
-    "from": "Separate"
-  },
-  "home.tvm.said.combined": {
-    "text": "Spojeno u jedan kanal.",
-    "from": "Combined into one channel."
-  },
-  "home.tvm.said.combinedN": {
-    "text": "Kanali koji se sada prikazuju samo jednom: {n}.",
-    "from": "{n} channels are now shown once each."
-  },
-  "home.tvm.sourceOf": {
-    "text": "Izvor kanala {name}",
-    "from": "Source of {name}"
-  },
-  "home.tvm.same.lead1": {
-    "text": "1 kanal je na više od jednog izvora.",
-    "from": "1 channel is on more than one source."
-  },
-  "home.tvm.same.lead": {
-    "text": "Kanali na više od jednog izvora: {n}.",
-    "from": "{n} channels are on more than one source."
-  },
-  "home.tvm.same.open": {
-    "text": "Prikaži svaki jednom…",
-    "from": "Show each once…"
-  },
-  "home.tvm.same.title": {
-    "text": "Kanali na više od jednog izvora",
-    "from": "Channels on more than one source"
-  },
-  "home.tvm.same.desc": {
-    "text": "Svaki označeni kanal prikazuje se jednom, sa prvim brojem ispod. Birate odakle se pušta i možete ponovo da ga razdvojite.",
-    "from": "Each ticked channel is shown once, with the first number below. You choose where it is played from, and can separate it again."
-  },
-  "home.tvm.same.save": {
-    "text": "Spoji {n}",
-    "from": "Combine {n}"
+  "srv.lgs.autoPowerOff.h8": {
+    "text": "8 sati",
+    "from": "8 hours"
   },
  "home.tv.tsFirstTitle": {"text": "Покрећи Xtream канале као MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Где провајдер нуди оба, сваки канал почиње као MPEG-TS уместо HLS. Жуто дугме и даље пребацује канал, а телевизор то памти.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
@@ -7728,6 +7652,50 @@
   "home.tvm.said.restored": {
     "text": "Vraćeno naziva provajdera: {n}.",
     "from": "Gave {n} the provider’s names back."
+  },
+  "home.tvm.bar.combine": {
+    "text": "Spoji u jedan",
+    "from": "Combine into one"
+  },
+  "home.tvm.bar.separate": {
+    "text": "Razdvoji",
+    "from": "Separate"
+  },
+  "home.tvm.said.combined": {
+    "text": "Spojeno u jedan kanal.",
+    "from": "Combined into one channel."
+  },
+  "home.tvm.said.combinedN": {
+    "text": "Kanali koji se sada prikazuju samo jednom: {n}.",
+    "from": "{n} channels are now shown once each."
+  },
+  "home.tvm.sourceOf": {
+    "text": "Izvor kanala {name}",
+    "from": "Source of {name}"
+  },
+  "home.tvm.same.lead1": {
+    "text": "1 kanal je na više od jednog izvora.",
+    "from": "1 channel is on more than one source."
+  },
+  "home.tvm.same.lead": {
+    "text": "Kanali na više od jednog izvora: {n}.",
+    "from": "{n} channels are on more than one source."
+  },
+  "home.tvm.same.open": {
+    "text": "Prikaži svaki jednom…",
+    "from": "Show each once…"
+  },
+  "home.tvm.same.title": {
+    "text": "Kanali na više od jednog izvora",
+    "from": "Channels on more than one source"
+  },
+  "home.tvm.same.desc": {
+    "text": "Svaki označeni kanal prikazuje se jednom, sa prvim brojem ispod. Birate odakle se pušta i možete ponovo da ga razdvojite.",
+    "from": "Each ticked channel is shown once, with the first number below. You choose where it is played from, and can separate it again."
+  },
+  "home.tvm.same.save": {
+    "text": "Spoji {n}",
+    "from": "Combine {n}"
   },
   "home.tvm.quality": {
     "text": "Kvalitet slike",
@@ -21409,6 +21377,62 @@
  "home.tv.tunerWhereLg": {"text": "LG TV uživo", "from": "LG’s Live TV"},
  "home.tv.menuLg": {"text": "Otvori u LG TV uživo", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Za titlove, crveno dugme i LG menije", "from": "For subtitles, the red button and LG’s own menus"},
+  "home.tv.sourceNet": {
+    "text": "Internet",
+    "from": "Internet"
+  },
+  "home.tv.source": {
+    "text": "Izvor",
+    "from": "Source"
+  },
+  "home.tv.sourceRow": {
+    "text": "Izvor: {name}",
+    "from": "Source: {name}"
+  },
+  "home.tv.sourceDesc": {
+    "text": "Odakle se ovaj kanal pušta",
+    "from": "Where this channel is played from"
+  },
+  "home.tv.sourceSet": {
+    "text": "Sada se pušta sa izvora: {name}",
+    "from": "Now played from {name}"
+  },
+  "home.tv.separate": {
+    "text": "Razdvoji ove kanale",
+    "from": "Separate these channels"
+  },
+  "home.tv.separateDesc": {
+    "text": "Svaki se vraća na svoje mesto u vodiču",
+    "from": "Each goes back to its own place in the guide"
+  },
+  "home.tv.separated": {
+    "text": "Kanali su ponovo odvojeni",
+    "from": "Separate channels again"
+  },
+  "home.tv.same": {
+    "text": "Isti kanal kao…",
+    "from": "Same channel as…"
+  },
+  "home.tv.sameDesc": {
+    "text": "Kanal koji imate dvaput prikazuje samo jednom",
+    "from": "Shows a channel you have twice only once"
+  },
+  "home.tv.sameAs": {
+    "text": "{name} je isti kao",
+    "from": "{name} is the same as"
+  },
+  "home.tv.sameNone": {
+    "text": "Nema kanala sličnog imena",
+    "from": "No channel with a similar name"
+  },
+  "home.tv.sameNoneDesc": {
+    "text": "Bilo koja dva mogu da se spoje na veb tabli, u odeljku „Upravljanje kanalima“",
+    "from": "Any two can be combined in Manage channels on the web dashboard"
+  },
+  "home.tv.sameSet": {
+    "text": "Sada jedan kanal u vodiču, uz izbor izvora",
+    "from": "One channel in the guide now, with a choice of source"
+  },
  "home.tvm.secTuner": {"text": "Kanali podešeni na ovom televizoru, sa njegovim brojevima", "from": "The channels tuned on this TV, with its own numbers"},
   "apps.inputApps": {
     "text": "Zatvaraj LG aplikacije ulaza kada se ne koriste",

@@ -91,7 +91,7 @@ async function loadCommunity(kind, refresh) {
     if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || t('community.loadFailed', 'Could not load the community catalog.'));
     st.loaded = true;
     st.data = d;
-    if (note) note.textContent = d.error ? d.error : '';
+    if (note) note.textContent = sentence(d.error);
     renderCommunity(kind);
   } catch (e) {
     if (note) note.textContent = e.message;
