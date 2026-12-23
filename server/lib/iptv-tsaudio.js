@@ -1,6 +1,6 @@
 /*
- * A satellite tuner's sound tracks, for the IPTV relay (lib/iptv
- * relayStream).
+ * A channel's sound tracks, for the IPTV relay (lib/iptv relayStream): a
+ * satellite tuner's, an HDHomeRun's, and any MPEG-TS channel of a playlist.
  *
  * An Enigma2 receiver streams a channel with every sound track it carries
  * (TVN 7 HD from 13°E: Polish in MPEG audio and the original in AC-3), but
@@ -41,6 +41,8 @@ var VISUAL_IMPAIRED = 3;
 var TELETEXT = 0x56;
 var TELETEXT_SUBTITLES = 2;
 var TELETEXT_HARD_OF_HEARING = 5;
+// Subtitling descriptor: per language a type (0x10 to 0x14: subtitles, 0x20 to 0x24: for the hard of hearing) and two pages (lib/iptv-dvbsub).
+var DVB_SUBTITLES = 0x59;
 
 var CRC_TABLE = (function () {
   var t = [], c, i, j;
@@ -62,7 +64,7 @@ function crc32(buf, from, to) {
 /*
  * want: { pid } for a track by its PID, or { lang } for the first track in
  * that language (a description for the visually impaired only when nothing
- * else has it). Either missing from the stream, it passes as it came.
+ * else has it); with both, the language where the PID is gone. Any missing from the stream, it passes as it came.
  * program: the channel's program number (its service ID); without one, a PAT
  * with a single program names the PMT.
  */
@@ -77,9 +79,9 @@ function TsAudio(want, program) {
   this.cc = -1;
   // [{ pid, lang, codec, ad }] once a PMT was read; null until then.
   this.tracks = null;
-  // Teletext subtitle pages: [{ pid, lang, magazine, page, hoh }].
+  // Teletext subtitle pages: [{ pid, lang, magazine, page, hoh }], and DVB subtitles: [{ pid, lang, dvb, page, extra, hoh }].
   this.subs = [];
-  // Every packet, for lib/iptv-teletext; the channel's video PID, for the relay's clock.
+  // Every packet, for lib/iptv-teletext and lib/iptv-dvbsub; the channel's video PID, for the relay's clock.
   this.onPacket = null;
   this.videoPid = -1;
   this.chosen = -1;
@@ -210,6 +212,14 @@ TsAudio.prototype.readPmt = function (sec) {
         lang = String.fromCharCode(sec[d + 2], sec[d + 3], sec[d + 4]).toLowerCase().replace(/[^a-z]/g, '');
         ad = sec[d + 5] === VISUAL_IMPAIRED;
       }
+      if (type === 6 && sec[d] === DVB_SUBTITLES) {
+        for (var b = d + 2; b + 8 <= d + 2 + sec[d + 1] && b + 8 <= next; b += 8) {
+          var sort = sec[b + 3];
+          if (sort < 0x10 || sort > 0x24 || (sort > 0x14 && sort < 0x20)) continue;
+          subs.push({ pid: esPid, lang: String.fromCharCode(sec[b], sec[b + 1], sec[b + 2]).toLowerCase().replace(/[^a-z]/g, ''), dvb: true,
+            page: (sec[b + 4] << 8) | sec[b + 5], extra: (sec[b + 6] << 8) | sec[b + 7], hoh: sort >= 0x20 });
+        }
+      }
       if (type === 6 && sec[d] === TELETEXT) {
         for (var t = d + 2; t + 5 <= d + 2 + sec[d + 1] && t + 5 <= next; t += 5) {
           var kind = sec[t + 3] >> 3;
@@ -274,9 +284,8 @@ TsAudio.prototype.packets = function (first, sec) {
 // The tracks a PMT lists, and the one wanted among them.
 TsAudio.prototype.learn = function (tracks, subs) {
   var want = this.want, chosen = -1, i;
-  if (want.pid) {
-    for (i = 0; i < tracks.length; i++) if (tracks[i].pid === want.pid) chosen = tracks[i].pid;
-  } else if (want.lang) {
+  for (i = 0; want.pid && i < tracks.length; i++) if (tracks[i].pid === want.pid) chosen = tracks[i].pid;
+  if (chosen < 0 && want.lang) {
     for (i = 0; i < tracks.length && chosen < 0; i++) if (tracks[i].lang === want.lang && !tracks[i].ad) chosen = tracks[i].pid;
     for (i = 0; i < tracks.length && chosen < 0; i++) if (tracks[i].lang === want.lang) chosen = tracks[i].pid;
   }

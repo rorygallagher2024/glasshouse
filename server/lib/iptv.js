@@ -59,6 +59,7 @@ var tuner = require('./iptv-tuner');
  */
 var RADIO_IDLE_MS = 100;
 var Teletext = require('./iptv-teletext').Teletext;
+var dvbSub = require('./iptv-dvbsub');
 var iptvParse = require('./iptv-parse');
 var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
 var http = require('http');
@@ -2743,16 +2744,21 @@ var subtitleReaders = {};
 var relayRuns = 0;
 function relayTracks(at, sound) {
   // run: this relay's own, as its cues are counted from 1 again.
-  var reader = { tele: null, base: -1, latest: -1, run: ++relayRuns };
+  var reader = { tele: null, dvb: null, base: -1, latest: -1, run: ++relayRuns };
   (subtitleReaders[at] = subtitleReaders[at] || []).push(reader);
   sound.onTracks = function (tracks, chosen, subs) {
     soundTracks[at] = { run: reader.run, audio: tracks, chosen: chosen, text: subs.map(function (x) {
+      if (x.dvb) return { page: dvbSub.idOf(x), lang: x.lang, hoh: x.hoh, dvb: true };
       return { page: String(x.magazine) + (x.page < 16 ? '0' : '') + x.page.toString(16).toUpperCase(), lang: x.lang, hoh: x.hoh };
     }) };
-    if (subs.length && !reader.tele) reader.tele = new Teletext(subs);
+    var pages = subs.filter(function (x) { return !x.dvb; }), pictures = subs.filter(function (x) { return x.dvb; });
+    if (pages.length && !reader.tele) reader.tele = new Teletext(pages);
+    // Its pictures are drawn only once Home asks for them (subtitlesOf).
+    if (JSON.stringify(pictures) !== JSON.stringify(reader.pictures || [])) { reader.pictures = pictures; reader.dvb = null; }
   };
   sound.onPacket = function (p, pid) {
     if (reader.tele) reader.tele.packet(p, pid);
+    if (reader.dvb) reader.dvb.packet(p, pid);
     if (pid !== sound.videoPid || !(p[1] & 0x40)) return;
     var pts = pesPts(p);
     if (pts < 0) return;
@@ -2781,23 +2787,30 @@ function pesPts(p) {
 // A page's subtitles after seq, with the relay's clock: { cues: [{ seq, pts, lines }], base, latest, run }, or null.
 function subtitlesOf(id, key, page, since) {
   var open = subtitleReaders[id + ':' + key] || [], reader = null;
+  var dvb = /^D\d{1,4}-\d{1,5}$/.test(page);
   // The newest relay that has read its PMT.
-  for (var i = open.length - 1; i >= 0 && !reader; i--) if (open[i].tele) reader = open[i];
+  for (var i = open.length - 1; i >= 0 && !reader; i--) if (dvb ? open[i].pictures && open[i].pictures.length : open[i].tele) reader = open[i];
+  if (reader && dvb) {
+    var asked = reader.pictures.filter(function (x) { return dvbSub.idOf(x) === page; });
+    if (!asked.length) return null;
+    if (!reader.dvb || !reader.dvb.tracks[page]) reader.dvb = new dvbSub.DvbSub(asked);
+    return { cues: reader.dvb.cues(page, since > 0 ? since : 0), base: reader.base, latest: reader.latest, run: reader.run };
+  }
   if (!reader || !/^[1-8][0-9A-F]{2}$/.test(page)) return null;
   return { cues: reader.tele.cues(page, since > 0 ? since : 0), base: reader.base, latest: reader.latest, run: reader.run };
 }
 
-// A sound track asked for: { pid } or { lang } (ISO 639), or null.
+// A sound track asked for: { pid }, { lang } (ISO 639) or both, or null.
 function soundPick(q) {
   if (!q) return null;
-  var pid = parseInt(q.audio, 10);
-  if (pid > 0 && pid < 8191) return { pid: pid };
-  var lang = String(q.lang || '').toLowerCase();
-  return /^[a-z]{3}$/.test(lang) ? { lang: lang } : null;
+  var pid = parseInt(q.audio, 10), lang = String(q.lang || '').toLowerCase(), pick = {};
+  if (pid > 0 && pid < 8191) pick.pid = pid;
+  if (/^[a-z]{3}$/.test(lang)) pick.lang = lang;
+  return pick.pid || pick.lang ? pick : null;
 }
 function soundQuery(pick) {
   if (!pick) return '';
-  return pick.pid ? '&audio=' + pick.pid : '&lang=' + pick.lang;
+  return (pick.pid ? '&audio=' + pick.pid : '') + (pick.lang ? '&lang=' + pick.lang : '');
 }
 
 /*
@@ -3015,9 +3028,9 @@ function relayStream(id, key, req, res, as, pick) {
   // native=1: the TV's own player reads it (deliverStream), the stream as it comes; it reconnects itself.
   var forNative = /[?&]native=1(&|$)/.test(String(req && req.url || ''));
   var splice = tuner || login || forNative ? null : new Splice();
-  // A tuner's channel: its sound tracks read, and the one chosen kept (lib/iptv-tsaudio).
-  // The encoder's stream has a program of its own (1), not the channel's.
-  var sound = tuner ? new TsAudio(pick, p.kind === 'hdhomerun' || s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
+  // Its sound tracks read, and the one chosen kept (lib/iptv-tsaudio). A satellite tuner sends every
+  // channel of the transponder in the list of programs, where its encoder, and any other source, has one.
+  var sound = login ? null : new TsAudio(pick, p.kind !== 'enigma2' || s.output === 'transcode' ? 0 : enigma2Program(s.url));
   var reader = sound ? relayTracks(id + ':' + key, sound) : null;
   // One bounded log entry per tune. Separate waiting for HTTP, transport
   // bytes and the first packets ready for the TV's player.
@@ -3167,7 +3180,8 @@ function relayStream(id, key, req, res, as, pick) {
         clearTimeout(stallTimer);
         if (upstream !== mine || closed) return;
         if (tune && tune.firstMs === undefined) tune.firstMs = nowMs() - requestedAt;
-        var out = splice ? splice.feed(chunk) : sound ? sound.feed(chunk) : chunk;
+        var out = splice ? splice.feed(chunk) : chunk;
+        if (sound && out && out.length) out = sound.feed(out);
         if (radio) out = out && out.length ? radio.feed(out) : null;
         if (out && out.length) {
           sentAt = nowMs();
@@ -3311,7 +3325,11 @@ function deliverStream(id, key, full, s, cb) {
   var direct = s.url;
   if (s.format === 'ts' && !(owner && owner.kind === 'enigma2') && (RELAY_HTTPS || !/^https:/i.test(s.url))) {
     s.relay = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + (s.as ? '&as=' + s.as : '');
-    if (!(owner && owner.kind === 'hdhomerun')) s.url = s.relay + '&native=1';
+    if (!(owner && owner.kind === 'hdhomerun')) {
+      s.relay += soundQuery(s.pick);
+      s.url = s.relay + '&native=1';
+      s.tracks = 'relay';
+    }
   }
   function live() {
     if (owner && owner.kind === 'hdhomerun') {
@@ -3330,7 +3348,7 @@ function deliverStream(id, key, full, s, cb) {
   if (account && account.maxConnections > 0) makeRoomFor(id, key, account.maxConnections);
   timeshift.open(at, direct, function (r) {
     if (!r) return live();
-    s.url = r.url; s.timeshift = true; delete s.relay;
+    s.url = r.url; s.timeshift = true; delete s.relay; delete s.tracks;
     cb(s);
   });
 }

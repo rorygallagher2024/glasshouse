@@ -235,6 +235,25 @@ assert.deepEqual(subsSeen, [
 assert.equal(packetsSeen, 3, 'every packet handed on for teletext');
 assert.equal(fs4.videoPid, VIDEO);
 
+// The subtitling descriptor: DVB's subtitles (0x14, HD) and those for the hard of hearing (0x24), not teletext named in it (0x01).
+var dvb = [0x59, 24, 0x65, 0x6e, 0x67, 0x14, 0, 1, 0, 2, 0x65, 0x6e, 0x67, 0x24, 0, 3, 0, 3, 0x65, 0x6e, 0x67, 0x01, 0, 4, 0, 4];
+var withDvb = section(PMT, [0x02, 0, 0, 0, 1, 0xc1, 0, 0, 0xe0 | (VIDEO >> 8), VIDEO & 0xff, 0xf0, 0]
+  .concat(es(0x1b, VIDEO, [])).concat(es(0x03, POL, lang('pol'))).concat(es(0x06, TELETEXT, dvb)));
+var fs5 = new tsaudio.TsAudio(null);
+fs5.feed(Buffer.concat([PAT, withDvb]));
+assert.deepEqual(fs5.subs, [
+  { pid: TELETEXT, lang: 'eng', dvb: true, page: 1, extra: 2, hoh: false },
+  { pid: TELETEXT, lang: 'eng', dvb: true, page: 3, extra: 3, hoh: true }
+], 'DVB subtitles with their pages');
+
+// A track by its PID, and by its language where a channel no longer has that PID.
+fs5 = new tsaudio.TsAudio({ pid: 0x1abc, lang: 'org' }, PROGRAM);
+fs5.feed(real);
+var byLang = new tsaudio.TsAudio({ lang: 'org' }, PROGRAM);
+byLang.feed(real);
+assert.ok(byLang.chosen > 0);
+assert.strictEqual(fs5.chosen, byLang.chosen);
+
 // Bytes before the first packet's sync are skipped.
 r = run(null, Buffer.concat([Buffer.from ? Buffer.from([1, 2, 3]) : new Buffer([1, 2, 3]), input]));
 assert.equal(r.out.toString('hex'), input.toString('hex'));
