@@ -19,7 +19,8 @@ change or infer the negotiated link or the receiver's formats. Native controls
 use LG's ordinary settings service.
 
 The Audio tabs read LG's WOWCAST connection status and show unavailable
-reasons for paired soundbars.
+reasons for paired soundbars. A WOWCAST output preference checks this status
+when it is saved or restored.
 Selecting WOWCAST can reconnect a registered soundbar through LG's WOWCAST
 service. With a wireless soundbar already connected, Glasshouse sets the
 requested output through LG's settings service.

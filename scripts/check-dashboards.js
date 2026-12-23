@@ -4788,6 +4788,10 @@ async function visitAudioOverride(browser, base, problems) {
     output.badge = 'WOW Orchestra';
     output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' },
       { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason }];
+    state.outputPreference = 'wow_cast';
+    state.outputPreferenceChoices = output.choices.map(choice => ({
+      id: choice.value, title: choice.label, active: choice.active, reason: choice.reason
+    }));
     state.settings.soundOutput = output.value;
     state.outputName = output.choices[0].label;
     state.live.output = 'PCM';
@@ -4806,7 +4810,8 @@ async function visitAudioOverride(browser, base, problems) {
       }
       if (new URL(route.request().url()).searchParams.get('with') === 'settings-only') {
         return route.fulfill({ json: { ok: true, writable: state.writable,
-          lgSettings: state.lgSettings, soundTestAvailable: state.soundTestAvailable } });
+          lgSettings: state.lgSettings, soundTestAvailable: state.soundTestAvailable,
+          outputPreference: state.outputPreference, outputPreferenceChoices: state.outputPreferenceChoices } });
       }
       if (failed) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Audio service unavailable' }) });
       if (holdRead) {
@@ -4836,6 +4841,12 @@ async function visitAudioOverride(browser, base, problems) {
     if (await wowcast.count() !== 1 || !await wowcast.isDisabled() ||
         await wowcastNote.count() !== 1 || await wowcastNote.innerText() !== 'LG WOWCAST unavailable:\n' + wowcastReason)
       problems.push('Web audio: WOWCAST should be disabled and its reason shown on a separate line');
+    const preferred = page.locator('#audio-output-preference select');
+    const preferredWowcast = preferred.locator('option[value="wow_cast"]');
+    if (await preferredWowcast.count() !== 1 || !await preferredWowcast.isDisabled() ||
+        await preferredWowcast.getAttribute('title') !== wowcastReason || await preferredWowcast.getAttribute('selected') === null ||
+        await preferred.locator('option[value=""]').isDisabled())
+      problems.push('Web audio: a blocked WOWCAST preference should show its reason and still allow Off');
     // The audio path holds its place at the top, with no readings until the response.
     if (!await page.locator('#audio-now').isVisible()) problems.push('Web audio: the audio path did not hold its place while reading');
     if (await page.locator('#audio-path li:not(.pending)').count()) problems.push('Web audio: receiver readings showed before the response');

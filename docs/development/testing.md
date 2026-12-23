@@ -218,7 +218,11 @@ lists the mode with the sound output details at desktop and phone widths. Both d
 DFS-blocked WOWCAST choice and LG's reason. The web check also verifies
 that the reason is on its own line. `test-names.js` covers the combined
 WOWCAST output name. `visitSettingsBarSoundOutput` checks that Left and Right
-skip unavailable outputs in Glasshouse Settings.
+skip unavailable outputs in Glasshouse Settings. The Audio browser check
+also verifies that a blocked WOWCAST preference can be cleared.
+`test-audio-output-preference.js` covers hiding unpaired outputs, retaining
+saved unavailable choices, refusing blocked writes and reconnecting a
+paired WOWCAST soundbar when restoring its preference.
 
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand.
 

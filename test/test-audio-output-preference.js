@@ -175,6 +175,74 @@ setTimeout(function () {
   });
 }, 45000);
 
+// The Audio API and the preference writer use the wireless choices LG offers.
+(function () {
+  var media = require('../server/lib/routes-media');
+  var state = { allowControl: true };
+  var choices = [], settingsWrites = [], outputWrites = [];
+  var route = 'tv_speaker';
+  var blocker = 'Wi-Fi is connected to 5Ghz DFS';
+  var telemetry = {
+    getSoundOutputs: function () { return ['tv_speaker', 'wow_cast']; },
+    clearCache: function () {}
+  };
+  var lgSettings = {
+    collect: function (sections, cb) { cb({ rows: [{ id: 'soundOutput', choices: choices }] }); },
+    checkWowcastOutput: function (id, cb) {
+      var choice = choices.filter(function (entry) { return entry.value === id; })[0];
+      cb(!choice ? 'Pair a soundbar' : choice.reason || '');
+    },
+    set: function (id, value, cb) {
+      assert.strictEqual(id, 'soundOutput');
+      outputWrites.push(value);
+      route = value;
+      cb({ ok: true });
+    }
+  };
+  media.init({ config: state, lgSettingsModule: lgSettings, telemetryModule: telemetry,
+    audioModule: { soundTestAvailable: function () { return false; } },
+    send: function (res, code, body) { assert.strictEqual(code, 200); res.options = JSON.parse(body).outputPreferenceChoices; }
+  });
+  controls.init({ config: state, lgSettings: lgSettings, telemetry: telemetry,
+    writeSettings: function (patch, cb) { settingsWrites.push(patch); cb(null); },
+    luna: function (uri, data, cb) {
+      assert.ok(/master\/getVolume$/.test(uri), 'WOWCAST restores use LG settings');
+      cb({ volumeStatus: { soundOutput: route } });
+    }
+  });
+  function options() {
+    var response = {};
+    media.handleAudioAndMediaRoute({ method: 'GET' }, response, { query: { with: 'settings-only' } }, '/api/audio', false);
+    return response.options;
+  }
+  var speaker = { id: 'tv_speaker', title: 'TV Speaker' };
+  assert.deepEqual(options(), [speaker], 'an unpaired WOWCAST is absent despite the raw capability');
+  state.audioOutputPreference = 'wow_cast';
+  assert.deepEqual(options(), [speaker, { id: 'wow_cast', title: 'LG WOWCAST', active: false }], 'a saved preference can be cleared after unpairing');
+  controls.doControl('audioOutputPreference', '', function (r) { assert.strictEqual(r.ok, true); });
+
+  choices = [{ value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: blocker }];
+  assert.deepEqual(options(), [speaker, { id: 'wow_cast', title: 'LG WOWCAST', active: false, reason: blocker }]);
+  controls.doControl('audioOutputPreference', 'wow_cast', function (r) {
+    assert.deepEqual(r, { ok: false, error: blocker });
+  });
+  assert.deepEqual(settingsWrites, [{ audioOutputPreference: '' }]);
+
+  choices = [
+    { value: 'wow_cast', label: 'LG WOWCAST' },
+    { value: 'tv_speaker_wow_cast', label: 'TV Speaker + WOWCAST' }
+  ];
+  assert.deepEqual(options()[2], { id: 'tv_speaker_wow_cast', title: 'TV Speaker + WOWCAST' },
+    'an available combined route is offered even if telemetry omits it');
+  controls.doControl('audioOutputPreference', 'tv_speaker_wow_cast', function (r) { assert.strictEqual(r.ok, true); });
+  assert.strictEqual(state.audioOutputPreference, 'tv_speaker_wow_cast');
+  controls.doControl('soundOutput', 'tv_speaker_wow_cast', function (r) {
+    assert.deepEqual(r, { ok: true, restored: true, fromOutput: 'TV Speaker' });
+  }, true);
+  assert.deepEqual(outputWrites, ['tv_speaker_wow_cast']);
+  console.log('Preferred sound output follows the WOWCAST choices and restores through LG settings.');
+})();
+
 // Repeated rapid ARC flaps back off for 60 s instead of retrying every 2 s.
 setTimeout(function () {
   events.length = 0;

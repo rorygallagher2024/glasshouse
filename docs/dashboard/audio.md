@@ -31,9 +31,10 @@ ARC or wireless WOWCAST. On the TV dashboard, the badge sits beside the
 output name in the Sound settings.
 
 Pair a new soundbar in LG's **Sound Out** settings to see WOWCAST in
-Glasshouse. The **Sound output** selector disables the wireless choices if
-LG reports a blocker, such as a DFS Wi-Fi channel. On the web dashboard,
-LG's reason appears on its own line below the WOWCAST status. Glasshouse can
+**Sound output** and **Preferred sound output**. Both selectors disable
+the wireless choices if LG reports a blocker, such as a DFS Wi-Fi channel.
+On the web dashboard, LG's reason appears below **Sound output**. A saved
+WOWCAST preference can be cleared while it is unavailable. Glasshouse can
 reconnect a paired soundbar when the wireless connection is available.
 
 A Wi-Fi 7 router can offer a 6 GHz band. LG WOWCAST is unavailable over

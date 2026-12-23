@@ -106,7 +106,8 @@ function renderAudioOutputPreference(st) {
       <div class="prot-desc">${esc(t('audio.outputPreference.desc', 'Restore this output if the TV switches to another one for more than two seconds.'))}</div></div>
       <div class="prot-status"><select class="pill-sel" aria-label="${esc(title)}"
         ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
-        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}
+        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}${o.active === false ? ' disabled' : ''}
+          ${o.reason ? ' title="' + esc(o.reason) + '"' : ''}>${esc(o.title)}</option>`).join('')}
       </select></div></div>
     <div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(label)}</div>

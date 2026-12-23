@@ -2193,6 +2193,7 @@
  "game.history": {"text": "Verlauf der Bildrate", "from": "Frame rate history"},
  "srv.ha.notOnTv": {"from": "Open the dashboard on a phone or computer to do this.", "text": "Öffnen Sie dafür das Dashboard auf einem Handy oder Computer."},
  "tv.audio.outputSelected": {"text": "Ausgewählt", "from": "Selected"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"text": "TV-Lautsprecher + WOWCAST", "from": "TV Speaker + WOWCAST"},
  "srv.lgs.soundOutput.wowCastPair": {"text": "Kopple eine Soundbar in den Tonausgabe-Einstellungen von LG.", "from": "Pair a soundbar in LG’s Sound Out settings."},
  "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Der Fernseher meldet, dass WOWCAST nicht verfügbar ist.", "from": "The TV reports that WOWCAST is unavailable."},
  "audio.wowCastUnavailable": {"text": "LG WOWCAST ist nicht verfügbar:", "from": "LG WOWCAST unavailable:"},
