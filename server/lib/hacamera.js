@@ -270,7 +270,8 @@ function show(raw, cb, quiet) {
     if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
     return cb({ ok: false, error: 'Home Assistant API not set up in Glasshouse' });
   }
-  if (parsed.card.polite && pending && pending.quiet) {
+  // One behind another app is not being watched, so it gives way.
+  if (parsed.card.polite && pending && pending.quiet && !pending.silent) {
     if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
     return cb({ ok: false, error: 'a camera is being watched' });
   }
