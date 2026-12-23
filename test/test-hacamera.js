@@ -434,6 +434,14 @@ haCamera.watch('camera.street', 'Street', true, function () {});
 haCamera.close();
 answers[0]({ returnValue: true });
 assert.strictEqual(ahead.length, 1);
+// webOS 4 loses a card that arrives before the app has loaded: it gets the launch with its card, and nothing before it.
+haCamera.init({ webos: '4.4.3' });
+at += 80000;
+ahead = [];
+haCamera.watch('camera.street', 'Street', true, function () {});
+assert.strictEqual(ahead.length, 1);
+assert.ok(ahead[0].params.token && !ahead[0].preload);
+haCamera.close();
 Date.now = realNow;
 console.log('  \u2713 the camera app is started ahead of the card');
 
