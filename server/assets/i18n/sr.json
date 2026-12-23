@@ -1,4 +1,28 @@
 {
+  "srv.lgs.autoPowerOff": {
+    "text": "Automatsko isključivanje",
+    "from": "Auto power off"
+  },
+  "srv.lgs.autoPowerOff.desc": {
+    "text": "LG-ovo podešavanje: isključuje TV kada se daljinski ne koristi ovoliko dugo, čak i dok se nešto reprodukuje. TV prikazuje poruku pet minuta ranije.",
+    "from": "LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before."
+  },
+  "srv.lgs.autoPowerOff.h2": {
+    "text": "2 sata",
+    "from": "2 hours"
+  },
+  "srv.lgs.autoPowerOff.h4": {
+    "text": "4 sata",
+    "from": "4 hours"
+  },
+  "srv.lgs.autoPowerOff.h6": {
+    "text": "6 sati",
+    "from": "6 hours"
+  },
+  "srv.lgs.autoPowerOff.h8": {
+    "text": "8 sati",
+    "from": "8 hours"
+  },
  "home.tv.tsFirstTitle": {"text": "Покрећи Xtream канале као MPEG-TS", "from": "Start Xtream channels as MPEG-TS"},
  "home.tv.tsFirstDesc": {"text": "Где провајдер нуди оба, сваки канал почиње као MPEG-TS уместо HLS. Жуто дугме и даље пребацује канал, а телевизор то памти.", "from": "Where the provider offers both, every channel starts as MPEG-TS rather than HLS. Yellow still switches a channel, and the TV remembers it."},
   "tv.backRow.system": {
@@ -3794,8 +3818,6 @@
     "from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.",
     "text": "Апликација Glasshouse IPTV уместо водича покреће канал који сте у њој последњи гледали."
   },
-  "home.tv.blackSwitch": {"from": "Black screen while a channel starts", "text": "Crni ekran dok se kanal pokreće"},
-  "home.tv.blackSwitchDesc": {"from": "Leaves out “Connecting to” in the middle of the screen. A channel that does not play still says so.", "text": "Izostavlja tekst „Povezivanje sa“ na sredini ekrana. Ako kanal ne radi, poruka se i dalje prikazuje."},
   "home.tv.guideOverlay": {
     "from": "Keep the channel playing behind the guide",
     "text": "Настави репродукцију канала у позадини водича"
@@ -7475,6 +7497,14 @@
     "text": "Strim nije dostupan",
     "from": "Stream unavailable"
   },
+  "home.tv.trying": {
+    "text": "Pokušava se: {name}",
+    "from": "Trying {name}"
+  },
+  "home.tv.sourceStands": {
+    "text": "Izvor ne radi. Za sada se pušta sa izvora: {name}",
+    "from": "Its source isn’t working. Played from {name} for now"
+  },
   "home.tv.ungrouped": {
     "text": "Kanali",
     "from": "Channels"
@@ -7630,6 +7660,50 @@
   "home.tvm.said.restored": {
     "text": "Vraćeno naziva provajdera: {n}.",
     "from": "Gave {n} the provider’s names back."
+  },
+  "home.tvm.bar.combine": {
+    "text": "Spoji u jedan",
+    "from": "Combine into one"
+  },
+  "home.tvm.bar.separate": {
+    "text": "Razdvoji",
+    "from": "Separate"
+  },
+  "home.tvm.said.combined": {
+    "text": "Spojeno u jedan kanal.",
+    "from": "Combined into one channel."
+  },
+  "home.tvm.said.combinedN": {
+    "text": "Kanali koji se sada prikazuju samo jednom: {n}.",
+    "from": "{n} channels are now shown once each."
+  },
+  "home.tvm.sourceOf": {
+    "text": "Izvor kanala {name}",
+    "from": "Source of {name}"
+  },
+  "home.tvm.same.lead1": {
+    "text": "1 kanal je na više od jednog izvora.",
+    "from": "1 channel is on more than one source."
+  },
+  "home.tvm.same.lead": {
+    "text": "Kanali na više od jednog izvora: {n}.",
+    "from": "{n} channels are on more than one source."
+  },
+  "home.tvm.same.open": {
+    "text": "Prikaži svaki jednom…",
+    "from": "Show each once…"
+  },
+  "home.tvm.same.title": {
+    "text": "Kanali na više od jednog izvora",
+    "from": "Channels on more than one source"
+  },
+  "home.tvm.same.desc": {
+    "text": "Svaki označeni kanal prikazuje se jednom, sa prvim brojem ispod. Birate odakle se pušta i možete ponovo da ga razdvojite.",
+    "from": "Each ticked channel is shown once, with the first number below. You choose where it is played from, and can separate it again."
+  },
+  "home.tvm.same.save": {
+    "text": "Spoji {n}",
+    "from": "Combine {n}"
   },
   "home.tvm.quality": {
     "text": "Kvalitet slike",
@@ -11930,6 +12004,18 @@
   "server.appUpdates.auto.desc": {
     "text": "Samostalno ažurira aplikacije iz LG-jeve prodavnice. Kada je isključeno, TV pita da li želite da ažurirate aplikaciju za koju postoji dostupno ažuriranje kada je otvorite, sa LG-jevog početnog ekrana ili Glasshouse Home-a. LG drži ovaj prekidač van svojih menija.",
     "from": "Updates apps from LG's store by themselves. With it off, the TV asks whether to update an app that has one waiting when you open it, from LG's Home or Glasshouse Home. LG keeps this switch out of its menus."
+  },
+  "server.tvUpdater": {
+    "text": "Zaustavi LG-ov program za ažuriranje (eksperimentalno)",
+    "from": "Stop LG's updater (experimental)"
+  },
+  "server.tvUpdater.desc": {
+    "text": "Za televizor koji i posle pokretanja nudi ažuriranje. Dok je ovo uključeno, LG-ova stranica za ažuriranje softvera ne radi i televizor ne može da se ažurira sa USB-a. Poruka se i dalje može pojaviti jednom pri pokretanju.",
+    "from": "For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts."
+  },
+  "server.tvUpdater.confirm": {
+    "text": "Zaustaviti LG-ov program za ažuriranje? LG-ova stranica za ažuriranje softvera i ažuriranja sa USB-a neće raditi dok se ovo ponovo ne isključi.",
+    "from": "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."
   },
   "server.arrived.rolledBack": {
     "text": "Vraćeno na v{version}.",
@@ -21311,6 +21397,62 @@
  "home.tv.tunerWhereLg": {"text": "LG TV uživo", "from": "LG’s Live TV"},
  "home.tv.menuLg": {"text": "Otvori u LG TV uživo", "from": "Open in LG’s Live TV"},
  "home.tv.menuLgDesc": {"text": "Za titlove, crveno dugme i LG menije", "from": "For subtitles, the red button and LG’s own menus"},
+  "home.tv.sourceNet": {
+    "text": "Internet",
+    "from": "Internet"
+  },
+  "home.tv.source": {
+    "text": "Izvor",
+    "from": "Source"
+  },
+  "home.tv.sourceRow": {
+    "text": "Izvor: {name}",
+    "from": "Source: {name}"
+  },
+  "home.tv.sourceDesc": {
+    "text": "Odakle se ovaj kanal pušta",
+    "from": "Where this channel is played from"
+  },
+  "home.tv.sourceSet": {
+    "text": "Sada se pušta sa izvora: {name}",
+    "from": "Now played from {name}"
+  },
+  "home.tv.separate": {
+    "text": "Razdvoji ove kanale",
+    "from": "Separate these channels"
+  },
+  "home.tv.separateDesc": {
+    "text": "Svaki se vraća na svoje mesto u vodiču",
+    "from": "Each goes back to its own place in the guide"
+  },
+  "home.tv.separated": {
+    "text": "Kanali su ponovo odvojeni",
+    "from": "Separate channels again"
+  },
+  "home.tv.same": {
+    "text": "Isti kanal kao…",
+    "from": "Same channel as…"
+  },
+  "home.tv.sameDesc": {
+    "text": "Kanal koji imate dvaput prikazuje samo jednom",
+    "from": "Shows a channel you have twice only once"
+  },
+  "home.tv.sameAs": {
+    "text": "{name} je isti kao",
+    "from": "{name} is the same as"
+  },
+  "home.tv.sameNone": {
+    "text": "Nema kanala sličnog imena",
+    "from": "No channel with a similar name"
+  },
+  "home.tv.sameNoneDesc": {
+    "text": "Bilo koja dva mogu da se spoje na veb tabli, u odeljku „Upravljanje kanalima“",
+    "from": "Any two can be combined in Manage channels on the web dashboard"
+  },
+  "home.tv.sameSet": {
+    "text": "Sada jedan kanal u vodiču, uz izbor izvora",
+    "from": "One channel in the guide now, with a choice of source"
+  },
  "home.tvm.secTuner": {"text": "Kanali podešeni na ovom televizoru, sa njegovim brojevima", "from": "The channels tuned on this TV, with its own numbers"},
   "apps.inputApps": {
     "text": "Zatvaraj LG aplikacije ulaza kada se ne koriste",

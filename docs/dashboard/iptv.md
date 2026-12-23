@@ -58,6 +58,22 @@ The satellite, aerial or cable channels tuned on the TV are in the same guide as
 
 [Performance](../performance.md#tv-guide) compares this guide with LG's.
 
+## A channel on more than one source
+
+A channel you have by satellite, aerial or cable and in a playlist too, or in two playlists, can be shown once in the guide, with one number, and you choose which source plays it.
+
+![The panel Channels on more than one source: five channels, each with its satellite and playlist versions side by side, all ticked, over the button Combine 5](../screenshots/iptv-same-channels.jpg)
+
+* **All at once:** When channels of the same name are on two sources, **Manage channels** says how many above the lineup. **Show each once…** lists them with a tick beside each: untick any that are not the same channel, then press **Combine**. Nothing is combined until you do. Only names that match exactly apart from `HD` and the like are offered, so a regional version or a **+1** channel never is.
+* **By hand:** For names that differ, such as a shortened one, hold **OK** on the channel in the guide and choose **Same channel as…**, which lists the most similar names first. On the dashboard, select the channels in the lineup and press **Combine into one**.
+* **Choosing the source:** The TV's own channel plays unless you choose otherwise. Hold **OK** on the channel, in the guide or while watching it, and choose **Source**. A channel that is playing changes over at once. In **Manage channels** the choice is under the channel's name.
+* **When a source fails:** If the source you chose does not play or stops, another one takes over after a few seconds, and the TV says which. Your choice stays as it is: it is tried again the next time you go to the channel, once ten minutes have passed. To try it sooner, choose it under **Source**. This happens in Glasshouse's player, so one of the TV's own channels takes over only where **Open TV channels in** is set to **Glasshouse**.
+* **Number and place:** The channel takes the TV's own number and place, or the place you gave it if you had added one of them by hand. No other channel's number changes.
+* **Listings:** If the source you choose has no programme listings, another source's are shown.
+* **Recording:** The TV's own channels cannot be recorded, so a combined channel is recorded from its playlist.
+* **Favourites, lists and the PIN lock** count for the channel whichever source plays it.
+* **Separating them again:** Hold **OK** on the channel and choose **Separate these channels**, or select it in **Manage channels** and press **Separate**. **Undo** works too.
+
 ## Choosing channels
 
 IPTV subscriptions often contain tens of thousands of streams. Glasshouse organizes them into two tiers:
@@ -155,8 +171,7 @@ The banner disappears after five seconds during playback or 30 seconds when paus
     * **Left:** Opens the channel list, seven channels of one section running down the left side of the screen with the focus on the middle one. The programme band is hidden while the list is open. **Up** / **Down** scroll the list under the focus, which moves only when the list reaches the first or last channel. **OK** tunes the focused channel, **Right** or **Back** closes the list, and **CH+** / **CH−** switch sections.
     * **Up / Down / CH+ / CH−:** Tap to change channel. Hold to skip through channels without starting each stream. The keys stay within the group the channel was picked from, the section or list chosen in the channel list or the guide, or the favourites when it was opened from Home's row. The band's "3 of 12" counts within that group. A channel reached by its number, the search or Sport now is outside it, and the keys then step through the entire lineup. With the channel list open, CH+ and CH− switch sections.
     * **Number keys:** Directly jumps to a channel by its lineup number.
-    * **Info:** Displays the programme banner showing what is on now and next (also appears automatically for 5 seconds on each channel change).
-    * **While a channel starts**, "Connecting to" and the channel's name show in the middle of the screen. **TV & Radio → Settings → Guide and playback → Black screen while a channel starts** leaves that out: the banner shows for five seconds, and the screen then stays empty until the picture. It is off by default. A channel whose first try fails still shows "Reconnecting to", and one that does not play still says so.
+    * **Info:** Displays the programme banner showing what is on now and next (also appears automatically for 5 seconds on each channel change). "Connecting to" and the channel's name show in the middle of the screen only when a channel takes more than two seconds to start.
     * **Yellow button:** Lists the stream formats, **MPEG-TS** and **HLS**, for a provider account's channel or a satellite tuner's that serves HLS, and **Transcoding** for a satellite tuner's that can transcode, the one playing marked: **OK** on another switches to it. The TV remembers the selected stream format for each channel. A channel switched to **Transcoding** stays transcoded, where the others may switch between MPEG-TS and HLS on their own.
     * **Red:** Back to the channel watched before, and again to the one before that, as a remote's previous-channel key. It remembers the last channel played full screen after the player is closed.
     * **OK held:** The player's menu, in the channel list's place: **Start over** on a channel with an archive plays the programme on now from its beginning (the provider serves what it has of one still on; where that ends, on **Right** past the present, and on **Back** or the menu's **Back to live**, the channel is live again), **Previous channel**, **Recent channels** (the last channels played full screen, the latest first, kept over a restart), **Sound**, **Subtitles**, **Stream**, **Channel list** and **Sport now**.

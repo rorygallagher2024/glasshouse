@@ -1128,6 +1128,7 @@
       </div>
       <div class="timer-days" id="days_offtimer"></div>
     </div>
+    <div id="adv-lgs-timers" data-reload="loadAdvSettings" style="display:contents"></div>
   </div>
 
   <div class="pv-sec adv-sec" id="adv-screentime" data-t="adv.screenTime">Screen time</div>
@@ -1229,6 +1230,13 @@
           unaffected.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="upd-tvblock" onclick="toggleTvUpdates()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="upd-lgupdater-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="server.tvUpdater">Stop LG's updater (experimental)</div>
+        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="upd-lgupdater" onclick="toggleTvUpdater()">&mdash;</button></div>
     </div>
     <div class="prot-row" id="upd-appauto-row" hidden>
       <div class="prot-main">
@@ -4075,6 +4083,17 @@
   <div class="tvm-foot">
     <div id="tvm-toast" class="tvm-toast" role="status" aria-live="polite" hidden></div>
     <div id="tvm-dock" class="tvm-dock" role="toolbar" aria-label="Selected channels" data-t-aria-label="home.tvm.bar.label" hidden></div>
+  </div>
+  <div id="tvm-same" class="modal-backdrop tvm-bulk" hidden onclick="if(event.target===this)tvmSameClose()">
+    <form class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tvm-same-h" onsubmit="event.preventDefault();tvmSameSave();">
+      <h3 id="tvm-same-h" data-t="home.tvm.same.title">Channels on more than one source</h3>
+      <p class="tvm-same-desc" data-t="home.tvm.same.desc">Each ticked channel is shown once, with the first number below. You choose where it is played from, and can separate it again.</p>
+      <ul class="tvm-bulk-list tvm-same-list" id="tvm-same-list"></ul>
+      <div class="btns">
+        <button type="submit" class="on" id="tvm-same-save"></button>
+        <button type="button" onclick="tvmSameClose()" data-t="common.cancel">Cancel</button>
+      </div>
+    </form>
   </div>
   <div id="tvm-bulk" class="modal-backdrop tvm-bulk" hidden onclick="if(event.target===this)tvmBulkClose()">
     <form class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tvm-bulk-h" onsubmit="event.preventDefault();tvmBulkSave();">
