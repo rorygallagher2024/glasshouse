@@ -3221,6 +3221,7 @@
  "srv.remoteKeys.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse Bar"},
  "srv.remoteKeys.piccap": {"from": "Ambient light", "text": "Omgivningsljus"},
  "srv.remoteKeys.homeBarInstall": {"from": "Glasshouse Bar could not be put on the TV. Try again in a moment.", "text": "Glasshouse Bar kunde inte läggas på TV:n. Försök igen om en stund."},
+ "srv.remoteKeys.iptvOnly": {"text": "Guide endast i Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Glasshouse IPTV-guide", "from": "Glasshouse IPTV guide"},
  "srv.remoteKeys.inputBar": {"from": "Input bar", "text": "Ingångsfält"},
  "srv.remoteKeys.inputBarInstall": {"from": "The input bar could not be put on the TV. Try again in a moment.", "text": "Ingångsfältet kunde inte läggas på TV:n. Försök igen om en stund."},

@@ -2738,6 +2738,7 @@
  "srv.remoteKeys.chainFailed": {"from": "The TV did not take the change", "text": "La TV n'a pas accepté le changement"},
  "srv.remoteKeys.fastForward": {"from": "Fast forward", "text": "Avance rapide"},
  "srv.remoteKeys.homeAssistant": {"from": "Home Assistant", "text": "Home Assistant"},
+ "srv.remoteKeys.iptvOnly": {"text": "Guide uniquement dans Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Guide Glasshouse IPTV", "from": "Glasshouse IPTV guide"},
  "srv.remoteKeys.inputSwitcher": {"from": "Input switcher", "text": "Sélecteur d'entrée"},
  "srv.remoteKeys.liveTv": {"from": "Live TV", "text": "TV en direct"},

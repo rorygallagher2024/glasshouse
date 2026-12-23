@@ -3174,6 +3174,7 @@
  "srv.remoteKeys.homeBar": {"text": "Glasshouse Bar", "from": "Glasshouse Bar"},
  "srv.remoteKeys.piccap": {"from": "Ambient light", "text": "Ánh sáng xung quanh"},
  "srv.remoteKeys.homeBarInstall": {"text": "Không thể đưa Glasshouse Bar lên TV. Hãy thử lại sau giây lát.", "from": "Glasshouse Bar could not be put on the TV. Try again in a moment."},
+ "srv.remoteKeys.iptvOnly": {"text": "Hướng dẫn chỉ trong Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Lịch phát sóng Glasshouse IPTV", "from": "Glasshouse IPTV guide"},
  "srv.remoteKeys.inputBar": {"text": "Thanh đầu vào", "from": "Input bar"},
  "srv.remoteKeys.inputBarInstall": {"text": "Không thể đưa thanh đầu vào lên TV. Hãy thử lại sau giây lát.", "from": "The input bar could not be put on the TV. Try again in a moment."},

@@ -3328,6 +3328,7 @@
  "home.tvm.unstarAll": {"from": "Take all off", "text": "Убрать все"},
  "home.tvm.was": {"text": "Название у провайдера: {name}", "from": "Listed as {name}"},
  "home.tvm.wholeGroup": {"text": "Целая группа", "from": "Whole group"},
+ "srv.remoteKeys.iptvOnly": {"text": "Телегид только в Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Телегид Glasshouse IPTV", "from": "Glasshouse IPTV guide"},
  "tv.tvm.backHint": {"text": "Назад к предыдущему списку.", "from": "Back one list."},
  "tv.tvm.followOn": {"text": "Продолжить с номера {n}", "from": "Follows on, at {n}"},

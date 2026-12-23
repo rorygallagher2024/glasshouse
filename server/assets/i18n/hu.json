@@ -3328,6 +3328,7 @@
  "home.tvm.unstarAll": {"from": "Take all off", "text": "Összes levétele"},
  "home.tvm.was": {"text": "Eredeti név: {name}", "from": "Listed as {name}"},
  "home.tvm.wholeGroup": {"text": "Teljes csoport", "from": "Whole group"},
+ "srv.remoteKeys.iptvOnly": {"text": "Műsorújság csak a Glasshouse IPTV-ben", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"text": "Glasshouse IPTV műsorújság", "from": "Glasshouse IPTV guide"},
  "tv.tvm.backHint": {"text": "Vissza az előző listához.", "from": "Back one list."},
  "tv.tvm.followOn": {"text": "Folytatás a(z) {n}. számtól", "from": "Follows on, at {n}"},

@@ -3887,6 +3887,7 @@
  "srv.remoteKeys.appSwitcher": {"text": "Přepínač aplikací", "from": "App switcher"},
  "srv.remoteKeys.homeBar": {"from": "Glasshouse Bar", "text": "Glasshouse Bar"},
  "srv.remoteKeys.homeBarInstall": {"from": "Glasshouse Bar could not be put on the TV. Try again in a moment.", "text": "Glasshouse Bar se nepodařilo umístit do televize. Zkuste to za chvíli znovu."},
+ "srv.remoteKeys.iptvOnly": {"text": "Průvodce pouze v Glasshouse IPTV", "from": "Guide only in Glasshouse IPTV"},
  "srv.remoteKeys.homeGuide": {"from": "Glasshouse IPTV guide", "text": "Průvodce Glasshouse IPTV"},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment.", "text": "Průvodce Glasshouse IPTV se nepodařilo nainstalovat do televize. Zkuste to za chvíli znovu."},
  "srv.remoteKeys.inputBar": {"from": "Input bar", "text": "Lišta vstupů"},
