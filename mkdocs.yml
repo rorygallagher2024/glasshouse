@@ -4,6 +4,7 @@ site_url: https://rorygallagher2024.github.io/glasshouse/
 repo_url: https://github.com/rorygallagher2024/glasshouse
 repo_name: glasshouse
 edit_uri: edit/main/docs/
+copyright: <a href="https://buymeacoffee.com/rorygallagher2024">Buy me a coffee</a>
 strict: true
 
 theme:

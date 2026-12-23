@@ -973,6 +973,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     hasReminder: function () { return false; },
     inArchive: function () { return false; },
     judgeLogo: noop,
+    indexIn: function () { return -1; },
     lineupItems: function () { return []; },
     lineupReady: function () { return false; },
     listMenuClick: noop,
@@ -2072,7 +2073,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     postJson('/api/ha/bar/act', { id: item.id, action: action, value: value, prevState: item.state }, function (r) {
       delete haBusy[item.id];
       if (!r || !r.ok) {
-        toast(item.label || item.id, (r && r.error) || t('home.ha.failed', 'Action failed'));
+        toast(item.label || item.id, sentence((r && r.error) || t('home.ha.failed', 'Action failed')));
         updateHaTilesInPlace();
         return;
       }
@@ -3169,6 +3170,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // ---------------------------------------------------------------- actions
 
   var toastTimer = null;
+  // The server words some refusals for its log, starting in lower case.
+  function sentence(text) {
+    text = String(text || '');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
   function toast(main, detail) {
     var el = $('toast');
     el.innerHTML = esc(main) + (detail ? '<small>' + esc(detail) + '</small>' : '');
@@ -3344,7 +3351,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
           followPreview();
           // The TV asks about the app's update over Home: nothing failed.
           if (r && r.asking) return;
-          toast(t('home.openFailed', 'That did not open'), r && r.error);
+          toast(t('home.openFailed', 'That did not open'), sentence(r && r.error));
           tileGoneMaybe();
         }
       });
@@ -4134,7 +4141,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     fadeThenOpen(app.overlay === true, function (done) {
       postJson('/api/home/open', { kind: 'app', id: app.id }, function (r) {
         done(!!(r && r.ok));
-        if (!r || !r.ok) { tileGoneMaybe(); return toast(t('home.openFailed', 'That did not open'), r && r.error); }
+        if (!r || !r.ok) { tileGoneMaybe(); return toast(t('home.openFailed', 'That did not open'), sentence(r && r.error)); }
         closeFolder();
       });
     });
@@ -4570,7 +4577,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (refused && refused.blocked) return searchBlocked(refused.blocked);
       if (!r || !r.ok) {
         setStatus(finder.shown);
-        return toast(t('home.openFailed', 'That did not open'), r && r.error);
+        return toast(t('home.openFailed', 'That did not open'), sentence(r && r.error));
       }
       finder.leftAt = Date.now();
       finder.leftSleeps = sleeps;
@@ -5289,7 +5296,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!want || !data || !layout) return;
     if (Date.now() - want.at > 20000) { playAsked = null; guideShown(); return; }
     var found = null, items = iptv.lineupItems();
-    for (var i = 0; i < items.length; i++) if (items[i].pl === want.pl && items[i].key === want.key) { found = items[i]; break; }
+    // By any of its sources: one chosen a moment ago is not the one shown until the lineup is read again.
+    var at = iptv.indexIn(items, want.pl + ':' + want.key);
+    if (at !== -1) found = items[at];
     // The lineup may still be on its way.
     if (!found) {
       if (iptvAppMode && iptv.lineupReady()) { playAsked = null; guideAsked = true; return openAskedGuide(); }
@@ -6669,6 +6678,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function sameCatalogue(r, answer) {
     if (iptvWanted(r)) return loadIptv(function () { iptv.loadLineup(); sameCatalogue(r, answer); });
     if (r.layoutVersion) layoutVersion = r.layoutVersion;
+    data.onTv = r.onTv;
     clearTimeout(loadRetry);
     iptv.loadLineup();
     // A return left the rows where they were headed without drawing them there.

@@ -95,7 +95,21 @@ step(function (next) {
   realSetTimeout(function () {
     assert.deepEqual(launches, [], 'nothing while no key opens it, the TV is off, or it is not allowed');
     console.log('  ✓ nothing is preloaded while no key opens the bar, the TV is off, or it is not offered');
-    next();
+    // Held back while a screen saver was up, and loaded once it ends.
+    setUp('6.5.3');
+    on = false;
+    bar.runningChanged({ running: [{ id: 'com.tvweb.inputbar' }] });
+    bar.runningChanged({ running: [] });
+    realSetTimeout(function () {
+      assert.deepEqual(launches, []);
+      on = true;
+      bar.poke(1000);
+      realSetTimeout(function () {
+        assert.strictEqual(launches.length, 1);
+        console.log('  ✓ one closed under a screen saver is loaded again after it');
+        next();
+      }, 5);
+    }, 5);
   }, 5);
 });
 

@@ -3683,7 +3683,7 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm-start p{margin-bottom:12px;line-height:1.6}
 .tvm-start p:first-child{font:300 22px/1.3 'Outfit','Onest',sans-serif;color:var(--w90)}
 .tvm-note{font-size:13px;color:var(--w60);margin-top:14px;line-height:1.5}
-.tvm-note.warn{margin:0 0 14px;padding:10px 14px;border-left:2px solid var(--cand);background:var(--w06);color:var(--w90)}
+.tvm-note.warn{margin:0 0 14px 20px;font-size:14px;padding:10px 14px;border-left:2px solid var(--cand);background:var(--w06);color:var(--w90)}
 .tvm-link{border:0;padding:10px 0;color:var(--w80);font-size:13.5px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w35);background:none}
 .tvm-link:hover{text-decoration-color:var(--w100)}
 /* Small square buttons for a row's actions. */
@@ -3912,6 +3912,18 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 .tvm-bulk-list{list-style:none;margin:0;padding:0;max-height:min(280px,34vh);overflow:auto;border-top:1px solid var(--w10)}
 .tvm-bulk-list li{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:8px;padding:8px 2px;border-bottom:1px solid var(--w06);font-size:14px;color:var(--w60);overflow-wrap:anywhere}
 .tvm-bulk-list li.changed > :last-child{color:var(--w100)}
+/* One channel on several sources: the offer, the panel, and the choice under a channel's name. */
+.tvm-same-lead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;padding-inline-start:20px;font-size:14px;color:var(--w80)}
+.tvm-same-desc{font-size:14px;line-height:1.5;color:var(--w80);margin:0}
+.tvm-same-list{max-height:min(420px,48vh)}
+.tvm-same-list li{display:block;padding:0}
+.tvm-same-list label{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,1.5fr);gap:4px 12px;align-items:center;padding:9px 2px;cursor:pointer}
+.tvm-same-name{color:var(--w100);font-size:14.5px}
+.tvm-same-in{display:flex;flex-direction:column;gap:2px;color:var(--w80)}
+.tvm-same-in i{font-style:normal;color:var(--w100)}
+.tvm-source{display:inline-flex;align-items:center;gap:8px;margin-top:4px;font-size:14px;color:var(--w80);max-width:100%}
+.tvm-source select{min-width:0;max-width:240px;height:28px;padding-block:0;font-size:14px}
+@media (max-width:560px){.tvm-same-list label{grid-template-columns:18px minmax(0,1fr)}.tvm-same-in{grid-column:2}}
 .tvm-menu .num{font:300 16px 'Outfit','Onest',sans-serif;color:var(--w60);min-width:36px;text-align:end}
 
 /* The grid follows the page's direction; its number ruler must follow too. */

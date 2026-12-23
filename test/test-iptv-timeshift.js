@@ -202,11 +202,15 @@ step('a paused player\'s place is held while the recording goes on', function (d
 });
 
 step('the buffer keeps its size on the stick', function (done) {
-  push(200);
-  waitFor(function () { return first.seqs().length >= 280; }, function () {
-    assert.ok(files().length <= MAX / CHUNK + 1, files().length + ' chunks kept');
-    done();
-  }, 'the stream to go on');
+  // Twice what the buffer holds, a chunk at a time: sent at once, a slow runner's player lost what the buffer had dropped.
+  (function more(lots) {
+    push(20);
+    waitFor(function () { return first.seqs().length >= 80 + lots * 20; }, function () {
+      if (lots < 10) return more(lots + 1);
+      assert.ok(files().length <= MAX / CHUNK + 1, files().length + ' chunks kept');
+      done();
+    }, 'the stream to go on');
+  })(1);
 });
 
 step('back to live starts at the live point, a little before it for a keyframe', function (done) {

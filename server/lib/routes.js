@@ -148,6 +148,8 @@ var recommendedModule = null;
 var inputBarModule = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBannerModule = null;
+/** @type {typeof import('./inputapps') | null} */
+var inputAppsModule = null;
 /** @type {typeof import('./ask')} */
 var askModule = null;
 /** @type {typeof import('./hacamera')} */
@@ -1105,6 +1107,8 @@ function loadUI() {
 function updateSummary() {
   var s = updaterModule.updateSummary();
   s.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
+  // Whether LG's updater itself is held down; null where the TV has none to hold.
+  s.tvUpdaterStopped = servicesModule && servicesModule.available && servicesModule.available('lgupdater') ? servicesModule.isDisabled('lgupdater') : null;
   // LG's own switch for store apps updating by themselves; null where the TV has none.
   s.appAutoUpdate = controlsModule && controlsModule.appAutoUpdate ? controlsModule.appAutoUpdate() : null;
   s.devtools = devtools.status();
@@ -1975,6 +1979,7 @@ function init(opts) {
   if (opts.recommended) recommendedModule = opts.recommended;
   if (opts.inputBar) inputBarModule = opts.inputBar;
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
+  if (opts.inputApps) inputAppsModule = opts.inputApps;
   if (opts.ask) askModule = opts.ask;
   if (opts.haCamera) haCameraModule = opts.haCamera;
   if (opts.updater) updaterModule = opts.updater;
@@ -2068,6 +2073,7 @@ function init(opts) {
     huesyncStatusFn: huesyncStatusFn,
     idlePowerOffModule: idlePowerOffModule,
     inputBannerModule: inputBannerModule,
+    inputAppsModule: inputAppsModule,
     inputBarModule: inputBarModule,
     installBusyRefusal: installBusyRefusal,
     installError: installError,

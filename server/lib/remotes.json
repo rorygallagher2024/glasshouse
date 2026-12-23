@@ -242,6 +242,47 @@
       "notes": "Every button was pressed and read except Power, Home, Input, the microphone and OK; Input and the microphone are listed from the owner's account."
     },
     {
+      "id": "MR21N",
+      "title": "Magic Remote MR21N",
+      "names": [
+        "LGE MR21N"
+      ],
+      "nameEvidence": "measured",
+      "year": null,
+      "numberKeys": true,
+      "complete": true,
+      "keys": {
+        "netflix": "documented",
+        "amazon": "documented",
+        "disneyplus": "documented",
+        "rakutentv": "measured",
+        "googleassistant": "documented",
+        "alexa": "documented",
+        "channelup": "measured",
+        "channeldown": "measured",
+        "guide": "measured",
+        "screenremote": "measured",
+        "voice": "documented",
+        "input": "measured",
+        "red": "documented",
+        "green": "documented",
+        "yellow": "documented",
+        "blue": "documented"
+      },
+      "labels": {
+        "guide": "List / Guide",
+        "screenremote": "…"
+      },
+      "swappedHolds": [
+        "guide"
+      ],
+      "sources": [
+        "OLED65C17LB, webOS 6.5.3, 23 December 2026: the remote paired with the TV, reported by the TV as LGE MR21N in mrcu1.info and as remote_type, read from lginput2's button_type lines in /var/log/messages: List / Guide pressed (KEY_LIST) and held (KEY_GUIDE), Input (KEY_INPUT), Settings (KEY_SETTINGS), Home (KEY_HOME), channel up and down (KEY_CHANNELUP, KEY_CHANNELDOWN), Rakuten TV (KEY_RAKUTEN) and KEY_SCREEN_REMOTE",
+        "A photo of the same remote from its owner, 23 December 2026, shows every button: Power, the number keys, List with Guide beside it, the … button with AD/SAP beside it, volume, mute, channel up and down, Home, the microphone, Input, the wheel with OK, Back, Settings, the four colour keys, Netflix, Prime Video, Disney+, Rakuten TV, Google Assistant and Alexa"
+      ],
+      "notes": "List is printed on the button, with Guide in grey beside it: pressed it sends List and held it sends Guide, the other way round from the MR22N. The buttons marked documented are listed from the photo, not from a press."
+    },
+    {
       "id": "MR20",
       "title": "Magic Remote MR20",
       "names": [

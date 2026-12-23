@@ -87,6 +87,9 @@
    */
   var RETRIES_FIRST = 2;
   var RETRIES_PLAYING = 8;
+  // With another source to go to (deps.spare): about two seconds of reconnects, or five for one that played.
+  var RETRIES_SPARE = 1;
+  var RETRIES_SPARE_PLAYING = 3;
   var RETRY_WAIT_MS = [400, 1500, 3000, 5000, 8000, 10000];
   // Playing this long since the last reconnect, a stream has all its reconnects back.
   var STEADY_MS = 30000;
@@ -661,6 +664,7 @@
       tvStream.tries = 0;
       tvStream.everPlayed = false;
       tvStream.pastCache = false;
+      tvStream.onBackup = false;
       tvStream.account = false;
       tvStream.switchable = false;
       tvStream.output = '';
@@ -811,6 +815,12 @@
         if (gen !== tvStream.gen) return;
         // no: a refusal's body, for its reason.
         if (!r || !r.ok || !r.url) return say('failed', (r || no || {}).error);
+        // Alternate on reconnect. Stable playback resets the retry count, so track the last feed separately.
+        var alternate = tvStream.full && deps.isFullOpen() && r.format === 'hls' && !r.timeshift && !r.radio && r.fallback;
+        tvStream.onBackup = !!(alternate && tvStream.tries && !tvStream.onBackup);
+        if (tvStream.onBackup) {
+          r.url = alternate;
+        }
         tvStream.account = !!r.account;
         tvStream.switchable = !!r.switchable;
         // A tuner's channel: how it plays ('ts', 'hls' or 'transcode', by its encoder) and the ways it can.
@@ -869,8 +879,9 @@
         };
         // The CX reports playing on the first still, then waits at time zero.
         // Keep Connecting over the native Tvheadend relay until its clock moves.
+        // A provider's channel (native=1) starts as it did over the provider's link.
         var waitForMotion = tvStream.full && !tvStream.everPlayed && !tvStream.serverTracks &&
-          r.format === 'ts' && r.url.indexOf('/api/iptv/relay?') === 0;
+          r.format === 'ts' && r.url.indexOf('/api/iptv/relay?') === 0 && !/[?&]native=1(&|$)/.test(r.url);
         if (waitForMotion && deps.holdEl) {
           var cover = deps.holdEl();
           if (cover) {
@@ -946,7 +957,7 @@
         // A recording goes on from where it was, which a reconnect keeps;
         // live=1 starts it at the live point, behind= that many seconds before it.
         var extra = [];
-        if (tvStream.pastCache) extra.push('gh=' + Date.now());
+        if (tvStream.pastCache && !tvStream.onBackup) extra.push('gh=' + Date.now());
         if (tvStream.timeshift && tvStream.seekTo !== null) extra.push(tvStream.seekTo > 0 ? 'behind=' + tvStream.seekTo : 'live=1');
         tvStream.seekTo = null;
         // Before either player: the background video may hold the TV's decoder, which Home's player uses too.
@@ -1074,7 +1085,7 @@
               }
             }
             if (now - startedAt > Math.max(STREAM_START_MS, START_WAIT_MS + need * 1000 + 4000)) {
-              var tune = r.hdhomerun === true && !tvStream.everPlayed && !tvStream.radio &&
+              var tune = (r.hdhomerun === true || !!alternate) && !tvStream.everPlayed && !tvStream.radio &&
                 !tvStream.timeshift && deps.isFullOpen() && tvStream.engine === 'native';
               lost(gen, 'nopicture', tune ? { after: now - startedAt, state: v.readyState,
                 net: v.networkState, at: v.currentTime, ahead: bufferedAhead(v).ahead } : {}, tune);
@@ -1233,8 +1244,9 @@
     function swapFormat(it, why, detail) {
       var id = it.pl + ':' + it.key, now = Date.now();
       var kind = tvStream.format === 'HLS' ? 'hls' : tvStream.format === 'MPEG-TS' ? 'ts' : '';
-      // A channel the viewer chose to have transcoded stays so.
+      // A channel the viewer chose to have transcoded stays so; with Start as MPEG-TS on, MPEG-TS is only reconnected, as HLS was the one that stuttered.
       if (!kind || !tvStream.switchable || tvStream.timeshift || tvStream.output === 'transcode' || !deps.isFullOpen()) return;
+      if (kind === 'ts' && deps.tsFirst && deps.tsFirst()) return;
       // The kind switched to failed before playing: back to the one that played.
       if (tvStream.swapFrom && !tvStream.playing && kind !== tvStream.swapFrom) {
         var back = tvStream.swapFrom;
@@ -1295,11 +1307,14 @@
       }
       if (it) swapFormat(it, why, detail);
       /*
-       * A fresh HDHomeRun tune can play after a silent first open. Use the
+       * A fresh HDHomeRun tune or alternate can play after a silent first open. Use the
        * same two retries as a startup error. Other first picture timeouts
        * still give up immediately, including those on previews.
        */
       var limit = tvStream.everPlayed ? RETRIES_PLAYING : why === 'nopicture' && !retryTune && !tvStream.tries ? 0 : RETRIES_FIRST;
+      // The channel is on another source too: that one is tried after a reconnect or two.
+      var spare = !!it && deps.isFullOpen() && !!deps.spare && deps.spare(it);
+      if (spare) limit = Math.min(limit, tvStream.everPlayed ? RETRIES_SPARE_PLAYING : RETRIES_SPARE);
       /*
        * With the TV's network down, it is waited for without using up the
        * reconnects. A channel that played, in the full-screen player, is asked
@@ -1307,7 +1322,7 @@
        * outage often ends (TiviBro's).
        */
       var now = Date.now(), offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-      var slow = !offline && tvStream.tries >= limit && tvStream.everPlayed && deps.isFullOpen() && now - (tvStream.slowSince || now) < SLOW_FOR_MS;
+      var slow = !offline && !spare && tvStream.tries >= limit && tvStream.everPlayed && deps.isFullOpen() && now - (tvStream.slowSince || now) < SLOW_FOR_MS;
       if (!offline && !slow && tvStream.tries >= limit) {
         if (tvStream.lostAt) detail.lostFor = Date.now() - tvStream.lostAt;
         streamEvent('gave-up', detail);
@@ -1478,6 +1493,10 @@
     return {
       state: tvStream,
       play: playTvStream,
+      promote: function () {
+        tvStream.full = true;
+        tvStream.muted = false;
+      },
       playCatchup: playCatchup,
       catchupPosition: catchupPosition,
       catchupSeek: catchupSeek,

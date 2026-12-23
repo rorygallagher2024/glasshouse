@@ -365,6 +365,7 @@ function renderAppsPanel() {
 
   renderRunningApps(d);
   renderPreload(d);
+  renderInputApps(d);
   renderBackgroundServices(d);
   renderAppDns(d);
   updateAppsOverview();
@@ -1659,6 +1660,32 @@ async function togglePreload(appId, makeOff) {
   }
   if (appsData) renderPreload(appsData);
   if (error) alert(t('apps.preload.failed', 'Could not change it: {error}', { error }));
+}
+
+// LG's HDMI and Live TV apps closed while off screen (lib/inputapps.js).
+function renderInputApps(d) {
+  const sec = q('disc-input-apps');
+  const ia = d && d.inputApps;
+  if (!sec) return;
+  sec.hidden = !ia;
+  if (!ia) return;
+  const btn = q('btn-input-apps');
+  btn.textContent = ia.on ? t('common.on', 'On') : t('common.off', 'Off');
+  btn.className = 'pill ' + (ia.on ? 'good' : 'idle');
+  btn.setAttribute('aria-pressed', String(!!ia.on));
+  btn.disabled = !d.writable;
+  q('apps-input-apps-compat').innerHTML = ia.standing === 'untried' && ia.report
+    ? homeCompatNote(t('apps.inputApps.untried', 'Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV.', { version: ia.webos || '?' }), ia.report)
+    : '';
+}
+
+async function toggleInputApps() {
+  const ia = appsData && appsData.inputApps;
+  if (!ia) return;
+  q('btn-input-apps').disabled = true;
+  const r = await sendCommand('closeInputApps', !ia.on);
+  if (r && r.ok && r.inputApps) appsData.inputApps = r.inputApps;
+  renderInputApps(appsData);
 }
 
 // DNS servers of an app's own (lib/appdns.js): a row per sandboxed app, its
