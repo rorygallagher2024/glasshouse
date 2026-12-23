@@ -1614,12 +1614,15 @@ function playlistsAction(body, cb) {
     delete current[gone.id];
     delete cache.meta[gone.id]; delete cache.added[gone.id]; delete cache.nownext[gone.id]; delete cache.groups[gone.id];
     lineupChanged();
-    // Its files go at once: the login is not kept a minute longer. Before the save, where the storage is full: they may be what filled it.
-    try { saveConfig(); saveSelection(); } catch (e) {
-      rmTree(plDir(gone.id));
+    var saved = false;
+    try { saveConfig(); saveSelection(); saved = true; } catch (e) {}
+    // Its files go at once: the login is not kept a minute longer. They may be what filled the storage, so a save that failed is tried again after.
+    rmTree(plDir(gone.id), saved ? null : function () {
       try { saveConfig(); saveSelection(); } catch (e2) { return cb({ ok: false, error: 'save' }); }
-    }
-    rmTree(plDir(gone.id));
+      changed();
+      cb({ ok: true });
+    });
+    if (!saved) return;
     changed();
     return cb({ ok: true });
   }
