@@ -303,6 +303,30 @@ assert.strictEqual(started(), 2, 'nor into the app closing');
 at += 2500;
 haCamera.warm();
 assert.strictEqual(started(), 3);
+haCamera.watch('camera.street', 'Street', true, function () {});
+assert.strictEqual(started(), 3, 'a card for the waiting app starts nothing more');
+haCamera.close();
+// Nothing is waiting: the app is started out of sight first, and the card follows once the TV has answered.
+at += 80000;
+ahead = [];
+var answers = [];
+haCamera.init({ luna: function (uri, params, cb) { if (/launch$/.test(uri)) { ahead.push(params); answers.push(cb); } else cb({ returnValue: true }); } });
+haCamera.watch('camera.street', 'Street', true, function (r) { result = r; });
+assert.deepEqual(ahead, [{ id: haCamera.APP, preload: 'full', params: { warm: true } }]);
+answers[0]({ returnValue: false });
+assert.strictEqual(ahead.length, 2, 'a refused start does not keep the card back');
+assert.ok(ahead[1].params.token && !ahead[1].preload);
+answers[1]({ returnValue: true });
+assert.strictEqual(result.ok, true);
+haCamera.close();
+// A card over before the TV answered is not launched into the next one.
+at += 80000;
+ahead = [];
+answers = [];
+haCamera.watch('camera.street', 'Street', true, function () {});
+haCamera.close();
+answers[0]({ returnValue: true });
+assert.strictEqual(ahead.length, 1);
 Date.now = realNow;
 console.log('  \u2713 the camera app is started ahead of the card');
 
