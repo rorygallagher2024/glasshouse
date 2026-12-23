@@ -10,22 +10,12 @@ int filter_event(struct filter *f, const struct ev *e, uint64_t now) {
   /* The kernel dropped events: a key's release may be among them. */
   if (e->type == EV_SYN_TYPE && e->code == SYN_DROPPED_CODE) return RELEASE;
   if (e->type != EV_KEY_TYPE || e->code == CURSOR_SHOW) return PASS;
-  if (e->code == VOL_UP_KEY || e->code == VOL_DOWN_KEY) {
-    /* A press goes one way to its end, whatever is asked for meanwhile: LG
-     * never sees half of one. */
-    int taken = f->vol_down == e->code;
-    if (e->value == 1) {
-      f->taps = 0;
-      if (!f->take_vol) return PASS;
-      f->vol_down = e->code;
-    } else if (!taken) {
-      return PASS;
-    }
-    if (e->value == 0) f->vol_down = 0;
-    if (e->value == 0 || !f->take_vol) return DROP;
+  if (f->volume) {
+    if (e->code != VOL_UP_KEY && e->code != VOL_DOWN_KEY) return PASS;
+    if (e->value == 0) return DROP;
     return e->code == VOL_UP_KEY ? VOL_UP : VOL_DOWN;
   }
-  if (e->code != HOME_KEY || (f->pass_home && !f->down)) {
+  if (e->code != HOME_KEY) {
     if (e->value == 1) f->taps = 0;
     return PASS;
   }

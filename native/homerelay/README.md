@@ -20,16 +20,15 @@ on a held one, as it does for the presses it only reads. It runs whenever
 Glasshouse Home is on, on webOS 2 and 3, where the package has the relay and
 the TV has both devices; there is nothing to switch on.
 
-webOS 11 has no JavaScript key filters either. There it takes Volume Up and Down
-instead, and leaves Home alone, while a paired Sonos soundbar over ARC is
-stepped by `server/lib/sonosvolume.js`: over CEC, one press moves it by two. Each
-press and repeat is printed as `VOL 1` or `VOL -1`.
+webOS 11 has no JavaScript key filters either. There it is started as
+`homerelay volume` while a paired Sonos soundbar over ARC is stepped by
+`server/lib/sonosvolume.js`, as one press moves it by two over CEC. It then takes
+Volume Up and Down instead, and Home goes on like any other key. Each press and
+repeat is printed as `VOL 1` or `VOL -1`.
 
-What it takes can be changed as it runs, by a byte on stdin: `H` and `h` for Home
-taken or not, `V` and `v` for the volume keys. It prints `MODES home volume`
-before `READY`. A relay from before the volume keys prints no `MODES` and takes
-Home whatever it is asked, so the server does not run one for the volume keys.
-Only the package brings a new relay: `server/deploy.sh` does not copy it.
+Started this way it prints `MODE volume` before `READY`. A relay from before the
+volume keys does not, and takes Home whatever it is asked, so the server stops
+it. Only the package brings a new relay: `server/deploy.sh` does not copy it.
 
 It lets go of the remote:
 
@@ -38,7 +37,7 @@ It lets go of the remote:
   from Quick Start+ suspend, a jump of more than 1 s in `CLOCK_BOOTTIME` gives
   the server 10 seconds to resume keepalives),
 - on `Q`, `SIGTERM` or `SIGINT`,
-- on three quick Home presses within 2 seconds, so the remote can always be
+- on three quick Home presses within 2 seconds, where it takes Home, so the remote can always be
   given back to LG from the remote itself,
 - when the kernel reports lost events, or the remote goes away (standby).
 

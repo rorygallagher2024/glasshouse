@@ -912,10 +912,7 @@ speakerBar.init({ cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: 
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
     else if (sonos) remoteKeys.setSpeakerVolume(level, null, true, false, speakerBar.sonosActive());
   },
-  lost: function () {
-    homerelay.wantVolume(false);
-    volumeOverlay.lost();
-  },
+  lost: volumeOverlay.lost,
   // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
   learnedWaitMs: function () { return remoteKeys.speakerOverlayOn() ? 0 : undefined; } });
 speakerBar.refresh();

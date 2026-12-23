@@ -25,10 +25,11 @@ var presses = [];
 var steps = [];
 var names = [relay.SOURCE, relay.SIBLING, 'LGE RCU'];
 
-function fakeSpawn(file) {
+function fakeSpawn(file, args) {
   assert.strictEqual(file, bin);
   var child = new EventEmitter();
   child.written = '';
+  child.args = args;
   child.stdin = new EventEmitter();
   child.stdin.write = function (s) { child.written += s; };
   child.stdout = new EventEmitter();
@@ -57,7 +58,7 @@ relay.want(true);
 assert.strictEqual(children.length, 1, 'wanted: started');
 assert.ok(last().written.indexOf('P') === 0, 'a keepalive straight away');
 assert.strictEqual(relay.running(), false, 'not running before READY');
-last().stdout.emit('data', 'MODES home volume\nDEVICE /dev/input/event3 LGE M-RCU - Builtin [1]\nREA');
+last().stdout.emit('data', 'DEVICE /dev/input/event3 LGE M-RCU - Builtin [1]\nREA');
 last().stdout.emit('data', 'DY\nHOME 1\nHO');
 last().stdout.emit('data', 'ME 0\n');
 assert.strictEqual(relay.running(), true, 'running after READY');
@@ -75,7 +76,7 @@ assert.strictEqual(relay.status().state, 'off', 'switched off while waiting');
 // Three quick presses: given back to LG until wanted again.
 relay.want(true);
 assert.strictEqual(children.length, 2);
-last().stdout.emit('data', 'MODES home volume\nREADY\nHOME 1\nHOME 0\nRELEASED\n');
+last().stdout.emit('data', 'READY\nHOME 1\nHOME 0\nRELEASED\n');
 last().emit('exit', 27, null);
 assert.strictEqual(relay.status().state, 'released');
 assert.strictEqual(relay.running(), false);
@@ -84,7 +85,7 @@ relay.want(true);
 assert.strictEqual(children.length, 3, 'switched off and on again: started again');
 
 // Switching off asks it to stop.
-last().stdout.emit('data', 'MODES home volume\nREADY\n');
+last().stdout.emit('data', 'READY\n');
 relay.want(false);
 assert.ok(/Q$/.test(last().written), 'Q sent to stop it');
 last().emit('exit', 0, null);
@@ -100,16 +101,15 @@ relay.want(false);
 
 // The volume keys alone, with Home left to LG.
 relay.wantVolume(true);
-assert.ok(/^PhV/.test(last().written), 'asked for the volume keys only');
-last().stdout.emit('data', 'MODES home volume\nREADY\nVOL 1\nVOL -1\n');
+assert.deepEqual(last().args, ['volume'], 'run for the volume keys');
+last().stdout.emit('data', 'MODE volume\nREADY\nVOL 1\nVOL -1\n');
 assert.deepEqual(steps, [1, -1]);
+assert.strictEqual(relay.status().state, 'running');
 assert.strictEqual(relay.running(), false, 'Home is not going through it');
-relay.want(true);
-assert.ok(/HV$/.test(last().written), 'Home taken too, without a restart');
 relay.want(false);
-assert.ok(/hV$/.test(last().written));
+assert.ok(!/Q$/.test(last().written), 'Glasshouse Home switched off leaves it running');
 relay.wantVolume(false);
-assert.ok(/Q$/.test(last().written), 'neither wanted: stopped');
+assert.ok(/Q$/.test(last().written), 'not wanted: stopped');
 last().emit('exit', 0, null);
 
 // A relay from before the volume keys takes Home whatever it is asked: stopped, and not started for them again.
@@ -119,11 +119,11 @@ last().stdout.emit('data', 'READY\n');
 assert.ok(/Q$/.test(last().written), 'let go at once');
 last().emit('exit', 0, null);
 assert.strictEqual(relay.status().state, 'off');
-relay.wantVolume(false);
 relay.wantVolume(true);
 assert.strictEqual(children.length, before, 'not run again for the volume keys');
 relay.want(true);
 assert.strictEqual(children.length, before + 1, 'but still for Home');
+assert.deepEqual(last().args, [], 'as before the volume keys');
 last().stdout.emit('data', 'READY\n');
 assert.strictEqual(relay.running(), true);
 relay.want(false);

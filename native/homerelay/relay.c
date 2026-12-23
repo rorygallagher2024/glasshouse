@@ -1,7 +1,7 @@
 /*
  * homerelay: takes the remote's Home button before LG's compositor sees it, on
- * TVs with no remote key filters (webOS 2 and 3), or its volume keys, on webOS
- * 11, where the filters are native.
+ * TVs with no remote key filters (webOS 2 and 3). Started as "homerelay volume"
+ * it takes the volume keys instead and leaves Home alone, for webOS 11.
  *
  * The Magic Remote shows up as two input devices with the same capabilities,
  * "LGE M-RCU - Builtin [0]", which the remote's events arrive on, and
@@ -19,11 +19,10 @@
  * a 60UJ6519-ZA on webOS 3.9.3 ran with Glasshouse (#1222).
  *
  * stdin, one byte each: P keeps it running (with none for 2 s it lets go, with
- * a 10 s grace after waking from Quick Start+ suspend), Q stops it, H and h take
- * Home or leave it (taken unless told), V and v the same for Volume Up and Down
- * (left unless told).
- * stdout, one line each: MODES <what it can take>, DEVICE <path> <name>, READY,
- * HOME 1, HOME 0, VOL 1, VOL -1 (each press and repeat), RELEASED (three quick Home taps), FAIL <why>, EXIT <code>.
+ * a 10 s grace after waking from Quick Start+ suspend), Q stops it.
+ * stdout, one line each: DEVICE <path> <name>, READY, HOME 1, HOME 0,
+ * RELEASED (three quick Home taps), FAIL <why>, EXIT <code>. For the volume
+ * keys, MODE volume before READY, then VOL 1 or VOL -1 for each press and repeat.
  *
  * Whatever way it ends, the kernel drops the grab when the process exits, so
  * the remotes go back to LG.
@@ -88,8 +87,6 @@ enum exit_code {
 
 static volatile sig_atomic_t stopping;
 static int output_failed;
-static int home_enabled = 1;
-static int vol_enabled = 0;
 
 static void on_signal(int n) { (void)n; stopping = 1; }
 
@@ -206,13 +203,8 @@ static int read_commands(uint64_t *last_keepalive) {
   if (n < 0 && (errno == EAGAIN || errno == EINTR)) return 0;
   if (n <= 0) return STDIN_CLOSED;
   *last_keepalive = now_ms();
-  for (ssize_t i = 0; i < n; i++) {
+  for (ssize_t i = 0; i < n; i++)
     if (b[i] == 'Q') stopping = 1;
-    else if (b[i] == 'V') vol_enabled = 1;
-    else if (b[i] == 'v') vol_enabled = 0;
-    else if (b[i] == 'H') home_enabled = 1;
-    else if (b[i] == 'h') home_enabled = 0;
-  }
   return 0;
 }
 
@@ -241,7 +233,8 @@ static int wait_until_idle(int in, int out, uint64_t *last_keepalive) {
   }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  int volume = argc > 1 && !strcmp(argv[1], "volume");
   signal(SIGPIPE, SIG_IGN);
   signal(SIGTERM, on_signal);
   signal(SIGINT, on_signal);
@@ -255,7 +248,7 @@ int main(void) {
     return RUNNING;
   }
 
-  report("MODES home volume\n");
+  if (volume) report("MODE volume\n");
   int out = find_device(SIBLING, O_RDWR);
   if (out < 0) { report("FAIL no-sibling\n"); return NO_SIBLING; }
   int in = find_device(SOURCE, O_RDONLY);
@@ -296,6 +289,7 @@ int main(void) {
   report("READY\n");
 
   struct filter f = {0}, irf = {0};
+  f.volume = irf.volume = volume;
   int ir_pass = -1;
   uint64_t ir_pass_since = 0;
   uint64_t last_turn = boot_ms(), grace_until = 0;
@@ -345,8 +339,6 @@ int main(void) {
             }
             continue;
           }
-          irf.pass_home = !home_enabled;
-          irf.take_vol = vol_enabled;
           int a = filter_event(&irf, &e[i], now_ms());
           if (a == PASS && e[i].type == EV_KEY_TYPE && e[i].code != CURSOR_SHOW &&
               !key_supported(ir_bits, e[i].code)) {
@@ -387,8 +379,6 @@ int main(void) {
     if (n < 0 && errno == ENODEV) { reason = SOURCE_GONE; break; }
     if (n <= 0 || n % sizeof e[0]) { reason = READ_FAILED; break; }
     for (int i = 0; i < (int)(n / sizeof e[0]) && !reason; i++) {
-      f.pass_home = !home_enabled;
-      f.take_vol = vol_enabled;
       switch (filter_event(&f, &e[i], now_ms())) {
         case HOME_DOWN: report("HOME 1\n"); break;
         case HOME_UP: report("HOME 0\n"); break;

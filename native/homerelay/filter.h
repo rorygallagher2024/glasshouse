@@ -25,19 +25,17 @@ struct filter {
   uint64_t since;     /* when it went down */
   int taps;           /* short Home taps in a row */
   uint64_t taps_at[3];
-  int pass_home;      /* 1 to leave Home alone (volume-only mode on webOS 11+) */
-  int take_vol;       /* 1 to intercept Volume Up/Down */
-  uint16_t vol_down;  /* volume key code currently held */
+  int volume;         /* 1 to take the volume keys and leave Home alone (webOS 11) */
 };
 
 enum action {
   PASS,       /* write it on into the sibling device */
   HOME_DOWN,  /* report Home going down; LG never sees it */
   HOME_UP,    /* report Home coming up */
-  DROP,       /* a held Home's repeats, or intercepted volume release */
+  DROP,       /* a held Home's repeats, or a volume key's release */
   RELEASE,    /* three quick taps, or events lost: give the remote back */
-  VOL_UP,     /* report Volume Up press/repeat; LG never sees it */
-  VOL_DOWN    /* report Volume Down press/repeat; LG never sees it */
+  VOL_UP,     /* report a press or repeat of Volume Up; LG never sees it */
+  VOL_DOWN    /* the same for Volume Down */
 };
 
 int filter_event(struct filter *f, const struct ev *e, uint64_t now_ms);
