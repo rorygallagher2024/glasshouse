@@ -216,6 +216,7 @@ function applyOptimistic(action, value) {
   } else if (action === 'clockHour12') {
     const on = value === 'on' || value === true;
     setLease('clockHour12', on);
+    setClock12(on);
     advPill('clock12', 'btn_clock12', on);
     if (typeof homeStatus === 'object' && homeStatus) {
       homeStatus.clockHour12 = on;
@@ -439,7 +440,7 @@ function powerTimerRows(timers) {
     if (!tm) return;
     advPill(which + 'timer', 'btn_' + which + 'timer', tm.enabled);
     const time = q('time_' + which + 'timer');
-    if (time && document.activeElement !== time) time.value = tm.time;
+    if (time && !time.contains(document.activeElement)) time.value = tm.time;
     const days = q('days_' + which + 'timer');
     if (days && !days.children.length) {
       // Monday first, as LG's menu lists them; the value is LG's, Sunday as 0.
@@ -482,14 +483,18 @@ function arOffRow(win) {
   if (!win || document.activeElement === sel) return;
   const pad = h => String(h).padStart(2, '0') + ':00';
   if (!sel.options.length) {
-    for (let h = 0; h < 24; h++) sel.add(new Option(pad(h) + ' – ' + pad((h + 5) % 24), String(h)));
+    for (let h = 0; h < 24; h++) sel.add(new Option('', String(h)));
+  }
+  if (sel.dataset.clock12 !== String(clock12)) {
+    sel.dataset.clock12 = clock12;
+    for (const o of sel.options) if (!o.dataset.custom) o.textContent = clockTime(pad(+o.value)) + ' – ' + clockTime(pad((+o.value + 5) % 24));
   }
   const start = parseInt(win.start, 10);
   // LG's menu can set minutes; show such a window as it is rather than round it.
   let custom = sel.querySelector('option[data-custom]');
   if (win.start.slice(3) !== '00') {
     if (!custom) { custom = new Option('', ''); custom.dataset.custom = '1'; custom.disabled = true; sel.add(custom, 0); }
-    custom.textContent = win.start + ' – ' + win.end;
+    custom.textContent = clockTime(win.start) + ' – ' + clockTime(win.end);
     sel.value = '';
   } else {
     if (custom) custom.remove();

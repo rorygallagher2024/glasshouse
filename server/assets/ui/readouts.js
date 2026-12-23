@@ -413,6 +413,10 @@ async function tick() {
         const hb = q('home-autolaunch');
         if (hb) updateToggle(hb, { cls: halNow ? 'good' : 'idle', label: halNow ? t('common.on', 'On') : t('common.off', 'Off'), on: halNow });
       }
+      // Before the times below, which are shown by it.
+      const clock12Val = getLease('clockHour12', d.clockHour12);
+      const clock12Now = clock12Val !== undefined ? clock12Val : d.clockHour12;
+      setClock12(clock12Now === true);
       lastArOff = d.alwaysReadyOff;
       const arLeased = getLease('alwaysReady', d.alwaysReady);
       const arVal = arLeased !== undefined ? arLeased : d.alwaysReady;
@@ -432,8 +436,6 @@ async function tick() {
       powerTimerRows(d.powerTimers);
       const wolVal = getLease('wakeOnLan', d.wakeOnLan);
       advPill('wol', 'btn_wol', wolVal !== undefined ? wolVal : d.wakeOnLan);
-      const clock12Val = getLease('clockHour12', d.clockHour12);
-      const clock12Now = clock12Val !== undefined ? clock12Val : d.clockHour12;
       advPill('clock12', 'btn_clock12', clock12Now);
       if (typeof clock12Now === 'boolean' && typeof homeStatus === 'object' && homeStatus && homeStatus.clockHour12 !== clock12Now) {
         homeStatus.clockHour12 = clock12Now;

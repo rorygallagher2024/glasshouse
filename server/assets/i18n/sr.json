@@ -2422,6 +2422,18 @@
     "text": "Sve",
     "from": "All"
   },
+  "common.hour": {
+    "text": "Sat",
+    "from": "Hour"
+  },
+  "common.minute": {
+    "text": "Minut",
+    "from": "Minute"
+  },
+  "common.ampm": {
+    "text": "Pre podne ili posle podne",
+    "from": "AM or PM"
+  },
   "common.am": {
     "text": "AM",
     "from": "AM"
