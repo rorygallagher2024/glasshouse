@@ -3647,6 +3647,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var alt = !!layout && !iptv.guide.open && layout.view === 'alternative';
     applyTopOrder(alt);
     document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
+    document.documentElement.classList.toggle('see-through', !!layout && layout.inputBarTransparent === true);
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
       (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
       (haCard.isOpen() ? ' hacard' : '') +

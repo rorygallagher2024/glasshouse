@@ -793,7 +793,9 @@ function defaults() {
     guidePreview: 'home',
     // IPTV logos in their own colours rather than warm white, as chosen.
     tvLogoColours: false,
-    guideOverlay: false,
+    // The channel plays on behind the guide: true, false, or 'appearance',
+    // while the Appearance tab's Transparency is on.
+    guideOverlay: 'appearance',
     // The Glasshouse IPTV app opens on the channel last watched, not the guide.
     iptvOpenLast: false,
     // Back in that app goes to the channel watched before, and from the guide to the channel.
@@ -1011,7 +1013,8 @@ function normalise(raw) {
   if (raw.playbackBanner === 'black') d.playbackBanner = 'black';
   if (raw.guideView === 'detailed') d.guideView = raw.guideView;
   if (raw.guidePreview === 'on' || raw.guidePreview === 'off') d.guidePreview = raw.guidePreview;
-  d.guideOverlay = raw.guideOverlay === true;
+  // A file from before the third choice keeps what it had, off where it had none.
+  d.guideOverlay = raw.guideOverlay === 'appearance' ? 'appearance' : raw.guideOverlay === true;
   d.iptvOpenLast = raw.iptvOpenLast === true;
   d.iptvBackPrevious = raw.iptvBackPrevious === true;
   d.guideTabOrder = stringList(raw.guideTabOrder, 100);
@@ -1312,7 +1315,7 @@ function setLayout(body, cb) {
     guideView: body.guideView === undefined ? c.guideView : body.guideView,
     guidePreview: body.guidePreview === undefined ? c.guidePreview : body.guidePreview,
     tvLogoColours: typeof body.tvLogoColours === 'boolean' ? body.tvLogoColours : c.tvLogoColours,
-    guideOverlay: typeof body.guideOverlay === 'boolean' ? body.guideOverlay : c.guideOverlay,
+    guideOverlay: typeof body.guideOverlay === 'boolean' || body.guideOverlay === 'appearance' ? body.guideOverlay : c.guideOverlay,
     iptvOpenLast: typeof body.iptvOpenLast === 'boolean' ? body.iptvOpenLast : c.iptvOpenLast,
     iptvBackPrevious: typeof body.iptvBackPrevious === 'boolean' ? body.iptvBackPrevious : c.iptvBackPrevious,
     guideTabOrder: body.guideTabOrder !== undefined ? stringList(body.guideTabOrder, 100) : c.guideTabOrder,

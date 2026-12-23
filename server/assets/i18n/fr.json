@@ -45,6 +45,8 @@
  "home.tv.menuGuideDesc": {"from": "What is on now and later, on every channel", "text": "Ce qui passe maintenant et plus tard sur toutes les chaînes"},
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Ouvrir sur la dernière chaîne"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "L’application Glasshouse IPTV lance la dernière chaîne que vous y avez regardée au lieu du guide."},
+ "home.tv.followAppearance": {"text": "Suivre Apparence", "from": "Follow Appearance"},
+ "home.tv.guideOverlayDesc": {"text": "« Suivre Apparence » : la chaîne continue tant que Transparence est activée dans l’onglet Apparence.", "from": "Follow Appearance does so while Transparency is on in the Appearance tab."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Continuer à regarder la chaîne en arrière-plan du guide"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Rétablir l’original"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG ou WebP de 25 Mo maximum. L’image est enregistrée uniquement pour ce lanceur."},

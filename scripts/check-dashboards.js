@@ -5594,13 +5594,13 @@ async function visitHomeInternetTv(browser, base, problems) {
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
   let guidePreview = 'home', guideView = 'compact';
-  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left';
+  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, transparent = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
@@ -5906,7 +5906,9 @@ async function visitHomeInternetTv(browser, base, problems) {
 
     // The B5 report opens a channel with the clock centred and live previews off.
     clockPosition = 'center';
-    guideOverlay = true;
+    // Following Appearance, with its Transparency on.
+    guideOverlay = 'appearance';
+    transparent = true;
     favourites = true;
     previewInTile = false;
     livePreview = false;
@@ -5917,6 +5919,8 @@ async function visitHomeInternetTv(browser, base, problems) {
 
     // Guide over a full-screen channel must never start a preview or release the decoder.
     await playing();
+    const bandColour = await page.evaluate(() => getComputedStyle(document.getElementById('band')).backgroundColor);
+    if (bandColour !== 'rgba(12, 18, 27, 0.72)') fail('the playback banner did not follow Appearance: ' + bandColour);
     const guideKey = () => page.evaluate(() => {
       window.PalmSystem = { launchParams: JSON.stringify({ glasshouse: 'guide' }) };
       document.dispatchEvent(new Event('webOSRelaunch'));
@@ -5950,6 +5954,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     // The standalone app also draws the guide over radio with the TV overlay off.
     // A hidden Home clock must not hide an independent guide clock.
     guideOverlay = false;
+    transparent = false;
     guidePreview = 'off';
     // The last channel from the previous playback can be either station.
     tv.forEach(station => { station.radio = true; });

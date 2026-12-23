@@ -45,6 +45,8 @@
  "home.tv.menuGuideDesc": {"from": "What is on now and later, on every channel", "text": "Vad som visas nu och senare på alla kanaler"},
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Öppna på den senaste kanalen"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Appen Glasshouse IPTV startar kanalen du senast såg i den i stället för programguiden."},
+ "home.tv.followAppearance": {"text": "Följ Utseende", "from": "Follow Appearance"},
+ "home.tv.guideOverlayDesc": {"text": "”Följ Utseende”: kanalen fortsätter så länge Genomskinlighet är på under fliken Utseende.", "from": "Follow Appearance does so while Transparency is on in the Appearance tab."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Fortsätt spela kanalen bakom programguiden"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Återställ originalet"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG eller WebP upp till 25 MB. Bilden sparas bara för det här startprogrammet."},

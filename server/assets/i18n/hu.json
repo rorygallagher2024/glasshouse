@@ -45,6 +45,8 @@
  "home.tv.menuGuideDesc": {"from": "What is on now and later, on every channel", "text": "Mi megy most és később az összes csatornán"},
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Megnyitás az utolsó csatornán"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "A Glasshouse IPTV alkalmazás a műsorújság helyett a benne legutóbb nézett csatornát indítja el."},
+ "home.tv.followAppearance": {"text": "Megjelenés szerint", "from": "Follow Appearance"},
+ "home.tv.guideOverlayDesc": {"text": "„Megjelenés szerint”: a csatorna tovább szól, amíg az Átlátszóság be van kapcsolva a(z) Megjelenés lapon.", "from": "Follow Appearance does so while Transparency is on in the Appearance tab."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "A csatorna lejátszásának folytatása a műsorújság mögött"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Eredeti visszaállítása"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "Legfeljebb 25 MB méretű JPEG, PNG vagy WebP. A kép csak ehhez az indítóhoz lesz mentve."},

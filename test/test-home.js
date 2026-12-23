@@ -5101,7 +5101,10 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
   start(null);
   var l = home.layout();
   assert.deepEqual([l.showLastOn, l.showAppCount, l.showAppLabels, l.showCec, l.showTvLogos], [true, true, true, true, true]);
-  assert.strictEqual(home.normalise({}).guideOverlay, false);
+  assert.strictEqual(home.normalise({}).guideOverlay, false, 'a TV already set up keeps it off');
+  assert.strictEqual(home.normalise({ guideOverlay: true }).guideOverlay, true);
+  assert.strictEqual(home.normalise(null).guideOverlay, 'appearance', 'a new one follows Appearance');
+  assert.strictEqual(home.normalise({ guideOverlay: 'appearance' }).guideOverlay, 'appearance');
   assert.strictEqual(home.normalise({}).iptvOpenLast, false);
   assert.strictEqual(home.normalise({}).iptvBackPrevious, false);
   assert.deepEqual(home.normalise({}).guideTabOrder, []);
