@@ -2012,7 +2012,7 @@ function buildEntities(opts) {
         name: 'USB Power',
         command_topic: topic.command('usbPower'),
         state_topic: topic.telemetry,
-        value_template: '{{ ("ON" if value_json.usbPowered else "OFF") if value_json.usbPowered is defined else none }}',
+        value_template: '{{ "ON" if value_json.usbPowered else "OFF" }}',
         payload_on: 'on',
         payload_off: 'off',
         state_on: 'ON',

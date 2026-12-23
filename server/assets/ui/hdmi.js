@@ -189,7 +189,8 @@ function usbCard(n, on, devices) {
   const jack = '<svg class="port-jack" viewBox="0 0 26 13" width="22" height="11" aria-hidden="true">' +
     '<rect x="2" y="1" width="22" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="5" y="3.5" width="16" height="3" fill="currentColor"/></svg>';
   const state = on === null ? '' : on ? t('metrics.usb.powerOn', 'Power on') : t('metrics.usb.powerOff', 'Power off');
-  return '<div class="port ' + (devices.length ? 'seen' : 'empty') + '">' +
+  // A light in a socket is not seen, so one with power is never faded as if unused.
+  return '<div class="port ' + (on || devices.length ? 'seen' : 'empty') + '">' +
     '<div class="ptop"><span class="pn num">' + (n || '') + '</span><div class="pstatus-wrap">' + jack + '<span class="pst">' + esc(state) + '</span></div></div>' +
     (devices.length ? devices.map(usbDevice).join('') : '<div class="pl empty">' + esc(t('metrics.usb.none', 'No device seen')) + '</div>') +
     '</div>';

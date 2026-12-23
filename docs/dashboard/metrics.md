@@ -101,7 +101,7 @@ Glasshouse looks through the storage when you open the view, at most every ten m
 
 ## Connections
 
-![Connections: the HDMI ports, a Mac at 4K 120 Hz using 32.1 of the link's 48 Gbps, and the USB sockets with a phone in one and a drive in another](../screenshots/metrics-connections.png)
+![Connections: the HDMI ports, a Mac at 4K 120 Hz using 40.1 of the link's 48 Gbps, and the USB sockets with a phone in one and a drive in another](../screenshots/metrics-connections.png)
 
 The **Connections** view (`/?tab=metrics&open=connections`) shows what is plugged into the TV.
 
