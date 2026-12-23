@@ -858,7 +858,7 @@
       if (player.failed) sourcesAgain(it);
       player.failed = false;
       noteWatched(it);
-      renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }));
+      renderConnecting(it.name);
       playTvStream(toPlay(it), false, playerState);
     }
 
@@ -1129,8 +1129,19 @@
       });
     }
 
+    // Said once a channel has taken this long: most start sooner, and the words would only flash up.
+    var CONNECTING_AFTER_MS = 2000;
+    var connectingTimer = null;
+    function renderConnecting(name, detail) {
+      renderPmsg();
+      connectingTimer = setTimeout(function () {
+        renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: name }), detail);
+      }, CONNECTING_AFTER_MS);
+    }
+
     function renderPmsg(title, detail) {
       var el = $('pmsg');
+      clearTimeout(connectingTimer);
       if (!title) { el.className = ''; return; }
       el.innerHTML = '<b>' + esc(title) + '</b>' + (detail ? '<span>' + esc(detail) + '</span>' : '');
       el.className = 'show';
@@ -2036,7 +2047,7 @@
       var it = playerChannel(), cu = player.catchup;
       if (lockedNow(it)) return lockedChannel(it, function () { startCatchup(offset); });
       player.failed = false;
-      renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: cu.prog.title }));
+      renderConnecting(cu.prog.title);
       clearInterval(cu.tick);
       // The time played, on the band while it shows.
       cu.tick = setInterval(function () {
@@ -2201,7 +2212,8 @@
       iptvPlayer.clearFormatMemo(it.pl + ':' + it.key);
       stopTvStream();
       var gen = tvStream.gen;
-      renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }), outputLabel(to));
+      renderConnecting(it.name, outputLabel(to));
+      showBand();
       postJson('/api/iptv/output', { pl: it.pl, key: it.key, output: to }, function (r) {
         if (gen !== tvStream.gen || !player.open || playerChannel() !== it) return;
         if (r && r.ok) return startPlayerStream();
