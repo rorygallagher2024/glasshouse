@@ -151,11 +151,11 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .no-clock #when{visibility:hidden}
 #source{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;padding-left:24px;border-left:1px solid #2a2825;padding-bottom:2px}
 #source.none{visibility:hidden}
-#srcKind{font-size:23px;color:#e9ad55}
+#srcKind{font-size:23px;color:#e9ad55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Room above and below the line for tall accents and descenders, which overflow:hidden cut at line-height 1 ("g" in "Logik"); the padding makes room while keeping the baseline unchanged. */
 #srcTitle{font-family:'Outfit',sans-serif;font-size:70px;line-height:1;font-weight:400;letter-spacing:-1px;margin:-4px 0 4px;padding:12px 0 8px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#srcVia{font-size:26px;color:#a39d93}
+#srcVia{font-size:26px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* The plate: the picture of what was last on, right-aligned in three rows
    that mirror the source's: the signal level with its kind, the mode, read
@@ -164,7 +164,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
    still lines up with the source beside it. The mode's margins put its
    smaller type on the title's baseline. */
 #plate{-webkit-flex:0 0 auto;flex:0 0 auto;max-width:640px;margin-left:56px;text-align:right;padding-bottom:2px;white-space:nowrap}
-#plate.none{display:none}
+#plate.none,#plate.noroom{display:none}
+#plate.nosignal #plSig{width:0;visibility:hidden}
 #plSig{font-size:23px;height:32px;line-height:32px;color:#a39d93}
 #plSig span+span{margin-left:22px}
 #plMode{font-family:'Outfit',sans-serif;font-size:52px;height:70px;line-height:70px;font-weight:400;letter-spacing:-.5px;margin:15px 0 5px;
@@ -2732,6 +2733,23 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     $('plMode').textContent = p.mode ? (p.mode.name || p.mode.display) : '';
     $('plStrip').innerHTML = lightHtml(p);
     $('plate').className = '';
+    fitPlate();
+  }
+
+  /*
+   * The plate gives way when the line is full, first its signal, the longest
+   * row, and then all of it: beside it the weather and Home Assistant's lines
+   * ran off the screen, and what was last on was squeezed to a word a line.
+   */
+  var SOURCE_MIN_PX = 260;
+  function fitPlate() {
+    var plate = $('plate'), now = $('now'), source = $('source');
+    if (plate.className === 'none') return;
+    var fits = function (cls) {
+      plate.className = cls;
+      return (source.className === 'none' || source.offsetWidth >= SOURCE_MIN_PX) && now.scrollWidth <= now.clientWidth;
+    };
+    if (!fits('') && !fits('nosignal')) plate.className = 'noroom';
   }
 
   function signalParts(s) {
@@ -2848,7 +2866,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var icy = !!key && tempC <= ICY_BELOW;
     if (icy !== weatherIcy) { weatherIcy = icy; if (snowDepth.level >= 2) stageClass(); }
     if (snowing !== weatherSnows) { weatherSnows = snowing; if (layout && layout.snow === 'weather') stageClass(); }
-    if (!key) { $('weather').className = 'none'; $('wxCredit').textContent = ''; return; }
+    if (!key) { $('weather').className = 'none'; $('wxCredit').textContent = ''; fitPlate(); return; }
     $('wxIcon').innerHTML = wxIcon(w.condition);
     $('wxTemp').textContent = Math.round(w.temp) + '°';
     $('wxCity').textContent = w.city || '';
@@ -2856,6 +2874,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Open-Meteo's data is CC BY 4.0: credited wherever it is shown.
     $('wxCredit').textContent = w.source === 'internet' ? t('home.weather.credit', 'Weather data by Open-Meteo.com') : '';
     $('weather').className = '';
+    fitPlate();
   }
 
   function refreshWeather() {
@@ -2961,9 +2980,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var key = lines && lines.length ? JSON.stringify(lines) + new Date().toDateString() : '';
     if (key === shownInfo) return;
     shownInfo = key;
-    if (!key) { $('info').className = 'none'; $('info').innerHTML = ''; return; }
+    if (!key) { $('info').className = 'none'; $('info').innerHTML = ''; fitPlate(); return; }
     $('info').innerHTML = infoLinesHtml(lines, 0, lines.length);
     $('info').className = '';
+    fitPlate();
   }
 
   // The board: BOARD_PAGE lines at a time, the next ones every BOARD_TURN_MS.

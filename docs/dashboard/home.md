@@ -486,7 +486,7 @@ Individual toggles in the **Shown on Home** section control informative badges a
 * **Apps as cards:** Off by default. Switched on, apps show as wide dark cards rather than square icons, with a logo of your own on each where you add one (see [Card icons](#card-icons)); the name shows under the card in focus. An app with no card icon shows its own icon on the card.
 * **Card transparency:** With apps as cards, how see-through the cards not in focus are, from Solid to 90% (20% by default). The card in focus is always solid.
 * **Pulse on the app in focus:** Off by default. The ring around the app in focus breathes, with a soft glow around it, as a card or a square tile. Both the ring and the glow take the accent of Home's colours. The frame of the channel in focus in the TV guide and in the player's channel list breathes too.
-* **Picture details:** Displays the active picture preset, OLED light / backlight level, and signal format in the top-right corner.
+* **Picture details:** Displays the active picture preset, OLED light / backlight level, and signal format in the top-right corner. Where the top line has no room for them, the signal is left out first, then the rest.
 * **CEC addresses:** Displays physical HDMI-CEC port addresses (such as `1.0.0.0` or `2.1.0.0`) on each input tile.
 
 #### Weather badge

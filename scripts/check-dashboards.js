@@ -191,6 +191,7 @@ async function visitHomePicture(browser, base, problems) {
   const asleep = { ok: true, range: null, mode: null, light: null, oled: true, signal: null };
   let source = { kind: 'input', port: 4, title: 'HDMI 4' };
   let releaseCatalogue = null, latePicture = null, holdPicture = false, pictureReads = 0;
+  const topLine = {};
   const reply = (route, body) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
@@ -215,7 +216,7 @@ async function visitHomePicture(browser, base, problems) {
       }
       return reply(route, body);
     }
-    return reply(route, { ok: true, build: 'one' });
+    return reply(route, Object.assign({ ok: true, build: 'one' }, url.pathname.endsWith('/beat') ? topLine : {}));
   });
   async function returned() {
     const catalogue = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/catalogue');
@@ -258,8 +259,27 @@ async function visitHomePicture(browser, base, problems) {
     if (level.shown) problems.push('Home picture: no signal still showed a mode or OLED light');
     if (level.off > 1) problems.push('Home picture: no signal left its line off the source\'s first line');
     source = { kind: 'input', port: 4, title: 'HDMI 4' };
+    Object.assign(hdmi4.signal, { vrr: true, allm: true });
     await returned();
     await page.waitForFunction(() => document.getElementById('plMode').textContent === 'HDR Filmmaker');
+    // The top line filling up: the signal gives way, then all the picture details.
+    const fit = async lines => {
+      topLine.weather = lines === null ? null : { ok: true, temp: 9, condition: 'rainy', city: 'London', source: 'internet', unit: 'C' };
+      topLine.info = Array.from({ length: lines || 0 }, (_, i) => ({ icon: 'thermometer', label: 'Room ' + i, value: '21 °C' }));
+      const beat = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/beat');
+      await page.clock.fastForward(5000);
+      await beat;
+      await page.waitForFunction(n => document.querySelectorAll('#info .info-line').length === n, lines || 0);
+      return page.evaluate(() => {
+        const seen = id => { const el = document.getElementById(id); return !!el.offsetWidth && getComputedStyle(el).visibility === 'visible'; };
+        const now = document.getElementById('now');
+        return 'mode ' + seen('plMode') + ', signal ' + seen('plSig') + ', fits ' + (now.scrollWidth <= now.clientWidth);
+      });
+    };
+    for (const [lines, want] of [[4, 'mode false, signal false, fits true'], [0, 'mode true, signal false, fits true'], [null, 'mode true, signal true, fits true']]) {
+      const got = await fit(lines);
+      if (got !== want) problems.push('Home picture: beside ' + lines + ' lines: ' + got);
+    }
     await delayPicture();
     source = { kind: 'app', appId: 'netflix', title: 'Netflix' };
     await returned();
