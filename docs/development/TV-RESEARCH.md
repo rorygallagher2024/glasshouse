@@ -5980,6 +5980,10 @@ as `GPIO_RD_USB3_OCD`. Both were exported with `active_low` at 0. Setting
 them. USB 1 and 2 stayed powered. The internal wireless device was 043e:310e
 on 5-1. These readings identify the physical socket on this firmware only.
 
+The [socket selection example](usb-port-selection.js) shows how to combine
+individual sockets. It offers **All external USB ports** only once each
+socket has been verified separately on the same board and firmware.
+
 ## Accessibility settings
 
 Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.
