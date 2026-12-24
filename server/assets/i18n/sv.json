@@ -711,6 +711,8 @@
  "home.animTheme.silver": {"from": "Silver", "text": "Silver"},
  "home.animTheme.sunset": {"from": "Sunset", "text": "Solnedgång"},
  "home.appCards": {"from": "Apps as cards", "text": "Appar som kort"},
+ "home.appIconFillDesc": {"text": "Visar appikoner kant i kant, utan mellanrum runt om. Används inte när appar visas som kort.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
+ "home.appIconFill": {"text": "Appikoner fyller rutan", "from": "App icons fill the tile"},
  "home.appCardsDesc": {"from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card.", "text": "Breda svarta kort med en logotyp på varje, i stället för fyrkantiga ikoner. Klicka på en apps kort under Rader och rutor för att lägga till eller byta dess logotyp; en app utan logotyp visar sin egen ikon på kortet."},
  "home.appNameLabel": {"from": "App name", "text": "Appens namn"},
  "home.arrange.done": {"from": "Done", "text": "Klar"},

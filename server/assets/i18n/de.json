@@ -784,6 +784,8 @@
  "compat.copied": {"text": "Kopiert", "from": "Copied"},
  "compat.copyFailed": {"text": "Kopieren fehlgeschlagen", "from": "Could not copy"},
  "home.appNameLabel": {"text": "App-Name", "from": "App name"},
+ "home.appIconFillDesc": {"text": "Zeigt App-Symbole von Rand zu Rand, ohne Abstand ringsum. Gilt nicht, wenn Apps als Karten angezeigt werden.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
+ "home.appIconFill": {"text": "App-Symbole füllen die Kachel", "from": "App icons fill the tile"},
  "home.showAppLabels": {"text": "App-Namen", "from": "App labels"},
  "home.showAppLabelsDesc": {"from": "Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.", "text": "App-Namen in Glasshouse Home unter den Symbolen und den Namen der ausgewählten App über der Glasshouse Bar anzeigen."},
  "home.colours.highlight": {"from": "Tile highlight", "text": "Kachelhervorhebung"},

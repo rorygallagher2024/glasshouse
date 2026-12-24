@@ -944,6 +944,8 @@
  "home.animTheme.silver": {"from": "Silver", "text": "Gümüş"},
  "home.animTheme.sunset": {"from": "Sunset", "text": "Gün batımı"},
  "home.appCards": {"from": "Apps as cards", "text": "Kart olarak uygulamalar"},
+ "home.appIconFillDesc": {"text": "Uygulama simgelerini çevresinde boşluk bırakmadan kenardan kenara gösterir. Uygulamalar kart olarak gösterilirken kullanılmaz.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
+ "home.appIconFill": {"text": "Uygulama simgeleri kutuyu doldurur", "from": "App icons fill the tile"},
  "home.appCardsDesc": {"from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card.", "text": "Kare simgeler yerine her birinde logo bulunan geniş siyah kartlar. Bir uygulamanın logosunu eklemek veya değiştirmek için Satırlar ve kutucuklar altında kartına tıklayın; logosu olmayan uygulama kartta kendi simgesini gösterir."},
  "home.appNameLabel": {"from": "App name", "text": "Uygulama adı"},
  "home.arrange.done": {"from": "Done", "text": "Bitti"},

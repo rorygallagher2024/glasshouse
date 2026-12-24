@@ -711,6 +711,8 @@
  "home.animTheme.silver": {"text": "Bạc", "from": "Silver"},
  "home.animTheme.sunset": {"text": "Hoàng hôn", "from": "Sunset"},
  "home.appCards": {"text": "Ứng dụng dạng thẻ", "from": "Apps as cards"},
+ "home.appIconFillDesc": {"text": "Hiển thị biểu tượng ứng dụng sát mép, không có khoảng trống xung quanh. Không dùng khi ứng dụng hiển thị dạng thẻ.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
+ "home.appIconFill": {"text": "Biểu tượng ứng dụng lấp đầy ô", "from": "App icons fill the tile"},
  "home.appCardsDesc": {"text": "Các thẻ đen ngang có logo trên mỗi thẻ thay cho biểu tượng vuông. Để thêm hoặc đổi logo cho ứng dụng, hãy nhấp vào thẻ của ứng dụng đó trong mục Hàng và ô; ứng dụng nào chưa có logo sẽ hiển thị biểu tượng riêng trên thẻ.", "from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card."},
  "home.appNameLabel": {"text": "Tên ứng dụng", "from": "App name"},
  "home.arrange.done": {"text": "Xong", "from": "Done"},

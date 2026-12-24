@@ -3777,6 +3777,8 @@
  "home.showAppLabels": {"text": "Noms des apps", "from": "App labels"},
  "home.showAppLabelsDesc": {"from": "Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.", "text": "Afficher les noms sous les icônes dans Glasshouse Home et le nom de l’application sélectionnée au-dessus de Glasshouse Bar."},
  "home.appCards": {"text": "Apps en cartes", "from": "Apps as cards"},
+ "home.appIconFillDesc": {"text": "Affiche les icônes bord à bord, sans espace autour. Sans effet quand les apps sont en cartes.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
+ "home.appIconFill": {"text": "Les icônes remplissent la tuile", "from": "App icons fill the tile"},
  "home.appCardsDesc": {"text": "De larges cartes noires avec un logo sur chacune, au lieu d’icônes carrées. Pour ajouter ou changer le logo d’une app, cliquez sur sa carte sous Rangées et tuiles ; une app sans logo affiche sa propre icône sur la carte.", "from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card."},
  "home.cardFade": {"text": "Transparence des cartes", "from": "Card transparency"},
  "home.cardFade.solid": {"text": "Opaque", "from": "Solid"},

@@ -3994,6 +3994,14 @@
     "text": "Aplikacije kao kartice",
     "from": "Apps as cards"
   },
+  "home.appIconFillDesc": {
+    "text": "Prikazuje ikone aplikacija od ivice do ivice, bez razmaka. Ne važi kada su aplikacije prikazane kao kartice.",
+    "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."
+  },
+  "home.appIconFill": {
+    "text": "Ikone aplikacija popunjavaju pločicu",
+    "from": "App icons fill the tile"
+  },
   "home.appCardsDesc": {
     "text": "Široke crne kartice sa logotipom na svakoj, umesto kvadratnih ikonica. Da biste dodali ili promenili logotip aplikacije, kliknite na njenu karticu pod Redovi i pločice; aplikacija bez njega prikazuje sopstvenu ikonicu na kartici.",
     "from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card."

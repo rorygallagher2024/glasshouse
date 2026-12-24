@@ -3777,6 +3777,8 @@
  "home.showAppLabels": {"text": "Rótulos das aplicações", "from": "App labels"},
  "home.showAppLabelsDesc": {"from": "Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.", "text": "Mostrar os nomes das aplicações sob os ícones no Glasshouse Home e o nome da aplicação selecionada acima da Glasshouse Bar."},
  "home.appCards": {"text": "Apps como cartões", "from": "Apps as cards"},
+ "home.appIconFillDesc": {"text": "Mostra os ícones de ponta a ponta, sem espaço à volta. Não se aplica com as apps em cartões.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
+ "home.appIconFill": {"text": "Os ícones preenchem o mosaico", "from": "App icons fill the tile"},
  "home.appCardsDesc": {"text": "Cartões largos pretos com um logótipo em cada um, em vez de ícones quadrados. Para adicionar ou alterar o logótipo de uma app, clique no seu cartão em Filas e mosaicos; uma app sem logótipo mostra o seu próprio ícone no cartão.", "from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card."},
  "home.cardFade": {"text": "Transparência dos cartões", "from": "Card transparency"},
  "home.cardFade.solid": {"text": "Opaco", "from": "Solid"},

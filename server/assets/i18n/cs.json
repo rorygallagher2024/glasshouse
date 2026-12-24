@@ -944,6 +944,8 @@
  "home.animTheme.silver": {"from": "Silver", "text": "Stříbrná"},
  "home.animTheme.sunset": {"from": "Sunset", "text": "Západ slunce"},
  "home.appCards": {"from": "Apps as cards", "text": "Aplikace jako karty"},
+ "home.appIconFillDesc": {"text": "Zobrazí ikony aplikací od okraje k okraji, bez mezery kolem. Nepoužije se, když se aplikace zobrazují jako karty.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
+ "home.appIconFill": {"text": "Ikony aplikací vyplní dlaždici", "from": "App icons fill the tile"},
  "home.appCardsDesc": {"from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card.", "text": "Široké černé karty s logem místo čtvercových ikon. Chcete-li přidat nebo změnit logo aplikace, klikněte na její kartu v části Řádky a dlaždice; aplikace bez loga zobrazí na kartě vlastní ikonu."},
  "home.appNameLabel": {"from": "App name", "text": "Název aplikace"},
  "home.arrange.done": {"from": "Done", "text": "Hotovo"},

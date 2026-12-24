@@ -3791,6 +3791,8 @@
  "home.showAppLabels": {"text": "Alkalmazásnevek", "from": "App labels"},
  "home.showAppLabelsDesc": {"from": "Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.", "text": "Az alkalmazások neve az ikonok alatt jelenik meg a Glasshouse Home képernyőn, a kijelölt alkalmazás neve pedig a Glasshouse Bar felett."},
  "home.appCards": {"text": "Alkalmazások kártyaként", "from": "Apps as cards"},
+ "home.appIconFillDesc": {"text": "Az alkalmazásikonokat széltől szélig mutatja, térköz nélkül. Nem érvényes, ha az alkalmazások kártyákként jelennek meg.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
+ "home.appIconFill": {"text": "Az alkalmazásikonok kitöltik a csempét", "from": "App icons fill the tile"},
  "home.appCardsDesc": {"text": "Széles fekete kártyák, mindegyiken egy logóval, a négyzetes ikonok helyett. Egy alkalmazás logójának hozzáadásához vagy cseréjéhez kattintson a kártyájára a Sorok és csempék alatt; logó nélkül az alkalmazás a saját ikonját mutatja a kártyán.", "from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card."},
  "home.cardFade": {"text": "Kártyák átlátszósága", "from": "Card transparency"},
  "home.cardFade.solid": {"text": "Tömör", "from": "Solid"},

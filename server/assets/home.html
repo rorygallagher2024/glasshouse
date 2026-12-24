@@ -710,6 +710,28 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
   font-style:normal;font-family:'Outfit',sans-serif;font-size:20px;line-height:42px;text-align:center;color:#a39d93;overflow:hidden}
 .app .fold i:nth-child(2n){margin-right:0}
 .app .fold i img{display:block;width:42px;height:42px;border-radius:7px}
+/* App icons edge to edge (layout appIconFill): the tile without its margin,
+   as tall as before, with the name under the icon where names show. */
+.fill-icons .app{width:140px;margin-right:12px;padding:0 0 8px}
+.fill-icons .app img,.fill-icons .app .mono,.fill-icons .app .fold{width:140px;height:140px}
+.fill-icons:not(.shaped) .app img,.fill-icons:not(.shaped) .app .mono,.fill-icons:not(.shaped) .app .fold{border-radius:16px}
+.fill-icons .app .mono{line-height:140px;font-size:54px}
+.fill-icons .app .fold{padding:12px}
+.fill-icons .app .fold i,.fill-icons .app .fold i img{width:54px;height:54px;border-radius:9px}
+.fill-icons .app .fold i{line-height:54px}
+.fill-icons .app .nm{margin-top:8px;padding:0 6px}
+.fill-icons #rows .tile.app:before{left:6px;right:6px;width:auto;margin-left:0;top:-5px;height:15px}
+.fill-icons #rows .tile.app:after{top:140px;width:128px;height:8px;margin-left:-64px}
+.alternative.fill-icons .app{width:124px;padding:0 0 6px}
+.alternative.fill-icons .app img,.alternative.fill-icons .app .mono,.alternative.fill-icons .app .fold{width:124px;height:124px}
+.alternative.fill-icons .app .mono{line-height:124px}
+.alternative.fill-icons .app .fold i,.alternative.fill-icons .app .fold i img{width:46px;height:46px}
+.alternative.fill-icons .app .fold i{line-height:46px}
+.alternative.fill-icons .app .nm{margin-top:6px}
+.alternative.fill-icons #rows .tile.app:after{top:124px;width:112px;height:6px;margin-left:-56px}
+.no-app-labels.fill-icons .app{padding:0}
+/* The app in focus had its light tile around the icon: a wider ring in its place. */
+.alt-tiles.fill-icons .row .app.focus,.black-tiles.fill-icons .row .app.focus{box-shadow:0 0 0 4px #ece7df}
 .tile .fld{display:none;position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
   font-size:18px;color:#ece7df;background:#000;padding:3px 10px;border-radius:4px;white-space:nowrap}
 .tile.folded .fld{display:block}
@@ -3708,7 +3730,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       (alt ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
       (alt && !layout.tileHighlight && !state.arranging &&
         !recents.open && !finder.open && !folder.open && !iptv.adder.open ? (black ? ' black-tiles' : ' alt-tiles') : '') +
-      (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
+      (cardsOn() ? ' cards' : layout && layout.appIconFill === true ? ' fill-icons' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +
       (iptv.guide.open ? (layout && layout.guideView === 'detailed' ? ' guiding guide-detailed' : ' guiding guide-compact') : '') + previewSizeClass() +
       (newsShown ? ' has-news' : '') + snowClass();

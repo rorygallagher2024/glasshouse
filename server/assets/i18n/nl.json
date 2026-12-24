@@ -1006,6 +1006,8 @@
   "home.animTheme.silver": {"text": "Zilver", "from": "Silver"},
   "home.animTheme.sunset": {"text": "Zonsondergang", "from": "Sunset"},
   "home.appCards": {"text": "Apps als kaarten", "from": "Apps as cards"},
+  "home.appIconFillDesc": {"text": "Toont app-pictogrammen van rand tot rand, zonder ruimte eromheen. Geldt niet als apps als kaarten worden getoond.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
+  "home.appIconFill": {"text": "App-pictogrammen vullen de tegel", "from": "App icons fill the tile"},
   "home.appCardsDesc": {"text": "Brede zwarte kaarten met elk een logo in plaats van vierkante pictogrammen. Klik onder Rijen en tegels op de kaart van een app om het logo toe te voegen of te wijzigen. Zonder eigen logo toont de kaart het app-pictogram.", "from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card."},
   "home.appIconEditFor": {"text": "Pictogram voor {app}", "from": "Icon for {app}"},
   "home.appNameLabel": {"text": "App-naam", "from": "App name"},
