@@ -13,7 +13,7 @@ var usb = require('../server/lib/usbpower');
 console.log('Running test-usbpower.js ...');
 
 var root = path.join(os.tmpdir(), 'usbpower-' + process.pid);
-var etc = path.join(root, 'etc'), bus = path.join(root, 'bus'), gpio = path.join(root, 'gpio'), state = path.join(root, 'state'), offFile = path.join(root, 'off');
+var etc = path.join(root, 'etc'), bus = path.join(root, 'bus'), gpio = path.join(root, 'gpio'), state = path.join(root, 'state'), offFile = path.join(root, 'off'), device = path.join(root, 'device_info.json');
 function isLink(d) { try { return fs.lstatSync(d).isSymbolicLink(); } catch (e) { return false; } }
 function mk(d) { if (!fs.existsSync(d)) { mk(path.dirname(d)); fs.mkdirSync(d); } }
 function rm(d) {
@@ -49,11 +49,25 @@ function c2() {
   });
   plug('1-1', '043e', 'btusb', 'e0');
 }
+// As on an OLED65C17LB: no map of LG's, and the TV's own Wi-Fi and Bluetooth on 5-1.
+var C1_PINS = '1:90\n2:95\n3:86\n';
+function c1(model, board) {
+  rm(root);
+  mk(etc); mk(bus); mk(state);
+  fs.writeFileSync(device, JSON.stringify({ product_id: model || 'OLED65C17LB', board_type: board || 'O20N_DVB_EU' }));
+  [90, 95, 86].forEach(function (p) {
+    mk(path.join(gpio, 'gpio' + p));
+    fs.writeFileSync(path.join(gpio, 'gpio' + p, 'direction'), 'out\n');
+    fs.writeFileSync(path.join(gpio, 'gpio' + p, 'value'), '1\n');
+  });
+  plug('5-1', '043e', 'btusb', 'e0');
+}
+function c1Pins() { return [90, 95, 86].map(function (p) { return fs.readFileSync(path.join(gpio, 'gpio' + p, 'value'), 'utf8').trim(); }).join(''); }
 function pins() { return [97, 22, 44].map(function (p) { return fs.readFileSync(path.join(gpio, 'gpio' + p, 'value'), 'utf8').trim(); }).join(''); }
 var asked = 0, answer = PINS, fail = null;
 function exec(cmd, args, opts, cb) { asked++; cb(fail, answer); }
 function start(more) {
-  var o = { stateDir: state, etcDir: etc, usbDir: bus, gpioDir: gpio, offFile: offFile, exec: exec, pythons: [process.execPath], settleMs: 1000000 };
+  var o = { stateDir: state, etcDir: etc, deviceInfo: device, usbDir: bus, gpioDir: gpio, offFile: offFile, exec: exec, pythons: [process.execPath], settleMs: 1000000 };
   Object.keys(more || {}).forEach(function (k) { o[k] = more[k]; });
   asked = 0; answer = PINS; fail = null;
   usb.init(o);
@@ -210,6 +224,54 @@ setTimeout(function () {
   assert.strictEqual(set('off').ok, false);
   assert.strictEqual(pins(), '111');
   console.log('  \u2713 the TV\'s own Wi-Fi and Bluetooth are never switched off');
+
+  // A C1 has no map of LG's: Glasshouse has one, for that model and board, and only with the switches it was tried with.
+  c1();
+  start(); answer = C1_PINS;
+  assert.ok(set('off').ok);
+  assert.strictEqual(c1Pins(), '000');
+  assert.deepEqual(sockets().map(function (s) { return s.n; }), [1, 2, 3]);
+  assert.ok(set('on').ok);
+  assert.strictEqual(c1Pins(), '111');
+  // A drive is seen at its high-speed place, a receiver at its full-speed one.
+  [['4-1', '8-1'], ['3-1', '7-1'], ['2-1', '6-1']].forEach(function (places, i) {
+    places.forEach(function (at) {
+      plug(at, '046d', 'usbhid', '03');
+      assert.deepEqual(sockets().map(function (s) { return s.inUse; }), [i === 0, i === 1, i === 2], at);
+      assert.ok(set('off').ok);
+      assert.strictEqual(c1Pins(), ['100', '010', '001'][i], 'the one in use stays on');
+      assert.ok(set('on').ok);
+      unplug(at);
+    });
+  });
+  // tvwebctl stop, with the Wi-Fi asleep.
+  assert.ok(set('off').ok);
+  unplug('5-1');
+  start(); answer = C1_PINS;
+  usb.restore(function (r) { assert.strictEqual(r, true); });
+  assert.strictEqual(c1Pins(), '111');
+  [
+    function () { c1('OLED65C1PUB', 'O20N_ATSC_US'); },
+    function () { c1('OLED65C17LB', 'O20N_ATSC_US'); },
+    function () { c1(); rm(device); },
+    function () { c1(); fs.writeFileSync(device, '{'); },
+    // A map of LG's that can't be read is no reason to use this one.
+    function () { c1(); fs.writeFileSync(path.join(etc, 'usb_port_map_o20.conf'), '{'); }
+  ].forEach(function (other, i) {
+    other(); start(); answer = C1_PINS;
+    assert.strictEqual(set('off').ok, false, 'another TV ' + i);
+    assert.strictEqual(c1Pins(), '111');
+  });
+  ['1:90\n2:95\n3:14\n', '1:90\n2:95\n', '1:95\n2:90\n3:86\n'].forEach(function (other) {
+    c1(); start(); answer = other;
+    assert.strictEqual(set('off').ok, false, 'another switch: ' + other);
+    assert.strictEqual(c1Pins(), '111');
+  });
+  // Were the Wi-Fi on one of the sockets, that one would stay on.
+  c1(); unplug('5-1'); plug('6-1', '043e', 'btusb', 'e0'); start(); answer = C1_PINS;
+  set('off');
+  assert.strictEqual(c1Pins(), '001');
+  console.log('  \u2713 a C1 without LG\'s map has its own');
 
   // No map, no Python, no library, a pin the TV reads instead of sets, and a switch that does not move.
   c2(); rm(path.join(etc, 'usb_port_map_o22.conf')); start();
