@@ -211,6 +211,8 @@ Hold the remote's microphone button, ask, and let go: Home Assistant's [Assist](
 4. Optionally, under **Speak replies on**, pick a Home Assistant `media_player` speaker to read Assist's reply aloud using the pipeline's text-to-speech voice (`announce: true`; works with speakers that accept audio playback such as Sonos, Google Cast, HomePod or Music Assistant, not Alexa Media Player Echo entities). When a speaker is selected, **Dismiss card quickly** can be switched on so the on-screen card hides after a few seconds while the speaker finishes reading.
 5. Another button can be set to **Home Assistant voice** on the [**Remote** tab](dashboard/remote.md#available-actions) instead.
 
+Everything said until the button is let go is heard, pauses included. A press lasts at most about 10 seconds, the limit of LG's microphone.
+
 Asked something back, such as **Which lamp?**, hold the button again within a minute of the answer and reply: Home Assistant takes it as part of the same conversation. After a minute the next request starts a new one.
 
 On webOS 11 it is the microphone button only, which LG's newer remotes mark **AI**: no other button can be set to it there. The card is drawn by Glasshouse's own overlay, which takes the remote's other buttons while it is up: they do nothing until the answer shows, and then close it and carry on to the app underneath.
