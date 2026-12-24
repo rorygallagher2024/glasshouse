@@ -2,7 +2,8 @@
  * test/test-homebar.js - Glasshouse Bar (lib/homebar): chosen, LG's Home is
  * given its place back, the app installed and the Home key pointed at it, and
  * it is kept loaded; a step that fails leaves the TV as it was; switched off,
- * the Home key is LG's again and the app removed.
+ * the Home key is LG's again and the app removed. While chosen, an app that
+ * closes goes back to the last input.
  */
 var assert = require('assert');
 var fs = require('fs');
@@ -17,12 +18,23 @@ var dir = path.join(os.tmpdir(), 'homebar-' + process.pid);
 fs.mkdirSync(dir);
 var events = [], launches = [], homeKey = '', allowed = true, keyRefused = false, homeOn = true, homeFront = false, preloads = 0, byKey = false, lastCard = '', systemLastInput = '';
 // webOS 11: the Home key's library changed by lib/guidepatch, which applyKeys does as the choice stands.
+// general.lastAppHandlerPolicy, null on a TV without it; policyRefused has the TV refuse a write.
+var policy = null, policyWrites = [], policyRefused = false;
 var native = false, libraryOn = false, libraryRefused = false;
 function FakeSub() { this.handlers = {}; }
 FakeSub.prototype.start = function () { events.push('watch running'); sub = this; };
 var sub = null;
 homebar.init({
   luna: function (uri, params, cb) {
+    if (uri === 'com.webos.service.settings/setSystemSettings') {
+      assert.strictEqual(params.category, 'general');
+      policyWrites.push(params.settings.lastAppHandlerPolicy);
+      if (!policyRefused) policy = params.settings.lastAppHandlerPolicy;
+      return setImmediate(function () { cb({ returnValue: !policyRefused }); });
+    }
+    if (uri === 'com.webos.service.settings/getSystemSettings' && params.keys[0] === 'lastAppHandlerPolicy') {
+      return setImmediate(function () { cb(policy === null ? { returnValue: false } : { returnValue: true, settings: { lastAppHandlerPolicy: policy } }); });
+    }
     if (uri === 'com.webos.service.settings/getSystemSettings') {
       return setImmediate(function () { cb({ returnValue: true, settings: systemLastInput ? { lastInputApp: systemLastInput } : {} }); });
     }
@@ -220,6 +232,49 @@ var steps = [
         });
       });
     }, 'a preload for the key', 3000);
+  },
+  // An app that closes goes back to the last input, not LG's Home.
+  function (next) {
+    var file = path.join(dir, 'homebar.json');
+    function kept() { return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null; }
+    assert.deepEqual(policyWrites, [], 'a TV without the setting is left alone');
+    policy = 'lastInputApp';
+    homebar.enable(function () {
+      setTimeout(function () {
+        assert.deepEqual(policyWrites, [], 'nor one that goes back to the last input already');
+        assert.deepEqual(kept(), { enabled: true });
+        homebar.disable(function () {
+          setTimeout(function () {
+            assert.deepEqual(policyWrites, []);
+            policy = 'idleApp';
+            homebar.enable(function () {
+              waitFor(function () { return policy === 'lastInputApp'; }, function () {
+                assert.deepEqual(kept(), { enabled: true, lastApp: 'idleApp' });
+                // Set to LG's Home again behind its back: put right at the next start, LG's own still kept.
+                policy = 'idleApp';
+                homebar.start();
+                waitFor(function () { return policy === 'lastInputApp'; }, function () {
+                  policyRefused = true;
+                  homebar.disable(function (r) {
+                    assert.strictEqual(r.ok, true, r.error);
+                    setTimeout(function () {
+                      assert.strictEqual(homebar.enabled(), false);
+                      assert.deepEqual(kept(), { enabled: false, lastApp: 'idleApp' }, 'a refused write is not forgotten');
+                      policyRefused = false;
+                      homebar.start();
+                      waitFor(function () { return policy === 'idleApp' && !kept(); }, function () {
+                        console.log('  ✓ while chosen an app that closes goes back to the last input, and LG\'s own choice is put back after');
+                        next();
+                      }, 'LG\'s choice put back at the next start', 2000);
+                    }, 50);
+                  });
+                }, 'the setting put right at a start', 2000);
+              }, 'the last input chosen', 2000);
+            });
+          }, 50);
+        });
+      }, 50);
+    });
   }
 ];
 (function run(i) {
