@@ -1424,6 +1424,7 @@ function checkHomebrewChannelApp() {
       // it leaves nothing of Glasshouse's behind.
       quickAccess.restore(function (qaOk) {
       if (!qaOk) console.error('uninstall: a Quick Access key could not be put back');
+      homebar.restoreLastApp(function () {
       // The live owner stops the guard and verifies recovery before any file disappears.
       remoteKeys.restore(function (keys) {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
@@ -1445,6 +1446,7 @@ function checkHomebrewChannelApp() {
           ], { detached: true, stdio: 'ignore' }).unref();
         });
         });
+      });
       });
       });
     });
