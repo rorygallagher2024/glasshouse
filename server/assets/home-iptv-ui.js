@@ -904,7 +904,6 @@
      * guide, and from one station to the next: only its words come and go.
      */
     var RADIO_ROAM_MS = 75000;
-    var RADIO_CREEP_MS = 160;
     var RADIO_META_MS = 15000;
     var radioRoamTimer = null, radioRoamPos = null;
     var radioClockTimer = null;
@@ -1065,27 +1064,6 @@
       el.style.webkitTransform = tr;
       el.style.transform = tr;
     }
-    /*
-     * The words over the wireframe, a whole pixel at a time. Moved smoothly, or
-     * by parts of a pixel, they took the drawing from 60 frames a second to 50
-     * on a B8, one of them held for two.
-     */
-    function creepRadio(el, maxX, maxY) {
-      stopRadioRoam();
-      var to = pickRadioSpot(null, maxX, maxY), x = to.x, y = to.y;
-      applyRadioPos(el, to);
-      function step() {
-        var dx = to.x - x, dy = to.y - y, far = Math.sqrt(dx * dx + dy * dy);
-        if (far < 1) to = pickRadioSpot({ x: x, y: y }, maxX, maxY);
-        else {
-          x += dx / far;
-          y += dy / far;
-          applyRadioPos(el, { x: Math.round(x), y: Math.round(y) });
-        }
-        radioRoamTimer = setTimeout(step, RADIO_CREEP_MS);
-      }
-      radioRoamTimer = setTimeout(step, RADIO_CREEP_MS);
-    }
     function startRadioRoam(el, maxX, maxY) {
       stopRadioRoam();
       if (!el) return;
@@ -1154,7 +1132,7 @@
           scheduleRadioClock();
           updateRadioMetaDom();
           if (wire && !scene) startRadioScene(box.firstChild);
-          (wire ? creepRadio : startRadioRoam)(box.lastChild, 280, wire ? 50 : 220);
+          startRadioRoam(box.lastChild, 280, wire ? 50 : 220);
         } else if (withLogo) {
           box.innerHTML = '<div class="soft"><div class="rlogo-wrap glyph">' + glyphHtml(it) + '</div><div class="rsub"></div></div>';
           wireGlyphs(box);

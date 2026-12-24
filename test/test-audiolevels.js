@@ -173,19 +173,19 @@ test('webOS 4 is read through soundcapture.py, at the rate it reports', function
   audiolevels.stop();
 });
 
-// As webOS 4's reader gives it: each piece 300 ms before it is heard.
+// As webOS 4's reader gives it, EARLY_MS before it is heard.
 function on(buf) { for (var at = 0; at < buf.length; at += 1920) play(buf.slice(at, at + 1920)); }
 
 test('webOS 4 sound is told when it is heard, with what comes next for a page that asks', function () {
   clock += 20000;
   audiolevels.read();
   on(tone(100, 0, 1, 0));
-  on(tone(440, 0.5, 0.2, 0));
+  on(tone(440, 0.5, 0.1, 0));
   var s = audiolevels.read(true);
-  assert.strictEqual(s.level, 0, 'heard in 0.1 s');
-  assert.ok(s.next.length > 8 && s.next.length < 18, s.next.length + ' to come');
+  assert.strictEqual(s.level, 0, 'not heard yet');
+  assert.ok(s.next.length > 6 && s.next.length < 12, s.next.length + ' to come');
   assert.strictEqual(s.next[0].length, 11);
-  assert.ok(s.next[0][0] > clock && s.next[s.next.length - 1][0] <= clock + 300, 'all of them later than now');
+  assert.ok(s.next[0][0] > clock && s.next[s.next.length - 1][0] <= clock + 200, 'all of them later than now');
   assert.strictEqual(s.next[0][1], 0);
   assert.ok(s.next[s.next.length - 1][1] > 0.9);
   assert.strictEqual(audiolevels.read().next, undefined);
@@ -204,7 +204,7 @@ test('a beat on webOS 4 is told for when it is heard', function () {
   var m = audiolevels.read().music;
   assert.strictEqual(m.locked, true);
   assert.ok(m.beatAt <= clock, 'never one to come');
-  var off = ((m.beatAt - started - 300) % m.periodMs + m.periodMs) % m.periodMs;
+  var off = ((m.beatAt - started - 200) % m.periodMs + m.periodMs) % m.periodMs;
   off = Math.min(off, m.periodMs - off);
   assert.ok(off < 60, 'beats ' + Math.round(off) + ' ms from where they are heard');
   audiolevels.stop();

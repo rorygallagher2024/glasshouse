@@ -53,7 +53,7 @@ var BEAT_GAP_MS = 250;
 var HIT_GAP_MS = 300;
 var HISTORY = 43;
 // webOS 4's sound comes this long before it is heard (EARLY_S in soundcapture.py).
-var EARLY_MS = 300;
+var EARLY_MS = 200;
 var PAST_MS = 1000;
 // Frames between two looks at where the music is, kept for later.
 var MUSIC_EVERY = 4;

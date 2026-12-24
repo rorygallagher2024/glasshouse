@@ -99,9 +99,9 @@ class SoundCaptureTests(unittest.TestCase):
         # Play time 0 at 498 s of the log, which is 998 s of ours.
         starts = self.starts([self.STARTED % 498026000])
         # Read in the burst at the start, and later on well ahead: each when the TV reaches it.
-        self.assertAlmostEqual(starts.due(0.1, 998.05), 998.1 + reader.OUTPUT_S)
-        self.assertAlmostEqual(starts.due(1.3, 998.4), 999.3 + reader.OUTPUT_S)
-        self.assertAlmostEqual(starts.due(7.0, 1003.4), 1005.0 + reader.OUTPUT_S)
+        self.assertAlmostEqual(starts.due(0.1, 998.05), 998.1 + reader.STARTED_S)
+        self.assertAlmostEqual(starts.due(1.3, 998.4), 999.3 + reader.STARTED_S)
+        self.assertAlmostEqual(starts.due(7.0, 1003.4), 1005.0 + reader.STARTED_S)
 
     def test_a_stream_not_started_yet_waits_and_an_earlier_start_is_not_its_own(self):
         starts = self.starts([self.STARTED % 400026000])

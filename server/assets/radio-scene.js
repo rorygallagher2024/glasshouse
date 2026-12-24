@@ -19,9 +19,11 @@
   // The ground: CELLS squares of STEP each way. RINGS past levels, a ring passing one in RING_MS.
   var CELLS = 36, STEP = 0.36, RINGS = 24, RING_MS = 50;
   var POLL_MS = 60, BUILD_SECONDS = 3;
-  // Where the TV's sound is known before it is heard, it is asked for less often and drawn this long
-  // before its time: about what a frame takes to reach the screen.
-  var AHEAD_POLL_MS = 120, SHOW_MS = 40;
+  // A step longer than this is a stop, not a slow frame: the movement goes on from there.
+  var STOP_MS = 100;
+  // Where the TV's sound is known before it is heard, it is drawn this long before its time:
+  // about what a frame takes to reach the screen.
+  var SHOW_MS = 40;
   // A TV that cannot draw at every refresh (this slow over SLOW_FRAMES, twice) draws at every second one, evenly.
   var SLOW_MS = 22, SLOW_FRAMES = 90;
   // Answers without sound, or refused, before the screen moves by itself.
@@ -195,7 +197,6 @@
       heard = quiet < QUIET_POLLS;
       music = !r.silent && r.music && r.music.locked && r.music.periodMs > 0 ? r.music : null;
       if (r.next) {
-        askAt = Date.now() + AHEAD_POLL_MS;
         var last = next && next.length ? next[next.length - 1][0] : was ? was[0] : 0;
         next = (next || []).concat(r.next.filter(function (n) { return n[0] > last; }));
         return;
@@ -282,6 +283,8 @@
     var frame = 0, timer = null, last = 0, seconds = 0, ringAt = 0, base = 0, level = 0, pulse = 0, stopped = false, drawn = 0;
     // Every second refresh is let go: found too slow, or asked to be light. Frames and time counted towards the first.
     var half = false, odd = false, counted = 0, took = 0, slow = 0;
+    // The usual time between frames, and how far the movement is behind the clock.
+    var step = 0, behind = 0;
 
     function common(i) {
       var turn = 0.62 + seconds * 0.07;
@@ -362,8 +365,21 @@
       if (!half) watchPace(gone);
       sound.ask(Date.now());
       sound.reach(Date.now() + SHOW_MS);
-      move(Math.min(gone, 100));
+      move(even(gone));
       draw();
+    }
+    /*
+     * The same movement for every frame. A panel at 50 Hz takes an even 50 frames
+     * a second from a page whose clock runs at 60, so the frames look 17, 17, 17
+     * and 33 ms apart to the page: moving by those steps would show as a stutter.
+     */
+    function even(gone) {
+      if (!step || gone > STOP_MS) { step = step || gone; behind = 0; return Math.min(gone, STOP_MS); }
+      step += (gone - step) * 0.03;
+      behind += gone - step;
+      var catchUp = behind * 0.03;
+      behind -= catchUp;
+      return step + catchUp;
     }
     function watchPace(gone) {
       if (opts.light && opts.light()) { counted = took = 0; return; }

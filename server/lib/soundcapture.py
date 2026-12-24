@@ -46,9 +46,11 @@ FIRST_MEASURE_S = 0.1
 CHANNELS = [2, 6, 8]
 TICKS = 90000.0    # a second of the play time each piece carries
 LONGEST_WAIT_S = 5.0
-USUAL_WAIT_S = 1.6 # until the TV reaches a sound of LG's player, where its log no longer says
-OUTPUT_S = 0.4     # from there until it is heard
-EARLY_S = 0.3      # EARLY_MS in audiolevels.js
+# When a sound is heard, measured on a B8 with a microphone against five stations:
+STARTED_S = 0.7    # after the TV says it has reached it, for LG's player
+TUNER_S = 0.21     # after it is read here, for a tuner
+UNTOLD_S = 2.3     # the same for LG's player, where the log no longer says when it started
+EARLY_S = 0.2      # EARLY_MS in audiolevels.js
 KMSG = '/dev/kmsg'
 CLOCK = '/proc/lg/sdec/clock/stc0'
 READY = b'_AUDIO_DecodedInfoCb'
@@ -145,7 +147,7 @@ class Starts(object):
         if self.began is not None and self.offset is not None:
             at = self.began + self.offset + played
             if 0 <= at - t + 0.1 <= LONGEST_WAIT_S:
-                return at + OUTPUT_S
+                return at + STARTED_S
         return None if played < LONGEST_WAIT_S and self.fd >= 0 else False
 
 
@@ -235,7 +237,7 @@ def main():
     starts, tied_at, look_at = Starts(now), None, 0
     held = collections.deque()  # (play time, when read, the piece)
     misses = empty = 0
-    tried_at, stamp, upto = 0, None, 0
+    tried_at, stamp = 0, None
     turn, scan_at, heard_at, since, count, told, quiet_at, air = 0, 0, 0, None, 0, 0, now(), None
     try:
         while True:
@@ -272,17 +274,16 @@ def main():
                     heard_at, empty = t, 0
                     if since is None or not 0 <= cap.played - since < 5:
                         since, count = cap.played, 0
-                    if cap.played != stamp:
-                        # Two pieces can carry one play time: only those before it are counted to it.
-                        stamp, upto = cap.played, count
-                    elif cap.played - since >= (MEASURE_S if cap.known else FIRST_MEASURE_S):
+                    elif cap.played != stamp and cap.played - since >= (MEASURE_S if cap.known else FIRST_MEASURE_S):
+                        # Two pieces can carry one play time: measured as it changes, to what came before.
                         cap.known = True
-                        cap.channels, rate = measured(upto / (cap.played - since))
+                        cap.channels, rate = measured(count / (cap.played - since))
                         if rate != told:
                             told = rate
                             sys.stderr.write('rate %d\n' % rate)
                             sys.stderr.flush()
-                        since, count = cap.played, count - upto
+                        since, count = cap.played, 0
+                    stamp = cap.played
                     count += got
                     held.append((cap.played, t, raw))
                 elif t - heard_at > (IDLE_S if since is not None else START_S if starts.starting(t) else
@@ -302,7 +303,7 @@ def main():
                 if not due:
                     if air is None:
                         air = on_air(played)
-                    due = read_at + OUTPUT_S + (0 if air else USUAL_WAIT_S)
+                    due = read_at + (TUNER_S if air else UNTOLD_S)
                 if t < due - EARLY_S:
                     break
                 held.popleft()
