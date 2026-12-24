@@ -5102,6 +5102,11 @@ HDMI 3 in front.
   a `"preload": "full"` launch emits no `webOSRelaunch`. On the same B8, a single
   relaunch with `params` dispatches duplicate `webOSRelaunch` events 1–19 ms
   apart, each carrying `ev.detail` populated from `params`.
+- On an OLED65CX9LA (webOS 5.6.2), the Home Assistant bar opened by LG's Quick
+  Access was often on screen with nothing drawn: `PalmSystem.launchParams`
+  empty, `document.hidden` false and the page focused, but still waiting for a
+  `webOSRelaunch`. So `habar.html` also opens when it is shown. Whether the app
+  had been preloaded each time was not recorded.
 - Launching a card window already on screen, as Glasshouse Home is, redraws
   it, which shows as a flash on each press.
 - In the compositor's key filters, `global.isForegroundApp(id)` is true for
