@@ -2421,7 +2421,7 @@ function rows(cb) {
     devices(function (hdmi) {
       channelList(function (chans) {
         tunerTile(chans, function (tuner) {
-          var devs = hdmi || tuner ? (tuner ? [tuner] : []).concat(hdmi || []) : null;
+          var devs = hdmi || tuner ? (tuner ? withPictures([tuner]) : []).concat(hdmi || []) : null;
           recommendedCards(c, function (recs) { cb(build(c, apps, devs, chans, recs, iptvModule ? iptvModule.rowItems() : null)); });
         });
       }, true);
