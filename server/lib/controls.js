@@ -6,7 +6,8 @@ var allocBuffer = require('./util').allocBuffer;
 var monotonicMs = require('./util').monotonicMs;
 var listenDualStack = require('./util').listenDualStack;
 var execFile = require('./children').execFile;
-var msg = require('./say').msg;
+var say = require('./say');
+var msg = say.msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
 var muteDim = require('./mutedim');
@@ -162,6 +163,8 @@ var resettimeModule = null;
 var homeModule = null;
 var btStandbyModule = null;
 var usbPowerModule = null;
+/** @type {typeof import('./inputtype')} */
+var inputTypeModule = null;
 /** @type {typeof import('./homebar')} */
 var homeBarModule = null;
 var republishDiscoveryFn = null;
@@ -775,6 +778,13 @@ function doControl(action, value, cb, verifyRouting) {
       if (typeof value !== 'boolean') return cb({ ok: false, error: 'expected a boolean' });
       return saveAudioPreference(action, value, cb);
 
+    // The outputs a remote key set to Sound output goes through (lib/soundkey.js).
+    case 'soundOutputButton':
+      if (!Array.isArray(value) || value.length > 30 || value.some(function (id) { return typeof id !== 'string' || !/^[a-z0-9_]{1,80}$/.test(id); })) {
+        return cb({ ok: false, error: msg('srv.audio.outputPreferenceInvalid', 'Choose an available sound output.') });
+      }
+      return saveAudioPreference(action, value, cb);
+
     case 'audioOutputPreference':
       if (lgSettings && names.wowcastOutput(value)) {
         return lgSettings.checkWowcastOutput(value, function (reason) {
@@ -1046,6 +1056,11 @@ function doControl(action, value, cb, verifyRouting) {
         cb(r);
       });
 
+    // What is on an HDMI input: { port: 1 to 4, type }, 'auto' to leave it to the TV.
+    case 'inputType':
+      if (!inputTypeModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return inputTypeModule.set(value, cb);
+
     case 'btStandby':
       if (!btStandbyModule) return cb({ ok: false, error: 'not offered on this TV' });
       return btStandbyModule.setEnabled(value === true || value === 'on' || value === 'ON' || value === 'true', function (r) {
@@ -1234,6 +1249,17 @@ function doControl(action, value, cb, verifyRouting) {
     case 'clockHour12':
       return clock.set(value, cb, luna);
 
+    // The language of what Glasshouse shows on the TV, '' for the TV's own (lib/clock).
+    case 'tvLanguage':
+      if (typeof value !== 'string' || (value && value !== 'en' && !say.hasLanguage(value))) return cb({ ok: false, error: 'unknown language' });
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ tvLanguage: value }, function (err) {
+        if (err) return cb({ ok: false, error: err.message });
+        config.tvLanguage = value;
+        clock.setLanguage(value);
+        cb({ ok: true });
+      });
+
     case 'wakeOnLan':
       var wolOn = (value === true || value === 'on' || value === 'ON' || value === 'true');
       return luna('com.webos.service.settings/setSystemSettings',
@@ -1274,19 +1300,22 @@ function doControl(action, value, cb, verifyRouting) {
     case 'rcu':
       var rcuName = String(value || '').trim().toLowerCase();
       var rcuAt = monotonicMs();
-      if (rcuName === 'home' && homeBarModule && homeBarModule.enabled()) {
+      var besideHome = rcuName === 'home' && homeBarModule ? homeBarModule.besideHome() : '';
+      if (rcuName === 'home' && homeBarModule && (homeBarModule.enabled() || besideHome)) {
         /*
-         * With Glasshouse Bar chosen, Home opens or closes the Bar, as the
+         * With Glasshouse Bar chosen, or opened beside Glasshouse Home, Home opens or closes the Bar, as the
          * remote's does: LG's Home app launched directly does not pass the key
          * filter that gives Home to the Bar (#1537). The press needs an id of
          * its own, as the filter's do, for the Bar to tell it from a repeat.
          */
         var barPressNo = Date.now();
+        var barParams = { glasshouse: 'bar', press: barPressNo };
+        if (besideHome) barParams.home = besideHome;
         return lunaUrgent('com.webos.applicationManager/launch',
-          { id: homeBarModule.APP, params: { glasshouse: 'bar', press: barPressNo } }, function (r, raw, timing) {
+          { id: homeBarModule.APP, params: barParams }, function (r, raw, timing) {
             logRcu(rcuName, rcuAt, timing, r && r.returnValue);
             // Sent again if the Bar's page, loading again after a close, never has it (lib/barpress).
-            if (r && r.returnValue) barPress.pressed(homeBarModule.APP, barPressNo);
+            if (r && r.returnValue) barPress.pressed(homeBarModule.APP, barPressNo, besideHome);
             cb({ ok: !!(r && r.returnValue) });
           });
       }
@@ -1960,6 +1989,7 @@ function init(opts) {
   if (opts.home) homeModule = opts.home;
   if (opts.btStandby) btStandbyModule = opts.btStandby;
   if (opts.usbPower) usbPowerModule = opts.usbPower;
+  if (opts.inputType) inputTypeModule = opts.inputType;
   if (opts.homeBar) homeBarModule = opts.homeBar;
   if (opts.republishDiscovery) republishDiscoveryFn = opts.republishDiscovery;
   if (opts.deviceNameChanged) deviceNameChangedFn = opts.deviceNameChanged;

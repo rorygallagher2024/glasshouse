@@ -153,4 +153,78 @@ test('a TV without the capture device says so and starts nothing', function () {
   audiolevels.stop();
 });
 
+test('webOS 4 is read through soundcapture.py, at the rate it reports', function () {
+  audiolevels.init({
+    webos: '4.4.3',
+    exists: function (p) { return p === '/dev/lg/acap0'; },
+    readPcmList: function () { return '00-00: lg115x.0 lg115x-codec-dai.0-0 :  : playback 1\n'; }
+  });
+  assert.strictEqual(audiolevels.available(), true);
+  clock += 20000;
+  var before = spawned.length;
+  audiolevels.read();
+  assert.ok(/soundcapture\.py/.test(spawned[before].join(' ')), spawned[before].join(' '));
+  fake.stderr.emit('data', new Buffer('rate 44100\n'));
+  // 440 Hz as a 44.1 kHz decoder gives it: read as 48 kHz it would be 479 Hz.
+  play(tone(440 * 48000 / 44100, 0.5, 2, 0));
+  var s = audiolevels.read();
+  assert.strictEqual(s.ok, true);
+  assert.strictEqual(s.silent, false);
+  audiolevels.stop();
+});
+
+// As webOS 4's reader gives it, EARLY_MS before it is heard.
+function on(buf) { for (var at = 0; at < buf.length; at += 1920) play(buf.slice(at, at + 1920)); }
+
+test('webOS 4 sound is told when it is heard, with what comes next for a page that asks', function () {
+  clock += 20000;
+  audiolevels.read();
+  on(tone(100, 0, 1, 0));
+  on(tone(440, 0.5, 0.1, 0));
+  var s = audiolevels.read(true);
+  assert.strictEqual(s.level, 0, 'not heard yet');
+  assert.ok(s.next.length > 6 && s.next.length < 12, s.next.length + ' to come');
+  assert.strictEqual(s.next[0].length, 11);
+  assert.ok(s.next[0][0] > clock && s.next[s.next.length - 1][0] <= clock + 200, 'all of them later than now');
+  assert.strictEqual(s.next[0][1], 0);
+  assert.ok(s.next[s.next.length - 1][1] > 0.9);
+  assert.strictEqual(audiolevels.read().next, undefined);
+  on(tone(440, 0.5, 0.3, 0));
+  assert.ok(audiolevels.read().level > 0.9);
+  audiolevels.stop();
+});
+
+test('a beat on webOS 4 is told for when it is heard', function () {
+  clock += 20000;
+  audiolevels.read();
+  var started = clock, quiet = tone(100, 0, 0.42, 0), kick = tone(60, 0.8, 0.08, 0);
+  // Dying away, as a drum does: cut off, its end would be a click of its own.
+  for (var at = 0; at < kick.length; at += 2) kick.writeInt16LE(Math.round(kick.readInt16LE(at) * (1 - at / kick.length)), at);
+  for (var i = 0; i < 40; i++) { on(kick); on(quiet); }
+  var m = audiolevels.read().music;
+  assert.strictEqual(m.locked, true);
+  assert.ok(m.beatAt <= clock, 'never one to come');
+  var off = ((m.beatAt - started - 200) % m.periodMs + m.periodMs) % m.periodMs;
+  off = Math.min(off, m.periodMs - off);
+  assert.ok(off < 60, 'beats ' + Math.round(off) + ' ms from where they are heard');
+  audiolevels.stop();
+});
+
+test('a webOS 4 driver that refuses the calls is not asked again', function () {
+  clock += 20000;
+  audiolevels.read();
+  fake.stderr.emit('data', new Buffer('the audio driver refused: [Errno 25]\n'));
+  fake.emit('exit', 1);
+  assert.strictEqual(audiolevels.available(), false);
+  clock += 20000;
+  var before = spawned.length;
+  assert.strictEqual(audiolevels.read().ok, false);
+  assert.strictEqual(spawned.length, before);
+});
+
+test('the same driver on another webOS is left alone', function () {
+  audiolevels.init({ webos: '5.6.0' });
+  assert.strictEqual(audiolevels.available(), false);
+});
+
 run(0);

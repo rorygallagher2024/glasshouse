@@ -139,9 +139,15 @@ LG's subtitle settings for TV channels: whether to show them, whether to use the
 
 ### HDMI inputs
 
-![HDMI inputs: Deep Colour and audio format for each input, changeable only for the input on screen](../screenshots/advanced-hdmi.png)
+![HDMI inputs: the device type of each input, and Deep Colour for the one on screen](../screenshots/advanced-hdmi.png)
 
-Per-port settings for HDMI Deep Colour (extended bandwidth for 4K HDR). Each input's audio format is on the [Audio tab](audio.md). In accordance with webOS design, an HDMI input's settings can be adjusted only while that specific input is actively displayed on screen.
+* **Device type:** What is on each input, which LG's Home Hub calls its icon: PC, Games console, Set-top box, Streaming box, Blu-ray player or Home cinema. **PC** gives sharper text and does less to the picture. It can be changed for any input, whatever is on screen, and the input keeps its name.
+
+  The TV can forget the type when a cable is unplugged. Glasshouse sets one chosen here again within a few seconds, and leaves an input alone where the TV has recognised another device on it. **Set by the TV** goes back to the TV's own choice, with the type it has in brackets.
+* **Deep Colour:** Extended bandwidth for 4K HDR.
+* **4:4:4 pass through:** Keeps coloured text from a PC sharp. Shown only on TVs whose own menu has it.
+
+Deep Colour and 4:4:4 pass through can be changed only for the input on screen, as in LG's menu. Each input's audio format is on the [Audio tab](audio.md).
 
 ### Devices and connectivity
 
@@ -158,7 +164,7 @@ Per-port settings for HDMI Deep Colour (extended bandwidth for 4K HDR). Each inp
 
 ![System updates: Block TV software updates set to Blocked, Stop LG's updater and Update apps automatically, both off](../screenshots/advanced-updates.png)
 
-* **Block TV software updates:** Recommended. An LG system update could break Glasshouse, or remove the root access it needs. Apps and Glasshouse's own updates are unaffected.
+* **Block TV software updates:** Recommended. An LG system update could break Glasshouse, or remove the root access it needs. Apps and Glasshouse's own updates are unaffected. If you do update the TV, check the [Privacy tab](privacy.md) afterwards, as an update can [switch some of LG's data collection back on](privacy.md#after-an-lg-update).
 * **Stop LG's updater (experimental):** Off by default, and shown while updates are blocked. Some TVs still offer an update they already know about after starting from cold, before the block is in place ([#2506](https://github.com/rorygallagher2024/glasshouse/issues/2506)). This stops LG's updater itself, so nobody can accept one by accident. While it is on:
     * LG's own Software Update page stays on checking, and may show the version as 00.00.00.
     * The TV can't be updated from a USB stick.

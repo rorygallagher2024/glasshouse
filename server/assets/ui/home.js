@@ -666,9 +666,9 @@ function renderHome() {
     wakeSel.disabled = !homeWritable();
   }
   // Fading, as Picture details.
-  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows']].forEach(([id, field]) => {
+  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows'], ['home-search-top', 'searchTop']].forEach(([id, field]) => {
     const row = q(id + '-row');
-    if (row) row.hidden = !st.supported.ok;
+    if (row) row.hidden = !st.supported.ok || (field === 'searchTop' && !(st.layout && st.layout.search === true));
     const btn = q(id);
     if (!btn) return;
     const on = !!st.layout && st.layout[field] === true;
@@ -706,7 +706,16 @@ function renderHome() {
     updateToggle(alt, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
     alt.disabled = !homeWritable();
   }
-  const barUsed = homeBarOn() || !!(st.enabled && st.bar && st.bar.byKey);
+  const opensBar = !!st.enabled && st.layout?.homeOpensBar === true;
+  // Beside Glasshouse Home, where the TV's Home key can open the Bar (not webOS 11).
+  const opensBarRow = q('home-opens-bar-row');
+  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.native);
+  const opensBarBtn = q('home-opens-bar');
+  if (opensBarBtn) {
+    updateToggle(opensBarBtn, { cls: opensBar ? 'good' : 'idle', label: opensBar ? t('common.on', 'On') : t('common.off', 'Off'), on: opensBar });
+    opensBarBtn.disabled = !homeWritable();
+  }
+  const barUsed = homeBarOn() || opensBar || !!(st.enabled && st.bar && st.bar.byKey);
   const barLabels = q('home-bar-app-labels');
   if (barLabels) {
     q('home-bar-app-labels-row').hidden = !st.layout || !homeBarOn();
@@ -1184,6 +1193,10 @@ function homeToggleHaRow() {
 
 function homeToggleBarClock() {
   homeSaveLayout({ homeBarClock: homeLayout.homeBarClock === false });
+}
+
+function homeToggleOpensBar() {
+  homeSaveLayout({ homeOpensBar: homeLayout.homeOpensBar !== true });
 }
 
 function homeToggleBarInputs() {
@@ -2322,7 +2335,7 @@ function homeShow(key) {
   homeSaveLayout({ [key]: homeLayout[key] === false });
 }
 
-const HOME_OPT_IN = [['appCards', 'home-app-cards'], ['focusPulse', 'home-focus-pulse']];
+const HOME_OPT_IN = [['appCards', 'home-app-cards'], ['appIconFill', 'home-app-icon-fill'], ['focusPulse', 'home-focus-pulse']];
 function homeOptIn(key) {
   homeSaveLayout({ [key]: homeLayout[key] !== true });
 }
@@ -2610,6 +2623,10 @@ async function homeNavSoundRemove() {
 
 function homeSearch() {
   homeSaveLayout({ search: homeLayout.search !== true });
+}
+
+function homeSearchTop() {
+  homeSaveLayout({ searchTop: homeLayout.searchTop !== true });
 }
 
 let homeJellyfinBusy = false;

@@ -4435,6 +4435,65 @@ step('a short Home press with the view in front opens it again, which reaches it
   });
 });
 
+// The Home key opens Glasshouse Bar over an app or an input (#1699).
+step('with Home set to open Glasshouse Bar, a press over an input is not taken for a view that did not open, and a held one closes the Bar first', function (done) {
+  var dismissed = 0, told = 0, tvTold = 0;
+  start({ enabled: true }, { systemctl: '/bin/systemctl', slowOpenMs: 7000,
+    onHomeOpensBar: function () { told++; },
+    onTvUp: function () { tvTold++; },
+    dismissBar: function (cb) { dismissed++; assert.strictEqual(tv.samType, 'web', 'before LG\'s Home opens'); cb(); } });
+  home.start(function () {
+    assert.strictEqual(home.layout().homeOpensBar, false, 'off unless chosen');
+    assert.strictEqual(home.opensBar(), false);
+    assert.strictEqual(home.barHome(), '');
+    foreground('com.webos.app.hdmi1');
+    home.setLayout({ homeOpensBar: true }, function (r) {
+      assert.ok(r.ok, r.error);
+      assert.strictEqual(r.layout.homeOpensBar, true);
+      assert.strictEqual(told, 1, 'the key filter is told');
+      assert.strictEqual(home.opensBar(), true);
+      assert.strictEqual(home.barHome(), LG_HOME, 'over an input');
+      tv.launched = [];
+      home.homeKey(true);
+      home.homeKey(false);
+      wait(7200, function () {
+        assert.ok(taken(), 'Glasshouse Home keeps the place');
+        assert.deepEqual(tv.launched, [], 'and is not opened over the Bar');
+        foreground(LG_HOME);
+        home.beat();
+        assert.strictEqual(home.barHome(), '', 'with Home in front, Home is Home');
+        home.beat({ iptv: true });
+        assert.strictEqual(tvTold, 1, 'the key filter is told of the guide');
+        assert.ok(home.showsTv());
+        assert.strictEqual(home.barHome(), LG_HOME, 'the guide is not Home\'s rows');
+        home.homeKey(true);
+        home.homeKey(false);
+        assert.deepEqual(tv.launched, [], 'and Home is not opened over the Bar there');
+        home.beat({ iptv: false });
+        assert.strictEqual(tvTold, 2);
+        assert.strictEqual(home.barHome(), '');
+        home.homeKey(true);
+        home.homeKey(false);
+        assert.deepEqual(tv.launched, [LG_HOME], 'a press there opens it again, as without the Bar');
+        home.beat();
+        foreground('com.webos.app.hdmi1');
+        home.homeKey(true);
+        wait(1300, function () {
+          home.homeKey(false);
+          assert.strictEqual(dismissed, 1);
+          wait(50, function () {
+            assert.strictEqual(tv.samType, 'native', 'held: LG\'s Home');
+            home.disable(function () {
+              assert.strictEqual(home.opensBar(), false, 'only with Glasshouse Home on');
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 // A G4 (webOS 11.2.0) with WebAppMgr stopped under the view: sam kept naming the view in
 // front, launched it on every press, and nothing drew it, nor LG's Home.
 step('a short Home press that brings no heartbeat starts WebAppMgr and opens the view again', function (done) {
@@ -5146,6 +5205,8 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
   assert.strictEqual(home.normalise({ guideOverlay: true }).guideOverlay, true);
   assert.strictEqual(home.normalise(null).guideOverlay, 'appearance', 'a new one follows Appearance');
   assert.strictEqual(home.normalise({ guideOverlay: 'appearance' }).guideOverlay, 'appearance');
+  // The banner and menus follow it until told otherwise, on a TV already set up too.
+  assert.deepEqual([{}, { menuOverlay: true }, { menuOverlay: false }, { menuOverlay: 'x' }].map(function (l) { return home.normalise(l).menuOverlay; }), ['appearance', true, false, 'appearance']);
   assert.strictEqual(home.normalise({}).iptvOpenLast, false);
   assert.strictEqual(home.normalise({}).iptvBackPrevious, false);
   assert.deepEqual(home.normalise({}).guideTabOrder, []);
@@ -5270,6 +5331,24 @@ step('snow is off until In December, When it snows or Always is chosen, and save
             done();
           });
         });
+      });
+    });
+  });
+});
+
+step('Search is left of the rows until put at the top, which is saved', function (done) {
+  start(null);
+  assert.strictEqual(home.layout().searchTop, false);
+  home.setLayout({ searchTop: true }, function (r) {
+    assert.strictEqual(r.layout.searchTop, true);
+    assert.strictEqual(r.layout.search, false, 'it does not switch Search on');
+    var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
+    assert.strictEqual(saved.searchTop, true);
+    home.setLayout({ searchTop: 'left' }, function (r2) {
+      assert.strictEqual(r2.layout.searchTop, true, 'only true or false changes it');
+      home.setLayout({ search: true }, function (r3) {
+        assert.strictEqual(r3.layout.searchTop, true, 'kept by a save that does not name it');
+        done();
       });
     });
   });
@@ -6729,6 +6808,8 @@ step('an input shows the owner\'s own picture, on its port\'s tile whichever ID 
   fs.mkdirSync(icons);
   fs.writeFileSync(path.join(icons, 'tile-input.hdmi1.xbox.png'), 'png');
   fs.writeFileSync(path.join(icons, 'tile-input.hdmi2.playstation-5.png'), 'png');
+  fs.writeFileSync(path.join(icons, 'tile-input.tv.png'), 'png');
+  tv.channels = ['c1'];
   // Node 0.10 reads the folder's time in whole seconds: one of its own, so the next step's folder is read afresh.
   fs.utimesSync(icons, 1e9, 1e9);
   home.catalogue(function (c) {
@@ -6737,6 +6818,7 @@ step('an input shows the owner\'s own picture, on its port\'s tile whichever ID 
     assert.strictEqual(by.hdmi1, '/api/home/card-icon?name=tile-input.hdmi1.xbox', 'set while its device was listed');
     assert.strictEqual(by['hdmi2:playstation-5'], '/api/home/card-icon?name=tile-input.hdmi2.playstation-5');
     assert.strictEqual(by['hdmi2:stereo-70s'], '', 'the receiver on the same port keeps its icon');
+    assert.strictEqual(by.tv, '/api/home/card-icon?name=tile-input.tv', 'the Live TV tile');
     done();
   });
 });
@@ -6770,10 +6852,11 @@ step('apps take card icons from the folder by title, or the one chosen, and the 
     assert.strictEqual(by.netflix, '/api/home/card-icon?name=netflix', 'by its title');
     assert.strictEqual(by['cdp-30'], '/api/home/card-icon?name=plex', 'by its title, not its id');
     assert.strictEqual(by['youtube.leanback.v4'], null, 'none where no name fits');
-    home.setLayout({ appCards: true, focusPulse: true, navSound: 'yes', appIcons: { 'youtube.leanback.v4': 'youtube_music', netflix: 'Bad Name' } }, function (r) {
+    home.setLayout({ appCards: true, appIconFill: true, focusPulse: true, navSound: 'yes', appIcons: { 'youtube.leanback.v4': 'youtube_music', netflix: 'Bad Name' } }, function (r) {
       assert.ok(r.ok, r.error);
       assert.strictEqual(r.layout.appCards, true);
       assert.strictEqual(r.layout.focusPulse, true);
+      assert.strictEqual(r.layout.appIconFill, true);
       assert.strictEqual(r.layout.navSound, 'off', 'only a sound Home has');
       assert.strictEqual(r.layout.pointerSound, 'off', 'the pointer follows the keys until chosen');
       assert.strictEqual(fs.existsSync(home.navSoundFile('click').path), true, 'the click ships with Glasshouse');

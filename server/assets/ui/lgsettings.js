@@ -82,6 +82,13 @@ function lgsNumber(min, v, fmt) {
   return v < 0 ? t('lgs.left', 'Left {n}', { n: -v }) : t('lgs.right', 'Right {n}', { n: v });
 }
 
+// The type of the device on an HDMI input (inputtype.js), kept by Glasshouse.
+async function setInputType(sel) {
+  sel.disabled = true;
+  await sendCommand('inputType', { port: Number(sel.dataset.inputType), type: sel.value });
+  loadAdvSettings();
+}
+
 async function setLgs(el, value) {
   const box = el.closest('[data-reload]');
   await sendCommand('lgSetting', value === true || value === false ? { id: el.dataset.lgs, on: value } : { id: el.dataset.lgs, value });
@@ -94,6 +101,8 @@ document.addEventListener('click', e => {
   setLgs(b, b.dataset.on === '1');
 });
 document.addEventListener('change', e => {
+  const type = e.target.closest('select[data-input-type]');
+  if (type) return setInputType(type);
   const sel = e.target.closest('select[data-lgs]');
   if (sel) setLgs(sel, sel.value);
   const range = e.target.closest('input[type=range][data-lgs]');
@@ -111,34 +120,47 @@ document.addEventListener('input', e => {
 /*
  * HDMI inputs, a row each. A B8 keeps Deep Colour per port; a C2 keeps one,
  * for the input on screen, which LG reports as the dimension's gameInput, so
- * it goes in that input's row.
+ * it goes in that input's row. types is each input's device type, null where
+ * the TV has none (inputtype.js).
  */
-function hdmiTable(rows, dims, inputs) {
-  const cols = [['deepColor', t('lgs.hdmi.deepColor', 'Deep Colour')], ['audioFormat', t('lgs.hdmi.audioFormat', 'Audio format')]]
-    .filter(c => rows.some(r => r.column === c[0]));
+function hdmiTable(rows, dims, inputs, types) {
+  const cols = [['type', t('lgs.hdmi.type', 'Device type')], ['deepColor', t('lgs.hdmi.deepColor', 'Deep Colour')], ['chroma444', t('lgs.hdmi.chroma444', '4:4:4 pass through')]]
+    .filter(c => c[0] === 'type' ? types : rows.some(r => r.column === c[0]));
   const single = rows.find(r => r.column === 'deepColor' && !r.port);
   const on = /^hdmi(\d)$/.exec((dims.other && dims.other.gameInput) || '');
   const onPort = on ? Number(on[1]) : 0;
-  const ports = [1, 2, 3, 4].filter(n => rows.some(r => r.port === n) || (single && n === onPort));
+  const typed = n => types && types.ports.find(p => p.port === n);
+  const ports = [1, 2, 3, 4].filter(n => typed(n) || rows.some(r => r.port === n) || (single && n === onPort));
   if (!ports.length) return '';
-  const cell = (n, col) => {
+  // Each cell carries its column's heading, which a phone shows beside it.
+  const cell = (n, [col, heading]) => {
     const r = rows.find(x => x.port === n && x.column === col) || (col === 'deepColor' && n === onPort ? single : null);
-    return '<div>' + (r ? lgsControl(r) : '<span class="na">&mdash;</span>') + '</div>';
+    const control = col === 'type' ? typed(n) && inputTypeControl(typed(n), types.choices) : r && lgsControl(r);
+    return control ? '<div data-h="' + esc(heading) + '">' + control + '</div>' : '<div class="none"><span class="na">&mdash;</span></div>';
   };
+  const said = types ? '<div class="pv-sub">' + esc(t('lgs.hdmi.intro.type', 'Device type tells the TV what is on an input. PC gives sharper text, with less done to the picture. Glasshouse sets it again if the TV forgets it when a cable is unplugged.')) + '</div>' : '';
   const intro = [t('lgs.hdmi.intro.deepColor', 'Deep Colour lets an input take 4K HDR and high frame rates. The picture can drop out for a moment while the TV and the device agree a change.')];
   if (single) intro.push(t('lgs.hdmi.intro.gameOptimizer', 'Turning it off also turns off Game Optimizer for that input.'));
-  if (cols.some(c => c[0] === 'audioFormat'))
-    intro.push(t('lgs.hdmi.intro.audioFormat', 'Audio format decides whether Dolby Atmos and DTS reach a soundbar or receiver: Bitstream passes them on, PCM asks for plain audio.'));
-  intro.push(t('lgs.hdmi.intro.onScreen', 'As in LG\u2019s own menu, only the input on screen can be changed.'));
-  return '<div class="pv-sub">' + esc(intro.join(' ')) + '</div>' +
-    '<div class="hdmi-grid" style="grid-template-columns:minmax(150px,1.3fr)' + ' minmax(130px,1fr)'.repeat(cols.length) + '">' +
+  if (cols.some(c => c[0] === 'chroma444'))
+    intro.push(t('lgs.hdmi.intro.chroma444', '4:4:4 pass through keeps coloured text from a PC sharp.'));
+  intro.push(t('lgs.hdmi.intro.onScreen', 'As in LG\u2019s own menu, these can only be changed for the input on screen.'));
+  return said + (!rows.length ? '' : '<div class="pv-sub">' + esc(intro.join(' ')) + '</div>') +
+    '<div class="hdmi-grid" style="grid-template-columns:minmax(150px,1.3fr)' + cols.map(c => c[0] === 'type' ? ' minmax(250px,1.6fr)' : ' minmax(130px,1fr)').join('') + '">' +
     '<div class="hh">' + esc(t('lgs.hdmi.input', 'Input')) + '</div>' + cols.map(c => '<div class="hh">' + esc(c[1]) + '</div>').join('') +
     ports.map(n => {
       const port = 'hdmi' + n, name = (inputs || lastInputNames)[port];
       const label = name && name.replace(/\s/g, '').toLowerCase() !== port ? name : 'HDMI ' + n;
       return '<div class="in"><b>' + esc(label) + '</b>' + (label !== 'HDMI ' + n ? '<span>HDMI ' + n + '</span>' : '') + '</div>' +
-        cols.map(c => cell(n, c[0])).join('');
+        cols.map(c => cell(n, c)).join('');
     }).join('') + '</div>';
+}
+
+// Set by the TV first, with the type the TV has for it where that is one of the choices.
+function inputTypeControl(p, choices) {
+  const tv = p.value === 'auto' && choices.find(c => c.value === p.tv);
+  const auto = tv ? t('lgs.hdmi.type.autoIs', 'Set by the TV ({type})', { type: tv.label }) : t('lgs.hdmi.type.auto', 'Set by the TV');
+  return '<select class="pill-sel" data-input-type="' + p.port + '" aria-label="' + esc(t('lgs.hdmi.type.for', 'Device type, HDMI {port}', { port: p.port })) + '">' +
+    [{ value: 'auto', label: auto }].concat(choices).map(c => '<option value="' + esc(c.value) + '"' + (c.value === p.value ? ' selected' : '') + '>' + esc(c.label) + '</option>').join('') + '</select>';
 }
 
 // Without the rows that only matter while another is on, such as how fast audio
@@ -339,7 +361,7 @@ async function loadAdvSettings() {
   catch (e) { advAsked = true; syncAdvSubTabs(); return; }
   const devices = (d.rows || []).filter(r => r.section === 'devices');
   const hdmi = (d.rows || []).filter(r => r.section === 'hdmi' && r.column !== 'audioFormat');
-  const hdmiHtml = hdmi.length ? hdmiTable(hdmi, d.dimensions || {}, d.inputs) : '';
+  const hdmiHtml = hdmi.length || d.inputTypes ? hdmiTable(hdmi, d.dimensions || {}, d.inputs, d.inputTypes) : '';
   q('adv-hdmi').hidden = !hdmiHtml;
   q('adv-lgs-hdmi').innerHTML = hdmiHtml;
   advLgsDevices = devices.length > 0;

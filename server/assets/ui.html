@@ -62,7 +62,7 @@
     <span class="sidenav-brand">
       <!-- docs/logo/glasshouse.svg without its tile. -->
       <svg class="mark-logo" viewBox="124 104 264 302" aria-hidden="true">
-        <path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272"
+        <path id="gh-mark" d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272"
               fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <span class="sidenav-titles"><span class="sidenav-title" translate="no">Glasshouse</span><span class="sidenav-tv" id="nav-tv" translate="no"></span></span>
@@ -2351,6 +2351,13 @@
   <div class="home-group" id="home-g-navigation" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.navigation">Navigation</div>
   <div class="prot-table home-custom-table">
+    <div class="prot-row home-gh-row" id="home-opens-bar-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.opensBar">Home button opens Glasshouse Bar</div>
+        <div class="prot-desc" data-t="home.opensBarDesc">Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-opens-bar" onclick="homeToggleOpensBar()">&mdash;</button></div>
+    </div>
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.showPointer">Magic Remote pointer</div>
@@ -2442,6 +2449,13 @@
         <div class="prot-desc" data-t="home.appCardsDesc">Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-app-cards" onclick="homeOptIn('appCards')">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row home-show-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.appIconFill">App icons fill the tile</div>
+        <div class="prot-desc" data-t="home.appIconFillDesc">Shows app icons edge to edge, with no space around them. Not used with Apps as cards.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-app-icon-fill" onclick="homeOptIn('appIconFill')">&mdash;</button></div>
     </div>
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">
@@ -2657,11 +2671,18 @@
     <div class="prot-row home-gh-row" id="home-search-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.search">Search</div>
-        <div class="prot-desc" data-t="home.searchDesc">Left of the rows on Glasshouse Home: films and series on this TV’s apps, opened in the app at the title.</div>
+        <div class="prot-desc" data-t="home.searchDesc">Films and series on this TV’s apps, opened in the app at the title.</div>
         <div class="pv-note warn" data-t="home.searchPrivacy">What is typed is sent to LG’s search, as with LG’s own Search, and to the Jellyfin servers saved for it, and to nowhere else. Switched off, the search mark goes and nothing typed leaves the TV.</div>
         <div class="pv-note warn" id="home-search-blocked" hidden><span id="home-search-blocked-text"></span> <a href="?tab=privacy" onclick="event.preventDefault(); showTab('privacy'); const ad = q('pv-adv'); if (ad) { ad.open = true; ad.scrollIntoView({ block: 'start' }); }" data-t="home.searchBlockedLink">Open the ad blocker</a></div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-search" onclick="homeSearch()">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row" id="home-search-top-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.searchTop">Search at the top</div>
+        <div class="prot-desc" data-t="home.searchTopDesc">A Search bar in the middle at the top of Glasshouse Home, instead of the icon left of the rows. Up from the top row reaches it.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-search-top" onclick="homeSearchTop()">&mdash;</button></div>
     </div>
     <div class="prot-row home-gh-row" id="home-jellyfin-row" hidden>
       <div class="prot-main">
@@ -3719,7 +3740,11 @@
 
     <div class="pv-g" data-t="server.about">About Glasshouse</div>
     <div class="srv-about" id="srv-about">
-      <p class="srv-about-own" data-t="server.about.own">You own the glass.</p>
+      <canvas class="srv-about-art" aria-hidden="true"></canvas>
+      <div class="srv-about-head">
+        <svg class="srv-about-logo" viewBox="124 104 264 302" aria-hidden="true"><use href="#gh-mark"/></svg>
+        <div><div class="srv-about-name" translate="no">Glasshouse</div><p class="srv-about-own" data-t="server.about.own">You own the glass.</p></div>
+      </div>
       <p data-t="server.about.ethos">You bought the TV, so you should control it. Glasshouse runs on the TV itself, with no account, no cloud service, no ads and no data collection.</p>
       <p data-t="server.about.support">It&rsquo;s free and open source, developed in spare time alongside community contributions. If you find it useful, a donation is much appreciated and helps cover the cost of the AI tools used for development and webOS research.</p>
       <div class="srv-about-links">
@@ -3727,6 +3752,13 @@
         <a href="https://github.com/rorygallagher2024/glasshouse/issues" target="_blank" rel="noopener noreferrer" data-t="compat.reportProblem">Report a problem</a>
         <a href="https://github.com/rorygallagher2024/glasshouse" target="_blank" rel="noopener noreferrer" data-t="server.about.source">Source code</a>
         <a href="https://buymeacoffee.com/rorygallagher2024" target="_blank" rel="noopener noreferrer" data-t="server.about.coffee">Buy me a coffee</a>
+      </div>
+      <div class="srv-about-legal">
+        <p><span translate="no">&copy; 2026 Rory Gallagher.</span> <span data-t="server.about.legal">An independent project under the MIT License, not affiliated with or endorsed by LG Electronics.</span></p>
+        <div class="srv-about-links">
+          <a href="https://rorygallagher2024.github.io/glasshouse/privacy-policy/" target="_blank" rel="noopener noreferrer" data-t="server.about.privacy">Privacy policy</a>
+          <a href="https://rorygallagher2024.github.io/glasshouse/licences/" target="_blank" rel="noopener noreferrer" data-t="server.about.licences">Licences and trademarks</a>
+        </div>
       </div>
     </div>
   </div>
@@ -4016,8 +4048,19 @@
   </div>
 </div>
 
+<!-- About Glasshouse from the footer: a copy of the Server tab's, made on opening (update.js). -->
+<div id="about-modal" class="modal-backdrop set-modal-backdrop" hidden onclick="if(event.target===this)closeAbout()" onkeydown="if(event.key==='Escape')closeAbout()">
+  <div class="modal-card set-modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+    <div class="set-modal-head">
+      <h2 class="set-modal-title" id="about-modal-title" data-t="server.about">About Glasshouse</h2>
+      <button type="button" class="pill idle" id="about-modal-close" onclick="closeAbout()" data-t="home.cardIconDoneBtn">Done</button>
+    </div>
+    <div class="set-modal-body srv-about" id="about-modal-body"></div>
+  </div>
+</div>
+
 <footer>
-  <span class="foot-tv" id="foot-tv" translate="no"></span>
+  <span class="foot-tv"><span id="foot-tv" translate="no"></span><button type="button" class="foot-about" id="foot-about" onclick="openAbout()" data-t="footer.about">About</button></span>
   <span class="foot-end"><span id="activity-txrx" class="activity-txrx" aria-hidden="true"><span id="act-tx" class="txrx-pip"></span><span id="act-rx" class="txrx-pip"></span></span><span id="tv-name" hidden></span><a id="version" hidden target="_blank" rel="noopener noreferrer"></a><a id="version-new" hidden target="_blank" rel="noopener noreferrer"></a><button type="button" class="theme-toggle glow-toggle" id="glow-toggle" hidden aria-pressed="false" onclick="toggleGlow()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="glow-halo" cx="12" cy="10" r="8"/><rect x="4.5" y="9" width="15" height="9.5" rx="1.5"/></svg></button><button type="button" class="theme-toggle" id="theme-toggle">☾</button></span>
 </footer>
 
@@ -4242,6 +4285,7 @@
 <script src="/assets/ui/timebox.js"></script>
 <script src="/assets/ui/format.js"></script>
 <script src="/assets/ui/readouts.js"></script>
+<script src="/assets/ui/about.js"></script>
 <script src="/assets/ui/update.js"></script>
 <script src="/assets/ui/motion.js"></script>
 <script src="/assets/ui/controls.js"></script>

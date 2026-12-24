@@ -7,6 +7,18 @@ const REPO = 'https://github.com/rorygallagher2024/glasshouse';
 // 0.80.1+55e51e5.dirty; releases and the updater know only the part before it.
 const bareVersion = v => String(v || '').split('+')[0];
 
+// The Server tab's About, from any tab's footer.
+function openAbout() {
+  q('about-modal-body').innerHTML = q('srv-about').innerHTML;
+  aboutHouse(q('about-modal-body').querySelector('.srv-about-art'));
+  setModalOpen(q('about-modal'), q('about-modal-close'));
+}
+
+function closeAbout() {
+  setModalClose(q('about-modal'));
+  q('about-modal-body').innerHTML = '';
+}
+
 function setVersion(v) {
   const el = q('version');
   if (!v || el.dataset.v === v) return;   // static between restarts, so set it once

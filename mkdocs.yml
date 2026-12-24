@@ -4,7 +4,11 @@ site_url: https://rorygallagher2024.github.io/glasshouse/
 repo_url: https://github.com/rorygallagher2024/glasshouse
 repo_name: glasshouse
 edit_uri: edit/main/docs/
-copyright: <a href="https://buymeacoffee.com/rorygallagher2024">Buy me a coffee</a>
+copyright: >-
+  &copy; 2026 Rory Gallagher &middot;
+  <a href="https://rorygallagher2024.github.io/glasshouse/privacy-policy/">Privacy policy</a> &middot;
+  <a href="https://rorygallagher2024.github.io/glasshouse/licences/">Licences and trademarks</a> &middot;
+  <a href="https://buymeacoffee.com/rorygallagher2024">Buy me a coffee</a>
 strict: true
 
 theme:
@@ -91,6 +95,8 @@ nav:
       - Prometheus metrics: PROMETHEUS.md
       - Log forwarding (syslog): syslog.md
       - Experimental features: experimental.md
+      - Privacy policy: privacy-policy.md
+      - Licences and trademarks: licences.md
   - Development:
       - Roadmap: ROADMAP.md
       - Contributing: CONTRIBUTING.md

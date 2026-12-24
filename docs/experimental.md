@@ -48,16 +48,21 @@ LG's binding is native code, and one that crashed or hung the server would other
 
 ## Why tile hiding is experimental
 
-To hide an app, the TV's app manager has to read its apps again. Up to now that meant restarting it when the TV starts up, and on some TVs that restart has been followed by a black picture or lost sound that only a full reboot clears ([#366](https://github.com/rorygallagher2024/glasshouse/issues/366)). Glasshouse Home on webOS 5 and 6 restarts it too, at each switch, but only then. Custom screen savers once did and no longer do, except on webOS 2, whose app manager has no other way to read one app again; they stay experimental on webOS 12 and later only because they have not been tried there.
+To hide an app, the TV's app manager has to read its apps again. At first that always meant restarting it, and on some TVs the restart was followed by a black picture or lost sound that only a full reboot cleared ([#366](https://github.com/rorygallagher2024/glasshouse/issues/366)):
 
 * On a B8 (webOS 4), live TV and HDMI went black. The TV's kernel log showed its video pipeline crashing and locking up during start-up, at the same moment as the restart, while a source on HDMI was changing its picture mode.
 * On webOS 10 and 11, picture, sound to a soundbar over ARC, and HDMI-CEC have been lost, alongside reports of a black screen and stuck picture settings.
 
-It doesn't happen on every start-up, or on every TV. A TV that already hid apps before it became experimental keeps doing so after updating.
+It didn't happen on every start-up, or on every TV. What Glasshouse does now depends on the webOS version:
 
-Where the TV has the setting LG uses to block apps by region, the dashboard now has the app manager reread its apps through it, without restarting it, and restarts it only if that doesn't take. webOS 9 has the setting and webOS 4 doesn't; other versions are checked on the TV itself, and fall back to the restart without it. Tile hiding stays experimental until TVs that have shown the fault confirm it is gone.
+* **webOS 7 and later:** the app manager rereads the apps without being restarted. If it doesn't take a change, the change is undone. A few webOS 7 TVs, such as an A2 on webOS 7.3.0, have no way to do this: hiding or showing an app there still restarts it, and hidden apps come back at the next full start.
+* **webOS 3 to 6:** there is no other way to have it reread them, so it is still restarted when an app is hidden or shown, and once at each full start.
 
-On webOS 2 hiding needs neither: the app manager deletes a removable preinstalled app's tile itself, and keeps it deleted across reboots, so hiding is offered there without the switch. Showing an app again restarts the app manager only with the switch on; without it, the app comes back after the TV next restarts. LG's built-in apps can't be hidden on webOS 2; the TV refuses, and the dashboard shows its reason.
+Where it is still restarted, the fault can still happen.
+
+Tile hiding stays experimental until TVs that have shown the fault confirm it is gone. A TV that already hid apps before it became experimental keeps doing so after updating. Glasshouse Home on webOS 7 can restart the app manager when it is switched on or off, where nothing else works. Custom screen savers restart it only on webOS 2; they stay experimental on webOS 12 and later because they have not been tried there.
+
+On webOS 2 hiding needs no restart: the app manager deletes a removable preinstalled app's tile itself, and keeps it deleted across reboots, so hiding is offered there without the switch. Showing an app again restarts the app manager only with the switch on; without it, the app comes back after the TV next restarts. LG's built-in apps can't be hidden on webOS 2; the TV refuses, and the dashboard shows its reason.
 
 If it happens, please add to [#366](https://github.com/rorygallagher2024/glasshouse/issues/366) rather than opening a new issue, with the output of these, run before restarting the TV:
 

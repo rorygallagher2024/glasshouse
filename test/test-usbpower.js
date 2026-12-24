@@ -54,7 +54,7 @@ var C1_PINS = '1:90\n2:95\n3:86\n';
 function c1(model, board) {
   rm(root);
   mk(etc); mk(bus); mk(state);
-  fs.writeFileSync(device, JSON.stringify({ product_id: model || 'OLED65C17LB', board_type: board || 'O20N_DVB_EU' }));
+  fs.writeFileSync(device, JSON.stringify({ product_id: model || 'OLED65C17LB', board_type: board || 'O20_DVB' }));
   [90, 95, 86].forEach(function (p) {
     mk(path.join(gpio, 'gpio' + p));
     fs.writeFileSync(path.join(gpio, 'gpio' + p, 'direction'), 'out\n');

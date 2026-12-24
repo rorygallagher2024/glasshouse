@@ -176,11 +176,12 @@ Anything that installs code on the TV, from a Glasshouse update to an app, a lau
   server over plain UDP, unauthenticated, and anything that can answer in its
   place can set the TV's clock. The Server tab can change it only where
   controls are allowed, and with the token where one is set.
-- **Music highway listens to what the TV plays.** While that screen saver is
+- **Music highway and the wireframe radio screen listen to what the TV
+  plays.** While either is
   on screen, the server records the TV's sound output (the mix it plays, not
-  a microphone) with `arecord` and turns it into levels and beats as it
+  a microphone) with `arecord`, or from the audio driver on webOS 4, and turns it into levels and beats as it
   arrives, keeping only the last fraction of a second; nothing is saved or
-  sent anywhere, and recording stops 3 seconds after the screen saver
+  sent anywhere, and recording stops 3 seconds after it
   closes. Whoever can reach the dashboard can read those levels at
   `/api/audio/levels`, which a token gates with the rest of the API.
 

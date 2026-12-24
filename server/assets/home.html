@@ -657,41 +657,63 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .ha.focus.dom-climate .ha-meter i{background:#176a99}
 .ha.focus.dom-cover .ha-meter i{background:#594db2}
 .hacard #rows,.hacard #now{opacity:.28}
+/* Through a see-through card the tile in focus would be behind its words. */
+.see-through .hacard #rows{opacity:.1}
 .hacard #rows .tile.focus{outline-color:transparent}
 
 /* Arranging */
 .arranging .row h2{color:#ece7df}
-.row h2 .sort{display:none;margin-left:22px;font-style:normal;font-size:20px;color:#a39d93;padding:4px 14px;border-radius:5px;background:#141310;
+.row h2 .sort{display:none;margin-left:22px;font-style:normal;font-size:20px;color:#b7c3d3;padding:6px 16px;border-radius:14px;background:#232528;
   outline:2px solid transparent;vertical-align:2px}
 .arranging .row h2 .sort{display:inline-block}
 .arranging .row .sort.focus{color:#ece7df;outline-color:#e9ad55}
 .arranging .tile.focus{outline-color:#e9ad55}
-.arranging .tile.held{-webkit-transform:translateY(-8px);transform:translateY(-8px);background:#231d12;outline:2px dashed #e9ad55}
+.arranging .tile.held{-webkit-transform:translateY(-4px);transform:translateY(-4px);background:#231d12;outline:2px dashed #e9ad55}
 .row .tile.hidden{opacity:.22}
 .row .tile.hidden.focus{opacity:.5}
 .tile .hid{display:none;position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
   font-size:18px;color:#ece7df;background:#000;padding:3px 10px;border-radius:4px}
 .tile.hidden .hid{display:block}
 .arranging .row.held-row h2{color:#e9ad55}
-#banner{position:absolute;left:112px;right:112px;bottom:26px;display:none;-webkit-align-items:center;align-items:center;
-  font-size:20px;color:#a39d93;padding:14px 22px;border-radius:6px;background:#141310;border-left:3px solid #e9ad55}
+/* The bar while arranging, and a short message: the panel of TV & Radio's menus (home-iptv.css). */
+#banner,#toast{position:absolute;left:112px;bottom:26px;padding:16px 18px;border-radius:30px;color:#fff;
+  background:-webkit-linear-gradient(290deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55);-webkit-align-items:center;align-items:center}
+.blue-grey #banner,.blue-grey #toast{background:-webkit-linear-gradient(290deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
+  background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
+.see-through #banner,.see-through #toast{background:rgba(17,18,20,.72)}
+.blue-grey.see-through #banner,.blue-grey.see-through #toast{background:rgba(12,18,27,.72)}
+.tone-black #banner,.tone-black #toast{background:#000}
+#banner .ico,#toast .ico{width:52px;height:52px;border-radius:50%;margin-right:18px;background:rgba(255,255,255,.08);color:#dae2ee;-webkit-flex-shrink:0;flex-shrink:0;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+#banner .ico svg,#toast .ico svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#banner .ico,#toast.bad .ico{color:#e9ad55}
+#toast.done .ico{color:#4ae37b}
+/* As tall with its buttons as without. */
+#banner{right:112px;min-height:88px;display:none;font-size:22px}
 .arranging #banner{display:-webkit-flex;display:flex}
-#banner b{color:#ece7df;font-weight:600;margin-right:8px}
-#banner .keys{-webkit-flex:1 1 auto;flex:1 1 auto;margin-left:34px;font-size:18px;line-height:1.35}
-#banner .btn{margin-left:12px;padding:8px 18px;border-radius:5px;color:#ece7df;background:#231d12;outline:2px solid transparent;white-space:nowrap}
-#banner .btn.focus{outline-color:#e9ad55}
-#btnHide::before,#btnFolder::before,#btnReset::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:9px;vertical-align:1px}
-#btnHide::before{background:#e05252}
+#bannerState{font-size:26px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bannerKeys{-webkit-flex:1 0 auto;flex:1 0 auto;margin:0 20px 0 14px;color:#dae2ee;white-space:nowrap}
+#bannerKeys span{margin-left:22px}
+#bannerKeys b{display:inline-block;height:38px;min-width:46px;line-height:38px;padding:0 12px;margin-right:10px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;
+  font-size:20px;font-weight:600;text-align:center;vertical-align:middle}
+#bannerKeys svg{width:16px;height:16px;margin:0 3px;fill:currentColor;vertical-align:-1px}
+#banner .btn{margin-left:12px;padding:0 24px;height:56px;line-height:52px;border-radius:22px;background:#232528;border:2px solid rgba(255,255,255,.08);font-weight:600;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0}
+.blue-grey #banner .btn{background:#252e39}
+.tone-black #banner .btn{background:none;border-color:transparent}
+#banner .btn.focus{background:#fafbfd;border-color:#fff;color:#101820}
+.tone-black #banner .btn.focus{background:none;border-color:#ece7df;color:#fff}
+#banner .btn.off{display:none}
+/* The remote's own colour key for it. */
+#btnHide::before,#btnFolder::before{content:'';display:inline-block;width:18px;height:18px;border-radius:50%;margin-right:12px;vertical-align:-2px;background:#e05252}
 #btnFolder::before{background:#46b868}
-#btnReset::before{background:#d9b343}
 
-#toast{position:absolute;z-index:1;left:112px;bottom:26px;font-size:23px;color:#ece7df;padding:14px 22px;border-radius:6px;
-  background:#141310;border-left:3px solid #e9ad55;opacity:0;-webkit-transform:translateY(8px);transform:translateY(8px);
-  -webkit-transition:opacity .2s,-webkit-transform .2s;transition:opacity .2s,transform .2s;max-width:1100px}
+#toast{z-index:1;display:-webkit-flex;display:flex;max-width:1200px;padding-right:32px;font-size:26px;font-weight:600;line-height:32px;opacity:0;-webkit-transform:translateY(8px);transform:translateY(8px);
+  -webkit-transition:opacity .2s,-webkit-transform .2s;transition:opacity .2s,transform .2s}
 #toast.show{opacity:1;-webkit-transform:none;transform:none}
 .playing #toast{z-index:6}
-#toast small{display:block;font-size:18px;color:#a39d93;margin-top:4px}
-.arranging #toast{bottom:112px}
+#toast small{display:block;font-size:21px;font-weight:400;line-height:28px;color:#b7c3d3}
 
 #rows,#now{-webkit-transition:opacity .32s;transition:opacity .32s}
 .recents #rows,.recents #now{opacity:.25}
@@ -710,6 +732,28 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
   font-style:normal;font-family:'Outfit',sans-serif;font-size:20px;line-height:42px;text-align:center;color:#a39d93;overflow:hidden}
 .app .fold i:nth-child(2n){margin-right:0}
 .app .fold i img{display:block;width:42px;height:42px;border-radius:7px}
+/* App icons edge to edge (layout appIconFill): the tile without its margin,
+   as tall as before, with the name under the icon where names show. */
+.fill-icons .app{width:140px;margin-right:12px;padding:0 0 8px}
+.fill-icons .app img,.fill-icons .app .mono,.fill-icons .app .fold{width:140px;height:140px}
+.fill-icons:not(.shaped) .app img,.fill-icons:not(.shaped) .app .mono,.fill-icons:not(.shaped) .app .fold{border-radius:16px}
+.fill-icons .app .mono{line-height:140px;font-size:54px}
+.fill-icons .app .fold{padding:12px}
+.fill-icons .app .fold i,.fill-icons .app .fold i img{width:54px;height:54px;border-radius:9px}
+.fill-icons .app .fold i{line-height:54px}
+.fill-icons .app .nm{margin-top:8px;padding:0 6px}
+.fill-icons #rows .tile.app:before{left:6px;right:6px;width:auto;margin-left:0;top:-5px;height:15px}
+.fill-icons #rows .tile.app:after{top:140px;width:128px;height:8px;margin-left:-64px}
+.alternative.fill-icons .app{width:124px;padding:0 0 6px}
+.alternative.fill-icons .app img,.alternative.fill-icons .app .mono,.alternative.fill-icons .app .fold{width:124px;height:124px}
+.alternative.fill-icons .app .mono{line-height:124px}
+.alternative.fill-icons .app .fold i,.alternative.fill-icons .app .fold i img{width:46px;height:46px}
+.alternative.fill-icons .app .fold i{line-height:46px}
+.alternative.fill-icons .app .nm{margin-top:6px}
+.alternative.fill-icons #rows .tile.app:after{top:124px;width:112px;height:6px;margin-left:-56px}
+.no-app-labels.fill-icons .app{padding:0}
+/* The app in focus had its light tile around the icon: a wider ring in its place. */
+.alt-tiles.fill-icons .row .app.focus,.black-tiles.fill-icons .row .app.focus{box-shadow:0 0 0 4px #ece7df}
 .tile .fld{display:none;position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
   font-size:18px;color:#ece7df;background:#000;padding:3px 10px;border-radius:4px;white-space:nowrap}
 .tile.folded .fld{display:block}
@@ -747,6 +791,16 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 #rail.focus svg{background:rgba(20,19,16,.86);outline-color:#ece7df}
 #rail.focus .word{visibility:visible}
 .arranging #rail,.no-search #rail{visibility:hidden}
+/* Or a bar at the top in the middle (layout searchTop), dim until reached as
+   it never moves. It ends above y 62, where the largest preview starts, and
+   the standard view's centred clock sits a little lower to clear it. */
+.search-top #rail{top:14px;bottom:auto;left:50%;width:auto;padding:8px 26px 8px 18px;border-radius:30px;color:#6f6a61;outline:2px solid transparent;
+  -webkit-flex-direction:row;flex-direction:row;-webkit-transform:translateX(-50%);transform:translateX(-50%)}
+.search-top #rail svg,.search-top #rail.focus svg{width:26px;height:26px;padding:0;background:none;outline:0}
+.search-top #rail .word{font-size:22px;margin:0 0 0 12px;visibility:inherit}
+.search-top #rail.focus{color:#ece7df;background:rgba(20,19,16,.86);outline-color:#ece7df}
+.search-top.clock-center:not(.alternative) #when{bottom:-18px}
+.search-top.recents #rail,.search-top.folder #rail,.search-top.hacard #rail{opacity:.25}
 
 #finder{position:absolute;left:0;top:0;bottom:0;width:1120px;padding:96px 72px 0 112px;
   background:linear-gradient(90deg,#000 0,#000 86%,rgba(0,0,0,0) 100%);
@@ -880,10 +934,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   </section>
 
   <div id="banner">
-    <span><b data-t="home.arrange.title">Arranging</b><span id="bannerState">&mdash;</span></span>
-    <span class="keys" data-t="home.arrange.keys">OK picks up or puts down. Held, arrows move it or its row; put down, Up or Down reaches this bar. Green moves an app in or out of More apps, and Red or Back hides or removes it. Left of a row, OK sets its order.</span>
-    <span class="btn" id="btnHide" data-t="home.arrange.hide">Hide or show</span>
-    <span class="btn" id="btnFolder" data-t="home.arrange.folder">Into or out of More apps</span>
+    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></span>
+    <span id="bannerState">&mdash;</span>
+    <span id="bannerKeys"></span>
+    <span class="btn" id="btnHide" data-t="home.arrange.hideTile">Hide</span>
+    <span class="btn" id="btnFolder" data-t="home.folder.title">More apps</span>
     <span class="btn" id="btnReset" data-t="home.arrange.reset">Reset</span>
     <span class="btn" id="btnDone" data-t="home.arrange.done">Done</span>
   </div>
@@ -1889,9 +1944,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     findTile: findHaTile, act: actHa, isBusy: function (id) { return !!haBusy[id]; }, getJson: getJson,
     tick: navTick, showHints: function () { return haShowHints; },
     // Opened, the card takes the channel keys from the server (syncHaKeys).
-    onChange: function () { stageClass(); syncHaKeys(); },
-    // The same neutral greys as on the Home Assistant bar, whatever Home's colours.
-    skin: 'bar'
+    onChange: function () { stageClass(); syncHaKeys(); }
   });
   var haInnerCache = {};
   var haPtrTimer = null, haPtrLong = false, haPtrSuppressClick = false, haPtrClearTimer = null, haPtrX = 0, haPtrY = 0, haPtrId = '';
@@ -2101,7 +2154,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     postJson('/api/ha/bar/act', { id: item.id, action: action, value: value, prevState: item.state }, function (r) {
       delete haBusy[item.id];
       if (!r || !r.ok) {
-        toast(item.label || item.id, sentence((r && r.error) || t('home.ha.failed', 'Action failed')));
+        toast(item.label || item.id, sentence((r && r.error) || t('home.ha.failed', 'Action failed')), 'bad');
         updateHaTilesInPlace();
         return;
       }
@@ -2156,17 +2209,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!noScroll) keepRowInView(instant);
     syncHaKeys();
     updateHaHint();
-    for (var b = 0; b < BAR.length; b++) setClass($(BAR[b]), 'btn' + (state.bar === b ? ' focus' : ''));
     setClass($('rail'), state.rail && !finder.open ? 'focus' : '');
     followApps();
     if (state.bar < 0) {
       var focused = items(rowKey())[colOf(rowKey())];
       state.last = focused ? { kind: rowKey(), id: focused.id } : null;
     }
-    // Apps and inputs come from the TV and can only be hidden; channels were added, so they are removed.
-    var hideText = state.last && (state.last.kind === 'ch' || state.last.kind === 'iptv')
-      ? t('home.arrange.removeChannel', 'Remove channel') : t('home.arrange.hide', 'Hide or show');
-    if ($('btnHide').textContent !== hideText) $('btnHide').textContent = hideText;
     if (state.arranging) {
       var it = items(rowKey())[colOf(rowKey())];
       $('bannerState').textContent = colOf(rowKey()) === -1
@@ -2177,10 +2225,39 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         : hidden(rowKey(), it.id) ? itemName(it) + ' ' + t('home.arrange.isHidden', '(hidden)')
         : inFolder(rowKey(), it.id) ? t('home.arrange.isInFolder', '{name} (in More apps)', { name: it.title })
         : itemName(it);
+      bannerKeys(it && !it.add && colOf(rowKey()) !== -1);
       // The bar's words can change its height, so measure it again now they are set.
       rowsAboveBanner();
     }
     followPreview();
+  }
+
+  /*
+   * The bar while arranging shows the keys that work at that moment, and its
+   * buttons once nothing is picked up. onTile: a tile is in focus, not a row's order.
+   */
+  var ARROWS = { left: 'M17 4v16L5 12z', right: 'M7 4v16l12-8z', up: 'M4 17h16L12 5z', down: 'M4 7h16l-8 12z' };
+  function arrow(dir) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ARROWS[dir] + '"/></svg>'; }
+  function bannerKeys(onTile) {
+    var last = state.last, key = function (cap, does) { return '<span><b>' + cap + '</b>' + esc(does) + '</span>'; };
+    // Apps and inputs come from the TV and can only be hidden; channels were added, so they are removed.
+    var hides = !last ? '' : last.kind === 'ch' || last.kind === 'iptv' ? t('home.ch.remove', 'Remove')
+      : hidden(last.kind, last.id) ? t('home.arrange.showTile', 'Show') : t('home.arrange.hideTile', 'Hide');
+    var html = state.bar >= 0 || !onTile ? ''
+      : !state.held ? key('OK', t('home.arrange.pickUp', 'Pick up'))
+      : key(arrow('left') + arrow('right'), t('home.arrange.move', 'Move')) + key(arrow('up') + arrow('down'), t('home.arrange.moveRow', 'Move the row')) +
+        key('OK', t('home.arrange.putDown', 'Put down')) + key(esc(t('home.tvm.back', 'Back')), hides);
+    if ($('bannerKeys').innerHTML !== html) $('bannerKeys').innerHTML = html;
+    if (hides && $('btnHide').textContent !== hides) $('btnHide').textContent = hides;
+    for (var b = 0; b < BAR.length; b++) setClass($(BAR[b]), 'btn' + (state.bar === b ? ' focus' : '') + (state.held || !barHas(b) ? ' off' : ''));
+  }
+  // Whether a button of that bar has something to do: hiding needs a tile, and only apps go into More apps.
+  function barHas(b) {
+    return BAR[b] === 'btnHide' ? !!state.last : BAR[b] === 'btnFolder' ? !!state.last && state.last.kind === 'app' : true;
+  }
+  function barNext(b, dir) {
+    for (var n = b + dir; n >= 0 && n < BAR.length; n += dir) if (barHas(n)) return n;
+    return b;
   }
 
   // ---------------------------------------------------------------- scrolling
@@ -2579,7 +2656,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     soundFrom = pointerOff() ? 'key' : 'pointer';
     if (recents.open) return strip.step(d);
     if (haCard.isOpen()) return haCard.wheel(target, d);
-    // In the guide and the player's channel list a notch is Down or Up.
+    // In the guide, its menu and the player's lists a notch is Down or Up.
+    if (iptv.lmenu.open) return iptv.lmenu.typing ? undefined : iptv.listMenuKey(d > 0 ? KEY.down : KEY.up);
+    if (iptv.guide.open && (iptv.pinpad.open || finder.open)) return;
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.player.open) return iptv.player.list ? iptv.playerKey(d > 0 ? KEY.down : KEY.up) : undefined;
     if (iptv.adder.open) return iptv.adderTyping() ? undefined : iptv.adderKey(d > 0 ? KEY.down : KEY.up);
@@ -3221,12 +3300,25 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
-  function toast(main, detail) {
-    var el = $('toast');
-    el.innerHTML = esc(main) + (detail ? '<small>' + esc(detail) + '</small>' : '');
-    el.className = 'show';
+  /*
+   * A short message at the foot of the screen. kind: 'bad' for something that
+   * did not work, 'note' for something to know, 'bell' for a reminder set;
+   * otherwise something done.
+   */
+  var TOAST_ICONS = {
+    done: '<path d="M5 13l4.5 4.5L19 7"/>',
+    bad: '<path d="M12 4L2.8 20h18.4zM12 10v4.5M12 17.3v.2"/>',
+    note: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.2"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>'
+  };
+  function toast(main, detail, kind) {
+    var el = $('toast'), bar = $('banner'), cls = kind || 'done';
+    el.innerHTML = '<span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + TOAST_ICONS[cls] + '</svg></span><div>' + esc(main) + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</div>';
+    // Above the bar while arranging.
+    el.style.bottom = state.arranging && bar.offsetHeight ? (1080 - bar.offsetTop + 16) + 'px' : '';
+    el.className = cls + ' show';
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.className = ''; }, 3600);
+    toastTimer = setTimeout(function () { el.className = cls; }, 3600);
   }
 
   // ---------------------------------------------------------------- fading
@@ -3350,7 +3442,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     loadIptv(function () {
       if (iptvFailed) {
         guideTilePending = '';
-        return toast(t('home.openFailed', 'That did not open'));
+        return toast(t('home.openFailed', 'That did not open'), '', 'bad');
       }
       iptv.loadLineup();
     });
@@ -3365,7 +3457,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (it.add) return iptv.openAdder();
       if (it.guide) return openGuideTile(kind);
       var bad = iptv.tvUnplayable(it);
-      if (bad) return toast(it.name, bad);
+      if (bad) return toast(it.name, bad, 'bad');
       // From the row: channel up and down stay among the favourites it shows.
       return iptv.openPlayer(it, null, '*');
     }
@@ -3373,7 +3465,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       // One still to come is asked to be told of; from ten minutes before, the channel is opened.
       if (it.start > Date.now() + iptv.SPORT_EARLY_MS) return iptv.toggleReminder(it.item, { start: it.start, end: it.end, title: it.title });
       var gone = iptv.tvUnplayable(it.item);
-      if (gone) return toast(it.title, gone);
+      if (gone) return toast(it.title, gone, 'bad');
       return iptv.openPlayer(it.item);
     }
     if (kind === 'ha') {
@@ -3400,7 +3492,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
           followPreview();
           // The TV asks about the app's update over Home: nothing failed.
           if (r && r.asking) return;
-          toast(t('home.openFailed', 'That did not open'), sentence(r && r.error));
+          toast(t('home.openFailed', 'That did not open'), sentence(r && r.error), 'bad');
           tileGoneMaybe();
         }
       });
@@ -3447,12 +3539,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var onSort = colOf(rowKey()) === -1;
     var fromKey = rowKey(), fromCol = colOf(fromKey), fromRow = state.row;
     // Left of any row's first tile is the search rail, outside arranging;
-    // right goes back to the tile it came from.
+    // right goes back to the tile it came from. At the top (searchTop) it is
+    // above the top row too, and Down goes back. The wheel stops at the rows.
     if (state.rail) {
-      if (dc > 0) { state.rail = false; applyFocus(); }
+      if (dc > 0 || (dr > 0 && layout.searchTop)) { state.rail = false; applyFocus(); }
       return;
     }
-    if (dc < 0 && !state.arranging && searchOn() && colOf(rowKey()) === 0) {
+    if (!state.arranging && searchOn() && ((dc < 0 && colOf(rowKey()) === 0) ||
+        (dr < 0 && !wheel && layout.searchTop && !shown(nextShown(state.row - 1, -1))))) {
       state.rail = true;
       return applyFocus();
     }
@@ -3681,19 +3775,20 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var black = !!layout && layout.surfaceTone === 'black';
     document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
     document.documentElement.classList.toggle('tone-black', black);
-    // Black is always solid.
-    document.documentElement.classList.toggle('see-through', !!layout && layout.inputBarTransparent === true && !black);
+    // TV & Radio's banner, channel list and menus (home-iptv.css): their own choice, or the Appearance tab's Transparency. Black is always solid.
+    var seen = !!layout && (typeof layout.menuOverlay === 'boolean' ? layout.menuOverlay : layout.inputBarTransparent === true);
+    document.documentElement.classList.toggle('see-through', seen && !black);
     // TV & Radio's banner and menus on black (home-iptv.css), also where they were set to it on their own, before 0.193.0.
     document.documentElement.classList.toggle('on-black', black || !!layout && layout.playbackBanner === 'black');
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
-      (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
+      (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? (layout.searchTop ? ' search-top' : '') : ' no-search') + (folder.open ? ' folder' : '') +
       (haCard.isOpen() ? ' hacard' : '') +
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
       (layout && layout.centerRows === true ? ' center-rows' : '') + clockPositionClass() + iconShapeClass() +
       (alt ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
       (alt && !layout.tileHighlight && !state.arranging &&
         !recents.open && !finder.open && !folder.open && !iptv.adder.open ? (black ? ' black-tiles' : ' alt-tiles') : '') +
-      (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
+      (cardsOn() ? ' cards' : layout && layout.appIconFill === true ? ' fill-icons' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +
       (iptv.guide.open ? (layout && layout.guideView === 'detailed' ? ' guiding guide-detailed' : ' guiding guide-compact') : '') + previewSizeClass() +
       (newsShown ? ' has-news' : '') + snowClass();
@@ -4192,7 +4287,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     fadeThenOpen(app.overlay === true, function (done) {
       postJson('/api/home/open', { kind: 'app', id: app.id }, function (r) {
         done(!!(r && r.ok));
-        if (!r || !r.ok) { tileGoneMaybe(); return toast(t('home.openFailed', 'That did not open'), sentence(r && r.error)); }
+        if (!r || !r.ok) { tileGoneMaybe(); return toast(t('home.openFailed', 'That did not open'), sentence(r && r.error), 'bad'); }
         closeFolder();
       });
     });
@@ -4282,7 +4377,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         done(!!(r && r.ok));
         if (revision !== recents.revision) return;
         if (r && (r.ok || r.asking)) return closeRecents();
-        toast(t('home.openFailed', 'That did not open'));
+        toast(t('home.openFailed', 'That did not open'), '', 'bad');
       });
     });
   }
@@ -4314,7 +4409,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     render();
     toast(t('home.search.blockedTitle', 'Search is unavailable'), b.by === 'list'
       ? t('home.search.blockedList', 'The ad blocker\u2019s hosts list blocks {host}, which LG\u2019s search needs. Take it out of the list on the dashboard\u2019s Privacy tab.', { host: b.host })
-      : t('home.search.blockedLevel', 'The ad blocker\u2019s Everything setting blocks LG\u2019s search. Set it to Ads & telemetry or off on the dashboard\u2019s Privacy tab.'));
+      : t('home.search.blockedLevel', 'The ad blocker\u2019s Everything setting blocks LG\u2019s search. Set it to Ads & telemetry or off on the dashboard\u2019s Privacy tab.'), 'bad');
   }
   var KEEP_MS = 30 * 60000;
   var sleeps = null;
@@ -4544,7 +4639,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var now = Date.now();
     if (h.prog && h.prog.start > now) return iptv.toggleReminder(h.it, h.prog);
     var archived = h.prog && h.prog.end <= now;
-    if (archived && !iptv.inArchive(h.it, h.prog)) return toast(h.prog.title, t('home.tv.finished', 'That has finished'));
+    if (archived && !iptv.inArchive(h.it, h.prog)) return toast(h.prog.title, t('home.tv.finished', 'That has finished'), 'note');
     closeSearch();
     state.rail = false;
     iptv.openPlayer(h.it, archived ? h.prog : null);
@@ -4628,7 +4723,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (refused && refused.blocked) return searchBlocked(refused.blocked);
       if (!r || !r.ok) {
         setStatus(finder.shown);
-        return toast(t('home.openFailed', 'That did not open'), sentence(r && r.error));
+        return toast(t('home.openFailed', 'That did not open'), sentence(r && r.error), 'bad');
       }
       finder.leftAt = Date.now();
       finder.leftSleeps = sleeps;
@@ -4732,7 +4827,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (!r || !r.ok || !r.layout) {
         layoutBusy = false;
         if (data) data.rev = null;
-        return toast(t('home.arrange.saveFailed', 'Layout could not be saved'));
+        return toast(t('home.arrange.saveFailed', 'Layout could not be saved'), '', 'bad');
       }
       movedRows = {};
       channelsChanged = false;
@@ -4867,7 +4962,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Only apps go into More apps. The LG Home tile may, since it is still reached from there.
   function toggleFolder() {
     var last = state.last;
-    if (!last || last.kind !== 'app') return toast(t('home.arrange.folderAppsOnly', 'Only apps go into More apps'));
+    if (!last || last.kind !== 'app') return toast(t('home.arrange.folderAppsOnly', 'Only apps go into More apps'), '', 'note');
     if (!byId('app', last.id)) return;
     state.held = false;
     if (!layout.folder) layout.folder = [];
@@ -4888,7 +4983,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     postJson('/api/home/layout', { reset: true }, function (r) {
       layoutBusy = false;
       layoutRevision++;
-      if (!r || !r.ok || !r.layout) return toast(t('home.arrange.resetFailed', 'Layout could not be reset'));
+      if (!r || !r.ok || !r.layout) return toast(t('home.arrange.resetFailed', 'Layout could not be reset'), '', 'bad');
       movedRows = {};
       channelsChanged = false;
       layout = r.layout;
@@ -4906,8 +5001,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function arrangeKey(k) {
     if (state.bar >= 0) {
-      if (k === KEY.left) state.bar = Math.max(0, state.bar - 1);
-      else if (k === KEY.right) state.bar = Math.min(BAR.length - 1, state.bar + 1);
+      if (k === KEY.left) state.bar = barNext(state.bar, -1);
+      else if (k === KEY.right) state.bar = barNext(state.bar, 1);
       else if (k === KEY.up || (state.barFrom === 'up' && k === KEY.down)) { state.bar = -1; state.barFrom = ''; }
       else if (k === KEY.ok) return pressBar(state.bar);
       return applyFocus();
@@ -4917,13 +5012,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (k === KEY.up) {
       if (state.held) return shiftRow(-1);
       var prev = nextShown(state.row - 1, -1);
-      if (prev === state.row || !shown(prev)) { state.bar = 0; state.barFrom = 'up'; return applyFocus(); }
+      if (prev === state.row || !shown(prev)) { state.bar = barNext(-1, 1); state.barFrom = 'up'; return applyFocus(); }
       return move(-1, 0);
     }
     if (k === KEY.down) {
       if (state.held) return shiftRow(1);
       var nxt = nextShown(state.row + 1, 1);
-      if (nxt === state.row || !shown(nxt)) { state.bar = 0; state.barFrom = 'down'; return applyFocus(); }
+      if (nxt === state.row || !shown(nxt)) { state.bar = barNext(-1, 1); state.barFrom = 'down'; return applyFocus(); }
       return move(1, 0);
     }
     if (k === KEY.ok) return pickUp();
@@ -4991,7 +5086,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         return iptv.okHold(function () { iptv.playerKey(KEY.ok); }, iptv.openPlayerMenu);
       }
       if (e.keyCode === KEY.back) { if (backDown) return; backDown = true; }
-      return iptv.playerKey(e.keyCode);
+      return iptv.playerKey(e.keyCode, e.repeat);
     }
     if (iptv.guide.open) {
       e.preventDefault();
@@ -5170,7 +5265,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.guide.open) return iptv.guideClick(e.target);
     if (iptv.adder.open) return iptv.adderClick(e.target);
     if (haCard.isOpen()) {
-      if (!haCard.click(e.target, e.clientX, e.clientY) && !within(e.target, 'haCard')) haCard.close();
+      if (!haCard.click(e.target, e.clientX) && !within(e.target, 'haCard')) haCard.close();
       return;
     }
     if (folder.open) {
@@ -6695,12 +6790,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         if (finder.open) iptv.loadReminders();
       });
       if (!layout.hintSeen) {
-        toast(t('home.hint.title', 'Hold OK to arrange'), t('home.hint.desc', 'Move or hide tiles and rows. LG\'s Home is the last tile in Apps.'));
+        toast(t('home.hint.title', 'Hold OK to arrange'), t('home.hint.desc', 'Move or hide tiles and rows. LG\'s Home is the last tile in Apps.'), 'note');
         postJson('/api/home/layout', { hintSeen: true });
         layout.hintSeen = true;
-      } else if (!layout.searchHintSeen && searchOn()) {
+      } else if (!layout.searchHintSeen && searchOn() && !layout.searchTop) {
         // Once, for a TV that had Glasshouse Home before search came.
-        toast(t('home.search.hintTitle', 'Search is left of the rows'), t('home.search.hintDesc', 'Press left on a row\u2019s first tile to find a film or series and open it in an app on this TV'));
+        toast(t('home.search.hintTitle', 'Search is left of the rows'), t('home.search.hintDesc', 'Press left on a row\u2019s first tile to find a film or series and open it in an app on this TV'), 'note');
         postJson('/api/home/layout', { searchHintSeen: true });
         layout.searchHintSeen = true;
       }

@@ -18,6 +18,7 @@ var madeOnTv = null;
 var refuseHaOnTv = null;
 /** @type {typeof import('./audiolevels') | null} */
 var audioLevelsModule = null;
+var saverUpFn = function () { return false; };
 var authed = null;
 /** @type {typeof import('./backup') | null} */
 var backupModule = null;
@@ -119,6 +120,7 @@ function init(ctx) {
   if (ctx.madeOnTv !== undefined) madeOnTv = ctx.madeOnTv;
   if (ctx.refuseHaOnTv !== undefined) refuseHaOnTv = ctx.refuseHaOnTv;
   if (ctx.audioLevelsModule !== undefined) audioLevelsModule = ctx.audioLevelsModule;
+  if (ctx.saverUp) saverUpFn = ctx.saverUp;
   if (ctx.authed !== undefined) authed = ctx.authed;
   if (ctx.backupModule !== undefined) backupModule = ctx.backupModule;
   if (ctx.checkAlwaysOnSupport !== undefined) checkAlwaysOnSupport = ctx.checkAlwaysOnSupport;
@@ -728,8 +730,23 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
     }
     return readJsonBody(req, res, function (body) {
       if (!remoteKeysModule) return send(res, 503, JSON.stringify({ ok: false, error: 'remote keys module unavailable' }));
+      if (body && body.numberPad !== undefined) {
+        // An LG Quick Access shortcut may have changed since the page was opened.
+        var applyPad = function (qa) {
+          remoteKeysModule.setNumberPad(body.numberPad, body.confirmed, function (r) {
+            send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+          }, qa);
+        };
+        if (body.numberPad === true && quickAccessModule) return quickAccessModule.getQuickAccess(applyPad);
+        return applyPad(null);
+      }
       if (body && body.brightnessStep !== undefined) {
         return remoteKeysModule.setBrightnessStep(body.brightnessStep, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
+      if (body && body.soundOutputs !== undefined) {
+        return doControl('soundOutputButton', body.soundOutputs, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
@@ -809,11 +826,13 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
   }
 
   // The sound output's levels, for the Music Highway screen saver, which
-  // asks several times a second while it shows.
+  // asks several times a second while it shows, and the wireframe radio
+  // screen, which is told of a screen saver over it and not given them then.
   if (pathname === '/api/audio/levels' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
     if (!audioLevelsModule) return send(res, 503, JSON.stringify({ ok: false, error: 'audio levels not available' }));
-    return send(res, 200, JSON.stringify(audioLevelsModule.read()));
+    if (u.query.for === 'radio' && saverUpFn()) return send(res, 200, JSON.stringify({ ok: false, saver: true }));
+    return send(res, 200, JSON.stringify(audioLevelsModule.read(u.query.for === 'radio')));
   }
 
   if (pathname === '/api/stats') {

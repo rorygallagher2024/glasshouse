@@ -1450,7 +1450,13 @@ function glasshouseHomeRows(d) {
              press: barOn ? t('tv.home.switch.off', 'Press OK to use LG Home again') : t('tv.home.bar.on', 'Press OK to use Glasshouse Bar'),
              hint: t('home.bar.isOnDesc', 'The Home button opens a row of your apps and inputs over the picture; Back or Home closes it. LG’s Home stays in its place, and its tile is at the end of the apps.'),
              warn: d.bar.report ? tvCompatWarn(d.bar.webos) : undefined });
-    if ((barOn || d.bar.byKey) && d.layout) {
+    var opensBar = !!d.enabled && !d.bar.native && !!d.layout;
+    if (opensBar) {
+      r.push(homeSwitchRow(d, 'homeOpensBar', t('home.opensBar', 'Home button opens Glasshouse Bar'),
+        t('home.opensBarDesc', 'Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home.'),
+        'homeOpensBar', d.layout.homeOpensBar === true));
+    }
+    if ((barOn || d.bar.byKey || opensBar && d.layout.homeOpensBar === true) && d.layout) {
       if (barOn) {
         r.push(homeSwitchRow(d, 'showAppLabels', t('home.showAppLabels', 'App labels'),
           t('home.showAppLabelsDesc', 'Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.'), 'homeShow', d.layout.showAppLabels !== false));
@@ -1818,7 +1824,7 @@ function homeSortRow(kind, d) {
 
 function homeSearchRow(d) {
   var searchOn = d.layout.search === true, blocked = d.layout.searchBlocked;
-  var searchAbout = t('home.searchDesc', 'Left of the rows on Glasshouse Home: films and series on this TV’s apps, opened in the app at the title.');
+  var searchAbout = t('home.searchDesc', 'Films and series on this TV’s apps, opened in the app at the title.');
   // Greyed while the ad blocker blocks LG's search; the setting itself is kept.
   if (blocked) {
     return { label: t('home.search', 'Search'), value: t('home.searchUnavailable', 'Unavailable'), cls: 'off', hint: searchAbout,
@@ -1850,6 +1856,10 @@ function homeRowRows(kind, d) {
         t('home.showAppLabelsDesc', 'Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.'), 'homeShow', lay.showAppLabels !== false));
     }
     r.push(homeSearchRow(d));
+    if (lay.search === true) {
+      r.push(homeSwitchRow(d, 'searchTop', t('home.searchTop', 'Search at the top'),
+        t('home.searchTopDesc', 'A Search bar in the middle at the top of Glasshouse Home, instead of the icon left of the rows. Up from the top row reaches it.'), 'homeShow', lay.searchTop === true));
+    }
   }
   if (kind === 'dev') {
     r.push(homeSwitchRow(d, 'hideUnused', t('home.hideUnused', 'Hide inputs with nothing connected'),
@@ -2129,6 +2139,12 @@ function appsRows(d) {
   var r = [];
 
   if (d.writable !== false) {
+    // First, so an update is one press from opening the tab.
+    var ups = catalogUpdates();
+    if (ups.length) {
+      r.push(head(t('tv.apps.install.head.updates', 'Updates available')));
+      for (var u = 0; u < ups.length; u++) r.push(catalogRow(ups[u]));
+    }
     r.push(head(t('tv.apps.head.installHomebrewApps', 'Install Homebrew Applications')));
     r.push({
       label: t('apps.install', 'Install homebrew apps'),
@@ -2498,10 +2514,10 @@ function privacyRows(d) {
  */
 var SUBLISTS = { consents: consentRows, services: serviceRows, catalog: catalogRows, homeChannels: homeChannelRows,
   homeApps: homeAppsRows, homeInputs: homeInputsRows, homeCh: homeChRows, homeMotion: homeMotionListRows, homeOrder: homeOrderRows,
-  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows };
+  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows, language: languageRows };
 var SUBTAB = { consents: 'privacy', services: 'privacy', catalog: 'apps', homeChannels: 'home',
   homeApps: 'home', homeInputs: 'home', homeCh: 'home', homeMotion: 'home', homeOrder: 'home',
-  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv' };
+  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv', language: 'settings' };
 var sub = null, subFrom = 0;
 
 function buildRows(section, d) {
@@ -2529,6 +2545,7 @@ function openSub(key) {
   if (key === 'catalog') enterCatalog();
   rows = buildRows(T(), data[T().key]);
   sel = nextRow(firstSel());           // the first entry, past the way back
+  if (key === 'language') for (var i = 0; i < rows.length; i++) if (rows[i].key === I18N.stored()) sel = i;
   render();
 }
 
@@ -2537,7 +2554,7 @@ function closeSub() {
   var reread = sub && sub.indexOf('tv') === 0;
   sub = null;
   rows = T().build(data[T().key]) || [];
-  sel = subFrom < rows.length ? subFrom : firstSel();
+  sel = subFrom < rows.length && !rows[subFrom].head ? subFrom : firstSel();
   render();
   if (T().key === 'privacy') refreshTvCheck();
   if (reread) refetchIptv();
@@ -3060,7 +3077,30 @@ function settingsRows(d) {
              : ha.configured
                ? t('tv.settings.ha.failing', 'The MQTT broker’s details are saved, but the TV cannot connect to it yet. Set it up again to check them.')
                : t('tv.settings.ha.none', 'Connects this TV to Home Assistant through an MQTT broker, such as Home Assistant’s Mosquitto add-on, so it can join your automations. The broker’s details are entered on your phone.') });
-  return r.concat(appearanceRows());
+  r = r.concat(appearanceRows());
+  if (d.writable) {
+    r.push({ label: t('server.language.title', 'Language'), value: languageName(I18N.stored()), cls: 'act opens', act: 'open', key: 'language',
+             press: t('tv.home.openList', 'Press OK to open'),
+             hint: t('tv.settings.language.hint', 'For this app, Glasshouse Home, the bars and Glasshouse’s messages on the TV. LG’s own menus keep theirs.') });
+  }
+  return r;
+}
+
+function languageName(code) {
+  if (code === 'auto') return t('tv.settings.language.auto', 'Same as the TV');
+  var name = I18N.names[code] || code;
+  return code === 'en' || I18N.complete(code) ? name : t('lang.partial', '{name} (partial)', { name: name });
+}
+
+function languageRows() {
+  var now = I18N.stored();
+  return [{ label: t('tv.backRow.settings', '‹ Settings'), value: '', act: 'close', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'),
+            hint: t('tv.backRow.settings.hint', 'Back to the Settings page.') },
+    head(t('server.language.title', 'Language'))].concat(['auto', 'en'].concat(I18N.languages).map(function (code) {
+    var on = code === now;
+    return { label: languageName(code), value: on ? '✓' : '', cls: on ? 'on' : 'act', act: on ? 'close' : 'language', key: code,
+             press: on ? t('tv.backRow.privacy.press', 'Press OK or Back to return') : t('tv.settings.language.press', 'Press OK to use it') };
+  }));
 }
 
 function svcRows(d) {
@@ -3271,7 +3311,31 @@ function loadCatalog(force) {
     .then(function (r) { return r.json(); })
     .then(function (d) { cat.data = d; })
     .catch(function (e) { cat.data = { ok: false, apps: [], error: String((e && e.message) || e) }; })
-    .then(function () { cat.loading = false; refreshCatalogView(); });
+    .then(function () { cat.loading = false; refreshCatalogView(); refreshAppsUpdates(); });
+}
+
+// Every catalog's apps: the Homebrew Channel's and the ones added to it.
+function catalogApps() {
+  var d = cat.data || {};
+  return (d.apps || []).concat(d.others || []).sort(titleSort);
+}
+
+function catalogUpdates() {
+  return catalogApps().filter(function (a) { return a.state === 'update'; });
+}
+
+// The Apps tab lists the updates too, once the catalog is in.
+function refreshAppsUpdates() {
+  if (T().key !== 'apps' || sub || busy || !data.apps) return;
+  for (var i = 0; i < rows.length; i++) if (rows[i].confirming) return;
+  var was = rows[sel];
+  rows = buildRows(T(), data.apps);
+  sel = firstSel();
+  // The selection stays on its row: OK pressed as the updates appear must not start one.
+  for (i = 0; was && i < rows.length; i++) {
+    if (rows[i].key === was.key && rows[i].act === was.act && rows[i].label === was.label) { sel = i; break; }
+  }
+  render();
 }
 
 function installPost(path, body, done) {
@@ -3357,7 +3421,7 @@ function catalogRow(a) {
   var verText = a.version ? 'v' + a.version : '';
   if (verText && sz) verText += ' · ' + sz;
   else if (sz) verText = sz;
-  var row = { label: a.title || a.id, cat: true, key: a.id, icon: a.iconUri || '',
+  var row = { label: a.title || a.id, cat: true, key: a.id, repo: a.repo || '', icon: a.iconUri || '',
               ver: verText, badge: a.rootRequired ? t('apps.install.rootBadge', 'root') : '',
               hint: a.description || a.id };
   if (a.state === 'hbc') {
@@ -3390,14 +3454,15 @@ function catalogRows() {
              hint: t('tv.apps.install.loading.hint', 'The TV is fetching the list. This needs internet access.') });
     return r;
   }
+  // The added catalogs are still shown when the Homebrew Channel's is out of reach.
   if (!d.ok) {
     r.push({ label: t('tv.apps.install.unavailable', 'Catalog unavailable'), value: t('tv.apps.install.retry', 'Retry'), cls: 'act',
              act: 'catalogRetry', key: 'retry', press: t('tv.apps.install.press.retry', 'Press OK to try again'),
              hint: t('apps.install.unavailable', 'The catalog could not be loaded. The TV needs internet access to reach it.') +
                    (d.error ? ' ' + sentence(d.error) : '') });
-    return r;
+    if (!(d.others || []).length) return r;
   }
-  var apps = (d.apps || []).slice().sort(titleSort), ups = [], rest = [], i;
+  var apps = catalogApps(), ups = [], rest = [], i;
   for (i = 0; i < apps.length; i++) (apps[i].state === 'update' ? ups : rest).push(apps[i]);
   if (ups.length) {
     r.push(head(t('tv.apps.install.head.updates', 'Updates available')));
@@ -3510,12 +3575,17 @@ function adoptInstall(status) {
   pollInstall();
 }
 
-function startInstall(id) {
+// repo: the catalog the app is from, which an id in more than one needs.
+function startInstall(id, repo) {
+  // From the Apps tab: the catalog's screens show the progress and the result.
+  if (!sub) openSub('catalog');
   if (busy || currentView() !== 'list') return;
   busy = true;
   instOwn = true;
   instDismissed = null;
-  installPost('/api/apps/install/fetch', { id: id, auto: true }, function (err, j) {
+  var body = { id: id, auto: true };
+  if (repo) body.repo = repo;
+  installPost('/api/apps/install/fetch', body, function (err, j) {
     busy = false;
     if (err) { instOwn = false; flash(sentence(err.message)); return; }
     adoptInstall(j.install);
@@ -3865,6 +3935,7 @@ function openTab(i, keepSel) {
   if (T().key === 'iptv') iptvFinder.loadLineup(redrawIptv);
   if (T().key === 'update') checkUpdateOnOpen();
   if (T().key === 'options') noteUpdate();
+  if (T().key === 'apps') loadCatalog(false);
 }
 
 // Whether a new version is out, for System's Updates row. Reads what the server already knows.
@@ -4207,6 +4278,8 @@ function activate() {
       return homeLayout({ recommended: !r.on });
     case 'homeHaRow':
       return homeLayout({ haRow: !r.on });
+    case 'homeOpensBar':
+      return homeLayout({ homeOpensBar: !r.on });
     case 'homeBarClock':
       return homeLayout({ homeBarClock: !r.on });
     case 'homeBarInputs':
@@ -4370,6 +4443,9 @@ function activate() {
       return send({ action: 'acr', value: !r.on }, r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
     case 'open':
       return SUBTAB[r.key] === 'home' || SUBTAB[r.key] === 'iptv' ? openList(r.key) : openSub(r.key);
+    case 'language':
+      // Every string is set once, as the page loads.
+      return send({ action: 'tvLanguage', value: r.key === 'auto' ? '' : r.key }, null, reloadPage);
     case 'iptvRowChannels':
       openTab(tabIndex('iptv'));
       return iptvFinder.openMine('home');
@@ -4390,7 +4466,7 @@ function activate() {
     case 'tvFrom':
       return tvEdit({ action: 'section', section: tvm.sid, from: r.next }, r.next ? t('tv.tvm.fromSet', 'Numbers start at {n}', { n: r.next }) : t('tv.tvm.fromFollow', 'Numbers follow on'));
     case 'catalogInstall':
-      return startInstall(r.key);
+      return startInstall(r.key, r.repo);
     case 'catalogRetry':
       cat.data = null;
       refreshCatalogView();

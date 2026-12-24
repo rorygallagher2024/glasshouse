@@ -51,9 +51,9 @@ var SCRIPT = [
  * it is not the same TV, and it has no sockets here.
  */
 var KNOWN = {
-  // webOS 6.5.3 (#2472). A receiver was seen on each full-speed path; the high-speed ones are of the same sockets.
+  // webOS 6.5.3 (#2472, #2594). A drive was seen on each high-speed path, a receiver on each full-speed one.
   OLED65C17LB: {
-    board: 'O20N_DVB_EU',
+    board: 'O20_DVB',
     pins: { 1: 90, 2: 95, 3: 86 },
     usbInfoString: [{ high: '4-1', full: '8-1' }, { high: '3-1', full: '7-1' }, { high: '2-1', full: '6-1' }],
     'built-in': [{ full: '5-1' }]
