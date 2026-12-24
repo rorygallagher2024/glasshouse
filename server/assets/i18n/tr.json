@@ -2221,6 +2221,7 @@
  "metrics.light.moderate": {"text": "Orta", "from": "Moderate"},
  "metrics.light.bright": {"text": "Aydınlık", "from": "Bright"},
  "metrics.light.from": {"text": "yaklaşık, TV’nin ışık sensöründen", "from": "approximate, from the TV’s light sensor"},
+ "metrics.refresh.sub": {"text": "Ekranın şu anda ne sıklıkta yenilendiği. 120 Hz bir TV'de 50 Hz bir kanal 100 olarak görünür.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
  "metrics.roomLight": {"from": "Room light", "text": "Oda ışığı"},
  "metrics.stor.ago": {"from": "Looked through {n} min ago.", "text": "{n} dk önce tarandı."},
  "metrics.stor.all": {"from": "Show all {n}", "text": "Tümünü göster ({n})"},

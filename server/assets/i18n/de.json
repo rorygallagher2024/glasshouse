@@ -157,6 +157,8 @@
  "metrics.activity.input": {"from": "Input changed to {name}", "text": "Eingang gewechselt zu {name}"},
  "metrics.activity.app": {"from": "App in front: {name}", "text": "App im Vordergrund: {name}"},
  "metrics.activity.empty": {"from": "No activity recorded yet.", "text": "Noch keine Aktivität erfasst."},
+ "game.refreshRate": {"from": "Refresh rate", "text": "Bildwiederholrate"},
+ "metrics.refresh.sub": {"text": "Wie oft der Bildschirm gerade aktualisiert wird. Auf einem 120-Hz-TV wird ein 50-Hz-Sender als 100 angezeigt.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
  "metrics.activity.failed": {"from": "Could not load TV activity.", "text": "Die TV-Aktivität konnte nicht geladen werden."},
  "apps.remoteKeys.changed": {"text": "Geändert", "from": "Changed"},
  "apps.remoteKeys.find": {"text": "Suchen, was sie tun kann", "from": "Search what it can do"},

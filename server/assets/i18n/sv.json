@@ -1868,6 +1868,7 @@
  "metrics.light.moderate": {"text": "Måttligt", "from": "Moderate"},
  "metrics.light.bright": {"text": "Ljust", "from": "Bright"},
  "metrics.light.from": {"text": "ungefärligt, från tv:ns ljussensor", "from": "approximate, from the TV’s light sensor"},
+ "metrics.refresh.sub": {"text": "Hur ofta skärmen uppdateras just nu. På en 120 Hz-tv visas en 50 Hz-kanal som 100.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
  "metrics.roomLight": {"from": "Room light", "text": "Rumsljus"},
  "metrics.stor.ago": {"from": "Looked through {n} min ago.", "text": "Genomsökt för {n} min sedan."},
  "metrics.stor.all": {"from": "Show all {n}", "text": "Visa alla {n}"},

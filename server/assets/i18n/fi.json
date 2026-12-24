@@ -2209,6 +2209,7 @@
  "metrics.light.moderate": {"text": "Kohtalaista", "from": "Moderate"},
  "metrics.light.bright": {"text": "Kirkasta", "from": "Bright"},
  "metrics.light.from": {"text": "arvio television valoanturista", "from": "approximate, from the TV’s light sensor"},
+ "metrics.refresh.sub": {"text": "Kuinka usein näyttö päivittyy juuri nyt. 120 Hz:n televisiossa 50 Hz:n kanava näkyy arvona 100.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
  "metrics.roomLight": {"from": "Room light", "text": "Huoneen valoisuus"},
  "metrics.stor.ago": {"from": "Looked through {n} min ago.", "text": "Käyty läpi {n} min sitten."},
  "metrics.stor.all": {"from": "Show all {n}", "text": "Näytä kaikki {n}"},

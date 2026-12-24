@@ -22,6 +22,7 @@ var execFile = require('./children').execFile;
 var names = require('./names');
 var hdmiLink = require('./hdmilink');
 var audio = require('./audio');
+var evenRate = require('./evenrate');
 var power = require('./power');
 var timers = require('./timers');
 
@@ -2641,6 +2642,9 @@ function applyForegroundApp(out, app, receiverMap, hdmiStatus) {
     out.signal_timing = null;
     out.hdmi_diag = null;
   }
+  // Nothing is on the screen to refresh while it is off, though the TV counts on.
+  var lit = !!out.powerState && out.powerState.systemOn !== false && out.powerState.screenOn !== false;
+  out.screen_refresh_hz = lit ? evenRate.rate() : null;
   return inputShown;
 }
 
