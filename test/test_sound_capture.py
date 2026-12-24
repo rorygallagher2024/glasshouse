@@ -116,6 +116,15 @@ class SoundCaptureTests(unittest.TestCase):
         self.assertFalse(starts.starting(1003.0))
         self.assertFalse(self.starts([]).starting(1000.0))
 
+    def test_a_tuners_sound_is_silent_until_the_tv_lets_it_out(self):
+        muted = b"6,7,%d,-;hal-audio DEB HAL_AUDIO_SetDecoderInputMute :: Started!!!(adec = 1, bOnOff = %d)\n"
+        # Held back at 498 s of the log, 998 s of ours.
+        starts = self.starts([muted % (498000000, 1)])
+        self.assertTrue(starts.silent(999.0))
+        self.assertFalse(starts.silent(998.0 + reader.LONGEST_MUTE_S))
+        self.assertFalse(self.starts([muted % (498000000, 1), muted % (499000000, 0)]).silent(999.5))
+        self.assertFalse(self.starts([]).silent(999.0))
+
     def test_without_the_log_nothing_waits_for_it(self):
         with patch.object(reader.os, "open", side_effect=OSError(errno.ENOENT, "none")):
             starts = reader.Starts(lambda: 1000.0)

@@ -54,6 +54,8 @@ EARLY_S = 0.2      # EARLY_MS in audiolevels.js
 KMSG = '/dev/kmsg'
 CLOCK = '/proc/lg/sdec/clock/stc0'
 READY = b'_AUDIO_DecodedInfoCb'
+MUTE = re.compile(br'SetDecoderInputMute.*bOnOff = (\d)')
+LONGEST_MUTE_S = 5.0
 STARTED = re.compile(br'RenPresentStartCb.*pts\((\d+) ms\)')
 
 
@@ -95,6 +97,7 @@ class Starts(object):
     """
     def __init__(self, now):
         self.now, self.fd = now, -1
+        self.muted = None
         self.began, self.ready, self.offset, self.mark, self.marked = None, None, None, None, 0
         try:
             self.fd = os.open(KMSG, os.O_RDWR | os.O_NONBLOCK)
@@ -131,6 +134,9 @@ class Starts(object):
                 self.offset, self.mark = self.at - logged, None
             if READY in said:
                 self.ready = logged
+            mute = MUTE.search(said)
+            if mute:
+                self.muted = logged if mute.group(1) != b'0' else None
             found = STARTED.search(said)
             if found:
                 self.began = logged - int(found.group(1)) / 1000.0
@@ -138,6 +144,10 @@ class Starts(object):
     def starting(self, t):
         """Whether a decoder was made ready just now."""
         return self.ready is not None and self.offset is not None and t - self.ready - self.offset < STARTING_S
+
+    def silent(self, t):
+        """Whether the TV holds a tuner's sound back, as it does for the first second of a channel."""
+        return self.muted is not None and self.offset is not None and 0 <= t - self.muted - self.offset < LONGEST_MUTE_S
 
     def due(self, played, t):
         """
@@ -235,7 +245,7 @@ def main():
     signal.signal(signal.SIGTERM, end)
     signal.signal(signal.SIGINT, end)
     starts, tied_at, look_at = Starts(now), None, 0
-    held = collections.deque()  # (play time, when read, the piece)
+    held = collections.deque()  # (play time, when read, the piece, its capture)
     misses = empty = 0
     tried_at, stamp = 0, None
     turn, scan_at, heard_at, since, count, told, quiet_at, air = 0, 0, 0, None, 0, 0, now(), None
@@ -285,7 +295,7 @@ def main():
                         since, count = cap.played, 0
                     stamp = cap.played
                     count += got
-                    held.append((cap.played, t, raw))
+                    held.append((cap.played, t, raw, cap))
                 elif t - heard_at > (IDLE_S if since is not None else START_S if starts.starting(t) else
                                      FIRST_S if empty < 10 else IDLE_S):
                     cap.close()
@@ -293,12 +303,14 @@ def main():
                     empty += since is None
                     if since is None:
                         scan_at = t
-                    held.clear()
+                    # LG's player reads the start of a stream well before it plays it, and then stops for a while.
+                    if held and starts.due(held[-1][0], held[-1][1]) is not None:
+                        held.clear()
             wrote = False
             while held:
-                played, read_at, raw = held[0]
+                played, read_at, raw, by = held[0]
                 due = starts.due(played, read_at)
-                if due is None and t - read_at < LONGEST_WAIT_S or not cap.known and t - read_at < MEASURE_S:
+                if due is None and t - read_at < LONGEST_WAIT_S or not by.known and t - read_at < MEASURE_S:
                     break
                 if not due:
                     if air is None:
@@ -307,7 +319,8 @@ def main():
                 if t < due - EARLY_S:
                     break
                 held.popleft()
-                out.write(cap.front(raw))
+                raw = by.front(raw)
+                out.write(b'\0' * len(raw) if air and starts.silent(t) else raw)
                 wrote, quiet_at = True, t
             if not wrote and t - quiet_at >= 0.1:
                 # Silence keeps time while nothing plays.
