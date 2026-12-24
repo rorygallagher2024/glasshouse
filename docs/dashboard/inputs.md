@@ -57,6 +57,10 @@ Shows when **Glasshouse Input bar** or a Glasshouse launcher ([Glasshouse Home](
   * **Show or hide** each tile individually using the **Shown** / **Hidden** pill.
 * **TV Guide:** On a TV with channels tuned and no IPTV playlist, the list has the [TV Guide tile](home.md#inputs-and-connected-devices) while Glasshouse Home is on. It is on Home only, not on the Input bar.
 
+![Four input cards on the Inputs tab, each icon with a small pencil; Games console and PC have pictures of their own](../screenshots/inputs-pictures.png)
+
+*Inputs with pictures of their own.*
+
 ## No Signal screen
 
 Offered on TVs whose No Signal overlay Glasshouse knows how to replace (tried on a B8 running webOS 4.4.3 and a C2 running webOS 9.2.2). The screen in use is shown at the top with a picture of it, and **Choose a No Signal screen** below lays out every screen as a card with its picture, the same way the Screensaver tab does. Pick a card to use it:
