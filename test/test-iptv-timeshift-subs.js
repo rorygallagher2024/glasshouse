@@ -135,11 +135,14 @@ child.stdout.on('data', function (d) {
   var i;
   while ((i = stdout.indexOf('\n')) !== -1) {
     var line = stdout.slice(0, i); stdout = stdout.slice(i + 1);
+    if (line.length > maxLine) maxLine = line.length;
     try { msgs.push(JSON.parse(line)); } catch (e) {}
   }
 });
 child.stderr.on('data', function (d) { console.log('worker stderr: ' + String(d).slice(0, 200)); });
 function subMsgs() { return msgs.filter(function (m) { return m.sub; }).map(function (m) { return m.sub; }); }
+function statusMsgs() { return msgs.filter(function (m) { return m.s; }); }
+var maxLine = 0;
 function lastPort() { for (var i = msgs.length - 1; i >= 0; i--) if (typeof msgs[i].port === 'number') return msgs[i].port; return 0; }
 
 var steps = [];
@@ -286,16 +289,40 @@ step('a new connection re-anchors the clock', function (done) {
   }, 're-anchored clock', 6000);
 });
 
-step('a second control line turns the tap off again', function (done) {
-  child.stdin.write(JSON.stringify({ k: 'subs', on: false }) + '\n');
-  var before = subMsgs().length;
-  push(subPes(270000, 0x10, 1, [0x00, 0x00, 0x03, 0xfc, 0, 0, 0, 0, 0, 0, 0x03, 0xff, 0xf0, 0, 0, 0, 0]));
-  push(videoPes(360000));
-  setTimeout(function () {
-    var fresh = subMsgs().slice(before).filter(function (s) { return s.p || s.v; });
-    assert.equal(fresh.length, 0, 'nothing forwarded after off');
+step('a seek mid-search leaves one search and a live recording', function (done) {
+  var t0 = subMsgs().filter(function (s) { return s.t; }).length;
+  // Rewind while the first search still walks the stick, twice over.
+  var p1 = http.get('http://127.0.0.1:' + lastPort() + '/' + token + '/live.ts?behind=5', function (r) { r.on('data', function () {}); });
+  p1.on('error', function () {});
+  var p2 = http.get('http://127.0.0.1:' + lastPort() + '/' + token + '/live.ts?behind=15', function (r) { r.on('data', function () {}); });
+  p2.on('error', function () {});
+  var st0 = statusMsgs().length;
+  waitFor(function () { return subMsgs().filter(function (s) { return s.t; }).length > t0; }, function () {
+    p1.destroy(); p2.destroy();
+    assert.ok(statusMsgs().length > st0, 'the recorder kept reporting while the players came and went');
     done();
-  }, 800);
+  }, 'searches replaced cleanly', 8000);
+});
+
+step('no message of the tap reached the parent\'s line cap', function (done) {
+  // A caption's worth of packets would be the biggest line the tap ever says.
+  assert.ok(maxLine > 0 && maxLine < 16 * 1024, 'widest line was ' + maxLine + ' bytes');
+  done();
+});
+
+step('a control line turns the tap off again', function (done) {
+  child.stdin.write(JSON.stringify({ k: 'subs', on: true, fwd: true }) + '\n');
+  setTimeout(function () {
+    child.stdin.write(JSON.stringify({ k: 'subs', on: false }) + '\n');
+    var before = subMsgs().length;
+    push(subPes(270000, 0x10, 1, [0x00, 0x00, 0x03, 0xfc, 0, 0, 0, 0, 0, 0, 0x03, 0xff, 0xf0, 0, 0, 0, 0]));
+    push(videoPes(360000));
+    setTimeout(function () {
+      var fresh = subMsgs().slice(before).filter(function (s) { return s.p || s.v; });
+      assert.equal(fresh.length, 0, 'nothing forwarded after off');
+      done();
+    }, 800);
+  }, 600);
 });
 
 step('the tap costs the stream nothing', function (done) {

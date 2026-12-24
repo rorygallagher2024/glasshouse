@@ -149,6 +149,9 @@ function tapOn(fwd) {
 }
 
 function startScan(at) {
+  // A seek or an ask mid-search: the old one is closed and its running
+  // reads disowned, so only one search ever walks the stick.
+  scanStop('replace');
   var snd = new tsAudio.TsAudio(null, 0);
   scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: snd, found: null, base: -1, born: Date.now() };
   snd.wants = function (pid, start) { return pid === snd.videoPid && start; };
@@ -202,7 +205,8 @@ function scanStop(why) {
 }
 
 function scanStep() {
-  if (!scan || ended) return scanStop('done');
+  var mine = scan;
+  if (!mine || ended) return scanStop('done');
   if (scan.base >= 0 && (scan.found || (tap && tap.said))) return scanReport(false);
   if (scan.seen >= SCAN_BYTES) return scanReport(true);
   scan.at = Math.max(scan.at, first * job.chunkBytes);
@@ -216,15 +220,15 @@ function scanStep() {
   var chunk = Math.floor(scan.at / job.chunkBytes);
   var n = Math.min(READ_BYTES, written - scan.at, (chunk + 1) * job.chunkBytes - scan.at);
   scanFd(chunk, function (err, fd) {
+    if (scan !== mine) return;
     if (err) return scanStop('no chunk');
     var buf = allocBuffer(n);
-    fs.read(fd, buf, 0, n, scan.at - chunk * job.chunkBytes, function (e2, got) {
-      if (scan === null) return;
+    fs.read(fd, buf, 0, n, mine.at - chunk * job.chunkBytes, function (e2, got) {
+      if (scan !== mine) return;
       if (e2 || !got) return scanStop('read');
-      scan.seen += got;
-      scan.sound.feed(buf.slice(0, got));
-      if (scan.found) return scanReport(scan.found);
-      scan.at += got;
+      mine.seen += got;
+      mine.sound.feed(buf.slice(0, got));
+      mine.at += got;
       scanStep();
     });
   });
@@ -271,9 +275,19 @@ function tapFeed(buf, got) {
   if (!tap) return;
   tap.sound.feed(buf.slice(0, got));
 }
+// The parent reads one JSON line at a time and bounds the read (lib/iptv-
+// timeshift.js): a big caption's worth of packets is split into batches
+// whose lines stay far under it, so none of a page is ever dropped.
+var FLUSH_BYTES = 12 * 1024;
 function tapFlush() {
   if (!tap || !tap.b64.length) return;
-  say({ sub: { p: tap.b64 } });
+  var out = [], size = 0;
+  for (var i = 0; i < tap.b64.length; i++) {
+    out.push(tap.b64[i]);
+    size += tap.b64[i][1].length + 8;
+    if (size >= FLUSH_BYTES) { say({ sub: { p: out } }); out = []; size = 0; }
+  }
+  if (out.length) say({ sub: { p: out } });
   tap.b64 = [];
 }
 

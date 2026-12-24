@@ -63,7 +63,7 @@ function subPacket() {
 
 step('Home asking a recorded channel\'s tracks wakes the tap', function (done) {
   assert.strictEqual(iptv.tracks(PL, KEY), null, 'nothing read yet');
-  assert.deepEqual(asked, [[AT, true, true]], 'the ask reached the worker with forwarding on');
+  assert.deepEqual(asked, [[AT, true, false]], 'the list woke the reading, without packets: the table only');
   done();
 });
 
@@ -114,6 +114,39 @@ step('a seek clears the run, so Home shows nothing of the jumped place', functio
   assert.ok(after, 'and the search from the new place answers again');
   assert.ok(after.run !== before.run, 'on a run that counts its cues from the first');
   done();
+});
+
+step('a page in use is asked with packets, and the timers retimed', function (done) {
+  asked = [];
+  iptv.subtitles(PL, KEY, 'D2401-1', 0);
+  assert.deepEqual(asked, [[AT, true, true]], 'the cue ask forwards');
+  asked = [];
+  var at2 = Date.now();
+  iptv.subtitles(PL, KEY, 'D2401-1', 5);
+  assert.deepEqual(asked, [[AT, true, true]], 'and asks again while it runs');
+  // The first wake's off-timer must have died here: an older chain firing
+  // within the wait would switch a page's reading off mid-caption.
+  setTimeout(function () {
+    iptv.subtitles(PL, KEY, 'D2401-1', 9);
+    var s = iptv.subtitles(PL, KEY, 'D2401-1', 9);
+    assert.ok(s && s.latest === 180000, 'the reading answered throughout, its clock intact');
+    assert.ok(Date.now() - at2 < 24000, 'kept well inside the old off timer');
+    done();
+  }, 7000);
+});
+
+step('asking stops: tables first, then the reading altogether', function (done) {
+  asked = [];
+  setTimeout(function () {            // SUBS_IDLE_MS after the last ask in use
+    assert.ok(asked.some(function (a) { return a[2] === false; }), 'the fall to tables-only came');
+  }, 6400);
+  setTimeout(function () {            // and SUBS_IDLE_MS*2 after that fall
+    assert.ok(asked.some(function (a) { return a[1] === false; }), 'then the reading stopped');
+    asked = [];
+    iptv.tracks(PL, KEY);
+    assert.deepEqual(asked, [], 'the list, cached, asks nothing more');
+    done();
+  }, 19500);
 });
 
 step('an ended recording drops the mirror and the list', function (done) {

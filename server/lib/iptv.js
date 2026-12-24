@@ -2773,7 +2773,7 @@ var tunerBusy = null;
 var soundTracks = {};
 function tracksOf(id, key) {
   var t = soundTracks[id + ':' + key];
-  if (!t && timeshift.recording() === id + ':' + key) mirrorAsked(id + ':' + key);
+  if (!t && timeshift.recording() === id + ':' + key) mirrorAsked(id + ':' + key, false);
   return t ? { audio: t.audio, chosen: t.chosen, text: t.text } : null;
 }
 
@@ -2839,30 +2839,33 @@ var mirrorTimers = {};
 var SUBS_IDLE_MS = 6000;
 
 // Home is asking what this channel's subtitles are, or for a page's cues.
-function mirrorAsked(at) {
+function mirrorAsked(at, using) {
   if (timeshift.recording() !== at) return false;
+  // Only a page in use reads the packets: the list alone wakes the tables,
+  // and says nothing more, so turning subtitles off never restarts them.
+  timeshift.subs(at, true, !!using);
+  if (!using) return true;
+  // In use: every ask retimes the falling back, and the timer of the first
+  // request is cancelled - a caption must not lose its reading mid-page.
   clearTimeout(mirrorTimers[at]);
-  var open = subtitleReaders[at] || [], reading = false;
-  for (var i = 0; i < open.length; i++) if (open[i].mirror && open[i].mirror !== 'gone') reading = true;
-  timeshift.subs(at, true, true);
-  // Falls back to tables-only, and off, when the asking stops.
-  mirrorWakeIdle(at, reading);
+  clearTimeout(mirrorTimers[at + ':off']);
+  mirrorTimers[at] = setTimeout(function () { mirrorFall(at); }, SUBS_IDLE_MS);
   return true;
 }
-function mirrorWakeIdle(at, hadReader) {
-  clearTimeout(mirrorTimers[at]);
-  mirrorTimers[at] = setTimeout(function () {
-    delete mirrorTimers[at];
-    (subtitleReaders[at] || []).forEach(function (r) { if (r.mirror) r.fwd = false; });
-    timeshift.subs(at, true, false);
-  }, SUBS_IDLE_MS);
-  if (hadReader) return;
+
+// The asking gave over: the reading falls to the tables alone, and after a
+// while longer it stops, the channel's recording cost nothing till asked.
+function mirrorFall(at) {
+  delete mirrorTimers[at];
+  (subtitleReaders[at] || []).forEach(function (r) { if (r.mirror) r.fwd = false; });
+  timeshift.subs(at, true, false);
   clearTimeout(mirrorTimers[at + ':off']);
   mirrorTimers[at + ':off'] = setTimeout(function () {
     delete mirrorTimers[at + ':off'];
     if (timeshift.recording() === at) timeshift.subs(at, false, false);
-  }, SUBS_IDLE_MS * 3);
+  }, SUBS_IDLE_MS * 2);
 }
+
 
 // What the worker of the recording of at sent (lib/iptv-timeshift-worker).
 function timeshiftSubs(at, m) {
@@ -2920,7 +2923,7 @@ function pesPts(p) {
 // A page's subtitles after seq, with the relay's clock: { cues: [{ seq, pts, lines }], base, latest, run }, or null.
 function subtitlesOf(id, key, page, since) {
   var at = id + ':' + key;
-  mirrorAsked(at);
+  mirrorAsked(at, true);
   var open = subtitleReaders[at] || [], reader = null;
   var dvb = /^D\d{1,4}-\d{1,5}$/.test(page);
   // The newest relay that has read its PMT.

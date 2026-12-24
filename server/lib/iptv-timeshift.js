@@ -194,8 +194,14 @@ function launch(s, url, client) {
     s.proc = child;
     var rest = '';
     child.stdout.on('data', function (d) {
+      // The subtitle batches are capped well under this (lib/iptv-timeshift-
+      // worker's FLUSH_BYTES); only a broken stream should reach it, and then
+      // only the broken tail goes, not the lines that follow it.
       rest += d;
-      if (rest.length > 16384) rest = '';
+      if (rest.length > 64 * 1024) {
+        var nl = rest.lastIndexOf('\n');
+        rest = nl > 0 ? rest.slice(nl + 1) : '';
+      }
       var i;
       while ((i = rest.indexOf('\n')) !== -1) {
         var line = rest.slice(0, i);
