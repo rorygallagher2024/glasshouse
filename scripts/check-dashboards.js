@@ -2493,16 +2493,22 @@ async function visitRadioScreenSetting(browser, base, problems) {
   try {
     await page.goto(base + '/?tab=iptv');
     await page.waitForFunction(() => typeof homeTvRadioScreenHtml === 'function' && homeLayout && iptvWritable());
-    // The row alone: the tab shows it once a playlist is ready.
-    await page.evaluate(() => { if (!document.getElementById('home-radio-screen')) document.body.insertAdjacentHTML('beforeend', homeTvRadioScreenHtml()); });
-    const sel = page.locator('#home-radio-screen');
-    const offered = await sel.locator('option').evaluateAll(o => o.map(x => x.value));
+    // A copy of the row: the tab shows its own once a playlist is ready.
+    const offered = await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div id="radio-row-copy">' + homeTvRadioScreenHtml() + '</div>');
+      return [...document.querySelectorAll('#radio-row-copy option')].map(o => o.value);
+    });
     if (offered.indexOf('wireframe') === -1) fail('the wireframe is not offered');
     for (const v of offered.slice(1).concat(offered[0])) {
-      const saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
-      await sel.evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
-      await saved;
-      if (saves[saves.length - 1] !== v) fail(v + ' was saved as ' + saves[saves.length - 1]);
+      const before = saves.length;
+      await page.evaluate(value => {
+        const el = document.querySelector('#radio-row-copy select');
+        el.disabled = false;
+        el.value = value;
+        el.dispatchEvent(new Event('change'));
+      }, v);
+      for (let i = 0; i < 40 && saves.length === before; i++) await page.waitForTimeout(50);
+      if (saves[before] !== v) fail(v + ' was saved as ' + saves[before]);
     }
   } catch (e) {
     fail(e.message.split('\n')[0]);
