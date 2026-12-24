@@ -5754,7 +5754,8 @@ the server: GET and POST to `127.0.0.1` both arrive with their bodies. Its
 `onreadystatechange` never runs, for any request, so the filter never learns
 what the server answered. `lunaCall.send` cancels its request and never calls
 back on this firmware (#1815), so the filter has no way to read a value it
-asks for; `lunaCall.subscribe` does call back.
+asks for; `lunaCall.subscribe` does call back, but not where the service has no
+such method: a subscription to `com.webos.media/getForegroundAppInfo` was silent.
 
 - In `init()` the filter's scope holds only `lunaCall`, `genericTimer`,
   `configdService` and `Qt`. In a key handler `applicationManager` is there

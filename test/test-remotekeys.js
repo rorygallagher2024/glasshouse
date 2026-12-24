@@ -402,9 +402,9 @@ step(function (next) {
     assert.deepEqual(keyCodes(hdmi), [28, 119]);
     // webOS 4 has no such call in com.webos.media, and acb says it. Live TV and an
     // HDMI input are always playing there, and are no player to pause.
+    // Its filter hears nothing from com.webos.media, not even an error.
     tv.acb = true;
     var old = loadFilter();
-    old.playStateDrop();
     tv.acb = false;
     old.acbs([{ playerType: 'video', playStateNow: 'playing' }]);
     old.handle(1004, true, false);
@@ -417,7 +417,7 @@ step(function (next) {
     old.acbs([]);
     old.handle(1004, true, false);
     assert.deepEqual(keyCodes(old), [119, 207, 28, 207, 207]);
-    // What com.webos.media says late is no longer listened to.
+    // With acb answering, com.webos.media is not listened to.
     old.playState('playing');
     old.handle(1004, true, false);
     assert.strictEqual(keyCodes(old)[5], 207);
