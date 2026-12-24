@@ -6516,7 +6516,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       '@-webkit-keyframes ringPulse' + ringFrames + '@keyframes ringPulse' + ringFrames +
       '.pulse.cards .app.focus .card:after{-webkit-animation:cardPulse' + breathe + 'animation:cardPulse' + breathe + '}' +
       '.pulse:not(.cards) .tile.app.focus,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}' +
-      '.pulse.alt-tiles:not(.cards) .tile.app.focus,.pulse.black-tiles:not(.cards) .tile.app.focus,.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}';
+      '.pulse.alt-tiles:not(.cards) .tile.app.focus,.pulse.black-tiles:not(.cards) .tile.app.focus,.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}' +
+      // Under the screen saver the page is covered, not hidden, and the pulse kept
+      // it drawing. By #stage, to outrank each of the rules above.
+      '.resting #stage .app.focus,.resting #stage .app.focus .card:after,.resting #stage .gc.focus{-webkit-animation:none;animation:none}';
   }
 
   function swapColours(src, c, highlight) {
