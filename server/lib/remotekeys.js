@@ -133,6 +133,9 @@ var LEGACY_HOME_APP = 'com.tvweb.home';
 // parameters it shows the same list.
 var INPUT_SWITCHER = 'com.webos.app.quickinputpicker';
 var APP_PREFIX = 'com.webos.app.';
+// HDMI input apps are com.webos.app.hdmi1 to this many, which the filter checks
+// for the window in front, so Play / Pause can send OK to a device over CEC.
+var HDMI_INPUT_COUNT = 4;
 /*
  * A key set to a media control holds MEDIA_PREFIX and the control's name in
  * place of an app id: no app id has a colon. The filter sends the control's
@@ -145,9 +148,14 @@ var APP_PREFIX = 'com.webos.app.';
  * Mute is KEY_MUTE, a toggle like the remote's. Each worked on a C3 (webOS
  * 10.2.2). OK is KEY_ENTER, which opened the tile in focus in Glasshouse Bar
  * on a C2 (webOS 9.2.2): for a remote whose OK is the scroll wheel's press
- * (#1513). A play/pause toggle, asking acb what was playing first, did
- * nothing there, so none is offered. webOS 11's native filters launch apps
- * only, so they are not offered there.
+ * (#1513). Play / Pause sends pause while com.webos.media reports the foreground
+ * player playing and play for any other player state, followed through a
+ * subscription the filter opens only while a key is set to it. Off a player it
+ * sends OK on an HDMI input, where that reaches the device over CEC (an Apple TV
+ * toggles play/pause on Select), and play elsewhere, so it never selects a
+ * focused item on the home screen or in a dialog; an earlier attempt asked the
+ * acb service, absent on a C3, and did nothing. webOS 11's native filters launch
+ * apps only, so they are not offered there.
  */
 var MEDIA_PREFIX = 'media:';
 var MEDIA_CODES = {
@@ -156,7 +164,7 @@ var MEDIA_CODES = {
   volumeUp: 115, volumeDown: 114, mute: 113,
   red: 398, green: 399, yellow: 400, blue: 401
 };
-var MEDIA_ACTIONS = ['up', 'down', 'left', 'right', 'ok', 'play', 'pause', 'stop', 'rewind', 'fastForward', 'volumeUp', 'volumeDown', 'mute', 'red', 'green', 'yellow', 'blue'];
+var MEDIA_ACTIONS = ['up', 'down', 'left', 'right', 'ok', 'play', 'pause', 'playpause', 'stop', 'rewind', 'fastForward', 'volumeUp', 'volumeDown', 'mute', 'red', 'green', 'yellow', 'blue'];
 var COLOR_MEDIA_ACTIONS = ['red', 'green', 'yellow', 'blue'];
 function isColorMedia(id) {
   return typeof id === 'string' && id.indexOf(MEDIA_PREFIX) === 0 &&
@@ -1435,6 +1443,10 @@ function filterSource() {
     voiceCard.filterSource(serverPort, INPUT_BAR),
     frameCounter.filterSource(serverPort),
     barSpinner.filterSource(SETTINGS_BAR),
+    '// The foreground player\'s playState, for a Play / Pause key, followed only',
+    '// once a key is set to one (com.webos.media is left alone otherwise).',
+    'var glasshousePlayState = "";',
+    'var glasshousePlayStateWatched = false;',
     '',
     '// Key code by name; a name this firmware lacks is left out.',
     'function glasshouseKeyCodes() {',
@@ -1502,6 +1514,9 @@ function filterSource() {
     '        glasshouseHoldCodes = holdCodes;',
     '        glasshouseKeyIds = ids;',
     '        glasshouseCodes = codes;',
+    '        for (var code in ids) {',
+    '            if (ids.hasOwnProperty(code) && ids[code] === ' + JSON.stringify(MEDIA_PREFIX + 'playpause') + ') { glasshouseWatchPlayState(); break; }',
+    '        }',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
     '        glasshouseHomeBar = value.homeBar === true;',
     '        glasshouseHomeTv = value.homeTv === true;',
@@ -1763,8 +1778,63 @@ function filterSource() {
     '    lunaCall.send("com.webos.service.networkinput", "/test/sendKeyCode", JSON.stringify({ "keyCode": code }), function () {});',
     '}',
     '',
+    '// com.webos.media\'s foreground player and what it is doing; empty off a player.',
+    '// A dropped subscription (returnValue or subscribed false, as when the service',
+    '// restarts) forgets the state and lets the next press subscribe afresh, so a',
+    '// player last seen playing does not send pause for ever.',
+    'function glasshousePlayStateChanged(payload) {',
+    '    try {',
+    '        var r = typeof payload === "string" ? JSON.parse(payload) : payload;',
+    '        if (!r || r.returnValue === false || r.subscribed === false) {',
+    '            glasshousePlayState = "";',
+    '            glasshousePlayStateWatched = false;',
+    '            return;',
+    '        }',
+    '        var info = r.foregroundAppInfo && r.foregroundAppInfo[0];',
+    '        glasshousePlayState = info && info.playState ? String(info.playState) : "";',
+    '    } catch (e) {}',
+    '}',
+    '',
+    '// Opened the first time a key is set to Play / Pause, and again from the next',
+    '// press after a drop cleared the flag above; the guard keeps it to one.',
+    'function glasshouseWatchPlayState() {',
+    '    if (glasshousePlayStateWatched) return;',
+    '    glasshousePlayStateWatched = true;',
+    '    try {',
+    '        lunaCall.subscribe("com.webos.media", "/getForegroundAppInfo",',
+    '            JSON.stringify({ "subscribe": true }), glasshousePlayStateChanged, true);',
+    '    } catch (e) {',
+    '        glasshousePlayStateWatched = false;',
+    '        console.warn("glasshouse keyfilter: " + e + "; play state not followed");',
+    '    }',
+    '}',
+    '',
+    '// An HDMI input in front, by the compositor\'s own helper as the others here do.',
+    '// There com.webos.media has no player, so Play / Pause has no state to go by, and',
+    '// OK reaches the device over CEC (an Apple TV toggles play/pause on Select).',
+    'function glasshouseHdmiInFront() {',
+    '    try {',
+    '        if (typeof global === "undefined" || typeof global.isForegroundApp !== "function") return false;',
+    '        for (var i = 1; i <= ' + HDMI_INPUT_COUNT + '; i++) {',
+    '            if (global.isForegroundApp("com.webos.app.hdmi" + i) === true) return true;',
+    '        }',
+    '    } catch (e) {}',
+    '    return false;',
+    '}',
+    '',
     '// Sends the media key a key is set to, by its name after ' + JSON.stringify(MEDIA_PREFIX) + '.',
+    '// Play / Pause sends pause only while the foreground player is playing; every',
+    '// other player state (paused, buffering, loaded, stopped) sends play. Off a',
+    '// player it sends OK on an HDMI input, where that reaches the device, and play',
+    '// elsewhere, so it never selects a focused item on the home screen or a dialog.',
+    '// It also re-arms the subscription, in case a drop cleared it.',
     'function glasshouseMedia(name) {',
+    '    if (name === "playpause") {',
+    '        glasshouseWatchPlayState();',
+    '        if (glasshousePlayState === "playing") name = "pause";',
+    '        else if (glasshousePlayState) name = "play";',
+    '        else name = glasshouseHdmiInFront() ? "ok" : "play";',
+    '    }',
     '    if (!glasshouseMediaCodes.hasOwnProperty(name)) return;',
     '    // Colour keys can also be in glasshouseKeyIds; pass the injected key through once.',
     '    if (glasshouseCodes && glasshouseCodes.hasOwnProperty(name)) {',
@@ -3511,6 +3581,7 @@ function mediaChoices() {
     ok: msg('srv.remoteKeys.ok', 'OK'),
     play: msg('srv.remoteKeys.play', 'Play'),
     pause: msg('srv.remoteKeys.pause', 'Pause'),
+    playpause: msg('srv.remoteKeys.playPause', 'Play / Pause'),
     stop: msg('srv.remoteKeys.stop', 'Stop'),
     rewind: msg('srv.remoteKeys.rewind', 'Rewind'),
     fastForward: msg('srv.remoteKeys.fastForward', 'Fast forward'),
