@@ -12449,6 +12449,38 @@
     "text": "WebSocket šalje podatke bez čekanja na HTTP odgovore i otvoren je samo dok je Pokazivač otvoren. HTTP šalje zasebne zahteve i može delovati manje glatko.",
     "from": "WebSocket sends without waiting for HTTP answers and opens only while Pointer is open. HTTP sends separate requests and may feel less smooth."
   },
+  "server.experimental.fast": {
+    "text": "120 sličica u sekundi",
+    "from": "120 frames a second"
+  },
+  "server.experimental.fast.warn": {
+    "text": "Eksperimentalno i zasad isprobano na malo televizora. Menja memoriju pokrenutog sistema televizora. Ponovno pokretanje televizora poništava promenu.",
+    "from": "Experimental, and tried on few TVs so far. It changes the memory of the TV's running system. Restarting the TV clears the change."
+  },
+  "server.experimental.fast.confirm": {
+    "text": "Uključiti 120 sličica u sekundi? Zasad je isprobano na malo televizora. Ako nešto pođe po zlu, ponovo pokrenite televizor.",
+    "from": "Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV."
+  },
+  "server.experimental.fast.short": {
+    "text": "Crta stranice, čuvare ekrana i menije televizora do 120 puta u sekundi umesto 60. Televizor radi više.",
+    "from": "Draws pages, screen savers and the TV's menus up to 120 times a second instead of 60. The TV works harder."
+  },
+  "server.experimental.fast.standby": {
+    "text": "Da završite, stavite televizor u stanje pripravnosti na dva minuta. To je potrebno posle svakog ponovnog pokretanja televizora.",
+    "from": "To finish, put the TV in standby for two minutes. This is needed after each restart of the TV."
+  },
+  "server.experimental.fast.restart": {
+    "text": "Ponovo pokrenite televizor da biste završili isključivanje.",
+    "from": "Restart the TV to finish switching it off."
+  },
+  "server.experimental.fast.stopped": {
+    "text": "Ostavljeno isključeno, jer se televizor ponovo pokrenuo ubrzo posle poslednjeg uključivanja. Uključite da pokušate ponovo.",
+    "from": "Left off, as the TV restarted soon after it was last switched on. Switch it on to try again."
+  },
+  "server.experimental.fast.failed": {
+    "text": "Softver televizora nije dozvolio promenu.",
+    "from": "The TV's software did not allow the change."
+  },
   "server.experimental.screensaver": {
     "text": "Prilagođeni čuvari ekrana (webOS 12+)",
     "from": "Custom screen savers (webOS 12+)"

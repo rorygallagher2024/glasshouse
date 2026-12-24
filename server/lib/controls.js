@@ -7,6 +7,7 @@ var monotonicMs = require('./util').monotonicMs;
 var listenDualStack = require('./util').listenDualStack;
 var execFile = require('./children').execFile;
 var say = require('./say');
+var fastscreen = require('./fastscreen');
 var msg = say.msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
@@ -1732,6 +1733,19 @@ function doControl(action, value, cb, verifyRouting) {
         config.pointer.transport = transport;
         config.pointer.updatesPerSecond = rate;
         pointerChangedFn();
+        cb(getUpdateSummary());
+      });
+
+    // 120 frames a second (lib/fastscreen), pages with the rest.
+    case 'setScreen120Hz':
+      var fast120 = value === true || value === 'on' || value === 'true' ? 'all' : false;
+      var fastNow = fastscreen.status();
+      if (fast120 && !(fastNow && fastNow.offered)) return cb({ ok: false, error: 'not offered on this TV' });
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ screen120Hz: fast120 }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.screen120Hz = fast120;
+        fastscreen.set(fast120);
         cb(getUpdateSummary());
       });
 

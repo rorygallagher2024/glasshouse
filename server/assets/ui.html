@@ -3899,6 +3899,15 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="exp-screensaver" onclick="toggleExpScreensaver()">&mdash;</button></div>
       </div>
+      <div class="prot-row" id="exp-fast-row" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="server.experimental.fast">120 frames a second</div>
+          <div class="prot-desc" data-t="server.experimental.fast.short">Draws pages, screen savers and the TV's menus up to 120 times a second instead of 60. The TV works harder.</div>
+          <div class="prot-desc" data-t="server.experimental.fast.warn">Experimental, and tried on few TVs so far. It changes the memory of the TV's running system. Restarting the TV clears the change.</div>
+          <div class="prot-desc" id="exp-fast-note" role="status" hidden></div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="exp-fast" onclick="toggleExpFast()">&mdash;</button></div>
+      </div>
     </div>
   </div>
 </section>

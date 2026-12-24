@@ -1,6 +1,6 @@
 # Experimental features
 
-Three features are experimental and off by default, turned on under **Server** → **Advanced** → **Experimental features**: each can leave a TV needing a restart when it goes wrong. A fourth, [faster communication with the TV](#faster-communication-with-the-tv-palmbus), is on by default on the webOS versions it has been tried on. Glasshouse Home, its launchers and the overlay bars are not among them: they are offered on every webOS version they can work on, with a warning where no one has reported them working yet; see [Launchers and overlays by webOS version](tested-tvs.md#launchers-and-overlays-by-webos-version).
+Four features are experimental and off by default, turned on under **Server** → **Advanced** → **Experimental features**: each can leave a TV needing a restart when it goes wrong. Another, [60 frames a second behind the radio](#60-frames-a-second-behind-the-radio), is set in a file. [Faster communication with the TV](#faster-communication-with-the-tv-palmbus) is on by default on the webOS versions it has been tried on. Glasshouse Home, its launchers and the overlay bars are not among them: they are offered on every webOS version they can work on, with a warning where no one has reported them working yet; see [Launchers and overlays by webOS version](tested-tvs.md#launchers-and-overlays-by-webos-version).
 
 ## Hiding home screen system apps
 
@@ -17,6 +17,27 @@ On webOS 10 and 11 they were experimental too, until TVs had run them. Switching
 Switches off parts of LG's Home screen, chosen on the **Home** tab under **Home screen layout**, which also has the switch, with its warning. On webOS 9 it works without turning anything on. It is not offered on other versions.
 
 webOS 10's home app keeps its layout on the TV's read-only system and looks nowhere else for it, so Glasshouse lays its own over LG's with an overlay mount and restarts the home app to read it. The mount does not survive a restart of the TV, so it is put back when Glasshouse starts, and LG's Home screen can show for a moment before that. It has been tried through Glasshouse on a C2 with webOS 10.3.1, and on a few other webOS 10 TVs outside it. **Put back LG's Home screen**, or switching it off, takes the overlay away and brings LG's Home screen back. It does not restart the app manager, so the problem below does not apply to it.
+
+## 120 frames a second
+
+Draws pages, menus and screen savers at up to 120 frames a second on a TV that allows it, by changing the memory of the TV's running system. See [120 frames a second](120hz.md) for how it works, what was measured, and how to undo it.
+
+## 60 frames a second behind the radio
+
+This has no switch: it is a line in the settings file. Add `"radio60Hz": true` to `/var/lib/tvweb/config.json` and start Glasshouse again.
+
+A TV that last played a 50 Hz channel keeps drawing pages at 50 frames a second, so the wireframe picture behind a radio station can move unevenly. With this on, Glasshouse checks the rate as a station starts. If it is 50, a silent, black clip of under a second plays first, which moves the TV to 60, and the station starts one to two seconds later than it would. At 60 already, nothing is played.
+
+It changes nothing on the TV itself, and does nothing on a TV that doesn't keep the count it reads. The TV stayed at 60 after the clip, through standby too.
+
+Measured with a station's wireframe picture on, on 24 December 2026:
+
+| TV | | At 50 | Moved to 60 |
+| :--- | :--- | ---: | ---: |
+| OLED65B8SLC (webOS 4.4.3) | Frames a second | 49 | **60** |
+| | Processor, whole TV | 35% | 41% |
+| | Memory left | 240 MB | 240 MB |
+| OLED42C24LA (webOS 9.2.2), with [120 frames a second](120hz.md) on | Screen refreshes a second | 100 | **120** |
 
 ## Faster communication with the TV (palmbus)
 
