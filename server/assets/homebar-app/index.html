@@ -168,6 +168,16 @@ img.ico{object-fit:contain}
     launch(e.id, null, cb);
   }
 
+  // Glasshouse Home, as the Home key opens it.
+  function openHome(id, cb) { launch(id, { activateType: 'home', launchType: 'homeKey' }, cb); }
+  // The Home key pressed again with the Bar up, where it opens the Bar beside Glasshouse Home.
+  function goHome(id) {
+    if (closing) return;
+    tellClosed();
+    openHome(id, close);
+    setTimeout(close, 1200);
+  }
+
   function close() {
     stopEdge();
     if (closing) return;
@@ -772,10 +782,13 @@ img.ico{object-fit:contain}
     getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true)); });
   }
   // A press: the Bar opened, unless Glasshouse Home is in front, where it closes unseen.
-  function pressed() {
+  // home: Glasshouse Home's id where the press was the Home key's, which does
+  // over Home what it does without the Bar: opens it again, out of a folder or the guide.
+  function pressed(home) {
     overHome(function (yes) {
       if (!yes) return start();
       idleUntilOpened = false;
+      if (home) openHome(home, function () {});
       // Closed unseen, as it should be: nothing to send again or open again.
       if (tellPress) { tell(tellPress); tellPress = 0; }
       tellClosed();
@@ -952,13 +965,15 @@ img.ico{object-fit:contain}
       visibleSince = visibleSince || at;
       var sys = window.webOSSystem || window.PalmSystem;
       try { if (sys && sys.activate) sys.activate(); } catch (e) {}
-      pressed();
+      pressed(detail.home);
+    } else if (detail.home) {
+      goHome(detail.home);
     } else {
       close();
     }
   });
   if (idleUntilOpened) prewarm();
-  else pressed();
+  else pressed(initial.home);
 })();
 </script>
 </body>

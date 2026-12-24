@@ -1045,6 +1045,8 @@
   "home.bar.clock": {"text": "Klok", "from": "Clock"},
   "home.bar.clockDesc": {"text": "Toont de tijd boven het rechteruiteinde van Glasshouse-balk en de Home Assistant-balk.", "from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar."},
   "home.bar.desc": {"text": "Compacte overlay-balk onderaan het scherm over live video heen, met je apps, ingangen en optionele bediening voor Home Assistant.", "from": "Compact overlay bar at the bottom of the screen over live video, with your apps, inputs and optional Home Assistant controls."},
+  "home.opensBarDesc": {"text": "In een app of op een ingang opent de Home-knop Glasshouse Bar over het beeld. Druk nogmaals voor Glasshouse Home.", "from": "Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home."},
+  "home.opensBar": {"text": "Home-knop opent Glasshouse Bar", "from": "Home button opens Glasshouse Bar"},
   "home.bar.inputs": {"from": "Inputs", "text": "Ingangen"},
   "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "Toont je ingangen na de apps in Glasshouse Bar. Glasshouse Home en de ingangenbalk houden die van hen."},
   "home.bar.haTile": {"text": "Tegel voor Home Assistant-balk", "from": "Home Assistant bar tile"},

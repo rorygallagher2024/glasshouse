@@ -923,6 +923,8 @@
  "home.arrange.sortedRecent": {"from": "{row}: last opened first", "text": "{row}: viimeksi avattu ensin"},
  "home.arrange.sortedRecentDesc": {"from": "Each tile moves to the front when it is opened", "text": "Ruutu siirtyy kärkeen, kun se avataan"},
  "home.arrange.title": {"from": "Arranging", "text": "Järjestetään"},
+ "home.opensBarDesc": {"text": "Sovelluksessa tai tulossa Home-painike avaa Glasshouse Barin kuvan päälle. Paina uudelleen, niin Glasshouse Home avautuu.", "from": "Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home."},
+ "home.opensBar": {"text": "Home-painike avaa Glasshouse Barin", "from": "Home button opens Glasshouse Bar"},
  "home.bar.inputs": {"from": "Inputs", "text": "Tulot"},
  "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "Näyttää tulot sovellusten jälkeen Glasshouse Barissa. Glasshouse Home ja tulopalkki säilyttävät omansa."},
  "home.bar.haTile": {"from": "Home Assistant bar tile", "text": "Home Assistant -palkin ruutu"},

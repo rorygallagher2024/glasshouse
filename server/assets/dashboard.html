@@ -1450,7 +1450,13 @@ function glasshouseHomeRows(d) {
              press: barOn ? t('tv.home.switch.off', 'Press OK to use LG Home again') : t('tv.home.bar.on', 'Press OK to use Glasshouse Bar'),
              hint: t('home.bar.isOnDesc', 'The Home button opens a row of your apps and inputs over the picture; Back or Home closes it. LG’s Home stays in its place, and its tile is at the end of the apps.'),
              warn: d.bar.report ? tvCompatWarn(d.bar.webos) : undefined });
-    if ((barOn || d.bar.byKey) && d.layout) {
+    var opensBar = !!d.enabled && !d.bar.native && !!d.layout;
+    if (opensBar) {
+      r.push(homeSwitchRow(d, 'homeOpensBar', t('home.opensBar', 'Home button opens Glasshouse Bar'),
+        t('home.opensBarDesc', 'Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home.'),
+        'homeOpensBar', d.layout.homeOpensBar === true));
+    }
+    if ((barOn || d.bar.byKey || opensBar && d.layout.homeOpensBar === true) && d.layout) {
       if (barOn) {
         r.push(homeSwitchRow(d, 'showAppLabels', t('home.showAppLabels', 'App labels'),
           t('home.showAppLabelsDesc', 'Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.'), 'homeShow', d.layout.showAppLabels !== false));
@@ -4272,6 +4278,8 @@ function activate() {
       return homeLayout({ recommended: !r.on });
     case 'homeHaRow':
       return homeLayout({ haRow: !r.on });
+    case 'homeOpensBar':
+      return homeLayout({ homeOpensBar: !r.on });
     case 'homeBarClock':
       return homeLayout({ homeBarClock: !r.on });
     case 'homeBarInputs':

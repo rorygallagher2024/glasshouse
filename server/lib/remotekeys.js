@@ -124,6 +124,7 @@ var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
 var SETTINGS_BAR = 'com.tvweb.settingsbar';
 var INPUT_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + INPUT_BAR;
+var HOME_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + HOME_BAR;
 // The separate app earlier Glasshouse Home builds installed, now removed; a key
 // still set to it opened nothing, and is moved to HOME_APP at start.
 var LEGACY_HOME_APP = 'com.tvweb.home';
@@ -508,6 +509,8 @@ var homeBarAppFn = null;
 var homeBarAllowedFn = function () { return false; };
 var homeBarKeySetFn = null;
 var homeBarLauncherFn = function () { return false; };
+// Whether Glasshouse Home has the Home key open Glasshouse Bar over an app or an input (lib/home.js opensBar).
+var homeOpensBarFn = function () { return false; };
 var haBarAppFn = null;
 var haBarAllowedFn = function () { return false; };
 var haBarKeySetFn = null;
@@ -615,6 +618,7 @@ function init(opts) {
   homeBarAllowedFn = typeof opts.homeBarAllowed === 'function' ? opts.homeBarAllowed : function () { return false; };
   homeBarKeySetFn = typeof opts.onHomeBarKey === 'function' ? opts.onHomeBarKey : null;
   homeBarLauncherFn = typeof opts.homeBarLauncher === 'function' ? opts.homeBarLauncher : function () { return false; };
+  homeOpensBarFn = typeof opts.homeOpensBar === 'function' ? opts.homeOpensBar : function () { return false; };
   haBarAppFn = typeof opts.haBarApp === 'function' ? opts.haBarApp : null;
   haBarAllowedFn = typeof opts.haBarAllowed === 'function' ? opts.haBarAllowed : function () { return false; };
   haBarKeySetFn = typeof opts.onHaBarKey === 'function' ? opts.onHaBarKey : null;
@@ -1496,6 +1500,7 @@ function filterSource() {
     '        glasshouseKeyIds = ids;',
     '        glasshouseCodes = codes;',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
+    '        glasshouseHomeBar = value.homeBar === true;',
     '        glasshouseInputBarPressCloses = value.inputBarPressCloses === true;',
     '        glasshouseGuideApp = typeof value.guideApp === "string" ? value.guideApp : "";',
     '        glasshouseChannelCodes = {};',
@@ -1714,7 +1719,14 @@ function filterSource() {
     // A bar's page loading again after a close loses a press made meanwhile,
     // though the launch is accepted: the server launches it again where the
     // page does not say it had it (lib/barpress.js).
-    'function glasshouseTellBarPress(id, press) { glasshouseTell("/api/bar/press", { "app": id, "press": press }); }',
+    'function glasshouseTellBarPress(id, press, home) { glasshouseTell("/api/bar/press", { "app": id, "press": press, "home": home }); }',
+    // A bar opened by a key, or closed where it is up. home: Glasshouse Home's id, where
+    // it is the Home key that opens Glasshouse Bar, which goes on to Home at a further press.
+    'function glasshouseOpenBar(id, home) {',
+    '    applicationManager.launch(id, JSON.stringify({ "glasshouse": "bar", "press": ++glasshouseBarPress, "home": home }));',
+    '    glasshouseBarSpinnerShow(id);',
+    '    glasshouseTellBarPress(id, glasshouseBarPress, home);',
+    '}',
     'function glasshouseTell(where, body) {',
     '    try {',
     '        var x = new XMLHttpRequest();',
@@ -1876,11 +1888,11 @@ function filterSource() {
     // Glasshouse Bar carries a per-press sequence number so duplicate relaunches
     // can be dropped without swallowing rapid open/close toggles.
     '        var glasshouseBar = id === ' + JSON.stringify(HOME_BAR) + ' || id === ' + JSON.stringify(HA_BAR) + ' || id === ' + JSON.stringify(SETTINGS_BAR) + ';',
-    '        applicationManager.launch(id, id === ' + JSON.stringify(HOME_APP),
+    '        if (glasshouseBar) glasshouseOpenBar(id);',
+    '        else applicationManager.launch(id, id === ' + JSON.stringify(HOME_APP),
     '            ? JSON.stringify({ "activateType": "home", "launchType": "homeKey" })',
-    '            : (glasshouseBar ? JSON.stringify({ "glasshouse": "bar", "press": ++glasshouseBarPress }) : id === ' + JSON.stringify(INPUT_BAR) + ' ? glasshouseInputBarParams() : "{}"));',
-    '        if (glasshouseBar || id === ' + JSON.stringify(INPUT_BAR) + ') glasshouseBarSpinnerShow(id);',
-    '        if (glasshouseBar) glasshouseTellBarPress(id, glasshouseBarPress);',
+    '            : (id === ' + JSON.stringify(INPUT_BAR) + ' ? glasshouseInputBarParams() : "{}"));',
+    '        if (id === ' + JSON.stringify(INPUT_BAR) + ') glasshouseBarSpinnerShow(id);',
     '    }',
     '    return KeyPolicy.Accepted;',
     '}',
@@ -1940,6 +1952,24 @@ function filterSource() {
     '    x.send(JSON.stringify({ "code": code }));',
     '}',
     '',
+    // The Home key over an app or an input, where Glasshouse Home has it open Glasshouse
+    // Bar. With Home in front the key does what it does without the Bar. Where the
+    // compositor cannot say (webOS 4), the Bar's page asks the server and opens Home itself.
+    // A press that ends a screen saver, or lights a dark screen, is left as it was. The
+    // release and the repeats go where the press went.
+    'var glasshouseHomeBar = false;',
+    'var glasshouseHomeBarDown = false;',
+    'function glasshouseHomeToBar(pressed, autoRepeat) {',
+    '    var kept = glasshouseHomeBarDown;',
+    '    if (!pressed) glasshouseHomeBarDown = false;',
+    '    if (!pressed || autoRepeat) return kept;',
+    '    glasshouseHomeBarDown = glasshouseHomeBar && glasshousePowerState === "Active" && !glasshouseHomeInFront();',
+    '    if (!glasshouseHomeBarDown) return false;',
+    '    console.info("glasshouse keyfilter: Home opens Glasshouse Bar");',
+    '    glasshouseOpenBar(' + JSON.stringify(HOME_BAR) + ', glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ');',
+    '    return true;',
+    '}',
+    '',
     // First in the chain, it sees every key, the arrows and OK included: an
     // error here must hand the key on to LG's filters, never stop the chain.
     'function ' + HANDLER + '(key, pressed, autoRepeat) {',
@@ -1981,6 +2011,7 @@ function filterSource() {
     '            glasshouseHoldKey(key, pressed, autoRepeat);',
     '            return KeyPolicy.Accepted;',
     '        }',
+    '        if (key === Qt.Key_Super_L && glasshouseHomeToBar(pressed, autoRepeat)) return KeyPolicy.Accepted;',
     '        if (!glasshouseKeyIds.hasOwnProperty(key)) return KeyPolicy.NextPolicy;',
     '        var id = glasshouseKeyIds[key];',
     '        if (id === ' + JSON.stringify(IPTV_ONLY) + ') {',
@@ -2060,6 +2091,7 @@ function writeKeys(map, cb, home, starting) {
   var step = readStoredBrightnessStep();
   if (step) value.brightnessStep = step;
   if (homeAdjust) value.homeAdjust = true;
+  if (homeToBar()) value.homeBar = true;
   var guideApp = homeGuideAppFn();
   var hasGuideKey = Object.keys(value.keys).some(function (k) { return value.keys[k] === HOME_GUIDE; }) ||
     holdNames.some(function (k) { return holds[k] === HOME_GUIDE; });
@@ -2179,7 +2211,7 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !Object.keys(readHolds()).length && !home && !starting && !inChain && !speakerBarOn() && !volumeDisplayOn() && !counterOn()) {
+    if (!Object.keys(map).length && !Object.keys(readHolds()).length && !home && !starting && !inChain && !homeToBar() && !speakerBarOn() && !volumeDisplayOn() && !counterOn()) {
       followScreenshotKeys(map);
       return applyFilterTable(function () { cb(true); });
     }
@@ -3550,6 +3582,26 @@ function dropBarIfUnused(hadBar) {
   });
 }
 
+// Whether the Home key opens Glasshouse Bar beside Glasshouse Home. Not on webOS 11, whose Home key is LG's own.
+function homeToBar() {
+  return nativeFilters !== true && !!homeBarAppFn && homeBarAllowedFn() && homeOpensBarFn();
+}
+
+// Glasshouse Home's choice for the Home key changed, or Glasshouse Home was
+// switched on or off with it made: the Bar's app put on the TV first, so the
+// key never opens one that is not there, and removed once nothing opens it.
+function homeOpensBarChanged() {
+  if (!lunaFn) return;
+  if (!homeToBar()) return applyAny(function () { dropHomeBarIfUnused(true); });
+  homeBarAppFn('install', function (r) {
+    if (!r || !r.ok) return console.log('remotekeys: Glasshouse Bar could not be put on the TV for the Home key: ' + ((r && r.error) || 'no answer'));
+    applyAny(function (ok) {
+      if (!ok) console.log('remotekeys: the TV did not take Glasshouse Bar for the Home key');
+      if (homeBarKeySetFn) homeBarKeySetFn();
+    });
+  });
+}
+
 // Glasshouse Bar's app, removed once no key opens it, unless it is the launcher.
 function dropHomeBarIfUnused(hadBar) {
   if (!hadBar || opensHomeBar() || !homeBarAppFn || homeBarLauncherFn()) return;
@@ -4366,7 +4418,7 @@ function restoreKeys(done, native) {
   // TV. Best effort: an app left behind has no tile and nothing opens it.
   var barThere = opensInputBar() || fs.existsSync(INPUT_BAR_DIR);
   // Glasshouse Bar's app stays while it is the launcher: lib/homebar removes it then.
-  var homeBarGoes = opensHomeBar() && !homeBarLauncherFn();
+  var homeBarGoes = (opensHomeBar() || fs.existsSync(HOME_BAR_DIR)) && !homeBarLauncherFn();
   var haBarGoes = opensHaBar() && !haBarKeptFn();
   var settingsBarGoes = opensSettingsBar();
   function cb(ok) {
@@ -4448,7 +4500,7 @@ function opensInputBar() {
 
 // Whether a key is set to open Glasshouse Bar, which lib/homebar.js keeps loaded.
 function opensHomeBar() {
-  return idsInUse().indexOf(HOME_BAR) !== -1;
+  return idsInUse().indexOf(HOME_BAR) !== -1 || homeToBar();
 }
 
 // Whether a key is set to open the Home Assistant bar, which lib/habar.js keeps loaded.
@@ -4470,6 +4522,7 @@ module.exports = {
   nativeHomeBar: function () { return guidePatch.status().bar; },
   nativeHomeBarOn: function () { return guidePatch.status().applied.bar; },
   opensHomeBar: opensHomeBar,
+  homeOpensBarChanged: homeOpensBarChanged,
   opensHaBar: opensHaBar,
   opensSettingsBar: opensSettingsBar,
   hasCustomKeys: function () { return idsInUse().length > 0; },

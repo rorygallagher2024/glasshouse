@@ -870,7 +870,8 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!
   // Bar is, its app installed for the key unless the Bar is the launcher.
   homeBarAllowed: function () { return inputBar.allowed(); },
   homeBarApp: function (action, cb) { tvApp(action, cb, 'homebar-app'); },
-  homeBarLauncher: function () { return homebar.enabled(); },
+  homeBarLauncher: function () { return homebar.keepsApp(); },
+  homeOpensBar: function () { return !!glasshouseHome && glasshouseHome.opensBar(); },
   onHomeBarKey: function () { homebar.keySet(); },
   haBarAllowed: function () { return haBar.available(); },
   haBarApp: function (action, cb) { tvApp(action, cb, 'habar-app'); },
@@ -2176,6 +2177,7 @@ function startGlasshouseHome() {
     onDeviceNames: function () { telemetry.expireInputNames(); },
     onSurfaceTone: remoteKeys.surfaceToneChanged,
     onInputBarPress: remoteKeys.inputBarPressChanged,
+    onHomeOpensBar: remoteKeys.homeOpensBarChanged,
     handOverTileHiding: function (hide) { appsModule.handOverToHome(hide); }
   });
   homeLauncher.init({

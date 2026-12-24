@@ -71,6 +71,8 @@ var lastCardAppFn = function () { return ''; };
 var byKeyFn = function () { return false; };
 var Subscription = luna.Subscription;
 var sub = null, running = null, timer = null, failures = 0;
+// While it is being chosen: its app stays, though Glasshouse Home, going, no longer opens it.
+var taking = false;
 
 function stateFile() { return path.join(stateDir, 'homebar.json'); }
 
@@ -267,9 +269,11 @@ function leaveHome(cb) {
  * pointed at it. Undone where a step fails, so the TV is left as it was.
  */
 function enable(cb) {
-  cb = cb || function () {};
+  var done = cb || function () {};
+  cb = function (r) { taking = false; done(r); };
   if (!offered()) return cb(fail(msg('srv.homebar.notOffered', 'Glasshouse Bar is not offered on this TV.')));
   var showNow = homeInFrontFn();
+  taking = true;
   // Install the Bar app before giving LG's Home back, so switching from Glasshouse Home
   // leaves no gap waiting on installation and can open Glasshouse Bar right away.
   appFn('install', function (installed) {
@@ -361,7 +365,7 @@ function keySet() {
 }
 
 module.exports = { init: init, restoreLastApp: restoreLastApp, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable,
-  enabled: enabled, status: status, runningChanged: runningChanged, APP: APP };
+  enabled: enabled, keepsApp: function () { return taking || enabled(); }, status: status, runningChanged: runningChanged, APP: APP };
 
 // tvwebctl restore-keys, before uninstalling: what opens after an app as LG had it.
 if (require.main === module && process.argv[2] === '--restore') {
