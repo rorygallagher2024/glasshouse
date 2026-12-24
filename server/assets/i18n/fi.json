@@ -5519,5 +5519,9 @@
 "srv.ha.cat.inputSettings": {"text":"Tulojen asetukset","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"Kunkin HDMI-tulon äänimuoto ja HDMI Deep Colour näytöllä olevalle tulolle. Oletuksena pois.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"Muut asetukset","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"Magic Remote -osoittimen nopeus ja koko sekä TV:n virheenkorjaus- ja virhelokien lähetys. Oletuksena pois.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"Magic Remote -osoittimen nopeus ja koko sekä TV:n virheenkorjaus- ja virhelokien lähetys. Oletuksena pois.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "apps.remoteKeys.overlayStyleDesc": {"from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.", "text": "Miten äänijärjestelmän äänenvoimakkuus näytetään ruudulla: pystypilleri oikeassa reunassa tai pyöreä rengas oikeassa alakulmassa."},
+ "apps.remoteKeys.overlayStylePill": {"from": "Pill", "text": "Pilleri"},
+ "apps.remoteKeys.overlayStyleRing": {"from": "Ring", "text": "Rengas"},
+ "srv.remoteKeys.badOverlayStyle": {"from": "The volume display must be vertical or ring", "text": "Äänenvoimakkuuden näytön on oltava vertical tai ring"}
 }

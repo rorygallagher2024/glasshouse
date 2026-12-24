@@ -2225,5 +2225,9 @@
 "srv.ha.cat.inputSettings": {"text":"Eingangseinstellungen","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"Audioformat jedes HDMI-Eingangs und HDMI Deep Colour für den gerade angezeigten Eingang. Standardmäßig aus.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"Weitere Einstellungen","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"Zeigergeschwindigkeit und -größe der Magic Remote sowie Debug- und Fehlerprotokoll-Upload des TVs. Standardmäßig aus.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"Zeigergeschwindigkeit und -größe der Magic Remote sowie Debug- und Fehlerprotokoll-Upload des TVs. Standardmäßig aus.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "apps.remoteKeys.overlayStyleDesc": {"from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.", "text": "Wie die Lautstärke des Soundsystems auf dem Bildschirm angezeigt wird: als aufrechte Pille am rechten Rand oder als Ring unten rechts."},
+ "apps.remoteKeys.overlayStylePill": {"from": "Pill", "text": "Pille"},
+ "apps.remoteKeys.overlayStyleRing": {"from": "Ring", "text": "Ring"},
+ "srv.remoteKeys.badOverlayStyle": {"from": "The volume display must be vertical or ring", "text": "Die Lautstärkeanzeige muss vertical oder ring sein"}
 }

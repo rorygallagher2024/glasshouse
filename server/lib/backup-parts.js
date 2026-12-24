@@ -377,6 +377,17 @@ var PARTS = [
     write: function (v, cb) { remoteKeys.setSpeakerVolumeBar(v, cb); }
   },
   {
+    // The sound system's overlay look on webOS 11 (vertical pill or ring), kept with the remote keys.
+    id: 'overlayStyle',
+    valid: function (v) { return v === 'vertical' || v === 'ring'; },
+    read: function (cb) {
+      remoteKeys.getVolumeSettings(function (r) {
+        cb(r && r.overlayStyleOffered ? (r.overlayStyle || 'vertical') : undefined);
+      });
+    },
+    write: function (v, cb) { remoteKeys.setOverlayStyle(v, cb); }
+  },
+  {
     // Whether the Remote tab is folded to the remote(s) detected: { mode: 'auto' | 'all' }.
     id: 'remoteSelection',
     action: 'remoteSelection',

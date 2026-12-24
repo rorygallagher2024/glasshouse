@@ -5384,5 +5384,9 @@
 "srv.ha.cat.inputSettings": {"text":"Cài đặt đầu vào","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"Định dạng âm thanh của từng đầu vào HDMI và HDMI Deep Colour cho đầu vào trên màn hình. Tắt theo mặc định.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"Cài đặt khác","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"Tốc độ và kích thước con trỏ Magic Remote, và tải lên nhật ký gỡ lỗi và lỗi của TV. Tắt theo mặc định.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"Tốc độ và kích thước con trỏ Magic Remote, và tải lên nhật ký gỡ lỗi và lỗi của TV. Tắt theo mặc định.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "apps.remoteKeys.overlayStyleDesc": {"from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.", "text": "Cách âm lượng của hệ thống âm thanh hiển thị trên màn hình: dạng viên thuốc dọc ở cạnh phải hoặc vòng tròn ở góc dưới bên phải."},
+ "apps.remoteKeys.overlayStylePill": {"from": "Pill", "text": "Viên thuốc"},
+ "apps.remoteKeys.overlayStyleRing": {"from": "Ring", "text": "Vòng tròn"},
+ "srv.remoteKeys.badOverlayStyle": {"from": "The volume display must be vertical or ring", "text": "Kiểu hiển thị âm lượng phải là vertical hoặc ring"}
 }

@@ -5390,5 +5390,9 @@
 "srv.ha.cat.inputSettings": {"text":"Paramètres des entrées","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"Format audio de chaque entrée HDMI et HDMI Deep Colour pour l’entrée affichée. Désactivée par défaut.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"Autres paramètres","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"Vitesse et taille du pointeur de la Magic Remote, et envoi des journaux de débogage et d’erreurs du téléviseur. Désactivée par défaut.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"Vitesse et taille du pointeur de la Magic Remote, et envoi des journaux de débogage et d’erreurs du téléviseur. Désactivée par défaut.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "apps.remoteKeys.overlayStyleDesc": {"from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.", "text": "Comment le volume du système audio s’affiche à l’écran : une pilule verticale au bord droit ou un anneau circulaire en bas à droite."},
+ "apps.remoteKeys.overlayStylePill": {"from": "Pill", "text": "Pilule"},
+ "apps.remoteKeys.overlayStyleRing": {"from": "Ring", "text": "Anneau"},
+ "srv.remoteKeys.badOverlayStyle": {"from": "The volume display must be vertical or ring", "text": "L’affichage du volume doit être vertical ou ring"}
 }

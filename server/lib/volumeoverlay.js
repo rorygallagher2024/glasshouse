@@ -47,6 +47,7 @@ var installFn = null;      // (action, cb): the input bar app's install script
 var stateDir = null;
 var onFn = function () { return true; };
 var blueGreyFn = function () { return false; }; // the Appearance tab's colour
+var styleFn = function () { return 'vertical'; };
 var setTimer = setTimeout;
 var active = false;        // the sound goes out over ARC with the setting on
 var keySeenFn = function () { return true; }; // volume keys are known to reach the sound system (lib/speakerbar.js)
@@ -196,7 +197,8 @@ function show(level, muted, cb) {
     console.log('volumeoverlay: the sound system reports its level; LG\'s volume bar hidden');
     hideLgBar();
   }
-  var params = { glasshouse: 'osd', what: 'volume', level: level, style: 'vertical' };
+  var style = styleFn();
+  var params = { glasshouse: 'osd', what: 'volume', level: level, style: style === 'ring' ? 'ring' : 'vertical' };
   if (muted) params.muted = true;
   if (blueGreyFn()) params.blueGrey = true;
   // Tried even before the app is known to be there, as it usually is from before;
@@ -226,6 +228,7 @@ function init(opts) {
   onFn = typeof opts.on === 'function' ? opts.on : function () { return true; };
   keySeenFn = typeof opts.keySeen === 'function' ? opts.keySeen : function () { return true; };
   blueGreyFn = typeof opts.blueGrey === 'function' ? opts.blueGrey : function () { return false; };
+  styleFn = typeof opts.style === 'function' ? opts.style : function () { return 'vertical'; };
   setTimer = opts.setTimeout || setTimeout;
   active = false;
   heard = false;

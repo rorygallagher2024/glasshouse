@@ -5390,5 +5390,9 @@
 "srv.ha.cat.inputSettings": {"text":"إعدادات المدخلات","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"تنسيق الصوت لكل مدخل HDMI وHDMI Deep Colour للمدخل المعروض على الشاشة. معطّلة افتراضياً.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"إعدادات أخرى","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"سرعة وحجم مؤشر Magic Remote، ورفع سجلات التصحيح والأعطال من التلفاز. معطّلة افتراضياً.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"سرعة وحجم مؤشر Magic Remote، ورفع سجلات التصحيح والأعطال من التلفاز. معطّلة افتراضياً.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "apps.remoteKeys.overlayStyleDesc": {"from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.", "text": "كيفية ظهور مستوى صوت نظام الصوت على الشاشة: شريط رأسي عند الحافة اليمنى أو حلقة دائرية في أسفل اليمين."},
+ "apps.remoteKeys.overlayStylePill": {"from": "Pill", "text": "شريط"},
+ "apps.remoteKeys.overlayStyleRing": {"from": "Ring", "text": "حلقة"},
+ "srv.remoteKeys.badOverlayStyle": {"from": "The volume display must be vertical or ring", "text": "يجب أن يكون نمط العرض vertical أو ring"}
 }

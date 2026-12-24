@@ -21978,5 +21978,9 @@
 "srv.ha.cat.inputSettings": {"text":"Подешавања улаза","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"Формат звука сваког HDMI улаза и HDMI Deep Colour за улаз на екрану. Подразумевано искључено.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"Остала подешавања","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"Брзина и величина показивача Magic Remote и отпремање евиденција за отклањање грешака и грешака телевизора. Подразумевано искључено.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"Брзина и величина показивача Magic Remote и отпремање евиденција за отклањање грешака и грешака телевизора. Подразумевано искључено.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "apps.remoteKeys.overlayStyleDesc": {"from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.", "text": "Како се јачина звука аудио система приказује на екрану: усправна пилула уз десну ивицу или кружни прстен доле десно."},
+ "apps.remoteKeys.overlayStylePill": {"from": "Pill", "text": "Пилула"},
+ "apps.remoteKeys.overlayStyleRing": {"from": "Ring", "text": "Прстен"},
+ "srv.remoteKeys.badOverlayStyle": {"from": "The volume display must be vertical or ring", "text": "Приказ јачине звука мора бити vertical или ring"}
 }

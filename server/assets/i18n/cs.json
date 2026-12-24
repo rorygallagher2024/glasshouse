@@ -5496,5 +5496,9 @@
 "srv.ha.cat.inputSettings": {"text":"Nastavení vstupů","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"Formát zvuku každého vstupu HDMI a HDMI Deep Colour pro vstup na obrazovce. Ve výchozím nastavení vypnuto.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"Další nastavení","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"Rychlost a velikost ukazatele Magic Remote a nahrávání protokolů ladění a chyb z TV. Ve výchozím nastavení vypnuto.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"Rychlost a velikost ukazatele Magic Remote a nahrávání protokolů ladění a chyb z TV. Ve výchozím nastavení vypnuto.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "apps.remoteKeys.overlayStyleDesc": {"from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.", "text": "Jak se hlasitost audiosystému zobrazuje na obrazovce: svislá pilulka u pravého okraje nebo kruhový prstenec vpravo dole."},
+ "apps.remoteKeys.overlayStylePill": {"from": "Pill", "text": "Pilulka"},
+ "apps.remoteKeys.overlayStyleRing": {"from": "Ring", "text": "Prstenec"},
+ "srv.remoteKeys.badOverlayStyle": {"from": "The volume display must be vertical or ring", "text": "Zobrazení hlasitosti musí být vertical nebo ring"}
 }

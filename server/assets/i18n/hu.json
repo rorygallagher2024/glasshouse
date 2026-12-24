@@ -5543,5 +5543,9 @@
 "srv.ha.cat.inputSettings": {"text":"Bemeneti beállítások","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"Az egyes HDMI-bemenetek hangformátuma és a képernyőn lévő bemenet HDMI Deep Colour beállítása. Alapértelmezés szerint ki.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"Egyéb beállítások","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"A Magic Remote mutató sebessége és mérete, valamint a TV hibakeresési és hibanapló-feltöltése. Alapértelmezés szerint ki.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"A Magic Remote mutató sebessége és mérete, valamint a TV hibakeresési és hibanapló-feltöltése. Alapértelmezés szerint ki.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "apps.remoteKeys.overlayStyleDesc": {"from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.", "text": "Hogyan jelenik meg a hangrendszer hangereje a képernyőn: álló kapszula a jobb szélen vagy körgyűrű a jobb alsó sarokban."},
+ "apps.remoteKeys.overlayStylePill": {"from": "Pill", "text": "Kapszula"},
+ "apps.remoteKeys.overlayStyleRing": {"from": "Ring", "text": "Gyűrű"},
+ "srv.remoteKeys.badOverlayStyle": {"from": "The volume display must be vertical or ring", "text": "A hangerő megjelenítése vertical vagy ring lehet"}
 }

@@ -5522,5 +5522,9 @@
 "srv.ha.cat.inputSettings": {"text":"Настройки входов","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"Формат звука каждого входа HDMI и HDMI Deep Colour для входа на экране. По умолчанию выключено.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"Другие настройки","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"Скорость и размер указателя Magic Remote, а также отправка отладочных журналов и журналов ошибок телевизора. По умолчанию выключено.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"Скорость и размер указателя Magic Remote, а также отправка отладочных журналов и журналов ошибок телевизора. По умолчанию выключено.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "apps.remoteKeys.overlayStyleDesc": {"from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.", "text": "Как громкость аудиосистемы отображается на экране: вертикальная капсула у правого края или круглое кольцо в правом нижнем углу."},
+ "apps.remoteKeys.overlayStylePill": {"from": "Pill", "text": "Капсула"},
+ "apps.remoteKeys.overlayStyleRing": {"from": "Ring", "text": "Кольцо"},
+ "srv.remoteKeys.badOverlayStyle": {"from": "The volume display must be vertical or ring", "text": "Стиль громкости должен быть vertical или ring"}
 }

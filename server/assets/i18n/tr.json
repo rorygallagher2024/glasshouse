@@ -5496,5 +5496,9 @@
 "srv.ha.cat.inputSettings": {"text":"Giriş ayarları","from":"Input settings"},
 "srv.ha.cat.inputSettings.desc": {"text":"Her HDMI girişinin ses biçimi ve ekrandaki giriş için HDMI Deep Colour. Varsayılan olarak kapalı.","from":"Each HDMI input's audio format, and HDMI Deep Colour for the input on screen. Off by default."},
 "srv.ha.cat.otherSettings": {"text":"Diğer ayarlar","from":"Other settings"},
-"srv.ha.cat.otherSettings.desc": {"text":"Magic Remote işaretçi hızı ve boyutu ile TV'nin hata ayıklama ve hata günlüğü yüklemeleri. Varsayılan olarak kapalı.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."}
+"srv.ha.cat.otherSettings.desc": {"text":"Magic Remote işaretçi hızı ve boyutu ile TV'nin hata ayıklama ve hata günlüğü yüklemeleri. Varsayılan olarak kapalı.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
+ "apps.remoteKeys.overlayStyleDesc": {"from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.", "text": "Ses sisteminin ses düzeyinin ekranda nasıl görüneceği: sağ kenarda dikey bir kapsül veya sağ altta dairesel bir halka."},
+ "apps.remoteKeys.overlayStylePill": {"from": "Pill", "text": "Kapsül"},
+ "apps.remoteKeys.overlayStyleRing": {"from": "Ring", "text": "Halka"},
+ "srv.remoteKeys.badOverlayStyle": {"from": "The volume display must be vertical or ring", "text": "Ses düzeyi görünümü vertical veya ring olmalıdır"}
 }
