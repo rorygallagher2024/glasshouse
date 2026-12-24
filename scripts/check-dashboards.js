@@ -6652,6 +6652,67 @@ async function visitTvGuideTile(browser, base, problems) {
   await page.close();
 }
 
+/*
+ * The guide opened from the TV before the lineup has come, when it has only
+ * Home's channels: once it comes it is on the first tab in the owner's order,
+ * unless a key was pressed meanwhile. On Home is in the row's own order.
+ */
+async function visitGuideOpeningTab(browser, base, problems) {
+  const fail = m => problems.push('the guide\'s opening tab: ' + m);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  const own = [1, 2, 3, 4].map(n => ({ id: 'p1:x' + n, pl: 'p1', key: 'x' + n, sid: 's0000000a', number: String(n), name: 'Harbour ' + n, group: 'News', fav: n < 4 }));
+  const row = [own[2], own[0], own[1]];
+  const layout = { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
+    channels: [], hintSeen: true, searchHintSeen: true, livePreview: false, guideTabOrder: ['Lfav', '~all', '*'], guideTabHidden: [] };
+  let held = null, hold = true;
+  const lineup = { ok: true, revision: 1, channels: own, favourites: row.map(c => c.id), lists: [{ id: 'fav', name: 'Mine', ids: ['p1:x2', 'p1:x4', 'p1:x1'] }],
+    max: 4000, maxFavourites: 60, sections: [{ id: 's0000000a', kind: 'picks', pl: 'p1', name: '', start: 1, end: 4, count: 4, state: 'ready' }] };
+  await page.route('**/api/iptv/**', r => {
+    if (/\/lineup/.test(r.request().url())) {
+      if (hold) { held = () => r.fulfill({ json: lineup }); return; }
+      return r.fulfill({ json: lineup });
+    }
+    return r.fulfill({ json: /\/schedule/.test(r.request().url()) ? [] : { ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] } });
+  });
+  await page.route('**/api/home/**', r => r.fulfill({ json: !/\/catalogue/.test(r.request().url()) ? { ok: true, build: 'tv', layoutVersion: 1, kind: null }
+    : { ok: true, rev: 'a', layoutVersion: 1, onTv: 'p1:x2', layout, apps: [{ id: 'app0', title: 'App 0' }], channels: [], devices: [], iptv: row,
+      iptvStatus: { count: 3, lineup: 4, lineupRevision: 1 }, sources: { apps: true, devices: true, channels: 1, iptv: true },
+      order: { app: ['app0'], dev: [], ch: [], iptv: row.map(c => c.id) } } }));
+  const saw = () => page.evaluate(() => [[...document.querySelectorAll('#gTabs [data-gt]')].map(e => e.textContent).join(),
+    (document.querySelector('#gTabs [data-gt].on') || {}).textContent, (document.querySelector('#gBody .gr.focus .gnm') || {}).textContent,
+    [...document.querySelectorAll('#gBody .gr .gnm')].map(e => e.textContent.replace('Harbour ', '')).join('')].join(' | '));
+  const expect = async (want, what) => {
+    let got = '';
+    if (!await waitUntil(page, async () => (got = await saw()) === want)) fail(what + ': ' + got + ', not ' + want);
+  };
+  const early = async key => {
+    held = null;
+    hold = true;
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="iptv"] .tile');
+    if (!await waitUntil(page, () => !!held)) throw new Error('the lineup was not asked for');
+    await page.evaluate(() => {
+      window.PalmSystem = Object.assign(window.PalmSystem || {}, { launchParams: '{"glasshouse":"guide"}' });
+      document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { glasshouse: 'guide' } }));
+    });
+    await page.waitForFunction(() => document.querySelectorAll('#gBody .gr').length === 3, null, { timeout: 8000 });
+    if (key) await page.keyboard.press(key);
+    held();
+  };
+  try {
+    await early('');
+    await expect('Mine,All,On Home | Mine | Harbour 2 | 241', 'nothing pressed');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect('Mine,All,On Home | On Home |  | 312', 'the On Home tab');
+    await early('ArrowUp');
+    await expect('Mine,All,On Home | All | Harbour 1 | 1234', 'after Up');
+  } catch (e) { fail(e.message.split('\n')[0]); }
+  await page.close();
+}
+
 async function visitTvChannels(browser, base, problems) {
   const fail = m => problems.push('the TV\'s own channels: ' + m);
   const posts = [];
@@ -8859,7 +8920,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitTvChannels, visitTvGuideTile] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs
