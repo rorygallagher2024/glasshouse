@@ -61,6 +61,7 @@ var appsModule = require('./lib/apps');
 var pushedApps = require('./lib/pushedapps');
 var btStandby = require('./lib/btstandby');
 var usbPower = require('./lib/usbpower');
+var inputType = require('./lib/inputtype');
 var signin = require('./lib/signin');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
@@ -1109,6 +1110,7 @@ nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap,
 nosignal.apply();
 btStandby.init({ stateDir: __dirname, webosVersion: telemetry.detectWebosVersion() });
 usbPower.init({ stateDir: __dirname });
+inputType.init({ luna: luna, Subscription: lunaTransport.Subscription, stateDir: __dirname });
 signin.init({ stateDir: __dirname });
 telemetry.init({
   btStandby: btStandby,
@@ -1250,6 +1252,7 @@ controls.init({
   luna: luna,
   btStandby: btStandby,
   usbPower: usbPower,
+  inputType: inputType,
   relayHolds: function () { return homerelay.running(); },
   guideSwapped: function () { return remoteKeys.pressSwapped('guide'); },
   inputBar: inputBar,
@@ -1686,6 +1689,7 @@ routes.init({
   controls: controls,
   telemetry: telemetry,
   usbPower: usbPower,
+  inputType: inputType,
   oled: oled,
   privacy: privacy,
   localConnectivity: localConnectivity,
@@ -2264,6 +2268,7 @@ if (!CLI_MODE) {
   idlePowerOff.start();
   muteDim.init({ config: CONFIG, liveState: liveState, luna: luna, stateDir: __dirname });
   muteDim.start();
+  inputType.start();
   pictureTimes.init({ luna: luna, saved: savedPictures, liveState: liveState });
   pictureTimes.start();
 

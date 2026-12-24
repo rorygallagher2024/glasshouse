@@ -139,9 +139,15 @@ LG's subtitle settings for TV channels: whether to show them, whether to use the
 
 ### HDMI inputs
 
-![HDMI inputs: Deep Colour and audio format for each input, changeable only for the input on screen](../screenshots/advanced-hdmi.png)
+![HDMI inputs: the device type of each input, and Deep Colour for the one on screen](../screenshots/advanced-hdmi.png)
 
-Per-port settings for HDMI Deep Colour (extended bandwidth for 4K HDR). Each input's audio format is on the [Audio tab](audio.md). In accordance with webOS design, an HDMI input's settings can be adjusted only while that specific input is actively displayed on screen.
+* **Device type:** What is on each input, which LG's Home Hub calls its icon: PC, Games console, Set-top box, Streaming box, Blu-ray player or Home cinema. **PC** gives sharper text and does less to the picture. It can be changed for any input, whatever is on screen, and the input keeps its name.
+
+  The TV can forget the type when a cable is unplugged. Glasshouse sets one chosen here again within a few seconds, and leaves an input alone where the TV has recognised another device on it. **Set by the TV** goes back to the TV's own choice, with the type it has in brackets.
+* **Deep Colour:** Extended bandwidth for 4K HDR.
+* **4:4:4 pass through:** Keeps coloured text from a PC sharp. Shown only on TVs whose own menu has it.
+
+Deep Colour and 4:4:4 pass through can be changed only for the input on screen, as in LG's menu. Each input's audio format is on the [Audio tab](audio.md).
 
 ### Devices and connectivity
 

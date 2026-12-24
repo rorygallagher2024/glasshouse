@@ -809,12 +809,21 @@ button.key-hit{background:var(--w10)}
 /* The HDMI inputs as a table: an input per row, a setting per column, and
    one explanation above it rather than the same one under every row. */
 .hdmi-in .pv-sub{max-width:78ch;margin-bottom:18px}
-.hdmi-grid{display:grid;column-gap:24px;max-width:760px}
+.hdmi-grid{display:grid;column-gap:24px;max-width:900px}
+.hdmi-grid select{max-width:100%}
 .hdmi-grid>div{padding:14px 0;border-top:1px solid var(--w12);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .hdmi-grid .hh{font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:var(--w50);border-top:0;padding-top:0}
 .hdmi-grid .in b{font-weight:400;font-size:15px;color:var(--w100)}
 .hdmi-grid .in span{display:block;font-size:13px;color:var(--w50);margin-top:3px}
 .hdmi-grid .na{color:var(--w40)}
+/* With no room for the columns, each input is a heading with its settings under it. */
+@media(max-width:900px){
+.hdmi-grid{display:block}
+.hdmi-grid .hh,.hdmi-grid .none{display:none}
+.hdmi-grid>div[data-h]{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;border-top:0;padding:0 0 14px}
+.hdmi-grid>div[data-h]::before{content:attr(data-h);flex:none;font-size:14px;color:var(--w80)}
+.hdmi-grid select{min-width:0}
+}
 /* A setting the TV has greyed out: dimmed, as a disabled pill already is. */
 .pill-sel:disabled,.lgs-range input:disabled{opacity:.35;cursor:default}
 @media(min-width:1020px){.oled-split{grid-template-columns:minmax(280px,0.8fr) 1.6fr;gap:52px}}
