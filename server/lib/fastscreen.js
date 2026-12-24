@@ -95,6 +95,7 @@ var startId = '';
 var saved = {};
 var applied = false;
 var restarting = false;
+var inStandby = false;
 var startTimer = null;
 var trialTimer = null;
 var standbyTimer = null;
@@ -145,6 +146,7 @@ function begin() {
     if (!ok) { clearTimeout(trialTimer); save({}); return; }
     try { fs.writeFileSync(changedFile(), ''); } catch (e) { console.error('120hz: ' + e.message); }
     console.log('120hz: on for the menus and screen savers' + (ready() ? '' : ', at the full rate once the TV has been in standby'));
+    waitInStandby();
   });
 }
 
@@ -209,9 +211,14 @@ function restartBoth() {
 
 // The TV's power state as it changes, and as first read at the server's start.
 function powerChanged(state) {
+  inStandby = state === 'Active Standby';
+  waitInStandby();
+}
+
+// The TV may be in standby before the number is changed, or after.
+function waitInStandby() {
   clearTimeout(standbyTimer);
-  if (!level || state !== 'Active Standby') return;
-  standbyTimer = keep(setTimeout(function () { if (applied) restartBoth(); }, times.standby));
+  if (applied && inStandby) standbyTimer = keep(setTimeout(restartBoth, times.standby));
 }
 
 /*
@@ -248,6 +255,7 @@ function init(opts) {
   startId = opts.startId || util.tvStartId();
   applied = false;
   restarting = false;
+  inStandby = false;
   kernel = null;
   level = opts.setting === true ? 1 : opts.setting === 'all' ? 2 : 0;
   saved = util.readJson(stateFile(), null) || {};

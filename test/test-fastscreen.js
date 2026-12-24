@@ -78,6 +78,9 @@ var steps = [
   ['a TV woken at once is left as it is', function () { fresh(); start(true, { standbyMs: 40 }); setTimeout(function () { fast.powerChanged('Active Standby'); fast.powerChanged('Active'); }, 20); }, function () {
     assert.deepEqual(calls, ['number 1']);
   }],
+  ['a TV in standby before the number was changed is not missed', function () { fresh(); start(true, { startMs: 40 }); fast.powerChanged('Active Standby'); }, function () {
+    assert.deepEqual(calls, ['number 1', 'daemon-reload', 'restart surface-manager-daemon.service']);
+  }],
   ['with "all", the web engine follows the window system', function () {
     fresh(); start('all'); setTimeout(function () { fast.powerChanged('Active Standby'); }, 20);
   }, function () {
