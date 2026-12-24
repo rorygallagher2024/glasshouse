@@ -3289,7 +3289,7 @@ function now(cb) {
   launchPoints(function (apps) {
     var title = null, namesMap = readConfig().appNames || {};
     (apps || []).forEach(function (a) { if (a.id === id) title = namesMap[id] || a.title; });
-    cb({ kind: 'app', appId: id, since: since, title: title });
+    cb({ kind: 'app', appId: id, since: since, behindHome: foreground === HOME_APP || foreground === LG_HOME, title: title });
   }, true);
 }
 

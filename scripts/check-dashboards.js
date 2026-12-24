@@ -1078,26 +1078,29 @@ async function visitPreviousInput(browser, base, problems) {
   }
 }
 
-// Over LG's Live TV, where the TV's own channels play in Glasshouse: the TV tile of both bars opens Glasshouse, or Live TV where its app is not there.
+// Over LG's Live TV, where the TV's own channels play in Glasshouse: the TV tile of both bars opens Glasshouse, or Live TV where its app is not there, but not where it is already starting. With Glasshouse in front, the Input bar's opens nothing.
 async function visitBarsTvTile(browser, base, problems) {
   for (const bar of ['inputbar', 'homebar']) {
-    for (const installed of [true, false]) {
+    for (const state of ['installed', 'missing', 'starting', 'in front']) {
+      if (state === 'in front' && bar === 'homebar') continue;
       const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
       page.on('pageerror', e => problems.push(bar + ' TV tile: ' + e.message));
-      await page.addInitScript(installed => {
+      await page.addInitScript(state => {
         window.launches = [];
+        window.barClosed = false;
         window.PalmServiceBridge = function () {};
         window.PalmServiceBridge.prototype.call = function (uri, body) {
           const id = JSON.parse(body).id;
           if (/applicationManager\/launch$/.test(uri)) window.launches.push(id);
-          this.onservicecallback(JSON.stringify({ returnValue: installed || id !== 'com.tvweb.iptv' }));
+          const refused = id === 'com.tvweb.iptv' && { missing: -101, starting: -203 }[state];
+          this.onservicecallback(JSON.stringify(refused ? { returnValue: false, errorCode: refused } : { returnValue: true }));
         };
-        window.close = function () {};
-      }, installed);
+        window.close = function () { window.barClosed = true; };
+      }, state);
       await page.route('http://localhost:8080/**', route => {
         const url = new URL(route.request().url());
         if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + '/assets/devicons.js' });
-        if (url.pathname === '/api/home/now') return route.fulfill({ json: { kind: 'channel', behindHome: false } });
+        if (url.pathname === '/api/home/now') return route.fulfill({ json: state === 'in front' ? { kind: 'app', appId: 'com.tvweb.iptv', behindHome: false } : { kind: 'channel', behindHome: false } });
         if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: { ok: true, apps: [], layout: {}, order: { app: [], dev: ['tv', 'hdmi1'] },
           devices: [{ id: 'tv', name: 'TV', input: 'tv', tuner: true, port: 0, opens: 'com.tvweb.iptv' }, { id: 'hdmi1', name: 'HDMI 1', input: 'hdmi1', port: 1 }] } });
         return route.fulfill({ json: {} });
@@ -1107,9 +1110,9 @@ async function visitBarsTvTile(browser, base, problems) {
         await page.waitForSelector('.tile.focus');
         await page.waitForFunction(() => /\bon\b/.test(document.body.className));
         await page.evaluate(() => document.querySelector('.tile[data-i="0"]').click());
-        const want = installed ? 'com.tvweb.iptv' : 'com.tvweb.iptv,com.webos.app.livetv';
-        const opened = await page.waitForFunction(w => window.launches.join() === w, want, { timeout: 2000 }).then(() => true, () => false);
-        if (!opened) problems.push(bar + ' TV tile: opened ' + await page.evaluate(() => window.launches.join()) + ', not ' + want);
+        const want = { installed: 'com.tvweb.iptv', missing: 'com.tvweb.iptv,com.webos.app.livetv', starting: 'com.tvweb.iptv', 'in front': '' }[state];
+        const opened = await page.waitForFunction(w => window.barClosed && window.launches.join() === w, want, { timeout: 2000 }).then(() => true, () => false);
+        if (!opened) problems.push(bar + ' TV tile, Glasshouse IPTV ' + state + ': opened ' + await page.evaluate(() => window.launches.join()) + ', not ' + want);
       } finally {
         await page.close();
       }

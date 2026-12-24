@@ -207,13 +207,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // choosing it still switches to it.
   function isLast(e) {
     if (!e) return false;
-    if (e.tuner) return onPort === 'tuner';
+    if (e.tuner) return onPort === 'tuner' || (!!e.opens && onPort === e.opens);
     if (!e.port) return false;
     return e.port === onPort && (!onDevs || onDevs.indexOf(e.id) !== -1);
   }
-  // LG's Live TV in front is not the player a TV tile that opens Glasshouse opens.
+  // A TV tile that opens Glasshouse is on where Glasshouse IPTV is in front, not LG's Live TV.
   function isOn(e) {
-    return !underHome && !(e && e.opens) && isLast(e);
+    return !underHome && isLast(e) && (!e.opens || onPort === e.opens);
   }
   function isSoleOn(e) {
     return isOn(e) && (!onDevs || onDevs.length <= 1);
@@ -269,8 +269,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     if (d.tuner && d.opens) {
       return callService('luna://com.webos.applicationManager/launch', { id: d.opens, params: {} }, function (r) {
-        if (r && r.returnValue) return cb(r);
-        // Live TV where Glasshouse's own app is not on the TV.
+        // Live TV where Glasshouse's own app is not on the TV: not for one being updated (-102) or already starting (-203).
+        if (!r || r.returnValue || r.errorCode === -102 || r.errorCode === -203) return cb(r);
         callService('luna://com.webos.applicationManager/launch', { id: 'com.webos.app.livetv', params: {} }, cb);
       });
     }
@@ -433,7 +433,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function previousTile(current, inputs, apps, words) {
     var id = current && current.previousCard;
-    if (!id || id === current.appId || current.behindHome || current.homeInFront) return null;
+    if (!id || id === current.appId || (current.behindHome && current.kind !== 'app') || current.homeInFront) return null;
     var match = /^com\.webos\.app\.(hdmi[0-9]+)$/.exec(id);
     var target;
     if (match || id === 'com.webos.app.livetv') {
@@ -727,7 +727,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var back = previousEnabled && previousTile(now, fresh, cat.apps, words);
     if (back) fresh.unshift(back);
     if (!fresh.length) return close();
-    var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : null);
+    var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : now && now.kind === 'app' ? now.appId : null);
     var devs = now && now.kind === 'input' && Array.isArray(now.devices) ? now.devices : null;
     var under = !!now && now.behindHome === true;
     var tone = cat.layout && cat.layout.surfaceTone;

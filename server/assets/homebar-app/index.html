@@ -161,9 +161,9 @@ img.ico{object-fit:contain}
     }
     if (e.kind === 'tuner') {
       if (!e.opens) return launch(LIVE_TV, null, cb);
-      // Live TV where Glasshouse's own app is not on the TV.
+      // Live TV where Glasshouse's own app is not on the TV: not for one being updated (-102) or already starting (-203).
       return launch(e.opens, null, function (r) {
-        if (r && r.returnValue) return cb(r);
+        if (!r || r.returnValue || r.errorCode === -102 || r.errorCode === -203) return cb(r);
         launch(LIVE_TV, null, cb);
       });
     }
