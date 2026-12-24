@@ -3922,15 +3922,19 @@ async function visitHomeArrangement(browser, base, problems) {
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowRight');
     if (!await page.locator('#btnFolder.focus').count()) {
-      problems.push('Home arranging: Right did not focus Into or out of More apps');
+      problems.push('Home arranging: Right did not focus More apps');
     }
     await page.keyboard.press('Enter');
     if (!await page.locator('#bannerState', { hasText: '(in More apps)' }).count()) {
-      problems.push('Home arranging: Into or out of More apps from top row did not folder the app');
+      problems.push('Home arranging: More apps from the top row did not folder the app');
     }
     // Green toggles More apps even while a tile is picked up, dropping the held state.
     await page.keyboard.press('ArrowRight');
+    // The bar names the keys that work at that moment: its buttons only once the tile is put down.
+    const bar = () => page.evaluate(() => [document.getElementById('bannerKeys').textContent, Array.from(document.querySelectorAll('#banner .btn')).filter(b => b.offsetWidth).map(b => b.textContent).join(' ')].join(' | '));
+    if (await bar() !== 'OKPick up | Hide More apps Reset Done') problems.push('Home arranging: the bar with a tile in focus: ' + await bar());
     await page.keyboard.press('Enter');
+    if (await bar() !== 'MoveMove the rowOKPut downBackHide | ') problems.push('Home arranging: the bar with a tile picked up: ' + await bar());
     await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 404, bubbles: true })));
     if (await page.locator('.tile.held').count() || !await page.locator('#bannerState', { hasText: 'YouTube (in More apps)' }).count()) {
       problems.push('Home arranging: Green key did not folder the held app cleanly');
