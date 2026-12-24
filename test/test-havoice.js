@@ -167,7 +167,7 @@ step(function (done) {
   haVoice.press(7, function () { settle(function () {
     subs[0].handlers.message({ returnValue: true, socketPath: '/tmp/s' });
     for (var i = 0; i < 8; i++) sockets[0].emit('data', pcm(1600, 3000));
-    subs[0].handlers.message({ returnValue: true, id: 'remote1', reason: 'timeout occurs', state: 'voice stop' });
+    subs[0].handlers.message({ returnValue: true, id: 'remote1', reason: 'silence', state: 'voice stop' });
     assert.ok(runs[0].ended, 'LG\'s own stop ends the speech, key still down');
     runs[0].onEvent({ type: 'error', data: { code: 'stt-no-text-recognized', message: 'No text recognized' } });
     settle(function () {
@@ -175,6 +175,32 @@ step(function (done) {
       assert.ok(/nothing/i.test(last().reply), 'nothing heard says so plainly');
       console.log('  ✓ LG\'s own stop ends the speech, and nothing heard says so');
       done();
+    });
+  }); });
+});
+
+// #2675: a press 9.6 s after the stream opened is given that stream, whose limit passes 0.4 s in.
+step(function (done) {
+  haVoice.press(8, function () { settle(function () {
+    subs[0].handlers.message({ returnValue: true, state: 'voice start', socketPath: '/tmp/s' });
+    sockets[0].emit('data', pcm(1600, 3000));
+    sockets[0].emit('end');
+    subs[0].handlers.message({ returnValue: true, id: 'remote1', reason: 'timeout occurs', state: 'voice stop' });
+    settle(function () {
+      assert.ok(!runs[0].ended && !runs[0].stopped, 'the speech goes on');
+      assert.ok(subs[0].stopped && sockets[0].destroyed, 'the old stream is let go');
+      assert.strictEqual(subs.length, 2, 'and another is opened');
+      subs[1].handlers.message({ returnValue: true, state: 'voice start', socketPath: '/tmp/s2' });
+      for (var i = 0; i < 8; i++) sockets[1].emit('data', pcm(1600, 3000));
+      assert.strictEqual(runs[0].audio.length, 9, 'both parts reach the one request');
+      assert.ok(states.every(function (st) { return st.state === 'listening'; }), 'no error on the card');
+      subs[1].handlers.message({ returnValue: true, id: 'remote1', reason: 'timeout occurs', state: 'voice stop' });
+      assert.ok(runs[0].ended, 'a second stop in one press ends the speech');
+      setTimeout(function () {
+        assert.strictEqual(subs.length, 2, 'and the closed socket changes nothing later');
+        console.log('  ✓ a stream that reaches its limit early in a press is opened again');
+        done();
+      }, 300);
     });
   }); });
 });

@@ -64,6 +64,11 @@ var SAMPLE_RATE = 16000;
 // Shorter than this is a tap: nothing is sent, and the card says to hold it.
 var MIN_SPEECH_BYTES = SAMPLE_RATE * 2 * 0.4;
 var MAX_LISTEN_MS = 12000;
+// LG's limit on one stream, counted from when it opened. A press soon after
+// another is given the stream already running, so the limit can pass early in it.
+var STREAM_LIMIT_MS = 10000;
+// How long LG's reason may come after its socket has closed.
+var REASON_WAIT_MS = 250;
 var ANSWER_WAIT_MS = 20000;
 // A press this soon after an answer goes on with the same conversation, so
 // "Which lamp?" can be answered. Home Assistant forgets one after 5 minutes.
@@ -431,6 +436,7 @@ function press(n, cb) {
     micUntil: 0,
     tries: 0,
     opening: false,
+    reopened: false,
     timers: []
   };
   show({ state: 'listening', session: s.no, level: 0 });
@@ -638,11 +644,34 @@ function micMessage(s, r) {
     if (s.tries > 1) console.log('havoice: the remote\'s microphone answered at try ' + s.tries);
     var sock = s.sock = netConnect(r.socketPath);
     sock.on('data', function (chunk) { audioIn(s, chunk); });
-    sock.on('error', function () { if (session === s && s.listening) stopListening(s); });
-    sock.on('end', function () { if (session === s && s.listening) stopListening(s); });
+    var closed = function (why) {
+      if (session !== s || !s.listening || s.sock !== sock) return;
+      later(s, REASON_WAIT_MS, function () { if (s.listening && s.sock === sock) micStopped(s, why); });
+    };
+    sock.on('error', function (e) { closed('socket error: ' + (e && e.message || '')); });
+    sock.on('end', function () { closed('socket closed'); });
   }
   // LG stopped it: its own limit, a long silence, or the remote gone.
-  if (r.state === 'voice stop' && s.listening) stopListening(s);
+  if (r.state === 'voice stop' && s.listening) micStopped(s, typeof r.reason === 'string' ? r.reason : '');
+}
+
+/*
+ * The microphone stopped with the button still down. When LG's limit was
+ * counted from an earlier press (webOS 11.2, a 75QNED85TUA), it is opened
+ * again, once, and what was said so far is kept. Otherwise the speech ends.
+ */
+function micStopped(s, why) {
+  var held = Date.now() - s.pressedAt;
+  var again = why === 'timeout occurs' && !s.reopened && held < STREAM_LIMIT_MS - 1000;
+  console.log('havoice: the microphone stopped ' + (held / 1000).toFixed(1) + ' s into a press (' +
+    (why || 'no reason given').slice(0, 80) + ')' + (again ? ', opened again' : ''));
+  if (!again) return stopListening(s);
+  s.reopened = true;
+  s.sub.stop();
+  s.sub = null;
+  if (s.sock) { try { s.sock.destroy(); } catch (e) {} s.sock = null; }
+  s.micUntil = Date.now() + micWaitMs;
+  openMic(s);
 }
 
 function closeMic(s) {
