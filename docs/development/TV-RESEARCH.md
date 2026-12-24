@@ -1668,6 +1668,12 @@ Checked on 24 December 2026. `/proc/asound/pcm` lists only playback devices, so
   (`/proc/lg/sdec/clock/stc0`, the same units, in hex) reached them.
 - A capture connected before a stream plays stays empty, and has to be opened
   again. `_AUDIO_DecodedInfoCb` in the kernel log tells that one is about to.
+- LG's player reads the first 1.6 s of an internet station at once, in pieces of
+  up to 0.2 s, within half a second of `_AUDIO_DecodedInfoCb`, then nothing until
+  it plays, 2.3 to 2.7 s later. A capture not open by then misses that much.
+- A satellite channel is silent for about its first second, though its sound can be
+  read: `HAL_AUDIO_SetDecoderInputMute ... bOnOff = 1`, then `bOnOff = 0` when it
+  is let out.
 - `/proc/lg/amst0/status` gives 35 ms for Headphone and `ren0/status` 10 ms.
 - Each refused connection writes a line to the kernel log.
 - **Do not** connect to the driver's "module" sources (`0x1002xxxx`,
