@@ -280,6 +280,7 @@ step(function (done) {
 step(function (done) {
   var watched = [], opened = 0;
   var devices = { returnValue: true, devices: [{ deviceType: 'mobile', id: 'mobile1' }, { deviceType: 'remote', id: 'remote1', deviceName: 'LGE MR26GC' }] };
+  var prepared = 0;
   function nativeLuna(uri, params, cb) {
     lunaCalls.push({ uri: uri, params: params });
     setTimeout(function () { cb(uri === 'com.webos.service.voiceinput/getDevices' ? devices : { returnValue: true }); }, 0);
@@ -289,13 +290,15 @@ step(function (done) {
     remoteKeys: { haVoiceKeyable: function () { return false; }, keyAction: function (k) { return k === 'ai' ? ai : undefined; } },
     native: function () { return true; },
     watchMic: function (on) { watched.push(on); },
-    openCard: function () { opened++; } });
+    openCard: function () { opened++; },
+    prepareCard: function () { prepared++; } });
   assert.strictEqual(haVoice.supported(), true, 'offered without a key filter');
   haVoice.micKey(true);
   assert.strictEqual(runs.length, 0, 'a press does nothing while the switch is off');
   haVoice.setOn(true, function (r) {
     assert.ok(r.ok);
     assert.deepEqual(watched, [true], 'the button is read once it is on');
+    assert.strictEqual(prepared, 1, 'and the card made ready before the first press');
     haVoice.status(function (st) {
       assert.strictEqual(st.on, true);
       assert.deepEqual(st.keys, ['voice']);

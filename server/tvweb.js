@@ -864,7 +864,11 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!
   // when a key is set to it, and preloaded from then on.
   inputBarAllowed: function () { return inputBar.allowed(); },
   inputBarPressCloses: function () { return !!glasshouseHome && glasshouseHome.inputBarPressCloses(); },
-  inputBarApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); },
+  // Kept for the voice card on webOS 11 once no key needs it.
+  inputBarApp: function (action, cb) {
+    if (action === 'remove' && haVoice.micOn()) return cb({ ok: true });
+    tvApp(action, cb, 'inputbar-app');
+  },
   onInputBarKey: function () { inputBar.poke(); },
   // Glasshouse Bar on a key beside Glasshouse Home (#1499): offered where the
   // Bar is, its app installed for the key unless the Bar is the launcher.
@@ -989,6 +993,7 @@ inputBar.init({
   webosVersion: telemetry.detectWebosVersion(),
   wanted: remoteKeys.opensInputBar,
   native: remoteKeys.nativeInputBar,
+  voice: function () { return haVoice.micOn(); },
   tvInfo: compatTv,
   // liveState is set up further on; the bar only asks once started.
   on: barsWanted
@@ -1063,16 +1068,20 @@ haVoice.init({ luna: luna, subscription: lunaTransport.Subscription, ha: haEntit
     return parseInt(telemetry.detectWebosVersion(), 10) >= 11 && !remoteKeys.haVoiceKeyable() && remotebuttons.isSupported();
   },
   watchMic: function (on) { remotebuttons.want('havoice', on); servicesModule.applyKept(); },
-  openCard: openVoiceCard });
+  openCard: openVoiceCard,
+  // Switched on: its app put on the TV now and loaded, not at the first press.
+  prepareCard: function () { tvApp('install', function (r) { if (r && r.ok) inputBar.appInstalled(); }, 'inputbar-app'); } });
 
-// The voice card on webOS 11: the input bar's app, put on the TV at the first press if it is not there.
+// The voice card on webOS 11: the input bar's app, put on the TV here if it is not there.
 function openVoiceCard() {
   var params = { id: 'com.tvweb.inputbar', params: { glasshouse: 'voice' } };
   luna('com.webos.applicationManager/launch', params, function (r) {
     if (r && r.returnValue) return;
     tvApp('install', function (i) {
-      if (i && i.ok) luna('com.webos.applicationManager/launch', params, function () {});
-      else console.log('havoice: the card\'s app could not be put on the TV');
+      if (i && i.ok) {
+        luna('com.webos.applicationManager/launch', params, function () {});
+        inputBar.appInstalled();
+      } else console.log('havoice: the card\'s app could not be put on the TV');
     }, 'inputbar-app');
   });
 }

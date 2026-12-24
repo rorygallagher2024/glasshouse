@@ -99,6 +99,7 @@ var nativeFn = function () { return false; };
 /** @type {function(boolean): void} */
 var watchMicFn = function () {};
 var openCardFn = function () {};
+var prepareCardFn = function () {};
 var micPress = 0;
 var micDown = false;
 var remoteId = '';
@@ -127,6 +128,7 @@ function init(opts) {
   nativeFn = typeof opts.native === 'function' ? opts.native : function () { return false; };
   watchMicFn = typeof opts.watchMic === 'function' ? opts.watchMic : function () {};
   openCardFn = typeof opts.openCard === 'function' ? opts.openCard : function () {};
+  prepareCardFn = typeof opts.prepareCard === 'function' ? opts.prepareCard : function () {};
   writing = false;
   pending = null;
   micPress = 0;
@@ -282,7 +284,8 @@ function setOn(on, cb) {
       return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
     }
     watchMicFn(st.mic);
-    if (!st.mic) stopSession();
+    if (st.mic) prepareCardFn();
+    else stopSession();
     return cb({ ok: true });
   }
   if (!keys) return cb({ ok: false, error: 'no remote keys' });
