@@ -1586,7 +1586,7 @@ step(function (next) {
 
 // Glasshouse Home's choice: the Home key opens the Bar over an app or an input, and Home at a further press (#1699).
 step(function (next) {
-  var on = false;
+  var on = false, tvUp = false;
   hb.calls = [];
   hb.pokes = 0;
   tv.keys = undefined;
@@ -1595,6 +1595,7 @@ step(function (next) {
     homeBarApp: function (action, cb) { hb.calls.push(action); process.nextTick(function () { cb({ ok: true }); }); },
     homeBarLauncher: function () { return false; },
     homeOpensBar: function () { return on; },
+    homeTv: function () { return tvUp; },
     onHomeBarKey: function () {
       hb.pokes++;
       if (hb.pokes === 1) setImmediate(guard(chosen));
@@ -1619,6 +1620,11 @@ step(function (next) {
     assert.strictEqual(p.home, 'com.webos.app.home', 'the app a further press opens');
     assert.strictEqual(f.handle(2001, true, false), 'next', 'with Home in front the key is the TV\'s');
     assert.strictEqual(f.handle(2001, false, false), 'next');
+    f.tell({ keys: {}, homeBar: true, homeTv: true });
+    assert.strictEqual(f.handle(2001, true, false), 'accepted', 'but over TV & Radio, which Home draws, it opens the Bar');
+    assert.strictEqual(f.handle(2001, false, false), 'accepted');
+    assert.strictEqual(f.launched.pop().id, 'com.tvweb.homebar');
+    f.tell({ keys: {}, homeBar: true });
     front = '';
     f.power('Screen Saver');
     assert.strictEqual(f.handle(2001, true, false), 'next', 'a press that ends a screen saver opens nothing');
@@ -1632,11 +1638,15 @@ step(function (next) {
     f.tell({ keys: {} });
     assert.strictEqual(f.handle(2001, true, false), 'next', 'not chosen, the Home key is as it was');
     assert.strictEqual(f.launched.length, 2);
+    assert.ok(!tv.keys.homeTv);
+    tvUp = true;
+    rk.homeTvChanged();
+    assert.strictEqual(tv.keys.homeTv, true, 'the filter is told while TV & Radio is up');
     on = false;
     hb.calls = [];
     rk.homeOpensBarChanged();
     setTimeout(guard(function () {
-      assert.ok(!tv.keys.homeBar, 'switched off, the Home key is told');
+      assert.ok(!tv.keys.homeTv && !tv.keys.homeBar, 'switched off, the Home key is told');
       assert.deepEqual(hb.calls, ['remove'], 'and the app removed');
       assert.strictEqual(rk.opensHomeBar(), false);
       console.log('  ✓ with Glasshouse Home\'s choice on, Home opens Glasshouse Bar over an app, and is the TV\'s with Home in front, in a screen saver or with the choice off');

@@ -511,6 +511,8 @@ var homeBarKeySetFn = null;
 var homeBarLauncherFn = function () { return false; };
 // Whether Glasshouse Home has the Home key open Glasshouse Bar over an app or an input (lib/home.js opensBar).
 var homeOpensBarFn = function () { return false; };
+// Whether Glasshouse Home shows TV & Radio, where the Home key opens the Bar too (lib/home.js tvUp).
+var homeTvFn = function () { return false; };
 var haBarAppFn = null;
 var haBarAllowedFn = function () { return false; };
 var haBarKeySetFn = null;
@@ -619,6 +621,7 @@ function init(opts) {
   homeBarKeySetFn = typeof opts.onHomeBarKey === 'function' ? opts.onHomeBarKey : null;
   homeBarLauncherFn = typeof opts.homeBarLauncher === 'function' ? opts.homeBarLauncher : function () { return false; };
   homeOpensBarFn = typeof opts.homeOpensBar === 'function' ? opts.homeOpensBar : function () { return false; };
+  homeTvFn = typeof opts.homeTv === 'function' ? opts.homeTv : function () { return false; };
   haBarAppFn = typeof opts.haBarApp === 'function' ? opts.haBarApp : null;
   haBarAllowedFn = typeof opts.haBarAllowed === 'function' ? opts.haBarAllowed : function () { return false; };
   haBarKeySetFn = typeof opts.onHaBarKey === 'function' ? opts.onHaBarKey : null;
@@ -1501,6 +1504,7 @@ function filterSource() {
     '        glasshouseCodes = codes;',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
     '        glasshouseHomeBar = value.homeBar === true;',
+    '        glasshouseHomeTv = value.homeTv === true;',
     '        glasshouseInputBarPressCloses = value.inputBarPressCloses === true;',
     '        glasshouseGuideApp = typeof value.guideApp === "string" ? value.guideApp : "";',
     '        glasshouseChannelCodes = {};',
@@ -1953,17 +1957,19 @@ function filterSource() {
     '}',
     '',
     // The Home key over an app or an input, where Glasshouse Home has it open Glasshouse
-    // Bar. With Home in front the key does what it does without the Bar. Where the
+    // Bar, and over TV & Radio, which Home draws itself (glasshouseHomeTv). With Home's
+    // rows in front the key does what it does without the Bar. Where the
     // compositor cannot say (webOS 4), the Bar's page asks the server and opens Home itself.
     // A press that ends a screen saver, or lights a dark screen, is left as it was. The
     // release and the repeats go where the press went.
     'var glasshouseHomeBar = false;',
+    'var glasshouseHomeTv = false;',
     'var glasshouseHomeBarDown = false;',
     'function glasshouseHomeToBar(pressed, autoRepeat) {',
     '    var kept = glasshouseHomeBarDown;',
     '    if (!pressed) glasshouseHomeBarDown = false;',
     '    if (!pressed || autoRepeat) return kept;',
-    '    glasshouseHomeBarDown = glasshouseHomeBar && glasshousePowerState === "Active" && !glasshouseHomeInFront();',
+    '    glasshouseHomeBarDown = glasshouseHomeBar && glasshousePowerState === "Active" && (glasshouseHomeTv || !glasshouseHomeInFront());',
     '    if (!glasshouseHomeBarDown) return false;',
     '    console.info("glasshouse keyfilter: Home opens Glasshouse Bar");',
     '    glasshouseOpenBar(' + JSON.stringify(HOME_BAR) + ', glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ');',
@@ -2091,7 +2097,10 @@ function writeKeys(map, cb, home, starting) {
   var step = readStoredBrightnessStep();
   if (step) value.brightnessStep = step;
   if (homeAdjust) value.homeAdjust = true;
-  if (homeToBar()) value.homeBar = true;
+  if (homeToBar()) {
+    value.homeBar = true;
+    if (homeTvFn()) value.homeTv = true;
+  }
   var guideApp = homeGuideAppFn();
   var hasGuideKey = Object.keys(value.keys).some(function (k) { return value.keys[k] === HOME_GUIDE; }) ||
     holdNames.some(function (k) { return holds[k] === HOME_GUIDE; });
@@ -3587,6 +3596,11 @@ function homeToBar() {
   return nativeFilters !== true && !!homeBarAppFn && homeBarAllowedFn() && homeOpensBarFn();
 }
 
+// Glasshouse Home's guide or a channel came up or went, for a Home press then.
+function homeTvChanged() {
+  if (lunaFn && homeToBar()) writeKeys(activeMap(), function () {}, readHome(), readStarting());
+}
+
 // Glasshouse Home's choice for the Home key changed, or Glasshouse Home was
 // switched on or off with it made: the Bar's app put on the TV first, so the
 // key never opens one that is not there, and removed once nothing opens it.
@@ -4523,6 +4537,7 @@ module.exports = {
   nativeHomeBarOn: function () { return guidePatch.status().applied.bar; },
   opensHomeBar: opensHomeBar,
   homeOpensBarChanged: homeOpensBarChanged,
+  homeTvChanged: homeTvChanged,
   opensHaBar: opensHaBar,
   opensSettingsBar: opensSettingsBar,
   hasCustomKeys: function () { return idsInUse().length > 0; },

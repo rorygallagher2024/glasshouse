@@ -504,6 +504,7 @@ var onSurfaceToneFn = function () {};
 // Told when a further press starts or stops closing the input bar: the key filter is given it.
 var onInputBarPressFn = function () {};
 var onHomeOpensBarFn = function () {};
+var onTvUpFn = function () {};
 // Told whether the plate's picture details are on, at start and on each change.
 /** @type {function(boolean): void} */
 var pictureDetailsFn = function () {};
@@ -579,6 +580,7 @@ var WEATHER_STALE_MS = 3 * 3600000;
 var WEATHER_TEXT_MAX = 40;
 var beatTimer = null;
 var lastBeatAt = 0;
+var tvUp = false; // the view shows TV & Radio, its guide or a channel, as its heartbeats say
 // What the view last said of itself, with its heartbeat: whether its page had
 // the keyboard's focus and was visible (#1122).
 var viewFocus = null;
@@ -4974,6 +4976,10 @@ function beat(body) {
   }
   // Whether IPTV is in front, its guide or a player: Home Assistant's media player shows IPTV then.
   if (iptvModule && body && typeof body.iptv === 'boolean') iptvModule.front(body.iptv && viewInFront());
+  if (body && typeof body.iptv === 'boolean' && body.iptv !== tvUp) {
+    tvUp = body.iptv;
+    if (opensBar()) onTvUpFn();
+  }
   beats++;
   if (viewInFront()) { watchBeat(beatGraceMs); refreshEntityInfo(); refreshNews(); }
   var saver = powerState === 'Screen Saver' || !!(screensaversModule && screensaversModule.launchedShowing());
@@ -5194,7 +5200,7 @@ function foregroundChanged(id) {
 }
 
 /*
- * Whether the Home key opens Glasshouse Bar over an app or an input
+ * Whether the Home key opens Glasshouse Bar over an app, an input or TV & Radio
  * (lib/remotekeys.js). Not while LG's Home, opened from here, is what an app of
  * its own has the key open.
  */
@@ -5205,8 +5211,11 @@ function opensBar() {
 
 // Glasshouse Home's app, for the Bar to go on to, where a Home press now opens the Bar; '' where it does not.
 function barHome() {
-  return opensBar() && !viewInFront() && !isLgHome(foreground) ? (isStandalone() ? HOME_APP : LG_HOME) : '';
+  return opensBar() && (showsTv() || (!viewInFront() && !isLgHome(foreground))) ? (isStandalone() ? HOME_APP : LG_HOME) : '';
 }
+
+// Glasshouse Home is in front with its guide or a channel up, where a Home press opens the Bar too.
+function showsTv() { return tvUp && viewInFront(); }
 
 // The remote's Home button, as remotebuttons or homerelay report it: held, LG's Home.
 function homeKey(down, from) {
@@ -5257,7 +5266,7 @@ function homeKey(down, from) {
     return;
   }
   homeDownAt = nowMs();
-  homeDownOnView = viewInFront();
+  homeDownOnView = viewInFront() && !(opensBar() && tvUp);
   homeDownFromRelay = from === 'relay';
   homeDownInSaver = powerState === 'Screen Saver';
   if (escaped) return;
@@ -6056,6 +6065,7 @@ function init(opts) {
   onSurfaceToneFn = opts.onSurfaceTone || function () {};
   onInputBarPressFn = opts.onInputBarPress || function () {};
   onHomeOpensBarFn = opts.onHomeOpensBar || function () {};
+  onTvUpFn = opts.onTvUp || function () {};
   setHomeKeyFn = opts.setHomeKey || function (id, cb) { cb({ ok: true, none: true }); };
   readsHomeKeyFn = opts.readsHomeKey || function () { return false; };
   if (opts.homeRelay) homeRelayModule = opts.homeRelay;
@@ -6100,6 +6110,7 @@ function init(opts) {
   saverEndedAt = 0;
   homeDownInSaver = false;
   lastBeatAt = 0;
+  tvUp = false;
   wakeReopen = null;
   cancelCompositorReopen();
   stopNothingWatch();
@@ -6567,6 +6578,8 @@ module.exports = {
   inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
   opensBar: opensBar,
   barHome: barHome,
+  showsTv: showsTv,
+  tvUp: function () { return tvUp; },
   barClock: function () { return (config || readConfig()).homeBarClock !== false; },
   programme: programme,
   enabled: function () { return readConfig().enabled; },

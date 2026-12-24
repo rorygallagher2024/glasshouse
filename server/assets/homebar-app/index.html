@@ -778,14 +778,14 @@ img.ico{object-fit:contain}
   function keptHome() {
     try { return window.localStorage.getItem(HOME_KEPT) === '1'; } catch (e) { return false; }
   }
-  // cb(true) where Glasshouse Home is in front.
-  function overHome(cb) {
+  // cb(true) where Glasshouse Home is in front, for its own key (home) only with its rows up, not TV & Radio.
+  function overHome(home, cb) {
     if (!keptHome()) return cb(false);
     var answered = false;
     var done = function (yes) { if (!answered) { answered = true; cb(yes); } };
     // Never held up for long: a press with no answer opens the Bar.
     setTimeout(function () { done(false); }, 500);
-    getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true)); });
+    getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true) && !(home && j.homeTv === true)); });
   }
   // A press: the Bar opened, unless Glasshouse Home is in front, where it closes unseen.
   // home: Glasshouse Home's id where the press was the Home key's, which does
@@ -793,7 +793,7 @@ img.ico{object-fit:contain}
   function pressed(home) {
     var mine = ++seq;
     opening = true;
-    overHome(function (yes) {
+    overHome(home, function (yes) {
       // Pressed again meanwhile, and gone to Home.
       if (mine !== seq) return;
       if (!yes) return start();

@@ -1667,7 +1667,7 @@ async function visitHomeBarBesideHome(browser, base, problems) {
     await page.route('http://localhost:8080/**', route => {
       const url = new URL(route.request().url());
       if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + '/assets/devicons.js' });
-      if (url.pathname === '/api/home/now') return route.fulfill({ json: { kind: null, homeInFront: front === 'home' } });
+      if (url.pathname === '/api/home/now') return route.fulfill({ json: { kind: null, homeInFront: front === 'home' || front === 'tv', homeTv: front === 'tv' || undefined } });
       if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: catalogue });
       return route.fulfill({ json: {} });
     });
@@ -1717,6 +1717,18 @@ async function visitHomeBarBesideHome(browser, base, problems) {
   page = await load('home', '1', { glasshouse: 'bar', press: 1, home });
   try {
     await wentHome('Home pressed over Glasshouse Home');
+  } finally {
+    await page.close();
+  }
+
+  // Over the guide or a channel, which Glasshouse Home draws itself.
+  page = await load('tv', '1', { glasshouse: 'bar', press: 1, home });
+  try {
+    await page.waitForFunction(() => document.body.className === 'on', null, { timeout: 3000 }).catch(() => {});
+    const s = await state();
+    if (s.closed || !s.on || s.launched.length) fail('Home pressed over TV & Radio: ' + JSON.stringify(s));
+    await relaunch({ glasshouse: 'bar', press: 2, home });
+    await wentHome('Home pressed again over TV & Radio');
   } finally {
     await page.close();
   }
