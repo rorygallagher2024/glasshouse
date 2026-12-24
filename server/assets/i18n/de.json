@@ -728,6 +728,8 @@
  "inputs.noSignal.icon": {"text": "Getrenntes Kabel", "from": "Disconnected cable"},
  "inputs.noSignal.iconDesc": {"text": "Zeigt ein dezentes Symbol für ein getrenntes Kabel statt „Kein Signal“.", "from": "Shows a subtle disconnected cable icon instead of “No Signal”."},
  "apps.inputBar": {"text": "Glasshouse-Eingangsleiste", "from": "Glasshouse Input bar"},
+ "inputs.pictureChange": {"text": "Bild ändern", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "Bild für {input}", "from": "Picture for {input}"},
  "inputs.nameLabel": {"text": "Eingangsname", "from": "Input name"},
  "inputs.kind.dms": {"text": "Medienserver", "from": "Media server"},
  "inputs.kind.usb": {"text": "USB", "from": "USB"},

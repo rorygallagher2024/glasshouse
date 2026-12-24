@@ -6720,6 +6720,24 @@ step('a further press closing the input bar is off until switched on, kept, and 
   });
 });
 
+step('an input shows the owner\'s own picture, on its port\'s tile whichever ID that has', function (done) {
+  start(null);
+  var icons = path.join(dir, 'home-icons');
+  fs.mkdirSync(icons);
+  fs.writeFileSync(path.join(icons, 'tile-input.hdmi1.xbox.png'), 'png');
+  fs.writeFileSync(path.join(icons, 'tile-input.hdmi2.playstation-5.png'), 'png');
+  // Node 0.10 reads the folder's time in whole seconds: one of its own, so the next step's folder is read afresh.
+  fs.utimesSync(icons, 1e9, 1e9);
+  home.catalogue(function (c) {
+    var by = {};
+    c.devices.forEach(function (d) { by[d.id] = String(d.picture || '').replace(/&v=.*$/, ''); });
+    assert.strictEqual(by.hdmi1, '/api/home/card-icon?name=tile-input.hdmi1.xbox', 'set while its device was listed');
+    assert.strictEqual(by['hdmi2:playstation-5'], '/api/home/card-icon?name=tile-input.hdmi2.playstation-5');
+    assert.strictEqual(by['hdmi2:stereo-70s'], '', 'the receiver on the same port keeps its icon');
+    done();
+  });
+});
+
 step('apps take card icons from the folder by title, or the one chosen, and the switches are kept', function (done) {
   start(null);
   var icons = path.join(dir, 'home-icons');

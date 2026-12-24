@@ -3707,6 +3707,8 @@
  "inputs.noSignal.lgDesc": {"text": "Картинка и подсказка с надписью «Нет сигнала».", "from": "Picture and advice with “No Signal”."},
  "inputs.noSignal.icon": {"text": "Кабель отключён", "from": "Disconnected cable"},
  "inputs.noSignal.iconDesc": {"text": "Показывает неброский значок отключённого кабеля вместо надписи «Нет сигнала».", "from": "Shows a subtle disconnected cable icon instead of “No Signal”."},
+ "inputs.pictureChange": {"text": "Изменить картинку", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "Картинка для {input}", "from": "Picture for {input}"},
  "inputs.nameLabel": {"text": "Название входа", "from": "Input name"},
  "inputs.kind.dms": {"text": "Медиасервер", "from": "Media server"},
  "inputs.kind.usb": {"text": "USB", "from": "USB"},

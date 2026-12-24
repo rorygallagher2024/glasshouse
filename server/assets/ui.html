@@ -2305,38 +2305,6 @@
     </div>
   </div>
   </div>
-  <!-- The card icon window, outside the sub-tabs: an app's card is opened from Rows and tiles while Behaviour and startup is hidden. -->
-  <input type="file" id="home-card-icon-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onchange="homeCardIconPicked(this)">
-  <div id="home-card-modal" class="modal-backdrop" hidden onclick="if(event.target===this)homeCardIconClose()" onkeydown="if(event.key==='Escape')homeCardIconClose()">
-    <div class="modal-card home-card-modal" role="dialog" aria-modal="true" aria-labelledby="home-card-modal-title">
-      <div class="home-card-modal-head">
-        <div class="home-card-modal-title" id="home-card-modal-title">&mdash;</div>
-        <button type="button" class="pill idle" id="home-card-modal-close" onclick="homeCardIconClose()" data-t="home.cardIconDoneBtn">Done</button>
-      </div>
-      <div class="home-card-modal-preview" id="home-card-modal-preview" onclick="homeCardIconUpload()"
-        ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="homeCardIconDrop(event)"></div>
-      <div class="sub" id="home-card-modal-state"></div>
-      <div class="btns home-card-modal-btns">
-        <button type="button" class="on" id="home-card-modal-upload" onclick="homeCardIconUpload()"></button>
-        <button type="button" id="home-card-modal-remove" onclick="homeCardIconRemove()" data-t="home.cardIconRemove">Remove</button>
-      </div>
-      <div class="sub" id="home-card-modal-note" role="status" aria-live="polite"></div>
-      <ul class="home-card-specs" id="home-card-modal-specs">
-        <li data-t="home.cardIconSpec.shape">16:9, like the card. 640 × 360 suits it; up to 1280 × 720.</li>
-        <li data-t="home.cardIconSpec.look">The card is black: a white or full-colour logo on a transparent background looks best.</li>
-        <li data-t="home.cardIconSpec.files">PNG, JPEG, WebP or SVG up to 10 MB, or drop one on the card. Another shape is fitted whole, never cropped.</li>
-      </ul>
-      <div class="home-card-modal-pick" id="home-card-modal-pickrow">
-        <label class="sub" for="home-card-modal-pick" data-t="home.cardIconOther">Or use an icon already on the TV</label>
-        <div class="home-card-modal-pickline">
-          <input type="search" class="home-card-search" id="home-card-modal-pick" translate="no" list="home-card-icon-list" autocomplete="off"
-            aria-label="Card icon" data-t-aria-label="home.cardIconLabel" onchange="homeSetCardIcon(this)">
-          <button type="button" class="pill idle" id="home-card-modal-auto" onclick="homeSetCardIcon(null)" data-t="home.cardIconMatchBtn">Match by name</button>
-        </div>
-        <datalist id="home-card-icon-list"></datalist>
-      </div>
-    </div>
-  </div>
   <div class="home-group" id="home-g-launcher-colours" hidden>
     <div class="pv-g" data-t="home.colours.title">Colours</div>
     <div class="prot-row" id="home-launcher-accent" hidden>
@@ -4053,6 +4021,38 @@
   <span class="foot-end"><span id="activity-txrx" class="activity-txrx" aria-hidden="true"><span id="act-tx" class="txrx-pip"></span><span id="act-rx" class="txrx-pip"></span></span><span id="tv-name" hidden></span><a id="version" hidden target="_blank" rel="noopener noreferrer"></a><a id="version-new" hidden target="_blank" rel="noopener noreferrer"></a><button type="button" class="theme-toggle glow-toggle" id="glow-toggle" hidden aria-pressed="false" onclick="toggleGlow()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="glow-halo" cx="12" cy="10" r="8"/><rect x="4.5" y="9" width="15" height="9.5" rx="1.5"/></svg></button><button type="button" class="theme-toggle" id="theme-toggle">☾</button></span>
 </footer>
 
+<!-- The icon window, outside the tabs: opened for an app from the Home tab and for an input from the Inputs tab. -->
+<input type="file" id="home-card-icon-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onchange="homeCardIconPicked(this)">
+<div id="home-card-modal" class="modal-backdrop" hidden onclick="if(event.target===this)homeCardIconClose()" onkeydown="if(event.key==='Escape')homeCardIconClose()">
+  <div class="modal-card home-card-modal" role="dialog" aria-modal="true" aria-labelledby="home-card-modal-title">
+    <div class="home-card-modal-head">
+      <div class="home-card-modal-title" id="home-card-modal-title">&mdash;</div>
+      <button type="button" class="pill idle" id="home-card-modal-close" onclick="homeCardIconClose()" data-t="home.cardIconDoneBtn">Done</button>
+    </div>
+    <div class="home-card-modal-preview" id="home-card-modal-preview" onclick="homeCardIconUpload()"
+      ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="homeCardIconDrop(event)"></div>
+    <div class="sub" id="home-card-modal-state"></div>
+    <div class="btns home-card-modal-btns">
+      <button type="button" class="on" id="home-card-modal-upload" onclick="homeCardIconUpload()"></button>
+      <button type="button" id="home-card-modal-remove" onclick="homeCardIconRemove()" data-t="home.cardIconRemove">Remove</button>
+    </div>
+    <div class="sub" id="home-card-modal-note" role="status" aria-live="polite"></div>
+    <ul class="home-card-specs" id="home-card-modal-specs">
+      <li data-t="home.cardIconSpec.shape">16:9, like the card. 640 × 360 suits it; up to 1280 × 720.</li>
+      <li data-t="home.cardIconSpec.look">The card is black: a white or full-colour logo on a transparent background looks best.</li>
+      <li data-t="home.cardIconSpec.files">PNG, JPEG, WebP or SVG up to 10 MB, or drop one on the card. Another shape is fitted whole, never cropped.</li>
+    </ul>
+    <div class="home-card-modal-pick" id="home-card-modal-pickrow">
+      <label class="sub" for="home-card-modal-pick" data-t="home.cardIconOther">Or use an icon already on the TV</label>
+      <div class="home-card-modal-pickline">
+        <input type="search" class="home-card-search" id="home-card-modal-pick" translate="no" list="home-card-icon-list" autocomplete="off"
+          aria-label="Card icon" data-t-aria-label="home.cardIconLabel" onchange="homeSetCardIcon(this)">
+        <button type="button" class="pill idle" id="home-card-modal-auto" onclick="homeSetCardIcon(null)" data-t="home.cardIconMatchBtn">Match by name</button>
+      </div>
+      <datalist id="home-card-icon-list"></datalist>
+    </div>
+  </div>
+</div>
 <div id="screenshot-viewer" class="modal-backdrop" hidden onclick="if(event.target!==q('screenshot-viewer-image'))closeScreenshotViewer()">
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="Screenshot preview" data-t-aria-label="tools.screenshots.previewTitle">
     <button type="button" class="pill" id="screenshot-viewer-close" aria-label="Close screenshot" data-t-aria-label="tools.screenshots.close">&times;</button>

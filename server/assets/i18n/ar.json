@@ -3708,6 +3708,8 @@
  "inputs.noSignal.lgDesc": {"text": "صورة ونصيحة مع «لا توجد إشارة».", "from": "Picture and advice with “No Signal”."},
  "inputs.noSignal.icon": {"text": "كابل غير متصل", "from": "Disconnected cable"},
  "inputs.noSignal.iconDesc": {"text": "يعرض أيقونة بسيطة لكابل غير متصل بدلاً من «لا توجد إشارة».", "from": "Shows a subtle disconnected cable icon instead of “No Signal”."},
+ "inputs.pictureChange": {"text": "تغيير الصورة", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "صورة {input}", "from": "Picture for {input}"},
  "inputs.nameLabel": {"text": "اسم المدخل", "from": "Input name"},
  "inputs.kind.dms": {"text": "خادم وسائط", "from": "Media server"},
  "inputs.kind.usb": {"text": "‏USB", "from": "USB"},

@@ -2248,6 +2248,8 @@
   "inputs.kind.dms": {"text": "Mediaserver", "from": "Media server"},
   "inputs.kind.screenshare": {"text": "Scherm delen", "from": "Screen Share"},
   "inputs.kind.usb": {"text": "USB", "from": "USB"},
+  "inputs.pictureChange": {"text": "Afbeelding wijzigen", "from": "Change the picture"},
+  "inputs.pictureFor": {"text": "Afbeelding voor {input}", "from": "Picture for {input}"},
   "inputs.nameLabel": {"text": "Naam van ingang", "from": "Input name"},
   "inputs.noSignal.art": {"text": "Fotolijst", "from": "Picture frame"},
   "inputs.noSignal.artDesc2": {"text": "De afbeeldingen van de fotolijst, met “Geen signaal” op het label van elke afbeelding.", "from": "The picture frame’s pictures, with “No Signal” on each picture’s label."},

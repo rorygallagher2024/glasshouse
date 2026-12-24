@@ -2009,6 +2009,8 @@
  "inputs.kind.dms": {"from": "Media server", "text": "Mediapalvelin"},
  "inputs.kind.screenshare": {"from": "Screen Share", "text": "Screen Share"},
  "inputs.kind.usb": {"from": "USB", "text": "USB"},
+ "inputs.pictureChange": {"text": "Vaihda kuva", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "Kuva: {input}", "from": "Picture for {input}"},
  "inputs.nameLabel": {"from": "Input name", "text": "Tulon nimi"},
  "inputs.noSignal.art": {"from": "Picture frame", "text": "Taulukehys"},
  "inputs.noSignal.artDesc2": {"from": "The picture frame’s pictures, with “No Signal” on each picture’s label.", "text": "Taulukehyksen kuvat, ja jokaisen kuvan nimikyltissä ”Ei signaalia”."},

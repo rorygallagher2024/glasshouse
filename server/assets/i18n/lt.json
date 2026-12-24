@@ -2210,6 +2210,8 @@
  "inputs.kind.dms": {"from": "Media server", "text": "Medijos serveris"},
  "inputs.kind.screenshare": {"from": "Screen Share", "text": "Screen Share"},
  "inputs.kind.usb": {"from": "USB", "text": "USB"},
+ "inputs.pictureChange": {"text": "Keisti paveikslėlį", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "{input} paveikslėlis", "from": "Picture for {input}"},
  "inputs.nameLabel": {"from": "Input name", "text": "Įvesties pavadinimas"},
  "inputs.noSignal.art": {"from": "Picture frame", "text": "Paveikslų rėmelis"},
  "inputs.noSignal.artDesc2": {"from": "The picture frame’s pictures, with “No Signal” on each picture’s label.", "text": "Paveikslų rėmelio paveikslai su užrašu „Nėra signalo“ kiekvieno paveikslo etiketėje."},

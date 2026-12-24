@@ -3721,6 +3721,8 @@
  "inputs.noSignal.lgDesc": {"text": "Kép és tanács a „Nincs jel” felirattal.", "from": "Picture and advice with “No Signal”."},
  "inputs.noSignal.icon": {"text": "Kihúzott kábel", "from": "Disconnected cable"},
  "inputs.noSignal.iconDesc": {"text": "Finom kihúzott kábel ikont mutat a „Nincs jel” helyett.", "from": "Shows a subtle disconnected cable icon instead of “No Signal”."},
+ "inputs.pictureChange": {"text": "Kép módosítása", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "Kép ehhez: {input}", "from": "Picture for {input}"},
  "inputs.nameLabel": {"text": "Bemenet neve", "from": "Input name"},
  "inputs.kind.dms": {"text": "Médiaszerver", "from": "Media server"},
  "inputs.kind.usb": {"text": "USB", "from": "USB"},
