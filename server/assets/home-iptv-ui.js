@@ -881,8 +881,10 @@
       if (player.failed) sourcesAgain(it);
       player.failed = false;
       noteWatched(it);
-      renderConnecting(it.name);
-      playTvStream(toPlay(it), false, playerState);
+      var plays = toPlay(it);
+      if (plays.tuner) renderPmsg();
+      else renderConnecting(it.name);
+      playTvStream(plays, false, playerState);
     }
 
     /*
@@ -1153,7 +1155,8 @@
     }
 
     // Said once a channel has taken this long: most start sooner, and the words would only flash up.
-    var CONNECTING_AFTER_MS = 2000;
+    // Never for the TV's own channels: tuning to one takes about as long, and connects to nothing.
+    var CONNECTING_AFTER_MS = 3000;
     var connectingTimer = null;
     function renderConnecting(name, detail) {
       renderPmsg();

@@ -25,7 +25,7 @@
  */
 var fs = require('fs');
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var msg = require('./say').msg;
 var toBuffer = require('./util').toBuffer;
 

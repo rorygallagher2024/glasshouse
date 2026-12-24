@@ -5,7 +5,7 @@ var fs = require('fs');
 var path = require('path');
 var util = require('./util');
 var readJson = util.readJson;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 
 var CATALOG = [
   {

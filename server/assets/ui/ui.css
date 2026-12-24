@@ -397,7 +397,7 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .tabs{display:flex;flex-direction:column;gap:2px;padding:0 12px}
 .tabs button{appearance:none;display:flex;align-items:center;gap:14px;width:100%;min-height:0;
   background:transparent;border:0;border-radius:var(--r-sm);text-align:left;
-  font-family:'Manrope';font-weight:500;font-size:13.5px;letter-spacing:.10em;text-transform:uppercase;
+  font-family:'Manrope';font-weight:500;font-size:14px;letter-spacing:.10em;text-transform:uppercase;
   color:var(--w60);padding:10px 12px;cursor:pointer;white-space:nowrap;position:relative;transition:background .12s ease,color .12s ease}
 /* About 150px for the label: Защита OLED-экрана and OLED-panelkarbantartás
    run past the sidebar on one line, so a label wraps, hyphenated in the page's
@@ -408,7 +408,7 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .tabs button:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
 .tabs button[aria-selected="true"]{color:var(--w100);background:var(--w10)}
 .tabs button[aria-selected="true"]::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:2px;background:var(--w100)}
-.nav-grp{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--w40);padding:16px 12px 4px}
+.nav-grp{font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--w60);padding:16px 12px 4px}
 .nav-rule{height:1px;background:var(--w12);margin:10px 12px}
 /* Help, at the sidebar's foot: in the tabs' columns but quieter, as it leaves
    the dashboard. Its baseline sits as far from the bottom as the mark's ink is
@@ -419,7 +419,7 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .sidenav-foot .nav-rule{margin:0 24px 10px}
 .nav-pref{margin:0 12px 2px}
 .nav-pref>summary{list-style:none;display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:var(--r-sm);
-  font:500 13.5px 'Manrope';letter-spacing:.10em;text-transform:uppercase;color:var(--w50);cursor:pointer;user-select:none;
+  font:500 14px 'Manrope';letter-spacing:.10em;text-transform:uppercase;color:var(--w60);cursor:pointer;user-select:none;
   transition:background .12s ease,color .12s ease}
 .nav-pref>summary::-webkit-details-marker{display:none}
 .nav-pref>summary:hover{color:var(--w90);background:var(--w06)}
@@ -1630,9 +1630,6 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 /* The warnings' yellow accent, closer to the text it follows. */
 .abc-warn{margin-top:16px}
 .abc-table{margin-top:14px}
-/* On a phone the controls go under their text rather than squeezing it to a word a line. */
-.abc-table .prot-row{flex-wrap:wrap}
-.abc-table .prot-main{flex:1 1 240px}
 .abc-table .prot-status{max-width:100%}
 .abc-list-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #abc-detail{margin:12px 0 18px}
@@ -2183,6 +2180,13 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
   padding:12px 0;border-bottom:1px solid var(--w06);min-width:0;
 }
 .prot-main{flex:1;min-width:0}
+/* On a phone a wide control (a list, a slider, a time, two buttons) that would
+   leave its text under 200px goes below it, on a line of its own. */
+@media(max-width:600px){
+  .prot-row:has(>.prot-status :is(select,input[type=range],time-box)),.prot-row:has(>.page-acts>:nth-child(2)){flex-wrap:wrap;row-gap:10px}
+  .prot-row:has(>.prot-status :is(select,input[type=range],time-box))>.prot-main,.prot-row:has(>.page-acts>:nth-child(2))>.prot-main{flex:1 1 200px}
+  .prot-row>.prot-status{max-width:100%}
+}
 .home-weather-place{padding:4px 0 16px;border-bottom:1px solid var(--w06)}
 .home-weather-place .toast-form{margin:12px 0}
 .home-jellyfin-form{flex-wrap:wrap}
@@ -2237,7 +2241,7 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
 }
 .prot-title .prot-sub{font-weight:400;color:var(--w60);font-size:13px}
 .prot-desc{
-  font-size:14px;color:var(--w60);margin-top:3px;line-height:1.45;
+  font-size:14px;color:var(--w60);margin-top:3px;line-height:1.45;overflow-wrap:anywhere;
   max-width:62ch;
 }
 .prot-status{flex-shrink:0}
@@ -2437,21 +2441,24 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .log-row.lvl-warning{border-left:3px solid var(--cand);background:rgba(255,176,79,.04)}
 
 .term-col-time{flex:0 0 108px;color:var(--w60);font-variant-numeric:tabular-nums;white-space:nowrap}
-.term-col-src{flex:0 0 92px;white-space:nowrap}
-.term-col-lvl{flex:0 0 58px;white-space:nowrap}
+.term-col-src{flex:0 0 106px;white-space:nowrap}
+.term-col-lvl{flex:0 0 68px;white-space:nowrap}
 .term-col-proc{flex:0 0 120px;color:var(--w80);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px}
 .term-col-msg{flex:1 1 auto;color:var(--w90);word-break:break-word;min-width:0}
 
-.log-src{font-size:11px;font-weight:600;padding:2px 6px;border-radius:var(--r-sm);text-transform:uppercase;letter-spacing:.04em}
+.log-src{font-size:14px;font-weight:600;padding:2px 6px;border-radius:var(--r-sm);text-transform:capitalize}
 .log-src.src-system{background:rgba(48,97,255,.18);color:#80a0ff}
 .log-src.src-glasshouse{background:rgba(143,48,255,.22);color:#c090ff}
 .log-src.src-kernel{background:rgba(255,176,79,.18);color:#ffb04f}
+[data-theme="light"] .log-src.src-system{color:#2050cc}
+[data-theme="light"] .log-src.src-glasshouse{color:#6b20cc}
+[data-theme="light"] .log-src.src-kernel{color:#855000}
 
-.log-lvl{font-size:11px;font-weight:700;padding:2px 5px;border-radius:var(--r-sm);letter-spacing:.04em}
+.log-lvl{font-size:14px;font-weight:700;padding:2px 5px;border-radius:var(--r-sm);letter-spacing:.04em}
 .log-lvl.lvl-ERR{color:var(--red);background:rgba(255,48,48,.18)}
 .log-lvl.lvl-WARN{color:var(--cand);background:rgba(255,176,79,.18)}
-.log-lvl.lvl-INFO{color:var(--w50);background:var(--w10)}
-.log-lvl.lvl-DBG{color:var(--w40);background:var(--w06)}
+.log-lvl.lvl-INFO{color:var(--w70);background:var(--w10)}
+.log-lvl.lvl-DBG{color:var(--w60);background:var(--w06)}
 
 .log-hl{background:rgba(255,176,79,.4);color:var(--w100);padding:0 2px;border-radius:2px;font-weight:700}
 
@@ -2489,6 +2496,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
   .tools-buttons{width:100%}
   .tools-check{flex:0 0 100%;margin:0 0 4px}
   .tools-buttons .pill{flex:1 1 0;min-width:0;padding:0 6px}
+  #tools-debug-download{flex:1 1 100%}
   .tools-toolbar-grp{flex-direction:column;align-items:flex-start;gap:6px}
 }
 #remotepane .pv-d[open]{padding-bottom:22px}
@@ -2845,9 +2853,9 @@ span.pic-tick{cursor:default}
 .pic-part{display:none;font-size:12px;color:var(--w60)}
 /* On a phone a slider takes its own line under its text, full width. */
 @media(max-width:600px){
-  #picpane .prot-row:has(.lgs-range){flex-wrap:wrap}
-  #picpane .prot-status:has(.lgs-range){flex-basis:100%}
-  #picpane .prot-status .lgs-range input{flex:1;width:auto}
+  .prot-row>.prot-status:has(.lgs-range){flex-basis:100%}
+  .prot-row>.prot-status .lgs-range{width:100%}
+  .prot-row>.prot-status .lgs-range input{flex:1;width:auto}
   #picpane .prot-status .pic-rng{flex:1}
   #picpane .prot-status .pic-rng input{width:100%}
 }
@@ -3601,9 +3609,6 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-more{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}
 .iptv-more-info{font-size:13px;color:var(--w60);font-variant-numeric:tabular-nums}
 .iptv-pin-note{margin-top:12px}
-#iptvpane .iptv-guide-choice{flex-wrap:wrap;align-items:center;row-gap:6px}
-.iptv-guide-choice .prot-main{flex:1 1 144px}
-.iptv-guide-choice .prot-status{max-width:100%}
 .iptv-guide-choice .pill-sel{font-size:14px;max-width:100%}
 .iptv-gtab-fold{grid-column:1/-1;border-bottom:1px solid var(--edge);padding:12px 0}
 .iptv-gtab-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
@@ -3694,8 +3699,8 @@ button.iptv-ch-card:hover:not(:disabled) .iptv-ch-play{color:var(--w100)}
 .iptv-ch-bar{height:3px;border-radius:2px;background:var(--w10);overflow:hidden;margin:10px 0}
 .iptv-ch-bar i{display:block;height:100%;background:var(--w70);border-radius:2px}
 button.iptv-ch-card.playing .iptv-ch-bar i{background:var(--green)}
-.iptv-ch-next{font-size:12.5px;line-height:1.35;color:var(--w50);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.iptv-ch-next-lbl{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px;font-weight:600;color:var(--w40);margin-right:6px}
+.iptv-ch-next{font-size:14px;line-height:1.35;color:var(--w70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-ch-next-lbl{font-weight:600;margin-right:4px}
 .iptv-ch-sub{font-size:12.5px;line-height:1.35;color:var(--w50);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iptv-watch-empty{padding:36px 20px;text-align:center;font-size:14.5px;color:var(--w60);
   border:1px solid var(--w10);border-radius:var(--r-md)}

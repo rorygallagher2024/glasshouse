@@ -70,7 +70,7 @@ var net = require('net');
 var urlLib = require('url');
 var toBuffer = require('./util').toBuffer;
 var spawn = require('child_process').spawn;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 
 var KB = 1024;
 var MB = 1024 * 1024;

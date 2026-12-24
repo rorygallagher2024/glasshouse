@@ -18,7 +18,7 @@ var readTrimmed = require('./util').readTrimmed;
 var readJson = require('./util').readJson;
 var unlinkQuiet = require('./util').unlinkQuiet;
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 // Replaced by init's exec in tests, which must never restart a computer's own services.
 var execFn = execFile;
 var screensavers = require('./screensavers');
