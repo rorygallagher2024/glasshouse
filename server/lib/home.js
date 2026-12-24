@@ -5201,6 +5201,11 @@ function opensBar() {
   return !!c.enabled && c.homeOpensBar === true && !(escaped && isStandalone());
 }
 
+// Glasshouse Home's app, for the Bar to go on to, where a Home press now opens the Bar; '' where it does not.
+function barHome() {
+  return opensBar() && !viewInFront() ? (isStandalone() ? HOME_APP : LG_HOME) : '';
+}
+
 // The remote's Home button, as remotebuttons or homerelay report it: held, LG's Home.
 function homeKey(down, from) {
   var wasHeld = !holdTimer && homeDownAt && nowMs() - homeDownAt >= holdMs;
@@ -6556,6 +6561,7 @@ module.exports = {
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
   inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
   opensBar: opensBar,
+  barHome: barHome,
   barClock: function () { return (config || readConfig()).homeBarClock !== false; },
   programme: programme,
   enabled: function () { return readConfig().enabled; },

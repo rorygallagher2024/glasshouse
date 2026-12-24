@@ -67,6 +67,8 @@ var onFn = function () { return true; };
 var homeOffFn = function (cb) { cb({ ok: true }); };
 var homeInFrontFn = function () { return false; };
 var lastCardAppFn = function () { return ''; };
+// Glasshouse Home's id where a Home press now opens the Bar beside it (lib/home.js barHome), or ''.
+var barHomeFn = function () { return ''; };
 // Whether a remote key is set to open it (lib/remotekeys opensHomeBar).
 var byKeyFn = function () { return false; };
 var Subscription = luna.Subscription;
@@ -200,6 +202,7 @@ function init(opts) {
   if (typeof opts.homeOff === 'function') homeOffFn = opts.homeOff;
   if (typeof opts.homeInFront === 'function') homeInFrontFn = opts.homeInFront;
   if (typeof opts.lastCardApp === 'function') lastCardAppFn = opts.lastCardApp;
+  if (typeof opts.barHome === 'function') barHomeFn = opts.barHome;
   if (typeof opts.byKey === 'function') byKeyFn = opts.byKey;
   if (opts.Subscription) Subscription = opts.Subscription;
   // For the tests.
@@ -217,6 +220,9 @@ function offered() { return allowedFn() || nativeFn(); }
 
 // Whether it is opened through a change to the Home key's library, as on webOS 11.
 function viaLibrary() { return !allowedFn() && nativeFn(); }
+
+// For a Home press that does not pass the key filter, from a dashboard, a phone or Home Assistant.
+function besideHome() { return allowedFn() ? barHomeFn() : ''; }
 
 function status() {
   var s = { enabled: enabled(), offered: offered(), standing: standingFn() };
@@ -365,7 +371,7 @@ function keySet() {
 }
 
 module.exports = { init: init, restoreLastApp: restoreLastApp, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable,
-  enabled: enabled, keepsApp: function () { return taking || enabled(); }, status: status, runningChanged: runningChanged, APP: APP };
+  enabled: enabled, besideHome: besideHome, keepsApp: function () { return taking || enabled(); }, status: status, runningChanged: runningChanged, APP: APP };
 
 // tvwebctl restore-keys, before uninstalling: what opens after an app as LG had it.
 if (require.main === module && process.argv[2] === '--restore') {
