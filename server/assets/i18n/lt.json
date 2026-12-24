@@ -1011,6 +1011,8 @@
  "home.animTheme.silver": {"from": "Silver", "text": "Sidabras"},
  "home.animTheme.sunset": {"from": "Sunset", "text": "Saulėlydis"},
  "home.appCards": {"from": "Apps as cards", "text": "Programos kortelėmis"},
+ "home.appIconFillDesc": {"text": "Rodo programėlių piktogramas nuo krašto iki krašto, be tarpo aplink. Nenaudojama, kai programėlės rodomos kortelėmis.", "from": "Shows app icons edge to edge, with no space around them. Not used with Apps as cards."},
+ "home.appIconFill": {"text": "Programėlių piktogramos užpildo plytelę", "from": "App icons fill the tile"},
  "home.appCardsDesc": {"from": "Wide black cards with a logo on each, rather than square icons. To add or change an app’s logo, click its card under Rows and tiles; an app without one shows its own icon on the card.", "text": "Plačios juodos kortelės su logotipu vietoj kvadratinių piktogramų. Norėdami pridėti ar pakeisti programos logotipą, spustelėkite jos kortelę skiltyje „Eilutės ir plytelės“; programa be logotipo kortelėje rodo savo piktogramą."},
  "home.appNameLabel": {"from": "App name", "text": "Programos pavadinimas"},
  "home.arrange.done": {"from": "Done", "text": "Atlikta"},

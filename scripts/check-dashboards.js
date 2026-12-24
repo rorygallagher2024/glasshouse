@@ -5127,6 +5127,46 @@ async function visitHomeSaverWake(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// App icons that fill the tile: edge to edge in each look, in a row no taller than before.
+async function visitHomeFillIcons(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Home icons: ' + e.message));
+  let look = {};
+  const icon = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><rect width='80' height='80' fill='#2f6f8f'/></svg>";
+  await page.route('**/api/home/**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/api/home/icon') return route.fulfill({ contentType: 'image/svg+xml', body: icon });
+    const body = pathname === '/api/home/catalogue' ? {
+      ok: true, apps: ['a', 'b', 'c'].map(id => ({ id, title: 'App ' + id, icon: id === 'c' ? null : '/api/home/icon?id=' + id })), devices: [], channels: [], sources: {},
+      order: { app: ['a', 'b', 'c'], dev: [], ch: [] },
+      layout: Object.assign({ rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true }, look)
+    } : { ok: true, covered: false, kind: null, build: 'one' };
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  const measure = async layout => {
+    look = layout;
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('#stage .tile.app.focus');
+    return page.evaluate(() => {
+      const row = document.querySelector('#rows .row[data-key="app"]').offsetHeight;
+      return { row, tiles: Array.from(document.querySelectorAll('#rows .tile.app')).map(t => {
+        const i = t.querySelector('img,.mono');
+        return { tile: t.clientWidth, w: i.offsetWidth, h: i.offsetHeight, top: i.offsetTop, left: i.offsetLeft };
+      }) };
+    });
+  };
+  try {
+    for (const base of [{}, { showAppLabels: false }, { view: 'alternative' }, { view: 'alternative', showAppLabels: false }, { iconShape: 'circle' }]) {
+      const name = JSON.stringify(base), off = await measure(base), on = await measure(Object.assign({ appIconFill: true }, base));
+      if (!off.tiles.every(t => t.left > 0)) problems.push('Home icons: ' + name + ' fills the tile with the switch off');
+      if (on.tiles.length !== 3 || !on.tiles.every(t => t.w === t.tile && t.h === t.w && !t.top && !t.left)) problems.push('Home icons: ' + name + ' does not fill the tile: ' + JSON.stringify(on.tiles));
+      if (on.row > off.row + 6) problems.push('Home icons: ' + name + ' makes the row taller, ' + off.row + ' to ' + on.row);
+    }
+    await measure({ appIconFill: true, appCards: true });
+    if (await page.locator('#stage.fill-icons').count()) problems.push('Home icons: the switch changed apps shown as cards');
+  } finally { await page.close(); }
+}
+
 // Under the screen saver Home is covered, not hidden, and the pulse on the app
 // in focus kept the page drawing: it stops with the rest, in each look it has.
 async function visitHomePulseRests(browser, base, problems) {
@@ -8933,7 +8973,7 @@ function groups(web, tv) {
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
-      visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
+      visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
     { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile] },
     /*
