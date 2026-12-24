@@ -173,6 +173,40 @@ test('webOS 4 is read through soundcapture.py, at the rate it reports', function
   audiolevels.stop();
 });
 
+test('webOS 4 sound is told when it is heard, not when it is read', function () {
+  clock += 20000;
+  audiolevels.read();
+  fake.stderr.emit('data', new Buffer('rate 48000\nlag 1600\n'));
+  function on(buf) { for (var at = 0; at < buf.length; at += 7680) play(buf.slice(at, at + 7680)); }
+  on(tone(100, 0, 1, 0));
+  on(tone(440, 0.5, 1, 0));
+  assert.strictEqual(audiolevels.read().silent, true, 'read a second ago, heard in 0.6 s');
+  on(tone(440, 0.5, 1, 0));
+  var s = audiolevels.read();
+  assert.strictEqual(s.silent, false);
+  assert.ok(s.level > 0.9, 'level ' + s.level);
+  // Where the TV does not say, the usual for a tuner; the last word counts.
+  fake.stderr.emit('data', new Buffer('lag 1600\nlag ?\n'));
+  on(tone(100, 0, 0.6, 0));
+  assert.strictEqual(audiolevels.read().level, 0, 'the end came 0.6 s ago');
+  audiolevels.stop();
+});
+
+test('a beat on webOS 4 is told for when it is heard', function () {
+  clock += 20000;
+  audiolevels.read();
+  fake.stderr.emit('data', new Buffer('lag 1600\n'));
+  var started = clock, quiet = tone(100, 0, 0.42, 0), kick = tone(60, 0.8, 0.08, 0);
+  for (var i = 0; i < 40; i++) { play(kick); play(quiet); }
+  var m = audiolevels.read().music;
+  assert.strictEqual(m.locked, true);
+  assert.ok(m.beatAt <= clock, 'never one to come');
+  var off = ((m.beatAt - started - 1600) % m.periodMs + m.periodMs) % m.periodMs;
+  off = Math.min(off, m.periodMs - off);
+  assert.ok(off < 60, 'beats ' + Math.round(off) + ' ms from where they are heard');
+  audiolevels.stop();
+});
+
 test('a webOS 4 driver that refuses the calls is not asked again', function () {
   clock += 20000;
   audiolevels.read();

@@ -76,6 +76,41 @@ class SoundCaptureTests(unittest.TestCase):
             self.assertEqual(got, len(raw))
             self.assertEqual(struct.unpack("<8h", out), (0, 1, 100, 101, 200, 201, 300, 301))
 
+    def starts(self, lines, clock=1000.0):
+        """The kernel log as given, then the reader's own line, each read once; `clock` is our time as that is written."""
+        wrote = []
+
+        def read(_fd, _size):
+            if lines:
+                return lines.pop(0)
+            if wrote:
+                return b"4,9,%d,-;" % 500000000 + wrote.pop(0)
+            raise OSError(errno.EAGAIN, "no more")
+        with patch.object(reader.os, "open", return_value=9), patch.object(reader.os, "read", read), \
+             patch.object(reader.os, "write", lambda _fd, line: wrote.append(line)):
+            starts = reader.Starts(lambda: clock)
+            starts.tie()
+            starts.look()
+        return starts
+
+    def test_the_lag_is_from_the_tvs_own_start_of_the_stream(self):
+        # Heard from the start (26 ms in) at 498.026 of the log, which is 998.026 of ours.
+        starts = self.starts([b"6,7,498026000,-;audio INF _AUDIO_RenPresentStartCb: 348 ] Ren Info(40000) : pts(26 ms)\n"])
+        self.assertAlmostEqual(starts.lag(7.0, 1003.4), 1.6)
+
+    def test_an_earlier_streams_start_is_not_this_ones(self):
+        line = b"6,7,400026000,-;audio INF _AUDIO_RenPresentStartCb: 348 ] Ren Info(40000) : pts(26 ms)\n"
+        self.assertEqual(self.starts([line]).lag(0.5, 1003.0), reader.FIRST_LAG_S)
+        # A tuner's sound carries the broadcaster's own play times.
+        self.assertIsNone(self.starts([line]).lag(11258.6, 1003.0))
+
+    def test_no_lag_without_the_log(self):
+        with patch.object(reader.os, "open", side_effect=OSError(errno.ENOENT, "none")):
+            starts = reader.Starts(lambda: 1000.0)
+        starts.tie()
+        starts.look()
+        self.assertIsNone(starts.lag(0.5, 1003.0))
+
     def test_closing_undoes_every_step_once(self):
         driver = Driver()
         cap = self.capture(driver)

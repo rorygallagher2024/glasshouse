@@ -52,6 +52,15 @@ var SILENT_FRAMES = 47;
 var BEAT_GAP_MS = 250;
 var HIT_GAP_MS = 300;
 var HISTORY = 43;
+/*
+ * webOS 4's sound is read as it leaves the decoder, and heard later: the
+ * reader says how much where the TV tells it. For a tuner's or an input's
+ * sound it does not, and this is taken, a guess by ear on a B8's satellite radio.
+ */
+var UNTOLD_LAG_MS = 400;
+var PAST_MS = 6000;
+// Frames between two looks at where the music is, kept for later.
+var MUSIC_EVERY = 4;
 
 var proc = null;
 var idleTimer = null;
@@ -94,6 +103,9 @@ var fluxHistory = [];
 var quietFrames = 0;
 var lastBeatAt = 0;
 var lastHitAt = 0;
+var lagMs = 0;
+var past = [];
+var musicIn = 0;
 
 var state = { ok: true, silent: true, level: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0], beats: 0, hits: 0 };
 
@@ -238,6 +250,38 @@ function analyse() {
   state.silent = quietFrames >= SILENT_FRAMES;
   state.level = Math.round(Math.min(1, rms / levelPeak) * 100) / 100;
   state.bands = bands;
+  if (lagMs) keep();
+}
+
+// What was just read, for when it is heard.
+function keep() {
+  var at = audioStartAt + samplesIn / RATE * 1000;
+  var before = past[past.length - 1];
+  if (!before || musicIn-- <= 0) musicIn = MUSIC_EVERY - 1;
+  past.push({
+    at: at, silent: state.silent, level: state.level, bands: state.bands, beats: state.beats, hits: state.hits,
+    music: !before || musicIn === MUSIC_EVERY - 1 ? tracker.snapshot(at) : before.music
+  });
+  while (past[0].at < at - PAST_MS) past.shift();
+}
+
+// What is heard now: the last kept at least lagMs ago.
+function heard() {
+  var now = opts.now(), i = past.length - 1;
+  while (i >= 0 && past[i].at + lagMs > now) i--;
+  if (i < 0) {
+    return { ok: state.ok, silent: true, level: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0],
+      beats: past.length ? past[0].beats : state.beats, hits: past.length ? past[0].hits : state.hits, music: { locked: false, confidence: 0 } };
+  }
+  var p = past[i], music = p.music;
+  if (music.locked) {
+    var later = {};
+    for (var k in music) later[k] = music[k];
+    later.beatAt = Math.round(music.beatAt + lagMs);
+    later.lastDropAt = music.lastDropAt ? Math.round(music.lastDropAt + lagMs) : 0;
+    music = later;
+  }
+  return { ok: state.ok, silent: p.silent, level: p.level, bands: p.bands, beats: p.beats, hits: p.hits, music: music };
 }
 
 function takeSample(value) {
@@ -344,12 +388,16 @@ function start() {
     leftover = null;
     samplesIn = 0;
     audioStartAt = null;
+    past = [];
+    lagMs = device === OWN_DEVICE ? UNTOLD_LAG_MS : 0;
     tracker.reset();
     child.stdout.on('data', onData);
     child.stdout.on('error', function () { });
     child.stderr.on('data', function (d) {
-      var said = d.toString('utf8'), rate = /^rate (\d+)$/m.exec(said);
-      if (rate) return setRate(parseInt(rate[1], 10));
+      var said = d.toString('utf8'), rate = /^rate (\d+)$/m.exec(said), lag = /(?:^|\n)lag (\?|\d+)\n(?![\s\S]*\nlag )/.exec(said);
+      if (rate) setRate(parseInt(rate[1], 10));
+      if (lag) lagMs = lag[1] === '?' ? UNTOLD_LAG_MS : Math.max(1, parseInt(lag[1], 10));
+      if (rate || lag) return;
       if (errText.length < 400) errText += said;
     });
     child.on('error', function (e) { errText = errText || e.message; });
@@ -377,6 +425,7 @@ function read() {
     start();
   }
   if (!proc && lastError) return { ok: false, error: lastError, silent: true, level: 0, bands: state.bands, beats: state.beats, hits: state.hits };
+  if (lagMs) return heard();
   return {
     ok: state.ok,
     silent: state.silent,
