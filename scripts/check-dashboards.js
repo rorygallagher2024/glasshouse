@@ -4788,6 +4788,10 @@ async function visitAudioOverride(browser, base, problems) {
     output.badge = 'WOW Orchestra';
     output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' },
       { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason }];
+    state.outputPreference = 'wow_cast';
+    state.outputPreferenceChoices = output.choices.map(choice => ({
+      id: choice.value, title: choice.label, active: choice.active, reason: choice.reason
+    }));
     state.settings.soundOutput = output.value;
     state.outputName = output.choices[0].label;
     state.live.output = 'PCM';
@@ -4806,7 +4810,8 @@ async function visitAudioOverride(browser, base, problems) {
       }
       if (new URL(route.request().url()).searchParams.get('with') === 'settings-only') {
         return route.fulfill({ json: { ok: true, writable: state.writable,
-          lgSettings: state.lgSettings, soundTestAvailable: state.soundTestAvailable } });
+          lgSettings: state.lgSettings, soundTestAvailable: state.soundTestAvailable,
+          outputPreference: state.outputPreference, outputPreferenceChoices: state.outputPreferenceChoices } });
       }
       if (failed) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Audio service unavailable' }) });
       if (holdRead) {
@@ -4836,6 +4841,12 @@ async function visitAudioOverride(browser, base, problems) {
     if (await wowcast.count() !== 1 || !await wowcast.isDisabled() ||
         await wowcastNote.count() !== 1 || await wowcastNote.innerText() !== 'LG WOWCAST unavailable:\n' + wowcastReason)
       problems.push('Web audio: WOWCAST should be disabled and its reason shown on a separate line');
+    const preferred = page.locator('#audio-output-preference select');
+    const preferredWowcast = preferred.locator('option[value="wow_cast"]');
+    if (await preferredWowcast.count() !== 1 || !await preferredWowcast.isDisabled() ||
+        await preferredWowcast.getAttribute('title') !== wowcastReason || await preferredWowcast.getAttribute('selected') === null ||
+        await preferred.locator('option[value=""]').isDisabled())
+      problems.push('Web audio: a blocked WOWCAST preference should show its reason and still allow Off');
     // The audio path holds its place at the top, with no readings until the response.
     if (!await page.locator('#audio-now').isVisible()) problems.push('Web audio: the audio path did not hold its place while reading');
     if (await page.locator('#audio-path li:not(.pending)').count()) problems.push('Web audio: receiver readings showed before the response');
@@ -4861,6 +4872,12 @@ async function visitAudioOverride(browser, base, problems) {
     if (await page.locator('#audio-settings').getByText('WOW Orchestra', { exact: true }).count())
       problems.push('Web audio: WOW Orchestra is duplicated in settings');
     if (!await page.locator('#audio-forwarding').evaluate(el => el.hidden)) problems.push('Web audio: a TV with no forwarding helper shows the override');
+    output.wowcastConnection = { detail: 'Connecting to LG WOWCAST…' };
+    await page.evaluate(() => loadAudio(true));
+    if (await wowcastNote.innerText() !== output.wowcastConnection.detail ||
+        await combined.inputValue() !== output.value || !await wowcast.isDisabled())
+      problems.push('Web audio: WOWCAST should show connection progress and keep the reported output selected');
+    delete output.wowcastConnection;
     delete output.badge;
     state.override = offered;
     await page.goto(base + '/?tab=audio');
@@ -5502,7 +5519,26 @@ async function visitTvAudio(browser, base, problems) {
   output.value = 'tv_speaker_wow_cast';
   output.badge = 'WOW Orchestra';
   output.choices = [{ value: output.value, label: 'TV Speaker + WOWCAST' }, { value: 'tv_speaker', label: 'TV Speaker' }];
-  const posts = [];
+  const mode = { id: 'soundMode', section: 'sound', title: 'Sound mode', type: 'choice', value: 'standard',
+    choices: [{ value: 'standard', label: 'Standard' }, { value: 'movie', label: 'Cinema' },
+      { value: 'music', label: 'Music' }, { value: 'aiSound_soundbar', label: 'AI Sound Pro', active: false }] };
+  state.lgSettings = state.lgSettings.filter(row => row.id !== mode.id).concat(mode);
+  const posts = [], outputWrites = [], modeWrites = [];
+  let refuseMode = false;
+  await page.route('**/api/control', route => {
+    const body = route.request().postDataJSON();
+    if (body.action !== 'lgSetting') return route.fallback();
+    if (body.value.id === output.id) {
+      outputWrites.push(body.value.value);
+      output.value = body.value.value;
+      output.badge = output.value === 'tv_speaker_external_arc' ? 'WOW Orchestra' : undefined;
+    } else if (body.value.id === mode.id) {
+      modeWrites.push(body.value.value);
+      if (refuseMode) return route.fulfill({ json: { ok: false, error: 'Mode unavailable' } });
+      mode.value = body.value.value;
+    } else return route.fallback();
+    return route.fulfill({ json: { ok: true } });
+  });
   state.live.hdmi = { channels: 6, channelAllocation: 11, sampleRate: null };
   let failed = false;
   await page.route('**/api/audio*', async route => {
@@ -5524,31 +5560,145 @@ async function visitTvAudio(browser, base, problems) {
     await page.waitForSelector(failed ? '#rows .row:has-text("Audio readings unavailable")' : state.override.offered ? '#rows .bdg' : '#rows .row');
   }
   try {
+    await page.clock.install();
     await open();
     if (await selected() !== 'Sound output') problems.push('TV audio: did not open on the Sound settings');
     const value = page.locator('#rows .row.sel .val');
     if (await value.locator('.value-badge').count() !== 1 || await value.textContent() !== 'WOW Orchestra TV Speaker + WOWCAST')
-      problems.push('TV audio: WOW Orchestra badge and sound output name did not appear together');
+      problems.push('TV audio: WOW Orchestra badge did not appear beside the output without a TV speaker switch');
     if (await page.locator('#rows .row').filter({ hasText: /HDMI channel information|Return channel|TV playback/ }).count())
       problems.push('TV audio: lists readings, which only the web dashboard does');
     if (await forwarding().count() || await page.locator('#rows .row').filter({ hasText: 'DTS forwarding' }).count())
       problems.push('TV audio: a TV with no forwarding helper shows the override');
     delete output.badge;
+    output.value = 'tv_speaker';
+    output.choices = [
+      { value: 'tv_speaker', label: 'TV Speaker' },
+      { value: 'external_arc', label: 'HDMI ARC' },
+      { value: 'tv_speaker_external_arc', label: 'TV Speaker + HDMI ARC' },
+      { value: 'bt_soundbar', label: 'Bluetooth' },
+      { value: 'tv_speaker_bluetooth', label: 'TV Speaker + Bluetooth' },
+      { value: 'external_optical', label: 'Optical' },
+      { value: 'tv_external_speaker', label: 'TV Speaker + Optical' }
+    ];
+    const outputRow = label => page.locator('#rows .row').filter({ has: page.locator('.lbl').getByText(label, { exact: true }) });
+    const alsoSpeakers = outputRow('Also use TV speakers');
+    async function activateRow(row) {
+      if (!await row.evaluate(el => el.classList.contains('sel'))) await row.click();
+      await page.keyboard.press('Enter');
+    }
+    const sound = outputRow('Sound output');
+    const soundMode = outputRow('Sound mode');
+    const waitForChange = () => page.waitForResponse(r => new URL(r.url()).pathname === '/api/control');
+    const ready = () => page.waitForFunction(() => !busy, null, { timeout: 3000 });
+    async function applyPreview() {
+      const changed = waitForChange();
+      await page.clock.runFor(650);
+      await changed;
+      await ready();
+    }
+    const soundSays = name => page.waitForFunction(expected => {
+      const value = document.querySelector('#rows .row.sel .val');
+      return value && value.firstChild && value.firstChild.nodeValue === expected;
+    }, name, { timeout: 3000 });
+
+    await open();
+    if (await alsoSpeakers.count()) problems.push('TV audio: the extra speaker switch should be absent on TV Speaker');
+    await activateRow(sound);
+    await soundSays('HDMI ARC');
+    if (await sound.locator('.sub').count()) problems.push('TV audio: an unpaired TV shows a WOWCAST warning');
+    await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await applyPreview();
+    await activateRow(alsoSpeakers);
+    const speakerValue = alsoSpeakers.locator('.val');
+    await speakerValue.locator('.value-badge').waitFor({ timeout: 3000 });
+    if (await speakerValue.textContent() !== 'WOW Orchestra On')
+      problems.push('TV audio: WOW Orchestra badge did not appear before On');
+    if (await sound.locator('.val').textContent() !== 'HDMI ARC')
+      problems.push('TV audio: Sound output still includes the WOW Orchestra badge');
+    await activateRow(sound);
+    await soundSays('Bluetooth');
+    await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+    await applyPreview();
+    await activateRow(alsoSpeakers);
+    await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await activateRow(sound);
+    await soundSays('Optical');
+    await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await applyPreview();
+    await activateRow(alsoSpeakers);
+    await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+    if (outputWrites.join() !== 'external_arc,tv_speaker_external_arc,tv_speaker_bluetooth,bt_soundbar,external_optical,tv_external_speaker')
+      problems.push('TV audio: wrong route writes when cycling outputs and using the extra speaker switch');
+
+    const previousOutputWrites = outputWrites.length;
+    await activateRow(sound);
+    await soundSays('TV Speaker');
+    await page.clock.runFor(340);
+    await activateRow(sound);
+    await soundSays('HDMI ARC');
+    await page.clock.runFor(340);
+    if (outputWrites.length !== previousOutputWrites)
+      problems.push('TV audio: an output preview applied before the delay after the last press');
+    await applyPreview();
+    if (outputWrites.slice(previousOutputWrites).join() !== 'tv_speaker_external_arc')
+      problems.push('TV audio: cycling should apply only the final output and preserve the extra TV speakers');
+
+    await activateRow(soundMode);
+    await soundSays('Cinema');
+    await page.keyboard.press('Enter');
+    await soundSays('Music');
+    if (modeWrites.length) problems.push('TV audio: an intermediate sound mode was written');
+    await applyPreview();
+    if (modeWrites.join() !== 'music') problems.push('TV audio: only the final sound mode should apply');
+    await page.keyboard.press('Enter');
+    await soundSays('Standard');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await soundSays('Music');
+    await page.clock.runFor(650);
+    if (modeWrites.length !== 1) problems.push('TV audio: cycling back to the current mode wrote a setting');
+
+    refuseMode = true;
+    await page.keyboard.press('Enter');
+    await soundSays('Standard');
+    await applyPreview();
+    await soundSays('Music');
+    refuseMode = false;
+    if (await page.locator('#flash').textContent() !== 'Mode unavailable')
+      problems.push('TV audio: a refused mode write lost its error');
+
     const wowcastReason = 'Wi-Fi is connected to 5Ghz DFS';
     output.value = 'tv_speaker_external_arc';
-    output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' },
-      { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason }];
+    delete output.badge;
+    output.choices = [
+      { value: 'tv_speaker', label: 'TV Speaker' },
+      { value: output.value, label: 'TV Speaker + HDMI ARC' },
+      { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason },
+      { value: 'tv_speaker_wow_cast', label: 'TV Speaker + WOWCAST', active: false, reason: wowcastReason }
+    ];
     // Installed but not verified: shown, and refused.
     state.override = { ...state.override, offered: true };
+    output.wowcastConnection = { detail: 'Connecting to LG WOWCAST…' };
+    const reason = sound.locator('.sub');
+    await open();
+    await soundSays('TV Speaker + HDMI ARC');
+    if ((await reason.allTextContents()).join('\n') !== output.wowcastConnection.detail)
+      problems.push('TV audio: WOWCAST should show connection progress beside the reported output');
+    delete output.wowcastConnection;
     await open();
     if (await page.locator('#rows .value-badge').count()) problems.push('TV audio: WOW Orchestra badge shown for regular combined output');
-    await page.keyboard.press('Enter');
-    const wowcast = page.locator('#rows .row').filter({ has: page.getByText('LG WOWCAST', { exact: true }) });
-    if (await wowcast.count() !== 1 || await wowcast.getAttribute('aria-disabled') !== 'true' ||
-        !(await wowcast.textContent()).includes(wowcastReason))
-      problems.push('TV audio: the Sound output list should show the disabled WOWCAST choice and its reason');
-    await page.keyboard.press('ArrowLeft');
+    if ((await reason.allTextContents()).join('\n') !== 'LG WOWCAST unavailable:\n' + wowcastReason)
+      problems.push('TV audio: Sound output should display LG’s reason while WOWCAST is blocked');
+    const writesBefore = outputWrites.length;
+    await activateRow(sound);
+    await soundSays('TV Speaker');
+    const changedOnMove = waitForChange();
     await forwarding().click();
+    await changedOnMove;
+    await ready();
+    if (outputWrites.slice(writesBefore).join() !== 'tv_speaker' || !(await reason.allTextContents()).includes(wowcastReason))
+      problems.push('TV audio: moving away should apply the preview and keep LG’s WOWCAST reason visible');
     await page.keyboard.press('Enter');
     if (posts.length) problems.push('TV audio: unsupported helper offered an override');
     if (!/Experimental/.test(await forwarding().textContent())) problems.push('TV audio: missing experimental label');

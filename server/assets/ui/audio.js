@@ -106,7 +106,8 @@ function renderAudioOutputPreference(st) {
       <div class="prot-desc">${esc(t('audio.outputPreference.desc', 'Restore this output if the TV switches to another one for more than two seconds.'))}</div></div>
       <div class="prot-status"><select class="pill-sel" aria-label="${esc(title)}"
         ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
-        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}
+        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}${o.active === false ? ' disabled' : ''}
+          ${o.reason ? ' title="' + esc(o.reason) + '"' : ''}>${esc(o.title)}</option>`).join('')}
       </select></div></div>
     <div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(label)}</div>
@@ -399,7 +400,8 @@ function renderAudio() {
 
 function renderAudioSettingRow(r) {
   const unavailable = r.id === 'soundOutput' && r.choices.find(c => c.value === 'wow_cast' && c.active === false);
-  const note = unavailable && { label: t('audio.wowCastUnavailable', 'LG WOWCAST unavailable:'), detail: unavailable.reason };
+  const note = r.wowcastConnection ? { label: r.wowcastConnection.detail } :
+    unavailable && { label: t('audio.wowCastUnavailable', 'LG WOWCAST unavailable:'), detail: unavailable.reason };
   const description = note ? ' aria-describedby="lgs-soundOutput-note"' : '';
   return lgsRow(r, note).replace(/<(select|button|input)\b/, '<$1 aria-label="' + esc(r.title) + '"' + description);
 }

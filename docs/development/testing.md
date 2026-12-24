@@ -209,16 +209,34 @@ that a TV which describes none of its picture settings is offered none, and
 that colour management follows Colour adjustment where the TV offers User
 Selection and is greyed out in Game mode. Sound settings read again by name
 win over the whole category's, only keys the whole read returned are named,
-and a failed named read leaves the category's values. HDMI ARC and WOWCAST
-carry a WOW Orchestra badge only when the live audio service confirms the
-mode. The WOWCAST tests cover pairing, availability, selection and the
-translated refusal on Node 0.10 and 0.12 as well. The browser checks that the
-TV app shows the badge before the output name and that the web dashboard
-lists the mode with the sound output details at desktop and phone widths. Both dashboards are checked with a
-DFS-blocked WOWCAST choice and LG's reason. The web check also verifies
-that the reason is on its own line. `test-names.js` covers the combined
+and a failed named read leaves the category's values. The ARC soundbar's
+AI Sound Pro uses LG's own value and can be selected only when LG lists it
+as available. Both Audio dashboards title the mode **Sound mode (Sound Bar)**
+when the live HDMI ARC or WOWCAST route targets the soundbar's mode.
+HDMI ARC and WOWCAST carry a WOW Orchestra badge only when the
+live audio service confirms the mode. The WOWCAST tests cover pairing,
+availability, selection and the translated refusal on Node 0.10 and 0.12 as
+well. The browser checks that the
+TV app shows the badge before **On** in **Also use TV speakers**, or beside the
+output name when the switch is unavailable. It checks that the web dashboard
+lists the mode with the sound output details at desktop and phone widths.
+The TV app previews outputs and modes while cycling and applies the final
+choice after a pause or when the selection moves away. The browser check
+covers restarting the delay on each press, restoring a refused mode and
+keeping the extra TV speakers on while previewing another output. It also
+checks switching the extra TV speakers and selecting the combined Optical
+route.
+The settings test checks that combined Optical can be selected only when LG
+lists it as available. Both dashboards show connection progress during WOWCAST
+registration or connection and show LG's reason when the route is blocked.
+The TV app skips blocked WOWCAST choices when cycling, and the web dashboard disables
+them in its selector. `test-names.js` covers the combined
 WOWCAST output name. `visitSettingsBarSoundOutput` checks that Left and Right
-skip unavailable outputs in Glasshouse Settings.
+skip unavailable outputs in Glasshouse Settings. The Audio browser check
+also verifies that a blocked WOWCAST preference can be cleared.
+`test-audio-output-preference.js` covers hiding unpaired outputs, retaining
+saved unavailable choices, refusing blocked writes and reconnecting a
+paired WOWCAST soundbar when restoring its preference.
 
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand.
 
