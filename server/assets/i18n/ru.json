@@ -5237,6 +5237,8 @@
   "ha.voice.brief": {"text": "Быстро скрывать карточку", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Скрывает карточку на экране через несколько секунд, пока колонка дочитывает ответ.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Недопустимый медиаплеер", "from": "That media player is not valid"},
+  "home.tv.radioSaver": {"text": "Заставка во время радио", "from": "Screen saver during radio"},
+  "home.tv.radioSaverDesc": {"text": "Заставка запускается поверх радиостанции после обычного времени ожидания телевизора, а станция продолжает играть.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
   "home.tv.radioScreen": {"text": "Экран радио", "from": "Radio screen"},
   "home.tv.radioScreenLogo": {"text": "Только логотип", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Чёрный экран", "from": "Black screen"},

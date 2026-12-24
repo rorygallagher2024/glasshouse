@@ -5105,6 +5105,8 @@
   "ha.voice.brief": {"text": "إخفاء البطاقة بسرعة", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "إخفاء البطاقة على الشاشة بعد بضع ثوانٍ بينما يكمل مكبر الصوت قراءة الرد.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "مشغل الوسائط هذا غير صالح", "from": "That media player is not valid"},
+  "home.tv.radioSaver": {"text": "شاشة التوقف أثناء الراديو", "from": "Screen saver during radio"},
+  "home.tv.radioSaverDesc": {"text": "تبدأ شاشة التوقف فوق محطة الراديو بعد مدة الانتظار المعتادة في التلفزيون، وتستمر المحطة في العمل.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
   "home.tv.radioScreen": {"text": "شاشة الراديو", "from": "Radio screen"},
   "home.tv.radioScreenLogo": {"text": "الشعار فقط", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "شاشة سوداء", "from": "Black screen"},

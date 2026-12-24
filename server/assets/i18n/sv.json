@@ -5224,6 +5224,8 @@
   "ha.voice.brief": {"text": "Dölj kortet snabbt", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Döljer kortet på skärmen efter några sekunder medan högtalaren läser klart svaret.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Den mediespelaren är inte giltig", "from": "That media player is not valid"},
+  "home.tv.radioSaver": {"text": "Skärmsläckare under radio", "from": "Screen saver during radio"},
+  "home.tv.radioSaverDesc": {"text": "Skärmsläckaren startar över en radiostation efter TV:ns vanliga väntetid, och stationen fortsätter att spela.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
   "home.tv.radioScreen": {"text": "Radioskärm", "from": "Radio screen"},
   "home.tv.radioScreenLogo": {"text": "Endast logotyp", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Svart skärm", "from": "Black screen"},

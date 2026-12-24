@@ -610,6 +610,24 @@ function renderIptvRadioScreen() {
   sel.disabled = !iptvWritable();
 }
 
+function renderIptvRadioSaver() {
+  const btn = q('home-radio-saver');
+  if (!btn) return;
+  const on = !!(homeLayout && homeLayout.radioSaver);
+  updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+  btn.disabled = !iptvWritable();
+}
+
+async function homeRadioSaver() {
+  if (!iptvWritable()) return;
+  const next = !(homeLayout && homeLayout.radioSaver);
+  try {
+    const r = await homePost('/api/home/layout', { radioSaver: next });
+    if (r && r.layout) homeLayout = r.layout;
+  } catch (e) { showErr(e.message); }
+  renderIptvRadioSaver();
+}
+
 async function homeSetRadioScreen(val) {
   if (!iptvWritable()) return;
   const next = val === 'logo' || val === 'text' || val === 'black' ? val : 'glow';
@@ -875,6 +893,11 @@ function homeTvRadioScreenHtml() {
       <option value="text"${cur === 'text' ? ' selected' : ''}>${esc(t('home.tv.radioScreenText', 'Station name'))}</option>
       <option value="black"${cur === 'black' ? ' selected' : ''}>${esc(t('home.tv.radioScreenBlack', 'Black screen'))}</option>
     </select></div>
+  </div>
+  <div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioSaver', 'Screen saver during radio'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.radioSaverDesc', 'Your screen saver starts over a radio station after the TV\'s usual wait, and the station keeps playing.'))}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${homeLayout && homeLayout.radioSaver ? 'good' : 'idle'}" id="home-radio-saver" ${iptvWritable() ? '' : 'disabled'} aria-pressed="${!!(homeLayout && homeLayout.radioSaver)}" aria-label="${esc(t('home.tv.radioSaver', 'Screen saver during radio'))}" onclick="homeRadioSaver()">${homeLayout && homeLayout.radioSaver ? esc(t('common.on', 'On')) : esc(t('common.off', 'Off'))}</button></div>
   </div>`;
 }
 

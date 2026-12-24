@@ -1842,6 +1842,8 @@
   "home.tv.queued": {"text": "Wacht op inlezen", "from": "Waiting to be read"},
   "home.tv.radioBrowserNote": {"text": "Gratis gemeenschapsgids van Radio Browser. Laadt de top 200 werkende zenders gesorteerd op populariteit, gegroepeerd op genre.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
   "home.tv.radioCountry": {"text": "Land", "from": "Country"},
+  "home.tv.radioSaver": {"text": "Schermbeveiliging tijdens radio", "from": "Screen saver during radio"},
+  "home.tv.radioSaverDesc": {"text": "De schermbeveiliging start over een radiozender na de gebruikelijke wachttijd van de tv, en de zender speelt door.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
   "home.tv.radioScreen": {"text": "Radioscherm", "from": "Radio screen"},
   "home.tv.radioScreenBlack": {"text": "Zwart scherm", "from": "Black screen"},
   "home.tv.radioScreenDesc": {"text": "Wat de tv toont tijdens het luisteren naar een radiozender. Beweegt over een volledig zwarte achtergrond om OLED-panelen te beschermen, met actuele nummerinformatie als de zender die doorgeeft. Zwart scherm houdt het scherm donker.", "from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark."},

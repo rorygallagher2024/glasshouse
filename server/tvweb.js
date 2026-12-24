@@ -1093,7 +1093,8 @@ screensavers.init({
 });
 idlesaver.init({ luna: luna, mediaState: telemetry.readMediaState,
   homeVideoBackground: function () { return !!(glasshouseHome && glasshouseHome.videoBackgroundActive()); },
-  watching: function () { return !!(iptv && iptv.watching()); } });
+  watching: function () { return !!(iptv && iptv.watching()); },
+  radio: function () { return !!(iptv && iptv.radioUnderSaver()); } });
 // The Art screen saver's settings and the paintings it fetched ahead.
 require('./lib/art').init({
   // The remote's left and right step the pictures on the No Signal screen.
@@ -2080,6 +2081,7 @@ function startGlasshouseHome() {
     busSubscribe: lunaTransport.busSubscribe,
     onChange: function () { iptvLineupChanged(); },
     onFront: function () { iptvFrontChanged(); },
+    radioSaver: function () { return !!(glasshouseHome && glasshouseHome.layout().radioSaver); },
     onReminder: askReminder,
     // File-only, for the emulator: how long after start overdue jobs wait.
     catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs : undefined,

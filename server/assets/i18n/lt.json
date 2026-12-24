@@ -1806,6 +1806,8 @@
  "home.tv.queued": {"from": "Waiting to be read", "text": "Laukia nuskaitymo"},
  "home.tv.radioBrowserNote": {"from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.", "text": "Nemokamas bendruomenės katalogas iš Radio Browser. Įkeliamos 200 populiariausių veikiančių stočių, sugrupuotų pagal žanrą."},
  "home.tv.radioCountry": {"from": "Country", "text": "Šalis"},
+ "home.tv.radioSaver": {"text": "Ekrano užsklanda klausantis radijo", "from": "Screen saver during radio"},
+ "home.tv.radioSaverDesc": {"text": "Ekrano užsklanda įsijungia virš radijo stoties po įprasto televizoriaus laukimo laiko, o stotis groja toliau.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
  "home.tv.radioScreen": {"from": "Radio screen", "text": "Radijo ekranas"},
  "home.tv.radioScreenBlack": {"from": "Black screen", "text": "Juodas ekranas"},
  "home.tv.radioScreenLogo": {"from": "Logo only", "text": "Tik logotipas"},

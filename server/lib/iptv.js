@@ -3566,12 +3566,15 @@ function front(on) {
 /*
  * Audio-only IPTV radio streams have no video plane, so webOS tvpower treats
  * the TV as idle and fires the screen saver. It is held back while radio is
- * playing full screen, and released by itself if the lease expires.
+ * playing full screen, and released by itself if the lease expires, unless
+ * the owner lets the screen saver come over radio.
  */
 var radioSaver = require('./saverhold').create('glasshouse-radio');
 /** @type {null | function(string, Object, function(*): void): void} */
 var lunaFn = null;
 var radioUntil = 0;
+/** @type {function(): boolean} */
+var radioSaverFn = function () { return false; };
 
 function lease(on, full, open, radio) {
   var shown = on && (full || open === true);
@@ -3582,7 +3585,7 @@ function lease(on, full, open, radio) {
   shownUntil = shown ? leaseUntil : 0;
   var holdRadio = !!(on && full && radio);
   radioUntil = holdRadio ? leaseUntil : 0;
-  if (holdRadio) radioSaver.hold(LEASE_MS); else radioSaver.release();
+  if (holdRadio && !radioSaverFn()) radioSaver.hold(LEASE_MS); else radioSaver.release();
   if (holdRadio) radioSound.start(); else radioSound.stop();
   timeshift.leased(leaseUntil);
   if (!on) pump();
@@ -3841,7 +3844,7 @@ function fireReminder(r) {
 
 /**
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
- *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
+ *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void }} opts
@@ -3852,6 +3855,7 @@ function init(opts) {
   if (opts.launch) launchFn = opts.launch;
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;
+  if (opts.radioSaver) radioSaverFn = opts.radioSaver;
   if (opts.luna !== undefined) { lunaFn = opts.luna; radioSound.init({ luna: lunaFn }); }
   radioSaver.init(opts);
   if (opts.nowMs) nowMs = opts.nowMs;
@@ -4013,6 +4017,8 @@ module.exports = {
   setOutput: setOutput,
   // Home is showing a stream full screen: lib/idlesaver leaves the screen saver held off.
   watching: function () { return nowMs() < fullUntil; },
+  // Radio plays full screen and the screen saver may come over it.
+  radioUnderSaver: function () { return nowMs() < radioUntil && radioSaverFn(); },
   nowPlaying: nowPlaying,
   haChannels: haChannels,
   revision: function () { return revision; },

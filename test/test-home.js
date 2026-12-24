@@ -5083,9 +5083,12 @@ step('the picture details stay off until switched on, and the server is told of 
 step('IPTV logos are warm white until their own colours are chosen, and the choice is kept', function (done) {
   start(null);
   assert.strictEqual(home.layout().tvLogoColours, false, 'warm white by default');
-  home.setLayout({ tvLogoColours: 'yes' }, function (r0) {
+  assert.strictEqual(home.layout().radioSaver, false, 'no screen saver over radio by default');
+  home.setLayout({ tvLogoColours: 'yes', radioSaver: 'yes' }, function (r0) {
+    assert.strictEqual(r0.layout.radioSaver, false, 'only true or false is taken');
     assert.strictEqual(r0.layout.tvLogoColours, false, 'only true or false is taken');
-    home.setLayout({ tvLogoColours: true }, function (r) {
+    home.setLayout({ tvLogoColours: true, radioSaver: true }, function (r) {
+      assert.strictEqual(r.layout.radioSaver, true);
       assert.strictEqual(r.layout.tvLogoColours, true);
       var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
       assert.strictEqual(saved.tvLogoColours, true, 'saved');
