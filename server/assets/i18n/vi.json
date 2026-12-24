@@ -1692,6 +1692,8 @@
  "inputs.kind.dms": {"text": "Máy chủ phương tiện", "from": "Media server"},
  "inputs.kind.screenshare": {"text": "Chia sẻ màn hình", "from": "Screen Share"},
  "inputs.kind.usb": {"text": "USB", "from": "USB"},
+ "inputs.pictureChange": {"text": "Đổi hình ảnh", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "Hình ảnh cho {input}", "from": "Picture for {input}"},
  "inputs.nameLabel": {"text": "Tên đầu vào", "from": "Input name"},
  "inputs.noSignal.desc": {"text": "Nội dung hiển thị khi một đầu vào không có tín hiệu.", "from": "What an input with nothing coming in shows."},
  "inputs.noSignal.icon": {"text": "Cáp ngắt kết nối", "from": "Disconnected cable"},

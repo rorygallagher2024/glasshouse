@@ -2042,6 +2042,8 @@
  "inputs.kind.dms": {"from": "Media server", "text": "Server médií"},
  "inputs.kind.screenshare": {"from": "Screen Share", "text": "Screen Share"},
  "inputs.kind.usb": {"from": "USB", "text": "USB"},
+ "inputs.pictureChange": {"text": "Změnit obrázek", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "Obrázek pro {input}", "from": "Picture for {input}"},
  "inputs.nameLabel": {"from": "Input name", "text": "Název vstupu"},
  "inputs.noSignal.art": {"from": "Picture frame", "text": "Fotorámeček"},
  "inputs.noSignal.artDesc2": {"from": "The picture frame’s pictures, with “No Signal” on each picture’s label.", "text": "Obrazy z fotorámečku. U každého se zobrazí popisek „Žádný signál“."},

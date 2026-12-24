@@ -55,7 +55,7 @@
     $('switchView').style.width = Math.min(4, cards.length) * 400 + 'px';
     $('switchRow').innerHTML = cards.map(function (card, i) {
       var icon = /** @type {any} */ (window).glasshouseDevIcon;
-      var symbol = card.input && icon ? icon(card) :
+      var symbol = card.input && icon ? icon(card, BASE) :
         card.icon ? '<img src="' + BASE + esc(card.icon) + '">' : esc(card.name.charAt(0));
       return '<div class="sc" data-i="' + i + '"><div class="sc-picture">' +
         '<div class="sc-symbol">' + symbol + '</div>' +

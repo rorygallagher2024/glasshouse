@@ -6940,12 +6940,36 @@ async function visitInputsAndRemote(browser, base, problems) {
     await page.goto(base + '/?tab=inputs');
     await page.locator('#inputs-list .home-tile').first().waitFor();
     if (await page.locator('#inputs-list .home-tile').count() !== 3) fail('the inputs are not listed');
-    if (await page.locator('#inputs-list .home-tile .inp-ico svg').count() !== 3) fail('input cards have no device icons');
+    if (await page.locator('#inputs-list .home-tile .inp-ico .dico svg').count() !== 3) fail('input cards have no device icons');
     if (await page.locator('#inputs-list .home-tile').first().locator('.inp-status').count() !== 0) fail('Live TV card showed a connection status');
     if (!await page.locator('#inputs-sort').isVisible() || !await page.locator('#home-hide-unused').isVisible()) fail('the input list options are missing');
     await page.locator('#inputs-list [data-dev="HDMI_2"]').click();
     await page.locator('#inputs-list [data-dev="HDMI_2"].idle').waitFor();
     if (JSON.stringify(writes[0]) !== JSON.stringify({ hidden: { dev: ['HDMI_2'] } })) fail('hiding an input did not save it');
+    // The owner's own picture for an input, in the window the Home tab's icons use.
+    let sentAs = '';
+    await page.route('**/api/home/card-icons/upload?*', async route => {
+      sentAs = new URL(route.request().url()).searchParams.get('name');
+      devices[1].picture = '/api/home/card-icon?name=' + sentAs + '&v=1-1';
+      await route.fulfill({ json: { ok: true, name: sentAs, names: [] } });
+    });
+    await page.route('**/api/home/card-icons/remove', async route => {
+      if (route.request().postDataJSON().name === sentAs) delete devices[1].picture;
+      await route.fulfill({ json: { ok: true, names: [] } });
+    });
+    await page.locator('#inputs-list [data-picture="HDMI_1"]').click();
+    const pictureBox = page.locator('#home-card-modal');
+    await pictureBox.waitFor();
+    if (!(await page.locator('#home-card-modal-title').textContent()).includes('Console')) fail('the picture window does not name its input');
+    if (await page.locator('#home-card-modal-remove').isVisible()) fail('Remove shows with no picture to remove');
+    await page.locator('#home-card-icon-file').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml',
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="18" fill="#fff"/></svg>') });
+    await page.locator('#home-card-modal-remove').waitFor();
+    if (sentAs !== 'tile-input.HDMI_1') fail('the picture was sent as ' + sentAs);
+    if (await page.locator('#inputs-list [data-picture="HDMI_1"] img').count() !== 1) fail('the card does not show the new picture');
+    await page.locator('#home-card-modal-remove').click();
+    await page.locator('#inputs-list [data-picture="HDMI_1"] .dico svg').waitFor();
+    await page.locator('#home-card-modal-close').click();
     // Editing an HDMI input's name directly on its card.
     const nameIn = page.locator('#inputs-list [data-dev-name="HDMI_1"]');
     await nameIn.fill('Living Room');

@@ -3737,6 +3737,8 @@
  "inputs.noSignal.lgDesc": {"text": "Immagine e consiglio con «Nessun segnale».", "from": "Picture and advice with “No Signal”."},
  "inputs.noSignal.icon": {"text": "Cavo scollegato", "from": "Disconnected cable"},
  "inputs.noSignal.iconDesc": {"text": "Mostra una discreta icona di cavo scollegato al posto di «Nessun segnale».", "from": "Shows a subtle disconnected cable icon instead of “No Signal”."},
+ "inputs.pictureChange": {"text": "Cambia immagine", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "Immagine per {input}", "from": "Picture for {input}"},
  "inputs.nameLabel": {"text": "Nome dell’ingresso", "from": "Input name"},
  "inputs.kind.dms": {"text": "Server multimediale", "from": "Media server"},
  "inputs.kind.usb": {"text": "USB", "from": "USB"},

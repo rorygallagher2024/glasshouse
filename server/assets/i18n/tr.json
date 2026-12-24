@@ -2042,6 +2042,8 @@
  "inputs.kind.dms": {"from": "Media server", "text": "Medya sunucusu"},
  "inputs.kind.screenshare": {"from": "Screen Share", "text": "Ekran Paylaşımı"},
  "inputs.kind.usb": {"from": "USB", "text": "USB"},
+ "inputs.pictureChange": {"text": "Resmi değiştir", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "{input} resmi", "from": "Picture for {input}"},
  "inputs.nameLabel": {"from": "Input name", "text": "Giriş adı"},
  "inputs.noSignal.art": {"from": "Picture frame", "text": "Resim çerçevesi"},
  "inputs.noSignal.artDesc2": {"from": "The picture frame’s pictures, with “No Signal” on each picture’s label.", "text": "Resim çerçevesinin resimleri, her resmin etiketinde “Sinyal Yok” yazısıyla."},

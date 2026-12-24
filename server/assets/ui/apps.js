@@ -429,7 +429,7 @@ function qaInputDevice(id, title) {
 }
 
 function qaDevSvg(dev) {
-  if (typeof window.glasshouseDevIcon === 'function') return window.glasshouseDevIcon(dev);
+  if (typeof window.glasshouseDevIcon === 'function') return typeof inputIconHtml === 'function' ? inputIconHtml(dev) : window.glasshouseDevIcon(dev);
   return '<i class="dico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14v3l-2 3H7l-2-3z"/><path d="M8 15v3h8v-3"/></svg></i>';
 }
 

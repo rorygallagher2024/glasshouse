@@ -8859,6 +8859,14 @@
     "text": "USB",
     "from": "USB"
   },
+  "inputs.pictureChange": {
+    "text": "Promeni sliku",
+    "from": "Change the picture"
+  },
+  "inputs.pictureFor": {
+    "text": "Slika za {input}",
+    "from": "Picture for {input}"
+  },
   "inputs.nameLabel": {
     "text": "Naziv ulaza",
     "from": "Input name"

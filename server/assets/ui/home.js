@@ -2346,6 +2346,8 @@ function homePointerSound(v) {
 let homeCardIcons = null;
 let homeCardIconTarget = null;
 let homeCardIconNote = null;
+// The dialog is open for an input of the Inputs tab, not for an app.
+let homeCardIconInput = false;
 async function loadHomeCardIcons() {
   if (homeCardIcons) return;
   try {
@@ -2387,10 +2389,19 @@ function homeCardIconButton(id, it, editable) {
 }
 
 function homeCardIconApp(id) {
+  if (homeCardIconInput) {
+    const d = inputTiles(inputsCat)[id] || { id, name: '' };
+    return { id, title: d.name, input: d, picture: (/[?&]name=([a-zA-Z0-9._-]+)/.exec(d.picture) || [])[1] || '' };
+  }
   return ((homeCat && homeCat.apps) || []).find(a => a.id === id) || { id, title: '' };
 }
 
-function homeCardIconOpen(id) {
+function homeCardIconCanSave() {
+  return homeCardIconInput ? !!(inputsData && inputsData.writable) : homeWritable();
+}
+
+function homeCardIconOpen(id, isInput) {
+  homeCardIconInput = isInput === true;
   homeCardIconTarget = id;
   homeCardIconNote = null;
   renderHomeCardIconModal();
@@ -2402,6 +2413,7 @@ function homeCardIconOpen(id) {
 function homeCardIconClose() {
   q('home-card-modal').hidden = true;
   homeCardIconTarget = null;
+  homeCardIconInput = false;
 }
 
 // The dialog for the app it is open for, drawn again after each change.
@@ -2410,12 +2422,12 @@ function renderHomeCardIconModal() {
   if (!id || !q('home-card-modal')) return;
   const app = homeCardIconApp(id);
   const chosen = (homeLayout && homeLayout.appIcons && homeLayout.appIcons[id]) || '';
-  const shown = homeIconName(app);
-  const cards = homeLayout.appCards;
-  q('home-card-modal-title').textContent = homeIconLabel(app.title);
+  const shown = app.input ? app.picture : homeIconName(app);
+  const cards = !app.input && homeLayout.appCards;
+  q('home-card-modal-title').textContent = app.input ? t('inputs.pictureFor', 'Picture for {input}', { input: app.title }) : homeIconLabel(app.title);
   const preview = q('home-card-modal-preview');
-  preview.className = 'home-card-modal-preview ' + homeIconPreviewClass();
-  preview.innerHTML = cards && app.card ? `<img src="${esc(api(app.card))}" alt="">`
+  preview.className = 'home-card-modal-preview ' + (app.input ? 'home-icon-square' : homeIconPreviewClass());
+  preview.innerHTML = app.input ? inputIconHtml(app.input) : cards && app.card ? `<img src="${esc(api(app.card))}" alt="">`
     : app.icon ? `<img class="${cards ? 'home-card-own' : ''}" src="${esc(api(app.icon))}" alt="">` : '';
   q('home-card-modal-specs').hidden = !cards;
   q('home-card-modal-state').textContent = !cards ? '360 × 360 · PNG, JPEG, WebP, SVG · ≤ 10 MB'
@@ -2437,7 +2449,7 @@ function renderHomeCardIconModal() {
   const note = q('home-card-modal-note');
   note.textContent = homeCardIconNote ? homeCardIconNote.text : '';
   const busy = !!(homeCardIconNote && homeCardIconNote.busy);
-  ['home-card-modal-upload', 'home-card-modal-remove', 'home-card-modal-pick', 'home-card-modal-auto'].forEach(k => { q(k).disabled = busy || !homeWritable(); });
+  ['home-card-modal-upload', 'home-card-modal-remove', 'home-card-modal-pick', 'home-card-modal-auto'].forEach(k => { q(k).disabled = busy || !homeCardIconCanSave(); });
 }
 
 // One of the icons on the TV by name, or with none (Match by name), the one its title matches.
@@ -2501,14 +2513,15 @@ function homeCardIconPicked(input) {
 
 async function homeCardIconSend(file) {
   const id = homeCardIconTarget;
-  if (!file || !id || !homeWritable()) return;
+  if (!file || !id || !homeCardIconCanSave()) return;
   const app = homeCardIconApp(id);
-  const chosen = (homeLayout.appIcons || {})[id];
+  const chosen = !app.input && (homeLayout.appIcons || {})[id];
   // Its chosen icon is replaced; otherwise it is named for its title, which it
   // then takes by name, or for its app id where the title has no letters for one.
   const byTitle = homeCardIconKey(app.title);
-  const square = !homeLayout.appCards;
-  const name = square ? 'tile-' + id : chosen || byTitle || ('app_' + homeCardIconKey(id)).slice(0, 80);
+  const square = !!app.input || !homeLayout.appCards;
+  // An input's as lib/home inputPictureName, or the one it has, which can be under its port's other ID.
+  const name = app.input ? app.picture || ('tile-input.' + id.replace(/[^a-zA-Z0-9._-]/g, '.')).slice(0, 128) : square ? 'tile-' + id : chosen || byTitle || ('app_' + homeCardIconKey(id)).slice(0, 80);
   homeCardIconNote = { id, text: t('home.cardIconUploading', 'Uploading…'), busy: true };
   renderHomeCardIconModal();
   try {
@@ -2520,23 +2533,23 @@ async function homeCardIconSend(file) {
     if (!res.ok || !r.ok) throw new Error(r.error || t('home.wall.uploadFailed', 'The image could not be uploaded.'));
     homeCardIcons = r.names || homeCardIcons;
     if (!square && !chosen && !byTitle) await homeSaveLayout({ appIcons: { [id]: name } });
-    homeCardIconNote = { id, text: t('home.cardIconDone', 'Uploaded. Home shows it within a few seconds.') };
+    homeCardIconNote = app.input ? null : { id, text: t('home.cardIconDone', 'Uploaded. Home shows it within a few seconds.') };
   } catch (e) { homeCardIconNote = { id, text: e.message }; }
-  await loadHome();
+  await (app.input ? loadInputs() : loadHome());
   renderHomeCardIconModal();
 }
 
 async function homeCardIconRemove() {
   const id = homeCardIconTarget;
   const app = homeCardIconApp(id);
-  const name = homeIconName(app);
-  if (!id || !name || !homeWritable()) return;
+  const name = app.input ? app.picture : homeIconName(app);
+  if (!id || !name || !homeCardIconCanSave()) return;
   homeCardIconNote = null;
   try {
     const r = await homePost('/api/home/card-icons/remove', { name });
     homeCardIcons = r.names || [];
   } catch (e) { homeCardIconNote = { id, text: e.message }; }
-  await loadHome();
+  await (app.input ? loadInputs() : loadHome());
   renderHomeCardIconModal();
 }
 

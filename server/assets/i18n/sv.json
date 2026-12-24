@@ -1692,6 +1692,8 @@
  "inputs.kind.dms": {"from": "Media server", "text": "Mediaserver"},
  "inputs.kind.screenshare": {"from": "Screen Share", "text": "Skärmdelning"},
  "inputs.kind.usb": {"from": "USB", "text": "USB"},
+ "inputs.pictureChange": {"text": "Byt bild", "from": "Change the picture"},
+ "inputs.pictureFor": {"text": "Bild för {input}", "from": "Picture for {input}"},
  "inputs.nameLabel": {"from": "Input name", "text": "Ingångens namn"},
  "inputs.noSignal.art": {"from": "Picture frame", "text": "Bildram"},
  "inputs.noSignal.artDesc2": {"from": "The picture frame’s pictures, with “No Signal” on each picture’s label.", "text": "Bildramens bilder, med ”Ingen signal” på varje bilds etikett."},
