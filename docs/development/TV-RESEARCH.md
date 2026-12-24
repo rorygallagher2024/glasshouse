@@ -5730,6 +5730,13 @@ Measured on 12 December 2026 on an OLED77C64LA with an LGE MR26GC Magic Remote, 
 - An overlay web app takes the remote's keys while it is up: Back pressed in YouTube with an overlay up reached the overlay, and YouTube saw nothing.
 - A Sonos Beam on eARC reports the TV's mute in its `<Report Audio Status>`: muted from the dashboard it sent `RX507A8A` (the top bit set, level 10), and `RX507A0A` once unmuted.
 
+Reported from a 75QNED85TUA on webOS 11.2.0 with an MR24 remote (#2675): the
+10 seconds one stream may last are counted from when the microphone was turned
+on, not from each `startStreaming`. A press within them is given the stream
+already running, so its `voice stop` with the reason `timeout occurs` can come
+a fraction of a second into that press. A stop and a start after it turn the
+microphone on again, with a new 10 seconds.
+
 ## Voice control services and dynamic helpers (C2, webOS 9.2.2)
 
 Observed on an OLED42C24LA (webOS 9.2.2) when adding the Voice Control & Microphone
