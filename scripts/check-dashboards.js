@@ -4872,6 +4872,12 @@ async function visitAudioOverride(browser, base, problems) {
     if (await page.locator('#audio-settings').getByText('WOW Orchestra', { exact: true }).count())
       problems.push('Web audio: WOW Orchestra is duplicated in settings');
     if (!await page.locator('#audio-forwarding').evaluate(el => el.hidden)) problems.push('Web audio: a TV with no forwarding helper shows the override');
+    output.wowcastConnection = { detail: 'Connecting to LG WOWCAST…' };
+    await page.evaluate(() => loadAudio(true));
+    if (await wowcastNote.innerText() !== output.wowcastConnection.detail ||
+        await combined.inputValue() !== output.value || !await wowcast.isDisabled())
+      problems.push('Web audio: WOWCAST should show connection progress and keep the reported output selected');
+    delete output.wowcastConnection;
     delete output.badge;
     state.override = offered;
     await page.goto(base + '/?tab=audio');
@@ -5629,9 +5635,15 @@ async function visitTvAudio(browser, base, problems) {
     ];
     // Installed but not verified: shown, and refused.
     state.override = { ...state.override, offered: true };
+    output.wowcastConnection = { detail: 'Connecting to LG WOWCAST…' };
+    const reason = sound.locator('.sub');
+    await open();
+    await soundSays('TV Speaker + HDMI ARC');
+    if ((await reason.allTextContents()).join('\n') !== output.wowcastConnection.detail)
+      problems.push('TV audio: WOWCAST should show connection progress beside the reported output');
+    delete output.wowcastConnection;
     await open();
     if (await page.locator('#rows .value-badge').count()) problems.push('TV audio: WOW Orchestra badge shown for regular combined output');
-    const reason = sound.locator('.sub');
     if ((await reason.allTextContents()).join('\n') !== 'LG WOWCAST unavailable:\n' + wowcastReason)
       problems.push('TV audio: Sound output should display LG’s reason while WOWCAST is blocked');
     const writesBefore = outputWrites.length;

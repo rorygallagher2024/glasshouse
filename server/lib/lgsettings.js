@@ -1280,6 +1280,17 @@ function pairedWowcastDevice(status) {
   return device && (device.p2pAddress || device.state === 'connected') ? device : null;
 }
 
+function wowcastProgress(status) {
+  var device = status && status.returnValue === true && status.device;
+  if (!device) return '';
+  // While a request starts, LG can report only the address it is trying.
+  if (device.state === 'connecting' || device.state === 'registering' ||
+      (device.p2pRequesting && Object.keys(device).length === 1)) {
+    return msg('audio.bt.connectWait', 'Connecting to {name}…', { name: 'LG WOWCAST' });
+  }
+  return '';
+}
+
 function wowcastReason(status, device, value) {
   if (status && status.returnValue === true) {
     if (!device) return msg('srv.lgs.soundOutput.wowCastPair', 'Pair a soundbar in LG’s Sound Out settings.');
@@ -1297,13 +1308,15 @@ function wowcastReason(status, device, value) {
 function checkWowcastOutput(value, cb) {
   readWowcast(0, function (status) {
     var device = pairedWowcastDevice(status);
-    cb(wowcastReason(status, device, value), device);
+    cb(wowcastProgress(status) || wowcastReason(status, device, value), device);
   });
 }
 
-function addWowcastChoice(output, value, reason) {
+function addWowcastChoice(output, value, status, device) {
   var choice = { value: value, label: labelFor(rowById('soundOutput'), value) };
-  if (reason) { choice.active = false; choice.reason = reason; }
+  var reason = output.wowcastConnection ? '' : wowcastReason(status, device, value);
+  if (output.wowcastConnection || reason) choice.active = false;
+  if (reason) choice.reason = reason;
   output.choices = output.choices.filter(function (c) { return c.value !== value; }).concat([choice]);
 }
 
@@ -1312,11 +1325,13 @@ function enrichSoundOutput(rows, done) {
   if (!output) return done();
   readWowcast(5000, function (status) {
     var device = pairedWowcastDevice(status);
+    var progress = wowcastProgress(status);
+    if (progress) output.wowcastConnection = { detail: progress };
     if (device || output.value === 'wow_cast') {
-      addWowcastChoice(output, 'wow_cast', wowcastReason(status, device, 'wow_cast'));
+      addWowcastChoice(output, 'wow_cast', status, device);
     }
     if ((device && device.orchestraDevice === true) || output.value === 'tv_speaker_wow_cast') {
-      addWowcastChoice(output, 'tv_speaker_wow_cast', wowcastReason(status, device, 'tv_speaker_wow_cast'));
+      addWowcastChoice(output, 'tv_speaker_wow_cast', status, device);
     }
     var orchestraRoute = WOW_ORCHESTRA_ROUTES[output.value];
     var soundbarRoute = SOUNDBAR_MODE_ROUTES[output.value];

@@ -2869,7 +2869,8 @@ function soundOutputRows(g, d) {
   var blocked = g.choices.filter(function (choice) {
     return (choice.value === 'wow_cast' || choice.value === 'tv_speaker_wow_cast') && choice.active === false && choice.reason;
   })[0];
-  if (blocked) {
+  if (g.wowcastConnection) row.sub = g.wowcastConnection.detail;
+  else if (blocked) {
     row.sub = [blocked.value === 'wow_cast' ? t('audio.wowCastUnavailable', 'LG WOWCAST unavailable:') :
       blocked.label + ' · ' + t('audio.unavailable', 'Unavailable'), blocked.reason];
   }

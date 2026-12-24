@@ -2200,6 +2200,7 @@
  "srv.lgs.soundOutput.wowCastPair": {"text": "Kopple eine Soundbar in den Tonausgabe-Einstellungen von LG.", "from": "Pair a soundbar in LG’s Sound Out settings."},
  "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Der Fernseher meldet, dass WOWCAST nicht verfügbar ist.", "from": "The TV reports that WOWCAST is unavailable."},
  "audio.wowCastUnavailable": {"text": "LG WOWCAST ist nicht verfügbar:", "from": "LG WOWCAST unavailable:"},
+ "audio.bt.connectWait": {"text": "Verbindung mit {name} wird hergestellt…", "from": "Connecting to {name}…"},
  "home.tv.fromSatellite": {"text": "Satellit", "from": "Satellite"},
  "home.tv.fromAerial": {"text": "Antenne", "from": "Aerial"},
  "home.tv.fromCable": {"text": "Kabel", "from": "Cable"},

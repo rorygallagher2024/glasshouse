@@ -44,8 +44,9 @@ if they were on before.
 Pair a new soundbar in LG's **Sound Out** settings to see WOWCAST in
 **Sound output** and **Preferred sound output**. Both selectors disable
 the wireless choices if LG reports a blocker, such as a DFS Wi-Fi channel.
-On both dashboards, LG's reason appears below **Sound output**. A saved
-WOWCAST preference can be cleared while it is unavailable. Glasshouse can
+On both dashboards, LG's reason appears below **Sound output**. While LG is
+connecting or registering a soundbar, the same row shows connection progress.
+A saved WOWCAST preference can be cleared while it is unavailable. Glasshouse can
 reconnect a paired soundbar when the wireless connection is available.
 
 A Wi-Fi 7 router can offer a 6 GHz band. LG WOWCAST is unavailable over

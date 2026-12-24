@@ -227,8 +227,9 @@ keeping the extra TV speakers on while previewing another output. It also
 checks switching the extra TV speakers and selecting the combined Optical
 route.
 The settings test checks that combined Optical can be selected only when LG
-lists it as available. Both dashboards show LG's DFS reason. The TV app
-skips blocked WOWCAST choices when cycling, and the web dashboard disables
+lists it as available. Both dashboards show connection progress during WOWCAST
+registration or connection and show LG's reason when the route is blocked.
+The TV app skips blocked WOWCAST choices when cycling, and the web dashboard disables
 them in its selector. `test-names.js` covers the combined
 WOWCAST output name. `visitSettingsBarSoundOutput` checks that Left and Right
 skip unavailable outputs in Glasshouse Settings. The Audio browser check

@@ -250,7 +250,7 @@ console.log('  ✓ the sound outputs have the names module\'s English');
     lgs.collect('sound', function (r) {
       var row = r.rows.filter(function (x) { return x.id === 'soundOutput'; })[0];
       assert.strictEqual(row.value, 'external_arc');
-      cb(row.choices.filter(function (c) { return /wow_cast$/.test(c.value); }));
+      cb(row.choices.filter(function (c) { return /wow_cast$/.test(c.value); }), row.wowcastConnection);
     });
   }
   wirelessChoices(function (choices) {
@@ -279,9 +279,31 @@ console.log('  ✓ the sound outputs have the names module\'s English');
     assert.ok(/Pair a soundbar/.test(r.error), r.error);
     assert.strictEqual(writes.length, before);
   });
-  wowcastStatus.connectable = true;
+  wowcastStatus = { returnValue: true, connectable: true, device: { p2pRequesting: device.p2pAddress } };
+  var connecting = 'Connecting to LG WOWCAST…';
+  wirelessChoices(function (choices, status) {
+    assert.deepEqual(choices, [], 'a request alone does not make an unpaired output selectable');
+    assert.deepEqual(status, { detail: connecting });
+  });
   wowcastStatus.device = device;
-  wirelessChoices(function (choices) {
+  ['registering', 'connecting'].forEach(function (state) {
+    device.state = state;
+    wirelessChoices(function (choices, status) {
+      assert.deepEqual(status, { detail: connecting });
+      assert.strictEqual(choices.length, 2);
+      choices.forEach(function (choice) {
+        assert.strictEqual(choice.active, false);
+        assert.strictEqual(choice.reason, undefined);
+      });
+    });
+    lgs.set('soundOutput', 'wow_cast', function (r) {
+      assert.deepEqual(r, { ok: false, error: connecting });
+      assert.strictEqual(writes.length, before);
+    });
+  });
+  device.state = 'disconnected';
+  wirelessChoices(function (choices, status) {
+    assert.strictEqual(status, undefined);
     assert.strictEqual(choices.length, 2);
     choices.forEach(function (choice) { assert.strictEqual(choice.active, undefined); });
   });
@@ -293,6 +315,8 @@ console.log('  ✓ the sound outputs have the names module\'s English');
     });
   });
   device.state = 'connected';
+  device.p2pRequesting = device.p2pAddress;
+  wirelessChoices(function (choices, status) { assert.strictEqual(status, undefined); });
   lgs.set('soundOutput', 'wow_cast', function (r) {
     assert.strictEqual(r.ok, true);
     assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { soundOutput: 'wow_cast' } });

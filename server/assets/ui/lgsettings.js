@@ -152,7 +152,7 @@ function lgsRow(r, note) {
   return '<div class="prot-row"><div class="prot-main"><div class="prot-title">' + esc(r.title) + '</div>' +
     '<div class="prot-desc">' + esc(r.desc) + (r.active === false ? ' ' + esc(lgsInactive(r)) : '') +
     '</div>' + (note ? '<div class="prot-desc" id="lgs-' + esc(r.id) + '-note">' +
-      esc(note.label) + '<br>' + esc(note.detail) + '</div>' : '') +
+      esc(note.label) + (note.detail ? '<br>' + esc(note.detail) : '') + '</div>' : '') +
     '</div><div class="prot-status">' + lgsControl(r) + '</div></div>';
 }
 
