@@ -70,7 +70,7 @@ var ROWS = ['app', 'rec', 'dev', 'ch', 'sport', 'iptv', 'ha'];
 // ('recent'), or, the Channels row only, those watched last first and the rest shuffled ('shuffle').
 var SORTS = ['custom', 'recent', 'shuffle'];
 var SHOW_KEYS = ['showClock', 'showLastOn', 'showAppCount', 'showAppLabels', 'showCec', 'showTvLogos', 'showPointer'];
-var RADIO_SCREENS = { nowPlaying: true, logo: true, text: true, black: true };
+var RADIO_SCREENS = { nowPlaying: true, wireframe: true, logo: true, text: true, black: true };
 function normalizeRadioScreen(v, fallback) {
   if (v === 'glow') return 'nowPlaying';
   return typeof v === 'string' && RADIO_SCREENS[v] ? v : fallback;

@@ -309,6 +309,10 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 /* Architectural two-column Now Playing (clock + live radio) composition */
 #radioArt .soft.rnp{width:1180px;margin:-170px 0 0 -590px;text-align:left;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+/* The wireframe radio screen (radio-scene.js): the drawing, with the words along the bottom.
+   No moving bars beside the station: they had the whole screen redrawn 60 times a second, twice the drawing's own rate. */
+#radioArt .rscene{position:absolute;left:0;top:0;width:100%;height:100%}
+#radioArt .soft.rnp.low{margin-top:190px}
 #radioArt .rnp-time{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:360px;padding-right:56px;text-align:right}
 #radioArt .rnp-clock{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:144px;line-height:.88;letter-spacing:-4px;
   font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum";color:#ece7df;white-space:nowrap}
