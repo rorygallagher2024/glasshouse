@@ -6123,6 +6123,25 @@ Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
   `ClearPortFeature(PORT_POWER)` sent to all three sockets of the C2, a phone
   still charged, though the TV no longer saw it.
 
+A C1 has no `/etc/usb_port_map_*.conf`. Two owners found its switches (#2472,
+#2594), on webOS 6.5.3, firmware 03.53.45. On an OLED65C17LB
+(`board_type` `O20_DVB` in `/var/run/nyx/device_info.json`, where
+`getSystemInfo` answers `O20N_DVB_EU`):
+
+| Socket | Switch | High speed | Full speed |
+| --- | --- | --- | --- |
+| USB 1, side | 90 | `4-1` | `8-1` |
+| USB 2, upper back | 95 | `3-1` | `7-1` |
+| USB 3, lower back | 86 | `2-1` | `6-1` |
+| The TV's own Wi-Fi and Bluetooth, `043e:3110` | none | | `5-1` |
+
+- A receiver was seen on each full-speed path and a drive on each high-speed one.
+- Each switch took the power from a phone in its socket and gave it back, in
+  standby too.
+- On an OLED65C1PUB (`O20N_ATSC_US` from `getSystemInfo`) the switches and the
+  high-speed paths are the same, and USB 1 is `8-1` at full speed. Its Wi-Fi and
+  Bluetooth are `043e:310e`, on `5-1` too.
+
 ## Accessibility settings
 
 Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.
