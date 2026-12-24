@@ -77,6 +77,9 @@ function renderHaVoice() {
   if (plSel) {
     const players = Array.isArray(st.mediaPlayers) ? st.mediaPlayers : [];
     const opts = ['<option value="">' + esc(t('ha.voice.playerOff', 'Off (card only)')) + '</option>'];
+    // The TV's own sound, where it can play the reply (lib/tvspeaker).
+    const tvOk = st.tvSpeaker || st.mediaPlayer === 'tv';
+    if (tvOk) opts.push('<option value="tv">' + esc(t('ha.voice.playerTv', 'This TV')) + '</option>');
     const baseLabel = p => (p.area && !p.name.toLowerCase().includes(p.area.toLowerCase()))
       ? (p.name + ' (' + p.area + ')') : p.name;
     const counts = {};
@@ -86,21 +89,23 @@ function renderHaVoice() {
       if (counts[label] > 1) label += ' [' + p.id.replace(/^media_player\./, '') + ']';
       opts.push('<option value="' + esc(p.id) + '">' + esc(label) + '</option>');
     });
-    if (st.mediaPlayer && !players.some(p => p.id === st.mediaPlayer)) {
+    if (st.mediaPlayer && st.mediaPlayer !== 'tv' && !players.some(p => p.id === st.mediaPlayer)) {
       opts.push('<option value="' + esc(st.mediaPlayer) + '">' + esc(st.mediaPlayer) + '</option>');
     }
     plSel.innerHTML = opts.join('');
     plSel.value = st.mediaPlayer || '';
-    plSel.disabled = !writable || (!players.length && !st.mediaPlayer);
+    plSel.disabled = !writable || (!players.length && !st.mediaPlayer && !tvOk);
   }
   if (plNote) {
     const list = Array.isArray(st.pipelines) ? st.pipelines : [];
     const activePipe = list.find(p => p.id === (st.pipeline || st.preferred));
     if (st.mediaPlayer && activePipe && activePipe.tts === false) {
       plNote.textContent = t('ha.voice.noTtsEngine', 'This Assist pipeline has no text-to-speech engine set in Home Assistant.');
+    } else if (st.mediaPlayer === 'tv') {
+      plNote.textContent = t('ha.voice.playerTvDesc', 'Assist\'s spoken reply plays through the TV\'s own sound, over whatever is on, in the pipeline\'s text-to-speech voice.');
     } else if (st.mediaPlayersError) {
       plNote.textContent = t('ha.voice.noPlayers', 'Home Assistant did not list any speakers.');
-    } else if (!Array.isArray(st.mediaPlayers) || !st.mediaPlayers.length) {
+    } else if (!st.tvSpeaker && (!Array.isArray(st.mediaPlayers) || !st.mediaPlayers.length)) {
       plNote.textContent = t('ha.voice.noPlayersFound', 'No Home Assistant media players that can play announcements were found.');
     } else {
       plNote.textContent = t('ha.voice.playerDesc', 'Play Assist\'s spoken reply on a Home Assistant speaker using the pipeline\'s text-to-speech voice.');

@@ -5280,6 +5280,8 @@
   "ha.voice.player": {"text": "Odtwarzaj odpowiedzi na", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Odtwarza odpowiedź głosową Assist na głośniku Home Assistant za pomocą syntezatora mowy z wybranego potoku.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Wyłączone (tylko karta)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Ten telewizor", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "Odpowiedź głosowa Assist jest odtwarzana przez dźwięk samego telewizora, na tle tego, co jest wyświetlane, głosem syntezatora mowy z potoku.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Ten potok Assist nie ma skonfigurowanego silnika syntezy mowy w Home Assistant.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "Home Assistant nie zwrócił listy głośników.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "Nie znaleziono odtwarzaczy Home Assistant obsługujących komunikaty.", "from": "No Home Assistant media players that can play announcements were found."},

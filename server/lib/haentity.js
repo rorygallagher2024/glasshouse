@@ -688,6 +688,15 @@ function mediaPicture(entityId, cb) {
     { raw: true, maxBytes: PICTURE_MAX_BYTES, label: entityId + "'s picture", entityId: entityId }, cb);
 }
 
+// Text-to-speech audio Home Assistant made (an /api/tts_proxy/ address), as { ok, body, type }.
+var TTS_MAX_BYTES = 4 * 1024 * 1024;
+function ttsAudio(rel, cb) {
+  if (!configured()) return cb({ ok: false, error: 'Home Assistant is not configured' });
+  var full = resolveUrl(rel);
+  if (!/^https?:\/\//i.test(full)) return cb({ ok: false, error: 'not an address' });
+  requestHaJson(full, cfg.token, { raw: true, maxBytes: TTS_MAX_BYTES, label: 'the spoken reply' }, cb);
+}
+
 function resolveUrl(rel) {
   if (typeof rel !== 'string' || !rel) return '';
   if (/^https?:\/\//i.test(rel)) return rel;
@@ -1697,6 +1706,7 @@ module.exports = {
   assistRun: assistRun,
   assistPipelines: assistPipelines,
   resolveUrl: resolveUrl,
+  ttsAudio: ttsAudio,
   mediaPicture: mediaPicture,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,

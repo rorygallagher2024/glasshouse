@@ -3766,6 +3766,14 @@
     "text": "Isključeno (samo kartica)",
     "from": "Off (card only)"
   },
+  "ha.voice.playerTv": {
+    "text": "Ovaj televizor",
+    "from": "This TV"
+  },
+  "ha.voice.playerTvDesc": {
+    "text": "Izgovoreni odgovor Assist-a čuje se preko zvuka samog televizora, preko onoga što se prikazuje, glasom za pretvaranje teksta u govor iz toka obrade.",
+    "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."
+  },
   "ha.voice.preferred": {
     "text": "Podrazumevani",
     "from": "Preferred"

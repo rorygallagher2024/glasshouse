@@ -5233,6 +5233,8 @@
   "ha.voice.player": {"text": "Yanıtları şurada seslendir", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Assist'in sesli yanıtını hattın metin okuma sesiyle bir Home Assistant hoparlöründe çalar.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Kapalı (yalnızca kart)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Bu TV", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "Assist'in sesli yanıtı, açık olan içeriğin üzerine, TV'nin kendi sesinden hattın metin okuma sesiyle çalar.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Bu Assist hattında Home Assistant içinde ayarlı bir metin okuma motoru yok.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "Home Assistant hoparlörleri listelemedi.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "Duyuru çalabilen bir Home Assistant medya oynatıcısı bulunamadı.", "from": "No Home Assistant media players that can play announcements were found."},
