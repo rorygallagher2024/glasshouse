@@ -4276,6 +4276,7 @@ function beforeRestart(cb) {
   function finish() { if (!done) { done = true; cb(); } }
   if (!homeInputWanted() || !homeInput.added()) return finish();
   var timer = setTimeout(finish, KEEP_INPUT_MS);
+  if (startsOnIptv()) iptvStart.restarting();
   homeInput.keepLast(function (kept) {
     clearTimeout(timer);
     if (!kept) console.error('home: the TV would not make its Glasshouse input the last one before restarting');

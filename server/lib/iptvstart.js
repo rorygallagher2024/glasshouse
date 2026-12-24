@@ -13,8 +13,9 @@
  * put back once IPTV is in front, or settleMs after the TV is on where
  * something else opened. Not sooner: opening the input's app makes it the last
  * input, and the TV brought its page to the front after the launch of IPTV
- * was answered (a C1, webOS 6.5.3). Looked at again checkMs later. Where it could not be, an ask that comes as IPTV is left opens
- * the last physical input instead.
+ * was answered (a C1, webOS 6.5.3). It is put back again checkMs later. Where
+ * it could not be, an ask that comes as IPTV is left opens the last physical
+ * input instead.
  *
  * start.js, beside the input's page, names what the page opens by itself
  * where the server does not answer in time: slow to start, stopped, or gone
@@ -39,6 +40,8 @@ var LEFT_MS = 10000;
  * the page had opened itself.
  */
 var STALE_MS = 3000;
+// A restart of the TV asked for and not come by then is not coming.
+var RESTART_MS = 60000;
 // How often the TV is asked for its power state while the page asks in standby.
 var POWER_READ_MS = 10000;
 
@@ -52,6 +55,7 @@ var pageDir = null;
 var settleMs = SETTLE_MS;
 var openingMs = OPENING_MS;
 var checkMs = CHECK_MS;
+var restartMs = RESTART_MS;
 var now = Date.now;
 
 var tvOn = true;           // on, the picture off or not; not in standby
@@ -64,6 +68,7 @@ var front = '';
 var pageShown = false;     // the input's page has been in front, so it is the last input
 var timer = null;
 var checkTimer = null;
+var restartTimer = null;   // set while the TV is about to restart
 
 function fallbackApp() { return input.physicalApp() || LIVE_TV; }
 
@@ -89,10 +94,12 @@ function writePage() {
 }
 
 function release() {
+  // The TV starts on the last input after a restart as well.
+  if (restartTimer) return;
   input.restoreLast(function (ok) {
     if (!ok) console.error('iptvstart: the last input could not be put back');
-    // Switched off meanwhile.
-    if (!tvOn && wantedFn()) return input.keepLast(writePage);
+    // Switched off or restarting meanwhile.
+    if ((!tvOn || restartTimer) && wantedFn()) return input.keepLast(writePage);
     writePage();
   });
 }
@@ -134,6 +141,16 @@ function power(on) {
   leftAt = 0;
   // The last physical input is read on the way.
   if (wantedFn() && input.added()) input.keepLast(writePage);
+}
+
+// The TV is about to restart, its last input made this one by the caller: not put back before then.
+function restarting() {
+  clearTimeout(restartTimer);
+  restartTimer = setTimeout(function () {
+    restartTimer = null;
+    if (tvOn && wantedFn()) settle();
+  }, restartMs);
+  if (restartTimer.unref) restartTimer.unref();
 }
 
 function foreground(id) {
@@ -229,7 +246,8 @@ function openFallback(why, cb) {
 function init(opts) {
   clearTimeout(timer);
   clearTimeout(checkTimer);
-  timer = checkTimer = null;
+  clearTimeout(restartTimer);
+  timer = checkTimer = restartTimer = null;
   pageShown = false;
   input = opts.input;
   launchFn = opts.launch;
@@ -240,6 +258,7 @@ function init(opts) {
   settleMs = typeof opts.settleMs === 'number' ? opts.settleMs : SETTLE_MS;
   openingMs = typeof opts.openingMs === 'number' ? opts.openingMs : OPENING_MS;
   checkMs = typeof opts.checkMs === 'number' ? opts.checkMs : CHECK_MS;
+  restartMs = typeof opts.restartMs === 'number' ? opts.restartMs : RESTART_MS;
   now = opts.now || Date.now;
   tvOn = true;
   powerReadAt = 0;
@@ -250,4 +269,4 @@ function init(opts) {
   front = '';
 }
 
-module.exports = { init: init, synced: synced, power: power, foreground: foreground, open: open };
+module.exports = { init: init, synced: synced, power: power, restarting: restarting, foreground: foreground, open: open };

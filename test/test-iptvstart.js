@@ -49,7 +49,8 @@ function start(opts) {
     pageDir: dir,
     settleMs: 100,
     openingMs: 50,
-    checkMs: 40
+    checkMs: 40,
+    restartMs: 500
   });
   if (!tv.on) iptvStart.power(false);
 }
@@ -139,6 +140,25 @@ function serverStarts(next) {
     assert.ok(!fs.existsSync(page), 'and has none once switched off');
     console.log('  ✓ a server start keeps what is watched, and the page knows what to open by itself');
     next();
+  });
+}
+
+// Asked for soon after a switch-on, with the last physical input still to be put back.
+function restartsOnIptv(next) {
+  start({ on: false });
+  power(true);
+  front(APP);
+  open();
+  front(IPTV);
+  iptvStart.restarting();
+  tv.last = APP;
+  after(200, function () {
+    assert.strictEqual(tv.last, APP, 'the TV starts on IPTV after a restart as well');
+    after(500, function () {
+      assert.strictEqual(tv.last, LIVE, 'put back where the restart did not come');
+      console.log('  ✓ a restart just after the TV is on starts on IPTV');
+      next();
+    });
   });
 }
 
@@ -236,7 +256,7 @@ function unknowns(next) {
 opensAndNeverAgain(function () {
   anotherAppFirst(function () {
     serverStarts(function () {
-      refused(function () { unknowns(function () { pageAfterTheLaunch(function () { serverHeldUp(function () { slowToOpen(function () { console.log('ALL test-iptvstart.js assertions passed!'); }); }); }); }); });
+      refused(function () { restartsOnIptv(function () { unknowns(function () { pageAfterTheLaunch(function () { serverHeldUp(function () { slowToOpen(function () { console.log('ALL test-iptvstart.js assertions passed!'); }); }); }); }); }); });
     });
   });
 });
