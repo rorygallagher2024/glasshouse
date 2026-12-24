@@ -6115,3 +6115,20 @@ step like the others and takes the place of the one chosen: from `max`, the TV
 woke on `auto`. Writing another step from there wakes the screen.
 `tvpower/power/turnOffScreen` turns it off and leaves the step at `max`;
 writing another step after that does not wake it.
+
+## What sam opens after an app closes (C2, webOS 9.2.2)
+
+`general.lastAppHandlerPolicy` decides what sam's `last_input_handler` opens
+once the app in front closes. `/etc/palm/description.json` lists two values:
+`idleApp`, LG's Home and the default in `defaultSettings.json`, and
+`lastInputApp`. sam subscribes to it, so a write took effect with no restart.
+
+- On `idleApp`, Back out of AirPlay over HDMI 2 launched
+  `com.webos.app.home` 24 ms after the press, with `lastInputApp` at
+  `com.webos.app.hdmi2`. There is no 1 s wait as on webOS 6.5.3.
+- On `lastInputApp`, the same launched `com.webos.app.hdmi2` 25 ms after the
+  press, with HDMI 2 on screen 47 ms after that. LG's Home was not launched.
+  In another try, with Back pressed 0.8 s after AirPlay appeared, it took
+  1.4 s.
+- LG's first-use setup app (`com.webos.app.installation`) also writes the key,
+  choosing between the two.
