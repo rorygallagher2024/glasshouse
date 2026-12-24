@@ -6166,3 +6166,21 @@ with QMS on. `QMSMode[1]` and the QMS target followed each step; the video code
 - It keeps its last value with no signal: 5999 on a C4's sleeping and empty
   ports, whose `PHY Lock` is 0.
 - How it behaves with VRR on, and whether webOS 5 writes it, is not known.
+
+## The device type of an HDMI input (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Tried on HDMI 3 of both TVs with nothing plugged in, 24 December 2026:
+
+- `com.webos.service.eim/setDeviceInfo` with `id`, `icon` and `label` sets the
+  type. With `pc.png`, `other.hdmiPcMode` turned true for that port alone within
+  1.5 s; with `gameconsole.png`, `settopbox.png`, `bluray.png` or the plain
+  `HDMI_3.png` it turned false. Sending the label it had left the name and
+  `modified` as they were.
+- The C2 hands `hdmiPcMode` over as text holding JSON and `gameMode` as an
+  object; the B8 has `hdmiPcMode` as an object and no `gameMode` or
+  `444BypassHDMI1` to `4`. The C2 describes `444BypassHDMI1` as not visible.
+- On the C2 neither `gameMode` nor `444BypassHDMI1` to `4` changed. On an OLED
+  C4 (webOS 10) they go back to the icon's defaults (#904).
+- `getAllInputStatus` with `subscribe` reports each change, though it answers
+  without `subscribed`.
+- The icons are in `/usr/palm/plugins/inputapps/assets/small/`.

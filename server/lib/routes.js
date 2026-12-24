@@ -82,6 +82,7 @@ var pointerModule = null;
 /** @type {typeof import('./telemetry')} */
 var telemetryModule = null;
 var usbPowerModule = null;
+var inputTypeModule = null;
 /** @type {typeof import('./oled')} */
 var oledModule = null;
 /** @type {typeof import('./privacy')} */
@@ -2019,6 +2020,7 @@ function init(opts) {
   if (opts.pointer) pointerModule = opts.pointer;
   if (opts.telemetry) telemetryModule = opts.telemetry;
   if (opts.usbPower) usbPowerModule = opts.usbPower;
+  if (opts.inputType) inputTypeModule = opts.inputType;
   if (opts.oled) oledModule = opts.oled;
   if (opts.privacy) privacyModule = opts.privacy;
   if (opts.localConnectivity) localConnectivityModule = opts.localConnectivity;
@@ -2221,6 +2223,7 @@ function init(opts) {
     syslogModule: syslogModule,
     telemetryModule: telemetryModule,
     usbPowerModule: usbPowerModule,
+    inputTypeModule: inputTypeModule,
     tileHidingAvailable: tileHidingAvailable,
     tileHidingOffMsg: tileHidingOffMsg,
     tvApp: tvApp,

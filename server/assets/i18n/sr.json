@@ -8897,21 +8897,45 @@
     "text": "Hladno {n}",
     "from": "Cool {n}"
   },
-  "lgs.hdmi.audioFormat": {
-    "text": "Format zvuka",
-    "from": "Audio format"
-  },
   "lgs.hdmi.deepColor": {
     "text": "Duboka boja (Deep Colour)",
     "from": "Deep Colour"
   },
+  "lgs.hdmi.type": {
+    "text": "Vrsta uređaja",
+    "from": "Device type"
+  },
+  "lgs.hdmi.type.auto": {
+    "text": "Određuje TV",
+    "from": "Set by the TV"
+  },
+  "lgs.hdmi.type.autoIs": {
+    "text": "Određuje TV ({type})",
+    "from": "Set by the TV ({type})"
+  },
+  "lgs.hdmi.type.for": {
+    "text": "Vrsta uređaja, HDMI {port}",
+    "from": "Device type, HDMI {port}"
+  },
+  "lgs.hdmi.chroma444": {
+    "text": "Prosleđivanje 4:4:4",
+    "from": "4:4:4 pass through"
+  },
+  "lgs.hdmi.intro.type": {
+    "text": "Vrsta uređaja govori televizoru šta je na ulazu. PC daje oštriji tekst i manje obrađuje sliku. Ako je TV zaboravi kada se kabl isključi, Glasshouse je ponovo postavlja.",
+    "from": "Device type tells the TV what is on an input. PC gives sharper text, with less done to the picture. Glasshouse sets it again if the TV forgets it when a cable is unplugged."
+  },
+  "lgs.hdmi.intro.chroma444": {
+    "text": "Prosleđivanje 4:4:4 čuva oštrinu teksta u boji sa PC-ja.",
+    "from": "4:4:4 pass through keeps coloured text from a PC sharp."
+  },
+  "lgs.hdmi.intro.onScreen": {
+    "text": "Kao i u LG-ovom meniju, ovo se može menjati samo za ulaz na ekranu.",
+    "from": "As in LG’s own menu, these can only be changed for the input on screen."
+  },
   "lgs.hdmi.input": {
     "text": "Ulaz",
     "from": "Input"
-  },
-  "lgs.hdmi.intro.audioFormat": {
-    "text": "Format zvuka određuje da li Dolby Atmos i DTS stižu do soundbar-a ili risivera: Bitstream ih prosleđuje, dok PCM traži običan zvuk.",
-    "from": "Audio format decides whether Dolby Atmos and DTS reach a soundbar or receiver: Bitstream passes them on, PCM asks for plain audio."
   },
   "lgs.hdmi.intro.deepColor": {
     "text": "Duboka boja (Deep Colour) omogućava ulazu da prima 4K HDR i visoke brzine osvežavanja. Slika može na trenutak nestati dok TV i uređaj usklađuju promenu.",
@@ -8920,10 +8944,6 @@
   "lgs.hdmi.intro.gameOptimizer": {
     "text": "Isključivanje ove opcije takođe isključuje Optimizator igara (Game Optimizer) za taj ulaz.",
     "from": "Turning it off also turns off Game Optimizer for that input."
-  },
-  "lgs.hdmi.intro.onScreen": {
-    "text": "Kao i u LG-jevom meniju, može se menjati samo ulaz koji je trenutno na ekranu.",
-    "from": "As in LG’s own menu, only the input on screen can be changed."
   },
   "lgs.equaliserInactive": {
     "text": "Koristi se samo u standardnom režimu zvuka, na zvučnicima televizora.",
@@ -15627,6 +15647,58 @@
   "srv.lgs.deepColorHdmi3": {
     "text": "HDMI 3 duboka boja (Deep Colour)",
     "from": "HDMI 3 Deep Colour"
+  },
+  "srv.inputType.pc": {
+    "text": "PC",
+    "from": "PC"
+  },
+  "srv.inputType.gameconsole": {
+    "text": "Igraća konzola",
+    "from": "Games console"
+  },
+  "srv.inputType.settopbox": {
+    "text": "TV risiver",
+    "from": "Set-top box"
+  },
+  "srv.inputType.streamingbox": {
+    "text": "Uređaj za striming",
+    "from": "Streaming box"
+  },
+  "srv.inputType.bluray": {
+    "text": "Blu-ray plejer",
+    "from": "Blu-ray player"
+  },
+  "srv.inputType.hometheater": {
+    "text": "Kućni bioskop",
+    "from": "Home cinema"
+  },
+  "srv.inputType.refused": {
+    "text": "TV nije prihvatio vrstu uređaja.",
+    "from": "The TV did not take the device type."
+  },
+  "srv.inputType.saveFailed": {
+    "text": "Vrsta uređaja nije mogla da se sačuva.",
+    "from": "The device type could not be saved."
+  },
+  "srv.lgs.chroma444Hdmi1": {
+    "text": "HDMI 1: Prosleđivanje 4:4:4",
+    "from": "HDMI 1 4:4:4 pass through"
+  },
+  "srv.lgs.chroma444Hdmi2": {
+    "text": "HDMI 2: Prosleđivanje 4:4:4",
+    "from": "HDMI 2 4:4:4 pass through"
+  },
+  "srv.lgs.chroma444Hdmi3": {
+    "text": "HDMI 3: Prosleđivanje 4:4:4",
+    "from": "HDMI 3 4:4:4 pass through"
+  },
+  "srv.lgs.chroma444Hdmi4": {
+    "text": "HDMI 4: Prosleđivanje 4:4:4",
+    "from": "HDMI 4 4:4:4 pass through"
+  },
+  "srv.lgs.chroma444Hdmi.desc": {
+    "text": "Prikazuje boju svakog piksela, za oštar tekst sa PC-ja.",
+    "from": "Shows every pixel's own colour, for sharp text from a PC."
   },
   "srv.lgs.deepColorHdmi4": {
     "text": "HDMI 4 duboka boja (Deep Colour)",
