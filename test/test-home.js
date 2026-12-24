@@ -6749,6 +6749,8 @@ step('an input shows the owner\'s own picture, on its port\'s tile whichever ID 
   fs.mkdirSync(icons);
   fs.writeFileSync(path.join(icons, 'tile-input.hdmi1.xbox.png'), 'png');
   fs.writeFileSync(path.join(icons, 'tile-input.hdmi2.playstation-5.png'), 'png');
+  fs.writeFileSync(path.join(icons, 'tile-input.tv.png'), 'png');
+  tv.channels = ['c1'];
   // Node 0.10 reads the folder's time in whole seconds: one of its own, so the next step's folder is read afresh.
   fs.utimesSync(icons, 1e9, 1e9);
   home.catalogue(function (c) {
@@ -6757,6 +6759,7 @@ step('an input shows the owner\'s own picture, on its port\'s tile whichever ID 
     assert.strictEqual(by.hdmi1, '/api/home/card-icon?name=tile-input.hdmi1.xbox', 'set while its device was listed');
     assert.strictEqual(by['hdmi2:playstation-5'], '/api/home/card-icon?name=tile-input.hdmi2.playstation-5');
     assert.strictEqual(by['hdmi2:stereo-70s'], '', 'the receiver on the same port keeps its icon');
+    assert.strictEqual(by.tv, '/api/home/card-icon?name=tile-input.tv', 'the Live TV tile');
     done();
   });
 });
