@@ -9189,6 +9189,17 @@ function withinLimit(promise, name) {
   return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
 }
 
+// A reply still on its way through a page's route when the page closes is dropped:
+// it would throw outside the check, and end the whole run.
+function closesQuietly(page) {
+  const close = page.close.bind(page);
+  page.close = async options => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
+    return close(options);
+  };
+  return page;
+}
+
 async function runVisit(visitOne, browser, base, problems) {
   let first = null;
   for (;;) {
@@ -9208,6 +9219,8 @@ async function runVisit(visitOne, browser, base, problems) {
 
 (async () => {
   const browser = await chromium.launch(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {});
+  const newPage = browser.newPage.bind(browser);
+  browser.newPage = async options => closesQuietly(await newPage(options));
   if (Number(process.env.CPU_SLOWDOWN) > 1) slowCpu(browser, Number(process.env.CPU_SLOWDOWN));
   const problems = [];
   const web = webTabs(), tv = tvTabs();
