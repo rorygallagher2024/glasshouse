@@ -2895,7 +2895,7 @@ function timeshiftSubs(at, m) {
       text: m.t.map(function (x) { return { page: x.id, lang: x.lang, hoh: x.hoh, dvb: !!x.dvb }; }) };
   }
   if (m.p) m.p.forEach(function (x) {
-    var buf = Buffer.from(x[1], 'base64');
+    var buf = toBuffer(x[1], 'base64');
     if (buf.length !== 188) return;
     if (reader.dvb) reader.dvb.packet(buf, x[0]);
   });

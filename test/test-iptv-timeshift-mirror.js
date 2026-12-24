@@ -14,6 +14,7 @@ var assert = require('assert');
 var os = require('os');
 var path = require('path');
 var fs = require('fs');
+var allocBuffer = require('../server/lib/util').allocBuffer;
 var iptv = require('../server/lib/iptv');
 var timeshift = require('../server/lib/iptv-timeshift');
 
@@ -52,7 +53,7 @@ function run(i) {
 // A DVB subtitle packet of the stream's own, as the worker forwards them.
 var SUBPID = 2401;
 function subPacket() {
-  var p = Buffer.alloc(188); p.fill(0xff);
+  var p = allocBuffer(188); p.fill(0xff);
   p[0] = 0x47; p[1] = 0x40 | (SUBPID >> 8); p[2] = SUBPID & 255; p[3] = 0x10;
   var seg = [0, 0, 1, 0xbd, 0, 10, 0x80, 0x80, 5, 0x21, 0x00, 0x01, 0x60, 0x01, 0,
     0x20, 0, 0x0f, 0x10, 0x00, 0x01, 0x00, 11, 0x00, 0x00, 0x03, 0xfc, 0, 0, 0, 0, 0, 0, 0x03, 0xff, 0xf0, 0, 0, 0, 0, 0xff];

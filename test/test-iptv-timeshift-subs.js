@@ -16,6 +16,7 @@ var http = require('http');
 var spawn = require('child_process').spawn;
 var waitFor = require('./wait-for').waitFor;
 var allocBuffer = require('../server/lib/util').allocBuffer;
+var toBuffer = require('../server/lib/util').toBuffer;
 
 console.log('Running test-iptv-timeshift-subs.js ...');
 
@@ -50,13 +51,13 @@ function ts(pid, pusi, payload) {
   payload.copy ? payload.copy(p, 4) : (function () { for (var i = 0; i < payload.length; i++) p[4 + i] = payload[i]; })();
   return p;
 }
-function bytes(list) { return Buffer.from(list); }
+function bytes(list) { return toBuffer(list); }
 
 // PSI section: pointer 0, table id, length, body, crc.
 function section(id, body) {
   var len = body.length + 4;
   var full = [id, 0xb0 | ((len >> 8) & 15), len & 255].concat(body);
-  var crc = crc32mpeg2(Buffer.from(full), 0, full.length);
+  var crc = crc32mpeg2(toBuffer(full), 0, full.length);
   return bytes([0].concat(full, [(crc >> 24) & 255, (crc >> 16) & 255, (crc >> 8) & 255, crc & 255]));
 }
 function patPacket() {
