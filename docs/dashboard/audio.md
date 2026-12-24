@@ -83,7 +83,7 @@ On a TV that keeps no record of the sound system's reports, connect the soundbar
 
 #### On the dashboards
 
-While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). It shows once the sound system has reported its level since the server started, with **−** and **+** to step it in place of the slider, which would set the TV's count instead. Home Assistant's volume keeps the TV's count.
+While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). Until the sound system has reported its level, a dash shows instead: after the TV switches on, or its sound comes back to ARC, some report it by themselves and others at the next press of a volume button. The level comes with **−** and **+** to step it in place of the slider, which would set the TV's count instead. With a sound system that never reports its level, switch the setting off to see the TV's count and its slider. Home Assistant's volume keeps the TV's count.
 
 ### Dim the picture while muted
 

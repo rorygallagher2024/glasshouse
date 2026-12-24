@@ -187,9 +187,14 @@ function shutdown() {
   clearLevel();
 }
 
-// The receiver's level while it is followed over ARC, for the dashboards; -1 otherwise.
+/*
+ * The receiver's level for the dashboards: -1 where none is followed over ARC,
+ * null while one is but its level is not known, as after ARC comes back, until
+ * it reports. The TV's own volume is not the receiver's, so none is shown then.
+ */
 function level() {
-  return running && arc ? lastLevel : -1;
+  if (!running || !arc) return -1;
+  return lastLevel >= 0 ? lastLevel : null;
 }
 
 // Whether volume keys are known to reach the source: a Sonos is read only after one.
