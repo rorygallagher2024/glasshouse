@@ -13316,6 +13316,46 @@
     "text": "Nije moguće preuzeti sliku: {error}",
     "from": "Could not fetch a painting: {error}"
   },
+  "srv.immich.publicHttp": {
+    "text": "Ovaj server je na internetu, pa adresa mora počinjati sa https://, inače bi ključ bio poslat nezaštićen.",
+    "from": "This server is on the internet, so its address must start with https://, or the key would be sent unprotected."
+  },
+  "srv.immich.certificate": {
+    "text": "HTTPS sertifikat servera nije prihvaćen. Samopotpisani sertifikat ne može da se proveri.",
+    "from": "The server’s HTTPS certificate was not accepted. One it signed itself cannot be checked."
+  },
+  "srv.immich.library": {
+    "text": "Od ove verzije Immich-a ne može da se traži jedan album. Potreban je Immich 1.135 ili noviji.",
+    "from": "This version of Immich cannot be asked for one album. Immich 1.135 or later is needed."
+  },
+  "srv.immich.webp": {
+    "text": "Immich čuva preglede kao WebP, koji TV ne može da prikaže. Izaberite JPEG u podešavanjima slika u Immich-u.",
+    "from": "Immich keeps its previews as WebP, which the TV cannot show. Choose JPEG for them in Immich’s image settings."
+  },
+  "srv.immich.key": {
+    "text": "Immich nije prihvatio API ključ.",
+    "from": "Immich did not accept the API key."
+  },
+  "srv.immich.permission": {
+    "text": "API ključ nema dozvolu da čita albume. Potrebne su album.read, asset.read i asset.view.",
+    "from": "The API key is not allowed to read the albums. It needs album.read, asset.read and asset.view."
+  },
+  "srv.immich.noAnswer": {
+    "text": "Immich nije odgovorio na toj adresi. Upišite onu na kojoj se otvara u pregledaču.",
+    "from": "Immich did not answer at that address. Type the one it opens at in a browser."
+  },
+  "srv.immich.badKey": {
+    "text": "Upišite API ključ onako kako ga Immich prikazuje.",
+    "from": "Type the API key as Immich shows it."
+  },
+  "srv.immich.save": {
+    "text": "Immich nije mogao da se sačuva na TV-u.",
+    "from": "Immich could not be saved on the TV."
+  },
+  "srv.immich.empty": {
+    "text": "Jedan od albuma ne sadrži slike.",
+    "from": "One of the albums holds no pictures."
+  },
   "srv.art.folderEmpty": {
     "text": "ne sadrži JPEG slike",
     "from": "it holds no JPEG pictures"
@@ -18073,6 +18113,38 @@
   "ss.art.folderNone": {
     "text": "Ova fascikla ne sadrži sopstvene JPEG slike.",
     "from": "This folder holds no JPEG pictures of its own."
+  },
+  "ss.art.immich.none": {
+    "text": "Albumi sa vašeg Immich servera.",
+    "from": "Albums from your own Immich server."
+  },
+  "ss.art.immich.unpicked": {
+    "text": "Još nije izabran nijedan album.",
+    "from": "No album picked yet."
+  },
+  "ss.art.immich.choose": {
+    "text": "Izaberi albume",
+    "from": "Choose albums"
+  },
+  "ss.art.immich.changeKey": {
+    "text": "Promeni API ključ",
+    "from": "Change API key"
+  },
+  "ss.art.immich.asking": {
+    "text": "Pitam Immich…",
+    "from": "Asking Immich…"
+  },
+  "ss.art.immich.empty": {
+    "text": "Immich nema albuma za ovaj ključ.",
+    "from": "Immich has no albums for this key."
+  },
+  "ss.art.immich.hint": {
+    "text": "Napravite ga u podešavanjima Immich naloga samo sa ovim dozvolama: album.read, asset.read i asset.view. TV ga čuva i više ga nikada ne prikazuje.",
+    "from": "Make one in Immich’s account settings with only these permissions: album.read, asset.read and asset.view. The TV keeps it and never shows it again."
+  },
+  "ss.art.immich.wide": {
+    "text": "Ovaj API ključ može više od čitanja slika. Bezbedniji je ključ samo sa dozvolama album.read, asset.read i asset.view.",
+    "from": "This API key can do more than read pictures. One with only album.read, asset.read and asset.view is safer."
   },
   "ss.art.folders": {
     "text": "Mrežne fascikle",

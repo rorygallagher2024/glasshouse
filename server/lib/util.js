@@ -209,7 +209,10 @@ function readJson(filePath, dflt) {
 // it. Indented, for a file someone may edit, unless compact. Throws on failure.
 function writeJsonAtomic(filePath, obj, mode, compact) {
   var tmp = filePath + '.tmp';
-  fs.writeFileSync(tmp, compact ? JSON.stringify(obj) : JSON.stringify(obj, null, 2), 'utf8');
+  // The mode from the start, so a secret is never readable by others for a moment;
+  // chmod as well, for a tmp left by a write cut short.
+  if (mode !== undefined) unlinkQuiet(tmp);
+  fs.writeFileSync(tmp, compact ? JSON.stringify(obj) : JSON.stringify(obj, null, 2), mode === undefined ? { encoding: 'utf8' } : { encoding: 'utf8', mode: mode });
   if (mode !== undefined) fs.chmodSync(tmp, mode);
   fs.renameSync(tmp, filePath);
 }

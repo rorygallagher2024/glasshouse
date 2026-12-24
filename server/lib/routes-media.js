@@ -384,6 +384,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
       if (body && body.addFolder && typeof body.addFolder === 'object') {
         return artModule.addFolder(String(body.addFolder.udn || ''), String(body.addFolder.id || ''), String(body.addFolder.title || ''), done);
       }
+      if (body && body.immich && typeof body.immich === 'object') return artModule.setImmich(body.immich, done);
       if (body && typeof body.removeFolder === 'string') return artModule.removeFolder(body.removeFolder, done);
       if (body && typeof body.go === 'string') return artModule.go(body.go, done);
       if (body && typeof body.remove === 'string') return artModule.remove(body.remove, done);

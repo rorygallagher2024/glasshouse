@@ -374,6 +374,16 @@ beyond the request itself. The next one or two are kept in
 `/var/lib/tvweb/art-pictures`, each one's label, where it has one, beside it
 as `<id>.json`.
 
+With an Immich server saved for the Picture frame, the server asks it for the
+albums, for random pictures of the albums picked, and for the preview of one
+picture at a time. Its address, its API key and the albums are kept in
+`/var/lib/tvweb/art-immich.json`, readable by root only, as are the pictures
+fetched. The key is sent only to that address, in a request header, never on a
+command line, and never sent back to a dashboard, logged or put in a backup. A
+redirect is refused, an address on the internet must be `https://`, and a new
+address needs the key typed again. Removing the server deletes the file and
+the pictures.
+
 With an app's DNS set to a DNS-over-HTTPS address on the Apps tab, the server
 answers DNS on `127.0.53.1` upwards, port 53 over UDP and TCP, reachable only
 on the TV, and posts each of that app's lookups to the address over HTTPS.

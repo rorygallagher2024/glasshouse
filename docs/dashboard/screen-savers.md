@@ -53,10 +53,15 @@ In **Picture frame settings**:
 
   A picture whose licence asks for its credit (ESA's, and a photographer's under CC BY or CC BY-SA) keeps it on screen, small, in a bottom corner, whenever its label is not up, whichever label setting is picked.
 * **Network folders:** up to 10 folders on media servers on your network, such as Plex, Jellyfin, Emby, MiniDLNA or a NAS, shared over DLNA. **Add a network folder** looks for servers, then lets you open folders one level at a time and pick one; the JPEG pictures directly in it are shown, not those in its subfolders. Each picture's label gives its title and year, and the folder and server it is from. Where the server offers several sizes of a picture, the smallest that still fills the screen is fetched. A server that moves to another address on the network is found again. Speakers such as Sonos, which answer as media servers with music only, are left out.
+* **Immich:** up to 20 albums from your own [Immich](https://immich.app) server, version 1.135 or later. Give its address and an API key, then choose the albums. Each picture's label is its album's name and the year it was taken. Only photos in your own library, or a partner's shared with you, are shown: photos someone else added to a shared album are left out, as are videos.
 
-Your pictures, collections and folders take turns: your own every other picture, the collections and folders between them. Under **Showing them**, a new picture comes every 30 seconds, every 1, 2, 5, 10, 15 or 30 minutes, or every hour, either whole on black or filling the screen, and its label (title, artist or photographer, date, and where it is from) shows for 20 seconds after each change, all the time, or not at all. A change applies from the next picture.
+  In Immich, make the key under **Account settings > API Keys** and tick only `album.read`, `asset.read` and `asset.view`, so that it can look at pictures and nothing else. The TV keeps the key in a file only its root user can read. It is never shown on the dashboard again, sent anywhere but that server, written to the log or put in a backup, and **Remove** deletes it with the pictures fetched. An address on the internet must start with `https://`. The dashboard sends the key to the TV once, when you save it, over your home network.
 
-Nothing is fetched until a collection or folder is picked. Then the TV fetches one painting at a time from the museum, keeping the next one or two ready, so the screen saver never waits on the network; older ones are deleted. A museum that cannot be reached is said under the settings.
+  ![Choosing Immich albums in the Picture frame settings](../screenshots/picture-frame-immich.png)
+
+Your pictures, collections, folders and albums take turns: your own every other picture, the others between them. Under **Showing them**, a new picture comes every 30 seconds, every 1, 2, 5, 10, 15 or 30 minutes, or every hour, either whole on black or filling the screen, and its label (title, artist or photographer, date, and where it is from) shows for 20 seconds after each change, all the time, or not at all. A change applies from the next picture.
+
+Nothing is fetched until a collection, folder or album is picked. Then the TV fetches one painting at a time from the museum, keeping the next one or two ready, so the screen saver never waits on the network; older ones are deleted. A museum that cannot be reached is said under the settings.
 
 The same pictures can be the [No Signal screen](inputs.md#no-signal-screen) of an input with nothing coming in.
 
