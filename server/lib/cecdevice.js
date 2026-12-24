@@ -1,0 +1,121 @@
+'use strict';
+
+var fs = require('fs');
+var childProcess = require('child_process');
+var levels = require('./ceclevel');
+var executable = __dirname + '/../bin/cecvolume';
+var launch, session, pathsReady, probe, changed;
+var mode = '', checking = false, retryAt = 0, watchTimer = null, generation = 0;
+
+function prepare() {
+  // The IPK installer can leave payload files without execute permission.
+  try { fs.chmodSync(executable, parseInt('755', 8)); } catch (e) {}
+}
+
+function init(opts) {
+  stop();
+  generation++;
+  if (watchTimer) clearInterval(watchTimer);
+  mode = '';
+  checking = false;
+  retryAt = 0;
+  changed = opts.changed || function () {};
+  launch = opts.launch || function () {
+    return childProcess.spawn(executable, [], {stdio: ['pipe', 'pipe', 'ignore']});
+  };
+  probe = opts.probe || function (done) {
+    prepare();
+    childProcess.execFile(executable, ['--probe'], {timeout: 2000, maxBuffer: 1024}, function (err, output) {
+      done(err ? '' : String(output));
+    });
+  };
+  pathsReady = opts.pathsReady || function () {
+    return fs.existsSync(executable) && fs.existsSync('/dev/cec0');
+  };
+}
+
+function setMode(next) {
+  if (next === mode) return;
+  mode = next;
+  if (!mode) stop();
+  changed();
+}
+
+// The device node and LG's log can both appear late during boot. Cache a
+// successful probe until the node disappears or the running helper fails.
+function detect() {
+  if (checking) return;
+  if (!pathsReady()) {
+    retryAt = 0;
+    return setMode('');
+  }
+  if (mode || Date.now() < retryAt) return;
+  checking = true;
+  var current = generation;
+  function result(value) {
+    if (current !== generation || !checking) return;
+    checking = false;
+    if (value === 'R' && pathsReady()) setMode(value);
+    else retryAt = Date.now() + 60000;
+  }
+  try { probe(result); } catch (e) { result(''); }
+}
+
+function watch(hasLog) {
+  var log = hasLog();
+  if (!log) detect();
+  watchTimer = setInterval(function () {
+    var now = hasLog();
+    if (log !== now) {
+      log = now;
+      changed();
+    }
+    if (!now) detect();
+  }, 10000);
+  if (watchTimer.unref) watchTimer.unref();
+}
+
+function available() { return !!mode; }
+
+function stop() {
+  var s = session;
+  session = null;
+  if (!s) return;
+  s.tracker.stop();
+  s.child.stdin.end();
+}
+
+function unavailable() {
+  retryAt = Date.now() + 60000;
+  setMode('');
+}
+
+function start(opts) {
+  stop();
+  if (!available()) return;
+  var child;
+  try { child = launch(); } catch (e) { return unavailable(); }
+  var s = session = {child: child, tracker: levels.create(opts)};
+  function failed() {
+    if (session === s) unavailable();
+  }
+  child.on('error', failed);
+  child.on('exit', failed);
+  child.stdin.on('error', failed);
+  child.stdout.on('error', failed);
+  // A pipe read can split the helper's two-byte records.
+  var kind = '';
+  child.stdout.on('data', function (chunk) {
+    for (var i = 0; i < chunk.length && session === s; i++) {
+      if (!kind) kind = String.fromCharCode(chunk[i]);
+      else {
+        var r = kind === 'K' ? levels.key(chunk[i]) : kind === 'L' ? levels.status(chunk[i]) : null;
+        kind = '';
+        if (r) s.tracker.receive(r);
+      }
+    }
+  });
+}
+
+module.exports = {init: init, watch: watch, detect: detect, available: available, start: start, stop: stop,
+  keySeen: function () { return !!session && session.tracker.keySeen(); }};

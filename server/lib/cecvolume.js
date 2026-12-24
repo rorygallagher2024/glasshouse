@@ -13,14 +13,7 @@
  * hands each level on, for the remote key filter's bar to draw. Seen on a C4
  * (webOS 10.3.1) with a JBL MA710.
  *
- * Between reports the TV's own volume keys move the level, by the receiver's
- * step: 1 on a JBL MA710, but 0.5 on a Denon AVR-X1300W, which still reports
- * whole numbers. The step is learned from how far the reports move for the
- * keys sent between them, and the level is kept to the half step. A key's
- * level is handed on only once STEP_WAIT_MS pass with no report, so a
- * receiver that reports at once is shown as it reports, and one press is not
- * shown a step ahead and then put back. While stepping, the level shown never
- * passes what the keys have moved it from the last report, rounded towards it.
+ * lib/ceclevel.js learns the step and estimates levels between reports.
  *
  * The log is followed by fs.watch, so a level arrives as it is written, with a
  * poll every POLL_MS as the backstop where a watch is missing or has stopped.
@@ -35,19 +28,9 @@ var util = require('./util');
 
 var LOG_PATHS = ['/tmp/var/log/cecmessages', '/var/log/cecmessages'];
 var POLL_MS = 1000;
-// How long a volume key's level waits for the receiver's own report before it is shown.
-var STEP_WAIT_MS = 250;
-// The steps a receiver is taken to have: the learned one is the nearest of these.
-var STEPS = [0.5, 1, 2];
-// Keys counted towards the step before the count is halved, so a change of receiver is learned again.
-var LEARN_KEYS = 40;
-// Keys counted before a step is taken from them.
-var LEARN_FROM = 4;
 var MAX_READ = 65536;
-// Where each key is shown at once: a report behind what is shown, in the way
-// the keys are going, answers a key already passed, and is held back until
-// SETTLE_MS after the last key or report, when the last report is shown.
-var SETTLE_MS = 700;
+var levels = require('./ceclevel');
+var tracker = null;
 // A received <Report Audio Status> to the TV (0) or to all (F): RX, from, to, 7A, the status byte.
 var REPORT_RE = /\[CECMSG\] TM\d+ RX[0-9A-F]([0F])7A([0-9A-F]{2})/i;
 // The TV's <User Control Pressed> Volume Up (41) or Down (42) to the audio system (5).
@@ -56,20 +39,6 @@ var KEY_RE = /\[CECMSG\] TM\d+ TX0544(4[12])\b/i;
 var path = null;
 // Following, from start to stop; the log is looked for at each poll while there is none.
 var following = false;
-var onLevel = null;
-var current = -1;            // the level last reported, stepped by the TV's volume keys since; -1 not known
-var reported = -1;           // the level last reported; -1 not known
-var keys = 0;                // volume keys sent since that report, up less down
-var keySeen = false;         // the TV has logged sending a volume key since the start
-var stepSize = 1;            // how far the receiver moves for one key, as learned
-var learnKeys = 0;           // keys and levels moved over the reports learned from
-var learnMoved = 0;
-var stepWaitMs = STEP_WAIT_MS;
-var learnedWaitMs = STEP_WAIT_MS; // the same wait once the step has been learned, unless given
-var stepTimer = null;
-var settleTimer = null;
-var lastShown = -1;        // the level last handed on
-var lastDir = 0;           // the way the last key went, 1 or -1
 var ino = -1;
 var pos = 0;
 var partial = '';
@@ -90,12 +59,9 @@ var gen = 0;
  */
 function parseLine(line) {
   var k = KEY_RE.exec(line);
-  if (k) return { step: k[1] === '41' ? 1 : -1 };
+  if (k) return levels.key(parseInt(k[1], 16));
   var m = REPORT_RE.exec(line);
-  if (!m) return null;
-  var b = parseInt(m[2], 16);
-  if ((b & 0x7F) > 100) return null;
-  return { level: b & 0x7F, muted: (b & 0x80) !== 0 };
+  return m ? levels.status(parseInt(m[2], 16)) : null;
 }
 
 function findLog() {
@@ -117,70 +83,6 @@ function watch() {
   } catch (e) { watcher = null; }
 }
 
-/*
- * Learns the receiver's step from a report: the levels moved since the last
- * one, the way the keys sent between them went, over the keys, summed over
- * every report that followed keys. One key alone says little (a half step may
- * report as no move, or a whole one), and a report sent while a held key is
- * still being answered reads short, the rest showing in the next report: the
- * sums even both out. Reports at either end of the scale, where the receiver
- * could not move, are left out. Taken once LEARN_FROM keys have been counted.
- */
-function learn(level) {
-  if (reported < 0 || !keys) return;
-  if (level === 0 || level === 100 || reported === 0 || reported === 100) return;
-  learnKeys += Math.abs(keys);
-  learnMoved += keys > 0 ? level - reported : reported - level;
-  if (learnKeys < LEARN_FROM) return;
-  var ratio = learnMoved / learnKeys;
-  var best = STEPS[0];
-  for (var i = 1; i < STEPS.length; i++) {
-    if (Math.abs(STEPS[i] - ratio) < Math.abs(best - ratio)) best = STEPS[i];
-  }
-  stepSize = best;
-  if (learnKeys > LEARN_KEYS) { learnKeys /= 2; learnMoved /= 2; }
-}
-
-// The level the keys have moved it to, shown no further from the last report than they have moved it in whole steps.
-function shownLevel() {
-  var moved = current - reported;
-  return reported + (moved > 0 ? Math.floor(moved) : Math.ceil(moved));
-}
-
-function cancelStep() {
-  if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; }
-}
-
-function cancelSettle() {
-  if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
-}
-
-function emit(level, muted) {
-  lastShown = level;
-  if (onLevel) onLevel({ level: level, muted: muted });
-}
-
-// The keys have stopped: the receiver's last report is what it is at.
-function settle() {
-  settleTimer = null;
-  if (reported < 0) return;
-  current = reported;
-  keys = 0;
-  if (reported !== lastShown) emit(reported, false);
-}
-
-function armSettle() {
-  cancelSettle();
-  settleTimer = setTimeout(settle, SETTLE_MS);
-  if (settleTimer.unref) settleTimer.unref();
-}
-
-function showStep() {
-  stepTimer = null;
-  if (!keys || reported < 0) return;
-  emit(shownLevel(), false);
-}
-
 function lines(text) {
   text = partial + text;
   var parts = text.split('\n');
@@ -188,46 +90,7 @@ function lines(text) {
   if (partial.length > MAX_READ) partial = '';
   for (var i = 0; i < parts.length; i++) {
     var r = parseLine(parts[i]);
-    if (!r) continue;
-    if (r.step) {
-      keySeen = true;
-      // Only from a level reported first; the next report corrects any drift.
-      if (reported < 0) continue;
-      keys += r.step;
-      lastDir = r.step;
-      current = Math.max(0, Math.min(100, current + r.step * stepSize));
-      // A learned step is the receiver's own, so its level can be shown without the wait where asked.
-      var wait = learnKeys >= LEARN_FROM ? learnedWaitMs : stepWaitMs;
-      if (wait <= 0) {
-        // Each key, one back to the reported level among them, which the timer has no need to show.
-        cancelStep();
-        if (settleTimer) armSettle();
-        emit(shownLevel(), false);
-      } else if (!stepTimer) {
-        stepTimer = setTimeout(showStep, wait);
-        if (stepTimer.unref) stepTimer.unref();
-      }
-      continue;
-    }
-    cancelStep();
-    var immediate = learnKeys >= LEARN_FROM && learnedWaitMs <= 0;
-    if (immediate && !r.muted && keys && lastShown >= 0 && (lastShown - r.level) * lastDir > 0) {
-      // Behind the keys already shown: the bar does not go back. The keys it
-      // has not answered yet are counted from it, to the level shown. Nothing
-      // is learned from it: it answers fewer keys than were sent.
-      reported = r.level;
-      current = lastShown;
-      keys = Math.round((lastShown - r.level) / stepSize);
-      armSettle();
-      continue;
-    }
-    learn(r.level);
-    cancelSettle();
-    reported = r.level;
-    current = r.level;
-    keys = 0;
-    lastShown = r.level;
-    if (onLevel) onLevel(r);
+    if (r && tracker) tracker.receive(r);
   }
 }
 
@@ -286,21 +149,10 @@ function read() {
 function start(opts) {
   opts = opts || {};
   stop();
-  onLevel = typeof opts.onLevel === 'function' ? opts.onLevel : null;
+  tracker = levels.create(opts);
   path = opts.path || findLog();
   following = true;
   partial = '';
-  current = -1;
-  reported = -1;
-  keys = 0;
-  keySeen = false;
-  stepSize = 1;
-  learnKeys = 0;
-  learnMoved = 0;
-  stepWaitMs = typeof opts.stepWaitMs === 'number' ? opts.stepWaitMs : STEP_WAIT_MS;
-  lastShown = -1;
-  lastDir = 0;
-  learnedWaitMs = typeof opts.learnedWaitMs === 'number' ? opts.learnedWaitMs : stepWaitMs;
   pollTimer = setInterval(read, opts.pollMs || POLL_MS);
   if (pollTimer.unref) pollTimer.unref();
   if (!path) return false;
@@ -321,8 +173,8 @@ function stop() {
   following = false;
   unwatch();
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-  cancelStep();
-  cancelSettle();
+  if (tracker) tracker.stop();
+  tracker = null;
   path = null;
   reading = false;
   again = false;
@@ -337,8 +189,8 @@ module.exports = {
   hasLog: function () { return !!findLog(); },
   // Whether the TV logs the volume keys it sends the sound system: without
   // them a level already reported cannot follow a press (lib/volumeoverlay.js).
-  keySeen: function () { return keySeen; },
+  keySeen: function () { return !!tracker && tracker.keySeen(); },
   // The step learned, for tests.
-  stepSize: function () { return stepSize; },
+  stepSize: function () { return tracker ? tracker.stepSize() : 1; },
   LOG_PATHS: LOG_PATHS
 };
