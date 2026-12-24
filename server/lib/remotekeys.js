@@ -2925,8 +2925,19 @@ var LOGGED_BUTTONS = { ai: 'KEY_VOICE', alexa: 'KEY_ALEXAVOICE' };
  * on an MR25GA (a C5, 11.2.0). There is no filter to run it in, so LG's action
  * is switched off as for Nothing, and the press is answered from the log.
  * Not Guide: on an HDMI input the input's app takes it and opens its own guide.
+ * The rest as lginput2 logged them on other remotes (docs/development/remotes.md):
+ * a button no log has named is not offered an action.
  */
-var SCREEN_OFF_BUTTONS = { netflix: 'KEY_NETFLIX', amazon: 'KEY_AMAZON', homehub: 'KEY_HOMEDASHBOARD' };
+var SCREEN_OFF_BUTTONS = {
+  netflix: 'KEY_NETFLIX', amazon: 'KEY_AMAZON', homehub: 'KEY_HOMEDASHBOARD',
+  disneyplus: 'KEY_DISNEY', lgchannels: 'KEY_LGCHANNELS', youtube: 'KEY_YOUTUBE', rakutentv: 'KEY_RAKUTEN',
+  globoplay: 'KEY_GLOBOPLAY', stan: 'KEY_STAN', ivi: 'KEY_IVI', okko: 'KEY_OKKO', shop: 'KEY_SHOP',
+  premier: 'KEY_PREMIER', vkvideo: 'KEY_VKVIDEO'
+};
+// Whether a press of the key is answered from the log, so it can be set to an action.
+function answeredFromLog(key) {
+  return Object.prototype.hasOwnProperty.call(SCREEN_OFF_BUTTONS, key) || Object.prototype.hasOwnProperty.call(LOGGED_BUTTONS, key);
+}
 var BUTTON_CLICK = /NL_BUTTON_CLICK\b.*"button_type"\s*:\s*"([A-Z0-9_]+)"/;
 /*
  * The channel rocker. LG's first key filter takes the key while it is set, so
@@ -3532,7 +3543,7 @@ function actionChoices() {
   return out;
 }
 
-// webOS 11's actions, for the keys in SCREEN_OFF_BUTTONS.
+// webOS 11's actions, for the keys answered from the log (answeredFromLog).
 function loggedActionChoices() {
   var out = [
     { id: SCREEN_OFF, title: msg('srv.remoteKeys.screenOff', 'Screen off'), kind: 'action' },
@@ -3876,7 +3887,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
         if (native && NATIVE_BLOCK_KEYS[k.key]) key.blocksApp = true;
         if (loggedBarChoices(k, native).length) key.inputBar = true;
         var channelNative = k.blockCode && guidePatch.status().channel;
-        if (native && !SCREEN_OFF_BUTTONS[k.key] && (!k.blockCode || !channelNative)) key.noScreenOff = true;
+        if (native && !answeredFromLog(k.key) && (!k.blockCode || !channelNative)) key.noScreenOff = true;
         if (native && k.blockCode) {
           if (channelNative) key.channelNative = true;
           else if (CHANNEL_EVDEV_CODES[k.key]) { key.observedChannel = true; key.noNothing = true; }
@@ -4017,7 +4028,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
       var media = kind === 'filter'
         ? actionChoices().concat(mediaChoices(), screenshotsOn() && canCaptureKey(def.key) ? captureChoices() : [])
-        : (SCREEN_OFF_BUTTONS[def.key] || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [];
+        : (answeredFromLog(def.key) || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [];
       // On webOS 11 the Input key opens an app, an input or the input bar, by an id its launch can hold.
       var nativeInputOk = nativeInput && guidePatch.validId(addonLaunch(id).id) &&
         inputChoices().concat(appChoices(apps), addonChoices(), nativeChoices(def, true)).some(function (c) { return c.id === id; });

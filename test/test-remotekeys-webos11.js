@@ -291,7 +291,8 @@ step('regional streaming buttons are offered when active and restore LG assignme
     regional.forEach(function (key) {
       var found = r.keys.filter(function (k) { return k.key === key; })[0];
       assert.ok(found, key + ' is offered');
-      assert.strictEqual(found.noScreenOff, true);
+      // Kinopoisk's press has been in no log seen, so nothing could answer it.
+      assert.strictEqual(!!found.noScreenOff, key === 'kinopoisk', key);
     });
     function check(i) {
       if (i === regional.length) {
@@ -1106,6 +1107,36 @@ step('Brightness up and down on streaming buttons switch LG\'s entries off and s
                   set('netflix', 'lg', '', function () { set('amazon', 'lg', '', function () { next(); }); });
                 }, POLLED + 200);
               }, 600);
+            });
+          });
+        }); });
+      });
+    });
+  });
+});
+
+step('Brightness steps from Disney+ and the AI button too, and the AI button opens nothing of LG\'s', function (next) {
+  rk.getRemoteKeys(function (r) {
+    r.keys.forEach(function (k) {
+      if (k.key === 'disneyplus' || k.key === 'ai') assert.ok(!k.noScreenOff, k.key + ' can be set to an action');
+      if (k.key === 'hulu' || k.key === 'apps') assert.ok(k.noScreenOff, k.key + ' is named in no log seen');
+    });
+    rk.setRemoteKey('hulu', 'open', 'action:brightnessUp', function (h) {
+      assert.strictEqual(h.ok, false, 'refused on a button nothing would answer');
+      set('disneyplus', 'open', 'action:brightnessUp', function () {
+        set('ai', 'open', 'action:brightnessDown', function () { afterWatching(function () {
+          assert.strictEqual(entry('disneyplus').isActive, false);
+          assert.strictEqual(voice.switches[voice.switches.length - 1], true, 'LG\'s voice assistant switched off');
+          panel.backlight = 50;
+          launched = [];
+          logLine(NETFLIX_LINE.replace('KEY_NETFLIX', 'KEY_DISNEY'));
+          until(function () { return panel.backlight === 60; }, 5000, function () {
+            assert.strictEqual(panel.backlight, 60, 'up one step');
+            logLine(AI_LINE);
+            until(function () { return panel.backlight === 50; }, 5000, function () {
+              assert.strictEqual(panel.backlight, 50, 'down one step');
+              assert.deepEqual(launched, []);
+              set('disneyplus', 'lg', '', function () { set('ai', 'lg', '', function () { next(); }); });
             });
           });
         }); });
