@@ -2470,6 +2470,45 @@ async function visitHomeOpensBarSetting(browser, base, problems) {
   }
 }
 
+// Each radio screen on offer is saved as itself: the wireframe was once offered and saved as Now playing.
+async function visitRadioScreenSetting(browser, base, problems) {
+  const page = await browser.newPage();
+  page.on('pageerror', e => problems.push('Radio screen setting: ' + e.message));
+  const fail = what => problems.push('Radio screen setting: ' + what);
+  const layout = { rows: ['app'], order: { app: [] }, sort: { app: 'custom' }, hidden: { app: [] }, channels: [], hintSeen: true, searchHintSeen: true, radioScreen: 'nowPlaying' };
+  const saves = [];
+  await page.route('**/api/home**', async route => {
+    const url = new URL(route.request().url());
+    let body = { ok: true };
+    if (url.pathname === '/api/home') body = { ok: true, supported: { ok: true }, installed: true, enabled: true, active: true, writable: true, layout, history: true };
+    else if (url.pathname.endsWith('/catalogue')) body = { ok: true, apps: [], channels: [], devices: [], layout, order: { app: ['lg-home'] } };
+    else if (url.pathname.endsWith('/layout')) {
+      const patch = route.request().postDataJSON();
+      saves.push(patch.radioScreen);
+      Object.assign(layout, patch);
+      body = { ok: true, layout: JSON.parse(JSON.stringify(layout)) };
+    }
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  try {
+    await page.goto(base + '/?tab=iptv');
+    await page.waitForFunction(() => typeof homeTvRadioScreenHtml === 'function' && homeLayout && iptvWritable());
+    // The row alone: the tab shows it once a playlist is ready.
+    await page.evaluate(() => { if (!document.getElementById('home-radio-screen')) document.body.insertAdjacentHTML('beforeend', homeTvRadioScreenHtml()); });
+    const sel = page.locator('#home-radio-screen');
+    const offered = await sel.locator('option').evaluateAll(o => o.map(x => x.value));
+    if (offered.indexOf('wireframe') === -1) fail('the wireframe is not offered');
+    for (const v of offered.slice(1).concat(offered[0])) {
+      const saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
+      await sel.evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+      await saved;
+      if (saves[saves.length - 1] !== v) fail(v + ' was saved as ' + saves[saves.length - 1]);
+    }
+  } catch (e) {
+    fail(e.message.split('\n')[0]);
+  } finally { await page.close(); }
+}
+
 async function visitHomeWeatherSetting(browser, base, problems) {
   const page = await browser.newPage();
   page.on('pageerror', e => problems.push('Home weather setting: ' + e.message));
@@ -9286,7 +9325,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs
