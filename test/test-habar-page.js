@@ -159,6 +159,16 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.notStrictEqual(preloaded.document.body.className, 'on', 'a preload waits to be opened');
   console.log('  \u2713 a bar the server opens shows even when its page is hidden as it loads');
 
+  ['body', 'documentElement'].forEach(function (target) {
+    var above = page('?t=14', { glasshouse: 'habar', t: 14 });
+    assert.ok(above.answer('/api/ha/bar/state', state('aaa')));
+    above.fire('click', { target: above.document.getElementById('row') });
+    assert.strictEqual(above.document.body.className, 'on', 'a click on the bar leaves it open');
+    above.fire('click', { target: above.document[target] });
+    assert.notStrictEqual(above.document.body.className, 'on', 'a click on ' + target + ' closes the bar');
+  });
+  console.log('  \u2713 a click above the shade closes the bar');
+
   // LG's Quick Access launches with no parameters: the page can be hidden as it
   // loads and then shown with no relaunch, and being shown opens it.
   function shownWithNoRelaunch(search) {
@@ -386,6 +396,10 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.ok(r.answer('/api/ha/bar/history?id=sensor.hall_humidity&hours=24', none), 'and back to the day');
   assert.ok(/\bopen\b/.test(card.className), 'the card is still up');
   console.log('  \u2713 the pointer clicks the arrows, and a reading without statistics stops at a day');
+
+  r.fire('click', { target: r.document.body });
+  assert.ok(!/\bopen\b/.test(card.className), 'a click outside the card closes it');
+  assert.strictEqual(r.document.body.className, 'on', 'and leaves the bar open');
 
   console.log('ALL test-habar-page.js assertions passed!');
 }
