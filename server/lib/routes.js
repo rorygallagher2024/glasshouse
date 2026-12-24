@@ -81,6 +81,7 @@ var controlsModule = null;
 var pointerModule = null;
 /** @type {typeof import('./telemetry')} */
 var telemetryModule = null;
+var usbPowerModule = null;
 /** @type {typeof import('./oled')} */
 var oledModule = null;
 /** @type {typeof import('./privacy')} */
@@ -1332,6 +1333,7 @@ var READ_ROUTES = {
   '/api/tv-activity': true,
   '/api/cpu': true,
   '/api/hdmi': true,
+  '/api/usb': true,
   '/api/inputs': true,
   // Read-only audio, frame-rate and panel-health summaries.
   '/api/audio': true,
@@ -2017,6 +2019,7 @@ function init(opts) {
   if (opts.controls) controlsModule = opts.controls;
   if (opts.pointer) pointerModule = opts.pointer;
   if (opts.telemetry) telemetryModule = opts.telemetry;
+  if (opts.usbPower) usbPowerModule = opts.usbPower;
   if (opts.oled) oledModule = opts.oled;
   if (opts.privacy) privacyModule = opts.privacy;
   if (opts.localConnectivity) localConnectivityModule = opts.localConnectivity;
@@ -2218,6 +2221,7 @@ function init(opts) {
     sysinfoModule: sysinfoModule,
     syslogModule: syslogModule,
     telemetryModule: telemetryModule,
+    usbPowerModule: usbPowerModule,
     tileHidingAvailable: tileHidingAvailable,
     tileHidingOffMsg: tileHidingOffMsg,
     tvApp: tvApp,

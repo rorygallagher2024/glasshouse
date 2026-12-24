@@ -276,8 +276,9 @@ async function loadScreensavers() {
     ? t('ss.controlsOff', 'Controls are disabled in config.json, so the screen saver cannot be changed from here.')
     : ssSwitching ? SS_SWITCHING
     : d.held && d.current !== 'stock' ? t('ss.held', 'Custom screen savers are turned off on this TV for now, as they have not been tried on its webOS version. Switch to LG\'s screen saver to stop using this one now; otherwise it goes when the TV is next fully restarted.')
-    : (d.slowSwitch ? t('ss.slowSwitch', 'On this TV, switching to or from the LG default takes about a minute, and the screen goes dark while it does.') + ' ' : '')
-      + t('ss.firmwareNote', 'Note: if a firmware update is applied, the screen saver will be restored to the LG default.'));
+    : d.slowSwitch ? t('ss.slowSwitch', 'On this TV, switching to or from the LG default takes about a minute, and the screen goes dark while it does.') : '');
+  // Only while LG's updates are allowed, and one of ours is there to lose.
+  q('ss-updates').hidden = d.tvUpdatesBlocked !== false || d.current === 'stock' || !d.writable;
   renderSsPowerOff(d);
   loadSsNowPlaying();
   ssWritable = d.writable;
@@ -286,6 +287,12 @@ async function loadScreensavers() {
 
   clearTimeout(ssSwitchPoll);
   if (ssSwitching) ssSwitchPoll = setTimeout(() => { if (activeTab === 'screensaver') loadScreensavers(); }, 4000);
+}
+
+async function ssBlockTvUpdates() {
+  await sendCommand('blockTvUpdates', true);
+  loadScreensavers();
+  loadUpdate();
 }
 
 /*
@@ -549,7 +556,7 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
     </div>`;
 
   if (items.length) {
-    html += '<div class="ss-li-scroll">';
+    html += '<div class="ss-li-scroll" data-drag-list="saver-entities" data-drag-axis="y" data-saver="' + esc(saverId) + '">';
     items.forEach((it, idx) => {
       const hit = ssHaLookup(it.entity);
       const displayTitle = (hit && hit.name) ? hit.name : it.entity;
@@ -558,8 +565,9 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
         : (hit && hit.unit ? hit.unit : '');
       const lblPh = (hit && hit.name) ? hit.name : customPh;
       html += `
-        <div class="ss-li-item">
+        <div class="ss-li-item" data-drag-id="${idx}">
           <div class="ss-li-top">
+            ${dragGrip(!locked)}
             <span class="ss-li-num num">${idx + 1}</span>
             <div class="ss-li-info" title="${esc(it.entity)}">
               <div class="ss-li-name">${esc(displayTitle)}</div>
@@ -595,10 +603,11 @@ async function commitSsEntityList(saverId, nextItems, forceRender) {
   const r = await sendCommand('screensaverEntities', { saver: saverId, entities: nextItems });
   if (r && r.ok) {
     ssListItems = nextItems;
-    ssEntitiesKey_ = '';
-    if (forceRender) ssForceEntityRender = true;
-    loadScreensavers();
   }
+  // Refused, a dragged row goes back to its place.
+  ssEntitiesKey_ = '';
+  if (forceRender) ssForceEntityRender = true;
+  loadScreensavers();
 }
 
 function addSsListEntity(saverId, explicitId) {
@@ -615,6 +624,13 @@ function addSsListEntity(saverId, explicitId) {
   if (input) input.value = '';
   return commitSsEntityList(saverId, next, true);
 }
+
+// By place rather than by entity.
+dragList('saver-entities', async (id, targetId, after) => {
+  const saver = document.querySelector('[data-drag-list="saver-entities"]').dataset.saver;
+  const next = orderAfterDrop(ssListItems.map((x, i) => i), +id, +targetId, after);
+  if (next) await commitSsEntityList(saver, next.map(i => ssListItems[i]), true);
+});
 
 function moveSsListEntity(saverId, idx, dir) {
   const target = idx + dir;

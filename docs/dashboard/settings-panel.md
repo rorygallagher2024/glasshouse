@@ -2,11 +2,11 @@
 
 The **Settings panel** tab, `/?tab=settingspanel`, chooses what the remote's Settings key opens: LG's quick settings, or **Glasshouse Settings**, a panel over the picture with the controls you choose.
 
-![The Settings panel tab: what the Settings key opens, and the controls in the panel with buttons to move and remove each](../screenshots/settings-panel.png)
+![The Settings panel tab: what the Settings key opens, and the controls in the panel each with a grip to drag it by and buttons to move and remove it](../screenshots/settings-panel.png)
 
 On webOS 4 to 10 (where Glasshouse's remote key filter can intercept the Settings button), **Glasshouse Settings** can replace LG's quick settings strip with a simple panel at the side of the picture. It comes with picture mode, panel brightness, energy saving, reduce blue light (eye comfort), more picture settings, sound out, sleep timer and screen off, plus a button at the bottom to open LG's full Settings app. Hold the remote's Settings button at any time to open LG's Settings directly. Glasshouse Settings can also be assigned to any other button on the [Remote](remote.md) tab.
 
-**Controls in the panel** sets which controls it shows and in what order. **Add a control** lists the others this TV offers for what is on screen now:
+**Controls in the panel** sets which controls it shows and in what order. Drag a control by its grip, or use the arrow buttons. **Add a control** lists the others this TV offers for what is on screen now:
 
 - **Picture:** contrast, black level, peak brightness, local dimming, HDR tone mapping, gamma, colour depth, colour temperature, sharpness, TruMotion, OLED Motion and aspect ratio.
 - **Audio:** sound mode, Dolby Atmos, digital sound output, automatic volume and AV sync.

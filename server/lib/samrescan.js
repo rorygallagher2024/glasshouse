@@ -52,7 +52,7 @@
  */
 var fs = require('fs');
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var BLOCK_SCHEMA = '/etc/palm/schemas/sam/applicationManager.blockSystemApp.schema';
 var SAM_BIN = '/usr/sbin/sam';
 var COUNTRY_LISTS = '/var/preferences/com.webos.applicationManager/blockedAppList';

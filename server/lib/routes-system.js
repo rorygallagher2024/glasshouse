@@ -100,6 +100,7 @@ var sysinfoModule = null;
 var syslogModule = null;
 /** @type {typeof import('./telemetry') | null} */
 var telemetryModule = null;
+var usbPowerModule = null;
 var tvApp = null;
 var unlinkQuiet = null;
 var updateSummary = null;
@@ -175,6 +176,7 @@ function init(ctx) {
   if (ctx.syslogModule !== undefined) syslogModule = ctx.syslogModule;
   if (ctx.telemetryModule !== undefined) telemetryModule = ctx.telemetryModule;
   if (ctx.tvApp !== undefined) tvApp = ctx.tvApp;
+  if (ctx.usbPowerModule !== undefined) usbPowerModule = ctx.usbPowerModule;
   if (ctx.unlinkQuiet !== undefined) unlinkQuiet = ctx.unlinkQuiet;
   if (ctx.updateSummary !== undefined) updateSummary = ctx.updateSummary;
   if (ctx.validateSettings !== undefined) validateSettings = ctx.validateSettings;
@@ -186,6 +188,10 @@ function init(ctx) {
 function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
   if (pathname === '/api/hdmi') {
     return telemetryModule.hdmiInputs(function (r) { send(res, 200, JSON.stringify(r)); });
+  }
+
+  if (pathname === '/api/usb' && usbPowerModule) {
+    return usbPowerModule.connected(function (r) { send(res, 200, JSON.stringify(r)); });
   }
 
   if (pathname === '/api/servicemenu') {

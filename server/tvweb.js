@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.191.0';
+var TVWEB_VERSION = '0.192.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -38,7 +38,7 @@ var child_process = require('child_process');
 var os = require('os');
 var crypto = require('crypto');
 var path = require('path');
-var execFile = child_process.execFile;
+var execFile = require('./lib/children').execFile;
 var zlib = require('zlib');
 var MiniMQTT = require('./lib/mqtt');
 var ha = require('./lib/ha');
@@ -1417,7 +1417,6 @@ function checkHomebrewChannelApp() {
     var rule = devtools.RULE.join(' ');
     // Unloaded, it cannot say whether it holds LG's Home's place, so the server is kept.
     if (!glasshouseHome) return console.error('uninstall: Glasshouse Home is not loaded; server kept for retry');
-    if (!usbPower.restoreThird()) return console.error('uninstall: USB 3 restore failed; server kept for retry');
     glasshouseHome.uninstall(function (restored) {
       if (!restored.ok) return console.error('uninstall: Home restore failed: ' + restored.error);
       // Quick Access keys as LG had them; one LG will not take is logged, as
@@ -1683,6 +1682,7 @@ routes.init({
   configUnavailable: configUnavailable,
   controls: controls,
   telemetry: telemetry,
+  usbPower: usbPower,
   oled: oled,
   privacy: privacy,
   localConnectivity: localConnectivity,
@@ -1966,7 +1966,6 @@ var BEAT_FILE = '/var/run/tvweb.beat';
 function heartbeat() {
   fs.writeFile(BEAT_FILE, String(Math.floor(Date.now() / 1000)), function () {});
   screenshots.cleanup();
-  usbPower.retryRestore();
 }
 
 /*
@@ -1978,7 +1977,7 @@ function heartbeat() {
 function releaseUnloadedHome() {
   var script = path.join(__dirname, 'lib', 'home-takeover.js');
   if (!fs.existsSync(script)) return console.error('home: lib/home-takeover.js is missing too; LG\'s Home not checked');
-  child_process.execFile(process.execPath, [script, '--release'], { timeout: 90000 }, function (err, out, errOut) {
+  execFile(process.execPath, [script, '--release'], { timeout: 90000 }, function (err, out, errOut) {
     var said = String(out || '').trim() || String(errOut || '').trim();
     if (err) console.error('home: could not give LG\'s Home its place back: ' + (said || err.message));
     else console.log(said || 'home: LG\'s Home is in its place');
@@ -2179,8 +2178,6 @@ function startGlasshouseHome() {
 }
 
 if (!CLI_MODE) {
-  usbPower.restoreThird();
-  process.on('exit', usbPower.restoreThird);
   heartbeat();
   clockFormat.refresh();
   setInterval(heartbeat, 20000);

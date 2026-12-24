@@ -5,7 +5,7 @@ var toInt = require('./util').toInt;
 var allocBuffer = require('./util').allocBuffer;
 var monotonicMs = require('./util').monotonicMs;
 var listenDualStack = require('./util').listenDualStack;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var msg = require('./say').msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
@@ -1018,8 +1018,16 @@ function doControl(action, value, cb, verifyRouting) {
                   });
 
     case 'usbPower':
-      if (!usbPowerModule || typeof value !== 'string') return cb({ ok: false, error: 'not offered on this TV' });
-      return usbPowerModule.setMode(value, function (r) {
+      if (!usbPowerModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return usbPowerModule.setMode(String(value), function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
+
+    // The numbers of the sockets USB power is for.
+    case 'usbSockets':
+      if (!usbPowerModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return usbPowerModule.setSockets(value, function (r) {
         telemetry.clearCache();
         cb(r);
       });

@@ -7,7 +7,9 @@ something is wrong, and Home Assistant and the TV's own browser fail quietly.
 
 ## On every pull request
 
-`test-usb3.js` simulates the C1's GPIO and USB devices. It checks the exact model and firmware, the default, unsafe states, switching between socket and hub control, and restoring power when Glasshouse stops or starts during standby.
+`test-usbpower.js` uses simulated USB devices and switches. It checks LG map
+precedence, US and European C1 identification without a map, devices in use,
+socket selection, standby, wake, restart, stop and overcurrent protection.
 
 `test-benchmark-home.js` runs Python tests with sample webOS events and CPU
 counters. They check launch pairing, incomplete runs, server restarts and

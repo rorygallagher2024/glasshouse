@@ -1979,7 +1979,7 @@ background when it is over ten minutes old; the first waits for it.
 ## HDMI link detail
 
 `server/lib/hdmilink.js` reads one receiver's status file from LG's HDMI
-driver (`/proc/lg/hdmi20/port<n>/status`) for the Metrics tab's HDMI view, and
+driver (`/proc/lg/hdmi20/port<n>/status`) for the Metrics tab's Connections view, and
 `GET /api/hdmi` adds it to each input as `link`. Size, refresh and pixel clock
 come from telemetry's `parseTiming` of the same file, which corrects the
 driver's off-by-one heights and, on TMDS, deep colour's inflated totals. The
@@ -1995,6 +1995,11 @@ again, so every 5 seconds each locked receiver's counts are added up from when
 the cable was connected (`Cable Connected Time`); a new connection, or losing
 the lock, starts again. The driver's `PHY Error Count` climbs on a clean link
 too and is not used.
+
+`GET /api/usb` (`server/lib/usbpower.js`) is the USB part of the same view: each
+socket with its power, whether USB power is for it (`chosen`), whether the TV
+is using it and its devices, and any device that is in none of them. It is
+read from `/sys/bus/usb/devices` at each request, without serial numbers.
 
 ---
 

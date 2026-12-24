@@ -57,7 +57,7 @@ function renderScreenTime(d) {
   stOptions(q('st-daily'), ST_DAILY_MINUTES, s.dailyMinutes, stMinutesLabel);
   for (const [id, v] of [['st-bed-from', s.bedtimeStart], ['st-bed-to', s.bedtimeEnd]]) {
     const el = q(id);
-    if (!v || document.activeElement !== el) el.value = v;
+    if (!v || !el.contains(document.activeElement)) el.value = v;
   }
   const hasBedAny = Boolean(s.bedtimeStart || s.bedtimeEnd);
   const hasBedBoth = Boolean(s.bedtimeStart && s.bedtimeEnd);

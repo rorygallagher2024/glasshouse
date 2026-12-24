@@ -4876,6 +4876,13 @@ callback: 9 aborted started at once, 8 from `setImmediate`, none from
 `setTimeout(fn, 0)`. Every start through `lib/children.js` now comes from a
 timer. A start that does not go through it can still abort.
 
+On 0.192.0 a G1 (OLED65G13LA) still logged five of these in 1.4 s (#2609):
+only the luna calls and a few others went through `lib/children.js`, and about
+40 starts of one-shot programs did not (`systemctl is-active` for each
+service, `du`, `df`, `ps`, `dmesg`, curl, the bind mounts). They now go through
+`children.execFile`, which starts each from a timer and starts it once more if
+it still aborted.
+
 ## Source EDIDs after sam restarts (55UP77006LB, webOS 6.5.3)
 
 LG's HDMI input service, `/usr/sbin/extinput-integration`, subscribes to
@@ -5962,27 +5969,46 @@ Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
 
 - In Active Standby the C2 keeps every socket powered. The B8 is there for
   about 5 s before Suspend, in which nothing can be read.
-- Each socket is a root hub with one port. `ClearPortFeature(PORT_POWER)` sent
-  through usbfs (`/dev/bus/usb/<bus>/001`) clears the port's power bit, and it
-  stays clear until `SetPortFeature`: on the C2 through standby and a wake.
-- **The TV's Wi-Fi and Bluetooth are on one of these hubs**: `043e:3106` on
-  `generic-ehci.2` on the B8, `043e:3110` on the first `xhci` hub on the C2.
-  Clearing that one would take the network and the Magic Remote away.
-- The B8's USB 3 hub (`usb2`, one socket with `usb1`) reports power, status
-  `02a0`, whatever it is sent. The C2's goes from `02a0` to `0080`.
-- Not known: whether the 5 V itself goes with the bit, as nothing was plugged
-  in, and what the sockets do in Suspend.
+- **Each socket's 5 V has a switch, a GPIO**: 1 is on, 0 is off. LG's
+  `libdile_gpio.so.1` gives the number by name, `GPIO_WR_USB1_CTRL` to
+  `GPIO_WR_USB3_CTRL`, through `DILE_GPIO_GetGPIOPortNum(name, int *)`: 97, 22
+  and 44 on the C2, and 90, 95 and 14 on the B8. All are exported in
+  `/sys/class/gpio`.
+- On the C2, clearing 22 stopped a phone charging and took it off the bus, and
+  setting it brought it back. Not tried on the B8.
+- LG's device manager writes the same switches (`UsbPortManager::setUSBVbus` in
+  `libpdm-plugin.so.1`), and its `resetVbus` method clears one for up to half a
+  second. The permission files name `getUsbPowerControl` and
+  `setUsbPowerControl`, but the C2's service has neither.
+- `/etc/usb_port_map_o22.conf` on the C2 has the devices of each socket in the
+  order of those names: `5-1` and `6-1`, `7-1` and `8-1`, `3-1` and `4-1`. The
+  fourth, `1-1` and `2-1`, has the TV's own Wi-Fi and Bluetooth, and no switch.
+  The same file has another order for sets with a hub inside. The B8 has no
+  such file; its Wi-Fi and Bluetooth are `043e:3106` on `generic-ehci.2`.
+- **The power bit of a root hub's port does not cut the 5 V.** With
+  `ClearPortFeature(PORT_POWER)` sent to all three sockets of the C2, a phone
+  still charged, though the TV no longer saw it.
 
-On two OLED65C1PUB sets (webOS 6.5.3, O20N_ATSC_US, firmware 03.53.45), LG's
-`DILE_GPIO_GetGPIOPortNum` identified GPIO 86 as `GPIO_WR_USB3_CTRL` and 85
-as `GPIO_RD_USB3_OCD`. Both were exported with `active_low` at 0. Setting
-86 low extinguished the lights on the socket marked USB 3 and high restored
-them. USB 1 and 2 stayed powered. The internal wireless device was 043e:310e
-on 5-1. These readings identify the physical socket on this firmware only.
+### C1 without an LG socket map
 
-The [socket selection example](usb-port-selection.js) shows how to combine
-individual sockets. It offers **All external USB ports** only once each
-socket has been verified separately on the same board and firmware.
+On webOS 6.5.3, firmware 03.53.45, the lower rear socket labelled USB 3
+uses GPIO 86 on both sets. Glasshouse checks LG's names for the switch and
+overcurrent input before using the built-in map.
+
+* OLED65C1PUB (`O20N_ATSC_US`, o20 revision `0x24b0`). On two sets,
+  `GPIO_WR_USB3_CTRL` was 86 and `GPIO_RD_USB3_OCD` was 85, both exported
+  with `active_low` at 0. With 85 high, setting 86 low put the lights out
+  and high brought them back. USB 1 and 2 stayed powered. The lights drew
+  power without enumerating. The wireless module was `043e:310e` on `5-1`.
+* OLED65C17LB (`O20N_DVB_EU`). The [receiver test](https://github.com/rorygallagher2024/glasshouse/issues/2472#issuecomment-8010743799)
+  found no `/etc/usb_port_map_*.conf`. The receiver on USB 3 disappeared
+  from `6-1` when GPIO 86 went low and returned when it went high.
+  The controller addresses suggest `2-1` for high speed. The
+  [wireless module](https://github.com/rorygallagher2024/glasshouse/pull/2594#issuecomment-8011038153)
+  was `043e:3110` on `5-1`. GPIO 85 still needs confirmation on this set.
+
+The [commented example](usb-port-selection.js) covers selecting more
+sockets once their switches and paths have been verified.
 
 ## Accessibility settings
 
