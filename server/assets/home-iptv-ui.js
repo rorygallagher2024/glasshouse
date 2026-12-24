@@ -104,8 +104,14 @@
      * provider, which may allow only one.
      */
     var tvGuide = {}, tvGuideTimer = null, tvGuideRead = false;
-    // logo4: judged again since a two-tone logo keeps its colours (#2087), black lettering beside colour is lifted, and a dark one is told apart.
-    var LOGO_KEY = 'glasshouse.iptv.logo4.';
+    // logo5: judged again since a white one is told apart, for the lists' white row in focus.
+    var LOGO_KEY = 'glasshouse.iptv.logo5.';
+    // What logo4 kept, copies of pictures among it.
+    try {
+      Object.keys(window.localStorage).forEach(function (k) {
+        if (k.indexOf('glasshouse.iptv.logo4.') === 0) window.localStorage.removeItem(k);
+      });
+    } catch (e) {}
 
     /*
      * A channel's logo as type. Its look is decided once, from its pixels, and
@@ -120,10 +126,11 @@
     /*
      * A look as drawn: with logos in their own colours chosen, a mark keeps
      * its colours too. A dark one (lettering made for a white page) stays
-     * warm white either way, as it would not show on Home's black.
+     * warm white either way, as it would not show on Home's black. A pale one
+     * ("mark pale", "plate pale") is dark on a list's white row in focus.
      */
     function lookClass(look) {
-      return look === 'mark' && h.layout() && h.layout().tvLogoColours === true ? 'own' : look;
+      return h.layout() && h.layout().tvLogoColours === true ? look.replace('mark', 'own') : look;
     }
     function hasLogo(it) {
       if (!it.logo || !logosShown()) return false;
@@ -148,6 +155,7 @@
         try { src = window.localStorage.getItem(LOGO_KEY + 'lit.' + it.logo) || it.logo; } catch (e) {}
       }
       return '<img src="' + esc(src) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
+        (look === 'lit' ? ' data-was="' + esc(it.logo) + '"' : '') +
         (look ? ' class="' + lookClass(look) + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
     }
 
@@ -258,6 +266,8 @@
           lit = litCopy(img);
           if (lit) look = 'lit';
         }
+        // White lettering with nothing dark in it, and not a whole white picture.
+        if ((look === 'mark' || look === 'plate') && light > opaque * 0.6 && dark < opaque * 0.1 && opaque / (w * h) < 0.95) look += ' pale';
       } catch (e) {}
       if (look === 'lit') {
         try { window.localStorage.setItem(LOGO_KEY + 'lit.' + img.getAttribute('src'), lit); } catch (e) { look = 'plate'; }
@@ -273,7 +283,7 @@
         }
         if (look === 'none') { /** @type {any} */ (same[i]).onerror(); continue; }
         same[i].className = lookClass(look);
-        if (look === 'lit') same[i].src = lit;
+        if (look === 'lit') { same[i].setAttribute('data-was', judged); same[i].src = lit; }
         same[i].removeAttribute('data-judge');
         same[i].style.visibility = '';
       }
@@ -1629,7 +1639,11 @@
       }).join('');
       // A shade at an edge with more past it.
       $(wrap).className = (from > 0 ? 'above ' : '') + (from + rows.length < count ? 'below' : '');
-      if (logos) wireGlyphs($(items));
+      if (!logos) return;
+      wireGlyphs($(items));
+      // Black lettering drawn white for a dark page: as it came, on the white row.
+      var lit = $(items).querySelector('.cl.focus img.lit');
+      if (lit) lit.src = lit.getAttribute('data-was');
     }
     // menu: on the right, as the menus are; else the channels, on the left.
     function drawList(menu, title, sub, rows, attr, at, from, count) {

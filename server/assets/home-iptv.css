@@ -117,11 +117,14 @@
 .cl.part{margin-top:29px}
 .cl.part:first-child{margin-top:0}
 .cl.part:not(:first-child):before{content:"";position:absolute;left:4px;right:4px;top:-17px;height:1px;background:rgba(255,255,255,.14)}
-/* A channel's logo on black in either row, as a logo can be white. */
-.cl .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:104px;height:56px;margin-right:16px;border-radius:12px;background:#0b0c0e;
+/* A channel's logo straight on the row. On the white row in focus, one drawn white is drawn dark. */
+.cl .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:104px;height:56px;margin-right:16px;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;overflow:hidden}
 .cl .glyph img{display:block;max-width:92px;max-height:46px}
-.cl .glyph:empty{background:none}
+.cl.focus .glyph img{opacity:1}
+/* A white one in its own colours is turned over, so dark lettering in it still shows. */
+.cl.focus .glyph img.pale{-webkit-filter:invert(1) hue-rotate(180deg);filter:invert(1) hue-rotate(180deg)}
+.cl.focus .glyph img.mark,.cl.focus .glyph img.dark{-webkit-filter:brightness(0);filter:brightness(0);opacity:.85}
 .cl.pk .glyph{width:42px;height:42px;border-radius:21px;margin-right:16px;background:rgba(255,255,255,.08);color:#dae2ee}
 .cl.pk.focus .glyph{background:#243143;color:#fff}
 .cl.pk .glyph svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
