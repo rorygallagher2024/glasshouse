@@ -6524,7 +6524,7 @@ async function visitSameChannel(browser, base, problems) {
       return false;
     };
     await hold();
-    if (await choose('Source: Satellite')) {
+    if (await choose('Source')) {
       if (await page.locator('#lmItems .on .nm').textContent() !== 'Satellite') fail('the source in use is not marked');
       await choose('Harbour TV');
       await waitUntil(page, () => use === net.id);
