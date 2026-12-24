@@ -387,6 +387,16 @@ test('the choice of player is kept, and a channel with the PIN lock needs the PI
   });
 });
 
+test('a webOS 3 TV\'s logos are taken from its own folder', function (done) {
+  var list = fresh();
+  list[0].imgUrl = '/tmp/fepg_dir/logo/4165_4165_9018_major_logo_img_h280x157.png';
+  channelList = { returnValue: true, channelList: list };
+  tuner.refresh(function () {
+    assert.equal(tuner.channel(key('BBC One')).logo, list[0].imgUrl);
+    done();
+  });
+});
+
 test('logos only from where the TV keeps them', function (done) {
   var list = fresh();
   list[0].imgUrl = '/etc/passwd';
