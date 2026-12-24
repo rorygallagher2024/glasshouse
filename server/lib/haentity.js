@@ -622,7 +622,9 @@ function assistRun(options, onEvent) {
   };
   if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
   var run = { id: id, type: 'assist_pipeline/run', start_stage: 'stt', end_stage: options.tts ? 'tts' : 'intent',
-    input: { sample_rate: options.sampleRate || 16000 }, timeout: options.timeoutSec || 30 };
+    // The key's release ends the speech, not Home Assistant's silence detection,
+    // which ended a request at a pause between words (0.7 s of quiet).
+    input: { sample_rate: options.sampleRate || 16000, no_vad: true }, timeout: options.timeoutSec || 30 };
   if (options.conversationId) run.conversation_id = options.conversationId;
   if (options.pipeline) run.pipeline = options.pipeline;
   if (tvDeviceId) run.device_id = tvDeviceId;
