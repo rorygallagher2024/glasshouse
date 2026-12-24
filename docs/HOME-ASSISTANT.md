@@ -213,6 +213,10 @@ Hold the remote's microphone button, ask, and let go: Home Assistant's [Assist](
 
 Asked something back, such as **Which lamp?**, hold the button again within a minute of the answer and reply: Home Assistant takes it as part of the same conversation. After a minute the next request starts a new one.
 
+On webOS 11 it is the microphone button only, which LG's newer remotes mark **AI**: no other button can be set to it there. The card is drawn by Glasshouse's own overlay, which takes the remote's other buttons while it is up: they do nothing until the answer shows, and then close it and carry on to the app underneath.
+
+If LG's own assistant opens as well, set the **AI** button to **Nothing** on the [**Remote** tab](dashboard/remote.md). Set to open something there, the button does that instead of listening.
+
 For a request that names no room, such as "turn on the lights", Home Assistant uses the area of the TV's MQTT device: set it in Home Assistant under **Settings → Devices & services → MQTT**. This needs [MQTT](#setting-it-up-from-the-dashboard) connected.
 
 On the TV, a capsule drops in at the top with a level meter while the button is held, then **Thinking** with what was heard, then the answer, which stays for a time that suits its length. A tap shows how to use it, and nothing heard or an error from Home Assistant is said there too. A request of up to 12 seconds is heard.
