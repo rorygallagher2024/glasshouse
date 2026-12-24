@@ -1630,6 +1630,32 @@ Checked with Spotify playing, read-only, on 21 November 2026:
 - With Spotify in front, the TV still went into the screen saver when idle,
   though a request to start one was refused as something playing.
 
+## The sound output on webOS 4 (OLED65B8SLC, webOS 4.4.3)
+
+Checked on 24 December 2026. `/proc/asound/pcm` lists only playback devices, so
+`arecord` has nothing to read, but the audio driver has a capture of its own:
+
+- `/dev/lg/acap0`, wrapped by the `KADP_AUDIO_*Capture` functions in
+  `libkadaptor`. It copies what a decoder plays. Playback goes on, and the
+  copy is the same with the TV muted.
+- The calls, in order: open; `0x80044302` (the capture's number);
+  `0x40344308` (its format: 2 channels, 32 bits, PCM); `0x40044303` (connect,
+  with a decoder's number); `0x4305` (start). Then `0x801c4309` says how many
+  bytes wait and `0xc040430a` reads them. To end: `0x4306`, `0x40044304`,
+  `0x4307`, `0x430b`.
+- The decoders are `0x10000` and `0x10001`. Only one in use can be connected
+  to, the other gives `EIO`, and which it is can change with each channel or
+  station.
+- Samples are 32-bit little-endian at the source's own rate, 44.1 kHz for a
+  radio station and 48 kHz for TV. Surround comes in 8 channels though 2 were
+  asked for, and nothing says so: the bytes a second tell.
+- It gave the sound of a radio station, an IPTV channel, live satellite TV and
+  an HDMI input.
+- Each refused connection writes a line to the kernel log.
+- **Do not** connect to the driver's "module" sources (`0x1002xxxx`,
+  `0x1003xxxx`) or open `/dev/lg/amst0`. One hung for some seconds and the
+  others gave nothing, and the station playing restarted twice after them.
+
 ## The screen saver and the Magic Remote's pointer (webOS 9.2, C2)
 
 Checked on an OLED42C24LA, webOS 9.2.2, with the screen saver started by tvpower over an app (#1364):

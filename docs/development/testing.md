@@ -53,7 +53,8 @@ It checks real filesystem notifications as well as injected watch events
 comes just after a watch starts),
 including `etc` and jail resets that reuse their inodes, and verifies that callbacks
 arriving after shutdown cannot restart watching.
-`test-audiolevels.js` feeds `audiolevels.js` generated tones in place of
+`test-sound-capture.js` runs webOS 4's sound reader against a stand-in for
+the audio driver. `test-audiolevels.js` feeds `audiolevels.js` generated tones in place of
 `arecord`, through `init`: a 100 Hz tone fills the 80-160 Hz band and not the
 2.5 kHz one, bass that comes and goes counts beats, a second of quiet reads
 silent, capture runs on the "App" capture device and stops once nobody asks,
