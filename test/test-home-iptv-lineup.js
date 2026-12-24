@@ -68,7 +68,7 @@ function home(keys) {
   h.items = function () { return []; };
   h.toast = function (s) { x.toasts.push(s); };
   h.layout = function () { return { rows: [], off: [] }; };
-  h.data = function () { return { iptv: [], iptvStatus: { lineup: 1, lineupRevision: x.catalogue || 1 } }; };
+  h.data = function () { return { iptv: [], iptvStatus: { lineup: 1, lineupRevision: x.catalogue || 1, tunerHere: true } }; };
   h.rowOff = function () { return true; };
   h.postJson = noop;
   h.getJson = function (url, cb) {
@@ -189,22 +189,34 @@ function home(keys) {
 (function () {
   var x = home(['a', 'b']);
   x.open('a');
-  x.run(1900);
+  x.run(2900);
   assert.strictEqual(x.said(), '', 'nothing over the picture while a channel starts');
-  x.run(2000);
+  x.run(3000);
   assert.ok(/Connecting to/.test(x.said()), 'said once it takes longer');
   x.stream.onState('playing');
   assert.strictEqual(x.said(), '');
   var y = home(['a', 'b']);
   y.open('a');
   y.stream.onState('playing');
-  y.run(2000);
+  y.run(3000);
   assert.strictEqual(y.said(), '', 'a channel that started in time never says it');
   var z = home(['a', 'b']);
   z.open('a');
   z.fail();
-  z.run(2000);
+  z.run(3000);
   assert.ok(/isn.t playing/.test(z.said()), 'a failure is not covered by it');
+  // A satellite channel, changed to from an internet one still starting.
+  var w = home(['a', 'b']);
+  w.lineup.channels[1].tuner = 'satellite';
+  w.lineup.revision = w.revision = 2;
+  w.open('a');
+  w.lease();
+  w.run(1000);
+  w.key('chUp');
+  w.run(1000);
+  assert.strictEqual(w.stream.item.key, 'b', 'plays here');
+  w.run(60000);
+  assert.strictEqual(w.said(), '', 'never for the TV\u2019s own channels');
   console.log('  \u2713 Connecting to shows only when a channel is slow to start');
 })();
 
