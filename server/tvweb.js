@@ -291,7 +291,7 @@ var CONFIG = {
   // untried (#366, #768). Set here or from the Server tab. It was named
   // allowOnWebos10 until 0.105, and migrateConfigFile() renames that.
   allowExperimentalScreensavers: false,
-  // Untested and not recommended: 120 frames a second, true or "all" (lib/fastscreen.js).
+  // Not recommended: 120 frames a second, "all", or true without the pages (lib/fastscreen.js).
   screen120Hz: false,
   // The TV moved from 50 to 60 frames a second before a radio station's drawing (lib/evenrate.js).
   radio60Hz: false,
@@ -1116,7 +1116,7 @@ haBar.init({
 // The Now playing card over the screen saver: written into it again when it is switched on or off.
 nowPlaying.init({ ha: haEntity, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 // Before the screen savers, which it changes as they are written out.
-fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname });
+fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
 evenRate.init({ setting: CONFIG.radio60Hz });
 screensavers.init({
   luna: luna,

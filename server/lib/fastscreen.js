@@ -6,10 +6,12 @@
  * by is in the running kernel's memory and nowhere else, so that is where it is
  * changed. See "The refresh rate of pages and menus" in TV-RESEARCH.md.
  *
- * Off unless config.json says so, and not offered anywhere:
- *   "screen120Hz": true   screen savers and the TV's own menus
- *   "screen120Hz": "all"  pages too, with the radio visual among them. The web
+ * Off unless chosen, with the switch on the Server tab or in config.json:
+ *   "screen120Hz": "all"  pages, screen savers and the TV's own menus. The web
  *                         engine then draws every app as fast as it can.
+ *   "screen120Hz": true   without the pages, and with the web engine as it was
+ *
+ * Offered only where fastscreen.py knows the driver by its own instructions.
  *
  * Nothing here outlives a restart of the TV: the number is in memory, and the
  * rest in /run. The window system and the web engine have to be started again
@@ -17,13 +19,12 @@
  * the TV is in standby.
  *
  * A TV that is restarted soon after a change had probably stopped. That is
- * noted before each change, and the next start leaves everything alone until
- * the setting has been taken out once.
+ * noted before each change, and the next start leaves everything alone until it
+ * is switched on again.
  *
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
-var os = require('os');
 var path = require('path');
 var execFile = require('./children').execFile;
 var util = require('./util');
@@ -41,59 +42,26 @@ var BETWEEN_MS = 8000;
 // How often Qt's animations move a screen saver, too seldom for 120.
 var MOVES = /^([ \t]*)NumberAnimation on elapsed \{ from: 0; to: ([0-9.]+); duration: \d+; loops: Animation\.Infinite \}$/m;
 
-/*
- * The kernels this was tried on, by release: where the driver keeps the number
- * and its count of refreshes, with one function's address to know the build by.
- */
-var KERNELS = {
-  // OLED42C24LA, webOS 9.2.2.
-  '5.4.268-320': { sync: 'ffffffc0109b41e0', code: 'ffffffc010088000', divider: 'ffffffc0122f0df0', count: 'ffffffc0126947c8' }
-};
-
-// Prints "ok" once the number is as asked. Nothing is written unless all of it is as expected.
-var SCRIPT = [
-  'import mmap, os, struct, sys, time',
-  'sync, code, divider, count = [int(a, 16) for a in sys.argv[1:5]]',
-  'want = int(sys.argv[5])',
-  'names = [l.split() for l in open("/proc/kallsyms")]',
-  'if [int(n[0], 16) for n in names if len(n) == 3 and n[2] == "FBDEV_SyncWithVsync"] != [sync]:',
-  '    sys.exit("another kernel")',
-  'parts = dict((l.strip().split(" : ")[1], [int(a, 16) for a in l.strip().split(" : ")[0].split("-")]) for l in open("/proc/iomem"))',
-  'base = parts["Kernel code"][0]',
-  'low, high = parts["Kernel data"]',
-  'place = divider - code + base',
-  'if not (low <= place <= high - 4) or place & 3:',
-  '    sys.exit("not in the kernel\'s data")',
-  'fd = os.open("/dev/mem", os.O_RDWR)',
-  'def page(a, prot):',
-  '    p = a - code + base',
-  '    return mmap.mmap(fd, 4096, mmap.MAP_SHARED, prot, offset=p & ~4095), p & 4095',
-  'm, at = page(divider, mmap.PROT_READ | mmap.PROT_WRITE)',
-  'c, cat = page(count, mmap.PROT_READ)',
-  'read = lambda m, o: struct.unpack("<I", m[o:o + 4])[0]',
-  'if read(m, at) not in (1, 2):',
-  '    sys.exit("the number is neither 1 nor 2")',
-  'if read(m, at) != want:',
-  '    first = read(c, cat)',
-  '    time.sleep(1)',
-  '    if not 45 <= read(c, cat) - first <= 130:',
-  '        sys.exit("the refreshes are not counted there")',
-  '    memoryview(m).cast("I")[at // 4] = want',
-  'print("ok" if read(m, at) == want else "not kept")'
-].join('\n');
+// Finds the number in the running kernel, and changes it. Nothing is written unless all of it is as expected.
+var SCRIPT = path.join(__dirname, 'fastscreen.py');
 
 var WINDOWS = 'surface-manager-daemon.service';
 var PAGES = 'webapp-mgr.service';
 var FLAG = '--disable-frame-rate-limit';
 
 var level = 0;
-var kernel = null;
+// What fastscreen.py found: the number as it is, 0 for a TV it is not for, null until it has been asked.
+var found = null;
+var asking = false;
+var python = PYTHON;
+var changed = function () {};
 var dirs = {};
 var times = {};
 var execFn = execFile;
 var startId = '';
 var saved = {};
 var applied = false;
+var failed = false;
 var restarting = false;
 var inStandby = false;
 var startTimer = null;
@@ -131,19 +99,28 @@ function onTrial() {
   return true;
 }
 
-function setDivider(n, cb) {
-  execFn(PYTHON, ['-c', SCRIPT, kernel.sync, kernel.code, kernel.divider, kernel.count, String(n)], { timeout: 15000 }, function (err, out) {
-    if (!err && String(out).trim() === 'ok') return cb(true);
-    console.error('120hz: not changed: ' + (err ? String(err.message).trim().split('\n').pop() : String(out).trim()));
-    cb(false);
+// n: 1 or 2, or 0 to read it. cb(the number), 0 where it was not found or not changed.
+function divider(n, cb) {
+  if (!util.existsQuiet(python)) { found = 0; return cb(0); }
+  execFn(python, [SCRIPT].concat(n ? [String(n)] : []), { timeout: 15000 }, function (err, out) {
+    var m = /^number ([12])\s*$/.exec(String(out || ''));
+    var is = m ? Number(m[1]) : 0;
+    if (n && is !== n) console.error('120hz: not changed: ' + (err ? String(err.message).trim().split('\n').pop() : String(out).trim()));
+    // One read after a refusal is no worse than the one before it.
+    if (!n || is) found = is;
+    cb(n && is !== n ? 0 : is);
   });
 }
 
 function begin() {
+  failed = false;
   if (!onTrial()) return;
-  setDivider(1, function (ok) {
-    applied = ok;
-    if (!ok) { clearTimeout(trialTimer); save({}); return; }
+  divider(1, function (is) {
+    // Switched off again meanwhile.
+    if (!level) return;
+    applied = is === 1;
+    failed = !applied;
+    if (failed) { clearTimeout(trialTimer); save({}); return; }
     try { fs.writeFileSync(changedFile(), ''); } catch (e) { console.error('120hz: ' + e.message); }
     console.log('120hz: on for the menus and screen savers' + (ready() ? '' : ', at the full rate once the TV has been in standby'));
     waitInStandby();
@@ -234,6 +211,58 @@ function saver(qml) {
   });
 }
 
+// Whether this TV has the driver: read once, a minute after the start or when the Server tab first asks.
+function look() {
+  if (found !== null || asking) return;
+  asking = true;
+  divider(0, function () { asking = false; });
+}
+
+/*
+ * For the Server tab, with its other settings. A 60 Hz panel's number is 1
+ * from the start, with nothing to gain. pending: what the full rate, or all of
+ * it going back, still waits for.
+ */
+function status() {
+  if (!dirs.run) return null;
+  look();
+  var ours = util.existsQuiet(changedFile());
+  return {
+    offered: level > 0 || !!saved.stopped || found === 2 || (found === 1 && ours),
+    on: level > 0,
+    stopped: !!saved.stopped,
+    pending: level > 0 ? (failed ? 'failed' : applied && ready() ? '' : 'standby') : ready() || windowsReady() ? 'restart' : ''
+  };
+}
+
+function levelOf(setting) { return setting === true ? 1 : setting === 'all' ? 2 : 0; }
+
+// The setting as just saved by the switch. A TV thought to have frozen is tried again.
+function set(setting) {
+  var was = level;
+  clearTimeout(startTimer);
+  level = levelOf(setting);
+  if (level) {
+    if (saved.stopped) save({});
+    if (applied) waitInStandby(); else begin();
+  } else putBack();
+  if (!was !== !level) changed();
+}
+
+// Switched off: the number goes back now, the rest as the TV restarts.
+function putBack() {
+  clearTimeout(standbyTimer);
+  clearTimeout(trialTimer);
+  applied = false;
+  if (Object.keys(saved).length) save({});
+  if (!util.existsQuiet(changedFile())) return;
+  divider(2, function (is) {
+    if (is !== 2 || level) return;
+    util.unlinkQuiet(changedFile());
+    console.log('120hz: off' + (windowsReady() ? '; restart the TV to put the rest back' : ''));
+  });
+}
+
 function init(opts) {
   opts = opts || {};
   clearTimeout(startTimer);
@@ -252,37 +281,23 @@ function init(opts) {
     between: opts.betweenMs === undefined ? BETWEEN_MS : opts.betweenMs
   };
   execFn = opts.exec || execFile;
+  python = opts.python || PYTHON;
+  // Has the screen saver written out again, as it is drawn another way.
+  changed = opts.onChanged || function () {};
   startId = opts.startId || util.tvStartId();
   applied = false;
+  failed = false;
   restarting = false;
   inStandby = false;
-  kernel = null;
-  level = opts.setting === true ? 1 : opts.setting === 'all' ? 2 : 0;
+  found = null;
+  asking = false;
+  level = levelOf(opts.setting);
   saved = util.readJson(stateFile(), null) || {};
-  if (!level) {
-    if (Object.keys(saved).length) save({});
-    // Switched off since: the number goes back now, the rest as the TV restarts.
-    kernel = util.existsQuiet(changedFile()) && KERNELS[opts.release || os.release()] || null;
-    if (kernel) {
-      setDivider(2, function (ok) {
-        if (!ok) return;
-        util.unlinkQuiet(changedFile());
-        console.log('120hz: off' + (windowsReady() ? '; restart the TV to put the rest back' : ''));
-      });
-    }
-    return;
-  }
+  if (!level) { startTimer = keep(setTimeout(look, times.start)); return putBack(); }
   if (saved.trying && !util.sameTvStart(saved.trying, startId)) save({ stopped: true });
   if (saved.stopped) {
     level = 0;
-    console.error('120hz: left off, as the TV was restarted soon after it was last switched on. To try again, take screen120Hz out of config.json, start Glasshouse, and put it back.');
-    return;
-  }
-  var release = opts.release || os.release();
-  kernel = KERNELS[release] || null;
-  if (!kernel || !util.existsQuiet(opts.python || PYTHON)) {
-    level = 0;
-    console.error('120hz: not known for this TV (kernel ' + release + ')');
+    console.error('120hz: left off, as the TV was restarted soon after it was last switched on. Switch it on again on the Server tab to try once more.');
     return;
   }
   startTimer = keep(setTimeout(begin, times.start));
@@ -292,5 +307,6 @@ module.exports = {
   init: init,
   powerChanged: powerChanged,
   saver: saver,
-  KERNELS: KERNELS
+  set: set,
+  status: status
 };

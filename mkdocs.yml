@@ -95,6 +95,7 @@ nav:
       - Prometheus metrics: PROMETHEUS.md
       - Log forwarding (syslog): syslog.md
       - Experimental features: experimental.md
+      - 120 frames a second: 120hz.md
       - Privacy policy: privacy-policy.md
       - Licences and trademarks: licences.md
   - Development:
@@ -118,7 +119,6 @@ nav:
       - Testing and CI: development/testing.md
       - Home performance baseline: development/performance.md
       - TV research: development/TV-RESEARCH.md
-      - 120 frames a second: development/120hz.md
       - Screen saver design: development/SCREENSAVER-DESIGN.md
       - Screen saver performance: development/screensaver-performance.md
       - Writing a screen saver: development/WRITING-SCREENSAVERS.md
