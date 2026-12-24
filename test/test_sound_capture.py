@@ -138,6 +138,18 @@ class SoundCaptureTests(unittest.TestCase):
             with patch.object(reader, "open", mock_open(read_data=clock + "\n"), create=True):
                 self.assertIs(reader.on_air(played), air)
 
+    def test_a_long_piece_is_given_on_in_usual_ones(self):
+        cap = reader.Capture.__new__(reader.Capture)
+        for channels in (2, 8):
+            cap.channels = channels
+            frame = 4 * channels
+            raw, sizes = b"x" * (9216 * frame), []
+            while raw:
+                piece, raw = cap.split(raw)
+                sizes.append(len(piece) // frame)
+            self.assertEqual(sum(sizes), 9216)
+            self.assertLessEqual(max(sizes), 2 * reader.PIECE)
+
     def test_closing_undoes_every_step_once(self):
         driver = Driver()
         cap = self.capture(driver)

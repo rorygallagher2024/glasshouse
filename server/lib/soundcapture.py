@@ -44,6 +44,7 @@ TIE_S = 300.0      # between ties of the log's clock to ours
 MEASURE_S = 0.5    # of play time, over which the rate and channels are measured
 FIRST_MEASURE_S = 0.1
 CHANNELS = [2, 6, 8]
+PIECE = 1152       # samples, as MP3 and most broadcasts come
 TICKS = 90000.0    # a second of the play time each piece carries
 LONGEST_WAIT_S = 5.0
 # When a sound is heard, measured on a B8 with a microphone against five stations:
@@ -211,6 +212,11 @@ class Capture(object):
         self.played = struct.unpack_from('<I', ask, 0x10)[0] / TICKS
         return got, text(self.into[:got])
 
+    def split(self, raw):
+        """A piece of the usual size, and what is left."""
+        size = PIECE * 4 * self.channels
+        return (raw[:size], raw[size:]) if len(raw) > 2 * size else (raw, b'')
+
     def front(self, raw):
         """The front left and right of a piece, as 16-bit samples."""
         frame = 4 * self.channels
@@ -319,6 +325,11 @@ def main():
                 if t < due - EARLY_S:
                     break
                 held.popleft()
+                # The start of a stream comes 0.2 s at a time: each part of that is written at its own time,
+                # as audiolevels.js takes the last of what it is given to be new.
+                raw, rest = by.split(raw)
+                if rest:
+                    held.appendleft((played + float(PIECE) / (told or 48000), read_at, rest, by))
                 raw = by.front(raw)
                 out.write(b'\0' * len(raw) if air and starts.silent(t) else raw)
                 wrote, quiet_at = True, t
