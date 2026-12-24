@@ -1253,6 +1253,9 @@ function wsConnect() {
       if (attempt.stopped || req !== current || cfg.updateMode !== 'websocket' || cfg.url !== openedUrl || !configured()) {
         return socket.destroy();
       }
+      // The request handed its socket to ws; aborting it on stop would hit the
+      // upgraded socket, which wsStop destroys itself.
+      attempt.req = null;
       if (isHttps && usedCa) rememberCa(parsed);
       ws = socket;
       var reader = new WsFrameReader(function (opcode, payload) {
@@ -1311,11 +1314,13 @@ function wsConnect() {
     req.on('response', function (res) {
       res.resume();
       if (attempt.stopped || req !== current) return;
+      attempt.req = null;
       if (isHttps && usedCa) rememberCa(parsed);
       wsScheduleReconnect();
     });
     req.on('error', function (e) {
       if (attempt.stopped || req !== current) return;
+      attempt.req = null;
       if (isHttps && verifyTls && !usedCa && !triedCaFallback && isCertificateRefused(e)) {
         var nextCa = readTrustedCa();
         if (nextCa && nextCa.length &&

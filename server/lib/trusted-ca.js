@@ -22,7 +22,7 @@ var REFUSED_CODES = {
   CERT_UNTRUSTED: true
 };
 
-var REFUSED_MESSAGE = /unable to get (?:local )?issuer certificate|unable to verify the first certificate|self signed certificate(?: in certificate chain)?|certificate (?:is )?not trusted|certificate has unknown ca/i;
+var REFUSED_MESSAGE = /unable to get (?:local )?issuer certificate|unable to verify the first certificate|self[- ]signed certificate(?: in certificate chain)?|certificate (?:is )?not trusted|certificate has unknown ca/i;
 
 function read() {
   try {
