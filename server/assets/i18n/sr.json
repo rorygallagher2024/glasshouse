@@ -3834,9 +3834,9 @@
     "from": "Detailed",
     "text": "Detaljan"
   },
-  "home.tv.playbackBanner": {
-    "from": "Playback banner",
-    "text": "Traka za reprodukciju"
+  "home.tv.bannerAndMenus": {
+    "text": "Traka i meniji",
+    "from": "Banner and menus"
   },
   "home.tv.bannerStandard": {
     "from": "Standard",
@@ -3865,10 +3865,6 @@
   "home.tv.menuGuide": {
     "from": "TV guide",
     "text": "TV vodič"
-  },
-  "home.tv.menuGuideDesc": {
-    "from": "What is on now and later, on every channel",
-    "text": "Шта је сада и касније на свим каналима"
   },
   "home.tv.openLast": {
     "from": "Open on the last channel",
@@ -6224,10 +6220,6 @@
     "text": "Sport sada",
     "from": "Sport now"
   },
-  "home.sport.menuDesc": {
-    "text": "Sportski prenosi u toku i kasnije, sa podsetnicima",
-    "from": "Sport on now and later, with reminders"
-  },
   "home.sport.note": {
     "text": "OK na budućem događaju postavlja podsetnik",
     "from": "OK on one to come sets a reminder"
@@ -6689,21 +6681,17 @@
     "text": "Naziv nove liste",
     "from": "New list’s name"
   },
+  "home.tv.listRow": {
+    "text": "Lista: {list}",
+    "from": "List: {list}"
+  },
   "home.tv.listNew": {
     "text": "Nova lista",
     "from": "New list"
   },
-  "home.tv.listNewDesc": {
-    "text": "Zasebna lista koja počinje ovim kanalom",
-    "from": "A list of its own, starting with this channel"
-  },
   "home.tv.listsFull": {
     "text": "Može postojati najviše {n} lista",
     "from": "There can be {n} lists at most"
-  },
-  "home.tv.listsSub": {
-    "text": "OK dodaje kanal na listu ili ga uklanja sa nje",
-    "from": "OK puts the channel in a list or takes it out"
   },
   "home.tv.liveAsk": {
     "text": "Nazad na prenos uživo?",
@@ -6720,10 +6708,6 @@
   "home.tv.loadingGroup": {
     "text": "Očitavanje grupe…",
     "from": "Reading the group…"
-  },
-  "home.tv.lockDesc": {
-    "text": "Traži PIN pre početka reprodukcije",
-    "from": "Asks for the PIN before it plays"
   },
   "home.tv.lockRow": {
     "text": "Zaključano PIN-om",
@@ -6789,49 +6773,25 @@
     "text": "Dan unazad",
     "from": "A day back"
   },
-  "home.tv.menuDayBackDesc": {
-    "text": "Vodič 24 sata ranije",
-    "from": "The guide 24 hours earlier"
-  },
   "home.tv.menuDayOn": {
     "text": "Dan unapred",
     "from": "A day on"
-  },
-  "home.tv.menuDayOnDesc": {
-    "text": "Vodič 24 sata kasnije",
-    "from": "The guide 24 hours later"
   },
   "home.tv.menuGroups": {
     "text": "Grupe",
     "from": "Groups"
   },
-  "home.tv.menuGroupsDesc": {
-    "text": "Druga kartica vodiča",
-    "from": "Another tab of the guide"
-  },
   "home.tv.menuList": {
     "text": "Lista kanala",
     "from": "Channel list"
-  },
-  "home.tv.menuListDesc": {
-    "text": "Drugi kanal sa liste",
-    "from": "Another channel from the list"
   },
   "home.tv.menuLive": {
     "text": "Nazad na prenos uživo",
     "from": "Back to live"
   },
-  "home.tv.menuLiveDesc": {
-    "text": "Kanal kakav se trenutno emituje",
-    "from": "The channel as it is on now"
-  },
   "home.tv.menuPause": {
     "text": "Pauza",
     "from": "Pause"
-  },
-  "home.tv.menuPauseDesc": {
-    "text": "Zaustavlja sliku ovde",
-    "from": "Stops the picture here"
   },
   "home.tv.menuPlay": {
     "text": "Reprodukuj",
@@ -6841,17 +6801,9 @@
     "text": "Reprodukuje snimak od početka",
     "from": "Plays the recording from its start"
   },
-  "home.tv.menuPrevDesc": {
-    "text": "Nazad na prethodno gledani kanal",
-    "from": "Back to the channel watched before"
-  },
   "home.tv.menuRecent": {
     "text": "Nedavni kanali",
     "from": "Recent channels"
-  },
-  "home.tv.menuRecentDesc": {
-    "text": "Poslednji gledani kanali",
-    "from": "The channels watched last"
   },
   "home.tv.menuRemove": {
     "text": "Ukloni, kao i njegovu datoteku sa USB memorije",
@@ -6865,45 +6817,13 @@
     "text": "Nastavi reprodukciju",
     "from": "Play on"
   },
-  "home.tv.menuResumeDesc": {
-    "text": "Nastavlja reprodukciju od mesta gde je stala",
-    "from": "Plays on from where it stopped"
-  },
   "home.tv.menuSearch": {
     "text": "Pretraži kanale i emisije",
     "from": "Search channels and programmes"
   },
-  "home.tv.menuSearchDesc": {
-    "text": "Po nazivu kanala ili emisije",
-    "from": "By a channel’s or a programme’s name"
-  },
-  "home.tv.menuSoundDesc": {
-    "text": "Jezik ili zvučni zapis koji želite da čujete",
-    "from": "The language or sound track to hear"
-  },
   "home.tv.menuStartOver": {
     "text": "Pusti ispočetka",
     "from": "Start over"
-  },
-  "home.tv.menuStartOverDesc": {
-    "text": "Ova emisija od početka, iz arhive",
-    "from": "This programme from its beginning, from the archive"
-  },
-  "home.tv.menuStreamDesc": {
-    "text": "Izaberite MPEG-TS ili HLS strim",
-    "from": "Choose the MPEG-TS or HLS stream"
-  },
-  "home.tv.menuStreamDescAll": {
-    "text": "Izaberite MPEG-TS, HLS ili transkodovani strim",
-    "from": "Choose the MPEG-TS, HLS or transcoded stream"
-  },
-  "home.tv.menuStreamDescTc": {
-    "text": "Izaberite MPEG-TS ili transkodovani strim",
-    "from": "Choose the MPEG-TS or transcoded stream"
-  },
-  "home.tv.menuSubsDesc": {
-    "text": "Titlovi za prikaz ili bez titlova",
-    "from": "Subtitles to show, or none"
   },
   "home.tv.minutes": {
     "text": "{n} min",
@@ -6921,25 +6841,13 @@
     "text": "Pomeri nadole u {list}",
     "from": "Move down in {list}"
   },
-  "home.tv.moveDownDesc": {
-    "text": "Kanal jedno mesto niže",
-    "from": "The channel one place lower"
-  },
   "home.tv.moveFirst": {
     "text": "Pomeri na prvo mesto u {list}",
     "from": "Move first in {list}"
   },
-  "home.tv.moveFirstDesc": {
-    "text": "Kanal na vrh liste",
-    "from": "The channel at the top of the list"
-  },
   "home.tv.moveUp": {
     "text": "Pomeri nagore u {list}",
     "from": "Move up in {list}"
-  },
-  "home.tv.moveUpDesc": {
-    "text": "Kanal jedno mesto više",
-    "from": "The channel one place higher"
   },
   "home.tv.myChannels": {
     "text": "Moji kanali",
@@ -21220,10 +21128,6 @@
     "from": "OK puts it on Home’s row",
     "text": "OK ga stavlja u red na početnom ekranu"
   },
-  "home.tv.menuFindDesc": {
-    "from": "More from the playlist, to add",
-    "text": "Još sa plejliste, za dodavanje"
-  },
   "home.tv.dropSure": {
     "from": "Press OK again to remove it",
     "text": "Pritisnite OK ponovo da ga uklonite"
@@ -21938,14 +21842,6 @@
     "text": "Izvor",
     "from": "Source"
   },
-  "home.tv.sourceRow": {
-    "text": "Izvor: {name}",
-    "from": "Source: {name}"
-  },
-  "home.tv.sourceDesc": {
-    "text": "Odakle se ovaj kanal pušta",
-    "from": "Where this channel is played from"
-  },
   "home.tv.sourceSet": {
     "text": "Sada se pušta sa izvora: {name}",
     "from": "Now played from {name}"
@@ -21969,10 +21865,6 @@
   "home.tv.sameDesc": {
     "text": "Kanal koji imate dvaput prikazuje samo jednom",
     "from": "Shows a channel you have twice only once"
-  },
-  "home.tv.sameAs": {
-    "text": "{name} je isti kao",
-    "from": "{name} is the same as"
   },
   "home.tv.sameNone": {
     "text": "Nema kanala sličnog imena",
