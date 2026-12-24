@@ -599,6 +599,8 @@ The App Cards checks cover dark transparent icons, custom artwork on black, hidd
 
 The Home layout checks verify that four HDMI inputs fit between the row margins, their names and status lines align, and the next programme fits inside a channel tile with room below it.
 
+The Home pulse check reads the animation on the app in focus as a square tile, a card, a shaped tile without its name and in the Alternative View. Each must pulse, stop while the screen saver covers Home, and pulse again after it.
+
 The Home return check simulates the previous app still covering Home on the first heartbeat. The page must leave its resting state promptly whether webOS shows the page or sends the relaunch first.
 
 The Home launcher check simulates a failed Prism 3D download and a retry. The picker must show the error, keep the current launcher selected and show just one Prism 3D card after installation. Opening the picker with no community launchers installed must make no catalogue request.
