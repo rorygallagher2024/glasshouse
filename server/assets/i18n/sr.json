@@ -3834,9 +3834,9 @@
     "from": "Detailed",
     "text": "Detaljan"
   },
-  "home.tv.playbackBanner": {
-    "from": "Playback banner",
-    "text": "Traka za reprodukciju"
+  "home.tv.bannerAndMenus": {
+    "text": "Traka i meniji",
+    "from": "Banner and menus"
   },
   "home.tv.bannerStandard": {
     "from": "Standard",

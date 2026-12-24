@@ -36,7 +36,7 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Kuten Glasshouse Homessa"},
  "home.tv.compact": {"from": "Compact", "text": "Tiivis"},
  "home.tv.detailed": {"from": "Detailed", "text": "Yksityiskohtainen"},
- "home.tv.playbackBanner": {"from": "Playback banner", "text": "Toistopalkki"},
+ "home.tv.bannerAndMenus": {"text": "Palkki ja valikot", "from": "Banner and menus"},
  "home.tv.bannerStandard": {"from": "Standard", "text": "Vakio"},
  "home.tv.bannerBlack": {"from": "Black", "text": "Musta"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Ohjelmaoppaan asettelu"},

@@ -36,7 +36,7 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "A Glasshouse Home beállítása szerint"},
  "home.tv.compact": {"from": "Compact", "text": "Kompakt"},
  "home.tv.detailed": {"from": "Detailed", "text": "Részletes"},
- "home.tv.playbackBanner": {"from": "Playback banner", "text": "Lejátszási sáv"},
+ "home.tv.bannerAndMenus": {"text": "Sáv és menük", "from": "Banner and menus"},
  "home.tv.bannerStandard": {"from": "Standard", "text": "Normál"},
  "home.tv.bannerBlack": {"from": "Black", "text": "Fekete"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Műsorújság elrendezése"},

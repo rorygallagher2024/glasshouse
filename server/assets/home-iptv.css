@@ -113,6 +113,12 @@
   border-radius:22px;background:#232528;border:2px solid rgba(255,255,255,.08)}
 .blue-grey .cl{background:#252e39}
 .cl.focus,.blue-grey .cl.focus{background:#fafbfd;color:#101820;border-color:#fff}
+/* On black, as the banner is with Banner and menus set to Black: only the words, and an outline in focus. */
+.on-black #chlist#chlist,.on-black #lmenu#lmenu{background:#000;box-shadow:none}
+/* The guide behind its menu is black as well. */
+.on-black #lmenu#lmenu{box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+.on-black .cl.cl{background:none;border-color:transparent}
+.on-black .cl.cl.focus{color:#fff;border-color:#ece7df}
 /* The menu's parts: a line between them. */
 .cl.part{margin-top:29px}
 .cl.part:first-child{margin-top:0}
@@ -121,29 +127,29 @@
 .cl .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:104px;height:56px;margin-right:16px;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;overflow:hidden}
 .cl .glyph img{display:block;max-width:92px;max-height:46px}
-.cl.focus .glyph img{opacity:1}
+html:not(.on-black) .cl.focus .glyph img{opacity:1}
 /* A white one in its own colours is turned over, so dark lettering in it still shows. */
-.cl.focus .glyph img.pale{-webkit-filter:invert(1) hue-rotate(180deg);filter:invert(1) hue-rotate(180deg)}
-.cl.focus .glyph img.mark,.cl.focus .glyph img.dark{-webkit-filter:brightness(0);filter:brightness(0);opacity:.85}
+html:not(.on-black) .cl.focus .glyph img.pale{-webkit-filter:invert(1) hue-rotate(180deg);filter:invert(1) hue-rotate(180deg)}
+html:not(.on-black) .cl.focus .glyph img.mark,html:not(.on-black) .cl.focus .glyph img.dark{-webkit-filter:brightness(0);filter:brightness(0);opacity:.85}
 .cl.pk .glyph{width:42px;height:42px;border-radius:21px;margin-right:16px;background:rgba(255,255,255,.08);color:#dae2ee}
-.cl.pk.focus .glyph{background:#243143;color:#fff}
+html:not(.on-black) .cl.pk.focus .glyph{background:#243143;color:#fff}
 .cl.pk .glyph svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cl .n{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:40px;padding-right:12px;font-size:22px;color:#b7c3d3}
 .cl .c{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 .cl .nm{font-size:23px;line-height:29px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cl .pg{font-size:19px;line-height:24px;color:#aebacc;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cl.focus .pg,.cl.focus .n{color:#4f6071}
+html:not(.on-black) .cl.focus .pg,html:not(.on-black) .cl.focus .n{color:#4f6071}
 .cl .bar{height:4px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.16);margin-top:5px}
 .cl .bar i{display:block;height:100%;background:rgba(255,255,255,.85)}
-.cl.focus .bar{background:rgba(16,24,32,.16)}
-.cl.focus .bar i{background:#101820}
+html:not(.on-black) .cl.focus .bar{background:rgba(16,24,32,.16)}
+html:not(.on-black) .cl.focus .bar i{background:#101820}
 .cl .v{-webkit-flex:0 0 auto;flex:0 0 auto;max-width:210px;margin-left:14px;font-size:21px;font-weight:600;color:#dbe4f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cl.focus .v{color:#101820}
+html:not(.on-black) .cl.focus .v{color:#101820}
 .cl .go{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:12px;font-size:26px;line-height:26px;font-weight:600;color:rgba(255,255,255,.45)}
-.cl.focus .go{color:#3c4f66}
+html:not(.on-black) .cl.focus .go{color:#3c4f66}
 .cl .tk{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:14px;color:#e9ad55}
 .cl .tk svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.cl.focus .tk{color:#925710}
+html:not(.on-black) .cl.focus .tk{color:#925710}
 
 /* The guide shares the preview with Home. Its own clock sits beside the timeline. */
 #guide{position:absolute;left:0;right:0;top:282px;bottom:0;padding:0 112px;background:#000;display:none}

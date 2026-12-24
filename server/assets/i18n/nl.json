@@ -1812,7 +1812,7 @@
   "home.tv.pinTitle": {"text": "Pincodevergrendeling", "from": "PIN lock"},
   "home.tv.pinWait": {"text": "Te veel pogingen. Wacht een minuut.", "from": "Too many tries. Wait a minute."},
   "home.tv.pinWrong": {"text": "Dat is niet de juiste pincode.", "from": "That isn’t the PIN."},
-  "home.tv.playbackBanner": {"text": "Afspeelbanner", "from": "Playback banner"},
+  "home.tv.bannerAndMenus": {"text": "Banner en menu’s", "from": "Banner and menus"},
   "home.tv.position": {"text": "{n} van {total}", "from": "{n} of {total}"},
   "home.tv.previous": {"text": "Vorige zender", "from": "Previous channel"},
   "home.tv.queued": {"text": "Wacht op inlezen", "from": "Waiting to be read"},

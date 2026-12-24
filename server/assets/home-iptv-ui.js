@@ -1642,7 +1642,7 @@
       if (!logos) return;
       wireGlyphs($(items));
       // Black lettering drawn white for a dark page: as it came, on the white row.
-      var lit = $(items).querySelector('.cl.focus img.lit');
+      var lit = $(items).querySelector('html:not(.on-black) .cl.focus img.lit');
       if (lit) lit.src = lit.getAttribute('data-was');
     }
     // menu: on the right, as the menus are; else the channels, on the left.

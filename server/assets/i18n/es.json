@@ -36,7 +36,7 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Usar los ajustes de Glasshouse Home"},
  "home.tv.compact": {"from": "Compact", "text": "Compacta"},
  "home.tv.detailed": {"from": "Detailed", "text": "Detallada"},
- "home.tv.playbackBanner": {"from": "Playback banner", "text": "Barra de reproducción"},
+ "home.tv.bannerAndMenus": {"text": "Barra y menús", "from": "Banner and menus"},
  "home.tv.bannerStandard": {"from": "Standard", "text": "Estándar"},
  "home.tv.bannerBlack": {"from": "Black", "text": "Negra"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Diseño de la guía"},

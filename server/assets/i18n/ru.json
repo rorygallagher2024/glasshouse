@@ -36,7 +36,7 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Как в Glasshouse Home"},
  "home.tv.compact": {"from": "Compact", "text": "Компактный"},
  "home.tv.detailed": {"from": "Detailed", "text": "Подробный"},
- "home.tv.playbackBanner": {"from": "Playback banner", "text": "Панель воспроизведения"},
+ "home.tv.bannerAndMenus": {"text": "Панель и меню", "from": "Banner and menus"},
  "home.tv.bannerStandard": {"from": "Standard", "text": "Стандартная"},
  "home.tv.bannerBlack": {"from": "Black", "text": "Чёрная"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Вид телегида"},

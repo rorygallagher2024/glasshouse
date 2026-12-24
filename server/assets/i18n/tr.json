@@ -36,7 +36,7 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Glasshouse Home ayarını kullan"},
  "home.tv.compact": {"from": "Compact", "text": "Kompakt"},
  "home.tv.detailed": {"from": "Detailed", "text": "Ayrıntılı"},
- "home.tv.playbackBanner": {"from": "Playback banner", "text": "Oynatma çubuğu"},
+ "home.tv.bannerAndMenus": {"text": "Çubuk ve menüler", "from": "Banner and menus"},
  "home.tv.bannerStandard": {"from": "Standard", "text": "Standart"},
  "home.tv.bannerBlack": {"from": "Black", "text": "Siyah"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Rehber düzeni"},

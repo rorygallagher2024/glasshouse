@@ -36,7 +36,7 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Theo Glasshouse Home"},
  "home.tv.compact": {"from": "Compact", "text": "Thu gọn"},
  "home.tv.detailed": {"from": "Detailed", "text": "Chi tiết"},
- "home.tv.playbackBanner": {"from": "Playback banner", "text": "Thanh thông tin phát"},
+ "home.tv.bannerAndMenus": {"text": "Thanh thông tin và menu", "from": "Banner and menus"},
  "home.tv.bannerStandard": {"from": "Standard", "text": "Tiêu chuẩn"},
  "home.tv.bannerBlack": {"from": "Black", "text": "Đen"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Bố cục lịch phát sóng"},

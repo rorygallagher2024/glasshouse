@@ -66,7 +66,7 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Wie in Glasshouse Home"},
  "home.tv.compact": {"from": "Compact", "text": "Kompakt"},
  "home.tv.detailed": {"from": "Detailed", "text": "Detailliert"},
- "home.tv.playbackBanner": {"from": "Playback banner", "text": "Wiedergabeleiste"},
+ "home.tv.bannerAndMenus": {"text": "Wiedergabeleiste und Menüs", "from": "Banner and menus"},
  "home.tv.bannerStandard": {"from": "Standard", "text": "Standard"},
  "home.tv.bannerBlack": {"from": "Black", "text": "Schwarz"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Ansicht des Programmführers"},

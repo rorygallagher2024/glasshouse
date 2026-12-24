@@ -36,7 +36,7 @@
  "home.tv.followHome": {"from": "Follow Glasshouse Home", "text": "Podle Glasshouse Home"},
  "home.tv.compact": {"from": "Compact", "text": "Kompaktní"},
  "home.tv.detailed": {"from": "Detailed", "text": "Podrobné"},
- "home.tv.playbackBanner": {"from": "Playback banner", "text": "Panel přehrávání"},
+ "home.tv.bannerAndMenus": {"text": "Panel a nabídky", "from": "Banner and menus"},
  "home.tv.bannerStandard": {"from": "Standard", "text": "Standardní"},
  "home.tv.bannerBlack": {"from": "Black", "text": "Černý"},
  "home.tv.guideView": {"from": "Guide layout", "text": "Rozložení průvodce"},
