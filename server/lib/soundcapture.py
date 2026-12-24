@@ -37,7 +37,9 @@ IDLE_S = 1.0       # without sound, before another decoder is looked for
 SCAN_S = 1.0       # between looks, and once nothing has been found for a while:
 SLOW_SCAN_S = 4.0  # each refusal is a line in the TV's kernel log
 FIRST_S = 0.3      # the same before its first sound: one connected to before it plays stays empty,
-START_S = 0.06     # so it is tried often while a stream is starting, for its first burst
+START_S = 0.06     # so it is tried often while a stream is starting, and most of all as
+BURST_S = 0.02     # its first second is read at once, within FILLING_S of its decoder being ready
+FILLING_S = 0.5
 STARTING_S = 4.0
 LOOK_S = 0.25      # between looks at the kernel log
 TIE_S = 300.0      # between ties of the log's clock to ours
@@ -145,6 +147,10 @@ class Starts(object):
     def starting(self, t):
         """Whether a decoder was made ready just now."""
         return self.ready is not None and self.offset is not None and t - self.ready - self.offset < STARTING_S
+
+    def pause(self, t):
+        """How long to wait before the next try, while a stream is starting."""
+        return BURST_S if t - self.ready - self.offset < FILLING_S else START_S
 
     def silent(self, t):
         """Whether the TV holds a tuner's sound back, as it does for the first second of a channel."""
@@ -263,8 +269,8 @@ def main():
                     starts.tie()
                     tied_at = t
                 starts.look()
-                look_at = t + (LOOK_S if cap is not None and since is not None else START_S)
-            if cap is None and (t >= scan_at or starts.starting(t) and t >= tried_at + START_S):
+                look_at = t + (LOOK_S if cap is not None and since is not None and starts.muted is None else BURST_S)
+            if cap is None and (t >= scan_at or starts.starting(t) and t >= tried_at + starts.pause(t)):
                 tried_at = t
                 for _ in DECODERS:
                     turn = (turn + 1) % len(DECODERS)
@@ -302,7 +308,7 @@ def main():
                     stamp = cap.played
                     count += got
                     held.append((cap.played, t, raw, cap))
-                elif t - heard_at > (IDLE_S if since is not None else START_S if starts.starting(t) else
+                elif t - heard_at > (IDLE_S if since is not None else starts.pause(t) if starts.starting(t) else
                                      FIRST_S if empty < 10 else IDLE_S):
                     cap.close()
                     state['capture'] = cap = None
@@ -332,7 +338,7 @@ def main():
                     held.appendleft((played + float(PIECE) / (told or 48000), read_at, rest, by))
                 raw = by.front(raw)
                 out.write(b'\0' * len(raw) if air and starts.silent(t) else raw)
-                wrote, quiet_at = True, t
+                wrote, quiet_at = True, t + len(raw) / (4.0 * (told or 48000))
             if not wrote and t - quiet_at >= 0.1:
                 # Silence keeps time while nothing plays.
                 out.write(b'\0' * (4 * int((told or 48000) * (t - quiet_at))))
