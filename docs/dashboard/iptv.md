@@ -107,6 +107,8 @@ Names from providers are automatically normalized for readability on the TV:
         ![Radio Now playing screen on an OLED TV showing the clock, date, Capital Dance logo, current track and artist, and bitrate on pure black](../screenshots/radio-now-playing.jpg)
 
         ![The radio screen with a wireframe glasshouse on a rippling wire ground, some of its bays lit, over the clock, date, station, track, artist and bitrate](../screenshots/radio-wireframe.jpg)
+
+        ![The radio screen with a scrolling waveform in shades of violet, over the clock, date and station](../screenshots/radio-waveform.jpg)
     * **Hidden groups:** Unwanted categories (foreign languages, movies, adult) can be moved to the end and excluded from searches.
 * **In the middle (Group channels & search):**
     * Displays channels for the currently selected group, or search results from **Find a channel by name** across the whole playlist (**Only in** restricts search to the active group).
