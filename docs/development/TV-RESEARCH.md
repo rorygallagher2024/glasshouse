@@ -6304,9 +6304,10 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
 
 ## The refresh rate of pages and menus (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
-Whether Glasshouse's own pages can be drawn at 120 frames a second on a 120 Hz
-panel. 24 December 2026, OLED42C24LA and OLED65B8SLC. They can't without
-changing the running kernel, at least on the C2. 60 instead of 50 can be had.
+Whether Glasshouse's own pages and screen savers can be drawn at 120 frames a
+second on a 120 Hz panel. 24 December 2026, OLED42C24LA and OLED65B8SLC. On the
+C2 they can, by changing one number in the running kernel's memory. No setting
+does it. 60 instead of 50 can be had on both without that.
 
 The panel refreshes twice for each frame of the menu layer:
 
@@ -6347,10 +6348,59 @@ In the C2's kernel (5.4.268-320), read from the TV's flash:
   (#1025), so other drivers differ.
 - The B8's kernel has the same functions. Its number was not read.
 
-What is left for 120:
+### 120 frames a second on the C2
 
-- Writing 1 over that number in the running kernel's memory. It would last until
-  the next restart, its place differs with each firmware, and a wrong write can
-  stop the TV. Not tried.
-- The web engine would then need its own 60 a second lifted, which is an option
-  given to it as it starts and holds for every app on the TV. Not tried.
+Three things hold it back, each found once the one before was lifted. All of
+them were changed in memory or under `/run`, so a restart puts them back.
+
+1. The driver's number, from 2 to 1, written through `/dev/mem`.
+2. The window system waits 5 ms before it draws again. That is Qt's own
+   `QT_QPA_UPDATE_IDLE_TIME`, set to 0 for `surface-manager-daemon.service`,
+   which has to be started again.
+3. The web engine's own 60 a second, for pages only: `--disable-frame-rate-limit`
+   in `WAM_EXTRA_FLAGS`, then `webapp-mgr` started again, which closes every app.
+
+| Drawn | Changed | New pictures a second | Processor | Graphics |
+| :---- | :------ | --------------------: | --------: | -------: |
+| Pelagia, moving on every frame | nothing | 60 | | |
+| Pelagia, moving on every frame | 1 | 88 | 7% | |
+| Pelagia, moving on every frame | 1 and 2 | 120 | 9% | |
+| Radio wireframe | nothing | 60 | 28% | 19% |
+| Radio wireframe | 1, 2 and 3 | about 111 | 64% | 39% |
+
+- Pelagia's 120 is `flip_cnt` and the saver's own `frameSwapped` count, which
+  agree. Putting the number back to 2 took it to 60 at once.
+- A saver has to move on every shown frame, from the clock, in `onFrameSwapped`.
+  One that moves by a `NumberAnimation` stops at about 75, as Qt moves those on
+  a 16 ms timer. Pelagia, Tesseract, Fireworks and Harmonograph as they ship got
+  62 to 75, measured over the moving radio screen.
+- With the web engine's limit off, `flip_cnt` reads about 120 whatever a page
+  draws, so it proves nothing there. The wireframe drew 119.4 a second by its own
+  count, and 93% of the refreshes had a new picture.
+- With its limit off, the web engine does not wait for the screen: a page's
+  `requestAnimationFrame` ran 240 to 390 times a second. A page has to hold itself
+  back, and every other app on the TV would run as fast. Most of the added
+  processor time is this: it was as high with the wireframe held to 60.
+- Radio played with all three in place. In an earlier try, with the web engine
+  started again before the window system, no channel would play until the TV
+  was restarted. Why is not known.
+- The number's place in memory differs with each firmware. Before writing, the
+  kernel's version, the address of `FBDEV_SyncWithVsync` and the number itself
+  (1 or 2) were checked. A wrong write can stop the TV until it is restarted.
+
+### 60 instead of 50
+
+A muted 60 fps clip behind the page moves the TV to 60, and it stays there after
+the clip is gone.
+
+| B8, radio wireframe | Refreshes a second | Frames a second |
+| :------------------ | -----------------: | --------------: |
+| Before | 100 | 49 |
+| With the clip | 120 | 58 |
+| Clip gone, the station chosen again | 120 | 60 |
+
+- On the B8 the clip takes the player from the station. The sound stopped for
+  some seconds and came back by itself once the clip was gone, so the clip has to
+  play before the station starts.
+- Memory left was the same, 240 MB.
+- Not tried: whether it lasts through standby, or a change of source.
