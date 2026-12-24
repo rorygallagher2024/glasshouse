@@ -5305,7 +5305,11 @@ step('IPTV guide choices are independent of Home and survive a launcher change',
       assert.strictEqual(saved.playbackBanner, 'black');
       assert.strictEqual(saved.guideView, 'detailed');
       assert.strictEqual(saved.guidePreview, 'on');
-      done();
+      // The black banner of 0.191.0 and 0.192.0 stays until a colour is chosen on the Appearance tab.
+      home.setLayout({ surfaceTone: 'graphite' }, function (chosen) {
+        assert.strictEqual(chosen.layout.playbackBanner, 'standard');
+        done();
+      });
     });
   });
 });
@@ -5454,6 +5458,17 @@ step('all bars inherit the saved Input Bar transparency independently of tone', 
       assert.strictEqual(home.transparentBars(), false);
       done();
     });
+  });
+});
+
+step('black is always solid, and keeps the transparency chosen for the other colours', function (done) {
+  start({ inputBarTransparent: true, surfaceTone: 'black' });
+  assert.strictEqual(home.surfaceTone(), 'black');
+  assert.strictEqual(home.transparentBars(), false);
+  assert.strictEqual(home.layout().inputBarTransparent, true);
+  home.setLayout({ surfaceTone: 'graphite' }, function () {
+    assert.strictEqual(home.transparentBars(), true);
+    done();
   });
 });
 

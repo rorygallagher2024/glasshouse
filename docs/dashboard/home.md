@@ -135,7 +135,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    The colour of the tiles in Alternative View and the Home Assistant row, **Graphite** or **Blue-grey**, is on the [Appearance tab](appearance.md), as the bars and Glasshouse Settings share it.
+    The colour of the tiles in Alternative View and the Home Assistant row, **Graphite**, **Blue-grey** or **Black**, is on the [Appearance tab](appearance.md), as the bars and Glasshouse Settings share it.
 
     ![Graphite in Alternative View with app labels, inputs and channels](../screenshots/home-graphite.jpg)
 

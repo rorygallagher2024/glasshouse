@@ -3,7 +3,7 @@ window.GLASSHOUSE_SEARCH_ALIASES = {
   control: ['remote', 'remote control', 'magic remote', 'power', 'volume', 'sound', 'audio', 'mute', 'playback', 'media', 'player', 'inputs', 'input', 'source', 'hdmi', 'channels', 'channel', 'brightness', 'sleep timer'],
   metrics: ['telemetry', 'stats', 'statistics', 'status', 'monitoring', 'monitor', 'cpu', 'processor', 'memory', 'ram', 'temperature', 'temp', 'heat', 'storage', 'disk', 'drive', 'flash', 'health', 'wear', 'uptime', 'watch time', 'battery', 'signal', 'hardware', 'system info', 'firmware'],
   apps: ['application', 'applications', 'installed apps', 'programs', 'software', 'launch', 'launcher', 'store', 'catalog', 'homebrew apps', 'sideload', 'ipk', 'uninstall'],
-  appearance: ['theme', 'themes', 'look', 'style', 'colour', 'color', 'graphite', 'blue-grey', 'blue-gray', 'transparent', 'transparent bars', 'transparency', 'see-through', 'opacity', 'bars'],
+  appearance: ['theme', 'themes', 'look', 'style', 'colour', 'color', 'graphite', 'black', 'pure black', 'blue-grey', 'blue-gray', 'transparent', 'transparent bars', 'transparency', 'see-through', 'opacity', 'bars'],
   home: ['homebrew', 'homebrew channel', 'home screen', 'home dashboard', 'launcher', 'takeover', 'wallpaper', 'wallpapers', 'background', 'recent', 'favourites', 'favorites', 'home auto launch'],
   iptv: ['iptv', 'internet tv', 'm3u', 'xtream', 'epg', 'guide', 'tv guide', 'channels', 'lineup', 'playlist', 'enigma2', 'satellite', 'tuner', 'timeshift', 'pause live', 'recordings', 'reminders', 'pin lock'],
   inputs: ['input', 'hdmi', 'hdmi inputs', 'sources', 'source', 'input bar', 'input switcher', 'no signal', 'no signal screen', 'hide inputs'],

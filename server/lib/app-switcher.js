@@ -97,7 +97,7 @@ function list(opts, cb) {
           icon: app.icon ? '/api/home/icon?id=' + encodeURIComponent(id) : '', canClose: canClose });
       }
     });
-    cb({ ok: true, cards: cards, surfaceTone: layout.surfaceTone, transparent: layout.inputBarTransparent,
+    cb({ ok: true, cards: cards, surfaceTone: layout.surfaceTone, transparent: layout.inputBarTransparent && layout.surfaceTone !== 'black',
       title: say.textForLocale('srv.remoteKeys.appSwitcher', 'App switcher', locale),
       empty: say.textForLocale('home.recents.none', 'Nothing is open', locale),
       closeAll: say.textForLocale('home.recents.closeAll', 'Close all', locale),

@@ -3124,6 +3124,9 @@ span.pic-tick{cursor:default}
 .ap-panel i{flex:1;border-radius:6px;background:#232528}
 .ap-preview.blue-grey .ap-panel i{background:#252e39}
 .ap-bar i.on,.ap-preview .ap-panel i.on{background:#f5f7fa}
+.ap-preview.black{--ap-bar:#000;--ap-panel:#000}
+.ap-preview.black .ap-bar i,.ap-preview.black .ap-panel i{background:#2a2a2a}
+.ap-preview.black .ap-bar i.on,.ap-preview.black .ap-panel i.on{background:#000;box-shadow:0 0 0 2px #fff}
 #appearance-colour{font-size:14px;max-width:100%}
 #appearancepane .prot-desc,#appearancepane .pv-sub{color:var(--w80)}
 @media (max-width:480px){.ap-preview{grid-template-columns:1fr}}

@@ -595,6 +595,65 @@ async function visitServerTab(browser, base, problems) {
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
+// The Appearance tab's Black in each bar and in Glasshouse Settings: pure black even with Transparency on, and an outline in focus.
+async function visitBlack(browser, base, problems) {
+  const layout = { surfaceTone: 'black', inputBarTransparent: true };
+  const devices = [{ id: 'hdmi1', name: 'Games', input: 'hdmi1', port: 1 }, { id: 'hdmi2', name: 'PC', input: 'hdmi2', port: 2 }, { id: 'hdmi3', name: 'Box', input: 'hdmi3', port: 3 }];
+  const tile = (id, domain, label, valueText, active) => ({ id, domain, label, state: active ? 'on' : 'off', active, adjustable: domain !== 'switch', pct: active && domain !== 'climate' ? 60 : null, valueText, subText: '' });
+  const answers = {
+    '/api/home/now': { kind: 'input', port: 2, devices: ['hdmi2'], behindHome: false },
+    '/api/home/catalogue': { ok: true, layout, order: { dev: devices.map(d => d.id), app: ['a', 'b'] }, devices, apps: [{ id: 'a', title: 'Films' }, { id: 'b', title: 'Music' }] },
+    '/api/home/switcher': { ok: true, surfaceTone: 'black', transparent: false, title: 'App switcher', close: 'Close', closeAll: 'Close all', empty: 'Nothing is open',
+      cards: [{ id: 'a', name: 'Films', image: '', icon: '', canClose: true }, { id: 'b', name: 'Music', image: '', icon: '', canClose: true }] },
+    '/api/settingsbar/state': { ok: true, view: 'main', context: 'PC', surfaceTone: 'black', transparentBars: false, rows: [
+      { id: 'backlight', section: 'picture', type: 'number', title: 'Panel brightness', value: 60, min: 0, max: 100, step: 1 },
+      { id: 'pictureMode', section: 'picture', type: 'choice', title: 'Picture mode', value: 'Cinema', choices: [{ value: 'Cinema', label: 'Cinema' }, { value: 'Game', label: 'Game' }] },
+      { id: 'morePicture', section: 'picture', type: 'page', view: 'picture', title: 'More picture settings' }] },
+    '/api/ha/bar/state': { ok: true, configured: true, surfaceTone: 'black', transparentBars: false, showHints: true, tiles: [
+      tile('light.desk', 'light', 'Desk lamp', '60%', true), tile('light.hall', 'light', 'Hall', 'Off', false), tile('climate.living', 'climate', 'Thermostat', '20.1\u00b0C', true),
+      tile('cover.blind', 'cover', 'Blind', '60%', true), tile('switch.fan', 'switch', 'Fan', 'On', true)] }
+  };
+  const osd = { glasshouse: 'osd', kind: 'brightness', level: 60, style: 'horizontal', black: true };
+  await Promise.all([
+    ['Glasshouse Bar', 'homebar-app/index.html', '#bar', '.tile.focus', {}],
+    ['Input bar', 'inputbar-app/index.html', '#tiles', '.tile.focus .selected', {}],
+    ['App switcher', 'inputbar-app/index.html', '#switcher', '.sc.picked', { glasshouse: 'switcher' }],
+    ['Brightness display', 'inputbar-app/index.html', '#osd', '', osd],
+    ['Glasshouse Settings', 'settingsbar.html', '#panel', '.row.focus', {}],
+    ['Home Assistant bar', 'habar.html', '#bar', '#row .tile.focus', {}]
+  ].map(async ([name, file, panel, chosen, params]) => {
+    const fail = m => problems.push(name + ' in black: ' + m);
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    page.on('pageerror', e => fail(e.message));
+    await page.addInitScript(p => {
+      window.PalmSystem = { launchParams: JSON.stringify(p) };
+      window.PalmServiceBridge = function () {};
+      window.PalmServiceBridge.prototype.call = function () {};
+      window.close = function () {};
+    }, params);
+    await page.route(u => u.pathname.startsWith('/api/') || u.port === '8080', route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.startsWith('/assets/')) return route.continue({ url: base + path });
+      return route.fulfill({ json: answers[path] || {} });
+    });
+    try {
+      await page.goto(base + '/assets/' + file);
+      await page.waitForSelector((chosen || panel), { timeout: 8000 });
+      const seen = await page.evaluate(([box, on]) => {
+        const paint = s => { const c = getComputedStyle(document.querySelector(s)); return c.backgroundColor + ' ' + c.backgroundImage; };
+        return { panel: paint(box), chosen: on ? paint(on) : '' };
+      }, [panel, chosen]);
+      if (process.env.SHOTDIR) {
+        await page.addStyleTag({ content: 'html{background:linear-gradient(120deg,#89b4d8,#e8d9b0 45%,#7a9a5b 60%,#3e5b2f)!important}' });
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: process.env.SHOTDIR + '/black-' + name.replace(/ /g, '-') + '.png' });
+      }
+      if (seen.panel !== 'rgb(0, 0, 0) none') fail('the background is ' + seen.panel);
+      if (chosen && !/^(rgb\(0, 0, 0\)|rgba\(0, 0, 0, 0\)) none$/.test(seen.chosen)) fail('what is chosen is filled: ' + seen.chosen);
+    } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+  }));
+}
+
 // The Appearance tab and the TV app's section of the same name: the two settings the bars share.
 async function visitAppearance(browser, base, problems) {
   const fail = m => problems.push('Appearance: ' + m);
@@ -628,6 +687,12 @@ async function visitAppearance(browser, base, problems) {
     await glass.click(); await ready();
     if (!/good/.test(await glass.getAttribute('class')) || await bar() !== looks[2]) fail('a refused change was left showing');
     refuse = false;
+    // Black is solid, and the transparency chosen comes back with another colour.
+    await colour.selectOption('black'); await page.waitForFunction(() => !appearanceSaving && !q('appearance-colour').disabled);
+    if (await bar() !== 'nonergb(0, 0, 0)' || !await glass.isDisabled() || /good/.test(await glass.getAttribute('class')) || !await page.locator('#appearance-black-note').isVisible()) fail('black is not shown as solid: ' + await bar());
+    if (process.env.SHOT) await page.locator('#appearancepane').screenshot({ path: process.env.SHOT.replace('.png', '-black.png') });
+    await colour.selectOption('blue-grey'); await ready();
+    if (await bar() !== looks[2]) fail('transparency did not come back after black');
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) fail(over + 'px too wide on a phone');
     // Neither setting is on the tabs it came from.
@@ -648,10 +713,12 @@ async function visitAppearance(browser, base, problems) {
     await tv.goto(base + '/assets/dashboard.html?tab=appearance');
     await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 2);
     await tv.evaluate(() => { sel = 0; activate(); });
-    await tv.waitForFunction(() => rows.length === 2 && rows[0].key === 'blue-grey');
+    await tv.waitForFunction(() => rows.length === 2 && rows[0].key === 'graphite' && !rows[1].act);
+    await tv.evaluate(() => { sel = 0; activate(); });
+    await tv.waitForFunction(() => rows.length === 2 && rows[0].key === 'blue-grey' && rows[1].act);
     await tv.evaluate(() => { sel = 1; activate(); });
     await tv.waitForFunction(() => rows.length === 2 && rows[1].on === false);
-    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'graphite' }, { inputBarTransparent: false }])) fail('TV app: saved ' + JSON.stringify(saved));
+    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'black' }, { surfaceTone: 'graphite' }, { inputBarTransparent: false }])) fail('TV app: saved ' + JSON.stringify(saved));
     // Settings keeps the dashboard's own light and dark theme.
     if (!await tv.evaluate(() => settingsRows({ ok: false }).some(r => r.act === 'toggleTheme'))) fail('TV app: no Theme in Settings');
     runs = false;
@@ -3641,6 +3708,14 @@ async function visitHomeColours(browser, base, problems) {
     await page.clock.fastForward(5000);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.row .tile:not(.focus)')).backgroundImage.includes('52, 65, 80'));
     await check('#d4e6f4', '#5fc4ee', rgb('#f5f7fa'));
+    // Black: no fill in focus, and the ring in the accent.
+    layout.surfaceTone = 'black';
+    version++;
+    await page.clock.fastForward(5000);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.tile.focus')).backgroundColor === 'rgb(0, 0, 0)');
+    await page.waitForFunction(() => /^rgba?\(0, 0, 0(, 1)?\)$/.test(getComputedStyle(document.querySelector('.row .tile:not(.focus)')).backgroundColor));
+    await check('#d4e6f4', '#5fc4ee', 'rgb(0, 0, 0)');
+    if (!await page.evaluate(c => getComputedStyle(document.querySelector('.tile.focus')).boxShadow.includes(c), rgb('#5fc4ee'))) problems.push('Home colours: black lost the accent ring');
   } finally { await page.close(); }
 }
 
@@ -6047,11 +6122,11 @@ async function visitHomeInternetTv(browser, base, problems) {
     await playing();
     const bandColour = await page.evaluate(() => getComputedStyle(document.getElementById('band')).backgroundColor);
     if (bandColour !== 'rgba(12, 18, 27, 0.72)') fail('the playback banner did not follow Appearance: ' + bandColour);
-    // Banner and menus set to Black, over Appearance's colour and transparency.
+    // The menus with Black chosen on the Appearance tab.
     const onBlack = await page.evaluate(() => {
       const root = document.documentElement, had = root.classList.contains('on-black');
       root.classList.add('on-black');
-      const colours = ['chlist', 'lmenu'].map(id => { const c = getComputedStyle(document.getElementById(id)); return c.backgroundColor + ' ' + c.backgroundImage; });
+      const colours = ['band', 'chlist', 'lmenu'].map(id => { const c = getComputedStyle(document.getElementById(id)); return c.backgroundColor + ' ' + c.backgroundImage; });
       root.classList.remove('on-black');
       return { had, colours };
     });
@@ -8449,7 +8524,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
