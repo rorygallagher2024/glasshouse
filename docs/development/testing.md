@@ -852,6 +852,12 @@ cannot refill a closed panel, and switching search off removes its entry point.
 Home interaction fixtures mark both introductory hints as seen so hint saves
 do not count as layout edits.
 
+`test-iptvstart.js` checks **Start on Glasshouse IPTV**: opened once at each
+switch-on, never again as it is left, nothing in standby, and the last physical
+input put back once the TV is on. `test-home-early.js` has the input's page open
+that input itself where the server does not answer, and `test-home.js` the
+switch with Glasshouse Home switched on, the IPTV app removed and an uninstall.
+
 `test-iptv-headings.js` checks which names in a provider's list are
 headings left out of search and browse (`### UK General ###`), and that one
 written the same way that names a guide (`*** DYN Programm Guide ***`) is not.

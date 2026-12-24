@@ -272,8 +272,8 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
   if (pathname === '/api/home/from-input' && req.method === 'POST') {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     if (!homeModule) return send(res, 200, JSON.stringify({ ok: false, off: true }));
-    return readJsonBody(req, res, function () {
-      homeModule.openFromInput(function (r) { send(res, 200, JSON.stringify(r)); });
+    return readJsonBody(req, res, function (body) {
+      homeModule.openFromInput(function (r) { send(res, 200, JSON.stringify(r)); }, body);
     });
   }
   // The voice card's state, for the input bar's app that draws it where the key filter cannot (webOS 4).

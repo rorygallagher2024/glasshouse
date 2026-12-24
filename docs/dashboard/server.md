@@ -45,7 +45,7 @@ Under **Updates**, **Check for updates daily** looks once a day on its own, and 
 | The screen saver and how long before the TV switches off, and Dim the picture while muted | LG's On and Off Timers |
 | [Add-on](addons.md) settings, for the add-ons the TV has | Add-ons themselves, which are installed from the catalog |
 | — | Hue Sync app settings, which belong to Hue Sync, and Hue Sync/PicCap streaming actions |
-| Glasshouse Home's layout | Whether Glasshouse Home is on, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
+| Glasshouse Home's layout | Whether Glasshouse Home is on, whether the TV starts on it or on Glasshouse IPTV, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
 | Logging, the log server, the time server, watch time and daily backups being on, screen glow being allowed, the browser saved web pages open in, Prometheus, the daily update check, Ask on the TV and the screenshot storage target, and the controls chosen for Glasshouse Settings | Who can reach the dashboard (password, port, host, token, controls), MQTT, Home Assistant API, per-screen-saver entity, colour and random pool choices, the TV's name, the experimental switches, the screenshot opt-in, and watch time itself |
 
 Backups save the presses and holds underneath **Use number keys for navigation**. Restoring a backup updates those choices and leaves the switch as it is. If navigation is on, the restored choices take effect when you turn it off.

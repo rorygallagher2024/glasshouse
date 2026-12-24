@@ -41,6 +41,7 @@ var early = require('./home-early');
 var bootwake = require('./bootwake');
 var compat = require('./compat');
 var homeInput = require('./homeinput');
+var iptvStart = require('./iptvstart');
 var recent = require('./home-recent');
 var recentApps = require('./home-recent-apps');
 var appSwitcher = require('./app-switcher');
@@ -941,6 +942,8 @@ function defaults() {
     keepLgAutoLaunch: false,
     // Start on Glasshouse Home: it is one of the TV's inputs and its last one (lib/homeinput). Experimental.
     startOnHome: false,
+    // Start on Glasshouse IPTV, with Glasshouse Home off (lib/iptvstart). Experimental.
+    startOnIptv: false,
     // LG's Home auto launch as it was before Glasshouse Home switched it off,
     // null while it has not, and LG's mark of whether the owner chose it.
     lgAutoLaunch: null,
@@ -1104,6 +1107,7 @@ function normalise(raw) {
   if (typeof raw.hideLgHomeAtStart === 'boolean') d.hideLgHomeAtStart = raw.hideLgHomeAtStart;
   if (typeof raw.keepLgAutoLaunch === 'boolean') d.keepLgAutoLaunch = raw.keepLgAutoLaunch;
   if (typeof raw.startOnHome === 'boolean') d.startOnHome = raw.startOnHome;
+  if (typeof raw.startOnIptv === 'boolean') d.startOnIptv = raw.startOnIptv;
   if (typeof raw.lgAutoLaunch === 'string' && raw.lgAutoLaunch) d.lgAutoLaunch = raw.lgAutoLaunch;
   if (typeof raw.lgAutoLaunchCheck === 'string' && raw.lgAutoLaunchCheck) d.lgAutoLaunchCheck = raw.lgAutoLaunchCheck;
   if (typeof raw.lgDefaultHome === 'string' && raw.lgDefaultHome) d.lgDefaultHome = raw.lgDefaultHome;
@@ -1302,6 +1306,7 @@ function setLayout(body, cb) {
     hideLgHomeAtStart: c.hideLgHomeAtStart,
     keepLgAutoLaunch: c.keepLgAutoLaunch,
     startOnHome: c.startOnHome,
+    startOnIptv: c.startOnIptv,
     lgAutoLaunch: c.lgAutoLaunch,
     lgAutoLaunchCheck: c.lgAutoLaunchCheck,
     rows: body.rows !== undefined ? body.rows : c.rows,
@@ -4007,7 +4012,10 @@ function ensureIptvApp(cb) {
 function iptvAppStatus(cb) {
   if (!iptvAppFn) return cb({ ok: true, supported: false, installed: false });
   iptvAppFn('status', function (r) {
-    cb(r && typeof r === 'object' ? r : { ok: true, supported: false, installed: false });
+    if (!r || typeof r !== 'object') return cb({ ok: true, supported: false, installed: false });
+    r.startOnIptv = readConfig().startOnIptv === true;
+    r.startOnIptvAvailable = startOnIptvOffered();
+    cb(r);
   });
 }
 
@@ -4016,8 +4024,16 @@ function iptvAppAction(action, cb) {
   if (action !== 'install' && action !== 'remove') return cb({ ok: false, error: 'action must be install or remove' });
   iptvAppFn(action, function (r) {
     if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.') });
-    iptvAppStatus(function (st) { cb({ ok: true, supported: !!st.supported, installed: !!st.installed }); });
+    // Gone, there is nothing left for the TV to start on.
+    if (action === 'remove' && readConfig().startOnIptv) return setStartOnIptv({ startOnIptv: false }, done);
+    done();
   });
+  function done() {
+    iptvAppStatus(function (st) {
+      cb({ ok: true, supported: !!st.supported, installed: !!st.installed,
+           startOnIptv: !!st.startOnIptv, startOnIptvAvailable: !!st.startOnIptvAvailable });
+    });
+  }
 }
 
 function isHomeInPlace() {
@@ -4099,7 +4115,7 @@ function disable(cb) {
   wasEnabled = false;
   escaped = false;
   // Off, the view closes itself on webOS 4, and the TV would open the input again and again.
-  homeInput.sync(false);
+  syncHomeInput();
   cancelWake('Home disabled');
   cancelCompositorReopen();
   stopNothingWatch();
@@ -4155,17 +4171,33 @@ function setKeepLgAutoLaunch(body, cb) {
  * been tried.
  */
 function startOnHomeOffered() {
-  return !!homeInputAppFn && supported().ok && /^(4|5|6|7|8|9|10)\./.test(String(webosVersion || ''));
+  return !!homeInputAppFn && supported().ok && inputVersion();
 }
 
-function homeInputWanted() {
-  var c = readConfig();
-  return c.enabled === true && c.startOnHome === true && startOnHomeOffered();
+function inputVersion() { return /^(4|5|6|7|8|9|10)\./.test(String(webosVersion || '')); }
+
+// Start on Glasshouse IPTV: the same input, on the same versions, with Glasshouse Home off.
+function startOnIptvOffered() {
+  return !!homeInputAppFn && !!iptvAppFn && !readConfig().enabled && inputVersion();
 }
+
+var removing = false;      // being uninstalled: no input, whatever is chosen
+
+// What the TV's input opens: 'home', 'iptv', or '' for no input.
+function homeInputTarget() {
+  var c = readConfig();
+  if (removing) return '';
+  if (c.enabled === true) return c.startOnHome === true && startOnHomeOffered() ? 'home' : '';
+  return c.startOnIptv === true && startOnIptvOffered() ? 'iptv' : '';
+}
+
+function homeInputWanted() { return homeInputTarget() !== ''; }
+function startsOnIptv() { return homeInputTarget() === 'iptv'; }
 
 function syncHomeInput(cb) {
   homeInput.sync(homeInputWanted(), function (r) {
-    if (!r.ok) console.error('home: Start on Glasshouse Home: ' + r.error);
+    if (!r.ok) console.error('home: the TV\'s input: ' + r.error);
+    iptvStart.synced();
     if (cb) cb(r);
   });
 }
@@ -4197,6 +4229,35 @@ function setStartOnHome(body, cb) {
   });
 }
 
+function setStartOnIptv(body, cb) {
+  if (!body || typeof body.startOnIptv !== 'boolean') return cb({ ok: false, error: 'startOnIptv expected' });
+  var on = body.startOnIptv;
+  if (on && !startOnIptvOffered()) return cb({ ok: false, error: msg('srv.home.startOnHomeUnsupported', 'not offered on this TV') });
+  if (!on) return store();
+  ensureIptvApp(function (ok) {
+    if (!ok) return cb({ ok: false, error: msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.') });
+    store();
+  });
+  function store() {
+    var c = readConfig();
+    var before = c.startOnIptv;
+    c.startOnIptv = on;
+    if (!saveConfig()) {
+      c.startOnIptv = before;
+      return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
+    }
+    syncHomeInput(function (r) {
+      if (!r.ok && on) {
+        readConfig().startOnIptv = false;
+        saveConfig();
+        return cb({ ok: false, error: msg('srv.home.startOnIptvFailed', 'the TV would not take Glasshouse IPTV as an input') });
+      }
+      console.log('home: the TV ' + (on ? 'starts on Glasshouse IPTV' : 'starts on its last input again'));
+      cb({ ok: true });
+    });
+  }
+}
+
 /*
  * The input's app (assets/home-input-app) asks for Glasshouse Home once the
  * server answers, and whenever the TV brings it to the front. wait: Home has
@@ -4217,13 +4278,15 @@ function beforeRestart(cb) {
   var timer = setTimeout(finish, KEEP_INPUT_MS);
   homeInput.keepLast(function (kept) {
     clearTimeout(timer);
-    if (!kept) console.error('home: the TV would not make Glasshouse Home its last input before restarting');
+    if (!kept) console.error('home: the TV would not make its Glasshouse input the last one before restarting');
     finish();
   });
 }
 
-function openFromInput(cb) {
+// asked: { at }, when the page asked.
+function openFromInput(cb, asked) {
   if (!homeInputWanted()) return cb({ ok: false, off: true });
+  if (startsOnIptv()) return iptvStart.open(cb, asked && asked.at);
   if (!isHomeInPlace()) return cb({ ok: true, wait: true });
   launch(isStandalone() ? HOME_APP : LG_HOME, null, function (r) {
     if (!r || !r.ok) return cb({ ok: true, wait: true });
@@ -4536,15 +4599,20 @@ function startingNotice(on, cb) {
 
 // For the Homebrew Channel's removal: LG's Home back, and the old app gone.
 function uninstall(cb) {
+  removing = true;
   disable(function (r) {
-    if (!r.ok) return cb(r);
-    removeLegacyApp(function () {
+    if (!r.ok) {
+      removing = false;
+      return cb(r);
+    }
+    // disable has asked for it already; waited for, as the server goes next.
+    homeInput.sync(false, function () { removeLegacyApp(function () {
       if (!iptvAppFn) return cb({ ok: true });
       iptvAppInstalled(function (have) {
         if (have !== true) return cb({ ok: true });
         iptvAppFn('remove', function () { cb({ ok: true }); });
       });
-    });
+    }); });
   });
 }
 
@@ -5116,6 +5184,7 @@ function wakeSeen(id) {
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  iptvStart.foreground(id);
   if (was === LIVE_TV || id === LIVE_TV) liveTvAt = nowMs();
   if (id && id !== LIVE_TV && id !== IPTV_APP && !SKIP_CARD_APPS[id] && !OVER_LIVE_TV[id]) liveTvAt = 0;
   if (id !== was) watchNothingInFront();
@@ -5866,7 +5935,7 @@ function powerChanged(active) {
   }
   if (was && !active) preloadWakeFocus();
   // The TV starts on its last input: Home's, whatever was in front.
-  if (was && !active && homeInputWanted() && homeInput.added()) homeInput.keepLast();
+  if (was && !active && homeInputTarget() === 'home' && homeInput.added()) homeInput.keepLast();
   if (was !== active && readConfig().enabled) syncLgAutoLaunch();
   // The preload manager may have started over with the TV.
   if (!was && active && lgHomeHeld) preloadLgHome(false);
@@ -6041,7 +6110,25 @@ function init(opts) {
     app: homeInputAppFn,
     stateDir: opts.homeInputDir || stateDir,
     // Named after what it opens: the launcher in Glasshouse Home's place, if one is chosen.
-    label: function () { return launcherTitleFn() || 'Glasshouse Home'; }
+    label: function () { return startsOnIptv() ? 'Glasshouse IPTV' : launcherTitleFn() || 'Glasshouse Home'; },
+    keepOnAdd: function () { return !startsOnIptv(); },
+    removeApp: function () { return removing; }
+  });
+  removing = false;
+  iptvStart.init({
+    input: homeInput,
+    launch: launch,
+    wanted: startsOnIptv,
+    installed: iptvAppInstalled,
+    readPower: function (cb) {
+      luna('com.webos.service.tvpower/power/getPowerState', {}, function (r) {
+        cb(r && r.state ? names.powerState(r.state).systemOn : null);
+      });
+    },
+    pageDir: path.join(opts.appsDir || APPS_DIR, homeInput.APP),
+    settleMs: opts.iptvStartSettleMs,
+    openingMs: opts.iptvStartOpeningMs,
+    now: opts.now
   });
   launcherChosenFn = typeof opts.launcherChosen === 'function' ? opts.launcherChosen : function () { return false; };
   if (opts.injectKey) injectKeyFn = opts.injectKey;
@@ -6165,6 +6252,7 @@ function init(opts) {
     liveState.state.onChange(function (ev) {
       if (ev.group === 'application' && ev.key === 'app_id') foregroundChanged(String(ev.value || ''));
       if (ev.group === 'power' && ev.key === 'screenOn') powerChanged(ev.value === true);
+      if (ev.group === 'power' && ev.key === 'systemOn') iptvStart.power(ev.value === true);
       if (ev.group === 'power' && ev.key === 'state') powerStateChanged(ev.value);
     });
   }
@@ -6613,6 +6701,7 @@ module.exports = {
   setAutoLaunch: setAutoLaunch,
   syncAutoLaunch: syncLgAutoLaunch,
   setStartOnHome: setStartOnHome,
+  setStartOnIptv: setStartOnIptv,
   launcherChanged: launcherChanged,
   openFromInput: openFromInput,
   beforeRestart: beforeRestart
