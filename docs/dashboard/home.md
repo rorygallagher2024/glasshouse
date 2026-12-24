@@ -308,9 +308,9 @@ Links with a user name or password in them are refused, and so is anything other
 
 Rows and tiles can be arranged from the **web dashboard**, the **TV app**, or **directly on Glasshouse Home**:
 
-* **On the TV screen:** Hold **OK** on any tile to enter arrange mode. Press **OK** to pick a tile up and use the D-pad (**Left/Right** to move a tile, **Up/Down** to reorder rows), or put it down and press **Up** from the top row or **Down** from the bottom row to reach the bottom bar (**Up/Down** returns to the row). Press **Red** (or **Back** while held) to hide/show a tile or remove a channel, **Green** to move an app into or out of **More apps**, and **Yellow** or the bar's **Reset** and **Done** buttons to reset or finish.
+* **On the TV screen:** Hold **OK** on any tile to enter arrange mode. Press **OK** to pick a tile up and use the D-pad (**Left/Right** to move a tile, **Up/Down** to reorder rows), or put it down and press **Up** from the top row or **Down** from the bottom row to reach the bar at the foot of the screen (**Up/Down** returns to the row), which names the keys that work at that moment. Press **Red** (or **Back** while held) to hide/show a tile or remove a channel, **Green** to move an app into or out of **More apps**, and **Yellow** or the bar's **Reset** and **Done** buttons to reset or finish.
 * **Hiding a whole row:** In the web dashboard, each row under **Rows and tiles** has a **Shown** / **Hidden** switch beside **Row up** and **Row down**. A hidden row is left off Glasshouse Home whatever its tiles, and shows dimmed while arranging so it can still be moved. **Reset the layout** shows every row again.
-* **More apps:** Apps that should not take up the Apps row can go into a folder instead of being hidden. While arranging, focus an app and choose **Into or out of More apps** in the bottom bar (or press the green button). The Apps row then ends with a **More apps** tile showing the first four icons; **OK** opens every app in it as a grid, and **Back** or **Home** closes the grid. The LG Home tile can go into the folder too. Hiding an app takes it out of the folder, and **Reset** empties the folder. In the web dashboard's Home tab, each app in the Apps row has a choice of **Shown**, **In More apps** or **Hidden**.
+* **More apps:** Apps that should not take up the Apps row can go into a folder instead of being hidden. While arranging, focus an app and choose **More apps** in the bar at the foot of the screen (or press the green button), which puts it in or takes it out. The Apps row then ends with a **More apps** tile showing the first four icons; **OK** opens every app in it as a grid, and **Back** or **Home** closes the grid. The LG Home tile can go into the folder too. Hiding an app takes it out of the folder, and **Reset** empties the folder. In the web dashboard's Home tab, each app in the Apps row has a choice of **Shown**, **In More apps** or **Hidden**.
 * **Row ordering (`Your order` vs `Last opened`):** Each row can be set to stay in a fixed custom order (**Your order**) or automatically move the most recently used app, input, or channel to the front (**Last opened**, keeping **LG Home** pinned at the end). The Channels row also offers **Last watched, then random**, set on the web dashboard: the channels watched last come first, and the rest follow in a random order that changes once a day. With no channel added, it fills the row from all channels but radio, up to 40.
 * **Apps, Channels, Recommended & IPTV:** In the web dashboard, the Apps row groups apps under **Shown**, **More apps**, and a collapsed **Hidden** section; apps can be renamed inline, moved between those sections, or reordered within **Shown** and **More apps** by dragging a card's bottom-left grip or using its arrows. Inputs are configured on the [Inputs tab](inputs.md#your-inputs), and live TV channels are added by name or number under **Add channels** and removed when no longer needed.
 
@@ -327,7 +327,7 @@ rows are labelled **Hidden**.
 
 === "Arranging on the TV (hold OK)"
 
-    ![Arranging on the TV: Sky News focused in the Channels row, with the bar for removing it, resetting and finishing](../screenshots/home-arrange.jpg)
+    ![Arranging on the TV: Netflix picked up in the Apps row, with the keys that move it and put it down along the foot of the screen](../screenshots/home-arrange.jpg)
 
 === "Web dashboard"
 
@@ -469,8 +469,9 @@ The list is there on webOS 2 to 6, where the Home key opens it, and on any TV wi
 
 #### Navigation
 
-![Magic Remote pointer, wheel direction and sound controls](../screenshots/home-wheel-direction.png)
+![Home button, Magic Remote pointer, wheel direction and sound settings](../screenshots/home-wheel-direction.png)
 
+* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default; offered on webOS 4 to 10.
 * **Magic Remote pointer:** On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and moving the remote no longer moves the focus, so use the arrow keys or wheel to move and OK to open the highlighted tile. Apps, inputs and LG's menus keep the pointer.
 * **Magic Remote wheel:** Glasshouse Home moves along a row or between rows. Glasshouse Minimal switches between Apps and Inputs with **Left and right**, or moves through the list with **Up and down**. Glasshouse Bar always moves along its single row. Prism 3D 1.1.2 moves between tiles or between its Apps, Inputs and Home Assistant rows. Other installed launchers can use the same preference through the launcher API. External pages handle the wheel themselves.
 * **Sound when moving with the pointer:** The same choices for focus moved by the Magic Remote's pointer or wheel, and for a click. It is unavailable while Magic Remote pointer is off, and not shown with no Magic Remote paired. Until Home's settings are first saved after updating, it takes the buttons' sound; **Your own** is the file uploaded above.

@@ -503,6 +503,8 @@ var onDeviceNamesFn = function () {};
 var onSurfaceToneFn = function () {};
 // Told when a further press starts or stops closing the input bar: the key filter is given it.
 var onInputBarPressFn = function () {};
+var onHomeOpensBarFn = function () {};
+var onTvUpFn = function () {};
 // Told whether the plate's picture details are on, at start and on each change.
 /** @type {function(boolean): void} */
 var pictureDetailsFn = function () {};
@@ -578,6 +580,7 @@ var WEATHER_STALE_MS = 3 * 3600000;
 var WEATHER_TEXT_MAX = 40;
 var beatTimer = null;
 var lastBeatAt = 0;
+var tvUp = false; // the view shows TV & Radio, its guide or a channel, as its heartbeats say
 // What the view last said of itself, with its heartbeat: whether its page had
 // the keyboard's focus and was visible (#1122).
 var viewFocus = null;
@@ -589,6 +592,7 @@ var holdTimer = null;
 var homeDownAt = 0;
 // The press now down came through lib/homerelay, so LG's ribbon did not open for it.
 var homeDownFromRelay = false;
+var homeDownOnView = false; // Glasshouse Home was in front as the Home key went down
 // lib/homerelay, which takes the Magic Remote's Home on webOS 2 and 3.
 /** @type {{want: function(boolean): void, running: function(): boolean, available: function(): boolean, status: function(): {state: string}}} */
 var homeRelayModule = { want: function () {}, running: function () { return false; }, available: function () { return false; }, status: function () { return { state: 'off' }; } };
@@ -875,6 +879,8 @@ function defaults() {
     // Clock above the right end of Glasshouse Bar: on by default.
     homeBarClock: true,
     homeBarInputs: true,
+    // The Home key opens Glasshouse Bar over an app or an input, and Glasshouse Home at a further press.
+    homeOpensBar: false,
     surfaceTone: 'graphite',
     // The view fading in as it comes on screen, and out as a tile opens.
     fade: false,
@@ -1060,6 +1066,7 @@ function normalise(raw) {
   d.haBarInHomeBar = raw.haBarInHomeBar === true;
   d.homeBarClock = raw.homeBarClock !== false;
   d.homeBarInputs = raw.homeBarInputs !== false;
+  d.homeOpensBar = raw.homeOpensBar === true;
   if (raw.surfaceTone === 'blue-grey' || raw.surfaceTone === 'black') d.surfaceTone = raw.surfaceTone;
   // Its cards come and go with the apps' lists, so it keeps no order of its own.
   d.order.rec = [];
@@ -1370,6 +1377,7 @@ function setLayout(body, cb) {
     surfaceTone: body.surfaceTone === undefined ? c.surfaceTone : body.surfaceTone,
     homeBarClock: typeof body.homeBarClock === 'boolean' ? body.homeBarClock : c.homeBarClock,
     homeBarInputs: typeof body.homeBarInputs === 'boolean' ? body.homeBarInputs : c.homeBarInputs,
+    homeOpensBar: typeof body.homeOpensBar === 'boolean' ? body.homeOpensBar : c.homeOpensBar,
     fade: typeof body.fade === 'boolean' ? body.fade : c.fade,
     snow: SNOW_MODES.indexOf(body.snow) !== -1 ? body.snow : c.snow,
     snowSettle: typeof body.snowSettle === 'boolean' ? body.snowSettle : c.snowSettle,
@@ -1419,6 +1427,7 @@ function setLayout(body, cb) {
   if (JSON.stringify(c.deviceNames) !== JSON.stringify(config.deviceNames)) onDeviceNamesFn();
   if (c.surfaceTone !== config.surfaceTone) onSurfaceToneFn();
   if (c.inputBarPressCloses !== config.inputBarPressCloses) onInputBarPressFn();
+  if (c.enabled && c.homeOpensBar !== config.homeOpensBar) onHomeOpensBarFn();
   if (config.weather === 'internet') setTimeout(internetWeatherTick, 0);
   if (JSON.stringify(c.infoLines) !== JSON.stringify(config.infoLines)) { entityInfo = null; entityInfoAt = 0; }
   if (!c.haBarInHomeBar && config.haBarInHomeBar && haBarAppFn) haBarAppFn();
@@ -1521,7 +1530,7 @@ function layoutOf(c) {
   return { rows: c.rows, order: withDevIdsNow(c.order), sort: c.sort, hidden: withDevIdsNow(c.hidden), hiddenRows: c.hiddenRows, folder: c.folder, channels: c.channels, hintSeen: c.hintSeen,
     excludedRecents: c.excludedRecents,
     searchHintSeen: c.searchHintSeen, picture: c.picture, livePreview: c.livePreview, search: c.search, searchTop: c.searchTop, recommended: c.recommended,
-    haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false,
+    haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false, homeOpensBar: c.homeOpensBar === true,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, appIconFill: c.appIconFill, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
     showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
@@ -4967,6 +4976,10 @@ function beat(body) {
   }
   // Whether IPTV is in front, its guide or a player: Home Assistant's media player shows IPTV then.
   if (iptvModule && body && typeof body.iptv === 'boolean') iptvModule.front(body.iptv && viewInFront());
+  if (body && typeof body.iptv === 'boolean' && body.iptv !== tvUp) {
+    tvUp = body.iptv;
+    if (opensBar()) onTvUpFn();
+  }
   beats++;
   if (viewInFront()) { watchBeat(beatGraceMs); refreshEntityInfo(); refreshNews(); }
   var saver = powerState === 'Screen Saver' || !!(screensaversModule && screensaversModule.launchedShowing());
@@ -5014,6 +5027,8 @@ function remoteBatteryAvailable() {
  */
 var BAR_APP = 'com.tvweb.homebar';
 var lgHomeUnderBarFn = function () { return false; };
+// Closes Glasshouse Bar where it is on screen (lib/barpress.js dismiss).
+var dismissBarFn = function (cb) { cb(); };
 var barFromLgHome = false;
 /*
  * Whether LG's Home is under the bar that has opened, and stays drawn there.
@@ -5184,6 +5199,24 @@ function foregroundChanged(id) {
   });
 }
 
+/*
+ * Whether the Home key opens Glasshouse Bar over an app, an input or TV & Radio
+ * (lib/remotekeys.js). Not while LG's Home, opened from here, is what an app of
+ * its own has the key open.
+ */
+function opensBar() {
+  var c = config || readConfig();
+  return !!c.enabled && c.homeOpensBar === true && !(escaped && isStandalone());
+}
+
+// Glasshouse Home's app, for the Bar to go on to, where a Home press now opens the Bar; '' where it does not.
+function barHome() {
+  return opensBar() && (showsTv() || (!viewInFront() && !isLgHome(foreground))) ? (isStandalone() ? HOME_APP : LG_HOME) : '';
+}
+
+// Glasshouse Home is in front with its guide or a channel up, where a Home press opens the Bar too.
+function showsTv() { return tvUp && viewInFront(); }
+
 // The remote's Home button, as remotebuttons or homerelay report it: held, LG's Home.
 function homeKey(down, from) {
   var wasHeld = !holdTimer && homeDownAt && nowMs() - homeDownAt >= holdMs;
@@ -5218,7 +5251,8 @@ function homeKey(down, from) {
       launch(HOME_APP, null, function (r) {
         if (!r || !r.ok) console.error('home: could not open Glasshouse Home from the Home button');
       });
-    } else if (shortPress && !escaped && isHomeInPlace()) {
+    } else if (shortPress && !escaped && isHomeInPlace() && (homeDownOnView || !opensBar())) {
+      // Elsewhere the press may have opened Glasshouse Bar: a view that does not open is not missing then.
       /*
        * Pressed with the view already in front, the TV does nothing: on a C2
        * (webOS 9.2.2) surface-manager logged the key and launched nothing,
@@ -5232,11 +5266,14 @@ function homeKey(down, from) {
     return;
   }
   homeDownAt = nowMs();
+  homeDownOnView = viewInFront() && !(opensBar() && tvUp);
   homeDownFromRelay = from === 'relay';
   homeDownInSaver = powerState === 'Screen Saver';
   if (escaped) return;
   holdTimer = setTimeout(function () {
     holdTimer = null;
+    // The press itself may have opened the Bar, which would stay over LG's Home.
+    if (opensBar()) return dismissBarFn(function () { toLgHome('Home held'); });
     toLgHome('Home held');
   }, holdMs);
 }
@@ -6016,6 +6053,7 @@ function init(opts) {
   pageSeenAt = 0;
   execFn = opts.exec || execFile;
   if (typeof opts.lgHomeUnderBar === 'function') lgHomeUnderBarFn = opts.lgHomeUnderBar;
+  if (typeof opts.dismissBar === 'function') dismissBarFn = opts.dismissBar;
   systemctlPath = opts.systemctl !== undefined ? opts.systemctl
     : SYSTEMCTLS.filter(function (p) { return fs.existsSync(p); })[0] || '';
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;
@@ -6026,6 +6064,8 @@ function init(opts) {
   onDeviceNamesFn = opts.onDeviceNames || function () {};
   onSurfaceToneFn = opts.onSurfaceTone || function () {};
   onInputBarPressFn = opts.onInputBarPress || function () {};
+  onHomeOpensBarFn = opts.onHomeOpensBar || function () {};
+  onTvUpFn = opts.onTvUp || function () {};
   setHomeKeyFn = opts.setHomeKey || function (id, cb) { cb({ ok: true, none: true }); };
   readsHomeKeyFn = opts.readsHomeKey || function () { return false; };
   if (opts.homeRelay) homeRelayModule = opts.homeRelay;
@@ -6070,6 +6110,7 @@ function init(opts) {
   saverEndedAt = 0;
   homeDownInSaver = false;
   lastBeatAt = 0;
+  tvUp = false;
   wakeReopen = null;
   cancelCompositorReopen();
   stopNothingWatch();
@@ -6455,12 +6496,17 @@ module.exports = {
         if (r.ok) {
           homeKeys(true);
           handOverFn(hideApps);
+          if (readConfig().homeOpensBar) onHomeOpensBarFn();
         }
         done(r);
       });
     }, cb);
   },
-  disable: function (cb) { change(function (done) { disable(function (r) { homeKeys(false); done(r); }); }, cb); },
+  disable: function (cb) { change(function (done) { disable(function (r) {
+    homeKeys(false);
+    if (readConfig().homeOpensBar) onHomeOpensBarFn();
+    done(r);
+  }); }, cb); },
   uninstall: function (cb) { change(uninstall, cb); },
   beat: beat,
   wakeFocusReported: wakeFocusReported,
@@ -6530,6 +6576,10 @@ module.exports = {
   transparentBars: function () { var c = config || readConfig(); return c.inputBarTransparent && c.surfaceTone !== 'black'; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
   inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
+  opensBar: opensBar,
+  barHome: barHome,
+  showsTv: showsTv,
+  tvUp: function () { return tvUp; },
   barClock: function () { return (config || readConfig()).homeBarClock !== false; },
   programme: programme,
   enabled: function () { return readConfig().enabled; },

@@ -1300,19 +1300,22 @@ function doControl(action, value, cb, verifyRouting) {
     case 'rcu':
       var rcuName = String(value || '').trim().toLowerCase();
       var rcuAt = monotonicMs();
-      if (rcuName === 'home' && homeBarModule && homeBarModule.enabled()) {
+      var besideHome = rcuName === 'home' && homeBarModule ? homeBarModule.besideHome() : '';
+      if (rcuName === 'home' && homeBarModule && (homeBarModule.enabled() || besideHome)) {
         /*
-         * With Glasshouse Bar chosen, Home opens or closes the Bar, as the
+         * With Glasshouse Bar chosen, or opened beside Glasshouse Home, Home opens or closes the Bar, as the
          * remote's does: LG's Home app launched directly does not pass the key
          * filter that gives Home to the Bar (#1537). The press needs an id of
          * its own, as the filter's do, for the Bar to tell it from a repeat.
          */
         var barPressNo = Date.now();
+        var barParams = { glasshouse: 'bar', press: barPressNo };
+        if (besideHome) barParams.home = besideHome;
         return lunaUrgent('com.webos.applicationManager/launch',
-          { id: homeBarModule.APP, params: { glasshouse: 'bar', press: barPressNo } }, function (r, raw, timing) {
+          { id: homeBarModule.APP, params: barParams }, function (r, raw, timing) {
             logRcu(rcuName, rcuAt, timing, r && r.returnValue);
             // Sent again if the Bar's page, loading again after a close, never has it (lib/barpress).
-            if (r && r.returnValue) barPress.pressed(homeBarModule.APP, barPressNo);
+            if (r && r.returnValue) barPress.pressed(homeBarModule.APP, barPressNo, besideHome);
             cb({ ok: !!(r && r.returnValue) });
           });
       }
