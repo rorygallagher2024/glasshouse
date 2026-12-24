@@ -978,7 +978,8 @@
       }
       radioScene = drawing.start(canvas, {
         hidden: function () { return document.hidden; },
-        light: function () { return guide.open; }
+        // Drawn behind the guide, it was choppy itself and slowed scrolling (an OLED65B8SLC).
+        still: function () { return guide.open; }
       });
     }
     function stopRadioMeta() {

@@ -9,9 +9,10 @@
  * and not late by the time a reading takes. Elsewhere, or in silence, a slow light passes through the house and slow rings leave it.
  * Loaded by home-iptv-ui.js once this radio screen is chosen. Strict ES5.
  *
- * RadioScene.start(canvas, { hidden: function, light: function }) gives { stop },
+ * RadioScene.start(canvas, { hidden: function, still: function }) gives { stop },
  * or null where the TV cannot draw it. Nothing is drawn or asked for while
- * hidden() is true, and half as often while light() is.
+ * hidden() is true. While still() is, the last picture stays and the sound is
+ * followed, so that it goes on in time with the music.
  */
 (function () {
   'use strict';
@@ -353,10 +354,12 @@
     function next(now) {
       frame = 0;
       if (stopped) return;
-      if (opts.hidden() || sound.covered()) {
+      var still = !!opts.still && opts.still();
+      if (opts.hidden() || sound.covered() || still) {
         last = counted = took = 0;
         if (!opts.hidden()) sound.ask(Date.now());
-        timer = setTimeout(function () { frame = requestAnimationFrame(next); }, 300);
+        sound.reach(Date.now() + SHOW_MS);
+        timer = setTimeout(function () { frame = requestAnimationFrame(next); }, still ? 100 : 300);
         return;
       }
       frame = requestAnimationFrame(next);
@@ -364,7 +367,7 @@
       if (clock < due) return;
       due = Math.max(due + 1000 / 120, clock - 4);
       odd = !odd;
-      if (odd && (half || opts.light && opts.light())) return;
+      if (odd && half) return;
       var gone = last ? now - last : 16;
       last = now;
       if (!half) watchPace(gone);
@@ -387,7 +390,6 @@
       return step + catchUp;
     }
     function watchPace(gone) {
-      if (opts.light && opts.light()) { counted = took = 0; return; }
       took += gone;
       if (++counted < SLOW_FRAMES) return;
       slow = took / counted > SLOW_MS ? slow + 1 : 0;
