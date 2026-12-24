@@ -3681,8 +3681,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var black = !!layout && layout.surfaceTone === 'black';
     document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
     document.documentElement.classList.toggle('tone-black', black);
-    // Black is always solid.
-    document.documentElement.classList.toggle('see-through', !!layout && layout.inputBarTransparent === true && !black);
+    // TV & Radio's banner, channel list and menus (home-iptv.css): their own choice, or the Appearance tab's Transparency. Black is always solid.
+    var seen = !!layout && (typeof layout.menuOverlay === 'boolean' ? layout.menuOverlay : layout.inputBarTransparent === true);
+    document.documentElement.classList.toggle('see-through', seen && !black);
     // TV & Radio's banner and menus on black (home-iptv.css), also where they were set to it on their own, before 0.193.0.
     document.documentElement.classList.toggle('on-black', black || !!layout && layout.playbackBanner === 'black');
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +

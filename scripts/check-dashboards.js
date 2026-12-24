@@ -577,9 +577,14 @@ async function visitServerTab(browser, base, problems) {
     const about = page.locator('#srv-about');
     await about.waitFor();
     const links = await about.locator('a').evaluateAll(as => as.map(a => ({ href: a.href, rel: a.rel, seen: a.offsetWidth > 0 })));
-    if (links.length !== 4 || links.some(l => !l.seen || !/^https:/.test(l.href) || !/noreferrer/.test(l.rel))) fail('About links: ' + JSON.stringify(links));
+    if (links.length !== 6 || links.some(l => !l.seen || !/^https:/.test(l.href) || !/noreferrer/.test(l.rel))) fail('About links: ' + JSON.stringify(links));
     // The last thing on General, and nowhere else.
     if (await page.locator('a[href*="buymeacoffee"]').count() !== 1) fail('the donation link is not there once');
+    // The same from the footer, on any tab, and gone once closed.
+    await page.locator('#foot-about').click();
+    const same = await page.evaluate(() => q('about-modal-body').innerText === q('srv-about').innerText && q('about-modal').contains(document.activeElement));
+    await page.keyboard.press('Escape');
+    if (!same || !await page.locator('#about-modal').isHidden() || await page.locator('.srv-about-logo').count() !== 1) fail('the footer\'s About');
     for (const daily of [true, false]) {
       await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true }), daily);
       if (await page.locator('#upd-asktv').isVisible() !== daily) fail('Ask on the TV does not follow the daily check (' + daily + ')');
@@ -6040,13 +6045,13 @@ async function visitHomeInternetTv(browser, base, problems) {
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
   let guidePreview = 'home', guideView = 'compact';
-  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, transparent = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left';
+  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, menuOverlay = 'appearance', transparent = false, iptvOpenLast = false, iptvBackPrevious = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { search: !favourites, rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, menuOverlay, inputBarTransparent: transparent, surfaceTone: 'blue-grey', iptvOpenLast, iptvBackPrevious, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/search')) return reply({ ok: true, results: [] });
@@ -6410,6 +6415,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     // A hidden Home clock must not hide an independent guide clock.
     guideOverlay = false;
     transparent = false;
+    menuOverlay = true;   // on its own, with Appearance's Transparency off
     guidePreview = 'off';
     // The last channel from the previous playback can be either station.
     tv.forEach(station => { station.radio = true; });
@@ -6422,6 +6428,7 @@ async function visitHomeInternetTv(browser, base, problems) {
       await playing();
       await guideKey();
       await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 4000 });
+      if (!await page.evaluate(() => document.documentElement.classList.contains('see-through'))) fail('the banner and menus\' own transparency was not on');
       const header = await page.evaluate(() => {
         const clock = document.getElementById('gClock'), body = document.getElementById('gBody');
         const c = clock.getBoundingClientRect();

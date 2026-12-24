@@ -525,7 +525,8 @@
       // prevId: the channel watched before this one, for Red; lastId: the one last full screen, kept over closes.
       prevId: '', lastId: '',
       // pickGroup: the channel list showing its groups, gcol the one in focus.
-      pickGroup: false, gcol: 0,
+      // fromGroups: opened on them, so Back from a group's channels goes back there.
+      pickGroup: false, fromGroups: false, gcol: 0,
       // The lineup moved while it could not be taken up (freshenPlayer); gone: the channel on screen, taken out of it.
       stale: false, gone: '' };
     // The channel last watched full screen, kept on the TV: the guide opens on it, and Previous channel goes to it.
@@ -556,7 +557,7 @@
       });
       return out;
     }
-    var BAND_MS = 5000, BAND_IDLE_MS = 30000, LIST_IDLE_MS = 10000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
+    var BAND_MS = 5000, BAND_IDLE_MS = 30000, LIST_IDLE_MS = 30000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
     var ZAP_RELEASE_MS = 180;
     var zapTimer = null, zapKey = null, zapAt = 0;
 
@@ -1584,14 +1585,16 @@
       return player.items.filter(function (it) { return sectionOf(it) === g; });
     }
 
-    function openList() {
+    // groups: open on the list of groups rather than the channels.
+    function openList(groups) {
       player.groups = listGroups();
       scopeItems();
       // The group channel up and down go through, where there is one: else the channel's section.
       player.group = Math.max(0, player.groups.indexOf(player.scope && player.scope !== '*' ? player.scope : sectionOf(playerChannel())));
       player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
       player.list = true;
-      player.pickGroup = false;
+      player.pickGroup = player.fromGroups = !!groups;
+      player.gcol = player.group;
       renderList();
       // The band and the list are not shown together.
       clearTimeout(player.bandTimer);
@@ -1656,10 +1659,17 @@
       $('clClock').textContent = hm(new Date());
       drawPanel('clItems', 'clWrap', rows, attr, at, from, count);
     }
+    // Left and right in the channel list, and channel up and down: the next group, round from the last to the first.
+    function stepGroup(by) {
+      player.group = (player.group + by + player.groups.length) % player.groups.length;
+      player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
+      navTick();
+    }
+
     /*
-     * Left in the channel list: its groups (the lineup's sections and the
-     * owner's lists), to go to one without paging through them. OK or Right
-     * shows that group's channels; Left or Back goes back to the channels.
+     * Groups, from the player's menu: the lineup's sections and the owner's
+     * lists, to go to one without paging through them. OK or Right shows that
+     * group's channels, where Back comes back here; Left goes back to the menu.
      */
     function renderGroupPick() {
       var from = panelFrom(player.gcol, player.groups.length);
@@ -1725,7 +1735,7 @@
       if (k === KEY.back) {
         if (player.digits) return clearDigits();
         if (player.list && player.pick) return closeList();
-        if (player.list && player.pickGroup) { player.pickGroup = false; return renderList(); }
+        if (player.list && !player.pickGroup && player.fromGroups) { player.pickGroup = true; player.gcol = player.group; listIdle(); return renderList(); }
         if (player.list) return closeList();
         // Back closes the band as it closes the list, and leaves for Home only with neither open.
         if (/\bband\b/.test($('player').className)) return toggleBand();
@@ -1737,11 +1747,10 @@
       }
       if (k >= 48 && k <= 57) return digit(k - 48);
       if (k >= 96 && k <= 105) return digit(k - 96);
-      if ((k === KEY.chUp || k === KEY.chDown) && player.list && player.groups.length > 1) {
+      if ((k === KEY.chUp || k === KEY.chDown) && player.list && !player.pick && player.groups.length > 1) {
         listIdle();
-        player.group = (player.group + (k === KEY.chUp ? 1 : -1) + player.groups.length) % player.groups.length;
-        player.lcol = 0;
-        navTick();
+        player.pickGroup = false;
+        stepGroup(k === KEY.chUp ? 1 : -1);
         return renderList();
       }
       if (k === KEY.chUp) return zapStep(1, k);
@@ -1774,7 +1783,7 @@
           player.pickGroup = false;
           player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
           navTick();
-        } else if (k === KEY.left) { player.pickGroup = false; navTick(); }
+        } else if (k === KEY.left) return leavePick();
         if (player.gcol !== was) navTick();
         return renderList();
       }
@@ -1783,7 +1792,8 @@
         var list = groupItems(), listAt = player.group + '|' + player.lcol;
         if (k === KEY.up) player.lcol = Math.max(0, player.lcol - 1);
         else if (k === KEY.down) player.lcol = Math.min(list.length - 1, player.lcol + 1);
-        else if (k === KEY.left && player.groups.length > 1) { player.pickGroup = true; player.gcol = player.group; navTick(); }
+        else if ((k === KEY.left || k === KEY.right) && player.groups.length > 1) { stepGroup(k === KEY.left ? -1 : 1); return renderList(); }
+        else if (k === KEY.left && player.pickBack.length) return leavePick();
         else if (k === KEY.right) { navTick(); return closeList(); }
         else if (k === KEY.ok) {
           var pick = list[player.lcol];
@@ -1891,18 +1901,18 @@
       showPick(back);
     }
 
-    // The channel list, from the menu: Left still comes back to the menu.
-    function pickChannels() {
+    // The channel list, or its groups, from the menu.
+    function pickChannels(groups) {
       player.pickBack.push(player.pick);
       player.pick = '';
-      openList();
+      openList(groups);
     }
 
     // The row taken from a list.
     function takePick(kind, row) {
       if (kind === 'menu') {
         if (row.act === 'audio' || row.act === 'text' || row.act === 'format' || row.act === 'sport' || row.act === 'recent' || row.act === 'source') return openPick(row.act);
-        if (row.act === 'list') return pickChannels();
+        if (row.act === 'list' || row.act === 'groups') return pickChannels(row.act === 'groups');
         closeList();
         if (row.act === 'pause') return playerKey(KEY.pause);
         if (row.act === 'prev') return previousChannel();
@@ -1975,6 +1985,7 @@
       // Previous channel covers the one channel watched before; the list is for more.
       if (recentItems().length > 1) rows.push({ act: 'recent', more: true, label: t('home.tv.menuRecent', 'Recent channels') });
       if (!player.catchup && player.items.length > 1) rows.push({ act: 'list', more: true, label: t('home.tv.menuList', 'Channel list') });
+      if (!player.catchup && listGroups().length > 1) rows.push({ act: 'groups', more: true, label: t('home.tv.groups', 'Groups') });
       if (backPrevious()) rows.push({ act: 'guide', more: true, label: t('home.tv.menuGuide', 'TV guide') });
       if (!radio && sportTiles().length) rows.push({ act: 'sport', more: true, label: t('home.sport.menu', 'Sport now') });
       if (top && rows[top]) rows[top].part = true;
@@ -2005,6 +2016,8 @@
       // A broadcast: a dot with waves either side.
       format: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
       list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+      // Two stacked cards.
+      groups: '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M6 5h12"/>',
       // A grid of programmes.
       guide: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9M9 14.5h12"/>',
       pause: '<path d="M9 5v14M15 5v14"/>',
