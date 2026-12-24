@@ -4,7 +4,7 @@ The **Server** tab, `/?tab=server`, holds Glasshouse's own settings in two sub-t
 
 ## General
 
-![General: the version, memory and uptime, Check now and the update switches beside the release notes, then This TV, Viewing and privacy, Backup and About Glasshouse](../screenshots/server.png)
+![General: the version, memory and uptime, Check now and the update switches beside the release notes, then This TV, Viewing and privacy, Backup, and About Glasshouse beside a wireframe glasshouse](../screenshots/server.png)
 
 *The version and updates beside the release notes, then the TV's name and app, the password, watch time and screen glow, backups, and About Glasshouse.*
 
