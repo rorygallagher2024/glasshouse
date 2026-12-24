@@ -180,10 +180,9 @@ test('webOS 4 sound is told when it is heard, not when it is read', function () 
   function on(buf) { for (var at = 0; at < buf.length; at += 7680) play(buf.slice(at, at + 7680)); }
   on(tone(100, 0, 1, 0));
   on(tone(440, 0.5, 1, 0));
-  assert.strictEqual(audiolevels.read().silent, true, 'read a second ago, heard in 0.6 s');
+  assert.strictEqual(audiolevels.read().level, 0, 'read a second ago, heard in 0.6 s');
   on(tone(440, 0.5, 1, 0));
   var s = audiolevels.read();
-  assert.strictEqual(s.silent, false);
   assert.ok(s.level > 0.9, 'level ' + s.level);
   // Where the TV does not say, the usual for a tuner; the last word counts.
   fake.stderr.emit('data', new Buffer('lag 1600\nlag ?\n'));
@@ -197,6 +196,8 @@ test('a beat on webOS 4 is told for when it is heard', function () {
   audiolevels.read();
   fake.stderr.emit('data', new Buffer('lag 1600\n'));
   var started = clock, quiet = tone(100, 0, 0.42, 0), kick = tone(60, 0.8, 0.08, 0);
+  // Dying away, as a drum does: cut off, its end would be a click of its own.
+  for (var at = 0; at < kick.length; at += 2) kick.writeInt16LE(Math.round(kick.readInt16LE(at) * (1 - at / kick.length)), at);
   for (var i = 0; i < 40; i++) { play(kick); play(quiet); }
   var m = audiolevels.read().music;
   assert.strictEqual(m.locked, true);

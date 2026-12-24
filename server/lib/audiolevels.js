@@ -394,10 +394,11 @@ function start() {
     child.stdout.on('data', onData);
     child.stdout.on('error', function () { });
     child.stderr.on('data', function (d) {
-      var said = d.toString('utf8'), rate = /^rate (\d+)$/m.exec(said), lag = /(?:^|\n)lag (\?|\d+)\n(?![\s\S]*\nlag )/.exec(said);
+      var said = d.toString('utf8'), rate = /^rate (\d+)$/m.exec(said), lags = said.match(/^lag (\?|\d+)$/gm);
       if (rate) setRate(parseInt(rate[1], 10));
-      if (lag) lagMs = lag[1] === '?' ? UNTOLD_LAG_MS : Math.max(1, parseInt(lag[1], 10));
-      if (rate || lag) return;
+      // The last word counts.
+      if (lags) lagMs = parseInt(lags[lags.length - 1].slice(4), 10) || UNTOLD_LAG_MS;
+      if (rate || lags) return;
       if (errText.length < 400) errText += said;
     });
     child.on('error', function (e) { errText = errText || e.message; });

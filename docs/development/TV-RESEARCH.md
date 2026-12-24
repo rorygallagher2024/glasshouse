@@ -1651,6 +1651,15 @@ Checked on 24 December 2026. `/proc/asound/pcm` lists only playback devices, so
   asked for, and nothing says so: the bytes a second tell.
 - It gave the sound of a radio station, an IPTV channel, live satellite TV and
   an HDMI input.
+- The sound is read before it is heard. `0xc040430a` gives each piece's play time
+  at byte 0x10, in 1/90000 s. For a stream LG's media player plays, the kernel log
+  has `_AUDIO_RenPresentStartCb ... pts(26 ms)` when it starts to sound. From the
+  two, internet radio was heard 1.61 to 1.63 s after it was read, on every start of
+  three stations, and once 1.2 s more after a burst of data.
+- Satellite radio has no such line. Its play times are the broadcaster's, and it
+  was read 8 to 13 ms before the broadcast clock (`/proc/lg/sdec/clock/stc0`, the
+  same units, in hex) reached them. How much later it is heard is not known.
+- `/proc/lg/amst0/status` gives 35 ms for Headphone and `ren0/status` 10 ms.
 - Each refused connection writes a line to the kernel log.
 - **Do not** connect to the driver's "module" sources (`0x1002xxxx`,
   `0x1003xxxx`) or open `/dev/lg/amst0`. One hung for some seconds and the
