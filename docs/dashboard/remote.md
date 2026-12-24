@@ -9,9 +9,9 @@ The tab is left out on a TV that has neither buttons to set nor Quick Access.
 
 ## Remote keys
 
-![Remote keys: the number keys with a press and a hold for each, then the channel keys, voice assistant buttons, menu keys, streaming buttons and color keys, each showing what it does](../screenshots/apps-remote-keys.png)
+![Remote keys: the changed buttons first, each showing what a press and a hold do, then the other groups folded: number keys, channel keys, menu keys, color keys and other keys](../screenshots/apps-remote-keys.png)
 
-Each button is a box showing what it does now, with a row for a **Press** and one for a **Hold**, grouped and in order from the top of the remote: **Number keys**, **Channel keys**, **Voice assistant buttons**, **Menu keys**, **Streaming buttons**, **Color keys** and **Other keys**. Choose a row to see its choices underneath, and type in the search box to find one. A change applies straight away, on every screen, and lasts across restarts.
+Each button is a box showing what it does now, with a row for a **Press** and one for a **Hold**, grouped and in order from the top of the remote: **Number keys**, **Channel keys**, **Voice assistant buttons**, **Menu keys**, **Streaming buttons**, **Color keys** and **Other keys**. Buttons that have been changed come first, under **Changed**, with the other groups folded; with nothing changed, every group is open. One you change stays where it is until the tab is next opened. Choose a row to see its choices underneath, and type in the search box to find one. A change applies straight away, on every screen, and lasts across restarts.
 
 Home, Back, volume, mute and power cannot be changed.
 
@@ -25,7 +25,7 @@ On webOS 4 to 10, most buttons can do one thing when pressed and another when he
 
 * A press left on **Default** still does what LG has it do, such as opening Netflix. LG's own hold, where a button has one, is replaced: holding Settings opens LG's Settings, and on some remotes holding Guide opens LG's guide, until you choose something else.
 * A remote with **List** printed on the button and Guide beside it (MR21N) has one box for it, **List / Guide**: Press is a short press and Hold a long one.
-* **Brightness**, **Volume**, **Home Assistant voice**, **Home Assistant** and **Screenshot** can only be set to a press. A button pressed for one of them has no Hold row. Nor does the microphone while LG has it, as LG listens while it is held.
+* **Brightness**, **Volume**, **Up**, **Down**, **Left**, **Right**, **Home Assistant voice**, **Home Assistant** and **Screenshot** can only be set to a press. A button pressed for one of them has no Hold row. Nor does the microphone while LG has it, as LG listens while it is held.
 
 On webOS 11, only the number keys and the **?** button have a Hold row.
 
@@ -42,6 +42,8 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 
 **Press** can be set like any other button. The number then no longer types itself, in Live TV or when entering a PIN, and no longer opens its Quick Access choice when held: its Hold row sets [a hold of its own](#hold) instead. **Default** brings both back. Press shows only where the TV's software lets Glasshouse change the number keys.
 
+**Use number keys for navigation** makes **2** Up, **4** Left, **5** OK, **6** Right and **8** Down. If any of them already has a job, the switch lists those choices and asks before taking over. Turn it off to bring back the previous presses and holds, including Quick Access. To set an arrow on just one number, choose **Press** and find it beside **OK** under **Buttons**.
+
 ### What a key can do {#available-actions}
 
 | Choice | What it does |
@@ -56,9 +58,10 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 | **Screen off** | Turns the picture off while the sound plays on. Any button turns it back on. |
 | **LG signal info (VRR, HDMI)** | Opens LG's hidden signal info overlay, which LG shows when Green is pressed 7 times: the HDMI signal and VRR details. Another press moves it to the next corner. It shows only while an HDMI input is in front. Offered on webOS 4 to 10, where Glasshouse's key filter runs, and not on webOS 11. The Control tab has the same as buttons. |
 | **Brightness up** / **Brightness down** | Steps the panel brightness, and shows a level bar. See [Brightness keys](#brightness-keys). |
+| **Sound output** | Moves the sound to the next of the outputs you choose, and names it on the TV. See [Sound output key](#sound-output-key). |
 | **Power off** | Puts the TV in standby when the button is let go. On a Magic Remote's radio buttons, this turns one TV off without the infrared reaching another beside it. |
 | **Ambient light** | Turns [PicCap](../piccap.md)'s capture on or off. Offered where PicCap is installed. |
-| **Buttons** | Acts as **OK**, or sends **Play**, **Pause**, **Stop**, **Rewind**, **Fast forward**, **Volume up**, **Volume down**, **Mute**, or **Red**, **Green**, **Yellow** or **Blue**. Volume repeats while held, and works a soundbar on HDMI ARC. |
+| **Buttons** | Acts as **Up**, **Down**, **Left**, **Right** or **OK**, or sends **Play**, **Pause**, **Stop**, **Rewind**, **Fast forward**, **Volume up**, **Volume down**, **Mute**, or **Red**, **Green**, **Yellow** or **Blue**. Arrows and volume repeat while held. Volume works a soundbar on HDMI ARC. |
 | **Home Assistant** | Does nothing on the TV, and leaves the button to your [Home Assistant automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md). |
 | **Home Assistant voice** | Hold the button and speak to ask Home Assistant's Assist, with its answer shown at the top of the screen. See [Home Assistant voice](../HOME-ASSISTANT.md#home-assistant-voice). Offered where Home Assistant is connected and the TV can read the remote's microphone. |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one (such as a C5 on webOS 11). |
@@ -67,6 +70,8 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 Home Assistant hears the streaming buttons, the color keys, the microphone and Google Assistant as [remote button events](../HOME-ASSISTANT-REMOTE-BUTTONS.md) whatever they are set to, while MQTT is on.
 
 On webOS 11 fewer choices are offered: see [webOS 11](#webos-11).
+
+On TVs with the JavaScript key filter, select **Guide only in Glasshouse IPTV** for the Guide button to open the guide inside the standalone IPTV app. Everywhere else, LG handles the button as usual. This option is unavailable on TVs with native key handling, including webOS 11.
 
 ### App switcher
 
@@ -95,6 +100,14 @@ The tab lists the buttons the TV's software knows, which can be more than your r
 Each press shows the level in Glasshouse's own bar. **Level bar style** chooses its look: vertical at the right edge like the TV's volume bar, horizontal low on the screen, or **No bar**. The horizontal bar is in the **Colour** set on the [Appearance tab](appearance.md). Both settings are under **Brightness key settings**, below the buttons, once one is set to Brightness.
 
 On Glasshouse Home, a channel key set to Brightness steps the [Home Assistant tile](home.md) in focus instead, where that tile can step.
+
+### Sound output key
+
+Tick the outputs to use under **Sound output key settings**, below the buttons, once a button is set to **Sound output**. Each press moves to the next one ticked, in the order shown. The TV can take a few seconds to move the sound. Press again meanwhile to go further along.
+
+With a [Preferred sound output](audio.md) set, the output you choose with the button stays until the TV changes it or is switched off.
+
+![Choosing the outputs a button goes through](../screenshots/remote-sound-output.png)
 
 ### Channel keys
 
@@ -130,7 +143,7 @@ Glasshouse puts its own filter first in the TV's key handling, so a button it ha
 On webOS 11 (LG's webOS 26), LG keeps the button settings itself, and allows less:
 
 * **Can be changed:** the streaming buttons, Apps, Guide, Home Hub (MR25 remotes), AI, Alexa and **?** (press and hold separately). On some TVs also **Input**, **Channel up** and **Channel down**. Search, Info, Home and 123 cannot.
-* **Choices:** mostly opening an app or an input. **Screen off**, **Brightness**, **Ambient light**, and **Red** / **Green** / **Yellow** / **Blue** are offered on Netflix, Prime Video, Home Hub and, where they can be changed, the channel keys. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off** and **Home Assistant** are not offered.
+* **Choices:** mostly opening an app or an input. **Screen off**, **Brightness**, **Sound output**, **Ambient light**, and **Red** / **Green** / **Yellow** / **Blue** are offered on Netflix, Prime Video, Home Hub and, where they can be changed, the channel keys. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off** and **Home Assistant** are not offered.
 * **Add-ons** can be opened from any of these buttons. **Guide**, **Home Hub**, **Input** and **?** open an add-on itself but not one of its other ways to open, and **Input** only one with a short name.
 * **Color keys** can open an app, an input or the input switcher while Glasshouse runs. The key still reaches the app on screen too, so **Nothing** is not offered.
 * **Guide** works on Home and in apps. While Live TV or an HDMI input is on screen, the TV opens its own guide instead, except on one known TV build when the key opens the Glasshouse IPTV guide.

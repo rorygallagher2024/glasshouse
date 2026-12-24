@@ -103,10 +103,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .compact #keys{top:12px;right:12px;width:38px;height:38px;font-size:19px;line-height:38px}
 .compact #keys.x:before,.compact #keys.x:after{left:10px;top:17px;width:18px;height:3px}
 .full #keys{top:24px;right:24px}
-/* A camera opened to watch closes itself unseen, after ten minutes: no countdown. */
+/* A camera opened to watch closes itself unseen, in the end: no countdown. */
 .watch #bar{display:none}
 #card.watch{padding-bottom:30px}
 #card.full.watch{padding-bottom:0}
+/* Left alone, a camera being watched loses what would sit still on the panel (restOrStir below). */
+.watch #text,.watch #liveBadge{-webkit-transition:opacity .6s ease-out;transition:opacity .6s ease-out}
+.rest .full.watch #text,.rest .watch #liveBadge{opacity:0}
 </style>
 </head>
 <body>
@@ -162,6 +165,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var liveBadgeActive = false;
   var c = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
   var keysFrom = 0;   // when the card starts taking keys
+  // A card can stay up for a long time, so nothing of its own is left still on
+  // an OLED panel. A camera being watched full screen loses its name after
+  // REST_MS, and one in a corner its LIVE badge; an arrow key or the pointer
+  // brings them back. A card in a corner moves DRIFT_PX at a time, over a
+  // patch of DRIFT_X by DRIFT_Y steps on the inside of its place.
+  var REST_MS = 5000, DRIFT_MS = 30000, DRIFT_PX = 2, DRIFT_X = 13, DRIFT_Y = 8;
+  var stirredAt = 0, shownAt = 0, drifted = 0, pointer = '';
   var token = (/[?&]token=([0-9a-f]+)/.exec(location.search) || [])[1] || '';
 
   function $(id) { return document.getElementById(id); }
@@ -203,7 +213,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     b.style.top = (pic.offsetTop + pad) + 'px';
   }
   function setLiveBadge(on) {
+    var was = liveBadgeActive;
     liveBadgeActive = !!(on && c && c.size !== 'full');
+    if (liveBadgeActive && !was) stirredAt = Date.now();
     var b = $('liveBadge');
     if (!b) return;
     if (!liveBadgeActive) { b.className = ''; return; }
@@ -675,6 +687,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(tick);
     clearInterval(check);
     document.body.className = '';
+    drift(0);
     stopCamera();
     // Left open a moment longer than the fade: a newer card's relaunch can
     // come just after this one's end was seen.
@@ -739,7 +752,29 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     // Hidden now, so the next card's ring starts empty instead of draining.
     $('keysRing').style.strokeDashoffset = '';
   }
+  function restOrStir() {
+    // Not while the spinner is up: the name says which camera is coming.
+    if ($('wait').className) stirredAt = Date.now();
+    var name = c.watch && Date.now() - stirredAt >= REST_MS ? 'on rest' : 'on';
+    if (document.body.className !== name) document.body.className = name;
+  }
+  // There and back: 0, 1, ... span, ... 1, 0, 1 ...
+  function swing(step, span) {
+    var at = step % (2 * span);
+    return at > span ? 2 * span - at : at;
+  }
+  function drift(step) {
+    if (step === drifted) return;
+    drifted = step;
+    var place = (c && c.position) || 'top-right';
+    var x = swing(step, DRIFT_X) * DRIFT_PX * (/left/.test(place) ? 1 : -1);
+    var y = swing(step, DRIFT_Y) * DRIFT_PX * (/top/.test(place) ? 1 : -1);
+    var style = $('card').style;
+    style.webkitTransform = style.transform = step ? 'translate(' + x + 'px,' + y + 'px)' : '';
+  }
   function countdown() {
+    restOrStir();
+    drift(c.size === 'full' ? 0 : Math.max(0, Math.floor((Date.now() - shownAt) / DRIFT_MS)));
     var total = c.timeout * 1000;
     var left = deadline - Date.now();
     $('left').style.width = Math.max(0, Math.min(100, left / total * 100)) + '%';
@@ -768,12 +803,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     setFocus(c.focus || 0);
     if (c.picture) startCamera(c.video === false);
     else { stopCamera(); $('cam').style.display = 'none'; }
+    stirredAt = shownAt = Date.now();
+    drift(0);
     keysFrom = Date.now() + (c.keyDelay || 0) * 1000;
     deadline = Date.now() + c.timeout * 1000;
     clearInterval(tick);
     tick = setInterval(countdown, 250);
     countdown();
-    document.body.className = 'on';
     clearInterval(check);
     check = setInterval(stillShown, CHECK_MS);
   }
@@ -811,6 +847,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return;
     }
     if (ignoringKeys(k)) { e.preventDefault(); return; }
+    if (k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down) stir();
     if (k === KEY.back || k === KEY.backspace) report('', 'dismissed');
     else if (!c.options.length && k === KEY.ok) report('', 'dismissed');
     else if (k === KEY.right || k === KEY.down) setFocus(focus + 1);
@@ -819,6 +856,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     else return;
     e.preventDefault();
   }, true);
+  function stir() {
+    stirredAt = Date.now();
+    if (c && !closing) restOrStir();
+  }
+  // The browser sends a move of its own when the page changes under a still pointer.
+  document.addEventListener('mousemove', function (e) {
+    var at = e.screenX + ',' + e.screenY;
+    if (at !== pointer && pointer) stir();
+    pointer = at;
+  });
   $('buttons').addEventListener('mouseover', function (e) {
     var el = e.target;
     while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;

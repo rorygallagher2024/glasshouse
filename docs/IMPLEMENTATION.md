@@ -385,6 +385,17 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   against the `<video>`'s `currentTime`, read as PTS when it is within two
   minutes of the latest, else as time since the first (which one the TV's
   player does is logged as a `subs` stream event).
+  Every other MPEG-TS channel goes through the same reader: a playlist's or an
+  Xtream login's after `lib/iptv-splice`, and an HDHomeRun's. Home sends both
+  the PID kept for the channel and its language, and the language stands in
+  where the channel no longer has that PID.
+  A subtitling descriptor (0x59) names DVB subtitles, which are pictures
+  (EN 300 743). `/api/iptv/subs?page=D<PID>-<page>` has `lib/iptv-dvbsub` draw
+  them from then on: regions and objects as the display sets change them, 2, 4
+  and 8 bits a pixel, both fields, the colours sent or the standard ones. A cue
+  is the visible part of each region as a palette PNG, with its place on the
+  screen the display definition gives (720x576 without one) and how long it may
+  stay. The first is shown from the next page that starts afresh.
   A tuner that serves HLS (openATV's `enigma2-live555`, HLS in Transcoding
   Settings) is found when its playlist is read: OpenWebif's `/ajax/webtv`
   page passes the HLS server's address to its player setup
@@ -1216,8 +1227,9 @@ returns `NextPolicy`. A key set to a media control holds `media:` and the
 control's name (`media:pause`) in place of an app id, and its press sends the
 control's Linux key code through `com.webos.service.networkinput/test/sendKeyCode`,
 the same codes as the dashboard's media buttons (play 207, pause 119, stop 128,
-rewind 168, fast forward 208, volume up 115, volume down 114, mute 113;
-volume repeats while the key is held). Those keys go through the chain again, and the
+rewind 168, fast forward 208, volume up 115, volume down 114, mute 113,
+up 103, right 106, down 108, left 105). Volume and arrows repeat on hold.
+Those keys go through the chain again, and the
 filter names none of them, so they reach LG's filters and the app in front.
 A key set to an add-on holds `addon:` and the add-on's id (`addon:weather`), or
 its id, a colon and one of the actions its `addon.json` declares
@@ -1278,6 +1290,12 @@ LG's files are never written. configd has no way to
 delete a value, so **As LG has it** on every key leaves the filter in the
 chain, passing every key on, and `tvwebctl restore-keys` takes it out, deletes
 the file and leaves `glasshouse.remoteKeys` as an empty map.
+
+With `numberPad` on in `remotekeys.json`, the filter gets four arrows and OK
+in place of the five numbers' presses and holds. A settings backup reads and restores
+the underlying presses and holds without changing the switch. Manual edits
+to those five keys stay locked. The switch checks the five keys
+against the assignments confirmed on the dashboard before taking over.
 
 Only keys this TV's own filter files name are offered, found by searching them
 for the symbol (`WebOS.Key_webOS_Disneyplus` is in a C5's `appLaunch.js` and
@@ -1968,7 +1986,7 @@ background when it is over ten minutes old; the first waits for it.
 ## HDMI link detail
 
 `server/lib/hdmilink.js` reads one receiver's status file from LG's HDMI
-driver (`/proc/lg/hdmi20/port<n>/status`) for the Metrics tab's HDMI view, and
+driver (`/proc/lg/hdmi20/port<n>/status`) for the Metrics tab's Connections view, and
 `GET /api/hdmi` adds it to each input as `link`. Size, refresh and pixel clock
 come from telemetry's `parseTiming` of the same file, which corrects the
 driver's off-by-one heights and, on TMDS, deep colour's inflated totals. The
@@ -1984,6 +2002,11 @@ again, so every 5 seconds each locked receiver's counts are added up from when
 the cable was connected (`Cable Connected Time`); a new connection, or losing
 the lock, starts again. The driver's `PHY Error Count` climbs on a clean link
 too and is not used.
+
+`GET /api/usb` (`server/lib/usbpower.js`) is the USB part of the same view: each
+socket with its power, whether USB power is for it (`chosen`), whether the TV
+is using it and its devices, and any device that is in none of them. It is
+read from `/sys/bus/usb/devices` at each request, without serial numbers.
 
 ---
 
@@ -2757,6 +2780,7 @@ Custom QML screensavers are staged in `/var/lib/tvweb/screensaver` and bind-moun
 
 * **Screen savers that play video**: where LG's screen saver is Flutter (webOS 10 and later), screenmanager ends a screen saver as soon as it sees full-screen video, within a second of an Aerial video starting on a G5 (webOS 11.2), unless the app is in its manual mode. Each staging, which includes the one at the server's start, sends `com.webos.service.screenmanager/setScreenSaverMode` for `com.webos.app.screensaver`: `manual` where a QML file of the screen saver imports `QtMultimedia`, `auto` otherwise and for LG's own. An app's other QML files are read for this, though only its main one is staged: not its `node_modules`, and no further than 1000 entries of its folder, which is the app's to fill (Aerial's 552 are listed in 13 ms on a G5). Every staging rather than once, as Aerial's own page for these TVs sends it at every start, its source saying that screenmanager keeps it in memory until it restarts. screenmanager may not be up when the server starts at boot, so `manual` is asked for up to six times, 10 seconds apart. A G3 (webOS 10.3) ended one tvpower started all the same, 2.4 to 2.6 s after the start, as its first clip reached the decoder, with `manual` set just before. So where LG's screen saver is Flutter, while a screen saver that plays video shows (a web one, or a QML one that plays video), the remote's keys are watched, and if tvpower leaves Screen Saver within 6 s with no key or pointer since it started, the app is launched again directly, as for a refused request: tvpower stays Active under it, so nothing ends it, and a key closes it.
 
+* **Now playing card**: `lib/nowplaying.js` keeps the Screensaver tab's settings (`/var/lib/tvweb/nowplaying.json`: on, the media players, seconds). While it is on with a player picked, staging puts `assets/nowplaying/GlasshouseNowPlaying.qml` beside the saver's `main.qml` and the card as the last child of its root, above the brightness layer (`withNowPlaying` in `lib/screensavers.js`), or `assets/nowplaying/nowplaying-web.js` before a web saver's `</body>`; switching it on or off stages the screen saver again. The card asks `GET /api/nowplaying` every 2.5 s, which reads the players through `lib/haentity` (its socket keeps them current) and calls a song news only when a player's title and artist change between two polls; polls more than 20 s apart start over, so a song already playing as the screen saver starts is learnt, not shown. A new song must stay playing for 2 s (the next poll) before it is news, and is held back again whenever the player reports a new `media_position_updated_at` with `media_position` no further on: a Sonos speaker says `playing` at position 0 while Spotify Connect hands a song over, before anything plays. The answer gives the position counted on to the moment it is sent, not to when the song was announced. The same song from another player within 15 s is not news again (a Sonos group). The cover is fetched once, through Home Assistant's `/api/media_player_proxy/<entity>` with the token, held for that song and served at `/api/nowplaying/cover`; the answer waits up to 4 s for it so the card fades in whole. A player that is paused, plays the TV's own sound (`source: TV`) or has no title shows nothing.
 * **Cold Boot vs Quick Start+**: On Quick Start+ suspend-to-RAM, active bind-mounts persist in memory. On a cold boot (such as after the 4-hour OLED Pixel Cleaning cycle or extended standby on webOS 9 and 10), `/var/lib/webosbrew/init.d/50-tvweb` re-applies the bind-mount if `/var/lib/tvweb/screensaver/.tvweb-screensaver` is present.
 * **Making sam read the new manifest**: sam reads an `appinfo.json` only when it scans, and where LG's screen saver is Flutter (webOS 10 and later) ours changes the app's `type`, so sam has to read it again or the launch goes to the wrong runner. `ensureScreensaverRunner` in `lib/screensavers.js` and the boot hook try two things in turn: `applicationManager/blockSystemApp` followed by `releaseBlockSystemApp` for the one app (`samrescan.rereadApp`; the block adds `"forceBlockSystemApp": false` where the TV's `applicationManager.blockSystemApp.schema` names it, as webOS 11.2 requires; on a C5 on webOS 10.3.1 sam reported the new type within the second and kept its pid), then the configd nudge below (webOS 9). They never restart sam, the restart behind the black-picture reports in #366, which they used to fall back to, except on webOS 2: its sam can neither reread one app nor be nudged, so there it is restarted (`samrescan.restart` at a switch, `initctl restart sam` in the boot hook), which a 49UF850V (webOS 2.2.3) took each time. Custom screen savers are on by default on webOS 2 as well as webOS 10 and 11. Its Qt is 5.2, and a saver that imports or sets anything newer makes `qml-runner` exit, leaving the picture under the screen saver on screen; there the saver is staged as `qml/glasshouse-saver.qml` under a `main.qml` (`assets/screensaver-fallback-webos2.qml`) that loads it and shows a dim, moving clock where it fails to load. A switch to one of ours that sam has not taken is undone (unmounted, staged files cleared) and answered with an error, and a switch back to LG's is answered as taking effect from the next restart; the boot hook unmounts ours likewise. A running screen saver is relaunched after either, since neither stops it. The release goes out even when the block got no answer, which may still have been a block sam made, and on a TV whose stock screen saver is not QML the boot hook releases it once at every boot, so a run cut short between the two calls cannot leave it blocked. Custom screen savers are on by default on webOS 10 and 11 (#768) and stay held back on webOS 12 and later unless `allowExperimentalScreensavers` is set; the version is read from `/etc/issue`.
 * **Music highway's sound**: `lib/audiolevels.js` serves `GET /api/audio/levels` (token or a request from the TV) as `{ok, silent, level, bands[8], beats, hits}`. The first request starts `arecord` on the mixer's "App" capture device, found in `/proc/asound/pcm` (`hw:0,10` on an OLED55A19LA, webOS 6.5.3), at 48 kHz stereo, through `children.launch`; it is killed 3 s after the last request, and a failed start is not retried for 10 s. Every four frames are averaged to 12 kHz mono, and every 256 samples a 512-point FFT gives eight bands from 30 Hz to 6 kHz, each scaled by a peak that sinks over a few seconds. A beat is bass (to 160 Hz) at 1.45 times its average over the last second, at least 250 ms after the last; a hit is spectral flux above 640 Hz at 1.8 times its average, 300 ms apart. Only the last 512 samples are held. The screen saver asks for it with `"audio"` in `uses`, which only Glasshouse's own are given, as the address carries the token, and polls it 15 times a second. With it showing on the OLED55A19LA, the server took 4-6% of one core and `arecord` 7%.

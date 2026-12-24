@@ -17,10 +17,11 @@ var readTrimmed = require('./util').readTrimmed;
 var unlinkQuiet = require('./util').unlinkQuiet;
 var writeJsonAtomic = require('./util').writeJsonAtomic;
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var spawn = require('child_process').spawn;
 var power = require('./power');
 var idlesaver = require('./idlesaver');
+var bootHook = require('./boothook');
 var names = require('./names');
 var saverPowerOff = require('./saverpoweroff');
 var qmlcheck = require('./qmlcheck');
@@ -1035,6 +1036,7 @@ function init(opts) {
   hour12Fn = opts.hour12 || function () { return false; };
   qtLocaleFn = opts.qtLocale || function () { return ''; };
   newsFeedsFn = opts.newsFeeds || null;
+  nowPlayingModule = opts.nowPlaying || null;
   webosVersion = opts.webosVersion || null;
   saverRoots = opts.saverRoots || DEFAULT_ROOTS;
   catalogCache = null;
@@ -1063,15 +1065,23 @@ function init(opts) {
   videoModeHeld = null;
   videoModeGeneration++;
 
-  // Auto-heal: If the screensaver is currently stock (no active bind-mount on SCREENSAVER_APP_DIR),
-  // but an orphaned marker remains in SCREENSAVER_DIR, remove it so the boot hook does not
-  // re-mount a stale screensaver on the next cold reboot. Never while the staged copy is
-  // mounted: clearing it would empty the app, and an app's saver can read as gone only
-  // because the staged copy is mounted over its folder too, by propagation (#1378).
-  if (!stagedCopyMounted() && screensaverMode() === 'stock') {
-    clearStagedScreensaver();
-    rememberStockType();
-  }
+  // Not while the boot hook is still at work: with Glasshouse Home on, the
+  // server starts before the hook has mounted the chosen screen saver, and
+  // forgetting it then left LG's in use after the restart (#2614).
+  bootHook.after(forgetUnused);
+}
+
+/*
+ * If the screensaver is currently stock (no active bind-mount on SCREENSAVER_APP_DIR),
+ * but an orphaned marker remains in SCREENSAVER_DIR, remove it so the boot hook does not
+ * re-mount a stale screensaver on the next cold reboot. Never while the staged copy is
+ * mounted: clearing it would empty the app, and an app's saver can read as gone only
+ * because the staged copy is mounted over its folder too, by propagation (#1378).
+ */
+function forgetUnused() {
+  if (stagedCopyMounted() || screensaverMode() !== 'stock') return;
+  clearStagedScreensaver();
+  rememberStockType();
 }
 
 function manifestType(json) {
@@ -1122,6 +1132,39 @@ function onByDefault() {
  */
 function webos2() {
   return parseInt(String(webosVersion || ''), 10) === 2;
+}
+
+// The Now playing card (lib/nowplaying), put into the staged screen saver while it is on.
+var nowPlayingModule = null;
+var NOW_PLAYING_DIR = path.join(__dirname, '..', 'assets', 'nowplaying');
+var NOW_PLAYING_QML = 'GlasshouseNowPlaying.qml';
+
+function nowPlayingUrl() {
+  var port = (configObj && configObj.port) || 8080;
+  var token = configObj && configObj.token;
+  return 'http://127.0.0.1:' + port + '/api/nowplaying' + (token ? '?k=' + encodeURIComponent(token) : '');
+}
+
+/*
+ * The card as the last child of a QML screen saver's root, above its own
+ * layers and Glasshouse's brightness layer, with its component beside it.
+ */
+function withNowPlaying(qml, qmlDir) {
+  var end = qml.lastIndexOf('}');
+  if (end === -1) return qml;
+  fs.writeFileSync(path.join(qmlDir, NOW_PLAYING_QML), oldQt(fs.readFileSync(path.join(NOW_PLAYING_DIR, NOW_PLAYING_QML), 'utf8')));
+  return qml.slice(0, end) +
+    '\n    // Glasshouse\'s Now playing card.\n' +
+    '    GlasshouseNowPlaying { anchors.fill: parent; z: 1000001; feed: ' + JSON.stringify(nowPlayingUrl()) + ' }\n' +
+    qml.slice(end);
+}
+
+function withNowPlayingWeb(html) {
+  var at = html.lastIndexOf('</body>');
+  var script = fs.readFileSync(path.join(NOW_PLAYING_DIR, 'nowplaying-web.js'), 'utf8')
+    .replace(/__TVWEB_NOW_PLAYING__/g, function () { return nowPlayingUrl().replace(/'/g, '%27'); });
+  var tag = '<script>\n' + script.replace(/<\//g, '<\\/') + '</script>\n';
+  return at === -1 ? html + tag : html.slice(0, at) + tag + html.slice(at);
 }
 
 // On webOS 2 the saver is staged under this name, and main.qml is a wrapper
@@ -1713,13 +1756,16 @@ function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId
   if (e.runtime === 'web') {
     var webMain = path.join(dir, e.main);
     mkdirp(path.dirname(webMain));
-    fs.writeFileSync(webMain, fillSaverWeb(e, mainSource, level));
+    var page = fillSaverWeb(e, mainSource, level);
+    if (!previewId && nowPlayingModule && nowPlayingModule.active()) page = withNowPlayingWeb(page);
+    fs.writeFileSync(webMain, page);
     if (previewId) {
       fs.writeFileSync(path.join(dir, 'entry.js'), 'window.__glasshousePreviewSrc=' + JSON.stringify('preview/' + e.main) + ';\n');
     }
   }
   else {
     var qml = oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList));
+    if (!previewId && nowPlayingModule && nowPlayingModule.active()) qml = withNowPlaying(qml, qmlDir);
     if (previewId) {
       // Keep the saver above the source in its own app window.
       qml = qml.replace(/(['"])com\.webos\.app\.screensaver\1/g, JSON.stringify(previewId))

@@ -100,6 +100,7 @@ var sysinfoModule = null;
 var syslogModule = null;
 /** @type {typeof import('./telemetry') | null} */
 var telemetryModule = null;
+var usbPowerModule = null;
 var tvApp = null;
 var unlinkQuiet = null;
 var updateSummary = null;
@@ -175,6 +176,7 @@ function init(ctx) {
   if (ctx.syslogModule !== undefined) syslogModule = ctx.syslogModule;
   if (ctx.telemetryModule !== undefined) telemetryModule = ctx.telemetryModule;
   if (ctx.tvApp !== undefined) tvApp = ctx.tvApp;
+  if (ctx.usbPowerModule !== undefined) usbPowerModule = ctx.usbPowerModule;
   if (ctx.unlinkQuiet !== undefined) unlinkQuiet = ctx.unlinkQuiet;
   if (ctx.updateSummary !== undefined) updateSummary = ctx.updateSummary;
   if (ctx.validateSettings !== undefined) validateSettings = ctx.validateSettings;
@@ -186,6 +188,10 @@ function init(ctx) {
 function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
   if (pathname === '/api/hdmi') {
     return telemetryModule.hdmiInputs(function (r) { send(res, 200, JSON.stringify(r)); });
+  }
+
+  if (pathname === '/api/usb' && usbPowerModule) {
+    return usbPowerModule.connected(function (r) { send(res, 200, JSON.stringify(r)); });
   }
 
   if (pathname === '/api/servicemenu') {
@@ -722,8 +728,23 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
     }
     return readJsonBody(req, res, function (body) {
       if (!remoteKeysModule) return send(res, 503, JSON.stringify({ ok: false, error: 'remote keys module unavailable' }));
+      if (body && body.numberPad !== undefined) {
+        // An LG Quick Access shortcut may have changed since the page was opened.
+        var applyPad = function (qa) {
+          remoteKeysModule.setNumberPad(body.numberPad, body.confirmed, function (r) {
+            send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+          }, qa);
+        };
+        if (body.numberPad === true && quickAccessModule) return quickAccessModule.getQuickAccess(applyPad);
+        return applyPad(null);
+      }
       if (body && body.brightnessStep !== undefined) {
         return remoteKeysModule.setBrightnessStep(body.brightnessStep, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
+      if (body && body.soundOutputs !== undefined) {
+        return doControl('soundOutputButton', body.soundOutputs, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
@@ -835,8 +856,8 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
             return send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(copy) : copy));
           }
           // The TV dashboard's System page, which reads one endpoint, also
-          // lists the sound, SIMPLINK and auto power off settings, and the service menu's.
-          lgSettingsModule.collect(['sound', 'hdmi', 'devices', 'timers'], function (ls) {
+          // lists the sound, SIMPLINK, timer, accessibility and subtitle settings, and the service menu's.
+          lgSettingsModule.collect(['sound', 'hdmi', 'devices', 'timers', 'accessibility', 'subtitles'], function (ls) {
             copy.lgSettings = ls.rows;
             oledModule.serviceMenuState(function (menu) {
               copy.serviceMenu = menu;

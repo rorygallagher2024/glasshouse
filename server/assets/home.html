@@ -151,11 +151,11 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .no-clock #when{visibility:hidden}
 #source{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;padding-left:24px;border-left:1px solid #2a2825;padding-bottom:2px}
 #source.none{visibility:hidden}
-#srcKind{font-size:23px;color:#e9ad55}
+#srcKind{font-size:23px;color:#e9ad55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Room above and below the line for tall accents and descenders, which overflow:hidden cut at line-height 1 ("g" in "Logik"); the padding makes room while keeping the baseline unchanged. */
 #srcTitle{font-family:'Outfit',sans-serif;font-size:70px;line-height:1;font-weight:400;letter-spacing:-1px;margin:-4px 0 4px;padding:12px 0 8px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#srcVia{font-size:26px;color:#a39d93}
+#srcVia{font-size:26px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* The plate: the picture of what was last on, right-aligned in three rows
    that mirror the source's: the signal level with its kind, the mode, read
@@ -164,7 +164,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
    still lines up with the source beside it. The mode's margins put its
    smaller type on the title's baseline. */
 #plate{-webkit-flex:0 0 auto;flex:0 0 auto;max-width:640px;margin-left:56px;text-align:right;padding-bottom:2px;white-space:nowrap}
-#plate.none{display:none}
+#plate.none,#plate.noroom{display:none}
+#plate.nosignal #plSig{width:0;visibility:hidden}
 #plSig{font-size:23px;height:32px;line-height:32px;color:#a39d93}
 #plSig span+span{margin-left:22px}
 #plMode{font-family:'Outfit',sans-serif;font-size:52px;height:70px;line-height:70px;font-weight:400;letter-spacing:-.5px;margin:15px 0 5px;
@@ -266,6 +267,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 #newsRun{display:inline-block;box-sizing:border-box;padding-left:100%;line-height:40px;-webkit-animation:newsRun 60s linear infinite;animation:newsRun 60s linear infinite;
   /* A layer of its own, moved by the GPU rather than repainted each frame. */
   will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+/* Under the screen saver the page is covered, not hidden: the line waits where it is. */
+.resting #newsRun{-webkit-animation-play-state:paused;animation-play-state:paused}
 #newsRun .src{color:#a39d93;margin-right:.6em}
 #news.flip #newsRun{display:block;padding-left:0;width:auto;overflow:hidden;text-overflow:ellipsis;-webkit-animation:none;animation:none;-webkit-transition:opacity .4s;transition:opacity .4s}
 #newsRun .sep{color:#a39d93;margin:0 1.2em}
@@ -380,6 +383,12 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .alt-tiles .tv.focus:not(.live) .glyph img.mark{-webkit-filter:brightness(0);filter:brightness(0)}
 .alt-tiles .tv.focus:not(.live) .glyph svg,.alt-tiles .tv.focus:not(.live) .glyph .mono,
 .alt-tiles .sp.focus .when{color:#334455}
+/* The Appearance tab's Black: an outline in focus, drawn as a shadow as above. */
+.black-tiles:not(.cards) .row .app,.black-tiles .row .dev,.black-tiles .row .ch,.black-tiles .row .rec{
+  background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.black-tiles:not(.cards) .row .app.focus,.black-tiles .row .dev.focus:not(.live),
+.black-tiles .row .ch.focus:not(.live),.black-tiles .row .rec.focus{
+  background:#000;outline-style:none;box-shadow:0 0 0 2px #ece7df}
 .alternative .app{width:160px;padding:12px}
 .alternative .app img,.alternative .app .mono{width:100px;height:100px;border-radius:20px}
 .alternative .app .mono{line-height:100px}
@@ -530,6 +539,7 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 /* Wide artwork can be transparent and is composed for a black card. */
 .blue-grey .cards .app .card.fallback{background:linear-gradient(145deg,#303c49,#101822)}
 .cards .app .card.fallback{background:linear-gradient(145deg,#303236,#111214);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.tone-black .cards .app .card.fallback{background:#000}
 .cards .app .card>img:not(.logo),.cards .app .card>.mono{width:104px;height:104px;border-radius:22px;line-height:104px;font-size:42px}
 .cards .app.focus .card{-webkit-transform:scale(1.04);transform:scale(1.04)}
 .cards .app.focus .card:after{border-color:#ece7df}
@@ -561,7 +571,9 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .dev .dhead{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;min-width:0}
 .dev .dtx{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 .dev .dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:52px;height:52px;margin-right:18px;color:#ece7df}
-.dev .dico svg{display:block;width:100%;height:100%}
+.dev .dico svg,.dev .dico img{display:block;width:100%;height:100%}
+.dev .dico img{border-radius:22%}
+.alt-tiles .dev.focus:not(.live) .dico img{background:#15171a}
 .alternative .dev .dico{width:46px;height:46px;margin-right:14px}
 .dev .nm{font-family:'Outfit',sans-serif;font-size:30px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dev .path{font-size:20px;color:#ddd9d3;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -598,6 +610,7 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .tile.ha{width:276px;height:164px;padding:12px 17px;border-radius:22px;
   border:1px solid rgba(212,225,239,.13);background:rgba(35,37,40,.9)}
 .blue-grey .tile.ha{background:rgba(27,38,52,.9)}
+.tone-black .tile.ha{background:#000}
 .alternative .ha{height:152px;padding-top:9px}
 .ha-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;height:36px}
 .ha-ico{width:36px;height:36px;border-radius:50%;color:#dae2ee;
@@ -703,6 +716,28 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
   font-style:normal;font-family:'Outfit',sans-serif;font-size:20px;line-height:42px;text-align:center;color:#a39d93;overflow:hidden}
 .app .fold i:nth-child(2n){margin-right:0}
 .app .fold i img{display:block;width:42px;height:42px;border-radius:7px}
+/* App icons edge to edge (layout appIconFill): the tile without its margin,
+   as tall as before, with the name under the icon where names show. */
+.fill-icons .app{width:140px;margin-right:12px;padding:0 0 8px}
+.fill-icons .app img,.fill-icons .app .mono,.fill-icons .app .fold{width:140px;height:140px}
+.fill-icons:not(.shaped) .app img,.fill-icons:not(.shaped) .app .mono,.fill-icons:not(.shaped) .app .fold{border-radius:16px}
+.fill-icons .app .mono{line-height:140px;font-size:54px}
+.fill-icons .app .fold{padding:12px}
+.fill-icons .app .fold i,.fill-icons .app .fold i img{width:54px;height:54px;border-radius:9px}
+.fill-icons .app .fold i{line-height:54px}
+.fill-icons .app .nm{margin-top:8px;padding:0 6px}
+.fill-icons #rows .tile.app:before{left:6px;right:6px;width:auto;margin-left:0;top:-5px;height:15px}
+.fill-icons #rows .tile.app:after{top:140px;width:128px;height:8px;margin-left:-64px}
+.alternative.fill-icons .app{width:124px;padding:0 0 6px}
+.alternative.fill-icons .app img,.alternative.fill-icons .app .mono,.alternative.fill-icons .app .fold{width:124px;height:124px}
+.alternative.fill-icons .app .mono{line-height:124px}
+.alternative.fill-icons .app .fold i,.alternative.fill-icons .app .fold i img{width:46px;height:46px}
+.alternative.fill-icons .app .fold i{line-height:46px}
+.alternative.fill-icons .app .nm{margin-top:6px}
+.alternative.fill-icons #rows .tile.app:after{top:124px;width:112px;height:6px;margin-left:-56px}
+.no-app-labels.fill-icons .app{padding:0}
+/* The app in focus had its light tile around the icon: a wider ring in its place. */
+.alt-tiles.fill-icons .row .app.focus,.black-tiles.fill-icons .row .app.focus{box-shadow:0 0 0 4px #ece7df}
 .tile .fld{display:none;position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
   font-size:18px;color:#ece7df;background:#000;padding:3px 10px;border-radius:4px;white-space:nowrap}
 .tile.folded .fld{display:block}
@@ -740,6 +775,16 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 #rail.focus svg{background:rgba(20,19,16,.86);outline-color:#ece7df}
 #rail.focus .word{visibility:visible}
 .arranging #rail,.no-search #rail{visibility:hidden}
+/* Or a bar at the top in the middle (layout searchTop), dim until reached as
+   it never moves. It ends above y 62, where the largest preview starts, and
+   the standard view's centred clock sits a little lower to clear it. */
+.search-top #rail{top:14px;bottom:auto;left:50%;width:auto;padding:8px 26px 8px 18px;border-radius:30px;color:#6f6a61;outline:2px solid transparent;
+  -webkit-flex-direction:row;flex-direction:row;-webkit-transform:translateX(-50%);transform:translateX(-50%)}
+.search-top #rail svg,.search-top #rail.focus svg{width:26px;height:26px;padding:0;background:none;outline:0}
+.search-top #rail .word{font-size:22px;margin:0 0 0 12px;visibility:inherit}
+.search-top #rail.focus{color:#ece7df;background:rgba(20,19,16,.86);outline-color:#ece7df}
+.search-top.clock-center:not(.alternative) #when{bottom:-18px}
+.search-top.recents #rail,.search-top.folder #rail,.search-top.hacard #rail{opacity:.25}
 
 #finder{position:absolute;left:0;top:0;bottom:0;width:1120px;padding:96px 72px 0 112px;
   background:linear-gradient(90deg,#000 0,#000 86%,rgba(0,0,0,0) 100%);
@@ -814,7 +859,7 @@ html.iptvapp #weather,html.iptvapp #info,html.iptvapp #board,html.iptvapp #plate
 
 @media (prefers-reduced-motion:reduce){
   .track,#toast,.tile,#folder,#folderGrid,#hits,.hit,.chip,#finder,#rail,#rail svg,#ask,html.fades #stage,
-  #band,#chlist,#clItems,#adder,#preview.full,#rows{-webkit-transition:none;transition:none}
+  #band,#chlist,#adder,#preview.full,#rows{-webkit-transition:none;transition:none}
 }
 /* Each kind of motion switched off on its own from the layout (applyMotion).
    On body, as the fade's classes take html's. */
@@ -1913,7 +1958,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return null;
   }
   function haTileInner(h) {
-    var valText = haFlashed(h) ? haFlash[h.id].text : (h.valueText || '');
+    var valText = haFlashed(h) ? haFlash[h.id].text : HaCard.valueText(h);
     var tint = haTileTint(h);
     var colBtn = !h.readOnly && !h.error && h.domain === 'light' && (h.hasColor || h.hasTemp)
       ? '<button type="button" class="ha-col" data-halight="1" aria-label="' + esc(t('habar.light.controls', 'Light colour and warmth')) + '"><i' + (tint ? ' style="background:' + tint + '"' : '') + '></i></button>'
@@ -1995,13 +2040,31 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * after a moment, so moving along the row does not send each tile.
    */
   var haKeysSent = '', haKeysTimer = null, haKeysWatch = null, haKeysSeq = -1;
-  // The tile that steps in focus, by its entity ID, or ''.
+  // The Home Assistant tile the remote is on, or null: none while the page is
+  // away, the focus is elsewhere or a card is over the row.
+  function haTileInFocus() {
+    if (!haRowActive() || document.hidden || document.documentElement.classList.contains('resting')) return null;
+    if (state.arranging || state.bar >= 0 || state.rail || rowKey() !== 'ha') return null;
+    if (haCard && haCard.isOpen()) return null;
+    return items('ha')[colOf('ha')] || null;
+  }
+  /*
+   * A camera taking the focus has the camera app started out of sight
+   * (lib/hacamera.js warm), so that OK shows the picture sooner. Once as the
+   * focus arrives, not at each redraw, which would keep the app running.
+   */
+  var warmFocus = '';
+  function warmCamera() {
+    var it = isUnseen() ? null : haTileInFocus();
+    var id = it && it.camera ? it.id : '';
+    if (id === warmFocus) return;
+    warmFocus = id;
+    if (id) postJson('/api/hacamera/warm');
+  }
+  // The tile that steps in focus, by its entity ID, or ''. The card takes the
+  // channel keys for its slider in focus (ha-card.js).
   function haKeysWanted() {
-    if (!haRowActive() || document.hidden || document.documentElement.classList.contains('resting')) return '';
-    if (state.arranging || state.bar >= 0 || state.rail || rowKey() !== 'ha') return '';
-    // The card takes the channel keys for its slider in focus (ha-card.js).
-    if (haCard && haCard.isOpen()) return '';
-    var it = items('ha')[colOf('ha')];
+    var it = haTileInFocus();
     return it && it.adjustable ? it.id : '';
   }
   /*
@@ -2016,7 +2079,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var parts = [];
     if (it.camera) parts.push(t('home.row.haHintWatch', 'OK to watch'));
     else if (!it.readOnly && !it.error) parts.push(haIsOneShot(it.domain) ? t('home.row.haHintRun', 'OK to run') : t('home.row.haHintToggle', 'OK to toggle'));
-    if (haCard.canOpen(it)) parts.push(t('home.row.haHintCard', 'hold OK to open the card'));
+    // A reading's card opens at a press, having nothing else to do with one.
+    if (haCard.canOpen(it)) parts.push(it.readOnly && haCard.hasHistory(it) ? t('home.row.haHintRead', 'OK for its history') : t('home.row.haHintCard', 'hold OK to open the card'));
     // The remote's channel keys, named as the bar names its Up and Down: a
     // drawn arrow reads as the arrow keys, whose arrows differ.
     if (it.adjustable) parts.push(t('home.row.haHintAdjust', 'CH Up/Down to adjust'));
@@ -2031,6 +2095,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
   function syncHaKeys() {
     if (!data || !layout) return;
+    // Every change of focus, cover or visibility comes through here.
+    warmCamera();
     var want = haKeysWanted();
     if (haKeysTimer) { clearTimeout(haKeysTimer); haKeysTimer = null; }
     if (want === haKeysSent) return;
@@ -2553,7 +2619,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     soundFrom = pointerOff() ? 'key' : 'pointer';
     if (recents.open) return strip.step(d);
     if (haCard.isOpen()) return haCard.wheel(target, d);
-    // In the guide and the player's channel list a notch is Down or Up.
+    // In the guide, its menu and the player's lists a notch is Down or Up.
+    if (iptv.lmenu.open) return iptv.lmenu.typing ? undefined : iptv.listMenuKey(d > 0 ? KEY.down : KEY.up);
+    if (iptv.guide.open && (iptv.pinpad.open || finder.open)) return;
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.player.open) return iptv.player.list ? iptv.playerKey(d > 0 ? KEY.down : KEY.up) : undefined;
     if (iptv.adder.open) return iptv.adderTyping() ? undefined : iptv.adderKey(d > 0 ? KEY.down : KEY.up);
@@ -2719,6 +2787,23 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     $('plMode').textContent = p.mode ? (p.mode.name || p.mode.display) : '';
     $('plStrip').innerHTML = lightHtml(p);
     $('plate').className = '';
+    fitPlate();
+  }
+
+  /*
+   * The plate gives way when the line is full, first its signal, the longest
+   * row, and then all of it: beside it the weather and Home Assistant's lines
+   * ran off the screen, and what was last on was squeezed to a word a line.
+   */
+  var SOURCE_MIN_PX = 260;
+  function fitPlate() {
+    var plate = $('plate'), now = $('now'), source = $('source');
+    if (plate.className === 'none') return;
+    var fits = function (cls) {
+      plate.className = cls;
+      return (source.className === 'none' || source.offsetWidth >= SOURCE_MIN_PX) && now.scrollWidth <= now.clientWidth;
+    };
+    if (!fits('') && !fits('nosignal')) plate.className = 'noroom';
   }
 
   function signalParts(s) {
@@ -2835,7 +2920,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var icy = !!key && tempC <= ICY_BELOW;
     if (icy !== weatherIcy) { weatherIcy = icy; if (snowDepth.level >= 2) stageClass(); }
     if (snowing !== weatherSnows) { weatherSnows = snowing; if (layout && layout.snow === 'weather') stageClass(); }
-    if (!key) { $('weather').className = 'none'; $('wxCredit').textContent = ''; return; }
+    if (!key) { $('weather').className = 'none'; $('wxCredit').textContent = ''; fitPlate(); return; }
     $('wxIcon').innerHTML = wxIcon(w.condition);
     $('wxTemp').textContent = Math.round(w.temp) + '°';
     $('wxCity').textContent = w.city || '';
@@ -2843,6 +2928,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Open-Meteo's data is CC BY 4.0: credited wherever it is shown.
     $('wxCredit').textContent = w.source === 'internet' ? t('home.weather.credit', 'Weather data by Open-Meteo.com') : '';
     $('weather').className = '';
+    fitPlate();
   }
 
   function refreshWeather() {
@@ -2948,9 +3034,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var key = lines && lines.length ? JSON.stringify(lines) + new Date().toDateString() : '';
     if (key === shownInfo) return;
     shownInfo = key;
-    if (!key) { $('info').className = 'none'; $('info').innerHTML = ''; return; }
+    if (!key) { $('info').className = 'none'; $('info').innerHTML = ''; fitPlate(); return; }
     $('info').innerHTML = infoLinesHtml(lines, 0, lines.length);
     $('info').className = '';
+    fitPlate();
   }
 
   // The board: BOARD_PAGE lines at a time, the next ones every BOARD_TURN_MS.
@@ -3332,7 +3419,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return iptv.openPlayer(it.item);
     }
     if (kind === 'ha') {
-      if (it.readOnly || it.domain === 'sensor' || it.domain === 'binary_sensor') return;
+      // A reading has nothing to switch: its card, with its history.
+      if (it.readOnly || it.domain === 'sensor' || it.domain === 'binary_sensor') {
+        if (haCard.hasHistory(it)) haCard.openFor(it);
+        return;
+      }
       return actHa(it, 'toggle');
     }
     if (kind === 'dev' && it.kind === 'guide') {
@@ -3398,12 +3489,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var onSort = colOf(rowKey()) === -1;
     var fromKey = rowKey(), fromCol = colOf(fromKey), fromRow = state.row;
     // Left of any row's first tile is the search rail, outside arranging;
-    // right goes back to the tile it came from.
+    // right goes back to the tile it came from. At the top (searchTop) it is
+    // above the top row too, and Down goes back. The wheel stops at the rows.
     if (state.rail) {
-      if (dc > 0) { state.rail = false; applyFocus(); }
+      if (dc > 0 || (dr > 0 && layout.searchTop)) { state.rail = false; applyFocus(); }
       return;
     }
-    if (dc < 0 && !state.arranging && searchOn() && colOf(rowKey()) === 0) {
+    if (!state.arranging && searchOn() && ((dc < 0 && colOf(rowKey()) === 0) ||
+        (dr < 0 && !wheel && layout.searchTop && !shown(nextShown(state.row - 1, -1))))) {
       state.rail = true;
       return applyFocus();
     }
@@ -3633,16 +3726,23 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function stageClass() {
     var alt = !!layout && !iptv.guide.open && layout.view === 'alternative';
     applyTopOrder(alt);
+    var black = !!layout && layout.surfaceTone === 'black';
     document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
+    document.documentElement.classList.toggle('tone-black', black);
+    // TV & Radio's banner, channel list and menus (home-iptv.css): their own choice, or the Appearance tab's Transparency. Black is always solid.
+    var seen = !!layout && (typeof layout.menuOverlay === 'boolean' ? layout.menuOverlay : layout.inputBarTransparent === true);
+    document.documentElement.classList.toggle('see-through', seen && !black);
+    // TV & Radio's banner and menus on black (home-iptv.css), also where they were set to it on their own, before 0.193.0.
+    document.documentElement.classList.toggle('on-black', black || !!layout && layout.playbackBanner === 'black');
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
-      (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
+      (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? (layout.searchTop ? ' search-top' : '') : ' no-search') + (folder.open ? ' folder' : '') +
       (haCard.isOpen() ? ' hacard' : '') +
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
       (layout && layout.centerRows === true ? ' center-rows' : '') + clockGapClass() + clockPositionClass() + iconShapeClass() +
       (alt ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
       (alt && !layout.tileHighlight && !state.arranging &&
-        !recents.open && !finder.open && !folder.open && !iptv.adder.open ? ' alt-tiles' : '') +
-      (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
+        !recents.open && !finder.open && !folder.open && !iptv.adder.open ? (black ? ' black-tiles' : ' alt-tiles') : '') +
+      (cardsOn() ? ' cards' : layout && layout.appIconFill === true ? ' fill-icons' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +
       (iptv.guide.open ? (layout && layout.guideView === 'detailed' ? ' guiding guide-detailed' : ' guiding guide-compact') : '') + previewSizeClass() +
       (newsShown ? ' has-news' : '') + snowClass();
@@ -4940,7 +5040,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         return iptv.okHold(function () { iptv.playerKey(KEY.ok); }, iptv.openPlayerMenu);
       }
       if (e.keyCode === KEY.back) { if (backDown) return; backDown = true; }
-      return iptv.playerKey(e.keyCode);
+      return iptv.playerKey(e.keyCode, e.repeat);
     }
     if (iptv.guide.open) {
       e.preventDefault();
@@ -6468,8 +6568,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       '@-webkit-keyframes tilePulse' + tileFrames + '@keyframes tilePulse' + tileFrames +
       '@-webkit-keyframes ringPulse' + ringFrames + '@keyframes ringPulse' + ringFrames +
       '.pulse.cards .app.focus .card:after{-webkit-animation:cardPulse' + breathe + 'animation:cardPulse' + breathe + '}' +
-      '.pulse:not(.cards) .tile.app.focus,.pulse .cl.focus:after,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}' +
-      '.pulse.alt-tiles:not(.cards) .tile.app.focus,.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}';
+      '.pulse:not(.cards) .tile.app.focus,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}' +
+      '.pulse.alt-tiles:not(.cards) .tile.app.focus,.pulse.black-tiles:not(.cards) .tile.app.focus,.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}' +
+      // Under the screen saver the page is covered, not hidden, and the pulse kept
+      // it drawing. By #stage, to outrank each of the rules above.
+      '.resting #stage .app.focus,.resting #stage .app.focus .card:after,.resting #stage .gc.focus{-webkit-animation:none;animation:none}';
   }
 
   function swapColours(src, c, highlight) {
@@ -6644,7 +6747,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         toast(t('home.hint.title', 'Hold OK to arrange'), t('home.hint.desc', 'Move or hide tiles and rows. LG\'s Home is the last tile in Apps.'));
         postJson('/api/home/layout', { hintSeen: true });
         layout.hintSeen = true;
-      } else if (!layout.searchHintSeen && searchOn()) {
+      } else if (!layout.searchHintSeen && searchOn() && !layout.searchTop) {
         // Once, for a TV that had Glasshouse Home before search came.
         toast(t('home.search.hintTitle', 'Search is left of the rows'), t('home.search.hintDesc', 'Press left on a row\u2019s first tile to find a film or series and open it in an app on this TV'));
         postJson('/api/home/layout', { searchHintSeen: true });
@@ -6895,6 +6998,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
           if (r.front) iptvAppSeenFront = true;
           var behind = r.covered && !r.saver && (iptvAppSeenFront || Date.now() - iptvAppStarted > IPTV_APP_FRONT_WAIT_MS);
           if (guideOnlyLeft() || behind) return window.close();
+          saverUp = !!r.saver;
           if (r.saver) scheduleBeat(SAVER_BEAT_MS);
           $('fault').className = '';
           if (build && r.build && r.build !== build) return reloadPage();

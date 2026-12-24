@@ -243,11 +243,13 @@
   /*
    * A stream's sound and subtitle tracks, where the TV's own player lists
    * them (audioTracks, textTracks: an HLS stream's alternative sound and
-   * WebVTT subtitles). Home's own MPEG-TS player plays one sound track and
-   * lists none. The language last chosen is kept on the TV and taken again
-   * where a later stream has it: "" for the stream's own sound, and "off"
-   * for no subtitles.
+   * WebVTT subtitles). An MPEG-TS stream's are read by the server's relay.
+   * The language last chosen is kept on the TV and taken again where a later
+   * stream has it: "" for the stream's own sound, and "off" for no subtitles.
+   * A channel whose sound was chosen has that choice kept too (ch: its id to
+   * { p: PID, l: language }), which goes before the language.
    */
+  var CHANNEL_PICKS = 60;
   var TRACKS_KEY = 'gh-iptv-tracks';
   function createTracks(storage) {
     function getStore() {
@@ -263,6 +265,19 @@
       var d = prefs();
       d[kind] = lang;
       try { var st = getStore(); if (st) st.setItem(TRACKS_KEY, JSON.stringify(d)); } catch (e) {}
+    }
+    function channelPick(id) {
+      var ch = prefs().ch;
+      if (ch && Array.isArray(ch)) for (var i = 0; i < ch.length; i++) if (ch[i].id === id) return ch[i];
+      return null;
+    }
+    // The newest first, and only so many.
+    function keepChannel(id, pid, lang) {
+      if (!id) return;
+      var ch = prefs().ch;
+      ch = (Array.isArray(ch) ? ch : []).filter(function (c) { return c && c.id !== id; });
+      ch.unshift({ id: id, p: pid || 0, l: lang || '' });
+      setPref('ch', ch.slice(0, CHANNEL_PICKS));
     }
     function audioList(v) {
       var out = [], at = v && v.audioTracks;
@@ -291,16 +306,20 @@
       // The sound language chosen last ('' for the stream's own), and set from a server's list.
       preferredAudio: function () { return prefs().audio || ''; },
       setAudioPref: function (lang) { setPref('audio', lang); },
+      // What was chosen on this channel: { p: PID or 0, l: language, '' for the stream's own }, or null.
+      channelPick: channelPick,
+      keepChannel: keepChannel,
       // The subtitle language chosen last ('off' for none), and set from a server's list.
       preferredText: function () { return prefs().text || 'off'; },
       setTextPref: function (lang) { setPref('text', lang); },
       list: function (v) { return { audio: audioList(v), text: textList(v) }; },
       // A sound track chosen from the list; false where there is no such track.
-      selectAudio: function (v, i) {
+      selectAudio: function (v, i, id) {
         var list = audioList(v);
         if (!list[i]) return false;
         pickAudio(list, i);
         setPref('audio', i === 0 ? '' : langOf(list[i]));
+        keepChannel(id, 0, i === 0 ? '' : langOf(list[i]));
         return true;
       },
       // Subtitles chosen from the list, -1 for none; false where there is no such track.
@@ -312,10 +331,10 @@
         return true;
       },
       // The languages last chosen, where this stream has them.
-      applyPreferred: function (v) {
-        var p = prefs(), a = audioList(v), tx = textList(v), i;
-        if (p.audio && a.length > 1) {
-          for (i = 0; i < a.length; i++) if (langOf(a[i]) === p.audio) { if (!a[i].on) pickAudio(a, i); break; }
+      applyPreferred: function (v, id) {
+        var p = prefs(), a = audioList(v), tx = textList(v), i, own = channelPick(id), want = own ? own.l : p.audio;
+        if (want && a.length > 1) {
+          for (i = 0; i < a.length; i++) if (langOf(a[i]) === want) { if (!a[i].on) pickAudio(a, i); break; }
         }
         if (p.text && p.text !== 'off') {
           for (i = 0; i < tx.length; i++) if (langOf(tx[i]) === p.text) { if (!tx[i].on) pickText(tx, i); break; }
@@ -337,27 +356,37 @@
       var v = deps.videoEl();
       if (!v || gen !== tvStream.gen || tvStream.tracksSeen === gen) return;
       tvStream.tracksSeen = gen;
-      tracks.applyPreferred(v);
+      tracks.applyPreferred(v, tvStream.item.pl + ':' + tvStream.item.key);
       var l = tracks.list(v);
       if (!tvStream.serverTracks) return streamEvent('tracks', { audio: l.audio.length, text: l.text.length, listed: v.audioTracks ? 'yes' : 'no' });
       var it = tvStream.item;
-      deps.getJson('/api/iptv/tracks?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
-        if (gen !== tvStream.gen) return;
-        tvStream.serverAudio = r && r.ok && r.audio ? { audio: r.audio, chosen: r.chosen } : null;
-        tvStream.serverText = r && r.ok && r.text ? r.text : [];
-        // The subtitle language chosen last, where the channel's teletext has it.
-        var want = tracks.preferredText();
-        if (!tvStream.subsPage && want !== 'off') {
-          for (var i = 0; i < tvStream.serverText.length; i++) if (tvStream.serverText[i].lang === want) { startSubs(tvStream.serverText[i].page); break; }
-        }
-        streamEvent('tracks', { audio: tvStream.serverAudio ? tvStream.serverAudio.audio.length : 0, text: tvStream.serverText.length, listed: 'relay' });
-      });
+      /*
+       * A channel recorded for Pause answers from the recording's tap, which
+       * reads the tables when Home asks and may still be reading them: an
+       * empty answer on a recording is asked for again a few times, so the
+       * Blue list and the chosen language arrive without another press.
+       */
+      function read(tried) {
+        deps.getJson('/api/iptv/tracks?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
+          if (gen !== tvStream.gen) return;
+          tvStream.serverAudio = r && r.ok && r.audio ? { audio: r.audio, chosen: r.chosen } : null;
+          tvStream.serverText = r && r.ok && r.text ? r.text : [];
+          if (!tvStream.serverText.length && tvStream.timeshift && tried < 3) return setTimeout(function () { read(tried + 1); }, 1500);
+          // The subtitle language chosen last, where the channel's teletext has it.
+          var want = tracks.preferredText();
+          if (!tvStream.subsPage && want !== 'off') {
+            for (var i = 0; i < tvStream.serverText.length; i++) if (tvStream.serverText[i].lang === want) { startSubs(tvStream.serverText[i].page); break; }
+          }
+          streamEvent('tracks', { audio: tvStream.serverAudio ? tvStream.serverAudio.audio.length : 0, text: tvStream.serverText.length, listed: 'relay' });
+        });
+      }
+      read(0);
     }
 
     function serverTextList() {
       return tvStream.serverText.map(function (x) {
-        // CC for subtitles for the hard of hearing; TXT on the badge, as teletext.
-        return { label: (x.lang || '').toUpperCase() + (x.hoh ? ' CC' : ''), lang: x.lang || '', codec: 'TXT', page: x.page, on: x.page === tvStream.subsPage };
+        // CC for subtitles for the hard of hearing; on the badge, teletext (TXT) or pictures (DVB).
+        return { label: (x.lang || '').toUpperCase() + (x.hoh ? ' CC' : ''), lang: x.lang || '', codec: x.dvb ? 'DVB' : 'TXT', page: x.page, on: x.page === tvStream.subsPage };
       });
     }
 
@@ -375,8 +404,8 @@
     }
 
     /*
-     * A tuner channel's teletext subtitles (lib/iptv-teletext through the
-     * relay), asked for every SUBS_POLL_MS and shown at their PTS. The TV's
+     * A channel's teletext or DVB subtitles (lib/iptv-teletext and
+     * lib/iptv-dvbsub through the relay), asked for every SUBS_POLL_MS and shown at their PTS. The TV's
      * player counts its time either along the stream's PTS or from the first
      * one: near the relay's latest PTS it is the first, else it is added to
      * the relay's first (base). A cue shows until the next, an empty page
@@ -416,14 +445,17 @@
     }
     function drawSubs() {
       var sb = tvStream.subs, v = deps.videoEl();
-      if (!sb || !v || sb.latest < 0 || !tvStream.playing) return deps.showSubs && deps.showSubs(null);
+      if (!sb || !v || sb.latest < 0 || (!tvStream.playing && !tvStream.paused)) return deps.showSubs && deps.showSubs(null);
       var t = Math.round(v.currentTime * 90000), now;
-      var mode = Math.abs(ptsDiff(t, sb.latest)) < 120 * 90000 ? 'pts' : 'start';
+      // Home's own player always counts from the first.
+      var mode = tvStream.engine !== 'mse' && Math.abs(ptsDiff(t, sb.latest)) < 120 * 90000 ? 'pts' : 'start';
       if (mode !== sb.mode) { sb.mode = mode; streamEvent('subs', { detail: mode }); }
       now = mode === 'pts' ? t % PTS_WRAP : (sb.base + t) % PTS_WRAP;
       var cue = null;
       for (var i = sb.cues.length - 1; i >= 0; i--) if (ptsDiff(now, sb.cues[i].pts) >= 0) { cue = sb.cues[i]; break; }
-      var show = cue && cue.lines.length && ptsDiff(now, cue.pts) < SUBS_MAX_S * 90000 ? cue.lines : null;
+      // Lines of teletext, or DVB's pictures with how long they may stay (lib/iptv-dvbsub).
+      var full = cue && (cue.lines ? cue.lines.length : cue.images.length);
+      var show = full && ptsDiff(now, cue.pts) < (cue.hold || SUBS_MAX_S) * 90000 ? (cue.lines || cue) : null;
       if (deps.showSubs) deps.showSubs(show);
     }
 
@@ -454,6 +486,7 @@
       tvStream.audioPick = sa.audio[next].pid;
       sa.chosen = tvStream.audioPick;
       tracks.setAudioPref(next === 0 ? '' : list[next].lang);
+      tracks.keepChannel(it.pl + ':' + it.key, next === 0 ? 0 : tvStream.audioPick, next === 0 ? '' : list[next].lang);
       streamEvent('sound', { detail: (list[next].lang || 'und') + '.' + tvStream.audioPick });
       var cb = tvStream.onState;
       clearInterval(tvStream.watch);
@@ -809,8 +842,9 @@
     function openTvStream(gen) {
       var it = tvStream.item;
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
-      // The sound track picked in this visit, else the language chosen last (a tuner's channel, lib/iptv-tsaudio).
-      var sound = tvStream.audioPick ? '&audio=' + tvStream.audioPick : tracks.preferredAudio() ? '&lang=' + encodeURIComponent(tracks.preferredAudio()) : '';
+      // The sound track picked in this visit, else the one kept for the channel, else the language chosen last (lib/iptv-tsaudio).
+      var own = tracks.channelPick(it.pl + ':' + it.key), wantPid = tvStream.audioPick || (own ? own.p : 0), wantLang = own ? own.l : tracks.preferredAudio();
+      var sound = (wantPid ? '&audio=' + wantPid : '') + (wantLang ? '&lang=' + encodeURIComponent(wantLang) : '');
       deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + (tvStream.tries ? '&retry=1' : '') + sound, function (r, status, no) {
         if (gen !== tvStream.gen) return;
         // no: a refusal's body, for its reason.
@@ -1509,7 +1543,7 @@
         }
         return l;
       },
-      selectAudio: function (i) { return tvStream.serverTracks ? selectServerAudio(i) : tracks.selectAudio(deps.videoEl(), i); },
+      selectAudio: function (i) { return tvStream.serverTracks ? selectServerAudio(i) : tracks.selectAudio(deps.videoEl(), i, tvStream.item ? tvStream.item.pl + ':' + tvStream.item.key : ''); },
       selectText: function (i) { return tvStream.serverTracks ? selectServerText(i) : tracks.selectText(deps.videoEl(), i); },
       open: openTvStream,
       stop: stopTvStream,

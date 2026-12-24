@@ -53,7 +53,7 @@ step(function (next) {
   });
 }, function () { step(function (next) {
   // 9 set to YouTube, then to None: LG's Quick Help is what is kept, once.
-  qa.setQuickAccess(9, 'youtube.leanback.v4', function (r) {
+  qa.setQuickAccess(2, '', function () { qa.setQuickAccess(9, 'youtube.leanback.v4', function (r) {
     assert.ok(r.ok, r.error);
     qa.setQuickAccess(9, '', function (r2) {
       assert.ok(r2.ok, r2.error);
@@ -62,11 +62,12 @@ step(function (next) {
       qa.getQuickAccess(function (s) {
         assert.strictEqual(s.keys[8].changed, true);
         assert.strictEqual(s.keys[0].changed, false, 'a key not changed here');
+        assert.strictEqual(s.keys[1].changed, false, 'one set to None that LG had empty too');
         console.log('  ✓ LG\'s value is kept the first time a key is changed, and only then');
-        next();
+        qa.resetQuickAccess(2, function () { next(); });
       });
     });
-  });
+  }); });
 }, function () {
   step(function (next) {
     qa.resetQuickAccess(9, function (r) {

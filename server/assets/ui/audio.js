@@ -106,7 +106,8 @@ function renderAudioOutputPreference(st) {
       <div class="prot-desc">${esc(t('audio.outputPreference.desc', 'Restore this output if the TV switches to another one for more than two seconds.'))}</div></div>
       <div class="prot-status"><select class="pill-sel" aria-label="${esc(title)}"
         ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
-        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}
+        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}${o.active === false ? ' disabled' : ''}
+          ${o.reason ? ' title="' + esc(o.reason) + '"' : ''}>${esc(o.title)}</option>`).join('')}
       </select></div></div>
     <div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(label)}</div>
@@ -399,7 +400,8 @@ function renderAudio() {
 
 function renderAudioSettingRow(r) {
   const unavailable = r.id === 'soundOutput' && r.choices.find(c => c.value === 'wow_cast' && c.active === false);
-  const note = unavailable && { label: t('audio.wowCastUnavailable', 'LG WOWCAST unavailable:'), detail: unavailable.reason };
+  const note = r.wowcastConnection ? { label: r.wowcastConnection.detail } :
+    unavailable && { label: t('audio.wowCastUnavailable', 'LG WOWCAST unavailable:'), detail: unavailable.reason };
   const description = note ? ' aria-describedby="lgs-soundOutput-note"' : '';
   return lgsRow(r, note).replace(/<(select|button|input)\b/, '<$1 aria-label="' + esc(r.title) + '"' + description);
 }
@@ -440,6 +442,7 @@ function renderAudioSettings(settings, fromPoll) {
   const formatRows = rows.filter(r => r.column === 'audioFormat');
   const core = soundRows.filter(r => !r.group);
   const tuning = soundRows.filter(r => r.group === 'tuning');
+  const bands = rows.filter(r => r.section === 'equaliser');
   const avsync = soundRows.filter(r => r.group === 'avsync');
   const soundTestHtml = renderAudioSoundTestRow(settings.soundTestAvailable);
   const hasAny = soundRows.length || formatRows.length || !!soundTestHtml;
@@ -450,6 +453,13 @@ function renderAudioSettings(settings, fromPoll) {
   if (tuning.length || soundTestHtml) {
     sections.push('<div class="pv-g">' + esc(t('audio.group.tuning', 'Tuning & volume')) + '</div>' +
       '<div class="prot-table">' + tuning.map(renderAudioSettingRow).join('') + soundTestHtml + '</div>');
+  }
+  if (bands.length) {
+    // When it is greyed out, the reason is said once rather than on each band.
+    const off = bands.find(r => r.active === false);
+    sections.push('<div class="pv-g">' + esc(t('audio.group.equaliser', 'Equaliser')) + '</div>' +
+      (off ? '<div class="pv-sub">' + esc(lgsInactive(off)) + '</div>' : '') +
+      '<div class="prot-table">' + bands.map(r => renderAudioSettingRow(r).replace(' ' + esc(lgsInactive(r)), '')).join('') + '</div>');
   }
   if (avsync.length) {
     sections.push('<div class="pv-g">' + esc(t('audio.group.avsync', 'AV sync')) + '</div>' +

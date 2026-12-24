@@ -95,3 +95,21 @@ Switching the flags off stops the TV acting on them. The ad blocker's **Ads &
 telemetry** mode also blocks the Alphonso servers LG Ad Solutions runs ACR through, so a TV
 that still has a flag on, or re-enables one after a firmware update, has
 nowhere to send the data.
+
+## What one TV contacted
+
+An LG B8 (OLED65B8SLC, webOS 4.4.3, firmware 05.50.70) in the UK was watched on 23 December 2026 for the advertising and recognition servers it looked up or connected to. Each run was about 12 minutes from a restart: Live TV, then LG's Inputs, Content Store and Settings.
+
+| | Runs | Recognition servers | Advertising servers |
+| --- | ---: | --- | --- |
+| LG's software, every agreement accepted, recognition running | 2 | `prov-lg`, `eu-acr21` or `eu-acr111`, `eu-bl-server`, `eu-clockskew` (all `.alphonso.tv`) | `gb.ad.lgsmartad.com`, `eu-ssp-pix.adstk.io` |
+| LG's software, every agreement accepted, recognition not running | 2 | `prov-lg.alphonso.tv` in one, which the home network blocked | `gb.ad.lgsmartad.com`, `eu-ssp-pix.adstk.io` |
+| LG's software, optional agreements declined | 2 | None | `gb.ad.lgsmartad.com`, `eu-ssp-pix.adstk.io`, and a lookup of `media.bidr.io` |
+| Glasshouse, with **Ads & telemetry** blocking on | 4 | None | None |
+
+* **Declining the agreements stopped recognition, not the advertising servers.** `gb.ad.lgsmartad.com` is LG's. The other two names belong to other companies' advertising services.
+* **The advertising servers were contacted when LG's Content Store opened**, not while watching Live TV.
+* **While recognition ran**, the TV sent about 30 KB to the `eu-acr` server in each run. `cdn-aas-campaigns.alphonso.tv` was also contacted in two of the four runs with the agreements accepted.
+* **Glasshouse does not stop every connection to LG.** On **Ads & telemetry** the TV still reached LG's servers for its clock, app store and updates.
+
+The connections are encrypted, so this shows which servers were contacted and how much was sent, not what was in it. It is one TV, in one country, over a few runs. LG's separate setting to limit ad tracking was off in all six runs on LG's software; switching it on might change what is contacted. Recognition did not start in one of the three runs meant to include it, and why is not known.

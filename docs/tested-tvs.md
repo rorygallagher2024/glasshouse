@@ -55,7 +55,7 @@ Confirmed on **116 TVs across 69 series** running **webOS 2.2 through 11** (LG's
     | LX3           | 2022 | OLED  | —                 | 1       |
     | SQ700S        | 2022 | LCD   | 7.0               | 1       |
     | CS            | 2022 | OLED  | 10                | 2       |
-    | B3            | 2023 | OLED  | 10                | 1       |
+    | B3            | 2023 | OLED  | 10 – 11.2         | 1       |
     | C3            | 2023 | OLED  | 8.3, 10 – 11      | 5       |
     | G3            | 2023 | OLED  | 8.4, 11           | 2       |
     | UR80          | 2023 | LCD   | 10.3              | 1       |
@@ -149,7 +149,7 @@ Confirmed on **116 TVs across 69 series** running **webOS 2.2 through 11** (LG's
     | OLED55C4PUA | 9.2.0        | 23.20.35 | OLED  | Rooted with faultmanager; SSH install; no internet access      |
     | OLED55B46LA | 9.24.8       | 23.23.30 | OLED  | Installed over telnet                                          |
     | OLED55G42LW | 10           | 33.31.68 | OLED  | Rooted with slopbro, not the Homebrew Channel                  |
-    | OLED55B3PSA | 10.x         | 33.31.75 | OLED  | Rooted with SlopBro; Glasshouse Home daily for a month ([#1505](https://github.com/rorygallagher2024/glasshouse/issues/1505)) |
+    | OLED55B3PSA | 10.x         | 33.31.75 | OLED  | Rooted with SlopBro; Glasshouse Home daily for a month ([#1505](https://github.com/rorygallagher2024/glasshouse/issues/1505)); still rooted and working after LG's update to 11.2.0, 43.22.73 ([#2605](https://github.com/rorygallagher2024/glasshouse/issues/2605)) |
     | OLED65C54LA | 10.1.0       | 33.11.35 | OLED  | palmbus broke audio on HDMI ARC and internal speakers after ~5 min ([#1868](https://github.com/rorygallagher2024/glasshouse/issues/1868)) |
     | OLED55C41LA | 10.2.0       | 33.21.85 | OLED  | OLED Care, remote keys, privacy controls and screen saver confirmed |
     | 50UT81006LA | 10.2.1       | 33.22.56 | LCD   | Partial: blocking works; some settings reported not to apply   |

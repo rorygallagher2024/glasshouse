@@ -89,13 +89,15 @@ All choices made during setup can be changed at any time from the TV app's **Sys
 
 Scanning the code automatically pairs the phone with the TV, passing the access token if one is configured, allowing the dashboard to be opened without typing an IP address with the remote.
 
+While the web dashboard has a [password](../dashboard/server.md#viewing-and-privacy), a **Password** row switches it off, with a second press to confirm. That is the way back in when it is forgotten.
+
 ![Settings in the TV app, showing web dashboard address and pairing QR code](../screenshots/tv-app-settings.png)
 
 *The Settings view, presenting the web dashboard's LAN address and phone pairing QR code.*
 
 ### Installing apps
 
-The **Apps** tab can install packages directly from the Homebrew Channel catalog: **Install apps** lists catalog entries by title, with updates first. The preview shows the app's background services, root access switches, and free storage space before confirming the install with the remote.
+The **Apps** tab can install packages directly from the Homebrew Channel catalog: **Install apps** lists catalog entries by title, with updates first, including those from [other app catalogs](../dashboard/apps.md#other-app-catalogs) added in the browser dashboard. Apps with an update are also at the top of the tab, so OK there updates one. The preview shows the app's background services, root access switches, and free storage space before confirming the install with the remote.
 
 ![Apps tab on the TV app, showing Homebrew catalog installation and home screen app hiding](../screenshots/tv-app-apps.png)
 

@@ -38,6 +38,7 @@ function load(opts) {
       this.send = function () { this.status = opts.status || 200; this.responseText = opts.file || '{}'; };
     }
   };
+  if (opts.onTv !== undefined) win.GLASSHOUSE_LANG = opts.onTv;
   win.window = win;
   vm.runInNewContext(SRC, win);
   return win.I18N;
@@ -72,6 +73,17 @@ console.log('  ✓ chosen, or asked for in the address, it is used on every page
 });
 assert.strictEqual(load({ browser: 'xx-XX', page: WEB }).lang(), 'en', 'a language without a file');
 console.log('  ✓ a complete language follows the browser everywhere');
+
+// The server's word for the language chosen on the TV app, on the TV's own pages.
+[HOME, TV].forEach(function (p) {
+  assert.strictEqual(load({ browser: 'fr-FR', page: p, onTv: 'en' }).lang(), 'en', p);
+  assert.strictEqual(load({ browser: 'fr-FR', page: p, onTv: 'de', stored: 'es' }).lang(), 'de', p);
+  assert.strictEqual(load({ browser: 'fr-FR', page: p, onTv: 'de' }).stored(), 'de', p);
+});
+assert.strictEqual(load({ browser: 'fr-FR', page: HOME, onTv: '', stored: 'es' }).lang(), 'fr', 'the TV\'s own, whatever its browser has saved');
+assert.strictEqual(load({ browser: 'fr-FR', page: WEB, onTv: '', stored: 'es' }).lang(), 'es', 'but not on the web dashboard');
+assert.strictEqual(load({ browser: 'fr-FR', page: WEB, onTv: 'en' }).lang(), 'fr', 'the web dashboard opened on the TV keeps its own');
+console.log('  ✓ the language chosen on the TV app is used on the TV\'s own pages');
 
 // A language with its region is its own: other regions are not given it.
 assert.strictEqual(load({ browser: 'pt-BR', page: WEB }).lang(), 'pt-br', 'its region, as the browser writes it');

@@ -35,7 +35,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .blue-grey .transparent .tile{background:rgba(37,46,57,.72)}
 .tile .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
 .dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:52px;height:52px;margin-right:18px}
-.dico svg{display:block;width:100%;height:100%}
+.dico svg,.dico img{display:block;width:100%;height:100%}
+.dico img{border-radius:22%}
+.selected .dico img{background:#15171a}
 .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 .nm{font-size:26px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .path{font-size:20px;color:#d0d9e6;margin-top:4px;white-space:nowrap}
@@ -45,6 +47,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .selected .path{color:#2c4053}
 .tile.now:after{content:"";position:absolute;left:50%;bottom:8px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
 .tile.now.focus:after{background:#007953}
+/* The Appearance tab's Black: an outline in focus, not a white tile. */
+.tone-black #tiles,.tone-black .tile{background:#000}
+.tone-black .tile{border-color:transparent}
+.tone-black .tile .selected{background:#000;color:#fff}
+.tone-black .selected .path{color:#d0d9e6}
+.tone-black .tile.now.focus:after{background:#5af4ac}
 .tworow #shade{height:560px}
 /*
  * The level bar (opened by a Brightness key), in one of three styles that the
@@ -83,6 +91,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   -webkit-align-items:center;align-items:center;padding:0 32px;
   -webkit-transition:opacity .16s ease-out;transition:opacity .16s ease-out}
 .osdblue #osd{background:rgba(27,36,46,.94)}
+.osdblack #osd{background:#000}
 .osdon #osd{opacity:1}
 /* Opening is at once: only closing fades. */
 .osdon #osd{-webkit-transition:none;transition:none}
@@ -274,14 +283,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var osdTimer = null, osdPoll = null, osdLevel = -1, osdOpen = false, osdCloseTimer = null, osdStyle = 'osdlg', osdPainted = '';
   // A sound system's volume rather than the panel's brightness, and whether it is muted.
   var osdVolume = false, osdMuted = false;
-  // The Appearance tab's blue-grey, which comes with each launch.
-  var osdBlue = false;
+  // The class of the Appearance tab's colour, which comes with each launch.
+  var osdTone = '';
   // The class the body carries while the bar is up: the LG-style bar, unless the launch or the server names another.
   function osdClass(style) {
     osdStyle = style === 'horizontal' ? 'osdh' : style === 'vertical' ? 'osdvp' : 'osdlg';
   }
   function osdBodyClass() {
-    document.body.className = 'osdon ' + osdStyle + (osdBlue ? ' osdblue' : '') + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
+    document.body.className = 'osdon ' + osdStyle + osdTone + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
   }
   // Writes the level to the style on screen only; a change of style paints the other again.
   function osdPaint() {
@@ -317,7 +326,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdOpen = false;
     // Only osdon goes: without its style's class, an upright bar would fade out
     // from the horizontal one's place, low on the screen.
-    document.body.className = osdStyle + (osdBlue ? ' osdblue' : '') + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
+    document.body.className = osdStyle + osdTone + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
     // Not closed for real if a press shows the bar again while it fades (osdShow).
     clearTimeout(osdCloseTimer);
     osdCloseTimer = setTimeout(function () { window.close(); }, 170);
@@ -345,13 +354,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdClass(p.style);
     osdVolume = p.what === 'volume';
     osdMuted = !!p.muted;
-    osdBlue = p.blueGrey === true;
+    osdTone = p.black === true ? ' osdblack' : p.blueGrey === true ? ' osdblue' : '';
     osdDraw(level);
     osdBodyClass();
     osdStill();
     // The volume comes with each launch, so there is no level to ask the server for.
     if (osdVolume) { clearInterval(osdPoll); osdPoll = null; }
     else osdFollow();
+  }
+  // The Appearance tab's colour, graphite unless it is one of these.
+  function setTone(tone) {
+    document.documentElement.classList.toggle('blue-grey', tone === 'blue-grey');
+    document.documentElement.classList.toggle('tone-black', tone === 'black');
   }
   // What a launch or relaunch carried: the event's detail, else the app's launch parameters.
   function launchParamsNow(e) {
@@ -401,7 +415,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       : d.kind === 'component' ? words.component || 'Component' : '';
     return { id: d.id, name: name, kindText: kindText, tuner: !!d.tuner, port: d.port, input: d.input, uniqueId: d.uniqueId,
              kind: d.kind || null, appId: d.appId || null, deviceId: d.deviceId || null,
-             icon: window.glasshouseDevIcon(d) };
+             icon: window.glasshouseDevIcon(d, BASE) };
   }
   function previousTile(current, inputs, apps, words) {
     var id = current && current.previousCard;
@@ -427,6 +441,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function tileClass(i) {
     return 'tile' + (i === focus ? ' focus' : '') + (isOn(list[i]) ? ' now' : '');
   }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function render() {
     var twoRow = list.length >= 6;
     var cols = twoRow ? Math.ceil(list.length / 2) : list.length;
@@ -598,7 +615,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     getJson(BASE + '/api/home/switcher', function (data) {
       if (!switching || seq !== openSequence) return;
       if (!data || !data.ok) return close();
-      document.documentElement.classList.toggle('blue-grey', data.surfaceTone === 'blue-grey');
+      setTone(data.surfaceTone);
       document.body.className = 'switching' + (data.transparent ? ' transparent' : '');
       strip.show(data);
     });
@@ -674,6 +691,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     lastMove = 0;
     $('tiles').className = '';
     if (!reuse) render();
+    if (!/\bon\b/.test(document.body.className)) {
+      var shift = careShift();
+      $('bar').style.marginLeft = shift + 'px';
+      $('bar').style.marginRight = -shift + 'px';
+    }
     document.body.className = bodyClass(true);
     stillThere();
   }
@@ -692,16 +714,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : null);
     var devs = now && now.kind === 'input' && Array.isArray(now.devices) ? now.devices : null;
     var under = !!now && now.behindHome === true;
-    var blueGrey = !!cat.layout && cat.layout.surfaceTone === 'blue-grey';
-    document.documentElement.classList.toggle('blue-grey', blueGrey);
-    var trans = !!(cat.layout && cat.layout.inputBarTransparent);
+    var tone = cat.layout && cat.layout.surfaceTone;
+    setTone(tone);
+    // Black is always solid.
+    var trans = !!(cat.layout && cat.layout.inputBarTransparent) && tone !== 'black';
     switchOnOk = !!(cat.layout && cat.layout.inputBarSwitchOnOk);
     pressCloses = !!(cat.layout && cat.layout.inputBarPressCloses);
     var same = JSON.stringify(fresh) === JSON.stringify(list) && port === onPort && JSON.stringify(devs) === JSON.stringify(onDevs) && under === underHome && trans === isTransparent;
     // Never persist a viewing destination or accept OK on a stale shortcut.
     try {
       if (previousEnabled) window.localStorage.removeItem(CACHE);
-      else window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, blueGrey: blueGrey, switchOnOk: switchOnOk, pressCloses: pressCloses }));
+      else window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, tone: tone, switchOnOk: switchOnOk, pressCloses: pressCloses }));
     } catch (e) {}
     if (same && /\bon\b/.test(document.body.className)) return;
     // Moved already: the focus stays on the same input where it is still there.
@@ -749,7 +772,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           onPort = kept.onPort;
           onDevs = Array.isArray(kept.onDevs) ? kept.onDevs : null;
           underHome = kept.underHome === true;
-          document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
+          setTone(kept.tone);
           isTransparent = kept.transparent === true;
           switchOnOk = kept.switchOnOk === true;
           pressCloses = kept.pressCloses === true;

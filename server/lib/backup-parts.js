@@ -132,6 +132,14 @@ var PARTS = [
     write: function (v, cb) { control('homeAutoLaunch', v, cb); }
   },
   {
+    // The language of what Glasshouse shows on the TV.
+    id: 'tvLanguage',
+    action: 'tvLanguage',
+    valid: function (v) { return typeof v === 'string' && /^([a-z]{2}(-[a-z]{2})?)?$/.test(v); },
+    read: function (cb) { cb(config && typeof config.tvLanguage === 'string' ? config.tvLanguage : undefined); },
+    write: function (v, cb) { control('tvLanguage', v, cb); }
+  },
+  {
     id: 'clockHour12',
     action: 'clockHour12',
     valid: isBool,
@@ -289,7 +297,7 @@ var PARTS = [
         var out = {};
         (r.keys || []).forEach(function (k) { out[k.key] = k.action === 'lg' ? null : k.action === 'nothing' ? '' : k.id; });
         cb(out);
-      });
+      }, null, true); // Save the owner's choices beneath the navigation preset.
     },
     merge: function (v, current) {
       var out = {};
@@ -306,7 +314,7 @@ var PARTS = [
         remoteKeys.setRemoteKey(keys[i], to === null ? 'lg' : to === '' ? 'nothing' : 'open', to || '', function (r) {
           if (!r || !r.ok) failed.push(keys[i]);
           next(i + 1);
-        });
+        }, false, 'backup');
       })(0);
     }
   },
@@ -323,7 +331,7 @@ var PARTS = [
         var out = {}, any = false;
         ((r && r.supported && r.keys) || []).forEach(function (k) { if (k.hold) { out[k.key] = k.hold.id || null; any = true; } });
         cb(any ? out : undefined);
-      });
+      }, null, true); // Save the owner's choices beneath the navigation preset.
     },
     merge: function (v, current) {
       var out = {};
@@ -339,7 +347,7 @@ var PARTS = [
         remoteKeys.setRemoteKey(keys[i], to ? 'open' : 'lg', to || '', function (r) {
           if (!r || !r.ok) failed.push(keys[i]);
           next(i + 1);
-        }, true);
+        }, true, 'backup');
       })(0);
     }
   },
@@ -447,6 +455,14 @@ var PARTS = [
     write: function (v, cb) { control('audioPauseHeadphones', v, cb); }
   },
   {
+    // The outputs a Sound output key goes through.
+    id: 'soundOutputButton',
+    action: 'soundOutputButton',
+    valid: function (v) { return Array.isArray(v) && v.length <= 30 && v.every(function (id) { return typeof id === 'string' && /^[a-z0-9_]{1,80}$/.test(id); }); },
+    read: function (cb) { cb(config && Array.isArray(config.soundOutputButton) ? config.soundOutputButton : undefined); },
+    write: function (v, cb) { control('soundOutputButton', v, cb); }
+  },
+  {
     id: 'audioOutputPreference',
     action: 'audioOutputPreference',
     valid: function (v) { return typeof v === 'string' && (v === '' || /^[a-z0-9_]{1,80}$/.test(v)); },
@@ -541,6 +557,7 @@ var NOT_CARRIED = {
   volume: 'action', volumeStep: 'action', mute: 'action', screenOff: 'action', screenOn: 'action', signalInfo: 'action',
   input: 'action', sendText: 'action', launch_app: 'action', launchApp: 'action', launch_url: 'action',
   launchUrl: 'action', close_app: 'action', closeApp: 'action', playback: 'action', media: 'action',
+  inputType: 'choose',
   resetAdId: 'action', clearAdCookies: 'action', privacyAllOff: 'action', sleepTimer: 'action',
   piccap: 'action', huesync: 'action', huesyncSetting: 'external Hue Sync app settings, not stored by Glasshouse', serviceMenuOpen: 'action', serviceMenuPin: 'action', tvAppInstall: 'action', tvAppRemove: 'action',
   rcu: 'action', keyboardText: 'action', keyboardKey: 'action', screensaver: 'action', toast: 'action',
@@ -569,7 +586,7 @@ var NOT_CARRIED = {
   plainNoSignal: 'choose',
   // Screen saver entity slots and colors can be chosen per TV.
   screensaverEntities: 'choose', screensaverColor: 'choose',
-  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', btStandby: 'experimental', usbPower: 'experimental', setPointerSettings: 'experimental',
+  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
   setNetworkDebuggerAllowed: 'access', setDashboardPort: 'access',
   setDeviceName: 'tvName',
   // config.json's, in backup.js's GLASSHOUSE.

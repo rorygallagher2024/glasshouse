@@ -11,6 +11,8 @@
 #haCard{position:absolute;left:50%;top:50%;margin-right:-50%;width:1140px;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
   padding:32px 40px;border-radius:24px;background:rgba(20,19,16,.97);border:2px solid rgba(255,255,255,.08);
   box-shadow:0 28px 72px rgba(0,0,0,.78);color:#ece7df;display:none;z-index:5}
+/* The Appearance tab's Black. */
+.tone-black #haCard{background:#000;border-color:rgba(255,255,255,.22)}
 #haCard.open{display:block}
 #haCard.err{border-color:rgba(224,90,90,.42)}
 #haCard.wide{width:1400px}
@@ -57,6 +59,9 @@
 .hc-graph{margin-bottom:24px}
 .hc-graph .hc-slhead{height:28px;margin-bottom:10px;-webkit-align-items:center;align-items:center}
 .hc-graph .hc-slhead .hl-lbl{margin-bottom:0}
+/* Larger to click than it looks, with the heading laid out as without it. */
+.hc-range{cursor:pointer;padding:14px 16px;margin:0 -16px}
+.hc-range:hover{color:#ece7df}
 .hc-plot{position:relative;height:84px;border-radius:10px;background:rgba(236,231,223,.04);overflow:hidden}
 .hc-plot svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 .hc-line{fill:none;stroke:#7fe8a1;stroke-width:2.5;stroke-linejoin:round}
@@ -94,6 +99,9 @@
 .hc-none{height:60px;line-height:60px;text-align:center;font-size:21px;color:#a39d93;border-radius:10px;background:rgba(236,231,223,.04)}
 /* As high as the line it waits for, where a reading's day is a line (a climate device's or a sensor's). */
 #haCard.dom-climate .hc-none,#haCard.dom-sensor .hc-none{height:84px;line-height:84px}
+/* A reading in numbers is all graph (ha-card.js HA_GRAPH_TALL). */
+#haCard.hc-tall .hc-plot:not(.bands),#haCard.hc-tall .hc-scale,#haCard.hc-tall .hc-none{height:260px}
+#haCard.hc-tall .hc-none{line-height:260px}
 .hc-axis{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;font-size:20px;color:#a39d93;margin-top:10px;padding-right:4px}
 .hc-slhead{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:baseline;align-items:baseline}
 .hc-sval{font-size:24px;font-weight:600;color:#ece7df}
