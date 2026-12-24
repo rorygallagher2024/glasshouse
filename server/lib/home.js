@@ -3252,14 +3252,16 @@ function launchAnswered(id, params, cb) {
     if (r && r.returnValue) return cb({ ok: true }, r);
     // The TV's own reason, as an app waiting for an update in LG's store may be
     // refused, and Glasshouse Home has the place where LG's Home would ask (#1927).
-    var why = r ? [r.errorCode, r.errorText].filter(function (v) { return v !== undefined && v !== null && v !== ''; }).join(' ') : 'no answer';
-    console.error('home: ' + id + ' not opened: ' + (why || 'refused'));
+    var why = r ? [r.errorCode, r.errorText].filter(function (v) { return v !== undefined && v !== null && v !== ''; }).join(' ') : '';
+    console.error('home: ' + id + (r ? ' not opened: ' + (why || 'refused') : ': no answer to its launch'));
     cb({ ok: false, error: msg('srv.home.launchRefused', 'the TV would not open it') + (r && r.errorText ? ' (' + r.errorText + ')' : '') }, r);
   });
 }
 
-// launch's answer while an install over the app runs: -102 "app is locked" (a B4, webOS 10.3.2).
+// launch's answers on a B4 (webOS 10.3.2): -102 "app is locked" while an install
+// over the app runs, -203 "<id> is already launching" to a second press.
 var APP_LOCKED = -102;
+var APP_LAUNCHING = -203;
 
 /*
  * A saved page, in the browser chosen on the Apps tab, at its address. Chromium
@@ -3267,14 +3269,24 @@ var APP_LOCKED = -102;
  * not open, as once Chromium is uninstalled, the tile's own app does, as LG's
  * Home would open it. One locked while an update installs over it is not gone:
  * the page is left unopened, with the reason, rather than opened in the other.
+ *
+ * One still starting is not refused either: launch can take longer to answer
+ * than a call waits (2 s), and the TV opens the browser all the same. Opening
+ * the other then left the two to take the screen from each other (a B4, webOS
+ * 10.3.2, with Chromium). A browser that is not installed is answered with an
+ * error, not silence.
  */
 function openPage(hit, cb) {
   var params = { target: hit.page };
   var chosen = pageBrowserFn();
-  if (chosen === hit.browser) return launch(hit.browser, params, cb);
   launchAnswered(chosen, params, function (r, answer) {
     if (r.ok) return cb(r);
-    if (answer && answer.errorCode === APP_LOCKED) {
+    if (!answer || answer.errorCode === APP_LAUNCHING) {
+      console.log('home: ' + chosen + ' taken as still starting');
+      return cb({ ok: true });
+    }
+    if (chosen === hit.browser) return cb(r);
+    if (answer.errorCode === APP_LOCKED) {
       return cb({ ok: false, error: msg('srv.home.browserUpdating', 'The browser is updating. Try again in a moment.') });
     }
     launch(hit.browser, params, cb);

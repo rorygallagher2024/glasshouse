@@ -5757,6 +5757,19 @@ Three minutes later, with the install done, the same launch opened it. An app
 that is not installed answers -101 "not exist", so -102 says the app is still
 there.
 
+## A launch that answers late (B4, webOS 10.3.2)
+
+`com.webos.applicationManager/launch` does not always answer within the 2 s
+Glasshouse waits, though the app is starting. On an OLED65B4AUA (webOS 10.3.2)
+with the Chromium port, 8 of 21 launches over nine days gave no answer in time.
+In the TV's log (`/var/log/messages`), sam had begun all four of those it still
+held (`NL_APP_LAUNCH_BEGIN`) before the wait ran out. In two, Chromium's window
+came up 16 and 18 s later (`NL_VSC`), though LG's browser had been launched 2 s
+after it; in the others LG's browser kept the screen. A second launch while the
+first is under way answers `returnValue: false`, `errorCode: -203`,
+`errorText: "<id> is already launching"`. So neither silence nor -203 says the
+app won't open.
+
 ## LG account sign-in and its AM error codes (C6, webOS 11.2.0)
 
 Observed on an OLED65C64LA (webOS 11.2.0, firmware 43.21.63) with LG Account
