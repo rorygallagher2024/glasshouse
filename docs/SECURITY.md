@@ -178,7 +178,7 @@ Anything that installs code on the TV, from a Glasshouse update to an app, a lau
   controls are allowed, and with the token where one is set.
 - **Music highway listens to what the TV plays.** While that screen saver is
   on screen, the server records the TV's sound output (the mix it plays, not
-  a microphone) with `arecord` and turns it into levels and beats as it
+  a microphone) with `arecord`, or from the audio driver on webOS 4, and turns it into levels and beats as it
   arrives, keeping only the last fraction of a second; nothing is saved or
   sent anywhere, and recording stops 3 seconds after the screen saver
   closes. Whoever can reach the dashboard can read those levels at

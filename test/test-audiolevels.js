@@ -153,4 +153,41 @@ test('a TV without the capture device says so and starts nothing', function () {
   audiolevels.stop();
 });
 
+test('webOS 4 is read through soundcapture.py, at the rate it reports', function () {
+  audiolevels.init({
+    webos: '4.4.3',
+    exists: function (p) { return p === '/dev/lg/acap0'; },
+    readPcmList: function () { return '00-00: lg115x.0 lg115x-codec-dai.0-0 :  : playback 1\n'; }
+  });
+  assert.strictEqual(audiolevels.available(), true);
+  clock += 20000;
+  var before = spawned.length;
+  audiolevels.read();
+  assert.ok(/soundcapture\.py/.test(spawned[before].join(' ')), spawned[before].join(' '));
+  fake.stderr.emit('data', new Buffer('rate 44100\n'));
+  // 440 Hz as a 44.1 kHz decoder gives it: read as 48 kHz it would be 479 Hz.
+  play(tone(440 * 48000 / 44100, 0.5, 2, 0));
+  var s = audiolevels.read();
+  assert.strictEqual(s.ok, true);
+  assert.strictEqual(s.silent, false);
+  audiolevels.stop();
+});
+
+test('a webOS 4 driver that refuses the calls is not asked again', function () {
+  clock += 20000;
+  audiolevels.read();
+  fake.stderr.emit('data', new Buffer('the audio driver refused: [Errno 25]\n'));
+  fake.emit('exit', 1);
+  assert.strictEqual(audiolevels.available(), false);
+  clock += 20000;
+  var before = spawned.length;
+  assert.strictEqual(audiolevels.read().ok, false);
+  assert.strictEqual(spawned.length, before);
+});
+
+test('the same driver on another webOS is left alone', function () {
+  audiolevels.init({ webos: '5.6.0' });
+  assert.strictEqual(audiolevels.available(), false);
+});
+
 run(0);
