@@ -162,6 +162,7 @@ step('the receiver\'s level is kept for the dashboards only while followed over 
   start();
   assert.strictEqual(speakerBar.level(), -1);
   output('external_arc');
+  assert.strictEqual(speakerBar.level(), null, 'followed, but not known yet');
   report(16);
   assert.strictEqual(speakerBar.level(), 16);
   report(16, true);
@@ -169,7 +170,7 @@ step('the receiver\'s level is kept for the dashboards only while followed over 
   output('tv_speaker');
   assert.strictEqual(speakerBar.level(), -1);
   output('external_arc');
-  assert.strictEqual(speakerBar.level(), -1, 'not until it reports again');
+  assert.strictEqual(speakerBar.level(), null, 'not until it reports again');
   report(18);
   on = false;
   speakerBar.refresh();
