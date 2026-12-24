@@ -5281,6 +5281,8 @@
   "ha.voice.player": {"text": "Válaszok felolvasása itt", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Lejátssza az Assist beszédválaszát egy Home Assistant hangszórón a folyamat szövegfelolvasó hangjával.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Ki (csak kártya)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Ez a TV", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "Az Assist beszédválasza magának a TV-nek a hangján szól, az éppen futó műsor fölött, a folyamat szövegfelolvasó hangjával.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Ehhez az Assist folyamathoz nincs szövegfelolvasó beállítva a Home Assistantban.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "A Home Assistant nem adott vissza hangszórókat.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "Nem található bejelentéseket támogató Home Assistant médialejátszó.", "from": "No Home Assistant media players that can play announcements were found."},

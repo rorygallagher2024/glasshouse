@@ -1947,6 +1947,8 @@
   "ha.voice.player": {"text": "Antworten vorlesen auf", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Spielt die gesprochene Assist-Antwort über einen Home-Assistant-Lautsprecher mit der Sprachausgabe der Pipeline ab.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Aus (nur Karte)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Dieser Fernseher", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "Die gesprochene Assist-Antwort kommt über den Ton des Fernsehers selbst, über das laufende Programm, mit der Sprachausgabe der Pipeline.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Für diese Assist-Pipeline ist in Home Assistant keine Sprachausgabe eingerichtet.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "Home Assistant hat keine Lautsprecher gemeldet.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "Keine Home-Assistant-Mediaplayer gefunden, die Durchsagen abspielen können.", "from": "No Home Assistant media players that can play announcements were found."},

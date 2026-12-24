@@ -67,6 +67,7 @@ var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
 var haVoice = require('./lib/havoice');
+var tvSpeaker = require('./lib/tvspeaker');
 var nowPlaying = require('./lib/nowplaying');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
@@ -1066,6 +1067,7 @@ clockFormat.init({ language: CONFIG.tvLanguage, luna: luna, onChange: function (
 haEntity.init({ config: CONFIG, stateDir: __dirname,
   tvMqttId: function () { return (remoteKeys.haVoiceOn() || haVoice.micOn()) && CONFIG.mqtt && CONFIG.mqtt.enabled ? CONFIG.device && CONFIG.device.id : ''; } });
 haVoice.init({ luna: luna, subscription: lunaTransport.Subscription, ha: haEntity, remoteKeys: remoteKeys, stateDir: __dirname,
+  tvSpeaker: tvSpeaker,
   // webOS 11, with no JS key filter: the microphone button from the remote's
   // input device, and the card in the input bar's app (lib/havoice).
   native: function () {

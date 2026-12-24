@@ -93,6 +93,8 @@ var mrcuBin = MRCU_BIN;
 var shmDir = SHM_DIR;
 var netConnect = net.connect;
 var keys = null;
+/** @type {typeof import('./tvspeaker')} */
+var tvSpeaker = null;
 var settingsFile = '';
 // The key the Voice switch sets: the remote's microphone button.
 var MIC_KEY = 'voice';
@@ -129,6 +131,7 @@ function init(opts) {
   micWaitMs = typeof opts.micWaitMs === 'number' ? opts.micWaitMs : MIC_WAIT_MS;
   micRetryMs = typeof opts.micRetryMs === 'number' ? opts.micRetryMs : MIC_RETRY_MS;
   keys = opts.remoteKeys || null;
+  tvSpeaker = opts.tvSpeaker || null;
   settingsFile = opts.stateDir ? path.join(opts.stateDir, 'havoice.json') : '';
   nativeFn = typeof opts.native === 'function' ? opts.native : function () { return false; };
   watchMicFn = typeof opts.watchMic === 'function' ? opts.watchMic : function () {};
@@ -175,12 +178,15 @@ function available() {
 /*
  * The stored settings: pipeline, the Assist pipeline's id ('' for Home
  * Assistant's preferred one), mediaPlayer (a Home Assistant media_player.*
- * entity to speak replies on, or '' for card only), briefCard (dismiss the
+ * entity to speak replies on, THIS_TV for the TV's own sound, or '' for card
+ * only), briefCard (dismiss the
  * on-screen card quickly once answered while speaking), and before, what the
  * microphone button did before the Voice switch set it ({ action } as
  * lib/remotekeys keeps it: null for LG's own, '' for nothing, or an id).
  */
 var MEDIA_PLAYER_ID = /^media_player\.[a-z0-9_]+$/;
+var THIS_TV = 'tv';
+function speakerId(v) { return typeof v === 'string' && (v === THIS_TV || MEDIA_PLAYER_ID.test(v)); }
 
 function readSettings() {
   var out = { pipeline: '', mediaPlayer: '', briefCard: false, before: null, hasBefore: false, mic: false };
@@ -188,7 +194,7 @@ function readSettings() {
   try {
     var j = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
     if (j && typeof j.pipeline === 'string') out.pipeline = j.pipeline;
-    if (j && typeof j.mediaPlayer === 'string' && MEDIA_PLAYER_ID.test(j.mediaPlayer)) out.mediaPlayer = j.mediaPlayer;
+    if (j && speakerId(j.mediaPlayer)) out.mediaPlayer = j.mediaPlayer;
     if (j && typeof j.briefCard === 'boolean') out.briefCard = j.briefCard;
     out.mic = !!(j && j.mic === true);
     if (j && j.before && Object.prototype.hasOwnProperty.call(j.before, 'action')) {
@@ -238,6 +244,8 @@ function status(cb) {
     mediaPlayer: st.mediaPlayer,
     mediaPlayers: [],
     mediaPlayersError: '',
+    // Whether the TV can speak the reply itself (lib/tvspeaker).
+    tvSpeaker: false,
     briefCard: !!st.briefCard
   };
   if (!out.supported || !out.configured) return cb(out);
@@ -245,7 +253,9 @@ function status(cb) {
   function done() { if (--left === 0) cb(out); }
   if (ha.assistPipelines) left++;
   if (ha.list) left++;
+  if (tvSpeaker) left++;
   if (!left) return cb(out);
+  if (tvSpeaker) tvSpeaker.available(function (yes) { out.tvSpeaker = yes; done(); });
   if (ha.assistPipelines) {
     ha.assistPipelines(function (err, r) {
       if (err) out.pipelinesError = err;
@@ -345,9 +355,9 @@ function setPipeline(id, cb) {
   });
 }
 
-// A Home Assistant media_player.* entity to speak Assist's reply on, or '' for card only.
+// A Home Assistant media_player.* entity to speak Assist's reply on, THIS_TV for the TV itself, or '' for card only.
 function setMediaPlayer(entityId, cb) {
-  if (typeof entityId !== 'string' || entityId.length > 200 || (entityId && !MEDIA_PLAYER_ID.test(entityId))) {
+  if (typeof entityId !== 'string' || entityId.length > 200 || (entityId && !speakerId(entityId))) {
     return cb({ ok: false, error: msg('srv.haVoice.badMediaPlayer', 'That media player is not valid') });
   }
   var st = readSettings();
@@ -414,6 +424,8 @@ function press(n, cb) {
   if (!available()) return cb({ ok: false, error: msg('srv.haVoice.unavailable', 'Home Assistant voice is not available on this TV') });
   if (session && session.press === n) return cb({ ok: true });
   stopSession();
+  // A reply still being spoken stops for the next question.
+  if (tvSpeaker) tvSpeaker.stop();
   var st = readSettings();
   var s = session = {
     press: n,
@@ -728,7 +740,9 @@ function pipelineEvent(s, ev) {
     var directUrl = typeof ttsOut.url === 'string' && ttsOut.url ? (ha && ha.resolveUrl ? ha.resolveUrl(ttsOut.url) : ttsOut.url) : '';
     var contentId = mediaId || directUrl;
     var contentType = typeof ttsOut.mime_type === 'string' && ttsOut.mime_type ? ttsOut.mime_type : 'music';
-    if (s.mediaPlayer && contentId && ha && ha.callService) {
+    if (s.mediaPlayer === THIS_TV) {
+      speakOnTv(typeof ttsOut.url === 'string' ? ttsOut.url : '');
+    } else if (s.mediaPlayer && contentId && ha && ha.callService) {
       var target = s.mediaPlayer;
       ha.callService('media_player', 'play_media', {
         entity_id: target,
@@ -766,6 +780,19 @@ function pipelineEvent(s, ev) {
   } else if (ev.type === 'run-end' && session === s) {
     endSession(s);
   }
+}
+
+// The reply's audio, fetched from Home Assistant and played on the TV.
+function speakOnTv(rel) {
+  if (!tvSpeaker || !rel || !ha || !ha.ttsAudio) return console.log('havoice: no reply to speak on the TV');
+  ha.ttsAudio(rel, function (r) {
+    if (!r || !r.ok) return console.log('havoice: could not fetch the reply\'s audio: ' + (r && r.error || 'no answer'));
+    // A press since then has asked something else.
+    if (session) return;
+    tvSpeaker.play(r.body, function (err) {
+      if (err) console.log('havoice: could not speak the reply on the TV: ' + err);
+    });
+  });
 }
 
 function fail(s, text) {
@@ -818,5 +845,6 @@ module.exports = {
   release: release,
   levelOf: levelOf,
   VOICE_KEY: VOICE_KEY,
+  THIS_TV: THIS_TV,
   _stop: stopSession
 };

@@ -526,6 +526,59 @@ step(function (done) {
 });
 
 step(function (done) {
+  // The TV's own sound: the reply's audio fetched from Home Assistant and played on the TV.
+  var played = [], stops = 0, fetched = [], canSpeak = true;
+  var speaker = {
+    available: function (cb) { setTimeout(function () { cb(canSpeak); }, 0); },
+    play: function (buf, cb) { played.push(buf); cb(''); },
+    stop: function () { stops++; }
+  };
+  ha.ttsAudio = function (rel, cb) { fetched.push(rel); setTimeout(function () { cb({ ok: true, body: new Buffer('mp3') }); }, 0); };
+  ha.callService = function () { throw new Error('no Home Assistant speaker is asked'); };
+  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, stateDir: dir, tvSpeaker: speaker });
+  haVoice.status(function (st0) {
+    assert.strictEqual(st0.tvSpeaker, true, 'the TV is offered where it can speak');
+    haVoice.setMediaPlayer(haVoice.THIS_TV, function (r) {
+      assert.ok(r.ok, 'the TV can be chosen');
+      haVoice.status(function (st) {
+        assert.strictEqual(st.mediaPlayer, haVoice.THIS_TV, 'and is kept');
+        haVoice.press(51, function () {
+          assert.strictEqual(runs[0].opts.tts, true, 'the pipeline is asked for speech');
+          runs[0].onEvent({ type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: 'It is 2 PM.' } } } } } });
+          runs[0].onEvent({ type: 'tts-end', data: { tts_output: { media_id: 'media-source://tts/piper?message=hi', url: '/api/tts_proxy/abc.mp3', mime_type: 'audio/mpeg' } } });
+          settle(function () {
+            assert.deepEqual(fetched, ['/api/tts_proxy/abc.mp3'], 'the audio is fetched by its address');
+            assert.strictEqual(played.length, 1, 'and played on the TV');
+            var before = stops;
+            haVoice.press(52, function () {
+              assert.strictEqual(stops, before + 1, 'a new press stops a reply still being spoken');
+              runs[1].onEvent({ type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: 'Okay.' } } } } } });
+              runs[1].onEvent({ type: 'tts-end', data: { tts_output: { url: '/api/tts_proxy/def.mp3' } } });
+              // Asked again before the audio came back: that reply is not spoken over the new question.
+              haVoice.press(53, function () {
+                settle(function () {
+                  assert.strictEqual(played.length, 1, 'a reply fetched after the next press is left unspoken');
+                  canSpeak = false;
+                  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, stateDir: dir, tvSpeaker: speaker });
+                  haVoice.status(function (st2) {
+                    assert.strictEqual(st2.tvSpeaker, false, 'not offered where the TV cannot speak');
+                    delete ha.ttsAudio;
+                    delete ha.callService;
+                    fs.unlinkSync(path.join(dir, 'havoice.json'));
+                    console.log('  \u2713 replies can be spoken on the TV itself, and a new press stops one being spoken');
+                    done();
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step(function (done) {
   // A question asked back is answered in the same conversation, for a while.
   reset();
   fs.writeFileSync(path.join(dir, 'havoice.json'), JSON.stringify({ on: true, pipeline: 'p1' }), 'utf8');

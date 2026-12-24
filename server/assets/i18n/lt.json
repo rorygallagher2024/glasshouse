@@ -968,6 +968,8 @@
  "ha.voice.player": {"from": "Speak replies on", "text": "Atsakymus sakyti per"},
  "ha.voice.playerDesc": {"from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice.", "text": "Groti Assist sakytinį atsakymą per Home Assistant garsiakalbį grandinės teksto į kalbą balsu."},
  "ha.voice.playerOff": {"from": "Off (card only)", "text": "Išjungta (tik kortelė)"},
+ "ha.voice.playerTv": {"from": "This TV", "text": "Šis televizorius"},
+ "ha.voice.playerTvDesc": {"from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice.", "text": "Assist sakytinis atsakymas skamba paties televizoriaus garsu, virš to, kas rodoma, grandinės teksto į kalbą balsu."},
  "ha.voice.preferred": {"from": "Preferred", "text": "Pageidaujama"},
  "ha.voice.preferredNamed": {"from": "Preferred ({name})", "text": "Pageidaujama ({name})"},
  "ha.voice.switch": {"from": "Voice on the microphone button", "text": "Balsas mikrofono mygtuku"},

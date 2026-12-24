@@ -5787,6 +5787,15 @@ already running, so its `voice stop` with the reason `timeout occurs` can come
 a fraction of a second into that press. A stop and a start after it turn the
 microphone on again, with a new 10 seconds.
 
+## The speech output (QNED85, webOS 11.2)
+
+Measured on 24 December 2026 on a 75QNED85TUA (webOS 11.2.0), sound out over HDMI ARC (`external_arc`).
+
+- PulseAudio (`--system`) has `ptts` as a `module-alsa-sink` of its own, beside `pcm_output`; the other `p*` sinks are null sinks. `/usr/bin/mpg123` (with a `pulse` output), `paplay`, `pactl` and GStreamer are installed.
+- An MP3 from Home Assistant's Piper (MPEG 2 layer III, 22.05 kHz mono) played with `mpg123 -q -o pulse -a ptts` was heard over Home and over YouTube at the TV's volume, through the ARC soundbar. YouTube's sound, which does not go through PulseAudio, kept playing and was lowered a little under it, enough for the speech to be clear over a loud part.
+- `com.webos.service.tts`, LG's own engine (Cerence Vocalizer, en-US among its languages), has `speak`, `stop`, `pause` and `getAvailableLanguages`; with Audio Guidance off, `getStatus` answered 8001 "Service is not ready".
+- The TV is a Cast receiver (8008, 8009) and an AirPlay target (7000).
+
 ## Voice control services and dynamic helpers (C2, webOS 9.2.2)
 
 Observed on an OLED42C24LA (webOS 9.2.2) when adding the Voice Control & Microphone
@@ -6113,6 +6122,25 @@ Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
 - **The power bit of a root hub's port does not cut the 5 V.** With
   `ClearPortFeature(PORT_POWER)` sent to all three sockets of the C2, a phone
   still charged, though the TV no longer saw it.
+
+A C1 has no `/etc/usb_port_map_*.conf`. Two owners found its switches (#2472,
+#2594), on webOS 6.5.3, firmware 03.53.45. On an OLED65C17LB
+(`board_type` `O20_DVB` in `/var/run/nyx/device_info.json`, where
+`getSystemInfo` answers `O20N_DVB_EU`):
+
+| Socket | Switch | High speed | Full speed |
+| --- | --- | --- | --- |
+| USB 1, side | 90 | `4-1` | `8-1` |
+| USB 2, upper back | 95 | `3-1` | `7-1` |
+| USB 3, lower back | 86 | `2-1` | `6-1` |
+| The TV's own Wi-Fi and Bluetooth, `043e:3110` | none | | `5-1` |
+
+- A receiver was seen on each full-speed path and a drive on each high-speed one.
+- Each switch took the power from a phone in its socket and gave it back, in
+  standby too.
+- On an OLED65C1PUB (`O20N_ATSC_US` from `getSystemInfo`) the switches and the
+  high-speed paths are the same, and USB 1 is `8-1` at full speed. Its Wi-Fi and
+  Bluetooth are `043e:310e`, on `5-1` too.
 
 ## Accessibility settings
 

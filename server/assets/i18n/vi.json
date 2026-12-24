@@ -5122,6 +5122,8 @@
   "ha.voice.player": {"text": "Phát câu trả lời trên", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Phát câu trả lời bằng giọng nói của Assist trên loa Home Assistant bằng giọng đọc văn bản của luồng.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Tắt (chỉ hiện thẻ)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "TV này", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "Câu trả lời bằng giọng nói của Assist phát qua âm thanh của chính TV, đè lên nội dung đang phát, bằng giọng đọc văn bản của luồng.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Luồng Assist này chưa thiết lập bộ chuyển văn bản thành giọng nói trong Home Assistant.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "Home Assistant không liệt kê loa nào.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "Không tìm thấy trình phát đa phương tiện Home Assistant nào hỗ trợ thông báo.", "from": "No Home Assistant media players that can play announcements were found."},

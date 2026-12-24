@@ -5128,6 +5128,8 @@
   "ha.voice.player": {"text": "تشغيل الردود على", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "تشغيل رد Assist المنطوق على مكبر صوت Home Assistant باستخدام صوت تحويل النص إلى كلام في المسار.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "متوقف (البطاقة فقط)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "هذا التلفزيون", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "يُشغَّل رد Assist المنطوق عبر صوت التلفزيون نفسه، فوق ما يُعرض، بصوت تحويل النص إلى كلام في المسار.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "لا يحتوي مسار Assist هذا على محرك تحويل نص إلى كلام في Home Assistant.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "لم يقم Home Assistant بإدراج أي مكبرات صوت.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "لم يتم العثور على مشغلات وسائط في Home Assistant تدعم الإعلانات.", "from": "No Home Assistant media players that can play announcements were found."},

@@ -5128,6 +5128,8 @@
   "ha.voice.player": {"text": "Reproducir respuestas en", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Reproduce la respuesta hablada de Assist en un altavoz de Home Assistant usando la voz de texto a voz de la canalización.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Desactivado (solo tarjeta)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Este televisor", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "La respuesta hablada de Assist suena por el propio audio del televisor, sobre lo que se esté viendo, con la voz de texto a voz de la canalización.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Esta canalización de Assist no tiene un motor de texto a voz configurado en Home Assistant.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "Home Assistant no devolvió ningún altavoz.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "No se encontraron reproductores de Home Assistant compatibles con anuncios.", "from": "No Home Assistant media players that can play announcements were found."},

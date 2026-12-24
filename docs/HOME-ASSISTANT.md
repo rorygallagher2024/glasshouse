@@ -208,8 +208,10 @@ Hold the remote's microphone button, ask, and let go: Home Assistant's [Assist](
 1. Set up **Connect to Home Assistant** above so the **Voice** section appears under the control bar's.
 2. Switch on **Voice on the microphone button**. Switching it off puts back what the button did before.
 3. Under **Assist pipeline**, choose which of your Home Assistant's voice assistants hears it, with its speech-to-text, language and conversation agent, or leave it on **Preferred** for the one Home Assistant prefers.
-4. Optionally, under **Speak replies on**, pick a Home Assistant `media_player` speaker to read Assist's reply aloud using the pipeline's text-to-speech voice (`announce: true`; works with speakers that accept audio playback such as Sonos, Google Cast, HomePod or Music Assistant, not Alexa Media Player Echo entities). When a speaker is selected, **Dismiss card quickly** can be switched on so the on-screen card hides after a few seconds while the speaker finishes reading.
+4. Optionally, under **Speak replies on**, pick a Home Assistant `media_player` speaker to read Assist's reply aloud using the pipeline's text-to-speech voice (`announce: true`; works with speakers that accept audio playback such as Sonos, Google Cast, HomePod or Music Assistant, not Alexa Media Player Echo entities), or **This TV** to hear it through the TV's own sound, over whatever is on. **This TV** is offered where the TV has the speech output LG's own spoken guidance uses; the TV lowers the programme's sound a little while the reply plays, and a new press stops a reply still being spoken. It fetches the reply from the address set under **Connect to Home Assistant**. When a speaker is selected, **Dismiss card quickly** can be switched on so the on-screen card hides after a few seconds while the speaker finishes reading.
 5. Another button can be set to **Home Assistant voice** on the [**Remote** tab](dashboard/remote.md#available-actions) instead.
+
+Everything said until the button is let go is heard, pauses included. A press lasts at most about 10 seconds, the limit of LG's microphone.
 
 Asked something back, such as **Which lamp?**, hold the button again within a minute of the answer and reply: Home Assistant takes it as part of the same conversation. After a minute the next request starts a new one.
 
