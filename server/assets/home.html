@@ -267,6 +267,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 #newsRun{display:inline-block;box-sizing:border-box;padding-left:100%;line-height:40px;-webkit-animation:newsRun 60s linear infinite;animation:newsRun 60s linear infinite;
   /* A layer of its own, moved by the GPU rather than repainted each frame. */
   will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+/* Under the screen saver the page is covered, not hidden: the line waits where it is. */
+.resting #newsRun{-webkit-animation-play-state:paused;animation-play-state:paused}
 #newsRun .src{color:#a39d93;margin-right:.6em}
 #news.flip #newsRun{display:block;padding-left:0;width:auto;overflow:hidden;text-overflow:ellipsis;-webkit-animation:none;animation:none;-webkit-transition:opacity .4s;transition:opacity .4s}
 #newsRun .sep{color:#a39d93;margin:0 1.2em}
