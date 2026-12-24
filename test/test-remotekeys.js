@@ -403,7 +403,7 @@ step(function (next) {
     // webOS 4 has no such call in com.webos.media, and acb says it. Live TV and an
     // HDMI input are always playing there, and are no player to pause.
     tv.acb = true;
-    var old = loadFilter(null, { global: { isForegroundApp: function (id) { return id === 'com.webos.app.hdmi1'; } } });
+    var old = loadFilter();
     old.playStateDrop();
     tv.acb = false;
     old.acbs([{ playerType: 'video', playStateNow: 'playing' }]);
@@ -412,13 +412,15 @@ step(function (next) {
     old.handle(1004, true, false);
     old.acbs([{ playerType: 'external input', playStateNow: 'playing' }]);
     old.handle(1004, true, false);
+    old.acbs([{ playerType: 'tv', playStateNow: 'playing' }]);
+    old.handle(1004, true, false);
     old.acbs([]);
     old.handle(1004, true, false);
-    assert.deepEqual(keyCodes(old), [119, 207, 28, 28]);
+    assert.deepEqual(keyCodes(old), [119, 207, 28, 207, 207]);
     // What com.webos.media says late is no longer listened to.
     old.playState('playing');
     old.handle(1004, true, false);
-    assert.strictEqual(keyCodes(old)[4], 28);
+    assert.strictEqual(keyCodes(old)[5], 207);
     // Set to a hold alone, the player is followed before the first one.
     var held = loadFilter();
     held.tell({ keys: { red: 'netflix' } });
