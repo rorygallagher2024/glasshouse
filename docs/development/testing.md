@@ -211,7 +211,9 @@ Selection and is greyed out in Game mode. Sound settings read again by name
 win over the whole category's, only keys the whole read returned are named,
 and a failed named read leaves the category's values. The ARC soundbar's
 AI Sound Pro uses LG's own value and can be selected only when LG lists it
-as available. HDMI ARC and WOWCAST carry a WOW Orchestra badge only when the
+as available. Both Audio dashboards title the mode **Sound mode (Sound Bar)**
+when the live HDMI ARC or WOWCAST route targets the soundbar's mode.
+HDMI ARC and WOWCAST carry a WOW Orchestra badge only when the
 live audio service confirms the mode. The WOWCAST tests cover pairing,
 availability, selection and the translated refusal on Node 0.10 and 0.12 as
 well. The browser checks that the

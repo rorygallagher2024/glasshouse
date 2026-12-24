@@ -4261,6 +4261,8 @@
   "srv.lgs.soundMode.music": {"text": "Muziek", "from": "Music"},
   "srv.lgs.soundMode.news": {"text": "Heldere stem", "from": "Clear Voice"},
   "srv.lgs.soundMode.sports": {"text": "Sport", "from": "Sports"},
+  "srv.lgs.soundMode.soundbar": {"text": "Geluidsmodus (soundbar)", "from": "Sound mode (Sound Bar)"},
+  "srv.lgs.soundMode.soundbar.desc": {"text": "Kiest de geluidsmodus van de aangesloten LG-soundbar. De ondersteuning hangt af van het model van de soundbar en het audioformaat.", "from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format."},
   "srv.lgs.soundMode.standard": {"text": "Standaard", "from": "Standard"},
   "srv.lgs.soundModeSync": {"text": "Tv-geluidsmodus delen", "from": "TV Sound Mode Share"},
   "srv.lgs.soundModeSync.desc": {"text": "Past de geluidsmodusverwerking van de tv toe op een compatibele LG-soundbar via HDMI ARC of eARC.", "from": "Applies the TV’s sound mode processing to a compatible LG soundbar over HDMI ARC or eARC."},

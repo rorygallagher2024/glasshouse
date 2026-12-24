@@ -216,6 +216,31 @@ console.log('  ✓ the sound outputs have the names module\'s English');
 
 (function () {
   var previous = stored.sound;
+  function checkMode(output, liveRoute, soundbarMode) {
+    stored.sound = { soundOutput: output, soundMode: 'standard' };
+    liveVolume = liveRoute ? { soundOutput: liveRoute } : null;
+    lgs.collect('sound', function (r) {
+      var mode = r.rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+      assert.strictEqual(mode.title, 'Sound mode');
+      assert.strictEqual(mode.value, 'standard');
+      assert.strictEqual(mode.soundbarMode, soundbarMode);
+    });
+  }
+  checkMode('external_arc', 'external_arc_sound_mode_sync', true);
+  checkMode('external_arc', 'external_arc');
+  checkMode('external_arc', 'external_arc_sound_alive');
+  checkMode('external_arc', null);
+  checkMode('tv_speaker', 'external_arc_sound_mode_sync');
+  checkMode('wow_cast', 'wow_cast', true);
+  checkMode('wow_cast', 'tv_speaker_wow_cast');
+  checkMode('tv_speaker_external_arc', 'tv_speaker_external_arc_harmony');
+  stored.sound = previous;
+  liveVolume = null;
+  console.log('  ✓ the mode targets the soundbar only on a matching live route');
+})();
+
+(function () {
+  var previous = stored.sound;
   var dfs = 'Wi-Fi is connected to 5Ghz DFS';
   var device = { state: 'disconnected', p2pAddress: '02:00:00:00:00:01', orchestraDevice: true };
   stored.sound = { soundOutput: 'external_arc' };

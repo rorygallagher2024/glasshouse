@@ -4135,6 +4135,8 @@
  "srv.lgs.soundMode.music": {"from": "Music", "text": "Muzika"},
  "srv.lgs.soundMode.news": {"from": "Clear Voice", "text": "Aiškus balsas"},
  "srv.lgs.soundMode.sports": {"from": "Sports", "text": "Sportas"},
+ "srv.lgs.soundMode.soundbar": {"from": "Sound mode (Sound Bar)", "text": "Garso režimas (garso juosta)"},
+ "srv.lgs.soundMode.soundbar.desc": {"from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format.", "text": "Parenka prijungtos LG garso juostos garso režimą. Palaikymas priklauso nuo garso juostos modelio ir garso formato."},
  "srv.lgs.soundMode.standard": {"from": "Standard", "text": "Standartinis"},
  "srv.lgs.soundModeSync": {"from": "TV Sound Mode Share", "text": "TV garso režimo bendrinimas"},
  "srv.lgs.soundModeSync.desc": {"from": "Applies the TV’s sound mode processing to a compatible LG soundbar over HDMI ARC or eARC.", "text": "Pritaiko televizoriaus garso režimo apdorojimą suderinamai LG garso juostai per HDMI ARC arba eARC."},

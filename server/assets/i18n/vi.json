@@ -3111,6 +3111,8 @@
  "srv.lgs.soundMode.music": {"text": "Âm nhạc", "from": "Music"},
  "srv.lgs.soundMode.news": {"text": "Giọng nói rõ ràng", "from": "Clear Voice"},
  "srv.lgs.soundMode.sports": {"text": "Thể thao", "from": "Sports"},
+ "srv.lgs.soundMode.soundbar": {"text": "Chế độ âm thanh (loa thanh)", "from": "Sound mode (Sound Bar)"},
+ "srv.lgs.soundMode.soundbar.desc": {"text": "Chọn chế độ âm thanh cho loa thanh LG đang kết nối. Khả năng hỗ trợ phụ thuộc vào mẫu loa thanh và định dạng âm thanh.", "from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format."},
  "srv.lgs.soundMode.standard": {"text": "Tiêu chuẩn", "from": "Standard"},
  "srv.lgs.soundOutput": {"text": "Đầu ra âm thanh", "from": "Sound output"},
  "srv.lgs.soundOutput.btSoundbar": {"text": "Bluetooth", "from": "Bluetooth"},

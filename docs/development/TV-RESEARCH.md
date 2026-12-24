@@ -109,6 +109,13 @@ With `soundOutput: external_arc` and `soundModeSync: on`, LG's Settings app
 shows AI Sound Pro for `soundMode: aiSound_soundbar`. The sound mode
 description marks that value visible and active and hides `aiSoundPlus`.
 
+The stock Sound menu displays **Select Mode(Sound Bar)** on this HDMI ARC
+route. Its Settings app reads `com.webos.service.audio/getSoundOutput` and
+uses `external_arc_sound_mode_sync` and `wow_cast` as the soundbar-only
+routes. The combined WOW Orchestra routes use a different title. For the
+tested ARC soundbar, `audio/master/getVolume` reported the same
+`external_arc_sound_mode_sync` route.
+
 ## LG DS90TR over Wi-Fi with HDMI eARC (webOS 10.3.1)
 
 A DS90TR connected to a TV on firmware 33.31.61 answered the LG Wi-Fi Speaker status requests on TCP port 9741 from a computer on the LAN. It advertised itself as an S90T over Google Cast and identified itself as DS90TR in the local control protocol. Its settings included Night mode, woofer, center, side, height and rear levels, bass, midrange and treble. Its woofer value was 19 with a reported range of −15 to +6. The local protocol counts levels from the minimum, giving +4. The bar also reported a calibration status.

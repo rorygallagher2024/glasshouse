@@ -1539,6 +1539,8 @@
  "srv.lgs.soundMode.music": {"text": "Zene", "from": "Music"},
  "srv.lgs.soundMode.news": {"text": "Tiszta beszéd", "from": "Clear Voice"},
  "srv.lgs.soundMode.sports": {"text": "Sport", "from": "Sports"},
+ "srv.lgs.soundMode.soundbar": {"text": "Hangmód (hangprojektor)", "from": "Sound mode (Sound Bar)"},
+ "srv.lgs.soundMode.soundbar.desc": {"text": "Kiválasztja a csatlakoztatott LG hangprojektor hangmódját. A támogatás a hangprojektor típusától és a hangformátumtól függ.", "from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format."},
  "srv.lgs.soundMode.standard": {"text": "Normál", "from": "Standard"},
  "srv.lgs.soundOutput": {"text": "Hangkimenet", "from": "Sound output"},
  "srv.lgs.soundOutput.btSoundbar": {"text": "Bluetooth", "from": "Bluetooth"},

@@ -16426,6 +16426,14 @@
     "text": "Sport",
     "from": "Sports"
   },
+  "srv.lgs.soundMode.soundbar": {
+    "text": "Režim zvuka (soundbar)",
+    "from": "Sound mode (Sound Bar)"
+  },
+  "srv.lgs.soundMode.soundbar.desc": {
+    "text": "Bira režim zvuka povezanog LG soundbara. Podrška zavisi od modela soundbara i formata zvuka.",
+    "from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format."
+  },
   "srv.lgs.soundMode.standard": {
     "text": "Standardno",
     "from": "Standard"

@@ -3573,6 +3573,8 @@
  "srv.lgs.soundMode.music": {"from": "Music", "text": "Musiikki"},
  "srv.lgs.soundMode.news": {"from": "Clear Voice", "text": "Selkeä puhe"},
  "srv.lgs.soundMode.sports": {"from": "Sports", "text": "Urheilu"},
+ "srv.lgs.soundMode.soundbar": {"from": "Sound mode (Sound Bar)", "text": "Äänitila (soundbar)"},
+ "srv.lgs.soundMode.soundbar.desc": {"from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format.", "text": "Valitsee liitetyn LG-soundbarin äänitilan. Tuki riippuu soundbarin mallista ja äänimuodosta."},
  "srv.lgs.soundMode.standard": {"from": "Standard", "text": "Vakio"},
  "srv.lgs.soundOutput": {"from": "Sound output", "text": "Äänilähtö"},
  "srv.lgs.soundOutput.btSoundbar": {"from": "Bluetooth", "text": "Bluetooth"},

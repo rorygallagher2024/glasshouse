@@ -3836,6 +3836,8 @@
  "srv.lgs.soundMode.music": {"from": "Music", "text": "Müzik"},
  "srv.lgs.soundMode.news": {"from": "Clear Voice", "text": "Net Ses"},
  "srv.lgs.soundMode.sports": {"from": "Sports", "text": "Spor"},
+ "srv.lgs.soundMode.soundbar": {"from": "Sound mode (Sound Bar)", "text": "Ses modu (soundbar)"},
+ "srv.lgs.soundMode.soundbar.desc": {"from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format.", "text": "Bağlı LG soundbar’ın ses modunu seçer. Destek, soundbar modeline ve ses biçimine bağlıdır."},
  "srv.lgs.soundMode.standard": {"from": "Standard", "text": "Standart"},
  "srv.lgs.soundModeSync": {"from": "TV Sound Mode Share", "text": "TV Ses Modu Paylaşımı"},
  "srv.lgs.soundModeSync.desc": {"from": "Applies the TV’s sound mode processing to a compatible LG soundbar over HDMI ARC or eARC.", "text": "TV’nin ses modu işlemesini HDMI ARC veya eARC üzerinden uyumlu bir LG ses çubuğuna uygular."},

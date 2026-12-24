@@ -22,7 +22,10 @@ Simultaneous Bluetooth devices, TV power sound and **Sound test**), **AV sync**
 (AV sync bypass, AV sync adjustment and per-output delay sliders) and each
 HDMI input's audio format, each shown only where the TV offers it. With
 **TV Sound Mode Share** on, **Sound mode** can show **AI Sound Pro** for a
-compatible HDMI ARC soundbar. Balance applies to the TV speakers.
+compatible HDMI ARC soundbar. Both dashboards show **Sound mode (Sound Bar)**
+when the TV reports that it is controlling the soundbar's mode over HDMI ARC
+or WOWCAST. Soundbar mode control depends on the soundbar model and audio
+format. Balance applies to the TV speakers.
 Pass Through and Bitstream request encoded audio; PCM requests decoded audio.
 As in LG's menu, only the input on screen can have its audio format changed.
 

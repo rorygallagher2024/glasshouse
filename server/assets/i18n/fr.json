@@ -2662,6 +2662,8 @@
  "srv.lgs.soundMode.music": {"from": "Music", "text": "Musique"},
  "srv.lgs.soundMode.news": {"from": "Clear Voice", "text": "Voix claire"},
  "srv.lgs.soundMode.sports": {"from": "Sports", "text": "Sport"},
+ "srv.lgs.soundMode.soundbar": {"from": "Sound mode (Sound Bar)", "text": "Mode sonore (barre de son)"},
+ "srv.lgs.soundMode.soundbar.desc": {"from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format.", "text": "Sélectionne le mode sonore de la barre de son LG connectée. La compatibilité dépend du modèle de la barre et du format audio."},
  "srv.lgs.soundMode.standard": {"from": "Standard", "text": "Standard"},
  "srv.lgs.soundOutput": {"from": "Sound output", "text": "Sortie audio"},
  "srv.lgs.soundOutput.btSoundbar": {"from": "Bluetooth", "text": "Bluetooth"},

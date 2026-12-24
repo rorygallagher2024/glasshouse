@@ -1641,6 +1641,8 @@
  "srv.lgs.digitalAudioPriority": {"from": "DTV audio setting", "text": "DTV-Audioeinstellung"},
  "srv.lgs.digitalAudioPriority.desc": {"from": "Preferred audio format for digital broadcast channels carrying more than one track.", "text": "Bevorzugtes Audioformat für digitale Fernsehsender mit mehreren Tonspuren."},
  "srv.lgs.digitalAudioPriority.auto": {"from": "Auto", "text": "Automatisch"},
+ "srv.lgs.soundMode.soundbar": {"from": "Sound mode (Sound Bar)", "text": "Tonmodus (Soundbar)"},
+ "srv.lgs.soundMode.soundbar.desc": {"from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format.", "text": "Wählt den Tonmodus der verbundenen LG-Soundbar. Die Unterstützung hängt vom Soundbar-Modell und vom Audioformat ab."},
  "srv.lgs.soundModeSync": {"from": "TV Sound Mode Share", "text": "TV-Tonmodus teilen"},
  "srv.lgs.soundModeSync.desc": {"from": "Applies the TV’s sound mode processing to a compatible LG soundbar over HDMI ARC or eARC.", "text": "Übernimmt den Tonmodus des Fernsehers auf einer kompatiblen LG-Soundbar über HDMI ARC oder eARC."},
  "srv.lgs.lgSoundSync": {"from": "LG Sound Sync", "text": "LG Sound Sync"},

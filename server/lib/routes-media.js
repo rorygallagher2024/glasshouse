@@ -173,6 +173,11 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
       }
       function sendWithSoundSettings(result) {
         lgSettingsModule.collect(['sound', 'equaliser', 'hdmi'], function (settings) {
+          var mode = settings.rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+          if (mode && mode.soundbarMode) {
+            mode.title = msg('srv.lgs.soundMode.soundbar', 'Sound mode (Sound Bar)');
+            mode.desc = msg('srv.lgs.soundMode.soundbar.desc', 'Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format.');
+          }
           result.lgSettings = settings.rows;
           result.inputs = telemetryModule.inputNameMap;
           result.outputPreference = config.audioOutputPreference || '';

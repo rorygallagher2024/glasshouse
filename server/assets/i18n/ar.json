@@ -1680,6 +1680,8 @@
  "srv.lgs.soundMode.music": {"text": "موسيقى", "from": "Music"},
  "srv.lgs.soundMode.news": {"text": "صوت نقي (Clear Voice)", "from": "Clear Voice"},
  "srv.lgs.soundMode.sports": {"text": "رياضة", "from": "Sports"},
+ "srv.lgs.soundMode.soundbar": {"text": "وضع الصوت (مكبر الصوت الشريطي)", "from": "Sound mode (Sound Bar)"},
+ "srv.lgs.soundMode.soundbar.desc": {"text": "يحدد وضع الصوت لمكبر الصوت الشريطي المتصل من LG. يعتمد الدعم على طراز مكبر الصوت وتنسيق الصوت.", "from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format."},
  "srv.lgs.soundMode.standard": {"text": "قياسي", "from": "Standard"},
  "srv.lgs.soundOutput": {"text": "مخرج الصوت", "from": "Sound output"},
  "srv.lgs.soundOutput.btSoundbar": {"text": "بلوتوث", "from": "Bluetooth"},

@@ -1259,6 +1259,12 @@ var WOW_ORCHESTRA_ROUTES = {
   tv_speaker_wow_cast: 'tv_speaker_wow_cast'
 };
 
+// LG's Settings app labels the mode for the soundbar on these live routes.
+var SOUNDBAR_MODE_ROUTES = {
+  external_arc: 'external_arc_sound_mode_sync',
+  wow_cast: 'wow_cast'
+};
+
 var WOWCAST_SUPPORT = 'com.webos.service.wowplay.supportWowCast';
 var WOWCAST_INFO = 'com.webos.service.wowplay/getLatestConnectionInfo';
 
@@ -1312,10 +1318,15 @@ function enrichSoundOutput(rows, done) {
     if ((device && device.orchestraDevice === true) || output.value === 'tv_speaker_wow_cast') {
       addWowcastChoice(output, 'tv_speaker_wow_cast', wowcastReason(status, device, 'tv_speaker_wow_cast'));
     }
-    var route = WOW_ORCHESTRA_ROUTES[output.value];
-    if (typeof route !== 'string' || !masterVolume) return done();
+    var orchestraRoute = WOW_ORCHESTRA_ROUTES[output.value];
+    var soundbarRoute = SOUNDBAR_MODE_ROUTES[output.value];
+    var mode = typeof soundbarRoute === 'string' && rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+    if (!masterVolume || (typeof orchestraRoute !== 'string' && !mode)) return done();
     masterVolume(function (volume) {
-      if (volume && volume.soundOutput === route) output.badge = msg('srv.lgs.soundOutput.wowOrchestra', 'WOW Orchestra');
+      if (volume && typeof volume.soundOutput === 'string') {
+        if (volume.soundOutput === orchestraRoute) output.badge = msg('srv.lgs.soundOutput.wowOrchestra', 'WOW Orchestra');
+        if (mode && volume.soundOutput === soundbarRoute) mode.soundbarMode = true;
+      }
       done();
     });
   });

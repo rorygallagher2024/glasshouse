@@ -3836,6 +3836,8 @@
  "srv.lgs.soundMode.music": {"from": "Music", "text": "Hudba"},
  "srv.lgs.soundMode.news": {"from": "Clear Voice", "text": "Čistý hlas"},
  "srv.lgs.soundMode.sports": {"from": "Sports", "text": "Sport"},
+ "srv.lgs.soundMode.soundbar": {"from": "Sound mode (Sound Bar)", "text": "Režim zvuku (soundbar)"},
+ "srv.lgs.soundMode.soundbar.desc": {"from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format.", "text": "Vybere režim zvuku připojeného soundbaru LG. Podpora závisí na modelu soundbaru a formátu zvuku."},
  "srv.lgs.soundMode.standard": {"from": "Standard", "text": "Standardní"},
  "srv.lgs.soundModeSync": {"from": "TV Sound Mode Share", "text": "TV Sound Mode Share"},
  "srv.lgs.soundModeSync.desc": {"from": "Applies the TV’s sound mode processing to a compatible LG soundbar over HDMI ARC or eARC.", "text": "Použije zpracování zvuku z televize také na kompatibilním soundbaru LG připojeném přes HDMI ARC nebo eARC."},
