@@ -37,6 +37,7 @@ var net = require('net');
 var path = require('path');
 var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
+var monotonicMs = require('./util').monotonicMs;
 
 var VOICE_KEY = 'glasshouse.voice';
 var VOICE_INPUT = 'com.webos.service.voiceinput';
@@ -56,6 +57,11 @@ var SAMPLE_RATE = 16000;
 var MIN_SPEECH_BYTES = SAMPLE_RATE * 2 * 0.4;
 var MAX_LISTEN_MS = 12000;
 var ANSWER_WAIT_MS = 20000;
+// A press this soon after an answer goes on with the same conversation, so
+// "Which lamp?" can be answered. Home Assistant forgets one after 5 minutes.
+var FOLLOW_UP_MS = 60000;
+var followUpMs = FOLLOW_UP_MS;
+var conversation = null;   // { id, pipeline, at } of the last answer
 var LEVEL_EVERY_MS = 120;
 // The remote's microphone link comes up only around a press when the remote
 // has slept: until it does, startStreaming answers "fail to find voice device"
@@ -95,6 +101,8 @@ function init(opts) {
   shmDir = opts.shmDir || SHM_DIR;
   mrcuStartDelayMs = typeof opts.mrcuStartDelayMs === 'number' ? opts.mrcuStartDelayMs : MRCU_START_DELAY_MS;
   netConnect = opts.connect || net.connect;
+  followUpMs = typeof opts.followUpMs === 'number' ? opts.followUpMs : FOLLOW_UP_MS;
+  conversation = null;
   micWaitMs = typeof opts.micWaitMs === 'number' ? opts.micWaitMs : MIC_WAIT_MS;
   micRetryMs = typeof opts.micRetryMs === 'number' ? opts.micRetryMs : MIC_RETRY_MS;
   keys = opts.remoteKeys || null;
@@ -360,6 +368,7 @@ function press(n, cb) {
     bytes: 0,
     listening: true,
     answered: false,
+    pipeline: st.pipeline,
     mediaPlayer: st.mediaPlayer,
     briefCard: !!(st.mediaPlayer && st.briefCard),
     source: micSource(),
@@ -376,7 +385,10 @@ function press(n, cb) {
     timers: []
   };
   show({ state: 'listening', session: s.no, level: 0 });
-  s.run = ha.assistRun({ sampleRate: SAMPLE_RATE, pipeline: st.pipeline, tts: !!st.mediaPlayer }, function (ev) { pipelineEvent(s, ev); });
+  /** @type {any} */
+  var opts = { sampleRate: SAMPLE_RATE, pipeline: st.pipeline, tts: !!st.mediaPlayer };
+  if (conversation && conversation.pipeline === st.pipeline && monotonicMs() - conversation.at < followUpMs) opts.conversationId = conversation.id;
+  s.run = ha.assistRun(opts, function (ev) { pipelineEvent(s, ev); });
   if (!SubscriptionCtor) {
     fail(s, msg('srv.haVoice.noMic', 'The remote\'s microphone did not answer'));
     return cb({ ok: false, error: 'no luna subscriptions' });
@@ -574,6 +586,8 @@ function pipelineEvent(s, ev) {
   } else if (ev.type === 'intent-end') {
     var reply = speechOf(data) || msg('srv.haVoice.done', 'Done');
     s.answered = true;
+    var talk = data.intent_output && data.intent_output.conversation_id;
+    conversation = typeof talk === 'string' && talk ? { id: talk, pipeline: s.pipeline, at: monotonicMs() } : null;
     var card = { state: 'done', session: s.no, heard: s.heard, reply: reply };
     if (s.briefCard) card.brief = true;
     show(card);

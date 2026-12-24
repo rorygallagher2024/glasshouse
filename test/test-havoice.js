@@ -431,4 +431,47 @@ step(function (done) {
   });
 });
 
+step(function (done) {
+  // A question asked back is answered in the same conversation, for a while.
+  reset();
+  fs.writeFileSync(path.join(dir, 'havoice.json'), JSON.stringify({ on: true, pipeline: 'p1' }), 'utf8');
+  function start(ms) { haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, stateDir: dir, followUpMs: ms }); }
+  function answer(run, id) {
+    var out = { response: { speech: { plain: { speech: 'Which lamp?' } } } };
+    if (id) out.conversation_id = id;
+    run.onEvent({ type: 'intent-end', data: { intent_output: out } });
+  }
+  start(200);
+  haVoice.press(51, function () {
+    assert.ok(!('conversationId' in runs[0].opts), 'the first request starts a conversation');
+    answer(runs[0], 'conv-1');
+    haVoice.press(52, function () {
+      assert.strictEqual(runs[1].opts.conversationId, 'conv-1', 'a reply soon after goes on with it');
+      runs[1].onEvent({ type: 'error', data: { code: 'stt-no-text-recognized' } });
+      haVoice.press(53, function () {
+        assert.strictEqual(runs[2].opts.conversationId, 'conv-1', 'nothing heard does not lose it');
+        haVoice._stop();
+        fs.writeFileSync(path.join(dir, 'havoice.json'), JSON.stringify({ on: true, pipeline: 'p2' }), 'utf8');
+        haVoice.press(54, function () {
+          assert.ok(!('conversationId' in runs[3].opts), 'another assistant starts its own');
+          answer(runs[3], 'conv-2');
+          setTimeout(function () {
+            haVoice.press(55, function () {
+              assert.ok(!('conversationId' in runs[4].opts), 'too late to be a reply');
+              answer(runs[4]);
+              haVoice.press(56, function () {
+                assert.ok(!('conversationId' in runs[5].opts), 'an answer that names no conversation');
+                haVoice._stop();
+                fs.unlinkSync(path.join(dir, 'havoice.json'));
+                console.log('  \u2713 a press soon after an answer goes on with the same conversation');
+                done();
+              });
+            });
+          }, 260);
+        });
+      });
+    });
+  });
+});
+
 next();
