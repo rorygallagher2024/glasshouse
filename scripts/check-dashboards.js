@@ -6895,6 +6895,23 @@ async function visitSameChannel(browser, base, problems) {
       return false;
     };
     await hold();
+    // Back goes back to the menu, on the row it came from, and the wheel moves the menu, not the guide under it.
+    const at = () => page.evaluate(() => { const r = document.querySelector('#lmItems .focus .nm'), g = document.querySelector('#gBody .focus'); return [r ? r.textContent : '', g ? g.closest('.gr').getAttribute('data-r') || g.textContent : ''].join('|'); });
+    if (await choose('Source', true)) {
+      const before = await at();
+      await page.keyboard.press('Enter');
+      const list = await at();
+      await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 461, bubbles: true })));
+      if (list === before || await at() !== before) fail('Back from a list in the guide\'s menu: ' + JSON.stringify([before, list, await at()]));
+      await page.mouse.move(300, 600);
+      await page.waitForTimeout(50);
+      await page.mouse.wheel(0, -100);
+      await page.waitForTimeout(100);
+      const up = await at();
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(100);
+      if (up.split('|')[0] === before.split('|')[0] || up.split('|')[1] !== before.split('|')[1] || await at() !== before) fail('the wheel over the guide\'s menu: ' + JSON.stringify([before, up, await at()]));
+    }
     if (await choose('Source')) {
       if (await page.locator('#lmItems .on .nm').textContent() !== 'Satellite') fail('the source in use is not marked');
       await choose('Harbour TV');
