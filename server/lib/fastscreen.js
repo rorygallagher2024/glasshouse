@@ -231,7 +231,7 @@ function status() {
     offered: level > 0 || !!saved.stopped || found === 2 || (found === 1 && ours),
     on: level > 0,
     stopped: !!saved.stopped,
-    pending: level > 0 ? (failed ? 'failed' : applied && ready() ? '' : 'standby') : ready() || windowsReady() ? 'restart' : ''
+    pending: level > 0 ? (failed ? 'failed' : ready() ? '' : 'standby') : ready() || windowsReady() ? 'restart' : ''
   };
 }
 
