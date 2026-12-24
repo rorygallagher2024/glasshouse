@@ -1957,7 +1957,9 @@ channels) and an OLED42C24LA (webOS 9.2.2, five terrestrial ones):
   `channelId`, `signalChannelId` filled) and `systemservice/time/getSystemTime`
   as webOS 4 does. `utp.boot/getLastChannelId` is not there, and
   `tv/getCurrentChannel` without `subscribe` gives -1000 "internal error" with
-  Live TV in front; with `subscribe` was not tried (#2616).
+  Live TV in front; the guide, which subscribes,
+  does open on the channel being watched. LG's own broadcast logos there are
+  white (#2616).
   On the C2 that folder was empty, so none of the five files named was there.
 - LG's guide is `com.webos.app.livemenu` on both; `com.webos.app.tvguide` does
   not exist on the B8.
