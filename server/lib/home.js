@@ -2516,6 +2516,8 @@ function recommendedCards(c, cb) {
 /*
  * The TV's own tuner as a tile in the Inputs row, with the channel it was
  * last on, or null on a TV with no channels tuned. Opening it opens Live TV.
+ * opens names the app the bars open for it instead, where the owner has the
+ * TV's own channels play in Glasshouse.
  */
 function tunerTile(chans, cb) {
   if (!chans || !chans.length) return cb(null);
@@ -2523,8 +2525,11 @@ function tunerTile(chans, cb) {
     /** @type {any} */
     var hit = null;
     chans.forEach(function (ch) { if (ch.id === chId) hit = ch; });
-    cb({ id: TUNER_TILE, name: 'TV', input: 'tv', tuner: true, port: 0, via: null, address: null,
-         channel: hit ? { id: hit.id, number: hit.number, name: hit.name } : null });
+    /** @type {any} */
+    var tile = { id: TUNER_TILE, name: 'TV', input: 'tv', tuner: true, port: 0, via: null, address: null,
+      channel: hit ? { id: hit.id, number: hit.number, name: hit.name } : null };
+    if (iptvAppFn && iptvModule && iptvModule.tunerHere && iptvModule.tunerHere()) tile.opens = IPTV_APP;
+    cb(tile);
   });
 }
 

@@ -211,8 +211,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (!e.port) return false;
     return e.port === onPort && (!onDevs || onDevs.indexOf(e.id) !== -1);
   }
+  // LG's Live TV in front is not the player a TV tile that opens Glasshouse opens.
   function isOn(e) {
-    return !underHome && isLast(e);
+    return !underHome && !(e && e.opens) && isLast(e);
   }
   function isSoleOn(e) {
     return isOn(e) && (!onDevs || onDevs.length <= 1);
@@ -265,6 +266,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (d.appId) {
       return callService('luna://com.webos.applicationManager/launch',
         { id: d.appId, params: d.params || (d.deviceId ? { requestDevice: d.deviceId } : {}) }, cb);
+    }
+    if (d.tuner && d.opens) {
+      return callService('luna://com.webos.applicationManager/launch', { id: d.opens, params: {} }, function (r) {
+        if (r && r.returnValue) return cb(r);
+        // Live TV where Glasshouse's own app is not on the TV.
+        callService('luna://com.webos.applicationManager/launch', { id: 'com.webos.app.livetv', params: {} }, cb);
+      });
     }
     var id = d.tuner ? 'com.webos.app.livetv' : 'com.webos.app.' + d.input;
     var params = !d.tuner && typeof d.uniqueId === 'number' && d.uniqueId > 0 && d.uniqueId < 15 ?
@@ -420,7 +428,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var kindText = d.kind === 'dms' ? words.mediaServer || 'Media server'
       : d.kind === 'component' ? words.component || 'Component' : '';
     return { id: d.id, name: name, kindText: kindText, tuner: !!d.tuner, port: d.port, input: d.input, uniqueId: d.uniqueId,
-             kind: d.kind || null, appId: d.appId || null, deviceId: d.deviceId || null,
+             kind: d.kind || null, appId: d.appId || null, opens: d.opens || null, deviceId: d.deviceId || null,
              icon: window.glasshouseDevIcon(d, BASE) };
   }
   function previousTile(current, inputs, apps, words) {

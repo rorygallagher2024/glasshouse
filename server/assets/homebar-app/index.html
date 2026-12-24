@@ -117,6 +117,7 @@ img.ico{object-fit:contain}
   })();
   var KEY = { left: 37, right: 39, ok: 13, back: 461, backspace: 8 };
   var LG_HOME = 'com.webos.app.home';
+  var LIVE_TV = 'com.webos.app.livetv';
   var LG_HOME_TILE = 'lg-home';
   var list = [], mainList = [], folderOpen = false, folderReturnFocus = 0, folderName = 'More apps';
   var focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false, showClock = true;
@@ -158,7 +159,14 @@ img.ico{object-fit:contain}
         launch('airplay', null, cb);
       });
     }
-    if (e.kind === 'tuner') return launch('com.webos.app.livetv', null, cb);
+    if (e.kind === 'tuner') {
+      if (!e.opens) return launch(LIVE_TV, null, cb);
+      // Live TV where Glasshouse's own app is not on the TV.
+      return launch(e.opens, null, function (r) {
+        if (r && r.returnValue) return cb(r);
+        launch(LIVE_TV, null, cb);
+      });
+    }
     if (e.appId) return launch(e.appId, e.params || (e.deviceId ? { requestDevice: e.deviceId } : null), cb);
     if (e.kind === 'input') {
       var params = typeof e.uniqueId === 'number' && e.uniqueId > 0 && e.uniqueId < 15 ?
@@ -289,7 +297,7 @@ img.ico{object-fit:contain}
       if (layout.homeBarInputs === false || d.unused && layout.hideUnused === true) return;
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
       out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
-                 uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
+                 uniqueId: d.uniqueId, appId: d.appId || null, opens: d.opens || null, params: d.params || null, deviceId: d.deviceId || null,
                  dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d, BASE) : '' });
     });
     if (cat.haBar) {
