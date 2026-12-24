@@ -225,6 +225,10 @@ function luna(uri, p, cb) {
     if (tv.refuseApp === p.id) r.returnValue = false;
     // As a B4 (webOS 10.3.2) answers while an install over the app runs.
     if (tv.lockedApp === p.id) { r.returnValue = false; r.errorCode = -102; r.errorText = 'app is locked'; }
+    // As the same B4 answers a second press while the app starts.
+    if (tv.launchingApp === p.id) { r.returnValue = false; r.errorCode = -203; r.errorText = p.id + ' is already launching'; }
+    // As lib/luna gives a call whose wait ran out.
+    if (tv.silentApp === p.id) r = null;
   } else if (uri === 'com.webos.applicationManager/listLaunchPoints') {
     r.launchPoints = [
       { id: 'netflix', title: 'Netflix', icon: '/x/netflix.png' },
@@ -560,6 +564,40 @@ step('a saved page is left unopened while the chosen browser updates, not opened
     assert.deepEqual(tv.launched, [chosen], 'LG\'s browser not opened');
     tv.lockedApp = null;
     done();
+  });
+});
+
+[
+  { name: 'is slow to answer its launch', set: 'silentApp' },
+  { name: 'is already launching', set: 'launchingApp' }
+].forEach(function (c) {
+  step('a saved page is not opened in a second browser while the chosen one ' + c.name, function (done) {
+    var chosen = 'io.github.sarahahzub.chromium';
+    start({ enabled: true }, { pageBrowser: function () { return chosen; } });
+    tv.savedPages = true;
+    home.start(function () {
+      foreground(LG_HOME);
+      home.beat();
+      tv.windows = [];   // the browser's loading screen: no card window yet
+      tv.launched = [];
+      tv[c.set] = chosen;
+      home.open({ kind: 'app', id: 'page:576151' }, function (r) {
+        assert.ok(r.ok, JSON.stringify(r));
+        assert.deepEqual(tv.launched, [chosen], 'LG\'s browser not opened');
+        wait(12000, function () {
+          assert.deepEqual(tv.launched, [chosen], 'nor Home opened over it while it starts');
+          // The tile's own browser, chosen: slow the same way, and no failure either.
+          tv[c.set] = chosen = 'com.webos.app.browser';
+          tv.launched = [];
+          home.open({ kind: 'app', id: 'page:576151' }, function (r2) {
+            assert.ok(r2.ok, JSON.stringify(r2));
+            assert.deepEqual(tv.launched, [chosen], 'launched once');
+            tv[c.set] = null;
+            home.disable(function () { done(); });
+          });
+        });
+      });
+    });
   });
 });
 
