@@ -677,8 +677,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clockTimer = setTimeout(scheduleClock, wait > 200 ? wait : 1000);
   }
 
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
     closing = false;
+    if (document.body.className !== 'on') {
+      var shift = careShift();
+      $('panel').style.marginTop = shift + 'px';
+      $('panel').style.marginBottom = -shift + 'px';
+    }
     document.body.className = 'on';
     scheduleClock();
     watchRate();
