@@ -3834,18 +3834,6 @@
     "from": "Detailed",
     "text": "Detaljan"
   },
-  "home.tv.bannerAndMenus": {
-    "text": "Traka i meniji",
-    "from": "Banner and menus"
-  },
-  "home.tv.bannerStandard": {
-    "from": "Standard",
-    "text": "Standardna"
-  },
-  "home.tv.bannerBlack": {
-    "from": "Black",
-    "text": "Crna"
-  },
   "home.tv.guideView": {
     "from": "Guide layout",
     "text": "Raspored vodiča"
@@ -4427,6 +4415,10 @@
   "home.surface.graphite": {
     "text": "Grafitna",
     "from": "Graphite"
+  },
+  "home.surface.black": {
+    "text": "Crna",
+    "from": "Black"
   },
   "home.surface.blueGrey": {
     "text": "Plavosiva",
@@ -8733,7 +8725,9 @@
   "appearance.bars": {"text": "Trake", "from": "The bars"},
   "appearance.colour": {"text": "Boja", "from": "Colour"},
   "appearance.colourDesc": {"text": "Koriste je i prikazi jačine zvuka i osvetljenosti, osim ako su LG-jevi. Takođe i Glasshouse Home, za red Home Assistant i pločice u alternativnom prikazu.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
+  "appearance.colourTv": {"text": "Koriste je i vodič, traka reprodukcije i meniji za TV i radio.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
   "appearance.transparency": {"text": "Providnost", "from": "Transparency"},
+  "appearance.blackSolid": {"text": "Crna je uvek neprovidna.", "from": "Black is always solid."},
   "appearance.dashboard": {"text": "Ova kontrolna tabla", "from": "This dashboard"},
   "appearance.glowDesc": {"text": "Osvetljava vrh stranice bojama sa ekrana TV-a. Čuva se za ovaj pregledač.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
   "appearance.glowOff": {"text": "Isključeno za sve pregledače na kartici Server.", "from": "Switched off for every browser on the Server tab."},

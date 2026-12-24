@@ -77,6 +77,10 @@ img.ico{object-fit:contain}
   box-shadow:0 0 0 4px #18191b,0 0 0 9px white}
 .blue-grey #caption{background:rgba(8,14,23,.86)}
 .blue-grey .tile.focus{box-shadow:0 0 0 4px #151e29,0 0 0 9px white}
+/* The Appearance tab's Black. */
+.tone-black #bar,.tone-black #caption,.tone-black .tile{background:#000}
+.tone-black .fico{background:#1a1a1a}
+.tone-black .tile.focus{box-shadow:0 0 0 4px #000,0 0 0 9px white}
 .tile.dark .ico{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
 .input .head{-webkit-justify-content:center;justify-content:center}
 .dico{margin:0;width:66px;height:66px;-webkit-flex-basis:66px;flex-basis:66px}
@@ -331,8 +335,11 @@ img.ico{object-fit:contain}
    * to where a key, the wheel or the pointer sends it rather than gliding.
    */
   function applyBarLook(layout) {
-    document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
-    document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true);
+    var tone = layout && layout.surfaceTone;
+    document.documentElement.classList.toggle('blue-grey', tone === 'blue-grey');
+    document.documentElement.classList.toggle('tone-black', tone === 'black');
+    // Black is always solid.
+    document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true && tone !== 'black');
     var t = layout && layout.smoothScroll === false ? 'none' : '';
     var row = $('row');
     if (row.style.transition !== t) row.style.webkitTransition = row.style.transition = t;
@@ -715,6 +722,7 @@ img.ico{object-fit:contain}
       var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
       if (kept && kept.list && kept.list.length) {
         document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
+        document.documentElement.classList.toggle('tone-black', kept.black === true);
         document.documentElement.classList.toggle('transparent', kept.transparent === true);
         applyHour12(kept.hour12);
         applyShowClock(kept.showClock !== false);
@@ -728,7 +736,7 @@ img.ico{object-fit:contain}
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
   function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'),
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'), black: document.documentElement.classList.contains('tone-black'),
       transparent: document.documentElement.classList.contains('transparent'), labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 

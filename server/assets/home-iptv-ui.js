@@ -1312,8 +1312,7 @@
           fitBandLogo();
         }
       }
-      var layout = h.layout(), cls = programme ? '' : 'station';
-      if (layout && layout.playbackBanner === 'black') cls = programme ? 'black' : 'station black';
+      var cls = programme ? '' : 'station';
       if ($('band').className !== cls) $('band').className = cls;
       bandText('bdName', it.name);
       bandText('bdNum', String(it.number || player.idx + 1));
@@ -2399,7 +2398,7 @@
     function keepBehindGuide() {
       if (!player.open) return false;
       var lay = h.layout();
-      if (lay && (lay.guideOverlay === true || lay.guideOverlay === 'appearance' && lay.inputBarTransparent === true)) return true;
+      if (lay && (lay.guideOverlay === true || lay.guideOverlay === 'appearance' && lay.inputBarTransparent === true && lay.surfaceTone !== 'black')) return true;
       var cur = playerChannel();
       return !!((tvStream && tvStream.radio) || (cur && cur.radio));
     }
@@ -2830,7 +2829,7 @@
         times += '<span style="left:' + Math.round((t0 - guide.start) * k) + 'px">' + esc((day ? day + ' ' : '') + hm(new Date(t0))) + '</span>';
       }
       var plain = guideIsPlainList(), layout = h.layout() || {};
-      $('guide').className = (plain ? 'plain ' : '') + (layout.tileHighlight ? 'custom-fill' : 'light-fill');
+      $('guide').className = (plain ? 'plain ' : '') + (layout.tileHighlight ? 'custom-fill' : layout.surfaceTone === 'black' ? '' : 'light-fill');
       if (onRecTab()) { renderRecordings(); return false; }
       $('gTimes').innerHTML = plain ? '' : times;
       if (guide.row < guide.top) guide.top = guide.row;

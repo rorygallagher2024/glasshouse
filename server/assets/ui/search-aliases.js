@@ -4,7 +4,7 @@ window.GLASSHOUSE_SEARCH_ALIASES = {
   metrics: ['wifi', 'wi-fi', 'wireless', 'ip address', 'signal strength', 'telemetry', 'stats', 'statistics', 'status', 'monitoring', 'monitor', 'cpu', 'processor', 'memory', 'ram', 'temperature', 'temp', 'heat', 'storage', 'disk', 'drive', 'flash', 'health', 'wear', 'uptime', 'watch time', 'battery', 'signal', 'hardware', 'system info', 'firmware'],
   picture: ['hdr', 'hdr10', 'dolby vision', 'hlg', 'sdr', 'picture mode', 'colour', 'color', 'contrast'],
   apps: ['application', 'applications', 'installed apps', 'programs', 'software', 'launch', 'launcher', 'store', 'catalog', 'homebrew apps', 'sideload', 'ipk', 'uninstall'],
-  appearance: ['theme', 'themes', 'look', 'style', 'colour', 'color', 'graphite', 'blue-grey', 'blue-gray', 'transparent', 'transparent bars', 'transparency', 'see-through', 'opacity', 'bars'],
+  appearance: ['theme', 'themes', 'look', 'style', 'colour', 'color', 'graphite', 'black', 'pure black', 'blue-grey', 'blue-gray', 'transparent', 'transparent bars', 'transparency', 'see-through', 'opacity', 'bars'],
   home: ['homebrew', 'homebrew channel', 'home screen', 'home dashboard', 'launcher', 'takeover', 'wallpaper', 'wallpapers', 'background', 'recent', 'favourites', 'favorites', 'home auto launch'],
   iptv: ['iptv', 'internet tv', 'm3u', 'xtream', 'epg', 'guide', 'tv guide', 'channels', 'lineup', 'playlist', 'enigma2', 'satellite', 'tuner', 'timeshift', 'pause live', 'recordings', 'reminders', 'pin lock'],
   inputs: ['input', 'hdmi', 'hdmi inputs', 'sources', 'source', 'input bar', 'input switcher', 'no signal', 'no signal screen', 'hide inputs'],
