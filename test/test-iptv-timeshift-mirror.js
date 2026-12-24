@@ -67,14 +67,11 @@ step('Home asking a recorded channel\'s tracks wakes the tap', function (done) {
 });
 
 step('the worker\'s tracks become Home\'s list, as a relay\'s', function (done) {
-  workerSays({ t: [
-    { dvb: true, pid: SUBPID, page: 1, extra: 0, lang: 'eng', hoh: false, id: 'D2401-1' },
-    { pid: 4609, magazine: 1, page: 40, lang: 'eng', hoh: false, id: '1A0' }
-  ] });
+  workerSays({ t: [{ dvb: true, pid: SUBPID, page: 1, extra: 0, lang: 'eng', hoh: false, id: 'D2401-1' }] });
   var t = iptv.tracks(PL, KEY);
-  assert.ok(t && t.text && t.text.length === 2, 'both pages listed');
+  assert.ok(t && t.text && t.text.length === 1, 'the picture page listed');
   assert.equal(t.text[0].page, 'D2401-1');
-  assert.equal(t.text[1].page, '1A0');
+  assert.equal(t.text[0].dvb, true);
   assert.deepEqual(t.audio, [], 'a recording has no sound-track list of its own');
   done();
 });
@@ -102,6 +99,19 @@ step('the connection clock replaces the one the pump woke to', function (done) {
   workerSays({ a: 100 });
   var s = iptv.subtitles(PL, KEY, 'D2401-1', 0);
   assert.equal(s.base, 100, 'Home will line cues up against where the player began');
+  done();
+});
+
+step('a seek clears the run, so Home shows nothing of the jumped place', function (done) {
+  var before = iptv.subtitles(PL, KEY, 'D2401-1', 0);
+  assert.ok(before, 'the page answers before the jump');
+  workerSays({ c: 1 });
+  assert.strictEqual(iptv.subtitles(PL, KEY, 'D2401-1', 0), null, 'what was composed there is forgotten at once');
+  assert.ok(iptv.tracks(PL, KEY), 'while the list, the channel\'s own, stays to be chosen from');
+  workerSays({ t: [{ dvb: true, pid: SUBPID, page: 1, extra: 0, lang: 'eng', hoh: false, id: 'D2401-1' }] });
+  var after = iptv.subtitles(PL, KEY, 'D2401-1', 0);
+  assert.ok(after, 'and the search from the new place answers again');
+  assert.ok(after.run !== before.run, 'on a run that counts its cues from the first');
   done();
 });
 

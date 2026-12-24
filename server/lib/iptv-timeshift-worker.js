@@ -15,12 +15,15 @@
  *
  * stdin: one JSON line { url, ua, client, dir, maxBytes, chunkBytes, token,
  *   statusMs, prerollBytes }, then control lines { k: 'subs', on: true|false };
+ *   picture subtitles only: teletext over a recording comes in its own change.
  *   it exits when stdin closes, as when the server dies.
  * stdout, a JSON line each: { port }, { child }, { s: [written, kept, behind,
  *   bytesPerSecond, playerAttached] } every 2 s, { error: { code, status } },
  *   and while the subtitle tap is on: { sub: { t: [tracks] } } when the PMT
  *   was read, { sub: { p: [[pid, b64], ...] } } for the subtitle packets the
- *   player was sent, { sub: { v: [base, latest] } } for the video's PTS span.
+ *   player was sent, { sub: { v: [base, latest] } } for the video's PTS span,
+ *   { sub: { a: pts } } for where the playing connection began, and
+ *   { sub: { c: 1 } } when a seek makes what was on screen a thing of the past.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -163,7 +166,10 @@ function startScan(at) {
 
 // Tracks as the relay's reader names them: the raw fields the parent rebuilds
 // readers from, plus the page ids Home lists, in a live relay's own shapes.
-function reportTracks(subs) {
+function reportTracks(list) {
+  // Teletext pages wait for their own change: the tap lists and forwards
+  // picture subtitles alone, and reads no packets of the teletext PIDs.
+  var subs = list.filter(function (x) { return x.dvb; });
   var pids = {};
   subs.forEach(function (x) { pids[x.pid] = true; });
   tap.pids = pids;
@@ -171,9 +177,7 @@ function reportTracks(subs) {
   if (said === tap.said) return;
   tap.said = said;
   say({ sub: { t: subs.map(function (x) {
-    if (x.dvb) return { dvb: true, pid: x.pid, page: x.page, extra: x.extra, lang: x.lang, hoh: x.hoh, id: dvbSub.idOf(x) };
-    return { pid: x.pid, magazine: x.magazine, page: x.page, lang: x.lang, hoh: x.hoh,
-      id: String(x.magazine) + (x.page < 16 ? '0' : '') + x.page.toString(16).toUpperCase() };
+    return { dvb: true, pid: x.pid, page: x.page, extra: x.extra, lang: x.lang, hoh: x.hoh, id: dvbSub.idOf(x) };
   }) } });
 }
 function tapOff() { tap = null; scanStop('off'); }
@@ -473,7 +477,19 @@ function attach(sock, seek) {
   }
   pos -= pos % PACKET;
   connPos = pos;
-  if (tap) { tap.connBase = -1; startScan(connPos); }
+  if (tap) {
+    // The picture jumped, back or forward: a cue still on screen belongs to
+    // another place in the stream. The parent drops its run of them, and
+    // Home, seeing the new run, clears what it shows.
+    if (seek !== null) {
+      say({ sub: { c: 1 } });
+      // With the old list forgotten, the search from the new place must be
+      // able to say it again: the tap's own dedup starts afresh too.
+      tap.said = '';
+    }
+    tap.connBase = -1;
+    startScan(connPos);
+  }
   var r = { sock: sock, fd: null, fdChunk: -1, busy: false };
   reader = r;
   sock.on('close', function () { if (reader === r) drop(r); });

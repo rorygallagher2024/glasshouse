@@ -202,7 +202,7 @@ step('the PAT and PMT give the channel\'s subtitle tracks', function (done) {
     var dvb = t.filter(function (x) { return x.dvb; })[0];
     var tel = t.filter(function (x) { return !x.dvb; })[0];
     assert.ok(dvb, 'a DVB track'); assert.equal(dvb.id, 'D2401-1'); assert.equal(dvb.lang, 'eng');
-    assert.ok(tel, 'a teletext track'); assert.equal(tel.id, '128');
+    assert.ok(!tel, 'teletext is not listed, waiting for its own change');
     done();
   }, 'tracks', 2000);
 });
@@ -263,6 +263,7 @@ step('a new connection re-anchors the clock', function (done) {
   // Back to live, as Home's player causes it: a fresh request at the live
   // point, which restarts the picture's time. The tap stays on throughout.
   var before = subMsgs().filter(function (s) { return s.a >= 0; }).length;
+  var saidBefore = subMsgs().filter(function (s) { return s.t; }).length;
   var again = http.get('http://127.0.0.1:' + lastPort() + '/' + token + '/live.ts?live=1', function (res) {
     res.on('data', function () {});
   });
@@ -277,6 +278,9 @@ step('a new connection re-anchors the clock', function (done) {
     clearInterval(fed2);
     var a = subMsgs().filter(function (s) { return s.a >= 0; });
     assert.ok(a[a.length - 1].a >= 90000, 'the new connection reports its own starting PTS');
+    assert.ok(subMsgs().some(function (s) { return s.c; }), 'and clears what the jump left on screen');
+    assert.ok(subMsgs().filter(function (s) { return s.t; }).length > saidBefore,
+      'the list is said again where the old one was forgotten');
     done();
   }, 're-anchored clock', 6000);
 });

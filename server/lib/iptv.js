@@ -2878,22 +2878,25 @@ function timeshiftSubs(at, m) {
   var reader = null, open = subtitleReaders[at] || [];
   for (var i = 0; i < open.length; i++) if (open[i].mirror && open[i].mirror !== 'gone') reader = open[i];
   if (!reader) {
-    reader = { mirror: true, fwd: false, tele: null, dvb: null, pictures: [], base: -1, latest: -1, run: ++mirrorRuns };
+    reader = { mirror: true, fwd: false, dvb: null, pictures: [], base: -1, latest: -1, run: ++mirrorRuns };
     open.push(reader);
     subtitleReaders[at] = open;
   }
+  // A seek: what was on screen belongs to another place in the stream. The
+  // run changes, Home empties its list at the next poll and shows nothing.
+  if (m.c) {
+    reader.pictures = [];
+    reader.dvb = null;
+    reader.run = ++mirrorRuns;
+  }
   if (m.t) {
-    var pages = m.t.filter(function (x) { return !x.dvb; });
-    var pictures = m.t.filter(function (x) { return x.dvb; });
-    if (JSON.stringify(pictures) !== JSON.stringify(reader.pictures)) { reader.pictures = pictures; reader.dvb = null; }
-    if (pages.length && !reader.tele) reader.tele = new Teletext(pages);
+    if (JSON.stringify(m.t) !== JSON.stringify(reader.pictures)) { reader.pictures = m.t; reader.dvb = null; }
     soundTracks[at] = { mirror: true, run: reader.run, audio: [], chosen: -1,
       text: m.t.map(function (x) { return { page: x.id, lang: x.lang, hoh: x.hoh, dvb: !!x.dvb }; }) };
   }
   if (m.p) m.p.forEach(function (x) {
     var buf = Buffer.from(x[1], 'base64');
     if (buf.length !== 188) return;
-    if (reader.tele) reader.tele.packet(buf, x[0]);
     if (reader.dvb) reader.dvb.packet(buf, x[0]);
   });
   if (m.v) {
