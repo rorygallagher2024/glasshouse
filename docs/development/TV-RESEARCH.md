@@ -6138,7 +6138,8 @@ A C1 has no `/etc/usb_port_map_*.conf`. Two owners found its switches (#2472,
 - A receiver was seen on each full-speed path and a drive on each high-speed one.
 - Each switch took the power from a phone in its socket and gave it back, in
   standby too.
-- On an OLED65C1PUB (`O20N_ATSC_US` from `getSystemInfo`) the switches and the
+- On an OLED65C1PUB (`board_type` `O20_ATSC`, and `O20N_ATSC_US` from
+  `getSystemProperties`) the switches and the
   high-speed paths are the same, and USB 1 is `8-1` at full speed. Its Wi-Fi and
   Bluetooth are `043e:310e`, on `5-1` too.
 
