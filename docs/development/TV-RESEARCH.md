@@ -6132,3 +6132,23 @@ once the app in front closes. `/etc/palm/description.json` lists two values:
   1.4 s.
 - LG's first-use setup app (`com.webos.app.installation`) also writes the key,
   choosing between the two.
+
+## Refresh rate under QMS (C4, webOS 9, firmware 23.20.35)
+
+From #565: a Google TV Streamer on an OLED55C4PUA, stepped through 4K rates
+with QMS on. `QMSMode[1]` and the QMS target followed each step; the video code
+(97), the pixel clock and the totals did not change.
+
+| Source | `cvi_vfreq` | `Sig:` | `getVRRInfo` |
+| :----- | :---------- | :----- | :----------- |
+| 60 Hz | 5999 | 59 | 60, `off` |
+| 59.94 Hz | 5994 | 59 | 60, `off` |
+| 50 Hz | 4999 | 59 | 60, `off` |
+| 24 Hz | 2399 | 59 | 60, `off` |
+
+- `cvi_vfreq`, in hundredths of a hertz, is the only field that follows the
+  rate. It reads about 0.01 Hz low on that C4 and exactly 12000 for 120 Hz on a
+  C2 (webOS 9.2.2).
+- It keeps its last value with no signal: 5999 on a C4's sleeping and empty
+  ports, whose `PHY Lock` is 0.
+- How it behaves with VRR on, and whether webOS 5 writes it, is not known.

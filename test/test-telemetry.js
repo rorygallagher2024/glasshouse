@@ -33,10 +33,11 @@ var screensaversMock = {
 
 // The frame rate game.js reads for the app on screen.
 var gameAsked = [];
+var gameReading = { frameRate: 119, vrrType: 'gsync', port: 'HDMI2' };
 var gameMock = {
   read: function (appId, cb) {
     gameAsked.push(appId);
-    cb(appId ? { frameRate: 119, vrrType: 'gsync', port: 'HDMI2' } : null);
+    cb(appId ? gameReading : null);
   }
 };
 
@@ -354,6 +355,29 @@ console.log('Running test-telemetry.js ...');
   assert.deepEqual(telemetry.hdmiSources(['connected: on\n', null, null, null], { 1: 0 }), [],
     'the HDMI 2.0 driver\'s files have no 5V field');
   console.log('  ✓ a powered source is told from a link, by the input map');
+})();
+
+// 6a1e. The rate the receiver measures, which QMS changes while the mode stays (#565)
+(function testMeasuredRate() {
+  [[5999, 60], [5994, 59.94], [4999, 50], [2399, 24], [2397, 23.98], [2398, 23.98], [2997, 29.97], [11999, 120], [11988, 119.88],
+    [8731, 87.31], [0, null]].forEach(function (c) {
+    assert.strictEqual(telemetry.measuredRate('[12] cvi_vfreq[' + c[0] + ']'), c[1], c[0] + ' hundredths');
+  });
+  assert.strictEqual(telemetry.measuredRate('link_frame_rate_x100_hz:5994\ntiming_v_freq:600\n'), 59.94, 'Realtek\'s in hundredths');
+  assert.strictEqual(telemetry.measuredRate('timing_v_freq:500\n'), 50, 'and in tenths');
+  assert.strictEqual(telemetry.measuredRate('connected: on\n'), null, 'a driver without one');
+
+  // The C4 of #565 with its streamer at 24 Hz: the mode still 60 Hz.
+  var status = fs.readFileSync(path.join(__dirname, 'fixtures', 'hdmi20-c4', 'port3-2160p.status'), 'utf8');
+  var qms = status.replace('cvi_vfreq[5999]', 'cvi_vfreq[2399]').replace('QMSMode[0]', 'QMSMode[1]')
+    .replace(/\(2250\)@\[60\]/g, '(2252)@[59]');
+  assert.strictEqual(telemetry.parseTiming(status).refreshHz, 60);
+  assert.strictEqual(telemetry.parseTiming(qms).refreshHz, 24);
+  assert.strictEqual(telemetry.parseTiming(qms).pixelClockKhz, telemetry.parseTiming(status).pixelClockKhz, 'the clock is the mode\'s');
+  assert.strictEqual(telemetry.parseTiming(qms.replace('isFreeSync[0]', 'isFreeSync[2]')).refreshHz, 59, 'with VRR the mode\'s own rate');
+  var asleep = fs.readFileSync(path.join(__dirname, 'fixtures', 'hdmi20-c4', 'port3-asleep.status'), 'utf8');
+  assert.strictEqual(telemetry.parseTiming(asleep).refreshHz, null, 'the rate left behind by a sleeping source is not a signal\'s');
+  console.log('  ✓ the refresh rate is the measured one, under QMS too');
 })();
 
 // 6a2. isFreeSync is a mode: G-SYNC over HDMI reads 2, and is VRR
@@ -899,6 +923,19 @@ telemetry.refreshInstalledApps(function (apps) {
             assert.strictEqual(hdmi1Stats.signal, '3840x2160 @ 60Hz', 'HDMI 1 yields receiver 3\'s signal');
             assert.ok(hdmi1Stats.hdmi_diag && hdmi1Stats.hdmi_diag.port === 3, 'HDMI 1 yields receiver 3\'s diagnostics');
 
+            // A source at 24 Hz under QMS, LG giving the mode's 60 (#565).
+            hdmiFiles['/proc/lg/hdmi20/port3/status'] = fs.readFileSync(path.join(__dirname, 'fixtures', 'hdmi20-c4', 'port3-2160p.status'), 'utf8')
+              .replace('cvi_vfreq[5999]', 'cvi_vfreq[2399]').replace('QMSMode[0]', 'QMSMode[1]');
+            gameReading = { frameRate: 60, vrrType: 'off', port: 'HDMI1' };
+            telemetry.clearCache();
+            telemetry.collectStats(function (qmsStats) {
+            assert.strictEqual(qmsStats.signal, '3840x2160 @ 24Hz');
+            assert.deepEqual(qmsStats.source_frame_rate, { hz: 24, vrr_type: 'off', port: 'HDMI1' }, 'the rate sent, not the mode\'s');
+            assert.strictEqual(qmsStats.hdmi_diag.qms, true);
+            assert.strictEqual(qmsStats.hdmi_diag.vrr, false, 'QMS is not VRR');
+            gameReading = { frameRate: 119, vrrType: 'gsync', port: 'HDMI2' };
+            console.log('  ✓ under QMS the frame rate follows the source');
+
             // HDMI 2 with receiver 2 idle takes nothing from receiver 1.
             delete hdmiFiles['/proc/lg/hdmi20/port2/status'];
             delete hdmiFiles['/proc/lg/hdmi20/port3/status'];
@@ -961,6 +998,7 @@ telemetry.refreshInstalledApps(function (apps) {
                   });
                 });
               });
+            });
             });
           });
         });
