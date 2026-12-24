@@ -6673,6 +6673,8 @@ step('an input shows the owner\'s own picture, on its port\'s tile whichever ID 
   fs.mkdirSync(icons);
   fs.writeFileSync(path.join(icons, 'tile-input.hdmi1.xbox.png'), 'png');
   fs.writeFileSync(path.join(icons, 'tile-input.hdmi2.playstation-5.png'), 'png');
+  // Node 0.10 reads the folder's time in whole seconds: one of its own, so the next step's folder is read afresh.
+  fs.utimesSync(icons, 1e9, 1e9);
   home.catalogue(function (c) {
     var by = {};
     c.devices.forEach(function (d) { by[d.id] = String(d.picture || '').replace(/&v=.*$/, ''); });
