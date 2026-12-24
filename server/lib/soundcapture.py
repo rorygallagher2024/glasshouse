@@ -44,6 +44,10 @@ def call(fd, number, data=None):
     return fcntl.ioctl(fd, number, data, True)
 
 
+# An array's bytes at once: bytearray() takes them one by one on Python 2, ten times slower.
+text = getattr(array.array, 'tobytes', None) or array.array.tostring
+
+
 def measured(bytes_per_s):
     """(channels, rate) that this many bytes a second are: the driver does not say."""
     found = [(abs(bytes_per_s / (4.0 * c * r) - 1), c, r) for c in CHANNELS for r in RATES if c == 2 or r >= 32000]
@@ -97,7 +101,7 @@ class Capture(object):
         call(self.fd, GET_DATA, ask)
         got = min(struct.unpack_from('<I', ask, 0)[0], BUFFER)
         frame = 4 * self.channels
-        raw = bytearray(self.into[:got - got % frame])
+        raw = text(self.into[:got - got % frame])
         out = bytearray(len(raw) // frame * 4)
         for to, at in enumerate((2, 3, 6, 7)):
             out[to::4] = raw[at::frame]
