@@ -164,6 +164,8 @@ step(function (done) {
 });
 
 step(function (done) {
+  // A press as long as LG's limit: its timeout is this press's own.
+  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, micRetryMs: 30, reopenBeforeMs: 0 });
   haVoice.press(7, function () { settle(function () {
     subs[0].handlers.message({ returnValue: true, socketPath: '/tmp/s' });
     for (var i = 0; i < 8; i++) sockets[0].emit('data', pcm(1600, 3000));
@@ -176,6 +178,54 @@ step(function (done) {
       console.log('  ✓ LG\'s own stop ends the speech, and nothing heard says so');
       done();
     });
+  }); });
+});
+
+step(function (done) {
+  // LG's 10 s were started by an earlier press, and run out early in this one.
+  haVoice.press(8, function () { settle(function () {
+    subs[0].handlers.message({ returnValue: true, subscribed: true, id: 'remote1', state: 'voice start', socketPath: '/tmp/s' });
+    for (var i = 0; i < 3; i++) sockets[0].emit('data', pcm(1600, 3000));
+    var stops = lunaCalls.filter(function (c) { return /stopStreaming$/.test(c.uri); }).length;
+    subs[0].handlers.message({ returnValue: true, id: 'remote1', reason: 'timeout occurs', state: 'voice stop' });
+    assert.ok(!runs[0].ended && !runs[0].stopped, 'a timeout early in the press does not end it');
+    assert.ok(subs[0].stopped && sockets[0].destroyed, 'the spent stream is let go');
+    sockets[0].emit('end');
+    assert.ok(!runs[0].ended, 'and its socket closing after changes nothing');
+    settle(function () {
+      assert.strictEqual(lunaCalls.filter(function (c) { return /stopStreaming$/.test(c.uri); }).length, stops + 1, 'stopped first');
+      assert.strictEqual(subs.length, 2, 'then started again');
+      subs[1].handlers.message({ returnValue: true, subscribed: true, socketPath: '/tmp/s' });
+      for (var j = 0; j < 5; j++) sockets[1].emit('data', pcm(1600, 3000));
+      assert.strictEqual(runs[0].audio.length, 8, 'the audio goes on into the same run');
+      assert.ok(states.every(function (st) { return st.state === 'listening'; }), 'listening throughout');
+      subs[1].handlers.message({ returnValue: true, id: 'remote1', reason: 'timeout occurs', state: 'voice stop' });
+      assert.ok(runs[0].ended, 'a second timeout ends the speech');
+      console.log('  \u2713 LG\'s timeout early in a press, from an earlier press\'s stream, opens the stream again once');
+      done();
+    });
+  }); });
+});
+
+step(function (done) {
+  // The socket closes before LG's stop arrives, and the stream opened again never answers.
+  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, micWaitMs: 100, micRetryMs: 30 });
+  haVoice.press(10, function () { settle(function () {
+    subs[0].handlers.message({ returnValue: true, subscribed: true, socketPath: '/tmp/s' });
+    for (var i = 0; i < 8; i++) sockets[0].emit('data', pcm(1600, 3000));
+    sockets[0].emit('end');
+    assert.ok(!runs[0].ended, 'the socket closing early opens the stream again');
+    subs[0].handlers.message({ returnValue: true, id: 'remote1', reason: 'timeout occurs', state: 'voice stop' });
+    assert.ok(!runs[0].ended, 'and the old stream\'s stop after it is ignored');
+    (function refuse() {
+      var sub = subs[subs.length - 1];
+      if (sub && sub !== subs[0] && !sub.answered) { sub.answered = true; sub.handlers.message({ returnValue: false, errorCode: '2000', errorText: 'fail to find voice device' }); }
+      if (!runs[0].ended && !runs[0].stopped) return setTimeout(refuse, 10);
+      assert.ok(runs[0].ended && !runs[0].stopped, 'what was heard before is sent');
+      assert.ok(states.every(function (st) { return st.state !== 'error'; }), 'with no microphone error');
+      console.log('  \u2713 a stream opened again that never answers sends what was heard before');
+      done();
+    })();
   }); });
 });
 

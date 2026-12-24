@@ -5730,6 +5730,16 @@ Measured on 12 December 2026 on an OLED77C64LA with an LGE MR26GC Magic Remote, 
 - An overlay web app takes the remote's keys while it is up: Back pressed in YouTube with an overlay up reached the overlay, and YouTube saw nothing.
 - A Sonos Beam on eARC reports the TV's mute in its `<Report Audio Status>`: muted from the dashboard it sent `RX507A8A` (the top bit set, level 10), and `RX507A0A` once unmuted.
 
+## The voice input's 10 s limit (QNED85, webOS 11.2, MR24)
+
+Measured on 24 December 2026 on a 75QNED85TUA (webOS 11.2.0) with an LGE MR24 remote, with `ls-monitor -f com.webos.service.voiceinput` and the remote's input device.
+
+- A `startStreaming` with no stream running turns the remote's microphone on with the HID feature report `[249,3]` (`bluetooth2 /hid/internal/setReport`), answers `socketPath` and then, separately, `state` `voice start`, and starts a 10 s timer.
+- A `stopStreaming` answers `state` `voice stop` with `reason` `audio device stopped`, but leaves the microphone on and the timer running. Only once no stream is left does it answer 2004, "audio data already stopped".
+- A `startStreaming` within those 10 s answers `voice start` and `socketPath` in one message, sends no `[249,3]`, and does not restart the timer.
+- When the 10 s are up, the service sends `[249,4]` and answers the subscriber `{"reason":"timeout occurs","state":"voice stop"}`, whether or not the button is held. A press that began a few seconds earlier is cut short.
+- A `stopStreaming` and `startStreaming` after the timeout turn the microphone on again with `[249,3]` and a new 10 s.
+
 ## Voice control services and dynamic helpers (C2, webOS 9.2.2)
 
 Observed on an OLED42C24LA (webOS 9.2.2) when adding the Voice Control & Microphone

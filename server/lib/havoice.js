@@ -8,11 +8,12 @@
  * { deviceType: 'remote', subscribe: true } answers with a socket path, and
  * the socket carries 16 kHz, 16-bit mono PCM from the remote until
  * stopStreaming, LG's own 10 s limit or a long silence, when it answers with
- * state "voice stop" (a C2, webOS 9.2.2). The audio goes to Home Assistant as
- * it arrives (lib/haentity's assistRun), so the answer comes about a second
- * after the key is let go. LG's voice assistant is not used: its terms never
- * show, and it can stay switched off (lib/services keeps the voice input
- * running for this alone).
+ * state "voice stop" (a C2, webOS 9.2.2). The 10 s count from when LG turned
+ * the remote's microphone on, not from the press (REOPEN_BEFORE_MS). The
+ * audio goes to Home Assistant as it arrives (lib/haentity's assistRun), so
+ * the answer comes about a second after the key is let go. LG's voice
+ * assistant is not used: its terms never show, and it can stay switched off
+ * (lib/services keeps the voice input running for this alone).
  *
  * The key filter (lib/remotekeys) shows the card at once on the press and
  * posts the press and release here (routes.js, /api/havoice). Each state is
@@ -64,6 +65,12 @@ var SAMPLE_RATE = 16000;
 // Shorter than this is a tap: nothing is sent, and the card says to hold it.
 var MIN_SPEECH_BYTES = SAMPLE_RATE * 2 * 0.4;
 var MAX_LISTEN_MS = 12000;
+// LG's 10 s limit counts from when it turned the remote's microphone on, which
+// stopStreaming leaves on until then: a press soon after another is given the
+// same stream, and LG stops it before 10 s of this press. A stop sooner than
+// this after the press is that one, and the stream is opened again, once.
+var REOPEN_BEFORE_MS = 9000;
+var reopenBeforeMs = REOPEN_BEFORE_MS;
 var ANSWER_WAIT_MS = 20000;
 // A press this soon after an answer goes on with the same conversation, so
 // "Which lamp?" can be answered. Home Assistant forgets one after 5 minutes.
@@ -123,6 +130,7 @@ function init(opts) {
   conversation = null;
   micWaitMs = typeof opts.micWaitMs === 'number' ? opts.micWaitMs : MIC_WAIT_MS;
   micRetryMs = typeof opts.micRetryMs === 'number' ? opts.micRetryMs : MIC_RETRY_MS;
+  reopenBeforeMs = typeof opts.reopenBeforeMs === 'number' ? opts.reopenBeforeMs : REOPEN_BEFORE_MS;
   keys = opts.remoteKeys || null;
   settingsFile = opts.stateDir ? path.join(opts.stateDir, 'havoice.json') : '';
   nativeFn = typeof opts.native === 'function' ? opts.native : function () { return false; };
@@ -431,6 +439,7 @@ function press(n, cb) {
     micUntil: 0,
     tries: 0,
     opening: false,
+    reopened: false,
     timers: []
   };
   show({ state: 'listening', session: s.no, level: 0 });
@@ -446,7 +455,7 @@ function press(n, cb) {
   openMic(s);
   later(s, MAX_LISTEN_MS, function () { stopListening(s); });
   later(s, micWaitMs + 500, function () {
-    if (s.listening && !micOpen(s)) micFailed(s, 'no answer');
+    if (s.listening && !micOpen(s) && !s.reopened) micFailed(s, 'no answer');
   });
   cb({ ok: true });
 }
@@ -543,7 +552,11 @@ function micRetry(s, why) {
   if (s.sub) { s.sub.stop(); s.sub = null; }
   // A remote paired again has another id: looked for afresh.
   if (nativeFn()) remoteId = '';
-  if (Date.now() + micRetryMs > s.micUntil) return micFailed(s, why);
+  if (Date.now() + micRetryMs > s.micUntil) {
+    // Opened again and not answering: what was heard before is sent.
+    if (s.reopened && s.bytes) return stopListening(s);
+    return micFailed(s, why);
+  }
   later(s, micRetryMs, function () { if (s.listening && !micOpen(s) && !s.sub && !s.opening) openMic(s); });
 }
 
@@ -638,11 +651,42 @@ function micMessage(s, r) {
     if (s.tries > 1) console.log('havoice: the remote\'s microphone answered at try ' + s.tries);
     var sock = s.sock = netConnect(r.socketPath);
     sock.on('data', function (chunk) { audioIn(s, chunk); });
-    sock.on('error', function () { if (session === s && s.listening) stopListening(s); });
-    sock.on('end', function () { if (session === s && s.listening) stopListening(s); });
+    sock.on('error', function () { micEnded(s, sock, 'socket error'); });
+    sock.on('end', function () { micEnded(s, sock, 'socket closed'); });
   }
   // LG stopped it: its own limit, a long silence, or the remote gone.
-  if (r.state === 'voice stop' && s.listening) stopListening(s);
+  if (r.state === 'voice stop' && s.listening) {
+    if (r.reason === 'timeout occurs' && reopenMic(s, r.reason)) return;
+    console.log('havoice: LG\'s voice input stopped the microphone (' + (r.reason || 'no reason') + ')');
+    stopListening(s);
+  }
+}
+
+// The stream's socket closed or failed while the key was held.
+function micEnded(s, sock, why) {
+  if (session !== s || !s.listening || s.sock !== sock) return;
+  if (reopenMic(s, why)) return;
+  console.log('havoice: the microphone stopped (' + why + ')');
+  stopListening(s);
+}
+
+/*
+ * LG ended a stream this press was given while it still had some of its 10 s
+ * left from an earlier press: it is stopped and started again, which turns the
+ * remote's microphone on afresh. False where the press has already lasted
+ * about as long as LG's limit, or was opened again before.
+ */
+function reopenMic(s, why) {
+  var held = Date.now() - s.pressedAt;
+  if (s.reopened || s.source === 'mrcu' || held >= reopenBeforeMs) return false;
+  s.reopened = true;
+  console.log('havoice: LG stopped the microphone ' + held + ' ms into the press (' + why + '), opening it again');
+  if (s.sub) { s.sub.stop(); s.sub = null; }
+  if (s.sock) { try { s.sock.destroy(); } catch (e) {} s.sock = null; }
+  s.micUntil = Date.now() + micWaitMs;
+  s.tries = 0;
+  openMic(s);
+  return true;
 }
 
 function closeMic(s) {
