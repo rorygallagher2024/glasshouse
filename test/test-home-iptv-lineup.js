@@ -43,7 +43,7 @@ function home(keys) {
   var win = {
     TVWebHomeIptv: { create: function (deps) {
       x.deps = deps;
-      return { state: stream, lease: noop, open: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: {},
+      return { state: stream, lease: noop, open: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
         holdTuner: function () { return false; }, stop: function () { stream.item = null; } };
     }, bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
@@ -92,6 +92,7 @@ function home(keys) {
   x.message = function () { return els.pmsg.innerHTML; };
   x.said = function () { return els.pmsg && els.pmsg.className === 'show' ? els.pmsg.innerHTML : ''; };
   x.stream = stream;
+  x.panel = function () { return els.clItems.innerHTML; };
   return x;
 }
 
@@ -218,6 +219,46 @@ function home(keys) {
   w.run(60000);
   assert.strictEqual(w.said(), '', 'never for the TV\u2019s own channels');
   console.log('  \u2713 Connecting to shows only when a channel is slow to start');
+})();
+
+// The names in the panel, and what each row is set to.
+(function () {
+  function menu(x) {
+    x.api.openPlayerMenu();
+    return x.panel().split('<div class="cl').slice(1).map(function (row) {
+      var name = /class="nm">([^<]*)/.exec(row), value = /class="v">([^<]*)/.exec(row);
+      return name[1] + (value ? ': ' + value[1] : '');
+    });
+  }
+  var tracks = { audio: [{ lang: 'eng', on: true }, { lang: 'cym' }], text: [{ lang: 'eng' }] };
+  var x = home(['a', 'b']);
+  x.tracks = tracks;
+  x.open('a');
+  assert.deepEqual(menu(x), ['Channel list'], 'no tracks before it plays, and no channel to go back to');
+  x.key('back');
+  x.stream.playing = true;
+  assert.deepEqual(menu(x), ['Channel list', 'Sound: ENG', 'Subtitles: Off']);
+  // Left closes the menu, and comes back to it from a list it opened; Right opens one.
+  x.key('down');
+  x.key('right');
+  assert.ok(/CYM/.test(x.panel()));
+  x.key('left');
+  assert.ok(/Subtitles/.test(x.panel()) && x.api.player.list);
+  x.key('left');
+  assert.strictEqual(x.api.player.list, false);
+
+  var y = home(['a', 'r']);
+  y.lineup.channels[1].radio = true;
+  y.lineup.revision = y.revision = 2;
+  y.open('a');
+  y.lease();
+  y.key('chUp');
+  y.run(1000);
+  y.stream.playing = true;
+  y.tracks = { audio: [{ lang: 'eng', on: true }], text: [] };
+  assert.strictEqual(y.on(), 'r');
+  assert.deepEqual(menu(y), ['Previous channel', 'Channel list'], 'a radio station');
+  console.log('  \u2713 the player\u2019s menu has only what the channel has');
 })();
 
 console.log('ALL test-home-iptv-lineup.js assertions passed!\n');
