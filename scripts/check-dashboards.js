@@ -6812,7 +6812,8 @@ async function visitHomeInternetTv(browser, base, problems) {
       if (await page.locator('#radioArt .rscene + .rnp.low .rnp-clock').count() !== 1) fail('no wireframe behind the radio screen\'s words');
       await guideKey();
       await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 4000 });
-      if (await page.locator('.rscene').count()) fail('the wireframe stayed behind the guide');
+      if (await page.locator('.rscene').count() !== 1 || !await page.locator('.rscene').isVisible()) fail('the wireframe did not stay behind the guide');
+      if (await page.locator('#radioArt .rnp').isVisible()) fail('the radio screen\'s words stayed behind the guide');
       if (!await page.evaluate(() => document.documentElement.classList.contains('see-through'))) fail('the banner and menus\' own transparency was not on');
       const header = await page.evaluate(() => {
         const clock = document.getElementById('gClock'), body = document.getElementById('gBody');

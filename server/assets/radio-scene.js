@@ -4,27 +4,32 @@
  * A glasshouse on a wire ground, drawn by the TV's graphics chip (WebGL 1).
  * Where the TV lets its sound be read (/api/audio/levels), each bay of the
  * house lights with a part of the music, bass at one end and treble at the
- * other, and rings run out over the ground with its loudness. Elsewhere, or
- * in silence, a slow light passes through the house and slow rings leave it.
+ * other, the frame flashes on the beat, and rings run out from the walls. The
+ * beat is told ahead from the tempo once that is known, so that it is on time
+ * and not late by the time a reading takes. Elsewhere, or in silence, a slow light passes through the house and slow rings leave it.
  * Loaded by home-iptv-ui.js once this radio screen is chosen. Strict ES5.
  *
- * RadioScene.start(canvas, { hidden: function }) gives { stop }, or null where
- * the TV cannot draw it. Nothing is drawn or asked for while hidden() is true.
+ * RadioScene.start(canvas, { hidden: function, light: function }) gives { stop },
+ * or null where the TV cannot draw it. Nothing is drawn or asked for while
+ * hidden() is true, and half as often while light() is.
  */
 (function () {
   'use strict';
   var HALF = 1, DEEP = 1.75, EAVES = 1.05, RIDGE = 1.8, BAYS = 8;
   // The ground: CELLS squares of STEP each way. RINGS past levels, a ring passing one in RING_MS.
-  var CELLS = 36, STEP = 0.36, RINGS = 24, RING_MS = 80;
-  var FRAME_MS = 1000 / 30, POLL_MS = 80, BUILD_SECONDS = 3;
+  var CELLS = 36, STEP = 0.36, RINGS = 24, RING_MS = 50;
+  var POLL_MS = 60, BUILD_SECONDS = 3;
+  // A TV that cannot draw at every refresh (this slow over SLOW_FRAMES, twice) draws at every second one, evenly.
+  var SLOW_MS = 22, SLOW_FRAMES = 90;
   // Answers without sound, or refused, before the screen moves by itself.
-  var QUIET_POLLS = 25, REFUSED_POLLS = 3, ASK_AGAIN_MS = 30000;
+  var QUIET_POLLS = 30, REFUSED_POLLS = 3, ASK_AGAIN_MS = 30000, SAVER_ASK_MS = 1000;
 
   var PLACE = [
     'uniform vec2 uTurn, uTilt, uShift;',
     'uniform float uAspect, uRing[' + RINGS + '];',
+    // The lift of the ground this far from the walls.
     'float ring(float r) {',
-    '  float at = clamp(r * 3.0, 0.0, ' + (RINGS - 2) + '.0);',
+    '  float at = clamp(r * 4.0, 0.0, ' + (RINGS - 2) + '.0);',
     '  int i = int(at);',
     '  return mix(uRing[i], uRing[i + 1], fract(at));',
     '}',
@@ -42,23 +47,25 @@
     'attribute vec3 aFrom, aTo;',
     'attribute vec4 aLine;', // which end, which side, strength, when it is built (ground: under 0)
     'uniform vec2 uSize;',
-    'uniform float uBuilt;',
+    'uniform float uBuilt, uPulse;',
     PLACE,
+    'float away(vec2 p) { return length(max(abs(p) - vec2(' + HALF.toFixed(2) + ', ' + DEEP.toFixed(2) + '), 0.0)); }',
     'varying float vSide, vInk;',
     'void main() {',
     '  vec3 a = aFrom, b = aTo;',
     '  float ink = aLine.z;',
     '  if (aLine.w < 0.0) {',
     '    float ra = length(a.xz), rb = length(b.xz);',
-    '    a.y = ring(ra) * smoothstep(1.3, 2.6, ra);',
-    '    b.y = ring(rb) * smoothstep(1.3, 2.6, rb);',
+    '    float da = away(a.xz), db = away(b.xz);',
+    '    a.y = ring(da) * smoothstep(0.0, 0.4, da);',
+    '    b.y = ring(db) * smoothstep(0.0, 0.4, db);',
     '    float r = aLine.x < 0.5 ? ra : rb;',
     '    float lift = aLine.x < 0.5 ? a.y : b.y;',
     '    ink *= (1.0 - smoothstep(1.5, 6.3, r)) * smoothstep(r - 1.0, r, uBuilt * 14.0) * (0.55 + clamp(lift * 3.2, 0.0, 1.6));',
     '  } else {',
     '    float grown = clamp((uBuilt - aLine.w * 0.75) * 4.0, 0.0, 1.0);',
     '    b = mix(a, b, grown);',
-    '    ink *= step(0.001, grown);',
+    '    ink *= step(0.001, grown) * (0.8 + uPulse * 0.9);',
     '  }',
     '  vec4 pa = place(a), pb = place(b);',
     '  if (min(pa.w, pb.w) < 0.6) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }',
@@ -81,11 +88,11 @@
   ].join('\n');
   var GLASS_V = [
     'attribute vec4 aPane;', // where, and its bay
-    'uniform float uBand[' + BAYS + '], uBuilt;',
+    'uniform float uBand[' + BAYS + '], uBuilt, uPulse;',
     PLACE,
     'varying float vInk;',
     'void main() {',
-    '  vInk = (0.012 + uBand[int(aPane.w)] * 0.34) * clamp(uBuilt * 4.0 - 3.0, 0.0, 1.0) * (0.45 + aPane.y * 0.4);',
+    '  vInk = (0.012 + uPulse * 0.03 + uBand[int(aPane.w)] * 0.34) * clamp(uBuilt * 4.0 - 3.0, 0.0, 1.0) * (0.45 + aPane.y * 0.4);',
     '  gl_Position = place(aPane.xyz);',
     '}'
   ].join('\n');
@@ -165,10 +172,13 @@
 
   // The TV's sound: bands and level from 0 to 1, or by itself while there is none to read.
   function listener() {
-    var bands = [], level = 0, heard = false, quiet = 0, refused = 0, waiting = false, askAt = 0, stopped = false;
+    var bands = [], usual = [], level = 0, heard = false, music = null, beats = -1, struck = false, lastBeat = null, quiet = 0, refused = 0, waiting = false, askAt = 0, covered = false, stopped = false;
     function answer(r) {
       waiting = false;
       if (stopped) return;
+      // A screen saver is over the page.
+      covered = !!(r && r.saver);
+      if (covered) { askAt = Date.now() + SAVER_ASK_MS; return; }
       if (!r || !r.ok || !r.bands || r.bands.length < BAYS) {
         heard = false;
         // A start takes a moment. A TV that cannot is asked again only now and then.
@@ -179,7 +189,12 @@
       quiet = r.silent ? quiet + 1 : 0;
       heard = quiet < QUIET_POLLS;
       bands = r.bands;
+      // Each band against its own last second: what has just sounded stands out from what goes on.
+      for (var i = 0; i < BAYS; i++) usual[i] = usual[i] === undefined ? bands[i] : usual[i] + (bands[i] - usual[i]) * 0.07;
       level = r.level;
+      music = !r.silent && r.music && r.music.locked && r.music.periodMs > 0 ? r.music : null;
+      if (beats >= 0 && r.beats > beats && !r.silent) struck = true;
+      beats = r.beats;
     }
     return {
       ask: function (now) {
@@ -187,20 +202,34 @@
         waiting = true;
         askAt = now + POLL_MS;
         var x = new XMLHttpRequest();
-        x.open('GET', '/api/audio/levels', true);
+        x.open('GET', '/api/audio/levels?for=radio', true);
         x.timeout = 2000;
         x.onload = function () { var r = null; try { r = JSON.parse(x.responseText); } catch (e) {} answer(r); };
         x.onerror = x.ontimeout = function () { answer(null); };
         x.send();
       },
       band: function (i, seconds) {
-        if (heard) return Math.pow(Math.max(0, Math.min(1, bands[i])), 1.6);
+        if (heard) return Math.min(1.25, Math.pow(Math.max(0, Math.min(1, bands[i])), 1.6) * 0.7 + Math.max(0, bands[i] - usual[i]) * 1.5);
         return Math.pow(Math.max(0, Math.sin(seconds * 0.55 - i * 0.42)), 4) * 0.6;
       },
       level: function (seconds) {
         if (heard) return Math.max(0, Math.min(1, level));
         return Math.pow(0.5 + 0.5 * Math.sin(seconds * 1.1), 3) * 0.5;
       },
+      // Whether a beat falls now, and how strong: by the tempo where it is known, or else as one is heard.
+      beat: function (now) {
+        var hit = struck, n = null;
+        struck = false;
+        if (!heard) return 0;
+        if (!music) { lastBeat = null; return hit ? 1 : 0; }
+        n = music.beatIndex + Math.floor((now - music.beatAt) / music.periodMs);
+        if (n === lastBeat) return 0;
+        // A count that starts again is not a beat.
+        var next = lastBeat !== null && n === lastBeat + 1;
+        lastBeat = n;
+        return next ? ((n - (music.downbeatIndex || 0)) % 4 === 0 ? 1 : 0.7) : 0;
+      },
+      covered: function () { return covered; },
       heard: function () { return heard; },
       stop: function () { stopped = true; }
     };
@@ -222,12 +251,14 @@
     gl.clearColor(0, 0, 0, 1);
     var spots = {};
     [lines, panes].forEach(function (p, i) {
-      ['uTurn', 'uTilt', 'uShift', 'uAspect', 'uRing', 'uSize', 'uBuilt', 'uInk', 'uBand'].forEach(function (n) { spots[n + i] = gl.getUniformLocation(p, n); });
+      ['uTurn', 'uTilt', 'uShift', 'uAspect', 'uRing', 'uSize', 'uBuilt', 'uPulse', 'uInk', 'uBand'].forEach(function (n) { spots[n + i] = gl.getUniformLocation(p, n); });
     });
     for (var a = 0; a < 3; a++) gl.enableVertexAttribArray(a);
 
     var sound = listener(), bands = new Float32Array(BAYS), rings = new Float32Array(RINGS), past = new Float32Array(RINGS + 1);
-    var frame = 0, timer = null, last = 0, seconds = 0, ringAt = 0, base = 0, level = 0, stopped = false, drawn = 0;
+    var frame = 0, timer = null, last = 0, seconds = 0, ringAt = 0, base = 0, level = 0, pulse = 0, stopped = false, drawn = 0;
+    // Every second refresh is let go: found too slow, or asked to be light. Frames and time counted towards the first.
+    var half = false, odd = false, counted = 0, took = 0, slow = 0;
 
     function common(i) {
       var turn = 0.62 + seconds * 0.07;
@@ -237,6 +268,7 @@
       gl.uniform2f(spots['uShift' + i], Math.sin(seconds * 0.021) * 0.09, 0.3 + Math.sin(seconds * 0.034) * 0.03);
       gl.uniform1f(spots['uAspect' + i], canvas.width / canvas.height);
       gl.uniform1f(spots['uBuilt' + i], Math.min(1, seconds / BUILD_SECONDS));
+      gl.uniform1f(spots['uPulse' + i], pulse);
       gl.uniform3f(spots['uInk' + i], 0.925, 0.906, 0.875);
     }
 
@@ -270,37 +302,52 @@
       for (var i = 0; i < BAYS; i++) {
         var to = sound.band(i, seconds);
         // Quick to light, slow to fade.
-        bands[i] += (to - bands[i]) * Math.min(1, gone / (to > bands[i] ? 45 : 260));
+        bands[i] += (to - bands[i]) * Math.min(1, gone / (to > bands[i] ? 20 : 200));
       }
       var now = sound.level(seconds);
-      level += (now - level) * Math.min(1, gone / (now > level ? 40 : 160));
+      level += (now - level) * Math.min(1, gone / (now > level ? 20 : 140));
+      pulse = Math.max(pulse * Math.exp(-gone / 130), sound.beat(Date.now()));
       // A ring is the loudness against its own average: a steady hum is flat ground.
       base += (level - base) * Math.min(1, gone / 1500);
+      var lift = Math.max(-0.12, Math.min(0.5, (level - base) * 0.6 + pulse * 0.3));
       ringAt += gone;
       while (ringAt >= RING_MS) {
         ringAt -= RING_MS;
         for (i = RINGS; i > 0; i--) past[i] = past[i - 1];
-        past[0] = Math.max(-0.12, Math.min(0.5, (level - base) * 0.95));
+        past[0] = lift;
       }
       var part = ringAt / RING_MS;
-      for (i = 0; i < RINGS; i++) rings[i] = (past[i] * part + past[Math.min(i + 1, RINGS)] * (1 - part)) * (1 - i / RINGS * 0.55);
+      // At the walls it is this moment's, and further out what it was.
+      rings[0] = lift;
+      for (i = 1; i < RINGS; i++) rings[i] = (past[i - 1] * part + past[i] * (1 - part)) * (1 - i / RINGS * 0.55);
     }
 
     function next(now) {
       frame = 0;
       if (stopped) return;
-      if (opts.hidden()) {
-        last = 0;
+      if (opts.hidden() || sound.covered()) {
+        last = counted = took = 0;
+        if (!opts.hidden()) sound.ask(Date.now());
         timer = setTimeout(function () { frame = requestAnimationFrame(next); }, 300);
         return;
       }
       frame = requestAnimationFrame(next);
-      var gone = last ? now - last : FRAME_MS;
-      if (gone < FRAME_MS - 4) return;
+      odd = !odd;
+      if (odd && (half || opts.light && opts.light())) return;
+      var gone = last ? now - last : 16;
       last = now;
+      if (!half) watchPace(gone);
       sound.ask(Date.now());
       move(Math.min(gone, 100));
       draw();
+    }
+    function watchPace(gone) {
+      if (opts.light && opts.light()) { counted = took = 0; return; }
+      took += gone;
+      if (++counted < SLOW_FRAMES) return;
+      slow = took / counted > SLOW_MS ? slow + 1 : 0;
+      half = slow >= 2;
+      counted = took = 0;
     }
     function lost() { stop(); if (opts.lost) opts.lost(); }
     function stop() {
@@ -316,7 +363,7 @@
     }
     canvas.addEventListener('webglcontextlost', lost);
     frame = requestAnimationFrame(next);
-    return { stop: stop, state: function () { return { drawn: drawn, heard: sound.heard(), seconds: seconds }; } };
+    return { stop: stop, state: function () { return { drawn: drawn, heard: sound.heard(), seconds: seconds, half: half }; } };
   }
 
   /** @type {any} */ (window).RadioScene = { start: start };
