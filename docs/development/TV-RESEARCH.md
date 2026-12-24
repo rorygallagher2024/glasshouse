@@ -5763,6 +5763,15 @@ already running, so its `voice stop` with the reason `timeout occurs` can come
 a fraction of a second into that press. A stop and a start after it turn the
 microphone on again, with a new 10 seconds.
 
+## The speech output (QNED85, webOS 11.2)
+
+Measured on 24 December 2026 on a 75QNED85TUA (webOS 11.2.0), sound out over HDMI ARC (`external_arc`).
+
+- PulseAudio (`--system`) has `ptts` as a `module-alsa-sink` of its own, beside `pcm_output`; the other `p*` sinks are null sinks. `/usr/bin/mpg123` (with a `pulse` output), `paplay`, `pactl` and GStreamer are installed.
+- An MP3 from Home Assistant's Piper (MPEG 2 layer III, 22.05 kHz mono) played with `mpg123 -q -o pulse -a ptts` was heard over Home and over YouTube at the TV's volume, through the ARC soundbar. YouTube's sound, which does not go through PulseAudio, kept playing and was lowered a little under it, enough for the speech to be clear over a loud part.
+- `com.webos.service.tts`, LG's own engine (Cerence Vocalizer, en-US among its languages), has `speak`, `stop`, `pause` and `getAvailableLanguages`; with Audio Guidance off, `getStatus` answered 8001 "Service is not ready".
+- The TV is a Cast receiver (8008, 8009) and an AirPlay target (7000).
+
 ## Voice control services and dynamic helpers (C2, webOS 9.2.2)
 
 Observed on an OLED42C24LA (webOS 9.2.2) when adding the Voice Control & Microphone

@@ -5247,6 +5247,8 @@
   "ha.voice.player": {"text": "Spela upp svar på", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Spelar upp Assists talade svar på en Home Assistant-högtalare med pipelinens talsyntes.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Av (endast kort)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Den här tv:n", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "Assists talade svar spelas upp genom tv:ns eget ljud, över det som visas, med pipelinens talsyntes.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Den här Assist-pipelinen har ingen talsyntes inställd i Home Assistant.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "Home Assistant listade inga högtalare.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "Inga Home Assistant-mediespelare som stöder meddelanden hittades.", "from": "No Home Assistant media players that can play announcements were found."},

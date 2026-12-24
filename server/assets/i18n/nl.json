@@ -966,6 +966,8 @@
   "ha.voice.player": {"text": "Antwoorden uitspreken op", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Speel het gesproken antwoord van Assist af op een Home Assistant-luidspreker met behulp van de tekst-naar-spraakstem van de pijplijn.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Uit (alleen kaart)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Deze tv", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "Het gesproken antwoord van Assist klinkt via het geluid van de tv zelf, over wat er speelt, met de tekst-naar-spraakstem van de pijplijn.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.preferred": {"text": "Voorkeur", "from": "Preferred"},
   "ha.voice.preferredNamed": {"text": "Voorkeur ({name})", "from": "Preferred ({name})"},
   "ha.voice.switch": {"text": "Spraak op de microfoonknop", "from": "Voice on the microphone button"},

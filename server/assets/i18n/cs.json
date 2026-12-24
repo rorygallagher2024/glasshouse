@@ -5233,6 +5233,8 @@
   "ha.voice.player": {"text": "Přehrát odpovědi na", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Přehraje mluvenou odpověď Assist na reproduktoru Home Assistant hlasem převodu textu na řeč zvoleného kanálu.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Vypnuto (pouze karta)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Tato televize", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "Mluvená odpověď Assist zazní zvukem samotné televize přes to, co právě běží, hlasem převodu textu na řeč zvoleného kanálu.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Tento kanál Assist nemá v Home Assistant nastavený převod textu na řeč.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "Home Assistant neuvedl žádné reproduktory.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "V Home Assistant nebyl nalezen žádný přehrávač médií podporující oznámení.", "from": "No Home Assistant media players that can play announcements were found."},

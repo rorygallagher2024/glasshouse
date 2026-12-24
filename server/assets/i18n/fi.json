@@ -5257,6 +5257,8 @@
   "ha.voice.player": {"text": "Toista vastaukset laitteella", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Toistaa Assistin puhutun vastauksen Home Assistant -kaiuttimessa putken puhesyntetisaattorilla.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Pois (vain kortti)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Tämä televisio", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "Assistin puhuttu vastaus kuuluu television omasta äänestä katsottavan ohjelman päälle putken puhesyntetisaattorilla.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Tällä Assist-putkella ei ole puhesyntetisaattoria Home Assistantissa.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "Home Assistant ei palauttanut kaiuttimia.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "Ilmoituksia tukevia Home Assistant -mediasoittimia ei löytynyt.", "from": "No Home Assistant media players that can play announcements were found."},

@@ -5260,6 +5260,8 @@
   "ha.voice.player": {"text": "Озвучивать ответы на", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Воспроизводит голосовой ответ Assist на колонке Home Assistant с помощью синтеза речи конвейера.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Выкл (только карточка)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Этот телевизор", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "Голосовой ответ Assist звучит через звук самого телевизора, поверх того, что идёт, голосом синтеза речи конвейера.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Для этого конвейера Assist в Home Assistant не настроен синтез речи.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "Home Assistant не вернул список колонок.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "В Home Assistant не найдено медиаплееров с поддержкой объявлений.", "from": "No Home Assistant media players that can play announcements were found."},

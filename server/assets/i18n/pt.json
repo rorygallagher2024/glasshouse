@@ -5128,6 +5128,8 @@
   "ha.voice.player": {"text": "Reproduzir respostas em", "from": "Speak replies on"},
   "ha.voice.playerDesc": {"text": "Reproduz a resposta falada do Assist numa coluna do Home Assistant com a voz de texto para fala do pipeline.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
   "ha.voice.playerOff": {"text": "Desativado (apenas cartão)", "from": "Off (card only)"},
+  "ha.voice.playerTv": {"text": "Esta TV", "from": "This TV"},
+  "ha.voice.playerTvDesc": {"text": "A resposta falada do Assist é reproduzida pelo som da própria TV, por cima do que estiver a dar, com a voz de texto para fala do pipeline.", "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."},
   "ha.voice.noTtsEngine": {"text": "Este pipeline do Assist não tem motor de texto para fala configurado no Home Assistant.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
   "ha.voice.noPlayers": {"text": "O Home Assistant não listou nenhuma coluna.", "from": "Home Assistant did not list any speakers."},
   "ha.voice.noPlayersFound": {"text": "Não foram encontrados leitores multimédia do Home Assistant compatíveis com anúncios.", "from": "No Home Assistant media players that can play announcements were found."},
