@@ -109,6 +109,13 @@ class SoundCaptureTests(unittest.TestCase):
         # A tuner's sound carries the broadcaster's play times, and the log says nothing of it.
         self.assertIs(starts.due(11258.6, 1003.0), False)
 
+    def test_a_decoder_made_ready_just_now_is_a_stream_starting(self):
+        # At 498 s of the log, 998 s of ours.
+        starts = self.starts([b"6,7,498000000,-;audio INF _AUDIO_DecodedInfoCb : 474 ] Dec Info(10001) : Type(5)\n"])
+        self.assertTrue(starts.starting(1000.0))
+        self.assertFalse(starts.starting(1003.0))
+        self.assertFalse(self.starts([]).starting(1000.0))
+
     def test_without_the_log_nothing_waits_for_it(self):
         with patch.object(reader.os, "open", side_effect=OSError(errno.ENOENT, "none")):
             starts = reader.Starts(lambda: 1000.0)

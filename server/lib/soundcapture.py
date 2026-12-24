@@ -36,10 +36,13 @@ BUFFER = 0x12000
 IDLE_S = 1.0       # without sound, before another decoder is looked for
 SCAN_S = 1.0       # between looks, and once nothing has been found for a while:
 SLOW_SCAN_S = 4.0  # each refusal is a line in the TV's kernel log
-FIRST_S = 0.3      # the same before its first sound: one connected to before it plays stays empty
+FIRST_S = 0.3      # the same before its first sound: one connected to before it plays stays empty,
+START_S = 0.06     # so it is tried often while a stream is starting, for its first burst
+STARTING_S = 4.0
 LOOK_S = 0.25      # between looks at the kernel log
-TIE_S = 60.0       # between ties of the log's clock to ours
+TIE_S = 300.0      # between ties of the log's clock to ours
 MEASURE_S = 0.5    # of play time, over which the rate and channels are measured
+FIRST_MEASURE_S = 0.1
 CHANNELS = [2, 6, 8]
 TICKS = 90000.0    # a second of the play time each piece carries
 LONGEST_WAIT_S = 5.0
@@ -48,6 +51,7 @@ OUTPUT_S = 0.4     # from there until it is heard
 EARLY_S = 0.3      # EARLY_MS in audiolevels.js
 KMSG = '/dev/kmsg'
 CLOCK = '/proc/lg/sdec/clock/stc0'
+READY = b'_AUDIO_DecodedInfoCb'
 STARTED = re.compile(br'RenPresentStartCb.*pts\((\d+) ms\)')
 
 
@@ -89,7 +93,7 @@ class Starts(object):
     """
     def __init__(self, now):
         self.now, self.fd = now, -1
-        self.began, self.offset, self.mark, self.marked = None, None, None, 0
+        self.began, self.ready, self.offset, self.mark, self.marked = None, None, None, None, 0
         try:
             self.fd = os.open(KMSG, os.O_RDWR | os.O_NONBLOCK)
         except (IOError, OSError):
@@ -123,9 +127,15 @@ class Starts(object):
                 continue
             if self.mark and self.mark in said:
                 self.offset, self.mark = self.at - logged, None
+            if READY in said:
+                self.ready = logged
             found = STARTED.search(said)
             if found:
                 self.began = logged - int(found.group(1)) / 1000.0
+
+    def starting(self, t):
+        """Whether a decoder was made ready just now."""
+        return self.ready is not None and self.offset is not None and t - self.ready - self.offset < STARTING_S
 
     def due(self, played, t):
         """
@@ -154,6 +164,7 @@ class Capture(object):
         self.decoder = decoder
         self.linked = False
         self.channels = 2
+        self.known = False  # whether that is measured yet
         self.played = 0.0
         self.fd = os.open(DEVICE, os.O_RDWR | 0x80000)
         try:
@@ -224,11 +235,19 @@ def main():
     starts, tied_at, look_at = Starts(now), None, 0
     held = collections.deque()  # (play time, when read, the piece)
     misses = empty = 0
+    tried_at, stamp, upto = 0, None, 0
     turn, scan_at, heard_at, since, count, told, quiet_at, air = 0, 0, 0, None, 0, 0, now(), None
     try:
         while True:
             cap, t = state['capture'], now()
-            if cap is None and t >= scan_at:
+            if t >= look_at:
+                if tied_at is None or t - tied_at > TIE_S and cap is None:
+                    starts.tie()
+                    tied_at = t
+                starts.look()
+                look_at = t + (LOOK_S if cap is not None and since is not None else START_S)
+            if cap is None and (t >= scan_at or starts.starting(t) and t >= tried_at + START_S):
+                tried_at = t
                 for _ in DECODERS:
                     turn = (turn + 1) % len(DECODERS)
                     try:
@@ -239,10 +258,6 @@ def main():
                         continue
                     misses = 0
                     heard_at, since, count, air = t, None, 0, None
-                    if tied_at is None or t - tied_at > TIE_S:
-                        starts.tie()
-                        tied_at = t
-                    look_at = 0
                     break
                 if cap is None:
                     misses += 1
@@ -257,30 +272,32 @@ def main():
                     heard_at, empty = t, 0
                     if since is None or not 0 <= cap.played - since < 5:
                         since, count = cap.played, 0
-                    elif cap.played - since >= MEASURE_S:
-                        cap.channels, rate = measured(count / (cap.played - since))
+                    if cap.played != stamp:
+                        # Two pieces can carry one play time: only those before it are counted to it.
+                        stamp, upto = cap.played, count
+                    elif cap.played - since >= (MEASURE_S if cap.known else FIRST_MEASURE_S):
+                        cap.known = True
+                        cap.channels, rate = measured(upto / (cap.played - since))
                         if rate != told:
                             told = rate
                             sys.stderr.write('rate %d\n' % rate)
                             sys.stderr.flush()
-                        since, count = cap.played, 0
+                        since, count = cap.played, count - upto
                     count += got
                     held.append((cap.played, t, raw))
-                elif t - heard_at > (FIRST_S if since is None and empty < 10 else IDLE_S):
+                elif t - heard_at > (IDLE_S if since is not None else START_S if starts.starting(t) else
+                                     FIRST_S if empty < 10 else IDLE_S):
                     cap.close()
                     state['capture'] = cap = None
                     empty += since is None
                     if since is None:
                         scan_at = t
                     held.clear()
-                if t >= look_at:
-                    starts.look()
-                    look_at = t + LOOK_S
             wrote = False
             while held:
                 played, read_at, raw = held[0]
                 due = starts.due(played, read_at)
-                if due is None and t - read_at < LONGEST_WAIT_S:
+                if due is None and t - read_at < LONGEST_WAIT_S or not cap.known and t - read_at < MEASURE_S:
                     break
                 if not due:
                     if air is None:
