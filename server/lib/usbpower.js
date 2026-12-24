@@ -14,18 +14,19 @@
  * is only charging, and to the TV a light is not there at all.
  *
  * Modes: 'on' (LG's own, the default), 'standby' (off while the TV is off) and
- * 'off'. A restart of the TV powers every socket again.
+ * 'off'. A mode is for every socket but those left out of it (setSockets). A
+ * restart of the TV powers every socket again.
  *
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var util = require('./util');
 
 var PYTHONS = ['/usr/bin/python3', '/usr/bin/python', '/usr/bin/python2'];
 var STATE_FILE = 'usb-power.json';
-// In /tmp: a restart of the TV powers the sockets itself, and forgets it.
+// The numbers of the sockets turned off here, a line each. In /tmp: a restart of the TV powers them itself, and forgets it.
 var OFF_FILE = '/tmp/tvweb-usb-off';
 var MODES = ['on', 'standby', 'off'];
 var LG = '043e';
@@ -47,7 +48,8 @@ var dirs = {};
 var execFn = execFile;
 var python = null;
 var settleMs = SETTLE_MS;
-var saved = { mode: 'on' };
+var saved = { mode: 'on', leave: [] };
+var released = false;
 var tvOn = null;
 // null until looked for, then [{ n, pin, paths }], empty where the TV has none that are certain.
 var sockets = null;
@@ -148,7 +150,7 @@ function connected(cb) {
     cb({
       ok: true,
       sockets: sockets.map(function (s) {
-        return { n: s.n, on: read(valueFile(s.pin)) === '1', devices: seen.filter(function (d) { return holds(s, d.at); }).map(is) };
+        return { n: s.n, on: isOn(s), chosen: chosen(s), inUse: inUse(s), devices: seen.filter(function (d) { return holds(s, d.at); }).map(is) };
       }),
       devices: rest.map(is)
     });
@@ -168,11 +170,12 @@ function init(opts) {
   settleMs = opts.settleMs === undefined ? SETTLE_MS : opts.settleMs;
   python = (opts.pythons || PYTHONS).filter(function (p) { return fs.existsSync(p); })[0] || null;
   tvOn = null;
+  released = false;
   sockets = null;
   waiting = null;
   clearTimeout(settleTimer);
   var j = util.readJson(path.join(dirs.state, STATE_FILE), null) || {};
-  saved = { mode: MODES.indexOf(j.mode) === -1 ? 'on' : j.mode };
+  saved = { mode: MODES.indexOf(j.mode) === -1 ? 'on' : j.mode, leave: Array.isArray(j.leave) ? j.leave : [] };
 }
 
 // Asked with every reading of the TV: the first one has them looked for.
@@ -181,40 +184,61 @@ function offered() {
   return !!sockets && sockets.length > 0;
 }
 function mode() { return saved.mode; }
-function powered() { return !wantOff(); }
+function isOn(s) { return read(valueFile(s.pin)) === '1'; }
+function chosen(s) { return saved.leave.indexOf(s.n) === -1; }
+function powered() { return !wantOff() || (!!sockets && !sockets.some(chosen)); }
+function wantOff() { return !released && (saved.mode === 'off' || (saved.mode === 'standby' && tvOn === false)); }
 
-// How many sockets are on although they were to be off.
-function kept() {
-  if (!wantOff() || !sockets) return 0;
-  return sockets.filter(function (s) { return read(valueFile(s.pin)) === '1'; }).length;
+// The numbers of the sockets turned off here. 0.192.0 left the file empty, for all of them.
+function turnedOff() {
+  if (!fs.existsSync(dirs.off)) return [];
+  var lines = read(dirs.off).split('\n').filter(Boolean).map(Number);
+  return lines.length ? lines : sockets.map(function (s) { return s.n; });
+}
+function note(numbers) {
+  if (numbers.length) fs.writeFileSync(dirs.off, numbers.join('\n') + '\n');
+  else if (fs.existsSync(dirs.off)) fs.unlinkSync(dirs.off);
 }
 
-function wantOff() { return saved.mode === 'off' || (saved.mode === 'standby' && tvOn === false); }
-
 /*
- * The sockets as the mode and the TV have them. Turned on only where this
- * turned them off (the file), so a TV nobody set this on is never written to.
+ * The sockets as the mode, the choice of them and the TV have them. One is
+ * turned on only where this turned it off (the file), so a TV nobody set this
+ * on is never written to.
  */
 function apply(cb) {
   cb = cb || function () {};
-  var off = wantOff();
-  if (!off && !fs.existsSync(dirs.off)) return cb(true);
+  if (!wantOff() && !fs.existsSync(dirs.off)) return cb(true);
   find(function () {
-    off = wantOff();
-    var value = off ? '0' : '1';
-    var change = sockets.filter(function (s) { return read(valueFile(s.pin)) !== value && !(off && inUse(s)); });
+    var ours = turnedOff(), changed = 0;
+    function off(s) { return wantOff() && chosen(s); }
+    function turn(s, value) {
+      if (read(valueFile(s.pin)) === value) return;
+      fs.writeFileSync(valueFile(s.pin), value);
+      if (read(valueFile(s.pin)) !== value) throw new Error('the switch of USB ' + s.n + ' did not move');
+      changed++;
+    }
+    var down = sockets.filter(function (s) { return off(s) && read(valueFile(s.pin)) !== '0' && !inUse(s); });
+    var up = sockets.filter(function (s) { return !off(s) && ours.indexOf(s.n) !== -1; });
     try {
-      if (off && change.length) fs.writeFileSync(dirs.off, '');
-      change.forEach(function (s) { fs.writeFileSync(valueFile(s.pin), value); });
-      if (change.some(function (s) { return read(valueFile(s.pin)) !== value; })) throw new Error('a switch did not move');
-      if (!off && fs.existsSync(dirs.off)) fs.unlinkSync(dirs.off);
+      down.forEach(function (s) { if (ours.indexOf(s.n) === -1) ours.push(s.n); });
+      if (down.length) note(ours);
+      down.forEach(function (s) { turn(s, '0'); });
+      up.forEach(function (s) { turn(s, '1'); });
+      note(ours.filter(function (n) { return !up.some(function (s) { return s.n === n; }); }));
     } catch (e) {
       console.error('usbpower: ' + e.message);
       return cb(false);
     }
-    if (change.length) console.log('usbpower: ' + change.length + ' USB socket' + (change.length === 1 ? '' : 's') + (off ? ' off' : ' on'));
+    function names(l) { return l.map(function (s) { return s.n; }).join(', '); }
+    if (changed) console.log('usbpower:' + (down.length ? ' off ' + names(down) : '') + (up.length ? ' on ' + names(up) : ''));
     cb(true);
   });
+}
+
+// Every socket turned off here on again, for a server that is stopped or removed.
+function restore(cb) {
+  released = true;
+  apply(cb);
 }
 
 // The TV's power state as it changes, and as first read at the server's start.
@@ -236,20 +260,34 @@ function save() {
   }
 }
 
+// Saves the change and switches the sockets to it, or has both as they were.
+function change(next, cb) {
+  var was = saved;
+  saved = next;
+  if (!save()) { saved = was; return cb({ ok: false, error: 'save' }); }
+  apply(function (ok) {
+    if (ok) return cb({ ok: true });
+    saved = was;
+    save();
+    apply();
+    cb({ ok: false, error: 'the TV did not switch its USB sockets' });
+  });
+}
+
 function setMode(m, cb) {
   if (MODES.indexOf(m) === -1) return cb({ ok: false, error: 'mode' });
   find(function () {
     if (m !== 'on' && !sockets.length) return cb({ ok: false, error: 'not offered on this TV' });
-    var was = saved.mode;
-    saved.mode = m;
-    if (!save()) { saved.mode = was; return cb({ ok: false, error: 'save' }); }
-    apply(function (ok) {
-      if (ok) return cb({ ok: true });
-      saved.mode = was;
-      save();
-      apply();
-      cb({ ok: false, error: 'the TV did not switch its USB sockets' });
-    });
+    change({ mode: m, leave: saved.leave }, cb);
+  });
+}
+
+// The numbers of the sockets the mode is for. The others stay on.
+function setSockets(numbers, cb) {
+  find(function () {
+    var all = sockets.map(function (s) { return s.n; });
+    if (!Array.isArray(numbers) || !all.length || numbers.some(function (n) { return all.indexOf(n) === -1; })) return cb({ ok: false, error: 'sockets' });
+    change({ mode: saved.mode, leave: all.filter(function (n) { return numbers.indexOf(n) === -1; }) }, cb);
   });
 }
 
@@ -258,10 +296,17 @@ module.exports = {
   offered: offered,
   mode: mode,
   powered: powered,
-  kept: kept,
   connected: connected,
   setMode: setMode,
+  setSockets: setSockets,
+  restore: restore,
   powerChanged: powerChanged,
   MODES: MODES,
   SCRIPT: SCRIPT
 };
+
+// tvwebctl stop, with the server gone.
+if (require.main === module && process.argv[2] === '--restore') {
+  init({ stateDir: path.join(__dirname, '..') });
+  restore(function (ok) { process.exit(ok ? 0 : 1); });
+}

@@ -36,13 +36,74 @@ function flip(id) { const el = q(id); return el && el.dataset.on ? 'off' : 'on';
 function toggleLight(which) { sendCommand(which, flip(which === 'standbyLight' ? 'lt_standby' : 'lt_logo')); }
 function toggleQuickBoot() { sendCommand('quickBoot', flip('btn_quickboot')); }
 function toggleBtStandby() { sendCommand('btStandby', flip('btn_btstandby')); }
-function renderUsbPower(mode, kept) {
+function renderUsbPower(mode) {
   const row = q('row-usbpower'), sel = q('sel_usbpower');
   if (!row || !sel) return;
   row.hidden = mode === undefined;
-  q('usbpower_kept').hidden = !kept || mode === 'on';
   // Not under an open list.
   if (mode !== undefined && document.activeElement !== sel) sel.value = mode;
+}
+
+// A tile for each USB socket, ticked where USB power is for it.
+let usbSockets = null;
+let usbPickLoad = { of: '', at: 0 };
+
+// With each reading of the TV: at once when its USB power has changed, else now and then for what is plugged in.
+function usbPicksTick(d) {
+  if (d.usbPower === undefined || activeTab !== 'advanced') return;
+  const of = d.usbPower + d.usbPowered;
+  if (of === usbPickLoad.of && Date.now() - usbPickLoad.at < 5000) return;
+  usbPickLoad = { of, at: Date.now() };
+  loadUsbPicks();
+}
+
+async function loadUsbPicks() {
+  try {
+    const r = await fetch(api('/api/usb'), { cache: 'no-store' });
+    const d = await r.json();
+    // Not over a choice still on its way to the TV.
+    if (!d.ok || getLease('usbSockets') !== undefined) return;
+    usbSockets = d.sockets;
+    renderUsbPicks();
+  } catch (e) { /* the row above says when the TV can't be reached */ }
+}
+
+function usbPickState(s) {
+  if (!s.chosen) return t('adv.usbPower.always', 'Always on');
+  if (s.inUse) return t('adv.usbPower.inUse', 'In use, stays on');
+  return s.on ? t('metrics.usb.powerOn', 'Power on') : t('metrics.usb.powerOff', 'Power off');
+}
+
+function renderUsbPicks() {
+  const box = q('usb-picks');
+  q('usb-picks-sec').hidden = !usbSockets.length;
+  // Built once for the sockets the TV has, so a tick keeps the keyboard's focus as the rest changes.
+  if (box.children.length !== usbSockets.length) {
+    box.innerHTML = usbSockets.map(s => '<label class="usb-pick"><span class="usb-pick-n" translate="no">USB ' + s.n + '</span>' +
+      '<input type="checkbox" class="tvm-cb" onchange="pickUsbSocket(' + s.n + ', this.checked)">' +
+      '<span class="usb-pick-s">' + USB_JACK + '<span></span></span><span class="usb-pick-d"></span></label>').join('');
+  }
+  usbSockets.forEach((s, i) => {
+    const el = box.children[i], what = s.devices.map(d => d.name || usbKind(d.kind)).join(', ');
+    el.classList.toggle('picked', s.chosen);
+    el.classList.toggle('dark', !s.on);
+    el.querySelector('input').checked = s.chosen;
+    el.querySelector('.usb-pick-s span').textContent = usbPickState(s);
+    el.querySelector('.usb-pick-d').textContent = what;
+    el.title = what;
+  });
+}
+
+async function pickUsbSocket(n, on) {
+  usbSockets.forEach(s => { if (s.n === n) s.chosen = on; });
+  renderUsbPicks();
+  setLease('usbSockets', n + ':' + on, 10000);
+  const mine = leases.usbSockets;
+  await sendCommand('usbSockets', usbSockets.filter(s => s.chosen).map(s => s.n));
+  // A later tick waits for its own answer.
+  if (leases.usbSockets && leases.usbSockets !== mine) return;
+  clearLease('usbSockets');
+  loadUsbPicks();
 }
 function toggleHomeAutoLaunch(id) { sendCommand('homeAutoLaunch', flip(id || 'home-autolaunch')); }
 function toggleClockHour12() { sendCommand('clockHour12', flip('btn_clock12')); }
@@ -216,6 +277,7 @@ function applyOptimistic(action, value) {
   } else if (action === 'clockHour12') {
     const on = value === 'on' || value === true;
     setLease('clockHour12', on);
+    setClock12(on);
     advPill('clock12', 'btn_clock12', on);
     if (typeof homeStatus === 'object' && homeStatus) {
       homeStatus.clockHour12 = on;
@@ -439,7 +501,7 @@ function powerTimerRows(timers) {
     if (!tm) return;
     advPill(which + 'timer', 'btn_' + which + 'timer', tm.enabled);
     const time = q('time_' + which + 'timer');
-    if (time && document.activeElement !== time) time.value = tm.time;
+    if (time && !time.contains(document.activeElement)) time.value = tm.time;
     const days = q('days_' + which + 'timer');
     if (days && !days.children.length) {
       // Monday first, as LG's menu lists them; the value is LG's, Sunday as 0.
@@ -482,14 +544,18 @@ function arOffRow(win) {
   if (!win || document.activeElement === sel) return;
   const pad = h => String(h).padStart(2, '0') + ':00';
   if (!sel.options.length) {
-    for (let h = 0; h < 24; h++) sel.add(new Option(pad(h) + ' – ' + pad((h + 5) % 24), String(h)));
+    for (let h = 0; h < 24; h++) sel.add(new Option('', String(h)));
+  }
+  if (sel.dataset.clock12 !== String(clock12)) {
+    sel.dataset.clock12 = clock12;
+    for (const o of sel.options) if (!o.dataset.custom) o.textContent = clockTime(pad(+o.value)) + ' – ' + clockTime(pad((+o.value + 5) % 24));
   }
   const start = parseInt(win.start, 10);
   // LG's menu can set minutes; show such a window as it is rather than round it.
   let custom = sel.querySelector('option[data-custom]');
   if (win.start.slice(3) !== '00') {
     if (!custom) { custom = new Option('', ''); custom.dataset.custom = '1'; custom.disabled = true; sel.add(custom, 0); }
-    custom.textContent = win.start + ' – ' + win.end;
+    custom.textContent = clockTime(win.start) + ' – ' + clockTime(win.end);
     sel.value = '';
   } else {
     if (custom) custom.remove();

@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.192.0';
+var TVWEB_VERSION = '0.194.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -38,7 +38,7 @@ var child_process = require('child_process');
 var os = require('os');
 var crypto = require('crypto');
 var path = require('path');
-var execFile = child_process.execFile;
+var execFile = require('./lib/children').execFile;
 var zlib = require('zlib');
 var MiniMQTT = require('./lib/mqtt');
 var ha = require('./lib/ha');
@@ -61,6 +61,7 @@ var appsModule = require('./lib/apps');
 var pushedApps = require('./lib/pushedapps');
 var btStandby = require('./lib/btstandby');
 var usbPower = require('./lib/usbpower');
+var inputType = require('./lib/inputtype');
 var signin = require('./lib/signin');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
@@ -894,7 +895,7 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!
 // On webOS 11, where that bar cannot be drawn, the input bar's app draws the
 // level in an overlay (lib/volumeoverlay.js), with LG's bar hidden for as long.
 volumeOverlay.init({ luna: luna, stateDir: __dirname, keySeen: speakerBar.keySeen,
-  blueGrey: function () { return !!glasshouseHome && glasshouseHome.surfaceTone() === 'blue-grey'; },
+  surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
 sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: require('./lib/sonosevents') });
 speakerBar.init({ cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
@@ -1103,7 +1104,8 @@ screensavers.init({
 });
 idlesaver.init({ luna: luna, mediaState: telemetry.readMediaState,
   homeVideoBackground: function () { return !!(glasshouseHome && glasshouseHome.videoBackgroundActive()); },
-  watching: function () { return !!(iptv && iptv.watching()); } });
+  watching: function () { return !!(iptv && iptv.watching()); },
+  radio: function () { return !!(iptv && iptv.radioUnderSaver()); } });
 // The Art screen saver's settings and the paintings it fetched ahead.
 require('./lib/art').init({
   // The remote's left and right step the pictures on the No Signal screen.
@@ -1118,6 +1120,7 @@ nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap,
 nosignal.apply();
 btStandby.init({ stateDir: __dirname, webosVersion: telemetry.detectWebosVersion() });
 usbPower.init({ stateDir: __dirname });
+inputType.init({ luna: luna, Subscription: lunaTransport.Subscription, stateDir: __dirname });
 signin.init({ stateDir: __dirname });
 telemetry.init({
   btStandby: btStandby,
@@ -1262,6 +1265,7 @@ controls.init({
   luna: luna,
   btStandby: btStandby,
   usbPower: usbPower,
+  inputType: inputType,
   relayHolds: function () { return homerelay.running(); },
   guideSwapped: function () { return remoteKeys.pressSwapped('guide'); },
   inputBar: inputBar,
@@ -1438,6 +1442,7 @@ function checkHomebrewChannelApp() {
       // it leaves nothing of Glasshouse's behind.
       quickAccess.restore(function (qaOk) {
       if (!qaOk) console.error('uninstall: a Quick Access key could not be put back');
+      homebar.restoreLastApp(function () {
       // The live owner stops the guard and verifies recovery before any file disappears.
       remoteKeys.restore(function (keys) {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
@@ -1459,6 +1464,7 @@ function checkHomebrewChannelApp() {
           ], { detached: true, stdio: 'ignore' }).unref();
         });
         });
+      });
       });
       });
     });
@@ -1699,6 +1705,7 @@ routes.init({
   controls: controls,
   telemetry: telemetry,
   usbPower: usbPower,
+  inputType: inputType,
   oled: oled,
   privacy: privacy,
   localConnectivity: localConnectivity,
@@ -1994,7 +2001,7 @@ function heartbeat() {
 function releaseUnloadedHome() {
   var script = path.join(__dirname, 'lib', 'home-takeover.js');
   if (!fs.existsSync(script)) return console.error('home: lib/home-takeover.js is missing too; LG\'s Home not checked');
-  child_process.execFile(process.execPath, [script, '--release'], { timeout: 90000 }, function (err, out, errOut) {
+  execFile(process.execPath, [script, '--release'], { timeout: 90000 }, function (err, out, errOut) {
     var said = String(out || '').trim() || String(errOut || '').trim();
     if (err) console.error('home: could not give LG\'s Home its place back: ' + (said || err.message));
     else console.log(said || 'home: LG\'s Home is in its place');
@@ -2092,11 +2099,12 @@ function startGlasshouseHome() {
     version: TVWEB_VERSION,
     luna: luna,
     // The TV's own channels in the IPTV guide: the versions their listings are known on, or are between.
-    tunerSupported: function () { return /^(4|5|6|7|8|9|10)\./.test(String(telemetry.detectWebosVersion() || '')); },
+    tunerSupported: function () { return /^(3|4|5|6|7|8|9|10)\./.test(String(telemetry.detectWebosVersion() || '')); },
     Subscription: lunaTransport.Subscription,
     busSubscribe: lunaTransport.busSubscribe,
     onChange: function () { iptvLineupChanged(); },
     onFront: function () { iptvFrontChanged(); },
+    radioSaver: function () { return !!(glasshouseHome && glasshouseHome.layout().radioSaver); },
     onReminder: askReminder,
     // File-only, for the emulator: how long after start overdue jobs wait.
     catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs : undefined,
@@ -2277,6 +2285,7 @@ if (!CLI_MODE) {
   idlePowerOff.start();
   muteDim.init({ config: CONFIG, liveState: liveState, luna: luna, stateDir: __dirname });
   muteDim.start();
+  inputType.start();
   pictureTimes.init({ luna: luna, saved: savedPictures, liveState: liveState });
   pictureTimes.start();
 

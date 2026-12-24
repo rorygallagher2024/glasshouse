@@ -44,8 +44,8 @@ var NOW_AGE_MS = 5 * 60000;
 // What is on, for the dashboard's cards: channels to a request, and how long an answer is kept.
 var CARDS_MAX = 24;
 var CARDS_KEPT_MS = 30 * 60000;
-// Where the TV keeps its channels' logos: webOS 4 and webOS 9.
-var LOGO_DIRS = ['/mnt/lg/cmn_data/channel_logo/', '/tmp/gibbips/logo/'];
+// Where the TV keeps its channels' logos: webOS 4, webOS 9 and webOS 3.
+var LOGO_DIRS = ['/mnt/lg/cmn_data/channel_logo/', '/tmp/gibbips/logo/', '/tmp/fepg_dir/logo/'];
 
 var file = '';
 var lunaFn = null;
@@ -56,6 +56,12 @@ var changedFn = function () {};
 var on = true;
 /** @type {{ at: number, channels: Object[] }} */
 var list = { at: 0, channels: [] };
+// Channels in the owner's choices that LG's list no longer has, for a later one to match (follow).
+var lost = [];
+/** @type {function(): Object<string, boolean>} */
+var usedFn = function () { return {}; };
+/** @type {function(Object<string, string>): void} */
+var movedFn = function () {};
 var byKey = {};
 var reading = null;
 var askedAt = 0;
@@ -72,7 +78,8 @@ var cards = {};
 function isArray(v) { return Object.prototype.toString.call(v) === '[object Array]'; }
 
 /**
- * @param {{ file: string, luna: any, nowMs?: function(): number, supported?: function(): boolean, onChange?: function(): void }} opts
+ * @param {{ file: string, luna: any, nowMs?: function(): number, supported?: function(): boolean, onChange?: function(): void,
+ *   used?: function(): Object<string, boolean>, onMoved?: function(Object<string, string>): void }} opts
  */
 function init(opts) {
   file = opts.file;
@@ -80,11 +87,14 @@ function init(opts) {
   if (opts.nowMs) nowMs = opts.nowMs;
   if (opts.supported) supportedFn = opts.supported;
   if (opts.onChange) changedFn = opts.onChange;
+  if (opts.used) usedFn = opts.used;
+  if (opts.onMoved) movedFn = opts.onMoved;
 }
 
 function load(isOn) {
   on = isOn;
   list = { at: 0, channels: [] };
+  lost = [];
   forget();
   if (!on) return index();
   try {
@@ -95,6 +105,9 @@ function load(isOn) {
         list = { at: d.v === LIST_VERSION && typeof d.at === 'number' ? d.at : 0, channels: d.channels.filter(function (c) {
           return c && typeof c.id === 'string' && typeof c.key === 'string' && c.key === keyOf(c.id) && typeof c.name === 'string';
         }).slice(0, MAX_CHANNELS) };
+        lost = (isArray(d.lost) ? d.lost : []).filter(function (c) {
+          return c && typeof c.id === 'string' && c.key === keyOf(c.id) && typeof c.name === 'string';
+        }).slice(0, MAX_CHANNELS);
       }
     }
   } catch (e) {}
@@ -124,6 +137,7 @@ function setOn(v) {
   if (on) return load(true);
   // Off: nothing of it stays in memory. The favourites and lists keep theirs (lib/iptv-lineup).
   list = { at: 0, channels: [] };
+  lost = [];
   index();
   forget();
 }
@@ -158,6 +172,47 @@ function channelsFrom(raw) {
   return out;
 }
 
+/*
+ * LG's id for a channel has its number and its multiplex in it, so one a
+ * retune moves comes back under another. It is followed by its name, among
+ * channels of the same source: to the new one with the broadcaster's own
+ * service number, the id's last part, where several share the name (a region
+ * each), else only where one went and one came. A list read in the middle of
+ * a scan has channels missing for a while: those the owner chose are kept in
+ * lost until they are back.
+ */
+function follow(next) {
+  var was = {}, now = {}, gone = {}, came = {};
+  /** @type {Object<string, string>} */
+  var moves = {};
+  function likeness(c) { return [c.src, c.radio ? 'r' : '', c.name.toLowerCase()].join('|'); }
+  function service(c) { return c.id.split('_').pop(); }
+  function put(by, c) { var k = likeness(c); (by[k] = by[k] || []).push(c); }
+  list.channels.forEach(function (c) { was[c.key] = true; });
+  next.forEach(function (c) { now[c.key] = true; if (!was[c.key]) put(came, c); });
+  var away = lost.filter(function (c) { return !was[c.key]; }).concat(list.channels).filter(function (c) { return !now[c.key]; });
+  away.forEach(function (c) { put(gone, c); });
+  Object.keys(gone).forEach(function (k) {
+    var from = gone[k], to = came[k] || [];
+    function pair(a, b) {
+      moves[a.key] = b.key;
+      from = from.filter(function (c) { return c !== a; });
+      to = to.filter(function (c) { return c !== b; });
+    }
+    from.slice().forEach(function (c) {
+      function same(o) { return service(o) === service(c); }
+      var its = to.filter(same);
+      if (its.length === 1 && from.filter(same).length === 1) pair(c, its[0]);
+    });
+    if (from.length === 1 && to.length === 1) pair(from[0], to[0]);
+  });
+  var used = away.length ? usedFn() : {};
+  lost = away.filter(function (c) { return used[c.key] && !moves[c.key]; })
+    .map(function (c) { return { id: c.id, key: c.key, name: c.name, src: c.src, radio: !!c.radio }; }).slice(0, MAX_CHANNELS);
+  // Before the new list is saved: cut short here, the next read finds the same moves.
+  if (Object.keys(moves).length) movedFn(moves);
+}
+
 // The channels, read from the TV; cb(whether they changed). One read at a time.
 function refresh(cb) {
   if (reading) { if (cb) reading.push(cb); return; }
@@ -173,13 +228,14 @@ function refresh(cb) {
       // An empty answer while the TV starts is no reason to drop a lineup: it is asked again.
       if (next.length || !list.channels.length) {
         changed = JSON.stringify(next) !== JSON.stringify(list.channels);
+        if (changed) follow(next);
         list = { at: nowMs(), channels: next };
         if (changed) {
           index();
           kept = {};
           keptOrder = [];
           try {
-            fs.writeFileSync(file + '.tmp', JSON.stringify({ v: LIST_VERSION, at: list.at, channels: list.channels }));
+            fs.writeFileSync(file + '.tmp', JSON.stringify({ v: LIST_VERSION, at: list.at, channels: list.channels, lost: lost }));
             fs.renameSync(file + '.tmp', file);
           } catch (e) { console.error('iptv: could not save the TV\u2019s channels: ' + e.message); }
         }

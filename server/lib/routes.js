@@ -82,6 +82,7 @@ var pointerModule = null;
 /** @type {typeof import('./telemetry')} */
 var telemetryModule = null;
 var usbPowerModule = null;
+var inputTypeModule = null;
 /** @type {typeof import('./oled')} */
 var oledModule = null;
 /** @type {typeof import('./privacy')} */
@@ -1860,16 +1861,15 @@ function handleStaticRoute(req, res, u, pathname) {
     // Node 0.10 has no gzipSync, and there nothing is compressed or varies.
     var compressible = (ext === '.html' || ext === '.css' || ext === '.js' || ext === '.json' || ext === '.svg') &&
       typeof zlib.gzipSync === 'function';
-    // The strings and their translations change with each release as the pages
+    // The scripts and styles a page loads change with each release as the pages
     // do, so a day-old copy beside a new page would show text the page no
-    // longer has, or miss text it now does.
-    // So is the script a custom launcher is given: a launcher written for a
-    // newer one calls what an older copy lacks, and the playlist order Home calls.
-    // So are IPTV's files, which Home hands its own functions to as it loads them,
-    // and the entity card Home and the Home Assistant bar build from their own:
-    // held a day, an older card met a newer page and its sliders took half the card.
+    // longer has, or lack what it now calls: an older entity card's sliders
+    // took half the card, and an older devicons.js drew an input's line icon
+    // where the new page had its picture (#2631). So the browser asks each time,
+    // and is told in a few bytes where nothing changed. The libraries in vendor/
+    // do not go with the pages.
     var fresh = playlistAsset || ext === '.html' || ext === '.json' ||
-      /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui|iptv-names|iptv-finder|dashboard-iptv|ha-card|switcher)\.js$|(^|\/)(home-iptv|iptv-finder|ha-card|switcher)\.css$/.test(file);
+      ((ext === '.js' || ext === '.css') && !/(^|[\/\\])vendor[\/\\]/.test(file));
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
     var respondWithEntry = function (entry) {
       var etag = entry.etag || '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';
@@ -2020,6 +2020,7 @@ function init(opts) {
   if (opts.pointer) pointerModule = opts.pointer;
   if (opts.telemetry) telemetryModule = opts.telemetry;
   if (opts.usbPower) usbPowerModule = opts.usbPower;
+  if (opts.inputType) inputTypeModule = opts.inputType;
   if (opts.oled) oledModule = opts.oled;
   if (opts.privacy) privacyModule = opts.privacy;
   if (opts.localConnectivity) localConnectivityModule = opts.localConnectivity;
@@ -2222,6 +2223,7 @@ function init(opts) {
     syslogModule: syslogModule,
     telemetryModule: telemetryModule,
     usbPowerModule: usbPowerModule,
+    inputTypeModule: inputTypeModule,
     tileHidingAvailable: tileHidingAvailable,
     tileHidingOffMsg: tileHidingOffMsg,
     tvApp: tvApp,

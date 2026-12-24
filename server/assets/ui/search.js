@@ -561,6 +561,8 @@
     if (metricsSub && typeof setMetricsSubView === 'function') setMetricsSubView(metricsSub.getAttribute('data-metrics-sub'));
     const serverSub = item.target && item.target.closest ? item.target.closest('[data-server-sub]') : null;
     if (serverSub && typeof setServerSubView === 'function') setServerSubView(serverSub.getAttribute('data-server-sub'));
+    const advSub = item.target && item.target.closest ? item.target.closest('[data-adv-sub]') : null;
+    if (advSub && typeof setAdvSubView === 'function') setAdvSubView(advSub.getAttribute('data-adv-sub'));
     const toolsSub = item.target && item.target.closest ? item.target.closest('[data-tools-sub]') : null;
     if (toolsSub && typeof setToolsSubView === 'function') setToolsSubView(toolsSub.getAttribute('data-tools-sub'));
     if (item.target && item.target !== document.body) {

@@ -6,8 +6,12 @@ var os = require('os');
 var path = require('path');
 var routes = require('../server/lib/routes');
 var root = path.join(os.tmpdir(), 'glasshouse-playlist-assets-' + process.pid + '-' + Date.now());
+var vendor = path.join(root, 'vendor');
 fs.mkdirSync(root);
+fs.mkdirSync(vendor);
 process.on('exit', function () {
+  fs.readdirSync(vendor).forEach(function (file) { fs.unlinkSync(path.join(vendor, file)); });
+  fs.rmdirSync(vendor);
   fs.readdirSync(root).forEach(function (file) { fs.unlinkSync(path.join(root, file)); });
   fs.rmdirSync(root);
 });
@@ -56,16 +60,16 @@ function check(extension, done) {
     });
   });
 }
-// The entity card Home and the Home Assistant bar load is checked each time
-// too: held a day, an older card met a newer page.
-function checkCard(file, done) {
-  fs.writeFileSync(path.join(root, file), '/* card */');
+// The scripts and styles pages load are checked each time too: held a day, an
+// older card met a newer page, and older input icons left out the pictures (#2631).
+function checkHeld(file, held, done) {
+  fs.writeFileSync(path.join(root, file), '/* asset */');
   get('/assets/' + file, null, function (r) {
-    assert.strictEqual(r.headers['Cache-Control'], 'no-cache', file + ' is checked each time');
-    console.log('PASS: ' + file + ' is checked each time');
+    assert.strictEqual(r.headers['Cache-Control'], held ? 'public, max-age=86400' : 'no-cache', file);
+    console.log('PASS: ' + file + (held ? ' is kept for a day' : ' is checked each time'));
     done();
   });
 }
-check('.m3u', function () { check('.m3u8', function () {
-  checkCard('ha-card.js', function () { checkCard('ha-card.css', function () {}); });
-}); });
+var files = [['ha-card.js'], ['ha-card.css'], ['devicons.js'], ['hacamera-live.js'], ['vendor/mpegts.js', true], ['icon.png', true]];
+function next() { var f = files.shift(); if (f) checkHeld(f[0], !!f[1], next); }
+check('.m3u', function () { check('.m3u8', next); });

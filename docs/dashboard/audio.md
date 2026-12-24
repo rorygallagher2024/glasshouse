@@ -20,20 +20,33 @@ volume** (Adaptive sound control, Acoustic tuning, TV installation type, Volume
 increase amount, DTV audio setting, TV Sound Mode Share, LG Sound Sync,
 Simultaneous Bluetooth devices, TV power sound and **Sound test**), **AV sync**
 (AV sync bypass, AV sync adjustment and per-output delay sliders) and each
-HDMI input's audio format, each shown only where the TV offers it. Sound mode
-and balance apply to the TV speakers only. Pass Through and Bitstream request
-encoded audio; PCM requests decoded audio. As in LG's menu, only the input on
-screen can have its audio format changed.
+HDMI input's audio format, each shown only where the TV offers it. With
+**TV Sound Mode Share** on, **Sound mode** can show **AI Sound Pro** for a
+compatible HDMI ARC soundbar. Both dashboards show **Sound mode (Sound Bar)**
+when the TV reports that it is controlling the soundbar's mode over HDMI ARC
+or WOWCAST. Soundbar mode control depends on the soundbar model and audio
+format. Balance applies to the TV speakers.
+Pass Through and Bitstream request encoded audio; PCM requests decoded audio.
+As in LG's menu, only the input on screen can have its audio format changed.
 
 The web dashboard's **Sound output** card lists **WOW Orchestra** in the
 details below the output name while the TV reports that mode over HDMI
-ARC or wireless WOWCAST. On the TV dashboard, the badge sits beside the
-output name in the Sound settings.
+ARC or wireless WOWCAST. On the TV dashboard, the badge appears before **On**
+in the **Also use TV speakers** row. If that switch is unavailable, the badge
+appears beside the output name. Press OK on **Sound output** or **Sound mode**
+to cycle through available choices. The TV applies the last choice after a
+short pause or when the selection moves away.
+When LG offers both modes for the selected output, **Also use TV speakers**
+switches between that output alone and the combined mode, including Optical.
+When switching between outputs that offer both modes, the TV speakers stay on
+if they were on before.
 
 Pair a new soundbar in LG's **Sound Out** settings to see WOWCAST in
-Glasshouse. The **Sound output** selector disables the wireless choices if
-LG reports a blocker, such as a DFS Wi-Fi channel. On the web dashboard,
-LG's reason appears on its own line below the WOWCAST status. Glasshouse can
+**Sound output** and **Preferred sound output**. Both selectors disable
+the wireless choices if LG reports a blocker, such as a DFS Wi-Fi channel.
+On both dashboards, LG's reason appears below **Sound output**. While LG is
+connecting or registering a soundbar, the same row shows connection progress.
+A saved WOWCAST preference can be cleared while it is unavailable. Glasshouse can
 reconnect a paired soundbar when the wireless connection is available.
 
 A Wi-Fi 7 router can offer a 6 GHz band. LG WOWCAST is unavailable over

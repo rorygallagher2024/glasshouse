@@ -10,7 +10,7 @@ Use **Preview on TV** on a gallery card to try it for up to 30 seconds. If a scr
 
 Each mode can be shown from 5% to 100% brightness, designed with deep black backgrounds and continuously drifting or undulating elements to prevent OLED burn-in and image retention. Clocks and the time on Panel vitals automatically format in 12-hour or 24-hour time to match the TV's system settings. At the top of the tab, **Screen savers** and **Community** switch between the built-in gallery and community add-ons. Under **Screen savers**, the active screen saver stage shows a preview of the selected mode alongside **Show it now**, **Power off after**, and the controls for that screen saver; below it sits a visual gallery of preview cards to switch between them.
 
-A firmware update restores the LG default.
+An LG software update puts LG's own screen saver back, and could stop Glasshouse working. While updates are allowed, the tab says so and has a button to [block them](advanced.md#system-updates).
 
 ## Controls and settings
 
@@ -98,7 +98,7 @@ With either Home Assistant screen saver chosen, the tab says what it reads, and 
 
 Cycles sequentially through **2 to 100** configured Home Assistant entities one at a time on pure black. At least two entities are required before the screen saver can start. Unavailable or deleted entities are skipped automatically when at least two healthy readings remain (and checked again in the background so restored entities return); if Home Assistant cannot be reached at all, a drifting unavailable notice stays on screen until connectivity returns.
 
-Use **Add entity** to search or enter entity IDs, reorder items with the arrow buttons, set an optional custom display **Label** per entry (blank uses Home Assistant's friendly name), pick a **Value colour** (White by default), and choose how quickly entries advance under **Cycle speed** (every 5, 10, 15, 30, or 60 seconds). Requires **Connect to Home Assistant** on the **Home Assistant** tab.
+Use **Add entity** to search or enter entity IDs, drag items into order by their grips or use the arrow buttons, set an optional custom display **Label** per entry (blank uses Home Assistant's friendly name), pick a **Value colour** (White by default), and choose how quickly entries advance under **Cycle speed** (every 5, 10, 15, 30, or 60 seconds). Requires **Connect to Home Assistant** on the **Home Assistant** tab.
 
 ![Home Assistant: Data Display's settings dialog: Cycle speed and Value colour, then Add entity and the ordered list of entities with their labels](../screenshots/screensaver-ha-display-ui.png)
 

@@ -59,12 +59,11 @@
   --pf-a:#4B8BFF; --pf-b:#D07828;
   --wt0:#4B8BFF; --wt1:#30DE61; --wt2:#FFB04F; --wt3:#B57BFF; --wt4:#FF5454; --wt5:var(--w35);
   --gut:clamp(20px,5vw,64px);
-  /* The masthead's type and the gap under it, shared with the sidebar so its
-     head and first tab line up with them at every width. */
-  --mh-model:clamp(22px,2.6vw,30px);
-  --mh-source:clamp(15px,1.8vw,19px);
-  --mh-stream:clamp(15px,1.7vw,18px);
-  --panels-gap:clamp(24px,3.5vw,36px);
+  /* The header is one row, level with the sidebar's own head. */
+  --hdr-top:clamp(10px,2.4vw,28px); --hdr-h:44px;
+  /* A phone's camera cutout. The Android app keeps the page below it already. */
+  --safe-top:env(safe-area-inset-top,0px);
+  --panels-gap:clamp(20px,2.6vw,32px);
   /* Active/selected button foreground - inverted against the surface. */
   --btn-on-fg:#000;
   /* Corner radii and 3-tier heading scale */
@@ -95,7 +94,7 @@ body{
   background:var(--bg);color:var(--w80);
   font-family:'Manrope',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   font-weight:400;font-size:16px;line-height:1.5;
-  padding:var(--gut) var(--gut) calc(var(--gut) * 2);
+  padding:calc(var(--hdr-top) + var(--safe-top)) var(--gut) calc(var(--gut) * 2);
   max-width:1440px;margin:0 auto;
   -webkit-font-smoothing:antialiased;
 }
@@ -141,26 +140,54 @@ html::-webkit-scrollbar-thumb:hover,
    restate it with priority. Without this, hiding those blocks silently fails. */
 [hidden]{display:none !important}
 
-/* ---- masthead ---- */
-header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
-/* The masthead: what the TV is showing, in the page's two voices - a tracked
-   label, then the source in the thin display face the big readings use, with
-   its signal under it. The TV's state, volume and sleep timer sit opposite.
-   The model is in the footer, and the TV's name under the sidebar's mark. */
-.src.now{position:relative;text-align:left;min-width:0}
-.src.now .st{justify-content:flex-start;margin-bottom:7px}
-.src.now .t{font-family:'Outfit','Onest',sans-serif;font-weight:200;font-size:var(--mh-model);line-height:1.1;
-  letter-spacing:.01em;color:var(--w100)}
-.src.now .t.src-btn{appearance:none;display:inline-flex;align-items:center;gap:12px;max-width:100%;
-  background:none;border:0;padding:0;min-height:0;border-radius:var(--r-sm);
-  text-transform:none;text-align:left;cursor:default}
-.src.blank .t.src-btn{color:var(--w60)}
-.src.now .t.src-btn.has-menu{cursor:pointer}
-.src.now .t.src-btn.has-menu::after{content:'';width:7px;height:7px;flex:none;margin-top:3px;
+/* ---- header ----
+   One row: the menu where the tabs are a drawer, what the TV is showing, and
+   the volume and remote. Beside the sidebar, which marks the tab on show, the
+   source takes the line; with a menu the tab's name does, over the source. */
+header{display:flex;align-items:center;gap:20px;min-height:var(--hdr-h)}
+.hdr-main{position:relative;flex:1 1 auto;min-width:0}
+.nav-current{font:300 21px/1.2 'Outfit','Onest',sans-serif;letter-spacing:.01em;color:var(--w100);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.src.now{--src-h:24px;display:flex;flex-wrap:wrap;gap:0 10px;height:var(--src-h);overflow:hidden}
+.src-lead,.hdr-sleep{height:var(--src-h);display:flex;align-items:center;flex:none}
+/* A long name leaves room for the format beside it. */
+.src-lead{gap:8px;max-width:62%;min-width:0}
+.src.last .src-lead,.src.blank .src-lead{max-width:100%}
+.src.now .t,.src.now .st{font:500 14px/var(--src-h) 'Manrope';letter-spacing:.01em}
+.src.now .t{color:var(--w80)}
+.src.now .t.src-btn{appearance:none;position:relative;display:block;min-width:0;height:var(--src-h);min-height:0;padding:0;
+  background:none;border:0;border-radius:var(--r-sm);text-transform:none;text-align:start;cursor:default;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src.now .t.src-btn:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
+.src.now .t.src-btn.has-menu{cursor:pointer;padding-inline-end:18px}
+.src.now .t.src-btn.has-menu:hover{color:var(--w100)}
+.src.now .t.src-btn.has-menu::after{content:'';position:absolute;right:3px;top:calc(50% - 5px);width:7px;height:7px;
   border-right:1.5px solid var(--w50);border-bottom:1.5px solid var(--w50);
   transform:rotate(45deg);transition:transform .16s ease,border-color .16s ease}
+[dir=rtl] .src.now .t.src-btn.has-menu::after{right:auto;left:3px}
+[dir=rtl] .src-menu{left:auto;right:0}
 .src.now .t.src-btn.has-menu:hover::after{border-color:var(--w90)}
-.src.now .t.src-btn.has-menu[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:8px;border-color:var(--w100)}
+.src.now .t.src-btn.has-menu[aria-expanded="true"]::after{transform:translateY(4px) rotate(-135deg);border-color:var(--w100)}
+.hdr-sleep{order:2;gap:5px;font-size:14px;color:var(--w70);white-space:nowrap}
+.hdr-sleep svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+html.android-app{--safe-top:0px}
+/* Beside the sidebar, in the Android app, whose own bar has the menu and the
+   tab's name, and over the remote on its own: the source alone, larger. */
+html.in-app .nav-bar,html.in-app .nav-current,
+html.remote-view .nav-current{display:none}
+html.in-app .src.now,html.remote-view .src.now{--src-h:32px;gap:0 14px}
+html.in-app .src.now .t,html.remote-view .src.now .t,
+html.in-app .src.now .st,html.remote-view .src.now .st{font:300 22px/var(--src-h) 'Outfit','Onest',sans-serif}
+html.in-app .src.now .t,html.remote-view .src.now .t{color:var(--w100)}
+@media (min-width:1024px){
+  html:not(.nav-hidden) .nav-bar,html:not(.nav-hidden) .nav-current{display:none}
+  html:not(.nav-hidden) .src.now{--src-h:32px;gap:0 14px}
+  html:not(.nav-hidden) .src.now .t,html:not(.nav-hidden) .src.now .st{font:300 24px/var(--src-h) 'Outfit','Onest',sans-serif}
+  html:not(.nav-hidden) .src.now .t{color:var(--w100)}
+  html:not(.nav-hidden) .src-lead,html:not(.nav-hidden) .st{gap:12px}
+  /* The TV's name is under the sidebar's mark. */
+  html:not(.nav-hidden) .src.blank .src-btn{display:none}
+}
 .src-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:70;min-width:210px;max-width:min(320px,90vw);
   padding:6px;background:var(--bg);border:1px solid var(--w25);border-radius:var(--r-md);
   box-shadow:0 16px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px}
@@ -171,15 +198,10 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:24p
 .src-menu button.on{color:var(--w100);background:var(--w06);font-weight:600}
 .src-menu button::after{content:'';width:6px;height:6px;border-radius:50%;margin-left:auto;flex:none;background:transparent}
 .src-menu button.on::after{background:var(--green);box-shadow:0 0 6px color-mix(in srgb,var(--green) 65%,transparent)}
-.src.now .stream-primary{justify-content:flex-start;margin-top:6px}
-.hdr-status{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.hdr-status{flex:none}
 .hdr-actions{display:flex;align-items:center;gap:8px}
-.hdr-line{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60)}
-/* The remote, from any tab: a quiet pill that lights on hover, a full 44 px
-   to touch, centred against the masthead beside it rather than its top line. */
-header .hdr-status{align-self:center}
 .hdr-vol{position:relative;overflow:hidden;appearance:none;display:inline-flex;align-items:center;justify-content:center;
-  gap:7px;min-width:118px;min-height:0;height:44px;padding:0 16px 0 14px;border:1px solid var(--w12);border-radius:22px;
+  gap:7px;min-width:118px;min-height:0;height:40px;padding:0 16px 0 14px;border:1px solid var(--w12);border-radius:20px;
   background:transparent;color:var(--w80);font:500 12.5px/1 'Manrope';letter-spacing:.08em;text-transform:uppercase;
   cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;
   transition:border-color .15s,background .15s,color .15s}
@@ -199,8 +221,8 @@ header .hdr-status{align-self:center}
 .hdr-vol .vol-x{display:none}
 .hdr-vol.muted .vol-waves{display:none}
 .hdr-vol.muted .vol-x{display:block}
-.hdr-remote{appearance:none;display:inline-flex;align-items:center;gap:10px;min-height:0;height:44px;
-  padding:0 20px 0 16px;border:1px solid var(--w12);border-radius:22px;background:transparent;color:var(--w70);
+.hdr-remote{appearance:none;display:inline-flex;align-items:center;gap:10px;min-height:0;height:40px;
+  padding:0 18px 0 14px;border:1px solid var(--w12);border-radius:20px;background:transparent;color:var(--w70);
   font:500 12.5px/1 'Manrope';letter-spacing:.10em;text-transform:uppercase;cursor:pointer;
   transition:border-color .15s,background .15s,color .15s}
 .hdr-remote:where(:not(:disabled)):hover{border-color:var(--w40);background:var(--w06);color:var(--w100)}
@@ -208,18 +230,36 @@ header .hdr-status{align-self:center}
 .hdr-remote-ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 /* Already the remote there. */
 html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
-/* A phone: the icon alone, round, at the top right beside what is showing,
-   rather than a row of its own under it. Its label stays for screen readers. */
+/* A phone: the remote's icon alone, round. Its label stays for screen readers. */
 @media (max-width:620px){
-  header{flex-wrap:nowrap}
-  header .src.now{flex:1 1 auto}
-  header .hdr-status{flex:none;align-items:flex-end;text-align:right}
-  .hdr-vol{height:48px;min-width:98px;padding:0 12px;border-radius:24px;font-size:12px}
-  .hdr-remote{width:48px;height:48px;padding:0;justify-content:center;border-radius:24px}
+  /* What the TV is doing has the width of the page, under the menu, the tab's name and the buttons. */
+  header{position:relative;display:grid;grid-template:"menu name end" auto "now now now" auto / auto 1fr auto;gap:0 12px}
+  .hdr-main{display:contents}
+  .nav-bar{grid-area:menu}
+  .nav-current{grid-area:name;font-size:22px}
+  .hdr-status{grid-area:end}
+  .src.now{grid-area:now;--src-h:28px;margin-top:4px}
+  /* With no tab's name to show, the source is beside the buttons and its signal under it. */
+  html.in-app header,html.remote-view header{grid-template:"now end" auto "signal signal" auto / 1fr auto}
+  html.in-app .src.now,html.remote-view .src.now{display:contents}
+  html.in-app .src-lead,html.remote-view .src-lead{grid-area:now;max-width:100%}
+  html.in-app .hdr-signal,html.remote-view .hdr-signal{grid-area:signal;display:flex;flex-wrap:wrap;gap:0 10px;max-height:30px;overflow:hidden}
+  html.in-app .hdr-sleep,html.in-app .stream-primary>*,
+  html.remote-view .hdr-sleep,html.remote-view .stream-primary>*{margin-top:8px}
+  html.in-app .hdr-sleep,html.remote-view .hdr-sleep{height:20px}
+  .hdr-vol{height:44px;min-width:84px;padding:0 10px;border-radius:22px}
+  .hdr-remote{width:44px;height:44px;padding:0;justify-content:center;border-radius:22px}
   .hdr-remote .hdr-remote-ico{width:22px;height:22px}
   .hdr-remote-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
-.foot-tv{margin-right:auto}
+@media (max-width:380px){
+  .nav-current{font-size:20px}
+  .hdr-vol{min-width:70px}
+}
+.foot-tv{margin-right:auto;display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 14px}
+#foot-tv:empty{display:none}
+.foot-about{min-height:24px;padding:0;border:0;background:none;color:var(--w80);font:inherit;font-size:14px;letter-spacing:normal;text-transform:none;cursor:pointer}
+.foot-about:hover{color:var(--w100);text-decoration:underline;text-underline-offset:3px}
 .sidenav-titles{display:flex;flex-direction:column;min-width:0}
 .sidenav-tv{font-size:12px;letter-spacing:.04em;color:var(--w60);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sidenav-tv:empty{display:none}
@@ -245,20 +285,17 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 
 /* Remote peripheral badge */
 
-.src{text-align:right}
-.src .t{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:var(--mh-source);color:var(--w80)}
 /* Stale while the TV is off, so faded - but only to .8: at .55 the picture
    mode fell to 3.4:1 on black, under AA for small text. */
-.src.dim .t,.src.dim .stream-info{opacity:.8}
-/* In standby, the last source seen, labelled Last on and faded like a blank
-   screen's; with none seen, just Standby, with no label or stale signal. */
-.src.last .t,.src.last .stream-info{opacity:.8}
-.src.blank .stream-info{visibility:hidden}
-.src.blank .t{color:var(--w60)}
+.src.dim .t,.src.dim .stream-primary{opacity:.8}
+/* In standby, the last source seen, faded; with none seen, the TV's own name. */
+.src.now.last .t.src-btn,.src.now.blank .t.src-btn{font:500 14px/var(--src-h) 'Manrope';color:var(--w60);opacity:1}
+.src.now.last .hdr-signal,.src.now.blank .hdr-signal{display:none}
 /* Panel state. A blanked screen is a normal state, not a fault, so it is
    carried by weight rather than by an alarm colour. */
-.st{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60);
-    display:flex;align-items:center;gap:7px;justify-content:flex-end;margin-bottom:4px}
+.st{color:var(--w70);display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
+/* On is the green dot alone, its word left for screen readers: the source beside it says the rest. */
+.st.on span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .st i{width:7px;height:7px;border-radius:50%;background:var(--w100);flex:none}
 .st.on i{background:var(--green);box-shadow:0 0 6px rgba(48,222,97,.6)}
 .st.standby i{background:var(--cand);box-shadow:0 0 6px rgba(255,176,79,.6)}
@@ -270,16 +307,12 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 [data-theme="light"] .st.on i{box-shadow:0 0 4px rgba(21,127,55,.4)}
 [data-theme="light"] .st.standby i{box-shadow:0 0 4px rgba(156,98,24,.4)}
 
-/* Tiered stream diagnostics */
-.stream-info{margin-top:3px}
-.stream-primary{
-  font-family:'Outfit','Onest',sans-serif;font-weight:300;
-  font-size:var(--mh-stream);color:var(--w100);
-  display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;
-  /* A full line even when it holds only the tags: the masthead keeps one
-     height, which the sidebar's first tab lines up under. */
-  min-height:1.5em;
-}
+/* The signal, each part of it an item of the source's line. */
+.hdr-signal,.stream-primary{display:contents}
+.stream-primary>*{align-self:center;white-space:nowrap}
+/* The format comes first, and the picture mode is the first to go where the line is short. */
+.stream-tag,.stream-mode{order:1}
+.stream-mode.stream-pic{order:3}
 .stream-tag{
   font-family:'Manrope',sans-serif;font-size:11.5px;font-weight:600;
   letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;
@@ -292,13 +325,6 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
   font-family:'Manrope',sans-serif;font-size:13px;font-weight:400;
   color:var(--w70);letter-spacing:.02em;
 }
-@media (max-width:620px){
-  .st{justify-content:flex-start}
-  .src{text-align:left}
-  .stream-primary{justify-content:flex-start}
-  .hdr-status{align-items:flex-start;text-align:left}
-}
-
 /* ---- the spectacle ---- */
 .hero{margin:clamp(20px,4vw,34px) 0 0;display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap}
 .hero .big{font-family:'Outfit','Onest',sans-serif;font-weight:200;color:var(--hot,var(--w100));transition:color .8s ease;
@@ -352,30 +378,21 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 /* Tabs. Twelve no longer fit a strip across a phone, so they are a sidebar:
    always open from 1024px, and below that a drawer behind the menu bar,
    which also names the tab being shown. */
-:root{--nav-w:232px;
-  /* Its padding, and the 4 of 24 units the icon's lines are inset by at 20px:
-     the lines then start on the content's edge. */
-  --nav-toggle-pull:calc(-4px - 20px * 4 / 24)}
+:root{--nav-w:232px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .nav-ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
 .sidenav{position:fixed;top:0;bottom:0;left:0;z-index:60;width:var(--nav-w);background:var(--bg);
   border-right:1px solid var(--w12);overflow-y:auto;overscroll-behavior:contain;
-  padding:var(--gut) 0 calc(var(--gut) + 4.18px - 16.75px);display:flex;flex-direction:column}
+  padding:var(--hdr-top) 0 calc(var(--hdr-top) + 4.18px);display:flex;flex-direction:column}
 /* The mark, the width of a tab's icon and in the same column, with the name
-   where the tabs' labels start (12 + 12px in, then 20 + 14px). As tall as the
-   masthead's label (18px), gap (7px) and model beside it, so the tabs below
-   can line up with the panels. */
-.sidenav-head{display:flex;align-items:center;gap:14px;padding:0 12px 0 24px;color:var(--w100);
-  height:calc(25px + var(--mh-model));flex:none}
+   where the tabs' labels start (12 + 12px in, then 20 + 14px). */
+.sidenav-head{display:flex;align-items:center;gap:14px;padding:0 12px 0 24px;color:var(--w100);height:var(--hdr-h);flex:none}
 .sidenav-brand{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
 .sidenav-head .mark-logo{width:20px;height:auto;flex:none;color:var(--w100)}
 .sidenav-title{font:300 21px 'Outfit','Onest',sans-serif;line-height:1;letter-spacing:.01em}
 
-/* The first tab level with the panels. The masthead's right column sets its
-   height: the same 18px label row and 7px of gaps as the left, then the
-   source and stream lines at 1.5x their size, where the left has the model. */
-.sidenav .tabs{margin-top:calc(1.5 * var(--mh-source) + 1.5 * var(--mh-stream) - var(--mh-model) + var(--panels-gap))}
+.sidenav .tabs{margin-top:14px}
 .nav-close{display:none;width:40px;height:40px;min-height:0;border:0;background:transparent;color:var(--w60);font-size:24px;
   line-height:1;cursor:pointer;padding:0;letter-spacing:0}
 .nav-close:hover{color:var(--w100)}
@@ -383,7 +400,7 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .tabs{display:flex;flex-direction:column;gap:2px;padding:0 12px}
 .tabs button{appearance:none;display:flex;align-items:center;gap:14px;width:100%;min-height:0;
   background:transparent;border:0;border-radius:var(--r-sm);text-align:left;
-  font-family:'Manrope';font-weight:500;font-size:13.5px;letter-spacing:.10em;text-transform:uppercase;
+  font-family:'Manrope';font-weight:500;font-size:14px;letter-spacing:.10em;text-transform:uppercase;
   color:var(--w60);padding:10px 12px;cursor:pointer;white-space:nowrap;position:relative;transition:background .12s ease,color .12s ease}
 /* About 150px for the label: Защита OLED-экрана and OLED-panelkarbantartás
    run past the sidebar on one line, so a label wraps, hyphenated in the page's
@@ -394,7 +411,7 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .tabs button:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
 .tabs button[aria-selected="true"]{color:var(--w100);background:var(--w10)}
 .tabs button[aria-selected="true"]::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:2px;background:var(--w100)}
-.nav-grp{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--w40);padding:16px 12px 4px}
+.nav-grp{font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--w60);padding:16px 12px 4px}
 .nav-rule{height:1px;background:var(--w12);margin:10px 12px}
 /* Help, at the sidebar's foot: in the tabs' columns but quieter, as it leaves
    the dashboard. Its baseline sits as far from the bottom as the mark's ink is
@@ -405,7 +422,7 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .sidenav-foot .nav-rule{margin:0 24px 10px}
 .nav-pref{margin:0 12px 2px}
 .nav-pref>summary{list-style:none;display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:var(--r-sm);
-  font:500 13.5px 'Manrope';letter-spacing:.10em;text-transform:uppercase;color:var(--w50);cursor:pointer;user-select:none;
+  font:500 14px 'Manrope';letter-spacing:.10em;text-transform:uppercase;color:var(--w60);cursor:pointer;user-select:none;
   transition:background .12s ease,color .12s ease}
 .nav-pref>summary::-webkit-details-marker{display:none}
 .nav-pref>summary:hover{color:var(--w90);background:var(--w06)}
@@ -434,7 +451,11 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 .nav-ext{width:12px;height:12px;margin-left:auto;fill:none;stroke:currentColor;stroke-width:2;
   stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 
-.nav-bar{display:none}
+.nav-toggle{appearance:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:0;padding:0;
+  /* Its lines start on the content's edge: 12px of the button, and 4 of the icon's 24 units. */
+  margin-inline-start:calc(-12px - 20px * 4 / 24);margin-inline-end:-8px;background:transparent;border:0;border-radius:50%;color:var(--w100);cursor:pointer}
+.nav-toggle:hover{background:var(--w06)}
+.nav-toggle:focus-visible{outline:2px solid var(--w80);outline-offset:-4px}
 .nav-backdrop{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.55)}
 .nav-backdrop[hidden]{display:none}
 [data-theme="light"] .nav-backdrop{background:rgba(0,0,0,.3)}
@@ -443,11 +464,6 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
   /* Alongside the sidebar, not centred under it. */
   html:not(.nav-hidden) body{margin-left:var(--nav-w);margin-right:auto}
   html:not(.nav-hidden) .nav-backdrop{display:none}
-  /* The top of the mark on the top of the masthead's "LG OLED TV": its
-     capitals start 4.18px into their 18px line (Manrope 12px), and the
-     mark's ink 0.76px into its box. */
-  html:not(.nav-hidden) .sidenav-head{align-items:flex-start}
-  html:not(.nav-hidden) .sidenav-brand{margin-top:calc(4.18px - 0.76px)}
 }
 /* Twelve tabs and Help need about 850px: on a shorter window the tabs close
    up so Help still shows without scrolling. */
@@ -457,27 +473,15 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
 /* The drawer: below 1024px, and on a wide screen whose sidebar is hidden
    (Preferences, kept per browser). */
 @media (max-width:1023px){
-  .nav-bar{display:block;margin-top:clamp(20px,3vw,30px);border-bottom:1px solid var(--w12)}
-  .nav-toggle{display:flex;align-items:center;gap:14px;min-height:0;height:46px;padding:0 4px;margin-left:var(--nav-toggle-pull);background:transparent;border:0;color:var(--w100);cursor:pointer;font:500 13px 'Manrope';letter-spacing:.10em;text-transform:uppercase}
-  .nav-toggle:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
-  .sidenav{width:min(300px,84vw);padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
+  .sidenav{width:min(300px,84vw);padding-top:max(16px,var(--safe-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
   .sidenav.open{transform:none;visibility:visible;transition:transform .22s ease}
-  .sidenav-head{height:auto;padding-bottom:6px}
-  .sidenav .tabs{margin-top:12px}
   .nav-pref-sidebar{display:none}
   .nav-pref .theme-seg button{height:32px;font-size:12px}
   .nav-close{display:block}
   body.nav-open{overflow:hidden}
 }
-html.nav-hidden .nav-bar{display:block;margin-top:clamp(20px,3vw,30px);border-bottom:1px solid var(--w12)}
-html.nav-hidden .nav-toggle{display:flex;align-items:center;gap:14px;min-height:0;height:46px;padding:0 4px;margin-left:var(--nav-toggle-pull);background:transparent;border:0;color:var(--w100);cursor:pointer;font:500 13px 'Manrope';letter-spacing:.10em;text-transform:uppercase}
-html.nav-hidden .nav-toggle:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
-/* In the Android app the menu button is in the app's own top bar: see tabs.js. */
-html.in-app .nav-bar{display:none}
-html.nav-hidden .sidenav{width:min(300px,84vw);padding-top:max(16px,env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
+html.nav-hidden .sidenav{width:min(300px,84vw);padding-top:max(16px,var(--safe-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5)}
 html.nav-hidden .sidenav.open{transform:none;visibility:visible;transition:transform .22s ease}
-html.nav-hidden .sidenav-head{height:auto;padding-bottom:6px}
-html.nav-hidden .sidenav .tabs{margin-top:12px}
 html.nav-hidden .nav-close{display:block}
 html.nav-hidden body.nav-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){
@@ -805,12 +809,21 @@ button.key-hit{background:var(--w10)}
 /* The HDMI inputs as a table: an input per row, a setting per column, and
    one explanation above it rather than the same one under every row. */
 .hdmi-in .pv-sub{max-width:78ch;margin-bottom:18px}
-.hdmi-grid{display:grid;column-gap:24px;max-width:760px}
+.hdmi-grid{display:grid;column-gap:24px;max-width:900px}
+.hdmi-grid select{max-width:100%}
 .hdmi-grid>div{padding:14px 0;border-top:1px solid var(--w12);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .hdmi-grid .hh{font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:var(--w50);border-top:0;padding-top:0}
 .hdmi-grid .in b{font-weight:400;font-size:15px;color:var(--w100)}
 .hdmi-grid .in span{display:block;font-size:13px;color:var(--w50);margin-top:3px}
 .hdmi-grid .na{color:var(--w40)}
+/* With no room for the columns, each input is a heading with its settings under it. */
+@media(max-width:900px){
+.hdmi-grid{display:block}
+.hdmi-grid .hh,.hdmi-grid .none{display:none}
+.hdmi-grid>div[data-h]{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;border-top:0;padding:0 0 14px}
+.hdmi-grid>div[data-h]::before{content:attr(data-h);flex:none;font-size:14px;color:var(--w80)}
+.hdmi-grid select{min-width:0}
+}
 /* A setting the TV has greyed out: dimmed, as a disabled pill already is. */
 .pill-sel:disabled,.lgs-range input:disabled{opacity:.35;cursor:default}
 @media(min-width:1020px){.oled-split{grid-template-columns:minmax(280px,0.8fr) 1.6fr;gap:52px}}
@@ -868,12 +881,19 @@ button.key-hit{background:var(--w10)}
 .ss-thumb-empty{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.07),#050608 74%);color:rgba(255,255,255,.32)}
 .ss-thumb-empty svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.ss-live-badge,.ss-card-badge{position:absolute;top:10px;left:10px;z-index:2;
-  display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;
+/* What is in use, the same label everywhere: outlined in green with a dot. In
+   a row it takes the page's colours; over a picture, a dark ground of its own. */
+.in-use{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 11px 6px 10px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--green) 55%,transparent);
+  font-family:'Manrope',sans-serif;font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--w100);line-height:1;white-space:nowrap}
+.in-use::before{content:'';width:7px;height:7px;border-radius:50%;flex:none;background:var(--green);
+  box-shadow:0 0 8px color-mix(in srgb,var(--green) 75%,transparent)}
+.in-use.over{position:absolute;top:10px;left:10px;z-index:2;max-width:calc(100% - 20px);padding:5px 10px 5px 9px;
+  border-color:color-mix(in srgb,#30DE61 50%,rgba(255,255,255,.16));
   background:rgba(8,10,12,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  border:1px solid color-mix(in srgb,#30DE61 50%,rgba(255,255,255,.16));
-  font-family:'Manrope',sans-serif;font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
-  color:#fff;line-height:1;pointer-events:none}
+  color:#fff;pointer-events:none}
+.in-use.over::before{background:#30DE61;box-shadow:0 0 8px rgba(48,222,97,.75)}
 .ss-live-dot{width:7px;height:7px;border-radius:50%;flex:none;background:#30DE61;
   box-shadow:0 0 8px rgba(48,222,97,.75)}
 .ss-card-upd{position:absolute;top:10px;right:10px;z-index:2;
@@ -899,8 +919,9 @@ button.key-hit{background:var(--w10)}
 .ss-hero-extra[hidden]{display:none}
 .ss-hero-extra .ss-level-row{margin-top:0;max-width:none}
 .ss-hero-foot{border-top:1px solid var(--w06);padding:11px clamp(18px,2.4vw,26px)}
-.ss-hero-foot:has(>#ss-note:empty){display:none}
-#ss-note{margin:0}
+.ss-hero-foot:has(>#ss-note:empty):has(>#ss-updates[hidden]){display:none}
+#ss-note,#ss-updates{margin:0}
+#ss-note:not(:empty)+#ss-updates{margin-top:12px}
 #ss-note:empty{display:none}
 /* Visual card gallery mimicking the community card rhythm. */
 .ss-gallery-sec{margin-top:clamp(24px,3.2vw,34px)}
@@ -936,17 +957,23 @@ button.ss-card.on,button.ss-card.on:where(:enabled):hover{background:rgba(var(--
   box-shadow:0 0 0 1px color-mix(in srgb,var(--green) 55%,transparent),0 8px 24px color-mix(in srgb,var(--green) 14%,transparent)}
 [data-theme="light"] button.ss-card.on,[data-theme="light"] button.ss-card.on:where(:enabled):hover{background:#fff;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--green) 45%,transparent),0 6px 18px color-mix(in srgb,var(--green) 14%,transparent)}
-.ss-thumb{position:relative;width:100%;aspect-ratio:16/9;background:#000;
+.ss-thumb{display:block;position:relative;width:100%;aspect-ratio:16/9;background:#000;
   border-bottom:1px solid var(--w10);overflow:hidden;flex:none}
 button.ss-card .ss-preview{transition:transform .28s ease}
 button.ss-card:hover:not([disabled]):not(.on) .ss-preview{transform:scale(1.03)}
 .ss-card-body{display:flex;flex-direction:column;gap:5px;padding:13px 15px 15px;flex:1;min-width:0}
 .ss-name{font-family:'Manrope',sans-serif;font-weight:600;font-size:15px;line-height:1.3;color:var(--w100)}
-.ss-desc{font-size:13.5px;color:var(--w70);line-height:1.45}
+.ss-desc{font-size:14px;color:var(--w70);line-height:1.45}
 .ss-meta{font-size:12px;color:var(--w60);margin-top:auto;padding-top:6px;line-height:1.4;letter-spacing:.01em}
 .ss-meta.bad{color:var(--red)}
 .ss-meta.warn{color:var(--cand)}
 button.ss-card.on .ss-name{color:var(--green)}
+/* The one in use that has a drawback: amber in place of green. */
+button.ss-card.on.warn,button.ss-card.on.warn:where(:enabled):hover{border-color:var(--cand);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--cand) 55%,transparent),0 8px 24px color-mix(in srgb,var(--cand) 14%,transparent)}
+button.ss-card.on.warn .ss-name{color:var(--cand)}
+button.ss-card.on.warn .in-use{border-color:color-mix(in srgb,#ffb04f 60%,rgba(255,255,255,.16))}
+button.ss-card.on.warn .in-use::before{background:#ffb04f;box-shadow:0 0 8px rgba(255,176,79,.7)}
 .ss-tag{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin-left:10px;font-weight:600}
 .ss-level-row{margin-top:22px;max-width:760px}
 .ss-leagues-box .sub{margin:4px 0 10px}
@@ -1197,7 +1224,14 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 /* About: plain text and links, no wider than reads well. */
 .srv-about{max-width:72ch;font-size:14px;line-height:1.6;color:var(--w80)}
 .srv-about p{margin:0 0 12px}
-.srv-about .srv-about-own{margin-top:8px;font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:22px;line-height:1.3;color:var(--w100)}
+.srv-about-head{display:flex;align-items:center;gap:20px;margin:20px 0 18px}
+.srv-about-logo{flex:none;width:52px;height:60px;color:var(--w100)}
+.srv-about-name{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:28px;line-height:1.2;color:var(--w100)}
+.srv-about .srv-about-own{margin:2px 0 0;font-size:16px;color:var(--w80)}
+.srv-about-legal{margin-top:20px;padding-top:16px;border-top:1px solid var(--w12)}
+.srv-about .srv-about-legal p{margin:0;color:var(--w70)}
+.srv-about-legal .srv-about-links{margin-top:8px}
+.set-modal-body.srv-about{max-width:none}
 .srv-about-links{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:14px}
 .srv-about-links a{display:inline-block;padding:3px 0;color:var(--w80);text-decoration:underline;text-underline-offset:3px}
 .srv-about-links a:hover{color:var(--w100)}
@@ -1365,7 +1399,7 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 /* Install confirmation modal popup */
 .modal-backdrop{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.65);
   display:flex;align-items:center;justify-content:center;z-index:999;padding:20px}
-.modal-card{background:var(--bg);border:1px solid var(--w20);border-radius:var(--r-lg);
+.modal-card{background:var(--bg);border:1px solid var(--w25);border-radius:var(--r-lg);
   padding:24px 28px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto;
   box-shadow:0 16px 40px rgba(0,0,0,0.6)}
 /* Update pop-up: the install modal's card, with a status line, the version change and a progress bar. */
@@ -1451,6 +1485,13 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 #appspane[data-apps-view="network"] [data-apps-sub]:not([data-apps-sub="network"]){display:none !important}
 #toolspane[data-tools-view="logs"] [data-tools-sub]:not([data-tools-sub="logs"]),
 #toolspane[data-tools-view="screenshots"] [data-tools-sub]:not([data-tools-sub="screenshots"]){display:none !important}
+#advpane[data-adv-view="power"] [data-adv-sub]:not([data-adv-sub="power"]),
+#advpane[data-adv-view="timers"] [data-adv-sub]:not([data-adv-sub="timers"]),
+#advpane[data-adv-view="screentime"] [data-adv-sub]:not([data-adv-sub="screentime"]),
+#advpane[data-adv-view="accessibility"] [data-adv-sub]:not([data-adv-sub="accessibility"]),
+#advpane[data-adv-view="devices"] [data-adv-sub]:not([data-adv-sub="devices"]),
+#advpane[data-adv-view="updates"] [data-adv-sub]:not([data-adv-sub="updates"]){display:none !important}
+#advpane [data-adv-sub]>.adv-sec:first-child,#advpane [data-adv-sub]>.adv-sec[hidden]+.prot-table+.adv-sec{margin-top:0}
 #serverpane[data-server-view="general"] [data-server-sub]:not([data-server-sub="general"]),
 #serverpane[data-server-view="advanced"] [data-server-sub]:not([data-server-sub="advanced"]){display:none !important}
 .apps-sub-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;
@@ -1608,9 +1649,6 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 /* The warnings' yellow accent, closer to the text it follows. */
 .abc-warn{margin-top:16px}
 .abc-table{margin-top:14px}
-/* On a phone the controls go under their text rather than squeezing it to a word a line. */
-.abc-table .prot-row{flex-wrap:wrap}
-.abc-table .prot-main{flex:1 1 240px}
 .abc-table .prot-status{max-width:100%}
 .abc-list-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #abc-detail{margin:12px 0 18px}
@@ -1703,7 +1741,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-voice-section .pill-sel{max-width:320px}
 .ha-voice-section .ha-bar-remote-hint{margin-top:10px}
 .ha-bar-cols{display:grid;grid-template-columns:1fr;gap:22px;margin-top:14px}
-@media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:minmax(0,1fr) minmax(96px,130px) auto}}
+@media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:auto minmax(0,1fr) minmax(96px,130px) auto}}
 .ha-bar-side,.ha-bar-main{min-width:0}
 /* One column: the list straight under the add box, the rest after it. */
 @media (max-width:1099px){.ha-bar-cols{gap:0}.ha-bar-side{display:contents}#ha-bar-addbox{order:1}.ha-bar-main{order:2;margin-top:14px}.ha-bar-open{order:3}.ha-bar-opts{order:4}.ha-bar-home-note{order:5}}
@@ -1719,7 +1757,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-list{margin:0}
 .ha-bar-list .ha-bar-row:last-child{border-bottom:0}
 .ha-bar-empty{padding:22px 0;font-size:13px;color:var(--w60);text-align:center}
-.ha-bar-row{display:grid;grid-template-columns:1fr minmax(120px,180px) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--w06)}
+.ha-bar-row{display:grid;grid-template-columns:auto 1fr minmax(120px,180px) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--w06)}
 .ha-bar-ent{min-width:0}
 .ha-bar-ent .nm{font-size:14px;font-weight:600;color:var(--w90);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ha-bar-ent .id{font-size:12px;color:var(--w60);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1734,7 +1772,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-remote-hint{margin:0}
 .ha-bar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .ha-bar-preview{text-decoration:none}
-@media (max-width:560px){.ha-bar-row{grid-template-columns:1fr}}
+@media (max-width:560px){.ha-bar-row{grid-template-columns:auto 1fr}.ha-bar-row>:nth-child(n+3){grid-column:2}}
 /* What the Settings key opens beside the panel's controls, where both fit. */
 @media (min-width:1200px){
   .sb-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0 clamp(30px,4vw,52px);align-items:start}
@@ -1743,7 +1781,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .sb-ctl-list{border:1px solid var(--w06);border-radius:var(--r-sm);padding:2px 14px;max-width:640px}
 .sb-ctl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--w06)}
 .sb-ctl-row:last-child{border-bottom:0}
-.sb-ctl-name{min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.sb-ctl-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
 .sb-ctl-name span{display:block;margin-top:2px;font-weight:400;color:var(--w80)}
 .sb-ctl-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .sb-ctl-add select{max-width:100%;font-size:14px}
@@ -1900,6 +1938,36 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .hdmi-ports-sec{margin:0 0 18px}
 .usb-ports-sec{margin:26px 0 0}
 .usb-ports-sec .ports,.usb-note{margin-top:14px}
+
+/* USB power: a tile for each socket. Its jack is lit while the socket has power. */
+.usb-row{flex-wrap:wrap}
+.usb-picks-sec{flex:1 0 100%;min-width:0}
+.usb-picks-h{font-size:14px;color:var(--w80);margin-bottom:10px}
+.usb-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:10px}
+.usb-pick{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:center;gap:8px 10px;min-height:86px;box-sizing:border-box;padding:12px 14px;
+  border:1px solid var(--w12);border-radius:var(--r-md);color:var(--w60);font-size:14px;line-height:1.35;cursor:pointer;transition:border-color .16s ease,background .16s ease}
+.usb-pick:hover{border-color:var(--w40)}
+.usb-pick.picked{border-color:var(--w35);background:var(--w06)}
+.usb-pick.picked:hover{border-color:var(--w80)}
+.usb-pick-n{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--w80)}
+.usb-pick.picked .usb-pick-n{color:var(--w100)}
+.usb-pick-s{grid-column:1/-1;display:flex;align-items:center;gap:8px;color:var(--w80)}
+.usb-pick .port-jack{flex:none;color:var(--w90);transition:color .16s ease}
+.usb-pick .port-jack rect+rect{transition:opacity .16s ease}
+.usb-pick.dark .port-jack{color:var(--w40)}
+.usb-pick.dark .port-jack rect+rect{opacity:0}
+.usb-pick.dark .usb-pick-s{color:var(--w70)}
+.usb-pick-d{grid-column:1/-1;color:var(--w70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.usb-pick-d:empty{display:none}
+@media (max-width:560px){
+  .usb-row .prot-main,.usb-row .prot-status{flex:1 0 100%}
+  .usb-row .pill-sel{width:100%;height:44px}
+  .usb-picks{grid-template-columns:1fr;gap:8px}
+  .usb-pick{grid-template-columns:44px minmax(0,1fr) auto;min-height:48px;gap:4px 12px}
+  .usb-pick-s{grid-column:2;grid-row:1}
+  .usb-pick .tvm-cb{grid-column:3;grid-row:1}
+  .usb-pick-d{grid-column:2/-1}
+}
 .metrics-hdmi-view .hdmi-badge,.metrics-hdmi-view .port .pst,.metrics-hdmi-view .port .pd{font-size:14px}
 .metrics-hdmi-view .port .pst{letter-spacing:.02em;text-transform:none}
 .hdmi-ports-sec .ports{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
@@ -2131,6 +2199,13 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
   padding:12px 0;border-bottom:1px solid var(--w06);min-width:0;
 }
 .prot-main{flex:1;min-width:0}
+/* On a phone a wide control (a list, a slider, a time, two buttons) that would
+   leave its text under 200px goes below it, on a line of its own. */
+@media(max-width:600px){
+  .prot-row:has(>.prot-status :is(select,input[type=range],time-box)),.prot-row:has(>.page-acts>:nth-child(2)){flex-wrap:wrap;row-gap:10px}
+  .prot-row:has(>.prot-status :is(select,input[type=range],time-box))>.prot-main,.prot-row:has(>.page-acts>:nth-child(2))>.prot-main{flex:1 1 200px}
+  .prot-row>.prot-status{max-width:100%}
+}
 .home-weather-place{padding:4px 0 16px;border-bottom:1px solid var(--w06)}
 .home-weather-place .toast-form{margin:12px 0}
 .home-jellyfin-form{flex-wrap:wrap}
@@ -2185,13 +2260,27 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
 }
 .prot-title .prot-sub{font-weight:400;color:var(--w60);font-size:13px}
 .prot-desc{
-  font-size:14px;color:var(--w60);margin-top:3px;line-height:1.45;
+  font-size:14px;color:var(--w60);margin-top:3px;line-height:1.45;overflow-wrap:anywhere;
   max-width:62ch;
 }
 .prot-status{flex-shrink:0}
 .prot-main .pv-note{margin:10px 0 0}
 .timer-ctl{display:flex;gap:8px;align-items:center}
-.timer-ctl input[type=time]{min-width:0;width:112px}
+/* A time of day: its lists share one box and look like one time. */
+time-box{display:inline-flex;align-items:center;flex:none;direction:ltr;height:32px;box-sizing:border-box;padding:0 5px;border:1px solid var(--edge);border-radius:var(--r-sm);
+  font:500 14px 'Manrope';font-variant-numeric:tabular-nums;font-variant-ligatures:none;color:var(--w100);transition:border-color .12s}
+time-box:hover,time-box:focus-within{border-color:var(--w80)}
+time-box select{-webkit-appearance:none;appearance:none;border:0;margin:0;height:26px;min-width:26px;padding:0 4px;border-radius:3px;background:transparent;
+  font:inherit;font-variant-numeric:inherit;color:inherit;text-align:center;text-align-last:center;cursor:pointer}
+/* A single-figure hour stays against its colon. */
+time-box .time-h{text-align:right;text-align-last:right}
+time-box .time-m{text-align:left;text-align-last:left}
+time-box select:hover:enabled{background:var(--w12)}
+time-box select:focus-visible{outline:2px solid var(--w80);outline-offset:0}
+time-box.unset{color:var(--w60)}
+time-box.off{opacity:.35}
+time-box.off select{cursor:default}
+@media (pointer:coarse){time-box{padding:0 2px}time-box select{height:30px;min-width:28px}}
 /* The days take the row's full width, under the title and the time, so all
    seven fit on one line. */
 #row-ontimer,#row-offtimer{flex-wrap:wrap}
@@ -2371,21 +2460,24 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .log-row.lvl-warning{border-left:3px solid var(--cand);background:rgba(255,176,79,.04)}
 
 .term-col-time{flex:0 0 108px;color:var(--w60);font-variant-numeric:tabular-nums;white-space:nowrap}
-.term-col-src{flex:0 0 92px;white-space:nowrap}
-.term-col-lvl{flex:0 0 58px;white-space:nowrap}
+.term-col-src{flex:0 0 106px;white-space:nowrap}
+.term-col-lvl{flex:0 0 68px;white-space:nowrap}
 .term-col-proc{flex:0 0 120px;color:var(--w80);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px}
 .term-col-msg{flex:1 1 auto;color:var(--w90);word-break:break-word;min-width:0}
 
-.log-src{font-size:11px;font-weight:600;padding:2px 6px;border-radius:var(--r-sm);text-transform:uppercase;letter-spacing:.04em}
+.log-src{font-size:14px;font-weight:600;padding:2px 6px;border-radius:var(--r-sm);text-transform:capitalize}
 .log-src.src-system{background:rgba(48,97,255,.18);color:#80a0ff}
 .log-src.src-glasshouse{background:rgba(143,48,255,.22);color:#c090ff}
 .log-src.src-kernel{background:rgba(255,176,79,.18);color:#ffb04f}
+[data-theme="light"] .log-src.src-system{color:#2050cc}
+[data-theme="light"] .log-src.src-glasshouse{color:#6b20cc}
+[data-theme="light"] .log-src.src-kernel{color:#855000}
 
-.log-lvl{font-size:11px;font-weight:700;padding:2px 5px;border-radius:var(--r-sm);letter-spacing:.04em}
+.log-lvl{font-size:14px;font-weight:700;padding:2px 5px;border-radius:var(--r-sm);letter-spacing:.04em}
 .log-lvl.lvl-ERR{color:var(--red);background:rgba(255,48,48,.18)}
 .log-lvl.lvl-WARN{color:var(--cand);background:rgba(255,176,79,.18)}
-.log-lvl.lvl-INFO{color:var(--w50);background:var(--w10)}
-.log-lvl.lvl-DBG{color:var(--w40);background:var(--w06)}
+.log-lvl.lvl-INFO{color:var(--w70);background:var(--w10)}
+.log-lvl.lvl-DBG{color:var(--w60);background:var(--w06)}
 
 .log-hl{background:rgba(255,176,79,.4);color:var(--w100);padding:0 2px;border-radius:2px;font-weight:700}
 
@@ -2423,6 +2515,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
   .tools-buttons{width:100%}
   .tools-check{flex:0 0 100%;margin:0 0 4px}
   .tools-buttons .pill{flex:1 1 0;min-width:0;padding:0 6px}
+  #tools-debug-download{flex:1 1 100%}
   .tools-toolbar-grp{flex-direction:column;align-items:flex-start;gap:6px}
 }
 #remotepane .pv-d[open]{padding-bottom:22px}
@@ -2430,7 +2523,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 /* ---- Remote keys (apps.js): a tile per key, grouped as on the remote ---- */
 #apps-rk-list{margin-top:4px}
 .rk-grp{font-family:'Manrope',sans-serif;font-weight:500;font-size:var(--h-grp);letter-spacing:.12em;text-transform:uppercase;color:var(--w60);margin:22px 0 10px}
-.rk-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.rk-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:8px 0;margin:14px 0 2px}
 .rk-more>summary::-webkit-details-marker{display:none}
 .rk-more>summary::before{content:'▸';font-size:12px;transition:transform .15s}
 .rk-more[open]>summary::before{transform:rotate(90deg)}
@@ -2507,12 +2600,13 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 /* The numbers, three across as on the remote, and a list where three would not fit. */
 .rk-pad-desc{margin:0 0 12px;max-width:72ch}
 .rk-grid.rk-pad{grid-template-columns:repeat(3,minmax(0,1fr))}
-.rk-box[data-num="0"]{grid-column:2}
+.rk-pad>.rk-box[data-num="0"]{grid-column:2}
 @media (max-width:1240px){.rk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:820px){.rk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){
   .rk-grid,.rk-grid.rk-pad{grid-template-columns:minmax(0,1fr)}
-  .rk-box[data-num="0"]{grid-column:auto}
+  .rk-pad>.rk-box[data-num="0"]{grid-column:auto}
+  .rk-gap{display:none}
   .rk-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .rk-box>.rk-name,.rk-box>.rk-row:nth-child(2):last-child{grid-column:1/-1}
   .rk-key.rk-row{flex-direction:column;align-items:flex-start;gap:4px;min-height:56px}
@@ -2725,8 +2819,6 @@ span.pic-tick{cursor:default}
 .pic-saved .prot-title{overflow-wrap:anywhere}
 .pic-at{flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--w80)}
 .pic-at .link-btn{margin-top:0}
-/* A time, not a list: no list arrow, nor the room kept for it. */
-.pic-at input.pill-sel{font-size:14px;letter-spacing:0;width:auto;min-width:0;padding:0 10px;background-image:none}
 .pic-at-note{margin:10px 0 0;max-width:72ch}
 .pic-prof-on,.pic-prof-off{font-size:14px;min-width:116px;text-align:center;color:var(--w100)}
 .pic-prof-off{color:var(--w60)}
@@ -2780,9 +2872,9 @@ span.pic-tick{cursor:default}
 .pic-part{display:none;font-size:12px;color:var(--w60)}
 /* On a phone a slider takes its own line under its text, full width. */
 @media(max-width:600px){
-  #picpane .prot-row:has(.lgs-range){flex-wrap:wrap}
-  #picpane .prot-status:has(.lgs-range){flex-basis:100%}
-  #picpane .prot-status .lgs-range input{flex:1;width:auto}
+  .prot-row>.prot-status:has(.lgs-range){flex-basis:100%}
+  .prot-row>.prot-status .lgs-range{width:100%}
+  .prot-row>.prot-status .lgs-range input{flex:1;width:auto}
   #picpane .prot-status .pic-rng{flex:1}
   #picpane .prot-status .pic-rng input{width:100%}
 }
@@ -2906,10 +2998,6 @@ span.pic-tick{cursor:default}
 .home-launcher-grid .ss-thumb .hm-s-custom:not(.has) .hm-cus-tag{font-size:14px}
 .home-launcher-grid .ss-thumb .hm-cus-blocks{gap:6px}
 .home-launcher-grid .ss-thumb .hm-cus-blocks i{height:16px;border-radius:3px}
-.home-launcher-grid .ss-card.warn{border-color:var(--cand);
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--cand) 55%,transparent)}
-.home-launcher-grid .ss-card.warn .ss-name{color:var(--cand)}
-.home-launcher-grid .ss-card.warn .ss-card-badge{border-color:color-mix(in srgb,var(--cand) 60%,rgba(255,255,255,.16))}
 #homepane[data-home-view="rows"] [data-home-sub]:not([data-home-sub="rows"]),
 #homepane[data-home-view="appearance"] [data-home-sub]:not([data-home-sub="appearance"]),
 #homepane[data-home-view="behavior"] [data-home-sub]:not([data-home-sub="behavior"]){display:none !important}
@@ -2922,38 +3010,17 @@ span.pic-tick{cursor:default}
 #home-custom .pv-d>summary::after{font-size:18px}
 #home-custom .pv-d[open]>summary{border-bottom-color:transparent}
 #home-custom .pv-d[open]{padding-bottom:16px;border-bottom:1px solid var(--w06)}
-/* The choices as 16:9 miniature TV cards, keeping the launcher's name visible
-   below while any confirmation badge sits on the screen itself. */
+/* Two or three choices side by side, each a card with a small picture. */
 .hm-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px;max-width:1060px}
-.hm-grid.hm-grid-2{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,260px));max-width:540px}
+.hm-grid.hm-grid-2{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,290px));max-width:594px}
 .hm-grid.hm-grid-3{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,260px));max-width:808px}
 .hm-grid.hm-grid-4{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,220px));max-width:934px}
 @media (max-width:1100px){.hm-grid.hm-grid-4{grid-template-columns:repeat(2,minmax(0,260px));max-width:540px}}
 @media (max-width:860px){.hm-grid,.hm-grid.hm-grid-3{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){.hm-grid,.hm-grid.hm-grid-2,.hm-grid.hm-grid-3,.hm-grid.hm-grid-4{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
-button.hm-card{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;min-height:0;padding:0;
-  border:0;background:none;color:inherit;text-align:left;text-transform:none;letter-spacing:normal;font-weight:400}
-button.hm-card:where(:enabled):hover,button.hm-card:where(:enabled):active,button.hm-card.on,button.hm-card.on:where(:enabled):hover,button.hm-card.warn{
-  background:none;border:0;color:inherit;font-weight:400}
-button.hm-card:focus-visible{outline:2px solid var(--w90);outline-offset:6px}
-button.hm-card[disabled]{opacity:.45;cursor:not-allowed}
 .hm-screen{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:var(--r-md);overflow:hidden;background:#000;
-  border:1px solid rgba(255,255,255,.14);outline:2px solid transparent;outline-offset:3px;transition:border-color .16s ease,outline-color .16s ease}
+  border:1px solid rgba(255,255,255,.14)}
 [data-theme="light"] .hm-screen{border-color:rgba(0,0,0,.18)}
-button.hm-card:hover:not([disabled]):not(.on):not(.warn) .hm-screen{border-color:var(--w60)}
-button.hm-card.on .hm-screen{border-color:transparent;outline-color:var(--green)}
-button.hm-card.warn .hm-screen{border-color:transparent;outline-color:var(--cand)}
-.hm-badge{position:absolute;right:7px;top:7px;z-index:2;max-width:calc(100% - 14px);padding:3px 9px;border-radius:999px;
-  font-family:'Manrope',sans-serif;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
-  line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#000;background:#30de61;
-  box-shadow:0 2px 8px rgba(0,0,0,.55)}
-button.hm-card.warn .hm-badge{background:#ffb04f;color:#000}
-.hm-meta{display:flex;flex-direction:column;gap:4px;min-width:0}
-.hm-name{font-family:'Manrope',sans-serif;font-size:15px;font-weight:600;letter-spacing:.01em;color:var(--w90);line-height:1.35}
-button.hm-card:hover:not([disabled]) .hm-name,button.hm-card.on .hm-name{color:var(--w100)}
-button.hm-card.on .hm-name{color:var(--green)}
-button.hm-card.warn .hm-name{color:var(--cand)}
-.hm-sub{font-size:14px;line-height:1.45;color:var(--w60);overflow-wrap:anywhere}
 
 /* Miniature screen previews */
 .hm-s{position:relative;display:flex;flex-direction:column;width:100%;height:100%;padding:8px;overflow:hidden;pointer-events:none;color:#fff}
@@ -3084,6 +3151,9 @@ button.hm-card.warn .hm-name{color:var(--cand)}
 .ap-panel i{flex:1;border-radius:6px;background:#232528}
 .ap-preview.blue-grey .ap-panel i{background:#252e39}
 .ap-bar i.on,.ap-preview .ap-panel i.on{background:#f5f7fa}
+.ap-preview.black{--ap-bar:#000;--ap-panel:#000}
+.ap-preview.black .ap-bar i,.ap-preview.black .ap-panel i{background:#2a2a2a}
+.ap-preview.black .ap-bar i.on,.ap-preview.black .ap-panel i.on{background:#000;box-shadow:0 0 0 2px #fff}
 #appearance-colour{font-size:14px;max-width:100%}
 #appearancepane .prot-desc,#appearancepane .pv-sub{color:var(--w80)}
 @media (max-width:480px){.ap-preview{grid-template-columns:1fr}}
@@ -3116,7 +3186,18 @@ button.hm-card.warn .hm-name{color:var(--cand)}
   display:grid;place-items:center;color:var(--w90);margin-top:2px}
 .inp-card.inp-conn:not(.home-hidden) .inp-ico{border-color:color-mix(in srgb,var(--green) 42%,var(--w25))}
 .inp-ico .dico{display:block;width:24px;height:24px}
-.inp-ico svg{display:block;width:100%;height:100%}
+.inp-ico .dico svg,.inp-ico .dico img{display:block;width:100%;height:100%}
+.inp-ico .dico.pic{width:36px;height:36px}
+.dico.pic img{border-radius:22%;background:#15171a}
+button.inp-ico{position:relative;min-height:0;padding:0;cursor:pointer}
+button.inp-ico:disabled{cursor:default}
+button.inp-ico:where(:not(:disabled)):hover,button.inp-ico:focus-visible{border-color:var(--w80)}
+.inp-ico-edit{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;padding:4px;border-radius:50%;background:var(--bg);
+  border:1px solid var(--w25);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}
+button.inp-ico:disabled .inp-ico-edit{display:none}
+.home-card-modal-preview .dico{display:block;width:45%;height:45%;color:#ece7df}
+.home-card-modal-preview .dico.pic{width:100%;height:100%}
+.home-card-modal-preview .dico svg{display:block;width:100%;height:100%}
 .inp-txt{flex:1;min-width:0}
 .inp-name{font-family:'Manrope',sans-serif;font-size:15px;font-weight:600;color:var(--w100);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 input.inp-name-in{display:block;width:100%;min-width:0;height:auto;line-height:1.3;padding:0 0 2px;margin:0;border:0;
@@ -3227,18 +3308,21 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .home-app-group-head-inline{display:inline-flex;align-items:center;gap:8px;
   font:600 11.5px/1.2 'Manrope';letter-spacing:.1em;text-transform:uppercase;color:var(--w55)}
 .home-app-hidden-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px 14px;margin-top:8px}
-/* The grip sits at the card's bottom left, the arrows at its right. */
-.home-grip{display:flex;align-items:center;margin-inline-end:auto;padding-inline-end:8px;color:var(--w35);
-  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.home-grip:hover{color:var(--w90)}
-.home-grip.off{opacity:.35;cursor:default}
-.home-grip.off:hover{color:var(--w35)}
-.home-tile.home-dragging{opacity:.4}
-.home-tile.home-drop-before::after,.home-tile.home-drop-after::after{content:'';position:absolute;top:8px;bottom:8px;
-  width:3px;border-radius:2px;background:var(--w100)}
-.home-tile.home-drop-before::after{inset-inline-start:-9px}
-.home-tile.home-drop-after::after{inset-inline-end:-9px}
-body.home-app-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
+/* Dragging into order (dragorder.js): the grip, and the row or card in hand,
+   over the others as they make room for it. */
+.drag-grip{display:flex;align-items:center;justify-content:center;flex:none;width:28px;min-height:34px;margin-inline-start:-8px;
+  color:var(--w60);border-radius:var(--r-sm);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.drag-grip:hover{color:var(--w100)}
+.drag-grip.off,.drag-grip.off:hover{color:var(--w25);cursor:default}
+.home-tile .drag-grip{margin-inline-end:auto}
+[data-drag-id]{position:relative}
+.dragging-item{z-index:5;pointer-events:none;background:var(--bg);border-radius:var(--r-md);
+  outline:1px solid var(--w40);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.dragging-item .drag-grip{color:var(--w100)}
+[data-drag-axis="y"] .dragging-item{outline-offset:6px;box-shadow:0 0 0 6px var(--bg),0 14px 34px rgba(0,0,0,.5)}
+body.drag-order [data-drag-id]:not(.dragging-item){transition:transform .16s ease}
+@media (prefers-reduced-motion:reduce){body.drag-order [data-drag-id]:not(.dragging-item){transition:none}}
+body.drag-order,body.drag-order *{cursor:grabbing !important;user-select:none;-webkit-user-select:none}
 #home-recents .prot-row.home-tile,#home-ch-list .prot-row{align-items:center}
 #home-rows .prot-row.home-tile.home-hidden,#home-recents .prot-row.home-tile.home-hidden{border-style:dashed}
 span.pill.home-fixed-pill{min-width:116px;padding:0 12px;justify-content:center;text-align:center}
@@ -3441,7 +3525,7 @@ button.set-item:where(:enabled):hover{color:var(--w100)}
 
 /* Cross-panel search: opened from the sidebar or keyboard, so it does not
    occupy space in the dashboard itself. */
-.nav-search{display:flex;align-items:center;gap:14px;width:calc(100% - 24px);min-height:0;margin:18px 12px 4px;padding:10px 12px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--w60);font:500 13.5px 'Manrope';letter-spacing:.10em;text-transform:uppercase;text-align:left;cursor:pointer}
+.nav-search{display:flex;align-items:center;gap:14px;width:calc(100% - 24px);min-height:0;margin:20px 12px 0;padding:10px 12px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--w60);font:500 13.5px 'Manrope';letter-spacing:.10em;text-transform:uppercase;text-align:left;cursor:pointer}
 .nav-search:hover{color:var(--w90);background:var(--w06)}
 .nav-search:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
 .nav-search kbd{margin-left:auto;color:var(--w40);font:500 11px 'Manrope';letter-spacing:0;border:1px solid var(--w25);border-radius:var(--r-sm);padding:2px 6px}
@@ -3555,9 +3639,6 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-more{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}
 .iptv-more-info{font-size:13px;color:var(--w60);font-variant-numeric:tabular-nums}
 .iptv-pin-note{margin-top:12px}
-#iptvpane .iptv-guide-choice{flex-wrap:wrap;align-items:center;row-gap:6px}
-.iptv-guide-choice .prot-main{flex:1 1 144px}
-.iptv-guide-choice .prot-status{max-width:100%}
 .iptv-guide-choice .pill-sel{font-size:14px;max-width:100%}
 .iptv-gtab-fold{grid-column:1/-1;border-bottom:1px solid var(--edge);padding:12px 0}
 .iptv-gtab-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
@@ -3569,7 +3650,7 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-gtab-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
 .iptv-gtab-row.is-hidden{border-style:dashed}
 .iptv-gtab-row.is-hidden .iptv-gtab-name{opacity:.52}
-.iptv-gtab-name{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.iptv-gtab-name{flex:1;display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
 .iptv-gtab-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iptv-gtab-name b{font-weight:600;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--w08);color:var(--w70);flex:none}
 .iptv-gtab-acts{display:flex;align-items:center;gap:6px;flex:none}
@@ -3648,8 +3729,8 @@ button.iptv-ch-card:hover:not(:disabled) .iptv-ch-play{color:var(--w100)}
 .iptv-ch-bar{height:3px;border-radius:2px;background:var(--w10);overflow:hidden;margin:10px 0}
 .iptv-ch-bar i{display:block;height:100%;background:var(--w70);border-radius:2px}
 button.iptv-ch-card.playing .iptv-ch-bar i{background:var(--green)}
-.iptv-ch-next{font-size:12.5px;line-height:1.35;color:var(--w50);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.iptv-ch-next-lbl{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px;font-weight:600;color:var(--w40);margin-right:6px}
+.iptv-ch-next{font-size:14px;line-height:1.35;color:var(--w70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-ch-next-lbl{font-weight:600;margin-right:4px}
 .iptv-ch-sub{font-size:12.5px;line-height:1.35;color:var(--w50);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iptv-watch-empty{padding:36px 20px;text-align:center;font-size:14.5px;color:var(--w60);
   border:1px solid var(--w10);border-radius:var(--r-md)}
@@ -3982,19 +4063,13 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 /* Brightness is numeric, rather than a list of choices. */
 #huesync-brightness{background-image:none;padding-right:10px;width:116px}
 
-/* Privacy tab: Ad & telemetry blocker cards (matching .hm-card 16:9 tiles and Privacy tab 14px type) */
+/* Privacy tab: Ad & telemetry blocker cards */
 .pv-ab{margin-bottom:clamp(28px,4vw,42px)}
 .pv-adid-sec{margin-bottom:clamp(24px,3vw,36px)}
 .pv-ab .pv-h:first-child{margin-top:0}
 #ab-cards{grid-template-columns:repeat(3,minmax(0,1fr));max-width:980px;gap:18px;margin-top:8px;align-items:stretch}
 @media (max-width:860px){#ab-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
 @media (max-width:740px){#ab-cards{grid-template-columns:1fr;max-width:460px;gap:22px}}
-#ab-cards button.hm-card{height:100%;gap:11px;border-radius:var(--r-md)}
-#ab-cards .hm-meta{flex:1;gap:5px}
-#ab-cards button.hm-card.on.ab-warn .hm-name{color:var(--cand)}
-#ab-cards .hm-sub{line-height:1.5;margin-bottom:8px}
-.hm-card.on.ab-warn .hm-screen{border-color:transparent;outline-color:var(--cand)}
-.hm-card.on.ab-warn .hm-badge{background:#ffb04f;color:#000}
 .hm-s-ab{padding:0;background:#000;align-items:center;justify-content:center}
 .hm-s-ab.ab-ads{background:radial-gradient(circle at 74% 62%,rgba(48,222,97,.12),transparent 58%),#000}
 .hm-s-ab.ab-full{background:radial-gradient(circle at 58% 50%,rgba(255,176,79,.13),transparent 58%),#000}
@@ -4035,7 +4110,7 @@ html.remote-embed body{padding-top:4px}
 .remote-frame.loaded{opacity:1}
 html.remote-open,html.remote-open body{overflow:hidden}
 @media (max-width:620px){
-  .remote-sheet{left:0;right:0;top:auto;bottom:0;width:auto;height:calc(100% - 28px - env(safe-area-inset-top));
+  .remote-sheet{left:0;right:0;top:auto;bottom:0;width:auto;height:calc(100% - 28px - var(--safe-top));
     border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:0;transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
   .remote-modal.shown .remote-sheet{transform:translateY(0)}
 }
@@ -4162,8 +4237,6 @@ html.remote-asleep #disc-pointer,html.remote-asleep #disc-keyboard{opacity:.4;po
    keeps to the version rather than breaking after the TV's host name. */
 @media (max-width:520px){
   .btns button{font-size:12px;letter-spacing:.03em;padding:12px 2px}
-  header{gap:12px}
-  .src.now .t{font-size:20px}
   #tv-name{display:none}
 }
 

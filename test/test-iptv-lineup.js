@@ -186,6 +186,17 @@ test('a moved key follows into picks, favourites and names', function () {
   assert.equal(sel.names[PL + ':m9'], 'Mine');
 });
 
+test('one taken out of a group stays out under its new key, and every key in use is listed', function () {
+  var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'group', pl: PL, group: 'A', except: ['m1'], order: ['m2', 'm3'] }],
+    favourites: [{ pl: PL, key: 'm4' }], locked: [{ pl: PL, key: 'm5' }], names: { 'p0a1b2c3d:m6': 'Mine' },
+    lists: [{ id: 'l00000001', name: 'L', channels: [{ pl: PL, key: 'm7' }, { pl: 'p9a1b2c3d', key: 'm8' }] }] });
+  var used = Object.keys(lineup.keysUsed(sel, PL)).sort();
+  assert.deepEqual(used, ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']);
+  lineup.applyRematch(sel, PL, { m1: 'm9', m2: 'n2' });
+  assert.deepEqual(sel.sections[0].except, ['m9']);
+  assert.deepEqual(sel.sections[0].order, ['n2', 'm3']);
+});
+
 test('malformed entries are dropped, not the selection', function () {
   var sel = lineup.normalise({ version: 2, sections: [{ id: 'bad', kind: 'pick' }, { id: 's00000001', kind: 'group', pl: 'nope', group: 'A' },
     { id: 's00000002', kind: 'pick', channels: [{ pl: PL, key: 'x1' }, { pl: PL, key: '../x' }] }], names: { bad: 'x' } });

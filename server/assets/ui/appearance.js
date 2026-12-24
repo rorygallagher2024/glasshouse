@@ -25,18 +25,22 @@ async function loadAppearance() {
 function renderAppearance() {
   const st = appearanceStatus;
   if (!st || !st.layout) return;
-  const blueGrey = st.layout.surfaceTone === 'blue-grey';
-  const transparent = st.layout.inputBarTransparent === true;
+  const tone = st.layout.surfaceTone;
+  const blueGrey = tone === 'blue-grey', black = tone === 'black';
+  // Black is always solid; the choice made for the others is kept for them.
+  const transparent = st.layout.inputBarTransparent === true && !black;
   const locked = appearanceSaving || st.writable === false;
   const shown = q('appearance-preview');
   shown.classList.toggle('blue-grey', blueGrey);
+  shown.classList.toggle('black', black);
   shown.classList.toggle('transparent', transparent);
   const colour = q('appearance-colour');
-  colour.value = blueGrey ? 'blue-grey' : 'graphite';
+  colour.value = blueGrey || black ? tone : 'graphite';
   colour.disabled = locked;
   const btn = q('appearance-transparent');
   updateToggle(btn, { cls: transparent ? 'good' : 'idle', label: transparent ? t('common.on', 'On') : t('common.off', 'Off'), on: transparent });
-  btn.disabled = locked;
+  btn.disabled = locked || black;
+  q('appearance-black-note').hidden = !black;
 }
 
 // Drawn at once, and drawn back if the TV refuses it.

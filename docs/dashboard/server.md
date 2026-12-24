@@ -30,7 +30,7 @@ Under **Updates**, **Check for updates daily** looks once a day on its own, and 
 
 **Watch time** counts how long the screen is on, per app and input, for [the Metrics tab](metrics.md#watch-time) and Home Assistant. It is off by default, as it records what the household watches. **Clear history** deletes what has been kept, whether counting is on or off.
 
-**Screen glow** lets a dashboard light the top of its page with the colours on the TV's screen, the left and right halves each lighting their side, as a room takes its light from the TV. Each browser switches it on under **Preferences** in the sidebar, or with the glow button beside the light and dark switch at the foot of the page, and it is off until then. Searching for "glow" finds both. While it is on and the page shows, the dashboard reads the colours every 3 seconds: the TV captures its screen at 64 by 36 pixels, works out the colours and deletes the capture, so only the colours leave the TV. It pauses while the source says a game is playing, or while PicCap or Hue Sync is capturing the screen, and gives nothing over protected video, such as Netflix's, which the TV captures as black. Switched off here, no dashboard can turn the glow on. On a TV with no screen capture service, the row says so in place of the switch, and the glow is not offered. See [Screen glow](index.md#screen-glow).
+**Screen glow** lets a dashboard light the top of its page with the colours on the TV's screen, the left and right halves each lighting their side, as a room takes its light from the TV. Each browser switches it on under **Preferences** in the sidebar, on the [Appearance](appearance.md) tab, or with the glow button beside the light and dark switch at the foot of the page, and it is off until then. Searching for "glow" finds them. While it is on and the page shows, the dashboard reads the colours every 3 seconds: the TV captures its screen at 64 by 36 pixels, works out the colours and deletes the capture, so only the colours leave the TV. It pauses while the source says a game is playing, or while PicCap or Hue Sync is capturing the screen, and gives nothing over protected video, such as Netflix's, which the TV captures as black. Switched off here, no dashboard can turn the glow on. On a TV with no screen capture service, the row says so in place of the switch, and the glow is not offered. See [Screen glow](index.md#screen-glow).
 
 ### Backup
 
@@ -48,13 +48,15 @@ Under **Updates**, **Check for updates daily** looks once a day on its own, and 
 | Glasshouse Home's layout | Whether Glasshouse Home is on, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
 | Logging, the log server, the time server, watch time and daily backups being on, screen glow being allowed, the browser saved web pages open in, Prometheus, the daily update check, Ask on the TV and the screenshot storage target, and the controls chosen for Glasshouse Settings | Who can reach the dashboard (password, port, host, token, controls), MQTT, Home Assistant API, per-screen-saver entity, colour and random pool choices, the TV's name, the experimental switches, the screenshot opt-in, and watch time itself |
 
+Backups save the presses and holds underneath **Use number keys for navigation**. Restoring a backup updates those choices and leaves the switch as it is. If navigation is on, the restored choices take effect when you turn it off.
+
 A remote key or Quick Access key set to an app the TV doesn't have is named as not set. A key, input or service only one TV has is left as it is.
 
 **Daily backup** saves the same backup on the TV once a day, in `/var/lib/tvweb/backups`, and keeps the last 7. It is off by default. Switched on, it saves that day's at once, then one each day the TV is on, as the server checks hourly. Each one kept is listed by its date with **Download** and **Restore**. Switching it off keeps those saved.
 
 ### About Glasshouse {#about}
 
-What Glasshouse stands for, and links to this documentation, the list of issues for reporting a problem, the source code and [Buy me a coffee](https://buymeacoffee.com/rorygallagher2024), for anyone who would like to support the project. It is on this tab only: nothing asks for a donation anywhere else on the dashboard or on the TV.
+What Glasshouse stands for, and links to this documentation, the list of issues for reporting a problem, the source code, the [privacy policy](../privacy-policy.md), the [licences and trademarks](../licences.md), and [Buy me a coffee](https://buymeacoffee.com/rorygallagher2024), for anyone who would like to support the project. **About** at the foot of every tab opens the same.
 
 ## Advanced
 

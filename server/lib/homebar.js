@@ -5,8 +5,8 @@
  * Chosen under Choose your launcher, the remote's Home key opens a row along
  * the bottom of the screen over whatever is playing (assets/homebar-app/):
  * Glasshouse Home's apps and inputs, as arranged on the Home tab, and LG's
- * Home. LG's Home keeps its place, so what the TV shows when an app closes or
- * it switches on is LG's, as without Glasshouse Home.
+ * Home. LG's Home keeps its place, so what the TV shows when it switches on
+ * is LG's, as without Glasshouse Home.
  *
  * It is an overlay window opened by the remote key filter, as the input bar
  * is, so it is offered where the input bar is (lib/compat): webOS 4 to 10,
@@ -15,6 +15,9 @@
  *
  * Kept loaded in the background while chosen and the TV is on, as the input
  * bar is, so a press shows it at once.
+ *
+ * While it is the launcher, an app that closes goes back to the last input
+ * rather than LG's Home (syncLastApp).
  *
  * A remote key can also open it, set on the Remote tab, with Glasshouse Home
  * or LG's Home keeping the Home key (#1499): it is kept loaded then too, and
@@ -79,9 +82,63 @@ function enabled() {
 // Opened by the Home key as the launcher, or by a remote key.
 function wanted() { return enabled() || byKeyFn(); }
 
-function save(on) {
-  if (on) util.writeJsonAtomic(stateFile(), { enabled: true });
+// lastApp: LG's own value of LAST_APP_KEY, kept while it is changed.
+function lastAppKept() {
+  var j = util.readJson(stateFile(), null);
+  return j && typeof j.lastApp === 'string' ? j.lastApp : '';
+}
+
+function save(on, lastApp) {
+  var kept = lastApp === undefined ? lastAppKept() : lastApp;
+  var j = { enabled: on };
+  if (kept) j.lastApp = kept;
+  if (on || kept) util.writeJsonAtomic(stateFile(), j);
   else if (fs.existsSync(stateFile())) fs.unlinkSync(stateFile());
+}
+
+/*
+ * What sam opens once the app in front closes: "idleApp" is LG's Home,
+ * "lastInputApp" the last input. On a C2 (webOS 9.2.2, "idleApp" from LG) Back
+ * out of AirPlay had LG's Home launched 24 ms after the press, too soon to
+ * open anything ahead of it. sam follows the setting as it changes. Changed
+ * only from "idleApp", so a TV without the setting is left alone, and put back
+ * when another launcher is chosen. cb(ok).
+ */
+var LAST_APP_KEY = 'lastAppHandlerPolicy';
+function writeLastApp(value, cb) {
+  var settings = {};
+  settings[LAST_APP_KEY] = value;
+  lunaFn('com.webos.service.settings/setSystemSettings', { category: 'general', settings: settings }, function (r) {
+    cb(!!(r && r.returnValue));
+  });
+}
+
+function syncLastApp(cb) {
+  cb = cb || function () {};
+  if (!lunaFn) return cb(true);
+  if (!enabled()) return restoreLastApp(cb);
+  lunaFn('com.webos.service.settings/getSystemSettings', { category: 'general', keys: [LAST_APP_KEY] }, function (r) {
+    if (!enabled() || !r || !r.settings || r.settings[LAST_APP_KEY] !== 'idleApp') return cb(true);
+    try { save(true, 'idleApp'); } catch (e) { return cb(false); }
+    writeLastApp('lastInputApp', function (ok) {
+      console.log(ok ? 'homebar: an app that closes goes back to the last input' : 'homebar: could not set what opens after an app');
+      cb(ok);
+    });
+  });
+}
+
+function restoreLastApp(cb) {
+  var kept = lastAppKept();
+  if (!kept) return cb(true);
+  writeLastApp(kept, function (ok) {
+    if (!ok) {
+      console.error('homebar: could not put back what opens after an app');
+      return cb(false);
+    }
+    try { save(enabled(), ''); } catch (e) { return cb(false); }
+    console.log('homebar: an app that closes goes to LG\'s Home again');
+    cb(true);
+  });
 }
 
 function schedule(ms) {
@@ -236,6 +293,7 @@ function enable(cb) {
           }
           try { save(true); } catch (e) { return cb(fail(e.message)); }
           console.log('homebar: chosen; the Home key opens Glasshouse Bar');
+          syncLastApp();
           failures = 0;
           poke();
           if (showNow && lunaFn) {
@@ -263,6 +321,7 @@ function disable(cb) {
   giveBack('', function (keyed) {
     if (!keyed || !keyed.ok) return cb(fail(msg('srv.homebar.keyBack', 'Could not give the Home key back to LG.')));
     try { save(false); } catch (e) { return cb(fail(e.message)); }
+    syncLastApp();
     if (byKeyFn()) {
       console.log('homebar: switched off; the Home key is LG\'s again, and a remote key still opens Glasshouse Bar');
       return cb({ ok: true, bar: status() });
@@ -276,6 +335,11 @@ function disable(cb) {
 }
 
 function start() {
+  syncLastApp();
+  watch();
+}
+
+function watch() {
   if (sub || !lunaFn || !wanted()) return;
   // One subscription shared with the other bars (lib/running.js).
   sub = runningApps.watch(runningChanged, Subscription);
@@ -286,7 +350,7 @@ function start() {
 function poke(ms) {
   if (!ms) barPress.fresh(APP);
   if (!wanted()) return;
-  if (!sub) return start();
+  if (!sub) return watch();
   schedule(ms || afterSwitchOnMs);
 }
 
@@ -296,5 +360,11 @@ function keySet() {
   poke();
 }
 
-module.exports = { init: init, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable,
+module.exports = { init: init, restoreLastApp: restoreLastApp, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable,
   enabled: enabled, status: status, runningChanged: runningChanged, APP: APP };
+
+// tvwebctl restore-keys, before uninstalling: what opens after an app as LG had it.
+if (require.main === module && process.argv[2] === '--restore') {
+  init({ luna: luna.call, stateDir: path.join(__dirname, '..') });
+  restoreLastApp(function (ok) { process.exit(ok ? 0 : 1); });
+}

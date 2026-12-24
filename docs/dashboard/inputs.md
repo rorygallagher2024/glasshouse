@@ -30,7 +30,7 @@ The bar's colour and transparency are on the [Appearance tab](appearance.md).
 
 ### What the bar shows
 
-Each tile shows its name, subtitle (such as HDMI port or source type), and an automatic icon, in the order configured under [Your inputs](#your-inputs):
+Each tile shows its name, subtitle (such as HDMI port or source type), and an automatic icon or your own picture, in the order configured under [Your inputs](#your-inputs):
 
 * **Live TV** tuner (when broadcast or cable channels are tuned).
 * **HDMI ports & SIMPLINK (CEC) devices**, including devices connected through an AV receiver or soundbar, waking and routing them on selection.
@@ -52,9 +52,14 @@ Shows when **Glasshouse Input bar** or a Glasshouse launcher ([Glasshouse Home](
 * **Show media servers:** Off by default so speakers and network devices broadcasting DLNA do not clutter your inputs list. Switch it on to show discovered DLNA media servers across your inputs; leave it off to omit all current and future media servers.
 * **Input cards:** Each input card lets you:
   * **Rename** the input inline by clicking its name (HDMI ports and extra sources keep their physical port or source type in the subtitle; clearing the name restores the TV's own name).
-  * **Reorder** with `←` and `→` when **Order** is set to **Your order**.
+  * **Change its picture** by clicking its icon: upload your own, such as a console's logo, as a PNG, JPEG, WebP or SVG. It shows on Glasshouse Home, Glasshouse Bar, the Input bar and the app switcher, and stays with the input when its device is switched off. **Remove** brings the automatic icon back.
+  * **Reorder** by dragging the grip, or with `←` and `→`, when **Order** is set to **Your order**.
   * **Show or hide** each tile individually using the **Shown** / **Hidden** pill.
 * **TV Guide:** On a TV with channels tuned and no IPTV playlist, the list has the [TV Guide tile](home.md#inputs-and-connected-devices) while Glasshouse Home is on. It is on Home only, not on the Input bar.
+
+![Four input cards on the Inputs tab, each icon with a small pencil; Games console and PC have pictures of their own](../screenshots/inputs-pictures.png)
+
+*Inputs with pictures of their own.*
 
 ## No Signal screen
 
