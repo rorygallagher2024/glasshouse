@@ -10,6 +10,7 @@ const bareVersion = v => String(v || '').split('+')[0];
 // The Server tab's About, from any tab's footer.
 function openAbout() {
   q('about-modal-body').innerHTML = q('srv-about').innerHTML;
+  aboutHouse(q('about-modal-body').querySelector('.srv-about-art'));
   setModalOpen(q('about-modal'), q('about-modal-close'));
 }
 

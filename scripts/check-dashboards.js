@@ -578,6 +578,11 @@ async function visitServerTab(browser, base, problems) {
     await about.waitFor();
     const links = await about.locator('a').evaluateAll(as => as.map(a => ({ href: a.href, rel: a.rel, seen: a.offsetWidth > 0 })));
     if (links.length !== 6 || links.some(l => !l.seen || !/^https:/.test(l.href) || !/noreferrer/.test(l.rel))) fail('About links: ' + JSON.stringify(links));
+    // The drawing behind it has been drawn.
+    await about.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => { const c = document.querySelector('#srv-about .srv-about-art');
+      return c.width > 300 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 60); }, null, { timeout: 5000 })
+      .catch(() => fail('nothing is drawn behind About'));
     // The last thing on General, and nowhere else.
     if (await page.locator('a[href*="buymeacoffee"]').count() !== 1) fail('the donation link is not there once');
     // The same from the footer, on any tab, and gone once closed.
