@@ -2502,10 +2502,10 @@ function privacyRows(d) {
  */
 var SUBLISTS = { consents: consentRows, services: serviceRows, catalog: catalogRows, homeChannels: homeChannelRows,
   homeApps: homeAppsRows, homeInputs: homeInputsRows, homeCh: homeChRows, homeMotion: homeMotionListRows, homeOrder: homeOrderRows,
-  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows };
+  homeIptv: homeIptvRows, tvLineup: tvLineupRows, tvSection: tvSectionRows, language: languageRows };
 var SUBTAB = { consents: 'privacy', services: 'privacy', catalog: 'apps', homeChannels: 'home',
   homeApps: 'home', homeInputs: 'home', homeCh: 'home', homeMotion: 'home', homeOrder: 'home',
-  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv' };
+  homeIptv: 'home', tvLineup: 'iptv', tvSection: 'iptv', language: 'settings' };
 var sub = null, subFrom = 0;
 
 function buildRows(section, d) {
@@ -2533,6 +2533,7 @@ function openSub(key) {
   if (key === 'catalog') enterCatalog();
   rows = buildRows(T(), data[T().key]);
   sel = nextRow(firstSel());           // the first entry, past the way back
+  if (key === 'language') for (var i = 0; i < rows.length; i++) if (rows[i].key === I18N.stored()) sel = i;
   render();
 }
 
@@ -3064,7 +3065,30 @@ function settingsRows(d) {
              : ha.configured
                ? t('tv.settings.ha.failing', 'The MQTT broker’s details are saved, but the TV cannot connect to it yet. Set it up again to check them.')
                : t('tv.settings.ha.none', 'Connects this TV to Home Assistant through an MQTT broker, such as Home Assistant’s Mosquitto add-on, so it can join your automations. The broker’s details are entered on your phone.') });
-  return r.concat(appearanceRows());
+  r = r.concat(appearanceRows());
+  if (d.writable) {
+    r.push({ label: t('server.language.title', 'Language'), value: languageName(I18N.stored()), cls: 'act opens', act: 'open', key: 'language',
+             press: t('tv.home.openList', 'Press OK to open'),
+             hint: t('tv.settings.language.hint', 'For this app, Glasshouse Home, the bars and Glasshouse’s messages on the TV. LG’s own menus keep theirs.') });
+  }
+  return r;
+}
+
+function languageName(code) {
+  if (code === 'auto') return t('tv.settings.language.auto', 'Same as the TV');
+  var name = I18N.names[code] || code;
+  return code === 'en' || I18N.complete(code) ? name : t('lang.partial', '{name} (partial)', { name: name });
+}
+
+function languageRows() {
+  var now = I18N.stored();
+  return [{ label: t('tv.backRow.settings', '‹ Settings'), value: '', act: 'close', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'),
+            hint: t('tv.backRow.settings.hint', 'Back to the Settings page.') },
+    head(t('server.language.title', 'Language'))].concat(['auto', 'en'].concat(I18N.languages).map(function (code) {
+    var on = code === now;
+    return { label: languageName(code), value: on ? '✓' : '', cls: on ? 'on' : 'act', act: on ? 'close' : 'language', key: code,
+             press: on ? t('tv.backRow.privacy.press', 'Press OK or Back to return') : t('tv.settings.language.press', 'Press OK to use it') };
+  }));
 }
 
 function svcRows(d) {
@@ -4374,6 +4398,9 @@ function activate() {
       return send({ action: 'acr', value: !r.on }, r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
     case 'open':
       return SUBTAB[r.key] === 'home' || SUBTAB[r.key] === 'iptv' ? openList(r.key) : openSub(r.key);
+    case 'language':
+      // Every string is set once, as the page loads.
+      return send({ action: 'tvLanguage', value: r.key === 'auto' ? '' : r.key }, null, function () { I18N.choose(r.key); reloadPage(); });
     case 'iptvRowChannels':
       openTab(tabIndex('iptv'));
       return iptvFinder.openMine('home');

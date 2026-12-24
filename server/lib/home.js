@@ -4939,6 +4939,9 @@ function logLunaSinceBeat() {
   console.log('home: luna ' + JSON.stringify(out));
 }
 
+// What tells a page left open to load again: a new release, or another language chosen on the TV app.
+function pageBuild() { return buildId + (clock.language() ? '/' + clock.language() : ''); }
+
 function beat(body) {
   if (body && body.iptvApp === true) {
     var iptvSaver = powerState === 'Screen Saver' || !!(screensaversModule && screensaversModule.launchedShowing());
@@ -4946,7 +4949,7 @@ function beat(body) {
     if (iptvModule && typeof body.iptv === 'boolean') iptvModule.front(body.iptv && iptvInFront);
     return { ok: true, enabled: true, standalone: true, front: iptvInFront,
              covered: iptvSaver || (!!foreground && foreground !== IPTV_APP),
-             saver: iptvSaver, build: buildId, layoutVersion: layoutVersion(),
+             saver: iptvSaver, build: pageBuild(), layoutVersion: layoutVersion(),
              sleeps: sleeps, screenOff: !powerActive };
   }
   lastBeatAt = nowMs();
@@ -4968,7 +4971,7 @@ function beat(body) {
   checkWallVideoOutput();
   checkSaverTimer();
   return { ok: true, wallVideoOnScreen: onScreen, saverIdleMs: saverIdleMs, enabled: readConfig().enabled, standalone: isStandalone(), covered: viewCovered(saver), saver: saver,
-           build: buildId, wheelDirection: config.wheelDirection, wallpapers: wallpapers.status(),
+           build: pageBuild(), wheelDirection: config.wheelDirection, wallpapers: wallpapers.status(),
            layoutVersion: layoutVersion(), sleeps: sleeps, screenOff: !powerActive, trace: fs.existsSync(traceFile()), reload: traceReloadAsked() || undefined, probe: traceProbe(),
            // So a push shows within a heartbeat rather than at the next poll.
            weather: currentWeather(), remoteBattery: remoteBatteryBadge(), info: currentInfo(), board: currentBoard(), news: currentNews() };

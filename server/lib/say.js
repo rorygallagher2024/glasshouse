@@ -154,6 +154,9 @@ function langOf(req) {
   return LANG_CODE.test(want) && want !== 'en' && dictFor(want) ? want : null;
 }
 
+// Whether there is a language file for a code (sv, pt-br).
+function hasLanguage(code) { return Object.prototype.hasOwnProperty.call(langFiles, code); }
+
 // The language file for a locale as Qt or LG names it (sv_SE, pt-BR), or
 // null without one: for what the TV shows, which follows the TV's language.
 function langOfLocale(locale) {
@@ -274,6 +277,7 @@ module.exports = {
   define: define,
   list: list,
   init: init,
+  hasLanguage: hasLanguage,
   langOf: langOf,
   langOfLocale: langOfLocale,
   forLocale: forLocale,

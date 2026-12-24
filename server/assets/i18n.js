@@ -46,6 +46,9 @@
   // The choice made on this browser's Server tab: 'en', one of LANGS, or
   // 'auto' (as when nothing is stored) to follow the browser's own language.
   function stored() {
+    // Chosen on the TV app, for all the TV shows: the server puts it in front of
+    // this script, for the TV only. The dashboard opened there keeps its own.
+    if (root.GLASSHOUSE_LANG && !/^\/(index\.html)?$/.test(location.pathname)) return root.GLASSHOUSE_LANG;
     var v = null;
     try { v = localStorage.getItem('lang'); } catch (e) { /* private window */ }
     return v === 'en' || LANGS.indexOf(v) >= 0 ? v : 'auto';

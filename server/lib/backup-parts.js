@@ -132,6 +132,14 @@ var PARTS = [
     write: function (v, cb) { control('homeAutoLaunch', v, cb); }
   },
   {
+    // The language of what Glasshouse shows on the TV.
+    id: 'tvLanguage',
+    action: 'tvLanguage',
+    valid: function (v) { return typeof v === 'string' && /^([a-z]{2}(-[a-z]{2})?)?$/.test(v); },
+    read: function (cb) { cb(config && typeof config.tvLanguage === 'string' ? config.tvLanguage : undefined); },
+    write: function (v, cb) { control('tvLanguage', v, cb); }
+  },
+  {
     id: 'clockHour12',
     action: 'clockHour12',
     valid: isBool,
