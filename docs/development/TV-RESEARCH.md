@@ -6138,7 +6138,8 @@ A C1 has no `/etc/usb_port_map_*.conf`. Two owners found its switches (#2472,
 - A receiver was seen on each full-speed path and a drive on each high-speed one.
 - Each switch took the power from a phone in its socket and gave it back, in
   standby too.
-- On an OLED65C1PUB (`O20N_ATSC_US` from `getSystemInfo`) the switches and the
+- On an OLED65C1PUB (`board_type` `O20_ATSC`, and `O20N_ATSC_US` from
+  `getSystemProperties`) the switches and the
   high-speed paths are the same, and USB 1 is `8-1` at full speed. Its Wi-Fi and
   Bluetooth are `043e:310e`, on `5-1` too.
 
@@ -6301,3 +6302,124 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
   for it, 16 ms with nothing drawn).
 - The page inspector's `Page.captureScreenshot` gives a 1920x1080 picture of the
   page, WebGL included, though the TV's own capture has no picture of it.
+
+## The refresh rate of pages and menus (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Whether Glasshouse's own pages and screen savers can be drawn at 120 frames a
+second on a 120 Hz panel. 24 December 2026, OLED42C24LA and OLED65B8SLC. On the
+C2 they can, by changing one number in the running kernel's memory. No setting
+does it. 60 instead of 50 can be had on both without that.
+
+The panel refreshes twice for each frame of the menu layer:
+
+| What is on | TV | Refreshes a second | Frames a second |
+| :--------- | :- | -----------------: | --------------: |
+| A page of ours, no video before it | C2 | 100 | 50 |
+| The radio screen | B8 | 100 | 50 |
+| The page over a 60 fps clip | C2 | 120 | 60 |
+| The page over a 120 fps clip | C2 | 120 | 60 |
+| The page after the clip was taken away | C2 | 120 | 60 |
+
+- Refreshes are `osd_irq` in `/proc/interrupts`. Frames are
+  `/proc/lg/fbdev/fb0/flip_cnt`, which counts the pictures the TV really showed
+  and does not depend on what a page says. The B8 has no `flip_cnt`: its frames
+  are the page's own `requestAnimationFrame` count.
+- Over 50, a page still starts its frames 60 times a second, so one in five has
+  no refresh to go to: gaps of 16.7 ms, four times, then 33.3 ms. At 60 every
+  gap was 16.7 ms.
+- The clips were 1920x1080 H.264, muted, looped and full screen behind the page
+  in a `<video>`. `com.webos.service.videooutput/getStatus` gave `frameRate` 60
+  and 120 for them, so the TV does take 120 fps video.
+- The rate the last video left behind stays: 60 went on after the clip was gone.
+- The web engine is not the limit. A QML app that asks for its next frame as
+  soon as one is shown also got exactly 60, over the 120 fps clip too. The
+  window system's drawing thread waits in the kernel's `FBDEV_FlipFBImage`.
+
+In the C2's kernel (5.4.268-320), read from the TV's flash:
+
+- The driver counts refreshes and lets a frame through on every second one. Its
+  log calls these "real vsync" and the ones between "fake vsync".
+- The number it divides by is worked out once, as the driver starts: 2 where the
+  menu layer refreshes at 120 Hz, 1 at 60 Hz. No setting, signal or video changes
+  it later. Read from the running TV it was 2.
+- `user_flip_opt` in `/proc/lg/fbdev` has nothing to do with it, and neither
+  `/proc` nor the driver's `ioctl`s were seen to set it.
+- So a 120 Hz source should leave the C2's menus at 60. This was not tried. An
+  OLED55A2 is reported to draw them at the full rate over a 1080p 120 Hz signal
+  (#1025), so other drivers differ.
+- The B8's driver (kernel 4.4.84-150.glacier.2) has no such number: it lets a
+  frame through on every refresh.
+
+### 120 frames a second on the C2
+
+Three things hold it back, each found once the one before was lifted. All of
+them were changed in memory or under `/run`, so a restart puts them back.
+
+1. The driver's number, from 2 to 1, written through `/dev/mem`.
+2. The window system waits 5 ms before it draws again. That is Qt's own
+   `QT_QPA_UPDATE_IDLE_TIME`, set to 0 for `surface-manager-daemon.service`,
+   which has to be started again.
+3. The web engine's own 60 a second, for pages only: `--disable-frame-rate-limit`
+   in `WAM_EXTRA_FLAGS`, then `webapp-mgr` started again, which closes every app.
+
+| Drawn | Changed | New pictures a second | Processor | Graphics |
+| :---- | :------ | --------------------: | --------: | -------: |
+| Pelagia, moving on every frame | nothing | 60 | | |
+| Pelagia, moving on every frame | 1 | 88 | 7% | |
+| Pelagia, moving on every frame | 1 and 2 | 120 | 9% | |
+| Radio wireframe | nothing | 60 | 28% | 19% |
+| Radio wireframe | 1, 2 and 3 | about 111 | 64% | 39% |
+
+- Pelagia's 120 is `flip_cnt` and the saver's own `frameSwapped` count, which
+  agree. Putting the number back to 2 took it to 60 at once.
+- A saver has to move on every shown frame, from the clock, in `onFrameSwapped`.
+  One that moves by a `NumberAnimation` stops at about 75, as Qt moves those on
+  a 16 ms timer. Pelagia, Tesseract, Fireworks and Harmonograph as they ship got
+  62 to 75, measured over the moving radio screen.
+- With the web engine's limit off, `flip_cnt` reads about 120 whatever a page
+  draws, so it proves nothing there. The wireframe drew 119.4 a second by its own
+  count, and 93% of the refreshes had a new picture.
+- With its limit off, the web engine does not wait for the screen: a page's
+  `requestAnimationFrame` ran 240 to 390 times a second. A page has to hold itself
+  back, and every other app on the TV would run as fast. Most of the added
+  processor time is this: it was as high with the wireframe held to 60.
+- Radio played with all three in place. In an earlier try, with the web engine
+  started again before the window system, no channel would play until the TV
+  was restarted. Why is not known.
+- The number's place in memory differs with each firmware, but the driver's own
+  code gives it away: `FBDEV_SyncWithVsync`, whose address is in
+  `/proc/kallsyms`, loads the count of refreshes and the number, and divides one
+  by the other within its first instructions. Both places read from there on the
+  C2 were the ones found by hand. So other firmware, and other 64-bit models with
+  the same driver, can be recognised without a list. Not tried on any other TV.
+- Before writing, check that those instructions are the ones expected, that the
+  number is 1 or 2, and that the count goes up with the refreshes. A wrong write
+  can stop the TV until it is restarted.
+
+- The window system and the web engine can be started again in standby. The TV
+  stayed in standby and woke as usual.
+- Moved on every frame, Tesseract and Fireworks also reached 120 on the C2.
+- On the B8, Pelagia moved the same way got about 40 a second over the radio
+  screen, so 120 is out of its reach though the driver allows it.
+
+### 60 instead of 50
+
+A muted 60 fps clip behind the page moves the TV to 60, and it stays there after
+the clip is gone.
+
+| B8, radio wireframe | Refreshes a second | Frames a second |
+| :------------------ | -----------------: | --------------: |
+| Before | 100 | 49 |
+| With the clip | 120 | 58 |
+| Clip gone, the station chosen again | 120 | 60 |
+
+- On the B8 the clip takes the player from the station. The sound stopped for
+  some seconds and came back by itself once the clip was gone, so the clip has to
+  play before the station starts.
+- Memory left was the same, 240 MB.
+- It lasted through five minutes in standby and through waking: 120 refreshes a
+  second in both.
+- A black 320x180 H.264 clip is enough, and is 7 KB for 3 seconds. 0.8 seconds
+  of it moved the TV each time. A 640x360 one did not move it, on the one try.
+- A 50 fps clip moves the TV back to 100 refreshes, so either can be tested.
+- Not tried: a change of source.
