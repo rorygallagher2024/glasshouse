@@ -439,6 +439,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function tileClass(i) {
     return 'tile' + (i === focus ? ' focus' : '') + (isOn(list[i]) ? ' now' : '');
   }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function render() {
     var twoRow = list.length >= 6;
     var cols = twoRow ? Math.ceil(list.length / 2) : list.length;
@@ -686,6 +689,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     lastMove = 0;
     $('tiles').className = '';
     if (!reuse) render();
+    if (!/\bon\b/.test(document.body.className)) {
+      var shift = careShift();
+      $('bar').style.marginLeft = shift + 'px';
+      $('bar').style.marginRight = -shift + 'px';
+    }
     document.body.className = bodyClass(true);
     stillThere();
   }

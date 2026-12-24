@@ -1595,6 +1595,7 @@
       renderList();
       // The band and the list are not shown together.
       clearTimeout(player.bandTimer);
+      if ($('player').className !== 'list') $('chlist').style.marginTop = careShift() + 'px';
       $('player').className = 'list';
       listIdle();
     }
@@ -1873,6 +1874,7 @@
       player.list = true;
       renderList();
       clearTimeout(player.bandTimer);
+      if ($('player').className !== 'list') $('chlist').style.marginTop = careShift() + 'px';
       $('player').className = 'list';
       listIdle();
     }
@@ -3283,6 +3285,9 @@
       if (short) short();
     }
 
+    // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+    // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+    function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
     function openListMenu(it, prog) {
       if (!it || !tvLineup) return;
       lmenu.open = true;
@@ -3445,6 +3450,7 @@
         return { pic: listMenuPicture(r), logo: r.logo, name: r.label, sub: r.sub, more: r.more, part: r.part, on: r.on && !r.set,
           value: r.set ? (r.on ? t('common.on', 'On') : t('common.off', 'Off')) : r.value };
       }), 'data-lm', lmenu.typing ? -1 : lmenu.row, from, rows.length);
+      if (!$('lmenu').className) $('lmenu').style.marginTop = careShift() + 'px';
       $('lmenu').className = 'on' + (lmenu.typing ? ' typing' : '');
     }
 
