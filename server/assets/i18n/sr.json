@@ -4026,21 +4026,37 @@
     "text": "Gotovo",
     "from": "Done"
   },
+  "home.arrange.hideTile": {
+    "text": "Sakrij",
+    "from": "Hide"
+  },
+  "home.arrange.showTile": {
+    "text": "Prikaži",
+    "from": "Show"
+  },
+  "home.arrange.pickUp": {
+    "text": "Uzmi",
+    "from": "Pick up"
+  },
+  "home.arrange.putDown": {
+    "text": "Spusti",
+    "from": "Put down"
+  },
+  "home.arrange.move": {
+    "text": "Pomeri",
+    "from": "Move"
+  },
+  "home.arrange.moveRow": {
+    "text": "Pomeri red",
+    "from": "Move the row"
+  },
   "home.arrange.emptyRow": {
     "text": "Ovaj red je prazan",
     "from": "This row is empty"
   },
-  "home.arrange.folder": {
-    "text": "U ili iz Više aplikacija",
-    "from": "Into or out of More apps"
-  },
   "home.arrange.folderAppsOnly": {
     "text": "Samo aplikacije idu u Više aplikacija",
     "from": "Only apps go into More apps"
-  },
-  "home.arrange.hide": {
-    "text": "Sakrij ili prikaži",
-    "from": "Hide or show"
   },
   "home.arrange.isHidden": {
     "text": "(sakriveno)",
@@ -4049,10 +4065,6 @@
   "home.arrange.isInFolder": {
     "text": "{name} (u Više aplikacija)",
     "from": "{name} (in More apps)"
-  },
-  "home.arrange.keys": {
-    "text": "OK podiže ili spušta stavku. Dok je podignuta, strelice pomeraju nju ili njen red; kada je spuštena, Gore ili Dole vodi do ove trake. Zeleni taster premešta aplikaciju u ili iz Više aplikacija, a Crveni ili Nazad je sakriva ili uklanja. Levo od reda, OK podešava njegov redosled.",
-    "from": "OK picks up or puts down. Held, arrows move it or its row; put down, Up or Down reaches this bar. Green moves an app in or out of More apps, and Red or Back hides or removes it. Left of a row, OK sets its order."
   },
   "home.arrange.moving": {
     "text": "Premeštanje: {name}",
@@ -4077,10 +4089,6 @@
   "home.arrange.orderShuffle": {
     "text": "Redosled: poslednje gledano, zatim nasumično",
     "from": "Order: last watched, then random"
-  },
-  "home.arrange.removeChannel": {
-    "text": "Ukloni kanal",
-    "from": "Remove channel"
   },
   "home.arrange.reset": {
     "text": "Resetuj",
@@ -4129,10 +4137,6 @@
   "home.arrange.sortedRecentDesc": {
     "text": "Svaka pločica se pomera na početak kada se otvori",
     "from": "Each tile moves to the front when it is opened"
-  },
-  "home.arrange.title": {
-    "text": "Raspoređivanje",
-    "from": "Arranging"
   },
   "home.bar.clock": {
     "text": "Sat",
