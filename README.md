@@ -169,8 +169,8 @@ Glasshouse is free, open-source, and maintained in spare time alongside communit
 
 * **Root access and hardware.** This runs custom software with `root` privileges on an embedded TV OS. It is designed to be lightweight and to leave the read-only rootfs untouched, but the author accepts **no responsibility** for damage, bootloops, bricked devices, voided warranties, data loss or panel issues.
 * **Power and control commands.** Reboot, power off, screen blanking and Pixel Refresher scheduling issue low-level `luna-send` calls. Understand what each does before using it.
-* **Trademarks.** An independent, unofficial community project, not affiliated with or endorsed by LG Electronics. webOS is a trademark of LG Electronics.
-* **Fonts.** Bundles [Outfit](https://github.com/Outfitio/Outfit-Fonts) and [Manrope](https://github.com/sharanda/manrope) under the [SIL Open Font License 1.1](https://openfontlicense.org/); licence texts ship in `server/assets/fonts/`.
+* **Trademarks.** An independent, unofficial community project, not affiliated with or endorsed by LG Electronics. LG and webOS are trademarks of LG Electronics.
+* **Privacy and licences.** The [privacy policy](https://rorygallagher2024.github.io/glasshouse/privacy-policy/), and the [licences and trademarks](https://rorygallagher2024.github.io/glasshouse/licences/) of what Glasshouse includes.
 
 ## License
 
