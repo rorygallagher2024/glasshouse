@@ -389,7 +389,7 @@ console.log('  \u2713 a camera another app covers lets go of the screen saver an
 var ahead = [];
 haCamera.init({ webos: '3.4.0', luna: function (uri, params, cb) { if (/launch$/.test(uri)) ahead.push(params); cb({ returnValue: true }); } });
 haCamera.warm();
-assert.strictEqual(ahead.length, 0, 'not on a webOS the overlay bars are not preloaded on');
+assert.strictEqual(ahead.length, 0, 'not on webOS 3');
 haCamera.init({ webos: '10.3.1' });
 var realNow = Date.now, at = realNow() + 60000;
 var started = function () { return ahead.filter(function (p) { return p.preload; }).length; };
@@ -434,10 +434,12 @@ haCamera.watch('camera.street', 'Street', true, function () {});
 haCamera.close();
 answers[0]({ returnValue: true });
 assert.strictEqual(ahead.length, 1);
-// webOS 4 loses a card that arrives before the app has loaded: it gets the launch with its card, and nothing before it.
+// webOS 4 loses a card that arrives before the app has loaded: neither a focused tile nor a card starts the app first.
 haCamera.init({ webos: '4.4.3' });
 at += 80000;
 ahead = [];
+haCamera.warm();
+assert.strictEqual(ahead.length, 0, 'a focused tile starts nothing on webOS 4');
 haCamera.watch('camera.street', 'Street', true, function () {});
 assert.strictEqual(ahead.length, 1);
 assert.ok(ahead[0].params.token && !ahead[0].preload);

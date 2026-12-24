@@ -202,19 +202,15 @@ function finish(eventType, choice) {
 /*
  * On webOS 10 an app launched with its card came up about 2 s later (in the
  * TV's log); started out of sight and then sent the card, it is up at once.
- * On webOS 4 a card that arrives before the app has loaded is lost, and a
- * launch with the card is quick there: only webOS 10 starts the app first.
  */
 function launch(c, cb) {
-  function send() {
+  startAhead(function () {
     // Over before the TV answered: launched now, it would take the place of a later card.
     if (pending !== c) return cb(true);
     lunaFn('com.webos.applicationManager/launch', { id: APP, params: { card: c.seq, token: c.token } }, function (r) {
       cb(!!(r && r.returnValue), r);
     });
-  }
-  if (webosMajor === 10) startAhead(send);
-  else send();
+  });
 }
 
 // Keeps the TV from covering or closing the card while it is on the screen.
@@ -258,12 +254,13 @@ function armBackstop(c) {
  * The camera app started out of sight, so that the card asked for next does
  * not wait for the app to start. The app closes itself where none follows;
  * WARM_AGAIN_MS is short of its own wait, so it is asked for again in time.
- * On the webOS versions the overlay bars are preloaded on (lib/inputbar.js).
+ * On webOS 10 only: webOS 4 loses a card that arrives before the app has
+ * loaded, and a launch with the card is quick there.
  */
 var WARM_AGAIN_MS = 80000, WARM_AFTER_CARD_MS = 2500;
 var warmedAt = 0;
 function startAhead(cb) {
-  if (webosMajor < 4 || webosMajor > 10 || Date.now() - warmedAt < WARM_AGAIN_MS) return cb();
+  if (webosMajor !== 10 || Date.now() - warmedAt < WARM_AGAIN_MS) return cb();
   warmedAt = Date.now();
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full', params: { warm: true } }, cb);
 }
