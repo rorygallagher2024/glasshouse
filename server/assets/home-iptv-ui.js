@@ -900,6 +900,8 @@
      * the list is open, #radioArt shows a drifting Clock + Now Playing view
      * (or the station logo / name alone) on true #000 black for OLED wear
      * levelling, polling /api/iptv/radiometa for live ICY StreamTitle updates.
+     * The wireframe screen's drawing stays behind the band, the list and the
+     * guide, and from one station to the next: only its words come and go.
      */
     var RADIO_ROAM_MS = 75000;
     var RADIO_META_MS = 15000;
@@ -938,9 +940,10 @@
         document.head.appendChild(s);
         return;
       }
-      radioScene = drawing.start(canvas, { hidden: function () {
-        return document.hidden || /\b(band|list)\b/.test($('player').className);
-      } });
+      radioScene = drawing.start(canvas, {
+        hidden: function () { return document.hidden; },
+        light: function () { return guide.open; }
+      });
     }
     function stopRadioMeta() {
       clearTimeout(radioMeta.timer);
@@ -1085,12 +1088,17 @@
       var mode = rawMode === 'glow' ? 'nowPlaying' : rawMode;
       var playingRadio = player.open && !player.catchup && tvStream.radio && tvStream.playing && streaming(it);
       syncRadioMeta(it, playingRadio && mode !== 'black');
-      var on = mode !== 'black' && playingRadio && !guide.open;
+      var wire = mode === 'wireframe';
+      // Between two stations, and behind the guide, the drawing already there stays.
+      var stays = wire && !!box.querySelector('.rscene') && player.open && !player.catchup && !player.failed && !!it && !!it.radio && (guide.open || !tvStream.playing);
+      if (stays && !playingRadio) return;
+      var on = mode !== 'black' && playingRadio && (!guide.open || stays);
       if (!on) {
         if (!box.getAttribute('data-for')) return;
         stopRadioScene();
         stopRadioRoam();
         stopRadioClock();
+        $('stage').removeAttribute('data-scene');
         box.className = '';
         box.innerHTML = '';
         box.removeAttribute('data-for');
@@ -1099,14 +1107,16 @@
       var withLogo = mode !== 'text' && hasRadioLogo(it);
       var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : ':' + (it.name || ''));
       if (box.getAttribute('data-for') !== key) {
-        stopRadioScene();
+        var scene = wire ? box.querySelector('.rscene') : null;
+        if (!scene) stopRadioScene();
         stopRadioRoam();
         stopRadioClock();
         box.setAttribute('data-for', key);
         if (mode === 'nowPlaying' || mode === 'wireframe') {
-          var wire = mode === 'wireframe';
           var logoHtml = withLogo ? '<span class="rnp-logo glyph">' + glyphHtml(it) + '</span>' : '';
-          box.innerHTML = (wire ? '<canvas class="rscene" width="1920" height="1080"></canvas>' : '') + '<div class="soft rnp' + (wire ? ' low' : '') + '">' +
+          if (scene) box.removeChild(box.lastChild);
+          else box.innerHTML = wire ? '<canvas class="rscene" width="1920" height="1080"></canvas>' : '';
+          box.insertAdjacentHTML('beforeend', '<div class="soft rnp' + (wire ? ' low' : '') + '">' +
             '<div class="rnp-time">' +
               '<div class="rnp-clock"></div>' +
               '<div class="rnp-date"></div>' +
@@ -1117,11 +1127,11 @@
               '<div class="rnp-track"></div>' +
               '<div class="rnp-meta"></div>' +
             '</div>' +
-          '</div>';
+          '</div>');
           if (withLogo) wireGlyphs(box);
           scheduleRadioClock();
           updateRadioMetaDom();
-          if (wire) startRadioScene(box.firstChild);
+          if (wire && !scene) startRadioScene(box.firstChild);
           startRadioRoam(box.lastChild, 280, wire ? 50 : 220);
         } else if (withLogo) {
           box.innerHTML = '<div class="soft"><div class="rlogo-wrap glyph">' + glyphHtml(it) + '</div><div class="rsub"></div></div>';
@@ -1134,7 +1144,9 @@
           startRadioRoam(box.firstChild, 500, 300);
         }
       }
-      box.className = 'on';
+      box.className = wire ? 'on wire' : 'on';
+      if (wire) $('stage').setAttribute('data-scene', '');
+      else $('stage').removeAttribute('data-scene');
     }
 
     function playerState(s, why) {

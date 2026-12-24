@@ -52,6 +52,11 @@ var SILENT_FRAMES = 47;
 var BEAT_GAP_MS = 250;
 var HIT_GAP_MS = 300;
 var HISTORY = 43;
+// webOS 4's sound comes this long before it is heard (EARLY_S in soundcapture.py).
+var EARLY_MS = 200;
+var PAST_MS = 1000;
+// Frames between two looks at where the music is, kept for later.
+var MUSIC_EVERY = 4;
 
 var proc = null;
 var idleTimer = null;
@@ -94,6 +99,9 @@ var fluxHistory = [];
 var quietFrames = 0;
 var lastBeatAt = 0;
 var lastHitAt = 0;
+var early = 0;
+var past = [];
+var musicIn = 0;
 
 var state = { ok: true, silent: true, level: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0], beats: 0, hits: 0 };
 
@@ -238,6 +246,41 @@ function analyse() {
   state.silent = quietFrames >= SILENT_FRAMES;
   state.level = Math.round(Math.min(1, rms / levelPeak) * 100) / 100;
   state.bands = bands;
+  if (early) keep();
+}
+
+// What was just read, for when it is heard.
+function keep() {
+  var at = audioStartAt + (samplesIn - FFT_SIZE / 2) / RATE * 1000;
+  var before = past[past.length - 1];
+  if (!before || musicIn-- <= 0) musicIn = MUSIC_EVERY - 1;
+  past.push({
+    at: at, silent: state.silent, level: state.level, bands: state.bands, beats: state.beats, hits: state.hits,
+    music: !before || musicIn === MUSIC_EVERY - 1 ? tracker.snapshot(at) : before.music
+  });
+  while (past[0].at < at - PAST_MS) past.shift();
+}
+
+// What is heard now: the last kept at least that long ago. With what is heard next, for a page that draws it.
+function heard(withNext) {
+  var now = opts.now(), i = past.length - 1, next = [];
+  while (i >= 0 && past[i].at + early > now) {
+    var n = past[i--];
+    next.unshift([Math.round(n.at + early), n.silent ? 0 : n.level, n.beats].concat(n.bands));
+  }
+  if (i < 0) {
+    return { ok: state.ok, silent: true, level: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0],
+      beats: past.length ? past[0].beats : state.beats, hits: past.length ? past[0].hits : state.hits, music: { locked: false, confidence: 0 }, next: withNext ? next : undefined };
+  }
+  var p = past[i], music = p.music;
+  if (music.locked) {
+    var later = {};
+    for (var k in music) later[k] = music[k];
+    later.beatAt = Math.round(music.beatAt + early);
+    later.lastDropAt = music.lastDropAt ? Math.round(music.lastDropAt + early) : 0;
+    music = later;
+  }
+  return { ok: state.ok, silent: p.silent, level: p.level, bands: p.bands, beats: p.beats, hits: p.hits, music: music, next: withNext ? next : undefined };
 }
 
 function takeSample(value) {
@@ -344,6 +387,8 @@ function start() {
     leftover = null;
     samplesIn = 0;
     audioStartAt = null;
+    past = [];
+    early = device === OWN_DEVICE ? EARLY_MS : 0;
     tracker.reset();
     child.stdout.on('data', onData);
     child.stdout.on('error', function () { });
@@ -367,9 +412,11 @@ function start() {
 /**
  * The latest levels, starting capture when it is not running. Capture stops
  * once nobody has asked for IDLE_MS.
+ * @param {boolean} [withNext] with next, where it is known: what is heard in the coming
+ *   EARLY_MS, as [when, level, beats, each band]
  * @returns {object}
  */
-function read() {
+function read(withNext) {
   if (idleTimer) clearTimeout(idleTimer);
   idleTimer = setTimeout(stop, opts.idleMs);
   if (!proc && (failedAt === 0 || opts.now() - failedAt >= opts.retryMs)) {
@@ -377,6 +424,7 @@ function read() {
     start();
   }
   if (!proc && lastError) return { ok: false, error: lastError, silent: true, level: 0, bands: state.bands, beats: state.beats, hits: state.hits };
+  if (early) return heard(withNext);
   return {
     ok: state.ok,
     silent: state.silent,

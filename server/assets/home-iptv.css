@@ -298,6 +298,14 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 #radioArt{position:absolute;left:0;right:0;top:0;bottom:0;display:none;overflow:hidden;pointer-events:none;z-index:1;background:#000}
 #radioArt.on{display:block}
 #player.band #radioArt.on,#player.list #radioArt.on{display:none}
+/* The wireframe screen stays, and its words make way. */
+#player.band #radioArt.on.wire,#player.list #radioArt.on.wire{display:block}
+#player.band #radioArt.wire .rnp,#player.list #radioArt.wire .rnp,.guiding #radioArt.wire .rnp{visibility:hidden}
+#radioArt.wire~#pmsg,#radioArt.wire~#digits,#radioArt.wire~#chlist{z-index:2}
+[data-scene].playing.guiding #player{display:block;z-index:0}
+[data-scene].playing.guiding #player>:not(#radioArt){display:none}
+/* The station's empty picture would cover it. */
+[data-scene].playing.guiding #preview{visibility:hidden}
 #radioArt .soft{position:absolute;left:50%;top:50%;width:520px;margin:-140px 0 0 -260px;text-align:center;
   -webkit-transition:-webkit-transform 75s ease-in-out;transition:transform 75s ease-in-out}
 #radioArt .rlogo-wrap{height:204px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}

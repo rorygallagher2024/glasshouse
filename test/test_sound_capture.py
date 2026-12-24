@@ -4,7 +4,7 @@ import importlib.util
 import pathlib
 import struct
 import unittest
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 
 SPEC = importlib.util.spec_from_file_location(
     "soundcapture", pathlib.Path(__file__).parents[1] / "server/lib/soundcapture.py")
@@ -72,9 +72,83 @@ class SoundCaptureTests(unittest.TestCase):
             cap.channels = channels
             cap.into[:len(raw)] = reader.array.array("B", raw)
             with patch.object(reader.fcntl, "ioctl", driver.ioctl):
-                got, out = cap.read()
+                got, piece = cap.read()
             self.assertEqual(got, len(raw))
-            self.assertEqual(struct.unpack("<8h", out), (0, 1, 100, 101, 200, 201, 300, 301))
+            self.assertEqual(struct.unpack("<8h", cap.front(piece)), (0, 1, 100, 101, 200, 201, 300, 301))
+
+    def starts(self, lines, clock=1000.0):
+        """The kernel log as given, then the reader's own line, each read once; `clock` is our time as that is written."""
+        wrote = []
+
+        def read(_fd, _size):
+            if lines:
+                return lines.pop(0)
+            if wrote:
+                return b"4,9,%d,-;" % 500000000 + wrote.pop(0)
+            raise OSError(errno.EAGAIN, "no more")
+        with patch.object(reader.os, "open", return_value=9), patch.object(reader.os, "read", read), \
+             patch.object(reader.os, "write", lambda _fd, line: wrote.append(line)):
+            starts = reader.Starts(lambda: clock)
+            starts.tie()
+            starts.look()
+        return starts
+
+    STARTED = b"6,7,%d,-;audio INF _AUDIO_RenPresentStartCb: 348 ] Ren Info(40000) : pts(26 ms)\n"
+
+    def test_a_piece_is_heard_by_its_own_play_time(self):
+        # Play time 0 at 498 s of the log, which is 998 s of ours.
+        starts = self.starts([self.STARTED % 498026000])
+        # Read in the burst at the start, and later on well ahead: each when the TV reaches it.
+        self.assertAlmostEqual(starts.due(0.1, 998.05), 998.1 + reader.STARTED_S)
+        self.assertAlmostEqual(starts.due(1.3, 998.4), 999.3 + reader.STARTED_S)
+        self.assertAlmostEqual(starts.due(7.0, 1003.4), 1005.0 + reader.STARTED_S)
+
+    def test_a_stream_not_started_yet_waits_and_an_earlier_start_is_not_its_own(self):
+        starts = self.starts([self.STARTED % 400026000])
+        self.assertIsNone(starts.due(0.5, 1003.0))
+        # A tuner's sound carries the broadcaster's play times, and the log says nothing of it.
+        self.assertIs(starts.due(11258.6, 1003.0), False)
+
+    def test_a_decoder_made_ready_just_now_is_a_stream_starting(self):
+        # At 498 s of the log, 998 s of ours.
+        starts = self.starts([b"6,7,498000000,-;audio INF _AUDIO_DecodedInfoCb : 474 ] Dec Info(10001) : Type(5)\n"])
+        self.assertTrue(starts.starting(1000.0))
+        self.assertFalse(starts.starting(1003.0))
+        self.assertFalse(self.starts([]).starting(1000.0))
+
+    def test_a_tuners_sound_is_silent_until_the_tv_lets_it_out(self):
+        muted = b"6,7,%d,-;hal-audio DEB HAL_AUDIO_SetDecoderInputMute :: Started!!!(adec = 1, bOnOff = %d)\n"
+        # Held back at 498 s of the log, 998 s of ours.
+        starts = self.starts([muted % (498000000, 1)])
+        self.assertTrue(starts.silent(999.0))
+        self.assertFalse(starts.silent(998.0 + reader.LONGEST_MUTE_S))
+        self.assertFalse(self.starts([muted % (498000000, 1), muted % (499000000, 0)]).silent(999.5))
+        self.assertFalse(self.starts([]).silent(999.0))
+
+    def test_without_the_log_nothing_waits_for_it(self):
+        with patch.object(reader.os, "open", side_effect=OSError(errno.ENOENT, "none")):
+            starts = reader.Starts(lambda: 1000.0)
+        starts.tie()
+        starts.look()
+        self.assertIs(starts.due(0.5, 1003.0), False)
+
+    def test_a_tuners_sound_is_told_by_the_broadcast_clock(self):
+        for clock, played, air in (("0x03c6563b0", 11258.65, True), ("0x03c6563b0", 300.0, False),
+                                   ("0x100000000", (2 ** 32 - 900) / 90000.0, True)):
+            with patch.object(reader, "open", mock_open(read_data=clock + "\n"), create=True):
+                self.assertIs(reader.on_air(played), air)
+
+    def test_a_long_piece_is_given_on_in_usual_ones(self):
+        cap = reader.Capture.__new__(reader.Capture)
+        for channels in (2, 8):
+            cap.channels = channels
+            frame = 4 * channels
+            raw, sizes = b"x" * (9216 * frame), []
+            while raw:
+                piece, raw = cap.split(raw)
+                sizes.append(len(piece) // frame)
+            self.assertEqual(sum(sizes), 9216)
+            self.assertLessEqual(max(sizes), 2 * reader.PIECE)
 
     def test_closing_undoes_every_step_once(self):
         driver = Driver()

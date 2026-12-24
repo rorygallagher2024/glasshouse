@@ -1651,6 +1651,30 @@ Checked on 24 December 2026. `/proc/asound/pcm` lists only playback devices, so
   asked for, and nothing says so: the bytes a second tell.
 - It gave the sound of a radio station, an IPTV channel, live satellite TV and
   an HDMI input.
+- The sound is read before it is heard. `0xc040430a` gives each piece's play time
+  at byte 0x10, in 1/90000 s. For a stream LG's media player plays, the kernel log
+  has `_AUDIO_RenPresentStartCb ... pts(26 ms)` when the TV reaches its start.
+- The lead is not one figure. A stream's first pieces are read almost as the TV
+  reaches them, then the decoder runs ahead within half a second: by 1.4 s for an
+  AAC file, 1.6 s for MP3 radio. A file of a new note every 0.1 s showed the play
+  times to be right throughout, so each piece is timed by its own.
+- When it is heard, from a laptop's microphone lined up with what was read:
+  internet radio 0.70 s after the TV reaches it (three stations, within 15 ms),
+  satellite radio 0.21 s after it is read (two stations, within 10 ms), the same
+  right after a change of station. Through Headphone / AUX; the TV's own speakers
+  were 20 ms sooner. ARC, optical and Bluetooth were not measured.
+- Satellite radio has no such line in the log. Its play times are the
+  broadcaster's, and it was read 8 to 13 ms before the broadcast clock
+  (`/proc/lg/sdec/clock/stc0`, the same units, in hex) reached them.
+- A capture connected before a stream plays stays empty, and has to be opened
+  again. `_AUDIO_DecodedInfoCb` in the kernel log tells that one is about to.
+- LG's player reads the first 1.6 s of an internet station at once, in pieces of
+  up to 0.2 s, within half a second of `_AUDIO_DecodedInfoCb`, then nothing until
+  it plays, 2.3 to 2.7 s later. A capture not open by then misses that much.
+- A satellite channel is silent for about its first second, though its sound can be
+  read: `HAL_AUDIO_SetDecoderInputMute ... bOnOff = 1`, then `bOnOff = 0` when it
+  is let out.
+- `/proc/lg/amst0/status` gives 35 ms for Headphone and `ren0/status` 10 ms.
 - Each refused connection writes a line to the kernel log.
 - **Do not** connect to the driver's "module" sources (`0x1002xxxx`,
   `0x1003xxxx`) or open `/dev/lg/amst0`. One hung for some seconds and the
@@ -6229,3 +6253,23 @@ Tried on HDMI 3 of both TVs with nothing plugged in, 24 December 2026:
 - `getAllInputStatus` with `subscribe` reports each change, though it answers
   without `subscribed`.
 - The icons are in `/usr/palm/plugins/inputapps/assets/small/`.
+
+## Frames of a page of ours (B8, webOS 4.4.3)
+
+Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
+24 December 2026, with `requestAnimationFrame` times and `/proc/interrupts`:
+
+- A still page gets 60 frames a second, all 16.7 ms apart. One that draws gets
+  49 to 50: 16.7 ms four times, then 33.3 ms. `osd_irq` and `DE2IPC` counted 100
+  a second at the time, on radio and on an HDMI input without a signal. Not read
+  with a 60 Hz source.
+- A drawing page sometimes got 60 instead, until the station was next changed. What
+  decides it is not known: it went either way with the words over the drawing
+  hidden, still or moving.
+- Movement by the time between frames then looks uneven, as the TV takes the
+  frames at an even 20 ms. `radio-scene.js` moves by the usual time instead.
+- The drawing is not the limit: 960x540, half the lines or no panes took as long
+  a frame as 1920x1080 with everything (about 22 ms with a `readPixels` to wait
+  for it, 16 ms with nothing drawn).
+- The page inspector's `Page.captureScreenshot` gives a 1920x1080 picture of the
+  page, WebGL included, though the TV's own capture has no picture of it.

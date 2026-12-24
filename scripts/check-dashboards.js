@@ -2470,6 +2470,51 @@ async function visitHomeOpensBarSetting(browser, base, problems) {
   }
 }
 
+// Each radio screen on offer is saved as itself: the wireframe was once offered and saved as Now playing.
+async function visitRadioScreenSetting(browser, base, problems) {
+  const page = await browser.newPage();
+  page.on('pageerror', e => problems.push('Radio screen setting: ' + e.message));
+  const fail = what => problems.push('Radio screen setting: ' + what);
+  const layout = { rows: ['app'], order: { app: [] }, sort: { app: 'custom' }, hidden: { app: [] }, channels: [], hintSeen: true, searchHintSeen: true, radioScreen: 'nowPlaying' };
+  const saves = [];
+  await page.route('**/api/home**', async route => {
+    const url = new URL(route.request().url());
+    let body = { ok: true };
+    if (url.pathname === '/api/home') body = { ok: true, supported: { ok: true }, installed: true, enabled: true, active: true, writable: true, layout, history: true };
+    else if (url.pathname.endsWith('/catalogue')) body = { ok: true, apps: [], channels: [], devices: [], layout, order: { app: ['lg-home'] } };
+    else if (url.pathname.endsWith('/layout')) {
+      const patch = route.request().postDataJSON();
+      saves.push(patch.radioScreen);
+      Object.assign(layout, patch);
+      body = { ok: true, layout: JSON.parse(JSON.stringify(layout)) };
+    }
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  try {
+    await page.goto(base + '/?tab=iptv');
+    await page.waitForFunction(() => typeof homeTvRadioScreenHtml === 'function' && homeLayout && iptvWritable());
+    // A copy of the row: the tab shows its own once a playlist is ready.
+    const offered = await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<div id="radio-row-copy">' + homeTvRadioScreenHtml() + '</div>');
+      return [...document.querySelectorAll('#radio-row-copy option')].map(o => o.value);
+    });
+    if (offered.indexOf('wireframe') === -1) fail('the wireframe is not offered');
+    for (const v of offered.slice(1).concat(offered[0])) {
+      const before = saves.length;
+      await page.evaluate(value => {
+        const el = document.querySelector('#radio-row-copy select');
+        el.disabled = false;
+        el.value = value;
+        el.dispatchEvent(new Event('change'));
+      }, v);
+      for (let i = 0; i < 40 && saves.length === before; i++) await page.waitForTimeout(50);
+      if (saves[before] !== v) fail(v + ' was saved as ' + saves[before]);
+    }
+  } catch (e) {
+    fail(e.message.split('\n')[0]);
+  } finally { await page.close(); }
+}
+
 async function visitHomeWeatherSetting(browser, base, problems) {
   const page = await browser.newPage();
   page.on('pageerror', e => problems.push('Home weather setting: ' + e.message));
@@ -6812,7 +6857,8 @@ async function visitHomeInternetTv(browser, base, problems) {
       if (await page.locator('#radioArt .rscene + .rnp.low .rnp-clock').count() !== 1) fail('no wireframe behind the radio screen\'s words');
       await guideKey();
       await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 4000 });
-      if (await page.locator('.rscene').count()) fail('the wireframe stayed behind the guide');
+      if (await page.locator('.rscene').count() !== 1 || !await page.locator('.rscene').isVisible() || await page.locator('#preview').isVisible()) fail('the wireframe did not stay behind the guide');
+      if (await page.locator('#radioArt .rnp').isVisible()) fail('the radio screen\'s words stayed behind the guide');
       if (!await page.evaluate(() => document.documentElement.classList.contains('see-through'))) fail('the banner and menus\' own transparency was not on');
       const header = await page.evaluate(() => {
         const clock = document.getElementById('gClock'), body = document.getElementById('gBody');
@@ -9285,7 +9331,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

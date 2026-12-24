@@ -1121,6 +1121,7 @@ screensavers.init({
   watchPointer: function (on) { if (!on || remotebuttons.isSupported()) remotebuttons.want('saverPointer', on); },
   mediaState: telemetry.readMediaState,
   homeVideoBackground: function () { return !!(glasshouseHome && glasshouseHome.videoBackgroundActive()); },
+  radio: function () { return !!(iptv && iptv.radioUnderSaver()); },
   haEntity: haEntity,
   installPreviewApp: function (runtime, cb) { tvApp('install', cb, 'saver-preview-' + runtime + '-app'); },
   // The News saver's feeds are those on the Home tab.
@@ -1692,6 +1693,7 @@ routes.init({
   palmbus: palmbusInfo,
   config: CONFIG,
   audioLevels: audioLevels,
+  saverUp: function () { return !!liveState && saverUp(); },
   pointer: pointer,
   inputBar: inputBar,
   settingsBar: settingsBar,

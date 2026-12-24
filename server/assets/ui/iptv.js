@@ -632,11 +632,10 @@ async function homeRadioSaver() {
 
 async function homeSetRadioScreen(val) {
   if (!iptvWritable()) return;
-  const next = val === 'logo' || val === 'text' || val === 'black' ? val : 'glow';
   try {
-    const r = await homePost('/api/home/layout', { radioScreen: next });
+    const r = await homePost('/api/home/layout', { radioScreen: val });
     if (r && r.layout) homeLayout = r.layout;
-    else if (homeLayout) homeLayout.radioScreen = next;
+    else if (homeLayout) homeLayout.radioScreen = val;
   } catch (e) { showErr(e.message); }
   renderIptvRadioScreen();
 }

@@ -138,6 +138,7 @@ var iptvModule = null;
 var screensaversModule = null;
 /** @type {typeof import('./audiolevels')} */
 var audioLevelsModule = null;
+var saverUpFn = function () { return false; };
 /** @type {typeof import('./haentity')} */
 var haEntityModule = null;
 var haVoiceModule = require('./havoice');
@@ -2060,6 +2061,7 @@ function init(opts) {
   if (opts.iptv) iptvModule = opts.iptv;
   if (opts.screensavers) screensaversModule = opts.screensavers;
   if (opts.audioLevels) audioLevelsModule = opts.audioLevels;
+  if (opts.saverUp) saverUpFn = opts.saverUp;
   if (opts.haEntity) haEntityModule = opts.haEntity;
   if (opts.haBar) haBarModule = opts.haBar;
   if (opts.settingsBar) settingsBarModule = opts.settingsBar;
@@ -2121,6 +2123,7 @@ function init(opts) {
     artModule: artModule,
     askModule: askModule,
     audioLevelsModule: audioLevelsModule,
+    saverUp: saverUpFn,
     audioModule: audioModule,
     authed: authed,
     backupModule: backupModule,
