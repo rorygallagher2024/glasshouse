@@ -112,6 +112,12 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 </p>
 
 <p align="center">
+  <a href="https://github.com/user-attachments/assets/d828cf64-59b6-4a1f-8c44-cd5fb5e921cd"><img src="https://github.com/user-attachments/assets/d828cf64-59b6-4a1f-8c44-cd5fb5e921cd" alt="Glasshouse TV and Radio interface with IPTV and audio-reactive radio visuals" width="720"></a>
+  <br>
+  <sub>Glasshouse has a better <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/">TV &amp; Radio</a> experience including IPTV and audio-reactive visuals for radio.</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/user-attachments/assets/af48e945-26c4-47db-b56d-abbb07f0f4fe"><img src="https://github.com/user-attachments/assets/af48e945-26c4-47db-b56d-abbb07f0f4fe" alt="Glasshouse Bar launcher displayed over live content on a TV" width="320"></a>
   <br>
   <sub><a href="https://rorygallagher2024.github.io/glasshouse/dashboard/launchers/#glasshouse-bar">Glasshouse Bar</a> overlaid on a TV, and local control via a web browser</sub>
