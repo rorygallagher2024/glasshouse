@@ -7097,6 +7097,14 @@
     "text": "Država",
     "from": "Country"
   },
+  "home.tv.radioSaver": {
+    "text": "Čuvar ekrana tokom radija",
+    "from": "Screen saver during radio"
+  },
+  "home.tv.radioSaverDesc": {
+    "text": "Čuvar ekrana se pokreće preko radio stanice posle uobičajenog čekanja televizora, a stanica nastavlja da svira.",
+    "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."
+  },
   "home.tv.radioScreen": {
     "text": "Ekran radija",
     "from": "Radio screen"

@@ -5243,6 +5243,8 @@
   "ha.voice.brief": {"text": "Ukryj kartę szybciej", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Ukrywa kartę na ekranie po kilku sekundach, podczas gdy głośnik kończy czytać odpowiedź.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Ten odtwarzacz multimediów jest nieprawidłowy", "from": "That media player is not valid"},
+  "home.tv.radioSaver": {"text": "Wygaszacz ekranu podczas słuchania radia", "from": "Screen saver during radio"},
+  "home.tv.radioSaverDesc": {"text": "Wygaszacz uruchamia się nad stacją radiową po zwykłym czasie oczekiwania telewizora, a stacja gra dalej.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
   "home.tv.radioScreen": {"text": "Ekran radia", "from": "Radio screen"},
   "home.tv.radioScreenLogo": {"text": "Tylko logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Czarny ekran", "from": "Black screen"},

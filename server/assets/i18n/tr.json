@@ -5196,6 +5196,8 @@
   "ha.voice.brief": {"text": "Kartı hızlıca gizle", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Hoparlör yanıtı okumayı sürdürürken ekrandaki kartı birkaç saniye sonra gizler.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Bu medya oynatıcı geçerli değil", "from": "That media player is not valid"},
+  "home.tv.radioSaver": {"text": "Radyo sırasında ekran koruyucu", "from": "Screen saver during radio"},
+  "home.tv.radioSaverDesc": {"text": "Ekran koruyucu, TV'nin olağan bekleme süresinden sonra radyo istasyonunun üzerinde başlar ve istasyon çalmaya devam eder.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
   "home.tv.radioScreen": {"text": "Radyo ekranı", "from": "Radio screen"},
   "home.tv.radioScreenLogo": {"text": "Yalnızca logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Siyah ekran", "from": "Black screen"},

@@ -1906,6 +1906,8 @@
   "ha.voice.brief": {"text": "Karte schnell ausblenden", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Blendet die Karte nach wenigen Sekunden aus, während der Lautsprecher die Antwort weiter vorliest.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Dieser Mediaplayer ist ungültig", "from": "That media player is not valid"},
+  "home.tv.radioSaver": {"text": "Bildschirmschoner beim Radiohören", "from": "Screen saver during radio"},
+  "home.tv.radioSaverDesc": {"text": "Der Bildschirmschoner startet nach der üblichen Wartezeit des TVs über einem Radiosender, und der Sender spielt weiter.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
   "home.tv.radioScreen": {"text": "Radio-Bildschirm", "from": "Radio screen"},
   "home.tv.radioScreenLogo": {"text": "Nur Logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Schwarzer Bildschirm", "from": "Black screen"},

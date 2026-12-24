@@ -5091,6 +5091,8 @@
   "ha.voice.brief": {"text": "Ocultar tarjeta rápidamente", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Oculta la tarjeta en pantalla tras unos segundos mientras el altavoz termina de leer la respuesta.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Ese reproductor multimedia no es válido", "from": "That media player is not valid"},
+  "home.tv.radioSaver": {"text": "Salvapantallas durante la radio", "from": "Screen saver during radio"},
+  "home.tv.radioSaverDesc": {"text": "El salvapantallas aparece sobre una emisora tras la espera habitual de la TV, y la emisora sigue sonando.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
   "home.tv.radioScreen": {"text": "Pantalla de radio", "from": "Radio screen"},
   "home.tv.radioScreenLogo": {"text": "Solo logotipo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Pantalla negra", "from": "Black screen"},

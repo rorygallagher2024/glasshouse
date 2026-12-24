@@ -5244,6 +5244,8 @@
   "ha.voice.brief": {"text": "Kártya gyors elrejtése", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Néhány másodperc után elrejti a kártyát, miközben a hangszóró befejezi a válasz felolvasását.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Ez a médialejátszó érvénytelen", "from": "That media player is not valid"},
+  "home.tv.radioSaver": {"text": "Képernyővédő rádiózás közben", "from": "Screen saver during radio"},
+  "home.tv.radioSaverDesc": {"text": "A képernyővédő a tévé szokásos várakozási ideje után elindul a rádióállomás felett, az állomás pedig tovább szól.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
   "home.tv.radioScreen": {"text": "Rádió képernyő", "from": "Radio screen"},
   "home.tv.radioScreenLogo": {"text": "Csak logó", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Fekete képernyő", "from": "Black screen"},

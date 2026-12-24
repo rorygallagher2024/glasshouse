@@ -5196,6 +5196,8 @@
   "ha.voice.brief": {"text": "Rychle skrýt kartu", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Skryje kartu na obrazovce po několika sekundách, zatímco reproduktor dočítá odpověď.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Tento přehrávač médií není platný", "from": "That media player is not valid"},
+  "home.tv.radioSaver": {"text": "Spořič obrazovky při poslechu rádia", "from": "Screen saver during radio"},
+  "home.tv.radioSaverDesc": {"text": "Spořič se spustí přes rozhlasovou stanici po obvyklé době čekání televizoru a stanice hraje dál.", "from": "Your screen saver starts over a radio station after the TV's usual wait, and the station keeps playing."},
   "home.tv.radioScreen": {"text": "Obrazovka rádia", "from": "Radio screen"},
   "home.tv.radioScreenLogo": {"text": "Pouze logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Černá obrazovka", "from": "Black screen"},

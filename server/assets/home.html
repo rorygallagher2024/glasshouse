@@ -6947,6 +6947,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
           if (r.front) iptvAppSeenFront = true;
           var behind = r.covered && !r.saver && (iptvAppSeenFront || Date.now() - iptvAppStarted > IPTV_APP_FRONT_WAIT_MS);
           if (guideOnlyLeft() || behind) return window.close();
+          saverUp = !!r.saver;
           if (r.saver) scheduleBeat(SAVER_BEAT_MS);
           $('fault').className = '';
           if (build && r.build && r.build !== build) return reloadPage();
