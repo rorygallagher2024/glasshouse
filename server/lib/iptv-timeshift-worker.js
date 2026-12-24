@@ -14,10 +14,16 @@
  * it, 64 KB at a time.
  *
  * stdin: one JSON line { url, ua, client, dir, maxBytes, chunkBytes, token,
- *   statusMs, prerollBytes };
+ *   statusMs, prerollBytes }, then control lines { k: 'subs', on: true|false };
+ *   picture subtitles only: teletext over a recording comes in its own change.
  *   it exits when stdin closes, as when the server dies.
  * stdout, a JSON line each: { port }, { child }, { s: [written, kept, behind,
- *   bytesPerSecond, playerAttached] } every 2 s, { error: { code, status } }.
+ *   bytesPerSecond, playerAttached] } every 2 s, { error: { code, status } },
+ *   and while the subtitle tap is on: { sub: { t: [tracks] } } when the PMT
+ *   was read, { sub: { p: [[pid, b64], ...] } } for the subtitle packets the
+ *   player was sent, { sub: { v: [base, latest] } } for the video's PTS span,
+ *   { sub: { a: pts } } for where the playing connection began, and
+ *   { sub: { c: 1 } } when a seek makes what was on screen a thing of the past.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -26,6 +32,8 @@ var net = require('net');
 var path = require('path');
 var spawn = require('child_process').spawn;
 var allocBuffer = require('./util').allocBuffer;
+var tsAudio = require('./iptv-tsaudio');
+var dvbSub = require('./iptv-dvbsub');
 
 var PACKET = 188;
 var SYNC = 0x47;
@@ -64,6 +72,8 @@ var job = null;
 var written = 0;     // bytes recorded, at offsets counted from the first
 var first = 0;       // the oldest chunk still on the stick
 var pos = 0;         // where the player's stream goes on from
+var connPos = 0;     // where the playing connection itself began: the place
+                     // the player counts its time from, hence the clock base
 var reader = null;   // { sock, fd, fdChunk, busy }
 var waiting = [];    // requests that came before the first bytes
 var recorder = null;
@@ -95,6 +105,194 @@ function quit(code, status) {
   // A moment for the 502s to go out. The server empties the folder once
   // this process is gone.
   setTimeout(function () { process.exit(code ? 1 : 0); }, 200);
+}
+
+// ---------------------------------------------------------------- subtitle tap
+
+/*
+ * While on, the bytes pump() hands the player go through the relay's own
+ * table reader (lib/iptv-tsaudio): its PMT gives the channel's subtitle
+ * streams exactly as a live relay's would, and the packets of those PIDs and
+ * the video's PES PTS are passed to the parent, which runs the real DvbSub
+ * and Teletext readers (lib/iptv.js). Nothing is kept here beyond what the
+ * reader itself keeps: a pause or a rewind needs no index, because what the
+ * player was sent is what is read. Off costs nothing: no reader, no parse,
+ * no messages, no buffers.
+ */
+var tap = null;
+function tapOn(fwd) {
+  if (tap) {
+    tap.fwd = !!fwd || tap.fwd;
+    // Still asking with nothing found, and the first search over: search again,
+    // the writer may only now have reached a place the tables can be read from.
+    if (tap.fwd && !tap.said && !scan) startScan(connPos);
+    return;
+  }
+  tap = { sound: null, base: -1, latest: -1, said: '', b64: [], pids: {}, fwd: !!fwd, connBase: -1 };
+  var sound = new tsAudio.TsAudio(null, 0);
+  tap.sound = sound;
+  sound.onTracks = function (tracks, chosen, subs) { reportTracks(subs); };
+  // Only what the tap needs: subtitle packets whole, video only where a PES starts.
+  sound.wants = function (pid, start) { return pid === sound.videoPid ? start : !!tap.pids[pid]; };
+  sound.onPacket = function (p, pid) {
+    if (tap.pids[pid]) { if (tap.fwd) tap.b64.push([pid, p.toString('base64')]); return; }
+    if (pid !== sound.videoPid) return;
+    var pts = pesPts(p);
+    if (pts < 0) return;
+    if (tap.base < 0) tap.base = pts;
+    if (pts >= tap.base && pts !== tap.latest) { tap.latest = pts; say({ sub: { v: [tap.base, pts] } }); }
+  };
+  // The tables, and the place the player began counting from, may lie behind
+  // or ahead of what pump() is sending: search the stick from the beginning
+  // of the playing connection.
+  if (!scan) startScan(connPos);
+}
+
+function startScan(at) {
+  // A seek or an ask mid-search: the old one is closed and its running
+  // reads disowned, so only one search ever walks the stick.
+  scanStop('replace');
+  var snd = new tsAudio.TsAudio(null, 0);
+  scan = { at: at, seen: 0, fd: null, fdChunk: -1, sound: snd, found: null, base: -1, born: Date.now() };
+  snd.wants = function (pid, start) { return pid === snd.videoPid && start; };
+  snd.onPacket = function (p) {
+    if (!scan) return;
+    var v = pesPts(p);
+    if (v < 0) return;
+    // Keep the earliest: a chunk read spans several frames, and the first
+    // carries the connection's own moment.
+    if (scan.base < 0 || v < scan.base) scan.base = v;
+  };
+  snd.onTracks = function (tracks, chosen, subs) { if (scan && !scan.found) scan.found = subs; };
+  scanStep();
+}
+
+// Tracks as the relay's reader names them: the raw fields the parent rebuilds
+// readers from, plus the page ids Home lists, in a live relay's own shapes.
+function reportTracks(list) {
+  // Teletext pages wait for their own change: the tap lists and forwards
+  // picture subtitles alone, and reads no packets of the teletext PIDs.
+  var subs = list.filter(function (x) { return x.dvb; });
+  var pids = {};
+  subs.forEach(function (x) { pids[x.pid] = true; });
+  tap.pids = pids;
+  var said = JSON.stringify(subs);
+  if (said === tap.said) return;
+  tap.said = said;
+  say({ sub: { t: subs.map(function (x) {
+    return { dvb: true, pid: x.pid, page: x.page, extra: x.extra, lang: x.lang, hoh: x.hoh, id: dvbSub.idOf(x) };
+  }) } });
+}
+function tapOff() { tap = null; scanStop('off'); }
+
+/*
+ * A paused player stops reading, so pump() feeds the tap nothing and the
+ * tables never come: the stick has them all the same, ahead of the paused
+ * place. This reads forward from it once per ask, through a second table
+ * reader kept from the tap's own, to report the track list while the picture
+ * stands still. It sends no subtitle packets and no clock: cues stay with
+ * what was played, and the resume feeds the tap as normal. A stream with no
+ * subtitle PIDs reports an empty list, so Home can say so by knowledge.
+ */
+var SCAN_BYTES = 8 * 1024 * 1024;
+var SCAN_WAIT_MS = 20000;
+var scan = null;
+
+function scanStop(why) {
+  if (!scan) return;
+  if (scan.fd !== null) fs.close(scan.fd, noop);
+  scan = null;
+}
+
+function scanStep() {
+  var mine = scan;
+  if (!mine || ended) return scanStop('done');
+  if (scan.base >= 0 && (scan.found || (tap && tap.said))) return scanReport(false);
+  if (scan.seen >= SCAN_BYTES) return scanReport(true);
+  scan.at = Math.max(scan.at, first * job.chunkBytes);
+  // Past the written head the search waits for the recorder, a while: a fresh
+  // connection sits exactly there, and its clock can only be read as the
+  // bytes arrive.
+  if (scan.at >= written) {
+    if (Date.now() - scan.born > SCAN_WAIT_MS) return scanReport(true);
+    return setTimeout(function () { if (scan === mine) scanStep(); }, 250);
+  }
+  var chunk = Math.floor(scan.at / job.chunkBytes);
+  var n = Math.min(READ_BYTES, written - scan.at, (chunk + 1) * job.chunkBytes - scan.at);
+  scanFd(mine, chunk, function (err, fd) {
+    if (scan !== mine) return;
+    if (err) return scanStop('no chunk');
+    var buf = allocBuffer(n);
+    fs.read(fd, buf, 0, n, mine.at - chunk * job.chunkBytes, function (e2, got) {
+      if (scan !== mine) return;
+      if (e2 || !got) return scanStop('read');
+      mine.seen += got;
+      mine.sound.feed(buf.slice(0, got));
+      mine.at += got;
+      scanStep();
+    });
+  });
+}
+
+function scanFd(mine, chunk, cb) {
+  if (mine.fdChunk === chunk && mine.fd !== null) return cb(null, mine.fd);
+  if (mine.fd !== null) fs.close(mine.fd, noop);
+  mine.fd = null;
+  fs.open(chunkFile(chunk), 'r', function (err, fd) {
+    // Switched off, or replaced, while this open was in flight: the file
+    // descriptor goes straight back, and nothing is written to a scan that
+    // is gone - which is where the recorder used to die.
+    if (scan !== mine) { if (!err) fs.close(fd, noop); return; }
+    if (err) return cb(err);
+    mine.fd = fd;
+    mine.fdChunk = chunk;
+    cb(null, fd);
+  });
+}
+
+// The search ends: what it found, and by exhaustion (true) a stream's own
+// empty answer where the pump has not said either.
+function scanReport(exhausted) {
+  var found = scan.found, base = scan.base;
+  scanStop('report');
+  if (found) reportTracks(found);
+  // A search that ran out without the pump having read a PMT either says the
+  // stream has no subtitle PIDs, or that the clock is all it found; it never
+  // contradicts a list the pump itself reported.
+  else if (exhausted && tap && !tap.said) reportTracks([]);
+  if (base >= 0 && tap && tap.connBase !== base && connPos >= first * job.chunkBytes) {
+    tap.connBase = base;
+    say({ sub: { a: base } });
+  }
+}
+
+// A packet's PES PTS, where it starts one with a PTS; else -1. As lib/iptv.js.
+function pesPts(p) {
+  var at = 4;
+  if (p[3] & 0x20) at += 1 + p[4];
+  if (at + 14 > PACKET || p[at] !== 0 || p[at + 1] !== 0 || p[at + 2] !== 1 || !(p[at + 7] & 0x80)) return -1;
+  return ((p[at + 9] & 0x0e) * 536870912) + (p[at + 10] << 22) + ((p[at + 11] & 0xfe) << 14) + (p[at + 12] << 7) + (p[at + 13] >> 1);
+}
+
+// A chunk the player is being sent: the tables and subtitle PIDs are read from it.
+function tapFeed(buf, got) {
+  if (!tap) return;
+  tap.sound.feed(buf.slice(0, got));
+}
+// The parent reads one JSON line at a time and bounds the read (lib/iptv-
+// timeshift.js): a big caption's worth of packets is split into batches
+// whose lines stay far under it, so none of a page is ever dropped.
+var FLUSH_BYTES = 12 * 1024;
+function tapFlush() {
+  if (!tap || !tap.b64.length) return;
+  var out = [], size = 0;
+  for (var i = 0; i < tap.b64.length; i++) {
+    out.push(tap.b64[i]);
+    size += tap.b64[i][1].length + 8;
+    if (size >= FLUSH_BYTES) { say({ sub: { p: out } }); out = []; size = 0; }
+  }
+  if (out.length) say({ sub: { p: out } });
+  tap.b64 = [];
 }
 
 // ---------------------------------------------------------------- recording
@@ -296,6 +494,20 @@ function attach(sock, seek) {
     pos = Math.max(first * job.chunkBytes, written - Math.max(back, Math.min(written, preroll)));
   }
   pos -= pos % PACKET;
+  connPos = pos;
+  if (tap) {
+    // The picture jumped, back or forward: a cue still on screen belongs to
+    // another place in the stream. The parent drops its run of them, and
+    // Home, seeing the new run, clears what it shows.
+    if (seek !== null) {
+      say({ sub: { c: 1 } });
+      // With the old list forgotten, the search from the new place must be
+      // able to say it again: the tap's own dedup starts afresh too.
+      tap.said = '';
+    }
+    tap.connBase = -1;
+    startScan(connPos);
+  }
   var r = { sock: sock, fd: null, fdChunk: -1, busy: false };
   reader = r;
   sock.on('close', function () { if (reader === r) drop(r); });
@@ -344,6 +556,7 @@ function pump() {
       // The buffer moved past this place while it was read.
       if (pos !== at) return setImmediate(pump);
       pos = at + got;
+      if (tap) { tapFeed(buf, got); tapFlush(); }
       if (r.sock.write(got === n ? buf : buf.slice(0, got))) setImmediate(pump);
     });
   });
@@ -379,13 +592,23 @@ function begin(j) {
 
 var input = '';
 process.stdin.on('data', function (d) {
-  if (job) return;
   input += d;
-  var i = input.indexOf('\n');
-  if (i === -1) { if (input.length > 16384) quit('job'); return; }
-  var j;
-  try { j = JSON.parse(input.slice(0, i)); } catch (e) { return quit('job'); }
-  begin(j);
+  var i;
+  while ((i = input.indexOf('\n')) !== -1) {
+    var line = input.slice(0, i);
+    input = input.slice(i + 1);
+    if (job) {
+      // Control lines after the job: the subtitle tap on and off.
+      var c;
+      try { c = JSON.parse(line); } catch (e) { continue; }
+      if (c && c.k === 'subs') { if (c.on) tapOn(c.fwd); else tapOff(); }
+      continue;
+    }
+    if (line.length > 16384) { quit('job'); return; }
+    var j;
+    try { j = JSON.parse(line); } catch (e) { return quit('job'); }
+    begin(j);
+  }
 });
 process.stdin.on('end', function () { quit(null); });
 process.stdin.on('error', function () { quit(null); });
