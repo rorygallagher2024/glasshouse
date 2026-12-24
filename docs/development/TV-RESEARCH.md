@@ -6300,6 +6300,11 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
 - The drawing is not the limit: 960x540, half the lines or no panes took as long
   a frame as 1920x1080 with everything (about 22 ms with a `readPixels` to wait
   for it, 16 ms with nothing drawn).
+- Behind the guide it cost the scrolling. With Down or Up held for 3.5 s in the
+  compact guide, 20 or 21 frames came more than 34 ms after the last with the
+  drawing at half speed, itself an uneven 22 to 23 a second. With it held still
+  there were 3 to 7. The first time through the list is slow either way, as the
+  logos load. So it holds still while the guide is open, and goes on with the sound.
 - The page inspector's `Page.captureScreenshot` gives a 1920x1080 picture of the
   page, WebGL included, though the TV's own capture has no picture of it.
 
