@@ -1,4 +1,8 @@
-/* The LG log and the Linux monitor supply the same CEC keys and audio reports.
+/*
+ * The level the Linux monitor (lib/cecdevice.js) gives between reports. A
+ * Bose Soundbar 700 answers a key only after some 920 ms, so a report can be
+ * several keys behind the bar. LG's log keeps its own estimate, in
+ * lib/cecvolume.js.
  */
 'use strict';
 
@@ -35,6 +39,7 @@ function create(opts) {
   var presses = 0;             // actual key frames, including changes of direction
   var startLevel = -1;        // before any delayed reports changed the display estimate
   var heldReports = 0;
+  var unmoved = 0;             // held reports in a row that gave the same level
   var keySeen = false;         // the TV has sent a volume key since the start
   var stepSize = 1;            // how far the receiver moves for one key, as learned
   var learnKeys = 0;           // keys and levels moved over the reports learned from
@@ -134,6 +139,7 @@ function create(opts) {
       if (!presses) {
         startLevel = reported;
         heldReports = 0;
+        unmoved = 0;
       } else if (lastDir !== r.step) startLevel = -1;
       presses++;
       keys += r.step;
@@ -154,11 +160,25 @@ function create(opts) {
     // A one-level reply to a single key can disprove a learned double
     // step. Treating it as a late hold report would keep that step forever.
     var singleStep = presses === 1 && stepSize === 2 && r.level === reported + lastDir;
-    if (!singleStep && !r.muted && keys && lastShown >= 0 && (lastShown - r.level) * lastDir > 0) {
+    // Not late answers to the keys, so shown at once: the level moved against
+    // them, by the receiver's own remote, or one key alone did not move it, as
+    // at the receiver's loudest.
+    var against = startLevel >= 0 && (r.level - reported) * lastDir < 0;
+    var noMove = presses === 1 && r.level === reported;
+    if (!singleStep && !against && !noMove && !r.muted && keys && lastShown >= 0 && (lastShown - r.level) * lastDir > 0) {
       // Behind the keys already shown: the bar does not go back. The keys it
       // has not answered yet are counted from it, to the level shown. Learn only at settle.
       heldReports++;
+      unmoved = r.level === reported ? unmoved + 1 : 0;
       reported = r.level;
+      // A held key no longer moves it. Half steps give the same level twice, not three times.
+      if (unmoved >= 2) {
+        cancelStep();
+        current = reported;
+        keys = 0;
+        armSettle();
+        return emit(reported, false);
+      }
       // Keep any later keys still waiting for the display timer.
       if (!stepTimer) current = lastShown;
       keys = lastDir * Math.max(1, Math.round(Math.abs(current - r.level) / stepSize));
