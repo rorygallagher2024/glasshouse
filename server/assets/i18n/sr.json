@@ -6081,8 +6081,16 @@
     "from": "Unavailable: the ad blocker’s hosts list blocks {host}, which LG’s search needs, so the search mark is hidden on Glasshouse Home. Take {host} out of the list to use it. This switch keeps its setting."
   },
   "home.searchDesc": {
-    "text": "Levo od redova na Glasshouse Home-u: filmovi i serije u aplikacijama na ovom TV-u, koji se otvaraju u aplikaciji direktno na tom naslovu.",
-    "from": "Left of the rows on Glasshouse Home: films and series on this TV’s apps, opened in the app at the title."
+    "text": "Filmovi i serije u aplikacijama na ovom TV-u, koji se otvaraju u aplikaciji direktno na tom naslovu.",
+    "from": "Films and series on this TV’s apps, opened in the app at the title."
+  },
+  "home.searchTopDesc": {
+    "text": "Traka za pretragu na vrhu Glasshouse Home-a, u sredini, umesto ikone levo od redova. Do nje se dolazi tasterom nagore iz gornjeg reda.",
+    "from": "A Search bar in the middle at the top of Glasshouse Home, instead of the icon left of the rows. Up from the top row reaches it."
+  },
+  "home.searchTop": {
+    "text": "Pretraga na vrhu",
+    "from": "Search at the top"
   },
   "home.searchPrivacy": {
     "text": "Ono što se ukuca šalje se LG-jevoj pretrazi, kao i kod LG-jeve sopstvene Pretrage, kao i Jellyfin serverima sačuvanim za nju, i nigde drugde. Kada je isključeno, oznaka pretrage nestaje i ništa što se ukuca ne napušta TV.",

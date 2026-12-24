@@ -357,6 +357,8 @@
  "home.search.none": {"text": "Nichts zu „{query}“", "from": "Nothing for “{query}”"},
  "home.search.onlyElsewhere": {"text": "Nichts zu „{query}“ in den Apps dieses TVs. {n} weitere in Apps, die er nicht hat.", "from": "Nothing for “{query}” on this TV’s apps. {n} more on apps it does not have."},
  "home.search.opening": {"text": "{title} wird in {app} geöffnet", "from": "Opening {title} on {app}"},
+ "home.searchTopDesc": {"text": "Eine Suchleiste oben in der Mitte von Glasshouse Home statt des Symbols links neben den Reihen. Mit Hoch aus der obersten Reihe erreichbar.", "from": "A Search bar in the middle at the top of Glasshouse Home, instead of the icon left of the rows. Up from the top row reaches it."},
+ "home.searchTop": {"text": "Suche oben", "from": "Search at the top"},
  "home.search.rail": {"text": "Suche", "from": "Search"},
  "home.search.ready": {"text": "Filme und Serien in den Apps dieses TVs, über die LG-Suche", "from": "Films and series on this TV’s apps, from LG’s search"},
  "home.search.series": {"text": "Serie", "from": "Series"},

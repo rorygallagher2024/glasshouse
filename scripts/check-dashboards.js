@@ -5419,6 +5419,60 @@ async function visitHomeSearch(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// Search at the top (layout searchTop): in the middle and clear of the clock,
+// reached with Up from the top row or Left, left with Down. The wheel stops at
+// the rows, and without the setting Up does not reach Search.
+async function visitHomeSearchTop(browser, base, problems) {
+  const fail = what => problems.push('Home search at the top: ' + what);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  const layout = { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [],
+    hintSeen: true, search: true, searchTop: true, showClock: true };
+  let saves = 0;
+  await page.route('**/api/home/**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/api/home/layout') saves++;
+    return route.fulfill({ json: pathname === '/api/home/catalogue'
+      ? { ok: true, layout, apps: [], devices: [], channels: [], sources: { channels: 0 }, order: { app: ['lg-home'], dev: [], ch: [] } }
+      : { ok: true, build: 'one' } });
+  });
+  const lit = () => page.locator('#rail.focus').count();
+  const gap = () => page.evaluate(() => {
+    const bar = document.getElementById('rail').getBoundingClientRect(), c = document.getElementById('when').getBoundingClientRect();
+    return { middle: Math.abs((bar.left + bar.right) / 2 - 960) < 2, bottom: bar.bottom, clock: Math.round(c.top), clear: bar.right < c.left || bar.left > c.right || bar.bottom + 10 <= c.top };
+  });
+  try {
+    for (const [view, clockPosition] of [['standard', 'auto'], ['standard', 'center'], ['alternative', 'center']]) {
+      Object.assign(layout, { view, clockPosition });
+      await page.goto(base + '/assets/home.html');
+      await page.waitForSelector('#stage.search-top .tile');
+      await page.evaluate(() => document.fonts.ready.then(() => 0));   // a fallback font's clock is taller
+      const g = await gap();
+      if (!g.middle || g.bottom > 62 || !g.clear) fail(view + ' view, clock ' + clockPosition + ': the bar is at ' + JSON.stringify(g));
+    }
+    if (saves) fail('the hint for Search on the left was shown');
+    await page.keyboard.press('ArrowUp');
+    if (!await lit()) fail('Up from the top row did not reach it');
+    await page.keyboard.press('ArrowDown');
+    if (await lit()) fail('Down did not go back to the row');
+    await page.keyboard.press('ArrowLeft');
+    if (!await lit()) fail('Left from the first tile did not reach it');
+    await page.keyboard.press('ArrowRight');
+    await page.mouse.move(960, 700);
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(150);
+    if (await lit()) fail('the wheel went past the top row');
+    await page.locator('#rail').click();
+    await page.waitForSelector('#stage.typing', { timeout: 3000 }).catch(() => fail('a click did not open the panel'));
+    layout.searchTop = false;
+    layout.searchHintSeen = true;
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.tile');
+    await page.keyboard.press('ArrowUp');
+    if (await lit()) fail('Up reached Search on the left');
+  } finally { await page.close(); }
+}
+
 /*
  * The TV app's tabs: Metrics last, and Updates, Settings and Screenshots as
  * pages of System. A page is entered with OK, keeps System marked, and is left
@@ -8784,7 +8838,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

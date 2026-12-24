@@ -1818,7 +1818,7 @@ function homeSortRow(kind, d) {
 
 function homeSearchRow(d) {
   var searchOn = d.layout.search === true, blocked = d.layout.searchBlocked;
-  var searchAbout = t('home.searchDesc', 'Left of the rows on Glasshouse Home: films and series on this TV’s apps, opened in the app at the title.');
+  var searchAbout = t('home.searchDesc', 'Films and series on this TV’s apps, opened in the app at the title.');
   // Greyed while the ad blocker blocks LG's search; the setting itself is kept.
   if (blocked) {
     return { label: t('home.search', 'Search'), value: t('home.searchUnavailable', 'Unavailable'), cls: 'off', hint: searchAbout,
@@ -1850,6 +1850,10 @@ function homeRowRows(kind, d) {
         t('home.showAppLabelsDesc', 'Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.'), 'homeShow', lay.showAppLabels !== false));
     }
     r.push(homeSearchRow(d));
+    if (lay.search === true) {
+      r.push(homeSwitchRow(d, 'searchTop', t('home.searchTop', 'Search at the top'),
+        t('home.searchTopDesc', 'A Search bar in the middle at the top of Glasshouse Home, instead of the icon left of the rows. Up from the top row reaches it.'), 'homeShow', lay.searchTop === true));
+    }
   }
   if (kind === 'dev') {
     r.push(homeSwitchRow(d, 'hideUnused', t('home.hideUnused', 'Hide inputs with nothing connected'),
