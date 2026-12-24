@@ -318,7 +318,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
   if (pathname === '/api/bar/press' && req.method === 'POST' && barPressModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return readJsonBody(req, res, function (body) {
-      var ok = barPressModule.pressed(body && body.app, body && body.press);
+      var ok = barPressModule.pressed(body && body.app, body && body.press, body && body.home);
       send(res, ok ? 200 : 400, JSON.stringify({ ok: ok }));
     });
   }

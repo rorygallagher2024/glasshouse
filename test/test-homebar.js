@@ -20,6 +20,7 @@ var events = [], launches = [], homeKey = '', allowed = true, keyRefused = false
 // webOS 11: the Home key's library changed by lib/guidepatch, which applyKeys does as the choice stands.
 // general.lastAppHandlerPolicy, null on a TV without it; policyRefused has the TV refuse a write.
 var policy = null, policyWrites = [], policyRefused = false;
+var barHome = '';
 var native = false, libraryOn = false, libraryRefused = false;
 function FakeSub() { this.handlers = {}; }
 FakeSub.prototype.start = function () { events.push('watch running'); sub = this; };
@@ -68,10 +69,21 @@ homebar.init({
   homeInFront: function () { return homeFront; },
   lastCardApp: function () { return lastCard; },
   homeOff: function (cb) { events.push(homeOn ? 'Glasshouse Home off' : 'LG Home already'); homeOn = false; setImmediate(function () { cb({ ok: true }); }); },
-  byKey: function () { return byKey; }
+  byKey: function () { return byKey; },
+  barHome: function () { return barHome; }
 });
 
 var steps = [
+  function (next) {
+    assert.strictEqual(homebar.besideHome(), '', 'a Home press opens the Bar only where lib/home.js says');
+    barHome = 'com.webos.app.home';
+    assert.strictEqual(homebar.besideHome(), 'com.webos.app.home');
+    allowed = false;
+    assert.strictEqual(homebar.besideHome(), '', 'and where the Bar is offered');
+    allowed = true;
+    barHome = '';
+    next();
+  },
   function (next) {
     allowed = false;
     homebar.enable(function (r) {

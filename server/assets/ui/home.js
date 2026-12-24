@@ -706,7 +706,16 @@ function renderHome() {
     updateToggle(alt, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
     alt.disabled = !homeWritable();
   }
-  const barUsed = homeBarOn() || !!(st.enabled && st.bar && st.bar.byKey);
+  const opensBar = !!st.enabled && st.layout?.homeOpensBar === true;
+  // Beside Glasshouse Home, where the TV's Home key can open the Bar (not webOS 11).
+  const opensBarRow = q('home-opens-bar-row');
+  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.native);
+  const opensBarBtn = q('home-opens-bar');
+  if (opensBarBtn) {
+    updateToggle(opensBarBtn, { cls: opensBar ? 'good' : 'idle', label: opensBar ? t('common.on', 'On') : t('common.off', 'Off'), on: opensBar });
+    opensBarBtn.disabled = !homeWritable();
+  }
+  const barUsed = homeBarOn() || opensBar || !!(st.enabled && st.bar && st.bar.byKey);
   const barLabels = q('home-bar-app-labels');
   if (barLabels) {
     q('home-bar-app-labels-row').hidden = !st.layout || !homeBarOn();
@@ -1184,6 +1193,10 @@ function homeToggleHaRow() {
 
 function homeToggleBarClock() {
   homeSaveLayout({ homeBarClock: homeLayout.homeBarClock === false });
+}
+
+function homeToggleOpensBar() {
+  homeSaveLayout({ homeOpensBar: homeLayout.homeOpensBar !== true });
 }
 
 function homeToggleBarInputs() {
