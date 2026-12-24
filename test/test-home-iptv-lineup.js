@@ -284,7 +284,8 @@ function menu(x) {
   // Groups, from the menu: Back from a group's channels is to the groups, Left to the menu.
   assert.deepEqual(menu(x), ['Channel list', 'Groups']);
   assert.deepEqual(press('down ok down ok back left'), ['menu', 'groups 0', 'groups 1', '1/0', 'groups 1', 'menu']);
-  assert.deepEqual(press('down ok back'), ['menu', 'groups 0', 'closed']);
+  // Left came back on the row that opened Groups, and Back goes back a list at a time.
+  assert.deepEqual(press('ok back back'), ['groups 0', 'menu', 'closed']);
   console.log('  \u2713 Left and Right go through the groups, and Back returns to the list of them');
 
   // One group: nothing to go through, so Right still closes the list.

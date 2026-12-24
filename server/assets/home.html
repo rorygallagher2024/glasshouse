@@ -2579,7 +2579,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     soundFrom = pointerOff() ? 'key' : 'pointer';
     if (recents.open) return strip.step(d);
     if (haCard.isOpen()) return haCard.wheel(target, d);
-    // In the guide and the player's channel list a notch is Down or Up.
+    // In the guide, its menu and the player's lists a notch is Down or Up.
+    if (iptv.lmenu.open) return iptv.lmenu.typing ? undefined : iptv.listMenuKey(d > 0 ? KEY.down : KEY.up);
+    if (iptv.guide.open && (iptv.pinpad.open || finder.open)) return;
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.player.open) return iptv.player.list ? iptv.playerKey(d > 0 ? KEY.down : KEY.up) : undefined;
     if (iptv.adder.open) return iptv.adderTyping() ? undefined : iptv.adderKey(d > 0 ? KEY.down : KEY.up);

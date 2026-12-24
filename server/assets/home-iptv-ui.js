@@ -517,7 +517,7 @@
       fromGuide: null,
       // pick: the channel list showing the menu, sound tracks, subtitles, the stream's format or sport
       // ('menu', 'audio', 'text', 'format', 'sport', 'recent') rather than channels; pcol: its focus;
-      // pickBack: the lists it was opened over, for Left to go back through ('channels' for the channels).
+      // pickBack: the lists it was opened over, for Left and Back to go back through ('channels' for the channels).
       pick: '', pcol: 0, pickBack: [],
       // catchup: a programme from the archive, { prog, target, timer, tick, resume, presses }; target: where left and right are heading,
       // in seconds; resume: where it stopped; presses: left and right in a row.
@@ -1734,9 +1734,9 @@
       }
       if (k === KEY.back) {
         if (player.digits) return clearDigits();
-        if (player.list && player.pick) return closeList();
-        if (player.list && !player.pickGroup && player.fromGroups) { player.pickGroup = true; player.gcol = player.group; listIdle(); return renderList(); }
-        if (player.list) return closeList();
+        // Back goes back a list, and closes the first one.
+        if (player.list && !player.pick && !player.pickGroup && player.fromGroups) { player.pickGroup = true; player.gcol = player.group; listIdle(); return renderList(); }
+        if (player.list) return leavePick();
         // Back closes the band as it closes the list, and leaves for Home only with neither open.
         if (/\bband\b/.test($('player').className)) return toggleBand();
         if (tsBehindLive()) return askLive();
@@ -1870,7 +1870,7 @@
         if (kind === 'audio' && tracks.length < 2) return toast(t('home.tv.sound', 'Sound'), t('home.tv.oneSound', 'This channel has one sound track here'));
         if (kind === 'text' && tracks.length < 2) return toast(t('home.tv.subtitles', 'Subtitles'), t('home.tv.noSubtitles', 'This channel has no subtitles here'));
       }
-      // Where Left goes back to: the list showing now, the channels, or nothing.
+      // Where Left and Back go back to: the list showing now, the channels, or nothing.
       if (player.list && player.pick !== kind) player.pickBack.push(player.pick || 'channels');
       else if (!player.list) player.pickBack = [];
       showPick(kind);
@@ -1889,9 +1889,9 @@
       listIdle();
     }
 
-    // Left: the list this one was opened over, or the picture.
+    // Left or Back: the list this one was opened over, on the row that opened it, or the picture.
     function leavePick() {
-      var back = player.pickBack.pop();
+      var back = player.pickBack.pop(), from = player.pick || (player.fromGroups ? 'groups' : 'list');
       navTick();
       if (!back) return closeList();
       if (back === 'channels') {
@@ -1899,6 +1899,8 @@
         return renderList();
       }
       showPick(back);
+      pickRows(back).forEach(function (r, i) { if (r.act === from) player.pcol = i; });
+      renderList();
     }
 
     // The channel list, or its groups, from the menu.
@@ -3735,14 +3737,16 @@
         return false;
       }
       var rows = listMenuRows(), row = /** @type {any} */ (rows[lmenu.row]);
-      // As in the player's menu: Left comes back from Groups or Sport now, and closes the menu itself; Right goes on from a row that opens another list.
+      // As in the player's menu: Left or Back comes back from Groups or Sport now, and closes the menu itself; Right goes on from a row that opens another list.
       if (k === KEY.right) {
         if (!row || !row.more) return true;
         k = KEY.ok;
       }
-      if (k === KEY.left && lmenu.kind !== 'guide' && lmenu.kind !== 'rec' && lmenu.it) {
+      if ((k === KEY.left || k === KEY.back) && lmenu.kind !== 'guide' && lmenu.kind !== 'rec' && lmenu.it) {
+        var from = lmenu.kind;
         lmenu.row = 0;
         lmenu.kind = 'guide';
+        listMenuRows().forEach(function (x, i) { if (x.kind === from || x.kind === from + 's') lmenu.row = i; });
         renderListMenu();
         return true;
       }
