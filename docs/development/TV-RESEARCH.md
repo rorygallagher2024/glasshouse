@@ -6346,7 +6346,8 @@ In the C2's kernel (5.4.268-320), read from the TV's flash:
 - So a 120 Hz source should leave the C2's menus at 60. This was not tried. An
   OLED55A2 is reported to draw them at the full rate over a 1080p 120 Hz signal
   (#1025), so other drivers differ.
-- The B8's kernel has the same functions. Its number was not read.
+- The B8's driver (kernel 4.4.84-150.glacier.2) has no such number: it lets a
+  frame through on every refresh.
 
 ### 120 frames a second on the C2
 
@@ -6387,6 +6388,12 @@ them were changed in memory or under `/run`, so a restart puts them back.
 - The number's place in memory differs with each firmware. Before writing, the
   kernel's version, the address of `FBDEV_SyncWithVsync` and the number itself
   (1 or 2) were checked. A wrong write can stop the TV until it is restarted.
+
+- The window system and the web engine can be started again in standby. The TV
+  stayed in standby and woke as usual.
+- Moved on every frame, Tesseract and Fireworks also reached 120 on the C2.
+- On the B8, Pelagia moved the same way got about 40 a second over the radio
+  screen, so 120 is out of its reach though the driver allows it.
 
 ### 60 instead of 50
 
