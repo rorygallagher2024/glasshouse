@@ -222,14 +222,15 @@ function home(keys) {
 })();
 
 // The names in the panel, and what each row is set to.
+function menu(x) {
+  x.api.openPlayerMenu();
+  return x.panel().split('<div class="cl').slice(1).map(function (row) {
+    var name = /class="nm">([^<]*)/.exec(row), value = /class="v">([^<]*)/.exec(row);
+    return name[1] + (value ? ': ' + value[1] : '');
+  });
+}
+
 (function () {
-  function menu(x) {
-    x.api.openPlayerMenu();
-    return x.panel().split('<div class="cl').slice(1).map(function (row) {
-      var name = /class="nm">([^<]*)/.exec(row), value = /class="v">([^<]*)/.exec(row);
-      return name[1] + (value ? ': ' + value[1] : '');
-    });
-  }
   var tracks = { audio: [{ lang: 'eng', on: true }, { lang: 'cym' }], text: [{ lang: 'eng' }] };
   var x = home(['a', 'b']);
   x.tracks = tracks;
@@ -259,6 +260,41 @@ function home(keys) {
   assert.strictEqual(y.on(), 'r');
   assert.deepEqual(menu(y), ['Previous channel', 'Channel list'], 'a radio station');
   console.log('  \u2713 the player\u2019s menu has only what the channel has');
+})();
+
+(function () {
+  // Two sections, a and b in the first, c in the second.
+  var x = home(['a', 'b', 'c']);
+  x.lineup.sections.push({ id: 's2', name: 'S2', kind: 'pick' });
+  x.lineup.channels[2].sid = 's2';
+  x.lineup.revision = x.revision = 2;
+  x.open('b');
+  x.lease();
+  var p = x.api.player;
+  function at() { return !p.list ? 'closed' : p.pick || (p.pickGroup ? 'groups ' + p.gcol : p.group + '/' + p.lcol); }
+  function press(keys) { return keys.split(' ').map(function (k) { x.key(k); return at(); }); }
+  assert.deepEqual(press('left right right left left'), ['0/1', '1/0', '0/1', '1/0', '0/1'], 'Left and Right go round the groups');
+  assert.deepEqual(press('chUp chDown back'), ['1/0', '0/1', 'closed']);
+  x.run(5000);
+  x.key('left');
+  x.run(29000);
+  assert.strictEqual(at(), '0/1', 'still open short of 30 seconds');
+  x.run(30000);
+  assert.strictEqual(at(), 'closed');
+  // Groups, from the menu: Back from a group's channels is to the groups, Left to the menu.
+  assert.deepEqual(menu(x), ['Channel list', 'Groups']);
+  assert.deepEqual(press('down ok down ok back left'), ['menu', 'groups 0', 'groups 1', '1/0', 'groups 1', 'menu']);
+  assert.deepEqual(press('down ok back'), ['menu', 'groups 0', 'closed']);
+  console.log('  \u2713 Left and Right go through the groups, and Back returns to the list of them');
+
+  // One group: nothing to go through, so Right still closes the list.
+  var y = home(['a', 'b']);
+  y.open('a');
+  y.key('left');
+  y.key('left');
+  assert.strictEqual(y.api.player.list, true);
+  y.key('right');
+  assert.strictEqual(y.api.player.list, false);
 })();
 
 console.log('ALL test-home-iptv-lineup.js assertions passed!\n');

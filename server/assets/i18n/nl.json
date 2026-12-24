@@ -1681,6 +1681,8 @@
   "home.tv.openLast": {"from": "Open on the last channel", "text": "Openen op de laatste zender"},
   "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "De Glasshouse IPTV-app start de zender die je er het laatst in hebt bekeken in plaats van de tv-gids."},
   "home.tv.followAppearance": {"text": "Uiterlijk volgen", "from": "Follow Appearance"},
+  "home.tv.menuOverlay": {"text": "Zender zichtbaar door de banner en menu’s", "from": "See the channel through the banner and menus"},
+  "home.tv.menuOverlayDesc": {"text": "Voor de banner, zenderlijst en menu’s van de speler. In zwart blijven ze ondoorzichtig.", "from": "For the player’s banner, channel list and menus. In Black they stay solid."},
   "home.tv.guideOverlayDesc": {"text": "‘Uiterlijk volgen’: de zender speelt door zolang Transparantie aanstaat op het tabblad Uiterlijk.", "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."},
   "home.tv.guideOverlay": {"text": "Zender op de achtergrond blijven afspelen terwijl de tv-gids geopend is", "from": "Keep the channel playing behind the guide"},
   "home.tv.guidePh": {"text": "XMLTV-link, als de afspeellijst er geen bevat", "from": "XMLTV link, if the playlist has none"},

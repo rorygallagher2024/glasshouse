@@ -44,6 +44,8 @@
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Открывать на последнем канале"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Приложение Glasshouse IPTV вместо телегида включает канал, который вы смотрели в нём последним."},
  "home.tv.followAppearance": {"text": "Как на вкладке Оформление", "from": "Follow Appearance"},
+ "home.tv.menuOverlay": {"text": "Канал виден сквозь панель и меню", "from": "See the channel through the banner and menus"},
+ "home.tv.menuOverlayDesc": {"text": "Для панели плеера, списка каналов и меню. В чёрном цвете они остаются непрозрачными.", "from": "For the player’s banner, channel list and menus. In Black they stay solid."},
  "home.tv.guideOverlayDesc": {"text": "«Как на вкладке Оформление»: канал продолжает играть, пока на вкладке Оформление включена Прозрачность.", "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Продолжать показ канала на фоне телегида"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Вернуть исходные обои"},

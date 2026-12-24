@@ -3882,6 +3882,14 @@
     "text": "Prati karticu Izgled",
     "from": "Follow Appearance"
   },
+  "home.tv.menuOverlay": {
+    "text": "Kanal se vidi kroz traku i menije",
+    "from": "See the channel through the banner and menus"
+  },
+  "home.tv.menuOverlayDesc": {
+    "text": "Za traku plejera, listu kanala i menije. U crnoj boji ostaju neprovidni.",
+    "from": "For the player’s banner, channel list and menus. In Black they stay solid."
+  },
   "home.tv.guideOverlayDesc": {
     "text": "„Prati karticu Izgled“: kanal nastavlja da se prikazuje dok je Providnost uključena na kartici Izgled.",
     "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."

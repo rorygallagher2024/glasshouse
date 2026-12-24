@@ -44,6 +44,8 @@
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Mở ở kênh gần nhất"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Ứng dụng Glasshouse IPTV phát kênh bạn xem gần nhất trong ứng dụng thay vì hướng dẫn chương trình."},
  "home.tv.followAppearance": {"text": "Theo Giao diện", "from": "Follow Appearance"},
+ "home.tv.menuOverlay": {"text": "Nhìn thấy kênh qua biểu ngữ và menu", "from": "See the channel through the banner and menus"},
+ "home.tv.menuOverlayDesc": {"text": "Cho biểu ngữ, danh sách kênh và menu của trình phát. Ở màu đen, chúng vẫn đục.", "from": "For the player’s banner, channel list and menus. In Black they stay solid."},
  "home.tv.guideOverlayDesc": {"text": "“Theo Giao diện”: kênh tiếp tục phát khi Độ trong suốt đang bật trong thẻ Giao diện.", "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Tiếp tục phát kênh phía sau hướng dẫn chương trình"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Khôi phục ảnh gốc"},
