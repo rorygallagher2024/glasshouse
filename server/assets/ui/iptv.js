@@ -721,7 +721,7 @@ function iptvPlaybackChoices() {
     ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
   ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
     ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
-  ]) + row('playbackBanner', t('home.tv.playbackBanner', 'Playback banner'), [
+  ]) + row('playbackBanner', t('home.tv.bannerAndMenus', 'Banner and menus'), [
     ['standard', t('home.tv.bannerStandard', 'Standard')], ['black', t('home.tv.bannerBlack', 'Black')]
   ]);
 }
