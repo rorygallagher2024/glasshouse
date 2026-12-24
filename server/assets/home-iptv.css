@@ -33,7 +33,7 @@
    stream is not opened twice. The band and the channel list are drawn over
    it and go when not in use: nothing still stays on the panel. */
 .playing #now{z-index:4}
-.playing #rows,.playing #find,.playing #wall,.playing #wall-caption,.playing #scrim,
+.playing #rows,.playing #rail,.playing #wall,.playing #wall-caption,.playing #scrim,
 .playing #when,.playing #source,.playing #plate,.playing #weather,.playing #info,.playing #board,.playing #wxCredit{visibility:hidden}
 #preview.full{position:absolute;left:0;top:0;width:1920px;height:1080px;margin:0;box-shadow:none;
   -webkit-transform-origin:0 0;transform-origin:0 0}
@@ -172,7 +172,7 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 .playing.guiding #source:not(.none){visibility:visible;z-index:3}
 .playing.guiding #guide .gc:not(.focus),.playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,25,27,.55)}
 .blue-grey .playing.guiding #guide .gc:not(.focus),.blue-grey .playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,31,41,.55)}
-.guiding #rows,.guiding #find{visibility:hidden}
+.guiding #rows,.guiding #rail{visibility:hidden}
 /* Positioned: its tabs' offsetLeft, which keeps the chosen one in view, counts from here, not from #guide's padding. */
 #gTabs{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:58px;border-bottom:1px solid #303236;white-space:nowrap;overflow:hidden;margin-right:390px}
 #gTabs span{font-size:24px;color:#aeb1b7;margin-right:46px;padding:0 0 12px;border-bottom:3px solid transparent;position:relative;top:1px}
