@@ -56,7 +56,7 @@ A remote key or Quick Access key set to an app the TV doesn't have is named as n
 
 ### About Glasshouse {#about}
 
-What Glasshouse stands for, and links to this documentation, the list of issues for reporting a problem, the source code and [Buy me a coffee](https://buymeacoffee.com/rorygallagher2024), for anyone who would like to support the project. It is on this tab only: nothing asks for a donation anywhere else on the dashboard or on the TV.
+What Glasshouse stands for, and links to this documentation, the list of issues for reporting a problem, the source code, the [privacy policy](../privacy-policy.md), the [licences and trademarks](../licences.md), and [Buy me a coffee](https://buymeacoffee.com/rorygallagher2024), for anyone who would like to support the project. **About** at the foot of every tab opens the same.
 
 ## Advanced
 

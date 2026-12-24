@@ -577,9 +577,14 @@ async function visitServerTab(browser, base, problems) {
     const about = page.locator('#srv-about');
     await about.waitFor();
     const links = await about.locator('a').evaluateAll(as => as.map(a => ({ href: a.href, rel: a.rel, seen: a.offsetWidth > 0 })));
-    if (links.length !== 4 || links.some(l => !l.seen || !/^https:/.test(l.href) || !/noreferrer/.test(l.rel))) fail('About links: ' + JSON.stringify(links));
+    if (links.length !== 6 || links.some(l => !l.seen || !/^https:/.test(l.href) || !/noreferrer/.test(l.rel))) fail('About links: ' + JSON.stringify(links));
     // The last thing on General, and nowhere else.
     if (await page.locator('a[href*="buymeacoffee"]').count() !== 1) fail('the donation link is not there once');
+    // The same from the footer, on any tab, and gone once closed.
+    await page.locator('#foot-about').click();
+    const same = await page.evaluate(() => q('about-modal-body').innerText === q('srv-about').innerText && q('about-modal').contains(document.activeElement));
+    await page.keyboard.press('Escape');
+    if (!same || !await page.locator('#about-modal').isHidden() || await page.locator('.srv-about-logo').count() !== 1) fail('the footer\'s About');
     for (const daily of [true, false]) {
       await page.evaluate(d => renderUpdate({ ok: true, version: '1.0.0', state: 'current', writable: true, autoCheck: d, askOnTv: true }), daily);
       if (await page.locator('#upd-asktv').isVisible() !== daily) fail('Ask on the TV does not follow the daily check (' + daily + ')');
