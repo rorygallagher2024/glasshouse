@@ -297,9 +297,14 @@ step('a seek mid-search leaves one search and a live recording', function (done)
   var p2 = http.get('http://127.0.0.1:' + lastPort() + '/' + token + '/live.ts?behind=15', function (r) { r.on('data', function () {}); });
   p2.on('error', function () {});
   var st0 = statusMsgs().length;
-  waitFor(function () { return subMsgs().filter(function (s) { return s.t; }).length > t0; }, function () {
+  // Two sides of one truth: the replaced searches still answer with the
+  // list, and the recorder ticked at least twice more meanwhile - a quick
+  // file system can otherwise report t within a single tick's window.
+  waitFor(function () {
+    return subMsgs().filter(function (s) { return s.t; }).length > t0 && statusMsgs().length >= st0 + 2;
+  }, function () {
     p1.destroy(); p2.destroy();
-    assert.ok(statusMsgs().length > st0, 'the recorder kept reporting while the players came and went');
+    assert.ok(statusMsgs().length >= st0 + 2, 'the recorder kept reporting while the players came and went');
     done();
   }, 'searches replaced cleanly', 8000);
 });
