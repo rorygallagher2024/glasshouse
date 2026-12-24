@@ -84,7 +84,7 @@ It is off until switched on, and shown only on TVs where it helps. Some load the
 
 ![Turn off background services, each with what it does, its memory or effect, and a Disabled button](../screenshots/apps-services.png)
 
-Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, LG's voice control and microphone daemons, LG's usage logger, and LG's diagnostics and telemetry uploaders. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
+Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, LG's voice control and microphone daemons, LG's usage logger, LG's diagnostics and telemetry uploaders, Live Pick and sports alerts. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
 
 **Voice Control & Microphone** also holds down LG's Alexa and ThinQ wake-word listeners where the TV has LG's own list of services not to start: they keep calling the voice services, which otherwise came back within seconds of each stop. Off, holding the Settings button can pause before opening on webOS 10 while Settings waits for the voice services (a short press still opens immediately).
 

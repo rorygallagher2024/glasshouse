@@ -17591,6 +17591,22 @@
     "text": "Neprekidno beleži dijagnostičke tragove, ispise memorije pri padu sistema (core dumps) i podatke o događajima u internu fleš memoriju.",
     "from": "Continuously logs diagnostic traces, core dumps, and event data to internal flash memory."
   },
+  "srv.service.livepick": {
+    "text": "Live Pick",
+    "from": "Live Pick"
+  },
+  "srv.service.livepick.desc": {
+    "text": "Prepoznaje osobe, mesta i proizvode na ekranu za LG-jev Who.Where.What? Kada je isključeno, ta funkcija prestaje da radi.",
+    "from": "Finds the people, places and products on screen for LG's Who.Where.What? Off, that stops working."
+  },
+  "srv.service.sportsalarm": {
+    "text": "Sportska obaveštenja",
+    "from": "Sports Alerts"
+  },
+  "srv.service.sportsalarm.desc": {
+    "text": "Prikazuje obaveštenja za timove izabrane u LG-jevoj sportskoj aplikaciji. Kada je isključeno, obaveštenja se ne prikazuju.",
+    "from": "Shows alerts for the teams chosen in LG's Sports app. Off, no alerts are shown."
+  },
   "srv.service.remotelogger": {
     "text": "Servis za udaljeno evidentiranje",
     "from": "Remote Logging Daemon"
