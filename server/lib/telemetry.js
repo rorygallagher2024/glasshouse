@@ -2908,6 +2908,7 @@ module.exports = {
   masterVolume: masterVolume,
   offeredSoundOutputs: offeredSoundOutputs,
   getSoundOutputs: getSoundOutputs,
+  readSoundOutputs: soundOutputs,
   hasSoundFormat: hasSoundFormat,
   volumeControl: volumeControl,
   routedVolumeControl: routedVolumeControl,

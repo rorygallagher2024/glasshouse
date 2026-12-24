@@ -380,6 +380,7 @@ const RK_PICK_SVGS = {
   // A full sun with all its rays for up, an outline with short ones for down.
   'action:brightnessUp': '<circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
   'action:brightnessDown': '<circle cx="12" cy="12" r="3.5"/><path d="M12 4.5v1M12 18.5v1M4.5 12h1M18.5 12h1"/>',
+  'action:soundOutput': '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9.5a3.6 3.6 0 0 1 0 5M18 7a7.2 7.2 0 0 1 0 10"/>',
   'action:powerOff': '<path d="M12 3v8"/><path d="M17.5 6.8a7.5 7.5 0 1 1-11 0"/>',
   // A microphone with sound waves: held, the key talks to Home Assistant.
   'action:haVoice': '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M20.5 8.5v5M3.5 8.5v5"/>',
@@ -869,6 +870,13 @@ function renderRemoteKeys(d) {
       </select></div></div>`;
   }
   const brightness = stepRow ? `<div class="rk-grp">${esc(t('apps.remoteKeys.brightnessSection', 'Brightness key settings'))}</div><div class="prot-table">${stepRow}${barStyleRow}</div>` : '';
+  // The outputs a Sound output key goes through, once a key is set to one.
+  const sound = !rk || !rk.soundOutputs ? '' : `<div class="rk-grp">${esc(t('apps.remoteKeys.soundSection', 'Sound output key settings'))}</div><div class="prot-table"><div class="prot-row rk-sound">
+      <div class="prot-main"><div class="prot-title">${esc(t('apps.remoteKeys.soundOutputs', 'Outputs to use'))}</div>
+        <div class="prot-desc">${esc(t('apps.remoteKeys.soundDesc', 'Each press moves the sound to the next one ticked. Leave out any with nothing connected.'))}</div></div>
+      <div class="ss-pool-box">${rk.soundOutputs.map(o => `<label class="ss-pool-item${rkWritable ? '' : ' dis'}">
+        <input type="checkbox" value="${esc(o.id)}" ${o.on ? 'checked' : ''} ${rkWritable ? '' : 'disabled'} onchange="rkSaveSoundOutputs(this)">
+        <span class="ss-pool-name">${esc(o.title)}</span></label>`).join('')}</div></div></div>`;
   // otherRemotes keys are always left out of the groups above. With Display only buttons for
   // your remote on (mode 'auto'), they are dead on the remote in use and left off the page
   // entirely; off (mode 'all'), they come back here, apart, in case another remote has them.
@@ -886,7 +894,7 @@ function renderRemoteKeys(d) {
   // webOS 11 tells a hold apart on these alone.
   const holdNote = rk && rk.native && qa && questionHeld
     ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.holdSome', 'On this TV, only the number keys and the ? button can be set to do something when held.'))}</p>` : '';
-  list.innerHTML = holdNote + changedKeys + groups + more + other + keyboard + brightness;
+  list.innerHTML = holdNote + changedKeys + groups + more + other + keyboard + brightness + sound;
   rkDirty = false;
   if (rkOpen) {
     const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
@@ -1174,6 +1182,11 @@ async function rkSetOption(body) {
   if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
   if (error && body.numberPad) return loadApps();
   await refreshRemoteKeys();
+}
+
+function rkSaveSoundOutputs(el) {
+  const ticks = Array.from(el.closest('.ss-pool-box').querySelectorAll('input:checked'));
+  return rkSetOption({ soundOutputs: ticks.map(i => i.value) });
 }
 
 async function rkSetBrightnessBarStyle(value) {

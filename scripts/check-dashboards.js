@@ -7576,7 +7576,7 @@ async function visitBrightnessKeySettings(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Brightness key settings: ' + message);
   page.on('pageerror', error => fail(error.message));
-  const state = { brightnessKey: false, bar: true, style: 'lg', step: 10 };
+  const state = { brightnessKey: false, bar: true, style: 'lg', step: 10, sound: null };
   const writes = [];
   const keysNow = () => [
     { key: 'red', title: 'Red', action: state.brightnessKey ? 'open' : 'lg', id: state.brightnessKey ? 'action:brightnessUp' : '', opens: state.brightnessKey ? 'Brightness up' : '' },
@@ -7587,7 +7587,8 @@ async function visitBrightnessKeySettings(browser, base, problems) {
   ];
   const remoteKeysPayload = () => ({
     ok: true, supported: true, keys: keysNow(), choices: choicesNow(),
-    brightnessStep: state.step, brightnessBar: state.bar, brightnessBarStyle: state.style
+    brightnessStep: state.step, brightnessBar: state.bar, brightnessBarStyle: state.style,
+    ...(state.sound ? { soundOutputs: [['tv_speaker', 'TV Speaker'], ['external_arc', 'HDMI ARC'], ['headphone', 'Headphone / AUX']].map(([id, title]) => ({ id, title, on: state.sound.includes(id) })) } : {})
   });
   try {
     await page.route('**/api/remote/available', route => route.fulfill({ json: { ok: true, available: true } }));
@@ -7608,6 +7609,7 @@ async function visitBrightnessKeySettings(browser, base, problems) {
       if (set.key === 'red') state.brightnessKey = set.action === 'open' && set.id === 'action:brightnessUp';
       if (set.brightnessBarStyle !== undefined) state.style = set.brightnessBarStyle;
       if (set.brightnessStep !== undefined) state.step = set.brightnessStep;
+      if (set.soundOutputs) state.sound = set.soundOutputs;
       await route.fulfill({ json: { ok: true } });
     });
     const open = async () => {
@@ -7690,6 +7692,19 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     state.brightnessKey = false;
     await open();
     if (await heading.count() || await stepSel.count() || await styleSel.count()) fail('the section stays with no key set to Brightness');
+
+    // A key set to Sound output: the outputs to tick, each tick saved, and nothing wider than a phone.
+    const outputs = page.locator('#apps-rk-list .rk-sound input');
+    if (await outputs.count()) fail('the outputs show with no key set to Sound output');
+    state.sound = ['tv_speaker'];
+    await page.setViewportSize({ width: 390, height: 800 });
+    await open();
+    await outputs.first().waitFor();
+    if (await outputs.count() !== 3 || await page.locator('#apps-rk-list .rk-sound input:checked').count() !== 1) fail('the outputs are not listed with the ticked one ticked');
+    await outputs.nth(2).check();
+    await page.waitForFunction(() => document.querySelectorAll('#apps-rk-list .rk-sound input:checked').length === 2);
+    if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ soundOutputs: ['tv_speaker', 'headphone'] })) fail('ticking an output did not save it');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) fail('the outputs make the page scroll sideways at phone width');
   } catch (e) {
     fail(e.message);
   } finally {

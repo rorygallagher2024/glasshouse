@@ -2288,6 +2288,40 @@ step(function (next) {
   }));
 });
 
+// Sound output (#1136): the filter only tells the server, once for each press, and the outputs to tick come with the keys.
+step(function (next) {
+  var presses = 0, posted = [];
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, soundKey: {
+    press: function () { presses++; }, choices: function (cb) { cb([{ id: 'headphone', title: 'Headphone / AUX', on: true }]); }
+  } });
+  rk.getRemoteKeys(guard(function (before) {
+    assert.ok(before.choices.some(function (c) { return c.id === 'action:soundOutput' && !c.pressOnly; }));
+    assert.strictEqual(before.soundOutputs, undefined, 'nothing to tick until a key is set to it');
+    rk.setRemoteKey('red', 'open', 'action:soundOutput', guard(function (r) {
+      assert.ok(r.ok, r.error);
+      function FakeXhr() {}
+      FakeXhr.prototype.open = function (method, url) { this.url = method + ' ' + url; };
+      FakeXhr.prototype.setRequestHeader = function () {};
+      FakeXhr.prototype.send = function (body) { posted.push(this.url + ' ' + body); };
+      var f = loadFilter(null, { XMLHttpRequest: FakeXhr });
+      assert.strictEqual(f.handle(1004, true, false), 'accepted');
+      assert.strictEqual(f.handle(1004, true, true), 'accepted');
+      assert.strictEqual(f.handle(1004, false, false), 'accepted');
+      assert.deepEqual(posted, ['POST http://127.0.0.1:8080/api/remotekeys/sound-output {}']);
+      rk.soundOutputFromPress();
+      assert.strictEqual(presses, 1);
+      rk.getRemoteKeys(guard(function (after) {
+        assert.deepEqual(after.soundOutputs, [{ id: 'headphone', title: 'Headphone / AUX', on: true }]);
+        rk.setRemoteKey('red', 'lg', '', guard(function () {
+          rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir });
+          console.log('  \u2713 a key set to Sound output tells the server of each press');
+          next();
+        }));
+      }));
+    }));
+  }));
+});
+
 // A B8's MR18 (webOS 4.4.3): Text, T.Opt, Live Zoom, AD and the 123 button are
 // offered from the WebOS module, and the number keys where LG's filters handle
 // them; one that is set is taken and opens what it is set to.
