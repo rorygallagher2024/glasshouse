@@ -871,7 +871,7 @@ function renderRemoteKeys(d) {
   }
   const brightness = stepRow ? `<div class="rk-grp">${esc(t('apps.remoteKeys.brightnessSection', 'Brightness key settings'))}</div><div class="prot-table">${stepRow}${barStyleRow}</div>` : '';
   // The outputs a Sound output key goes through, once a key is set to one.
-  const sound = !rk.soundOutputs ? '' : `<div class="rk-grp">${esc(t('apps.remoteKeys.soundSection', 'Sound output key settings'))}</div><div class="prot-table"><div class="prot-row rk-sound">
+  const sound = !rk || !rk.soundOutputs ? '' : `<div class="rk-grp">${esc(t('apps.remoteKeys.soundSection', 'Sound output key settings'))}</div><div class="prot-table"><div class="prot-row rk-sound">
       <div class="prot-main"><div class="prot-title">${esc(t('apps.remoteKeys.soundOutputs', 'Outputs to use'))}</div>
         <div class="prot-desc">${esc(t('apps.remoteKeys.soundDesc', 'Each press moves the sound to the next one ticked. Leave out any with nothing connected.'))}</div></div>
       <div class="ss-pool-box">${rk.soundOutputs.map(o => `<label class="ss-pool-item${rkWritable ? '' : ' dis'}">
