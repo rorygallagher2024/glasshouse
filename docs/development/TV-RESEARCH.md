@@ -6398,7 +6398,8 @@ them were changed in memory or under `/run`, so a restart puts them back.
 
 - The window system and the web engine can be started again in standby. The TV
   stayed in standby and woke as usual.
-- Moved on every frame, Tesseract and Fireworks also reached 120 on the C2.
+- Moved on every frame, Tesseract and Fireworks also reached 120 on the C2. What
+  each costs is on the [120 frames a second](../120hz.md) page.
 - On the B8, Pelagia moved the same way got about 40 a second over the radio
   screen, so 120 is out of its reach though the driver allows it.
 
@@ -6422,4 +6423,6 @@ the clip is gone.
 - A black 320x180 H.264 clip is enough, and is 7 KB for 3 seconds. 0.8 seconds
   of it moved the TV each time. A 640x360 one did not move it, on the one try.
 - A 50 fps clip moves the TV back to 100 refreshes, so either can be tested.
+- The C2 woke once at 100 refreshes. A 120-frame saver then got 100, and 50
+  without the change. The clip before a station took it to 121.
 - Not tried: a change of source.
