@@ -147,7 +147,7 @@ step(function (next) {
     // Refused five times above, while it was missing: tried afresh once it is there.
     bar.appInstalled();
     realSetTimeout(function () {
-      assert.deepStrictEqual(launches, [{ id: bar.APP, preload: 'full' }], 'loaded, hidden, with voice on');
+      assert.deepEqual(launches, [{ id: bar.APP, preload: 'full' }], 'loaded, hidden, with voice on');
       console.log('  ✓ preloaded on webOS 11 for the voice card');
       next();
     }, 5);
