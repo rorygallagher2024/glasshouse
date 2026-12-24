@@ -118,6 +118,7 @@ nav:
       - Testing and CI: development/testing.md
       - Home performance baseline: development/performance.md
       - TV research: development/TV-RESEARCH.md
+      - 120 frames a second: development/120hz.md
       - Screen saver design: development/SCREENSAVER-DESIGN.md
       - Screen saver performance: development/screensaver-performance.md
       - Writing a screen saver: development/WRITING-SCREENSAVERS.md
