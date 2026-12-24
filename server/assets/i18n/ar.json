@@ -4507,6 +4507,8 @@
  "srv.habar.tooMany": {"from": "too many entities (max {max})", "text": "كيانات كثيرة جدًا (الحد الأقصى {max})"},
  "srv.remoteKeys.haBar": {"from": "Home Assistant bar", "text": "شريط Home Assistant"},
  "srv.remoteKeys.haBarInstall": {"from": "The Home Assistant bar could not be put on the TV. Try again in a moment.", "text": "تعذر وضع شريط Home Assistant على التلفاز. حاول مرة أخرى بعد لحظة."},
+ "home.opensBarDesc": {"text": "أثناء استخدام تطبيق أو مدخل، يفتح زر Home شريط Glasshouse Bar فوق الصورة. اضغط عليه مرة أخرى لفتح Glasshouse Home.", "from": "Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home."},
+ "home.opensBar": {"text": "زر Home يفتح Glasshouse Bar", "from": "Home button opens Glasshouse Bar"},
  "home.bar.inputs": {"from": "Inputs", "text": "المداخل"},
  "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "تعرض مداخلك بعد التطبيقات في Glasshouse Bar. تبقى المداخل في Glasshouse Home وشريط المداخل."},
  "home.bar.haTile": {"from": "Home Assistant bar tile", "text": "مربع شريط Home Assistant"},

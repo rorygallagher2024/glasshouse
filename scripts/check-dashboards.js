@@ -1648,24 +1648,26 @@ async function visitHomeBarBesideHome(browser, base, problems) {
   const fail = what => problems.push('Glasshouse Bar beside Home: ' + what);
   const catalogue = { ok: true, enabled: true, supported: { ok: true }, layout: {},
     order: { app: ['lg-home', 'app1'], dev: [] }, apps: [{ id: 'app1', title: 'Test App' }], devices: [] };
-  const load = async (front, kept) => {
+  const load = async (front, kept, params) => {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
     page.on('pageerror', e => fail(e.message));
-    await page.addInitScript(([front, kept]) => {
-      window.PalmSystem = { launchParams: '{}' };
+    await page.addInitScript(([front, kept, params]) => {
+      window.PalmSystem = { launchParams: JSON.stringify(params || {}) };
       window.__closed = false;
+      window.__launched = [];
       if (kept !== null) window.localStorage.setItem('glasshouse.homebar.home', kept);
       window.PalmServiceBridge = function () {};
-      window.PalmServiceBridge.prototype.call = function () {
+      window.PalmServiceBridge.prototype.call = function (uri, payload) {
+        if (/applicationManager\/launch$/.test(uri)) window.__launched.push(JSON.parse(payload).id);
         const me = this;
         setTimeout(() => { if (me.onservicecallback) me.onservicecallback(JSON.stringify({ returnValue: true })); }, 5);
       };
       window.close = function () { window.__closed = true; };
-    }, [front, kept]);
+    }, [front, kept, params]);
     await page.route('http://localhost:8080/**', route => {
       const url = new URL(route.request().url());
       if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + '/assets/devicons.js' });
-      if (url.pathname === '/api/home/now') return route.fulfill({ json: { kind: null, homeInFront: front === 'home' } });
+      if (url.pathname === '/api/home/now') return route.fulfill({ json: { kind: null, homeInFront: front === 'home' || front === 'tv', homeTv: front === 'tv' || undefined } });
       if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: catalogue });
       return route.fulfill({ json: {} });
     });
@@ -1680,6 +1682,64 @@ async function visitHomeBarBesideHome(browser, base, problems) {
     if (names.indexOf('LG Home') !== -1 || names.indexOf('Test App') === -1) fail('the tiles beside Glasshouse Home: ' + JSON.stringify(names));
     const kept = await page.evaluate(() => window.localStorage.getItem('glasshouse.homebar.home'));
     if (kept !== '1') fail('Glasshouse Home\'s app not kept for the next press: ' + JSON.stringify(kept));
+  } finally {
+    await page.close();
+  }
+
+  // Opened by the Home key itself (#1699): Home again goes on to Glasshouse Home, a hold closes the Bar.
+  const home = 'com.webos.app.home';
+  const relaunch = detail => page.evaluate(d => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: d })), detail);
+  const state = () => page.evaluate(() => ({ closed: window.__closed, on: document.body.className === 'on', launched: window.__launched }));
+  const wentHome = async what => {
+    await page.waitForFunction(() => window.__closed, null, { timeout: 3000 }).catch(() => {});
+    const s = await state();
+    if (!s.closed || s.on || s.launched.join() !== home) fail(what + ': ' + JSON.stringify(s));
+  };
+  page = await load('netflix', '1');
+  try {
+    await page.waitForFunction(() => document.body.className === 'on', null, { timeout: 3000 }).catch(() => {});
+    await relaunch({ glasshouse: 'bar', press: 20, home });
+    await relaunch({ glasshouse: 'bar', press: 20, home, repeat: true });
+    await wentHome('Home pressed again');
+  } finally {
+    await page.close();
+  }
+
+  page = await load('netflix', '1', { glasshouse: 'bar', press: 1, home });
+  try {
+    // Before the Bar has drawn.
+    await relaunch({ glasshouse: 'bar', press: 2, home });
+    await wentHome('Home pressed twice quickly');
+  } finally {
+    await page.close();
+  }
+
+  page = await load('home', '1', { glasshouse: 'bar', press: 1, home });
+  try {
+    await wentHome('Home pressed over Glasshouse Home');
+  } finally {
+    await page.close();
+  }
+
+  // Over the guide or a channel, which Glasshouse Home draws itself.
+  page = await load('tv', '1', { glasshouse: 'bar', press: 1, home });
+  try {
+    await page.waitForFunction(() => document.body.className === 'on', null, { timeout: 3000 }).catch(() => {});
+    const s = await state();
+    if (s.closed || !s.on || s.launched.length) fail('Home pressed over TV & Radio: ' + JSON.stringify(s));
+    await relaunch({ glasshouse: 'bar', press: 2, home });
+    await wentHome('Home pressed again over TV & Radio');
+  } finally {
+    await page.close();
+  }
+
+  page = await load('netflix', '1', { glasshouse: 'bar', press: 1, home });
+  try {
+    await page.waitForFunction(() => document.body.className === 'on', null, { timeout: 3000 }).catch(() => {});
+    await relaunch({ glasshouse: 'bar', close: true });
+    await page.waitForFunction(() => window.__closed, null, { timeout: 3000 }).catch(() => {});
+    const s = await state();
+    if (!s.closed || s.on || s.launched.length) fail('Home held: ' + JSON.stringify(s));
   } finally {
     await page.close();
   }
@@ -2221,6 +2281,49 @@ async function visitHomeRemoteBatterySetting(browser, base, problems) {
     } catch (e) {
       fail(e.message);
     } finally { await page.close(); }
+  }
+}
+
+// Home button opens Glasshouse Bar: with Glasshouse Home on, not on webOS 11, and with the Bar's own rows beside it.
+async function visitHomeOpensBarSetting(browser, base, problems) {
+  const page = await browser.newPage();
+  page.on('pageerror', e => problems.push('Home opens the Bar setting: ' + e.message));
+  const fail = what => problems.push('Home opens the Bar setting: ' + what);
+  const layout = { rows: ['app'], order: { app: [] }, sort: { app: 'custom' }, hidden: { app: [] }, channels: [], homeOpensBar: false };
+  const bar = { enabled: false, offered: true };
+  const saves = [];
+  await page.route('**/api/home**', async route => {
+    const url = new URL(route.request().url());
+    let body = { ok: true };
+    if (url.pathname === '/api/home') body = { ok: true, supported: { ok: true }, installed: true, enabled: true, active: true, writable: true, layout, bar };
+    else if (url.pathname.endsWith('/catalogue')) body = { ok: true, apps: [], channels: [], devices: [], layout, order: { app: ['lg-home'] } };
+    else if (url.pathname.endsWith('/layout')) {
+      saves.push(route.request().postDataJSON());
+      Object.assign(layout, saves[saves.length - 1]);
+      body = { ok: true, layout: JSON.parse(JSON.stringify(layout)) };
+    }
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  try {
+    await page.goto(base + '/?tab=home');
+    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
+    const pill = page.locator('#home-opens-bar');
+    await pill.waitFor();
+    if (await pill.textContent() !== 'Off') fail('read ' + await pill.textContent() + ' while off');
+    const saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
+    await pill.click();
+    await saved;
+    await page.waitForFunction(() => document.getElementById('home-opens-bar').textContent === 'On');
+    if (JSON.stringify(saves) !== '[{"homeOpensBar":true}]') fail('saved ' + JSON.stringify(saves));
+    await page.locator('#home-subnav button[data-home-view="appearance"]').click();
+    if (!await page.locator('#home-bar-clock-row').isVisible()) fail('the Bar\'s own rows not shown');
+    bar.native = true;
+    await page.goto(base + '/?tab=home');
+    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
+    await page.locator('#home-show-pointer').waitFor();
+    if (await pill.isVisible()) fail('offered on webOS 11');
+  } finally {
+    await page.close();
   }
 }
 
@@ -9027,7 +9130,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeOpensBarSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

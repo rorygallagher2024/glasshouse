@@ -981,6 +981,8 @@
  "home.arrange.title": {"from": "Arranging", "text": "Uspořádání"},
  "home.bar.clock": {"from": "Clock", "text": "Hodiny"},
  "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Zobrazí čas nad pravým koncem Glasshouse Bar a lišty Home Assistant."},
+ "home.opensBarDesc": {"text": "V aplikaci nebo na vstupu otevře tlačítko Home přes obraz Glasshouse Bar. Dalším stisknutím otevřete Glasshouse Home.", "from": "Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home."},
+ "home.opensBar": {"text": "Tlačítko Home otevře Glasshouse Bar", "from": "Home button opens Glasshouse Bar"},
  "home.bar.inputs": {"from": "Inputs", "text": "Vstupy"},
  "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "Zobrazí vstupy za aplikacemi na Glasshouse Bar. Glasshouse Home a lišta vstupů si své vstupy ponechají."},
  "home.bar.haTile": {"from": "Home Assistant bar tile", "text": "Dlaždice lišty Home Assistant"},

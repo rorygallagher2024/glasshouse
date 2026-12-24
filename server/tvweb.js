@@ -874,7 +874,9 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, sonosPaired: function () { return !!
   // Bar is, its app installed for the key unless the Bar is the launcher.
   homeBarAllowed: function () { return inputBar.allowed(); },
   homeBarApp: function (action, cb) { tvApp(action, cb, 'homebar-app'); },
-  homeBarLauncher: function () { return homebar.enabled(); },
+  homeBarLauncher: function () { return homebar.keepsApp(); },
+  homeOpensBar: function () { return !!glasshouseHome && glasshouseHome.opensBar(); },
+  homeTv: function () { return !!glasshouseHome && glasshouseHome.tvUp(); },
   onHomeBarKey: function () { homebar.keySet(); },
   haBarAllowed: function () { return haBar.available(); },
   haBarApp: function (action, cb) { tvApp(action, cb, 'habar-app'); },
@@ -1045,6 +1047,7 @@ homebar.init({
   byKey: remoteKeys.opensHomeBar,
   homeInFront: function () { return !!(glasshouseHome && glasshouseHome.viewInFront()); },
   lastCardApp: function () { return glasshouseHome ? glasshouseHome.lastCardApp() : ''; },
+  barHome: function () { return glasshouseHome ? glasshouseHome.barHome() : ''; },
   // Glasshouse Home, or a launcher in its place, off first: LG's Home keeps its place.
   homeOff: function (cb) {
     if (!glasshouseHome || !glasshouseHome.enabled()) return cb({ ok: true });
@@ -2144,6 +2147,7 @@ function startGlasshouseHome() {
     pageBrowser: function () { return browsers.chosen(CONFIG); },
     // webOS 11 with the Home key changed: LG's Home stays drawn under Glasshouse Bar unless it is closed.
     lgHomeUnderBar: remoteKeys.nativeHomeBarOn,
+    dismissBar: function (cb) { barPress.dismiss(homebar.APP, cb); },
     screensavers: screensavers,
     weather: weather,
     news: news,
@@ -2206,6 +2210,8 @@ function startGlasshouseHome() {
     onDeviceNames: function () { telemetry.expireInputNames(); },
     onSurfaceTone: remoteKeys.surfaceToneChanged,
     onInputBarPress: remoteKeys.inputBarPressChanged,
+    onHomeOpensBar: remoteKeys.homeOpensBarChanged,
+    onTvUp: remoteKeys.homeTvChanged,
     handOverTileHiding: function (hide) { appsModule.handOverToHome(hide); }
   });
   homeLauncher.init({

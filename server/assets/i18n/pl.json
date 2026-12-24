@@ -4580,6 +4580,8 @@
  "srv.habar.tooMany": {"from": "too many entities (max {max})", "text": "za dużo encji (maks. {max})"},
  "srv.remoteKeys.haBar": {"from": "Home Assistant bar", "text": "Pasek Home Assistant"},
  "srv.remoteKeys.haBarInstall": {"from": "The Home Assistant bar could not be put on the TV. Try again in a moment.", "text": "Nie udało się zainstalować paska Home Assistant na telewizorze. Spróbuj ponownie za chwilę."},
+ "home.opensBarDesc": {"text": "W aplikacji lub na wejściu przycisk Home otwiera Glasshouse Bar nad obrazem. Naciśnij ponownie, aby otworzyć Glasshouse Home.", "from": "Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home."},
+ "home.opensBar": {"text": "Przycisk Home otwiera Glasshouse Bar", "from": "Home button opens Glasshouse Bar"},
  "home.bar.inputs": {"from": "Inputs", "text": "Wejścia"},
  "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "Pokazuje wejścia za aplikacjami na Glasshouse Bar. Glasshouse Home i pasek wejść zachowują swoje."},
  "home.bar.haTile": {"from": "Home Assistant bar tile", "text": "Kafelek paska Home Assistant"},

@@ -4162,6 +4162,8 @@
     "text": "Kompaktna prekrivajuća traka na dnu ekrana preko videa uživo, sa vašim aplikacijama, ulazima i opcionim Home Assistant kontrolama.",
     "from": "Compact overlay bar at the bottom of the screen over live video, with your apps, inputs and optional Home Assistant controls."
   },
+  "home.opensBarDesc": {"text": "U aplikaciji ili na ulazu dugme Home otvara Glasshouse Bar preko slike. Pritisnite ponovo za Glasshouse Home.", "from": "Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home."},
+  "home.opensBar": {"text": "Dugme Home otvara Glasshouse Bar", "from": "Home button opens Glasshouse Bar"},
   "home.bar.inputs": {"from": "Inputs", "text": "Ulazi"},
   "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "Prikazuje ulaze posle aplikacija na Glasshouse Bar-u. Glasshouse Home i traka ulaza zadržavaju svoje."},
   "home.bar.haTile": {

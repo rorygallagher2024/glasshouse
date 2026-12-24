@@ -1584,6 +1584,77 @@ step(function (next) {
   }));
 });
 
+// Glasshouse Home's choice: the Home key opens the Bar over an app or an input, and Home at a further press (#1699).
+step(function (next) {
+  var on = false, tvUp = false;
+  hb.calls = [];
+  hb.pokes = 0;
+  tv.keys = undefined;
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+    homeBarAllowed: function () { return hb.allowed; },
+    homeBarApp: function (action, cb) { hb.calls.push(action); process.nextTick(function () { cb({ ok: true }); }); },
+    homeBarLauncher: function () { return false; },
+    homeOpensBar: function () { return on; },
+    homeTv: function () { return tvUp; },
+    onHomeBarKey: function () {
+      hb.pokes++;
+      if (hb.pokes === 1) setImmediate(guard(chosen));
+    } });
+  assert.strictEqual(rk.opensHomeBar(), false);
+  on = true;
+  rk.homeOpensBarChanged();
+  function chosen() {
+    assert.deepEqual(hb.calls, ['install'], 'its app is put on the TV first');
+    assert.strictEqual(tv.keys.homeBar, true);
+    assert.strictEqual(rk.opensHomeBar(), true, 'so lib/homebar keeps it loaded');
+    var front = '', f = loadFilter(null, { global: { isForegroundApp: function (id) { return id === front; } } });
+    f.power('Active');
+    assert.strictEqual(f.handle(2001, true, false), 'accepted', 'over an app');
+    assert.strictEqual(f.handle(2001, true, true), 'accepted', 'its repeats');
+    front = 'com.webos.app.home';
+    assert.strictEqual(f.handle(2001, false, false), 'accepted', 'and its release, whatever is in front by then');
+    assert.strictEqual(f.launched.length, 1, 'opened once, on the press');
+    assert.strictEqual(f.launched[0].id, 'com.tvweb.homebar');
+    var p = JSON.parse(f.launched[0].params);
+    assert.strictEqual(p.glasshouse, 'bar');
+    assert.strictEqual(p.home, 'com.webos.app.home', 'the app a further press opens');
+    assert.strictEqual(f.handle(2001, true, false), 'next', 'with Home in front the key is the TV\'s');
+    assert.strictEqual(f.handle(2001, false, false), 'next');
+    f.tell({ keys: {}, homeBar: true, homeTv: true });
+    assert.strictEqual(f.handle(2001, true, false), 'accepted', 'but over TV & Radio, which Home draws, it opens the Bar');
+    assert.strictEqual(f.handle(2001, false, false), 'accepted');
+    assert.strictEqual(f.launched.pop().id, 'com.tvweb.homebar');
+    f.tell({ keys: {}, homeBar: true });
+    front = '';
+    f.power('Screen Saver');
+    assert.strictEqual(f.handle(2001, true, false), 'next', 'a press that ends a screen saver opens nothing');
+    f.power('Active');
+    assert.strictEqual(f.handle(2001, false, false), 'next');
+    // On webOS 4 Glasshouse Home is an app of its own, which the Home key is set to.
+    f.tell({ keys: {}, homeBar: true, home: 'com.tvweb.home' });
+    f.handle(2001, true, false);
+    assert.strictEqual(JSON.parse(f.launched[1].params).home, 'com.tvweb.home');
+    f.handle(2001, false, false);
+    f.tell({ keys: {} });
+    assert.strictEqual(f.handle(2001, true, false), 'next', 'not chosen, the Home key is as it was');
+    assert.strictEqual(f.launched.length, 2);
+    assert.ok(!tv.keys.homeTv);
+    tvUp = true;
+    rk.homeTvChanged();
+    assert.strictEqual(tv.keys.homeTv, true, 'the filter is told while TV & Radio is up');
+    on = false;
+    hb.calls = [];
+    rk.homeOpensBarChanged();
+    setTimeout(guard(function () {
+      assert.ok(!tv.keys.homeTv && !tv.keys.homeBar, 'switched off, the Home key is told');
+      assert.deepEqual(hb.calls, ['remove'], 'and the app removed');
+      assert.strictEqual(rk.opensHomeBar(), false);
+      console.log('  ✓ with Glasshouse Home\'s choice on, Home opens Glasshouse Bar over an app, and is the TV\'s with Home in front, in a screen saver or with the choice off');
+      rk.restore(guard(function () { next(); }));
+    }), 100);
+  }
+});
+
 // A Brightness key shows its level in the bar's app, so that is put on the TV for it.
 step(function (next) {
   rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,

@@ -4498,6 +4498,8 @@
  "srv.habar.tooMany": {"from": "too many entities (max {max})", "text": "för många entiteter (max {max})"},
  "srv.remoteKeys.haBar": {"from": "Home Assistant bar", "text": "Home Assistant-fältet"},
  "srv.remoteKeys.haBarInstall": {"from": "The Home Assistant bar could not be put on the TV. Try again in a moment.", "text": "Det gick inte att lägga till Home Assistant-fältet på TV:n. Försök igen om en stund."},
+ "home.opensBarDesc": {"text": "I en app eller på en ingång öppnar Home-knappen Glasshouse Bar över bilden. Tryck igen för Glasshouse Home.", "from": "Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home."},
+ "home.opensBar": {"text": "Home-knappen öppnar Glasshouse Bar", "from": "Home button opens Glasshouse Bar"},
  "home.bar.inputs": {"from": "Inputs", "text": "Ingångar"},
  "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "Visar dina ingångar efter apparna i Glasshouse Bar. Glasshouse Home och ingångsfältet behåller sina."},
  "home.bar.haTile": {"from": "Home Assistant bar tile", "text": "Home Assistant-fältets ruta"},
