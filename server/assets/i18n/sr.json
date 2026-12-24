@@ -12453,13 +12453,17 @@
     "text": "120 sličica u sekundi",
     "from": "120 frames a second"
   },
+  "server.experimental.fast.warn": {
+    "text": "Eksperimentalno i zasad isprobano na malo televizora. Menja memoriju pokrenutog sistema televizora. Ponovno pokretanje televizora poništava promenu.",
+    "from": "Experimental, and tried on few TVs so far. It changes the memory of the TV's running system. Restarting the TV clears the change."
+  },
+  "server.experimental.fast.confirm": {
+    "text": "Uključiti 120 sličica u sekundi? Zasad je isprobano na malo televizora. Ako nešto pođe po zlu, ponovo pokrenite televizor.",
+    "from": "Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV."
+  },
   "server.experimental.fast.short": {
     "text": "Crta stranice, čuvare ekrana i menije televizora do 120 puta u sekundi umesto 60. Televizor radi više.",
     "from": "Draws pages, screen savers and the TV's menus up to 120 times a second instead of 60. The TV works harder."
-  },
-  "server.experimental.fast.warn": {
-    "text": "Ne preporučuje se. Menja memoriju pokrenutog sistema televizora, i televizor može da se zamrzne dok se ne isključi iz struje.",
-    "from": "Not recommended. It changes the memory of the TV's running system, and the TV may freeze until it is unplugged."
   },
   "server.experimental.fast.standby": {
     "text": "Da završite, stavite televizor u stanje pripravnosti na dva minuta. To je potrebno posle svakog ponovnog pokretanja televizora.",
@@ -12476,10 +12480,6 @@
   "server.experimental.fast.failed": {
     "text": "Softver televizora nije dozvolio promenu.",
     "from": "The TV's software did not allow the change."
-  },
-  "server.experimental.fast.confirm": {
-    "text": "Uključiti 120 sličica u sekundi? Televizor može da se zamrzne dok se ne isključi iz struje.",
-    "from": "Switch on 120 frames a second? The TV may freeze until it is unplugged."
   },
   "server.experimental.screensaver": {
     "text": "Prilagođeni čuvari ekrana (webOS 12+)",

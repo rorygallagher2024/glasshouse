@@ -1077,7 +1077,7 @@ function renderExpFast(fast, writable) {
 
 async function toggleExpFast() {
   const b = q('exp-fast'), on = !b.dataset.on;
-  if (on && !confirm(t('server.experimental.fast.confirm', 'Switch on 120 frames a second? The TV may freeze until it is unplugged.'))) return;
+  if (on && !confirm(t('server.experimental.fast.confirm', 'Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV.'))) return;
   b.disabled = true;
   const r = await sendCommand('setScreen120Hz', on);
   if (r && r.ok) renderUpdate(r); else loadUpdate();

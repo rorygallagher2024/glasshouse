@@ -20,7 +20,7 @@ webOS 10's home app keeps its layout on the TV's read-only system and looks nowh
 
 ## 120 frames a second
 
-Draws pages, menus and screen savers at up to 120 frames a second on a TV that allows it, by changing the memory of the TV's running system. It is not recommended, and it could make the TV unstable. It has [its own page](120hz.md), with the warnings and how to undo it.
+Draws pages, menus and screen savers at up to 120 frames a second on a TV that allows it, by changing the memory of the TV's running system. See [120 frames a second](120hz.md) for how it works, what was measured, and how to undo it.
 
 ## 60 frames a second behind the radio
 
@@ -28,7 +28,16 @@ This has no switch: it is a line in the settings file. Add `"radio60Hz": true` t
 
 A TV that last played a 50 Hz channel keeps drawing pages at 50 frames a second, so the wireframe picture behind a radio station can move unevenly. With this on, Glasshouse checks the rate as a station starts. If it is 50, a silent, black clip of under a second plays first, which moves the TV to 60, and the station starts one to two seconds later than it would. At 60 already, nothing is played.
 
-It changes nothing on the TV itself. It has been tried on an OLED65B8SLC (webOS 4.4.3), where the picture went from 49 to 60 frames a second and stayed there through standby. On a TV that doesn't keep the count it reads, it does nothing.
+It changes nothing on the TV itself, and does nothing on a TV that doesn't keep the count it reads. The TV stayed at 60 after the clip, through standby too.
+
+Measured with a station's wireframe picture on, on 24 December 2026:
+
+| TV | | At 50 | Moved to 60 |
+| :--- | :--- | ---: | ---: |
+| OLED65B8SLC (webOS 4.4.3) | Frames a second | 49 | **60** |
+| | Processor, whole TV | 35% | 41% |
+| | Memory left | 240 MB | 240 MB |
+| OLED42C24LA (webOS 9.2.2), with [120 frames a second](120hz.md) on | Screen refreshes a second | 100 | **120** |
 
 ## Faster communication with the TV (palmbus)
 
