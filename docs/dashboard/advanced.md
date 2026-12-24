@@ -54,7 +54,7 @@ Home Assistant can switch it too, with [USB Power](../HOME-ASSISTANT.md#13-switc
 
 Stopping or removing Glasshouse turns the sockets back on. It uses the switches LG's own software has for each socket. The choice is shown only on a TV where Glasshouse finds them and can tell the sockets from the connection the TV's own Wi-Fi and Bluetooth are on, which it never touches.
 
-On an OLED65C1PUB or OLED65C17LB with firmware 03.53.45 and no LG socket map, only **USB 3** is available when the hardware checks pass. On the US model any USB data device keeps it powered, even in another socket. In **Off while the TV is off**, restarting or updating Glasshouse in standby restores the light until the next wake and standby cycle.
+On an OLED65C1PUB or OLED65C17LB with firmware 03.53.45 and no LG socket map, only **USB 3** is available when the hardware checks pass. A device Glasshouse can't place keeps USB 3 powered. On the US model that includes any USB data device, even in another socket. In **Off while the TV is off**, restarting or updating Glasshouse in standby restores the light until the next wake and standby cycle.
 
 ### Always Ready
 

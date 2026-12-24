@@ -6003,7 +6003,8 @@ overcurrent input before using the built-in map.
 * OLED65C17LB (`O20N_DVB_EU`). The [receiver test](https://github.com/rorygallagher2024/glasshouse/issues/2472#issuecomment-8010743799)
   found no `/etc/usb_port_map_*.conf`. The receiver on USB 3 disappeared
   from `6-1` when GPIO 86 went low and returned when it went high.
-  The controller addresses suggest `2-1` for high speed. The
+  The receiver was on `8-1` in USB 1 and `7-1` in USB 2. The controller
+  addresses suggest `2-1` for high speed on USB 3. The
   [wireless module](https://github.com/rorygallagher2024/glasshouse/pull/2594#issuecomment-8011038153)
   was `043e:3110` on `5-1`. GPIO 85 still needs confirmation on this set.
 

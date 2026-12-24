@@ -179,6 +179,11 @@ function inUse(s) {
       if (attached.length !== 1) return true;
       try { return fs.readdirSync(dirs.block).some(function (d) { return /^sd[a-z]/.test(d); }); } catch (e) { return true; }
     }
+    // Only 7-1 and 8-1 were observed in the other sockets. An unplaced
+    // device could be on USB 3, even if no driver has claimed it yet.
+    if (attached.some(function (d) {
+      return d !== '5-1' && !holds(s, d) && !under(d, '7-1') && !under(d, '8-1');
+    })) return true;
   }
   return attached.some(function (d) { return holds(s, d) && held(d); });
 }
