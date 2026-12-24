@@ -7961,14 +7961,6 @@
     "text": "Pronađi kanal po nazivu",
     "from": "Find a channel by name"
   },
-  "home.tvm.group1": {
-    "text": "grupu",
-    "from": "group"
-  },
-  "home.tvm.groupN": {
-    "text": "grupa",
-    "from": "groups"
-  },
   "home.tvm.groups": {
     "text": "Grupe",
     "from": "Groups"
@@ -8133,9 +8125,21 @@
     "text": "Lista kanala je prazna.",
     "from": "The lineup is empty."
   },
+  "home.tvm.said.hid1": {
+    "text": "Sakrivena je 1 grupa.",
+    "from": "Hid 1 group."
+  },
   "home.tvm.said.hid": {
-    "text": "Sakriveno: {n} {groups}.",
-    "from": "Hid {n} {groups}."
+    "text": "Sakrivene grupe: {n}.",
+    "from": "Hid {n} groups."
+  },
+  "home.tvm.said.shown1": {
+    "text": "Ponovo se prikazuje 1 grupa.",
+    "from": "Showing 1 group again."
+  },
+  "home.tvm.said.shown": {
+    "text": "Ponovo prikazane grupe: {n}.",
+    "from": "Showing {n} groups again."
   },
   "home.tvm.said.moved": {
     "text": "Premešteno {n} u {name}.",
@@ -8160,10 +8164,6 @@
   "home.tvm.said.removedSections": {
     "text": "Uklonjeno odeljaka: {n}.",
     "from": "Removed {n} sections."
-  },
-  "home.tvm.said.shown": {
-    "text": "Ponovo prikazano: {n} {groups}.",
-    "from": "Showing {n} {groups} again."
   },
   "home.tvm.said.starFull": {
     "from": "Put {n} on Home’s row, which is now full.",

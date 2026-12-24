@@ -180,7 +180,7 @@ after(400, function () {
   barPress.pressed('com.tvweb.homebar', 5);
   after(150, function () {
     assert.deepEqual(launched, [{ uri: 'com.webos.applicationManager/launch',
-                                  payload: { id: 'com.tvweb.homebar', params: { glasshouse: 'bar', press: 5 } } }]);
+                                  payload: { id: 'com.tvweb.homebar', params: { glasshouse: 'bar', press: 5, repeat: true } } }]);
     after(250, function () {
       assert.strictEqual(launched.length, 3);
       assert.strictEqual(barPress.waiting('com.tvweb.homebar'), null, 'given up');

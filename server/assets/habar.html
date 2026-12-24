@@ -517,12 +517,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(refreshTimer);
     refreshTimer = null;
     document.body.className = '';
-    closeTimer = setTimeout(function () {
-      closeTimer = null;
-      window.close();
-      if (pageStale) setTimeout(reloadIfHidden, 1000);
-    }, 180);
+    closeTimer = setTimeout(leave, 180);
   }
+  function leave() {
+    closeTimer = null;
+    window.close();
+    if (pageStale) setTimeout(reloadIfHidden, 1000);
+  }
+  // A number key that reaches a closing page may be Quick Access being held.
+  // Going now lost that press (webOS 5.6.2, OLED CX): the page stays while the
+  // TV acts on it, about 1 s, and ends here where the TV does nothing.
+  var KEY_WAIT_MS = 1500;
   // closing stays set from a close to the next open, so it is no sign of being on screen.
   function onScreen() { return !!closeTimer || document.body.className === 'on'; }
   function reloadIfHidden() {
@@ -668,9 +673,30 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     (!seenPress && initial.glasshouse !== 'habar' && hidden()));
   var SECOND_PRESS_MS = 250;
   var visibleSince = hidden() ? 0 : Date.now();
+  // LG's Quick Access launches with no parameters and can show this page
+  // without a relaunch ever reaching it (webOS 5.6.2, OLED CX): hidden as it
+  // loaded, it took itself for preloaded and stayed blank on screen. So being
+  // shown opens it too, after a moment in which a relaunch can do so instead.
+  var SHOWN_OPEN_MS = 400;
+  // A press sent again (lib/barpress.js) comes at most 1 s after the last try.
+  var SHOWN_PRESS_MS = 1000;
+  var openedByShowing = 0;
+  var shownOpenTimer = 0;
+  function openIfShown() {
+    shownOpenTimer = setTimeout(function () {
+      shownOpenTimer = 0;
+      if (!idleUntilOpened || closing || hidden()) return;
+      idleUntilOpened = false;
+      openedByShowing = visibleSince = Date.now();
+      openOrRefresh();
+    }, SHOWN_OPEN_MS);
+  }
   function visibilityChanged() {
+    clearTimeout(shownOpenTimer);
+    shownOpenTimer = 0;
     visibleSince = hidden() ? 0 : (visibleSince || Date.now());
     if (!hidden() && tellPress) { var press = tellPress; tellPress = 0; tell(press); }
+    if (!hidden() && idleUntilOpened) openIfShown();
   }
   document.addEventListener('visibilitychange', visibilityChanged);
   document.addEventListener('webkitvisibilitychange', visibilityChanged);
@@ -695,6 +721,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         seenPress = detail.press;
       }
       took(seenPress);
+      // The press that showed the page, sent again: the bar is already open for it.
+      var sentAgain = detail.repeat === true && openedByShowing && at - openedByShowing <= SHOWN_PRESS_MS;
+      openedByShowing = 0;
+      if (sentAgain && !closing && !hidden() && document.body.className === 'on') return;
     } else {
       if (at - lastRelaunch < SAME_PRESS_MS) return;
       var shownFor = visibleSince ? at - visibleSince : 0;
@@ -717,6 +747,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   });
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    if (closing && closeTimer && k >= 48 && k <= 57) {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(leave, KEY_WAIT_MS);
+      return;
+    }
     if (card.isOpen()) {
       if (k === KEY.ok) {
         e.preventDefault();
@@ -903,8 +938,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     card.close();
   });
 
-  if (idleUntilOpened) loadState(true);
-  else openOrRefresh();
+  if (idleUntilOpened) {
+    loadState(true);
+    if (hidden()) openIfShown();
+  } else openOrRefresh();
 })();
 </script>
 </body>
