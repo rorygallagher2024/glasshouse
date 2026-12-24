@@ -711,6 +711,7 @@
  "metrics.light.moderate": {"text": "Közepes", "from": "Moderate"},
  "metrics.light.bright": {"text": "Világos", "from": "Bright"},
  "metrics.light.from": {"text": "hozzávetőleges, a TV fényérzékelőjéből", "from": "approximate, from the TV’s light sensor"},
+ "metrics.refresh.sub": {"text": "Milyen gyakran frissül most a képernyő. 120 Hz-es tévén egy 50 Hz-es csatorna 100-ként jelenik meg.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
  "metrics.roomLight": {"text": "Környezeti fény", "from": "Room light"},
  "metrics.storage": {"text": "Tárhely", "from": "Storage"},
  "metrics.storage.used": {"text": "{total} GB-ból {pct}% foglalt", "from": "{pct}% of {total} GB used"},

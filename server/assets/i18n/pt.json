@@ -829,6 +829,7 @@
  "metrics.light.moderate": {"text": "Moderada", "from": "Moderate"},
  "metrics.light.bright": {"text": "Clara", "from": "Bright"},
  "metrics.light.from": {"text": "aproximado, do sensor de luz da TV", "from": "approximate, from the TV’s light sensor"},
+ "metrics.refresh.sub": {"text": "Com que frequência o ecrã é atualizado neste momento. Numa TV de 120 Hz, um canal de 50 Hz aparece como 100.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
  "metrics.roomLight": {"text": "Luz da sala", "from": "Room light"},
  "metrics.storage": {"text": "Armazenamento", "from": "Storage"},
  "metrics.storage.used": {"text": "{pct}% de {total} GB utilizados", "from": "{pct}% of {total} GB used"},

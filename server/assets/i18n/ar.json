@@ -830,6 +830,7 @@
  "metrics.light.moderate": {"text": "متوسطة", "from": "Moderate"},
  "metrics.light.bright": {"text": "ساطعة", "from": "Bright"},
  "metrics.light.from": {"text": "تقريبية، من مستشعر الضوء في التلفاز", "from": "approximate, from the TV’s light sensor"},
+ "metrics.refresh.sub": {"text": "عدد مرات تحديث الشاشة في الثانية الآن. على تلفزيون 120 هرتز، تظهر قناة 50 هرتز على أنها 100.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
  "metrics.roomLight": {"text": "إضاءة الغرفة", "from": "Room light"},
  "metrics.storage": {"text": "التخزين", "from": "Storage"},
  "metrics.storage.used": {"text": "{pct}% مستخدم من أصل {total} جيجابايت", "from": "{pct}% of {total} GB used"},

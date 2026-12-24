@@ -6437,6 +6437,10 @@ the clip is gone.
 - A black 320x180 H.264 clip is enough, and is 7 KB for 3 seconds. 0.8 seconds
   of it moved the TV each time. A 640x360 one did not move it, on the one try.
 - A 50 fps clip moves the TV back to 100 refreshes, so either can be tested.
+- The same count tells the refresh rate at any time, two reads apart. A 50 Hz
+  channel gave 100 a second on both (over the internet on the C2, by satellite on
+  the B8), radio and Glasshouse's pages 120. The Metrics tab shows it. Not read
+  with a 24 fps film or with VRR on.
 - The C2 woke once at 100 refreshes. A 120-frame saver then got 100, and 50
   without the change. The clip before a station took it to 121.
 - Not tried: a change of source.

@@ -89,6 +89,7 @@ function loadFilter(broken, extra) {
   var sent = [];
   var subscribed = null;
   var powerCb = null;
+  var mediaCb = null;
   var timers = [];
   var ctx = {
     genericTimer: { set: function (ms, fn) { timers.push({ ms: ms, fn: fn }); return timers.length; } },
@@ -101,6 +102,8 @@ function loadFilter(broken, extra) {
       // configd's keys, and tvpower's state, which the test sets with power().
       subscribe: function (service, method, payload, cb) {
         if (method === '/power/getPowerState') { powerCb = cb; return; }
+        // com.webos.media, for a Play / Pause key; opened only once one is set.
+        if (method === '/getForegroundAppInfo') { mediaCb = cb; return; }
         // The speaker level's own subscription (lib/levelbar.js) is test-levelbar.js's.
         if (JSON.parse(payload).configNames[0] !== rk.MAP_KEY) return;
         subscribed = { service: service, method: method, payload: JSON.parse(payload), cb: cb };
@@ -148,8 +151,16 @@ function loadFilter(broken, extra) {
   tell(tv.keys);
   function expire() { timers.forEach(function (t) { t.fn(); }); }
   function power(state) { powerCb(JSON.stringify({ returnValue: true, state: state })); }
+  // The foreground player's playState; a false state is off a player (none playing).
+  function playState(state) {
+    mediaCb(JSON.stringify({ returnValue: true, foregroundAppInfo: state ? [{ playState: state }] : [] }));
+  }
+  // The subscription dropping, as when com.webos.media restarts.
+  function playStateDrop() { mediaCb(JSON.stringify({ returnValue: false })); }
   return { handle: ctx.handler, launched: launched, sent: sent, subscribed: subscribed, tell: tell,
-           timers: timers, expire: expire, power: power };
+           timers: timers, expire: expire, power: power,
+           playState: playState, playStateDrop: playStateDrop,
+           watchingMedia: function () { return mediaCb !== null; } };
 }
 
 // Each step takes next(); a failure ends the run.
@@ -178,7 +189,7 @@ step(function (next) {
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
-      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:up', 'media:down', 'media:left', 'media:right', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
+      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:up', 'media:down', 'media:left', 'media:right', 'media:ok', 'media:play', 'media:pause', 'media:playpause', 'media:stop', 'media:rewind', 'media:fastForward',
        'media:volumeUp', 'media:volumeDown', 'media:mute', 'media:red', 'media:green', 'media:yellow', 'media:blue',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);
@@ -328,6 +339,63 @@ step(function (next) {
           }));
         }));
       }));
+    }));
+  }));
+});
+
+// Play / Pause pauses only while the foreground player is playing, plays for any
+// other player state, and off a player sends OK on an HDMI input (where it
+// reaches the device over CEC) and play elsewhere. It reads com.webos.media
+// through a subscription the filter opens only once a key is set, and re-opens
+// after a drop so a stale state cannot send pause for ever.
+step(function (next) {
+  var keyCodes = function (f) {
+    return f.sent.filter(function (m) { return m.uri === 'com.webos.service.networkinput/test/sendKeyCode'; })
+      .map(function (m) { return m.payload.keyCode; });
+  };
+  var f = loadFilter();
+  assert.strictEqual(f.watchingMedia(), false, 'com.webos.media is left alone until a Play / Pause key is set');
+  rk.setRemoteKey('red', 'open', 'media:playpause', guard(function (s) {
+    assert.strictEqual(s.ok, true);
+    f = loadFilter();
+    assert.strictEqual(f.watchingMedia(), true, 'the subscription opens once a Play / Pause key is set');
+    // Playing: pause (119). Held keys do not toggle again.
+    f.playState('playing');
+    f.handle(1004, true, false);
+    f.handle(1004, true, true);
+    assert.deepEqual(keyCodes(f), [119]);
+    // Paused, and any in-between state (buffering), send play (207), not pause.
+    f.playState('paused');
+    f.handle(1004, true, false);
+    f.playState('buffering');
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f), [119, 207, 207]);
+    // Off a player with no HDMI input in front: play, never OK (no menu select).
+    f.playState(false);
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f), [119, 207, 207, 207]);
+    // A dropped subscription forgets the state: a player last seen playing does
+    // not send pause for ever, and the next press re-subscribes.
+    f.playState('playing');
+    f.playStateDrop();
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f), [119, 207, 207, 207, 207], 'play, not a stale pause');
+    f.playState('playing');
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f).slice(5), [119], 're-subscribed after the drop');
+    // Off a player on an HDMI input: OK (28 = KEY_ENTER), which CEC carries on.
+    var hdmi = loadFilter(null, { global: { isForegroundApp: function (id) { return id === 'com.webos.app.hdmi2'; } } });
+    hdmi.playState(false);
+    hdmi.handle(1004, true, false);
+    assert.deepEqual(keyCodes(hdmi), [28]);
+    // A player in front still pauses there, whatever the input: HDMI only decides
+    // the off-a-player case.
+    hdmi.playState('playing');
+    hdmi.handle(1004, true, false);
+    assert.deepEqual(keyCodes(hdmi), [28, 119]);
+    rk.setRemoteKey('red', 'lg', '', guard(function () {
+      console.log('  ✓ Play / Pause pauses only while playing, plays for any other state, sends OK off a player on HDMI and play elsewhere, re-subscribing after a drop');
+      next();
     }));
   }));
 });

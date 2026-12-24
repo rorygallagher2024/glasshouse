@@ -2224,6 +2224,7 @@
  "metrics.light.moderate": {"text": "Střední", "from": "Moderate"},
  "metrics.light.bright": {"text": "Jasno", "from": "Bright"},
  "metrics.light.from": {"text": "přibližně, ze světelného senzoru televize", "from": "approximate, from the TV’s light sensor"},
+ "metrics.refresh.sub": {"text": "Jak často se obrazovka právě teď obnovuje. Na 120Hz televizoru se 50Hz kanál zobrazí jako 100.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
  "metrics.roomLight": {"from": "Room light", "text": "Světlo v místnosti"},
  "metrics.stor.ago": {"from": "Looked through {n} min ago.", "text": "Prohledáno před {n} min."},
  "metrics.stor.all": {"from": "Show all {n}", "text": "Zobrazit vše ({n})"},

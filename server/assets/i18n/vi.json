@@ -1868,6 +1868,7 @@
  "metrics.light.moderate": {"text": "Vừa", "from": "Moderate"},
  "metrics.light.bright": {"text": "Sáng", "from": "Bright"},
  "metrics.light.from": {"text": "gần đúng, từ cảm biến ánh sáng của TV", "from": "approximate, from the TV’s light sensor"},
+ "metrics.refresh.sub": {"text": "Tần suất màn hình được làm mới ngay lúc này. Trên TV 120 Hz, kênh 50 Hz hiển thị là 100.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
  "metrics.roomLight": {"text": "Ánh sáng phòng", "from": "Room light"},
  "metrics.stor.ago": {"text": "Đã kiểm tra cách đây {n} phút.", "from": "Looked through {n} min ago."},
  "metrics.stor.all": {"text": "Hiện tất cả {n}", "from": "Show all {n}"},
