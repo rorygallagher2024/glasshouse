@@ -18,6 +18,9 @@ var crypto = require('crypto');
 var zlib = require('zlib');
 var allocBuffer = require('./util').allocBuffer;
 var tlsCurves = require('./util').tlsCurves;
+var trustedCa = require('./trusted-ca');
+var readTrustedCa = trustedCa.read;
+var isCertificateRefused = trustedCa.isCertificateRefused;
 
 var TIMEOUT_MS = 5000;
 var LIST_TIMEOUT_MS = 8000;
@@ -45,6 +48,10 @@ var RESUBSCRIBE_MS = 200;
  * the socket existed, for a setup where it misbehaves.
  */
 var cfg = { enabled: true, url: '', token: '', tlsRejectUnauthorized: true, updateMode: 'websocket' };
+// Origins where a fallback to mqtt-ca.pem worked. Unknown origins start with
+// the TV's built-in roots, so a public certificate stays trusted while the
+// file holds a private root for MQTT.
+var caOrigins = {};
 var lastStatus = { ok: null, message: '', error: '', checkedAt: 0 };
 // For the Home Assistant tab's connection strip, as the MQTT one shows its broker:
 // how long Home Assistant last took to answer, and when an entity was last read.
@@ -65,6 +72,7 @@ var watchedAt = {};
 var cache = {};
 var wsBackoffMs = WS_BACKOFF_MS;
 var ws = null;
+var wsAttempt = null;
 var wsAuthed = false;
 var wsReconnectTimer = null;
 var wsNextId = 1;
@@ -103,6 +111,7 @@ function isEnabled(ha) {
 
 function init(opts) {
   opts = opts || {};
+  caOrigins = {};
   areaCache = null;
   areaWaiting = null;
   refusedFile = opts.stateDir ? path.join(opts.stateDir, 'ha-areas-refused.json') : '';
@@ -132,6 +141,27 @@ function hasCredentials() {
 
 function configured() {
   return !!(cfg.enabled && hasCredentials());
+}
+
+function originKey(parsed) {
+  var protocol = String(parsed.protocol || '').toLowerCase();
+  var port = parsed.port || (protocol === 'https:' ? 443 : 80);
+  return protocol + '//' + String(parsed.hostname || '').toLowerCase() + ':' + port;
+}
+
+function rememberedCa(parsed) {
+  if (!Object.prototype.hasOwnProperty.call(caOrigins, originKey(parsed))) return undefined;
+  return readTrustedCa();
+}
+
+function rememberCa(parsed) {
+  caOrigins[originKey(parsed)] = true;
+}
+
+function applyHttpsTrust(reqOpts, verifyTls, ca) {
+  reqOpts.rejectUnauthorized = verifyTls;
+  if (ca) reqOpts.ca = ca;
+  if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
 }
 
 /**
@@ -196,6 +226,8 @@ function requestHaJson(targetUrl, token, opts, cb) {
     : (cfg.tlsRejectUnauthorized !== false);
   var answered = false;
   var startedAt = Date.now();
+  var triedCaFallback = false;
+  var currentReq = null;
 
   function fail(error, tooLarge, status) {
     if (answered) return;
@@ -217,68 +249,92 @@ function requestHaJson(targetUrl, token, opts, cb) {
     headers['Content-Length'] = Buffer.byteLength(payload, 'utf8');
   }
 
-  /** @type {https.RequestOptions} */
-  var reqOpts = {
-    hostname: parsed.hostname,
-    port: parsed.port || (isHttps ? 443 : 80),
-    path: parsed.path,
-    method: method,
-    headers: headers
-  };
-  if (isHttps) {
-    reqOpts.rejectUnauthorized = verifyTls;
-    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  function makeReqOpts(ca) {
+    /** @type {https.RequestOptions} */
+    var reqOpts = {
+      hostname: parsed.hostname,
+      port: parsed.port || (isHttps ? 443 : 80),
+      path: parsed.path,
+      method: method,
+      headers: headers
+    };
+    if (isHttps) applyHttpsTrust(reqOpts, verifyTls, ca);
+    return reqOpts;
   }
 
-  var req = lib.request(reqOpts, function (res) {
-    var chunks = [];
-    var bytes = 0;
-    res.on('data', function (chunk) {
-      bytes += chunk.length;
-      if (bytes <= maxBytes) return chunks.push(chunk);
-      // Stop downloading the rest of an answer that will be refused anyway.
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        fail(label + ' answered more than ' + maxBytes + ' bytes', true);
-        req.abort();
+  function start(ca) {
+    if (answered) return;
+    var usedCa = !!ca;
+    var req = lib.request(makeReqOpts(ca), function (res) {
+      if (answered || req !== currentReq) {
+        if (res && res.resume) res.resume();
+        return;
       }
-    });
-    res.on('end', function () {
-      if (answered) return;
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        return fail(res.statusCode === 401
-          ? 'Home Assistant refused the token (401)'
-          : (res.statusCode === 404 && opts && opts.entityId)
-            ? 'no entity ' + opts.entityId + ' (404)'
-            : 'Home Assistant answered ' + res.statusCode + (opts && opts.entityId ? ' for ' + opts.entityId : ''),
-          false, res.statusCode);
-      }
-      if (bytes > maxBytes) return fail(label + ' answered more than ' + maxBytes + ' bytes', true);
-      if (opts && opts.raw) {
+      if (isHttps && usedCa) rememberCa(parsed);
+      var chunks = [];
+      var bytes = 0;
+      res.on('data', function (chunk) {
+        if (answered) return;
+        bytes += chunk.length;
+        if (bytes <= maxBytes) return chunks.push(chunk);
+        // Stop downloading the rest of an answer that will be refused anyway.
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          fail(label + ' answered more than ' + maxBytes + ' bytes', true);
+          req.abort();
+        }
+      });
+      res.on('end', function () {
+        if (answered || req !== currentReq) return;
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          return fail(res.statusCode === 401
+            ? 'Home Assistant refused the token (401)'
+            : (res.statusCode === 404 && opts && opts.entityId)
+              ? 'no entity ' + opts.entityId + ' (404)'
+              : 'Home Assistant answered ' + res.statusCode + (opts && opts.entityId ? ' for ' + opts.entityId : ''),
+            false, res.statusCode);
+        }
+        if (bytes > maxBytes) return fail(label + ' answered more than ' + maxBytes + ' bytes', true);
+        if (opts && opts.raw) {
+          answered = true;
+          return cb({ ok: true, body: Buffer.concat(chunks), type: String(res.headers['content-type'] || ''), ms: Date.now() - startedAt });
+        }
+        var body;
+        try {
+          // Joined as bytes first: a character split across two chunks would
+          // otherwise decode as two replacement characters.
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        } catch (e) {
+          return fail(label + ' did not answer JSON');
+        }
         answered = true;
-        return cb({ ok: true, body: Buffer.concat(chunks), type: String(res.headers['content-type'] || ''), ms: Date.now() - startedAt });
-      }
-      var body;
-      try {
-        // Joined as bytes first: a character split across two chunks would
-        // otherwise decode as two replacement characters.
-        body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      } catch (e) {
-        return fail(label + ' did not answer JSON');
-      }
-      answered = true;
-      cb({ ok: true, body: body, ms: Date.now() - startedAt });
+        cb({ ok: true, body: body, ms: Date.now() - startedAt });
+      });
     });
-  });
+    currentReq = req;
 
-  req.setTimeout(timeoutMs, function () {
-    req.abort();
-    fail('Home Assistant did not answer within ' + timeoutMs + ' ms' + (opts && opts.entityId ? ' for ' + opts.entityId : ''));
-  });
-  req.on('error', function (e) {
-    fail(formatRequestError(e, parsed.hostname, isHttps, verifyTls));
-  });
-  if (payload !== null) req.write(payload);
-  req.end();
+    req.setTimeout(timeoutMs, function () {
+      if (answered || req !== currentReq) return;
+      answered = true;
+      req.abort();
+      cb({ ok: false, error: 'Home Assistant did not answer within ' + timeoutMs + ' ms' + (opts && opts.entityId ? ' for ' + opts.entityId : '') });
+    });
+    req.on('error', function (e) {
+      if (answered || req !== currentReq) return;
+      if (isHttps && verifyTls && !usedCa && !triedCaFallback && isCertificateRefused(e)) {
+        var nextCa = readTrustedCa();
+        if (nextCa && nextCa.length) {
+          triedCaFallback = true;
+          currentReq = null;
+          return start(nextCa);
+        }
+      }
+      fail(formatRequestError(e, parsed.hostname, isHttps, verifyTls));
+    });
+    if (payload !== null) req.write(payload);
+    req.end();
+  }
+
+  start(rememberedCa(parsed));
 }
 
 /*
@@ -300,23 +356,13 @@ function streamCamera(entityId, req, res, cb, onFrame) {
   var parsed = url.parse(cfg.url + '/api/camera_proxy_stream/' + encodeURIComponent(entityId));
   var isHttps = parsed.protocol === 'https:';
   var lib = isHttps ? https : http;
+  var verifyTls = cfg.tlsRejectUnauthorized !== false;
   var done = false;
   var piped = null;
-  /** @type {https.RequestOptions} */
-  var reqOpts = {
-    hostname: parsed.hostname,
-    port: parsed.port || (isHttps ? 443 : 80),
-    path: parsed.path,
-    method: 'GET',
-    headers: { 'Authorization': 'Bearer ' + cfg.token }
-  };
-  if (isHttps) {
-    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
-    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
-  }
-  function fail(code, text) {
-    if (done) return;
-    done = true;
+  var current = null;
+  var triedCaFallback = false;
+
+  function writeFailure(code, text) {
     if (!res.headersSent) {
       res.writeHead(code, { 'Content-Type': 'text/plain' });
       res.end(text);
@@ -325,55 +371,99 @@ function streamCamera(entityId, req, res, cb, onFrame) {
     }
     cb(text);
   }
-  var upstream = lib.request(reqOpts, function (up) {
-    if (up.statusCode !== 200) {
-      up.resume();
-      return fail(502, 'Home Assistant answered ' + up.statusCode + ' for ' + entityId);
-    }
+
+  function fail(code, text) {
+    if (done) return;
     done = true;
-    upstream.setTimeout(0);
-    var ct = String(up.headers['content-type'] || 'multipart/x-mixed-replace');
-    res.writeHead(200, {
-      'Content-Type': ct,
-      'Cache-Control': 'no-store'
-    });
-    if (typeof onFrame === 'function') {
-      var bm = /boundary=([^;\s]+)/i.exec(ct);
-      var boundary = bm ? bm[1].replace(/^"|"$/g, '') : '';
-      if (boundary) {
-        var tail = '';
-        up.on('data', function (chunk) {
-          var text = tail + chunk.toString('binary');
-          var idx = 0;
-          while ((idx = text.indexOf(boundary, idx)) !== -1) {
-            onFrame();
-            idx += boundary.length;
-          }
-          tail = text.length > boundary.length ? text.slice(text.length - boundary.length) : text;
-        });
+    writeFailure(code, text);
+  }
+
+  function makeReqOpts(ca) {
+    /** @type {https.RequestOptions} */
+    var reqOpts = {
+      hostname: parsed.hostname,
+      port: parsed.port || (isHttps ? 443 : 80),
+      path: parsed.path,
+      method: 'GET',
+      headers: { 'Authorization': 'Bearer ' + cfg.token }
+    };
+    if (isHttps) applyHttpsTrust(reqOpts, verifyTls, ca);
+    return reqOpts;
+  }
+
+  function start(ca) {
+    if (done) return;
+    var usedCa = !!ca;
+    var upstream = lib.request(makeReqOpts(ca), function (up) {
+      if (done || upstream !== current) {
+        if (up && up.resume) up.resume();
+        return;
       }
-    }
-    piped = up;
-    up.pipe(res);
-    cb('');
-  });
-  upstream.setTimeout(TIMEOUT_MS, function () {
-    upstream.abort();
-    fail(504, 'Home Assistant did not start the camera within ' + TIMEOUT_MS + ' ms');
-  });
-  upstream.on('error', function (e) {
-    fail(502, formatRequestError(e, parsed.hostname, isHttps, cfg.tlsRejectUnauthorized !== false));
-  });
+      if (isHttps && usedCa) rememberCa(parsed);
+      if (up.statusCode !== 200) {
+        up.resume();
+        return fail(502, 'Home Assistant answered ' + up.statusCode + ' for ' + entityId);
+      }
+      done = true;
+      upstream.setTimeout(0);
+      var ct = String(up.headers['content-type'] || 'multipart/x-mixed-replace');
+      res.writeHead(200, {
+        'Content-Type': ct,
+        'Cache-Control': 'no-store'
+      });
+      if (typeof onFrame === 'function') {
+        var bm = /boundary=([^;\s]+)/i.exec(ct);
+        var boundary = bm ? bm[1].replace(/^"|"$/g, '') : '';
+        if (boundary) {
+          var tail = '';
+          up.on('data', function (chunk) {
+            var text = tail + chunk.toString('binary');
+            var idx = 0;
+            while ((idx = text.indexOf(boundary, idx)) !== -1) {
+              onFrame();
+              idx += boundary.length;
+            }
+            tail = text.length > boundary.length ? text.slice(text.length - boundary.length) : text;
+          });
+        }
+      }
+      piped = up;
+      up.pipe(res);
+      cb('');
+    });
+    current = upstream;
+    upstream.setTimeout(TIMEOUT_MS, function () {
+      if (done || upstream !== current) return;
+      done = true;
+      upstream.abort();
+      writeFailure(504, 'Home Assistant did not start the camera within ' + TIMEOUT_MS + ' ms');
+    });
+    upstream.on('error', function (e) {
+      if (done || upstream !== current) return;
+      if (isHttps && verifyTls && !usedCa && !triedCaFallback && isCertificateRefused(e)) {
+        var nextCa = readTrustedCa();
+        if (nextCa && nextCa.length) {
+          triedCaFallback = true;
+          return start(nextCa);
+        }
+      }
+      fail(502, formatRequestError(e, parsed.hostname, isHttps, verifyTls));
+    });
+    upstream.end();
+  }
+
   // The page closed, or the response was ended here: nothing more is read
-  // from Home Assistant.
+  // from Home Assistant. The final state is set before aborting so the abort
+  // error cannot trigger a CA retry.
   function stop() {
+    done = true;
     if (piped) piped.unpipe(res);
-    upstream.abort();
+    if (current) current.abort();
   }
   req.on('close', stop);
   res.on('close', stop);
   res.on('finish', stop);
-  upstream.end();
+  start(rememberedCa(parsed));
 }
 
 /*
@@ -645,35 +735,84 @@ function relayHls(folder, file, query, req, res) {
   });
   var parsed = url.parse(cfg.url + folder + file + (q.length ? '?' + q.join('&') : ''));
   var isHttps = parsed.protocol === 'https:';
-  /** @type {https.RequestOptions} */
-  var reqOpts = { hostname: parsed.hostname, port: parsed.port || (isHttps ? 443 : 80), path: parsed.path, method: 'GET' };
-  if (isHttps) {
-    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
-    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
-  }
-  var upstream = (isHttps ? https : http).request(reqOpts, function (up) {
-    upstream.setTimeout(0);
-    var headers = { 'Cache-Control': 'no-store' };
-    if (up.headers['content-type']) headers['Content-Type'] = up.headers['content-type'];
-    // Home Assistant gzips its playlists whether or not that was asked for,
-    // and the TV's player reads them only plain.
-    var coding = String(up.headers['content-encoding'] || '').toLowerCase();
-    var body = coding === 'gzip' ? up.pipe(zlib.createGunzip()) : coding === 'deflate' ? up.pipe(zlib.createInflate()) : up;
-    if (body === up && up.headers['content-length']) headers['Content-Length'] = up.headers['content-length'];
-    body.on('error', function () { res.end(); });
-    res.writeHead(up.statusCode === 200 ? 200 : up.statusCode === 404 ? 404 : 502, headers);
-    body.pipe(res);
-  });
-  // Home Assistant holds the first playlist until the stream's first segment
-  // exists, which waits for the camera's next keyframe, and a low-latency
-  // playlist until its part does.
-  upstream.setTimeout(HLS_WAIT_MS, function () { upstream.abort(); });
-  upstream.on('error', function () {
+  var lib = isHttps ? https : http;
+  var verifyTls = cfg.tlsRejectUnauthorized !== false;
+  var replied = false;
+  var responded = false;
+  var current = null;
+  var triedCaFallback = false;
+
+  function fail() {
+    if (replied) return;
+    replied = true;
     if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/plain' });
     res.end();
+  }
+
+  function makeReqOpts(ca) {
+    /** @type {https.RequestOptions} */
+    var reqOpts = { hostname: parsed.hostname, port: parsed.port || (isHttps ? 443 : 80), path: parsed.path, method: 'GET' };
+    if (isHttps) applyHttpsTrust(reqOpts, verifyTls, ca);
+    return reqOpts;
+  }
+
+  function start(ca) {
+    if (replied) return;
+    var usedCa = !!ca;
+    var upstream = lib.request(makeReqOpts(ca), function (up) {
+      if (replied || responded || upstream !== current) {
+        if (up && up.resume) up.resume();
+        return;
+      }
+      if (isHttps && usedCa) rememberCa(parsed);
+      responded = true;
+      upstream.setTimeout(0);
+      var headers = { 'Cache-Control': 'no-store' };
+      if (up.headers['content-type']) headers['Content-Type'] = up.headers['content-type'];
+      // Home Assistant gzips its playlists whether or not that was asked for,
+      // and the TV's player reads them only plain.
+      var coding = String(up.headers['content-encoding'] || '').toLowerCase();
+      var body = coding === 'gzip' ? up.pipe(zlib.createGunzip()) : coding === 'deflate' ? up.pipe(zlib.createInflate()) : up;
+      if (body === up && up.headers['content-length']) headers['Content-Length'] = up.headers['content-length'];
+      body.on('error', function () { res.end(); });
+      res.writeHead(up.statusCode === 200 ? 200 : up.statusCode === 404 ? 404 : 502, headers);
+      body.pipe(res);
+    });
+    current = upstream;
+    // Home Assistant holds the first playlist until the stream's first segment
+    // exists, which waits for the camera's next keyframe, and a low-latency
+    // playlist until its part does.
+    upstream.setTimeout(HLS_WAIT_MS, function () {
+      if (replied || responded || upstream !== current) return;
+      replied = true;
+      upstream.abort();
+      if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/plain' });
+      res.end();
+    });
+    upstream.on('error', function (e) {
+      if (replied || upstream !== current) return;
+      if (!responded && isHttps && verifyTls && !usedCa && !triedCaFallback && isCertificateRefused(e)) {
+        var nextCa = readTrustedCa();
+        if (nextCa && nextCa.length) {
+          triedCaFallback = true;
+          return start(nextCa);
+        }
+      }
+      if (responded) {
+        replied = true;
+        res.end();
+        return;
+      }
+      fail();
+    });
+    upstream.end();
+  }
+
+  res.on('close', function () {
+    replied = true;
+    if (current) current.abort();
   });
-  res.on('close', function () { upstream.abort(); });
-  upstream.end();
+  start(rememberedCa(parsed));
 }
 
 // A cache entry as read() hands it back, or null for one not yet seeded.
@@ -917,6 +1056,9 @@ function wsPing() {
 function wsStop() {
   clearTimeout(wsReconnectTimer);
   wsReconnectTimer = null;
+  var attempt = wsAttempt;
+  wsAttempt = null;
+  if (attempt) attempt.abort();
   clearInterval(wsPingTimer);
   wsPingTimer = null;
   wsPingSentAt = 0;
@@ -1065,86 +1207,134 @@ function wsHandleEvent(message) {
 function wsConnect() {
   wsReconnectTimer = null;
   if (cfg.updateMode !== 'websocket' || !configured() || ws) return;
+  var openedUrl = cfg.url;
   var parsed = url.parse(cfg.url);
   var isHttps = parsed.protocol === 'https:';
   var lib = isHttps ? https : http;
-  /** @type {https.RequestOptions} */
-  var reqOpts = {
-    hostname: parsed.hostname,
-    port: parsed.port || (isHttps ? 443 : 80),
-    // Behind a reverse proxy at a path, as the REST calls are (cfg.url + '/api/...').
-    path: (parsed.pathname || '').replace(/\/+$/, '') + '/api/websocket',
-    headers: {
-      Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13',
-      'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64')
-    },
-    agent: false
-  };
-  if (isHttps) {
-    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
-    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
-  }
-  var openedUrl = cfg.url;
-  var req = lib.request(reqOpts);
-  req.on('upgrade', function (res, socket, head) {
-    if (cfg.updateMode !== 'websocket' || cfg.url !== openedUrl) return socket.destroy();
-    ws = socket;
-    var reader = new WsFrameReader(function (opcode, payload) {
-      // A protocol ping is answered with a pong frame carrying its payload,
-      // or the server's heartbeat closes the connection.
-      if (opcode === 9) { try { ws.write(encodeWsFrame(payload, 10)); } catch (e) {} return true; }
-      if (opcode === 8) { wsScheduleReconnect(); return false; }
-      if (opcode !== 1) return true;
-      var message = null;
-      try { message = JSON.parse(payload.toString('utf8')); } catch (e) { return true; }
-      if (message.type === 'auth_required') {
-        wsSend(ws, { type: 'auth', access_token: cfg.token });
-      } else if (message.type === 'auth_ok') {
-        wsAuthed = true;
-        wsBackoffMs = WS_BACKOFF_MS;
-        wsResubscribe();
-        findTvDevice();
-        wsPing();
-        clearInterval(wsPingTimer);
-        wsPingTimer = setInterval(wsPing, WS_PING_MS);
-        if (wsPingTimer.unref) wsPingTimer.unref();
-      } else if (message.type === 'pong' && message.id === wsPingId && wsPingSentAt) {
-        lastLatencyMs = Date.now() - wsPingSentAt;
-        wsPingSentAt = 0;
-        lastStatus = { ok: true, message: lastStatus.message || 'Connected to Home Assistant', error: '', checkedAt: Date.now() };
-      } else if (message.type === 'auth_invalid') {
-        console.error('haentity: Home Assistant refused the websocket token');
-        wsScheduleReconnect();
-        return false;
-      } else if (message.type === 'result' && wsPending && message.id === wsPending.id) {
-        wsSubscribeResult(message);
-      } else if (message.type === 'result' && wsCalls[message.id]) {
-        var call = wsCalls[message.id];
-        delete wsCalls[message.id];
-        clearTimeout(call.timer);
-        if (message.success) call.cb('', message.result);
-        else call.cb((message.error && message.error.message) || 'refused');
-      } else if (message.type === 'event' && wsSubs[message.id]) {
-        wsSubs[message.id](message.event || {});
-      } else if (message.type === 'event') {
-        wsHandleEvent(message);
-      }
-      return true;
-    });
-    function receive(chunk) {
-      if (!reader.push(chunk) && ws === socket) wsScheduleReconnect();
+  var verifyTls = cfg.tlsRejectUnauthorized !== false;
+  var triedCaFallback = false;
+  var current = null;
+  var attempt = {
+    stopped: false,
+    req: null,
+    abort: function () {
+      attempt.stopped = true;
+      var req = attempt.req;
+      attempt.req = null;
+      if (req) { try { req.abort(); } catch (e) {} }
     }
-    socket.on('data', receive);
-    socket.on('error', wsScheduleReconnect);
-    socket.on('close', wsScheduleReconnect);
-    // Bytes the server wrote right after its 101 response can arrive in the
-    // same packet, already consumed by the HTTP parser rather than left for
-    // a 'data' event.
-    if (head && head.length) receive(head);
-  });
-  req.on('response', function (res) { res.resume(); wsScheduleReconnect(); });
-  req.on('error', wsScheduleReconnect);
-  req.end();
+  };
+  wsAttempt = attempt;
+
+  function makeReqOpts(ca) {
+    /** @type {https.RequestOptions} */
+    var reqOpts = {
+      hostname: parsed.hostname,
+      port: parsed.port || (isHttps ? 443 : 80),
+      // Behind a reverse proxy at a path, as the REST calls are (cfg.url + '/api/...').
+      path: (parsed.pathname || '').replace(/\/+$/, '') + '/api/websocket',
+      headers: {
+        Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13',
+        'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64')
+      },
+      agent: false
+    };
+    if (isHttps) applyHttpsTrust(reqOpts, verifyTls, ca);
+    return reqOpts;
+  }
+
+  function connect(ca) {
+    if (attempt.stopped) return;
+    var usedCa = !!ca;
+    var req = lib.request(makeReqOpts(ca));
+    attempt.req = req;
+    current = req;
+    req.on('upgrade', function (res, socket, head) {
+      if (attempt.stopped || req !== current || cfg.updateMode !== 'websocket' || cfg.url !== openedUrl || !configured()) {
+        return socket.destroy();
+      }
+      // The request handed its socket to ws; aborting it on stop would hit the
+      // upgraded socket, which wsStop destroys itself.
+      attempt.req = null;
+      if (isHttps && usedCa) rememberCa(parsed);
+      ws = socket;
+      var reader = new WsFrameReader(function (opcode, payload) {
+        // A protocol ping is answered with a pong frame carrying its payload,
+        // or the server's heartbeat closes the connection.
+        if (opcode === 9) { try { ws.write(encodeWsFrame(payload, 10)); } catch (e) {} return true; }
+        if (opcode === 8) { wsScheduleReconnect(); return false; }
+        if (opcode !== 1) return true;
+        var message = null;
+        try { message = JSON.parse(payload.toString('utf8')); } catch (e) { return true; }
+        if (message.type === 'auth_required') {
+          wsSend(ws, { type: 'auth', access_token: cfg.token });
+        } else if (message.type === 'auth_ok') {
+          wsAuthed = true;
+          wsBackoffMs = WS_BACKOFF_MS;
+          wsResubscribe();
+          findTvDevice();
+          wsPing();
+          clearInterval(wsPingTimer);
+          wsPingTimer = setInterval(wsPing, WS_PING_MS);
+          if (wsPingTimer.unref) wsPingTimer.unref();
+        } else if (message.type === 'pong' && message.id === wsPingId && wsPingSentAt) {
+          lastLatencyMs = Date.now() - wsPingSentAt;
+          wsPingSentAt = 0;
+          lastStatus = { ok: true, message: lastStatus.message || 'Connected to Home Assistant', error: '', checkedAt: Date.now() };
+        } else if (message.type === 'auth_invalid') {
+          console.error('haentity: Home Assistant refused the websocket token');
+          wsScheduleReconnect();
+          return false;
+        } else if (message.type === 'result' && wsPending && message.id === wsPending.id) {
+          wsSubscribeResult(message);
+        } else if (message.type === 'result' && wsCalls[message.id]) {
+          var call = wsCalls[message.id];
+          delete wsCalls[message.id];
+          clearTimeout(call.timer);
+          if (message.success) call.cb('', message.result);
+          else call.cb((message.error && message.error.message) || 'refused');
+        } else if (message.type === 'event' && wsSubs[message.id]) {
+          wsSubs[message.id](message.event || {});
+        } else if (message.type === 'event') {
+          wsHandleEvent(message);
+        }
+        return true;
+      });
+      function receive(chunk) {
+        if (!reader.push(chunk) && ws === socket) wsScheduleReconnect();
+      }
+      socket.on('data', receive);
+      socket.on('error', wsScheduleReconnect);
+      socket.on('close', wsScheduleReconnect);
+      // Bytes the server wrote right after its 101 response can arrive in the
+      // same packet, already consumed by the HTTP parser rather than left for
+      // a 'data' event.
+      if (head && head.length) receive(head);
+    });
+    req.on('response', function (res) {
+      res.resume();
+      if (attempt.stopped || req !== current) return;
+      attempt.req = null;
+      if (isHttps && usedCa) rememberCa(parsed);
+      wsScheduleReconnect();
+    });
+    req.on('error', function (e) {
+      if (attempt.stopped || req !== current) return;
+      attempt.req = null;
+      if (isHttps && verifyTls && !usedCa && !triedCaFallback && isCertificateRefused(e)) {
+        var nextCa = readTrustedCa();
+        if (nextCa && nextCa.length &&
+            cfg.updateMode === 'websocket' && cfg.url === openedUrl && configured() && !ws) {
+          triedCaFallback = true;
+          return connect(nextCa);
+        }
+      }
+      wsScheduleReconnect();
+    });
+    req.end();
+  }
+
+  connect(rememberedCa(parsed));
 }
 
 // Opens the socket where cfg.updateMode wants it, or closes it.
