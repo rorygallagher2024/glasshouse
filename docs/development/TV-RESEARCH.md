@@ -6074,6 +6074,23 @@ Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.
 - In Game picture mode the C2 describes `ai_Picture` and `ai_Genre` as not
   active, and `ai_Brightness` as active.
 
+## An LG update from webOS 10 to 11.2 (B3)
+
+Reported from an OLED55B3PSA (#2605), taken from firmware 33.31.75 to 43.22.73
+(webOS 11.2.0) through LG's own updater, with the Homebrew Channel's update
+block switched off for it.
+
+- Root by faultmanager-autoroot, SSH, the Homebrew Channel 0.8.0 and Glasshouse
+  0.192.0 were all still there and working, with nothing installed again. This is
+  one TV and one pair of versions: another update may close the way in.
+- Some of LG's privacy settings were on again, among them screen recognition, ad
+  tracking and usage reports. Which keys were reset, and whether they had been
+  switched off in Glasshouse or in LG's menus, was not reported.
+- Glasshouse switches consent flags and Live Plus (`reapplyHeld` in
+  `lib/privacy.js`), and LG's settings with `hold` in `lib/lgsettings.js`, off
+  again if they were switched off in it. It does not do that for `lmt`, Limit ad
+  tracking.
+
 ## The light sensor (B8, webOS 4.4.3; C2, webOS 9.2.2)
 
 - `com.webos.service.tv.display/getLightSensorData` on the B8 answers

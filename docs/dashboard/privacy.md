@@ -54,6 +54,12 @@ The **Privacy** tab (`/?tab=privacy`) surfaces the TV's telemetry, advertising, 
 
 </div>
 
+## After an LG update
+
+An LG system update can switch some of LG's data collection back on. An OLED55B3 had screen recognition, ad tracking and usage reports on again after going from webOS 10 to 11.2 ([#2605](https://github.com/rorygallagher2024/glasshouse/issues/2605)).
+
+Data agreements, screen recognition (Live Plus) and log uploads go back off by themselves if they were switched off in Glasshouse. **Limit ad tracking**, most of the on-screen ads, and anything switched off in LG's own menus do not. Open the Privacy tab after an update: the summary at the top shows what is on, with one button to switch it off.
+
 ## On-TV ad & telemetry blocker
 
 Three tier cards (**Off**, **Ads & telemetry**, **Everything**) show what each level allows or blocks at a glance. The built-in blocker runs directly on the TV without needing an external DNS sinkhole (such as Pi-hole), and automatically re-applies on boot.
