@@ -2429,6 +2429,7 @@
  "metrics.light.moderate": {"text": "Vidutiniška", "from": "Moderate"},
  "metrics.light.bright": {"text": "Šviesu", "from": "Bright"},
  "metrics.light.from": {"text": "apytiksliai, iš televizoriaus šviesos jutiklio", "from": "approximate, from the TV’s light sensor"},
+ "metrics.refresh.sub": {"text": "Kaip dažnai ekranas atnaujinamas šiuo metu. 120 Hz televizoriuje 50 Hz kanalas rodomas kaip 100.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
  "metrics.roomLight": {"from": "Room light", "text": "Kambario apšvietimas"},
  "metrics.stor.ago": {"from": "Looked through {n} min ago.", "text": "Peržiūrėta prieš {n} min."},
  "metrics.stor.all": {"from": "Show all {n}", "text": "Rodyti visus ({n})"},

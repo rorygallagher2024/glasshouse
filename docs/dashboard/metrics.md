@@ -60,6 +60,14 @@ It is shown only while the TV is reading its sensor, and is hidden the rest of t
 
 Home Assistant gets the same figure as [Ambient Light](../HOME-ASSISTANT-ENTITIES.md), which is `unknown` while the TV is not reading its sensor.
 
+## Refresh rate
+
+![Refresh rate: 100 Hz while a 50 Hz channel plays](../screenshots/metrics-refresh-rate.png)
+
+How often the screen is being refreshed now, whatever is on it: a channel, an app, an HDMI input, or Glasshouse's own pages. It follows what plays. An OLED42C24LA and an OLED65B8SLC, both 120 Hz TVs, show 100 on a 50 Hz channel and 120 on most other things, and the TV stays at the last rate until something else plays.
+
+It is not the frame rate of a game or the rate an HDMI device sends, which are on [Game](game.md) and [Connections](#connections). It is hidden while the screen is off, and on a TV that does not count its refreshes.
+
 ## Performance
 
 ![Performance: the processor over the last five minutes with a bar for each core, then memory, network and temperature](../screenshots/metrics-performance.png)

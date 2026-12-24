@@ -2468,6 +2468,7 @@
   "metrics.light.moderate": {"text": "Gemiddeld", "from": "Moderate"},
   "metrics.light.bright": {"text": "Licht", "from": "Bright"},
   "metrics.light.from": {"text": "bij benadering, van de lichtsensor van de tv", "from": "approximate, from the TV’s light sensor"},
+  "metrics.refresh.sub": {"text": "Hoe vaak het scherm nu wordt ververst. Op een tv van 120 Hz staat een zender van 50 Hz als 100.", "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."},
   "metrics.roomLight": {"text": "Kamerlicht", "from": "Room light"},
   "metrics.stor.ago": {"text": "{n} min geleden doorzocht.", "from": "Looked through {n} min ago."},
   "metrics.stor.all": {"text": "Alle {n} tonen", "from": "Show all {n}"},

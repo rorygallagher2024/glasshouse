@@ -9631,6 +9631,10 @@
     "text": "približno, sa senzora svetla na televizoru",
     "from": "approximate, from the TV’s light sensor"
   },
+  "metrics.refresh.sub": {
+    "text": "Koliko se često ekran trenutno osvežava. Na TV-u od 120 Hz kanal od 50 Hz prikazuje se kao 100.",
+    "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."
+  },
   "metrics.roomLight": {
     "text": "Osvetljenje prostorije",
     "from": "Room light"

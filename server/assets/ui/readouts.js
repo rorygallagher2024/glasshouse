@@ -577,6 +577,8 @@ async function tick() {
 
     /* The ambient sensor is a reading rather than panel wear, so it stays on
        the System tab while the panel figures live with the protections. */
+    if (q('refreshblock')) q('refreshblock').hidden = !d.screen_refresh_hz;
+    if (d.screen_refresh_hz && q('refresh-hz')) q('refresh-hz').textContent = d.screen_refresh_hz;
     const lux = d.lightSensor;
     if (q('luxblock')) q('luxblock').hidden = !lux;
     if (lux && q('lux')) {
