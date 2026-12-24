@@ -106,8 +106,9 @@ curl -X POST http://<tv-ip>:8080/api/control -H 'Content-Type: application/json'
 
 `user-my-saver` is the id Glasshouse gives the folder `my-saver`. Where
 Glasshouse has a token set, add `-H 'Authorization: Bearer <token>'`; control
-has to be allowed (`allowControl`). The second call starts the screen saver, or
-closes it if it is showing.
+has to be allowed (`allowControl`). The second call starts the screen saver, and
+leaves one that is showing alone. Without `value`, it closes one that is
+showing.
 
 Try it at 100%, 65% and 5% brightness, and on a TV nobody is watching.
 
@@ -168,8 +169,9 @@ a=$(cut -d' ' -f14,15 /proc/$pid/stat); sleep 20; b=$(cut -d' ' -f14,15 /proc/$p
 echo $a $b | awk '{printf "%.1f%% of one core\n", (($3+$4)-($1+$2))/20}'
 ```
 
-The reasons for each, with what was measured, are in the
-[design principles](SCREENSAVER-DESIGN.md).
+The reasons for each are in the [design principles](SCREENSAVER-DESIGN.md), and
+what Glasshouse's own take is in [Screen saver
+performance](screensaver-performance.md).
 
 ## What Glasshouse gives it
 

@@ -236,4 +236,26 @@ step(function (next) {
   });
 });
 
+step(function (next) {
+  // Whether closing Home opens it again, for Back (home.js, backLeaves).
+  tv.calls = [];
+  tv.last = { lastSourceId: 'MVPD_IP', lastSourceAppId: 'com.tvweb.homeinput' };
+  homeInput.isLast(function (off) {
+    assert.strictEqual(off, false, 'the input is not there');
+    assert.deepEqual(tv.calls, [], 'so the TV is not asked');
+    homeInput.sync(true, function () {
+      tv.last.lastSourceAppId = 'com.tvweb.homeinput';
+      homeInput.isLast(function (own) {
+        assert.strictEqual(own, true);
+        tv.last.lastSourceAppId = 'com.webos.app.hdmi2';
+        homeInput.isLast(function (hdmi) {
+          assert.strictEqual(hdmi, false, 'an HDMI input used since');
+          console.log('  \u2713 whether the last input is Home\'s own');
+          homeInput.sync(false, next);
+        });
+      });
+    });
+  });
+});
+
 run();

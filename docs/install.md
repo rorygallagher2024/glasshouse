@@ -80,7 +80,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     * **Active Standby (Always-on)**: On TVs that support Always Ready / Active Standby (such as the LG C2 or G2), defaults to on so Glasshouse and Home Assistant remain connected with the screen off and can switch the TV back on over the network.
     * **Home Assistant integration**: Connect your TV to Home Assistant via MQTT. The TV displays a QR code to scan with your phone, allowing you to enter your MQTT broker credentials easily from your mobile browser without typing on the TV remote.
 
-    To keep the web dashboard private to the TV only, set `"host": "127.0.0.1"` in `/var/lib/tvweb/config.json`. Any choice made during setup can be changed at any time from the TV app's **Settings** tab or the web dashboard. For a full walkthrough with screenshots, see [The TV app setup wizard](apps/tv-app.md#first-run-setup-wizard).
+    To keep the web dashboard private to the TV only, set `"host": "127.0.0.1"` in `/var/lib/tvweb/config.json`. Any choice made during setup can be changed at any time from the TV app's **System → Settings** or the web dashboard. For a full walkthrough with screenshots, see [The TV app setup wizard](apps/tv-app.md#first-run-setup-wizard).
 
 === "Configuration file & flags (Headless)"
 
@@ -137,6 +137,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     | `allowTileHiding` | `false` | Experimental: allows hiding built-in LG system tiles and apps on the home screen. |
     | `allowExperimentalScreensavers` | `false` | Experimental: allows custom QML screensavers on webOS 12 and newer, which are untried there. Named `allowOnWebos10` before 0.105; that name is still read, and renamed when the server starts. |
     | `screensaverPowerOffMinutes` | unset (off) | Puts the TV in standby once a screen saver has been on this many minutes (1 to 1440). Also set from the Screensaver tab as **Power off after**, which offers 15 minutes to 4 hours and keeps any other number set here. |
+    | `muteDim` | `false` | Lowers the panel brightness while the sound is muted. Also set from the Audio tab as **Dim the picture while muted**. |
     | `idlePowerOff` | unset (off) | Puts the TV in standby once its remote has not been used for `minutes` (1 to 1440), with a warning a minute before. `volumeCounts` (default `true`) counts the volume and mute buttons as use; `skipGame` (default `true`) keeps the TV on while the picture is in Game mode. Also set from the System tab as **Power off when the remote isn't used**. |
     | `allowNetworkDebugger` | `false` | Exposes the webOS app inspector on port `9998` over the local network for developers using `ares-inspect`. |
     | `iconServer` | `false` | Serves installed apps' icons, read-only and without a token, at `http://<tv-ip>:8082/icons/<appId>.png` (the dashboard's port plus two), for launchers on other devices. Home Assistant's Launch App select then lists each icon's address in `app_icons`. Also switched under **Advanced** on the Home Assistant tab. |
@@ -167,5 +168,6 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 
 * **Connection refused or password prompt during install.** The installer tries passwordless SSH first, then telnet. If SSH prompts for a password, make sure telnet is toggled **ON** in the TV's Homebrew Channel app settings, or run `./deploy.sh <tv-ip> --telnet` to connect directly over telnet. The installer can't type a password, so to use SSH, add your computer's key first: see [moving from telnet to SSH](SECURITY.md#moving-from-telnet-to-ssh).
 * **"Couldn't reach the TV" on a Mac, though the TV is on.** macOS lets an app reach devices on your home network only once you have allowed it. Switch on your terminal app under System Settings → Privacy & Security → Local Network, then run the installer again.
+* **Dashboard restricted to this TV.** The TV app names the configuration file that could not be loaded, and so does `tvweb.log`. Correct it and restart Glasshouse to restore the saved access settings.
 * **Nothing on port 8080.** On the TV, `/var/lib/tvweb/tvwebctl status` says whether the server is running and `/var/lib/tvweb/tvweb.log` says why it is not.
 * **Panel hours and OLED Care missing on an OLED TV**, or showing on an LCD one. Panel detection went the wrong way: set `"panel": "oled"` or `"panel": "lcd"` in `server/config.json` before a first deploy, or in `/var/lib/tvweb/config.json` on a TV that already has one.

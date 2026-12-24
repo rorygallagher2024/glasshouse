@@ -263,4 +263,22 @@ step('the TV\'s own log, not there yet at the start, is followed from its start 
   }, 60);
 });
 
+step('a volume key the TV logs is noted, before any level too, and forgotten at the next start', function (done) {
+  var own = path.join(dir, 'keyseen'), got = [];
+  fs.writeFileSync(own, '');
+  cecVolume.start({ path: own, pollMs: 20, onLevel: function (r) { got.push(cecVolume.keySeen()); } });
+  assert.strictEqual(cecVolume.keySeen(), false);
+  fs.appendFileSync(own, '[CECMSG] TM1 RX507A0A\n');
+  until(got, 1, function () {
+    fs.appendFileSync(own, '[CECMSG] TM2 TX054441\n[CECMSG] TM3 RX507A0B\n');
+    until(got, 2, function () {
+      assert.deepEqual(got, [false, true]);
+      cecVolume.start({ path: own, onLevel: function () {} });
+      assert.strictEqual(cecVolume.keySeen(), false);
+      cecVolume.stop();
+      done();
+    });
+  });
+});
+
 next();

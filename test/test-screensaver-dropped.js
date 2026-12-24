@@ -44,7 +44,7 @@ function tv(options) {
     throw new Error('Unexpected luna call: ' + uri);
   };
   state.initialise = function () {
-    screensavers.init({ luna: state.luna, config: {}, frontPollMs: 5, injectKey: function (k, cb) { cb(true); }, KEY_BACK: 412,
+    screensavers.init({ luna: state.luna, config: {}, frontPollMs: 5, launchSettleMs: options.launchSettleMs || 0, injectKey: function (k, cb) { cb(true); }, KEY_BACK: 412,
       inputKey: require('../server/lib/names').shortAppId,
       watchKeys: function (on) { state.watches.push(on); },
       watchPointer: function (on) { state.pointerWatches.push(on); },
@@ -161,6 +161,30 @@ test('an old running-app poll cannot untrack a later screen saver', function (do
       screensavers.keyPressed();
       assert.strictEqual(state.running, false, 'the later saver remains dismissible');
       done();
+    });
+  });
+});
+
+// G3 (webOS 10.3): sam's list, read 14 ms after the launch, did not have the
+// screen saver yet; it was untracked, and the remote no longer closed it.
+test('a look at sam\'s list right after the launch does not untrack it', function (done) {
+  var state = tv({ launchSettleMs: 60 });
+  screensavers.trigger(function (r) {
+    assert.strictEqual(r.ok, true, r.error);
+    state.runningReply = function (cb) { cb({ returnValue: true, running: [] }); };
+    screensavers.launchedShowing();
+    assert.strictEqual(screensavers.launchedShowing(), true, 'not listed yet: still tracked');
+    state.runningReply = null;
+    screensavers.keyPressed();
+    assert.strictEqual(state.closed, 1, 'the remote closes it');
+    assert.strictEqual(state.running, false);
+    screensavers.trigger(function () {
+      state.running = false;
+      setTimeout(function () {
+        screensavers.launchedShowing();
+        assert.strictEqual(screensavers.launchedShowing(), false, 'closed elsewhere once settled: untracked');
+        done();
+      }, 80);
     });
   });
 });

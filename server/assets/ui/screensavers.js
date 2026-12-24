@@ -51,7 +51,8 @@ function setIfChanged(el, prop, value) {
 function pressScreensaver(id) {
   const el = q(id);
   if (el && el.getAttribute('aria-disabled') === 'true') return;
-  sendCommand('screensaver');
+  // Start, where the page last saw none: one may have come up since.
+  sendCommand('screensaver', q('ss-toggle').classList.contains('on') ? undefined : 'start');
 }
 
 // Under a saver added on the TV or an installed app's, who made it, its
@@ -275,15 +276,23 @@ async function loadScreensavers() {
     ? t('ss.controlsOff', 'Controls are disabled in config.json, so the screen saver cannot be changed from here.')
     : ssSwitching ? SS_SWITCHING
     : d.held && d.current !== 'stock' ? t('ss.held', 'Custom screen savers are turned off on this TV for now, as they have not been tried on its webOS version. Switch to LG\'s screen saver to stop using this one now; otherwise it goes when the TV is next fully restarted.')
-    : (d.slowSwitch ? t('ss.slowSwitch', 'On this TV, switching to or from the LG default takes about a minute, and the screen goes dark while it does.') + ' ' : '')
-      + t('ss.firmwareNote', 'Note: if a firmware update is applied, the screen saver will be restored to the LG default.'));
+    : d.slowSwitch ? t('ss.slowSwitch', 'On this TV, switching to or from the LG default takes about a minute, and the screen goes dark while it does.') : '');
+  // Only while LG's updates are allowed, and one of ours is there to lose.
+  q('ss-updates').hidden = d.tvUpdatesBlocked !== false || d.current === 'stock' || !d.writable;
   renderSsPowerOff(d);
+  loadSsNowPlaying();
   ssWritable = d.writable;
   // The status poll sets it from here on; this just saves waiting for it.
   if (ssSwitching) refuseScreensaver(q('ss-toggle'), SS_SWITCHING);
 
   clearTimeout(ssSwitchPoll);
   if (ssSwitching) ssSwitchPoll = setTimeout(() => { if (activeTab === 'screensaver') loadScreensavers(); }, 4000);
+}
+
+async function ssBlockTvUpdates() {
+  await sendCommand('blockTvUpdates', true);
+  loadScreensavers();
+  loadUpdate();
 }
 
 /*
@@ -547,7 +556,7 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
     </div>`;
 
   if (items.length) {
-    html += '<div class="ss-li-scroll">';
+    html += '<div class="ss-li-scroll" data-drag-list="saver-entities" data-drag-axis="y" data-saver="' + esc(saverId) + '">';
     items.forEach((it, idx) => {
       const hit = ssHaLookup(it.entity);
       const displayTitle = (hit && hit.name) ? hit.name : it.entity;
@@ -556,8 +565,9 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
         : (hit && hit.unit ? hit.unit : '');
       const lblPh = (hit && hit.name) ? hit.name : customPh;
       html += `
-        <div class="ss-li-item">
+        <div class="ss-li-item" data-drag-id="${idx}">
           <div class="ss-li-top">
+            ${dragGrip(!locked)}
             <span class="ss-li-num num">${idx + 1}</span>
             <div class="ss-li-info" title="${esc(it.entity)}">
               <div class="ss-li-name">${esc(displayTitle)}</div>
@@ -593,10 +603,11 @@ async function commitSsEntityList(saverId, nextItems, forceRender) {
   const r = await sendCommand('screensaverEntities', { saver: saverId, entities: nextItems });
   if (r && r.ok) {
     ssListItems = nextItems;
-    ssEntitiesKey_ = '';
-    if (forceRender) ssForceEntityRender = true;
-    loadScreensavers();
   }
+  // Refused, a dragged row goes back to its place.
+  ssEntitiesKey_ = '';
+  if (forceRender) ssForceEntityRender = true;
+  loadScreensavers();
 }
 
 function addSsListEntity(saverId, explicitId) {
@@ -613,6 +624,13 @@ function addSsListEntity(saverId, explicitId) {
   if (input) input.value = '';
   return commitSsEntityList(saverId, next, true);
 }
+
+// By place rather than by entity.
+dragList('saver-entities', async (id, targetId, after) => {
+  const saver = document.querySelector('[data-drag-list="saver-entities"]').dataset.saver;
+  const next = orderAfterDrop(ssListItems.map((x, i) => i), +id, +targetId, after);
+  if (next) await commitSsEntityList(saver, next.map(i => ssListItems[i]), true);
+});
 
 function moveSsListEntity(saverId, idx, dir) {
   const target = idx + dir;
@@ -1512,3 +1530,81 @@ function initSsBrightSlider() {
 }
 
 initSsBrightSlider();
+
+/*
+ * Now playing: a card over any screen saver when a new song starts on the
+ * Home Assistant players picked here (lib/nowplaying). Saved at once.
+ */
+let ssNp = null;
+let ssNpBusy = false;
+async function loadSsNowPlaying() {
+  try {
+    const r = await fetch(api('/api/nowplaying/settings'));
+    const j = await r.json();
+    if (!j || !j.ok) return;
+    ssNp = j;
+  } catch (e) { return; }
+  let players = [];
+  if (ssNp.configured && typeof ensureHaEntities === 'function') {
+    await new Promise(done => ensureHaEntities(done));
+    players = haEntitiesState().entities.filter(e => e.domain === 'media_player');
+  }
+  renderSsNowPlaying(players);
+}
+
+function renderSsNowPlaying(players) {
+  const row = q('ss-np-row');
+  if (!row || !ssNp) return;
+  // Nothing to set without Home Assistant: hidden as its screen savers are.
+  row.hidden = !ssNp.configured;
+  if (row.hidden) return;
+  const locked = !ssNp.writable || ssNpBusy;
+  const on = !!ssNp.enabled;
+  updateToggle(q('ss-np-btn'), { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+  q('ss-np-btn').disabled = locked;
+  const sel = q('ss-np-seconds');
+  const html = (ssNp.choices || []).map(n => '<option value="' + n + '"' + (n === ssNp.seconds ? ' selected' : '') + '>' +
+    esc(t('ss.np.seconds', '{n} seconds', { n })) + '</option>').join('');
+  if (sel.innerHTML !== html) sel.innerHTML = html;
+  sel.value = String(ssNp.seconds);
+  sel.disabled = locked;
+  // How long and which players matter only while it is on.
+  sel.hidden = !on;
+  const desc = q('ss-np-desc');
+  desc.textContent = !players.length ? t('ss.np.none', 'Home Assistant has no media players.')
+    : on && !ssNp.players.length ? t('ss.np.pickOne', 'Pick at least one player for the card to show.')
+    : t('ss.np.desc', 'When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on.');
+  const picked = ssNp.players || [];
+  q('ss-np-players').innerHTML = !on ? '' : players.map(p => {
+    const id = p.id;
+    const name = p.name || id;
+    return `<label class="ss-pool-item${locked ? ' dis' : ''}">
+      <input type="checkbox" data-id="${esc(id)}" ${picked.includes(id) ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="ssNowPlayingPick(this)">
+      <span class="ss-pool-name">${esc(name)}</span>
+    </label>`;
+  }).join('');
+}
+
+function ssNowPlayingToggle() {
+  if (ssNp) ssNowPlayingSave({ enabled: !ssNp.enabled });
+}
+
+function ssNowPlayingPick(box) {
+  if (!ssNp) return;
+  const id = box.dataset.id;
+  const list = (ssNp.players || []).filter(x => x !== id);
+  if (box.checked) list.push(id);
+  ssNowPlayingSave({ players: list });
+}
+
+async function ssNowPlayingSave(body) {
+  if (!ssNp || ssNpBusy) return;
+  ssNpBusy = true;
+  try {
+    await fetch(api('/api/nowplaying/settings'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+  } catch (e) {}
+  ssNpBusy = false;
+  loadSsNowPlaying();
+}

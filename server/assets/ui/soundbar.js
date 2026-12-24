@@ -57,7 +57,8 @@ function soundbarChoice(key, value) {
   if (key === 'i_curr_func') {
     const names = { 0: 'Wi-Fi', 1: 'Bluetooth', 2: 'Portable', 3: 'Aux', 4: 'OPT', 6: 'HDMI', 7: 'ARC',
       8: 'Spotify', 9: 'OPT 2', 10: 'HDMI 2', 11: 'HDMI 3', 12: 'LG TV', 13: 'Mic',
-      14: 'Chromecast', 15: 'OPT / HDMI ARC', 16: 'LG Optical', 17: 'FM', 18: 'USB', 19: 'USB 2', 20: 'HDMI eARC' };
+      14: 'Chromecast', 15: 'OPT / HDMI ARC', 16: 'LG Optical', 17: 'FM', 18: 'USB', 19: 'USB 2', 20: 'HDMI eARC',
+      21: t('srv.lgs.soundOutput.wowCast', 'LG WOWCAST') };
     return names[value] || t('audio.bar.inputId', 'Input {id}', { id: value });
   }
   if (key === 'i_back_light') {

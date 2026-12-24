@@ -26,6 +26,14 @@
  *
  * "extend": false leaves out the button that starts the card's timeout again.
  *
+ * "polite": true leaves a camera the viewer opened to watch where it is: the
+ * card is not shown, and Home Assistant hears "failed".
+ *
+ * "video": false keeps the picture as Home Assistant's stills, and "video":
+ * true plays it whatever the TV's own picture does. Without either, a TV whose
+ * picture goes black under a playing video (#2523) goes back to the stills by
+ * itself: watchPicture() below.
+ *
  * "keyDelay": 2 has the card ignore the remote for its first 2 seconds (up
  * to 10), so a key pressed just as it comes up, meant for the app behind it,
  * neither answers nor dismisses it. Without it the card takes keys at once.
@@ -46,6 +54,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var crypto = require('crypto');
+var util = require('./util');
 
 var APP = 'com.tvweb.hacamera';
 var MAX_OPTIONS = 4;
@@ -53,6 +62,8 @@ var MAX_TEXT = 200;
 var MAX_LABEL = 40;
 var DEFAULT_TIMEOUT_S = 30;
 var MAX_TIMEOUT_S = 600;
+// A camera the viewer opened to watch stands longer than a card sent to them.
+var WATCH_TIMEOUT_S = 3600;
 var MAX_KEY_DELAY_S = 10;
 var POSITIONS = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
 var SIZES = ['large', 'compact', 'full'];
@@ -60,6 +71,21 @@ var CAMERA_ID = /^camera\.[a-z0-9_]+$/;
 // The server ends the card itself this long after the page should have, for
 // a page that never opened or never got its answer back.
 var GRACE_MS = 5000;
+// The page asks for its card every second. This long without a word, another
+// app has taken its place on the screen.
+var SILENT_MS = 5000;
+// The same for a page that has not asked yet, which a cold start keeps waiting.
+var OPEN_MS = 30000;
+// The TV's picture is looked at this often as a pop-up card's video starts,
+// and again soon after it read black, for as long as the page waits for video.
+var LOOK_MS = 1000;
+var CONFIRM_MS = 300;
+var LOOK_FOR_MS = 30000;
+// The picture has this long to come back once the video has stopped.
+var BACK_MS = 4000;
+// The cards in a row whose video blacked the picture out before later ones
+// keep the stills. One can be chance: a source changing to HDR as it starts.
+var BLACKOUTS = 2;
 
 var lunaFn = null;
 var tvAppFn = null;
@@ -71,10 +97,19 @@ var onShowFn = function () {};
 var publishFn = function () {};
 // The TV's webOS version's major number, for videoOnTv().
 var webosMajor = 0;
+// Where the blackouts are kept, and the TV's software version now, or ''.
+var stateFile = '';
+var softwareFn = function () { return ''; };
 var installed = null;   // whether the app is on the TV, once looked at
 var pending = null;     // { id, title, message, camera, position, size, options, focus, timeout, keyDelay, seq, token }
 var backstop = null;
+var silence = null;
 var seq = 0;
+// tvpower counts minutes without a button press, not the card's live video, and
+// would start the screen saver over a camera being watched.
+var saver = require('./saverhold').create('glasshouse-camera');
+// The window manager would close the card after two minutes without a press.
+var overlayStay = require('./overlaystay');
 
 function trimmed(v, max) {
   return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().substring(0, max);
@@ -83,7 +118,7 @@ function trimmed(v, max) {
 // The card as sent, or { error } with what was wrong in it. A camera name
 // that is missing or not a camera entity, a typo in an automation, leaves the
 // card without a picture, with why in "warning", so the alert still shows.
-function parse(raw) {
+function parse(raw, longestS) {
   var c = raw;
   if (typeof raw === 'string') {
     try { c = JSON.parse(raw); } catch (e) { return { error: 'not JSON' }; }
@@ -107,7 +142,7 @@ function parse(raw) {
   });
   var timeout = parseInt(c.timeout, 10);
   if (!(timeout > 0)) timeout = DEFAULT_TIMEOUT_S;
-  if (timeout > MAX_TIMEOUT_S) timeout = MAX_TIMEOUT_S;
+  if (timeout > (longestS || MAX_TIMEOUT_S)) timeout = longestS || MAX_TIMEOUT_S;
   var focus = parseInt(c.focus, 10);
   if (!(focus >= 0 && focus < options.length)) focus = 0;
   var keyDelay = parseFloat(c.keyDelay);
@@ -132,7 +167,11 @@ function parse(raw) {
       focus: focus,
       timeout: timeout,
       keyDelay: keyDelay,
-      extend: c.extend !== false
+      extend: c.extend !== false,
+      polite: c.polite === true,
+      video: c.video !== false,
+      // Asked for by name: played even where it blacks out the TV's picture.
+      alwaysVideo: c.video === true
     }
   };
 }
@@ -144,6 +183,11 @@ function finish(eventType, choice) {
   stopWebRtc(c);
   clearTimeout(backstop);
   backstop = null;
+  // The app closes itself just after its card: not started again into that.
+  warmedAt = Date.now() - WARM_AGAIN_MS + WARM_AFTER_CARD_MS;
+  clearTimeout(silence);
+  silence = null;
+  letGo();
   // A card opened from the bar is the viewer's own: Home Assistant asked for none.
   if (c.quiet) return true;
   var out = { event_type: eventType, id: c.id };
@@ -161,6 +205,32 @@ function launch(c, cb) {
   });
 }
 
+// Keeps the TV from covering or closing the card while it is on the screen.
+function holdOn(c) {
+  c.silent = false;
+  saver.hold(c.until - Date.now());
+  if (c.timeout * 1000 >= overlayStay.LG_MS) overlayStay.hold();
+}
+function letGo() {
+  saver.release();
+  overlayStay.release();
+}
+
+function waitForWord(c, ms) {
+  clearTimeout(silence);
+  silence = setTimeout(function () {
+    if (pending !== c) return;
+    c.silent = true;
+    letGo();
+  }, ms);
+  if (silence.unref) silence.unref();
+}
+// The page asked for its card, so it is on the screen, again if it was silent.
+function heard(c) {
+  waitForWord(c, SILENT_MS);
+  if (c.silent) holdOn(c);
+}
+
 // The server's own end of the card, its timeout after it went up or was last restarted.
 function armBackstop(c) {
   clearTimeout(backstop);
@@ -168,12 +238,29 @@ function armBackstop(c) {
     if (pending === c) finish('timeout');
   }, c.timeout * 1000 + GRACE_MS);
   if (backstop.unref) backstop.unref();
+  c.until = Date.now() + c.timeout * 1000 + GRACE_MS;
+  holdOn(c);
+}
+
+/*
+ * The camera app started out of sight, so that the card asked for next does
+ * not wait for the app to start. The app closes itself where none follows;
+ * WARM_AGAIN_MS is short of its own wait, so it is asked for again in time.
+ * On the webOS versions the overlay bars are preloaded on (lib/inputbar.js).
+ */
+var WARM_AGAIN_MS = 80000, WARM_AFTER_CARD_MS = 2500;
+var warmedAt = 0;
+function warm() {
+  if (webosMajor < 4 || webosMajor > 10) return;
+  if (pending || !lunaFn || Date.now() - warmedAt < WARM_AGAIN_MS) return;
+  warmedAt = Date.now();
+  lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full', params: { warm: true } }, function () {});
 }
 
 // Shows a card; cb({ ok, error }). quiet: what becomes of it is not published.
 function show(raw, cb, quiet) {
   cb = cb || function () {};
-  var parsed = parse(raw);
+  var parsed = parse(raw, quiet ? WATCH_TIMEOUT_S : 0);
   if (!parsed.card) return cb({ ok: false, error: parsed.error });
   if (!lunaFn) return cb({ ok: false, error: 'not ready' });
   if (parsed.warning) console.log('hacamera: ' + parsed.card.id + ': ' + parsed.warning + ', shown without a picture');
@@ -183,10 +270,16 @@ function show(raw, cb, quiet) {
     if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
     return cb({ ok: false, error: 'Home Assistant API not set up in Glasshouse' });
   }
+  // One behind another app is not being watched, so it gives way.
+  if (parsed.card.polite && pending && pending.quiet && !pending.silent) {
+    if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
+    return cb({ ok: false, error: 'a camera is being watched' });
+  }
   onShowFn();
   finish('replaced');
   var c = parsed.card;
   if (quiet) c.quiet = true;
+  if (watched(c) && blackouts() >= BLACKOUTS) c.video = false;
   c.seq = ++seq;
   c.token = crypto.randomBytes(16).toString('hex');
   pending = c;
@@ -194,7 +287,10 @@ function show(raw, cb, quiet) {
 
   function go() {
     launch(c, function (ok, r) {
-      if (ok) return cb({ ok: true });
+      if (ok) {
+        if (pending === c && !silence) waitForWord(c, OPEN_MS);
+        return cb({ ok: true });
+      }
       console.log('hacamera: launch refused: ' + ((r && (r.errorText || r.errorCode)) || 'no answer'));
       if (pending === c) finish('failed');
       cb({ ok: false, error: 'the TV would not open the camera card' });
@@ -220,13 +316,13 @@ function show(raw, cb, quiet) {
 /*
  * A camera to watch, from the Home Assistant bar: the card with the camera
  * alone, titled with its name, in a window at the top right or full
- * screen, for MAX_TIMEOUT_S unless closed first.
+ * screen, for WATCH_TIMEOUT_S unless closed first.
  */
 var WATCH_ID = 'habar';
 function watch(camera, title, full, cb) {
   show({
     id: WATCH_ID, camera: camera, title: title, size: full ? 'full' : 'large',
-    position: 'top-right', timeout: MAX_TIMEOUT_S
+    position: 'top-right', timeout: WATCH_TIMEOUT_S
   }, cb, true);
 }
 
@@ -245,6 +341,82 @@ function videoOnTv() {
   return webosMajor >= 4;
 }
 
+/*
+ * On webOS 4 to 7 the page's <video> can take the TV's one video output: the
+ * TV then mutes its own picture, sound playing on, until the video stops (an
+ * OLED55A16LA on webOS 6 with HDR10 on HDMI, #2523). An OLED65B8SLC on webOS
+ * 4.4.3 draws the video with the page instead, and its picture stays; it has
+ * no videooutput service, so nothing is read there and the video plays on.
+ *
+ * So the picture is looked at while a pop-up card's video starts. Gone black
+ * twice running, the card goes back to the stills. The picture coming back
+ * then shows the video was the cause, which is kept in stateFile, for the TV's
+ * present software only, so an update to it tries the video again.
+ */
+function watched(c) {
+  return !!c.camera && c.video && !c.alwaysVideo && c.size !== 'full' && videoOnTv() && !canvasVideoOnTv();
+}
+function software() {
+  return String(softwareFn() || '');
+}
+function blackouts() {
+  var s = stateFile ? util.readJson(stateFile, null) : null;
+  if (!s || !(s.blackouts > 0)) return 0;
+  var now = software();
+  return now && s.software !== now ? 0 : s.blackouts;
+}
+function keepBlackouts(n) {
+  if (!stateFile || blackouts() === n) return;
+  try { util.writeJsonAtomic(stateFile, { blackouts: n, software: software() }); } catch (e) {
+    console.log('hacamera: could not keep what the video did to the picture: ' + e.message);
+  }
+}
+// The main picture as { context, black, ours }, or null with none on screen.
+function mainPicture(cb) {
+  lunaFn('com.webos.service.videooutput/getStatus', {}, function (r) {
+    var v = (r && Array.isArray(r.video) ? r.video : []).filter(function (x) { return x && x.sink === 'MAIN'; })[0];
+    cb(v && v.connected === true ? { context: v.context, black: v.muted === true, ours: v.appId === APP } : null);
+  });
+}
+function later(fn, ms) {
+  var t = setTimeout(fn, ms);
+  if (t.unref) t.unref();
+}
+function watchPicture(c, rtc) {
+  var before = null, suspect = false, until = Date.now() + LOOK_FOR_MS;
+  function here() { return pending === c && c.webrtc === rtc; }
+  function look() {
+    if (!here()) return;
+    mainPicture(function (p) {
+      if (!here()) return;
+      if (before !== null && p && (p.ours || (p.black && p.context === before))) {
+        if (suspect) return blackedOut(c, before);
+        suspect = true;
+        return later(look, CONFIRM_MS);
+      }
+      suspect = false;
+      if (p && !p.black && !p.ours) before = p.context;
+      if (Date.now() < until) return later(look, LOOK_MS);
+      // Home Assistant's end took the call, and the picture has stayed.
+      if (before !== null && rtc.events.some(function (ev) { return ev.type === 'answer'; })) keepBlackouts(0);
+    });
+  }
+  look();
+}
+function blackedOut(c, context) {
+  console.log('hacamera: ' + c.camera + ': the video blacked out the TV\'s picture; back to stills');
+  c.video = false;
+  // The page hears its session has ended, and shows the stills.
+  stopWebRtc(c);
+  var until = Date.now() + BACK_MS;
+  (function look() {
+    mainPicture(function (p) {
+      if (p && !p.black && p.context === context) return keepBlackouts(Math.min(blackouts() + 1, BLACKOUTS));
+      if (Date.now() < until) later(look, CONFIRM_MS);
+    });
+  })();
+}
+
 // Takes the card away, as when the door was answered elsewhere: id, where
 // given, must be the card's. The page closes at its next look.
 function close(id) {
@@ -260,11 +432,13 @@ function tokenMatches(token) {
 // What the page shows: the card waiting, or null, for its token only.
 function current(token) {
   if (!tokenMatches(token)) return null;
+  heard(pending);
   var mjpegLive = !!(pending.mjpegFrames >= 2 && (Date.now() - pending.mjpegLastAt) < 10000);
   return {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message, picture: !!pending.camera,
     position: pending.position, size: pending.size, options: pending.options, focus: pending.focus, timeout: pending.timeout,
     extend: pending.extend,
+    video: pending.video,
     keyDelay: pending.keyDelay || 0,
     // Opened from the bar to watch: no countdown shown.
     watch: !!pending.quiet,
@@ -324,6 +498,7 @@ function startWebRtc(token, start) {
     rtc.waiting = [];
     w.forEach(function (f) { f(); });
   });
+  if (watched(c)) watchPicture(c, rtc);
   return rtc;
 }
 function webRtcFor(token) {
@@ -367,15 +542,22 @@ function answer(token, choice, how) {
  * opts: luna (call), tvApp(action, cb) the app's install script,
  * publish(event) what became of the card, to MQTT, haReady() whether Home
  * Assistant's API is set up, onShow() as a card goes up, webos the TV's
- * webOS version.
+ * webOS version, stateFile where the blackouts are kept, software() the TV's
+ * software version, or '' while unknown.
  */
 function init(opts) {
   opts = opts || {};
-  if (opts.luna) lunaFn = opts.luna;
+  if (opts.luna) {
+    lunaFn = opts.luna;
+    overlayStay.init({ luna: lunaFn });
+  }
+  saver.init(opts);
   if (typeof opts.tvApp === 'function') tvAppFn = opts.tvApp;
   if (typeof opts.publish === 'function') publishFn = opts.publish;
   if (typeof opts.haReady === 'function') haReadyFn = opts.haReady;
   if (typeof opts.onShow === 'function') onShowFn = opts.onShow;
+  if (opts.stateFile) stateFile = opts.stateFile;
+  if (typeof opts.software === 'function') softwareFn = opts.software;
   if (opts.webos) webosMajor = parseInt(String(opts.webos), 10) || 0;
 }
 
@@ -391,12 +573,13 @@ module.exports = {
   parse: parse,
   show: show,
   watch: watch,
+  warm: warm,
   videoOnTv: videoOnTv,
   canvasVideoOnTv: canvasVideoOnTv,
   noteMjpegFrame: noteMjpegFrame,
   current: current,
-  // Whether a card is up.
-  busy: function () { return !!pending; },
+  // Whether a card is up, and not behind another app.
+  busy: function () { return !!pending && !pending.silent; },
   cameraFor: cameraFor,
   setHls: setHls,
   startWebRtc: startWebRtc,

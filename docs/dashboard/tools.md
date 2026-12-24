@@ -8,7 +8,7 @@ Screenshots are off until **Take screenshots with a remote key** is switched on 
 
 With the server running, a physical key set to **Screenshot** in [Remote keys](remote.md#remote-keys) saves a picture of the screen in the chosen mode and resolution. Only presses from recognized LG IR and Magic Remote devices can take a screenshot. The TV shows a notice each time.
 
-A screenshot shows whatever was on the TV, perhaps someone else's viewing. On the TV, open the installed Glasshouse app's **Screenshots** tab to switch the feature on or off and view captures. Highlight a capture to preview it above its title on the right. Press **OK** to open it full screen and **Back** to close it. **Refresh** shows the number of saved screenshots. Press **OK** on it to update the list. Each capture shows its file size. The switch works from any dashboard with controls on, like other settings. Viewing or deleting images from another device requires a Glasshouse [token](server.md).
+A screenshot shows whatever was on the TV, perhaps someone else's viewing. On the TV, open the installed Glasshouse app's **System → Screenshots** to switch the feature on or off and view captures. Highlight a capture to preview it above its title on the right. Press **OK** to open it full screen and **Back** to close it. **Refresh** shows the number of saved screenshots. Press **OK** on it to update the list. Each capture shows its file size. The switch works from any dashboard with controls on, like other settings. Viewing or deleting images from another device requires a Glasshouse [token](server.md).
 
 Open **Screenshots** to view the saved captures, newest first.
 
@@ -37,7 +37,7 @@ Under its title, the tab says whether these logs are also sent to a log server o
 * **Live view & pause**: The view follows new lines as they are written, fetching only what is new, and stops while the browser tab is hidden. It opens at the newest line; scrolling up holds it in place, and **Jump to latest** follows again.
 * **Inspector drawer**: Clicking any log line expands detailed metadata and renders pretty-printed, syntax-highlighted JSON for structured webOS event payloads.
 * **Export & copy**: The lines shown, after any filter, copied to the clipboard or saved as a timestamped `.txt` file for a bug report. On a TV with Stay connected (webOS 7 and later), the export also ends with LG's power timeout log when the TV has one. It names the service that did not answer the last time the TV tried to sleep and restarted instead, and it survives that restart, which clears the other logs.
-* **Hide private details**: On by default, it takes passwords, tokens, serial numbers, postcodes and locations, Wi-Fi network names, and MAC and IP addresses out of what is copied or exported. The view itself always shows the full log. The logs can still name the apps in use, so it is worth reading them before posting.
+* **Hide private details**: On by default, it takes passwords, tokens, serial numbers, postcodes and locations, Wi-Fi network names, and MAC and IP addresses out of the log on the page and what is copied or exported, so a screenshot is safe to share too. Untick it to see them. The filter still finds a line by what is hidden in it. The logs can still name the apps in use, so it is worth reading them before posting.
 
 ### Debug logging
 

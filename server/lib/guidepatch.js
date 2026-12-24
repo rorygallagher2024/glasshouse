@@ -42,7 +42,7 @@
 var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var util = require('./util');
 
 var COMPOSITOR = 'surface-manager-daemon.service';
@@ -499,22 +499,16 @@ function unmountEvery(cb) {
   })(0);
 }
 
-/*
- * Mounts the libraries with the changes wanted ({ guide: whether, input: an
- * id or '', bar: whether, blocked: key codes }) over LG's, and restarts the
- * compositor once to read them. Where they are as wanted already nothing is
- * done. cb({ ok, restarted, error }).
- */
-function apply(want, cb) {
+function plan(want) {
   var st = status();
   var input = want.input || '';
-  if (input && !validId(input)) return cb({ ok: false, error: 'id' });
+  if (input && !validId(input)) return { error: 'id' };
   var blocked = normalCodes(want.blocked);
   var wantApp = { guide: !!want.guide, input: input }, wantUi = { bar: !!want.bar }, wantPre = { channel: blocked.length > 0 };
   var needApp = wantApp.guide || !!input || st.applied.guide || !!st.applied.input;
   var needUi = wantUi.bar || st.applied.bar;
   var needPre = wantPre.channel || st.applied.blocked.length > 0;
-  if ((needApp && !st.supported) || (needUi && !st.bar) || (needPre && !st.channel)) return cb({ ok: false, error: 'unsupported' });
+  if ((needApp && !st.supported) || (needUi && !st.bar) || (needPre && !st.channel)) return { error: 'unsupported' };
   var jobs = [];
   if (st.supported && (!!st.applied.guide !== wantApp.guide || st.applied.input !== input)) jobs.push({ name: 'appLaunch', want: wantApp });
   if (st.bar && !!st.applied.bar !== wantUi.bar) jobs.push({ name: 'systemUI', want: wantUi });
@@ -523,18 +517,37 @@ function apply(want, cb) {
   // The filter reads the list as it loads: other keys with it changed still take a restart.
   var listChanged = !sameCodes(readBlocked(), blocked);
   var restartForList = listChanged && wantPre.channel;
-  if (!jobs.length && !restartForList) {
+  return { st: st, wantApp: wantApp, wantUi: wantUi, blocked: blocked, jobs: jobs, listChanged: listChanged,
+    restartForList: restartForList, needed: jobs.length > 0 || restartForList };
+}
+
+// Whether applying want would change mounted libraries or restart the compositor.
+function needsApply(want) {
+  var p = plan(want);
+  return !p.error && p.needed;
+}
+
+/*
+ * Mounts the libraries with the changes wanted ({ guide: whether, input: an
+ * id or '', bar: whether, blocked: key codes }) over LG's, and restarts the
+ * compositor once to read them. Where they are as wanted already nothing is
+ * done. cb({ ok, restarted, error }).
+ */
+function apply(want, cb) {
+  var p = plan(want);
+  if (p.error) return cb({ ok: false, error: p.error });
+  if (!p.needed) {
     // A list nothing reads any more, left by a change that failed half way.
-    if (listChanged) writeBlocked(blocked, function () {});
+    if (p.listChanged) writeBlocked(p.blocked, function () {});
     return cb({ ok: true, restarted: false });
   }
-  if (listChanged) {
-    return writeBlocked(blocked, function (ok) {
+  if (p.listChanged) {
+    return writeBlocked(p.blocked, function (ok) {
       if (!ok) return cb({ ok: false, error: 'profile' });
-      mountJobs(st, jobs, { app: wantApp, ui: wantUi, blocked: blocked }, cb);
+      mountJobs(p.st, p.jobs, { app: p.wantApp, ui: p.wantUi, blocked: p.blocked }, cb);
     });
   }
-  mountJobs(st, jobs, { app: wantApp, ui: wantUi, blocked: blocked }, cb);
+  mountJobs(p.st, p.jobs, { app: p.wantApp, ui: p.wantUi, blocked: p.blocked }, cb);
 }
 
 // apply()'s mounts, then the restart. wanted: { app, ui, blocked } as asked.
@@ -561,7 +574,7 @@ function mountJobs(st, jobs, wanted, cb) {
       if (!right) return cb({ ok: false, error: 'mount' });
       dropOldCopies(kept);
       var changed = after.applied.guide || !!after.applied.input || after.applied.bar || after.applied.blocked.length > 0;
-      console.log('guidepatch: the key handlers are ' + (changed ? 'changed' : 'LG\'s again') + ' on ' + (after.tv || st.tv) + ', restarting the compositor');
+      console.log('guidepatch: the key handlers are ' + (changed ? 'changed' : 'LG\'s again') + ' (matching ' + (after.tv || st.tv) + ' build), restarting the compositor');
       return restartCompositor(function (restartErr) {
         if (!restartErr) return cb({ ok: true, restarted: true });
         fallBack(restartErr, function () { cb({ ok: false, restarted: true, error: 'restart' }); });
@@ -597,6 +610,7 @@ function holdsKeys() { return fs.existsSync(overridePath()); }
 module.exports = {
   init: init,
   status: status,
+  needsApply: needsApply,
   apply: apply,
   holdsKeys: holdsKeys,
   validId: validId,

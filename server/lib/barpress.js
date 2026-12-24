@@ -27,7 +27,14 @@
  * page also says when it closes itself, and a bar that stops running in its
  * first 3 s on screen without saying so is opened again, with the same press,
  * once, where the app under it is the same: opening another app closes a bar
- * too, and that one stays closed.
+ * too, and that one stays closed. So does a bar whose place another overlay
+ * took, such as the Input bar, which the app manager is asked for first: on a
+ * B8, Inputs pressed soon after Home had the bar come back over the Input bar.
+ *
+ * It also says how long to leave a bar the TV closed unused before loading it
+ * again. Short of memory, the TV closes what is preloaded before anything
+ * else, and one loaded again at once went the same way: on a B8, up to 44
+ * loads in a minute.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -43,6 +50,11 @@ var RETRY_AT_MS = [700, 1500, 2500];
 var UP_MS = 3000;
 // A page's word that it closed itself can come a moment after the app has gone.
 var CLOSE_GRACE_MS = 300;
+// Closed unused this soon after loading, a bar counts as dropped by the TV.
+// The first is loaded again as usual, the next after 5 s, then 10, 20 and 30.
+var DROPPED_WITHIN_MS = 30000;
+var DROPPED_WAIT_MS = 5000;
+var DROPPED_WAIT_MAX_MS = 30000;
 
 var lunaFn = null;
 var retryAt = RETRY_AT_MS;
@@ -59,6 +71,11 @@ var pending = {};
 // app id -> the last press its page took. A page can say so before the key
 // filter has told of the press: on a B8 the page had it 140 ms after the key.
 var taken = {};
+// app id -> when it was last seen running, whether it has been opened since,
+// and how many times in a row the TV has dropped it.
+var loadedAt = {};
+var used = {};
+var drops = {};
 
 function init(opts) {
   opts = opts || {};
@@ -102,6 +119,9 @@ function pressed(app, n) {
   if (!valid(app, n)) return false;
   // Opening another bar replaces whichever one was on screen: its exit is expected.
   clearOtherShown(app);
+  used[app] = true;
+  // Someone is using the bars: none waits longer than usual.
+  drops = {};
   if (taken[app] === n) return true;
   var was = pending[app];
   if (was) clearTimeout(was.timer);
@@ -114,6 +134,7 @@ function pressed(app, n) {
 function seen(app, n) {
   if (!valid(app, n)) return false;
   clearOtherShown(app);
+  used[app] = true;
   taken[app] = n;
   if (closedOn[app] !== n) shown[app] = { press: n, at: monotonicMs(), under: foregroundFn() };
   var p = own(pending, app) ? pending[app] : null;
@@ -126,9 +147,18 @@ function seen(app, n) {
 // app's page closed itself, last having taken press n.
 function closed(app, n) {
   if (!own(APPS, app)) return false;
+  used[app] = true;
   if (typeof n === 'number' && n > 0) closedOn[app] = n;
   delete shown[app];
   return true;
+}
+
+// Whether another app's overlay is on screen, from the app manager's answer.
+function replaced(app, r) {
+  var list = r && Array.isArray(r.foregroundAppInfo) ? r.foregroundAppInfo : [];
+  return list.some(function (w) {
+    return !!w && w.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY' && !!w.appId && w.appId !== app;
+  });
 }
 
 // app is no longer running (lib/homebar.js and lib/habar.js see it go).
@@ -139,13 +169,45 @@ function exited(app) {
   var t = setTimeout(function () {
     if (shown[app] !== s) return;
     delete shown[app];
-    if (reopened[app] === s.press || foregroundFn() !== s.under) return;
-    reopened[app] = s.press;
-    console.log('bar: the TV closed ' + app + ' as it showed press ' + s.press + '; opened again');
-    launch(app, s.press);
+    if (reopened[app] === s.press || foregroundFn() !== s.under || !lunaFn) return;
+    lunaFn('com.webos.applicationManager/getForegroundAppInfo', { extraInfo: true }, function (r) {
+      // A press since then, for this bar or another, or a second answer.
+      if (reopened[app] === s.press || taken[app] !== s.press || waiting(app) !== null || anyShown() || replaced(app, r)) return;
+      reopened[app] = s.press;
+      console.log('bar: the TV closed ' + app + ' as it showed press ' + s.press + '; opened again');
+      launch(app, s.press);
+    });
   }, CLOSE_GRACE_MS);
   if (t && t.unref) t.unref();
   return true;
+}
+
+// The TV switched on, or app was chosen or had a key set to it: counted afresh.
+function fresh(app) { delete drops[app]; }
+
+// app has started running.
+function loaded(app) {
+  loadedAt[app] = monotonicMs();
+  used[app] = false;
+}
+
+function dropWait(app) {
+  var n = own(drops, app) ? drops[app] : 0;
+  return n < 2 ? 0 : Math.min(DROPPED_WAIT_MAX_MS, DROPPED_WAIT_MS * Math.pow(2, n - 2));
+}
+
+/*
+ * How long to leave app, which has stopped running, before loading it again:
+ * usualMs, or longer where the TV keeps dropping it. The input bar's page does
+ * not say when it is opened or closed, so it waits as long as the others do.
+ */
+function reloadAfter(app, usualMs) {
+  if (!own(APPS, app)) {
+    return Object.keys(APPS).reduce(function (ms, a) { return Math.max(ms, dropWait(a)); }, usualMs);
+  }
+  var dropped = own(loadedAt, app) && !used[app] && monotonicMs() - loadedAt[app] < DROPPED_WITHIN_MS;
+  drops[app] = dropped ? (drops[app] || 0) + 1 : 0;
+  return Math.max(usualMs, dropWait(app));
 }
 
 function waiting(app) {
@@ -162,6 +224,9 @@ module.exports = {
   seen: seen,
   closed: closed,
   exited: exited,
+  fresh: fresh,
+  loaded: loaded,
+  reloadAfter: reloadAfter,
   waiting: waiting,
   anyShown: anyShown
 };

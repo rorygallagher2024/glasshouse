@@ -10,19 +10,20 @@ Use **Preview on TV** on a gallery card to try it for up to 30 seconds. If a scr
 
 Each mode can be shown from 5% to 100% brightness, designed with deep black backgrounds and continuously drifting or undulating elements to prevent OLED burn-in and image retention. Clocks and the time on Panel vitals automatically format in 12-hour or 24-hour time to match the TV's system settings. At the top of the tab, **Screen savers** and **Community** switch between the built-in gallery and community add-ons. Under **Screen savers**, the active screen saver stage shows a preview of the selected mode alongside **Show it now**, **Power off after**, and the controls for that screen saver; below it sits a visual gallery of preview cards to switch between them.
 
-A firmware update restores the LG default.
+An LG software update puts LG's own screen saver back, and could stop Glasshouse working. While updates are allowed, the tab says so and has a button to [block them](advanced.md#system-updates).
 
 ## Controls and settings
 
-* **Switching while one is showing:** picking another while a screen saver is on the TV closes it first, as Back on the remote would, and starts the new one a few seconds after the switch. Changing a screen saver under one that is showing left some TVs refusing every screen saver until restarted, or restarted them. Where a TV is stuck that way anyway, **Start screen saver** says so.
+* **Switching while one is showing:** picking another while a screen saver is on the TV closes it first, as Back on the remote would, and starts the new one a few seconds after the switch, or at once when **Start screen saver** is pressed. Changing a screen saver under one that is showing left some TVs refusing every screen saver until restarted, or restarted them. Where a TV is stuck that way anyway, **Start screen saver** says so.
 * **Brightness:** A slider from 5% to 100% in 5% steps, set when it is let go. 100% and 65% are what were **Bright** and **Dim**, each screen saver drawn as designed for them; every other step lays black over the nearer one above. An installed app's screen saver has its own settings instead. On the TV app, OK on **Brightness** gives a bar that Left and Right move, sent with OK.
 * **Options:** For a screen saver with options to pick from (its `saver.json` lists them as `choices`), a list under Brightness picks the one it shows: Clock's **Show**, or **Animation** for one with several animations. It stays picked when the brightness changes.
-* **Value colour:** Choose White (the default), Blue, Green, Amber, Red or Purple for the readings in **Home Assistant: Ambient** and **Home Assistant: Data Display** or the accents in **Panel vitals**.
+* **Value colour:** Choose White (the default), Blue, Green, Amber, Red or Purple for the readings in **Home Assistant: Ambient** and **Home Assistant: Data Display** or the accents in **Panel vitals** and **Panel vitals (tiles)**.
 * **News feeds:** For the **News** screen saver, up to three feeds, added one at a time as on the Home tab, whose news strip uses the same ones.
 * **Home Assistant Entities:** Screen savers that pull live readings from Home Assistant (**Home Assistant: Ambient** and **Home Assistant: Data Display**) appear on the tab once Glasshouse is connected under **Connect to Home Assistant** on the **Home Assistant** tab (otherwise they stay hidden). Once ready, **Home Assistant Entities** opens an entity picker dialog with search by name, entity ID, unit or area, type and area filters with live counts down its left side, the entities in a grid grouped by area, and progressive loading for large Home Assistant setups (a screen saver's list takes several in one visit, until **Done**), alongside optional custom display labels without editing files on the TV.
 * **Random rotation:** Picking **Random** selects a different custom screen saver each time the screen saver appears on the TV. When active, the card shows which screen saver is up next, and an **Included in rotation** section lets individual screen savers be checked or unchecked from the rotation pool (with quick **Select all** and **Deselect all** buttons). Dismissing the active screen saver automatically rotates and stages the next selection in the background so it launches immediately when the TV next idles.
 * **Start screen saver:** Immediately requests the screen saver on the TV. On certain OLED TVs, including a G3 on webOS 9.2.2, LG's panel care holds the idle screen saver back for 30 minutes after key presses or app changes while dimming static areas itself. Glasshouse lifts that hold when an idle screen saver is requested or the button is pressed, and restores it once dismissed. It leaves the idle screen saver held while something plays, including an app whose player the TV does not report: non-preview video from the decoder on the TV's main screen counts as playing unless a reported player reads paused (preview tiles on Home or browse menus still lift the hold). An app that still refuses it, such as RetroArch played with a gamepad, is keeping the screen saver away itself, and is left alone until another app is in front or the TV turns off. Where the TV still refuses, as it does with LG's own Screen Saver setting off, which some LCD TVs have by default, the dashboard opens the screen saver itself, unless something is playing full screen or playback cannot be checked. Pressing any remote key, including Home or the coloured buttons, dismisses the screen saver, and so does moving the Magic Remote's pointer or clicking, as with LG's own. So does another app or input coming to the front, such as a games console switched on with its controller taking the TV to its HDMI input.
 * **Power off after:** Automatically switches the TV into standby once the screen saver has been active for a chosen time: off, 15 or 30 minutes, or 1, 2 or 4 hours. Any other number from 1 to 1440 minutes set in `config.json` is kept and shown in the list. The timer resets if the screen saver is dismissed. A video screen saver that Glasshouse opens again after the TV ends it counts too. This requires power actions to be enabled (`allowPower`) and is stored in `config.json` as `screensaverPowerOffMinutes`.
+* **Now playing:** Shown once Glasshouse is connected to Home Assistant. Switch it on, then pick the media players to follow, such as Sonos speakers or Spotify, and how long the card stays. When a new song starts on one of them while a screen saver is up, a card with its cover, title, artist and where it plays fades in at the bottom right for 4 to 15 seconds (6 by default) and fades out again. It shows over every Glasshouse screen saver, added ones and those of homebrew apps included, but not over LG's own. The card comes a few seconds after the song starts, once it is really playing: a song only handed over to a speaker from Spotify, not started, is not shown. A song already playing when the screen saver starts is not shown, and a Sonos group playing one song shows it once.
 
 ## Built-in screen savers
 
@@ -97,7 +98,7 @@ With either Home Assistant screen saver chosen, the tab says what it reads, and 
 
 Cycles sequentially through **2 to 100** configured Home Assistant entities one at a time on pure black. At least two entities are required before the screen saver can start. Unavailable or deleted entities are skipped automatically when at least two healthy readings remain (and checked again in the background so restored entities return); if Home Assistant cannot be reached at all, a drifting unavailable notice stays on screen until connectivity returns.
 
-Use **Add entity** to search or enter entity IDs, reorder items with the arrow buttons, set an optional custom display **Label** per entry (blank uses Home Assistant's friendly name), pick a **Value colour** (White by default), and choose how quickly entries advance under **Cycle speed** (every 5, 10, 15, 30, or 60 seconds). Requires **Connect to Home Assistant** on the **Home Assistant** tab.
+Use **Add entity** to search or enter entity IDs, drag items into order by their grips or use the arrow buttons, set an optional custom display **Label** per entry (blank uses Home Assistant's friendly name), pick a **Value colour** (White by default), and choose how quickly entries advance under **Cycle speed** (every 5, 10, 15, 30, or 60 seconds). Requires **Connect to Home Assistant** on the **Home Assistant** tab.
 
 ![Home Assistant: Data Display's settings dialog: Cycle speed and Value colour, then Add entity and the ordered list of entities with their labels](../screenshots/screensaver-ha-display-ui.png)
 
@@ -109,9 +110,9 @@ A cosmic starscape of drifting multi-depth stars with occasional meteors leaving
 
 ### Fireworks
 
-![Fireworks screen saver: bursts of colour on black](../screenshots/screensaver-fireworks.png)
+![A blue and violet burst beside tilted golden rings](../screenshots/screensaver-fireworks.png)
 
-Bursts of colour erupting on black every few seconds, launching with bright trails before crackling and showering expanding particle bursts.
+Rockets rise in singles and pairs. Some open into rings or layered spheres, others split into smaller bursts or fall in long golden trails like willow branches. The TV draws the fireworks in 3D.
 
 ### Bokeh
 
@@ -181,13 +182,21 @@ A four-dimensional hypercube turning through the fourth dimension, rendered in f
 
 ### Panel vitals
 
-![Panel vitals showing the time and date beside panel hours and the countdown to the next short clean](../screenshots/screensaver-vitals.png)
+![Panel vitals with a clock beside six groups of TV readings](../screenshots/screensaver-vitals.png)
 
-A dot marks the seconds around the clock. Every 11 seconds a new set of readings appears beside it. On OLED TVs the first set shows panel hours and the time until the next short clean, with the pixel refresher countdown below when available.
+Panel vitals shows up to six groups of readings beside the clock. They include panel hours, processor temperature, memory, network activity, picture details and remote battery level, depending on what the TV reports. The model, webOS version and uptime appear below the clock.
 
-**Value colour** changes the weekday, seconds marker and trail, pulse icon and progress bar. The time and readings stay neutral.
+When more than six groups are available, one changes every four seconds. Every 24 seconds the whole display fades out, swaps sides and moves instead. Readings refresh once a minute.
 
-The other readings depend on the TV and include processor temperature, memory, network activity and remote battery. Panel vitals reads them from the TV once a minute. The clock and readings fade out, swap sides and move to a new position every 22 seconds.
+**Value colour** changes the weekday, seconds marker and trail, icons and CPU bars. The time and readings stay neutral.
+
+### Panel vitals (tiles)
+
+![Panel vitals (tiles) with six graphite tiles showing temperature, memory, the time, the processor, panel hours and the remote's battery](../screenshots/screensaver-vitals-tiles.png)
+
+The earlier design of Panel vitals, for anyone who prefers it, in white, black and graphite. Six tiles show readings such as panel hours, temperature history, memory, network, picture details, the time and the remote's battery, depending on what the TV reports.
+
+One tile turns to another reading every four seconds. Every 24 seconds they all fade out, change order and move to another part of the screen. **Value colour** changes the graphs and rings.
 
 ## Community screen savers
 

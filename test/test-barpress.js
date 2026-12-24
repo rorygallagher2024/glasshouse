@@ -15,13 +15,77 @@ console.log = (function (log) { return function (m) { if (/^bar: /.test(String(m
 
 var launched = [];
 var under = 'com.webos.app.hdmi2';
+var asked = [];
+// As a B8 (webOS 4.4.3) lists what is on screen.
+var CARD = { appId: 'com.webos.app.hdmi2', windowType: '_WEBOS_WINDOW_TYPE_CARD', windowGroup: false };
+var windows = [CARD];
+function overlay(id) { return { appId: id, windowType: '_WEBOS_WINDOW_TYPE_OVERLAY', windowGroup: false }; }
 barPress.init({
   foreground: function () { return under; },
-  luna: function (uri, payload, cb) { launched.push({ uri: uri, payload: payload }); cb({ returnValue: true }); },
+  luna: function (uri, payload, cb) {
+    if (/getForegroundAppInfo$/.test(uri)) { asked.push(payload); return cb({ returnValue: true, foregroundAppInfo: windows }); }
+    launched.push({ uri: uri, payload: payload });
+    cb({ returnValue: true });
+  },
   retryAtMs: [100, 200, 300]
 });
 
 function after(ms, fn) { setTimeout(fn, ms); }
+
+// 0. A bar the TV keeps closing unused is left longer each time before it is loaded again.
+(function () {
+  var home = 'com.tvweb.homebar', input = 'com.tvweb.inputbar';
+  function dropped() { barPress.loaded(home); return barPress.reloadAfter(home, 1200); }
+  assert.deepEqual([dropped(), dropped(), dropped(), dropped(), dropped(), dropped()], [1200, 5000, 10000, 20000, 30000, 30000]);
+  assert.strictEqual(barPress.reloadAfter(input, 300), 30000, 'the input bar waits as long as the others');
+  assert.strictEqual(barPress.reloadAfter('com.tvweb.habar', 1200), 1200, 'one that was not dropped does not wait');
+
+  // Opened since it loaded: closing it is not the TV dropping it.
+  barPress.loaded(home);
+  barPress.seen(home, 1);
+  barPress.closed(home, 1);
+  assert.strictEqual(barPress.reloadAfter(home, 1200), 1200);
+  assert.strictEqual(barPress.reloadAfter(input, 300), 300);
+  assert.deepEqual([dropped(), dropped()], [1200, 5000], 'counted from the start again');
+
+  // The TV switched on, or a key set to it: counted afresh.
+  barPress.fresh(home);
+  assert.deepEqual([dropped(), dropped()], [1200, 5000]);
+
+  // A press on any bar ends the wait for all of them.
+  barPress.pressed('com.tvweb.habar', 1);
+  barPress.seen('com.tvweb.habar', 1);
+  assert.strictEqual(barPress.reloadAfter(input, 300), 300);
+  console.log('  ✓ a bar the TV keeps closing unused waits longer each time, until one is used');
+})();
+
+// 8. Another overlay took the bar's place, as the Input bar does: left closed.
+function replacedByOverlay() {
+  launched = [];
+  asked = [];
+  windows = [CARD, overlay('com.tvweb.inputbar')];
+  barPress.seen('com.tvweb.homebar', 50);
+  barPress.exited('com.tvweb.homebar');
+  after(400, function () {
+    assert.deepEqual(asked, [{ extraInfo: true }]);
+    assert.deepEqual(launched, [], 'not over the Input bar');
+    // Its own window still listed, or no answer worth reading: opened again as before.
+    windows = [CARD, overlay('com.tvweb.homebar')];
+    barPress.seen('com.tvweb.homebar', 51);
+    barPress.exited('com.tvweb.homebar');
+    after(400, function () {
+      windows = undefined;
+      barPress.seen('com.tvweb.homebar', 52);
+      barPress.exited('com.tvweb.homebar');
+      after(400, function () {
+        assert.deepEqual(launched.map(function (l) { return l.payload.params.press; }), [51, 52]);
+        console.log('  ✓ not where another overlay took its place');
+        console.log('ALL test-barpress.js assertions passed!\n');
+        process.exit(0);
+      });
+    });
+  });
+}
 
 // 7. A bar the TV closed just as it showed is opened again, once, with its press.
 function reopening() {
@@ -88,8 +152,7 @@ function reopening() {
                 barPress.closed('com.tvweb.settingsbar', 40);
                 assert.strictEqual(barPress.anyShown(), false, 'closing settingsbar clears anyShown');
                 console.log('  ✓ switching directly from one bar to the other does not reopen the first');
-                console.log('ALL test-barpress.js assertions passed!\n');
-                process.exit(0);
+                replacedByOverlay();
               });
             });
           });

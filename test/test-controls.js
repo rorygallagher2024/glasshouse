@@ -159,6 +159,31 @@ console.log('Running test-controls.js ...');
   console.log('  ✓ Action parameters and power safety validations enforce strict rules');
 })();
 
+// Screen off among the energy saving steps leaves the chosen step alone, and
+// another step brings the screen back.
+(function () {
+  var calls = [], power = 'Active', canTurnOff = true;
+  function names() { return calls.map(function (c) { return c.uri.split('/').pop() + (c.payload.settings ? ':' + c.payload.settings.energySaving : ''); }); }
+  controls.init({ config: { allowControl: true }, inputs: INPUTS, luna: function (uri, payload, cb) {
+    calls.push({ uri: uri, payload: payload });
+    if (/turnOffScreen$/.test(uri)) { if (canTurnOff) power = 'Screen Off'; return cb({ returnValue: canTurnOff }); }
+    if (/turnOnScreen$/.test(uri)) power = 'Active';
+    cb(/getPowerState$/.test(uri) ? { returnValue: true, state: power } : { returnValue: true });
+  } });
+  var ok = 0;
+  function send(v) { calls = []; controls.doControl('energySaving', v, function (res) { if (res.ok) ok++; }); return names(); }
+  assert.deepEqual(send('screen_off'), ['turnOffScreen'], 'the step is not written over');
+  assert.deepEqual(send('min'), ['setSystemSettings:min', 'getPowerState', 'turnOnScreen']);
+  assert.deepEqual(send('max'), ['setSystemSettings:max'], 'only once');
+  send('screen_off');
+  power = 'Active';
+  assert.deepEqual(send('max'), ['setSystemSettings:max', 'getPowerState'], 'nothing to bring back once woken');
+  canTurnOff = false;
+  assert.deepEqual(send('screen_off'), ['turnOffScreen', 'setSystemSettings:screen_off'], 'LG\'s step where the TV cannot turn the screen off by itself');
+  assert.strictEqual(ok, 6);
+})();
+console.log('  \u2713 Screen off among the energy saving steps keeps the step chosen');
+
 // 4. Execution and Luna service dispatch
 (function testLunaDispatch() {
   var lastCall = null;
@@ -706,7 +731,8 @@ console.log('Running test-controls.js ...');
       telemetry: { clearCache: function () {} },
       luna: function (uri, payload, cb) { cb({ returnValue: true }); },
       lunaUrgent: function (uri, payload, cb) { urgent.push(uri + ' ' + JSON.stringify(payload)); cb({ returnValue: true }); },
-      keyboardVisible: function () { return keyboardUp; }
+      keyboardVisible: function () { return keyboardUp; },
+      guideSwapped: function () { return true; }
     });
   }
   fs.openSync = function () { return 99; };
@@ -719,15 +745,19 @@ console.log('Running test-controls.js ...');
   ['up', 'down', 'left', 'right', 'ok', 'back'].forEach(function (k) {
     controls.doControl('rcu', k, function (r) { answers.push(r); });
   });
+  // Guide, for a remote whose Guide button sends List pressed.
+  keyboardUp = false;
+  controls.doControl('rcu', 'guide', function (r) { answers.push(r); });
+  keyboardUp = true;
   // After the releases, which follow each press by 50 ms.
   setTimeout(function () {
     fs.openSync = realOpen;
     fs.writeSync = realWrite;
     fs.closeSync = realClose;
     console.debug = realDebug;
-    assert.deepEqual(pressed, [103, 108, 105, 106, 28, 412], 'evdev presses on the remote device');
+    assert.deepEqual(pressed, [103, 108, 105, 106, 28, 412, 787], 'evdev presses on the remote device');
     assert.deepEqual(urgent, [], 'no network input key while the keyboard is up');
-    assert.strictEqual(answers.length, 6);
+    assert.strictEqual(answers.length, 7);
     assert.ok(answers.every(function (r) { return r.ok === true; }));
 
     // The power-off test below runs meanwhile with its own luna; only the

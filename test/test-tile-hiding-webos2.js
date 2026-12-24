@@ -63,7 +63,7 @@ console.log('Running test-tile-hiding-webos2.js ...');
 
 // tvweb.js's defaults carry allowTileHiding: false.
 var config = { allowControl: true, allowTileHiding: false };
-apps.init({ luna: env.mockLuna, config: config });
+apps.init({ webosVersion: '2.2.3', luna: env.mockLuna, config: config });
 
 assert.strictEqual(apps.tileHidingAllowed(), true, 'allowed where sam deletes tiles itself');
 console.log('  ✓ tile hiding is offered on webOS 2 without allowTileHiding');

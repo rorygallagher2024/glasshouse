@@ -40,6 +40,12 @@ The **Privacy** tab (`/?tab=privacy`) surfaces the TV's telemetry, advertising, 
 
     Switches for whether the TV may send its debug logs and fault reports to LG, which LG's own menus don't have. Some TVs, such as a C5 on webOS 11.2, switch debug log upload back on at each start; an off chosen here is put back within a minute, and switching it on again leaves it to LG.
 
+-   **TV channels online**
+
+    ---
+
+    LG calls this HbbTV: the pages a TV channel can load from the internet, such as its catch-up service or red button. Switches for allowing them at all, for asking broadcasters not to track what is watched, and on newer TVs for giving them an ID for the TV.
+
 -   **On-TV ad & telemetry blocker**
 
     ---
@@ -47,6 +53,12 @@ The **Privacy** tab (`/?tab=privacy`) surfaces the TV's telemetry, advertising, 
     Blackholes LG's tracking, ad, and Alphonso ACR endpoints directly on the TV by bind-mounting a blocklist over `/etc/hosts` on boot.
 
 </div>
+
+## After an LG update
+
+An LG system update can switch some of LG's data collection back on. An OLED55B3 had screen recognition, ad tracking and usage reports on again after going from webOS 10 to 11.2 ([#2605](https://github.com/rorygallagher2024/glasshouse/issues/2605)).
+
+Data agreements, screen recognition (Live Plus) and log uploads go back off by themselves if they were switched off in Glasshouse. **Limit ad tracking**, most of the on-screen ads, and anything switched off in LG's own menus do not. Open the Privacy tab after an update: the summary at the top shows what is on, with one button to switch it off.
 
 ## On-TV ad & telemetry blocker
 

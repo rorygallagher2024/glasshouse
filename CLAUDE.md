@@ -44,7 +44,7 @@ JavaScript.
   `notifications`, `privacy` (consent, ad blocking), `devtools` (the web app
   debugger), `oled` (panel care, service menu), `homescreen` and `homescreen-webos9` (LG's Home layout),
   `home` (Glasshouse Home), `home-launcher` (an owner's own launcher),
-  `lgsettings` (LG's settings as rows), `game`, `apps` (tiles, uninstall, saved pages), `browsers`,
+  `lgsettings` (LG's settings as rows), `mutedim` (panel brightness lowered while muted), `game`, `apps` (tiles, uninstall, saved pages), `browsers`,
   `installer` and `repo` (.ipk installs, the Homebrew Channel catalog),
   `services`, `appdns` (an app's own DNS servers) and `doh` (DNS over HTTPS for
   it), `screensavers`, `idlesaver` (LG's idle screen saver), `updater` and `fetch` (self-update), `piccap`,
@@ -76,6 +76,11 @@ check-module-calls.py follows it.
 
 Tests follow "Tests" in docs/CONTRIBUTING.md: wait for events, not fixed times;
 take timings and commands through `init`; keep a new test under a second.
+
+When forwarding auth headers, tokens or query parameters onto a derived or
+redirected URL, verify same-origin (scheme, hostname and effective port), keep
+redirects same-origin while carrying them, and add cross-origin regression
+tests.
 
 # Working with a TV
 

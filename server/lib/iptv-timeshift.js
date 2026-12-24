@@ -17,7 +17,7 @@ var fs = require('fs');
 var path = require('path');
 var crypto = require('crypto');
 var spawn = require('child_process').spawn;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 
 var MB = 1024 * 1024;
 var FOLDER = 'glasshouse-timeshift';
@@ -252,6 +252,9 @@ function release(id) {
   if (session && session.id !== id) end(session, 'another channel');
 }
 
+// The channel being recorded ('playlist:key'), or null: its connection counts against the account's limit.
+function recording() { return session && !session.ended ? session.id : null; }
+
 // The URL of the recording of id, if there is one now.
 function current(id) { return session && session.id === id && session.url ? session.url : null; }
 
@@ -331,6 +334,7 @@ module.exports = {
   open: open,
   release: release,
   current: current,
+  recording: recording,
   stats: stats,
   leased: leased,
   stick: stick,

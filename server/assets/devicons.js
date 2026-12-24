@@ -21,6 +21,7 @@
       '<path d="M2 12a9 9 0 0 1 9 9M2 16a5 5 0 0 1 5 5"/><circle cx="2.5" cy="20.5" r=".8" fill="currentColor"/>',
     allinputs: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>' +
       '<rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    guide: '<path d="M3 6h5M11 6h10M3 12h10M16 12h5M3 18h3M9 18h12"/>',
     // AV's three RCA jacks; Component's three in a plate.
     av: '<circle cx="5.5" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="18.5" cy="12" r="3"/>' +
       '<circle cx="5.5" cy="12" r=".7" fill="currentColor"/><circle cx="12" cy="12" r=".7" fill="currentColor"/><circle cx="18.5" cy="12" r=".7" fill="currentColor"/>',
@@ -52,7 +53,9 @@
     if (d && d.kind && ICONS[d.kind]) return d.kind;
     return (d && (matchKind(d.name) || matchKind(d.id))) || 'plug';
   }
-  root.glasshouseDevIcon = function (d) {
+  // d.picture: the owner's own, from the server at base (none where the page is the server's own).
+  root.glasshouseDevIcon = function (d, base) {
+    if (d && d.picture) return '<i class="dico pic"><img src="' + (base || '') + String(d.picture).replace(/&/g, '&amp;') + '" alt=""></i>';
     return '<i class="dico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
       'stroke-linecap="round" stroke-linejoin="round">' + ICONS[kindOf(d)] + '</svg></i>';
   };

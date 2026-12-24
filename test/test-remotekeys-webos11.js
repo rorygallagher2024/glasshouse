@@ -72,7 +72,8 @@ function freshTv() {
     alexaPoint: { hidden: true },
     configWrites: [],
     profile: {},
-    rescans: 0
+    rescans: 0,
+    foreground: ''
   };
 }
 freshTv();
@@ -111,6 +112,8 @@ function luna(uri, params, cb) {
     panel.writes++;
   } else if (uri === 'com.webos.applicationManager/listApps') {
     r.apps = APPS;
+  } else if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
+    r.appId = tv.foreground || '';
   } else if (uri === 'com.webos.applicationManager/launch') {
     launched.push(params.id);
   } else if (uri === 'com.webos.notification/disable' || uri === 'com.webos.notification/enable') {
@@ -224,7 +227,7 @@ Subscription.prototype.stop = function () { this.running = false; };
 function liveSubs() { return subs.filter(function (x) { return x.running; }); }
 
 // No KeyFilters directory, as on the TV.
-var initOpts = { luna: luna, subscription: Subscription, services: servicesMock, messagesPath: LOG, reapplyDelayMs: 5, muteToastsMs: 100, powerRechecksMs: [30, 120], inputNames: { hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: path.join(dir, 'KeyFilters') };
+var initOpts = { muteDim: function () { return true; }, luna: luna, subscription: Subscription, services: servicesMock, messagesPath: LOG, reapplyDelayMs: 5, muteToastsMs: 100, powerRechecksMs: [30, 120], inputNames: { hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: path.join(dir, 'KeyFilters') };
 rk.init(initOpts);
 
 function exists(p) { try { fs.statSync(p); return true; } catch (e) { return false; } }
@@ -255,6 +258,10 @@ step('offers Guide and the streaming buttons LG has switched on, with no filter 
   rk.getRemoteKeys(function (r) {
     assert.ok(r.supported);
     assert.strictEqual(r.inChain, false);
+    rk.getVolumeSettings(function (v) {
+      assert.strictEqual(v.volumeStyleOffered, false);
+      assert.strictEqual(v.muteDim, true, 'Dim the picture while muted is offered without a filter chain too');
+    });
     var keys = r.keys.map(function (k) { return k.key; });
     assert.deepEqual(keys, ['netflix', 'amazon', 'disneyplus', 'movies', 'hulu', 'alexa', 'apps', 'homehub', 'ai', 'multikey', 'multikeyhold', 'guide']);
     assert.strictEqual(r.keys.filter(function (k) { return k.key === 'alexa'; })[0].blocksApp, true);
@@ -1227,7 +1234,7 @@ step('the JavaScript filter leaves out the keys only webOS 11 offers, and has ?,
   next();
 });
 
-step('the AI and Alexa buttons can open the input bar, which a press launches', function (next) {
+step('the AI, Alexa and Home Hub buttons can open the input bar, which a press launches', function (next) {
   freshTv();
   var barApp = [];
   var opts = {};
@@ -1238,7 +1245,7 @@ step('the AI and Alexa buttons can open the input bar, which a press launches', 
   rk.init(opts);
   rk.getRemoteKeys(function (r) {
     var offered = r.keys.filter(function (k) { return k.inputBar; }).map(function (k) { return k.key; }).sort();
-    assert.deepEqual(offered, ['ai', 'alexa']);
+    assert.deepEqual(offered, ['ai', 'alexa', 'homehub']);
     assert.ok(r.choices.some(function (c) { return c.id === 'com.tvweb.inputbar' && c.kind === 'inputbar'; }));
     set('ai', 'open', 'com.tvweb.inputbar', function () {
       assert.deepEqual(barApp, ['install']);
@@ -1246,11 +1253,17 @@ step('the AI and Alexa buttons can open the input bar, which a press launches', 
       logLine(AI_LINE);
       until(function () { return launched.length > 0; }, 2000, function () {
         assert.deepEqual(launched, ['com.tvweb.inputbar']);
-        rk.setRemoteKey('netflix', 'open', 'com.tvweb.inputbar', function (res) {
-          assert.ok(!res.ok, 'a streaming button is not offered the bar');
-          set('ai', 'lg', '', function () {
-            rk.init(initOpts);
-            next();
+        set('homehub', 'open', 'com.tvweb.inputbar', function () {
+          assert.deepEqual(tv.configs['com.webos.keyaction.inputHub'], { action: 'launch', id: 'com.tvweb.inputbar' });
+          rk.setRemoteKey('netflix', 'open', 'com.tvweb.inputbar', function (res) {
+            assert.ok(!res.ok, 'a streaming button is not offered the bar');
+            set('ai', 'lg', '', function () {
+              set('homehub', 'lg', '', function () {
+                assert.strictEqual(barApp[barApp.length - 1], 'remove');
+                rk.init(initOpts);
+                next();
+              });
+            });
           });
         });
       });
@@ -1296,6 +1309,35 @@ step('where the TV will not block Alexa\'s app even forced, the write stands, th
   });
 });
 
+step('guidepatch defers mounting and restarting the compositor while Live TV is in front (#2422)', function (next) {
+  freshTv();
+  var lab = fakeLibrary();
+  tv.foreground = 'com.webos.app.livetv';
+  set('input', 'open', 'youtube.leanback.v4', function () {
+    assert.deepEqual(lab.execs, [], 'no mount or compositor restart while Live TV is in front');
+    assert.strictEqual(lab.restarts, 0);
+    // Staying on Live TV keeps the restart deferred.
+    rk.foregroundChanged('com.webos.app.livetv');
+    setTimeout(function () {
+      assert.deepEqual(lab.execs, [], 'still deferred on Live TV');
+      // Leaving Live TV applies the patch and restarts the compositor once.
+      tv.foreground = 'com.webos.app.hdmi2';
+      rk.foregroundChanged('com.webos.app.hdmi2');
+      until(function () { return lab.execs.length === 2; }, 2000, function () {
+        assert.deepEqual(lab.execs, ['mount', 'systemctl']);
+        assert.strictEqual(lab.restarts, 1);
+        // restore() still puts LG's library back even if Live TV is in front (uninstall).
+        tv.foreground = 'com.webos.app.livetv';
+        rk.restore(function (ok) {
+          assert.ok(ok);
+          assert.deepEqual(lab.execs, ['mount', 'systemctl', 'umount', 'systemctl']);
+          lab.finish(next);
+        });
+      });
+    }, 30);
+  });
+});
+
 step('restore puts back every key LG had, and deletes Glasshouse\'s files', function (next) {
   freshTv();
   set('disneyplus', 'open', 'youtube.leanback.v4', function () {
@@ -1330,6 +1372,68 @@ step('restore puts back every key LG had, and deletes Glasshouse\'s files', func
      });
     });
   });
+});
+
+step('an add-on opens from a streaming button with its action, from Guide on its own, and is left to LG once removed', function (next) {
+  freshTv();
+  var installed = [{ id: 'board', title: 'Board', actions: [{ id: 'compact', label: { en: 'Open compact' } }] }];
+  var opts = {};
+  Object.keys(initOpts).forEach(function (k) { opts[k] = initOpts[k]; });
+  opts.addons = { list: function () { return installed; } };
+  rk.init(opts);
+  rk.getRemoteKeys(function (r) {
+    assert.deepEqual(r.choices.filter(function (c) { return c.kind === 'addon'; }).map(function (c) { return c.id; }), ['addon:board', 'addon:board:compact']);
+    function key(name) { return r.keys.filter(function (k) { return k.key === name; })[0]; }
+    assert.ok(!key('netflix').noAddonActions);
+    assert.strictEqual(key('guide').noAddonActions, true);
+    assert.strictEqual(key('multikey').noAddonActions, true);
+    var was = copy(entry('netflix')), guideWas = copy(tv.configs['com.webos.keyaction.tvGuide']);
+    set('netflix', 'open', 'addon:board:compact', function () {
+      assert.deepEqual(entry('netflix'), { launch_param: { action: 'compact' }, app_id: 'com.tvweb.addon.board', isActive: true });
+      set('amazon', 'open', 'addon:board', function () {
+        assert.deepEqual(entry('amazon'), { launch_param: null, app_id: 'com.tvweb.addon.board', isActive: true });
+        rk.setRemoteKey('guide', 'open', 'addon:board:compact', function (no) {
+          assert.strictEqual(no.ok, false, 'Guide carries no action');
+          set('guide', 'open', 'addon:board', function () {
+            assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], { action: 'launch', id: 'com.tvweb.addon.board' });
+            set('multikey', 'open', 'addon:board', function () {
+              assert.deepEqual(tv.custom.customShortPress, { id: 'com.tvweb.addon.board', type: 'app', params: {} });
+              rk.setRemoteKey('hulu', 'open', 'addon:gone', function (gone) {
+                assert.strictEqual(gone.ok, false);
+                pressAi(function () {
+                  installed = [];
+                  rk.recheckNative(function () {
+                    assert.deepEqual(entry('netflix'), was);
+                    assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], guideWas);
+                    rk.getRemoteKeys(function (after) {
+                      assert.strictEqual(after.keys.filter(function (k) { return k.key === 'netflix'; })[0].action, 'lg');
+                      rk.resetKeys(function (reset) {
+                        assert.ok(reset.ok);
+                        rk.init(initOpts);
+                        next();
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+  function pressAi(cb) {
+    set('ai', 'open', 'addon:board:compact', function () { afterWatching(function () {
+      var launches = [];
+      lunaWatch = function (uri, params) { if (uri === 'com.webos.applicationManager/launch') launches.push(copy(params)); };
+      logLine(AI_LINE);
+      setTimeout(function () {
+        lunaWatch = null;
+        assert.deepEqual(launches, [{ id: 'com.tvweb.addon.board', params: { action: 'compact' } }]);
+        cb();
+      }, 400);
+    }); });
+  }
 });
 
 step('with no key ever set, the start and the recheck write nothing', function (next) {

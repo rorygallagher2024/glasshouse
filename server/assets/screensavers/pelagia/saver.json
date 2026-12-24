@@ -19,7 +19,8 @@
     "sr": "Pelagia",
     "sv": "Pelagia",
     "tr": "Pelagia",
-    "vi": "Pelagia"
+    "vi": "Pelagia",
+    "nl": "Pelagia"
   },
   "description": {
     "en": "Translucent jellyfish pulse through dark water, trailing ribbons of light. Rendered in 3D on the TV.",
@@ -39,7 +40,8 @@
     "sr": "Prozirne meduze pulsiraju u tamnoj vodi i ostavljaju za sobom svetlosne trake. Televizor iscrtava scenu u 3D.",
     "sv": "Genomskinliga maneter pulserar i mörkt vatten och lämnar ljusstråk efter sig. TV:n ritar upp scenen i 3D.",
     "tr": "Yarı saydam denizanaları karanlık suda süzülürken arkalarında ışık şeritleri bırakır. TV sahneyi üç boyutlu olarak oluşturur.",
-    "vi": "Những con sứa trong mờ co bóp giữa làn nước tối, để lại các dải sáng. TV dựng cảnh 3D trực tiếp."
+    "vi": "Những con sứa trong mờ co bóp giữa làn nước tối, để lại các dải sáng. TV dựng cảnh 3D trực tiếp.",
+    "nl": "Doorschijnende kwallen pulseren door donker water en laten lichtlinten achter. In 3D gerenderd op de tv."
   },
   "license": "MIT",
   "uses": [

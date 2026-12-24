@@ -77,14 +77,15 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     Object.defineProperty(holder, 'firstChild', { configurable: true, get: function () { return left[0]; } });
     body.insertBefore = function (c) { inserted.push(c); left.shift(); };
   } });
-  var starts = [], timers = [];
+  var starts = [], timers = [], stops = 0, holds = false;
   function schedule(fn, delay) {
     var timer = { fn: fn, delay: delay };
     timers.push(timer);
     return timer;
   }
   function cancel(timer) { if (timer) timer.cancelled = true; }
-  var fakeStream = { play: function (it) { starts.push(it.id); }, state: { radio: false, seekTarget: null }, stop: function () {}, release: function () {} };
+  var fakeStream = { play: function (it) { starts.push(it.id); }, state: { radio: false, seekTarget: null }, stop: function () { stops++; }, release: function () {},
+    holdTuner: function (it) { return !!it.tuner && holds; } };
   var win = {
     TVWebHomeIptv: { create: function () { return fakeStream; },
       bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
@@ -228,6 +229,19 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.ok(guide.loadedAt && guide.loadedAt !== start);
   assert.strictEqual(renders, 1, 'the open guide refreshes');
 
+  h.layout = function () { return { rows: [] }; };
+  guide.days.sample = 'done';
+  guide.byDay['tv:1'] = { sample: [] };
+  api.player.open = true;
+  api.closeGuide();
+  assert.ok(guide.byDay['tv:1'], 'closing over a player keeps its listings');
+  guide.open = true;
+  api.player.open = false;
+  api.closeGuide();
+  assert.deepEqual(guide.byDay, {}, 'a normal reopen will fetch fresh listings');
+  assert.deepEqual(guide.days, {});
+  assert.strictEqual(guide.loadedAt, 0, 'old replies no longer belong to this guide');
+
   // Radio always keeps playing behind the guide; TV follows layout.guideOverlay.
   var lay = { guideOverlay: false };
   h.layout = function () { return lay; };
@@ -240,7 +254,12 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.strictEqual(api.keepBehindGuide(), false, 'TV respects guideOverlay off');
   lay.guideOverlay = true;
   assert.strictEqual(api.keepBehindGuide(), true, 'TV keeps playing when guideOverlay is on');
+  lay.guideOverlay = 'appearance';
+  assert.strictEqual(api.keepBehindGuide(), false, 'following Appearance: not with Transparency off');
+  lay.inputBarTransparent = true;
+  assert.strictEqual(api.keepBehindGuide(), true, 'and with it on');
   lay.guideOverlay = false;
+  assert.strictEqual(api.keepBehindGuide(), false, 'Off stays off whatever Transparency is');
   api.player.idx = 1;
   assert.strictEqual(api.keepBehindGuide(), true, 'tagged radio keeps playing with guideOverlay off');
   api.player.idx = 0;
@@ -277,10 +296,9 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   api.playerKey(h.KEY.info);
   assert.strictEqual(api.player.bandTimer.delay, 5000);
   assert.strictEqual(h.$('band').className, 'station');
-  lay.playbackBanner = 'black';
   fakeStream.state.paused = true;
   api.playerKey(h.KEY.info);
-  assert.strictEqual(h.$('band').className, 'station black');
+  assert.strictEqual(h.$('band').className, 'station');
   var pausedTimer = api.player.bandTimer;
   assert.strictEqual(pausedTimer.delay, 30000);
   api.renderBand();
@@ -319,6 +337,30 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   api.playerKeyUp(h.KEY.down);
   assert.deepEqual(starts, ['rad:1', 'tv:1'], 'without keyup, the fallback still tunes');
   console.log('  ✓ single taps, repeated steps and missing key releases');
+
+  // The TV's own channels: LG's Live TV, or this player where the owner chose so.
+  var one = { id: 'p0000000000:t1', pl: 'p0000000000', key: 't1', name: 'One', tuner: 'satellite' };
+  var two = { id: 'p0000000000:t2', pl: 'p0000000000', key: 't2', name: 'Two', tuner: 'satellite' };
+  var net = { id: 'p0000000000:t3', pl: 'p0000000000', key: 't3', name: 'Net', tuner: 'tv', lg: true };
+  var here = false;
+  h.data = function () { return { iptvStatus: { tuner: true, tunerHere: here } }; };
+  assert.strictEqual(api.inPlayer(one), false, 'LG\'s Live TV until chosen otherwise');
+  here = true;
+  assert.strictEqual(api.inPlayer(one), true);
+  assert.strictEqual(api.inPlayer(net), false, 'one only LG can show');
+  assert.strictEqual(api.inPlayer({ id: 'p1:x' }), true);
+  api.player.items = [one, two, { id: 'tv:1', name: 'Web' }];
+  api.player.idx = 0;
+  starts.length = 0;
+  stops = 0;
+  holds = true;
+  api.playerKey(h.KEY.up);
+  assert.strictEqual(stops, 0, 'between two of them the picture stays until the next is tuned');
+  api.playerKey(h.KEY.up);
+  assert.strictEqual(stops, 1, 'to an internet channel the stream is let go');
+  timers[timers.length - 1].fn();
+  assert.deepEqual(starts, ['tv:1']);
+  console.log('  ✓ the TV\'s own channels play here only where chosen, and hand over without a gap');
 })();
 
 console.log('ALL test-home-iptv-seam.js assertions passed!\n');

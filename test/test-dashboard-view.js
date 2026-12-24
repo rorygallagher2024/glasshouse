@@ -152,6 +152,31 @@ vm.runInNewContext(loaded + '\n;' + scriptMatch[1] + '\n;' + testPagingSnippet, 
   console.log('  ✓ optionRows groups Power & standby and Timers with distinct headers');
 })();
 
+// 3b. The service menu is a part of System, above Power, and Audio lists only what can be changed
+(function testServiceMenuAndAudio() {
+  assert.strictEqual(sandbox.TABS.some(function (s) { return s.key === 'service'; }), false, 'no page of its own');
+  function heads(rows) { return rows.filter(function (r) { return r.head; }).map(function (r) { return r.label; }); }
+  var rows = sandbox.optionRows({ ok: true, quickBoot: true, allowControl: true,
+    serviceMenu: { ok: true, app: true, lockable: true, locked: false, writable: true } });
+  assert.ok(heads(rows).indexOf('Service menu') > heads(rows).indexOf('Power & standby'));
+  assert.strictEqual(rows.filter(function (r) { return r.act === 'lock' || r.act === 'menu'; }).length, 3);
+  if (heads(rows).indexOf('Power') !== -1) assert.strictEqual(heads(rows).pop(), 'Power', 'Power stays last');
+  rows = sandbox.optionRows({ ok: true, quickBoot: true, serviceMenu: { ok: true, app: false, lockable: false, writable: true } });
+  assert.strictEqual(heads(rows).indexOf('Service menu'), -1, 'left out where the TV has none');
+
+  var audio = { ok: true, writable: true, soundTestAvailable: true, identity: { model: 'X' }, live: { input: null }, receiver: { link: 'eARC' },
+    tv: { formats: [{ id: 'dts', name: 'DTS', advertised: false }], playbackDeclarations: [{ name: 'AC3', channels: 6 }] },
+    sonos: { id: 's1', device: { model: 'Arc', source: 'tv', format: 'Dolby Atmos', modes: { night: true } } },
+    override: { offered: false } };
+  rows = sandbox.audioRows(audio);
+  assert.deepEqual(heads(rows), ['Sound', 'Arc']);
+  assert.ok(rows.every(function (r) { return r.head || r.act; }), 'every row can be pressed');
+  audio.sonos.device = null;
+  audio.override = { offered: true, available: true, backend: 'native-apps' };
+  assert.deepEqual(heads(sandbox.audioRows(audio)), ['Sound', 'Experimental DTS forwarding']);
+  console.log('  ✓ the service menu is in System, and Audio lists only what can be changed');
+})();
+
 // Ambient Light keeps both integrations and every Hue Sync control directly accessible.
 (function testHuesyncRows() {
   var settings = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/huesync-settings.json'), 'utf8')).settings;

@@ -22,6 +22,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55)}
 .blue-grey #panel{background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
+.transparent #panel{background:rgba(17,18,20,.72)}
+.blue-grey.transparent #panel{background:rgba(12,18,27,.72)}
 .on #panel{opacity:1;-webkit-transform:none;transform:none}
 .on #shade,.on #panel{-webkit-transition:none;transition:none}
 #head{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;-webkit-justify-content:space-between;justify-content:space-between;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
@@ -30,13 +32,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #clock{font-size:28px;font-weight:400;color:#dce4ef;white-space:nowrap;margin-left:16px}
 #status{font-size:20px;color:#ffb4a9;min-height:22px;padding:8px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status:empty{display:none}
-#list{flex:1;-webkit-flex:1;overflow:hidden;margin:8px -8px 0;padding:6px 8px}
+/* Rows moved up go under the line above them, with a shadow from it. */
+#list{position:relative;flex:1;-webkit-flex:1;overflow:hidden;margin:0 -24px;padding:14px 24px 6px}
+#list.moved:after{content:'';position:absolute;left:0;right:0;top:0;height:30px;z-index:1;pointer-events:none;
+  background:-webkit-linear-gradient(top,rgba(0,0,0,.5),rgba(0,0,0,0));background:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,0))}
+#rows{position:relative}
 .row{position:relative;border-radius:22px;padding:16px 20px;margin-bottom:12px;
-  background:#232528;border:2px solid rgba(255,255,255,.08);color:#fff;
-  -webkit-transition:-webkit-transform .1s ease-out,background .1s ease-out;
-  transition:transform .1s ease-out,background .1s ease-out}
+  background:#232528;border:2px solid rgba(255,255,255,.08);color:#fff}
 .blue-grey .row{background:#252e39}
 .row:last-child{margin-bottom:0}
+/* Keep the background out of focus repaints without holding layers during preload. */
+.on .row{will-change:transform}
 .row.focus{background:#fafbfd;color:#101820;border-color:#fff;-webkit-transform:scale(1.015);transform:scale(1.015)}
 .row.greyed{opacity:.52}
 .row-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between}
@@ -62,6 +68,36 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .sep{height:1px;background:rgba(255,255,255,.1);margin:14px 6px}
 .row.lg-row{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
 .row.lg-row.focus{background:#fafbfd;border-color:#fff}
+/* The Picture page's groups. */
+.grp{font-size:19px;font-weight:600;color:#b7c3d3;padding:10px 6px 10px}
+.row+.grp{padding-top:14px}
+/* The Game page: the frame rate, over the last two minutes. */
+#live{display:none;margin-top:16px;padding:18px 20px 14px;border-radius:22px;background:#232528;border:2px solid rgba(255,255,255,.08)}
+.blue-grey #live{background:#252e39}
+.game #live{display:block}
+#edge{display:none;height:1px;margin:16px -24px 0;background:rgba(255,255,255,.2)}
+.game #edge{display:block}
+.live-top{display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;-webkit-justify-content:space-between;justify-content:space-between}
+#rateName{font-size:19px;color:#b7c3d3}
+#rate{font-size:72px;font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+#rateUnit{font-size:22px;font-weight:600;color:#b7c3d3;margin-left:8px;letter-spacing:0}
+#rateSide{font-size:19px;line-height:27px;color:#b7c3d3;text-align:right;white-space:nowrap}
+#rateSide b{color:#fff;font-weight:600;margin-left:8px;font-variant-numeric:tabular-nums}
+#graph{display:block;width:444px;height:104px;margin-top:12px}
+#rateNote{display:none;font-size:19px;line-height:26px;color:#b7c3d3;margin-top:10px}
+.quiet #graph{display:none}
+.quiet #rateNote{display:block}
+/* The Appearance tab's Black: only the words, and an outline in focus. */
+.tone-black #panel{background:#000}
+.tone-black .row,.tone-black .row.focus,.tone-black #live{background:none;color:#fff}
+.tone-black .row,.tone-black #live{border-color:transparent}
+.tone-black .row.focus{border-color:#fff}
+.tone-black .row.focus .ico{background:rgba(255,255,255,.08);color:#dae2ee}
+.tone-black .row.focus .sub{color:#aebacc}
+.tone-black .row.focus .val{color:#fff}
+.tone-black .row.focus .chev{color:rgba(255,255,255,.7)}
+.tone-black .row.focus .meter{background:rgba(255,255,255,.16)}
+.tone-black .row.focus .meter-fill{background:#fff}
 #empty{padding:48px 16px;text-align:center;font-size:23px;color:#c2cddb}
 </style>
 </head>
@@ -75,21 +111,38 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     </div>
     <div id="clock"></div>
   </div>
+  <div id="live">
+    <div class="live-top">
+      <div><div id="rateName"></div><div><span id="rate">&mdash;</span><span id="rateUnit"></span></div></div>
+      <div id="rateSide"></div>
+    </div>
+    <canvas id="graph" width="444" height="104"></canvas>
+    <div id="rateNote"></div>
+  </div>
   <div id="status"></div>
-  <div id="list"></div>
+  <div id="edge"></div>
+  <div id="list"><div id="rows"></div></div>
 </aside>
 <script>
 /*
  * Glasshouse Settings drawer (lib/settingsbar.js): simple picture, sound,
  * sleep timer and screen-off controls over the live picture, plus a button
- * for LG's own Settings app. Strict ES5: the TV's own browser runs it.
+ * for LG's own Settings app. Picture and Game are pages of the same drawer,
+ * read only when they are opened; Back returns to the page before. Strict ES5:
+ * the TV's own browser runs it.
  */
 (function () {
   var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, backspace: 8, esc: 27 };
   var IDLE_MS = 25000;
+  // Longer on the Game page, whose graph is there to be watched.
+  var GAME_IDLE_MS = 120000;
   var STEP_DEBOUNCE_MS = 180;
   var APP_ID = 'com.tvweb.settingsbar';
   var ICONS = {
+    picture: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>',
+    contrast: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
+    game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 7h9a5 5 0 0 1 4.9 4.1l.6 3.6a2.6 2.6 0 0 1-4.6 2L15.5 15h-7l-1.9 1.7a2.6 2.6 0 0 1-4.6-2l.6-3.6A5 5 0 0 1 7.5 7z"/><path d="M8 9.6v3M6.5 11.1h3M15.5 10.2v.1M17.6 12.1v.1"/></svg>',
+    signalInfo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.1"/></svg>',
     pictureMode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20.5h8"/><circle cx="12" cy="10.75" r="3"/></svg>',
     backlight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>',
     energySaving: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></svg>',
@@ -102,6 +155,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   var items = [];
   var focus = 0;
+  var rowNodes = [];
   var text = {};
   var useHour12 = false;
   var closing = false;
@@ -111,6 +165,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var pageVer = '';
   var clockTimer = null;
   var seq = 0;
+  // The page shown, those under it, and what each last held, to show at once on the way back.
+  var view = 'main';
+  var under = [];
+  var kept = {};
+  var touched = false;
+  // A read is out; a change made meanwhile drops its answer and asks again after.
+  var reading = false;
+  var readAgain = false;
+  var liveTimer = null;
+  var points = [];
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -154,7 +218,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function armIdle() {
     clearTimeout(idleTimer);
     if (closing || document.body.className !== 'on') return;
-    idleTimer = setTimeout(close, IDLE_MS);
+    idleTimer = setTimeout(close, view === 'game' ? GAME_IDLE_MS : IDLE_MS);
   }
   function setStatus(msg) {
     $('status').textContent = msg || '';
@@ -178,9 +242,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       if (!r || !r.id) continue;
+      if (r.type === 'sleep') {
+        var sChoices = [];
+        for (var j = 0; j < (r.values || []).length; j++) sChoices.push({ value: r.values[j], label: sleepLabel(r.values[j]) });
+        r = { id: r.id, section: r.section, title: tr('settingsbar.sleepTimer', 'Sleep timer'), type: 'choice', value: r.value || 'off', choices: sChoices };
+      } else if (r.id === 'screenOff') {
+        r = { id: r.id, section: r.section, title: tr('settingsbar.screenOff', 'Screen off'), type: 'action' };
+      }
       if (r.type === 'choice' && (!r.choices || !r.choices.length)) continue;
       out.push({
         id: r.id,
+        section: r.section,
+        group: r.group,
+        view: r.view,
         title: r.title || r.id,
         type: r.type || 'choice',
         value: r.value,
@@ -191,28 +265,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         greyed: !!r.greyed
       });
     }
-    var sl = d && d.sleepTimer;
-    if (sl && sl.values && sl.values.length) {
-      var sChoices = [];
-      for (var j = 0; j < sl.values.length; j++) {
-        sChoices.push({ value: sl.values[j], label: sleepLabel(sl.values[j]) });
-      }
-      out.push({
-        id: 'sleepTimer',
-        title: tr('settingsbar.sleepTimer', 'Sleep timer'),
-        type: 'choice',
-        value: sl.value || 'off',
-        choices: sChoices,
-        greyed: false
-      });
-    }
-    if (!d || d.screenOff !== false) {
-      out.push({
-        id: 'screenOff',
-        title: tr('settingsbar.screenOff', 'Screen off'),
-        type: 'action',
-        greyed: false
-      });
+    if (view === 'game') {
+      out.push({ id: 'all', title: tr('settingsbar.all', 'All settings'), type: 'page', view: 'main', sepBefore: true, lgRow: true, greyed: false });
+      return out;
     }
     out.push({
       id: 'lgSettings',
@@ -226,9 +281,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
 
   function render() {
-    $('title').textContent = tr('settingsbar.title', 'Settings');
+    $('title').textContent = view === 'picture' ? tr('tab.picture', 'Picture') : view === 'game' ? tr('tab.game', 'Game') : tr('settingsbar.title', 'Settings');
+    $('panel').className = view === 'game' ? 'game' : '';
     if (!items.length) {
-      $('list').innerHTML = '<div id="empty">' + esc(tr('settingsbar.loading', 'Reading TV settings\u2026')) + '</div>';
+      $('rows').innerHTML = '<div id="empty">' + esc(tr('settingsbar.loading', 'Reading TV settings\u2026')) + '</div>';
+      moveRows(0);
       return;
     }
     if (focus >= items.length) focus = items.length - 1;
@@ -236,12 +293,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var html = '';
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
+      if (it.group && (!i || items[i - 1].group !== it.group)) html += '<div class="grp">' + esc(it.group) + '</div>';
       if (it.sepBefore) html += '<div class="sep"></div>';
       var cls = 'row';
       if (i === focus) cls += ' focus';
       if (it.greyed) cls += ' greyed';
       if (it.lgRow) cls += ' lg-row';
-      var ico = ICONS[it.id] || ICONS.lgSettings;
+      var ico = ICONS[it.id] || ICONS[it.section === 'sound' ? 'soundOutput' : it.section === 'picture' || it.section === 'game' ? it.section : 'lgSettings'];
       var right = '';
       var meter = '';
       if (it.type === 'choice') {
@@ -277,18 +335,57 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         meter +
       '</div>';
     }
-    $('list').innerHTML = html;
+    $('rows').innerHTML = html;
+    rowNodes = $('rows').querySelectorAll('.row');
+    showRow();
   }
 
-  function applyTone(tone) {
-    document.documentElement.className = tone === 'blue-grey' ? 'blue-grey' : '';
+  // More controls than fit: the rows move to keep the one in focus, and part of its neighbour, on screen.
+  // Moved with a transform: scrolling the list drew every row again, 37 ms a step for 28 rows on webOS 4.
+  var PEEK = 44;
+  var LIST_PADDING = 20;
+  var rowsUp = 0;
+  function moveRows(up) {
+    if (up === rowsUp) return;
+    rowsUp = up;
+    var style = $('rows').style;
+    style.webkitTransform = style.transform = up ? 'translate3d(0,' + -up + 'px,0)' : '';
+    $('list').className = up ? 'moved' : '';
+  }
+  function showRow() {
+    var row = rowNodes[focus];
+    if (!row) return;
+    var room = $('list').clientHeight - LIST_PADDING;
+    var most = Math.max(0, $('rows').offsetHeight - room);
+    var top = row.offsetTop, bottom = top + row.offsetHeight, up = rowsUp;
+    if (focus === 0) up = 0;
+    else if (focus === rowNodes.length - 1) up = most;
+    else if (top - PEEK < up) up = top - PEEK;
+    else if (bottom + PEEK > up + room) up = bottom + PEEK - room;
+    moveRows(Math.max(0, Math.min(most, up)));
+  }
+
+  function applyLook(state) {
+    document.documentElement.classList.toggle('blue-grey', state.surfaceTone === 'blue-grey');
+    document.documentElement.classList.toggle('tone-black', state.surfaceTone === 'black');
+    document.documentElement.classList.toggle('transparent', state.transparentBars === true);
   }
 
   function loadState(silent) {
     var mySeq = ++seq;
     if (!silent && !items.length) render();
-    request('GET', '/api/settingsbar/state?bar=1&t=' + Date.now(), null, function (r) {
+    reading = true;
+    // Until something is pressed, the page to open on is the server's to say.
+    var ask = touched || under.length ? '&view=' + view : '&was=' + view;
+    request('GET', '/api/settingsbar/state?bar=1' + ask + '&t=' + Date.now(), null, function (r) {
       if (closing || mySeq !== seq) return;
+      reading = false;
+      if (r && r.ok && r.view && r.view !== view) {
+        if (touched) return loadState(silent);
+        view = r.view;
+        items = [];
+        focus = 0;
+      }
       if (r && r.page) {
         if (pageVer && r.page !== pageVer && idleUntilOpened) {
           location.replace('/assets/settingsbar.html?t=' + Date.now() + '&preload=1');
@@ -309,7 +406,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       if (r.text) text = r.text;
       useHour12 = !!r.clockHour12;
-      applyTone(r.surfaceTone);
+      applyLook(r);
       $('ctx').textContent = r.context || '';
       var keepId = items[focus] ? items[focus].id : null;
       items = buildItems(r);
@@ -321,7 +418,118 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       setStatus('');
       updateClock();
       render();
+      watchRate();
       if (!silent) openWindow();
+    });
+  }
+
+  // Another page of the drawer: what it last held at once, then as the TV has it now.
+  function show(next, back) {
+    flushPendingStep();
+    kept[view] = { items: items, focus: focus };
+    if (!back) under.push(view);
+    view = next;
+    var was = back ? kept[next] : null;
+    items = was ? was.items : [];
+    focus = was ? was.focus : 0;
+    setStatus('');
+    render();
+    watchRate();
+    armIdle();
+    loadState(true);
+  }
+  // Back: to the page before, and out from the first.
+  function goBack() {
+    if (under.length) show(under.pop(), true);
+    else close();
+  }
+
+  /*
+   * The frame rate, asked for once a second only while the Game page is on
+   * screen. The TV keeps the readings; this draws the last two minutes of them.
+   */
+  var SPAN_S = 120;
+  var VRR_NAMES = { gsync: 'G-Sync', freesync: 'FreeSync' };
+  function watchRate() {
+    var on = view === 'game' && !closing && document.body.className === 'on';
+    if (!on) {
+      clearTimeout(liveTimer);
+      liveTimer = null;
+    } else if (!liveTimer) {
+      points = [];
+      showRate(null);
+      askRate(-SPAN_S);
+    }
+  }
+  function askRate(since) {
+    var mine = liveTimer = setTimeout(function () {}, 10000);
+    request('GET', '/api/settingsbar/live?bar=1&since=' + since, null, function (r) {
+      if (mine !== liveTimer) return;
+      clearTimeout(mine);
+      var next = since;
+      if (r && r.ok) {
+        for (var i = 0; i + 1 < (r.history || []).length; i += 2) points.push([r.history[i], r.history[i + 1]]);
+        while (points.length && points[0][0] < r.at - SPAN_S) points.shift();
+        if (points.length) next = points[points.length - 1][0];
+        showRate(r);
+      }
+      liveTimer = setTimeout(function () { askRate(next); }, 1000);
+    });
+  }
+  function showRate(r) {
+    var f = (r && r.fps) || {};
+    var vrr = !!f.vrrType && f.vrrType !== 'off';
+    var rate = f.frameRate > 0 ? Math.round(f.frameRate) : 0;
+    $('rateName').textContent = rate && !vrr ? tr('game.refreshRate', 'Refresh rate') : tr('game.frameRate', 'Frame rate');
+    $('rate').textContent = rate || '\u2014';
+    $('rateUnit').textContent = !rate ? '' : vrr ? 'fps' : 'Hz';
+    var side = [[tr('game.vrr', 'VRR'), vrr ? VRR_NAMES[f.vrrType] || String(f.vrrType).toUpperCase() : tr('common.off', 'Off')]];
+    if (points.length > 1) {
+      var sum = 0, low = Infinity;
+      for (var i = 0; i < points.length; i++) { sum += points[i][1]; low = Math.min(low, points[i][1]); }
+      side.push([tr('game.average', 'Average'), Math.round(sum / points.length)], [tr('game.lowest', 'Lowest'), Math.round(low)]);
+    }
+    $('rateSide').innerHTML = side.map(function (x) { return '<div>' + esc(x[0]) + '<b>' + esc(x[1]) + '</b></div>'; }).join('');
+    $('rateNote').textContent = !r ? '' : rate ? tr('game.noVrr', 'The frame rate shows here while a game uses VRR.') : tr('game.nothing', 'Nothing is playing on an HDMI input.');
+    $('live').className = points.length ? '' : 'quiet';
+    if (points.length) drawGraph(r ? r.at : points[points.length - 1][0]);
+  }
+  function drawGraph(at) {
+    var c = $('graph'), g = c.getContext('2d'), w = c.width - 40, h = c.height, top = 60, i;
+    for (i = 0; i < points.length; i++) top = Math.max(top, points[i][1]);
+    top = Math.ceil(top / 30) * 30;
+    function x(t) { return w - (at - t) / SPAN_S * w; }
+    function y(v) { return h - 4 - v / top * (h - 16); }
+    g.clearRect(0, 0, c.width, h);
+    g.font = "17px Manrope, sans-serif";
+    g.textAlign = 'right';
+    g.textBaseline = 'middle';
+    g.lineWidth = 1;
+    [top, top / 2, 0].forEach(function (v) {
+      g.strokeStyle = 'rgba(255,255,255,.14)';
+      g.beginPath(); g.moveTo(0, Math.round(y(v)) + .5); g.lineTo(w, Math.round(y(v)) + .5); g.stroke();
+      g.fillStyle = '#b7c3d3';
+      if (v) g.fillText(v, c.width, y(v));
+    });
+    // A gap in the readings is a gap in the line.
+    var runs = [], last = -9;
+    for (i = 0; i < points.length; i++) {
+      if (points[i][0] - last > 5) runs.push([]);
+      runs[runs.length - 1].push(points[i]);
+      last = points[i][0];
+    }
+    runs.forEach(function (run) {
+      g.beginPath();
+      run.forEach(function (p, n) { if (n) g.lineTo(x(p[0]), y(p[1])); else g.moveTo(x(p[0]), y(p[1])); });
+      g.lineWidth = 3;
+      g.lineJoin = 'round';
+      g.strokeStyle = '#fff';
+      g.stroke();
+      g.lineTo(x(run[run.length - 1][0]), y(0));
+      g.lineTo(x(run[0][0]), y(0));
+      g.closePath();
+      g.fillStyle = 'rgba(255,255,255,.1)';
+      g.fill();
     });
   }
 
@@ -336,7 +544,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   function updateRowValue(idx) {
     var it = items[idx];
-    var row = $('list').querySelector('[data-i="' + idx + '"]');
+    var row = rowNodes[idx];
     if (!it || !row) return render();
     var valEl = row.querySelector('.val');
     if (it.type === 'choice' && valEl) {
@@ -353,6 +561,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   function sendAct(id, value, refreshAfter) {
     setStatus('');
+    if (readAgain) { refreshAfter = true; readAgain = false; }
     request('POST', '/api/settingsbar/act?bar=1', { id: id, value: value }, function (r) {
       if (!r || !r.ok) {
         setStatus((r && r.error) || tr('settingsbar.failed', 'Could not change setting'));
@@ -363,25 +572,54 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
   }
 
-  function stepItem(dir) {
+  // Settings that change what others are set to or can be, so all are read again after.
+  var CHANGES_OTHERS = ['pictureMode', 'filmMakerMode', 'energySaving', 'truMotionMode', 'soundOutput', 'gameGenre'];
+  // The values being read are from before this change.
+  function dropRead() {
+    if (!reading) return;
+    seq++;
+    reading = false;
+    readAgain = true;
+  }
+  // Left or Right held on a long range of ones goes on in fives.
+  var HOLD_MS = 250;
+  var HOLD_AFTER = 5;
+  var stepKey = 0, stepAt = 0, stepRun = 0;
+  function held(k) {
+    var at = Date.now();
+    stepRun = k === stepKey && at - stepAt < HOLD_MS ? stepRun + 1 : 0;
+    stepKey = k;
+    stepAt = at;
+    return stepRun > HOLD_AFTER;
+  }
+  function stepItem(dir, fast) {
     var it = items[focus];
     if (!it || it.greyed) return;
     armIdle();
+    if (it.type === 'page') { if (dir > 0) activateItem(); return; }
     if (it.type === 'choice' && it.choices && it.choices.length) {
-      flushPendingStep();
-      var idx = -1;
-      for (var i = 0; i < it.choices.length; i++) {
-        if (it.choices[i].value === it.value) { idx = i; break; }
+      var choices = it.choices;
+      var index = -1;
+      for (var i = 0; i < choices.length; i++) {
+        if (choices[i].value === it.value) { index = i; break; }
       }
-      var next = (idx + dir + it.choices.length) % it.choices.length;
-      it.value = it.choices[next].value;
-      updateRowValue(focus);
-      // Picture mode changes brightness/energy saving defaults too, so refresh after.
-      sendAct(it.id, it.value, it.id === 'pictureMode');
+      if (index < 0 && dir < 0) index = 0;
+      for (var step = 1; step <= choices.length; step++) {
+        var choice = choices[(index + dir * step + choices.length) % choices.length];
+        if (choice.active === false) continue;
+        if (choice.value === it.value) return;
+        flushPendingStep();
+        dropRead();
+        it.value = choice.value;
+        updateRowValue(focus);
+        sendAct(it.id, it.value, CHANGES_OTHERS.indexOf(it.id) !== -1);
+        return;
+      }
     } else if (it.type === 'number') {
       var cur = typeof it.value === 'number' ? it.value : it.min;
-      var val = Math.max(it.min, Math.min(it.max, cur + dir * it.step));
+      var val = Math.max(it.min, Math.min(it.max, cur + dir * (fast && it.step === 1 && it.max - it.min > 60 ? 5 : it.step)));
       if (val === cur) return;
+      dropRead();
       it.value = val;
       updateRowValue(focus);
       pendingStep = { id: it.id, value: val };
@@ -396,26 +634,28 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     armIdle();
     if (it.type === 'choice') return stepItem(1);
     if (it.type === 'number') return;
-    if (it.id === 'screenOff') {
-      flushPendingStep();
-      request('POST', '/api/settingsbar/act?bar=1', { id: 'screenOff' }, function () {});
-      close();
-      return;
+    if (it.type === 'page') {
+      if (under.length && under[under.length - 1] === it.view) return goBack();
+      return show(it.view);
     }
-    if (it.id === 'lgSettings') {
-      flushPendingStep();
-      request('POST', '/api/settingsbar/act?bar=1', { id: 'lgSettings' }, function () {});
-      close();
-      return;
-    }
+    flushPendingStep();
+    request('POST', '/api/settingsbar/act?bar=1', { id: it.id }, function () {});
+    close();
+  }
+
+  function focusRow(next) {
+    if (next === focus) return;
+    flushPendingStep();
+    rowNodes[focus].classList.remove('focus');
+    focus = next;
+    rowNodes[focus].classList.add('focus');
+    armIdle();
   }
 
   function moveFocus(dir) {
     if (!items.length) return;
-    flushPendingStep();
-    focus = (focus + dir + items.length) % items.length;
-    armIdle();
-    render();
+    focusRow((focus + dir + items.length) % items.length);
+    showRow();
   }
 
   function launchInfo() {
@@ -449,10 +689,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clockTimer = setTimeout(scheduleClock, wait > 200 ? wait : 1000);
   }
 
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
     closing = false;
+    if (document.body.className !== 'on') {
+      var shift = careShift();
+      $('panel').style.marginTop = shift + 'px';
+      $('panel').style.marginBottom = -shift + 'px';
+    }
     document.body.className = 'on';
     scheduleClock();
+    watchRate();
     armIdle();
   }
 
@@ -463,11 +712,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearTimeout(idleTimer);
     clearTimeout(clockTimer);
     document.body.className = '';
+    watchRate();
     tellClosed();
     setTimeout(function () { window.close(); }, 120);
   }
 
   function openOrRefresh() {
+    // A new opening starts from its first page.
+    if (under.length) { view = under[0]; items = []; focus = 0; }
+    under = [];
+    touched = false;
     if (!items.length) render();
     openWindow();
     loadState(false);
@@ -502,9 +756,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
     }
     lastRelaunch = at;
-    if (idleUntilOpened || closing || document.body.className !== 'on') {
+    if (idleUntilOpened || closing || hidden() || document.body.className !== 'on') {
       idleUntilOpened = false;
       visibleSince = visibleSince || at;
+      var sys = window.webOSSystem || window.PalmSystem;
+      try { if (sys && sys.activate) sys.activate(); } catch (e) {}
       openOrRefresh();
     } else {
       close();
@@ -514,9 +770,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   document.addEventListener('keydown', function (e) {
     if (closing || document.body.className !== 'on') return;
     var k = e.keyCode;
+    touched = true;
     if (k === KEY.back || k === KEY.esc || k === KEY.backspace) {
       e.preventDefault();
-      close();
+      goBack();
     } else if (k === KEY.up) {
       e.preventDefault();
       moveFocus(-1);
@@ -525,10 +782,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       moveFocus(1);
     } else if (k === KEY.left) {
       e.preventDefault();
-      stepItem(-1);
+      stepItem(-1, held(k));
     } else if (k === KEY.right) {
       e.preventDefault();
-      stepItem(1);
+      stepItem(1, held(k));
     } else if (k === KEY.ok) {
       e.preventDefault();
       activateItem();
@@ -540,6 +797,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var d = ev.deltaY !== undefined ? ev.deltaY : -ev.wheelDelta;
     if (!d) return;
     ev.preventDefault();
+    touched = true;
     moveFocus(d > 0 ? 1 : -1);
   });
 
@@ -551,8 +809,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var el = e.target;
     while (el && el !== this && el.getAttribute('data-i') === null) el = el.parentNode;
     if (el && el !== this) {
-      var idx = +el.getAttribute('data-i');
-      if (idx !== focus) { focus = idx; armIdle(); render(); }
+      focusRow(+el.getAttribute('data-i'));
     }
   });
 
@@ -562,7 +819,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var el = e.target;
     while (el && el !== this && el.getAttribute('data-i') === null) el = el.parentNode;
     if (!el || el === this) return;
-    focus = +el.getAttribute('data-i');
+    touched = true;
+    focusRow(+el.getAttribute('data-i'));
     if (stepEl && stepEl !== this) {
       stepItem(+stepEl.getAttribute('data-step'));
     } else {

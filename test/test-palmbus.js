@@ -5,7 +5,8 @@
  *
  * Strict ES5: runs on node 0.10.
  */
-require('./fake-clock').install();
+var clock = require('./fake-clock');
+clock.install();
 var assert = require('assert');
 var fs = require('fs');
 var os = require('os');
@@ -204,6 +205,67 @@ step(function (next) {
   });
 });
 
+// 7b. A read the bus misses goes through luna-send for ten minutes, not for good.
+step(function (next) {
+  var u = 'com.webos.service.busy/getIt';
+  luna.call(u, {}, function (r) {
+    assert.strictEqual(r.via, 'palmbus');
+    bus.answers[u] = null;
+    // Three caught by one stall are one miss.
+    var left = 3;
+    for (var i = 0; i < 3; i++) luna.call(u, { n: i }, missed);
+    function missed(r2) {
+      assert.strictEqual(r2.via, 'luna-send', 'answered through luna-send');
+      if (--left) return;
+      delete bus.answers[u];
+      assert.ok(!state().lunaSend[u], 'not moved for good');
+      var asked = busTo(u);
+      luna.call(u, {}, function (r3) {
+        assert.strictEqual(r3.via, 'luna-send', 'no second wait straight after');
+        assert.strictEqual(busTo(u), asked);
+        setTimeout(function () {
+          luna.call(u, {}, function (r4) {
+            assert.strictEqual(r4.via, 'palmbus', 'tried on the bus again ten minutes later');
+            console.log('  ✓ a read the bus misses goes through luna-send for ten minutes, then on the bus again');
+            next();
+          });
+        }, 10 * 60000 + 1000);
+      });
+    }
+  });
+});
+
+// 7c. Three misses in a row, ten minutes apart, settle it; an answer between starts the count again.
+step(function (next) {
+  var u = 'com.webos.service.gone/getIt';
+  var plan = [null, 'answers', null, null, null];
+  (function round(i) {
+    if (i === plan.length) {
+      assert.strictEqual(state().lunaSend[u], 'no answer through palmbus 3 times in a row');
+      console.log('  ✓ three misses in a row settle a read on luna-send');
+      return next();
+    }
+    assert.ok(!(state().lunaSend || {})[u], 'not yet settled');
+    if (plan[i] === null) bus.answers[u] = null; else delete bus.answers[u];
+    luna.call(u, {}, function (r) {
+      assert.strictEqual(r.via, plan[i] === null ? 'luna-send' : 'palmbus');
+      setTimeout(function () { round(i + 1); }, 10 * 60000 + 1000);
+    });
+  })(0);
+});
+
+// 7d. A service the hub says is not running, as while it starts, is a miss too.
+step(function (next) {
+  var u = 'com.webos.service.starting/getIt';
+  bus.answers[u] = { returnValue: false, errorCode: -1, errorText: 'com.webos.service.starting is not running.' };
+  luna.call(u, {}, function (r) {
+    assert.strictEqual(r.via, 'luna-send');
+    assert.ok(!state().lunaSend[u], 'not kept as refused');
+    console.log('  ✓ a service that is not running yet is a miss, not a refusal');
+    next();
+  });
+});
+
 // 8. A timeout renews the handle: a read waiting on the old one is made again, an action is not.
 step(function (next) {
   require('../server/lib/palmbus').setKeepOnTimeout(false);
@@ -254,6 +316,30 @@ step(function (next) {
     palmbus.setKeepOnTimeout(/^v0\./.test(process.version));
     console.log('  ✓ on Node 0.x a timeout keeps the handle: calls waiting on it answer, only the one that timed out goes to luna-send');
     next();
+  }, 9000);
+});
+
+// 8c. The server busy past the wait, as at the first start after an update:
+// the answers are there, unread, and nothing is wrong with the bus.
+step(function (next) {
+  start();
+  var left = 6, vias = {};
+  for (var i = 0; i < 6; i++) bus.delays['com.webos.service.busy/get' + i] = 2700;
+  for (i = 0; i < 6; i++) luna.call('com.webos.service.busy/get' + i, {}, function (r) { vias[r && r.via] = (vias[r && r.via] || 0) + 1; left--; });
+  clock.block(2500);
+  bus.answers['com.webos.service.busy/getNothing'] = null;
+  setTimeout(function () {
+    assert.strictEqual(left, 0);
+    assert.deepEqual(vias, { palmbus: 6 }, 'each answered on the bus');
+    assert.ok(!state().off, 'and palmbus stays on');
+    // One that never answers still ends, however long the server was busy.
+    luna.call('com.webos.service.busy/getNothing', {}, function (r) {
+      assert.strictEqual(r.via, 'luna-send');
+      bus.delays = {};
+      console.log('  \u2713 a server too busy to read the answers does not count them as missing');
+      next();
+    });
+    clock.block(2500);
   }, 9000);
 });
 
@@ -323,6 +409,36 @@ step(function (next) {
     assert.strictEqual(r.via, 'luna-send');
     assert.strictEqual(busTo('com.webos.audio/getSoundOut'), before, 'not tried on the bus after a restart');
     console.log('  ✓ after a restart what was learned still holds');
+    next();
+  });
+});
+
+// 11b. What earlier versions moved to luna-send at one miss is given back, once.
+step(function (next) {
+  var s = state();
+  s.lunaSend = {
+    'com.webos.applicationManager/getForegroundAppInfo': 'no answer through palmbus',
+    'com.webos.service.config/getConfigs': 'no answer through palmbus',
+    'com.webos.service.tvpower/power/turnOffScreen': 'no answer through palmbus',
+    'com.webos.settingsservice/getSystemSettings': 'no answer through palmbus',
+    'com.webos.service.settings/getSystemSettings': 'refused: Denied method call "getSystemSettings" for category "/"',
+    'com.webos.service.tv.systemproperty/getSystemProperties': 'refused: com.webos.service.tv.systemproperty is not running.',
+    'com.webos.audio/getSoundOut': 'refused: Denied method call "getSoundOut" for category "/"',
+    'com.webos.service.gone/getIt': 'no answer through palmbus 3 times in a row'
+  };
+  s.checked = {};
+  Object.keys(s.lunaSend).forEach(function (u) { if (!/getConfigs/.test(u)) s.checked[u] = true; });
+  fs.writeFileSync(stateFile, JSON.stringify(s));
+  start();
+  assert.deepEqual(Object.keys(state().lunaSend).sort(), [
+    'com.webos.audio/getSoundOut',
+    'com.webos.service.config/getConfigs',
+    'com.webos.service.gone/getIt',
+    'com.webos.service.tvpower/power/turnOffScreen'
+  ], 'kept: refusals, reads never answered or missed three times, and changes');
+  luna.call('com.webos.service.settings/getSystemSettings', { n: 7 }, function (r) {
+    assert.strictEqual(r.via, 'palmbus', 'under the other name, as before the miss');
+    console.log('  ✓ reads moved to luna-send at one miss go through palmbus again');
     next();
   });
 });

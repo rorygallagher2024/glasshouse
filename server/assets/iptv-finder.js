@@ -189,9 +189,9 @@
           v.nothing = true;
           var broken = d && d.playlists.filter(function (p) { return p.error && !p.refreshing; })[0];
           v.message = !d ? t('home.tv.failed', 'That didn’t load. Back, then try again.')
-            : broken ? t('tv.iptv.unread', '{name} couldn’t be read. The dashboard’s IPTV tab says why.', { name: broken.label })
+            : broken ? t('tv.iptv.unread', '{name} couldn’t be read. The dashboard’s TV & Radio tab says why.', { name: broken.label })
             : d.playlists.length ? t('home.tv.notReady', 'Your playlist is still being read. Try again in a minute.')
-            : t('home.tv.noPlaylists', 'Add a playlist on the dashboard’s IPTV tab first.');
+            : t('home.tv.noPlaylists', 'Add a playlist on the dashboard’s TV & Radio tab first.');
           return draw();
         }
         v.pl = v.playlists[0].id;

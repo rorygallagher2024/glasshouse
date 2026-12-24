@@ -13,9 +13,21 @@ var screensavers = require('../server/lib/screensavers');
 
 console.log('Running test-apps-route.js ...');
 
+var snapshot = [{ id: 'test.app', title: 'Private app metadata' }];
+var sections = 0;
+function section(cb, installed) {
+  assert.strictEqual(installed, snapshot);
+  sections++;
+  cb({ supported: true, apps: [] });
+}
+
 routes.init({
   config: { allowControl: true, token: '', web: { enabled: false } },
-  apps: { getApps: function (cb) { cb({ ok: true, installed: [], systemTiles: [] }); } },
+  apps: { getApps: function (cb) { cb({ ok: true, installed: [], systemTiles: [] }, snapshot); } },
+  preload: { getPreload: section },
+  quickAccess: { getQuickAccess: section },
+  remoteKeys: { getRemoteKeys: section },
+  appDns: { getAppDns: section },
   services: { getServices: function (cb) { cb({ ok: true, services: [] }); } },
   screensavers: screensavers,
   fromHomebrewChannel: function () { return false; }
@@ -34,6 +46,8 @@ var res = {
   end: function (chunk) {
     if (chunk) res.body += chunk;
     assert.strictEqual(res.statusCode, 200, res.body);
+    assert.strictEqual(sections, 4);
+    assert.strictEqual(res.body.indexOf('Private app metadata'), -1);
     var d = JSON.parse(res.body);
     assert.strictEqual(typeof d.tileHidingHeld, 'boolean');
     assert.strictEqual(typeof d.tileHidingOverridden, 'boolean');

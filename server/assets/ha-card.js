@@ -77,6 +77,79 @@
     // As often as the server reads the day again (lib/habar.js HISTORY_CACHE_MS).
     var HA_HISTORY_REFRESH_MS = 300000;
     var haCardLastHtml = '';
+    // The spans of a reading's graph, chosen with Left and Right and kept for
+    // the next card opened (lib/habar.js HISTORY_HOURS).
+    var HA_RANGES = [6, 24, 72, 168, 720], HA_DAY = 1;
+    var haRange = HA_DAY;
+    function haRangeWord(i) {
+      return [t('home.ha.card.history6h', 'Last 6 hours'), t('home.ha.card.history', 'Last 24 hours'), t('home.ha.card.history3d', 'Last 3 days'),
+        t('home.ha.card.history7d', 'Last 7 days'), t('home.ha.card.history30d', 'Last 30 days')][i];
+    }
+    // A card with choices keeps the arrows for them, and a climate device its day.
+    function haHasRanges(h) { return !haCard.rows.length && h.domain !== 'climate'; }
+    // Past a day only where Home Assistant keeps the reading's means.
+    function haRangeLast(h) { return haShown(h).hasMeans ? HA_RANGES.length - 1 : HA_DAY; }
+    // The span chosen, or a day where this reading goes no further.
+    function haRangeAt(h) { return haHasRanges(h) ? Math.min(haRange, haRangeLast(h)) : HA_DAY; }
+    function haRangeHours(h) { return HA_RANGES[haRangeAt(h)]; }
+    // The reading in the graph: the tile's, or the humidity beside its temperature.
+    function haShown(h) { return haCard.also && h.also ? h.also : h; }
+    function haShownId() {
+      var h = findHaTile(haCard.id);
+      return h ? haShown(h).id : haCard.id;
+    }
+    // A reading in numbers has a tall graph, as that is all its card shows.
+    function haIsTall(h) { return h.domain === 'sensor' && isFinite(Number(h.state)); }
+    function haReloadGraph() {
+      haCard.hist = null;
+      navTick();
+      loadHaHistory(haShownId());
+    }
+    function haRangeStep(h, step) {
+      var at = haRangeAt(h), to = Math.max(0, Math.min(haRangeLast(h), at + step));
+      if (to === at || !haHasRanges(h) || !haCard.hist) return;
+      haRange = to;
+      haReloadGraph();
+    }
+    // The arrows on a card without choices.
+    function haReadingKey(k) {
+      var h = findHaTile(haCard.id);
+      if (!h) return;
+      if (h.also && (k === KEY.up || k === KEY.down)) {
+        haCard.also = !haCard.also;
+        return haReloadGraph();
+      }
+      if (k === KEY.left) return haRangeStep(h, -1);
+      if (k === KEY.right) return haRangeStep(h, 1);
+    }
+    function haReadingHints(h) {
+      var out = [];
+      if (haHasHistory(h) && haHasRanges(h)) out.push(t('home.ha.card.hintRange', 'Left/Right for time range'));
+      if (h.also) out.push(haCard.also ? t('home.ha.card.toTemperature', 'Up/Down for temperature') : t('home.ha.card.toHumidity', 'Up/Down for humidity'));
+      return out;
+    }
+    // An arrow beside the time range, which the pointer can click.
+    function haRangeArrow(step, sign) { return '<span class="hc-range" data-hcrange="' + step + '">' + sign + '</span>'; }
+    // "Humidity · ‹ Last 7 days ›": what the graph shows, and whether it goes shorter or longer.
+    function haGraphTitleHtml(h) {
+      var tile = findHaTile(haCard.id), what = '';
+      // Each in its own <bdi>, or a right-to-left language puts an arrow between the words.
+      if (tile && tile.also) what = '<bdi>' + esc(haCard.also ? t('home.ha.card.humidity', 'Humidity') : t('home.ha.card.temperature', 'Temperature')) + '</bdi> \u00b7 ';
+      var ranged = haHasRanges(h), at = haRangeAt(h);
+      return what + (ranged && at > 0 ? haRangeArrow(-1, '\u2039') + ' ' : '') + '<bdi>' + esc(haRangeWord(at)) + '</bdi>' +
+        (ranged && at < haRangeLast(h) ? ' ' + haRangeArrow(1, '\u203a') : '');
+    }
+    // A time under the graph: the hour within a day, the weekday too within
+    // three, the date beyond.
+    function haAxisWord(date, spanMs) {
+      if (spanMs <= 24 * 3600 * 1000) return hm(date);
+      var lang = document.documentElement.lang || undefined;
+      // As the page writes these two: Serbian in Latin script, Arabic with 0 to 9.
+      if (/^sr\b/.test(lang)) lang = 'sr-Latn';
+      if (/^ar\b/.test(lang)) lang = 'ar-u-nu-latn';
+      if (spanMs <= 72 * 3600 * 1000) return date.toLocaleDateString(lang, { weekday: 'short' }) + ' ' + hm(date);
+      return date.toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+    }
     // The rows of choices an entity card offers, by what the entity is.
     function buildHaCardRows(h) {
       var rows = [];
@@ -295,12 +368,12 @@
       var i = h.hvacModes ? h.hvacModes.indexOf(st) : -1;
       return i !== -1 && h.hvacModeLabels ? h.hvacModeLabels[i] : '';
     }
-    var HA_GRAPH_W = 980, HA_GRAPH_H = 84, HA_BAND_H = 36;
+    var HA_GRAPH_W = 980, HA_GRAPH_H = 84, HA_GRAPH_TALL = 260, HA_BAND_H = 36;
     // A day of states is one band, which needs less height than a line with its scale.
     var HA_BANDS_H = 60;
     // How far the scale's labels keep from the graph's top and bottom edges.
     var HA_SCALE_INSET = 16;
-    // The day before the card opened: a line for a reading in numbers, bands of
+    // The history behind the card: a line for a reading in numbers, bands of
     // state for anything else.
     // A temperature always with its tenth, 24.0 as 24.5, so that it keeps its width.
     function haTemp(val, unit) { return (Math.round(val * 10) / 10).toFixed(1) + unit; }
@@ -333,21 +406,23 @@
       var hist = haCard.hist;
       if (!haHasHistory(h)) return '';
       var body, legend = haLegend(h);
-      // The hours under the graph, there from the start, so that the card
+      var tile = findHaTile(haCard.id);
+      var graphH = tile && haIsTall(tile) ? HA_GRAPH_TALL : HA_GRAPH_H;
+      // The times under the graph, there from the start, so that the card
       // keeps its size when the history comes.
       var axisHtml = function (since, span) {
         var out = '';
-        for (var a = 0; a <= 4; a++) out += '<span>' + esc(a === 4 ? t('home.ha.card.now', 'Now') : hm(new Date(since + span * a / 4))) + '</span>';
+        for (var a = 0; a <= 4; a++) out += '<span>' + esc(a === 4 ? t('home.ha.card.now', 'Now') : haAxisWord(new Date(since + span * a / 4), span)) + '</span>';
         return out;
       };
       var waiting = !hist || hist.id !== h.id || hist.loading;
       if (waiting || !hist.ok || !hist.points || !hist.points.length) {
         body = '<div class="hc-none">' + (waiting ? '' : esc(t('home.ha.card.noHistory', 'No history'))) + '</div>' +
-          '<div class="hc-axis">' + axisHtml(Date.now() - 24 * 3600 * 1000, 24 * 3600 * 1000) + '</div>';
+          '<div class="hc-axis">' + axisHtml(Date.now() - haRangeHours(h) * 3600 * 1000, haRangeHours(h) * 3600 * 1000) + '</div>';
       } else {
         var span = hist.until - hist.since;
         var x = function (ms) { return Math.round((ms - hist.since) / span * HA_GRAPH_W * 10) / 10; };
-        var svg = '<svg viewBox="0 0 ' + HA_GRAPH_W + ' ' + (hist.numeric ? HA_GRAPH_H : HA_BANDS_H) + '" preserveAspectRatio="none" aria-hidden="true">';
+        var svg = '<svg viewBox="0 0 ' + HA_GRAPH_W + ' ' + (hist.numeric ? graphH : HA_BANDS_H) + '" preserveAspectRatio="none" aria-hidden="true">';
         var labels = '', scale = '';
         var i;
         if (hist.numeric) {
@@ -378,11 +453,11 @@
           if (flat) { hi += 1; lo -= 1; }
           var pad = (hi - lo) * 0.14;
           var top = hi + pad, bottom = lo - pad;
-          var y = function (val) { return Math.round((top - val) / (top - bottom) * HA_GRAPH_H * 10) / 10; };
+          var y = function (val) { return Math.round((top - val) / (top - bottom) * graphH * 10) / 10; };
           var line = '', area = '', runStart = -1, lastX = 0;
           var closeRun = function () {
             if (runStart < 0) return;
-            area += 'L' + lastX + ' ' + HA_GRAPH_H + 'L' + runStart + ' ' + HA_GRAPH_H + 'Z';
+            area += 'L' + lastX + ' ' + graphH + 'L' + runStart + ' ' + graphH + 'Z';
             runStart = -1;
           };
           for (i = 0; i < series.length; i++) {
@@ -390,7 +465,7 @@
             if (p[1] === null) { closeRun(); continue; }
             // Held until the next point, or until now for the last.
             var x0 = x(p[0]), x1 = i + 1 < series.length ? x(series[i + 1][0]) : HA_GRAPH_W, yy = y(p[1]);
-            if (runStart < 0) { runStart = x0; line += 'M' + x0 + ' ' + yy; area += 'M' + x0 + ' ' + HA_GRAPH_H + 'L' + x0 + ' ' + yy; }
+            if (runStart < 0) { runStart = x0; line += 'M' + x0 + ' ' + yy; area += 'M' + x0 + ' ' + graphH + 'L' + x0 + ' ' + yy; }
             else { line += 'L' + x0 + ' ' + yy; area += 'L' + x0 + ' ' + yy; }
             line += 'L' + x1 + ' ' + yy; area += 'L' + x1 + ' ' + yy;
             lastX = x1;
@@ -413,7 +488,7 @@
           var hiVal = flat ? hi - 1 : hi, loVal = flat ? lo + 1 : lo;
           // The scale, left of the graph, level with the highest and lowest values.
           // Held clear of the graph's top and bottom edges, where a label would touch them.
-          var inGraph = function (py) { return Math.max(HA_SCALE_INSET, Math.min(HA_GRAPH_H - HA_SCALE_INSET, py)); };
+          var inGraph = function (py) { return Math.max(HA_SCALE_INSET, Math.min(graphH - HA_SCALE_INSET, py)); };
           scale = '<span style="top:' + inGraph(y(hiVal)) + 'px">' + esc(num(hiVal)) + '</span>' +
             '<span style="top:' + inGraph(y(loVal)) + 'px">' + esc(num(loVal)) + '</span>';
           // The value now at the end of each line, the upper one's above it and
@@ -444,7 +519,7 @@
           // The lines start right of the scale, which sits inside the graph at its left.
           '<div class="hc-plot' + (hist.numeric ? '' : ' bands') + '">' + (scale ? '<div class="hc-lines">' + svg + '</div>' : svg) + labels + '</div></div><div class="hc-axis' + (scale ? ' scaled' : '') + '">' + axis + '</div>';
       }
-      return '<div class="hc-graph"><div class="hc-slhead"><span class="hl-lbl">' + esc(t('home.ha.card.history', 'Last 24 hours')) + '</span>' +
+      return '<div class="hc-graph"><div class="hc-slhead"><span class="hl-lbl">' + haGraphTitleHtml(h) + '</span>' +
         (legend ? '<span class="hc-legend">' + legend + '</span>' : '') + '</div>' + body + '</div>';
     }
     // "On · 52%" with room either side of the dot, which a plain space leaves tight.
@@ -456,11 +531,16 @@
       if (!haCard.open) { el.innerHTML = ''; return; }
       var h = findHaTile(haCard.id);
       if (!h || !haHasCard(h)) return closeHaCard();
+      // The humidity went away while its graph was up: back to the temperature.
+      if (haCard.also && !h.also) {
+        haCard.also = false;
+        return loadHaHistory(h.id);
+      }
       haCard.rows = buildHaCardRows(h);
       if (haCard.r >= haCard.rows.length) haCard.r = Math.max(0, haCard.rows.length - 1);
       if (haCard.rows.length && haCard.c >= haCard.rows[haCard.r].items.length) haCard.c = haCard.rows[haCard.r].items.length - 1;
       var tint = haTileTint(h);
-      var value = h.valueText || '', sub = [];
+      var value = valueText(h), sub = [];
       if (h.domain === 'climate') {
         // A climate device's state now: the room's temperature and what it is
         // doing. Its target is on the slider and beside the graph.
@@ -476,12 +556,12 @@
       // The domain's colours, as its tile has them, on the page's own ground
       // (skin), and the tile's own ground and border while it is on or failed.
       var cls = 'open dom-' + h.domain + (o.skin ? ' ' + o.skin : '') + (haCard.wide ? ' wide' : '') +
-        (h.error ? ' err' : h.active ? ' is-on' : '');
+        (h.error ? ' err' : h.active ? ' is-on' : '') + (haIsTall(h) ? ' hc-tall' : '');
       if (el.className !== cls) el.className = cls;
       var html = '<div class="hc-head"><div class="hc-ico' + (h.active ? ' on' : '') + '"' + (tint ? ' style="color:' + tint + '"' : '') + '>' + haIconSvg(h.domain, h.deviceClass) + '</div>' +
         '<div class="hc-title"><div class="hl-name"><span>' + esc(h.label || h.id) + '</span></div></div>' +
         '<div class="hc-state"><div class="hc-val">' + haParts(value) + '</div>' + (sub.length ? '<div class="hc-sub">' + haParts(sub.join(' \u00b7 ')) + '</div>' : '') + '</div></div>';
-      var graph = haGraphHtml(h), split = false;
+      var graph = haGraphHtml(haShown(h)), split = false;
       if (!(haCard.rows[0] && haCard.rows[0].vertical)) html += graph;
       for (var r = 0; r < haCard.rows.length; r++) {
         var row = haCard.rows[r];
@@ -548,6 +628,7 @@
         for (var hr = 0; hr < haCard.rows.length; hr++) {
           if (haCard.rows[hr].slider) { hints.push(t('home.row.haHintAdjust', 'CH Up/Down to adjust')); break; }
         }
+        if (!haCard.rows.length) hints = hints.concat(haReadingHints(h));
         hints.push(t('habar.hint.close', 'Back to close'));
         html += '<div class="hl-hint"><span>' + esc(hints.join('  \u00b7  ')) + '</span></div>';
       }
@@ -587,7 +668,7 @@
      * no narrower than its heading, the graph's heading and legend, and its
      * hint, each on one line. Only ever narrower than the width set.
      */
-    var HA_CARD_MIN_WIDTH = 720, HA_FIT_SLACK = 4, HA_REFIT_MS = 600;
+    var HA_CARD_MIN_WIDTH = 720, HA_TALL_MIN_WIDTH = 1140, HA_FIT_SLACK = 4, HA_REFIT_MS = 600;
     function haFitWidth(el) {
       if (!window.getComputedStyle) return;
       var cs = window.getComputedStyle(el);
@@ -620,7 +701,7 @@
       var hint = el.querySelector('.hl-hint span');
       if (hint) reach(rightOf(hint));
       // A few pixels over: offsetWidth rounds a choice's width, which a row of them can outgrow.
-      var fit = Math.max(HA_CARD_MIN_WIDTH, Math.ceil(need + padL + padR + bordL + bordR) + HA_FIT_SLACK);
+      var fit = Math.max(/\bhc-tall\b/.test(el.className) ? HA_TALL_MIN_WIDTH : HA_CARD_MIN_WIDTH, Math.ceil(need + padL + padR + bordL + bordR) + HA_FIT_SLACK);
       var full = el.offsetWidth;
       if (fit >= full) return;
       // Never at the cost of a row's line: widened back until each row has the lines it had.
@@ -657,12 +738,15 @@
     }
     function loadHaHistory(id) {
       clearTimeout(haCard.histTimer);
-      if (!haCard.open || haCard.id !== id) return;
+      if (!haCard.open || haShownId() !== id) return;
       if (!haCard.hist || haCard.hist.id !== id) haCard.hist = { id: id, loading: true };
       haCard.fetching = true;
       renderHaCard();
-      getJson('/api/ha/bar/history?id=' + encodeURIComponent(id), function (r) {
-        if (!haCard.open || haCard.id !== id) return;
+      var shown = findHaTile(haCard.id);
+      var hours = shown ? haRangeHours(haShown(shown)) : HA_RANGES[HA_DAY];
+      getJson('/api/ha/bar/history?id=' + encodeURIComponent(id) + '&hours=' + hours, function (r) {
+        // Dropped where the graph or its span changed while it was on its way.
+        if (!haCard.open || haShownId() !== id || (shown && hours !== haRangeHours(haShown(shown)))) return;
         haCard.fetching = false;
         haCard.hist = { id: id, ok: !!(r && r.ok), numeric: !!(r && r.numeric), since: r && r.since, until: r && r.until, points: (r && r.points) || [],
           target: (r && r.target) || [], targetLow: (r && r.targetLow) || [], targetHigh: (r && r.targetHigh) || [] };
@@ -675,6 +759,7 @@
       if (!haHasCard(h)) return;
       haCard.open = true;
       haCard.id = h.id;
+      haCard.also = false;
       haCard.rows = buildHaCardRows(h);
       haCard.r = 0;
       haCard.c = haCard.rows.length ? Math.max(0, haCardActive(h, haCard.rows[0])) : 0;
@@ -706,7 +791,7 @@
     function haCardKey(k) {
       var row = haCard.rows[haCard.r];
       if (k === KEY.ok && !row) return closeHaCard();
-      if (!row) return;
+      if (!row) return haReadingKey(k);
       // On a slider, or its - and +, the channel keys move it: a remote
       // without a pointer or a wheel has no other way to set it finely.
       if (row.slider && (k === KEY.chUp || k === KEY.chDown) && KEY.chUp) {
@@ -811,9 +896,11 @@
       if (r !== haCard.r) { haCard.r = r; haCard.c = 0; }
       haSliderMove(tile, row, (d > 0 ? -1 : 1) * HA_WHEEL_STEPS);
     }
-    function haCardAt(target) {
+    function haCardAt(target) { return haUnder(target, 'data-hlr'); }
+    // The nearest element from target up that has the attribute.
+    function haUnder(target, attr) {
       while (target && target !== document.body) {
-        if (target.hasAttribute && target.hasAttribute('data-hlr')) return target;
+        if (target.hasAttribute && target.hasAttribute(attr)) return target;
         target = target.parentNode;
       }
       return null;
@@ -826,9 +913,15 @@
       var r = +btn.getAttribute('data-hlr'), c = +btn.getAttribute('data-hlc');
       if (r !== haCard.r || c !== haCard.c) { haCard.r = r; haCard.c = c; navTick(); renderHaCard(); }
     }
-    // A click on a choice picks it, and on a slider sets it where it was
-    // clicked. False where it was not on one, for the page to decide.
+    // A click on a choice picks it, on a slider sets it where it was clicked,
+    // and on an arrow beside the time range changes that. False where it was
+    // not on one, for the page to decide.
     function click(target, clientX, clientY) {
+      var arrow = haUnder(target, 'data-hcrange'), reading = findHaTile(haCard.id);
+      if (arrow && reading) {
+        haRangeStep(reading, Number(arrow.getAttribute('data-hcrange')));
+        return true;
+      }
       var pick = haCardAt(target);
       if (!pick) return false;
       haCard.r = +pick.getAttribute('data-hlr');
@@ -861,8 +954,14 @@
       wheel: haCardWheel,
       hover: hover,
       click: click,
-      canOpen: haHasCard
+      canOpen: haHasCard,
+      hasHistory: haHasHistory
     };
   }
-  window.HaCard = { create: create };
+  // A tile's value, with the humidity beside a temperature: the same words on
+  // Glasshouse Home's row, the bar and the card.
+  function valueText(h) {
+    return (h.valueText || '') + (h.also ? ' \u00b7 ' + h.also.valueText : '');
+  }
+  window.HaCard = { create: create, valueText: valueText };
 })();

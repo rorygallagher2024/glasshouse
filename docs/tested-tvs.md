@@ -1,6 +1,6 @@
 # Tested TVs
 
-Confirmed on **114 TVs across 69 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
+Confirmed on **116 TVs across 69 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
 
 * **Series & sizes:** Screen sizes and regional variants of a series run the same software, so the summary table groups them into one row per series. Years are LG's model years; many TVs have since been updated to a later webOS.
 * **Version numbers:** Versions here are what the TV reports itself, as the dashboard shows them; see [webOS version numbers](#webos-version-numbers) below for LG's marketing names (webOS 22–26).
@@ -37,7 +37,7 @@ Confirmed on **114 TVs across 69 series** running **webOS 2.2 through 11** (LG's
     | UN73          | 2020 | LCD   | 5.6               | 1       |
     | A1            | 2021 | OLED  | 6.5               | 1       |
     | B1            | 2021 | OLED  | 6.5               | 1       |
-    | C1            | 2021 | OLED  | 6.3 – 6.5         | 3       |
+    | C1            | 2021 | OLED  | 6.3 – 6.5         | 5       |
     | G1            | 2021 | OLED  | 6.5               | 1       |
     | NANO75        | 2021 | LCD   | 6.5               | 1       |
     | NANO85        | 2021 | LCD   | 6.5               | 1       |
@@ -55,7 +55,7 @@ Confirmed on **114 TVs across 69 series** running **webOS 2.2 through 11** (LG's
     | LX3           | 2022 | OLED  | —                 | 1       |
     | SQ700S        | 2022 | LCD   | 7.0               | 1       |
     | CS            | 2022 | OLED  | 10                | 2       |
-    | B3            | 2023 | OLED  | 10                | 1       |
+    | B3            | 2023 | OLED  | 10 – 11.2         | 1       |
     | C3            | 2023 | OLED  | 8.3, 10 – 11      | 5       |
     | G3            | 2023 | OLED  | 8.4, 11           | 2       |
     | UR80          | 2023 | LCD   | 10.3              | 1       |
@@ -80,7 +80,7 @@ Confirmed on **114 TVs across 69 series** running **webOS 2.2 through 11** (LG's
     | QNED72        | 2026 | LCD   | 11.2              | 1       |
     | QNED84        | 2026 | LCD   | 11.0              | 1       |
 
-=== "All reports (114)"
+=== "All reports (116)"
 
     | Model       | webOS        | Firmware | Panel | Notes                                                          |
     | :---------- | :----------- | :------- | :---- | :------------------------------------------------------------- |
@@ -120,6 +120,8 @@ Confirmed on **114 TVs across 69 series** running **webOS 2.2 through 11** (LG's
     | 43UN73003LC | 5.6.2        | 04.64.00 | LCD   | Glasshouse Home opened from the Home button, and an app from it ([#931](https://github.com/rorygallagher2024/glasshouse/pull/931)) |
     | OLED48CX8LC | 5.6.2        | 04.74.00 | OLED  | Glasshouse Bar and the input bar confirmed ([#1506](https://github.com/rorygallagher2024/glasshouse/issues/1506), [#1507](https://github.com/rorygallagher2024/glasshouse/issues/1507)) |
     | OLED55CX3LA | 5.6.2        | 04.64.00 | OLED  | Glasshouse Bar confirmed; Back from an app shows LG's Home ([#1500](https://github.com/rorygallagher2024/glasshouse/issues/1500)) |
+    | OLED48C14LB | 6.5.3        | 03.53.45 | OLED  | Rooted with slopbro; telnet install; palmbus, OLED Care, SoC temp, eMMC wear and [hardware profile](development/tv-specs/c1.md) confirmed |
+    | OLED65C14LB | 6.5.3        | 03.53.45 | OLED  | Rooted with slopbro; telnet install; TV app setup, Glasshouse Bar and the input bar confirmed |
     | OLED55C17LB | 6.5.3        | 03.53.45 | OLED  | HDMI 2.1 diagnostics, remote battery reporting and palmbus confirmed ([#1844](https://github.com/rorygallagher2024/glasshouse/issues/1844)) |
     | OLED55C1PUB | 6.x (6.3+)   | 03.53.45 | OLED  | SSH install and MQTT bridge confirmed                          |
     | OLED65C15LA | 6.5.3        | 03.53.45 | OLED  | In-app updates confirmed, 0.130.0 to 0.141.1                   |
@@ -147,7 +149,7 @@ Confirmed on **114 TVs across 69 series** running **webOS 2.2 through 11** (LG's
     | OLED55C4PUA | 9.2.0        | 23.20.35 | OLED  | Rooted with faultmanager; SSH install; no internet access      |
     | OLED55B46LA | 9.24.8       | 23.23.30 | OLED  | Installed over telnet                                          |
     | OLED55G42LW | 10           | 33.31.68 | OLED  | Rooted with slopbro, not the Homebrew Channel                  |
-    | OLED55B3PSA | 10.x         | 33.31.75 | OLED  | Rooted with SlopBro; Glasshouse Home daily for a month ([#1505](https://github.com/rorygallagher2024/glasshouse/issues/1505)) |
+    | OLED55B3PSA | 10.x         | 33.31.75 | OLED  | Rooted with SlopBro; Glasshouse Home daily for a month ([#1505](https://github.com/rorygallagher2024/glasshouse/issues/1505)); still rooted and working after LG's update to 11.2.0, 43.22.73 ([#2605](https://github.com/rorygallagher2024/glasshouse/issues/2605)) |
     | OLED65C54LA | 10.1.0       | 33.11.35 | OLED  | palmbus broke audio on HDMI ARC and internal speakers after ~5 min ([#1868](https://github.com/rorygallagher2024/glasshouse/issues/1868)) |
     | OLED55C41LA | 10.2.0       | 33.21.85 | OLED  | OLED Care, remote keys, privacy controls and screen saver confirmed |
     | 50UT81006LA | 10.2.1       | 33.22.56 | LCD   | Partial: blocking works; some settings reported not to apply   |
@@ -211,8 +213,11 @@ Glasshouse Home and the launchers in its place, and the overlay bars the remote 
 | Glasshouse Home, Minimal and custom launchers | 2, 3, 4, 5, 6, 7, 9, 10, 11 | 1 and earlier, 8, 12 and later | None |
 | Glasshouse Bar and the input bar | 4, 5, 6, 7, 9, 10 | 8 | 3 and earlier, 11 and later |
 | Faster communication with the TV (palmbus) | 2, 4, 5, 6, 7, 9, 10 | 1 and earlier, 3, 8, 11 and later | None |
+| Closing LG's input apps when not in use | 4 | 3 and earlier, 5 and later | None |
 
 [Faster communication with the TV](experimental.md#faster-communication-with-the-tv-palmbus) is on by default where reported working. Elsewhere the Server tab offers it as a switch, off until switched on, with the same links to report how it went.
+
+[Closing LG's input apps](dashboard/apps.md#close-lgs-input-apps-when-not-in-use) is offered only where the TV does not load them again by itself. A C2 (webOS 9.2.2) does, so it is not offered there.
 
 On webOS 2 and 3, Glasshouse Home runs as an app beside LG's Home, and reads the Home press from the remote itself. Tile hiding (except on webOS 2, where the app manager hides tiles itself), and custom screen savers on webOS 12 and later, can leave a TV needing a restart when they go wrong, so they stay [experimental](experimental.md) with their own switches.
 

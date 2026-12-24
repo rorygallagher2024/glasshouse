@@ -76,9 +76,9 @@ function renderUpdate(d) {
       cls: d.askOnTv ? 'good' : 'idle',
       label: d.askOnTv ? t('common.on', 'On') : t('common.off', 'Off'),
       on: d.askOnTv,
-      // It asks about what the daily check finds.
-      disabled: !d.writable || !d.autoCheck
+      disabled: !d.writable
     });
+    q('upd-asktv-row').hidden = !d.autoCheck;
   }
 
   // Answers from actions that predate the setting leave it as it was.
@@ -87,6 +87,18 @@ function renderUpdate(d) {
       cls: d.tvUpdatesBlocked ? 'good' : 'idle',
       label: d.tvUpdatesBlocked ? t('server.tvUpdates.blocked', 'Blocked') : t('server.tvUpdates.allowed', 'Allowed'),
       on: d.tvUpdatesBlocked,
+      disabled: !d.writable
+    });
+  }
+
+  // LG's updater itself: only beside blocked updates, and where the TV has it. An action's answer may leave it out.
+  const lgu = q('upd-lgupdater-row');
+  if (lgu && d.tvUpdaterStopped !== undefined) {
+    lgu.hidden = typeof d.tvUpdaterStopped !== 'boolean' || !(d.tvUpdatesBlocked || d.tvUpdaterStopped);
+    updateToggle('upd-lgupdater', {
+      cls: d.tvUpdaterStopped ? 'good' : 'idle',
+      label: d.tvUpdaterStopped ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: !!d.tvUpdaterStopped,
       disabled: !d.writable
     });
   }
@@ -118,8 +130,8 @@ function renderUpdate(d) {
     updateToggle('srv-devtools', {
       cls: isOff ? 'idle' : isOpen ? (d.devtools === 'open' ? 'bad' : 'warn') : 'good',
       label: isOff ? t('server.devtools.off', 'Not running')
-        : isOpen ? t('server.devtools.open', 'Open to the network')
-        : t('server.devtools.closed', 'Closed to the network'),
+        : isOpen ? t('server.devtools.open', 'Open')
+        : t('server.devtools.closed', 'Closed'),
       on: isOpen,
       disabled: !d.writable || isOff
     });
@@ -153,7 +165,7 @@ function renderUpdate(d) {
       on: d.screenGlowAllowed,
       disabled: !d.writable
     });
-    glowAllowed(d.screenGlowAllowed && !none);
+    glowAllowed(d.screenGlowAllowed && !none, !none);
   }
   if (d.watchHistory) {
     updateToggle('srv-watch', {
@@ -241,7 +253,7 @@ function renderUpdate(d) {
     }
   }
 
-  const pointerRow = q('exp-pointer-row');
+  const pointerRow = q('srv-touchpad');
   if (pointerRow && d.pointer) {
     pointerRow.hidden = !d.pointer.supported;
     updateToggle('exp-pointer', {
@@ -260,7 +272,7 @@ function renderUpdate(d) {
     applyPointerSettings(Object.assign({ allowControl: !!d.writable }, d.pointer));
   }
 
-  msg.textContent = (d.state === 'error' || d.state === 'offline') ? (d.error || t('server.checkFailed', 'the check failed'))
+  msg.textContent = (d.state === 'error' || d.state === 'offline') ? sentence(d.error || t('server.checkFailed', 'the check failed'))
     : d.state === 'installed' ? t('server.installed', 'Installed. The server is restarting - this page reconnects on its own.')
     : updArrival;
 
@@ -560,6 +572,15 @@ async function toggleTvUpdates() {
   const b = q('upd-tvblock');
   b.disabled = true;
   const r = await sendCommand('blockTvUpdates', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+async function toggleTvUpdater() {
+  const b = q('upd-lgupdater');
+  const stop = !b.dataset.on;
+  if (stop && !confirm(t('server.tvUpdater.confirm', "Stop LG's updater? LG's Software Update page and updates from USB won't work until this is switched off again."))) return;
+  b.disabled = true;
+  const r = await sendCommand('stopTvUpdater', stop);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 
@@ -1094,7 +1115,7 @@ async function toggleTvApp() {
   btn.textContent = adding ? t('server.tvApp.adding', 'Adding\u2026') : t('server.tvApp.removing', 'Removing\u2026');
   const r = await sendCommand(adding ? 'tvAppInstall' : 'tvAppRemove');
   tvAppBusy = false;
-  if (!r || !r.ok) q('upd-msg').textContent = (r && r.error) || t('server.tvApp.failed', 'Could not change it.');
+  if (!r || !r.ok) q('upd-msg').textContent = sentence((r && r.error) || t('server.tvApp.failed', 'Could not change it.'));
   loadTvApp();
 }
 
@@ -1111,5 +1132,5 @@ async function rollbackUpdate() {
   updBusy = false;
   updProg.show(false);
   await loadUpdate();
-  q('upd-msg').textContent = r.error || t('server.rollbackFailed', 'The rollback failed.');
+  q('upd-msg').textContent = sentence(r.error || t('server.rollbackFailed', 'The rollback failed.'));
 }

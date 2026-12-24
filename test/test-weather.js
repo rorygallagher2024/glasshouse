@@ -51,16 +51,18 @@ weather.search('Nowhere', 'zz-bad', function (err, places) {
 });
 
 // The weather now, in Celsius, or Fahrenheit for a US place.
-replies.push({ current: { temperature_2m: 9.7, weather_code: 3, is_day: 1 } });
+replies.push({ current: { temperature_2m: 9.7, weather_code: 3, is_day: 1 },
+  daily: { temperature_2m_max: [12.4], temperature_2m_min: [0], precipitation_probability_max: [35] } });
 weather.current({ name: 'Glasgow', countryCode: 'GB', lat: 55.8652, lon: -4.2576 }, function (err, now) {
   assert.ifError(err);
   assert.ok(asked[2].indexOf('latitude=55.8652&longitude=-4.2576') !== -1 && asked[2].indexOf('fahrenheit') === -1, asked[2]);
-  assert.deepEqual(now, { condition: 'cloudy', temp: 9.7, unit: 'C' });
+  assert.ok(/&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&/.test(asked[2]), 'one request for now and the day');
+  assert.deepEqual(now, { condition: 'cloudy', temp: 9.7, unit: 'C', high: 12.4, low: 0, rain: 35 });
 });
-replies.push({ current: { temperature_2m: 51.2, weather_code: 0, is_day: 0 } });
+replies.push({ current: { temperature_2m: 51.2, weather_code: 0, is_day: 0 }, daily: { temperature_2m_max: [null] } });
 weather.current({ name: 'Glasgow', countryCode: 'us', lat: 37, lon: -85.9 }, function (err, now) {
   assert.ok(/temperature_unit=fahrenheit/.test(asked[3]));
-  assert.deepEqual(now, { condition: 'clear-night', temp: 51.2, unit: 'F' });
+  assert.deepEqual(now, { condition: 'clear-night', temp: 51.2, unit: 'F', high: null, low: null, rain: null }, 'a reply without the day still has the weather now');
 });
 replies.push({ error: true, reason: 'bad' });
 weather.current({ name: 'X', lat: 0, lon: 0 }, function (err) {

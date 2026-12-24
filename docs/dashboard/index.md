@@ -6,7 +6,13 @@ The dashboard is a web page served by the TV itself. Open `http://<tv-address>:8
 
 On a wide screen the tabs are listed down the left, under the TV's name. On a phone, or wherever **Preferences** hides the sidebar, they open from the menu button at the top of the page; in the Android app that button is in the app's bottom bar.
 
-The top of every tab shows what the TV is doing: its state (On, Screen off, Screen saver or Standby), what is on screen in large type, and the picture's resolution, dynamic range and picture mode. Opposite them, **Remote** brings up [the remote](control.md#the-remote-on-its-own) over the tab, with any sleep timer under it.
+One row at the top of every tab shows what the TV is doing: a green dot while it is on, or its state (Screen off, Screen saver or Standby); what is on screen; the picture's dynamic range and resolution; any sleep timer; and the picture mode. Where the line is short, the last of these are left out first. Click what is on screen to switch input. Opposite are the volume, clicked to mute or dragged to change, and **Remote**, which brings up [the remote](control.md#the-remote-on-its-own) over the tab.
+
+![The top of the dashboard on a wide screen: Apple TV on screen in Dolby Vision, the volume and Remote](../screenshots/header.png)
+
+On a phone the menu button and the tab's name share the row with the volume and remote, and what is on screen has a line of its own under them:
+
+![The top of the dashboard on a phone: the menu button, the tab's name, the volume and the remote, then Apple TV in Dolby Vision at 3840×2160](../screenshots/header-phone.png)
 
 **Search**, at the top of the sidebar (or `/`, or `Ctrl`/`Cmd` + `K`), finds sections, settings, controls and installed apps. The star beside a result pins it to the sidebar.
 
@@ -14,7 +20,7 @@ The top of every tab shows what the TV is doing: its state (On, Screen off, Scre
 
 ## Languages
 
-The dashboard and the TV app come in English, Arabic, Czech, Finnish, French, German (partly), Hungarian, Italian, Lithuanian, Polish, Portuguese, Brazilian Portuguese, Russian, Serbian, Spanish, Swedish, Turkish and Vietnamese, all translated by the community. It follows the browser's language until one is chosen under **Preferences**. [Translating the dashboards](../STRINGS.md) explains how to add or improve one.
+The dashboard and the TV app come in English, Arabic, Czech, Dutch, Finnish, French, German (partly), Hungarian, Italian, Lithuanian, Polish, Portuguese, Brazilian Portuguese, Russian, Serbian, Spanish, Swedish, Turkish and Vietnamese, all translated by the community. It follows the browser's language until one is chosen under **Preferences**. [Translating the dashboards](../STRINGS.md) explains how to add or improve one.
 
 The web dashboard serves its fonts locally, including Onest for Cyrillic headings in tabs and settings dialogs; see the [Apps headings](../screenshots/ru-apps-headings.png) and [Picture frame dialog](../screenshots/ru-picture-frame.png) in Russian.
 
@@ -42,13 +48,19 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
 <div class="grid cards" markdown>
 
+-   **[Appearance](appearance.md)**
+
+    ---
+
+    The colour and transparency of the bars and Glasshouse Settings.
+
 -   **[Home](home.md)**
 
     ---
 
     Glasshouse Home, an ad-free home screen in place of LG's, or another launcher: Glasshouse Bar, Glasshouse Minimal or your own, and Home Assistant on Home.
 
--   **[IPTV](iptv.md)**
+-   **[TV & Radio](iptv.md)**
 
     ---
 
@@ -60,11 +72,17 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
     Which inputs are offered and what they are called, the input bar, and the No Signal screen.
 
+-   **[Settings panel](settings-panel.md)**
+
+    ---
+
+    What the remote's Settings key opens: LG's quick settings, or Glasshouse Settings with the controls you choose.
+
 -   **[Remote](remote.md)**
 
     ---
 
-    What the remote's buttons do, and what holding a number key opens (Quick Access).
+    What the remote's buttons do, pressed or held, and the pointer.
 
 -   **[Screen savers](screen-savers.md)**
 
@@ -156,7 +174,7 @@ The [Glasshouse apps](../apps/tv-app.md) put the same dashboard on the TV itself
 
 ## Screen glow
 
-The dashboard can take its light from the TV. The top of the page, the sidebar included, glows with the colours on the TV's screen, the left half's colour on the left and the right half's on the right, and fades as the picture changes, as a room takes its light from the TV. It is off until switched on in this browser under **Preferences** in the sidebar, or with the glow button beside the light and dark switch at the foot of the page. Searching for "glow" finds both.
+The dashboard can take its light from the TV. The top of the page, the sidebar included, glows with the colours on the TV's screen, the left half's colour on the left and the right half's on the right, and fades as the picture changes, as a room takes its light from the TV. It is off until switched on in this browser under **Preferences** in the sidebar, on the [Appearance](appearance.md) tab, or with the glow button beside the light and dark switch at the foot of the page. Searching for "glow" finds them.
 
 While the glow is on and the page shows, the TV captures a 64 by 36 pixel copy of its screen every 3 seconds, works out its colours and deletes the copy, so only the colours leave the TV. The glow pauses while the screen is off, while the source says a game is playing, and while PicCap or Hue Sync is capturing the screen, which **Preferences** and the glow button then say, and protected video, such as Netflix's, gives none. **Screen glow** on the [Server](server.md) tab switches it off for every browser. A TV whose software has no screen capture service doesn't offer the glow at all: its switches are hidden, and the Server tab says why.
 

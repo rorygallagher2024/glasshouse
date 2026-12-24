@@ -12,6 +12,7 @@ The LG remotes Glasshouse knows, with the Remote tab keys each is known to have.
 | [Magic Remote MR25GA](#mr25ga) | not known | `LGE MR25GA` | 15 | yes |
 | [Magic Remote MR23](#mr23) | not known | `LGE MR23` | 17 | yes |
 | [Magic Remote MR22N](#mr22n) | not known | `LGE MR22N` | 16 | yes |
+| [Magic Remote MR21N](#mr21n) | not known | `LGE MR21N` | 16 | yes |
 | [Magic Remote MR20](#mr20) | not known | `LGE MR20` | 13 | yes |
 | [Magic Remote MR18](#mr18) | not known | `LGE MR18` | 15 | yes |
 
@@ -224,6 +225,40 @@ Where this comes from:
 * OLED42C24LA, webOS 9.2.2, 27 November 2026: the remote paired with the TV, reported by the TV as LGE MR22N, every button but Power pressed one at a time by the owner and read both as Linux key codes from the TV's input devices and from lginput2's button_type lines in /var/log/messages: the number keys 1 to 9 and 0 (KEY_1 to KEY_0), Guide (KEY_GUIDE, Linux 362), the … button (KEY_SCREEN_REMOTE, 994), volume up and down and mute, channel up and down (KEY_CHANNELUP, KEY_CHANNELDOWN), the arrows, Back (KEY_PREVIOUS), Settings (KEY_SETTINGS), Red, Green, Yellow and Blue, Netflix (KEY_NETFLIX), Prime Video (KEY_AMAZON), Disney+ (KEY_DISNEY), Rakuten TV (KEY_RAKUTEN), Google Assistant (KEY_GOOGLEVOICE) and Alexa (KEY_ALEXAVOICE)
 * The owner confirmed the remote also has Home, Input, the microphone and OK on the wheel, which were not read; Home, Back, Settings and OK are not keys the Remote tab offers
 
+## Magic Remote MR21N
+
+<a id="mr21n"></a>
+
+Reported by the TV as `LGE MR21N` (measured). Has number keys. The list of keys below is every button the remote has.
+
+| Remote tab key | Evidence |
+| :------------- | :------- |
+| Netflix (`netflix`) | documented |
+| Prime Video (`amazon`) | documented |
+| Disney+ (`disneyplus`) | documented |
+| Rakuten TV (`rakutentv`) | measured |
+| Google Assistant (`googleassistant`) | documented |
+| Alexa (`alexa`) | documented |
+| Channel up (`channelup`) | measured |
+| Channel down (`channeldown`) | measured |
+| Guide (`guide`), printed as List / Guide | measured |
+| 123 button (`screenremote`), printed as … | measured |
+| Microphone (`voice`) | documented |
+| Input (`input`) | measured |
+| Red (`red`) | documented |
+| Green (`green`) | documented |
+| Yellow (`yellow`) | documented |
+| Blue (`blue`) | documented |
+
+Sends press and hold the other way round for: Guide (`guide`).
+
+List is printed on the button, with Guide in grey beside it: pressed it sends List and held it sends Guide, the other way round from the MR22N. The buttons marked documented are listed from the photo, not from a press.
+
+Where this comes from:
+
+* OLED65C17LB, webOS 6.5.3, 23 December 2026: the remote paired with the TV, reported by the TV as LGE MR21N in mrcu1.info and as remote_type, read from lginput2's button_type lines in /var/log/messages: List / Guide pressed (KEY_LIST) and held (KEY_GUIDE), Input (KEY_INPUT), Settings (KEY_SETTINGS), Home (KEY_HOME), channel up and down (KEY_CHANNELUP, KEY_CHANNELDOWN), Rakuten TV (KEY_RAKUTEN) and KEY_SCREEN_REMOTE
+* A photo of the same remote from its owner, 23 December 2026, shows every button: Power, the number keys, List with Guide beside it, the … button with AD/SAP beside it, volume, mute, channel up and down, Home, the microphone, Input, the wheel with OK, Back, Settings, the four colour keys, Netflix, Prime Video, Disney+, Rakuten TV, Google Assistant and Alexa
+
 ## Magic Remote MR20
 
 <a id="mr20"></a>
@@ -297,6 +332,7 @@ The catalogue is [`server/lib/remotes.json`](https://github.com/rorygallagher202
 * `id`, `title`, `names` (what the TV reports: the paired remote's name on the Metrics tab, or `remote_type` in `/var/log/messages`), `year` and `numberKeys` (`null` where not known).
 * `keys`: the Remote tab key ids (the `KEYS` list in `server/lib/remotekeys.js`) with how sure the fact is.
 * `labels` (optional): the name printed on the remote for a key, where it differs from the Remote tab's, such as `{"voice": "AI"}`. The Remote tab then shows the key under that name while the remote is selected.
+* `swappedHolds` (optional): the buttons that send their own key when held and the other when pressed, such as `["guide"]` for a remote whose button sends List pressed and Guide held. Only for keys with a `heldSymbol` in `KEYS`.
 * `complete`: `true` only when the list is every button the remote has. Only a complete list lets the Remote tab treat a key as not on that remote.
 * `sources`: which TV and webOS version each fact came from.
 * `image`: the file name of a small picture under `server/assets/remotes/`, about 160 px wide, a PNG with a transparent background, under 20 KB, original artwork or a picture you may share. A remote without one shows the generic outline. The file also goes in `FILES` in `server/deploy.sh`.

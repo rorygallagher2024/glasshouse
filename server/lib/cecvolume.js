@@ -60,6 +60,7 @@ var onLevel = null;
 var current = -1;            // the level last reported, stepped by the TV's volume keys since; -1 not known
 var reported = -1;           // the level last reported; -1 not known
 var keys = 0;                // volume keys sent since that report, up less down
+var keySeen = false;         // the TV has logged sending a volume key since the start
 var stepSize = 1;            // how far the receiver moves for one key, as learned
 var learnKeys = 0;           // keys and levels moved over the reports learned from
 var learnMoved = 0;
@@ -189,6 +190,7 @@ function lines(text) {
     var r = parseLine(parts[i]);
     if (!r) continue;
     if (r.step) {
+      keySeen = true;
       // Only from a level reported first; the next report corrects any drift.
       if (reported < 0) continue;
       keys += r.step;
@@ -291,6 +293,7 @@ function start(opts) {
   current = -1;
   reported = -1;
   keys = 0;
+  keySeen = false;
   stepSize = 1;
   learnKeys = 0;
   learnMoved = 0;
@@ -332,6 +335,9 @@ module.exports = {
   parseLine: parseLine,
   // Whether this TV keeps the CEC log at all: webOS 4 (a B8) and 5 (a CX) do not.
   hasLog: function () { return !!findLog(); },
+  // Whether the TV logs the volume keys it sends the sound system: without
+  // them a level already reported cannot follow a press (lib/volumeoverlay.js).
+  keySeen: function () { return keySeen; },
   // The step learned, for tests.
   stepSize: function () { return stepSize; },
   LOG_PATHS: LOG_PATHS

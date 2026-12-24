@@ -20,7 +20,7 @@ Automatically uninstalls new promotional stub apps (`type: "stub"`, `internalIns
 
 Lists the web pages on the Home screen, each of which opens in the TV's browser. They are on Glasshouse Home's Apps row too. A page saved from the browser takes its whole title as its name, so a long one can be given a shorter name here. Pages can also be added, pointed at a new address, or removed.
 
-With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser. While the chosen browser is updating, the page doesn't open, and Glasshouse says to try again in a moment.
+With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser. A browser that is slow to start is waited for, not replaced by the other. While the chosen browser is updating, the page doesn't open, and Glasshouse says to try again in a moment.
 
 ## Catalog
 
@@ -70,13 +70,23 @@ LG keeps some apps loaded so they open faster, including ones that are never use
 
 Switching an app off frees its memory once the app is next closed or the TV restarts, and it then takes a few seconds longer to open. **Search**, LG's search and voice app, is listed too: LG loads it once at each start, and with it off Search opens about a second slower (on a C2, 1.35 s rather than 0.28 s), which matters little if the remote's microphone button is set to something else. Switching it back on returns it to LG's setting. Home, Live TV, the HDMI inputs and the other parts the TV relies on are not listed, and the section only appears on TVs that keep such a list. On webOS 11.2 the TV keeps none in its settings; the list comes from the preload manager itself, which is told about switched-off apps at each start and switch-on.
 
+### Close LG's input apps when not in use
+
+![Close LG's input apps when not in use, with what it does and the switch, on](../screenshots/apps-input-apps.png)
+
+Live TV and each HDMI input are apps of LG's, and each stays loaded once it has been opened. With this on, each is closed after 5 minutes off screen, which frees its memory. On a B8 (webOS 4.4.3), Live TV and the four HDMI inputs together held about 275 MB of its 2 GB.
+
+An input that has been closed opens as usual, about half a second slower. The one in front is never closed, nor one on screen beside another app. Live TV is closed only while **Open TV channels in** is set to Glasshouse on the [TV & Radio tab](iptv.md), and not while LG is recording.
+
+It is off until switched on, and shown only on TVs where it helps. Some load their input apps again within seconds of being closed, such as a C2 (webOS 9.2.2), and are not offered it.
+
 ### Turn off background services
 
 ![Turn off background services, each with what it does, its memory or effect, and a Disabled button](../screenshots/apps-services.png)
 
-Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, LG's voice control and microphone daemons, LG's usage logger, and LG's diagnostics and telemetry uploaders. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
+Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, LG's voice control and microphone daemons, LG's usage logger, LG's diagnostics and telemetry uploaders, Live Pick and sports alerts. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
 
-**Voice Control & Microphone** also holds down LG's Alexa and ThinQ wake-word listeners where the TV has LG's own list of services not to start: they keep calling the voice services, which otherwise came back within seconds of each stop.
+**Voice Control & Microphone** also holds down LG's Alexa and ThinQ wake-word listeners where the TV has LG's own list of services not to start: they keep calling the voice services, which otherwise came back within seconds of each stop. Off, holding the Settings button can pause before opening on webOS 10 while Settings waits for the voice services (a short press still opens immediately).
 
 **LG Account** is LG's account client. Settings waits for it before it opens, which with LG's servers blocked took up to 30 seconds on a B4 (webOS 10.3.2); off, Settings opened in under 2 seconds rather than 8. Off, anything that needs the LG account, such as signing in, ThinQ and the LG Content Store, stops working. Signing in then shows the QR code and its code, and over them LG's error `L/AM.007/999/AM.007.-1`, "Please try again later", which reads like a fault at LG's end but means only that LG Account is off: switch it back on to sign in, then off again if you like. Opening Apps can also stop at a spinner on a black screen, LG's sign-in page waiting; it goes once LG Account is on and the page is closed. It is offered on webOS 10 and 11, where LG's own list of services not to start holds it down; webOS 9 has no such list, and held down any other way, Settings waited for it longer.
 
