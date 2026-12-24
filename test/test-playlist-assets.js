@@ -77,10 +77,10 @@ function checkLanguage() {
   var script = '/* the words */';
   fs.writeFileSync(path.join(root, 'i18n.js'), script);
   get('/assets/i18n.js', null, function (plain) {
-    assert.strictEqual(plain.body, script);
+    assert.strictEqual(plain.body, 'var GLASSHOUSE_LANG = "";\n' + script);
     chosen = 'pt-br';
     get('/assets/i18n.js', plain.headers.ETag, function (told) {
-      assert.strictEqual(told.code, 200, 'the copy without the language is out of date');
+      assert.strictEqual(told.code, 200, 'the copy with another language is out of date');
       assert.strictEqual(told.body, 'var GLASSHOUSE_LANG = "pt-br";\n' + script);
       assert.strictEqual(told.headers['Content-Length'], told.body.length);
       get('/assets/i18n.js', told.headers.ETag, function (same) {

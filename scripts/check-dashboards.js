@@ -5689,7 +5689,7 @@ async function visitTvLanguage(browser, base, problems) {
   let chosen = '', posted = null;
   await page.route('**/assets/i18n.js', async route => {
     const script = await (await route.fetch()).text();
-    await route.fulfill({ contentType: 'application/javascript', body: (chosen ? 'var GLASSHOUSE_LANG = ' + JSON.stringify(chosen) + ';\n' : '') + script });
+    await route.fulfill({ contentType: 'application/javascript', body: 'var GLASSHOUSE_LANG = ' + JSON.stringify(chosen) + ';\n' + script });
   });
   await page.route('**/api/control', route => {
     const body = route.request().postDataJSON();

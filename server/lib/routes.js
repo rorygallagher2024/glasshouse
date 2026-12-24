@@ -1900,12 +1900,12 @@ function handleStaticRoute(req, res, u, pathname) {
       res.end(outBuf);
     };
     // The language chosen on the TV app, told to the TV's own pages in the script that loads their words.
-    var tvLanguage = path.basename(file) === 'i18n.js' && fromTV(req) && clockModule ? clockModule.language() : '';
-    if (tvLanguage) {
+    if (path.basename(file) === 'i18n.js' && fromTV(req) && clockModule) {
+      var tvLanguage = clockModule.language();
       return fs.readFile(file, 'utf8', function (e, text) {
         if (e) return send(res, 500, JSON.stringify({ ok: false, error: 'read failed' }));
         respondWithEntry({ raw: toBuffer('var GLASSHOUSE_LANG = ' + JSON.stringify(tvLanguage) + ';\n' + text), gz: null,
-          etag: '"' + (displayVersionStr || '1') + '-' + text.length.toString(16) + '-' + tvLanguage + '"' });
+          etag: '"' + (displayVersionStr || '1') + '-' + text.length.toString(16) + '-tv-' + tvLanguage + '"' });
       });
     }
     if (!playlistAsset && ASSET_CACHE[file]) {

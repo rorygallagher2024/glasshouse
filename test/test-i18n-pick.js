@@ -38,7 +38,7 @@ function load(opts) {
       this.send = function () { this.status = opts.status || 200; this.responseText = opts.file || '{}'; };
     }
   };
-  if (opts.onTv) win.GLASSHOUSE_LANG = opts.onTv;
+  if (opts.onTv !== undefined) win.GLASSHOUSE_LANG = opts.onTv;
   win.window = win;
   vm.runInNewContext(SRC, win);
   return win.I18N;
@@ -80,6 +80,8 @@ console.log('  ✓ a complete language follows the browser everywhere');
   assert.strictEqual(load({ browser: 'fr-FR', page: p, onTv: 'de', stored: 'es' }).lang(), 'de', p);
   assert.strictEqual(load({ browser: 'fr-FR', page: p, onTv: 'de' }).stored(), 'de', p);
 });
+assert.strictEqual(load({ browser: 'fr-FR', page: HOME, onTv: '', stored: 'es' }).lang(), 'fr', 'the TV\'s own, whatever its browser has saved');
+assert.strictEqual(load({ browser: 'fr-FR', page: WEB, onTv: '', stored: 'es' }).lang(), 'es', 'but not on the web dashboard');
 assert.strictEqual(load({ browser: 'fr-FR', page: WEB, onTv: 'en' }).lang(), 'fr', 'the web dashboard opened on the TV keeps its own');
 console.log('  ✓ the language chosen on the TV app is used on the TV\'s own pages');
 

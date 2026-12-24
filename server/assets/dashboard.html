@@ -4400,7 +4400,7 @@ function activate() {
       return SUBTAB[r.key] === 'home' || SUBTAB[r.key] === 'iptv' ? openList(r.key) : openSub(r.key);
     case 'language':
       // Every string is set once, as the page loads.
-      return send({ action: 'tvLanguage', value: r.key === 'auto' ? '' : r.key }, null, function () { I18N.choose(r.key); reloadPage(); });
+      return send({ action: 'tvLanguage', value: r.key === 'auto' ? '' : r.key }, null, reloadPage);
     case 'iptvRowChannels':
       openTab(tabIndex('iptv'));
       return iptvFinder.openMine('home');
