@@ -38,7 +38,7 @@ var child_process = require('child_process');
 var os = require('os');
 var crypto = require('crypto');
 var path = require('path');
-var execFile = child_process.execFile;
+var execFile = require('./lib/children').execFile;
 var zlib = require('zlib');
 var MiniMQTT = require('./lib/mqtt');
 var ha = require('./lib/ha');
@@ -1977,7 +1977,7 @@ function heartbeat() {
 function releaseUnloadedHome() {
   var script = path.join(__dirname, 'lib', 'home-takeover.js');
   if (!fs.existsSync(script)) return console.error('home: lib/home-takeover.js is missing too; LG\'s Home not checked');
-  child_process.execFile(process.execPath, [script, '--release'], { timeout: 90000 }, function (err, out, errOut) {
+  execFile(process.execPath, [script, '--release'], { timeout: 90000 }, function (err, out, errOut) {
     var said = String(out || '').trim() || String(errOut || '').trim();
     if (err) console.error('home: could not give LG\'s Home its place back: ' + (said || err.message));
     else console.log(said || 'home: LG\'s Home is in its place');

@@ -21,7 +21,7 @@
  */
 var fs = require('fs');
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var util = require('./util');
 
 var PYTHONS = ['/usr/bin/python3', '/usr/bin/python', '/usr/bin/python2'];

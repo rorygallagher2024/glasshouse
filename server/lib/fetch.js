@@ -5,7 +5,7 @@ var msg = require('./say').msg;
 var fs = require('fs');
 var path = require('path');
 var unlinkQuiet = require('./util').unlinkQuiet;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 
 var clientDirs = [
   '/media/developer/bin', '/usr/local/bin', '/opt/bin', '/opt/usr/bin',
