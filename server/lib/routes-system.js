@@ -832,7 +832,7 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
     if (!audioLevelsModule) return send(res, 503, JSON.stringify({ ok: false, error: 'audio levels not available' }));
     if (u.query.for === 'radio' && saverUpFn()) return send(res, 200, JSON.stringify({ ok: false, saver: true }));
-    return send(res, 200, JSON.stringify(audioLevelsModule.read()));
+    return send(res, 200, JSON.stringify(audioLevelsModule.read(u.query.for === 'radio')));
   }
 
   if (pathname === '/api/stats') {

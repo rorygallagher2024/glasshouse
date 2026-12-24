@@ -19,10 +19,11 @@
   // The ground: CELLS squares of STEP each way. RINGS past levels, a ring passing one in RING_MS.
   var CELLS = 36, STEP = 0.36, RINGS = 24, RING_MS = 50;
   var POLL_MS = 60, BUILD_SECONDS = 3;
+  // Where the TV's sound is known before it is heard, it is asked for less often and drawn this long
+  // before its time: about what a frame takes to reach the screen.
+  var AHEAD_POLL_MS = 120, SHOW_MS = 40;
   // A TV that cannot draw at every refresh (this slow over SLOW_FRAMES, twice) draws at every second one, evenly.
   var SLOW_MS = 22, SLOW_FRAMES = 90;
-  // A step longer than this is a stop, not a slow frame: the movement goes on from there.
-  var STOP_MS = 100;
   // Answers without sound, or refused, before the screen moves by itself.
   var QUIET_POLLS = 30, REFUSED_POLLS = 3, ASK_AGAIN_MS = 30000, SAVER_ASK_MS = 1000;
 
@@ -175,6 +176,8 @@
   // The TV's sound: bands and level from 0 to 1, or by itself while there is none to read.
   function listener() {
     var bands = [], usual = [], level = 0, heard = false, music = null, beats = -1, struck = false, lastBeat = null, quiet = 0, refused = 0, waiting = false, askAt = 0, covered = false, stopped = false;
+    // What is heard next, as [when, level, beats, each band], and the last of it drawn.
+    var next = null, was = null;
     function answer(r) {
       waiting = false;
       if (stopped) return;
@@ -190,13 +193,30 @@
       refused = 0;
       quiet = r.silent ? quiet + 1 : 0;
       heard = quiet < QUIET_POLLS;
-      bands = r.bands;
-      // Each band against its own last second: what has just sounded stands out from what goes on.
-      for (var i = 0; i < BAYS; i++) usual[i] = usual[i] === undefined ? bands[i] : usual[i] + (bands[i] - usual[i]) * 0.07;
-      level = r.level;
       music = !r.silent && r.music && r.music.locked && r.music.periodMs > 0 ? r.music : null;
-      if (beats >= 0 && r.beats > beats && !r.silent) struck = true;
-      beats = r.beats;
+      if (r.next) {
+        askAt = Date.now() + AHEAD_POLL_MS;
+        var last = next && next.length ? next[next.length - 1][0] : was ? was[0] : 0;
+        next = (next || []).concat(r.next.filter(function (n) { return n[0] > last; }));
+        return;
+      }
+      next = null;
+      hear(r.bands, r.level, r.beats, r.silent, 0.07);
+    }
+    function hear(now, loud, count, silent, share) {
+      bands = now;
+      // Each band against its own last second: what has just sounded stands out from what goes on.
+      for (var i = 0; i < BAYS; i++) usual[i] = usual[i] === undefined ? bands[i] : usual[i] + (bands[i] - usual[i]) * share;
+      level = loud;
+      if (beats >= 0 && count > beats && !silent) struck = true;
+      beats = count;
+    }
+    // Brings the sound to what is heard at this time.
+    function reach(now) {
+      while (next && next.length && next[0][0] <= now) {
+        was = next.shift();
+        hear(was.slice(3), was[1], was[2], false, 0.02);
+      }
     }
     return {
       ask: function (now) {
@@ -232,6 +252,7 @@
         return next ? ((n - (music.downbeatIndex || 0)) % 4 === 0 ? 1 : 0.7) : 0;
       },
       covered: function () { return covered; },
+      reach: reach,
       heard: function () { return heard; },
       stop: function () { stopped = true; }
     };
@@ -261,8 +282,6 @@
     var frame = 0, timer = null, last = 0, seconds = 0, ringAt = 0, base = 0, level = 0, pulse = 0, stopped = false, drawn = 0;
     // Every second refresh is let go: found too slow, or asked to be light. Frames and time counted towards the first.
     var half = false, odd = false, counted = 0, took = 0, slow = 0;
-    // The usual time between frames, and how far the movement is behind the clock.
-    var step = 0, behind = 0;
 
     function common(i) {
       var turn = 0.62 + seconds * 0.07;
@@ -310,7 +329,7 @@
       }
       var now = sound.level(seconds);
       level += (now - level) * Math.min(1, gone / (now > level ? 20 : 140));
-      pulse = Math.max(pulse * Math.exp(-gone / 130), sound.beat(Date.now()));
+      pulse = Math.max(pulse * Math.exp(-gone / 130), sound.beat(Date.now() + SHOW_MS));
       // A ring is the loudness against its own average: a steady hum is flat ground.
       base += (level - base) * Math.min(1, gone / 1500);
       var lift = Math.max(-0.12, Math.min(0.5, (level - base) * 0.6 + pulse * 0.3));
@@ -342,21 +361,9 @@
       last = now;
       if (!half) watchPace(gone);
       sound.ask(Date.now());
-      move(even(gone));
+      sound.reach(Date.now() + SHOW_MS);
+      move(Math.min(gone, 100));
       draw();
-    }
-    /*
-     * The same movement for every frame. A panel at 50 Hz takes an even 50 frames
-     * a second from a page whose clock runs at 60, so the frames look 17, 17, 17
-     * and 33 ms apart to the page: moving by those steps would show as a stutter.
-     */
-    function even(gone) {
-      if (!step || gone > STOP_MS) { step = step || gone; behind = 0; return Math.min(gone, STOP_MS); }
-      step += (gone - step) * 0.03;
-      behind += gone - step;
-      var catchUp = behind * 0.03;
-      behind -= catchUp;
-      return step + catchUp;
     }
     function watchPace(gone) {
       if (opts.light && opts.light()) { counted = took = 0; return; }

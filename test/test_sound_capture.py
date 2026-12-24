@@ -4,7 +4,7 @@ import importlib.util
 import pathlib
 import struct
 import unittest
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 
 SPEC = importlib.util.spec_from_file_location(
     "soundcapture", pathlib.Path(__file__).parents[1] / "server/lib/soundcapture.py")
@@ -72,9 +72,9 @@ class SoundCaptureTests(unittest.TestCase):
             cap.channels = channels
             cap.into[:len(raw)] = reader.array.array("B", raw)
             with patch.object(reader.fcntl, "ioctl", driver.ioctl):
-                got, out = cap.read()
+                got, piece = cap.read()
             self.assertEqual(got, len(raw))
-            self.assertEqual(struct.unpack("<8h", out), (0, 1, 100, 101, 200, 201, 300, 301))
+            self.assertEqual(struct.unpack("<8h", cap.front(piece)), (0, 1, 100, 101, 200, 201, 300, 301))
 
     def starts(self, lines, clock=1000.0):
         """The kernel log as given, then the reader's own line, each read once; `clock` is our time as that is written."""
@@ -93,23 +93,34 @@ class SoundCaptureTests(unittest.TestCase):
             starts.look()
         return starts
 
-    def test_the_lag_is_from_the_tvs_own_start_of_the_stream(self):
-        # Heard from the start (26 ms in) at 498.026 of the log, which is 998.026 of ours.
-        starts = self.starts([b"6,7,498026000,-;audio INF _AUDIO_RenPresentStartCb: 348 ] Ren Info(40000) : pts(26 ms)\n"])
-        self.assertAlmostEqual(starts.lag(7.0, 1003.4), 1.6)
+    STARTED = b"6,7,%d,-;audio INF _AUDIO_RenPresentStartCb: 348 ] Ren Info(40000) : pts(26 ms)\n"
 
-    def test_an_earlier_streams_start_is_not_this_ones(self):
-        line = b"6,7,400026000,-;audio INF _AUDIO_RenPresentStartCb: 348 ] Ren Info(40000) : pts(26 ms)\n"
-        self.assertEqual(self.starts([line]).lag(0.5, 1003.0), reader.FIRST_LAG_S)
-        # A tuner's sound carries the broadcaster's own play times.
-        self.assertIsNone(self.starts([line]).lag(11258.6, 1003.0))
+    def test_a_piece_is_heard_by_its_own_play_time(self):
+        # Play time 0 at 498 s of the log, which is 998 s of ours.
+        starts = self.starts([self.STARTED % 498026000])
+        # Read in the burst at the start, and later on well ahead: each when the TV reaches it.
+        self.assertAlmostEqual(starts.due(0.1, 998.05), 998.1 + reader.OUTPUT_S)
+        self.assertAlmostEqual(starts.due(1.3, 998.4), 999.3 + reader.OUTPUT_S)
+        self.assertAlmostEqual(starts.due(7.0, 1003.4), 1005.0 + reader.OUTPUT_S)
 
-    def test_no_lag_without_the_log(self):
+    def test_a_stream_not_started_yet_waits_and_an_earlier_start_is_not_its_own(self):
+        starts = self.starts([self.STARTED % 400026000])
+        self.assertIsNone(starts.due(0.5, 1003.0))
+        # A tuner's sound carries the broadcaster's play times, and the log says nothing of it.
+        self.assertIs(starts.due(11258.6, 1003.0), False)
+
+    def test_without_the_log_nothing_waits_for_it(self):
         with patch.object(reader.os, "open", side_effect=OSError(errno.ENOENT, "none")):
             starts = reader.Starts(lambda: 1000.0)
         starts.tie()
         starts.look()
-        self.assertIsNone(starts.lag(0.5, 1003.0))
+        self.assertIs(starts.due(0.5, 1003.0), False)
+
+    def test_a_tuners_sound_is_told_by_the_broadcast_clock(self):
+        for clock, played, air in (("0x03c6563b0", 11258.65, True), ("0x03c6563b0", 300.0, False),
+                                   ("0x100000000", (2 ** 32 - 900) / 90000.0, True)):
+            with patch.object(reader, "open", mock_open(read_data=clock + "\n"), create=True):
+                self.assertIs(reader.on_air(played), air)
 
     def test_closing_undoes_every_step_once(self):
         driver = Driver()

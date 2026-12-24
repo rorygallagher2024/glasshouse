@@ -9,11 +9,13 @@ opened, told its format, connected to the decoder that is playing, and read.
 It is a copy: playback goes on, and is read the same when the TV is muted.
 
 Writes 16-bit stereo to stdout, silence included, and to stderr "rate <Hz>"
-once the decoder's rate is known and "lag <ms>": how long after it is read here
-a sound is heard, or "lag ?" where the TV does not say. Ends when stdout closes. Run by
+once the decoder's rate is known. The decoder gives a sound well before it is
+heard, and the start of a stream in one burst, so each piece is held here and
+written EARLY_S before it is heard. Ends when stdout closes. Run by
 audiolevels.js. Read on an OLED65B8SLC, webOS 4.4.3. For Python 2.7 and 3.
 """
 import array
+import collections
 import errno
 import fcntl
 import os
@@ -34,13 +36,18 @@ BUFFER = 0x12000
 IDLE_S = 1.0       # without sound, before another decoder is looked for
 SCAN_S = 1.0       # between looks, and once nothing has been found for a while:
 SLOW_SCAN_S = 4.0  # each refusal is a line in the TV's kernel log
+FIRST_S = 0.3      # the same before its first sound: one connected to before it plays stays empty
 LOOK_S = 0.25      # between looks at the kernel log
-MEASURE_S = 1.5    # over which the rate and channels are measured
+TIE_S = 60.0       # between ties of the log's clock to ours
+MEASURE_S = 0.5    # of play time, over which the rate and channels are measured
 CHANNELS = [2, 6, 8]
 TICKS = 90000.0    # a second of the play time each piece carries
-LONGEST_LAG_S = 5.0
-FIRST_LAG_S = 1.6  # a stream LG's player has read but not started yet: what it was on every start measured
+LONGEST_WAIT_S = 5.0
+USUAL_WAIT_S = 1.6 # until the TV reaches a sound of LG's player, where its log no longer says
+OUTPUT_S = 0.4     # from there until it is heard
+EARLY_S = 0.3      # EARLY_MS in audiolevels.js
 KMSG = '/dev/kmsg'
+CLOCK = '/proc/lg/sdec/clock/stc0'
 STARTED = re.compile(br'RenPresentStartCb.*pts\((\d+) ms\)')
 
 
@@ -120,14 +127,26 @@ class Starts(object):
             if found:
                 self.began = logged - int(found.group(1)) / 1000.0
 
-    def lag(self, played, t):
-        """Seconds until a sound with this play time, read at t, is heard. None if not known."""
-        if self.fd < 0 or self.offset is None:
-            return None
-        lag = -1 if self.began is None else self.began + self.offset + played - t
-        if 0 <= lag <= LONGEST_LAG_S:
-            return lag
-        return FIRST_LAG_S if played < LONGEST_LAG_S else None
+    def due(self, played, t):
+        """
+        When a sound with this play time, read at t, is heard. None before its
+        stream has started, and False where the log says nothing that fits it.
+        """
+        if self.began is not None and self.offset is not None:
+            at = self.began + self.offset + played
+            if 0 <= at - t + 0.1 <= LONGEST_WAIT_S:
+                return at + OUTPUT_S
+        return None if played < LONGEST_WAIT_S and self.fd >= 0 else False
+
+
+def on_air(played):
+    """Whether this is the broadcast's own time now: a tuner's sound."""
+    try:
+        with open(CLOCK) as f:
+            ticks = int(f.read().strip(), 16)
+    except (IOError, OSError, ValueError):
+        return True
+    return abs((int(played * TICKS) - ticks + (1 << 31)) % (1 << 32) - (1 << 31)) < TICKS
 
 
 class Capture(object):
@@ -156,7 +175,7 @@ class Capture(object):
             raise Unknown('the audio driver refused: %s' % e)
 
     def read(self):
-        """How many bytes were read, and their front left and right as 16-bit samples."""
+        """How many bytes were read, and those. played is then their play time, in seconds."""
         info = block(0x1c)
         call(self.fd, GET_INFO, info)
         ready = struct.unpack_from('<I', info, 12)[0]
@@ -167,12 +186,16 @@ class Capture(object):
         call(self.fd, GET_DATA, ask)
         got = min(struct.unpack_from('<I', ask, 0)[0], BUFFER)
         self.played = struct.unpack_from('<I', ask, 0x10)[0] / TICKS
+        return got, text(self.into[:got])
+
+    def front(self, raw):
+        """The front left and right of a piece, as 16-bit samples."""
         frame = 4 * self.channels
-        raw = text(self.into[:got - got % frame])
+        raw = raw[:len(raw) - len(raw) % frame]
         out = bytearray(len(raw) // frame * 4)
         for to, at in enumerate((2, 3, 6, 7)):
             out[to::4] = raw[at::frame]
-        return got, bytes(out)
+        return bytes(out)
 
     def close(self):
         if self.fd < 0:
@@ -198,12 +221,13 @@ def main():
         os._exit(0)
     signal.signal(signal.SIGTERM, end)
     signal.signal(signal.SIGINT, end)
-    misses = 0
-    starts, look_at, told_lag, lag = Starts(now), 0, None, None
-    turn, scan_at, heard_at, since, count, told, quiet_at = 0, 0, 0, None, 0, 0, now()
+    starts, tied_at, look_at = Starts(now), None, 0
+    held = collections.deque()  # (play time, when read, the piece)
+    misses = empty = 0
+    turn, scan_at, heard_at, since, count, told, quiet_at, air = 0, 0, 0, None, 0, 0, now(), None
     try:
         while True:
-            cap, t, data = state['capture'], now(), b''
+            cap, t = state['capture'], now()
             if cap is None and t >= scan_at:
                 for _ in DECODERS:
                     turn = (turn + 1) % len(DECODERS)
@@ -214,54 +238,64 @@ def main():
                             raise e
                         continue
                     misses = 0
-                    heard_at, since, count = t, None, 0
-                    starts.tie()
-                    look_at, lag = 0, None
+                    heard_at, since, count, air = t, None, 0, None
+                    if tied_at is None or t - tied_at > TIE_S:
+                        starts.tie()
+                        tied_at = t
+                    look_at = 0
                     break
                 if cap is None:
                     misses += 1
                 scan_at = t + (SCAN_S if misses < 5 else SLOW_SCAN_S)
             if cap is not None:
+                got = 0
                 try:
-                    got, data = cap.read()
+                    got, raw = cap.read()
                 except (IOError, OSError):
                     heard_at = 0
-                if data:
-                    heard_at = quiet_at = t
-                    if t >= look_at:
-                        starts.look()
-                        look_at = t + LOOK_S
-                    here = starts.lag(cap.played, t)
-                    # A piece comes some ms early or late; a jump is the stream's own.
-                    near = here is not None and lag is not None and abs(here - lag) < 0.2
-                    lag = lag + (here - lag) * 0.05 if near else here
-                    ms = None if lag is None else int(round(lag * 1000))
-                    if told_lag is None or (ms is None) != (told_lag == '?') or ms is not None and abs(ms - told_lag) >= 25:
-                        told_lag = '?' if ms is None else ms
-                        sys.stderr.write('lag %s\n' % told_lag)
-                        sys.stderr.flush()
-                    # What waited in the buffer comes first, and is not counted.
-                    if since is None:
-                        since = t
-                    else:
-                        count += got
-                    if count and t - since >= MEASURE_S:
-                        cap.channels, rate = measured(count / (t - since))
+                if got:
+                    heard_at, empty = t, 0
+                    if since is None or not 0 <= cap.played - since < 5:
+                        since, count = cap.played, 0
+                    elif cap.played - since >= MEASURE_S:
+                        cap.channels, rate = measured(count / (cap.played - since))
                         if rate != told:
                             told = rate
                             sys.stderr.write('rate %d\n' % rate)
                             sys.stderr.flush()
-                        since, count = t, 0
-                elif t - heard_at > IDLE_S:
+                        since, count = cap.played, 0
+                    count += got
+                    held.append((cap.played, t, raw))
+                elif t - heard_at > (FIRST_S if since is None and empty < 10 else IDLE_S):
                     cap.close()
-                    state['capture'] = None
-            if not data and t - quiet_at >= 0.1:
+                    state['capture'] = cap = None
+                    empty += since is None
+                    if since is None:
+                        scan_at = t
+                    held.clear()
+                if t >= look_at:
+                    starts.look()
+                    look_at = t + LOOK_S
+            wrote = False
+            while held:
+                played, read_at, raw = held[0]
+                due = starts.due(played, read_at)
+                if due is None and t - read_at < LONGEST_WAIT_S:
+                    break
+                if not due:
+                    if air is None:
+                        air = on_air(played)
+                    due = read_at + OUTPUT_S + (0 if air else USUAL_WAIT_S)
+                if t < due - EARLY_S:
+                    break
+                held.popleft()
+                out.write(cap.front(raw))
+                wrote, quiet_at = True, t
+            if not wrote and t - quiet_at >= 0.1:
                 # Silence keeps time while nothing plays.
-                data, quiet_at = b'\0' * (4 * int((told or 48000) * (t - quiet_at))), t
-            if data:
-                out.write(data)
-            else:
-                time.sleep(0.03)
+                out.write(b'\0' * (4 * int((told or 48000) * (t - quiet_at))))
+                quiet_at = t
+            time.sleep(0.01)
     except (IOError, OSError, Unknown) as e:
         if state['capture']:
             state['capture'].close()
