@@ -5,7 +5,7 @@
  * groups on the left, the channels of one group or a search in the middle,
  * and the lineup on the right, numbered as the TV numbers it (lib/iptv-lineup).
  * A whole group added follows the provider; channels picked one by one keep
- * the owner's order; up to 60 are starred for Home's row. Narrow screens get
+ * the owner's order; up to 60 are on Home's row, each marked with a star. Narrow screens get
  * one pane at a time.
  *
  * Rows are selected (click, Shift-click for a range, a header box for all)
@@ -19,11 +19,15 @@ const tvm = {
   pl: null,
   groups: null,           // { pl, list, total, channels, cut }
   filter: '',
+  quality: '',            // 'uhd', 'fhd', 'hd', 'sd', 'raw', 'hevc' or 'hdr' by name; 'mp3', 'aac', 'ogg', 'flac' or 'hq' by a station's sound: only channels with the mark, kept from group to group
   showHidden: false,
   view: null,             // { kind: 'group'|'search', group, q, list, total, page, busy, gen, inGroup }
   lineup: null,           // /api/iptv/lineup
   collapsed: {},          // section id -> true
   favsOpen: false,        // Home's row listed in full to arrange it, rather than as a line of names
+  bulk: null,             // ids of the lineup's channels being renamed together, while that panel is open
+  same: [],               // channels on more than one source, found by name and not yet combined: [{ name, channels }]
+  sameOff: null,          // the ones unticked, by name, while the panel to combine them is open
   editing: null,          // { kind: 'name'|'section'|'from', id }
   armed: null,            // 'clear' while Clear the lineup waits for its second press
   sel: { scope: null, ids: new Set(), anchor: null, items: new Map() },
@@ -34,6 +38,8 @@ const tvm = {
 };
 const TVM_PAGE = 100;
 const TVM_ALL_MAX = 2000;
+// A lineup longer than this says what it costs the TV.
+const TVM_MANY = 3000;
 
 // Controls can be off in config.json; the server says so with the playlists.
 function tvmWritable() { return !tvm.status || tvm.status.writable !== false; }
@@ -52,6 +58,8 @@ async function tvmOpen(pane) {
 
 function tvmClose() {
   tvm.open = false;
+  tvmBulkClose();
+  tvmSameClose();
   clearTimeout(tvm.poll);
   tvmSelClear();
   setQueryParam('tv', null);
@@ -70,6 +78,8 @@ function tvmTyping(el) { return el && (el.tagName === 'INPUT' && el.type !== 'ch
 
 document.addEventListener('keydown', e => {
   if (!tvm.open) return;
+  // The rename panel, or the one to combine channels, is over the page: no key reaches the lists under it.
+  if (tvm.bulk || tvm.sameOff) { if (e.key === 'Escape') { e.preventDefault(); tvmBulkClose(); tvmSameClose(); } return; }
   const typing = tvmTyping(e.target);
   const mod = e.metaKey || e.ctrlKey;
   if (e.key === 'Escape') {
@@ -125,7 +135,8 @@ async function tvmLoadGroups() {
  * (a group just added has no channels until the select job has run).
  */
 async function tvmLoadLineup() {
-  try { tvm.lineup = await homeGet('/api/iptv/lineup'); } catch (e) { tvm.lineup = null; }
+  try { tvm.lineup = iptvNameTuner(await homeGet('/api/iptv/lineup')); } catch (e) { tvm.lineup = null; }
+  try { tvm.same = tvm.lineup && new Set(tvm.lineup.channels.map(c => c.pl)).size > 1 ? (await homeGet('/api/iptv/same')).same || [] : []; } catch (e) { tvm.same = []; }
   clearTimeout(tvm.poll);
   const waiting = tvm.lineup && (tvm.lineup.sections.some(s => s.state === 'pending') || tvm.lineup.channels.some(c => c.pending));
   if (waiting && tvm.open) {
@@ -173,9 +184,9 @@ async function tvmUndo() {
 }
 
 function tvmError(code) {
-  const max = tvm.lineup ? tvm.lineup.max : 2000;
+  const max = tvm.lineup ? tvm.lineup.max : 6000;
   return {
-    full: t('home.tvm.err.full', 'Home’s row holds {n} channels. Take a star off one first.', { n: tvm.lineup ? tvm.lineup.maxFavourites : 60 }),
+    full: t('home.tvm.err.full', 'Home’s row holds {n} channels. Take one off first.', { n: tvm.lineup ? tvm.lineup.maxFavourites : 60 }),
     'lineup-full': t('home.tvm.err.lineupFull', 'The lineup holds {n} channels. Take a section or some channels out first.', { n: max.toLocaleString() }),
     sections: t('home.tvm.err.sections', 'The lineup holds 100 sections.'),
     'not-in-lineup': t('home.tvm.err.notIn', 'Add the channel to the lineup before starring it.'),
@@ -207,7 +218,8 @@ function tvmPlural(n, one, many) { return n === 1 ? one : many; }
 // The lineup's channels, by id, for marking search and group results.
 function tvmLineupIndex() {
   const out = {};
-  (tvm.lineup ? tvm.lineup.channels : []).forEach(c => { out[c.id] = c; });
+  // One on several sources under each of them.
+  (tvm.lineup ? tvm.lineup.channels : []).forEach(c => { (c.sources || []).forEach(s => { out[s.id] = c; }); out[c.id] = c; });
   return out;
 }
 
@@ -278,10 +290,10 @@ function tvmTidy(raw) {
 // A name as markup: prefix, name (cut with an ellipsis), tags. A name the owner chose stands as written.
 function tvmNameHtml(raw, opts) {
   const o = opts || {};
-  if (o.asWritten) return `<span class="tvm-nm" translate="no"><span class="tvm-c-name">${esc(raw)}</span></span>`;
-  const n = tvmTidy(raw);
+  const n = o.asWritten ? { pre: '', name: raw, tags: [] } : tvmTidy(raw);
+  const tags = n.tags.concat(o.tags || []);
   return `<span class="tvm-nm" translate="no" title="${esc(raw)}">${n.pre && !o.noPre ? `<span class="tvm-pre">${esc(n.pre)}</span>` : ''}<span class="tvm-c-name">${esc(n.name)}</span>${
-    n.tags.length ? `<span class="tvm-tags">${n.tags.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}</span>`;
+    tags.length ? `<span class="tvm-tags">${tags.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}</span>`;
 }
 
 // Plain text for messages: the tidy name and nothing else.
@@ -362,7 +374,7 @@ function tvmSelPrune() {
  */
 function tvmRowClick(e, scope) {
   const t0 = e.target;
-  if (t0.closest('button, a, select, input:not(.tvm-cb)')) return;
+  if (t0.closest('button, a, select, .tvm-source, input:not(.tvm-cb)')) return;
   const row = t0.closest('[data-sel]');
   if (!row) return;
   if (t0.closest('.tvm-c-name, .tvm-lc-main') && e.detail > 1) return;
@@ -447,7 +459,11 @@ function renderTvmDock() {
     const list = (tvm.groups ? tvm.groups.list : []).filter(g => s.ids.has(g.name));
     const addable = list.filter(g => !g.section).length, hidden = list.filter(g => g.hidden).length;
     const inLineup = tvmGroupsInLineup(list).length;
-    if (addable) acts.push(btn('groups-add', addable === 1 ? t('home.tvm.bar.addGroup', 'Add the whole group') : t('home.tvm.bar.addGroups', 'Add {n} whole groups', { n: addable }), true));
+    // One to add among several chosen, some whole already: that one by name.
+    const toAdd = list.filter(g => !g.section);
+    const one = addable === 1 ? (list.length > 1 ? t('home.tvm.bar.addGroupNamed', 'Add {name} as a whole group', { name: toAdd[0].name || t('home.tv.ungrouped', 'Channels') })
+      : t('home.tvm.bar.addGroup', 'Add the whole group')) : '';
+    if (addable) acts.push(btn('groups-add', one || t('home.tvm.bar.addGroups', 'Add {n} whole groups', { n: addable }), true));
     if (inLineup) acts.push(btn('groups-remove', t('home.tvm.bar.removeFromGroups', 'Take their {n} out', { n: inLineup.toLocaleString() })));
     if (list.length - hidden) acts.push(btn('groups-hide', t('home.tvm.bar.hide', 'Hide')));
     if (hidden) acts.push(btn('groups-show', t('home.tvm.bar.show', 'Show again')));
@@ -455,7 +471,7 @@ function renderTvmDock() {
     const { addable, inLineup } = tvmSelChannels();
     if (addable.length) {
       acts.push(btn('add', t('home.tvm.bar.add', 'Add {n} to the lineup', { n: addable.length }), true));
-      acts.push(btn('add-star', t('home.tvm.bar.addStar', 'Add and star')));
+      acts.push(btn('add-star', t('home.tvm.bar.addStar', 'Add and put on Home')));
       const common = tvmCommonGroup(addable);
       acts.push(tvmMenuButton(t('home.tvm.bar.addTo', 'Add to…'), tvmSectionMenu('add', common ? tvmGroupLabel(common) : '')));
     }
@@ -464,10 +480,13 @@ function renderTvmDock() {
     const idx = tvmLineupIndex();
     const list = Array.from(s.ids).map(id => idx[id]).filter(Boolean);
     const stars = list.filter(c => c.fav).length;
-    if (list.length - stars) acts.push(btn('star', t('home.tvm.bar.star', 'Star {n}', { n: list.length - stars }), true));
-    if (stars) acts.push(btn('unstar', t('home.tvm.bar.unstar', 'Unstar {n}', { n: stars })));
+    if (list.length - stars) acts.push(btn('star', t('home.tvm.bar.star', 'Put {n} on Home', { n: list.length - stars }), true));
+    if (stars) acts.push(btn('unstar', t('home.tvm.bar.unstar', 'Take {n} off Home', { n: stars })));
     acts.push(tvmMenuButton(t('home.tvm.bar.move', 'Move to…'), tvmSectionMenu('move', '')));
     if (list.length === 1) acts.push(btn('rename', t('home.tvm.rename', 'Rename')));
+    else if (list.length) acts.push(btn('rename-many', t('home.tvm.bar.renameN', 'Rename {n}…', { n: list.length })));
+    if (list.length > 1 && list.length <= 8) acts.push(btn('combine', t('home.tvm.bar.combine', 'Combine into one')));
+    if (list.length === 1 && list[0].sources) acts.push(btn('separate', t('home.tvm.bar.separate', 'Separate')));
     acts.push(btn('out', t('home.tvm.bar.outAll', 'Take out')));
   }
   box.innerHTML = `<span class="tvm-dock-n num">${esc(t('home.tvm.bar.selected', '{n} selected', { n: n.toLocaleString() }))}</span>
@@ -547,7 +566,9 @@ async function tvmBarAction(act) {
     if (act === 'groups-add') {
       const names = list.filter(g => !g.section).map(g => g.name);
       const r = await tvmEdit({ action: 'add-group', pl: tvm.pl, groups: names }, false,
-        () => names.length === 1 ? t('home.tvm.said.addedGroup', 'Added {name}. The TV is reading its channels.', { name: tvmPlain(names[0]) })
+        res => res && res.full
+          ? t('home.tvm.said.addedGroupFull', 'Added, but the lineup is full ({n} channels). Remove a section or move it up to show it on the TV.', { n: (tvm.lineup ? tvm.lineup.max : 6000).toLocaleString() })
+          : names.length === 1 ? t('home.tvm.said.addedGroup', 'Added {name}. The TV is reading its channels.', { name: tvmPlain(names[0]) })
           : t('home.tvm.said.addedGroups', 'Added {n} groups. The TV is reading their channels.', { n: names.length }));
       if (r && r.section) { tvm.collapsed[r.section] = false; tvmScrollTo(r.section); }
     } else if (act === 'groups-remove') {
@@ -570,8 +591,8 @@ async function tvmBarAction(act) {
       if (!addable.length) return;
       tvmSelClear();
       tvmEdit({ action: 'add', favourite: act === 'add-star', channels: addable.map(c => ({ pl: c.pl, key: c.key, name: c.name, group: c.group })) }, false,
-        (r, before) => act === 'add-star' && r.full ? t('home.tvm.said.addedFull', 'Added {n}. Home’s row filled up before all were starred.', { n: r.lineup - before })
-          : act === 'add-star' ? t('home.tvm.said.addedStarred', 'Added {n} and starred them.', { n: r.lineup - before })
+        (r, before) => act === 'add-star' && r.full ? t('home.tvm.said.addedFull', 'Added {n}. Home’s row filled up before all of them were on it.', { n: r.lineup - before })
+          : act === 'add-star' ? t('home.tvm.said.addedStarred', 'Added {n}, and put them on Home’s row.', { n: r.lineup - before })
           : t('home.tvm.said.added', 'Added {n} to the lineup.', { n: r.lineup - before }));
     } else if (act === 'out') {
       if (!inLineup.length) return;
@@ -582,6 +603,7 @@ async function tvmBarAction(act) {
     return;
   }
   const ids = tvm.lineup.channels.filter(c => s.ids.has(c.id)).map(c => c.id);
+  if (act === 'rename-many') return tvmBulkOpen(ids);
   // Every action ends the selection, so the next click starts a new one.
   tvmSelClear();
   if (act === 'rename') {
@@ -590,11 +612,161 @@ async function tvmBarAction(act) {
   }
   if (act === 'star' || act === 'unstar') {
     tvmEdit({ action: 'star', ids, on: act === 'star' }, true, r => act === 'unstar' ? t('home.tvm.said.unstarred', 'Took {n} off Home’s row.', { n: ids.length })
-      : r.full ? t('home.tvm.said.starFull', 'Starred {n}. Home’s row is full.', { n: r.starred || 0 })
-      : t('home.tvm.said.starred', 'Starred {n} for Home’s row.', { n: r.starred || 0 }));
+      : r.full ? t('home.tvm.said.starFull', 'Put {n} on Home’s row, which is now full.', { n: r.starred || 0 })
+      : t('home.tvm.said.starred', 'Put {n} on Home’s row.', { n: r.starred || 0 }));
+  } else if (act === 'combine') {
+    const r = await tvmEdit({ action: 'combine', ids }, false, () => t('home.tvm.said.combined', 'Combined into one channel.'));
+    const one = r && tvm.lineup.channels.find(c => ids.includes(c.id) && c.sources);
+    if (one) tvmShowChannel(one.id);
+  } else if (act === 'separate') {
+    tvmEdit({ action: 'separate', id: ids[0] }, false, () => t('home.tv.separated', 'Separate channels again'));
   } else if (act === 'out') {
     tvmEdit({ action: 'remove', ids }, false, (r, before) => t('home.tvm.said.out', 'Took {n} out of the lineup.', { n: before - r.lineup }));
   }
+}
+
+// ---- one channel on several sources
+
+function tvmSourceName(s) { return s.tuner ? iptvTunerName(s.tuner) : s.label || t('home.tv.sourceNet', 'Internet'); }
+
+// Where a channel on several sources is played from, to choose, under its name.
+function tvmSourceHtml(c, usable) {
+  const labels = c.sources.map(tvmSourceName);
+  return `<label class="tvm-source"><span>${esc(t('home.tv.source', 'Source'))}</span>
+    <select class="pill-sel" ${usable} aria-label="${esc(t('home.tvm.sourceOf', 'Source of {name}', { name: c.name }))}" onchange="tvmEdit({ action: 'source', id: ${tvmArg(c.id)}, use: this.value }, true)">${c.sources.map((s, i) =>
+      `<option value="${esc(s.id)}"${s.id === c.id ? ' selected' : s.off ? ' disabled' : ''}>${esc(labels[i] + (labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i]) ? ': ' + s.name : ''))}</option>`).join('')}</select></label>`;
+}
+
+// The channels found on more than one source, offered above the lineup.
+function tvmSameHtml(usable) {
+  const n = tvm.same.length;
+  return n ? `<div class="tvm-note tvm-same-lead">${esc(n === 1 ? t('home.tvm.same.lead1', '1 channel is on more than one source.') : t('home.tvm.same.lead', '{n} channels are on more than one source.', { n }))}
+    <button type="button" class="pill idle" ${usable} onclick="tvmSameOpen()">${esc(t('home.tvm.same.open', 'Show each once\u2026'))}</button></div>` : '';
+}
+
+function tvmSameOpen() {
+  if (!tvmWritable() || !tvm.same.length) return;
+  tvm.sameOff = new Set();
+  q('tvm-same').hidden = false;
+  renderTvmSame();
+  q('tvm-same-save').focus();
+}
+
+function tvmSameClose() {
+  tvm.sameOff = null;
+  q('tvm-same').hidden = true;
+}
+
+function renderTvmSame() {
+  if (!tvm.sameOff) return;
+  const n = tvm.same.filter(s => !tvm.sameOff.has(s.name)).length;
+  q('tvm-same-list').innerHTML = tvm.same.map((s, i) => `<li><label><input type="checkbox" class="tvm-cb" ${tvm.sameOff.has(s.name) ? '' : 'checked'} onchange="tvmSameTick(${i}, this.checked)">
+      <span class="tvm-same-name" translate="no">${esc(tvmPlain(s.name))}</span>
+      <span class="tvm-same-in">${s.channels.map(c => `<span>${esc((c.tuner ? iptvTunerName(c.tuner) : (tvm.playlists.find(p => p.id === c.pl) || {}).label || '') + ' ')}<i translate="no">${esc(c.number + ' ' + (c.provName || c.name).replace(/[\u24b6-\u24e9]/g, '').trim())}</i></span>`).join('')}</span></label></li>`).join('');
+  const save = q('tvm-same-save');
+  save.textContent = t('home.tvm.same.save', 'Combine {n}', { n });
+  save.disabled = !n;
+}
+
+function tvmSameTick(i, on) {
+  const s = tvm.same[i];
+  if (!s || !tvm.sameOff) return;
+  if (on) tvm.sameOff.delete(s.name); else tvm.sameOff.add(s.name);
+  const n = tvm.same.filter(x => !tvm.sameOff.has(x.name)).length, save = q('tvm-same-save');
+  save.textContent = t('home.tvm.same.save', 'Combine {n}', { n });
+  save.disabled = !n;
+}
+
+function tvmSameSave() {
+  const sets = tvm.same.filter(s => !tvm.sameOff.has(s.name)).map(s => s.channels.map(c => c.id));
+  tvmSameClose();
+  if (!sets.length) return;
+  tvmSelClear();
+  return tvmEdit({ action: 'combine', sets }, false, () => sets.length === 1 ? t('home.tvm.said.combined', 'Combined into one channel.')
+    : t('home.tvm.said.combinedN', '{n} channels are now shown once each.', { n: sets.length }));
+}
+
+// ---- many names at once
+
+/*
+ * Renames the selected channels together, each change shown before it is
+ * saved. It starts from the names as the page shows them: the provider's
+ * without its prefix and marks, or the owner's as written. One edit, so one
+ * Undo. A name that would come out empty is left alone, as an empty one
+ * means the provider's.
+ */
+function tvmBulkOpen(ids) {
+  if (!tvmWritable()) return;
+  tvm.bulk = ids;
+  ['find', 'with', 'start', 'end'].forEach(k => { q('tvm-bulk-' + k).value = ''; });
+  q('tvm-bulk-tags').checked = false;
+  q('tvm-bulk').hidden = false;
+  renderTvmBulk();
+  q('tvm-bulk-find').focus();
+}
+
+function tvmBulkClose() {
+  tvm.bulk = null;
+  q('tvm-bulk').hidden = true;
+}
+
+function tvmBulkChannels() {
+  const idx = tvmLineupIndex();
+  return (tvm.bulk || []).map(id => idx[id]).filter(Boolean);
+}
+
+// [{ id, was, name, changed }], from the panel's fields.
+function tvmBulkNames() {
+  const find = q('tvm-bulk-find').value, put = q('tvm-bulk-with').value;
+  const start = q('tvm-bulk-start').value, end = q('tvm-bulk-end').value, tags = q('tvm-bulk-tags').checked;
+  // As typed, letter case aside.
+  const re = find ? new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+  const edited = !!(find || start.trim() || end.trim());
+  return tvmBulkChannels().map(c => {
+    const tidy = tvmTidy(c.name);
+    const was = c.renamed ? c.name : tidy.name;
+    let body = re ? was.replace(re, () => put) : was;
+    body = body.replace(/\s+/g, ' ').trim();
+    const mark = tags && !c.renamed && tidy.tags.length ? ' ' + tidy.tags.join(' ') : '';
+    const name = body ? (start + body + mark + end).replace(/\s+/g, ' ').trim().slice(0, 60).trim() : was;
+    return { id: c.id, was, name, changed: edited && !!body && (body !== was || !!start.trim() || !!end.trim()) && name !== was };
+  });
+}
+
+function renderTvmBulk() {
+  if (!tvm.bulk) return;
+  const list = tvmBulkNames(), n = list.filter(x => x.changed).length;
+  q('tvm-bulk-h').textContent = t('home.tvm.bulk.title', 'Rename {n} channels', { n: list.length });
+  q('tvm-bulk-note').textContent = n ? t('home.tvm.bulk.will', '{n} of {total} names change.', { n, total: list.length })
+    : t('home.tvm.bulk.none', 'No name changes yet. Type what to find or add.');
+  // Those that change first, so a long selection shows what it does.
+  q('tvm-bulk-list').innerHTML = list.filter(x => x.changed).concat(list.filter(x => !x.changed)).slice(0, 200).map(x =>
+    `<li class="${x.changed ? 'changed' : ''}" translate="no"><span>${esc(x.was)}</span><span aria-hidden="true">→</span><span>${esc(x.name)}</span></li>`).join('');
+  const save = q('tvm-bulk-save');
+  save.textContent = t('home.tvm.bulk.save', 'Rename {n}', { n });
+  save.disabled = !n;
+  q('tvm-bulk-restore').disabled = !tvmBulkChannels().some(c => c.renamed);
+}
+
+async function tvmBulkSend(names, say) {
+  if (!Object.keys(names).length) return;
+  tvmBulkClose();
+  tvmSelClear();
+  await tvmEdit({ action: 'rename-many', names }, true, say);
+}
+
+function tvmBulkSave() {
+  const names = {};
+  tvmBulkNames().forEach(x => { if (x.changed) names[x.id] = x.name; });
+  const n = Object.keys(names).length;
+  return tvmBulkSend(names, () => t('home.tvm.said.renamed', 'Renamed {n}.', { n }));
+}
+
+function tvmBulkRestore() {
+  const names = {};
+  tvmBulkChannels().forEach(c => { if (c.renamed) names[c.id] = ''; });
+  const n = Object.keys(names).length;
+  return tvmBulkSend(names, () => t('home.tvm.said.restored', 'Gave {n} the provider’s names back.', { n }));
 }
 
 // ---- the subscription's groups
@@ -620,7 +792,7 @@ function renderTvmGroups() {
   if (!box || !tvm.open) return;
   const top = box.scrollTop;
   const g = tvm.groups;
-  if (!g) { box.innerHTML = `<div class="tvm-empty">${esc(t('home.tvm.noPlaylist', 'Add a playlist on the IPTV tab first.'))}</div>`; return; }
+  if (!g) { box.innerHTML = `<div class="tvm-empty">${esc(t('home.tvm.noPlaylist', 'Add a playlist on the TV & Radio tab first.'))}</div>`; return; }
   const { shown, hidden } = tvmShownGroups();
   const open = tvm.view && tvm.view.kind === 'group' ? tvm.view.group : null;
   const filtered = tvm.filter.trim();
@@ -631,7 +803,10 @@ function renderTvmGroups() {
     return `<li class="tvm-g${gr.name === open ? ' on' : ''}${gr.hidden ? ' hid' : ''}" data-sel="${esc(gr.name)}">
       <input type="checkbox" class="tvm-cb" aria-label="${esc(t('home.tvm.selectGroup', 'Select {name}', { name: gr.name }))}">
       <button type="button" class="tvm-g-open" onclick="tvmOpenGroup(${tvmArg(gr.name)})">${gr.name ? tvmNameHtml(shown, { noPre: underPre }) : `<span class="tvm-nm"><span class="tvm-c-name">${esc(t('home.tv.ungrouped', 'Channels'))}</span></span>`}
-        <span class="tvm-g-count num ${st.cls}">${esc(st.text)}</span></button></li>`;
+        ${st.cls === 'all'
+          // A whole group: a tick, with the words for a screen reader and the pointer.
+          ? `<span class="tvm-g-count all" title="${esc(st.text)}">${TVM_ICON.tick}<span class="sr-only">${esc(st.text)}</span></span>`
+          : `<span class="tvm-g-count num ${st.cls}">${esc(st.text)}</span>`}</button></li>`;
   };
   // Unfiltered, the groups fall under their country or tier ("UK", "US", "VIP") where the provider prefixes them,
   // and a tuner's bouquets under TV and Radio.
@@ -692,10 +867,11 @@ async function tvmBrowse(page) {
   v.busy = true;
   renderTvmChannels();
   try {
-    const r = await homeGet(`/api/iptv/browse?pl=${encodeURIComponent(tvm.pl)}&group=${encodeURIComponent(v.group)}&page=${page}&size=${TVM_PAGE}`);
+    const r = await homeGet(`/api/iptv/browse?pl=${encodeURIComponent(tvm.pl)}&group=${encodeURIComponent(v.group)}&page=${page}&size=${TVM_PAGE}${tvm.quality ? '&quality=' + tvm.quality : ''}`);
     if (gen !== v.gen || tvm.view !== v) return;
     v.list = page ? v.list.concat(r.channels) : r.channels;
     v.total = r.total;
+    v.qualities = r.qualities || {};
     v.page = page;
   } catch (e) { if (gen === v.gen) tvmToast(e.message, false, true); }
   v.busy = false;
@@ -734,10 +910,11 @@ async function tvmSearch(value) {
   renderTvmPanes();
   renderTvmChannels();
   try {
-    const r = await homeGet(`/api/iptv/search?pl=${encodeURIComponent(tvm.pl)}&q=${encodeURIComponent(term)}&group=${encodeURIComponent(v.scope ? v.inGroup : '')}`);
+    const r = await homeGet(`/api/iptv/search?pl=${encodeURIComponent(tvm.pl)}&q=${encodeURIComponent(term)}&group=${encodeURIComponent(v.scope ? v.inGroup : '')}${tvm.quality ? '&quality=' + tvm.quality : ''}`);
     if (tvm.view !== v) return;
     v.list = r.channels;
     v.total = r.total;
+    v.qualities = r.qualities || {};
   } catch (e) { if (tvm.view === v) tvmToast(e.message, false, true); }
   v.busy = false;
   tvmMark();
@@ -748,6 +925,38 @@ function tvmScope(on) {
   if (!tvm.view) return;
   tvm.view.scope = on;
   tvmSearch(tvm.view.q);
+}
+
+/*
+ * Quality chips over the open group or search: the qualities its channels'
+ * names claim, and its radio stations' sound formats, with how many. The chosen one stays even where a group has
+ * none of it, so it can be switched off.
+ */
+function tvmQualityHtml(v) {
+  const n = v.qualities || {};
+  const names = { uhd: '4K', fhd: 'Full HD', hd: 'HD', sd: 'SD', raw: 'RAW', hevc: 'HEVC', hdr: 'HDR', mp3: 'MP3', aac: 'AAC', ogg: 'OGG', flac: 'FLAC', hq: '192+ kbps' };
+  // A group of radio stations: "HD" in a station's name says nothing of a picture.
+  const radio = v.kind === 'group' && !!tvm.groups && tvm.groups.list.some(g => g.name === v.group && g.band === 'radio');
+  const picture = ['uhd', 'fhd', 'hd', 'sd', 'raw', 'hevc', 'hdr'];
+  const shown = Object.keys(names).filter(k => (n[k] || k === tvm.quality) && !(radio && picture.includes(k) && k !== tvm.quality));
+  if (!shown.length) return '';
+  const sound = shown.every(k => ['mp3', 'aac', 'ogg', 'flac', 'hq'].includes(k));
+  const chip = (id, label, raw, count) => `<button type="button" class="chip${tvm.quality === id ? ' on' : ''}" aria-pressed="${tvm.quality === id}" onclick="tvmQuality('${id}')">
+    <span${raw ? ' translate="no"' : ''}>${esc(label)}</span>${count === null ? '' : `<span class="chip-n num">${esc(count.toLocaleString())}</span>`}</button>`;
+  return `<div class="chips tvm-quality" role="group" aria-label="${esc(sound ? t('home.tvm.soundQuality', 'Sound quality') : t('home.tvm.quality', 'Picture quality'))}">${
+    chip('', t('home.tvm.qualityAll', 'Any quality'), false, null)}${shown.map(k => chip(k, names[k], true, n[k] || 0)).join('')}</div>`;
+}
+
+function tvmQuality(id) {
+  const v = tvm.view;
+  if (!v || tvm.quality === id) return;
+  tvm.quality = id;
+  if (v.kind === 'group') tvmOpenGroup(v.group); else tvmSearch(v.q);
+}
+
+// A radio station's format and bitrate, as tags beside its name.
+function tvmSoundTags(c) {
+  return [c.codec ? c.codec.toUpperCase() : '', c.bitrate ? c.bitrate + ' kbps' : ''].filter(Boolean);
 }
 
 function tvmMarks(c) {
@@ -795,11 +1004,12 @@ function renderTvmChannels() {
       <div class="tvm-sub">${esc(v.busy && !v.list.length ? t('home.tv.loadingGroup', 'Reading the group…') : t('home.tv.channels', '{n} channels', { n: v.total.toLocaleString() }))}</div>
       <div class="tvm-actions">${sec
         ? `<span class="tvm-state all">${esc(t('home.tvm.inAsSectionRange', 'In the lineup as {name}, {from} to {to}', { name: tvmSectionTitle(sec), from: sec.start, to: sec.end }))}</span>
-           <button type="button" class="pill idle" onclick="tvmScrollTo(${tvmArg(sec.id)})">${esc(t('home.tvm.show', 'Show it'))}</button>
+           <button type="button" class="pill idle" onclick="tvmScrollTo(${tvmArg(sec.id)})">${esc(t('home.tvm.show', 'Show in the lineup'))}</button>
            <button type="button" class="pill idle" ${usable} onclick="tvmRemoveSections([${tvmArg(sec.id)}])">${esc(t('home.tvm.removeGroup', 'Remove the group'))}</button>`
-        : `<button type="button" class="pill idle" ${usable} ${v.total ? '' : 'disabled'} onclick="tvmAddGroup(${tvmArg(v.group)})" title="${esc(t('home.tvm.addGroupTip', 'Channels the provider adds to the group later join too'))}">${esc(t('home.tvm.addGroup', 'Add the whole group'))}</button>
-           ${some.length ? `<button type="button" class="pill idle" ${usable} onclick="tvmTakeOutGroup(${tvmArg(v.group)})">${esc(t('home.tvm.takeOutN', 'Take the {n} out', { n: some.length }))}</button>` : ''}`}
+        : tvm.quality ? '' : `<button type="button" class="pill idle" ${usable} ${v.total ? '' : 'disabled'} onclick="tvmAddGroup(${tvmArg(v.group)})" title="${esc(t('home.tvm.addGroupTip', 'Channels the provider adds to the group later join too'))}">${esc(t('home.tvm.addGroup', 'Add the whole group'))}</button>
+           ${some.length ? `<button type="button" class="pill idle" ${usable} onclick="tvmTakeOutGroup(${tvmArg(v.group)})">${esc(t('home.tvm.takeOutN', 'Take {n} out of the lineup', { n: some.length }))}</button>` : ''}`}
       </div>
+      ${tvmQualityHtml(v)}
       ${tvmSelAllHtml('view', v.kind === 'group' ? t('home.tvm.selectAllN', 'Select all {n}', { n: v.total.toLocaleString() }) : '')}</div>`;
   } else {
     const total = v.total > v.list.length ? t('home.tv.matchesSome', 'The first {n} of {total}', { n: v.list.length, total: v.total.toLocaleString() }) : t('home.tv.matches', '{n} found', { n: v.total });
@@ -811,6 +1021,7 @@ function renderTvmChannels() {
         ${addable.length > 1 ? `<button type="button" class="pill idle" ${usable} onclick="tvmAddShown()">${esc(v.total > v.list.length ? t('home.tvm.addShownN', 'Add the {n} shown', { n: addable.length }) : t('home.tvm.addFound', 'Add all {n}', { n: addable.length }))}</button>` : ''}
         ${v.inGroup ? `<label class="tvm-check"><input type="checkbox" ${v.scope ? 'checked' : ''} onchange="tvmScope(this.checked)"> ${esc(t('home.tvm.onlyIn', 'Only in {group}', { group: tvmGroupLabel(v.inGroup) }))}</label>` : ''}
       </div>
+      ${tvmQualityHtml(v)}
       ${v.list.length ? tvmSelAllHtml('view', t('home.tvm.selectAllN', 'Select all {n}', { n: v.list.length })) : ''}</div>`;
   }
   // Inside a group, its own country or tier on every channel says nothing.
@@ -822,7 +1033,7 @@ function renderTvmChannels() {
     const id = c.pl + ':' + c.key;
     return `<li class="tvm-c${c.added ? ' in' : ''}${off ? ' off' : ''}" data-sel="${esc(id)}">
       <input type="checkbox" class="tvm-cb" aria-label="${esc(t('home.tvm.selectCh', 'Select {name}', { name: c.name }))}">
-      <span class="tvm-c-main">${tvmNameHtml(c.name, { noPre: !!groupPre && tvmTidy(c.name).pre === groupPre })}
+      <span class="tvm-c-main">${tvmNameHtml(c.name, { noPre: !!groupPre && tvmTidy(c.name).pre === groupPre, tags: tvmSoundTags(c) })}
         ${where || marks.length ? `<span class="tvm-c-meta">${esc([where ? tvmGroupLabel(where) : ''].concat(marks).filter(Boolean).join(', '))}</span>` : ''}</span>
       ${c.added ? `<span class="tvm-c-in num${c.fav ? ' fav' : ''}" title="${esc(t('home.tvm.inAt', 'In the lineup at {n}', { n: c.lnum }))}">${esc(c.lnum)}</span>` : '<span></span>'}
       <button type="button" class="tvm-quick${c.added ? ' out' : ''}" ${usable} ${!off || c.added ? '' : 'disabled'} onclick="tvmToggle(${i})">${esc(c.added ? t('home.tvm.quickOut', 'Take out') : t('home.tvm.quickAdd', 'Add'))}</button></li>`;
@@ -854,7 +1065,9 @@ function tvmAddShown() {
 
 async function tvmAddGroup(group) {
   const r = await tvmEdit({ action: 'add-group', pl: tvm.pl, group }, false,
-    () => t('home.tvm.said.addedGroup', 'Added {name}. The TV is reading its channels.', { name: tvmPlain(group) }));
+    res => res && res.full
+      ? t('home.tvm.said.addedGroupFull', 'Added, but the lineup is full ({n} channels). Remove a section or move it up to show it on the TV.', { n: (tvm.lineup ? tvm.lineup.max : 6000).toLocaleString() })
+      : t('home.tvm.said.addedGroup', 'Added {name}. The TV is reading its channels.', { name: tvmPlain(group) }));
   if (r && r.section) { tvm.collapsed[r.section] = false; tvmScrollTo(r.section); }
 }
 
@@ -867,6 +1080,7 @@ function tvmTakeOutGroup(group) {
 
 function tvmSectionTitle(s) {
   if (s.name) return s.name;
+  if (s.tuner) return s.group;
   if (s.kind === 'group') return s.group ? tvmGroupLabel(s.group) : t('home.tv.ungrouped', 'Channels');
   return t('home.tv.myChannels', 'My channels');
 }
@@ -874,16 +1088,26 @@ function tvmSectionTitle(s) {
 function tvmSectionNote(s) {
   if (s.state === 'gone') return t('home.tvm.secGone', 'Its playlist was removed.');
   if (s.state === 'pending') return t('home.tvm.secPending', 'The TV is reading its channels…');
-  if (s.kind === 'pick') return t('home.tvm.secPick', 'Picked one by one');
-  const parts = [t('home.tvm.secGroup', 'Follows {name}’s group', { name: s.playlist || '' })];
+  if (s.kind === 'pick') {
+    const pickParts = [t('home.tvm.secPick', 'Picked one by one')];
+    if (s.cut === 'lineup') pickParts.push(s.count ? t('home.tvm.secCutLineup', 'trimmed (lineup full)') : t('home.tvm.secCutLineupEmpty', 'not on the TV (lineup full)'));
+    return pickParts.join(', ');
+  }
+  const parts = [s.tuner ? t('home.tvm.secTuner', 'The channels tuned on this TV, with its own numbers') : t('home.tvm.secGroup', 'Follows {name}’s group', { name: s.playlist || '' })];
   if (s.except) parts.push(t('home.tvm.secExcept', '{n} taken out', { n: s.except }));
-  if (s.cut) parts.push(t('home.tvm.secCut', 'only its first 1,000'));
+  if (s.cut === 'lineup') parts.push(s.count ? t('home.tvm.secCutLineup', 'trimmed (lineup full)') : t('home.tvm.secCutLineupEmpty', 'not on the TV (lineup full)'));
+  else if (s.cut) parts.push(t('home.tvm.secCutGroup', 'only its first {n}', { n: (tvm.lineup && tvm.lineup.maxGroup ? tvm.lineup.maxGroup : 2000).toLocaleString() }));
   return parts.join(', ');
 }
 
-// A section's first number, large, and its last under it.
+// A section's first number, large, which the owner can change.
 function tvmRange(s) {
-  return `<span class="tvm-first">${esc(String(s.start))}</span>${s.count > 1 ? `<span class="tvm-last">${esc(t('home.tvm.to', 'to {n}', { n: s.end }))}</span>` : ''}`;
+  return `<span class="tvm-first">${esc(String(s.start))}</span>`;
+}
+
+// Its numbers from first to last, ahead of the note under its name.
+function tvmRangeText(s) {
+  return s.count > 1 ? `<span class="tvm-nums num">${esc(s.start + '\u2013' + s.end)}</span>` : '';
 }
 
 function tvmSectionCollapsed(s, count) {
@@ -904,15 +1128,15 @@ function renderTvmLineup() {
   const ed = tvm.editing;
   const favsOpen = !!tvm.favsOpen;
 
-  const favHtml = `<section class="tvm-row-fav" aria-labelledby="tvm-fav-h">
+  // Nothing starred yet: one quiet line says how, in place of the row's heading.
+  const favHtml = !favs.length ? `<p class="tvm-row-none"><span aria-hidden="true">${TVM_ICON.star}</span>${esc(t('home.tvm.rowEmptyLine', 'The star beside a channel puts it on Glasshouse Home’s IPTV row.'))}</p>` : `<section class="tvm-row-fav" aria-labelledby="tvm-fav-h">
     <div class="tvm-sec-head"><div class="tvm-spine"><span class="tvm-star-big" aria-hidden="true">${TVM_ICON.starOn}</span></div>
       <div class="tvm-sec-main"><h3 id="tvm-fav-h">${esc(t('home.tvm.rowTitle', 'Home’s row'))}</h3>
-        <div class="tvm-sub">${esc(favs.length ? t('home.tvm.rowCount', '{n} of {max} starred, in this order', { n: favs.length, max: lu.maxFavourites })
-          : t('home.tvm.rowEmpty', 'Star channels in the lineup to put them on Glasshouse Home’s IPTV row.'))}</div></div>
+        <div class="tvm-sub">${esc(t('home.tvm.rowCount', '{n} of {max} channels, in this order', { n: favs.length, max: lu.maxFavourites }))}</div></div>
       ${favs.length ? `<div class="tvm-sec-acts">
         <button type="button" class="tvm-count num" aria-expanded="${favsOpen}" onclick="tvm.favsOpen = ${!favsOpen}; renderTvmLineup()">${esc(favsOpen ? t('home.tvm.rowHide', 'Hide the order') : t('home.tvm.rowShow', 'Arrange the order'))}
           <span aria-hidden="true">${favsOpen ? TVM_ICON.up : TVM_ICON.down}</span></button>
-        <button type="button" class="tvm-textbtn" ${usable} onclick="tvmUnstarAll()">${esc(t('home.tvm.unstarAll', 'Unstar all'))}</button></div>` : ''}
+        <button type="button" class="tvm-textbtn" ${usable} onclick="tvmUnstarAll()">${esc(t('home.tvm.unstarAll', 'Take all off'))}</button></div>` : ''}
     </div>
     ${favs.length && !favsOpen ? `<ol class="tvm-tiles" aria-label="${esc(t('home.tvm.rowTitle', 'Home’s row'))}">${favs.map(c => `<li><button type="button" class="tvm-tile"
         onclick="tvmShowChannel(${tvmArg(c.id)})" title="${esc(c.name)}">${tvmTileLogo(c)}<span class="tvm-tile-num num">${esc(c.number)}</span>
@@ -921,7 +1145,7 @@ function renderTvmLineup() {
       <li class="tvm-fav" draggable="${can}" data-id="${esc(c.id)}" ondragstart="tvmDragStart(event, '*', ${tvmArg(c.id)})" ondragend="tvmDragEnd()">
         <span class="tvm-grip" aria-hidden="true">${TVM_ICON.grip}</span>
         <span class="tvm-num num">${esc(c.number)}</span>${tvmLogo(c)}
-        <span class="tvm-c-name" translate="no">${esc(c.name)}</span>
+        <span class="tvm-lc-main">${tvmNameHtml(c.name, { asWritten: c.renamed, tags: c.tuner && lu.channels.some(x => !x.tuner) ? [c.group] : [] })}</span>
         <span class="tvm-row-acts">
           <button type="button" class="tvm-ib" ${usable} ${i ? '' : 'disabled'} aria-label="${esc(t('home.tvm.moveUp', 'Move up'))}" title="${esc(t('home.tvm.moveUp', 'Move up'))}" onclick="tvmMoveFav(${tvmArg(c.id)}, -1)">${TVM_ICON.moveUp}</button>
           <button type="button" class="tvm-ib" ${usable} ${i < favs.length - 1 ? '' : 'disabled'} aria-label="${esc(t('home.tvm.moveDown', 'Move down'))}" title="${esc(t('home.tvm.moveDown', 'Move down'))}" onclick="tvmMoveFav(${tvmArg(c.id)}, 1)">${TVM_ICON.moveDown}</button>
@@ -951,8 +1175,8 @@ function renderTvmLineup() {
         <span class="tvm-lc-main" ondblclick="tvmStartEdit('name', ${tvmArg(c.id)})">${renaming
           ? `<input class="tvm-input" id="tvm-rename" value="${esc(c.name)}" maxlength="60" aria-label="${esc(t('home.tvm.renameLabel', 'Name on the TV'))}"
               onkeydown="if(event.key==='Enter')tvmRename(${tvmArg(c.id)}, this.value)" onblur="tvmRename(${tvmArg(c.id)}, this.value)">`
-          : tvmNameHtml(c.name, { asWritten: c.renamed })}
-          ${c.renamed && !renaming ? `<span class="tvm-c-meta" translate="no">${esc(t('home.tvm.was', 'Listed as {name}', { name: c.provName }))}</span>` : state ? `<span class="tvm-c-meta">${esc(state)}</span>` : ''}</span>
+          : tvmNameHtml(c.name, { asWritten: c.renamed, tags: c.tuner && !s.tuner && !c.sources ? [c.group] : [] })}
+          ${c.renamed && !renaming ? `<span class="tvm-c-meta" translate="no">${esc(t('home.tvm.was', 'Listed as {name}', { name: c.provName }))}</span>` : state ? `<span class="tvm-c-meta">${esc(state)}</span>` : ''}${c.sources && !renaming ? tvmSourceHtml(c, usable) : ''}</span>
         <span class="tvm-row-acts">
           <button type="button" class="tvm-ib" ${usable} aria-label="${esc(t('home.tvm.rename', 'Rename'))}" title="${esc(t('home.tvm.rename', 'Rename'))}"
             onclick="tvmStartEdit('name', ${tvmArg(c.id)})">${TVM_ICON.pen}</button>
@@ -972,6 +1196,7 @@ function renderTvmLineup() {
         <div class="tvm-spine">${fromEdit
           ? `<input class="tvm-input tvm-from num" id="tvm-from" type="number" min="1" max="9999" value="${esc(s.from || s.start)}" aria-label="${esc(t('home.tvm.startAt', 'Numbers start at'))}"
               onkeydown="if(event.key==='Enter')tvmSetFrom(${tvmArg(s.id)}, this.value)" onblur="tvmSetFrom(${tvmArg(s.id)}, this.value)">`
+          : s.tuner ? `<span class="tvm-range num">${tvmRange(s)}</span>`
           : `<button type="button" class="tvm-range num${s.from ? ' set' : ''}" ${usable} title="${esc(t('home.tvm.startAtTip', 'Choose the number this section starts at'))}"
               onclick="tvmStartEdit('from', ${tvmArg(s.id)})">${tvmRange(s)}</button>`}</div>
         <div class="tvm-sec-main">
@@ -980,7 +1205,7 @@ function renderTvmLineup() {
                 onkeydown="if(event.key==='Enter')tvmNameSection(${tvmArg(s.id)}, this.value)" onblur="tvmNameSection(${tvmArg(s.id)}, this.value)">`
             : `<h3><button type="button" class="tvm-h-btn" ${usable} title="${esc(t('home.tvm.renameSection', 'Rename the section'))}" onclick="tvmStartEdit('section', ${tvmArg(s.id)})"
                 translate="no">${s.kind === 'group' && !s.name ? tvmNameHtml(s.group) : esc(tvmSectionTitle(s))}</button></h3>`}
-          <div class="tvm-sub">${esc(tvmSectionNote(s))}${s.clash ? ' ' + esc(t('home.tvm.clash', '(after {n}, as the section before runs on)', { n: s.from })) : ''}</div>
+          <div class="tvm-sub">${tvmRangeText(s)}${esc(tvmSectionNote(s))}${s.clash ? ' ' + esc(t('home.tvm.clash', '(after {n}, as the section before runs on)', { n: s.from })) : ''}</div>
         </div>
         <div class="tvm-sec-acts">
           ${s.count ? `<input type="checkbox" class="tvm-cb" data-selall="${esc(s.id)}" onchange="tvmSelAllBox(this)" aria-label="${esc(t('home.tvm.selectSection', 'Select the section’s channels'))}" title="${esc(t('home.tvm.selectSection', 'Select the section’s channels'))}">` : ''}
@@ -999,8 +1224,9 @@ function renderTvmLineup() {
     </section>`;
   }).join('');
 
-  box.innerHTML = favHtml + (secHtml || `<div class="tvm-empty tvm-start"><p>${esc(t('home.tvm.lineupEmpty', 'The lineup is empty. Add a whole group, or pick channels from the middle.'))}</p></div>`) +
-    (lu.cut ? `<div class="tvm-note">${esc(t('home.tvm.cut', 'The lineup stops at {n} channels: the sections after that are not on the TV.', { n: lu.max.toLocaleString() }))}</div>` : '');
+  box.innerHTML = (lu.cut ? `<div class="tvm-note warn" role="status">${esc(t('home.tvm.cut', 'The lineup stops at {n} channels: the sections after that are not on the TV.', { n: lu.max.toLocaleString() }))}</div>` : '') +
+    (lu.channels.length > TVM_MANY ? `<div class="tvm-note warn" role="status">${esc(t('home.tvm.many', '{n} channels is a lot for a TV. The guide takes longer to update, and other apps may be slower while it does.', { n: lu.channels.length.toLocaleString() }))}</div>` : '') +
+    tvmSameHtml(usable) + favHtml + (secHtml || `<div class="tvm-empty tvm-start"><p>${esc(t('home.tvm.lineupEmpty', 'The lineup is empty. Add a whole group, or pick channels from the middle.'))}</p></div>`);
   box.scrollTop = top;
   tvmSyncSel();
   const inp = q('tvm-rename') || q('tvm-secname') || q('tvm-from');
@@ -1194,7 +1420,7 @@ function renderTvmHead() {
   const p = tvm.playlists.find(x => x.id === tvm.pl);
   const parts = [];
   if (p && p.channels !== null) parts.push(t('home.tvm.subCount', '{name} lists {n} channels in {g} groups', { name: p.label, n: p.channels.toLocaleString(), g: (p.groups || 0).toLocaleString() }));
-  if (lu) parts.push(t('home.tvm.lineupCount', '{n} in the lineup, {f} on Home’s row', { n: lu.channels.length.toLocaleString(), f: lu.favourites.length }));
+  if (lu) parts.push(t('home.tvm.lineupCountMax', '{n} of {max} in the lineup, {f} on Home’s row', { n: lu.channels.length.toLocaleString(), max: (lu.max || 4000).toLocaleString(), f: lu.favourites.length }));
   box.textContent = parts.join('. ') + (parts.length ? '.' : '');
   const undo = q('tvm-undo');
   if (undo) undo.disabled = !tvmWritable();
@@ -1223,6 +1449,10 @@ async function tvmPickPlaylist(id) {
   tvm.pl = id;
   tvm.groups = null;
   tvm.view = null;
+  // Another provider's groups: a filter typed for the last one would hide them.
+  tvm.filter = '';
+  const box = q('tvm-filter');
+  if (box) box.value = '';
   tvmSelClear();
   renderTvm();
   await tvmLoadGroups();
@@ -1241,6 +1471,7 @@ function renderTvm() {
 
 const TVM_ICON = {
   cross: '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
+  tick: '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   up: '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 10l4-4 4 4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
   moveUp: '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>',
   moveDown: '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 3v10M4 9l4 4 4-4" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>',

@@ -1,0 +1,112 @@
+/**
+ * test/test-iptv-icy.js - ICY Now Playing metadata extractor (lib/iptv-icy.js)
+ *
+ * Strict ES5: runs on node 0.10 / 0.12.
+ */
+var assert = require('assert');
+var http = require('http');
+var util = require('../server/lib/util');
+var icy = require('../server/lib/iptv-icy');
+
+console.log('Running test-iptv-icy.js ...');
+
+// 1. parseIcyMeta parses Artist - Title, single title, apostrophes, entities, and blanks.
+var p1 = icy.parseIcyMeta(util.toBuffer("StreamTitle='Boards of Canada - Roygbiv';StreamUrl='';\0\0", 'utf8'));
+assert.deepEqual(p1, { raw: 'Boards of Canada - Roygbiv', artist: 'Boards of Canada', title: 'Roygbiv' });
+
+var p2 = icy.parseIcyMeta(util.toBuffer("StreamTitle='Queen - Don't Stop Me Now &amp; Friends';", 'utf8'));
+assert.deepEqual(p2, { raw: "Queen - Don't Stop Me Now & Friends", artist: 'Queen', title: "Don't Stop Me Now & Friends" });
+
+var p3 = icy.parseIcyMeta(util.toBuffer("StreamTitle='BBC Radio 6 Music';", 'utf8'));
+assert.deepEqual(p3, { raw: 'BBC Radio 6 Music', artist: '', title: 'BBC Radio 6 Music' });
+
+var p4 = icy.parseIcyMeta(util.toBuffer("StreamTitle=' - ';", 'utf8'));
+assert.deepEqual(p4, { raw: '', artist: '', title: '' });
+
+var p5 = icy.parseIcyMeta(util.toBuffer('', 'utf8'));
+assert.deepEqual(p5, { raw: '', artist: '', title: '' });
+console.log('  ✓ parseIcyMeta handles Artist - Track, apostrophes, entities, and blanks');
+
+// 2. Live HTTP probe with icy-metaint, redirect, unsupported station caching, and HLS skip.
+var hits = { radio: 0, plain: 0 };
+var server = http.createServer(function (req, res) {
+  if (req.url === '/redirect') {
+    res.writeHead(302, { Location: '/radio' });
+    return res.end();
+  }
+  if (req.url === '/radio') {
+    hits.radio++;
+    assert.strictEqual(req.headers['icy-metadata'], '1', 'sends Icy-MetaData: 1');
+    var metaint = 128;
+    res.writeHead(200, {
+      'Content-Type': 'audio/mpeg',
+      'icy-metaint': String(metaint),
+      'icy-br': '128'
+    });
+    var audio = util.allocBuffer(metaint);
+    audio.fill(0x55);
+    var metaStr = "StreamTitle='Daft Punk - Digital Love';";
+    var blocks = Math.ceil(Buffer.byteLength(metaStr, 'utf8') / 16);
+    var metaBuf = util.allocBuffer(1 + blocks * 16);
+    metaBuf[0] = blocks;
+    metaBuf.write(metaStr, 1, 'utf8');
+    res.write(Buffer.concat([audio, metaBuf]));
+    return;
+  }
+  if (req.url === '/plain') {
+    hits.plain++;
+    res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'icy-br': '192' });
+    res.write(util.allocBuffer(64));
+    return;
+  }
+  res.writeHead(404);
+  res.end();
+});
+
+var clock = 10000;
+icy.init({ now: function () { return clock; }, timeoutMs: 1500 });
+icy.clearCache();
+
+server.listen(0, '127.0.0.1', function () {
+  var port = server.address().port;
+  var base = 'http://127.0.0.1:' + port;
+
+  // HLS URLs are skipped immediately without hitting the network.
+  icy.probe(base + '/live.m3u8', function (r0) {
+    assert.strictEqual(r0.supported, false);
+
+    // Redirect -> ICY stream extracts artist, title, bitrate and caches for 12 s.
+    icy.probe(base + '/redirect', function (r1) {
+      assert.strictEqual(r1.ok, true);
+      assert.strictEqual(r1.supported, true);
+      assert.strictEqual(r1.artist, 'Daft Punk');
+      assert.strictEqual(r1.title, 'Digital Love');
+      assert.strictEqual(r1.bitrate, 128);
+      assert.strictEqual(hits.radio, 1);
+
+      // Cached hit within 12 s does not re-probe upstream.
+      clock += 5000;
+      icy.probe(base + '/redirect', function (r2) {
+        assert.strictEqual(r2.title, 'Digital Love');
+        assert.strictEqual(hits.radio, 1, 'served from cache');
+
+        // Unsupported station (no icy-metaint) is cached for 10 min.
+        icy.probe(base + '/plain', function (r3) {
+          assert.strictEqual(r3.supported, false);
+          assert.strictEqual(r3.bitrate, 192);
+          assert.strictEqual(hits.plain, 1);
+
+          clock += 60000;
+          icy.probe(base + '/plain', function (r4) {
+            assert.strictEqual(r4.supported, false);
+            assert.strictEqual(hits.plain, 1, 'unsupported station stays cached');
+            console.log('  ✓ probe extracts ICY StreamTitle, follows redirects, and caches results');
+            server.close(function () {
+              console.log('test-iptv-icy.js: all passed');
+            });
+          });
+        });
+      });
+    });
+  });
+});

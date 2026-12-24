@@ -5,9 +5,19 @@ This server has **no authentication by default**, and binds dual-stack to
 your network. Anyone who can reach the port can use every enabled control. On a home LAN that is usually the point; understand
 it before exposing it more widely.
 
+## A configuration error at startup
+
+If Glasshouse cannot read an existing configuration or the file named by
+`--config`, the dashboard answers only on the TV. Controls, power commands
+and settings saves stay disabled. Check `tvweb.log`, correct the file and
+restart Glasshouse. A new installation without a configuration still uses
+the defaults above.
+
 ## The basics
 
-- **Set a token.** Put `"token": "something-long"` in `config.json` and every
+- **Set a password**, on the [Server tab](dashboard/server.md#viewing-and-privacy).
+  Other devices then sign in to open the dashboard. See [A password](#a-password).
+- **Or set a token**, for scripts and other programs. Put `"token": "something-long"` in `config.json` and every
   `/api/` request must carry `?k=something-long` or an
   `Authorization: Bearer something-long` header. Open the dashboard once with
   the token in the URL; the browser remembers it and the page takes it out of
@@ -20,6 +30,19 @@ it before exposing it more widely.
   on the TV's own address would be sent it too.
   This gates the HTTP API only: **MQTT and the Home
   Assistant integration are unaffected**, since they use a separate channel.
+- **Give monitoring a read-only token.** `"readToken": "another-long-secret"`
+  in `config.json` (file-only, like `token`) can read but not change: only
+  `GET` and `HEAD` on the paths in `READ_ROUTES` in `server/lib/routes.js`
+  answer, among them `/api/stats`, `/api/prometheus/metrics`, `/api/caps`
+  and `/api/logs` (always redacted for it); anything else is `403`. Send it as
+  `Authorization: Bearer` or `?k=`; it does not open the dashboard. It is used
+  only alongside `token` or a password, with at least 16 characters and a value
+  that is not the token's;
+  otherwise the server ignores it and logs `security: readToken ignored: <reason>`.
+  Prometheus, Uptime Kuma or a Home Assistant `rest` sensor can then watch the
+  TV without a key that can power it off or install apps. For the read token,
+  `/api/stats` omits the TV's network identity: MAC/IP addresses, host name,
+  Wi-Fi name and the remote's MAC.
 - **Never port-forward this.** It is designed for a trusted LAN.
 - **Bind to `127.0.0.1` to keep the on-TV app but close the port.** With
   `"host": "127.0.0.1"` nothing on the network can connect to port 8080, while
@@ -202,13 +225,41 @@ dashboard), not from the TV itself. It is a lock on Home, not on the play
 links: someone who can reach the server from the TV can still play a locked
 channel.
 
-Removing a playlist on the IPTV tab deletes its folder at once.
+Removing a playlist on the TV & Radio tab deletes its folder at once.
+
+## A password
+
+A password set on the Server tab closes the dashboard and every `/api/` route
+to other devices until they sign in.
+
+- **Who is not asked:** the TV itself, so its apps and the remote work as
+  before, and MQTT, so Home Assistant does too. A `token` or `readToken` in
+  `config.json` keeps working beside it.
+- **What is kept:** a salted PBKDF2 hash of the password, 100,000 rounds, and a
+  SHA-256 hash of each signed-in browser's key, in `/var/lib/tvweb/signin.json`,
+  which only root can read. It is not in a backup.
+- **Signed in:** each browser holds a random key of its own in a cookie its
+  pages cannot read, for 90 days, 50 browsers at most. A page inside another
+  site's frame, such as Home Assistant's Webpage card, is not sent the cookie:
+  open that one with a `token` in its address.
+- **Wrong tries:** five a minute from one address, and 30 a minute in all.
+- **Forgotten:** switch it off in the Glasshouse app on the TV, under
+  **System**, then **Settings**, or delete `signin.json` over SSH and restart Glasshouse.
+- **What it does not do:** it does not encrypt anything. The password and the
+  cookie cross the network as plain HTTP, so someone able to watch the traffic
+  can read them: use a password you use nowhere else. It does not close telnet,
+  which gives root to anyone on the network
+  ([Moving from telnet to SSH](#moving-from-telnet-to-ssh)). And it does not
+  stand in for a `token` where one is required, for SSH keys and for installing
+  packages from anywhere, as anyone on the network could set the first password.
 
 ## Narrowing access
 
 | Setting                        | Browser on the network                                                   | App on the TV | MQTT  |
 | :----------------------------- | :----------------------------------------------------------------------- | :------------ | :---- |
+| A password, on the Server tab  | after signing in, or with the `token` where there is one                | works         | works |
 | `"token": "your-secret-token"` | with `?k=your-secret-token`, `Authorization: Bearer your-secret-token`, or the `tvweb_k` cookie | works         | works |
+| `"readToken": "another-long-secret"` | read-only: `GET`/`HEAD` on `READ_ROUTES`, with `Authorization: Bearer` or `?k=`; needs `token` or a password | works         | works |
 | `"host": "0.0.0.0"`            | over IPv4 only                                                           | works         | works |
 | `"host": "127.0.0.1"`          | no: port 8080 is closed to the network                                  | works         | works |
 | `"web": { "enabled": false }`  | no                                                                       | does not work | works |

@@ -40,8 +40,8 @@ var LEAVE_POLL_MS = 100, LEAVE_WAIT_MS = 1500;
 var leavePollMs = LEAVE_POLL_MS, leaveWaitMs = LEAVE_WAIT_MS;
 var SKIP_CARD_APPS = {
   'com.webos.app.home': true, 'com.tvweb.home': true, 'com.tvweb.homebar': true,
-  'com.tvweb.inputbar': true, 'com.tvweb.habar': true, 'com.tvweb.ask': true, 'com.tvweb.hacamera': true,
-  'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true
+  'com.tvweb.inputbar': true, 'com.tvweb.habar': true, 'com.tvweb.settingsbar': true, 'com.tvweb.ask': true, 'com.tvweb.hacamera': true,
+  'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true, 'com.tvweb.homeinput': true
 };
 var MAX_FAILURES = 5;
 
@@ -111,10 +111,11 @@ function runningChanged(r) {
   // Closed by the TV just as it showed: lib/barpress opens it again.
   if (was === true && !now) barPress.exited(APP);
   if (now) {
+    if (was !== true) barPress.loaded(APP);
     clearTimeout(timer);
     timer = null;
   } else if (was !== false) {
-    schedule(afterCloseMs);
+    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
@@ -236,8 +237,7 @@ function enable(cb) {
           try { save(true); } catch (e) { return cb(fail(e.message)); }
           console.log('homebar: chosen; the Home key opens Glasshouse Bar');
           failures = 0;
-          if (!sub) start();
-          else schedule(afterSwitchOnMs);
+          poke();
           if (showNow && lunaFn) {
             lunaFn('com.webos.applicationManager/launch', { id: APP, params: { press: Date.now() } }, function () {});
           }
@@ -282,11 +282,12 @@ function start() {
   schedule(afterStartMs);
 }
 
-// The TV switched on.
-function poke() {
+// The TV switched on, a key was set to open it, or, after ms, a screen saver ended.
+function poke(ms) {
+  if (!ms) barPress.fresh(APP);
   if (!wanted()) return;
   if (!sub) return start();
-  schedule(afterSwitchOnMs);
+  schedule(ms || afterSwitchOnMs);
 }
 
 // A remote key set to open it: loaded from now on, with its preload tried afresh.

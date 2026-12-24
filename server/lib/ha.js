@@ -72,7 +72,14 @@ var HA_CATEGORIES = [
   { id: 'oled', name: msg('srv.ha.cat.oled', 'OLED Care'), desc: msg('srv.ha.cat.oled.desc', 'Panel on-time, pixel refresher countdowns, and burn-in protections.') },
   { id: 'video', name: msg('srv.ha.cat.video', 'Video & HDMI Signal'), desc: msg('srv.ha.cat.video.desc', 'Active picture mode, dynamic range, refresh rate, VRR, ALLM, and link mode.') },
   { id: 'system', name: msg('srv.ha.cat.system', 'System & Telemetry'), desc: msg('srv.ha.cat.system.desc', 'CPU, RAM, swap, SoC temperature, network rates, and storage health.') },
-  { id: 'diagnostics', name: msg('srv.ha.cat.diagnostics', 'Diagnostics & Settings'), desc: msg('srv.ha.cat.diagnostics.desc', 'Remote battery, audio format, standby LED, sleep timer, and ad blocker.') }
+  { id: 'diagnostics', name: msg('srv.ha.cat.diagnostics', 'Diagnostics & Settings'), desc: msg('srv.ha.cat.diagnostics.desc', 'Remote battery, audio format, standby LED, sleep timer, and ad blocker.') },
+  // The TV's other settings, off unless switched on under What Home Assistant gets:
+  // each would add dozens of entities to the device. offByDefault keeps them out
+  // until the owner turns the category on.
+  { id: 'picture_settings', offByDefault: true, name: msg('srv.ha.cat.pictureSettings', 'Picture settings'), desc: msg('srv.ha.cat.pictureSettings.desc', 'Advanced picture controls: brightness, colour, clarity, motion, white balance and colour management. Off by default.') },
+  { id: 'sound_settings', offByDefault: true, name: msg('srv.ha.cat.soundSettings', 'Sound settings'), desc: msg('srv.ha.cat.soundSettings.desc', 'Advanced sound controls: installation type, audio priority, AV sync and sound sharing options. Off by default.') },
+  { id: 'input_settings', offByDefault: true, name: msg('srv.ha.cat.inputSettings', 'Input settings'), desc: msg('srv.ha.cat.inputSettings.desc', 'Each HDMI input\'s audio format, and HDMI Deep Colour for the input on screen. Off by default.') },
+  { id: 'other_settings', offByDefault: true, name: msg('srv.ha.cat.otherSettings', 'Other settings'), desc: msg('srv.ha.cat.otherSettings.desc', 'Magic Remote pointer speed and size, and the TV\'s debug and fault log uploads. Off by default.') }
 ];
 
 var HA_ENTITIES = [
@@ -81,6 +88,10 @@ var HA_ENTITIES = [
   { id: 'mute', type: 'switch', name: 'Mute', cat: 'controls' },
   { id: 'volume', type: 'number', name: 'Volume', cat: 'controls' },
   { id: 'input_source', type: 'select', name: 'Input Source', cat: 'controls' },
+  { id: 'channel', type: 'select', name: 'Channel', cat: 'controls' },
+  { id: 'channel_up', type: 'button', name: 'Channel Up', cat: 'controls' },
+  { id: 'channel_down', type: 'button', name: 'Channel Down', cat: 'controls' },
+  { id: 'usb_power', type: 'switch', name: 'USB Power', cat: 'controls' },
   { id: 'piccap', type: 'switch', name: 'PicCap Capture', cat: 'controls' },
   { id: 'huesync', type: 'switch', name: 'Hue Sync', cat: 'controls' },
   { id: 'huesync_brightness', type: 'number', name: 'Hue Sync Brightness', cat: 'controls' },
@@ -99,6 +110,7 @@ var HA_ENTITIES = [
   { id: 'home_info', type: 'text', name: 'Home Info Push', cat: 'controls' },
   { id: 'home_board', type: 'text', name: 'Home Board Push', cat: 'controls' },
   { id: 'picture_mode', type: 'select', name: 'Picture Mode (Select)', cat: 'controls' },
+  { id: 'picture_profile', type: 'select', name: 'Picture Profile', cat: 'controls' },
   { id: 'energy_saving', type: 'select', name: 'Energy Saving Step', cat: 'controls' },
   { id: 'sound_output', type: 'select', name: 'Sound Output', cat: 'controls' },
   { id: 'app', type: 'select', name: 'Application', cat: 'controls' },
@@ -211,8 +223,9 @@ var HA_ENTITIES = [
  * number each, published only where the TV has the setting - buildEntities is
  * given its rows. Those an automation is likely to want are enabled; the rest
  * are published disabled, as configuration, for anyone to enable. An HDMI
- * input's settings are left out, since LG changes them only while that input
- * is on screen, and Sound output has its own entity already.
+ * input's settings are in the off-by-default input_settings category: Deep
+ * Colour still changes for the input on screen only, and Sound output has its
+ * own entity already.
  */
 var LG_SETTING_ENTITIES = [
   { type: 'select', id: 'sound_mode', row: 'soundMode', name: 'Sound Mode', cat: 'controls', enabled: true, icon: 'mdi:tune-vertical' },
@@ -239,7 +252,93 @@ var LG_SETTING_ENTITIES = [
   { type: 'switch', id: 'home_recommendations', row: 'contentRecommendation', name: 'Recommendations on Home', cat: 'diagnostics', icon: 'mdi:advertisements' },
   { type: 'switch', id: 'ads_while_watching', row: 'livePromotion', name: 'Ads While Watching', cat: 'diagnostics', icon: 'mdi:advertisements' },
   { type: 'switch', id: 'smart_tips', row: 'aiNudge', name: 'Smart Tips', cat: 'diagnostics', icon: 'mdi:lightbulb-outline' },
-  { type: 'switch', id: 'smart_tips_in_settings', row: 'aiSettingsNudge', name: 'Smart Tips in Settings', cat: 'diagnostics', icon: 'mdi:lightbulb-outline' }
+  { type: 'switch', id: 'smart_tips_in_settings', row: 'aiSettingsNudge', name: 'Smart Tips in Settings', cat: 'diagnostics', icon: 'mdi:lightbulb-outline' },
+
+  // Picture settings (off by default): the rest of the Picture tab's rows.
+  { type: 'switch', id: 'film_maker_mode', row: 'filmMakerMode', enabled: true, cat: 'picture_settings', name: 'FILMMAKER MODE Auto Start', icon: 'mdi:movie-open' },
+  { type: 'number', id: 'contrast', row: 'contrast', enabled: true, cat: 'picture_settings', name: 'Contrast', icon: 'mdi:contrast' },
+  { type: 'number', id: 'black_level', row: 'brightness', enabled: true, cat: 'picture_settings', name: 'Black Level', icon: 'mdi:brightness-6' },
+  { type: 'select', id: 'peak_brightness', row: 'peakBrightness', enabled: true, cat: 'picture_settings', name: 'Peak Brightness', icon: 'mdi:brightness-7' },
+  { type: 'select', id: 'dynamic_contrast', row: 'dynamicContrast', enabled: true, cat: 'picture_settings', name: 'Auto Dynamic Contrast', icon: 'mdi:contrast-box' },
+  { type: 'select', id: 'gamma', row: 'gamma', enabled: true, cat: 'picture_settings', name: 'Gamma', icon: 'mdi:chart-bell-curve' },
+  { type: 'select', id: 'video_range', row: 'blackLevel', enabled: true, cat: 'picture_settings', name: 'Video Range', icon: 'mdi:monitor' },
+  { type: 'number', id: 'color_depth', row: 'color', enabled: true, cat: 'picture_settings', name: 'Colour Depth', icon: 'mdi:palette' },
+  { type: 'number', id: 'tint', row: 'tint', enabled: true, cat: 'picture_settings', name: 'Tint', icon: 'mdi:palette-swatch' },
+  { type: 'number', id: 'color_temperature', row: 'colorTemperature', enabled: true, cat: 'picture_settings', name: 'Colour Temperature', icon: 'mdi:thermometer' },
+  { type: 'select', id: 'color_gamut', row: 'colorGamut', enabled: true, cat: 'picture_settings', name: 'Colour Gamut', icon: 'mdi:palette' },
+  { type: 'select', id: 'color_adjustment', row: 'dynamicColor', enabled: true, cat: 'picture_settings', name: 'Colour Adjustment', icon: 'mdi:palette' },
+  { type: 'number', id: 'skin_color', row: 'skinColor', enabled: true, cat: 'picture_settings', name: 'Skin Colour', icon: 'mdi:account' },
+  { type: 'number', id: 'sky_color', row: 'skyColor', enabled: true, cat: 'picture_settings', name: 'Sky Colour', icon: 'mdi:weather-partly-cloudy' },
+  { type: 'number', id: 'grass_color', row: 'grassColor', enabled: true, cat: 'picture_settings', name: 'Grass Colour', icon: 'mdi:grass' },
+  { type: 'number', id: 'wb_red_gain', row: 'wbRedGain', enabled: true, cat: 'picture_settings', name: 'Red Gain', icon: 'mdi:water' },
+  { type: 'number', id: 'wb_red_offset', row: 'wbRedOffset', enabled: true, cat: 'picture_settings', name: 'Red Offset', icon: 'mdi:water' },
+  { type: 'number', id: 'wb_green_gain', row: 'wbGreenGain', enabled: true, cat: 'picture_settings', name: 'Green Gain', icon: 'mdi:water' },
+  { type: 'number', id: 'wb_green_offset', row: 'wbGreenOffset', enabled: true, cat: 'picture_settings', name: 'Green Offset', icon: 'mdi:water' },
+  { type: 'number', id: 'wb_blue_gain', row: 'wbBlueGain', enabled: true, cat: 'picture_settings', name: 'Blue Gain', icon: 'mdi:water' },
+  { type: 'number', id: 'wb_blue_offset', row: 'wbBlueOffset', enabled: true, cat: 'picture_settings', name: 'Blue Offset', icon: 'mdi:water' },
+  { type: 'select', id: 'wb_method', row: 'wbMethod', enabled: true, cat: 'picture_settings', name: 'White Balance Method', icon: 'mdi:white-balance-sunny' },
+  { type: 'number', id: 'cms_saturation_red', row: 'cmsSaturationRed', enabled: true, cat: 'picture_settings', name: 'Red Saturation', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_hue_red', row: 'cmsHueRed', enabled: true, cat: 'picture_settings', name: 'Red Hue', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_luminance_red', row: 'cmsLuminanceRed', enabled: true, cat: 'picture_settings', name: 'Red Luminance', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_saturation_green', row: 'cmsSaturationGreen', enabled: true, cat: 'picture_settings', name: 'Green Saturation', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_hue_green', row: 'cmsHueGreen', enabled: true, cat: 'picture_settings', name: 'Green Hue', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_luminance_green', row: 'cmsLuminanceGreen', enabled: true, cat: 'picture_settings', name: 'Green Luminance', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_saturation_blue', row: 'cmsSaturationBlue', enabled: true, cat: 'picture_settings', name: 'Blue Saturation', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_hue_blue', row: 'cmsHueBlue', enabled: true, cat: 'picture_settings', name: 'Blue Hue', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_luminance_blue', row: 'cmsLuminanceBlue', enabled: true, cat: 'picture_settings', name: 'Blue Luminance', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_saturation_cyan', row: 'cmsSaturationCyan', enabled: true, cat: 'picture_settings', name: 'Cyan Saturation', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_hue_cyan', row: 'cmsHueCyan', enabled: true, cat: 'picture_settings', name: 'Cyan Hue', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_luminance_cyan', row: 'cmsLuminanceCyan', enabled: true, cat: 'picture_settings', name: 'Cyan Luminance', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_saturation_magenta', row: 'cmsSaturationMagenta', enabled: true, cat: 'picture_settings', name: 'Magenta Saturation', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_hue_magenta', row: 'cmsHueMagenta', enabled: true, cat: 'picture_settings', name: 'Magenta Hue', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_luminance_magenta', row: 'cmsLuminanceMagenta', enabled: true, cat: 'picture_settings', name: 'Magenta Luminance', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_saturation_yellow', row: 'cmsSaturationYellow', enabled: true, cat: 'picture_settings', name: 'Yellow Saturation', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_hue_yellow', row: 'cmsHueYellow', enabled: true, cat: 'picture_settings', name: 'Yellow Hue', icon: 'mdi:palette' },
+  { type: 'number', id: 'cms_luminance_yellow', row: 'cmsLuminanceYellow', enabled: true, cat: 'picture_settings', name: 'Yellow Luminance', icon: 'mdi:palette' },
+  { type: 'number', id: 'sharpness', row: 'sharpness', enabled: true, cat: 'picture_settings', name: 'Sharpness', icon: 'mdi:image-filter-center-focus' },
+  { type: 'select', id: 'super_resolution', row: 'superResolution', enabled: true, cat: 'picture_settings', name: 'Super Resolution', icon: 'mdi:image-size-select-large' },
+  { type: 'select', id: 'noise_reduction', row: 'noiseReduction', enabled: true, cat: 'picture_settings', name: 'Noise Reduction', icon: 'mdi:image-auto-adjust' },
+  { type: 'select', id: 'mpeg_noise_reduction', row: 'mpegNoiseReduction', enabled: true, cat: 'picture_settings', name: 'MPEG Noise Reduction', icon: 'mdi:image-auto-adjust' },
+  { type: 'select', id: 'smooth_gradation', row: 'smoothGradation', enabled: true, cat: 'picture_settings', name: 'Smooth Gradation', icon: 'mdi:blur' },
+  { type: 'select', id: 'tru_motion_mode', row: 'truMotionMode', enabled: true, cat: 'picture_settings', name: 'TruMotion', icon: 'mdi:motion-play' },
+  { type: 'number', id: 'tru_motion_judder', row: 'truMotionJudder', enabled: true, cat: 'picture_settings', name: 'De-judder', icon: 'mdi:motion-play' },
+  { type: 'number', id: 'tru_motion_blur', row: 'truMotionBlur', enabled: true, cat: 'picture_settings', name: 'De-blur', icon: 'mdi:motion-play' },
+  { type: 'switch', id: 'real_cinema', row: 'realCinema', enabled: true, cat: 'picture_settings', name: 'Real Cinema', icon: 'mdi:filmstrip' },
+  { type: 'switch', id: 'motion_pro', row: 'motionPro', enabled: true, cat: 'picture_settings', name: 'Motion Pro', icon: 'mdi:motion-play' },
+  { type: 'select', id: 'arc_per_app', row: 'arcPerApp', enabled: true, cat: 'picture_settings', name: 'Aspect Ratio', icon: 'mdi:aspect-ratio' },
+  { type: 'select', id: 'just_scan', row: 'justScan', enabled: true, cat: 'picture_settings', name: 'Just Scan', icon: 'mdi:crop-free' },
+
+  // Sound settings (off by default): the rest of the Sound tab's rows.
+  { type: 'switch', id: 'support_atmos', row: 'supportATMOS', enabled: true, cat: 'sound_settings', name: 'Dolby Atmos', icon: 'mdi:audio-input-rca' },
+  { type: 'switch', id: 'adaptive_sound', row: 'smartSoundMode', enabled: true, cat: 'sound_settings', name: 'Adaptive Sound Control', icon: 'mdi:audio-variant' },
+  { type: 'select', id: 'acoustic_tuning', row: 'magicSpaceSound', enabled: true, cat: 'sound_settings', name: 'Acoustic Tuning', icon: 'mdi:speaker-wireless' },
+  { type: 'select', id: 'installation_type', row: 'tvSetupConfiguration', enabled: true, cat: 'sound_settings', name: 'TV Installation Type', icon: 'mdi:television' },
+  { type: 'select', id: 'volume_step', row: 'volumeControl', enabled: true, cat: 'sound_settings', name: 'Volume Increase Amount', icon: 'mdi:volume-plus' },
+  { type: 'select', id: 'dtv_audio', row: 'digitalAudioPriority', enabled: true, cat: 'sound_settings', name: 'DTV Audio Setting', icon: 'mdi:television-play' },
+  { type: 'switch', id: 'sound_mode_share', row: 'soundModeSync', enabled: true, cat: 'sound_settings', name: 'TV Sound Mode Share', icon: 'mdi:tune-vertical' },
+  { type: 'switch', id: 'lg_sound_sync', row: 'lgSoundSync', enabled: true, cat: 'sound_settings', name: 'LG Sound Sync', icon: 'mdi:speaker' },
+  { type: 'select', id: 'bt_simultaneous', row: 'deviceCntOfBtGeneral', enabled: true, cat: 'sound_settings', name: 'Simultaneous Bluetooth Devices', icon: 'mdi:bluetooth-audio' },
+  { type: 'switch', id: 'tv_power_sound', row: 'tvPowerSound', enabled: true, cat: 'sound_settings', name: 'TV Power Sound', icon: 'mdi:volume-high' },
+  { type: 'switch', id: 'av_sync_bypass', row: 'avSyncBypass', enabled: true, cat: 'sound_settings', name: 'AV Sync Bypass', icon: 'mdi:sync' },
+  { type: 'switch', id: 'av_sync', row: 'avSync', enabled: true, cat: 'sound_settings', name: 'AV Sync Adjustment', icon: 'mdi:sync' },
+  { type: 'number', id: 'av_sync_speaker', row: 'avSyncSpeaker', enabled: true, cat: 'sound_settings', name: 'TV Speaker Delay', icon: 'mdi:timer-outline' },
+  { type: 'number', id: 'av_sync_spdif', row: 'avSyncSpdif', enabled: true, cat: 'sound_settings', name: 'Optical & HDMI ARC Delay', icon: 'mdi:timer-outline' },
+  { type: 'number', id: 'av_sync_bluetooth', row: 'avSyncBtSurround', enabled: true, cat: 'sound_settings', name: 'Bluetooth Surround Delay', icon: 'mdi:timer-outline' },
+  { type: 'number', id: 'av_sync_wisa', row: 'avSyncWisa', enabled: true, cat: 'sound_settings', name: 'WiSA Speakers Delay', icon: 'mdi:timer-outline' },
+
+  // Input settings (off by default): the HDMI settings that exist apart from the
+  // input on screen; HDMI Deep Colour still changes for the input on screen.
+  { type: 'select', id: 'deep_color', row: 'deepColor', enabled: true, cat: 'input_settings', name: 'HDMI Deep Colour', icon: 'mdi:video-input-hdmi' },
+  { type: 'select', id: 'audio_format_hdmi1', row: 'audioFormatHDMI1', enabled: true, cat: 'input_settings', name: 'HDMI 1 Audio Format', icon: 'mdi:video-input-hdmi' },
+  { type: 'select', id: 'audio_format_hdmi2', row: 'audioFormatHDMI2', enabled: true, cat: 'input_settings', name: 'HDMI 2 Audio Format', icon: 'mdi:video-input-hdmi' },
+  { type: 'select', id: 'audio_format_hdmi3', row: 'audioFormatHDMI3', enabled: true, cat: 'input_settings', name: 'HDMI 3 Audio Format', icon: 'mdi:video-input-hdmi' },
+  { type: 'select', id: 'audio_format_hdmi4', row: 'audioFormatHDMI4', enabled: true, cat: 'input_settings', name: 'HDMI 4 Audio Format', icon: 'mdi:video-input-hdmi' },
+
+  // Other settings (off by default): the pointer and the uploads LG keeps hidden.
+  { type: 'select', id: 'pointer_speed', row: 'pointerSpeed', enabled: true, cat: 'other_settings', name: 'Pointer Speed', icon: 'mdi:cursor-move' },
+  { type: 'select', id: 'pointer_size', row: 'pointerSize', enabled: true, cat: 'other_settings', name: 'Pointer Size', icon: 'mdi:cursor-default' },
+  { type: 'switch', id: 'debug_log_upload', row: 'dbgLogUpload', enabled: true, cat: 'other_settings', name: 'Debug Log Upload', icon: 'mdi:upload' },
+  { type: 'switch', id: 'fault_log_upload', row: 'faultLogUpload', enabled: true, cat: 'other_settings', name: 'Fault Log Upload', icon: 'mdi:upload' }
 ];
 for (var le = 0; le < LG_SETTING_ENTITIES.length; le++) {
   var _l = LG_SETTING_ENTITIES[le];
@@ -1507,7 +1606,7 @@ function buildEntities(opts) {
         payload: {
           name: 'Ambient Light', state_topic: topic.telemetry,
           value_template: '{{ value_json.lightSensor.lux if value_json.lightSensor else none }}',
-          device_class: 'illuminance', state_class: 'measurement', icon: 'mdi:brightness-5'
+          device_class: 'illuminance', state_class: 'measurement', unit_of_measurement: 'lx', icon: 'mdi:brightness-5'
         }
       },
       {
@@ -1866,6 +1965,63 @@ function buildEntities(opts) {
       });
     }
 
+  // The picture profiles saved on the Picture tab, by name. Only while there
+  // are any, as a select needs an option.
+  if (opts.pictureProfiles && opts.pictureProfiles.length) {
+    var profIds = [], profNames = {};
+    opts.pictureProfiles.forEach(function (p) { profIds.push(p.id); profNames[p.id] = p.called; });
+    entities.push({
+      type: 'select', id: 'picture_profile',
+      payload: withSelect({
+        name: 'Picture Profile',
+        command_topic: topic.command('picture_profile'),
+        state_topic: topic.telemetry,
+        icon: 'mdi:palette-outline'
+      }, namedSelect(profIds, profNames, 'value_json.get("picture_profile")'))
+    });
+  }
+
+  // The TV's own channels (lib/tvchannels), only where it has some. The state
+  // is the option itself, so no template has the whole list in it.
+  if (opts.tvChannels && opts.tvChannels.length) {
+    entities.push({
+      type: 'select', id: 'channel',
+      payload: {
+        name: 'Channel',
+        command_topic: topic.command('tvChannel'),
+        state_topic: topic.state('tv_channel'),
+        options: opts.tvChannels,
+        icon: 'mdi:television-classic'
+      }
+    });
+    entities.push({
+      type: 'button', id: 'channel_up',
+      payload: { name: 'Channel Up', command_topic: topic.command('channel'), payload_press: 'up', icon: 'mdi:chevron-up' }
+    });
+    entities.push({
+      type: 'button', id: 'channel_down',
+      payload: { name: 'Channel Down', command_topic: topic.command('channel'), payload_press: 'down', icon: 'mdi:chevron-down' }
+    });
+  }
+
+  // The power of the USB sockets (lib/usbpower), such as for a light in one. Only where the TV has the switches.
+  if (opts.usbPower) {
+    entities.push({
+      type: 'switch', id: 'usb_power',
+      payload: {
+        name: 'USB Power',
+        command_topic: topic.command('usbPower'),
+        state_topic: topic.telemetry,
+        value_template: '{{ "ON" if value_json.usbPowered else "OFF" }}',
+        payload_on: 'on',
+        payload_off: 'off',
+        state_on: 'ON',
+        state_off: 'OFF',
+        icon: 'mdi:usb-port'
+      }
+    });
+  }
+
   // PicCap's screen capture, which feeds an ambient light. Only while PicCap
   // answers: the server publishes its state, and nothing at all without it.
   if (opts.piccap) {
@@ -2178,9 +2334,13 @@ function filterWithholds(entities, opts) {
   }
 
   var userEnts = caps.userEntities || {};
+  var offByDefault = {};
+  HA_CATEGORIES.forEach(function (c) { if (c.offByDefault) offByDefault[c.id] = true; });
   var userWithheld = withhold(function (e) {
     var cat = entityCategory(e);
-    if (userEnts[cat] === false) return true;
+    // The categories off by default publish only once their switch is turned on;
+    // the rest publish unless turned off.
+    if (offByDefault[cat] ? userEnts[cat] !== true : userEnts[cat] === false) return true;
     var dis = userEnts.disabled;
     if (dis && (dis.indexOf(e.id) !== -1 || dis.indexOf(e.type + '.' + e.id) !== -1)) return true;
     return false;

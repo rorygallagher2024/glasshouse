@@ -11,6 +11,16 @@ var ha = require('../server/lib/ha');
 var tests = [];
 function test(name, fn) { tests.push([name, fn]); }
 
+test('only wheel notches become browser steps, with up negative', function () {
+  var steps = [];
+  remotebuttons.init({ onWheel: function (step) { steps.push(step); } });
+  remotebuttons.handleParsedEvent(2, 0, 4);
+  remotebuttons.handleParsedEvent(2, 8, 0);
+  remotebuttons.handleParsedEvent(2, 8, 1);
+  remotebuttons.handleParsedEvent(2, 8, -1);
+  assert.deepEqual(steps, [-1, 1]);
+});
+
 test('BUTTON_CODES maps 398-401 to red, green, yellow, blue', function () {
   assert.strictEqual(remotebuttons.BUTTON_CODES[398], 'red');
   assert.strictEqual(remotebuttons.BUTTON_CODES[399], 'green');
@@ -121,11 +131,14 @@ test('every key press reaches onAnyKey, through both local events and the worker
   try {
     fs.existsSync = function (p) {
       if (p === '/proc/bus/input/devices') return false;
-      if (p === '/dev/input/event1') return true;
+      if (p === '/usr/bin/python3' || p === '/dev/input/event1') return true;
       return originalExists(p);
     };
-    child.spawn = function () { return worker; };
+    var workerArgs;
+    child.spawn = function (cmd, args) { workerArgs = args; return worker; };
     remotebuttons.start();
+    assert.strictEqual(workerArgs[workerArgs.length - 2], '-S');
+    assert.ok(/remotebuttons[.]py$/.test(workerArgs[workerArgs.length - 1]));
     worker.stdout.emit('data', 'home 1\nhome 0\nred 398\ngre');
     worker.stdout.emit('data', 'en 399\nyellow 400\nblue 401\nkey 10');
     worker.stdout.emit('data', '3\npointer\npoint');
@@ -137,6 +150,36 @@ test('every key press reaches onAnyKey, through both local events and the worker
     assert.deepEqual(colours, ['red', 'green', 'yellow', 'blue'], 'MQTT colour handling is preserved');
     assert.deepEqual(physical, [[401, 'LGE M-RCU - Builtin [0]'], [401, 'LGE RCU']],
       'paired network, unknown devices, releases and repeats cannot reach the physical callback');
+  } finally {
+    remotebuttons.stop();
+    fs.existsSync = originalExists;
+    child.spawn = originalSpawn;
+  }
+});
+
+test('the Magic Remote hiding its pointer is not a key press', function () {
+  var keys = [];
+  remotebuttons.init({ onAnyKey: function (code) { keys.push(code); } });
+  remotebuttons.handleParsedEvent(1, 1199, 1);
+  remotebuttons.handleParsedEvent(1, 103, 1);
+  assert.deepEqual(keys, [103], 'KEY_LGE_CURSOR_HIDE, sent by the remote itself, is left out');
+
+  var fs = require('fs'), child = require('child_process'), EventEmitter = require('events').EventEmitter;
+  var originalExists = fs.existsSync, originalSpawn = child.spawn;
+  var worker = new EventEmitter();
+  worker.stdout = new EventEmitter();
+  worker.kill = function () {};
+  keys = [];
+  try {
+    fs.existsSync = function (p) {
+      if (p === '/proc/bus/input/devices') return false;
+      if (p === '/dev/input/event1') return true;
+      return originalExists(p);
+    };
+    child.spawn = function () { return worker; };
+    remotebuttons.start();
+    worker.stdout.emit('data', 'key 1199\nkey 103\n');
+    assert.deepEqual(keys, [103], 'and from the worker stream');
   } finally {
     remotebuttons.stop();
     fs.existsSync = originalExists;

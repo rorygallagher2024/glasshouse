@@ -42,16 +42,25 @@ function normalizeName(name) {
   return String(name == null ? '' : name).replace(/^\s*LGE\s+/i, '').replace(/\s+/g, '').toUpperCase();
 }
 
-// The remote a name the TV reports belongs to, or null.
-function find(name) {
+/*
+ * The remote a name the TV reports belongs to, or null. LG gives one name to
+ * remotes with different buttons in different countries: the MR26GA is ivi,
+ * Okko and Премьеры in Russia and Netflix, Globoplay and YouTube in Brazil
+ * (#2279). Such entries list their countries (smartServiceCountryCode2, as
+ * country is given), and the one for the TV's country is taken; where none
+ * is, or the country is not known, the remote is not known either.
+ */
+function find(name, country) {
   var wanted = normalizeName(name);
   if (!wanted) return null;
-  var list = load();
-  for (var i = 0; i < list.length; i++) {
-    if (normalizeName(list[i].id) === wanted) return list[i];
-    for (var n = 0; n < list[i].names.length; n++) {
-      if (normalizeName(list[i].names[n]) === wanted) return list[i];
-    }
+  var cc = String(country || '').trim().toLowerCase();
+  var matches = load().filter(function (r) {
+    if (normalizeName(r.id) === wanted) return true;
+    return r.names.some(function (n) { return normalizeName(n) === wanted; });
+  });
+  for (var i = 0; i < matches.length; i++) {
+    var countries = matches[i].countries;
+    if (!Array.isArray(countries) || (cc && countries.indexOf(cc) !== -1)) return matches[i];
   }
   return null;
 }
@@ -62,6 +71,8 @@ function keysOf(remote) {
 }
 
 function hasKey(remote, key) {
+  // Every LG remote has a Settings button, so it is never folded away.
+  if (key === 'settings') return true;
   // The number keys go with numberKeys rather than ten entries each.
   if (/^num[0-9]$/.test(key)) return !!(remote && remote.numberKeys === true);
   return !!(remote && remote.keys && Object.prototype.hasOwnProperty.call(remote.keys, key));

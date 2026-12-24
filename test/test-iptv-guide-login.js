@@ -36,13 +36,18 @@ function programme(id, start, stop, title) {
   return '<programme start="' + stamp(start) + '" stop="' + stamp(stop) + '" channel="' + id +
     '"><title>' + title + '</title></programme>\n';
 }
+var shorts = channel('short', 'U and Dave HD') + programme('short', now - 2 * hour, now - hour, 'Too old') +
+  programme('short', now - hour, now - 60000, 'Finished');
+for (var i = 0; i < 15; i++) {
+  shorts += programme('short', now + i * 300000, now + (i + 1) * 300000, 'Short ' + i);
+}
 var xmltv = '<?xml version="1.0" encoding="utf-8" ?>\n<tv>\n' +
   channel('ch1', 'One') + programme('ch1', now - hour, now + hour, 'Now') +
   programme('ch1', now + hour, now + 2 * hour, 'Next') +
   channel('maybe1', 'Shared name') + programme('maybe1', now - hour, now + hour, 'First lookalike') +
   channel('ch2', 'Two') + programme('ch2', now - hour, now + hour, 'Later channel on now') +
   channel('maybe2', 'Shared name') + programme('maybe2', now - hour, now + hour, 'Second lookalike') +
-  '</tv>\n';
+  shorts + '</tv>\n';
 
 var requests = [];
 var provider = http.createServer(function (req, res) {
@@ -86,10 +91,16 @@ provider.listen(0, '127.0.0.1', function () {
     assert.equal(results.length, 1, 'one final answer');
     assert.strictEqual(results[0].done, true, 'the guide behind a login is read: ' + JSON.stringify(results[0]));
     assert.equal(code, 0, stderr);
-    assert.equal(results[0].matched, 2, 'both exact IDs match and the shared name is ambiguous');
+    assert.equal(results[0].matched, 3, 'two IDs and the UK alias match but the shared name is ambiguous');
     var nn = JSON.parse(fs.readFileSync(path.join(candidate, 'nownext.json'), 'utf8'));
     assert.equal(nn.ch.c1[0][2], 'Now', 'the programme on now is written');
     assert.equal(nn.ch.c2[0][2], 'Later channel on now', 'the guide includes channels defined after programmes');
+    assert.equal(nn.from, nn.at - hour);
+    assert.equal(nn.ch.c4.length, 13);
+    assert.equal(nn.ch.c4[0][2], 'Finished', 'the past hour stays available for delayed playback');
+    assert.equal(nn.ch.c4[1][2], 'Short 0');
+    assert.equal(nn.ch.c4[12][2], 'Short 11', 'history does not displace upcoming programmes');
+    assert.equal(nn.refreshAt, nn.ch.c4[12][0] - 120000, 'refresh before the last saved show starts');
     assert.ok(!nn.ch.c3, 'a later duplicate name removes the provisional match');
     console.log('  ✓ an authenticated interleaved guide imports late channels and rejects ambiguous names');
 
@@ -108,5 +119,5 @@ provider.listen(0, '127.0.0.1', function () {
   var url = 'http://' + USER + ':' + encodeURIComponent(PASS) + '@127.0.0.1:' + port + '/guide.xml';
   worker.stdin.write(JSON.stringify({ type: 'guide', tmp: candidate, clients: [client], ua: 'test',
     urls: [url], channels: [{ key: 'c1', epgId: 'ch1', name: 'One', fav: true },
-      { key: 'c2', epgId: 'ch2', name: 'Two' }, { key: 'c3', name: 'Shared name' }] }) + '\n');
+      { key: 'c2', epgId: 'ch2', name: 'Two' }, { key: 'c3', name: 'Shared name' }, { key: 'c4', name: 'U&Dave' }] }) + '\n');
 });

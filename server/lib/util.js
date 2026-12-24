@@ -5,6 +5,25 @@
 var fs = require('fs');
 var path = require('path');
 var os = require('os');
+var tls = require('tls');
+var crypto = require('crypto');
+
+// Node 0.12 and 8.x force prime256v1 when ecdhCurve is unset. Node 0.10 has
+// no ecdhCurve handling and offers only P-256 from OpenSSL 1.0.1. A server
+// with an ECDSA P-384 or P-521 certificate refuses a TLS 1.2 handshake that
+// does not offer that curve, so those nodes offer all three curves. P-256
+// stays in the list: dropping it breaks servers with ECDSA P-256
+// certificates, the most common ECDSA type. Node 12 and newer offer the
+// curves by default, so they keep it. Some old nodes take one curve name
+// only and throw on a list, so a probe decides where the list is safe.
+var TLS_CURVES = 'prime256v1:secp384r1:secp521r1';
+var tlsCurves = null;
+if (parseInt(process.version.slice(1), 10) < 12) {
+  try {
+    tls.createSecureContext({ ecdhCurve: TLS_CURVES });
+    tlsCurves = TLS_CURVES;
+  } catch (e) {}
+}
 
 // An integer from config or a request, or dflt when there is none.
 function toInt(v, dflt) {
@@ -23,6 +42,33 @@ function mkdirp(dir) {
 function readTrimmed(filePath) {
   try { return fs.readFileSync(filePath, 'utf8').trim(); }
   catch (e) { return null; }
+}
+
+/*
+ * Which start of the TV this is: the kernel's boot id and an id of our own,
+ * kept in /var/run, which is in memory and so is gone once the power is cut.
+ * The boot id alone does not do: a 55NANO756PR (webOS 6.5.3) resumes from a
+ * saved image and has the same one at every start (#2438). The boot id alone
+ * where the marker cannot be kept, and '' where neither can be read.
+ */
+var BOOT_ID_FILE = '/proc/sys/kernel/random/boot_id';
+var START_MARKER = '/var/run/tvweb.start';
+function tvStartId(bootFile, markerFile) {
+  var boot = readTrimmed(bootFile || BOOT_ID_FILE) || '';
+  var marker = markerFile || START_MARKER;
+  var own = readTrimmed(marker);
+  if (!own) {
+    own = crypto.randomBytes(8).toString('hex');
+    try { fs.writeFileSync(marker, own + '\n', 'utf8'); } catch (e) { own = ''; }
+  }
+  return own ? boot + ' ' + own : boot;
+}
+
+// Whether a kept tvStartId is this start's. One kept before Glasshouse had its
+// own marker is the boot id alone.
+function sameTvStart(kept, now) {
+  if (typeof kept !== 'string') return false;
+  return kept === now || (!!kept && kept.indexOf(' ') < 0 && now.indexOf(kept + ' ') === 0);
 }
 
 function interfaces() {
@@ -220,10 +266,47 @@ function hostPort(host, port) {
   return (String(host).indexOf(':') !== -1 ? '[' + host + ']' : host) + ':' + port;
 }
 
+/*
+ * Whether LG's hotkey app can show its signal info overlay (VRR, HDMI): its
+ * "freesync-info" launch. webOS 4's has no such overlay. Read once, from the
+ * app's QML; dir is for tests.
+ */
+var signalInfoFound = null;
+function signalInfoSupported(dir) {
+  if (dir === undefined && signalInfoFound !== null) return signalInfoFound;
+  var found = false;
+  (function walk(d, depth) {
+    var names;
+    try { names = fs.readdirSync(d); } catch (e) { return; }
+    for (var i = 0; i < names.length && !found; i++) {
+      var f = path.join(d, names[i]), st;
+      try { st = fs.statSync(f); } catch (e) { continue; }
+      if (st.isDirectory()) { if (depth < 6) walk(f, depth + 1); }
+      else if (/\.(qml|js)$/.test(names[i]) && st.size < 1024 * 1024) {
+        try { found = fs.readFileSync(f, 'utf8').indexOf('freesync-info') !== -1; } catch (e) {}
+      }
+    }
+  })(dir || '/usr/palm/applications/com.webos.app.tvhotkey', 0);
+  if (dir === undefined) signalInfoFound = found;
+  return found;
+}
+
+// Share one list within an Apps response. Standalone reads and changes
+// still ask the TV, as do sections following a failed initial read.
+function listApps(luna, snapshot, cb) {
+  if (snapshot) return cb(snapshot);
+  luna('com.webos.applicationManager/listApps', {}, function (r) {
+    cb((r && Array.isArray(r.apps) && r.apps.length) ? r.apps : null);
+  });
+}
+
 module.exports = {
+  listApps: listApps,
   toInt: toInt,
   mkdirp: mkdirp,
   readTrimmed: readTrimmed,
+  tvStartId: tvStartId,
+  sameTvStart: sameTvStart,
   localAddress4: localAddress4,
   localAddress6: localAddress6,
   monotonicMs: monotonicMs,
@@ -236,5 +319,7 @@ module.exports = {
   existsQuiet: existsQuiet,
   listenDualStack: listenDualStack,
   hostPort: hostPort,
-  hexColor: hexColor
+  hexColor: hexColor,
+  tlsCurves: tlsCurves,
+  signalInfoSupported: signalInfoSupported
 };

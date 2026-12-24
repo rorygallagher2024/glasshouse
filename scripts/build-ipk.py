@@ -15,6 +15,7 @@ one list, plus bin/homerelay, compiled here from native/homerelay (it needs
 `pip install ziglang==0.14.1`). Nothing else from server/ goes in - in particular no config.json,
 which can hold a broker password.
 
+    npm ci                          # Terser for the staged server modules
     scripts/build-ipk.py            -> dist/<id>_<version>_all.ipk
                                        dist/<id>.manifest.json
 
@@ -160,6 +161,11 @@ def stage(app, ver):
             data = compact_i18n(data)
         put(os.path.join(app, 'payload', 'server', rel), data,
             0o755 if EXECUTABLE.search(rel) else 0o644)
+    # Leave tvweb.js alone. The updater reads its version line verbatim.
+    lib = os.path.join(app, 'payload', 'server', 'lib')
+    subprocess.run(['node', os.path.join(ROOT, 'scripts', 'compact-server.js'), lib], check=True)
+    subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'check-es5.py')] +
+                   [os.path.join(lib, f) for f in sorted(os.listdir(lib)) if f.endswith('.js')], check=True)
     # The Magic Remote's Home relay for webOS 2 and 3 (server/lib/homerelay.js).
     sys.path.insert(0, os.path.join(NATIVE, 'homerelay'))
     import build as homerelay

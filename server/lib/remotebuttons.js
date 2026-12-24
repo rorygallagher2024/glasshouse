@@ -61,6 +61,11 @@ var HOME_CODE = 773;
 // The microphone (AI) button, reported going down and up too: Home Assistant
 // voice on webOS 11 listens while it is held (lib/havoice).
 var MIC_CODE = 428;
+// KEY_LGE_CURSOR_HIDE (1207 in /usr/share/X11/xkb/keycodes/lg, less 8): the
+// Magic Remote sends it by itself when its pointer times out, about a minute
+// after the remote last moved (a G2, webOS 7.3.1, #1628). No one pressed a key,
+// so it neither closes a screen saver nor counts as use.
+var CURSOR_HIDE_CODE = 1199;
 
 var onButtonFn = null;
 var onPhysicalKeyFn = null;
@@ -70,6 +75,7 @@ var onMicKeyFn = null;
 var onAnyKeyFn = null;
 // The Magic Remote's pointer moving, at most once a second (the Python worker only).
 var onPointerFn = null;
+var onWheelFn = null;
 // Who wants the worker running: MQTT for the coloured buttons, Glasshouse Home
 // for the Home button, the screen saver while one it launched shows. It runs
 // while any do.
@@ -117,9 +123,21 @@ function handlePhysicalKey(code, name) {
   }
 }
 
+function reportKey(code) {
+  if (onAnyKeyFn && code !== CURSOR_HIDE_CODE) onAnyKeyFn(code);
+}
+
 function handleParsedEvent(type, code, val, deviceName) {
-  if (type === EV_KEY && val === KEY_PRESS && process.argv.indexOf('--worker') === -1 && onAnyKeyFn) {
-    onAnyKeyFn(code);
+  // Linux REL_WHEEL is positive upwards, opposite to the browser's deltaY.
+  if (type === 2 && code === 8 && val) {
+    var step = val > 0 ? -1 : 1;
+    if (process.argv.indexOf('--worker') !== -1) {
+      try { process.stdout.write('wheel ' + step + '\n'); } catch (e) {}
+    } else if (onWheelFn) onWheelFn(step);
+    return;
+  }
+  if (type === EV_KEY && val === KEY_PRESS && process.argv.indexOf('--worker') === -1) {
+    reportKey(code);
   }
   if (type === EV_KEY && code === MIC_CODE && (val === 0 || val === 1)) {
     if (process.argv.indexOf('--worker') !== -1) {
@@ -288,7 +306,10 @@ function start() {
   // stdio value, and refuses it in the list (#1256).
   try {
     if (pyBin && fs.existsSync(pyScript)) {
-      child = child_process.spawn(pyBin, [pyScript], {
+      // This long-lived worker only uses the standard library. Skip site
+      // initialization and its extra imports on both Python 2 and 3.
+      var run = require('./children').withoutInherited(pyBin, ['-S', pyScript]);
+      child = child_process.spawn(run.cmd, run.args, {
         stdio: ['pipe', 'pipe', 2]
       });
     } else {
@@ -296,7 +317,8 @@ function start() {
       var env = {};
       for (var k in process.env) env[k] = process.env[k];
       env.UV_THREADPOOL_SIZE = '16';
-      child = child_process.spawn(process.execPath, [__filename, '--worker'], {
+      var runWorker = require('./children').withoutInherited(process.execPath, [__filename, '--worker']);
+      child = child_process.spawn(runWorker.cmd, runWorker.args, {
         env: env,
         stdio: ['pipe', 'pipe', 2]
       });
@@ -327,7 +349,7 @@ function start() {
           continue;
         }
         if (parts[0] === 'home') {
-          if (parts[1] === '1' && onAnyKeyFn) onAnyKeyFn(HOME_CODE);
+          if (parts[1] === '1') reportKey(HOME_CODE);
           if (onHomeKeyFn) onHomeKeyFn(parts[1] === '1');
           continue;
         }
@@ -336,7 +358,11 @@ function start() {
           continue;
         }
         if (parts[0] === 'key') {
-          if (onAnyKeyFn) onAnyKeyFn(parseInt(parts[1], 10));
+          reportKey(parseInt(parts[1], 10));
+          continue;
+        }
+        if (parts[0] === 'wheel') {
+          if (onWheelFn) onWheelFn(Number(parts[1]));
           continue;
         }
         if (parts[0] === 'pointer') {
@@ -346,7 +372,7 @@ function start() {
         var color = parts[0];
         var code = parseInt(parts[1], 10);
         if (BUTTON_CODES[code]) {
-          if (onAnyKeyFn) onAnyKeyFn(code);
+          reportKey(code);
           if (onButtonFn) onButtonFn(color, code);
         }
       }
@@ -382,6 +408,7 @@ function init(opts) {
   onHomeKeyFn = opts.onHomeKey || null;
   onMicKeyFn = opts.onMicKey || null;
   onAnyKeyFn = opts.onAnyKey || null;
+  onWheelFn = opts.onWheel || null;
   onPointerFn = opts.onPointer || null;
 }
 

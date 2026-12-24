@@ -21,6 +21,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
+var monotonicMs = require('./util').monotonicMs;
 
 // Where the images keep it: /usr/lib/nodejs on webOS 9, /usr/palm/nodejs on webOS 4.
 var PLACES = (process.env.TVWEB_PALMBUS || '/usr/lib/nodejs/palmbus.js:/usr/palm/nodejs/palmbus.js').split(':');
@@ -31,6 +32,8 @@ var tried = false;
 var why = '';
 // The calls waiting on the handle now, each with its finish(err, raw).
 var inFlight = [];
+// Active palmbus subscriptions notified if their handle is retired.
+var activeSubs = [];
 /*
  * On Node 0.10 and 0.12 (webOS 4 and older) a timed-out call keeps its handle.
  * Unregistering one there, with other calls in flight on it and luna-send
@@ -42,6 +45,60 @@ var inFlight = [];
  * answer is dropped, and the process used one CPU tick in 30 s afterwards.
  */
 var keepOnTimeout = /^v0\./.test(process.version);
+
+/*
+ * A handle's sockets close as it is unregistered, but the binding goes on
+ * watching their numbers until libuv next lets it look, a millisecond or more
+ * later. Anything opened meanwhile takes one of those numbers, the lowest
+ * free, and if the loop watches it too, the binding's stop aborts the process
+ * (uv__io_stop, above), as it did the server on an OLED65C17LB (webOS 6.5.3,
+ * node 8.12.0). So the numbers are taken at once by files the loop never
+ * watches, and given back a few turns of the loop later.
+ */
+var HOLD_TURNS = 5;
+var HOLD_TURN_MS = 20;
+
+function openFds() {
+  try { return fs.readdirSync('/proc/self/fd').map(Number); } catch (e) { return []; }
+}
+
+// Unlike listing the folder again, this opens nothing, so takes no number itself.
+function isOpen(fd) {
+  try { fs.readlinkSync('/proc/self/fd/' + fd); return true; } catch (e) { return false; }
+}
+
+function unregisterHeld(h) {
+  // The folder's own number is in the list, closed again by now.
+  var before = openFds().filter(isOpen);
+  try { h.unregister(); } catch (e) {}
+  var last = Math.max.apply(null, [-1].concat(before.filter(function (fd) { return !isOpen(fd); })));
+  var held = [];
+  try {
+    // Each open takes the lowest free number: up to the last one let go.
+    for (var fd = -1; fd < last;) {
+      fd = fs.openSync('/dev/null', 'r');
+      held.push(fd);
+    }
+  } catch (e) {}
+  if (!held.length) return;
+  var turns = 0;
+  (function turn() {
+    if (turns++ < HOLD_TURNS) return setTimeout(turn, HOLD_TURN_MS);
+    held.forEach(function (n) { try { fs.closeSync(n); } catch (e) {} });
+  })();
+}
+
+/*
+ * A wait that ends this late was held up by the server, not by LG: node runs
+ * its timers before it reads what has come in, so an answer that came
+ * meanwhile is still unread. The call then gets its wait again, LATE_WAITS
+ * times at most. On an OLED65B8SLC (webOS 4.4.3) the first start after an
+ * update compresses the dashboard's page, 1.3 s: the first five calls ran out
+ * 0.2 to 0.7 s late, their answers were read 0.2 to 0.4 s after that, and
+ * lib/luna.js had already switched palmbus off.
+ */
+var LATE_MS = 50;
+var LATE_WAITS = 3;
 
 function load() {
   if (handle) return handle;
@@ -76,15 +133,25 @@ function retire(h) {
   handle = null;
   var waiting = inFlight;
   inFlight = [];
-  try { h.unregister(); } catch (e) {}
+  var subs = activeSubs;
+  activeSubs = [];
+  unregisterHeld(h);
   waiting.forEach(function (f) {
     var err = /** @type {any} */ (new Error('the handle was renewed'));
     err.retry = true;
     f(err);
   });
+  subs.forEach(function (s) {
+    s.closed = true;
+    if (s.onClose) {
+      try { s.onClose(); } catch (e) {}
+    }
+  });
 }
 
 function available() { return !!load(); }
+// Whether a handle may have been opened and can be retired, closing its sockets (lib/children).
+function retires() { return !!lib && !keepOnTimeout; }
 function unavailableReason() { return load() ? '' : why; }
 
 /**
@@ -115,13 +182,20 @@ function call(uri, payload, waitMs, cb) {
     return process.nextTick(function () { finish(e); });
   }
   inFlight.push(finish);
-  timer = setTimeout(function () {
+  var due = 0, late = 0;
+  function expired() {
+    if (monotonicMs() - due > LATE_MS && late++ < LATE_WAITS) return wait();
     // The handle goes first, so a call made from this one's callback opens the new one.
     var at = inFlight.indexOf(finish);
     if (at !== -1) inFlight.splice(at, 1);
     if (!keepOnTimeout) retire(h);
     finish(new Error('no answer in ' + waitMs + ' ms'));
-  }, waitMs);
+  }
+  function wait() {
+    due = monotonicMs() + waitMs;
+    timer = setTimeout(expired, waitMs);
+  }
+  wait();
   c.addListener('response', function (m) {
     var raw = '';
     try { raw = String(m.payload()); } catch (e) { return finish(e); }
@@ -129,10 +203,75 @@ function call(uri, payload, waitMs, cb) {
   });
 }
 
+/**
+ * Long-lived subscription on the shared palmbus handle, for services such as
+ * tvpower's registerScreenSaverRequest that match follow-up responses against
+ * the subscriber's own Luna bus connection. Returns { stop() } or null when
+ * palmbus is unavailable.
+ * @param {string} uri service/method, without luna://
+ * @param {Object} payload
+ * @param {function(Object, function(string, Object): void): void} onMessage
+ * @param {function(): void=} onClose
+ */
+function subscribe(uri, payload, onMessage, onClose) {
+  var h = load();
+  if (!h || typeof h.subscribe !== 'function') return null;
+  var sub;
+  try {
+    sub = h.subscribe('luna://' + uri, JSON.stringify(payload || {}));
+  } catch (e) {
+    return null;
+  }
+  var entry = { closed: false, onClose: onClose || null };
+  activeSubs.push(entry);
+
+  function reply(replyUri, replyPayload) {
+    if (entry.closed || h !== handle) return;
+    var c;
+    try {
+      c = h.call('luna://' + replyUri, JSON.stringify(replyPayload || {}));
+    } catch (e) {
+      return;
+    }
+    var done = false;
+    var timer = setTimeout(function () {
+      if (done) return;
+      done = true;
+      try { c.cancel(); } catch (e) {}
+    }, 2000);
+    if (timer.unref) timer.unref();
+    c.addListener('response', function () {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { c.cancel(); } catch (e) {}
+    });
+  }
+
+  sub.addListener('response', function (m) {
+    if (entry.closed) return;
+    var parsed;
+    try { parsed = JSON.parse(String(m.payload())); } catch (e) { return; }
+    if (parsed && onMessage) onMessage(parsed, reply);
+  });
+
+  return {
+    stop: function () {
+      if (entry.closed) return;
+      entry.closed = true;
+      var at = activeSubs.indexOf(entry);
+      if (at !== -1) activeSubs.splice(at, 1);
+      try { sub.cancel(); } catch (e) {}
+    }
+  };
+}
+
 module.exports = {
   // For test/test-palmbus.js, which runs both ways on every Node.
   setKeepOnTimeout: function (keep) { keepOnTimeout = !!keep; },
+  retires: retires,
   available: available,
   unavailableReason: unavailableReason,
-  call: call
+  call: call,
+  subscribe: subscribe
 };

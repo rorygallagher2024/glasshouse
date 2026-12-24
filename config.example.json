@@ -7,6 +7,7 @@
   "allowControl": true,
   "allowPower": true,
   "token": "",
+  "readToken": "",
   "allowOnWebos10": false,
   "allowTileHiding": false,
   "pointer": {
@@ -38,6 +39,10 @@
       "video": true,
       "system": true,
       "diagnostics": true,
+      "picture_settings": false,
+      "sound_settings": false,
+      "input_settings": false,
+      "other_settings": false,
       "disabled": []
     }
   },

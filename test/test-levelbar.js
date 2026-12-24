@@ -234,7 +234,7 @@ step('the QML draws the four looks and waits for every one of LG\'s pictures', f
   });
   assert.ok(/property bool nativeLook: ready && volumeBar !== null/.test(qml), 'LG\'s pictures need LG\'s volume bar too');
   assert.ok(/style === "horizontal" \? "h" : style === "vertical" \? "v" : style === "dial" \? "dial" : style === "slim" \? "slim" : \(nativeLook \? "lg" : "lgdrawn"\)/.test(qml), 'the look is chosen by the style and by what loaded');
-  assert.ok(/function show\(value, style, which, max\)/.test(qml));
+  assert.ok(/function show\(value, style, which, max, isMuted\)/.test(qml));
   assert.ok(/function giveWay\(done\)[\s\S]*?hold\.restart\(\)/.test(qml), 'giveWay keeps hold as a backstop if opened never arrives');
   assert.ok(!/\n\s*Image \{[^}]*visible: bar\.mode === "lgdrawn"/.test(qml), 'the drawn look uses no picture');
   done();
@@ -301,9 +301,20 @@ step('a speaker level is written to configd one at a time, only the latest waiti
   assert.strictEqual(writes[1].level, 100, '29 was passed over, 150 is held to 100');
   answers[1]({ returnValue: true });
   assert.strictEqual(writes.length, 2, 'nothing more waits');
-  levelBar.setSpeakerVolume(-5);
+  assert.ok(!('muted' in writes[1]), 'nothing is said of mute while there is sound');
+  levelBar.setSpeakerVolume(-5, null, true);
   assert.strictEqual(writes[2].level, -1, 'below 0 clears it');
+  assert.ok(!('muted' in writes[2]), 'mute and all');
   answers[2]({ returnValue: true });
+  levelBar.setSpeakerVolume(20, null, true);
+  assert.deepEqual([writes[3].level, writes[3].muted], [20, true], 'a muted one says so');
+  answers[3]({ returnValue: true });
+  levelBar.setSpeakerVolume(21, null, false, true);
+  assert.deepEqual([writes[4].level, writes[4].at], [21, 0], 'one for the next key is written as long ago, so it is not drawn');
+  answers[4]({ returnValue: true });
+  levelBar.setSpeakerVolume(22);
+  assert.ok(writes[5].at > 0, 'and the next is drawn');
+  answers[5]({ returnValue: true });
   levelBar.init({});
   levelBar.setSpeakerVolume(10, function (r) { assert.strictEqual(r.ok, false, 'no luna, no write'); done(); });
 });
@@ -341,6 +352,32 @@ step('switched on, the filter draws a speaker level written just now, keeps an o
   var before = shown.length;
   vm.runInContext('glasshouseSpeakerChanged("not json"); glasshouseSpeakerChanged({ configs: {} });', sandbox);
   assert.strictEqual(shown.length, before, 'a bad payload draws nothing');
+  done();
+});
+
+step('a muted speaker is drawn as muted, also as LG\'s volume bar opens, until its level comes without', function (done) {
+  var shown = [], volumeView = { children: [] };
+  volumeView.parent = { children: [volumeView] };
+  var sandbox = vm.createContext({
+    console: console, JSON: JSON, Date: Date,
+    lunaCall: { subscribe: function () {} },
+    views: { starfishVolume: volumeView },
+    Qt: { createQmlObject: function () { return { show: function (level, style, which, max, muted) { shown.push([level, which, muted]); return true; } }; } }
+  });
+  var say = function (value) {
+    var c = {};
+    value.at = Date.now();
+    c[levelBar.SPEAKER_KEY] = value;
+    sandbox.p = JSON.stringify({ configs: c });
+    vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);
+    return vm.runInContext('glasshouseOsdBar.speakerMuted', sandbox);
+  };
+  vm.runInContext(levelBar.filterShow('com.example.bar') + '\nvar value = { speakerBar: true };\n' + levelBar.filterConfig(), sandbox);
+  assert.strictEqual(say({ level: 20, muted: true }), true);
+  assert.strictEqual(say({ level: 20 }), false);
+  assert.deepEqual(shown, [[20, 'volume', true], [20, 'volume', false]]);
+  say({ level: 20, muted: true });
+  assert.strictEqual(say({ level: -1 }), false, 'cleared, it is forgotten');
   done();
 });
 
@@ -387,18 +424,19 @@ step('switched off or cleared, the filter forgets the level and gives LG\'s bar 
 step('over ARC the bar takes the place of LG\'s volume bar, and gives way to it otherwise', function (done) {
   var qml = levelBar.COMPOSITOR_BAR_QML;
   assert.ok(/property bool speakerOwns: speakerLevel >= 0 && volumeBar !== null && volumeBar\.exterior === true/.test(qml));
-  assert.ok(/onOpening: bar\.lgVolume\(false\); onOpened: bar\.lgVolume\(true\)/.test(qml), 'LG\'s volume bar goes through lgVolume');
-  assert.ok(/onClosed: \{ bar\.hideLg\(false\); bar\.endTv\(\); \}/.test(qml), 'LG\'s bar gets its content back as it closes, and the TV\'s own volume look goes with it');
+  assert.ok(/onOpening: \{ bar\.lgOpen = true; bar\.lgVolume\(false\); \} onOpened: bar\.lgVolume\(true\)/.test(qml), 'LG\'s volume bar goes through lgVolume');
+  assert.ok(/onClosed: \{ bar\.lgOpen = false; bar\.hideLg\(false\); bar\.endTv\(\); \}/.test(qml), 'LG\'s bar gets its content back as it closes, and the TV\'s own volume look goes with it');
   var flat = qml.replace(/\n/g, ' ');
-  assert.ok(/if \(!done\) \{ hideLg\(true\); show\(speakerLevel, speakerStyle, "volume"\); \}/.test(flat), 'as LG\'s opens, its content is hidden and this one drawn');
+  assert.ok(/if \(!done\) \{ hideLg\(true\); show\(speakerLevel, speakerStyle, "volume", 100, speakerMuted\); \}/.test(flat), 'as LG\'s opens, its content is hidden and this one drawn');
   assert.ok(!/volumeBar\.closeView\(\); \}\s*'?,?\s*'?\s*else show\(speakerLevel/.test(flat), 'LG\'s bar is no longer closed against its own reopening');
+  assert.ok(/if \(which === "volume" && speakerOwns && lgOpen\) hideLg\(true\);/.test(flat), 'a first level that comes with LG\'s bar open hides it then');
   assert.ok(/volumeBar\.isOpen && !lgHidden\) volumeBar\.closeView\(\)/.test(flat), 'a hidden LG bar is left to close by itself');
   assert.ok(/lgScale = volumeBar\.scale; volumeBar\.scale = 0;/.test(flat) && /else volumeBar\.scale = lgScale;/.test(flat), 'hidden by its scale, which LG\'s open animation leaves alone, and put back');
   assert.ok(/if \(tvLevelShown\(\)\) \{ if \(!done\) showTv\(\); return; \}\s*'?,?\s*'?\s*giveWay\(done\);/.test(flat), 'without a speaker level it stands in for the TV\'s own level where a look is chosen, else gives way as before');
   assert.ok(/onOpening: bar\.giveWay\(false\); onOpened: bar\.giveWay\(true\)/.test(qml), 'LG\'s mute icon still makes it give way');
-  assert.ok(/source: bar\.img \+ "ic_speaker\.png"; visible: bar\.kind === "volume" && status === Image\.Ready/.test(qml), 'a volume shows LG\'s speaker where it loads');
-  assert.ok(/visible: bar\.kind === "volume" && speakerImage\.status !== Image\.Ready/.test(qml), 'and a drawn one where it does not');
-  assert.strictEqual((qml.match(/Canvas \{/g) || []).length, 4, 'the pill and slim bar draw their speaker, and the dial its ring');
+  assert.ok(/source: bar\.img \+ "ic_speaker\.png"; visible: bar\.kind === "volume" && !bar\.muted && status === Image\.Ready/.test(qml), 'a volume shows LG\'s speaker where it loads');
+  assert.ok(/visible: bar\.kind === "volume" && \(bar\.muted \|\| speakerImage\.status !== Image\.Ready\)/.test(qml), 'and a drawn one where it does not, or while muted');
+  assert.strictEqual((qml.match(/Canvas \{/g) || []).length, 5, 'the pill and slim bar draw their speaker, and the dial its ring and, muted, a speaker');
   assert.ok(!/\bcomponent \w+:/.test(qml), 'no inline component, which needs Qt 5.15');
   done();
 });
@@ -408,16 +446,53 @@ step('the TV\'s own volume: a dial or slim bar in LG\'s bar\'s place only while 
   var flat = qml.replace(/\n/g, ' ');
   assert.ok(/objectName: "glasshouseVolumeDial"/.test(qml) && /objectName: "glasshouseVolumeSlim"/.test(qml), 'both looks are drawn');
   assert.ok(/visible: bar\.mode === "dial"/.test(qml) && /visible: bar\.mode === "slim"/.test(qml));
-  assert.ok(/volumeStyle !== "lg" && audio !== null && volumeBar !== null && volumeBar\.volumeBarVisible === true/.test(flat), 'only while LG\'s own bar shows a level');
+  assert.ok(/volumeStyle !== "lg" && audio !== null && volumeBar !== null && lgBarShowsLevel\(\)/.test(flat), 'only while LG\'s own bar shows a level');
+  // webOS 9 and 10 give it on LG's bar; webOS 5 (a CX, 5.6.2) only on its inner indicator, from exterior and the partial view.
+  var body = /function lgBarShowsLevel\(\) \{([\s\S]*?)\n {4}\}/.exec(qml)[1];
+  var shows = new Function('volumeBar', body);
+  assert.strictEqual(shows({ volumeBarVisible: true, exterior: true }), true, 'LG\'s own answer where it has one');
+  assert.strictEqual(shows({ volumeBarVisible: false }), false);
+  assert.strictEqual(shows({ exterior: false, partialViewState: false }), true, 'webOS 5: the TV\'s own speakers');
+  assert.strictEqual(shows({ exterior: true, partialViewState: false }), false, 'webOS 5: a sound system over ARC or optical');
+  assert.strictEqual(shows({ exterior: false, partialViewState: true }), false, 'webOS 5: the partial view');
   assert.ok(/audio\.muted !== true && audio\.disabled !== true/.test(flat), 'LG keeps its mute and not-controllable icons');
   assert.ok(/show\(audio\.volume, volumeStyle, "tv", audio\.volumeMax\)/.test(flat), 'the level and maximum are LG\'s');
   assert.ok(/onVolumeChanged: bar\.tvChanged\(\); onMutedChanged: bar\.tvChanged\(\)/.test(qml), 'it follows each change while open');
   assert.ok(/property real tone: kind === "volume" && hdr && hdrDim \? 0\.6 : 1/.test(qml), 'dimmed in HDR, and only a volume');
-  assert.ok(/#F0222224/.test(qml.split('glasshouseVolumeDial')[1]), 'the dial is the pill\'s grey');
+  assert.strictEqual((qml.match(/color: bar\.face/g) || []).length, 2, 'the dial is drawn on the pill\'s colour');
+  assert.ok(/color: Qt\.rgba\(bar\.face\.r, bar\.face\.g, bar\.face\.b, 0\.88\)/.test(qml), 'and the slim bar');
+  assert.ok(/property color face: blueGrey \? "#F01B242E" : "#F0222224"/.test(qml), 'graphite, or the Appearance tab\'s blue-grey');
   assert.ok(!/"#ef4444"|"MUTE"|"HDMI ARC"/.test(qml), 'no text of its own to translate, and no colours other than the pill\'s');
   assert.ok(levelBar.isHdr({ hdr_mode: 'hdr10' }) && levelBar.isHdr({ hdr_mode: 'dolby_vision' }) && levelBar.isHdr({ hdr_mode: 'hlg' }));
   assert.ok(!levelBar.isHdr({ hdr_mode: 'sdr' }) && !levelBar.isHdr(null) && !levelBar.isHdr({}), 'SDR or nothing read is not HDR');
   assert.deepEqual(levelBar.VOLUME_STYLES, ['lg', 'dial', 'slim']);
+  done();
+});
+
+step('the custom volume looks follow LG\'s WOW Orchestra badge', function (done) {
+  var qml = levelBar.COMPOSITOR_BAR_QML;
+  var badgeBinding = /property bool showOrchestra: ([\s\S]+?)\n\s*\/\//.exec(qml)[1];
+  var state = { kind: 'volume', mode: 'dial', volumeBar: { harmony: true, volumeBarVisible: true } };
+  state.lgBarShowsLevel = function () { return state.volumeBar.volumeBarVisible; };
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), true);
+  state.mode = 'slim';
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), true);
+  state.volumeBar.volumeBarVisible = false;
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'no badge when LG is hiding the level');
+  state.volumeBar = { volumeBarVisible: true };
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'older volume bars have no harmony flag');
+  state.volumeBar.harmony = false;
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'ordinary volume has no badge');
+  state.volumeBar.harmony = true;
+  state.kind = 'brightness';
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'brightness has no badge');
+  state.kind = 'volume';
+  state.mode = 'lg';
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'LG draws its own badge');
+  var badge = /\n    Rectangle \{\n        id: orchestraBadge\n([\s\S]*?)\n    \}/.exec(qml);
+  assert.ok(badge, 'the badge is drawn directly on the overlay');
+  assert.ok(/visible: bar\.showOrchestra/.test(badge[1]), 'the badge follows the stock flag');
+  assert.ok(/color: bar\.mode === "dial" \? dialFace\.color : slimFace\.color/.test(badge[1]), 'the badge uses the selected look\'s background');
   done();
 });
 
@@ -441,6 +516,9 @@ step('the filter reads the volume look and dimming, and finds LG\'s audio servic
   vm.runInContext('cfg({ volumeStyle: "dial" })', sandbox);
   assert.strictEqual(bar.volumeStyle, 'dial', 'the look reaches the bar');
   assert.strictEqual(bar.hdrDim, true, 'dimming on unless switched off');
+  assert.strictEqual(bar.blueGrey, false, 'graphite unless told otherwise');
+  vm.runInContext('cfg({ volumeStyle: "dial", blueGrey: true })', sandbox);
+  assert.strictEqual(bar.blueGrey, true, 'the Appearance tab\'s colour reaches the bar');
   assert.deepEqual(bar.audio, { volume: 12 }, 'LG\'s audio service is found');
   vm.runInContext('cfg({ volumeStyle: "slim", volumeHdrDim: false })', sandbox);
   assert.strictEqual(bar.volumeStyle, 'slim');

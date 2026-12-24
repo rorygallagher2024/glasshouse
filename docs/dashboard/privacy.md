@@ -40,6 +40,12 @@ The **Privacy** tab (`/?tab=privacy`) surfaces the TV's telemetry, advertising, 
 
     Switches for whether the TV may send its debug logs and fault reports to LG, which LG's own menus don't have. Some TVs, such as a C5 on webOS 11.2, switch debug log upload back on at each start; an off chosen here is put back within a minute, and switching it on again leaves it to LG.
 
+-   **TV channels online**
+
+    ---
+
+    LG calls this HbbTV: the pages a TV channel can load from the internet, such as its catch-up service or red button. Switches for allowing them at all, for asking broadcasters not to track what is watched, and on newer TVs for giving them an ID for the TV.
+
 -   **On-TV ad & telemetry blocker**
 
     ---
@@ -103,6 +109,13 @@ Internet connection** to choose how webOS checks connectivity.
   even if the router blocks the TV. This does not grant internet access.
 
 Both alternatives still need a DNS answer for `lgtvonline.lge.com`.
+Some TVs, such as an LG OLED42C24LA on webOS 9.2.2 and an OLED55C22LB on
+webOS 10.3.1, count themselves online as soon as that lookup succeeds, without
+loading the address. They already stay online when the router blocks the
+internet, as long as it answers DNS, so the dashboard explains this instead of
+offering the alternatives.
+Confirmation requires a local response to ConnMan's probe. Some TVs report
+general internet availability rather than a separate HTTP check result.
 Use **Check now** to repeat the test. On the TV, pressing OK on
 **Connection check** activates the next mode immediately, including the
 custom site when you cycle through it. Edit the address in the web dashboard.

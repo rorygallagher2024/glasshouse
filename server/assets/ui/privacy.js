@@ -175,19 +175,12 @@ async function submitCustom(apply) {
 function localCheckCard(sim, active, writable, custom=false) {
   const b=q(custom?'local-check-custom':sim?'local-check-sim':'local-check-lg');
   if(!b) return;
-  b.disabled=!writable;
-  b.className='hm-card'+(active?(sim?' on warn ab-warn':' on'):'');
-  b.setAttribute('aria-pressed',String(active));
-  if(!b.firstElementChild) b.innerHTML=`<span class="hm-screen">
-    <span class="hm-s hm-s-ab ${sim?'ab-full':'ab-ads'}">
-      ${connectionPreview(sim,custom)}
-    </span>
-    <span class="hm-badge">${esc(t('pv.connectivity.selected', 'Selected'))}</span>
-  </span><span class="hm-meta">
-    <span class="hm-name">${custom?esc(t('pv.customCheck.custom', 'Custom check')):sim?esc(t('pv.connectivity.sim', 'Simulate internet access')):esc(t('pv.connectivity.lg', 'LG check'))}</span>
-    <span class="hm-sub">${custom?esc(t('pv.customCheck.desc', 'Glasshouse checks a public HTTPS address from the TV and reports the result to webOS. The server sees your public IP address.')):sim?esc(t('pv.connectivity.simDesc', 'The TV looks up the LG server address using DNS. Glasshouse answers the check on the TV itself. Apps see the TV as online even when it has no internet access.')):esc(t('pv.connectivity.lgDesc', 'The TV checks its internet connection with an LG server. If the server does not respond, webOS may report that the TV is offline.'))}</span>
-  </span>`;
-  b.querySelector('.hm-badge').hidden=!active;
+  setPickCard(b, {
+    picture: `<span class="hm-s hm-s-ab ${sim?'ab-full':'ab-ads'}">${connectionPreview(sim,custom)}</span>`,
+    on: active, warn: sim, disabled: !writable,
+    name: custom?t('pv.customCheck.custom', 'Custom check'):sim?t('pv.connectivity.sim', 'Simulate internet access'):t('pv.connectivity.lg', 'LG check'),
+    desc: custom?t('pv.customCheck.desc', 'Glasshouse checks a public HTTPS address from the TV and reports the result to webOS. The server sees your public IP address.'):sim?t('pv.connectivity.simDesc', 'The TV looks up the LG server address using DNS. Glasshouse answers the check on the TV itself. Apps see the TV as online even when it has no internet access.'):t('pv.connectivity.lgDesc', 'The TV checks its internet connection with an LG server. If the server does not respond, webOS may report that the TV is offline.')
+  });
 }
 
 function connectionDiagram(mode, simulated) {
@@ -275,7 +268,9 @@ async function loadLocalCheck(change) {
       st=await resp.json();
       if(id!==localCheckRequest) return;
       box.hidden=st.supported===false;
-      if(box.hidden) return;
+      q('local-check-dns-only').hidden=st.dnsOnly!==true;
+      ['local-check-modes','local-check-row','local-check-details'].forEach(id=>{ const el=q(id); if(el) el.hidden=st.supported===false; });
+      if(st.supported===false) return;
       q('local-check-custom').hidden=st.customSupported===false;
     } finally {clearTimeout(timeout);}
     if(animation) await animation;
@@ -295,12 +290,13 @@ async function loadLocalCheck(change) {
     const warning=q('local-check-dns-warning');
     if(warning) warning.hidden=!(st.enabled && !custom && st.dnsIssue);
     const n=st.network || {};
+    const reachable=n.http==null?n.internet:n.http;
     const busy=!!st.pending;
     const background=!busy && !!n.checking;
-    const retrying=background && n.http===false;
+    const retrying=background && reachable===false;
     const time=ts=>ts ? new Date(ts).toLocaleTimeString(I18N.lang()) : '—';
     const badge=(text,cls)=>'<span class="pill '+cls+'">'+esc(text)+'</span>';
-    const online=n.state==='online' && n.http===true;
+    const online=n.state==='online' && reachable===true;
     const local=st.enabled && st.ready && st.last && st.recent!==false && online;
     const active=st.enabled && st.ready && online && st.last && !local;
     const checkFailed=custom && st.result && !st.result.ok;
@@ -316,7 +312,7 @@ async function loadLocalCheck(change) {
     const detail=checkFailed?urlMessage(st.result):custom && st.error && !st.dnsIssue?t('pv.customCheck.unavailable', 'Check unavailable. Check your network settings.'):st.enabled && st.dnsIssue?t('pv.connectivity.dnsError', 'Unable to resolve the LG test address.'):
       st.enabled && st.error?t('pv.connectivity.error', 'Simulation unavailable. Check your network connection.'):
       waiting?t('pv.connectivity.waiting', 'Waiting for webOS to confirm the connection…'):unverified?t('pv.connectivity.tryAgain', 'webOS has not confirmed the connection. Select “Check now” to try again.'):background?t('pv.connectivity.background', 'webOS is checking the connection in the background.'):when;
-    const mode=custom && (local || active)?'online':waiting || retrying?'retry':unverified?'failed':busy?'unknown':local?'local':active?'active':online?'online':n.http===false?'failed':'unknown';
+    const mode=custom && (local || active)?'online':waiting || retrying?'retry':unverified?'failed':busy?'unknown':local?'local':active?'active':online?'online':reachable===false?'failed':'unknown';
     const success=mode==='local' || mode==='online' || mode==='active';
     const result=success?'<span style="color:#30de61">OK · '+esc(status)+'</span>':
       waiting || unverified || n.state==='ready'?'<span style="color:var(--cand)">'+esc(status)+'</span>':esc(status);
@@ -620,23 +616,13 @@ function renderAdBlockCards(mode) {
       ]
     }
   ];
-  const badge = t('ss.inUse', 'In use');
   tiers.forEach(tier => {
+    const ledger = tier.rows.map(r => `<span class="ab-lrow"><span>${esc(r[0])}</span><span class="ab-lval ${r[2]}">${esc(r[1])}</span></span>`).join('');
     const btn = q('ab-' + tier.id);
     if (!btn) return;
-    const active = mode === tier.id;
-    btn.className = 'hm-card' + (active ? (tier.id === 'full' ? ' on ab-warn' : ' on') : '');
-    btn.setAttribute('aria-pressed', String(active));
-    const ledger = tier.rows.map(r => `<span class="ab-lrow"><span>${esc(r[0])}</span><span class="ab-lval ${r[2]}">${esc(r[1])}</span></span>`).join('');
-    btn.innerHTML = `<span class="hm-screen">
-        ${renderAdBlockPreview(tier.id)}
-        <span class="hm-badge"${active ? '' : ' hidden'}>${esc(badge)}</span>
-      </span>
-      <span class="hm-meta">
-        <span class="hm-name">${esc(tier.title)}</span>
-        <span class="hm-sub">${esc(tier.sub)}</span>
-        <span class="ab-ledger">${ledger}</span>
-      </span>`;
+    const was = btn.disabled;
+    setPickCard(btn, { picture: renderAdBlockPreview(tier.id), on: mode === tier.id, warn: tier.id === 'full', disabled: was,
+      name: tier.title, desc: tier.sub, meta: `<span class="ab-ledger">${ledger}</span>` });
   });
 }
 

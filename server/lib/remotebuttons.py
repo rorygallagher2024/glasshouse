@@ -211,6 +211,9 @@ def main():
                     continue
 
                 if type_ == EV_REL:
+                    if code == 8 and val:  # REL_WHEEL, positive upwards
+                        sys.stdout.write('wheel %d\n' % (-1 if val > 0 else 1))
+                        sys.stdout.flush()
                     now = time.time()
                     if now - last_pointer[0] >= POINTER_EVERY_SEC:
                         last_pointer[0] = now

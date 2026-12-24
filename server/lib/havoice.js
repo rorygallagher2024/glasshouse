@@ -215,6 +215,7 @@ function status(cb) {
     micKey: names.indexOf(MIC_KEY) !== -1,
     // webOS 11: only the microphone button, and no other key can be set to it.
     micOnly: native,
+    micElsewhere: micElsewhere(),
     pipeline: st.pipeline,
     pipelines: [],
     preferred: '',
@@ -443,7 +444,7 @@ function press(n, cb) {
 function micKey(down) {
   if (!nativeFn()) return;
   if (down) {
-    if (micDown || !readSettings().mic || !available()) return;
+    if (micDown || micElsewhere() || !readSettings().mic || !available()) return;
     micDown = true;
     micPress++;
     press(micPress, function (r) { if (r && r.ok) openCardFn(); });
@@ -451,6 +452,16 @@ function micKey(down) {
     micDown = false;
     release(micPress);
   }
+}
+
+/*
+ * webOS 11: whether the Remote tab has the AI button opening something. That
+ * press is answered from the log (lib/remotekeys), so voice leaves it alone
+ * rather than both happening. Set to nothing, LG's assistant is off and voice
+ * still listens.
+ */
+function micElsewhere() {
+  return !!(nativeFn() && keys && keys.keyAction && keys.keyAction('ai'));
 }
 
 // webOS 11: whether the switch has the microphone button listening, which keeps LG's voice input running.

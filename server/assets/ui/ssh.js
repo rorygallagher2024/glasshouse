@@ -32,8 +32,8 @@ function renderSsh(d) {
   state.textContent = sshStateText(d);
   q('ssh-token').hidden = !d.needsToken;
   state.classList.toggle('warn', !d.fileExists || !!d.passwordNow);
-  q('ssh-keys').innerHTML = d.keys.map(k =>
-    `<div class="ssh-key"><div class="ssh-k"><div translate="no">${esc(k.comment || k.type)}</div>` +
+  q('ssh-keys').innerHTML = d.keys.map((k, i) =>
+    `<div class="ssh-key"><div class="ssh-k"><div${k.comment ? ' translate="no"' : ''}>${esc(k.comment || t('server.ssh.unnamed', 'Unnamed key {n}', { n: i + 1 }))}</div>` +
     `<div class="ssh-print" translate="no">${esc(k.type + ' ' + k.fingerprint)}</div></div>` +
     `<button type="button" class="link-btn" data-print="${esc(k.fingerprint)}"${d.writable ? '' : ' disabled'}>${esc(t('server.ssh.remove', 'Remove'))}</button></div>`
   ).join('');

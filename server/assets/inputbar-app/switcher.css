@@ -1,0 +1,27 @@
+#switcher{display:none;position:absolute;bottom:64px;left:50%;padding:24px 24px 16px;
+  -webkit-transform:translateX(-50%);transform:translateX(-50%);border-radius:40px;
+  background:linear-gradient(160deg,#303236,#111214 58%,#18191b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+#switcher.visible{display:block;color:white;z-index:2}
+.blue-grey #switcher{background:linear-gradient(160deg,#2a3540,#0c121b 58%,#181f29)}
+.switching.transparent #switcher{background:rgba(17,18,20,.78)}
+.blue-grey .switching.transparent #switcher{background:rgba(12,18,27,.78)}
+#switchTitle{margin:0 10px 12px;font-size:27px;line-height:36px;font-weight:600}
+#switchCount{margin-left:20px;color:#c6ccd3;font-size:22px;font-weight:400}
+#switchView{overflow:hidden;min-width:400px}
+#switchRow{white-space:nowrap;font-size:0;will-change:transform}
+.sc{display:inline-block;position:relative;vertical-align:top;width:380px;margin:10px;border-radius:24px;
+  background:#25272a;color:white;overflow:hidden;border:3px solid rgba(255,255,255,.12)}
+.sc.picked{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.025);transform:scale(1.025)}
+.sc-picture{position:relative;height:210px;background:linear-gradient(140deg,#383b40,#17181b);overflow:hidden}
+.blue-grey .sc-picture{background:linear-gradient(140deg,#354558,#171f2b)}
+.sc-picture>img,.sc-symbol{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.sc-symbol{text-align:center;font-size:74px;line-height:210px;color:white}
+.sc-symbol .dico,.sc-symbol img{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:16px}
+.sc-name{font-size:25px;font-weight:600;line-height:60px;padding:0 18px;text-overflow:ellipsis;overflow:hidden}
+.sc-close{position:absolute;top:12px;right:12px;width:48px;height:48px;line-height:45px;text-align:center;
+  font-size:36px;color:white;background:rgba(0,0,0,.82);border-radius:24px}
+.sc-close.armed{width:auto;padding:0 18px;color:#111;background:white;font-size:23px;line-height:48px;font-weight:600}
+#switchNote{font-size:24px;padding:22px 10px;color:#eee}
+#switchNote:empty{display:none}
+#switchAll{float:right;border-radius:22px;padding:0 18px;background:rgba(255,255,255,.12);font-size:22px}
+#switchAll.picked{background:white;color:#111}

@@ -13,11 +13,12 @@ var dns = require('dns');
 var net = require('net');
 var readTrimmed = require('./util').readTrimmed;
 var toInt = require('./util').toInt;
+var signalInfoSupported = require('./util').signalInfoSupported;
 var localAddress4 = require('./util').localAddress4;
 var localAddress6 = require('./util').localAddress6;
 var hexColor = require('./util').hexColor;
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var names = require('./names');
 var hdmiLink = require('./hdmilink');
 var audio = require('./audio');
@@ -41,6 +42,8 @@ var configObj = null;
 var oledModule = null;
 /** @type {typeof import('./privacy')} */
 var privacyModule = null;
+var btStandbyModule = null;
+var usbPowerModule = null;
 /** @type {typeof import('./screensavers')} */
 var screensaversModule = null;
 /** @type {typeof import('./game')} */
@@ -69,7 +72,47 @@ var HARDWARE_INFO = {
 
 var hasLogoLight = null;   // null = not yet determined
 var powerTimersSeen = null; // LG's On and Off Timers, once the TV's settings are read
+/*
+ * Whether the TV has given a light sensor reading, kept across restarts as
+ * Player State is: Ambient Light is withheld until it has, and while it lived
+ * only in memory, a restart whose first reads failed (a TV starting from
+ * standby) took the entity out of Home Assistant and left its statistics
+ * without one, until a reading put it back.
+ */
+var LIGHT_SENSOR_SEEN_FILE = '/var/lib/tvweb/light_sensor_seen';
 var hasLightSensor = false;
+function noteLightSensorSeen() {
+  if (hasLightSensor) return;
+  hasLightSensor = true;
+  try { fs.writeFileSync(LIGHT_SENSOR_SEEN_FILE, '1\n', 'utf8'); } catch (e) {}
+}
+/*
+ * Whether the light sensor's reading is of the room now. On a B8 (webOS 4.4)
+ * it is read only while Energy saving is on Auto, and any other step leaves
+ * the last value standing for good. On a TV where something else keeps the
+ * sensor going the value still moves: twice, as the first can be a change made
+ * on the way out of Auto, and lately.
+ */
+var LIGHT_MOVED_MS = 10 * 60 * 1000;
+var lightOffAuto = null; // { lux, moves, at } since Auto was left
+var lightAskAgain = false;
+var lightStep = null;    // the step last read, kept over a read that fails
+function lightIsLive(step, lux) {
+  if (step) lightStep = step;
+  if (!lightStep || lightStep === 'auto') {
+    // Just back on Auto: the reading in hand is from before, so ask again.
+    lightAskAgain = !!lightOffAuto;
+    lightOffAuto = null;
+    return !lightAskAgain;
+  }
+  if (!lightOffAuto) lightOffAuto = { lux: lux, moves: 0, at: 0 };
+  if (lux !== lightOffAuto.lux) {
+    lightOffAuto.lux = lux;
+    lightOffAuto.moves++;
+    lightOffAuto.at = Date.now();
+  }
+  return lightOffAuto.moves >= 2 && Date.now() - lightOffAuto.at < LIGHT_MOVED_MS;
+}
 var lightSensorFailures = 0;
 var lastLightSensorProbe = 0;
 /*
@@ -252,6 +295,8 @@ function init(opts) {
   configObj = opts.config;
   oledModule = opts.oled;
   privacyModule = opts.privacy;
+  btStandbyModule = opts.btStandby || null;
+  usbPowerModule = opts.usbPower || null;
   screensaversModule = opts.screensavers;
   gameModule = opts.game;
   powerModule = opts.power || null;
@@ -266,6 +311,7 @@ function init(opts) {
   tvwebVersionStr = opts.tvwebVersion || '0.0.0';
   loadHdmiSeen();
   hasMediaState = readTrimmed(MEDIA_SEEN_FILE) !== null;
+  hasLightSensor = readTrimmed(LIGHT_SENSOR_SEEN_FILE) !== null;
 }
 
 function meminfo() {
@@ -1639,13 +1685,62 @@ function procName(comm, args) {
   var bin = String(args).split(/\s+/)[0].replace(/^.*\//, '');
 
   if (bin === 'WebAppMgr') {
-    var app = args.match(/\/usr\/palm\/applications\/([^\/\s]+)/);
-    if (app) return 'WebAppMgr (' + app[1].replace(/^com\.webos\.app\./, '') + ')';
     var type = args.match(/--type=(\w+)/);
     return 'WebAppMgr (' + (type ? type[1] : 'browser') + ')';
   }
 
   return (comm && comm.length < 15) ? comm : (bin || comm);
+}
+
+// A browser command line can mention LG's browser even with no browser
+// window open. Only a renderer with one current owner gets an app name.
+var GLASSHOUSE_PROCESSES = {
+  'com.tvweb.home': 'Glasshouse Home',
+  'com.tvweb.homebar': 'Glasshouse Bar',
+  'com.tvweb.habar': 'Glasshouse Home Assistant Bar',
+  'com.tvweb.settingsbar': 'Glasshouse Settings',
+  'com.tvweb.inputbar': 'Glasshouse Input Bar',
+  'com.tvweb.iptv': 'Glasshouse IPTV',
+  'com.tvweb.hacamera': 'Glasshouse Camera',
+  'com.tvweb.homeinput': 'Glasshouse Home input'
+};
+
+function rendererStart(pid) {
+  var stat = readTrimmed('/proc/' + pid + '/stat');
+  return stat && stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+}
+
+function labelProcesses(result, samples, cb) {
+  var starts = {};
+  var renderers = result.top.filter(function (row) {
+    if (row.name === 'WebAppMgr (browser)' || row.name === 'surface-manager' ||
+        row.name === 'surface-manager-starfish') row.shared = true;
+    if (row.name !== 'WebAppMgr (renderer)') return false;
+    starts[row.pid] = samples ? samples[row.pid].start : rendererStart(row.pid);
+    return !!starts[row.pid];
+  });
+  if (!renderers.length || !lunaFn) return cb(result);
+  lunaFn('com.webos.applicationManager/running', {}, function (res) {
+    if (!res || res.returnValue === false || !Array.isArray(res.running)) return cb(result);
+    var owners = Object.create(null);
+    res.running.forEach(function (app) {
+      if (!app || typeof app.id !== 'string' || !app.id) return;
+      var pid = String(app.webprocessid || (app.appType === 'web' && app.processid) || '').trim();
+      if (!/^[1-9][0-9]*$/.test(pid)) return;
+      owners[pid] = owners[pid] === undefined || owners[pid] === app.id ? app.id : null;
+    });
+    renderers.forEach(function (row) {
+      var id = owners[row.pid];
+      // A PID may have been recycled while the app list was in flight.
+      if (id === undefined || starts[row.pid] !== rendererStart(row.pid)) return;
+      if (id === null) { row.shared = true; return; }
+      row.appId = id;
+      if (homeModule && id === homeModule.LG_HOME && homeModule.replacesLgHome()) id = 'com.tvweb.home';
+      var title = GLASSHOUSE_PROCESSES[id] || appTitle(id);
+      row.appName = typeof title === 'string' ? title : id;
+    });
+    cb(result);
+  });
 }
 
 function sampleCpuTicks() {
@@ -1666,6 +1761,7 @@ function sampleCpuTicks() {
       if (close < 0) continue;
       var f = raw.slice(close + 2).split(' ');
       out.procs[entries[n]] = {
+        start: f[19],
         ticks: toInt(f[11], 0) + toInt(f[12], 0),
         comm: raw.slice(raw.indexOf('(') + 1, close)
       };
@@ -1698,13 +1794,13 @@ function collectCpuProcesses(cb, retried) {
     }
 
     var r = cpuProcessRows(first, second, elapsed);
-    cb({
+    labelProcesses({
       ok: true,
       windowMs: CPU_WINDOW_MS,
       busy: r.busy,
       active: r.rows.length,
       top: r.rows.slice(0, 10)
-    });
+    }, second.procs, cb);
   }, CPU_WINDOW_MS);
 }
 
@@ -1714,7 +1810,7 @@ function cpuProcessRows(first, second, elapsed) {
   for (var pid in second.procs) {
     if (!second.procs.hasOwnProperty(pid)) continue;
     var was = first.procs[pid];
-    if (!was) continue;
+    if (!was || was.start !== second.procs[pid].start) continue;
     var delta = second.procs[pid].ticks - was.ticks;
     if (delta <= 0) continue;
     var pct = delta / elapsed * 100;
@@ -1736,7 +1832,7 @@ function collectProcesses(all, cb) {
     var res = parseProcesses(stdout, all);
     var memTotalKb = meminfo().MemTotal || 0;
     if (memTotalKb > 0) res.ramMb = Math.round(memTotalKb / 1024 * 10) / 10;
-    cb(res);
+    labelProcesses(res, null, cb);
   });
 }
 
@@ -2242,7 +2338,8 @@ function probeLightSensor(out, next) {
     return next();
   }
   lastLightSensorProbe = Date.now();
-  lunaCachedFn('com.webos.service.tv.display/getLightSensorData', {}, 30000, function (ls) {
+  lunaCachedFn('com.webos.service.tv.display/getLightSensorData', {}, lightAskAgain ? 0 : 30000, function (ls) {
+    lightAskAgain = false;
     if (!ls || ls.returnValue === false) {
       lightSensorFailures++;
     } else {
@@ -2255,7 +2352,7 @@ function probeLightSensor(out, next) {
       }
     }
     out.lightSensor = (lux === null) ? null : { lux: lux };
-    if (out.lightSensor) hasLightSensor = true;
+    if (out.lightSensor) noteLightSensorSeen();
     out.backlight = (ls && typeof ls.backlightValue === 'number') ? ls.backlightValue : null;
     next();
   });
@@ -2282,6 +2379,12 @@ function readSystemAndDisplayStats(out, done) {
       };
       if (os.quickStartMode !== undefined) {
         out.quickBoot = os.quickStartMode === 'on';
+      }
+      // Stopping LG's Bluetooth services while off is for Quick Start+'s suspend (#1995).
+      if (btStandbyModule && btStandbyModule.offered() && out.quickBoot) out.btStandby = btStandbyModule.enabled();
+      if (usbPowerModule && usbPowerModule.offered()) {
+        out.usbPower = usbPowerModule.mode();
+        out.usbPowered = usbPowerModule.powered();
       }
       var gpuHz = gpuClockHz();
       out.gpuMhz = gpuClockMhz(gpuHz);
@@ -2558,6 +2661,7 @@ function readForegroundAndPictureStats(out, receiverMap, hdmiStatus, done) {
 }
 
 function finishStats(out, pic, flushStats) {
+  if (out.lightSensor && !lightIsLive(pic && pic.settings && pic.settings.energySaving, out.lightSensor.lux)) out.lightSensor = null;
   refreshInstalledApps(function (apps) {
     out.apps = apps || [];
     out.privacy = {
@@ -2570,7 +2674,8 @@ function finishStats(out, pic, flushStats) {
       out.capabilities = {
         oled: false,
         thermal: THERMAL_PRESENT,
-        emmcWear: EMMC_WEAR_PRESENT
+        emmcWear: EMMC_WEAR_PRESENT,
+        signalInfo: signalInfoSupported()
       };
       out.oled = null;
       return flushStats(out);
@@ -2579,7 +2684,8 @@ function finishStats(out, pic, flushStats) {
       out.capabilities = {
         oled: oledPanel,
         thermal: THERMAL_PRESENT,
-        emmcWear: EMMC_WEAR_PRESENT
+        emmcWear: EMMC_WEAR_PRESENT,
+        signalInfo: signalInfoSupported()
       };
       if (!oledPanel) {
         out.oled = null;
@@ -2678,6 +2784,13 @@ function getCapabilities(extra) {
   };
 }
 
+// An HDMI input's name, with its port where the name is not just that: "PC (HDMI2)". Null for anything else.
+function inputTitle(key) {
+  var name = /^hdmi\d$/.test(key) ? inputNameMap[key] : null;
+  if (!name) return null;
+  return name.replace(/\s/g, '').toLowerCase() === key ? name : names.inputTitle(key, name);
+}
+
 // An app's title, by its full id, once the installed apps have been read.
 function appTitle(appId) {
   return appTitles[appId] || BUILTIN_APP_TITLES[appId] || null;
@@ -2703,6 +2816,7 @@ function getCapabilitySignature() {
   var cap = [];
   for (var hs in hdmiSeen) cap.push(hs);
   if (hasMediaState) cap.push('play_state');
+  if (hasLightSensor) cap.push('light_sensor');
   if (powerTimersSeen) {
     cap.push('timers_read');
     if (powerTimersSeen.on) cap.push('on_timer');
@@ -2754,6 +2868,7 @@ module.exports = {
   getPictureEngineInfo: getPictureEngineInfo,
   signalFormat: signalFormat,
   formatSoundOutput: formatSoundOutput,
+  masterVolume: masterVolume,
   offeredSoundOutputs: offeredSoundOutputs,
   getSoundOutputs: getSoundOutputs,
   hasSoundFormat: hasSoundFormat,
@@ -2768,6 +2883,7 @@ module.exports = {
   refreshInstalledApps: refreshInstalledApps,
   getInstalledApps: getInstalledApps,
   appTitle: appTitle,
+  inputTitle: inputTitle,
   getPictureModes: getPictureModes,
   getCapabilitySignature: getCapabilitySignature,
   loadHdmiSeen: loadHdmiSeen,
@@ -2781,6 +2897,7 @@ module.exports = {
   collectProcesses: collectProcesses,
   parseProcesses: parseProcesses,
   cpuProcessRows: cpuProcessRows,
+  labelProcesses: labelProcesses,
   collectCpuProcesses: collectCpuProcesses,
   detectWebosVersion: detectWebosVersion,
   isWebosLite: isWebosLite,

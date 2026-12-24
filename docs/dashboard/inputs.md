@@ -4,7 +4,7 @@ The **Inputs** tab (`/?tab=inputs`) controls how the remote's **Input** key beha
 
 ## Glasshouse Input bar
 
-**Glasshouse Input bar** replaces LG's stock input list with a sleek overlay bar over whatever is playing, opened by the **Input** key (or any key set to **Input bar** under [Remote keys](remote.md#remote-keys)).
+**Glasshouse Input bar** shows inputs in a compact dock over the picture, opened by the **Input** key (or any key set to **Input bar** under [Remote keys](remote.md#remote-keys)).
 
 ![Glasshouse Input bar along the bottom of the picture: Live TV, Apple TV on HDMI 1 in focus with a green dot under it as the input on screen, PlayStation 5, Laptop and AirPlay](../screenshots/inputs-bar.jpg)
 
@@ -12,12 +12,17 @@ The **Inputs** tab (`/?tab=inputs`) controls how the remote's **Input** key beha
 
 * **When you press Input on the remote:** Preview cards choose between **LG's list** and **Glasshouse Input bar**. This is the same setting as the **Input** key under [Remote keys](remote.md#remote-keys), where you can also assign the bar to any other remote key.
 * **Switch only on OK:** Off by default, so the TV switches a second after your last press. Switched on, moving along the bar only picks an input, and **OK** switches to it.
-* **Transparent tiles:** Off by default so the bar's tiles stay opaque and stepping through inputs does not repaint translucent tiles or shadows over the picture. Switch it on if you prefer the picture to show subtly through the bar.
+* **Press again to close:** Off by default. Switched on, pressing **Input** while the bar is open closes it instead of moving to the next input, and **Left** and **Right** choose one.
+* **Back to previous app or input** adds a shortcut at the start of the bar. For example, after switching from YouTube to HDMI 2, press **Input**, then **OK** to reopen YouTube. The shortcut never switches automatically. It is off by default and only appears when Glasshouse knows the previous destination. Apps hidden from Home or Recent apps and hidden inputs stay out of the shortcut.
+
+The bar's colour and transparency are on the [Appearance tab](appearance.md).
+
+![The Input bar with Back to YouTube selected and Apple TV on HDMI 2 marked as the current input](../screenshots/inputs-bar-previous.png)
 
 ### How it works
 
-* **Stepping & switching:** Pressing **Input** opens the bar on the current input (marked with a green dot). Over Glasshouse Home or another launcher, it starts on the last watched input with **OK** switching straight back to it. Each press moves to the next input, wrapping round to the first, and the TV switches a second after the last press.
-* **Navigation:** **Left** and **Right** step horizontally (**Up** and **Down** move between rows in the two-row layout), **OK** switches at once, and **Back** closes it. With the Magic Remote pointer, hovering focuses a tile and clicking switches immediately.
+* **Stepping & switching:** Unless the **Back to** shortcut is available, pressing **Input** opens the bar on the current input (marked with a green dot). Over Glasshouse Home or another launcher, it starts on the last watched input with **OK** switching straight back to it. Each press moves to the next input, wrapping round to the first, and the TV switches a second after the last press. With **Press again to close** on, a further press closes the bar instead.
+* **Navigation:** **Left** and **Right** step horizontally (**Up** and **Down** move between rows in the two-row layout), **OK** switches at once, and **Back** closes it. With the Magic Remote pointer, hovering focuses a tile and clicking switches immediately. The highlighted tile turns white. Rapid steps skip the zoom animation.
 * **Auto-close:** Left alone, the bar closes after 3 seconds on the input already on screen, or after 6 seconds on another input highlighted by the pointer.
 * **Two-row layout:** When **6 or more** inputs are shown, the bar automatically stacks them into two rows so every source fits on screen without horizontal scrolling.
 
@@ -35,7 +40,7 @@ Each tile shows its name, subtitle (such as HDMI port or source type), and an au
 
 ### Supported TVs & background preloading
 
-* **Supported versions:** Offered without any experimental switch on **webOS 4 to 10**, where the compositor filter can hand further **Input** presses to the bar. Not offered before webOS 4. On webOS 11, whose remote keys are compiled inside LG's compositor, it is offered only on a TV whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92 and an OLED65C35LA on 43.21.71 so far): choosing the bar changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, which takes about 35 s, and again each time the TV starts, and choosing **LG's list** puts it back with another restart.
+* **Supported versions:** Offered without any experimental switch on **webOS 4 to 10**, where the compositor filter can hand further **Input** presses to the bar. Not offered before webOS 4. On webOS 11, whose remote keys are compiled inside LG's compositor, it is offered only on a TV whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92 and an OLED65C35LA on 43.21.71 so far): choosing the bar changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, which takes about 35 s, and again each time the TV starts, and choosing **LG's list** puts it back with another restart. The **AI**, **Alexa** and **Home Hub** buttons can open the bar on any webOS 11 TV, without that change (see [Remote keys](remote.md#webos-11)).
 * **Fast opening:** Choosing the bar installs a hidden companion app (`com.tvweb.inputbar`) with no Home tile and keeps it preloaded in the background while the TV is on so it appears in roughly 0.4 s. Setting the last key that used it back to LG's (or uninstalling Glasshouse) removes the app.
 
 ## Your inputs
@@ -47,8 +52,9 @@ Shows when **Glasshouse Input bar** or a Glasshouse launcher ([Glasshouse Home](
 * **Show media servers:** Off by default so speakers and network devices broadcasting DLNA do not clutter your inputs list. Switch it on to show discovered DLNA media servers across your inputs; leave it off to omit all current and future media servers.
 * **Input cards:** Each input card lets you:
   * **Rename** the input inline by clicking its name (HDMI ports and extra sources keep their physical port or source type in the subtitle; clearing the name restores the TV's own name).
-  * **Reorder** with `←` and `→` when **Order** is set to **Your order**.
+  * **Reorder** by dragging the grip, or with `←` and `→`, when **Order** is set to **Your order**.
   * **Show or hide** each tile individually using the **Shown** / **Hidden** pill.
+* **TV Guide:** On a TV with channels tuned and no IPTV playlist, the list has the [TV Guide tile](home.md#inputs-and-connected-devices) while Glasshouse Home is on. It is on Home only, not on the Input bar.
 
 ## No Signal screen
 
@@ -56,9 +62,9 @@ Offered on TVs whose No Signal overlay Glasshouse knows how to replace (tried on
 
 * **LG's screen:** LG's default No Signal graphic, text, and help banner.
 * **Just “No Signal”:** Strips out the animated picture and help text so only the words “No Signal” drift quietly across a black screen.
-* **Disconnected cable:** Hides the “No Signal” text as well and shows a subtle disconnected HDMI cable icon instead.
+* **Disconnected cable:** A white outline of an HDMI socket crossed by a diagonal line drifts on black, with no text. [Preview the icon](../screenshots/no-signal-disconnected.png).
 * **Picture frame:** Shows the [Picture frame screen saver](screen-savers.md#picture-frame)'s pictures, your own and the collections picked there, each fading into the next. Each picture's label starts with LG's own “No Signal”, and shows as the picture frame's does: for a moment after each change, always, or never. Until the first picture is in, or with nothing picked, LG's “No Signal” stays on screen. Pictures are asked for only while the screen shows. With it chosen, **Now showing**, with **Previous** and **Next**, is beside its picture at the top, and **Picture frame settings** opens the dialog where its pictures are picked, the same one the Screensaver tab opens. The remote's left and right step back and forward through them too, where Glasshouse can read the remote's keys. Tried on a B8 running webOS 4.4.3.
-* **A screen saver:** One of Glasshouse's own [screen savers](screen-savers.md) as the No Signal screen, with LG's own "No Signal" drifting over it as on **Just "No Signal"**. **Screen saver to show**, beside its picture at the top, picks which: Bokeh, Currents, Filament, Fireworks, Harmonograph, Incense, Murmuration, Neo, Starfield, Tesseract, Veils or Vortex. Those that show something from Glasshouse or Home Assistant (the clock, the news, Vitals, video, the Home Assistant savers) are not offered, and the picture frame has its card above. Each is drawn at the level it is drawn at as the screen saver, dim at the default brightness, and is the same saver: a change to one in a Glasshouse update shows on both. In the TV app each is listed as **Screen saver:** and its name.
+* **A screen saver:** One of Glasshouse's own [screen savers](screen-savers.md) as the No Signal screen, with LG's own "No Signal" drifting over it as on **Just "No Signal"**. **Screen saver to show**, beside its picture at the top, picks which: Bokeh, Currents, Filament, Fireworks, Harmonograph, Incense, Murmuration, Neo, [Pelagia](screen-savers.md#pelagia), Starfield, Tesseract, Veils or Vortex. Those that show something from Glasshouse or Home Assistant (the clock, the news, Vitals, video, the Home Assistant savers) are not offered, and the picture frame has its card above. Each is drawn at the level it is drawn at as the screen saver, dim at the default brightness, and is the same saver: a change to one in a Glasshouse update shows on both. In the TV app each is listed as **Screen saver:** and its name.
 * **Community No Signal screens:** On TVs that support custom No Signal screens, the **Community** sub-tab at the top of the **Inputs** tab lists third-party No Signal overlays from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) (or lets you test an unlisted `https://` GitHub repository or `.zip` link when URL installs are enabled). Packages are verified by SHA-256 and checked for QtQuick compatibility before unpacking into `/var/lib/tvweb/nosignals/`. Once installed, each one joins the cards with the picture its author supplied, and picking its card makes it the No Signal screen; see [Writing a No Signal screen](../development/WRITING-NOSIGNAL.md) to create and submit one, and [Community add-ons](community.md) for the catalog as a whole.
 
 Once mounted, switching between No Signal screens (including back to LG's screen) takes effect live via `/api/nosignal/live` without restarting the input app. On the first mount after a reboot (or on a TV whose firmware uses the static fallback), the input app restarts immediately if an idle input is in front and otherwise the next time no HDMI input is active (such as at Home), so restarting never interrupts what you are watching. An input left open behind an app also holds that initial restart back until it is closed, as on some TVs (a C9 with webOS 4.10) such an input stayed blank after the restart until the TV was rebooted. The Inputs tab names the input it is waiting for. LG's other messages, such as a scrambled channel notice, remain untouched. The chosen mode is preserved across restarts and is also available in the TV app under **Screen saver**.

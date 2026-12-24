@@ -9,6 +9,7 @@ var path = require('path');
 var tls = require('tls');
 var toBuffer = require('./util').toBuffer;
 var hostPort = require('./util').hostPort;
+var tlsCurves = require('./util').tlsCurves;
 
 // Node 0.12's built-in root list predates ISRG Root X1 (2015), so a broker
 // with a Let's Encrypt certificate fails with "unable to get local issuer
@@ -134,7 +135,7 @@ MiniMQTT.prototype.connect = function() {
    */
   var socket;
   if (this.opts.tls) {
-    socket = tls.connect({
+    var tlsOpts = {
       host: this.opts.host,
       port: this.opts.port || 8883,
       servername: this.opts.host,
@@ -143,7 +144,9 @@ MiniMQTT.prototype.connect = function() {
       // off keeps the traffic encrypted but stops authenticating the broker,
       // so only do it on a network you trust.
       rejectUnauthorized: this.opts.tlsRejectUnauthorized !== false
-    });
+    };
+    if (tlsCurves) tlsOpts.ecdhCurve = tlsCurves;
+    socket = tls.connect(tlsOpts);
   } else {
     socket = net.createConnection({ host: this.opts.host, port: this.opts.port || 1883 });
   }
@@ -385,13 +388,15 @@ MiniMQTT.testConnection = function(opts, cb) {
 
   try {
     if (opts.tls) {
-      socket = tls.connect({
+      var tlsOpts = {
         host: host,
         port: port,
         servername: host,
         ca: readBrokerCa(),
         rejectUnauthorized: opts.tlsRejectUnauthorized !== false
-      });
+      };
+      if (tlsCurves) tlsOpts.ecdhCurve = tlsCurves;
+      socket = tls.connect(tlsOpts);
     } else {
       socket = net.createConnection({ host: host, port: port });
     }

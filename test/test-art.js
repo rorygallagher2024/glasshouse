@@ -1,9 +1,9 @@
 /**
  * test/test-art.js - The Art screen saver's pictures: the settings and what
  * is refused, a museum record as a picture (or not), paintings fetched ahead
- * and only a few kept, the owner's own taken in turn with them, uploads, the
- * message with nothing to show, a Rijksmuseum object read, and a network
- * folder as a source.
+ * and only a few kept, the owner's own taken in turn with them, uploads and
+ * their labels, the message with nothing to show, a Rijksmuseum object read,
+ * and a network folder as a source.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -125,6 +125,21 @@ assert.strictEqual(art.commonsPick(commons('cc0', { mime: 'image/png' }), { id: 
 assert.strictEqual(art.commonsPick(commons('cc0', { width: 8000, height: 1500 }), { id: 'x' }), null, 'a panorama is too thin');
 assert.strictEqual(art.commonsPick(commons('cc0', { width: 1200, height: 900 }), { id: 'x' }), null, 'too small for the screen');
 
+// A label from a file's name: its artist, title and date where it reads so.
+assert.deepEqual(art.nameLabel('Vincent van Gogh - The Starry Night, 1889.jpg'), { title: 'The Starry Night', artist: 'Vincent van Gogh', date: '1889' });
+assert.deepEqual(art.nameLabel('Hokusai_-_The_Great_Wave_(1831).jpeg'), { title: 'The Great Wave', artist: 'Hokusai', date: '1831' });
+assert.deepEqual(art.nameLabel('Mona Lisa, c. 1503\u20131519.png'), { title: 'Mona Lisa', artist: '', date: 'c. 1503\u20131519' });
+assert.deepEqual(art.nameLabel('Symphony No. 5, 1.jpg'), { title: 'Symphony No. 5, 1', artist: '', date: '' }, 'too short for a year');
+assert.strictEqual(art.nameLabel('.jpg'), null);
+
+function uploadJpeg(name, cb) {
+  var req = new events.EventEmitter();
+  req.headers = { 'content-length': String(JPEG.length) };
+  art.upload(req, name, cb);
+  req.emit('data', JPEG);
+  req.emit('end');
+}
+
 var steps = [
   // Nothing picked and nothing uploaded: the message says where to add some.
   function (done) {
@@ -191,11 +206,10 @@ var steps = [
   },
   // A picture of the owner's own, uploaded: taken in turn with the paintings.
   function (done) {
-    var req = new events.EventEmitter();
-    req.headers = { 'content-length': String(JPEG.length) };
-    art.upload(req, function (r) {
+    uploadJpeg('IMG_1234.jpg', function (r) {
       assert.strictEqual(r.ok, true);
       assert.strictEqual(r.pictures.length, 1);
+      assert.deepEqual(r.labels, {}, 'no label from its name unless asked for');
       var kinds = [];
       (function one(n) {
         if (!n) {
@@ -205,19 +219,18 @@ var steps = [
         }
         art.next(function (r2) {
           kinds.push(r2.id.charAt(0));
+          if (r2.id.charAt(0) === 'p') assert.strictEqual(r2.info, null, 'no label shown');
           later(function () { one(n - 1); });
         });
       })(4);
     });
-    req.emit('data', JPEG);
-    req.emit('end');
   },
   // Not a JPEG: refused.
   function (done) {
     var req = new events.EventEmitter();
     var bad = new Buffer('not a picture');
     req.headers = { 'content-length': String(bad.length) };
-    art.upload(req, function (r) {
+    art.upload(req, 'Not a picture.jpg', function (r) {
       assert.strictEqual(r.ok, false);
       assert.strictEqual(art.status().pictures.length, 1);
       done();
@@ -253,6 +266,50 @@ var steps = [
       art.next(function (r2) {
         assert.ok(r2.empty);
         done();
+      });
+    });
+  },
+  // A label of the owner's own: from its file's name where asked, typed,
+  // cleared; shown with the picture, kept over a restart, removed with it.
+  function (done) {
+    var starry = { title: 'The Starry Night', artist: 'Vincent van Gogh', date: '1889' };
+    art.save({ fileNames: true }, function (s) {
+      assert.strictEqual(s.settings.fileNames, true);
+      uploadJpeg('Vincent van Gogh - The Starry Night, 1889.jpg', function (r) {
+        var id = r.pictures[0];
+        assert.deepEqual(r.labels[id], starry);
+        assert.ok(fs.existsSync(path.join(dir, 'art-pictures', id + '.json')));
+        art.next(function (n) {
+          assert.strictEqual(n.id, 'p-' + id);
+          assert.deepEqual(n.info, starry, 'shown as a collection\'s is');
+          assert.deepEqual(art.status().current.info, starry);
+          art.setLabel(id, { title: '  The \n Starry Night ', artist: 'Van Gogh' }, function (r2) {
+            assert.deepEqual(r2.labels[id], { title: 'The Starry Night', artist: 'Van Gogh', date: '' }, 'on one line');
+            assert.strictEqual(art.status().current.info.artist, 'Van Gogh', 'Previous shows it as it is now');
+            art.setLabel(id, { title: 7 }, function (bad) {
+              assert.strictEqual(bad.ok, false);
+              art.setLabel('nope', { title: 'x' }, function (bad2) {
+                assert.strictEqual(bad2.ok, false);
+                init();
+                assert.strictEqual(art.status().labels[id].artist, 'Van Gogh', 'kept over a restart');
+                art.setLabel(id, { title: '', artist: ' ', date: '' }, function (r3) {
+                  assert.deepEqual(r3.labels, {}, 'cleared');
+                  assert.ok(!fs.existsSync(path.join(dir, 'art-pictures', id + '.json')));
+                  art.next(function (n2) {
+                    assert.strictEqual(n2.info, null, 'shown with none again');
+                    art.setLabel(id, starry, function () {
+                      art.remove(id, function (r4) {
+                        assert.deepEqual(r4.labels, {});
+                        assert.ok(!fs.existsSync(path.join(dir, 'art-pictures', id + '.json')), 'removed with its picture');
+                        art.save({ fileNames: false }, function () { done(); });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
       });
     });
   },

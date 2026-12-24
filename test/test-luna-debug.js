@@ -46,6 +46,17 @@ luna.call('com.webos.service.tvpower/power/getPowerState', {}, function () {
   assert.strictEqual(syncs, 0);
   realLog('  ✓ below the debug level, calls are not logged');
 
+  luna.setDebug(false, function () { return true; });
+  replies.push({ out: '{"returnValue":true}' });
+  luna.call('com.webos.service.tvpower/power/getPowerState', {}, function () {
+    assert.strictEqual(lines.length, 2);
+    assert.strictEqual(syncs, 0, 'temporary diagnostics do not flush each service call');
+    lines = [];
+    testPersistentDebug();
+  });
+});
+
+function testPersistentDebug() {
   luna.setDebug(true);
   replies.push({ out: '{"returnValue":true}' });
   luna.call('com.webos.service.tvpower/power/getPowerState', {}, function () {
@@ -73,4 +84,4 @@ luna.call('com.webos.service.tvpower/power/getPowerState', {}, function () {
       }, 'the subscription\'s start to be logged');
     });
   });
-});
+}

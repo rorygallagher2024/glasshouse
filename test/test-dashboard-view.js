@@ -81,7 +81,12 @@ var testPagingSnippet = [
 
 // runInNewContext rather than createContext and runInContext: node 0.10's
 // createContext returns a copy instead of the sandbox itself.
-vm.runInNewContext(scriptMatch[1] + '\n;' + testPagingSnippet, sandbox);
+// The scripts of its own the page loads first, as its <script src> tags do.
+var loaded = ['iptv-names.js', 'iptv-finder.js', 'dashboard-iptv.js'].map(function (name) {
+  assert.ok(html.indexOf('<script src="/assets/' + name + '"></script>') !== -1, name + ' is loaded by dashboard.html');
+  return fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', name), 'utf8');
+}).join('\n;');
+vm.runInNewContext(loaded + '\n;' + scriptMatch[1] + '\n;' + testPagingSnippet, sandbox);
 
 // 1. sysRows omits eMMC health when emmcWear is false or health is unknown
 (function testEmmcHealthVisibility() {
@@ -145,6 +150,31 @@ vm.runInNewContext(scriptMatch[1] + '\n;' + testPagingSnippet, sandbox);
   assert.ok(headers.indexOf('Power & standby') !== -1, 'has Power & standby section');
   assert.ok(headers.indexOf('Timers') !== -1, 'has separate Timers section');
   console.log('  ✓ optionRows groups Power & standby and Timers with distinct headers');
+})();
+
+// 3b. The service menu is a part of System, above Power, and Audio lists only what can be changed
+(function testServiceMenuAndAudio() {
+  assert.strictEqual(sandbox.TABS.some(function (s) { return s.key === 'service'; }), false, 'no page of its own');
+  function heads(rows) { return rows.filter(function (r) { return r.head; }).map(function (r) { return r.label; }); }
+  var rows = sandbox.optionRows({ ok: true, quickBoot: true, allowControl: true,
+    serviceMenu: { ok: true, app: true, lockable: true, locked: false, writable: true } });
+  assert.ok(heads(rows).indexOf('Service menu') > heads(rows).indexOf('Power & standby'));
+  assert.strictEqual(rows.filter(function (r) { return r.act === 'lock' || r.act === 'menu'; }).length, 3);
+  if (heads(rows).indexOf('Power') !== -1) assert.strictEqual(heads(rows).pop(), 'Power', 'Power stays last');
+  rows = sandbox.optionRows({ ok: true, quickBoot: true, serviceMenu: { ok: true, app: false, lockable: false, writable: true } });
+  assert.strictEqual(heads(rows).indexOf('Service menu'), -1, 'left out where the TV has none');
+
+  var audio = { ok: true, writable: true, soundTestAvailable: true, identity: { model: 'X' }, live: { input: null }, receiver: { link: 'eARC' },
+    tv: { formats: [{ id: 'dts', name: 'DTS', advertised: false }], playbackDeclarations: [{ name: 'AC3', channels: 6 }] },
+    sonos: { id: 's1', device: { model: 'Arc', source: 'tv', format: 'Dolby Atmos', modes: { night: true } } },
+    override: { offered: false } };
+  rows = sandbox.audioRows(audio);
+  assert.deepEqual(heads(rows), ['Sound', 'Arc']);
+  assert.ok(rows.every(function (r) { return r.head || r.act; }), 'every row can be pressed');
+  audio.sonos.device = null;
+  audio.override = { offered: true, available: true, backend: 'native-apps' };
+  assert.deepEqual(heads(sandbox.audioRows(audio)), ['Sound', 'Experimental DTS forwarding']);
+  console.log('  ✓ the service menu is in System, and Audio lists only what can be changed');
 })();
 
 // Ambient Light keeps both integrations and every Hue Sync control directly accessible.
@@ -314,7 +344,7 @@ vm.runInNewContext(scriptMatch[1] + '\n;' + testPagingSnippet, sandbox);
   };
   webos2Sandbox.window = webos2Sandbox;
 
-  vm.runInNewContext(scriptMatch[1], webos2Sandbox);
+  vm.runInNewContext(loaded + '\n;' + scriptMatch[1], webos2Sandbox);
   assert.strictEqual(typeof webos2Sandbox.window.Promise, 'function', 'polyfilled window.Promise');
   assert.strictEqual(typeof webos2Sandbox.window.fetch, 'function', 'polyfilled window.fetch');
 

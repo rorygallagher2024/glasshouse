@@ -21,7 +21,7 @@ function luna(uri, payload, cb) {
   } else if (uri === 'com.webos.applicationManager/getAppInfo') {
     reply.returnValue = false;
   } else if (uri === 'com.webos.applicationManager/launch') {
-    launches.push(payload.id);
+    launches.push(payload.id + (payload.params ? ' ' + JSON.stringify(payload.params) : ''));
   } else {
     writes.push(uri);
     throw new Error('Unexpected write: ' + uri);
@@ -32,7 +32,8 @@ function init() {
   rk.init({ luna: luna, stateDir: dir, filtersDir: path.join(dir, 'absent'),
     inputNames: { hdmi1: 'HDMI 1', hdmi2: 'HDMI 2', hdmi3: 'PS5', hdmi4: 'HDMI 4' },
     colorButtonsSupported: function () { return supported; },
-    watchColorButtons: function (on) { watched = on; } });
+    watchColorButtons: function (on) { watched = on; },
+    addons: { list: function () { return [{ id: 'board', title: 'Board', actions: [{ id: 'compact', label: { en: 'Compact' } }] }]; } } });
 }
 function set(key, action, id, cb) {
   rk.setRemoteKey(key, action, id, function (r) { assert.ok(r.ok, r.error); cb(); });
@@ -73,15 +74,18 @@ rk.getRemoteKeys(function (r) {
         set('red', 'open', 'youtube.leanback.v4', function () {
           rk.handleColorButton('red', 398);
           assert.strictEqual(launches[1], 'youtube.leanback.v4');
+          set('red', 'open', 'addon:board:compact', function () {
+          rk.handleColorButton('red', 398);
+          assert.strictEqual(launches[2], 'com.tvweb.addon.board {"action":"compact"}', 'an add-on opens with its action');
           set('red', 'lg', '', function () {
             rk.handleColorButton('red', 398);
-            assert.strictEqual(launches.length, 2, 'As LG has it stops the shortcut immediately');
+            assert.strictEqual(launches.length, 3, 'As LG has it stops the shortcut immediately');
             rk.restore(function (ok) {
               assert.strictEqual(ok, true);
               assert.strictEqual(watched, false);
               assert.strictEqual(fs.existsSync(path.join(dir, 'remotekeys.json')), false);
               rk.handleColorButton('green', 399);
-              assert.strictEqual(launches.length, 2);
+              assert.strictEqual(launches.length, 3);
               supported = false;
               init();
               rk.getRemoteKeys(function (r) {
@@ -94,6 +98,7 @@ rk.getRemoteKeys(function (r) {
                 console.log('test-remotekeys-colors.js passed');
               });
             });
+          });
           });
         });
       });

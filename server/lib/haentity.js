@@ -9,12 +9,15 @@
  * Strict ES5: runs on node 0.12.
  */
 var msg = require('./say').msg;
+var fs = require('fs');
+var path = require('path');
 var http = require('http');
 var https = require('https');
 var url = require('url');
 var crypto = require('crypto');
 var zlib = require('zlib');
 var allocBuffer = require('./util').allocBuffer;
+var tlsCurves = require('./util').tlsCurves;
 
 var TIMEOUT_MS = 5000;
 var LIST_TIMEOUT_MS = 8000;
@@ -87,13 +90,26 @@ var wsPingId = 0;
 // Commands sent over the socket that wait for their result (cameraHls), by id.
 var wsCalls = {};
 var WS_CALL_MS = 10000;
+// The TV's device in Home Assistant, found by its MQTT identifier: Assist
+// takes a request that names no room to be about that device's area.
+var tvMqttId = null;
+var tvDeviceId = '';
+
+function isEnabled(ha) {
+  if (!ha) return false;
+  if (typeof ha.enabled === 'boolean') return ha.enabled;
+  return !!(ha.url || ha.token);
+}
 
 function init(opts) {
-  areaCache = null;
   opts = opts || {};
+  areaCache = null;
+  areaWaiting = null;
+  refusedFile = opts.stateDir ? path.join(opts.stateDir, 'ha-areas-refused.json') : '';
+  areaRefused = readRefusal();
   var ha = (opts.config && opts.config.homeAssistant) || {};
   cfg = {
-    enabled: ha.enabled !== false,
+    enabled: isEnabled(ha),
     url: typeof ha.url === 'string' ? ha.url.replace(/\/+$/, '') : '',
     token: typeof ha.token === 'string' ? ha.token : '',
     tlsRejectUnauthorized: ha.tlsRejectUnauthorized !== false,
@@ -105,6 +121,7 @@ function init(opts) {
   watchedAt = {};
   cache = {};
   wsBackoffMs = typeof opts.wsBackoffMs === 'number' ? opts.wsBackoffMs : WS_BACKOFF_MS;
+  tvMqttId = opts.tvMqttId || null;
   wsStop();
   applyUpdateMode();
 }
@@ -193,7 +210,7 @@ function requestHaJson(targetUrl, token, opts, cb) {
   var payload = (opts && opts.body !== undefined) ? JSON.stringify(opts.body) : null;
   var headers = {
     'Authorization': 'Bearer ' + token,
-    'Accept': 'application/json'
+    'Accept': opts && opts.raw ? '*/*' : 'application/json'
   };
   if (payload !== null) {
     headers['Content-Type'] = 'application/json';
@@ -208,7 +225,10 @@ function requestHaJson(targetUrl, token, opts, cb) {
     method: method,
     headers: headers
   };
-  if (isHttps) reqOpts.rejectUnauthorized = verifyTls;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = verifyTls;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
 
   var req = lib.request(reqOpts, function (res) {
     var chunks = [];
@@ -233,6 +253,10 @@ function requestHaJson(targetUrl, token, opts, cb) {
           false, res.statusCode);
       }
       if (bytes > maxBytes) return fail(label + ' answered more than ' + maxBytes + ' bytes', true);
+      if (opts && opts.raw) {
+        answered = true;
+        return cb({ ok: true, body: Buffer.concat(chunks), type: String(res.headers['content-type'] || ''), ms: Date.now() - startedAt });
+      }
       var body;
       try {
         // Joined as bytes first: a character split across two chunks would
@@ -266,7 +290,7 @@ function requestHaJson(targetUrl, token, opts, cb) {
  * The doorbell of the first install measured (a UniFi G4 Doorbell Pro) sent
  * 2 frames a second of about 108 KB, its first byte 0.1 s after the request.
  */
-function streamCamera(entityId, req, res, cb) {
+function streamCamera(entityId, req, res, cb, onFrame) {
   cb = cb || function () {};
   if (!configured()) {
     res.writeHead(503, { 'Content-Type': 'text/plain' });
@@ -286,7 +310,10 @@ function streamCamera(entityId, req, res, cb) {
     method: 'GET',
     headers: { 'Authorization': 'Bearer ' + cfg.token }
   };
-  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
   function fail(code, text) {
     if (done) return;
     done = true;
@@ -305,10 +332,27 @@ function streamCamera(entityId, req, res, cb) {
     }
     done = true;
     upstream.setTimeout(0);
+    var ct = String(up.headers['content-type'] || 'multipart/x-mixed-replace');
     res.writeHead(200, {
-      'Content-Type': up.headers['content-type'] || 'multipart/x-mixed-replace',
+      'Content-Type': ct,
       'Cache-Control': 'no-store'
     });
+    if (typeof onFrame === 'function') {
+      var bm = /boundary=([^;\s]+)/i.exec(ct);
+      var boundary = bm ? bm[1].replace(/^"|"$/g, '') : '';
+      if (boundary) {
+        var tail = '';
+        up.on('data', function (chunk) {
+          var text = tail + chunk.toString('binary');
+          var idx = 0;
+          while ((idx = text.indexOf(boundary, idx)) !== -1) {
+            onFrame();
+            idx += boundary.length;
+          }
+          tail = text.length > boundary.length ? text.slice(text.length - boundary.length) : text;
+        });
+      }
+    }
     piped = up;
     up.pipe(res);
     cb('');
@@ -377,6 +421,18 @@ function wsCommand(message, cb) {
   if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
   message.id = id;
   wsSend(ws, message);
+}
+
+// Home Assistant has no command for one device by its identifier, so its list is read.
+function findTvDevice() {
+  var mqttId = tvMqttId ? tvMqttId() : '';
+  if (!mqttId) return;
+  wsCommand({ type: 'config/device_registry/list' }, function (err, devices) {
+    if (err || !Array.isArray(devices)) return;
+    devices.forEach(function (d) {
+      if ((d.identifiers || []).some(function (i) { return i[0] === 'mqtt' && i[1] === mqttId; })) tvDeviceId = d.id;
+    });
+  });
 }
 
 // Subscriptions that send events after their result (camera/webrtc/offer), by id.
@@ -457,6 +513,8 @@ function assistRun(options, onEvent) {
     if (ev.type === 'run-end' || ev.type === 'closed') finish();
     if (ev.type === 'closed') return onEvent({ type: 'error', message: ev.message });
     onEvent(ev);
+    // Voice switched on, or the TV announced, since the socket opened: known for the next request.
+    if (ev.type === 'run-end' && !tvDeviceId) findTvDevice();
   };
   wsCalls[id] = {
     cb: function (err) {
@@ -477,6 +535,7 @@ function assistRun(options, onEvent) {
     input: { sample_rate: options.sampleRate || 16000 }, timeout: options.timeoutSec || 30 };
   if (options.conversationId) run.conversation_id = options.conversationId;
   if (options.pipeline) run.pipeline = options.pipeline;
+  if (tvDeviceId) run.device_id = tvDeviceId;
   wsSend(ws, run);
   return {
     // Large chunks are cut to stay inside a 16-bit frame length.
@@ -522,6 +581,19 @@ function assistPipelines(cb) {
       preferred: result && typeof result.preferred_pipeline === 'string' ? result.preferred_pipeline : ''
     });
   });
+}
+
+/*
+ * A media player's picture, the album cover of what it plays, through Home
+ * Assistant's own proxy for it, which takes the token as any other request
+ * does: cb({ ok, body: Buffer, type }) or cb({ ok: false, error }).
+ */
+var PICTURE_MAX_BYTES = 1536 * 1024;
+function mediaPicture(entityId, cb) {
+  if (!/^media_player\.[a-z0-9_]+$/.test(String(entityId || ''))) return cb({ ok: false, error: 'not a media player' });
+  if (!configured()) return cb({ ok: false, error: 'Home Assistant is not configured' });
+  requestHaJson(cfg.url + '/api/media_player_proxy/' + entityId, cfg.token,
+    { raw: true, maxBytes: PICTURE_MAX_BYTES, label: entityId + "'s picture", entityId: entityId }, cb);
 }
 
 function resolveUrl(rel) {
@@ -575,7 +647,10 @@ function relayHls(folder, file, query, req, res) {
   var isHttps = parsed.protocol === 'https:';
   /** @type {https.RequestOptions} */
   var reqOpts = { hostname: parsed.hostname, port: parsed.port || (isHttps ? 443 : 80), path: parsed.path, method: 'GET' };
-  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
   var upstream = (isHttps ? https : http).request(reqOpts, function (up) {
     upstream.setTimeout(0);
     var headers = { 'Cache-Control': 'no-store' };
@@ -682,6 +757,7 @@ function read(entityId, cb) {
 function update(ha) {
   ha = ha || {};
   if (typeof ha.enabled === 'boolean') cfg.enabled = ha.enabled;
+  else if ((typeof ha.url === 'string' && ha.url) || (typeof ha.token === 'string' && ha.token)) cfg.enabled = true;
   if (typeof ha.url === 'string') cfg.url = ha.url.replace(/\/+$/, '');
   if (typeof ha.token === 'string') cfg.token = ha.token;
   if (typeof ha.tlsRejectUnauthorized === 'boolean') cfg.tlsRejectUnauthorized = ha.tlsRejectUnauthorized;
@@ -845,6 +921,7 @@ function wsStop() {
   wsPingTimer = null;
   wsPingSentAt = 0;
   wsAuthed = false;
+  tvDeviceId = '';
   clearTimeout(wsResubTimer);
   wsResubTimer = null;
   wsSubscribeId = 0;
@@ -1003,7 +1080,10 @@ function wsConnect() {
     },
     agent: false
   };
-  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
   var openedUrl = cfg.url;
   var req = lib.request(reqOpts);
   req.on('upgrade', function (res, socket, head) {
@@ -1023,6 +1103,7 @@ function wsConnect() {
         wsAuthed = true;
         wsBackoffMs = WS_BACKOFF_MS;
         wsResubscribe();
+        findTvDevice();
         wsPing();
         clearInterval(wsPingTimer);
         wsPingTimer = setInterval(wsPing, WS_PING_MS);
@@ -1142,24 +1223,62 @@ function status() {
  * entity's area, or its device's. One template request (Home Assistant's
  * REST API has no area list), kept for AREA_CACHE_MS. cb(areas) with
  * { entity_id: area name }, empty if Home Assistant would not render it.
+ *
+ * /api/template is admin-only, and Home Assistant counts its refusal of a
+ * non-admin token as a failed login, towards its IP ban where one is set
+ * (#2272). So a refusal is kept for that address and token, and not asked
+ * again until either changes; the list comes without areas. Loads made while
+ * one request is out share its answer, so they add no request of their own.
+ *
+ * The refusal is kept on disk too, as a hash of the address and token (never
+ * the token), so a restart (a reboot, LG's daily restart, an update) does not
+ * ask again: each start cost one failed login and one Home Assistant
+ * notification (#2327). It is asked again after AREA_REFUSED_MS, should the
+ * same token's user have been made an admin.
  */
+var AREA_REFUSED_MS = 7 * 24 * 3600 * 1000;
+var refusedFile = '';
+function readRefusal() {
+  if (!refusedFile) return null;
+  try {
+    var r = JSON.parse(fs.readFileSync(refusedFile, 'utf8'));
+    if (r && typeof r.key === 'string' && typeof r.at === 'number' && Date.now() - r.at < AREA_REFUSED_MS && r.at <= Date.now()) return r.key;
+  } catch (e) {}
+  return null;
+}
+function keepRefusal(key) {
+  if (!refusedFile) return;
+  try { fs.writeFileSync(refusedFile, JSON.stringify({ key: key, at: Date.now() }), { mode: 384 }); } catch (e) {}
+}
 var AREA_CACHE_MS = 10 * 60 * 1000;
 var AREA_TEMPLATE = '[{% for s in states %}{% set a = area_name(s.entity_id) %}' +
   '{% if a %}{{ [s.entity_id, a] | to_json }},{% endif %}{% endfor %}null]';
 var areaCache = null;
+var areaRefused = null;
+var areaWaiting = null;
+function areaKey() { return crypto.createHash('sha256').update(cfg.url + '\n' + cfg.token).digest('hex'); }
 function areasFor(cb) {
-  if (areaCache && Date.now() - areaCache.at < AREA_CACHE_MS) return cb(areaCache.areas);
+  var key = areaKey();
+  if (areaRefused === key) return cb({});
+  if (areaCache && areaCache.key === key && Date.now() - areaCache.at < AREA_CACHE_MS) return cb(areaCache.areas);
+  if (areaWaiting && areaWaiting.key === key) return areaWaiting.cbs.push(cb);
+  var waiting = areaWaiting = { key: key, cbs: [cb] };
   requestHaJson(cfg.url + '/api/template', cfg.token, { method: 'POST', body: { template: AREA_TEMPLATE },
     maxBytes: MAX_LIST_BYTES, timeoutMs: LIST_TIMEOUT_MS, label: 'Home Assistant' }, function (r) {
+    if (areaWaiting === waiting) areaWaiting = null;
     var areas = {};
     if (r.ok && Array.isArray(r.body)) {
       for (var i = 0; i < r.body.length; i++) {
         var pair = r.body[i];
         if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') areas[pair[0]] = pair[1];
       }
-      areaCache = { at: Date.now(), areas: areas };
+      areaCache = { key: key, at: Date.now(), areas: areas };
+    } else if (r.status === 401 || r.status === 403) {
+      if (areaRefused !== key) console.log('haentity: areas need an admin token (Home Assistant refused /api/template); the entity list comes without them');
+      areaRefused = key;
+      keepRefusal(key);
     }
-    cb(areas);
+    waiting.cbs.forEach(function (fn) { fn(areas); });
   });
 }
 
@@ -1342,20 +1461,21 @@ function history(entityId, sinceMs, attributes, cb, untilMs) {
 }
 
 /*
- * statistics(entityId, sinceMs, cb) - a reading's 5-minute means from Home
+ * statistics(entityId, sinceMs, cb, period) - a reading's means from Home
  * Assistant's long-term statistics (recorder/statistics_during_period, over
- * the socket): cb({ ok: true, changes: [[ms, value], ...] }), 288 for a day,
+ * the socket), 5-minute unless period says 'hour':
+ * cb({ ok: true, changes: [[ms, value], ...] }), 288 for a day,
  * where history() would bring every reading. Only an entity with a
  * state_class has them: cb({ ok: false }) otherwise, and without the socket.
  */
-function statistics(entityId, sinceMs, cb) {
+function statistics(entityId, sinceMs, cb, period) {
   cb = cb || function () {};
   if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(entityId || ''))) return cb({ ok: false, error: 'not an entity id' });
   wsCommand({
     type: 'recorder/statistics_during_period',
     start_time: new Date(sinceMs).toISOString(),
     statistic_ids: [entityId],
-    period: '5minute',
+    period: period || '5minute',
     types: ['mean']
   }, function (err, result) {
     var rows = !err && result && Array.isArray(result[entityId]) ? result[entityId] : [];
@@ -1385,6 +1505,7 @@ module.exports = {
   assistRun: assistRun,
   assistPipelines: assistPipelines,
   resolveUrl: resolveUrl,
+  mediaPicture: mediaPicture,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,
   cameraStreamTypes: cameraStreamTypes,

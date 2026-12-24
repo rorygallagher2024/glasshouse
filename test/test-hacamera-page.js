@@ -4,7 +4,9 @@
  * where the large card keeps the picture's space. A card with a picture and
  * options has the restart button before them, and a spinner covers the
  * picture until there is something in it. A camera Home Assistant offers
- * WebRTC for plays over WebRTC first, with HLS behind it.
+ * WebRTC for plays over WebRTC first, with HLS behind it. A card with a key
+ * delay ignores the remote, Back included, until the delay is over. A camera
+ * being watched leaves nothing of the card's own still on the panel.
  */
 var fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 
@@ -33,12 +35,12 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     });
   }
 
-  function page(card, win) {
-    var xhrs = [], els = {};
+  function page(card, win, clock) {
+    var xhrs = [], els = {}, on = {}, ticks = [];
     var document = {
       body: element(),
       getElementById: function (id) { return els[id] || (els[id] = element()); },
-      addEventListener: function () {}
+      addEventListener: function (type, fn) { (on[type] = on[type] || []).push(fn); }
     };
     function XMLHttpRequest() {}
     XMLHttpRequest.prototype.open = function (method, url) { this.url = url; };
@@ -49,9 +51,9 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
       location: { search: '?token=abc' },
       window: win || { close: function () {}, PalmSystem: null },
       XMLHttpRequest: XMLHttpRequest,
-      Date: Date,
+      Date: clock ? { now: function () { return clock.now; } } : Date,
       setTimeout: function () { return 1; },
-      setInterval: function () { return 1; },
+      setInterval: function (fn) { ticks.push(fn); return ticks.length; },
       clearTimeout: function () {},
       clearInterval: function () {},
       JSON: JSON, Math: Math, String: String, Number: Number, parseInt: parseInt, isNaN: isNaN
@@ -61,6 +63,9 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     request.responseText = JSON.stringify({ ok: true, card: card });
     request.onload();
     els._xhrs = xhrs;
+    els._on = on;
+    els._body = document.body;
+    els._tick = function () { ticks.slice().forEach(function (fn) { fn(); }); };
     return els;
   }
 
@@ -140,6 +145,13 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   answer(unknown, '/api/hacamera/stream-types', { ok: false });
   assert.strictEqual(asked(unknown, '/api/hacamera/hls-start'), 1, 'no answer: HLS, as before');
   console.log('  \u2713 a camera with HLS alone, or no answer, plays HLS');
+  players = [];
+  var stills = page(card({ size: 'large', video: false }), videoTv(players));
+  assert.strictEqual(stills.cam.src.indexOf('/api/hacamera/stream?token=abc'), 0, 'the stills are asked for');
+  assert.strictEqual(asked(stills, '/api/hacamera/stream-types') + asked(stills, '/api/hacamera/hls-start'), 0, 'and no video');
+  stills.cam.onload();
+  assert.strictEqual(players.length, 0);
+  console.log('  \u2713 a card with video off keeps the stills');
 
   var large = page(card({ size: 'large' }));
   assert.strictEqual(large.card.className, 'bottom-right');
@@ -168,12 +180,201 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(withButtons.buttons.innerHTML.indexOf('<div class="btn again" data-i="-1">'), 0);
   var noPicture = page(card({ picture: false, options: [{ id: 'ok', label: 'OK' }] }));
   assert.strictEqual(noPicture.buttons.innerHTML.indexOf('data-i="-1"'), -1, 'no restart without a picture');
+  var noExtend = page(card({ extend: false, options: [{ id: 'ok', label: 'OK' }] }));
+  assert.strictEqual(noExtend.buttons.innerHTML, '<div class="btn" data-i="0">OK</div>', 'no restart with extend off');
   assert.strictEqual(largeBare.buttons.innerHTML, '', 'no restart without options, where OK closes the card');
   console.log('  \u2713 the restart button stands before the options on a card with a picture');
 
   assert.notStrictEqual(html.indexOf('#card.compact.bare{width:auto;'), -1, 'bare compact card shrinks to the picture');
   assert.notStrictEqual(html.indexOf('.bare #text{display:none}'), -1, 'bare card hides the empty text column');
   console.log('  ✓ a picture-only compact card gets bare and shrinks to the picture');
+
+  // LIVE badge shows on pop-up cards once video plays, and stays hidden in full screen.
+  players = [];
+  var popupLive = page(card({ size: 'large' }), videoTv(players));
+  answer(popupLive, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc'] });
+  assert.strictEqual(popupLive.liveBadge.className, '', 'no LIVE badge before the first frame');
+  players[0].opts.onFirstFrame();
+  assert.strictEqual(popupLive.liveBadge.className, 'on', 'LIVE badge shows on a large pop-up once video plays');
+
+  players = [];
+  var fullLive = page(card({ size: 'full' }), videoTv(players));
+  answer(fullLive, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc'] });
+  players[0].opts.onFirstFrame();
+  assert.strictEqual(fullLive.liveBadge.className, '', 'no LIVE badge in full screen');
+  assert.notStrictEqual(html.indexOf('.full #liveBadge{display:none !important}'), -1, 'CSS also hides LIVE badge in full screen');
+  console.log('  ✓ LIVE badge shows on pop-up cards when live video starts and stays hidden in full screen');
+
+  // Native <video> fallback on older webOS (no WebCodecs / MediaStreamTrackProcessor):
+  // legacy webkitRTCPeerConnection plays WebRTC-only cameras in pop-ups, skips
+  // WebRTC when HLS is also offered, and tries HLS only in full screen.
+  function FakeLegacyRtc() {}
+  FakeLegacyRtc.prototype.createOffer = function () {};
+  var legacyWin = { close: function () {}, PalmSystem: null, webkitRTCPeerConnection: FakeLegacyRtc };
+
+  var legacyRing = page(card({ size: 'large' }), legacyWin);
+  answer(legacyRing, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc'] });
+  assert.strictEqual(asked(legacyRing, '/api/hacamera/webrtc-config'), 1, 'legacy WebRTC plays WebRTC-only cameras in pop-up');
+  assert.strictEqual(asked(legacyRing, '/api/hacamera/hls-start'), 0);
+
+  var legacyBothPop = page(card({ size: 'large' }), legacyWin);
+  answer(legacyBothPop, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc', 'hls'] });
+  assert.strictEqual(asked(legacyBothPop, '/api/hacamera/webrtc-config'), 0, 'legacy browser skips WebRTC when HLS is also offered');
+  assert.strictEqual(asked(legacyBothPop, '/api/hacamera/hls-start'), 0, 'native HLS is never tried in pop-up cards');
+
+  var legacyBothFull = page(card({ size: 'full' }), legacyWin);
+  answer(legacyBothFull, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc', 'hls'] });
+  assert.strictEqual(asked(legacyBothFull, '/api/hacamera/webrtc-config'), 0);
+  assert.strictEqual(asked(legacyBothFull, '/api/hacamera/hls-start'), 1, 'native HLS is tried in full screen');
+  answer(legacyBothFull, '/api/hacamera/hls-start', { ok: true, url: '/api/hacamera/hls/abc/master_playlist.m3u8' });
+  legacyBothFull.vid.currentTime = 0;
+  legacyBothFull.vid.ontimeupdate();
+  assert.notStrictEqual(legacyBothFull.cam.style.display, 'none', 'stalled HLS at t=0 does not hide stills');
+  legacyBothFull.vid.currentTime = 0.5;
+  legacyBothFull.vid.ontimeupdate();
+  assert.strictEqual(legacyBothFull.cam.style.display, 'none', 'advancing HLS reveals native video');
+  console.log('  ✓ legacy webOS falls back to native WebRTC for WebRTC-only cameras and full-screen HLS');
+
+  // Google's Nest on webOS 5's legacy WebRTC (#2210): audio is offered beside
+  // the data channel, and the answer's media ids are put back to the offer's.
+  var nestPc = null;
+  function NestRtc() { nestPc = this; this.channels = []; }
+  NestRtc.prototype.createDataChannel = function (name) { this.channels.push(name); };
+  NestRtc.prototype.createOffer = function (ok, fail, opts) {
+    this.offerOpts = opts;
+    ok({ type: 'offer', sdp: ['v=0', 'a=group:BUNDLE audio video data', 'm=audio 9 UDP/TLS/RTP/SAVPF 111', 'a=mid:audio',
+      'm=video 9 UDP/TLS/RTP/SAVPF 96', 'a=mid:video', 'm=application 9 DTLS/SCTP 5000', 'a=mid:data', ''].join('\r\n') });
+  };
+  NestRtc.prototype.setLocalDescription = function (d, ok) { ok(); };
+  NestRtc.prototype.setRemoteDescription = function (d, ok) { this.remote = d.sdp; ok(); };
+  var nest = page(card({ size: 'large' }), { close: function () {}, PalmSystem: null, webkitRTCPeerConnection: NestRtc });
+  answer(nest, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc'] });
+  answer(nest, '/api/hacamera/webrtc-config', { ok: true, config: { dataChannel: 'dataSendChannel' } });
+  assert.deepEqual(nestPc.channels, ['dataSendChannel']);
+  assert.strictEqual(nestPc.offerOpts.offerToReceiveAudio, true, 'audio offered with a data channel');
+  answer(nest, '/api/hacamera/webrtc-offer', { ok: true });
+  answer(nest, '/api/hacamera/webrtc-events', { ok: true, next: 1, events: [{ type: 'answer', answer: ['v=0', 'a=group:BUNDLE 0 1 2',
+    'm=audio 9 UDP/TLS/RTP/SAVPF 111', 'a=mid:0', 'm=video 9 UDP/TLS/RTP/SAVPF 96', 'a=mid:1', 'm=application 9 DTLS/SCTP 5000', 'a=mid:2', ''].join('\r\n') }] });
+  assert.deepEqual(nestPc.remote.split('\r\n').filter(function (l) { return /^a=(mid|group)/.test(l); }),
+    ['a=group:BUNDLE audio video data', 'a=mid:audio', 'a=mid:video', 'a=mid:data']);
+  console.log('  ✓ on legacy WebRTC, a Nest camera is offered audio and its answer\'s media ids match the offer\'s');
+
+  // The server ends the session where the video blacks out the TV's picture:
+  // the stills take its place, and no video is tried again.
+  nest.cam.style.display = 'none';
+  nest.vid.style.display = 'block';
+  nest.cam.src = '';
+  var polls = nest._xhrs.filter(function (r) { return r.url.indexOf('/api/hacamera/webrtc-events') === 0; });
+  assert.strictEqual(polls.length, 2, 'waiting for the next events');
+  polls[1].responseText = JSON.stringify({ ok: true, next: 1, events: [], ended: true });
+  polls[1].onload();
+  assert.strictEqual(nest.vid.style.display, 'none', 'the video goes');
+  assert.strictEqual(nest.cam.style.display, '', 'the stills are back');
+  assert.ok(/^\/api\/hacamera\/stream\?/.test(nest.cam.src), 'and running');
+  assert.strictEqual(asked(nest, '/api/hacamera/stream-types'), 1, 'with no video tried again');
+  console.log('  \u2713 on legacy WebRTC, a video that ends leaves the stills, not an empty card');
+
+  // A card with a key delay ignores the remote until it is over: Back is
+  // swallowed, so it neither dismisses the card nor closes the app, and OK
+  // dismisses nothing either. Without one, Back dismisses at once.
+  function key(els, code) {
+    var ev = { keyCode: code, prevented: false, preventDefault: function () { this.prevented = true; } };
+    els._on.keydown.forEach(function (fn) { fn(ev); });
+    return ev;
+  }
+  var clock = { now: 1000000 };
+  var delayed = page(card({ picture: false, keyDelay: 3 }), null, clock);
+  assert.ok(key(delayed, 461).prevented, 'Back is swallowed while the card ignores the remote');
+  key(delayed, 13);
+  assert.strictEqual(asked(delayed, '/api/hacamera/answer'), 0, 'neither Back nor OK dismisses it');
+  clock.now += 3000;
+  key(delayed, 461);
+  assert.strictEqual(asked(delayed, '/api/hacamera/answer'), 1, 'Back dismisses it once the delay is over');
+  var atOnce = page(card({ picture: false }), null, clock);
+  key(atOnce, 461);
+  assert.strictEqual(asked(atOnce, '/api/hacamera/answer'), 1, 'without a key delay, Back dismisses at once');
+  console.log('  \u2713 a card with a key delay ignores the remote until it is over, and one without takes it at once');
+
+  // Its ring fills up as the delay passes, the seconds left inside, then turns
+  // into an X; no ring without a delay.
+  var counting = page(card({ picture: false, keyDelay: 3 }), null, clock);
+  assert.strictEqual(counting.keys.className, 'on');
+  assert.strictEqual(counting.keysNum.textContent, '3', 'the seconds left, at once');
+  assert.strictEqual(counting.keysRing.style.strokeDashoffset, '138.2', 'an empty ring at first');
+  clock.now += 1200;
+  counting._tick();
+  assert.strictEqual(counting.keysNum.textContent, '2');
+  assert.strictEqual(counting.keysRing.style.strokeDashoffset, '82.9', 'filling up, 1.8 s of 3 left');
+  clock.now += 1800;
+  counting._tick();
+  assert.strictEqual(counting.keys.className, 'on x', 'an X once Back closes the card');
+  assert.strictEqual(counting.keysNum.textContent, '');
+  assert.strictEqual(counting.keysRing.style.strokeDashoffset, '', 'reset, so the next ring starts empty');
+  assert.strictEqual(page(card({ picture: false }), null, clock).keys.className, '', 'no ring without a key delay');
+  var early = page(card({ picture: false, keyDelay: 3 }), null, clock);
+  early.keys.onclick();
+  assert.strictEqual(asked(early, '/api/hacamera/answer'), 0, 'a click on the ring does nothing during the delay');
+  clock.now += 3000;
+  early.keys.onclick();
+  assert.strictEqual(asked(early, '/api/hacamera/answer'), 1, 'a click on the X dismisses the card');
+  console.log('  \u2713 the key delay fills a ring with the seconds left, which turns into an X that a click closes, shown only on a card with one');
+
+  // A camera being watched can stay up for a long time: its name goes from a full
+  // screen once left alone, and a card in a corner moves a little at a time.
+  function pass(els, ms) { clock.now += ms; els._tick(); }
+  function move(els, x) { els._on.mousemove.forEach(function (fn) { fn({ screenX: x, screenY: 5 }); }); }
+  var watching = page(card({ size: 'full', watch: true, video: false, timeout: 3600 }), null, clock);
+  pass(watching, 20000);
+  assert.strictEqual(watching._body.className, 'on', 'the name stays while the picture is awaited');
+  watching.cam.onload();
+  pass(watching, 4900);
+  assert.strictEqual(watching._body.className, 'on');
+  pass(watching, 200);
+  assert.strictEqual(watching._body.className, 'on rest', 'gone five seconds after the picture came');
+  key(watching, 38);
+  assert.strictEqual(watching._body.className, 'on', 'an arrow key brings it back');
+  pass(watching, 5000);
+  assert.strictEqual(watching._body.className, 'on rest');
+  move(watching, 1);
+  move(watching, 1);
+  assert.strictEqual(watching._body.className, 'on rest', 'a pointer that has not moved does not');
+  move(watching, 2);
+  assert.strictEqual(watching._body.className, 'on', 'and one that has does');
+  pass(watching, 600000);
+  assert.ok(!watching.card.style.transform, 'the full-screen picture never moves');
+  ['.rest .full.watch #text', '.rest .watch #liveBadge{opacity:0}'].forEach(function (rule) {
+    assert.notStrictEqual(html.indexOf(rule), -1, rule);
+  });
+  var sent = page(card({ size: 'full', video: false, timeout: 600 }), null, clock);
+  sent.cam.onload();
+  pass(sent, 60000);
+  assert.strictEqual(sent._body.className, 'on', 'a card Home Assistant sent keeps its words');
+  console.log('  \u2713 a camera watched full screen loses its name when left alone, until an arrow key or the pointer');
+
+  // Where the card is after each half minute: always inwards from its corner, a
+  // step of 2 px at most, over the whole of a 26 by 16 px patch.
+  [['top-right', -1, 1], ['bottom-left', 1, -1]].forEach(function (corner) {
+    var els = page(card({ size: 'large', watch: true, position: corner[0], timeout: 36000 }), null, clock);
+    pass(els, 29000);
+    assert.ok(!els.card.style.transform, 'a short card does not move');
+    pass(els, 1000);
+    var last = [0, 0], far = [0, 0], places = {};
+    for (var i = 0; i < 250; i++) {
+      var at = /^translate\((-?\d+)px,(-?\d+)px\)$/.exec(els.card.style.transform);
+      assert.ok(at, els.card.style.transform);
+      var x = at[1] * corner[1], y = at[2] * corner[2];
+      assert.ok(x >= 0 && x <= 26 && y >= 0 && y <= 16, corner[0] + ' stays inside: ' + x + ',' + y);
+      assert.ok(Math.abs(x - last[0]) <= 2 && Math.abs(y - last[1]) <= 2, 'a small step');
+      last = [x, y]; far = [Math.max(far[0], x), Math.max(far[1], y)]; places[x + ',' + y] = 1;
+      pass(els, 30000);
+    }
+    assert.deepEqual(far, [26, 16]);
+    assert.ok(Object.keys(places).length > 50, 'many places: ' + Object.keys(places).length);
+    key(els, 461);
+    els._xhrs.filter(function (r) { return r.url === '/api/hacamera/answer'; })[0].onload();
+    assert.strictEqual(els.card.style.transform, '', 'back in its corner to slide away');
+  });
+  console.log('  \u2713 a card in a corner moves 2 px every half minute, inwards from its corner');
 
   console.log('ALL test-hacamera-page.js assertions passed!');
 }

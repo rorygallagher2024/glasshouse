@@ -35,7 +35,7 @@ var FEATURES = {
   // a report names the one it came from.
   inputBar: {
     title: 'Glasshouse Bar and the input bar',
-    parts: ['The input bar', 'Glasshouse Bar'],
+    parts: ['The input bar', 'Glasshouse Bar', 'Glasshouse Settings'],
     tried: [4, 5, 6, 7, 9, 10],
     from: 4,
     upTo: 10,
@@ -51,7 +51,13 @@ var FEATURES = {
   // the binding is not there, calls stay with luna-send.
   palmbus: {
     title: 'Faster communication with the TV (palmbus)',
-    tried: [2, 4, 5, 6, 9]
+    tried: [2, 4, 5, 6, 7, 9, 10]
+  },
+  // LG's HDMI and Live TV apps closed while not on screen (lib/inputapps.js).
+  // The module itself asks the TV whether closing them lasts; a C2 (webOS 9) loads them again.
+  inputApps: {
+    title: 'Closing LG\'s input apps when not in use',
+    tried: [4]
   }
 };
 
