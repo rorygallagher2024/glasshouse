@@ -139,7 +139,7 @@ LG's subtitle settings for TV channels: whether to show them, whether to use the
 
 ### HDMI inputs
 
-![HDMI inputs: Deep Colour and audio format for each input, changeable only for the input on screen](../screenshots/advanced-hdmi.png)
+![HDMI inputs: the device type of each input, and Deep Colour for the one on screen](../screenshots/advanced-hdmi.png)
 
 * **Device type:** What is on each input, which LG's Home Hub calls its icon: PC, Games console, Set-top box, Streaming box, Blu-ray player or Home cinema. **PC** gives sharper text and does less to the picture. It can be changed for any input, whatever is on screen, and the input keeps its name.
 

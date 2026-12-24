@@ -132,10 +132,11 @@ function hdmiTable(rows, dims, inputs, types) {
   const typed = n => types && types.ports.find(p => p.port === n);
   const ports = [1, 2, 3, 4].filter(n => typed(n) || rows.some(r => r.port === n) || (single && n === onPort));
   if (!ports.length) return '';
-  const cell = (n, col) => {
-    if (col === 'type') return '<div>' + (typed(n) ? inputTypeControl(typed(n), types.choices) : '<span class="na">&mdash;</span>') + '</div>';
+  // Each cell carries its column's heading, which a phone shows beside it.
+  const cell = (n, [col, heading]) => {
     const r = rows.find(x => x.port === n && x.column === col) || (col === 'deepColor' && n === onPort ? single : null);
-    return '<div>' + (r ? lgsControl(r) : '<span class="na">&mdash;</span>') + '</div>';
+    const control = col === 'type' ? typed(n) && inputTypeControl(typed(n), types.choices) : r && lgsControl(r);
+    return control ? '<div data-h="' + esc(heading) + '">' + control + '</div>' : '<div class="none"><span class="na">&mdash;</span></div>';
   };
   const said = types ? '<div class="pv-sub">' + esc(t('lgs.hdmi.intro.type', 'Device type tells the TV what is on an input. PC gives sharper text, with less done to the picture. Glasshouse sets it again if the TV forgets it when a cable is unplugged.')) + '</div>' : '';
   const intro = [t('lgs.hdmi.intro.deepColor', 'Deep Colour lets an input take 4K HDR and high frame rates. The picture can drop out for a moment while the TV and the device agree a change.')];
@@ -144,13 +145,13 @@ function hdmiTable(rows, dims, inputs, types) {
     intro.push(t('lgs.hdmi.intro.chroma444', '4:4:4 pass through keeps coloured text from a PC sharp.'));
   intro.push(t('lgs.hdmi.intro.onScreen', 'As in LG\u2019s own menu, these can only be changed for the input on screen.'));
   return said + (!rows.length ? '' : '<div class="pv-sub">' + esc(intro.join(' ')) + '</div>') +
-    '<div class="hdmi-grid" style="grid-template-columns:minmax(150px,1.3fr)' + ' minmax(130px,1fr)'.repeat(cols.length) + '">' +
+    '<div class="hdmi-grid" style="grid-template-columns:minmax(150px,1.3fr)' + cols.map(c => c[0] === 'type' ? ' minmax(250px,1.6fr)' : ' minmax(130px,1fr)').join('') + '">' +
     '<div class="hh">' + esc(t('lgs.hdmi.input', 'Input')) + '</div>' + cols.map(c => '<div class="hh">' + esc(c[1]) + '</div>').join('') +
     ports.map(n => {
       const port = 'hdmi' + n, name = (inputs || lastInputNames)[port];
       const label = name && name.replace(/\s/g, '').toLowerCase() !== port ? name : 'HDMI ' + n;
       return '<div class="in"><b>' + esc(label) + '</b>' + (label !== 'HDMI ' + n ? '<span>HDMI ' + n + '</span>' : '') + '</div>' +
-        cols.map(c => cell(n, c[0])).join('');
+        cols.map(c => cell(n, c)).join('');
     }).join('') + '</div>';
 }
 
