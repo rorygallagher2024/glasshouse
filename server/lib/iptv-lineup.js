@@ -238,20 +238,37 @@ function usesPlaylist(sel, pl) {
   }) || sel.favourites.some(function (c) { return c.pl === pl; });
 }
 
+// Every key of a playlist's that the owner's choices name, where applyRematch moves it.
+function keysUsed(sel, pl) {
+  /** @type {Object<string, boolean>} */
+  var out = {};
+  function add(c) { if (c && c.pl === pl) out[c.key] = true; }
+  sel.sections.forEach(function (s) {
+    if (s.kind === 'pick') s.channels.forEach(add);
+    else if (s.pl === pl) s.except.concat(s.order || []).forEach(function (k) { out[k] = true; });
+  });
+  sel.favourites.concat(sel.locked).forEach(add);
+  sel.lists.concat(sameOf(sel)).forEach(function (l) { l.channels.forEach(add); });
+  Object.keys(sel.names).forEach(function (id) { add(splitId(id)); });
+  return out;
+}
+
 // Keys a refresh moved follow, everywhere the old one was named.
 function applyRematch(sel, pl, moves) {
   var touched = false;
   function move(c) {
     if (c.pl === pl && moves.hasOwnProperty(c.key) && KEY_RE.test(moves[c.key])) { c.key = moves[c.key]; touched = true; }
   }
+  function moveKey(k) {
+    if (!moves.hasOwnProperty(k) || !KEY_RE.test(moves[k])) return k;
+    touched = true;
+    return moves[k];
+  }
   sel.sections.forEach(function (s) {
     if (s.kind === 'pick') s.channels.forEach(move);
-    else if (s.pl === pl && s.order) {
-      s.order = s.order.map(function (k) {
-        if (!moves.hasOwnProperty(k) || !KEY_RE.test(moves[k])) return k;
-        touched = true;
-        return moves[k];
-      });
+    else if (s.pl === pl) {
+      if (s.order) s.order = s.order.map(moveKey);
+      s.except = s.except.map(moveKey);
     }
   });
   sel.favourites.forEach(move);
@@ -1082,6 +1099,7 @@ module.exports = {
   groupSectionsOf: groupSectionsOf,
   usesPlaylist: usesPlaylist,
   applyRematch: applyRematch,
+  keysUsed: keysUsed,
   dropPlaylist: dropPlaylist,
   compute: compute,
   apply: apply,

@@ -348,6 +348,12 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
       remoteKeysModule.brightnessHoldFromFilter(body, function (r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r || { ok: false })); });
     });
   }
+  // The key filter's Sound output key. The TV only.
+  if (pathname === '/api/remotekeys/sound-output' && req.method === 'POST' && remoteKeysModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    remoteKeysModule.soundOutputFromPress();
+    return send(res, 200, JSON.stringify({ ok: true }));
+  }
   // The key filter's Ambient light key: PicCap toggled here, as the dashboard does. The TV only.
   if (pathname === '/api/remotekeys/piccap' && req.method === 'POST' && remoteKeysModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));

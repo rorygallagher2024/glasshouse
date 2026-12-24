@@ -225,6 +225,10 @@ function luna(uri, p, cb) {
     if (tv.refuseApp === p.id) r.returnValue = false;
     // As a B4 (webOS 10.3.2) answers while an install over the app runs.
     if (tv.lockedApp === p.id) { r.returnValue = false; r.errorCode = -102; r.errorText = 'app is locked'; }
+    // As the same B4 answers a second press while the app starts.
+    if (tv.launchingApp === p.id) { r.returnValue = false; r.errorCode = -203; r.errorText = p.id + ' is already launching'; }
+    // As lib/luna gives a call whose wait ran out.
+    if (tv.silentApp === p.id) r = null;
   } else if (uri === 'com.webos.applicationManager/listLaunchPoints') {
     r.launchPoints = [
       { id: 'netflix', title: 'Netflix', icon: '/x/netflix.png' },
@@ -560,6 +564,40 @@ step('a saved page is left unopened while the chosen browser updates, not opened
     assert.deepEqual(tv.launched, [chosen], 'LG\'s browser not opened');
     tv.lockedApp = null;
     done();
+  });
+});
+
+[
+  { name: 'is slow to answer its launch', set: 'silentApp' },
+  { name: 'is already launching', set: 'launchingApp' }
+].forEach(function (c) {
+  step('a saved page is not opened in a second browser while the chosen one ' + c.name, function (done) {
+    var chosen = 'io.github.sarahahzub.chromium';
+    start({ enabled: true }, { pageBrowser: function () { return chosen; } });
+    tv.savedPages = true;
+    home.start(function () {
+      foreground(LG_HOME);
+      home.beat();
+      tv.windows = [];   // the browser's loading screen: no card window yet
+      tv.launched = [];
+      tv[c.set] = chosen;
+      home.open({ kind: 'app', id: 'page:576151' }, function (r) {
+        assert.ok(r.ok, JSON.stringify(r));
+        assert.deepEqual(tv.launched, [chosen], 'LG\'s browser not opened');
+        wait(12000, function () {
+          assert.deepEqual(tv.launched, [chosen], 'nor Home opened over it while it starts');
+          // The tile's own browser, chosen: slow the same way, and no failure either.
+          tv[c.set] = chosen = 'com.webos.app.browser';
+          tv.launched = [];
+          home.open({ kind: 'app', id: 'page:576151' }, function (r2) {
+            assert.ok(r2.ok, JSON.stringify(r2));
+            assert.deepEqual(tv.launched, [chosen], 'launched once');
+            tv[c.set] = null;
+            home.disable(function () { done(); });
+          });
+        });
+      });
+    });
   });
 });
 
@@ -5083,9 +5121,12 @@ step('the picture details stay off until switched on, and the server is told of 
 step('IPTV logos are warm white until their own colours are chosen, and the choice is kept', function (done) {
   start(null);
   assert.strictEqual(home.layout().tvLogoColours, false, 'warm white by default');
-  home.setLayout({ tvLogoColours: 'yes' }, function (r0) {
+  assert.strictEqual(home.layout().radioSaver, false, 'no screen saver over radio by default');
+  home.setLayout({ tvLogoColours: 'yes', radioSaver: 'yes' }, function (r0) {
+    assert.strictEqual(r0.layout.radioSaver, false, 'only true or false is taken');
     assert.strictEqual(r0.layout.tvLogoColours, false, 'only true or false is taken');
-    home.setLayout({ tvLogoColours: true }, function (r) {
+    home.setLayout({ tvLogoColours: true, radioSaver: true }, function (r) {
+      assert.strictEqual(r.layout.radioSaver, true);
       assert.strictEqual(r.layout.tvLogoColours, true);
       var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
       assert.strictEqual(saved.tvLogoColours, true, 'saved');
@@ -5105,6 +5146,8 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
   assert.strictEqual(home.normalise({ guideOverlay: true }).guideOverlay, true);
   assert.strictEqual(home.normalise(null).guideOverlay, 'appearance', 'a new one follows Appearance');
   assert.strictEqual(home.normalise({ guideOverlay: 'appearance' }).guideOverlay, 'appearance');
+  // The banner and menus follow it until told otherwise, on a TV already set up too.
+  assert.deepEqual([{}, { menuOverlay: true }, { menuOverlay: false }, { menuOverlay: 'x' }].map(function (l) { return home.normalise(l).menuOverlay; }), ['appearance', true, false, 'appearance']);
   assert.strictEqual(home.normalise({}).iptvOpenLast, false);
   assert.strictEqual(home.normalise({}).iptvBackPrevious, false);
   assert.deepEqual(home.normalise({}).guideTabOrder, []);
@@ -5234,6 +5277,24 @@ step('snow is off until In December, When it snows or Always is chosen, and save
   });
 });
 
+step('Search is left of the rows until put at the top, which is saved', function (done) {
+  start(null);
+  assert.strictEqual(home.layout().searchTop, false);
+  home.setLayout({ searchTop: true }, function (r) {
+    assert.strictEqual(r.layout.searchTop, true);
+    assert.strictEqual(r.layout.search, false, 'it does not switch Search on');
+    var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
+    assert.strictEqual(saved.searchTop, true);
+    home.setLayout({ searchTop: 'left' }, function (r2) {
+      assert.strictEqual(r2.layout.searchTop, true, 'only true or false changes it');
+      home.setLayout({ search: true }, function (r3) {
+        assert.strictEqual(r3.layout.searchTop, true, 'kept by a save that does not name it');
+        done();
+      });
+    });
+  });
+});
+
 step('the rows are centred only when switched on, and saved', function (done) {
   start(null);
   assert.strictEqual(home.layout().centerRows, false);
@@ -5305,7 +5366,11 @@ step('IPTV guide choices are independent of Home and survive a launcher change',
       assert.strictEqual(saved.playbackBanner, 'black');
       assert.strictEqual(saved.guideView, 'detailed');
       assert.strictEqual(saved.guidePreview, 'on');
-      done();
+      // The black banner of 0.191.0 and 0.192.0 stays until a colour is chosen on the Appearance tab.
+      home.setLayout({ surfaceTone: 'graphite' }, function (chosen) {
+        assert.strictEqual(chosen.layout.playbackBanner, 'standard');
+        done();
+      });
     });
   });
 });
@@ -5454,6 +5519,17 @@ step('all bars inherit the saved Input Bar transparency independently of tone', 
       assert.strictEqual(home.transparentBars(), false);
       done();
     });
+  });
+});
+
+step('black is always solid, and keeps the transparency chosen for the other colours', function (done) {
+  start({ inputBarTransparent: true, surfaceTone: 'black' });
+  assert.strictEqual(home.surfaceTone(), 'black');
+  assert.strictEqual(home.transparentBars(), false);
+  assert.strictEqual(home.layout().inputBarTransparent, true);
+  home.setLayout({ surfaceTone: 'graphite' }, function () {
+    assert.strictEqual(home.transparentBars(), true);
+    done();
   });
 });
 
@@ -6667,6 +6743,27 @@ step('a further press closing the input bar is off until switched on, kept, and 
   });
 });
 
+step('an input shows the owner\'s own picture, on its port\'s tile whichever ID that has', function (done) {
+  start(null);
+  var icons = path.join(dir, 'home-icons');
+  fs.mkdirSync(icons);
+  fs.writeFileSync(path.join(icons, 'tile-input.hdmi1.xbox.png'), 'png');
+  fs.writeFileSync(path.join(icons, 'tile-input.hdmi2.playstation-5.png'), 'png');
+  fs.writeFileSync(path.join(icons, 'tile-input.tv.png'), 'png');
+  tv.channels = ['c1'];
+  // Node 0.10 reads the folder's time in whole seconds: one of its own, so the next step's folder is read afresh.
+  fs.utimesSync(icons, 1e9, 1e9);
+  home.catalogue(function (c) {
+    var by = {};
+    c.devices.forEach(function (d) { by[d.id] = String(d.picture || '').replace(/&v=.*$/, ''); });
+    assert.strictEqual(by.hdmi1, '/api/home/card-icon?name=tile-input.hdmi1.xbox', 'set while its device was listed');
+    assert.strictEqual(by['hdmi2:playstation-5'], '/api/home/card-icon?name=tile-input.hdmi2.playstation-5');
+    assert.strictEqual(by['hdmi2:stereo-70s'], '', 'the receiver on the same port keeps its icon');
+    assert.strictEqual(by.tv, '/api/home/card-icon?name=tile-input.tv', 'the Live TV tile');
+    done();
+  });
+});
+
 step('apps take card icons from the folder by title, or the one chosen, and the switches are kept', function (done) {
   start(null);
   var icons = path.join(dir, 'home-icons');
@@ -6696,10 +6793,11 @@ step('apps take card icons from the folder by title, or the one chosen, and the 
     assert.strictEqual(by.netflix, '/api/home/card-icon?name=netflix', 'by its title');
     assert.strictEqual(by['cdp-30'], '/api/home/card-icon?name=plex', 'by its title, not its id');
     assert.strictEqual(by['youtube.leanback.v4'], null, 'none where no name fits');
-    home.setLayout({ appCards: true, focusPulse: true, navSound: 'yes', appIcons: { 'youtube.leanback.v4': 'youtube_music', netflix: 'Bad Name' } }, function (r) {
+    home.setLayout({ appCards: true, appIconFill: true, focusPulse: true, navSound: 'yes', appIcons: { 'youtube.leanback.v4': 'youtube_music', netflix: 'Bad Name' } }, function (r) {
       assert.ok(r.ok, r.error);
       assert.strictEqual(r.layout.appCards, true);
       assert.strictEqual(r.layout.focusPulse, true);
+      assert.strictEqual(r.layout.appIconFill, true);
       assert.strictEqual(r.layout.navSound, 'off', 'only a sound Home has');
       assert.strictEqual(r.layout.pointerSound, 'off', 'the pointer follows the keys until chosen');
       assert.strictEqual(fs.existsSync(home.navSoundFile('click').path), true, 'the click ships with Glasshouse');

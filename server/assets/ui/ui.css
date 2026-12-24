@@ -256,7 +256,10 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
   .nav-current{font-size:20px}
   .hdr-vol{min-width:70px}
 }
-.foot-tv{margin-right:auto}
+.foot-tv{margin-right:auto;display:inline-flex;align-items:center;flex-wrap:wrap;gap:0 14px}
+#foot-tv:empty{display:none}
+.foot-about{min-height:24px;padding:0;border:0;background:none;color:var(--w80);font:inherit;font-size:14px;letter-spacing:normal;text-transform:none;cursor:pointer}
+.foot-about:hover{color:var(--w100);text-decoration:underline;text-underline-offset:3px}
 .sidenav-titles{display:flex;flex-direction:column;min-width:0}
 .sidenav-tv{font-size:12px;letter-spacing:.04em;color:var(--w60);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sidenav-tv:empty{display:none}
@@ -806,12 +809,21 @@ button.key-hit{background:var(--w10)}
 /* The HDMI inputs as a table: an input per row, a setting per column, and
    one explanation above it rather than the same one under every row. */
 .hdmi-in .pv-sub{max-width:78ch;margin-bottom:18px}
-.hdmi-grid{display:grid;column-gap:24px;max-width:760px}
+.hdmi-grid{display:grid;column-gap:24px;max-width:900px}
+.hdmi-grid select{max-width:100%}
 .hdmi-grid>div{padding:14px 0;border-top:1px solid var(--w12);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 .hdmi-grid .hh{font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:var(--w50);border-top:0;padding-top:0}
 .hdmi-grid .in b{font-weight:400;font-size:15px;color:var(--w100)}
 .hdmi-grid .in span{display:block;font-size:13px;color:var(--w50);margin-top:3px}
 .hdmi-grid .na{color:var(--w40)}
+/* With no room for the columns, each input is a heading with its settings under it. */
+@media(max-width:900px){
+.hdmi-grid{display:block}
+.hdmi-grid .hh,.hdmi-grid .none{display:none}
+.hdmi-grid>div[data-h]{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;border-top:0;padding:0 0 14px}
+.hdmi-grid>div[data-h]::before{content:attr(data-h);flex:none;font-size:14px;color:var(--w80)}
+.hdmi-grid select{min-width:0}
+}
 /* A setting the TV has greyed out: dimmed, as a disabled pill already is. */
 .pill-sel:disabled,.lgs-range input:disabled{opacity:.35;cursor:default}
 @media(min-width:1020px){.oled-split{grid-template-columns:minmax(280px,0.8fr) 1.6fr;gap:52px}}
@@ -1212,7 +1224,14 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 /* About: plain text and links, no wider than reads well. */
 .srv-about{max-width:72ch;font-size:14px;line-height:1.6;color:var(--w80)}
 .srv-about p{margin:0 0 12px}
-.srv-about .srv-about-own{margin-top:8px;font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:22px;line-height:1.3;color:var(--w100)}
+.srv-about-head{display:flex;align-items:center;gap:20px;margin:20px 0 18px}
+.srv-about-logo{flex:none;width:52px;height:60px;color:var(--w100)}
+.srv-about-name{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:28px;line-height:1.2;color:var(--w100)}
+.srv-about .srv-about-own{margin:2px 0 0;font-size:16px;color:var(--w80)}
+.srv-about-legal{margin-top:20px;padding-top:16px;border-top:1px solid var(--w12)}
+.srv-about .srv-about-legal p{margin:0;color:var(--w70)}
+.srv-about-legal .srv-about-links{margin-top:8px}
+.set-modal-body.srv-about{max-width:none}
 .srv-about-links{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:14px}
 .srv-about-links a{display:inline-block;padding:3px 0;color:var(--w80);text-decoration:underline;text-underline-offset:3px}
 .srv-about-links a:hover{color:var(--w100)}
@@ -1380,7 +1399,7 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 /* Install confirmation modal popup */
 .modal-backdrop{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.65);
   display:flex;align-items:center;justify-content:center;z-index:999;padding:20px}
-.modal-card{background:var(--bg);border:1px solid var(--w20);border-radius:var(--r-lg);
+.modal-card{background:var(--bg);border:1px solid var(--w25);border-radius:var(--r-lg);
   padding:24px 28px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto;
   box-shadow:0 16px 40px rgba(0,0,0,0.6)}
 /* Update pop-up: the install modal's card, with a status line, the version change and a progress bar. */
@@ -3132,6 +3151,9 @@ span.pic-tick{cursor:default}
 .ap-panel i{flex:1;border-radius:6px;background:#232528}
 .ap-preview.blue-grey .ap-panel i{background:#252e39}
 .ap-bar i.on,.ap-preview .ap-panel i.on{background:#f5f7fa}
+.ap-preview.black{--ap-bar:#000;--ap-panel:#000}
+.ap-preview.black .ap-bar i,.ap-preview.black .ap-panel i{background:#2a2a2a}
+.ap-preview.black .ap-bar i.on,.ap-preview.black .ap-panel i.on{background:#000;box-shadow:0 0 0 2px #fff}
 #appearance-colour{font-size:14px;max-width:100%}
 #appearancepane .prot-desc,#appearancepane .pv-sub{color:var(--w80)}
 @media (max-width:480px){.ap-preview{grid-template-columns:1fr}}
@@ -3164,7 +3186,18 @@ span.pic-tick{cursor:default}
   display:grid;place-items:center;color:var(--w90);margin-top:2px}
 .inp-card.inp-conn:not(.home-hidden) .inp-ico{border-color:color-mix(in srgb,var(--green) 42%,var(--w25))}
 .inp-ico .dico{display:block;width:24px;height:24px}
-.inp-ico svg{display:block;width:100%;height:100%}
+.inp-ico .dico svg,.inp-ico .dico img{display:block;width:100%;height:100%}
+.inp-ico .dico.pic{width:36px;height:36px}
+.dico.pic img{border-radius:22%;background:#15171a}
+button.inp-ico{position:relative;min-height:0;padding:0;cursor:pointer}
+button.inp-ico:disabled{cursor:default}
+button.inp-ico:where(:not(:disabled)):hover,button.inp-ico:focus-visible{border-color:var(--w80)}
+.inp-ico-edit{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;padding:4px;border-radius:50%;background:var(--bg);
+  border:1px solid var(--w25);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}
+button.inp-ico:disabled .inp-ico-edit{display:none}
+.home-card-modal-preview .dico{display:block;width:45%;height:45%;color:#ece7df}
+.home-card-modal-preview .dico.pic{width:100%;height:100%}
+.home-card-modal-preview .dico svg{display:block;width:100%;height:100%}
 .inp-txt{flex:1;min-width:0}
 .inp-name{font-family:'Manrope',sans-serif;font-size:15px;font-weight:600;color:var(--w100);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 input.inp-name-in{display:block;width:100%;min-width:0;height:auto;line-height:1.3;padding:0 0 2px;margin:0;border:0;

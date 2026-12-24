@@ -57,7 +57,8 @@ img.ico{object-fit:contain}
 .fico.dark{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
 .cap-dir{color:rgba(255,255,255,.58)}
 .input .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
-.dico svg{display:block;width:100%;height:100%}
+.dico svg,.dico img{display:block;width:100%;height:100%}
+.dico img{border-radius:22%}
 /* The input on screen now. */
 .tile.now:after{content:"";position:absolute;left:50%;bottom:12px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
 
@@ -77,6 +78,10 @@ img.ico{object-fit:contain}
   box-shadow:0 0 0 4px #18191b,0 0 0 9px white}
 .blue-grey #caption{background:rgba(8,14,23,.86)}
 .blue-grey .tile.focus{box-shadow:0 0 0 4px #151e29,0 0 0 9px white}
+/* The Appearance tab's Black. */
+.tone-black #bar,.tone-black #caption,.tone-black .tile{background:#000}
+.tone-black .fico{background:#1a1a1a}
+.tone-black .tile.focus{box-shadow:0 0 0 4px #000,0 0 0 9px white}
 .tile.dark .ico{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
 .input .head{-webkit-justify-content:center;justify-content:center}
 .dico{margin:0;width:66px;height:66px;-webkit-flex-basis:66px;flex-basis:66px}
@@ -272,7 +277,7 @@ img.ico{object-fit:contain}
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
       out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
                  uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
-                 dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d) : '' });
+                 dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d, BASE) : '' });
     });
     if (cat.haBar) {
       out.push({ kind: 'habar', id: 'com.tvweb.habar', name: 'Home Assistant', habar: true });
@@ -331,8 +336,11 @@ img.ico{object-fit:contain}
    * to where a key, the wheel or the pointer sends it rather than gliding.
    */
   function applyBarLook(layout) {
-    document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
-    document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true);
+    var tone = layout && layout.surfaceTone;
+    document.documentElement.classList.toggle('blue-grey', tone === 'blue-grey');
+    document.documentElement.classList.toggle('tone-black', tone === 'black');
+    // Black is always solid.
+    document.documentElement.classList.toggle('transparent', !!layout && layout.inputBarTransparent === true && tone !== 'black');
     var t = layout && layout.smoothScroll === false ? 'none' : '';
     var row = $('row');
     if (row.style.transition !== t) row.style.webkitTransition = row.style.transition = t;
@@ -691,9 +699,16 @@ img.ico{object-fit:contain}
     }
     if (labelsChanged) caption();
   }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
     // Where LG's Home stays drawn under the bar (webOS 11), the server says so and the bar covers it.
     if (document.body.className !== 'on') {
+      var shift = careShift();
+      $('bar').style.marginLeft = shift + 'px';
+      $('bar').style.marginRight = -shift + 'px';
+      $('clock').style.marginRight = -shift + 'px';
       getJson(BASE + '/api/home/bar-open', function (j) {
         if (!j) return;
         if (j.lgHomeUnder === true) $('backdrop').className = 'on';
@@ -715,6 +730,7 @@ img.ico{object-fit:contain}
       var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
       if (kept && kept.list && kept.list.length) {
         document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
+        document.documentElement.classList.toggle('tone-black', kept.black === true);
         document.documentElement.classList.toggle('transparent', kept.transparent === true);
         applyHour12(kept.hour12);
         applyShowClock(kept.showClock !== false);
@@ -728,7 +744,7 @@ img.ico{object-fit:contain}
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
   function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'),
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, blueGrey: document.documentElement.classList.contains('blue-grey'), black: document.documentElement.classList.contains('tone-black'),
       transparent: document.documentElement.classList.contains('transparent'), labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 

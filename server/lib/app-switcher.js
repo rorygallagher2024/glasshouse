@@ -86,7 +86,9 @@ function list(opts, cb) {
       seen[id] = true;
       var app = apps[id], input = inputs[id];
       if (input) {
-        cards.push({ id: id, name: input.name, deviceId: input.id, input: true, port: input.port || 0, tuner: !!input.tuner });
+        var tile = { id: id, name: input.name, deviceId: input.id, input: true, port: input.port || 0, tuner: !!input.tuner };
+        if (input.picture) tile.picture = input.picture;
+        cards.push(tile);
       } else if (app) {
         if (legacy[id]) snapshots[id] = legacy[id];
         var image = snapshots[id] ? '/api/home/switcher/image?id=' + encodeURIComponent(id) : shots[id];
@@ -97,7 +99,7 @@ function list(opts, cb) {
           icon: app.icon ? '/api/home/icon?id=' + encodeURIComponent(id) : '', canClose: canClose });
       }
     });
-    cb({ ok: true, cards: cards, surfaceTone: layout.surfaceTone, transparent: layout.inputBarTransparent,
+    cb({ ok: true, cards: cards, surfaceTone: layout.surfaceTone, transparent: layout.inputBarTransparent && layout.surfaceTone !== 'black',
       title: say.textForLocale('srv.remoteKeys.appSwitcher', 'App switcher', locale),
       empty: say.textForLocale('home.recents.none', 'Nothing is open', locale),
       closeAll: say.textForLocale('home.recents.closeAll', 'Close all', locale),

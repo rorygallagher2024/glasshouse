@@ -517,7 +517,7 @@
       fromGuide: null,
       // pick: the channel list showing the menu, sound tracks, subtitles, the stream's format or sport
       // ('menu', 'audio', 'text', 'format', 'sport', 'recent') rather than channels; pcol: its focus;
-      // pickBack: the lists it was opened over, for Left to go back through ('channels' for the channels).
+      // pickBack: the lists it was opened over, for Left and Back to go back through ('channels' for the channels).
       pick: '', pcol: 0, pickBack: [],
       // catchup: a programme from the archive, { prog, target, timer, tick, resume, presses }; target: where left and right are heading,
       // in seconds; resume: where it stopped; presses: left and right in a row.
@@ -525,7 +525,8 @@
       // prevId: the channel watched before this one, for Red; lastId: the one last full screen, kept over closes.
       prevId: '', lastId: '',
       // pickGroup: the channel list showing its groups, gcol the one in focus.
-      pickGroup: false, gcol: 0,
+      // fromGroups: opened on them, so Back from a group's channels goes back there.
+      pickGroup: false, fromGroups: false, gcol: 0,
       // The lineup moved while it could not be taken up (freshenPlayer); gone: the channel on screen, taken out of it.
       stale: false, gone: '' };
     // The channel last watched full screen, kept on the TV: the guide opens on it, and Previous channel goes to it.
@@ -556,7 +557,7 @@
       });
       return out;
     }
-    var BAND_MS = 5000, BAND_IDLE_MS = 30000, LIST_IDLE_MS = 10000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
+    var BAND_MS = 5000, BAND_IDLE_MS = 30000, LIST_IDLE_MS = 30000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
     var ZAP_RELEASE_MS = 180;
     var zapTimer = null, zapKey = null, zapAt = 0;
 
@@ -666,6 +667,13 @@
       var byId = {};
       items.forEach(function (it) { byId[it.id] = it; });
       return list.ids.map(function (id) { return byId[id]; }).filter(Boolean);
+    }
+    // Home's channels from those given, in the order arranged for its row.
+    function homeOnes(items) {
+      var favs = items.filter(function (it) { return it.fav; });
+      if (!tvLineup) return favs;
+      var row = inList({ ids: tvLineup.favourites }, favs);
+      return row.concat(favs.filter(function (it) { return row.indexOf(it) === -1; }));
     }
     function ownListKeys() {
       return tvLineup ? tvLineup.lists.filter(function (l) { return l.ids.length; }).map(function (l) { return 'L' + l.id; }) : [];
@@ -1189,7 +1197,7 @@
       clearTimeout(player.listTimer);
       clearTimeout(zapTimer);
       zapKey = null;
-      clearDigits();
+      cancelDigitEntry();
       endAskLive();
       renderPmsg();
       $('player').className = '';
@@ -1312,8 +1320,7 @@
           fitBandLogo();
         }
       }
-      var layout = h.layout(), cls = programme ? '' : 'station';
-      if (layout && layout.playbackBanner === 'black') cls = programme ? 'black' : 'station black';
+      var cls = programme ? '' : 'station';
       if ($('band').className !== cls) $('band').className = cls;
       bandText('bdName', it.name);
       bandText('bdNum', String(it.number || player.idx + 1));
@@ -1512,7 +1519,7 @@
      */
     function scopeItems() {
       var key = player.scope, cur = playerChannel(), list = null;
-      if (key === '*') list = player.items.filter(function (it) { return it.fav; });
+      if (key === '*') list = homeOnes(player.items);
       else if (key === RADIO_TAB) list = player.items.filter(function (it) { return !!it.radio; });
       else if (key) list = ownList(key) ? inList(ownList(key), player.items) : player.items.filter(function (it) { return sectionOf(it) === key; });
       if (!list || !cur || indexIn(list, cur.id) === -1) { player.scope = null; return player.items; }
@@ -1536,6 +1543,10 @@
     // Wait briefly for another tap after release. Remotes without keyup
     // still tune after the last repeat, even if no release ever arrives.
     function playerKeyUp(key) {
+      if (digitKeysDown[key]) {
+        digitKeyUps[key] = true;
+        delete digitKeysDown[key];
+      }
       if (zapKey !== key || zapTimer === null) return;
       zapKey = null;
       if (Date.now() - zapAt >= ZAP_DWELL_MS - ZAP_RELEASE_MS) return;
@@ -1585,17 +1596,20 @@
       return player.items.filter(function (it) { return sectionOf(it) === g; });
     }
 
-    function openList() {
+    // groups: open on the list of groups rather than the channels.
+    function openList(groups) {
       player.groups = listGroups();
       scopeItems();
       // The group channel up and down go through, where there is one: else the channel's section.
       player.group = Math.max(0, player.groups.indexOf(player.scope && player.scope !== '*' ? player.scope : sectionOf(playerChannel())));
       player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
       player.list = true;
-      player.pickGroup = false;
+      player.pickGroup = player.fromGroups = !!groups;
+      player.gcol = player.group;
       renderList();
       // The band and the list are not shown together.
       clearTimeout(player.bandTimer);
+      if ($('player').className !== 'list') $('chlist').style.marginTop = careShift() + 'px';
       $('player').className = 'list';
       listIdle();
     }
@@ -1656,10 +1670,17 @@
       $('clClock').textContent = hm(new Date());
       drawPanel('clItems', 'clWrap', rows, attr, at, from, count);
     }
+    // Left and right in the channel list, and channel up and down: the next group, round from the last to the first.
+    function stepGroup(by) {
+      player.group = (player.group + by + player.groups.length) % player.groups.length;
+      player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
+      navTick();
+    }
+
     /*
-     * Left in the channel list: its groups (the lineup's sections and the
-     * owner's lists), to go to one without paging through them. OK or Right
-     * shows that group's channels; Left or Back goes back to the channels.
+     * Groups, from the player's menu: the lineup's sections and the owner's
+     * lists, to go to one without paging through them. OK or Right shows that
+     * group's channels, where Back comes back here; Left goes back to the menu.
      */
     function renderGroupPick() {
       var from = panelFrom(player.gcol, player.groups.length);
@@ -1686,11 +1707,19 @@
       }), 'data-l', player.lcol, from, list.length);
     }
 
+    var digitKeysDown = {}, digitKeyUps = {};
+
     function clearDigits() {
       clearTimeout(player.digitTimer);
       player.digits = '';
       $('digits').className = '';
     }
+
+    function cancelDigitEntry() {
+      digitKeysDown = {};
+      if (player.digits) clearDigits();
+    }
+    window.addEventListener('blur', cancelDigitEntry);
 
     // A channel by its number in the lineup, or its place in the row's order before the lineup is read.
     function byNumber(n) {
@@ -1699,20 +1728,25 @@
     }
 
     // Numbers as the lineup gives them, entered within 2 s.
-    function digit(d) {
+    function digit(d, key, repeat) {
+      // Some remotes send no keyup. A matching keydown alone can be a second tap.
+      var held = repeat || (digitKeyUps[key] && digitKeysDown[key]);
+      digitKeysDown[key] = true;
+      if (held) return clearDigits();
       player.digits = (player.digits + d).slice(-4);
       var n = +player.digits, it = player.items[byNumber(n)];
       $('digits').innerHTML = esc(player.digits) + '<small>' + esc(it ? it.name : t('home.tv.noNumber', 'No channel {n}', { n: n })) + '</small>';
       $('digits').className = 'show';
       clearTimeout(player.digitTimer);
       player.digitTimer = setTimeout(function () {
+        if (!document.hasFocus()) return cancelDigitEntry();
         var target = byNumber(+player.digits);
         clearDigits();
         if (target !== -1 && target !== player.idx) zapTo(target);
       }, DIGIT_MS);
     }
 
-    function playerKey(k) {
+    function playerKey(k, repeat) {
       if (player.catchup && catchupKey(k)) return;
       if (player.askLive) {
         // OK goes to live, or changes channel; Back, or any other key, stays.
@@ -1724,9 +1758,9 @@
       }
       if (k === KEY.back) {
         if (player.digits) return clearDigits();
-        if (player.list && player.pick) return closeList();
-        if (player.list && player.pickGroup) { player.pickGroup = false; return renderList(); }
-        if (player.list) return closeList();
+        // Back goes back a list, and closes the first one.
+        if (player.list && !player.pick && !player.pickGroup && player.fromGroups) { player.pickGroup = true; player.gcol = player.group; listIdle(); return renderList(); }
+        if (player.list) return leavePick();
         // Back closes the band as it closes the list, and leaves for Home only with neither open.
         if (/\bband\b/.test($('player').className)) return toggleBand();
         if (tsBehindLive()) return askLive();
@@ -1735,13 +1769,12 @@
         if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide();
         return closePlayer(true);
       }
-      if (k >= 48 && k <= 57) return digit(k - 48);
-      if (k >= 96 && k <= 105) return digit(k - 96);
-      if ((k === KEY.chUp || k === KEY.chDown) && player.list && player.groups.length > 1) {
+      if (k >= 48 && k <= 57) return digit(k - 48, k, repeat);
+      if (k >= 96 && k <= 105) return digit(k - 96, k, repeat);
+      if ((k === KEY.chUp || k === KEY.chDown) && player.list && !player.pick && player.groups.length > 1) {
         listIdle();
-        player.group = (player.group + (k === KEY.chUp ? 1 : -1) + player.groups.length) % player.groups.length;
-        player.lcol = 0;
-        navTick();
+        player.pickGroup = false;
+        stepGroup(k === KEY.chUp ? 1 : -1);
         return renderList();
       }
       if (k === KEY.chUp) return zapStep(1, k);
@@ -1774,7 +1807,7 @@
           player.pickGroup = false;
           player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
           navTick();
-        } else if (k === KEY.left) { player.pickGroup = false; navTick(); }
+        } else if (k === KEY.left) return leavePick();
         if (player.gcol !== was) navTick();
         return renderList();
       }
@@ -1783,7 +1816,8 @@
         var list = groupItems(), listAt = player.group + '|' + player.lcol;
         if (k === KEY.up) player.lcol = Math.max(0, player.lcol - 1);
         else if (k === KEY.down) player.lcol = Math.min(list.length - 1, player.lcol + 1);
-        else if (k === KEY.left && player.groups.length > 1) { player.pickGroup = true; player.gcol = player.group; navTick(); }
+        else if ((k === KEY.left || k === KEY.right) && player.groups.length > 1) { stepGroup(k === KEY.left ? -1 : 1); return renderList(); }
+        else if (k === KEY.left && player.pickBack.length) return leavePick();
         else if (k === KEY.right) { navTick(); return closeList(); }
         else if (k === KEY.ok) {
           var pick = list[player.lcol];
@@ -1860,7 +1894,7 @@
         if (kind === 'audio' && tracks.length < 2) return toast(t('home.tv.sound', 'Sound'), t('home.tv.oneSound', 'This channel has one sound track here'));
         if (kind === 'text' && tracks.length < 2) return toast(t('home.tv.subtitles', 'Subtitles'), t('home.tv.noSubtitles', 'This channel has no subtitles here'));
       }
-      // Where Left goes back to: the list showing now, the channels, or nothing.
+      // Where Left and Back go back to: the list showing now, the channels, or nothing.
       if (player.list && player.pick !== kind) player.pickBack.push(player.pick || 'channels');
       else if (!player.list) player.pickBack = [];
       showPick(kind);
@@ -1874,13 +1908,14 @@
       player.list = true;
       renderList();
       clearTimeout(player.bandTimer);
+      if ($('player').className !== 'list') $('chlist').style.marginTop = careShift() + 'px';
       $('player').className = 'list';
       listIdle();
     }
 
-    // Left: the list this one was opened over, or the picture.
+    // Left or Back: the list this one was opened over, on the row that opened it, or the picture.
     function leavePick() {
-      var back = player.pickBack.pop();
+      var back = player.pickBack.pop(), from = player.pick || (player.fromGroups ? 'groups' : 'list');
       navTick();
       if (!back) return closeList();
       if (back === 'channels') {
@@ -1888,20 +1923,22 @@
         return renderList();
       }
       showPick(back);
+      pickRows(back).forEach(function (r, i) { if (r.act === from) player.pcol = i; });
+      renderList();
     }
 
-    // The channel list, from the menu: Left still comes back to the menu.
-    function pickChannels() {
+    // The channel list, or its groups, from the menu.
+    function pickChannels(groups) {
       player.pickBack.push(player.pick);
       player.pick = '';
-      openList();
+      openList(groups);
     }
 
     // The row taken from a list.
     function takePick(kind, row) {
       if (kind === 'menu') {
         if (row.act === 'audio' || row.act === 'text' || row.act === 'format' || row.act === 'sport' || row.act === 'recent' || row.act === 'source') return openPick(row.act);
-        if (row.act === 'list') return pickChannels();
+        if (row.act === 'list' || row.act === 'groups') return pickChannels(row.act === 'groups');
         closeList();
         if (row.act === 'pause') return playerKey(KEY.pause);
         if (row.act === 'prev') return previousChannel();
@@ -1974,6 +2011,7 @@
       // Previous channel covers the one channel watched before; the list is for more.
       if (recentItems().length > 1) rows.push({ act: 'recent', more: true, label: t('home.tv.menuRecent', 'Recent channels') });
       if (!player.catchup && player.items.length > 1) rows.push({ act: 'list', more: true, label: t('home.tv.menuList', 'Channel list') });
+      if (!player.catchup && listGroups().length > 1) rows.push({ act: 'groups', more: true, label: t('home.tv.groups', 'Groups') });
       if (backPrevious()) rows.push({ act: 'guide', more: true, label: t('home.tv.menuGuide', 'TV guide') });
       if (!radio && sportTiles().length) rows.push({ act: 'sport', more: true, label: t('home.sport.menu', 'Sport now') });
       if (top && rows[top]) rows[top].part = true;
@@ -2004,6 +2042,8 @@
       // A broadcast: a dot with waves either side.
       format: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
       list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+      // Two stacked cards.
+      groups: '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M6 5h12"/>',
       // A grid of programmes.
       guide: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9M9 14.5h12"/>',
       pause: '<path d="M9 5v14M15 5v14"/>',
@@ -2329,7 +2369,7 @@
     function guideTabList(key) {
       var all = guideAll(), own = ownList(key);
       if (key === '') return all;
-      if (key === '*') return all.filter(function (x) { return x.fav; });
+      if (key === '*') return homeOnes(all);
       if (key === RADIO_TAB) return all.filter(function (x) { return !!x.radio; });
       if (own) return inList(own, all);
       return all.filter(function (x) { return sectionOf(x) === key; });
@@ -2379,10 +2419,11 @@
 
     // The tabs again after the lists changed, staying on the tab and channel in focus where they still are.
     function guideRegroup() {
-      // Opened on Home's channels alone, before the lineup came: the channel last watched may be in it now.
-      if (guide.early) {
-        guide.early = false;
-        if (!guide.tabs && !guide.group && !guide.row && !player.open && indexIn(guideAll(), guideStart()) !== -1) return openGuide(null, true);
+      // Opened before the lineup came, with only Home's channels and no tabs for the lists: opened again with them, unless a key has moved it since.
+      if (guide.early && tvLineup) {
+        var untouched = guide.early === guidePlace();
+        guide.early = '';
+        if (untouched && !player.open && guideAll().length) return openGuide(null, true);
       }
       var key = guide.groups[guide.group], it = guide.list[guide.row];
       guide.groups = guideGroupsOf(guideAll());
@@ -2399,7 +2440,7 @@
     function keepBehindGuide() {
       if (!player.open) return false;
       var lay = h.layout();
-      if (lay && (lay.guideOverlay === true || lay.guideOverlay === 'appearance' && lay.inputBarTransparent === true)) return true;
+      if (lay && (lay.guideOverlay === true || lay.guideOverlay === 'appearance' && lay.inputBarTransparent === true && lay.surfaceTone !== 'black')) return true;
       var cur = playerChannel();
       return !!((tvStream && tvStream.radio) || (cur && cur.radio));
     }
@@ -2428,9 +2469,7 @@
     function openGuide(fromId, keepRead) {
       var all = guideAll();
       if (!all.length) return;
-      var explicitFrom = !!fromId, lastTuner = false;
-      // Told apart from a lineup that no longer has it.
-      guide.early = !tvLineup && [onTv(), player.lastId].some(function (id) { return !!id && indexIn(all, id) === -1; });
+      var explicitFrom = !!fromId, lastTuner = false, early = !tvLineup && !fromId;
       // Opened on no channel in particular: on the one being watched.
       if (!fromId && guideStart()) {
         fromId = guideStart();
@@ -2473,6 +2512,7 @@
       guide.top = 0;
       guide.start = Math.floor(Date.now() / HALF_HOUR) * HALF_HOUR;
       guide.at = Date.now();
+      guide.early = early ? guidePlace() : '';
       // Read afresh each time it opens: the server refreshes the guide meanwhile.
       if (!keepRead) clearGuideCache();
       loadReminders();
@@ -2830,7 +2870,7 @@
         times += '<span style="left:' + Math.round((t0 - guide.start) * k) + 'px">' + esc((day ? day + ' ' : '') + hm(new Date(t0))) + '</span>';
       }
       var plain = guideIsPlainList(), layout = h.layout() || {};
-      $('guide').className = (plain ? 'plain ' : '') + (layout.tileHighlight ? 'custom-fill' : 'light-fill');
+      $('guide').className = (plain ? 'plain ' : '') + (layout.tileHighlight ? 'custom-fill' : layout.surfaceTone === 'black' ? '' : 'light-fill');
       if (onRecTab()) { renderRecordings(); return false; }
       $('gTimes').innerHTML = plain ? '' : times;
       if (guide.row < guide.top) guide.top = guide.row;
@@ -3284,6 +3324,9 @@
       if (short) short();
     }
 
+    // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+    // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+    function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
     function openListMenu(it, prog) {
       if (!it || !tvLineup) return;
       lmenu.open = true;
@@ -3446,6 +3489,7 @@
         return { pic: listMenuPicture(r), logo: r.logo, name: r.label, sub: r.sub, more: r.more, part: r.part, on: r.on && !r.set,
           value: r.set ? (r.on ? t('common.on', 'On') : t('common.off', 'Off')) : r.value };
       }), 'data-lm', lmenu.typing ? -1 : lmenu.row, from, rows.length);
+      if (!$('lmenu').className) $('lmenu').style.marginTop = careShift() + 'px';
       $('lmenu').className = 'on' + (lmenu.typing ? ' typing' : '');
     }
 
@@ -3717,14 +3761,16 @@
         return false;
       }
       var rows = listMenuRows(), row = /** @type {any} */ (rows[lmenu.row]);
-      // As in the player's menu: Left comes back from Groups or Sport now, and closes the menu itself; Right goes on from a row that opens another list.
+      // As in the player's menu: Left or Back comes back from Groups or Sport now, and closes the menu itself; Right goes on from a row that opens another list.
       if (k === KEY.right) {
         if (!row || !row.more) return true;
         k = KEY.ok;
       }
-      if (k === KEY.left && lmenu.kind !== 'guide' && lmenu.kind !== 'rec' && lmenu.it) {
+      if ((k === KEY.left || k === KEY.back) && lmenu.kind !== 'guide' && lmenu.kind !== 'rec' && lmenu.it) {
+        var from = lmenu.kind;
         lmenu.row = 0;
         lmenu.kind = 'guide';
+        listMenuRows().forEach(function (x, i) { if (x.kind === from || x.kind === from + 's') lmenu.row = i; });
         renderListMenu();
         return true;
       }

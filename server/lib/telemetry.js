@@ -712,6 +712,47 @@ function realtekField(raw, key) {
   return m ? m[1].trim() : null;
 }
 
+/*
+ * The rates sources send. The receiver measures a hundredth or so off: a C4
+ * reads 5999 for 60 Hz and 5994 for 59.94, which are apart enough to tell.
+ */
+var SOURCE_RATES = [23.976, 24, 25, 29.97, 30, 47.952, 48, 50, 59.94, 60, 100, 119.88, 120, 143.856, 144];
+var RATE_SLACK_HZ = 0.02;
+
+/*
+ * The rate the receiver measures, to two decimals, or null where the TV does
+ * not write one. cvi_vfreq and Realtek's link_frame_rate_x100_hz are in
+ * hundredths of a hertz. The rate in Sig is rounded down (a G3 read 23 for
+ * 24.00 Hz) and stays at the mode's own rate under QMS, where a source changes
+ * rate without changing mode: a C4 read 59 there for 24 Hz (#565). cvi_vfreq
+ * keeps its last value once a source is gone, so it counts only with a signal.
+ */
+function measuredRate(raw) {
+  var m = raw.match(/cvi_vfreq\[(\d+)\]/i) || raw.match(/^\s*link_frame_rate_x100_hz\s*:\s*(\d+)/m);
+  var hz = m ? parseInt(m[1], 10) / 100 : 0;
+  if (!(hz > 0)) {
+    var tenths = raw.match(/^\s*timing_v_freq\s*:\s*(\d+)/m);
+    hz = tenths ? parseInt(tenths[1], 10) / 10 : 0;
+  }
+  if (!(hz > 0)) return null;
+  var near = hz, off = RATE_SLACK_HZ;
+  SOURCE_RATES.forEach(function (rate) {
+    var d = Math.abs(rate - hz);
+    if (d <= off) { near = rate; off = d; }
+  });
+  return Math.round(near * 100) / 100;
+}
+
+// isFreeSync is the VRR mode rather than a flag: 1 for FreeSync, 2 for HDMI
+// Forum VRR, which G-SYNC uses over HDMI (a PC at 4K120 on a C4, webOS 9,
+// #475). Any mode but 0 is VRR. null where the TV reports neither line.
+function vrrActive(raw) {
+  var mode = raw.match(/isFreeSync\[(\d+)\]/i);
+  var range = raw.match(/VRR Min\[(\d+)\]\/Max\[(\d+)\]/i);
+  if (!mode && !range) return null;
+  return !!((mode && mode[1] !== '0') || (range && (parseInt(range[1], 10) > 0 || parseInt(range[2], 10) > 0)));
+}
+
 var REALTEK_CHROMA = { '0': 'R444', '1': 'Y422', '2': 'Y444', '3': 'Y420' };
 
 function parseRealtekTiming(raw) {
@@ -719,9 +760,7 @@ function parseRealtekTiming(raw) {
   var locked = realtekField(raw, 'phy_lock_status') === '1';
   var width = toInt(realtekField(raw, 'timing_active_w'), 0) || toInt(realtekField(raw, 'link_video_width'), 0);
   var height = toInt(realtekField(raw, 'timing_active_h'), 0) || toInt(realtekField(raw, 'link_video_height'), 0);
-  var rate100 = toInt(realtekField(raw, 'link_frame_rate_x100_hz'), 0);
-  var vFreq10 = toInt(realtekField(raw, 'timing_v_freq'), 0);
-  var refresh = rate100 > 0 ? Math.round(rate100 / 100) : (vFreq10 > 0 ? Math.round(vFreq10 / 10) : 0);
+  var refresh = measuredRate(raw);
   var clockKhz = toInt(realtekField(raw, 'pixel_clock_khz'), 0) || toInt(realtekField(raw, 'phy_tmds_clk_khz'), 0);
   var vic = VIC_SIZES[toInt(realtekField(raw, 'avi_vic'), 0)];
   if (vic && width > 0 && height > 0 && Math.abs(vic[0] - width) <= 2 && Math.abs(vic[1] - height) <= 2) {
@@ -767,6 +806,8 @@ function parseTiming(raw) {
       }
     }
   }
+  // With VRR on the measured rate would follow the game, so the mode's is kept.
+  if (!vrrActive(raw)) refresh = measuredRate(raw) || refresh;
   // The newer driver keeps a source's last timing in its stable section after
   // the source sleeps, with PHY Lock[0] and 5V still present, so where it
   // reports the lock, the lock alone says a source is sending.
@@ -941,22 +982,13 @@ function hdmiDiagnostics(raw, port) {
 
   var link = hdmiLinkFields(raw);
   var allmMatch = raw.match(/isAllm\[(\d+)\]/i);
-  var vrrMatch = raw.match(/isFreeSync\[(\d+)\]/i);
-  var vrrMinMax = raw.match(/VRR Min\[(\d+)\]\/Max\[(\d+)\]/i);
-
-  // isFreeSync is the VRR mode rather than a flag: 1 for FreeSync, 2 for
-  // HDMI Forum VRR, which G-SYNC uses over HDMI (a PC at 4K120 on a C4,
-  // webOS 9, #475). Any mode but 0 is VRR.
-  var isVrr = (vrrMatch && vrrMatch[1] !== '0') ||
-              (vrrMinMax && (parseInt(vrrMinMax[1], 10) > 0 || parseInt(vrrMinMax[2], 10) > 0));
-
   return {
     port: port,
     phy_mode: link.phy_mode ? names.hdmiPhyMode(link.phy_mode, link.tmds_clock_khz).display : null,
     chroma: link.chroma ? names.hdmiChroma(link.chroma).display : null,
     hdcp: link.hdcp ? names.hdmiHdcp(link.hdcp).display : null,
     allm: allmMatch ? (allmMatch[1] === '1') : null,
-    vrr: (vrrMatch || vrrMinMax) ? !!isVrr : null,
+    vrr: vrrActive(raw),
     qms: link.qms
   };
 }
@@ -2616,6 +2648,10 @@ function readForegroundAndPictureStats(out, receiverMap, hdmiStatus, done) {
   lunaCachedFn('com.webos.applicationManager/getForegroundAppInfo', {}, 4000, function (app) {
     var inputShown = applyForegroundApp(out, app, receiverMap, hdmiStatus);
     sourceFrameRate(app, inputShown, function (fr) {
+      // With VRR off it is the signal's own rate. LG gives the mode's, which
+      // is not the rate sent under QMS (measuredRate).
+      if (fr && fr.hz > 0 && (fr.vrr_type || 'off') === 'off' && out.signal_timing && out.signal_timing.refresh_hz &&
+          !(out.hdmi_diag && out.hdmi_diag.vrr)) fr.hz = out.signal_timing.refresh_hz;
       out.source_frame_rate = fr;
       lunaCachedFn('com.webos.service.videooutput/getStatus', {}, 4000, function (vo) {
         out.signal_format = signalFormat(vo);
@@ -2860,6 +2896,7 @@ module.exports = {
   parseRemoteInfo: parseRemoteInfo,
   getActiveHdmiDiagnostics: getActiveHdmiDiagnostics,
   getHdmiSignal: getHdmiSignal,
+  measuredRate: measuredRate,
   hdmiReceiverMap: hdmiReceiverMap,
   hdmiLinks: hdmiLinks,
   hdmiSources: hdmiSources,
@@ -2871,6 +2908,7 @@ module.exports = {
   masterVolume: masterVolume,
   offeredSoundOutputs: offeredSoundOutputs,
   getSoundOutputs: getSoundOutputs,
+  readSoundOutputs: soundOutputs,
   hasSoundFormat: hasSoundFormat,
   volumeControl: volumeControl,
   routedVolumeControl: routedVolumeControl,

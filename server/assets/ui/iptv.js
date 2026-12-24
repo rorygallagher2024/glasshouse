@@ -543,7 +543,7 @@ async function loadIptvTab() {
   await homeTvLoad();
   renderHomeTv();
   renderIptvLogos();
-  renderGuideOverlay();
+  renderIptvOverlays();
 }
 
 function renderIptvLogos() {
@@ -583,23 +583,25 @@ async function homeShowTvLogos() {
   renderIptvLogos();
 }
 
-// On, Off, or on while the Appearance tab's Transparency is.
-const guideOverlayChoice = () => { const v = homeLayout && homeLayout.guideOverlay; return v === 'appearance' ? v : v ? 'on' : 'off'; };
+// On, Off, or on while the Appearance tab's Transparency is: guideOverlay and menuOverlay.
+const iptvOverlayChoice = field => { const v = homeLayout && homeLayout[field]; return v === 'appearance' ? v : v ? 'on' : 'off'; };
 
-function renderGuideOverlay() {
-  const sel = q('home-guide-overlay');
-  if (!sel) return;
-  sel.value = guideOverlayChoice();
-  sel.disabled = !iptvWritable();
+function renderIptvOverlays() {
+  ['guideOverlay', 'menuOverlay'].forEach(field => {
+    const sel = q('iptv-' + field);
+    if (!sel) return;
+    sel.value = iptvOverlayChoice(field);
+    sel.disabled = !iptvWritable();
+  });
 }
 
-async function homeSetGuideOverlay(val) {
+async function setIptvOverlay(field, val) {
   if (!iptvWritable() || !homeLayout) return;
   try {
-    const r = await homePost('/api/home/layout', { guideOverlay: val === 'appearance' ? val : val === 'on' });
+    const r = await homePost('/api/home/layout', { [field]: val === 'appearance' ? val : val === 'on' });
     if (r && r.layout) homeLayout = r.layout;
   } catch (e) { showErr(e.message); }
-  renderGuideOverlay();
+  renderIptvOverlays();
 }
 
 function renderIptvRadioScreen() {
@@ -608,6 +610,24 @@ function renderIptvRadioScreen() {
   const raw = (homeLayout && homeLayout.radioScreen) || 'nowPlaying';
   sel.value = raw === 'glow' ? 'nowPlaying' : raw;
   sel.disabled = !iptvWritable();
+}
+
+function renderIptvRadioSaver() {
+  const btn = q('home-radio-saver');
+  if (!btn) return;
+  const on = !!(homeLayout && homeLayout.radioSaver);
+  updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+  btn.disabled = !iptvWritable();
+}
+
+async function homeRadioSaver() {
+  if (!iptvWritable()) return;
+  const next = !(homeLayout && homeLayout.radioSaver);
+  try {
+    const r = await homePost('/api/home/layout', { radioSaver: next });
+    if (r && r.layout) homeLayout = r.layout;
+  } catch (e) { showErr(e.message); }
+  renderIptvRadioSaver();
 }
 
 async function homeSetRadioScreen(val) {
@@ -721,8 +741,6 @@ function iptvPlaybackChoices() {
     ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
   ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
     ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
-  ]) + row('playbackBanner', t('home.tv.bannerAndMenus', 'Banner and menus'), [
-    ['standard', t('home.tv.bannerStandard', 'Standard')], ['black', t('home.tv.bannerBlack', 'Black')]
   ]);
 }
 
@@ -737,16 +755,19 @@ async function saveIptvPlaybackChoice(field, select) {
   select.disabled = !iptvWritable();
 }
 
-function homeGuideOverlayHtml() {
-  const at = guideOverlayChoice();
+function iptvOverlaysHtml() {
   const choices = [['on', t('common.on', 'On')], ['off', t('common.off', 'Off')], ['appearance', t('home.tv.followAppearance', 'Follow Appearance')]];
-  return `<div class="prot-row iptv-guide-choice">
-    <div class="prot-main"><div class="prot-title"><label for="home-guide-overlay">${esc(t('home.tv.guideOverlay', 'Keep the channel playing behind the guide'))}</label></div>
-      <div class="prot-desc">${esc(t('home.tv.guideOverlayDesc', 'Follow Appearance keeps it playing while Transparency is on in the Appearance tab.'))}</div></div>
-    <div class="prot-status"><select id="home-guide-overlay" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetGuideOverlay(this.value)">
-      ${choices.map(([value, name]) => `<option value="${value}" ${at === value ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+  const row = (field, label, desc) => `<div class="prot-row iptv-guide-choice">
+    <div class="prot-main"><div class="prot-title"><label for="iptv-${field}">${esc(label)}</label></div>
+      <div class="prot-desc">${esc(desc)}</div></div>
+    <div class="prot-status"><select id="iptv-${field}" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="setIptvOverlay('${field}', this.value)">
+      ${choices.map(([value, name]) => `<option value="${value}" ${iptvOverlayChoice(field) === value ? 'selected' : ''}>${esc(name)}</option>`).join('')}
     </select></div>
   </div>`;
+  return row('guideOverlay', t('home.tv.guideOverlay', 'Keep the channel playing behind the guide'),
+    t('home.tv.guideOverlayDesc', 'Follow Appearance keeps it playing while Transparency is on in the Appearance tab.')) +
+    row('menuOverlay', t('home.tv.menuOverlay', 'See the channel through the banner and menus'),
+      t('home.tv.menuOverlayDesc', 'For the player’s banner, channel list and menus. In Black they stay solid.'));
 }
 
 let iptvGuideTabsOpen = false;
@@ -875,6 +896,11 @@ function homeTvRadioScreenHtml() {
       <option value="text"${cur === 'text' ? ' selected' : ''}>${esc(t('home.tv.radioScreenText', 'Station name'))}</option>
       <option value="black"${cur === 'black' ? ' selected' : ''}>${esc(t('home.tv.radioScreenBlack', 'Black screen'))}</option>
     </select></div>
+  </div>
+  <div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioSaver', 'Screen saver during radio'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.radioSaverDesc', 'Your screen saver starts over a radio station after the TV\'s usual wait, and the station keeps playing.'))}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${homeLayout && homeLayout.radioSaver ? 'good' : 'idle'}" id="home-radio-saver" ${iptvWritable() ? '' : 'disabled'} aria-pressed="${!!(homeLayout && homeLayout.radioSaver)}" aria-label="${esc(t('home.tv.radioSaver', 'Screen saver during radio'))}" onclick="homeRadioSaver()">${homeLayout && homeLayout.radioSaver ? esc(t('common.on', 'On')) : esc(t('common.off', 'Off'))}</button></div>
   </div>`;
 }
 
@@ -1068,7 +1094,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (iptvPlaybackChoices() + homeGuideOverlayHtml() + homeGuideTabsHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvTsFirstHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (iptvPlaybackChoices() + iptvOverlaysHtml() + homeGuideTabsHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvTsFirstHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>

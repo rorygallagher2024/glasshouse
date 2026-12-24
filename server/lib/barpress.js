@@ -88,7 +88,7 @@ function own(map, app) { return Object.prototype.hasOwnProperty.call(map, app); 
 function valid(app, n) { return own(APPS, app) && typeof n === 'number' && n > 0; }
 
 function launch(app, n) {
-  if (lunaFn) lunaFn('com.webos.applicationManager/launch', { id: app, params: { glasshouse: 'bar', press: n } }, function () {});
+  if (lunaFn) lunaFn('com.webos.applicationManager/launch', { id: app, params: { glasshouse: 'bar', press: n, repeat: true } }, function () {});
 }
 
 function schedule(app, p) {

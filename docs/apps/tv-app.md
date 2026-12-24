@@ -97,7 +97,7 @@ While the web dashboard has a [password](../dashboard/server.md#viewing-and-priv
 
 ### Installing apps
 
-The **Apps** tab can install packages directly from the Homebrew Channel catalog: **Install apps** lists catalog entries by title, with updates first. The preview shows the app's background services, root access switches, and free storage space before confirming the install with the remote.
+The **Apps** tab can install packages directly from the Homebrew Channel catalog: **Install apps** lists catalog entries by title, with updates first, including those from [other app catalogs](../dashboard/apps.md#other-app-catalogs) added in the browser dashboard. Apps with an update are also at the top of the tab, so OK there updates one. The preview shows the app's background services, root access switches, and free storage space before confirming the install with the remote.
 
 ![Apps tab on the TV app, showing Homebrew catalog installation and home screen app hiding](../screenshots/tv-app-apps.png)
 

@@ -122,7 +122,7 @@ step('a button can be given a hold, but not the microphone or numbers 1 to 9 whi
     assert.ok(by.red && by.settings && by.num0);
     assert.ok(!by.voice && !by.num1);
     assert.deepEqual(r.choices.filter(function (c) { return c.pressOnly; }).map(function (c) { return c.id; }).sort(),
-      ['action:brightnessDown', 'action:brightnessUp', 'action:haVoice', 'media:volumeDown', 'media:volumeUp']);
+      ['action:brightnessDown', 'action:brightnessUp', 'action:haVoice', 'media:down', 'media:left', 'media:right', 'media:up', 'media:volumeDown', 'media:volumeUp']);
     set('voice', 'open', 'youtube', true, function (r2) {
       assert.strictEqual(r2.ok, false);
       set('netflix', 'open', 'action:brightnessUp', true, function (r3) { assert.strictEqual(r3.ok, false); next(); });

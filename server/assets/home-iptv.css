@@ -50,7 +50,7 @@
 .see-through #band{background:rgba(17,18,20,.72)}
 .blue-grey.see-through #band{background:rgba(12,18,27,.72)}
 .see-through #bdNext b,.see-through #bdFmt{color:#ddd9d3}
-#band.black,.see-through #band.black{background:#000;box-shadow:none}
+.on-black #band#band{background:#000;box-shadow:none}
 #player.band #band{opacity:1;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
 #band .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 #bdHead,#bdLine,#bdNext{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;white-space:nowrap}
@@ -113,7 +113,7 @@
   border-radius:22px;background:#232528;border:2px solid rgba(255,255,255,.08)}
 .blue-grey .cl{background:#252e39}
 .cl.focus,.blue-grey .cl.focus{background:#fafbfd;color:#101820;border-color:#fff}
-/* On black, as the banner is with Banner and menus set to Black: only the words, and an outline in focus. */
+/* The Appearance tab's Black: only the words, and an outline in focus. */
 .on-black #chlist#chlist,.on-black #lmenu#lmenu{background:#000;box-shadow:none}
 /* The guide behind its menu is black as well. */
 .on-black #lmenu#lmenu{box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
@@ -224,6 +224,11 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 .blue-grey .gc,.blue-grey #guide.plain .gr{background:#181f29}
 .blue-grey .gc.live,.blue-grey #guide.plain .gr.focus,.blue-grey #guide:not(.plain) .gr.focus .gch{background:#303c49}
 .blue-grey .gc.past{background:#10151b}
+.tone-black #guide .gc,.tone-black #guide.plain .gr{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.tone-black #guide .gc.live{box-shadow:inset 0 0 0 1px rgba(255,255,255,.42)}
+.tone-black #guide .gc.past{box-shadow:none}
+.tone-black #guide.plain .gr.focus,.tone-black #guide .gc.focus,.tone-black #guide:not(.plain) .gr.focus .gch{background:#000}
+.tone-black #guide.plain .gr.focus,.tone-black #guide .gc.focus{color:#ece7df;box-shadow:inset 0 0 0 2px #e9ad55}
 /* Keep the time line behind the selection, including short programmes. */
 #guide .gc.focus{z-index:1;background:#f5f6f7;color:#111214;box-shadow:inset 0 0 0 2px #e9ad55}
 #guide.light-fill .gc.focus b{color:#111214}

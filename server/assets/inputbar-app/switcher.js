@@ -3,6 +3,9 @@
 /** @type {any} */ (window).GlasshouseSwitcher = function (host) {
   var BASE = host.base, esc = host.esc, close = host.close;
   function $(id) { return document.getElementById(id); }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   var root = document.createElement('div');
   root.id = 'switcher';
   root.innerHTML = '<div id="switchTitle"><span id="switchAll"></span><span id="switchLabel"></span><span id="switchCount"></span></div><div id="switchView"><div id="switchRow"></div></div><div id="switchNote"></div>';
@@ -55,7 +58,7 @@
     $('switchView').style.width = Math.min(4, cards.length) * 400 + 'px';
     $('switchRow').innerHTML = cards.map(function (card, i) {
       var icon = /** @type {any} */ (window).glasshouseDevIcon;
-      var symbol = card.input && icon ? icon(card) :
+      var symbol = card.input && icon ? icon(card, BASE) :
         card.icon ? '<img src="' + BASE + esc(card.icon) + '">' : esc(card.name.charAt(0));
       return '<div class="sc" data-i="' + i + '"><div class="sc-picture">' +
         '<div class="sc-symbol">' + symbol + '</div>' +
@@ -65,6 +68,7 @@
     }).join('');
     all.textContent = cards.some(function (c) { return c.canClose; }) ? switchData.closeAll : '';
     all.style.display = all.textContent ? '' : 'none';
+    if (root.className !== 'visible') root.style.marginLeft = careShift() + 'px';
     root.className = 'visible';
     armed = false;
     switchFocus(Math.min(selected, cards.length - 1), false);

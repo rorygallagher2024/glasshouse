@@ -178,7 +178,7 @@ step(function (next) {
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
-      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
+      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:up', 'media:down', 'media:left', 'media:right', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
        'media:volumeUp', 'media:volumeDown', 'media:mute', 'media:red', 'media:green', 'media:yellow', 'media:blue',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);
@@ -1888,7 +1888,7 @@ step(function (next) {
             assert.strictEqual(tv.hdr, true, 'and writes it as HDR starts');
             assert.strictEqual(tv.keys.blueGrey, true, 'a colour chosen on the Appearance tab reaches the filter');
             assert.strictEqual(tv.keys.volumeStyle, 'dial', 'with the rest as it was');
-            tone = 'graphite';
+            tone = 'black';
             rk.getVolumeSettings(guard(function (r) {
               assert.strictEqual(r.volumeStyleOffered, true);
               assert.strictEqual(r.volumeStyle, 'dial');
@@ -1896,11 +1896,14 @@ step(function (next) {
               rk.setVolumeHdrDim(false, guard(function (dimOff) {
                 assert.ok(dimOff.ok, dimOff.error);
                 assert.strictEqual(tv.keys.volumeHdrDim, false, 'dimming off reaches the filter');
-                assert.strictEqual(tv.keys.blueGrey, undefined, 'and graphite again');
+                assert.strictEqual(tv.keys.blueGrey, undefined, 'and black in its place');
+                assert.strictEqual(tv.keys.black, true);
+                tone = 'graphite';
                 assert.strictEqual(tv.hdr, false, 'and HDR is no longer followed, left as not HDR');
                 rk.setVolumeStyle('slim', guard(function (slim) {
                   assert.ok(slim.ok, slim.error);
                   assert.strictEqual(tv.keys.volumeStyle, 'slim');
+                  assert.strictEqual(tv.keys.black, undefined, 'and graphite again');
                   rk.setVolumeHdrDim(true, guard(function () {
                     rk.setVolumeStyle('lg', guard(function (back) {
                       assert.ok(back.ok, back.error);
@@ -2281,6 +2284,40 @@ step(function (next) {
           }));
         }));
       }), 20);
+    }));
+  }));
+});
+
+// Sound output (#1136): the filter only tells the server, once for each press, and the outputs to tick come with the keys.
+step(function (next) {
+  var presses = 0, posted = [];
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, soundKey: {
+    press: function () { presses++; }, choices: function (cb) { cb([{ id: 'headphone', title: 'Headphone / AUX', on: true }]); }
+  } });
+  rk.getRemoteKeys(guard(function (before) {
+    assert.ok(before.choices.some(function (c) { return c.id === 'action:soundOutput' && !c.pressOnly; }));
+    assert.strictEqual(before.soundOutputs, undefined, 'nothing to tick until a key is set to it');
+    rk.setRemoteKey('red', 'open', 'action:soundOutput', guard(function (r) {
+      assert.ok(r.ok, r.error);
+      function FakeXhr() {}
+      FakeXhr.prototype.open = function (method, url) { this.url = method + ' ' + url; };
+      FakeXhr.prototype.setRequestHeader = function () {};
+      FakeXhr.prototype.send = function (body) { posted.push(this.url + ' ' + body); };
+      var f = loadFilter(null, { XMLHttpRequest: FakeXhr });
+      assert.strictEqual(f.handle(1004, true, false), 'accepted');
+      assert.strictEqual(f.handle(1004, true, true), 'accepted');
+      assert.strictEqual(f.handle(1004, false, false), 'accepted');
+      assert.deepEqual(posted, ['POST http://127.0.0.1:8080/api/remotekeys/sound-output {}']);
+      rk.soundOutputFromPress();
+      assert.strictEqual(presses, 1);
+      rk.getRemoteKeys(guard(function (after) {
+        assert.deepEqual(after.soundOutputs, [{ id: 'headphone', title: 'Headphone / AUX', on: true }]);
+        rk.setRemoteKey('red', 'lg', '', guard(function () {
+          rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir });
+          console.log('  \u2713 a key set to Sound output tells the server of each press');
+          next();
+        }));
+      }));
     }));
   }));
 });

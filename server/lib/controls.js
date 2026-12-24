@@ -6,7 +6,8 @@ var allocBuffer = require('./util').allocBuffer;
 var monotonicMs = require('./util').monotonicMs;
 var listenDualStack = require('./util').listenDualStack;
 var execFile = require('./children').execFile;
-var msg = require('./say').msg;
+var say = require('./say');
+var msg = say.msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
 var muteDim = require('./mutedim');
@@ -162,6 +163,8 @@ var resettimeModule = null;
 var homeModule = null;
 var btStandbyModule = null;
 var usbPowerModule = null;
+/** @type {typeof import('./inputtype')} */
+var inputTypeModule = null;
 /** @type {typeof import('./homebar')} */
 var homeBarModule = null;
 var republishDiscoveryFn = null;
@@ -533,6 +536,18 @@ function switchingOff(raw) {
   return false;
 }
 
+function saveAudioPreference(action, value, cb) {
+  if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+  var preference = {};
+  preference[action] = value;
+  writeSettingsFn(preference, function (err) {
+    if (err) return cb({ ok: false, error: err.message });
+    config[action] = value;
+    outputPreferenceChangedFn();
+    cb({ ok: true });
+  });
+}
+
 /** @param {boolean} [verifyRouting] Require confirmation from the audio service when restoring an output. */
 function doControl(action, value, cb, verifyRouting) {
   cb = cb || function () {};
@@ -760,21 +775,27 @@ function doControl(action, value, cb, verifyRouting) {
       });
 
     case 'audioPauseHeadphones':
-    case 'audioOutputPreference':
-      if (action === 'audioPauseHeadphones') {
-        if (typeof value !== 'boolean') return cb({ ok: false, error: 'expected a boolean' });
-      } else if (typeof value !== 'string' || (value && telemetry.getSoundOutputs().indexOf(value) === -1)) {
+      if (typeof value !== 'boolean') return cb({ ok: false, error: 'expected a boolean' });
+      return saveAudioPreference(action, value, cb);
+
+    // The outputs a remote key set to Sound output goes through (lib/soundkey.js).
+    case 'soundOutputButton':
+      if (!Array.isArray(value) || value.length > 30 || value.some(function (id) { return typeof id !== 'string' || !/^[a-z0-9_]{1,80}$/.test(id); })) {
         return cb({ ok: false, error: msg('srv.audio.outputPreferenceInvalid', 'Choose an available sound output.') });
       }
-      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
-      var preference = {};
-      preference[action] = value;
-      return writeSettingsFn(preference, function (err) {
-        if (err) return cb({ ok: false, error: err.message });
-        config[action] = value;
-        outputPreferenceChangedFn();
-        cb({ ok: true });
-      });
+      return saveAudioPreference(action, value, cb);
+
+    case 'audioOutputPreference':
+      if (lgSettings && names.wowcastOutput(value)) {
+        return lgSettings.checkWowcastOutput(value, function (reason) {
+          if (reason) return cb({ ok: false, error: reason });
+          saveAudioPreference(action, value, cb);
+        });
+      }
+      if (typeof value !== 'string' || (value && telemetry.getSoundOutputs().indexOf(value) === -1)) {
+        return cb({ ok: false, error: msg('srv.audio.outputPreferenceInvalid', 'Choose an available sound output.') });
+      }
+      return saveAudioPreference(action, value, cb);
 
     case 'sound_output':
     case 'soundOutput':
@@ -835,6 +856,9 @@ function doControl(action, value, cb, verifyRouting) {
         if (verifyRouting && (matchesOutput(originalOutput) ||
             (config.audioPauseHeadphones === true && names.headphoneOutput(originalOutput)))) return cb({ ok: true });
         var done = settled(before, originalOutput);
+        if (verifyRouting && lgSettings && names.wowcastOutput(sOut)) {
+          return lgSettings.set('soundOutput', sOut, function (result) { done(!!(result && result.ok)); });
+        }
         setOut(sOut, function (ok) {
           if (ok || !sAlias) return done(ok);
           setOut(sAlias, done);
@@ -1032,6 +1056,11 @@ function doControl(action, value, cb, verifyRouting) {
         cb(r);
       });
 
+    // What is on an HDMI input: { port: 1 to 4, type }, 'auto' to leave it to the TV.
+    case 'inputType':
+      if (!inputTypeModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return inputTypeModule.set(value, cb);
+
     case 'btStandby':
       if (!btStandbyModule) return cb({ ok: false, error: 'not offered on this TV' });
       return btStandbyModule.setEnabled(value === true || value === 'on' || value === 'ON' || value === 'true', function (r) {
@@ -1219,6 +1248,17 @@ function doControl(action, value, cb, verifyRouting) {
      */
     case 'clockHour12':
       return clock.set(value, cb, luna);
+
+    // The language of what Glasshouse shows on the TV, '' for the TV's own (lib/clock).
+    case 'tvLanguage':
+      if (typeof value !== 'string' || (value && value !== 'en' && !say.hasLanguage(value))) return cb({ ok: false, error: 'unknown language' });
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ tvLanguage: value }, function (err) {
+        if (err) return cb({ ok: false, error: err.message });
+        config.tvLanguage = value;
+        clock.setLanguage(value);
+        cb({ ok: true });
+      });
 
     case 'wakeOnLan':
       var wolOn = (value === true || value === 'on' || value === 'ON' || value === 'true');
@@ -1946,6 +1986,7 @@ function init(opts) {
   if (opts.home) homeModule = opts.home;
   if (opts.btStandby) btStandbyModule = opts.btStandby;
   if (opts.usbPower) usbPowerModule = opts.usbPower;
+  if (opts.inputType) inputTypeModule = opts.inputType;
   if (opts.homeBar) homeBarModule = opts.homeBar;
   if (opts.republishDiscovery) republishDiscoveryFn = opts.republishDiscovery;
   if (opts.deviceNameChanged) deviceNameChangedFn = opts.deviceNameChanged;

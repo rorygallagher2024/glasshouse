@@ -728,8 +728,23 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
     }
     return readJsonBody(req, res, function (body) {
       if (!remoteKeysModule) return send(res, 503, JSON.stringify({ ok: false, error: 'remote keys module unavailable' }));
+      if (body && body.numberPad !== undefined) {
+        // An LG Quick Access shortcut may have changed since the page was opened.
+        var applyPad = function (qa) {
+          remoteKeysModule.setNumberPad(body.numberPad, body.confirmed, function (r) {
+            send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+          }, qa);
+        };
+        if (body.numberPad === true && quickAccessModule) return quickAccessModule.getQuickAccess(applyPad);
+        return applyPad(null);
+      }
       if (body && body.brightnessStep !== undefined) {
         return remoteKeysModule.setBrightnessStep(body.brightnessStep, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
+      if (body && body.soundOutputs !== undefined) {
+        return doControl('soundOutputButton', body.soundOutputs, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
