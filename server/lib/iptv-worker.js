@@ -52,6 +52,8 @@ var CEIL = {
   guideInfoBytes: 3 * MB,
   resultBytes: 96 * 1024,
   streamBytes: 4 * 1024,
+  // A DASH channel's DRM settings (lib/iptv-drm): a licence address, its headers and PlayReady's custom data.
+  dashBytes: 12 * 1024,
   logoBytes: 256 * 1024,
   logosTotal: 32 * MB
 };
@@ -627,7 +629,7 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       fresh.push({ digest: digest, hint: hint });
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
         parse.safeDerivedUrl(e.logo, !!job.allowLoopback) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
-        e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || '', e.archive || ''].join('\t'));
+        e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || '', e.archive || '', e.dash || ''].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, feed.load ? undefined : function (u) {
       if (parse.safeDerivedUrl(u, !!job.allowLoopback) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u);
@@ -681,6 +683,8 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       index.line(indexLine(e));
       // The backup is private too. Put it before its channel so selection can stop at the last primary.
       if (p[12]) urls.line(key + '.fallback\t' + p[12]);
+      // A DASH channel's DRM (lib/iptv-drm), private as its link is: a licence's headers can carry a token.
+      if (p[14]) urls.line(key + '.dash\t' + p[14]);
       urls.line(key + '\t' + p[11]);
       keyFile.line(key + '\t' + p[0] + '\t' + p[1]);
     });
@@ -1122,6 +1126,11 @@ function selectJob(cb) {
         if (parse.safeDerivedUrl(backup, !!job.allowLoopback) && Buffer.byteLength(backup, 'utf8') < CEIL.streamBytes) {
           links.add(k.slice(0, -9), 'fallback', backup);
         }
+        return;
+      }
+      if (/\.dash$/.test(k) && streamsLeft[k.slice(0, -5)]) {
+        var dash = l.slice(tab + 1);
+        if (Buffer.byteLength(dash, 'utf8') < CEIL.dashBytes) links.add(k.slice(0, -5), 'dash', dash);
         return;
       }
       if (!streamsLeft[k]) return;

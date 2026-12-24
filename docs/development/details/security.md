@@ -270,6 +270,7 @@ files 600), and they stay there:
   unless it moves the source to another server, which needs the login again.
 - The play link is given only to a request from the TV itself, Glasshouse
   Home's page, which plays it; the same request from the network gets 403.
+  So are a DASH channel's licence server, licence headers and keys.
 - Failures are reported as codes (the provider refused the login, answered
   503, could not be reached), never in curl's or the provider's own words,
   which can repeat the link. Nothing about a playlist goes to Home Assistant,

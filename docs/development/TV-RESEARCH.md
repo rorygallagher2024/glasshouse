@@ -962,6 +962,44 @@ video variant alone failed the same way, and both TVs' OpenSSL verified
 `live.rte.ie`'s certificate (GlobalSign ECC Root CA - R5, in both TVs' store).
 Their other Irish channels in the list carried no key.
 
+## DRM for DASH in a web page (webOS 4 and later)
+
+Not yet measured here: as [webos-iptv-player](https://github.com/lennylxx/webos-iptv-player/blob/main/docs/mpeg-dash.md)
+documents it, from webOS 4.0 on, and as `assets/home-iptv-dash.js` uses it.
+
+- The TV's own player reads an MPD only when the `<source>` names its
+  transport: `video/mp4;mediaOption=<URL-encoded {"mediaTransportType":"MPEG-DASH"}>`.
+  `application/dash+xml` alone does not choose it on every TV, and an
+  address without `.mpd` never does.
+- That player takes no EME `MediaKeys`. PlayReady goes through
+  `luna://com.webos.service.drm`: `load` `{ drmType: "playready", appId }`
+  returns a `clientId`; `getRightsError` `{ clientId, subscribe: true }`
+  reports `errorState` for a `contentId`, the `msgId` of a message sent;
+  `sendDrmMessage` `{ clientId, msgType: "application/vnd.ms-playready.initiator+xml",
+  drmSystemId: "urn:dvb:casystemid:19219", msg }` takes a `PlayReadyInitiator`
+  with `LicenseServerUriOverride/LA_URL` (empty for the content's own) or
+  `SetCustomData`; the source's mediaOption then carries
+  `option.drm: { type: "playready", clientId }`; `unload` `{ clientId }`
+  frees it. The service can give a new `load` the id of a client whose
+  `unload` is still in flight, so a load waits for it.
+- Widevine and ClearKey need Media Source and EME, through Shaka Player. LG
+  lists Widevine and PlayReady for MSE/EME from webOS 4 on, ClearKey not.
+  webOS 4 runs Chromium 53, with EME's 2015 draft: Shaka's ES5 build and its
+  polyfills, not the `es2021` one.
+- Licence request headers, custom PSSH and server certificates cannot be
+  given to the DRM service, only the licence server and custom data.
+- On webOS 4.10.2 (24 December 2026), a Widevine channel played in
+  webos-iptv-player, a packaged app on `file://`, but failed in Glasshouse
+  Home, on `http://127.0.0.1:8080`, with Shaka's 1002 (no response) on the
+  manifest. Its MPD address answered with a 302 to a CDN and no
+  `Access-Control-Allow-Origin`, and a CORS preflight on its licence address
+  with 403; the CDN sent `Access-Control-Allow-Origin: *`. A packaged app's
+  page is not held to CORS; a page from a server is. Chromium 53 has no
+  `AbortController`, so Shaka 5.3 uses XMLHttpRequest there rather than
+  fetch. With the MPD address and the licence server sending
+  `Access-Control-Allow-Origin` (and the licence server answering the
+  preflight), the channel played in Home.
+
 ## A radio station in a web page (C3, webOS 11.2.0)
 
 Measured on 7 December 2026 on an OLED48C31LA from Glasshouse Home's page,

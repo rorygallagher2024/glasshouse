@@ -947,7 +947,7 @@ up, and the lineup's channel plays from the new link.
 `test-iptv-parse.js` feeds IPTV's readers in chunks of every size,
 from one character up: an M3U with a BOM, CRLF, a name with commas after a
 quoted group with commas, `#EXTGRP`, `#EXTVLCOPT` and `|User-Agent=` headers,
-`#KODIPROP` DRM, films and series to leave out, a bare URL, a multicast link
+`#KODIPROP` DRM (on DASH kept for the player, also before `#EXTINF`; on HLS marked), films and series to leave out, a bare URL, a multicast link
 and comma lists of guide links; Xtream's JSON with brackets and escaped
 quotes inside strings, and a refusal object where the list should be; an
 XMLTV guide with a DTD whose entity must not expand, CDATA, numeric entities,
@@ -1036,6 +1036,7 @@ the PIN, which is set once and kept as a hash, checked with five wrong tries
 a minute, and cleared only from a dashboard, unlocking every channel.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
+`test-iptv-dash.js` checks DASH channels' DRM: Kodi's three ways of writing it, ClearKey keys in each form, an MPD's `ContentProtection` and `default_KID`s, and Home's DASH player against a stand-in DRM service and Shaka Player. A clear channel gets the TV's player through `mediaOption`; PlayReady loads a client, sends its licence server and custom data and unloads it, a channel change waiting for the last unload and dropping a load it superseded; Widevine and ClearKey load Shaka once, with a licence's headers on licence requests only, the next channel waiting for its destroy; a ClearKey server is asked for an MPD's key IDs; a DRM failure is said at once and anything else reconnected. `test-iptv.js` reads a playlist of DASH channels through the worker: DRM on HLS is marked, the licence stays out of the lineup, and `/api/iptv/stream` gives each channel's DRM, from the playlist or its MPD, an MPD naming another system being marked when checked.
 
 The XMLTV test keeps the subtitle for recordings and checks the title boundary when the name includes a colon. Whitespace around the name and a blank subtitle are covered. The browser checks the bold episode heading above the synopsis for separate and combined fields.
 

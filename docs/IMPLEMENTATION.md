@@ -229,6 +229,38 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   a G3's page about 34 MB lower on a 720p channel. HLS, paused
   live TV, satellite tuners, and an https link on node before 12 (no usable CA
   bundle) use the TV's player.
+- **MPEG-DASH and its DRM**: a channel is DASH by its address (`.mpd`,
+  `extension=mpd` or `output=mpd`), by Kodi's `manifest_type=mpd`, or by
+  DRM properties on a link of no other type. `lib/iptv-drm.js` reads Kodi's
+  `#KODIPROP` DRM in its three forms (`inputstream.adaptive.drm` JSON,
+  `drm_legacy`, and `license_type` with `license_key`) when the playlist is
+  read, also from lines before an entry's `#EXTINF`, and keeps the result
+  beside the channel's link (`<key>.dash` in `urls.tsv`, then the `dash`
+  text in `streams`), as private as the link. PlayReady, Widevine with a
+  licence server and ClearKey play; any other system, a Widevine channel with
+  no licence server, and DRM on HLS or MPEG-TS mark the channel protected, as
+  before. Where the playlist names no DRM, or a ClearKey licence server with
+  no keys, `/api/iptv/stream` reads the first 512 KB of the MPD for its
+  `ContentProtection` (PlayReady before Widevine before ClearKey) and
+  `default_KID`s, and gives `dash` with the result. Home
+  (`assets/home-iptv-dash.js`) plays a clear or PlayReady channel in the TV's
+  own player through a `<source>` of type
+  `video/mp4;mediaOption={"mediaTransportType":"MPEG-DASH"}`; for PlayReady it
+  first loads a client of `com.webos.service.drm` (`load`, `getRightsError`
+  subscribed, `sendDrmMessage` with the licence server and any custom data)
+  and adds its `clientId` under `option.drm`. Widevine and ClearKey play
+  through Shaka Player 5.3.6's ES5 DASH build (`assets/vendor/shaka-player.dash.js`,
+  loaded on the first such channel). Home's page is on `http://127.0.0.1:8080`,
+  not `file://` as a packaged app's is, so Chromium holds its requests to CORS:
+  the MPD, any redirect to it, its segments and the licence server must send
+  `Access-Control-Allow-Origin`, and the licence server answer a preflight. For a ClearKey server and an MPD that names only other
+  systems, the page asks the server for the MPD's KIDs itself and gives Shaka
+  the keys. A DRM failure no reconnect mends (no client, a rights error, a
+  licence refused with 401 or 403, no key system) is shown at once and
+  checked as a failed channel is; anything else reconnects. A channel change
+  waits for the last DRM client's unload (3 s at most) and for Shaka's
+  destroy, which empties the `<video>`. The design follows
+  [webos-iptv-player](https://github.com/lennylxx/webos-iptv-player/blob/main/docs/mpeg-dash.md).
 - **The relay rejoins**: for Home's player, `relayStream` follows up to 4
   redirects and tries all of a host's IPv4 addresses at once, keeping the
   first to connect for 10 minutes. A stream that closes, errors, or sends

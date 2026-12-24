@@ -1126,7 +1126,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv !== IPTV_OFF || iptvFailed) { if (cb) cb(); return; }
     if (iptvWaiting) { if (cb) iptvWaiting.push(cb); return; }
     var waiting = iptvWaiting = cb ? [cb] : [];
-    var left = 7, ok = true;
+    // The stylesheets, and the six scripts below.
+    var left = 8, ok = true;
     // Home is not held blank on a file that never comes: it goes on without IPTV.
     var stuck = setTimeout(function () { left = 1; one(false); }, IPTV_LOAD_MS);
     function one(good) {
@@ -1172,7 +1173,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     finderCss.href = '/assets/iptv-finder.css';
     document.head.appendChild(finderCss);
     // In this order: home-iptv-ui.js uses the others as it is installed.
-    ['/assets/iptv-names.js', '/assets/iptv-logo-copies.js', '/assets/iptv-finder.js', '/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
+    ['/assets/iptv-names.js', '/assets/iptv-logo-copies.js', '/assets/iptv-finder.js', '/assets/home-iptv-dash.js', '/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
       var s = document.createElement('script');
       s.async = false;
       s.onload = function () { one(true); };

@@ -175,6 +175,27 @@ var provider = http.createServer(function (req, res) {
       return '#EXTINF:-1 group-title="General",' + n + '\nhttp://s.test/q' + i + '.m3u8\n';
     }).join(''));
   }
+  // MPEG-DASH with Kodi's DRM properties, in each way Kodi has written them, one before its #EXTINF.
+  if (u === '/dash.m3u') {
+    res.writeHead(200);
+    return res.end('#EXTM3U\n' +
+      '#EXTINF:-1 group-title="Dash",Widevine One\n#KODIPROP:inputstream.adaptive.license_type=com.widevine.alpha\n' +
+      '#KODIPROP:inputstream.adaptive.license_key=https://lic.test/wv|X-Token=abc\n' + base + '/dash/wv.mpd\n' +
+      '#KODIPROP:inputstream.adaptive.drm={"com.microsoft.playready":{"license":{"server_url":"https://lic.test/pr"},"optional_key_req_params":{"custom_data":"tok"}}}\n' +
+      '#EXTINF:-1 group-title="Dash",PlayReady One\n' + base + '/dash/pr\n' +
+      '#EXTINF:-1 group-title="Dash",Found One\n' + base + '/dash/found.mpd\n' +
+      '#EXTINF:-1 group-title="Dash",Keys One\n#KODIPROP:inputstream.adaptive.drm_legacy=org.w3.clearkey|https://lic.test/ck\n' + base + '/dash/keys.mpd\n' +
+      '#EXTINF:-1 group-title="Dash",Locked HLS\n#KODIPROP:inputstream.adaptive.license_type=com.widevine.alpha\n' + base + '/dash/locked.m3u8\n' +
+      '#EXTINF:-1 group-title="Dash",Other DRM\n' + base + '/dash/other.mpd\n');
+  }
+  if (/^\/dash\/(found|keys|other|wv)\.mpd$/.test(u)) {
+    var named = { found: 'urn:uuid:9a04f079-9840-4286-ab92-e65be0885f95', keys: 'urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed',
+      other: 'urn:uuid:94ce86fb-07ff-4f43-adb8-93d2fa968ca2', wv: 'urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed' }[u.slice(6, -4)];
+    res.writeHead(200, { 'Content-Type': 'application/dash+xml' });
+    return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" xmlns:cenc="urn:mpeg:cenc:2013" type="dynamic">' +
+      '<Period><AdaptationSet mimeType="video/mp4"><ContentProtection schemeIdUri="urn:mpeg:dash:mp4protection:2011" value="cenc" ' +
+      'cenc:default_KID="00112233-4455-6677-8899-AABBCCDDEEFF"/><ContentProtection schemeIdUri="' + named + '"/></AdaptationSet></Period></MPD>');
+  }
   // FairPlay named only in the variant's playlist, as RTÉ's channels had it.
   if (u === '/locked.m3u') {
     res.writeHead(200);
@@ -2025,6 +2046,58 @@ step('a channel with DRM its playlist does not declare is found after it fails, 
                 assert.deepEqual(JSON.parse(fs.readFileSync(protectedFile, 'utf8')), [locked.key]);
                 checkBusyServer(pl, open, locked, function () {
                   iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
+                });
+              });
+            });
+          });
+        });
+      }, 200);
+    });
+  });
+});
+
+step('DASH channels play with the DRM their playlist or MPD names, and DRM on HLS stays protected', function (done) {
+  iptv.playlistsAction({ action: 'add', kind: 'm3u', url: base + '/dash.m3u' }, function (r) {
+    assert.equal(r.ok, true);
+    var pl = r.id;
+    wait(function () { return playlistOf(pl).ready && idle(); }, function () {
+      iptv.browse(pl, 'Dash', 0, function (b) {
+        var listed = {};
+        b.channels.forEach(function (c) { listed[c.name] = c; });
+        assert.strictEqual(listed['Locked HLS'].drm, true, 'a licence on HLS cannot be played');
+        assert.strictEqual(listed['Widevine One'].drm, undefined, 'one on DASH can');
+        assert.strictEqual(listed['PlayReady One'].drm, undefined, 'its properties before its #EXTINF');
+        iptv.setLineup({ action: 'add', channels: b.channels.filter(function (c) { return !c.drm; }) }, function (added) {
+          assert.equal(added.ok, true);
+          wait(idle, function () {
+            var byName = {};
+            iptv.lineup().channels.filter(function (c) { return c.pl === pl; }).forEach(function (c) { byName[c.name] = c; });
+            assert.equal(JSON.stringify(iptv.lineup()).indexOf('lic.test'), -1, 'a licence stays private, as a link does');
+            var play = function (name, cb) { iptv.playUrl(pl, byName[name].key, true, cb); };
+            play('Widevine One', function (wv) {
+              assert.equal(wv.format, 'dash');
+              assert.deepEqual(wv.dash, { drm: 'widevine', license: 'https://lic.test/wv', headers: { 'X-Token': 'abc' } });
+              assert.equal(hits['/dash/wv.mpd'], undefined, 'a DRM the playlist gives needs no MPD read');
+              play('PlayReady One', function (pr) {
+                assert.equal(pr.format, 'dash', 'Kodi properties make an address with no .mpd DASH');
+                assert.equal(pr.url, base + '/dash/pr');
+                assert.deepEqual(pr.dash, { drm: 'playready', license: 'https://lic.test/pr', customData: 'tok' });
+                play('Found One', function (found) {
+                  assert.equal(found.dash.drm, 'playready', 'the MPD names it');
+                  play('Keys One', function (keys) {
+                    assert.deepEqual(keys.dash, { drm: 'clearkey', license: 'https://lic.test/ck', keyIds: ['00112233445566778899aabbccddeeff'] },
+                      'a ClearKey server is asked for the MPD\'s key IDs');
+                    play('Other DRM', function (other) {
+                      assert.equal(other.dash.drm, 'unsupported');
+                      iptv.checkStream(pl, byName['Other DRM'].key, function (c) {
+                        assert.deepEqual([c.ok, c.protected], [true, true], 'a system the TV cannot play is marked');
+                        iptv.checkStream(pl, byName['Found One'].key, function (f) {
+                          assert.deepEqual([f.ok, f.protected], [true, false], 'PlayReady is not');
+                          iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
+                        });
+                      });
+                    });
+                  });
                 });
               });
             });
