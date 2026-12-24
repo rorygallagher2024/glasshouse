@@ -5717,6 +5717,62 @@ async function visitTvConfigNote(browser, base, problems) {
   }
 }
 
+// The TV app's Language list on its Settings page, by remote keys alone (#1717).
+async function visitTvLanguage(browser, base, problems) {
+  const fail = what => problems.push('TV app language: ' + what);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.route('**/api/setup', async route => {
+    const setup = await (await route.fetch()).json();
+    await route.fulfill({ json: Object.assign(setup, { ok: true, writable: true }) });
+  });
+  let chosen = '', posted = null;
+  await page.route('**/assets/i18n.js', async route => {
+    const script = await (await route.fetch()).text();
+    await route.fulfill({ contentType: 'application/javascript', body: 'var GLASSHOUSE_LANG = ' + JSON.stringify(chosen) + ';\n' + script.replace(/^var GLASSHOUSE_LANG.*\n/, '') });
+  });
+  await page.route('**/api/control', route => {
+    const body = route.request().postDataJSON();
+    if (body.action !== 'tvLanguage') return route.fallback();
+    posted = chosen = body.value;
+    return route.fulfill({ json: { ok: true } });
+  });
+  const open = async () => {
+    await page.waitForFunction(() => window.T && T().key === 'settings' && rows.some(r => r.key === 'language'));
+    await page.evaluate(() => { sel = rows.findIndex(r => r.key === 'language'); render(); });
+    const shown = await page.locator('#rows .row.sel .val').textContent();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => sub === 'language');
+    return shown;
+  };
+  const pick = async (key, lang) => {
+    const at = await page.evaluate(k => rows.findIndex(r => r.key === k) - sel, key);
+    for (let i = 0; i < Math.abs(at); i++) await page.keyboard.press(at > 0 ? 'ArrowDown' : 'ArrowUp');
+    await page.waitForTimeout(400);    // the list glides to the row
+    const seen = await page.evaluate(() => {
+      const row = document.querySelector('#rows .row.sel').getBoundingClientRect(), list = document.getElementById('list').getBoundingClientRect();
+      return row.top >= list.top - 1 && row.bottom <= list.bottom + 1;
+    });
+    if (!seen) fail(key + ' is out of sight when chosen');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(l => window.I18N && I18N.lang() === l, lang).catch(() => fail('the page did not load again in ' + lang));
+  };
+  try {
+    await page.goto(base + '/assets/dashboard.html?tab=settings');
+    if (await open() !== 'Same as the TV') fail('the row does not say it follows the TV');
+    const list = await page.evaluate(() => rows.filter(r => !r.head).map(r => r.label));
+    if (list.length !== 21 || !list.includes('Français') || !list.includes('English') || !list.includes('Deutsch (partial)')) fail('the list is ' + list.join());
+    await pick('fr', 'fr');
+    if (posted !== 'fr') fail('French was saved as ' + posted);
+    if (await open() !== 'Français') fail('the row does not name French');
+    if (await page.evaluate(() => rows[sel].key) !== 'fr') fail('the list does not open on the language in use');
+    await pick('auto', 'en');
+    if (posted !== '') fail('the TV’s own was saved as ' + posted);
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitTvAudio(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('TV audio: ' + e.message));
@@ -8970,7 +9026,7 @@ function groups(web, tv) {
   return [
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
+      visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,

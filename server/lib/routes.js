@@ -18,6 +18,7 @@ var localAddress4 = require('./util').localAddress4;
 var localAddress6 = require('./util').localAddress6;
 var listenDualStack = require('./util').listenDualStack;
 var allocBuffer = require('./util').allocBuffer;
+var toBuffer = require('./util').toBuffer;
 var hostPort = require('./util').hostPort;
 var sendIconFile = require('./iconserver').sendIconFile;
 var artModule = require('./art');
@@ -1898,6 +1899,15 @@ function handleStaticRoute(req, res, u, pathname) {
       res.writeHead(200, assetHeaders);
       res.end(outBuf);
     };
+    // The language chosen on the TV app, told to the TV's own pages in the script that loads their words.
+    if (path.basename(file) === 'i18n.js' && fromTV(req) && clockModule) {
+      var tvLanguage = clockModule.language();
+      return fs.readFile(file, 'utf8', function (e, text) {
+        if (e) return send(res, 500, JSON.stringify({ ok: false, error: 'read failed' }));
+        respondWithEntry({ raw: toBuffer('var GLASSHOUSE_LANG = ' + JSON.stringify(tvLanguage) + ';\n' + text), gz: null,
+          etag: '"' + (displayVersionStr || '1') + '-' + text.length.toString(16) + '-tv-' + tvLanguage + '"' });
+      });
+    }
     if (!playlistAsset && ASSET_CACHE[file]) {
       return respondWithEntry(ASSET_CACHE[file]);
     }

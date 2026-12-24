@@ -6,7 +6,8 @@ var allocBuffer = require('./util').allocBuffer;
 var monotonicMs = require('./util').monotonicMs;
 var listenDualStack = require('./util').listenDualStack;
 var execFile = require('./children').execFile;
-var msg = require('./say').msg;
+var say = require('./say');
+var msg = say.msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
 var muteDim = require('./mutedim');
@@ -1247,6 +1248,17 @@ function doControl(action, value, cb, verifyRouting) {
      */
     case 'clockHour12':
       return clock.set(value, cb, luna);
+
+    // The language of what Glasshouse shows on the TV, '' for the TV's own (lib/clock).
+    case 'tvLanguage':
+      if (typeof value !== 'string' || (value && value !== 'en' && !say.hasLanguage(value))) return cb({ ok: false, error: 'unknown language' });
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ tvLanguage: value }, function (err) {
+        if (err) return cb({ ok: false, error: err.message });
+        config.tvLanguage = value;
+        clock.setLanguage(value);
+        cb({ ok: true });
+      });
 
     case 'wakeOnLan':
       var wolOn = (value === true || value === 'on' || value === 'ON' || value === 'true');

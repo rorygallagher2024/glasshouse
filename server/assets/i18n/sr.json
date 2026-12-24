@@ -20614,6 +20614,26 @@
     "text": "Gde se nalazi veb kontrolna tabla, za pregledač na telefonu ili računaru na vašoj kućnoj mreži.",
     "from": "Where the web dashboard is, for a browser on a phone or computer on your home network."
   },
+  "tv.backRow.settings.hint": {
+    "text": "Nazad na stranicu Podešavanja.",
+    "from": "Back to the Settings page."
+  },
+  "tv.backRow.settings": {
+    "text": "‹ Podešavanja",
+    "from": "‹ Settings"
+  },
+  "tv.settings.language.hint": {
+    "text": "Za ovu aplikaciju, Glasshouse Home, trake i poruke Glasshouse-a na TV-u. LG-ovi meniji zadržavaju svoj jezik.",
+    "from": "For this app, Glasshouse Home, the bars and Glasshouse’s messages on the TV. LG’s own menus keep theirs."
+  },
+  "tv.settings.language.press": {
+    "text": "Pritisnite OK da ga koristite",
+    "from": "Press OK to use it"
+  },
+  "tv.settings.language.auto": {
+    "text": "Isti kao na TV-u",
+    "from": "Same as the TV"
+  },
   "tv.settings.address.scan": {
     "text": "Skenirajte da otvorite na telefonu.",
     "from": "Scan to open it on your phone."
