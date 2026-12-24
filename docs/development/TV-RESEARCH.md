@@ -6301,3 +6301,56 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
   for it, 16 ms with nothing drawn).
 - The page inspector's `Page.captureScreenshot` gives a 1920x1080 picture of the
   page, WebGL included, though the TV's own capture has no picture of it.
+
+## The refresh rate of pages and menus (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Whether Glasshouse's own pages can be drawn at 120 frames a second on a 120 Hz
+panel. 24 December 2026, OLED42C24LA and OLED65B8SLC. They can't without
+changing the running kernel, at least on the C2. 60 instead of 50 can be had.
+
+The panel refreshes twice for each frame of the menu layer:
+
+| What is on | TV | Refreshes a second | Frames a second |
+| :--------- | :- | -----------------: | --------------: |
+| A page of ours, no video before it | C2 | 100 | 50 |
+| The radio screen | B8 | 100 | 50 |
+| The page over a 60 fps clip | C2 | 120 | 60 |
+| The page over a 120 fps clip | C2 | 120 | 60 |
+| The page after the clip was taken away | C2 | 120 | 60 |
+
+- Refreshes are `osd_irq` in `/proc/interrupts`. Frames are
+  `/proc/lg/fbdev/fb0/flip_cnt`, which counts the pictures the TV really showed
+  and does not depend on what a page says. The B8 has no `flip_cnt`: its frames
+  are the page's own `requestAnimationFrame` count.
+- Over 50, a page still starts its frames 60 times a second, so one in five has
+  no refresh to go to: gaps of 16.7 ms, four times, then 33.3 ms. At 60 every
+  gap was 16.7 ms.
+- The clips were 1920x1080 H.264, muted, looped and full screen behind the page
+  in a `<video>`. `com.webos.service.videooutput/getStatus` gave `frameRate` 60
+  and 120 for them, so the TV does take 120 fps video.
+- The rate the last video left behind stays: 60 went on after the clip was gone.
+- The web engine is not the limit. A QML app that asks for its next frame as
+  soon as one is shown also got exactly 60, over the 120 fps clip too. The
+  window system's drawing thread waits in the kernel's `FBDEV_FlipFBImage`.
+
+In the C2's kernel (5.4.268-320), read from the TV's flash:
+
+- The driver counts refreshes and lets a frame through on every second one. Its
+  log calls these "real vsync" and the ones between "fake vsync".
+- The number it divides by is worked out once, as the driver starts: 2 where the
+  menu layer refreshes at 120 Hz, 1 at 60 Hz. No setting, signal or video changes
+  it later. Read from the running TV it was 2.
+- `user_flip_opt` in `/proc/lg/fbdev` has nothing to do with it, and neither
+  `/proc` nor the driver's `ioctl`s were seen to set it.
+- So a 120 Hz source should leave the C2's menus at 60. This was not tried. An
+  OLED55A2 is reported to draw them at the full rate over a 1080p 120 Hz signal
+  (#1025), so other drivers differ.
+- The B8's kernel has the same functions. Its number was not read.
+
+What is left for 120:
+
+- Writing 1 over that number in the running kernel's memory. It would last until
+  the next restart, its place differs with each firmware, and a wrong write can
+  stop the TV. Not tried.
+- The web engine would then need its own 60 a second lifted, which is an option
+  given to it as it starts and holds for every app on the TV. Not tried.
