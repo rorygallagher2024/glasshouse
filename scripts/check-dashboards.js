@@ -6047,6 +6047,15 @@ async function visitHomeInternetTv(browser, base, problems) {
     await playing();
     const bandColour = await page.evaluate(() => getComputedStyle(document.getElementById('band')).backgroundColor);
     if (bandColour !== 'rgba(12, 18, 27, 0.72)') fail('the playback banner did not follow Appearance: ' + bandColour);
+    // Banner and menus set to Black, over Appearance's colour and transparency.
+    const onBlack = await page.evaluate(() => {
+      const root = document.documentElement, had = root.classList.contains('on-black');
+      root.classList.add('on-black');
+      const colours = ['chlist', 'lmenu'].map(id => { const c = getComputedStyle(document.getElementById(id)); return c.backgroundColor + ' ' + c.backgroundImage; });
+      root.classList.remove('on-black');
+      return { had, colours };
+    });
+    if (onBlack.had || onBlack.colours.some(c => c !== 'rgb(0, 0, 0) none')) fail('the menus on black: ' + JSON.stringify(onBlack));
     const guideKey = () => page.evaluate(() => {
       window.PalmSystem = { launchParams: JSON.stringify({ glasshouse: 'guide' }) };
       document.dispatchEvent(new Event('webOSRelaunch'));
@@ -6524,7 +6533,7 @@ async function visitSameChannel(browser, base, problems) {
       return false;
     };
     await hold();
-    if (await choose('Source: Satellite')) {
+    if (await choose('Source')) {
       if (await page.locator('#lmItems .on .nm').textContent() !== 'Satellite') fail('the source in use is not marked');
       await choose('Harbour TV');
       await waitUntil(page, () => use === net.id);
