@@ -240,6 +240,7 @@ function usesPlaylist(sel, pl) {
 
 // Every key of a playlist's that the owner's choices name, where applyRematch moves it.
 function keysUsed(sel, pl) {
+  /** @type {Object<string, boolean>} */
   var out = {};
   function add(c) { if (c && c.pl === pl) out[c.key] = true; }
   sel.sections.forEach(function (s) {

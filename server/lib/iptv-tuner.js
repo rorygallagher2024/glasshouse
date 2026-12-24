@@ -182,7 +182,9 @@ function channelsFrom(raw) {
  * lost until they are back.
  */
 function follow(next) {
-  var was = {}, now = {}, gone = {}, came = {}, moves = {};
+  var was = {}, now = {}, gone = {}, came = {};
+  /** @type {Object<string, string>} */
+  var moves = {};
   function likeness(c) { return [c.src, c.radio ? 'r' : '', c.name.toLowerCase()].join('|'); }
   function service(c) { return c.id.split('_').pop(); }
   function put(by, c) { var k = likeness(c); (by[k] = by[k] || []).push(c); }
