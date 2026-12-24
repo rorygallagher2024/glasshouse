@@ -3742,6 +3742,7 @@
  "srv.remoteKeys.notReported": {"from": "Home Assistant does not receive this key's presses", "text": "Home Assistant ei vastaanota tämän näppäimen painalluksia"},
  "srv.remoteKeys.numberPadChanged": {"text": "Numeronäppäinten toiminnot ovat muuttuneet. Tarkista ne ja yritä uudelleen.", "from": "The number keys have changed. Check their assignments and try again."},
  "srv.remoteKeys.ok": {"from": "OK", "text": "OK"},
+ "srv.remoteKeys.playPause": {"text": "Toista / Tauko", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"from": "Pause", "text": "Tauko"},
  "srv.remoteKeys.piccap": {"from": "Ambient light", "text": "Taustavalo"},
  "srv.remoteKeys.play": {"from": "Play", "text": "Toista"},

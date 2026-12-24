@@ -4048,6 +4048,7 @@
  "srv.remoteKeys.notReported": {"from": "Home Assistant does not receive this key's presses", "text": "Home Assistant bu tuşa basıldığını almıyor"},
  "srv.remoteKeys.numberPadChanged": {"text": "Rakam tuşlarının işlevleri değişti. İşlevleri kontrol edip tekrar deneyin.", "from": "The number keys have changed. Check their assignments and try again."},
  "srv.remoteKeys.ok": {"from": "OK", "text": "Tamam"},
+ "srv.remoteKeys.playPause": {"text": "Oynat / Duraklat", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"from": "Pause", "text": "Duraklat"},
  "srv.remoteKeys.piccap": {"from": "Ambient light", "text": "Ortam ışığı"},
  "srv.remoteKeys.play": {"from": "Play", "text": "Oynat"},

@@ -4356,6 +4356,7 @@
  "srv.remoteKeys.notReported": {"from": "Home Assistant does not receive this key's presses", "text": "Home Assistant negauna šio mygtuko paspaudimų"},
  "srv.remoteKeys.numberPadChanged": {"text": "Pasikeitė skaičių mygtukų funkcijos. Patikrinkite jas ir bandykite dar kartą.", "from": "The number keys have changed. Check their assignments and try again."},
  "srv.remoteKeys.ok": {"from": "OK", "text": "OK"},
+ "srv.remoteKeys.playPause": {"text": "Leisti / Pristabdyti", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"from": "Pause", "text": "Pristabdyti"},
  "srv.remoteKeys.piccap": {"from": "Ambient light", "text": "Aplinkos apšvietimas"},
  "srv.remoteKeys.play": {"from": "Play", "text": "Leisti"},

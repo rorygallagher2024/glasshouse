@@ -3488,6 +3488,10 @@ and others' work on webOS 10
 - The B8 answers `com.webos.service.acb/getForegroundAppInfo` with an `acbs`
   pipeline list, each with `playStateNow` and `playerType` (`external input`
   for HDMI). The C2 has no such service ("Service does not exist").
+- With `subscribe`, the B8's acb sends each change: a station paused in our
+  player read `playing`, `paused`, `playing`. Live TV (`tv`) and an HDMI input
+  read `playing` all the time. The B8's `com.webos.media` has no
+  `getForegroundAppInfo` ("Unknown method").
 - A C1 (webOS 6.4.0) has no acb either. An app playing through Web Audio
   (Afterglow, a music visualiser built as a web app) gets an empty
   `foregroundAppInfo` from `com.webos.media`, so its state can't be read.

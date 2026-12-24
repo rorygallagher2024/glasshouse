@@ -1,4 +1,5 @@
 {
+ "srv.remoteKeys.playPause": {"text": "Play / Pause", "from": "Play / Pause"},
  "srv.inputType.pc": {"text": "PC", "from": "PC"},
  "srv.inputType.gameconsole": {"text": "Spielekonsole", "from": "Games console"},
  "srv.inputType.settopbox": {"text": "Set-Top-Box", "from": "Set-top box"},

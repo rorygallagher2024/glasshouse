@@ -1670,6 +1670,7 @@
  "srv.remoteKeys.noApps": {"text": "Не удалось прочитать список приложений телевизора. Повторите через минуту.", "from": "Could not read the TV's apps. Try again in a moment."},
  "srv.remoteKeys.noCaptureResult": {"text": "Нет результата захвата", "from": "No capture result"},
  "srv.remoteKeys.noNothing": {"text": "Для этой кнопки нельзя задать «ничего не делать»", "from": "This key cannot be set to do nothing"},
+ "srv.remoteKeys.playPause": {"text": "Воспроизведение / Пауза", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"text": "Пауза", "from": "Pause"},
  "srv.remoteKeys.play": {"text": "Воспроизведение", "from": "Play"},
  "srv.remoteKeys.rewind": {"text": "Перемотка назад", "from": "Rewind"},

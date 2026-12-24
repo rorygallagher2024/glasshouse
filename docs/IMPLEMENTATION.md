@@ -1234,15 +1234,17 @@ filter names none of them, so they reach LG's filters and the app in front.
 `media:playpause` holds no code of its own: it sends pause while the TV's own
 player is playing and play for any other player state (paused, buffering, loaded,
 stopped), from the `playState` of a `com.webos.media/getForegroundAppInfo`
-subscription the filter opens only once a key is set to it. Off a player the
+subscription the filter opens only once a key is set to it, pressed or held. On
+webOS 4 `com.webos.media` has no such call, so where it refuses the filter asks
+`com.webos.service.acb/getForegroundAppInfo` (`playStateNow`), leaving out live
+TV and HDMI inputs, which are always `playing` there. Off a player the
 state is empty; there the filter sends OK (KEY_ENTER) while an HDMI input
 (`com.webos.app.hdmi1` to `hdmi4`, by `global.isForegroundApp`) is in front, so
 the key reaches the device over HDMI-CEC (an Apple TV toggles play/pause on
 Select), and play elsewhere, so it never selects a focused item on the home
 screen or in a dialog. A dropped subscription (`returnValue` or `subscribed`
 false, as when the service restarts) forgets the state and lets the next press
-subscribe again, so a player last seen playing cannot send pause for ever. An
-earlier attempt asked `com.webos.service.acb`, absent on a C3, and did nothing.
+subscribe again, so a player last seen playing cannot send pause for ever.
 A key set to an add-on holds `addon:` and the add-on's id (`addon:weather`), or
 its id, a colon and one of the actions its `addon.json` declares
 (`addon:weather:compact`). Its press launches `com.tvweb.addon.<id>` with

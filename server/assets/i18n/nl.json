@@ -4481,6 +4481,7 @@
   "srv.remoteKeys.notReported": {"text": "Home Assistant ontvangt de toetsaanslagen van deze knop niet.", "from": "Home Assistant does not receive this key's presses"},
   "srv.remoteKeys.numberPadChanged": {"text": "De functies van de cijfertoetsen zijn gewijzigd. Controleer ze en probeer het opnieuw.", "from": "The number keys have changed. Check their assignments and try again."},
   "srv.remoteKeys.ok": {"text": "OK", "from": "OK"},
+  "srv.remoteKeys.playPause": {"text": "Afspelen / Pauzeren", "from": "Play / Pause"},
   "srv.remoteKeys.pause": {"text": "Pauzeren", "from": "Pause"},
   "srv.remoteKeys.piccap": {"text": "Sfeerverlichting", "from": "Ambient light"},
   "srv.remoteKeys.play": {"text": "Afspelen", "from": "Play"},
