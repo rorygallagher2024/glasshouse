@@ -885,6 +885,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       else close();
     }
   });
+  // The shade covers the bottom of the screen only: a click above it is off the bar too.
+  document.addEventListener('click', function (e) {
+    if (e.target === document.body || e.target === document.documentElement) {
+      if (!card.isOpen() && document.body.className === 'on') close();
+    }
+  });
   // A click on the card picks or sets what it is on; anywhere off it closes it.
   document.addEventListener('click', function (e) {
     if (!card.isOpen()) return;
