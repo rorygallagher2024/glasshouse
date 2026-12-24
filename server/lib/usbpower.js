@@ -62,7 +62,14 @@ function c1(board) {
 }
 var KNOWN = {
   OLED65C17LB: c1('O20_DVB'),
-  OLED65C1PUB: c1('O20_ATSC')
+  OLED65C1PUB: c1('O20_ATSC'),
+  // webOS 4.4.3: LG's device manager has these in itself, and the TV's settings give each the switch of its own number.
+  OLED65B8SLC: {
+    board: 'M16P_DVB',
+    pins: { 1: 90, 2: 95, 3: 14 },
+    usbInfoString: [{ super: '2-1', high: '1-1', full: '1-1' }, { high: '4-1', full: '7-1' }, { high: '3-1', full: '6-1' }],
+    'built-in': [{ high: '5-1', full: '8-1' }]
+  }
 };
 
 var dirs = {};

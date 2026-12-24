@@ -6143,6 +6143,23 @@ A C1 has no `/etc/usb_port_map_*.conf`. Two owners found its switches (#2472,
   high-speed paths are the same, and USB 1 is `8-1` at full speed. Its Wi-Fi and
   Bluetooth are `043e:310e`, on `5-1` too.
 
+The B8 (OLED65B8SLC, `board_type` `M16P_DVB`) has no such file either, but its
+device manager (`/usr/sbin/physical-device-manager`) has the places in itself, in
+the order of the sockets, and `tv.model.usb1` to `usb3` in configd give each the
+switch of its own number (`usb ctl1` to `usb ctl3`, the same on the C2):
+
+| Socket | Switch | Super speed | High speed | Full speed |
+| --- | --- | --- | --- | --- |
+| 1 | 90 | `2-1` | `1-1` | `1-1` |
+| 2 | 95 | | `4-1` | `7-1` |
+| 3 | 14 | | `3-1` | `6-1` |
+| The TV's own Wi-Fi and Bluetooth | none | | `5-1` | `8-1` |
+
+- The table there leaves out super speed; `2-1` is the other bus of the same
+  controller (`xhci-hcd.0`).
+- Its own Wi-Fi was on `5-1`, as the table says. No device was in a socket, so
+  neither the places nor the cut in power have been seen.
+
 ## Accessibility settings
 
 Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.

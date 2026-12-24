@@ -279,6 +279,25 @@ setTimeout(function () {
   assert.ok(set('on').ok);
   console.log('  \u2713 a C1 without LG\'s map has its own');
 
+  // A B8, whose switches are 90, 95 and 14.
+  c1('OLED65B8SLC', 'M16P_DVB');
+  fs.renameSync(path.join(gpio, 'gpio86'), path.join(gpio, 'gpio14'));
+  var b8Pins = function () { return [90, 95, 14].map(function (p) { return fs.readFileSync(path.join(gpio, 'gpio' + p, 'value'), 'utf8').trim(); }).join(''); };
+  start(); answer = '1:90\n2:95\n3:14\n';
+  assert.ok(set('off').ok);
+  assert.strictEqual(b8Pins(), '000');
+  assert.ok(set('on').ok);
+  [['2-1', '1-1'], ['4-1', '7-1'], ['3-1', '6-1']].forEach(function (places, i) {
+    places.forEach(function (at) {
+      plug(at, '046d', 'usbhid', '03');
+      assert.deepEqual(sockets().map(function (s) { return s.inUse; }), [i === 0, i === 1, i === 2], at);
+      unplug(at);
+    });
+  });
+  start(); answer = C1_PINS;
+  assert.strictEqual(set('off').ok, false, 'with a C1\'s switches it is not that TV');
+  console.log('  \u2713 and so has a B8');
+
   // No map, no Python, no library, a pin the TV reads instead of sets, and a switch that does not move.
   c2(); rm(path.join(etc, 'usb_port_map_o22.conf')); start();
   assert.strictEqual(usb.offered(), false);
