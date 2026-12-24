@@ -5030,6 +5030,50 @@ async function visitHomeSaverWake(browser, base, problems) {
   } finally { await page.close(); }
 }
 
+// Under the screen saver Home is covered, not hidden, and the pulse on the app
+// in focus kept the page drawing: it stops with the rest, in each look it has.
+async function visitHomePulseRests(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Home pulse: ' + e.message));
+  let look = {};
+  await page.route('**/api/home/**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    const body = pathname === '/api/home/catalogue' ? {
+      ok: true, apps: [{ id: 'app0', title: 'App 0' }], devices: [], channels: [], sources: {}, order: { app: ['app0'], dev: [], ch: [] },
+      layout: Object.assign({ rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true,
+        searchHintSeen: true, focusPulse: true }, look)
+    } : { ok: true, covered: false, kind: null, build: 'one' };
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  const looks = [
+    { name: 'a square tile', layout: {}, pulse: 'tilePulse' },
+    { name: 'a card', layout: { appCards: true }, pulse: 'cardPulse' },
+    { name: 'a shaped tile without its name', layout: { iconShape: 'circle', showAppLabels: false }, pulse: 'ringPulse' },
+    { name: 'the Alternative View', layout: { view: 'alternative' }, pulse: 'ringPulse' }
+  ];
+  try {
+    for (const { name, layout, pulse } of looks) {
+      look = layout;
+      await page.goto(base + '/assets/home.html');
+      await page.waitForSelector('#stage.pulse .tile.app.focus');
+      // In one step, so no heartbeat comes between.
+      const seen = await page.evaluate(() => {
+        const tile = document.querySelector('#stage .tile.app.focus'), card = tile.querySelector('.card');
+        const running = () => [getComputedStyle(tile).animationName].concat(card ? getComputedStyle(card, ':after').animationName : [])
+          .filter(n => n !== 'none').join();
+        const root = document.documentElement.classList;
+        const before = running();
+        root.add('resting');
+        const covered = running();
+        root.remove('resting');
+        return { before, covered, after: running() };
+      });
+      if (seen.before !== pulse || seen.after !== pulse) problems.push('Home pulse: ' + name + ' in focus did not pulse: ' + JSON.stringify(seen));
+      if (seen.covered) problems.push('Home pulse: ' + name + ' went on pulsing under the screen saver (' + seen.covered + ')');
+    }
+  } finally { await page.close(); }
+}
+
 async function visitHomeRecents(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('Home recents: ' + e.message));
@@ -8454,7 +8498,7 @@ function groups(web, tv) {
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
-      visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
+      visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
     { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitTvChannels, visitTvGuideTile] },
     /*
