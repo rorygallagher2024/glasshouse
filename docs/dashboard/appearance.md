@@ -1,6 +1,6 @@
 # Appearance
 
-The **Appearance** tab, `/?tab=appearance`, sets how Glasshouse looks over the picture. **Colour** and **Transparency** apply to [Glasshouse Bar](launchers.md), the [Input bar](inputs.md), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [app switcher](remote.md) and [Glasshouse Settings](settings-panel.md). The two pictures at the top show each choice as you make it.
+The **Appearance** tab, `/?tab=appearance`, sets how Glasshouse looks over the picture. **Colour** and **Transparency** apply to [Glasshouse Bar](launchers.md), the [Input bar](inputs.md), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [card a Home Assistant tile opens](home.md#home-assistant-row), a [question from Home Assistant](../HOME-ASSISTANT.md#8-ask-a-question-on-the-tv), the [app switcher](remote.md) and [Glasshouse Settings](settings-panel.md). The two pictures at the top show each choice as you make it.
 
 ![The Appearance tab with pictures of a bar and Glasshouse Settings above the Colour and Transparency settings](../screenshots/appearance.png)
 

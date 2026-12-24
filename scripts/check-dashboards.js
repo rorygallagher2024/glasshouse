@@ -1763,6 +1763,144 @@ async function visitHomeBarBesideHome(browser, base, problems) {
   }
 }
 
+// The card a held OK opens on a Home Assistant tile (ha-card.js): its columns, its keys and what each sends.
+async function visitHaCard(browser, base, problems) {
+  const fail = what => problems.push('Home Assistant card: ' + what);
+  const light = { domain: 'light', state: 'on', active: true, adjustable: true, subText: '' };
+  const colour = Object.assign({ id: 'light.sofa', label: 'Sofa lamp', pct: 65, valueText: 'On \u00b7 65%', hasColor: true, hasTemp: true,
+    minKelvin: 2000, maxKelvin: 6500, colorMode: 'hs', hs: [28, 80], rgb: [255, 170, 80] }, light);
+  const modes = (values, labels) => ({ values, labels, current: values[0] });
+  const ac = { id: 'climate.ac', domain: 'climate', label: 'Bedroom', state: 'cool', active: true, adjustable: true, valueText: 'Cooling \u00b7 23.4\u00b0C',
+    subText: '', currentTemp: 23.4, targetTemp: 21, minTemp: 16, maxTemp: 31, step: 0.5, tempUnit: '\u00b0C',
+    hvacModes: ['off', 'heat_cool', 'heat', 'cool', 'dry', 'fan_only'], hvacModeLabels: ['Off', 'Heat/cool', 'Heat', 'Cool', 'Dry', 'Fan only'],
+    fanModes: modes(['auto', 'quiet', '1', '2', '3'], ['Auto', 'Quiet', '1', '2', '3']), swingModes: modes(['auto', '1', '2', '3', 'swing'], ['Auto', '1', '2', '3', 'Swing']),
+    swingHModes: modes(['auto', '1', '2', '3', '4', '5', '6', '7', '8', 'swing'], ['Auto', '1', '2', '3', '4', '5', '6', '7', '8', 'Swing']),
+    presetModes: modes(['none', 'eco', 'boost'], ['None', 'Eco', 'Boost']) };
+  const cover = { id: 'cover.blind', domain: 'cover', label: 'Blind', state: 'open', active: true, adjustable: true, pct: 75, canPosition: true, canStop: true, valueText: 'Open \u00b7 75%', subText: '' };
+  const open = async (tile, look = {}) => {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    page.on('pageerror', e => fail(e.message));
+    const acts = [];
+    await page.route('**/api/ha/bar/**', route => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname.endsWith('/state')) return route.fulfill({ json: Object.assign({ ok: true, configured: true, hour12: false, showHints: true, tiles: [tile] }, look) });
+      if (pathname.endsWith('/history')) {
+        const until = Date.now(), at = h => until - h * 3600000;
+        return route.fulfill({ json: { ok: true, numeric: false, since: at(24), until, points: [[at(24), 'off'], [at(10), 'on'], [at(4), 'off'], [at(2.5), 'on']] } });
+      }
+      if (pathname.endsWith('/act')) {
+        const body = JSON.parse(route.request().postData() || '{}');
+        acts.push([body.action, body.value]);
+        return route.fulfill({ json: { ok: true, tile } });
+      }
+      return route.fulfill({ json: {} });
+    });
+    await page.goto(base + '/assets/habar.html');
+    await page.waitForFunction(() => document.body.className === 'on' && document.querySelector('#row .tile'));
+    await page.keyboard.down('Enter');
+    await page.waitForSelector('#haCard.open');
+    await page.keyboard.up('Enter');
+    await page.waitForSelector('#haCard .hc-off');
+    const at = () => page.evaluate(() => {
+      const el = document.querySelector('#haCard .focus');
+      return el ? (el.className.match(/hc-switch|hl-swatch|hc-slider|hc-stepper|hl-chip/) || [''])[0] + ':' + el.textContent.trim() : '';
+    });
+    // Presses each arrow and says where the focus went.
+    const go = async (keys, want, why) => {
+      for (const key of keys.split(' ')) await page.keyboard.press(key === 'OK' ? 'Enter' : 'Arrow' + key);
+      const now = await at();
+      if (now !== want) fail(why + ': ' + JSON.stringify(now) + ', expected ' + JSON.stringify(want));
+    };
+    const fits = await page.evaluate(() => {
+      const card = document.getElementById('haCard'), box = card.getBoundingClientRect();
+      const over = Array.from(card.querySelectorAll('.hl-chip,.hl-swatch,.hc-slider,.hc-axis,.hc-note,.hc-stval')).filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.right > box.right - 28 || r.left < box.left + 28 || r.bottom > box.bottom || el.scrollWidth > el.clientWidth + 1;
+      }).map(el => el.className + ' ' + el.textContent);
+      return { height: Math.round(box.height), over, bar: getComputedStyle(document.getElementById('bar')).visibility };
+    });
+    if (fits.height > 1040 || fits.over.length) fail(tile.id + ' does not fit: ' + JSON.stringify(fits));
+    if (fits.bar !== 'hidden') fail('the bar shows through the card');
+    return { page, acts, go };
+  };
+  const sent = async (c, want, why) => {
+    for (let i = 0; i < 40 && !c.acts.length; i++) await c.page.waitForTimeout(50);
+    const got = JSON.stringify(c.acts.splice(0));
+    if (got !== JSON.stringify(want)) fail(why + ' sent ' + got);
+  };
+
+  let c = await open(colour, { surfaceTone: 'blue-grey', transparentBars: false });
+  try {
+    const note = await c.page.textContent('#haCard .hc-note');
+    if (note !== 'On \u00b7 8 h 30 min') fail('the hours it was on: ' + note);
+    if (!await c.page.locator('#haCard').evaluate(el => getComputedStyle(el).backgroundImage.includes('42, 53, 64'))) fail('Blue-grey does not reach it');
+    await c.go('Right', 'hc-slider:', 'on the brightness');
+    await sent(c, [['brightness', 70]], 'Right at 65%');
+    await c.go('Down Right', 'hl-swatch:', 'to the colours');
+    await c.go('Down Right Right Right Right', 'hl-swatch:4000K', 'across to White, on the same line');
+    await c.go('Up Up', 'hc-slider:', 'up to the brightness');
+    await c.go('Up', 'hc-switch:', 'and the switch');
+    await c.go('OK Down Down', 'hl-swatch:2200K', 'and back down to where it was');
+    await sent(c, [['power', 'off']], 'the switch');
+  } finally {
+    await c.page.close();
+  }
+  c = await open(ac);
+  try {
+    await c.go('Right', 'hc-stepper:\u221221.5\u00b0CTarget+', 'Right raises the target');
+    await sent(c, [['temperature', 21.5]], 'the target');
+    await c.go('Down', 'hl-chip:Off', 'to the modes');
+    await c.go('Right Right Down', 'hl-chip:Fan only', 'down the grid of modes');
+    await c.go('OK', 'hl-chip:Fan only', 'a mode chosen');
+    await sent(c, [['hvac_mode', 'fan_only']], 'a mode');
+    await c.go('Down', 'hl-chip:3', 'to the fan');
+    await c.go('Right', 'hl-chip:None', 'into the second column');
+  } finally {
+    await c.page.close();
+  }
+  // Long names and every choice still fit on the screen.
+  const long = ['Automatisch', '1', '2', '3', '4', '5', '6', '7', '8', 'Schwenken'];
+  c = await open(Object.assign({}, ac, { hvacModeLabels: ['Ausgeschaltet', 'Heizen/K\u00fchlen', 'Heizen', 'K\u00fchlen', 'Entfeuchten', 'Nur L\u00fcften'],
+    swingHModes: modes(long.map((_, i) => 'h' + i), long), targetHumidity: 50, minHumidity: 30, maxHumidity: 70 }));
+  await c.page.close();
+  c = await open(cover, { surfaceTone: 'black' });
+  try {
+    await c.go('Left', 'hc-slider:', 'on the position');
+    await sent(c, [['position', 70]], 'Left at 75%');
+    await c.go('Down Right', 'hl-chip:Stop', 'to the buttons under it');
+    await c.go('Up Down', 'hl-chip:Stop', 'up, and back to the same one');
+    if (!await c.page.locator('#haCard').evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(0, 0, 0)')) fail('Black does not reach it');
+  } finally {
+    await c.page.close();
+  }
+  c = await open({ id: 'switch.fan', domain: 'switch', label: 'Fan', state: 'off', active: false, valueText: 'Off', subText: '' }, { transparentBars: true });
+  try {
+    await c.go('OK', 'hc-switch:', 'a switch opens on its switch');
+    await sent(c, [['power', 'on']], 'a switch');
+    if (!await c.page.locator('#haCard').evaluate(el => getComputedStyle(el).backgroundColor === 'rgba(17, 18, 20, 0.72)')) fail('Transparency does not reach it');
+  } finally {
+    await c.page.close();
+  }
+}
+
+// A question from Home Assistant (ask.html) in the Appearance tab's colours, and its corner look in its own.
+async function visitAskCard(browser, base, problems) {
+  await Promise.all([['graphite', '', 'rgb(35, 37, 40)'], ['blue-grey', '', 'rgb(37, 46, 57)'], ['black', '', 'rgba(0, 0, 0, 0)'], ['blue-grey', 'corner', 'rgba(255, 255, 255, 0.08)']].map(async ([surfaceTone, look, want]) => {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    page.on('pageerror', e => problems.push('Question card: ' + e.message));
+    await page.route('**/api/ask/**', route => route.fulfill({ json: { ok: true, surfaceTone, transparent: false,
+      question: { seq: 1, look, title: 'Turn the lights on?', message: 'It is getting dark', timeout: 30, options: [{ id: 'y', label: 'Yes' }, { id: 'n', label: 'No' }] } } }));
+    try {
+      await page.goto(base + '/assets/ask.html?token=ab');
+      await page.waitForSelector('body.on .btn.focus');
+      const got = await page.locator('.btn:not(.focus)').evaluate(el => getComputedStyle(el).backgroundColor);
+      if (got !== want) problems.push('Question card: ' + surfaceTone + ' ' + look + ' button is ' + got);
+    } finally {
+      await page.close();
+    }
+  }));
+}
+
 async function visitHaBar(browser, base, problems) {
   const fail = what => problems.push('Home Assistant bar: ' + what);
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
@@ -9134,7 +9272,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeOpensBarSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

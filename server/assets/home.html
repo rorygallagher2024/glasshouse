@@ -657,6 +657,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .ha.focus.dom-climate .ha-meter i{background:#176a99}
 .ha.focus.dom-cover .ha-meter i{background:#594db2}
 .hacard #rows,.hacard #now{opacity:.28}
+/* Through a see-through card the tile in focus would be behind its words. */
+.see-through .hacard #rows{opacity:.1}
 .hacard #rows .tile.focus{outline-color:transparent}
 
 /* Arranging */
@@ -1942,9 +1944,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     findTile: findHaTile, act: actHa, isBusy: function (id) { return !!haBusy[id]; }, getJson: getJson,
     tick: navTick, showHints: function () { return haShowHints; },
     // Opened, the card takes the channel keys from the server (syncHaKeys).
-    onChange: function () { stageClass(); syncHaKeys(); },
-    // The same neutral greys as on the Home Assistant bar, whatever Home's colours.
-    skin: 'bar'
+    onChange: function () { stageClass(); syncHaKeys(); }
   });
   var haInnerCache = {};
   var haPtrTimer = null, haPtrLong = false, haPtrSuppressClick = false, haPtrClearTimer = null, haPtrX = 0, haPtrY = 0, haPtrId = '';
@@ -5265,7 +5265,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.guide.open) return iptv.guideClick(e.target);
     if (iptv.adder.open) return iptv.adderClick(e.target);
     if (haCard.isOpen()) {
-      if (!haCard.click(e.target, e.clientX, e.clientY) && !within(e.target, 'haCard')) haCard.close();
+      if (!haCard.click(e.target, e.clientX) && !within(e.target, 'haCard')) haCard.close();
       return;
     }
     if (folder.open) {
