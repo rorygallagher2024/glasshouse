@@ -6045,6 +6045,28 @@ Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
   `ClearPortFeature(PORT_POWER)` sent to all three sockets of the C2, a phone
   still charged, though the TV no longer saw it.
 
+### C1 without an LG socket map
+
+On webOS 6.5.3, firmware 03.53.45, the lower rear socket labelled USB 3
+uses GPIO 86 on both sets. Glasshouse checks LG's names for the switch and
+overcurrent input before using the built-in map.
+
+* OLED65C1PUB (`O20N_ATSC_US`, o20 revision `0x24b0`). On two sets,
+  `GPIO_WR_USB3_CTRL` was 86 and `GPIO_RD_USB3_OCD` was 85, both exported
+  with `active_low` at 0. With 85 high, setting 86 low put the lights out
+  and high brought them back. USB 1 and 2 stayed powered. The lights drew
+  power without enumerating. The wireless module was `043e:310e` on `5-1`.
+* OLED65C17LB (`O20N_DVB_EU`). The [receiver test](https://github.com/rorygallagher2024/glasshouse/issues/2472#issuecomment-8010743799)
+  found no `/etc/usb_port_map_*.conf`. The receiver on USB 3 disappeared
+  from `6-1` when GPIO 86 went low and returned when it went high.
+  The receiver was on `8-1` in USB 1 and `7-1` in USB 2. The controller
+  addresses suggest `2-1` for high speed on USB 3. The
+  [wireless module](https://github.com/rorygallagher2024/glasshouse/pull/2594#issuecomment-8011038153)
+  was `043e:3110` on `5-1`. GPIO 85 still needs confirmation on this set.
+
+The [commented example](usb-port-selection.js) covers selecting more
+sockets once their switches and paths have been verified.
+
 ## Accessibility settings
 
 Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.

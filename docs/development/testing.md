@@ -7,6 +7,10 @@ something is wrong, and Home Assistant and the TV's own browser fail quietly.
 
 ## On every pull request
 
+`test-usbpower.js` uses simulated USB devices and switches. It checks LG map
+precedence, US and European C1 identification without a map, devices in use,
+socket selection, standby, wake, restart, stop and overcurrent protection.
+
 `test-benchmark-home.js` runs Python tests with sample webOS events and CPU
 counters. They check launch pairing, incomplete runs, server restarts and
 units. The [Home benchmark](performance.md#measure-from-a-computer) itself

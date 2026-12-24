@@ -53,7 +53,7 @@ function pins() { return [97, 22, 44].map(function (p) { return fs.readFileSync(
 var asked = 0, answer = PINS, fail = null;
 function exec(cmd, args, opts, cb) { asked++; cb(fail, answer); }
 function start(more) {
-  var o = { stateDir: state, etcDir: etc, usbDir: bus, gpioDir: gpio, offFile: offFile, exec: exec, pythons: [process.execPath], settleMs: 1000000 };
+  var o = { stateDir: state, etcDir: etc, usbDir: bus, gpioDir: gpio, offFile: offFile, exec: exec, luna: function () { assert.fail('unexpected device lookup'); }, pythons: [process.execPath], settleMs: 1000000 };
   Object.keys(more || {}).forEach(function (k) { o[k] = more[k]; });
   asked = 0; answer = PINS; fail = null;
   usb.init(o);
@@ -181,6 +181,178 @@ console.log('  \u2713 only the sockets chosen, the rest left on');
 });
 rm(offFile);
 console.log('  \u2713 power back when the server is stopped');
+
+// USB 3 is the lower rear socket. The US lights did not enumerate on a data bus.
+var eu = { modelName: 'OLED65C17LB', boardType: 'O20N_DVB_EU', firmwareVersion: '03.53.45' };
+var us = { modelName: 'OLED65C1PUB', boardType: 'O20N_ATSC_US', firmwareVersion: '03.53.45' };
+var c1Pins = '1:90\n2:95\n3:86\noc:85\n';
+function c1Start(tv, lookup) {
+  start({ baseDir: path.join(root, 'base'), blockDir: path.join(root, 'block'), luna: lookup || function (uri, payload, cb) {
+    assert.strictEqual(uri, 'com.webos.service.tv.systemproperty/getSystemProperties');
+    cb(tv);
+  } });
+  answer = c1Pins;
+}
+function c1(tv, product, lookup) {
+  rm(root);
+  [etc, bus, state, path.join(root, 'base'), path.join(root, 'block')].forEach(mk);
+  fs.writeFileSync(path.join(root, 'base', 'chip_name'), 'o20\n');
+  fs.writeFileSync(path.join(root, 'base', 'chip_rev'), '0x24b0\n');
+  [90, 95, 86, 85].forEach(function (p) {
+    var dir = path.join(gpio, 'gpio' + p);
+    mk(dir);
+    fs.writeFileSync(path.join(dir, 'direction'), p === 85 ? 'in\n' : 'out\n');
+    fs.writeFileSync(path.join(dir, 'active_low'), '0\n');
+    fs.writeFileSync(path.join(dir, 'value'), '1\n');
+  });
+  plug('5-1', '043E', 'btusb', 'e0', { idProduct: product });
+  c1Start(tv, lookup);
+}
+function c1Power(want) {
+  assert.strictEqual([90, 95, 86].map(function (p) {
+    return fs.readFileSync(path.join(gpio, 'gpio' + p, 'value'), 'utf8').trim();
+  }).join(''), '11' + want);
+}
+[eu, us].forEach(function (tv) {
+  var product = tv === eu ? '3110' : '310e';
+  c1(tv, product);
+  assert.deepEqual(sockets(), [{ n: 3, on: true, chosen: true, inUse: false, devices: [] }]);
+  usb.powerChanged('Active Standby');
+  c1Power('1');
+  assert.ok(!pick([1]).ok && !pick([2]).ok && pick([]).ok);
+  assert.ok(set('standby').ok);
+  c1Power('1');
+  assert.ok(pick([3]).ok);
+  c1Power('0');
+  assert.strictEqual(noted(), '3\n');
+  usb.powerChanged('Active');
+  c1Power('1');
+  assert.strictEqual(noted(), null);
+  usb.powerChanged('Active Standby');
+  c1Power('0');
+  c1Start(tv);
+  usb.restore(function (ok) { assert.ok(ok); });
+  c1Power('1');
+  assert.strictEqual(noted(), null);
+
+  c1(tv, tv === eu ? '310e' : '3110');
+  assert.strictEqual(usb.offered(), false);
+  Object.keys(tv).forEach(function (key) {
+    var wrong = JSON.parse(JSON.stringify(tv));
+    wrong[key] += '0';
+    c1(wrong, product);
+    assert.strictEqual(set('off').ok, false);
+    c1Power('1');
+  });
+});
+console.log('  ✓ USB 3 alone on the matching US and European C1, off only by choice');
+
+c1(eu, '3110');
+plug('6-1', '046d', 'usbhid', '03');
+plug('2-1.3', '0781', 'usb-storage', '08');
+assert.ok(set('off').ok);
+c1Power('1');
+assert.strictEqual(sockets()[0].devices.length, 2);
+unplug('6-1');
+usb.powerChanged('Active');
+c1Power('1');
+unplug('2-1.3');
+plug('3-1', '0781', 'usb-storage', '08');
+usb.powerChanged('Active');
+c1Power('1');
+unplug('3-1');
+plug('8-1', '046d', 'usbhid', '03');
+usb.powerChanged('Active');
+c1Power('0');
+assert.ok(set('on').ok);
+unplug('5-1');
+assert.ok(set('off').ok);
+c1Power('1');
+c1(us, '310E');
+plug('4-1', '18d1', null);
+assert.ok(set('off').ok);
+c1Power('1');
+unplug('4-1');
+mk(path.join(root, 'block', 'sda'));
+usb.powerChanged('Active Standby');
+c1Power('1');
+console.log('  ✓ devices in use and unverified US data paths stay powered');
+
+c1(eu, '3110');
+fs.writeFileSync(path.join(etc, 'usb_port_map_o20.conf'), '{');
+assert.strictEqual(usb.offered(), false);
+fs.writeFileSync(path.join(etc, 'usb_port_map_extra.conf'), JSON.stringify(MAP));
+c1Start(eu);
+assert.strictEqual(usb.offered(), false);
+rm(path.join(etc, 'usb_port_map_o20.conf'));
+c1Start(eu);
+assert.deepEqual(sockets().map(function (s) { return s.n; }), [1, 2, 3], 'LG map wins');
+rm(etc);
+c1Start(eu);
+assert.strictEqual(usb.offered(), false, 'cannot check for maps');
+c1(null, '3110');
+assert.strictEqual(usb.offered(), false);
+c1(eu, '3110');
+fs.writeFileSync(path.join(bus, '5-1', 'idVendor'), 'ffff');
+assert.strictEqual(usb.offered(), false);
+c1(eu, '3110');
+answer = c1Pins.replace('3:86', '3:90');
+assert.strictEqual(usb.offered(), false);
+c1(eu, '3110');
+answer = c1Pins.replace('oc:85', 'oc:94');
+assert.strictEqual(usb.offered(), false);
+c1(eu, '3110');
+fs.writeFileSync(path.join(gpio, 'gpio86', 'active_low'), '1');
+assert.strictEqual(usb.offered(), false);
+c1(us, '310e');
+fs.writeFileSync(path.join(root, 'base', 'chip_rev'), '0x1234');
+assert.strictEqual(usb.offered(), false);
+console.log('  ✓ the fallback needs an absent map and matching hardware');
+
+c1(eu, '3110');
+usb.powerChanged('Active Standby');
+assert.ok(set('standby').ok);
+c1Power('0');
+c1Start(eu);
+usb.powerChanged('Active Standby');
+c1Power('1');
+assert.strictEqual(noted(), null);
+usb.powerChanged('Active Standby');
+c1Power('1');
+usb.powerChanged('Active');
+usb.powerChanged('Active Standby');
+c1Power('0');
+var fault = path.join(gpio, 'gpio85', 'value');
+fs.writeFileSync(fault, '0');
+var report = console.error, restored;
+console.error = function () {};
+try { usb.restore(function (ok) { restored = ok; }); } finally { console.error = report; }
+assert.strictEqual(restored, false);
+c1Power('0');
+assert.strictEqual(noted(), '3\n');
+fs.writeFileSync(fault, '1');
+unplug('5-1');
+c1Start(eu);
+usb.restore(function (ok) { restored = ok; });
+assert.strictEqual(restored, true);
+c1Power('1');
+assert.strictEqual(noted(), null);
+c1(us, '310e');
+fs.writeFileSync(path.join(gpio, 'gpio86', 'value'), '0');
+fs.writeFileSync(offFile, '');
+usb.restore(function () {});
+c1Power('0');
+console.log('  ✓ a restart during standby restores USB 3 and a fault blocks an unsafe restore');
+
+var reply, requests = 0, ready = 0;
+c1(eu, '3110', function (uri, payload, cb) { requests++; reply = cb; });
+usb.connected(function (r) { assert.strictEqual(r.sockets[0].n, 3); ready++; });
+usb.connected(function () { ready++; });
+assert.strictEqual(requests, 1);
+reply(eu);
+assert.strictEqual(ready, 2);
+assert.strictEqual(asked, 1);
+console.log('  ✓ concurrent requests share discovery');
 
 // LG powers the sockets as the TV wakes, after the server has seen it wake; a new server puts back what it turned off.
 c2();

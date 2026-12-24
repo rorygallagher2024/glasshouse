@@ -121,7 +121,7 @@ A device on a cable that is not sending a picture is listed as **Device seen, no
 
 Each USB socket shows whether it has power and what is in it: the device's name, what kind it is, its speed and the most current it asks for. The TV sees drives, keyboards, phones and the like. A light or a charger only takes power, so it does not show.
 
-The sockets are listed where Glasshouse can tell them apart, which is on the TVs that have [USB power](advanced.md#usb-power). On others only the devices are listed.
+The sockets are listed where Glasshouse can tell them apart, which is on the TVs that have [USB power](advanced.md#usb-power). On the OLED65C17LB without an LG socket map, only USB 3 is identified. On the OLED65C1PUB without a map, USB 3 shows its power and devices appear separately. On other TVs without identified sockets only the devices are listed.
 
 ## System info
 
