@@ -3,8 +3,18 @@
 var fs = require('fs');
 var childProcess = require('child_process');
 var levels = require('./ceclevel');
+var now = require('./util').monotonicMs;
 var executable = __dirname + '/../bin/cecvolume';
 var launch, session, pathsReady, probe, changed;
+/*
+ * Each loss of the reader takes the volume bar away and each new probe brings
+ * it back. One that starts and soon stops is tried again after a minute three
+ * times, then after twice as long each time, up to an hour.
+ */
+var RETRY_MS = 60000;
+var RETRY_MAX_MS = 3600000;
+var QUICK_FAILURES = 3;
+var failures = 0;            // in a row, each within RETRY_MS of its start
 var mode = '', checking = false, retryAt = 0, watchTimer = null, generation = 0;
 
 function prepare() {
@@ -19,6 +29,7 @@ function init(opts) {
   mode = '';
   checking = false;
   retryAt = 0;
+  failures = 0;
   changed = opts.changed || function () {};
   launch = opts.launch || function () {
     return childProcess.spawn(executable, [], {stdio: ['pipe', 'pipe', 'ignore']});
@@ -47,16 +58,17 @@ function detect() {
   if (checking) return;
   if (!pathsReady()) {
     retryAt = 0;
+    failures = 0;
     return setMode('');
   }
-  if (mode || Date.now() < retryAt) return;
+  if (mode || now() < retryAt) return;
   checking = true;
   var current = generation;
   function result(value) {
     if (current !== generation || !checking) return;
     checking = false;
     if (value === 'R' && pathsReady()) setMode(value);
-    else retryAt = Date.now() + 60000;
+    else retryAt = now() + RETRY_MS;
   }
   try { probe(result); } catch (e) { result(''); }
 }
@@ -65,12 +77,12 @@ function watch(hasLog) {
   var log = hasLog();
   if (!log) detect();
   watchTimer = setInterval(function () {
-    var now = hasLog();
-    if (log !== now) {
-      log = now;
+    var found = hasLog();
+    if (log !== found) {
+      log = found;
       changed();
     }
-    if (!now) detect();
+    if (!found) detect();
   }, 10000);
   if (watchTimer.unref) watchTimer.unref();
 }
@@ -85,8 +97,9 @@ function stop() {
   s.child.stdin.end();
 }
 
-function unavailable() {
-  retryAt = Date.now() + 60000;
+function unavailable(ranMs) {
+  failures = ranMs < RETRY_MS ? failures + 1 : 1;
+  retryAt = now() + Math.min(RETRY_MAX_MS, RETRY_MS * Math.pow(2, Math.max(0, failures - QUICK_FAILURES)));
   setMode('');
 }
 
@@ -94,10 +107,11 @@ function start(opts) {
   stop();
   if (!available()) return;
   var child;
-  try { child = launch(); } catch (e) { return unavailable(); }
+  try { child = launch(); } catch (e) { return unavailable(0); }
+  var started = now();
   var s = session = {child: child, tracker: levels.create(opts)};
   function failed() {
-    if (session === s) unavailable();
+    if (session === s) unavailable(now() - started);
   }
   child.on('error', failed);
   child.on('exit', failed);

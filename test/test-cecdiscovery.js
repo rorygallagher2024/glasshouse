@@ -90,5 +90,41 @@ setTimeout(function () {
   bar.refresh();
   assert(lg.active && !sonos.active);
   bar.stop();
-  console.log('test-cecdiscovery.js passed');
+  backsOff();
 }, 10001);
+
+// A reader that starts and stops at once: how often the volume bar comes and goes.
+function backsOff() {
+  var starts = [], t0 = Date.now(), quits = true;
+  device.init({
+    pathsReady: function () { return true; },
+    probe: function (done) { done('R'); },
+    changed: function () {
+      if (!device.available()) return;
+      starts.push(Math.round((Date.now() - t0) / 60000));
+      device.start({onLevel: function () {}});
+      var c = child;
+      if (quits) setTimeout(function () { c.emit('exit', 1); }, 100);
+    },
+    launch: launch
+  });
+  device.watch(function () { return false; });
+  setTimeout(function () {
+    // Every ten seconds the wait is looked at, so each is a little longer than asked.
+    assert(starts.length <= 12, 'in four hours: ' + starts);
+    assert(starts[3] <= 4, 'a minute apart at first: ' + starts);
+    assert(starts[starts.length - 1] - starts[starts.length - 2] >= 60, 'an hour apart in the end: ' + starts);
+    quits = false;
+  }, 4 * 3600000);
+  setTimeout(function () {
+    // Running by now: a loss after a long run starts again from a minute.
+    assert(device.available());
+    var n = starts.length;
+    child.emit('exit', 1);
+    setTimeout(function () {
+      assert.strictEqual(starts.length, n + 1, 'back in a minute after a long run');
+      device.init({pathsReady: function () { return false; }});
+      console.log('test-cecdiscovery.js passed');
+    }, 75000);
+  }, 6 * 3600000);
+}

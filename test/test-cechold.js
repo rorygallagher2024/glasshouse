@@ -116,12 +116,51 @@ function mergedHold() {
   }, 1200);
 }
 
+// A key nothing answered, then the receiver's own remote the other way: each step shows as it is reported.
+function ownRemote(direction, keys) {
+  var shown = [];
+  var tracker = levels.create({onLevel: function (r) { shown.push(r.level); }});
+  tracker.receive(levels.status(30));
+  for (var i = 0; i < keys; i++) tracker.receive({step: direction});
+  function report(n) {
+    tracker.receive(levels.status(30 - n * direction));
+    assert.strictEqual(shown[shown.length - 1], 30 - n * direction, 'step ' + n + ' of the receiver\'s own remote');
+  }
+  [1, 2, 3, 4].forEach(function (n) { setTimeout(function () { report(n); }, 1500 + n * 400); });
+  setTimeout(function () { tracker.stop(); }, 4500);
+}
+// The receiver goes no louder than 80. A key there is answered with the same level.
+function loudest() {
+  var shown = [];
+  var tracker = levels.create({onLevel: function (r) { shown.push(r.level); }});
+  function report() { tracker.receive(levels.status(80)); }
+  report();
+  tracker.receive({step: 1});
+  setTimeout(function () {
+    report();
+    assert.strictEqual(shown[shown.length - 1], 80, 'one key');
+  }, 920);
+  setTimeout(function () {
+    for (var i = 0; i < 6; i++) {
+      setTimeout(function () { tracker.receive({step: 1}); }, i * 220);
+      setTimeout(report, 920 + i * 220);
+    }
+  }, 3000);
+  setTimeout(function () {
+    assert.strictEqual(shown[shown.length - 1], 80, 'a held key, before it settles');
+    tracker.stop();
+  }, 3000 + 920 + 3 * 220 + 10);
+}
+
 [1, -1].forEach(function (direction) {
+  ownRemote(direction, 1);
+  ownRemote(direction, 3);
   slowHalfStep(direction, 1, 250);
   slowHalfStep(direction, 4, 250);
   slowHalfStep(direction, 16, 250);
   slowHalfStep(direction, 1, 0);
 });
+loudest();
 mergedHold();
 correctDoubleStep(1);
 correctDoubleStep(-1);
