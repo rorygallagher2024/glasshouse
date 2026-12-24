@@ -447,6 +447,14 @@ var PARTS = [
     write: function (v, cb) { control('audioPauseHeadphones', v, cb); }
   },
   {
+    // The outputs a Sound output key goes through.
+    id: 'soundOutputButton',
+    action: 'soundOutputButton',
+    valid: function (v) { return Array.isArray(v) && v.length <= 30 && v.every(function (id) { return typeof id === 'string' && /^[a-z0-9_]{1,80}$/.test(id); }); },
+    read: function (cb) { cb(config && Array.isArray(config.soundOutputButton) ? config.soundOutputButton : undefined); },
+    write: function (v, cb) { control('soundOutputButton', v, cb); }
+  },
+  {
     id: 'audioOutputPreference',
     action: 'audioOutputPreference',
     valid: function (v) { return typeof v === 'string' && (v === '' || /^[a-z0-9_]{1,80}$/.test(v)); },

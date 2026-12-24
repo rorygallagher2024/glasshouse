@@ -743,6 +743,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
+      if (body && body.soundOutputs !== undefined) {
+        return doControl('soundOutputButton', body.soundOutputs, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
       if (body && body.brightnessBarStyle !== undefined) {
         return remoteKeysModule.setBrightnessBarStyle(body.brightnessBarStyle, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));

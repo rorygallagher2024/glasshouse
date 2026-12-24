@@ -1297,6 +1297,18 @@
     "text": "Podešavanje ovog tastera sprečava otvaranje aplikacije Alexa dok se ponovo ne vrati na Podrazumevano. Amazon i dalje na nekoliko sekundi prikazuje da se Alexa učitava.",
     "from": "Setting this key stops Alexa from opening until it is set back to Default. Amazon still shows that Alexa is loading for a few seconds."
   },
+  "apps.remoteKeys.soundDesc": {
+    "text": "Svaki pritisak prebacuje zvuk na sledeći označeni izlaz. Izostavite one na koje ništa nije povezano.",
+    "from": "Each press moves the sound to the next one ticked. Leave out any with nothing connected."
+  },
+  "apps.remoteKeys.soundOutputs": {
+    "text": "Izlazi koji se koriste",
+    "from": "Outputs to use"
+  },
+  "apps.remoteKeys.soundSection": {
+    "text": "Podešavanja dugmeta Izlaz zvuka",
+    "from": "Sound output key settings"
+  },
   "apps.remoteKeys.brightnessSection": {
     "text": "Podešavanja tastera za osvetljenost",
     "from": "Brightness key settings"
@@ -17088,6 +17100,14 @@
   "srv.remoteKeys.badVolumeStyle": {
     "text": "Prikaz jačine zvuka mora biti lg, dial ili slim",
     "from": "The volume display must be lg, dial or slim"
+  },
+  "srv.soundKey.failed": {
+    "text": "TV nije promenio izlaz zvuka.",
+    "from": "The TV did not change the sound output."
+  },
+  "srv.soundKey.pick": {
+    "text": "Prvo označite bar dva izlaza zvuka na kartici Daljinski u Glasshouse-u.",
+    "from": "Tick at least two sound outputs on Glasshouse’s Remote tab first."
   },
   "srv.remoteKeys.brightnessDown": {
     "text": "Smanji osvetljenost",

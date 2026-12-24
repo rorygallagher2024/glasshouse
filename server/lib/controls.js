@@ -777,6 +777,13 @@ function doControl(action, value, cb, verifyRouting) {
       if (typeof value !== 'boolean') return cb({ ok: false, error: 'expected a boolean' });
       return saveAudioPreference(action, value, cb);
 
+    // The outputs a remote key set to Sound output goes through (lib/soundkey.js).
+    case 'soundOutputButton':
+      if (!Array.isArray(value) || value.length > 30 || value.some(function (id) { return typeof id !== 'string' || !/^[a-z0-9_]{1,80}$/.test(id); })) {
+        return cb({ ok: false, error: msg('srv.audio.outputPreferenceInvalid', 'Choose an available sound output.') });
+      }
+      return saveAudioPreference(action, value, cb);
+
     case 'audioOutputPreference':
       if (lgSettings && names.wowcastOutput(value)) {
         return lgSettings.checkWowcastOutput(value, function (reason) {
