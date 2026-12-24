@@ -2844,7 +2844,16 @@ function mirrorAsked(at, using) {
   // Only a page in use reads the packets: the list alone wakes the tables,
   // and says nothing more, so turning subtitles off never restarts them.
   timeshift.subs(at, true, !!using);
-  if (!using) return true;
+  if (!using) {
+    // A list nobody reads still costs the recorder: PMT after PMT for no
+    // one. The tables' wake is bound by time as a page's is, and stops.
+    clearTimeout(mirrorTimers[at + ':off']);
+    mirrorTimers[at + ':off'] = setTimeout(function () {
+      delete mirrorTimers[at + ':off'];
+      if (timeshift.recording() === at) timeshift.subs(at, false, false);
+    }, SUBS_IDLE_MS * 3);
+    return true;
+  }
   // In use: every ask retimes the falling back, and the timer of the first
   // request is cancelled - a caption must not lose its reading mid-page.
   clearTimeout(mirrorTimers[at]);

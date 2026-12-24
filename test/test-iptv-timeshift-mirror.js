@@ -155,6 +155,18 @@ step('an ended recording drops the mirror and the list', function (done) {
   done();
 });
 
+step('a list asked, and unused, stops reading on its own', function (done) {
+  asked = [];
+  iptv.tracks(PL, KEY);
+  assert.deepEqual(asked, [[AT, true, false]], 'the tables were woken, and nothing forwarded');
+  workerSays({ t: [{ dvb: true, pid: SUBPID, page: 1, extra: 0, lang: 'eng', hoh: false, id: 'D2401-1' }] });
+  setTimeout(function () {
+    assert.ok(asked.some(function (a) { return a[1] === false; }), 'unread, the reading stopped by itself');
+    workerSays(null);
+    done();
+  }, 19500);
+});
+
 step('a channel that is not recording is left alone', function (done) {
   timeshift.recording = function () { return null; };
   asked = [];

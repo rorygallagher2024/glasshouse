@@ -215,11 +215,11 @@ function scanStep() {
   // bytes arrive.
   if (scan.at >= written) {
     if (Date.now() - scan.born > SCAN_WAIT_MS) return scanReport(true);
-    return setTimeout(scanStep, 250);
+    return setTimeout(function () { if (scan === mine) scanStep(); }, 250);
   }
   var chunk = Math.floor(scan.at / job.chunkBytes);
   var n = Math.min(READ_BYTES, written - scan.at, (chunk + 1) * job.chunkBytes - scan.at);
-  scanFd(chunk, function (err, fd) {
+  scanFd(mine, chunk, function (err, fd) {
     if (scan !== mine) return;
     if (err) return scanStop('no chunk');
     var buf = allocBuffer(n);
@@ -234,14 +234,18 @@ function scanStep() {
   });
 }
 
-function scanFd(chunk, cb) {
-  if (scan.fdChunk === chunk && scan.fd !== null) return cb(null, scan.fd);
-  if (scan.fd !== null) fs.close(scan.fd, noop);
-  scan.fd = null;
+function scanFd(mine, chunk, cb) {
+  if (mine.fdChunk === chunk && mine.fd !== null) return cb(null, mine.fd);
+  if (mine.fd !== null) fs.close(mine.fd, noop);
+  mine.fd = null;
   fs.open(chunkFile(chunk), 'r', function (err, fd) {
+    // Switched off, or replaced, while this open was in flight: the file
+    // descriptor goes straight back, and nothing is written to a scan that
+    // is gone - which is where the recorder used to die.
+    if (scan !== mine) { if (!err) fs.close(fd, noop); return; }
     if (err) return cb(err);
-    scan.fd = fd;
-    scan.fdChunk = chunk;
+    mine.fd = fd;
+    mine.fdChunk = chunk;
     cb(null, fd);
   });
 }

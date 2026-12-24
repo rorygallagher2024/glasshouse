@@ -330,6 +330,24 @@ step('a control line turns the tap off again', function (done) {
   }, 600);
 });
 
+step('off while a file opens does not end the recorder', function (done) {
+  // Wake the reading, switch it off before the open of the search answers,
+  // and wake it again: the late descriptor must die quietly, not take the
+  // recording - and the paused picture's channel - down with it.
+  var st0 = statusMsgs().length;
+  child.stdin.write(JSON.stringify({ k: 'subs', on: true, fwd: false }) + '\n');
+  child.stdin.write(JSON.stringify({ k: 'subs', on: false }) + '\n');
+  setTimeout(function () {
+    child.stdin.write(JSON.stringify({ k: 'subs', on: true, fwd: true }) + '\n');
+    waitFor(function () {
+      return statusMsgs().length >= st0 + 6 && subMsgs().slice(-6).some(function (s) { return s.t; });
+    }, function () {
+      child.stdin.write(JSON.stringify({ k: 'subs', on: false }) + '\n');
+      setTimeout(done, 100);
+    }, 'the worker stood, and listed again', 8000);
+  }, 30);
+});
+
 step('the tap costs the stream nothing', function (done) {
   // Bytes recorded and bytes served agree: the tap only reads.
   var last = msgs.filter(function (m) { return m.s; }).pop();
