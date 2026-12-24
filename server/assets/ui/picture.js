@@ -182,7 +182,7 @@ function savedPictures(d) {
   if (!d.writable && !saved.pictures.length) return '';
   const rows = saved.pictures.map(p => {
     const range = pictureRange(p.range) || 'SDR';
-    const use = p.on ? '<span class="pic-prof-on">' + esc(t('pic.prof.on', 'In use')) + '</span>'
+    const use = p.on ? '<span class="pic-prof-on">' + inUseBadge() + '</span>'
       : p.fits ? '<button type="button" class="pill" data-pic-apply="' + esc(p.id) + '" aria-label="' + esc(t('pic.prof.use', 'Use') + ': ' + p.called) + '">' + esc(t('pic.prof.use', 'Use')) + '</button>'
       : '<span class="pic-prof-off">' + esc(t('pic.prof.fits', 'Only for {range}', { range })) + '</span>';
     return '<div class="prot-row"><div class="prot-main"><div class="prot-title" translate="no">' + esc(p.called) + '</div><div class="prot-desc">' + esc(p.detail + ', ' + range) + '</div>' + pictureTime(d, p) + '</div>' +
@@ -199,9 +199,9 @@ function savedPictures(d) {
 // The time of day a profile is used at, under its name.
 function pictureTime(d, p) {
   const label = t('pic.prof.at', 'Use every day at');
-  if (!d.writable) return p.at ? '<div class="prot-desc">' + esc(label + ' ' + p.at) + '</div>' : '';
-  return '<div class="pic-at timer-ctl"><label for="pic-at-' + esc(p.id) + '">' + esc(label) + '</label>' +
-    '<input type="time" class="pill-sel" id="pic-at-' + esc(p.id) + '" data-pic-at="' + esc(p.id) + '" value="' + esc(p.at || '') + '">' +
+  if (!d.writable) return p.at ? '<div class="prot-desc">' + esc(label + ' ' + clockTime(p.at)) + '</div>' : '';
+  return '<div class="pic-at timer-ctl"><span id="pic-at-' + esc(p.id) + '">' + esc(label) + '</span>' +
+    '<time-box optional aria-labelledby="pic-at-' + esc(p.id) + '" data-pic-at="' + esc(p.id) + '" value="' + esc(p.at || '') + '"></time-box>' +
     (p.at ? '<button type="button" class="link-btn" data-pic-untime="' + esc(p.id) + '">' + esc(t('adv.screenTime.remove', 'Remove')) + '</button>' : '') + '</div>';
 }
 

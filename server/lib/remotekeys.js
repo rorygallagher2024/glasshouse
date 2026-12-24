@@ -1191,9 +1191,11 @@ function setFrameCounter(value, cb) {
   });
 }
 
-// Whether the bars are blue-grey, as the Appearance tab sets them.
-function blueGrey() {
-  return surfaceToneFn() === 'blue-grey';
+// The Appearance tab's colour, put on what draws the level bar: nothing for graphite.
+function addTone(to) {
+  var tone = surfaceToneFn();
+  if (tone === 'blue-grey') to.blueGrey = true;
+  else if (tone === 'black') to.black = true;
 }
 
 /*
@@ -1245,9 +1247,9 @@ function setSpeakerVolume(level, cb, muted, quiet) {
 
 // What the bar's app is launched with to show a Brightness key's level.
 function brightnessParams(level) {
-  /** @type {{glasshouse: string, kind: string, level: number, style: string, blueGrey?: boolean}} */
+  /** @type {{glasshouse: string, kind: string, level: number, style: string, blueGrey?: boolean, black?: boolean}} */
   var params = { glasshouse: 'osd', kind: 'brightness', level: level, style: brightnessBarStyle() };
-  if (blueGrey()) params.blueGrey = true;
+  addTone(params);
   return params;
 }
 
@@ -2055,7 +2057,7 @@ function writeKeys(map, cb, home, starting) {
   if (speakerBarOn()) value.speakerBar = true;
   if (volumeDisplayOn()) value.volumeStyle = volumeStyle();
   if (!readStoredVolume().hdrDim) value.volumeHdrDim = false;
-  if (blueGrey()) value.blueGrey = true;
+  addTone(value);
   if (inputBarPressClosesFn()) value.inputBarPressCloses = true;
   if (counterOn()) value.frameCounter = readStoredCounter();
   if (serverHolds()) value.serverHolds = true;

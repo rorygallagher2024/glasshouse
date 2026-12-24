@@ -27,7 +27,7 @@
 var fs = require('fs');
 var crypto = require('crypto');
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var say = require('./say');
 var msg = say.msg;
 var clock = require('./clock');
@@ -803,6 +803,7 @@ function defaults() {
     guideTabOrder: [],
     guideTabHidden: [],
     radioScreen: 'nowPlaying',
+    radioSaver: false,
     // The Magic Remote's pointer on the view (#1212).
     showPointer: true,
     wheelDirection: 'horizontal',
@@ -1020,6 +1021,7 @@ function normalise(raw) {
   d.guideTabOrder = stringList(raw.guideTabOrder, 100);
   d.guideTabHidden = stringList(raw.guideTabHidden, 100);
   d.radioScreen = normalizeRadioScreen(raw.radioScreen, 'nowPlaying');
+  d.radioSaver = raw.radioSaver === true;
   d.tvLogoColours = raw.tvLogoColours === true;
   /*
    * Before 0.164.0 every save stored the switch before it, reopenAfterWake,
@@ -1050,7 +1052,7 @@ function normalise(raw) {
   d.haBarInHomeBar = raw.haBarInHomeBar === true;
   d.homeBarClock = raw.homeBarClock !== false;
   d.homeBarInputs = raw.homeBarInputs !== false;
-  if (raw.surfaceTone === 'blue-grey') d.surfaceTone = 'blue-grey';
+  if (raw.surfaceTone === 'blue-grey' || raw.surfaceTone === 'black') d.surfaceTone = raw.surfaceTone;
   // Its cards come and go with the apps' lists, so it keeps no order of its own.
   d.order.rec = [];
   d.sort.rec = 'custom';
@@ -1311,7 +1313,8 @@ function setLayout(body, cb) {
     showAppLabels: typeof body.showAppLabels === 'boolean' ? body.showAppLabels : c.showAppLabels,
     showCec: typeof body.showCec === 'boolean' ? body.showCec : c.showCec,
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
-    playbackBanner: body.playbackBanner === undefined ? c.playbackBanner : body.playbackBanner,
+    // Its own choice until 0.192.0, now the Appearance tab's Black: a banner kept black from then goes with the next colour chosen.
+    playbackBanner: body.playbackBanner !== undefined ? body.playbackBanner : body.surfaceTone === undefined ? c.playbackBanner : 'standard',
     guideView: body.guideView === undefined ? c.guideView : body.guideView,
     guidePreview: body.guidePreview === undefined ? c.guidePreview : body.guidePreview,
     tvLogoColours: typeof body.tvLogoColours === 'boolean' ? body.tvLogoColours : c.tvLogoColours,
@@ -1321,6 +1324,7 @@ function setLayout(body, cb) {
     guideTabOrder: body.guideTabOrder !== undefined ? stringList(body.guideTabOrder, 100) : c.guideTabOrder,
     guideTabHidden: body.guideTabHidden !== undefined ? stringList(body.guideTabHidden, 100) : c.guideTabHidden,
     radioScreen: normalizeRadioScreen(body.radioScreen, c.radioScreen),
+    radioSaver: typeof body.radioSaver === 'boolean' ? body.radioSaver : c.radioSaver,
     wheelDirection: ['horizontal', 'vertical'].indexOf(body.wheelDirection) !== -1 ? body.wheelDirection : c.wheelDirection,
     showPointer: typeof body.showPointer === 'boolean' ? body.showPointer : c.showPointer,
     remoteWakeFix: WAKE_FIXES.indexOf(body.remoteWakeFix) !== -1 ? body.remoteWakeFix : c.remoteWakeFix,
@@ -1508,7 +1512,7 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     guideHome: guideHome,
@@ -1986,6 +1990,32 @@ function namedDevices(c, list) {
   });
 }
 
+/*
+ * The owner's own pictures in place of the inputs' line icons, kept with the
+ * app icons as tile-input.<id>. As with a name, one set while a port's device
+ * was listed stays with the port's only tile when the device drops off, and
+ * the other way round.
+ */
+var INPUT_PICTURE = 'tile-input.';
+function inputPictureName(id) { return (INPUT_PICTURE + String(id).replace(/[^a-zA-Z0-9._-]/g, '.')).slice(0, 128); }
+function withPictures(list) {
+  cardIconNames();
+  var have = cardIconCache.tiles.filter(function (n) { return n.indexOf(INPUT_PICTURE) === 0; });
+  if (!have.length) return list;
+  var sole = soleTiles(list);
+  return list.map(function (d) {
+    var own = inputPictureName(d.id), port = hdmiPort(d.id);
+    var name = have.indexOf(own) !== -1 ? own : port && sole[port] === d.id ? have.filter(function (n) {
+      return n === INPUT_PICTURE + port || n.indexOf(INPUT_PICTURE + port + '.') === 0;
+    })[0] : null;
+    if (!name) return d;
+    var copy = {};
+    Object.keys(d).forEach(function (k) { copy[k] = d[k]; });
+    copy.picture = cardIconUrl(name);
+    return copy;
+  });
+}
+
 // A C1 lists the STR-AN1000 twice on one port, as a tuner and an audio
 // system (#929). Either logical address can be selected. Use the audio
 // system (5) to wake it. A name alone can belong to several players.
@@ -2145,7 +2175,7 @@ function devices(cb, allowStale) {
     if (!list) return cb(null);
     var c = readConfig();
     if (!c.showMediaServers) list = list.filter(function (d) { return d.kind !== 'dms'; });
-    cb(namedDevices(c, list));
+    cb(withPictures(namedDevices(c, list)));
   }, allowStale);
 }
 
@@ -3251,14 +3281,16 @@ function launchAnswered(id, params, cb) {
     if (r && r.returnValue) return cb({ ok: true }, r);
     // The TV's own reason, as an app waiting for an update in LG's store may be
     // refused, and Glasshouse Home has the place where LG's Home would ask (#1927).
-    var why = r ? [r.errorCode, r.errorText].filter(function (v) { return v !== undefined && v !== null && v !== ''; }).join(' ') : 'no answer';
-    console.error('home: ' + id + ' not opened: ' + (why || 'refused'));
+    var why = r ? [r.errorCode, r.errorText].filter(function (v) { return v !== undefined && v !== null && v !== ''; }).join(' ') : '';
+    console.error('home: ' + id + (r ? ' not opened: ' + (why || 'refused') : ': no answer to its launch'));
     cb({ ok: false, error: msg('srv.home.launchRefused', 'the TV would not open it') + (r && r.errorText ? ' (' + r.errorText + ')' : '') }, r);
   });
 }
 
-// launch's answer while an install over the app runs: -102 "app is locked" (a B4, webOS 10.3.2).
+// launch's answers on a B4 (webOS 10.3.2): -102 "app is locked" while an install
+// over the app runs, -203 "<id> is already launching" to a second press.
 var APP_LOCKED = -102;
+var APP_LAUNCHING = -203;
 
 /*
  * A saved page, in the browser chosen on the Apps tab, at its address. Chromium
@@ -3266,14 +3298,24 @@ var APP_LOCKED = -102;
  * not open, as once Chromium is uninstalled, the tile's own app does, as LG's
  * Home would open it. One locked while an update installs over it is not gone:
  * the page is left unopened, with the reason, rather than opened in the other.
+ *
+ * One still starting is not refused either: launch can take longer to answer
+ * than a call waits (2 s), and the TV opens the browser all the same. Opening
+ * the other then left the two to take the screen from each other (a B4, webOS
+ * 10.3.2, with Chromium). A browser that is not installed is answered with an
+ * error, not silence.
  */
 function openPage(hit, cb) {
   var params = { target: hit.page };
   var chosen = pageBrowserFn();
-  if (chosen === hit.browser) return launch(hit.browser, params, cb);
   launchAnswered(chosen, params, function (r, answer) {
     if (r.ok) return cb(r);
-    if (answer && answer.errorCode === APP_LOCKED) {
+    if (!answer || answer.errorCode === APP_LAUNCHING) {
+      console.log('home: ' + chosen + ' taken as still starting');
+      return cb({ ok: true });
+    }
+    if (chosen === hit.browser) return cb(r);
+    if (answer.errorCode === APP_LOCKED) {
       return cb({ ok: false, error: msg('srv.home.browserUpdating', 'The browser is updating. Try again in a moment.') });
     }
     launch(hit.browser, params, cb);
@@ -6469,7 +6511,8 @@ module.exports = {
   setHidden: setHidden,
   layout: function () { return layoutOf(readConfig()); },
   // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
-  transparentBars: function () { return (config || readConfig()).inputBarTransparent; },
+  // Black is always solid.
+  transparentBars: function () { var c = config || readConfig(); return c.inputBarTransparent && c.surfaceTone !== 'black'; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
   inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
   barClock: function () { return (config || readConfig()).homeBarClock !== false; },

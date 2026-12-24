@@ -95,6 +95,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #row .tile.focus.active.dom-cover .ico{background:#393452;color:#c2c0ff}
 #row .tile.focus.dom-cover .meter-fill{background:#594db2}
 #row .tile.focus.err .ico{background:#772333}
+/* The Appearance tab's Black: an outline in focus, not a white tile. One that is on has its colour in its line, icon and value. */
+.tone-black #bar,.tone-black #hint,.tone-black #row .tile,.tone-black #row .tile.focus{background:#000}
+.tone-black .tile:not(.active):not(.err):not(.flash){border-color:transparent}
+.tone-black #row .tile.focus{color:#fff;border-color:#fff}
+.tone-black #row .tile.focus .ico{background:none;color:#dae2ee}
+.tone-black #row .tile.focus .val{color:#d0d9e6}
+.tone-black #row .tile.focus .sub{color:#becada}
+.tone-black #row .tile.focus.err .ico{background:none}
+.tone-black #row .tile.focus .meter{background:rgba(255,255,255,.2)}
+.tone-black #row .tile.focus .meter-fill{background:#4ae37b}
+.tone-black #row .tile.focus.active .ico,.tone-black #row .tile.focus.active .val{color:#81efd1}
+.tone-black #row .tile.focus.active.dom-light .ico,.tone-black #row .tile.focus.active.dom-light .val{color:#ffdb94!important;background:none}
+.tone-black #row .tile.focus.active.dom-climate .ico,.tone-black #row .tile.focus.active.dom-climate .val{color:#8fdfff;background:none}
+.tone-black #row .tile.focus.active.dom-cover .ico,.tone-black #row .tile.focus.active.dom-cover .val{color:#c2c0ff;background:none}
+.tone-black #row .tile.focus.dom-light .meter-fill{background:#f5b82e!important}
+.tone-black #row .tile.focus.dom-climate .meter-fill{background:#47b6f5}
+.tone-black #row .tile.focus.dom-cover .meter-fill{background:#b4adff}
 </style>
 <!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
 <link rel="stylesheet" href="/assets/ha-card.css?r=2">
@@ -450,7 +467,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     } else updateHint();
     if (!byPointer) scrollToFocus();
   }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
+    if (document.body.className !== 'on') {
+      var shift = careShift();
+      $('bar').style.marginLeft = shift + 'px';
+      $('bar').style.marginRight = -shift + 'px';
+    }
     clearTimeout(closeTimer);
     closeTimer = null;
     closing = false;
@@ -541,6 +566,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       useHour12 = !!j.hour12;
       document.documentElement.classList.toggle('blue-grey', j.surfaceTone === 'blue-grey');
+      document.documentElement.classList.toggle('tone-black', j.surfaceTone === 'black');
       document.documentElement.classList.toggle('transparent', j.transparentBars === true);
       showClock = j.showClock !== false;
       showHints = j.showHints !== false;

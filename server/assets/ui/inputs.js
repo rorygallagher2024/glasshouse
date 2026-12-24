@@ -97,7 +97,6 @@ function renderInputList() {
   const rows = order.map((id, i) => {
     const d = byId[id], isShown = hidden.indexOf(id) === -1;
     const leftOut = !!(d.unused && unusedOff);
-    const ico = typeof window.glasshouseDevIcon === 'function' ? window.glasshouseDevIcon(d) : '';
     let path;
     if (d.tuner) path = t('ctl.liveTv', 'Live TV');
     else if (d.kind === 'guide') path = t('inputs.kind.guide', 'On Glasshouse Home only');
@@ -125,9 +124,12 @@ function renderInputList() {
           : d.noSignal
             ? `<span class="inp-status nosig"><i></i>${esc(t('home.dev.noSignal', 'No signal'))}</span>`
             : `<span class="inp-status conn"><i></i>${esc(t('home.dev.connected', 'Connected'))}</span>`;
-    return `<div class="inp-card home-tile${!isShown || leftOut ? ' home-hidden' : ''}${d.unused ? ' inp-unused' : isActionTile || d.noSignal ? '' : ' inp-conn'}">
+    return `<div class="inp-card home-tile${!isShown || leftOut ? ' home-hidden' : ''}${d.unused ? ' inp-unused' : isActionTile || d.noSignal ? '' : ' inp-conn'}" data-drag-id="${esc(id)}">
       <div class="inp-head">
-        <div class="inp-ico">${ico}</div>
+        ${d.kind === 'guide' ? `<div class="inp-ico">${inputIconHtml(d)}</div>`
+          : `<button type="button" class="inp-ico" data-picture="${esc(id)}" ${writable ? '' : 'disabled'} onclick="homeCardIconOpen(this.dataset.picture, true)"
+          title="${esc(t('inputs.pictureChange', 'Change the picture'))}" aria-label="${esc(t('inputs.pictureFor', 'Picture for {input}', { input: d.name }))}">${inputIconHtml(d)}
+          <svg class="inp-ico-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button>`}
         <div class="inp-txt">
           ${nameHtml}
           <div class="inp-port">${esc(path)}</div>
@@ -135,6 +137,7 @@ function renderInputList() {
         </div>
       </div>
       <div class="inp-foot">
+        ${dragGrip(movable)}
         <div class="inp-moves">
           <button type="button" class="pill idle home-move" ${movable && i > 0 ? '' : 'disabled'} onclick="inputsMove(${i}, -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">←</button>
           <button type="button" class="pill idle home-move" ${movable && i < order.length - 1 ? '' : 'disabled'} onclick="inputsMove(${i}, 1)" aria-label="${esc(t('home.later', 'Later'))}">→</button>
@@ -143,7 +146,7 @@ function renderInputList() {
       </div>
     </div>`;
   });
-  q('inputs-list').innerHTML = `<div class="prot-table">${sortRow}${unusedRow}${mediaRow}</div><div class="inp-grid">${rows.join('')}</div>`;
+  q('inputs-list').innerHTML = `<div class="prot-table">${sortRow}${unusedRow}${mediaRow}</div><div class="inp-grid" data-drag-list="inputs">${rows.join('')}</div>`;
   return true;
 }
 
@@ -162,6 +165,12 @@ function inputsSetSort(value) {
   inputsSave({ sort: { dev: value } });
 }
 
+// An input's line icon, or the owner's own picture in its place.
+function inputIconHtml(d) {
+  if (typeof window.glasshouseDevIcon !== 'function') return '';
+  return window.glasshouseDevIcon(d && d.picture ? Object.assign({}, d, { picture: api(d.picture) }) : d);
+}
+
 // What the Inputs row can hold, by ID: the TV's inputs, and the TV Guide tile while Glasshouse Home is on and has it there.
 function inputTiles(cat) {
   const out = {};
@@ -170,10 +179,18 @@ function inputTiles(cat) {
   return out;
 }
 
+function inputsOrder() {
+  const cat = inputsCat, byId = inputTiles(cat);
+  return cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(x => x.id)).filter(id => byId[id]) : [];
+}
+
+dragList('inputs', (id, targetId, after) => {
+  const next = orderAfterDrop(inputsOrder(), id, targetId, after);
+  if (next) inputsSave({ order: { dev: next } });
+});
+
 function inputsMove(i, d) {
-  const cat = inputsCat;
-  const byId = inputTiles(cat);
-  const order = cat ? ((cat.order && cat.order.dev) || (cat.devices || []).map(x => x.id)).filter(id => byId[id]) : [];
+  const order = inputsOrder();
   const j = i + d;
   if (j < 0 || j >= order.length) return;
   const next = order.slice();
@@ -224,20 +241,8 @@ function renderInputsPreview(kind) {
   </span>`;
 }
 
-function setInputsCard(btn, kind, title, sub, active, disabled) {
-  if (!btn) return;
-  btn.className = 'hm-card' + (active ? ' on' : '');
-  btn.disabled = !!disabled;
-  btn.setAttribute('aria-pressed', String(!!active));
-  const badge = active ? t('ss.inUse', 'In use') : '';
-  btn.innerHTML = `<span class="hm-screen">
-      ${renderInputsPreview(kind)}
-      <span class="hm-badge"${badge ? '' : ' hidden'}>${esc(badge)}</span>
-    </span>
-    <span class="hm-meta">
-      <span class="hm-name">${esc(title)}</span>
-      <span class="hm-sub">${esc(sub)}</span>
-    </span>`;
+function setInputsCard(btn, kind, name, desc, on, disabled) {
+  setPickCard(btn, { picture: renderInputsPreview(kind), name, desc, on, disabled });
 }
 
 /*

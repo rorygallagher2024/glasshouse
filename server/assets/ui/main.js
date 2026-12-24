@@ -54,7 +54,7 @@ async function waitForServer() {
 const openSection = new URLSearchParams(location.search).get('open');
 if (openSection === 'metrics' || openSection === 'system' || openSection === 'info') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('advanced');
-} else if (openSection === 'hdmi') {
+} else if (openSection === 'hdmi' || openSection === 'usb' || openSection === 'connections') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('hdmi');
 } else if (openSection === 'storage' || openSection === 'disk') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('storage');
@@ -68,6 +68,8 @@ if (openSection === 'metrics' || openSection === 'system' || openSection === 'in
   if (typeof setToolsSubView === 'function') setToolsSubView('screenshots');
 } else if (openSection === 'advanced' && new URLSearchParams(location.search).get('tab') === 'server') {
   if (typeof setServerSubView === 'function') setServerSubView('advanced', false);
+} else if (openSection && new URLSearchParams(location.search).get('tab') === 'advanced') {
+  setAdvSubView(openSection);
 }
 
 // The remote on the Control tab opens on its touchpad or keyboard with ?open=.

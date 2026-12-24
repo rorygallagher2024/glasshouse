@@ -94,8 +94,37 @@ that soundbar supports the combined output. LG's Settings app reconnects a
 registered soundbar with `p2pConnect`, passing its `address` and the requested
 `soundOutput`.
 
+LG's Settings app shows its connecting status for device states `connecting`
+and `registering`. The connection service can first report a device object
+containing only `p2pRequesting`. A connected device can also have this field
+alongside its other details.
+
+On webOS 10.3.1, a reconnect from HDMI ARC to standalone WOWCAST reported
+`disconnected`, then `connecting` for 5.5 s, then `connected`. The audio
+service kept `external_arc_sound_mode_sync` until it reported `wow_cast`
+0.16 s after `connected`.
+
 An LG soundbar playing over `tv_speaker_wow_cast` reported `i_curr_func: 21`
 in `FUNC_VIEW_INFO`. Its selectable `ai_func_list` omitted 21.
+
+## TV speakers with Optical (webOS 10.3.1)
+
+LG's sound output description lists `external_optical` for Optical alone and
+`tv_external_speaker` for Optical with the TV speakers. Both were visible
+and active. It marked `tv_speaker_optical_arc` hidden and inactive.
+
+## AI Sound Pro over HDMI ARC (webOS 10.3.1)
+
+With `soundOutput: external_arc` and `soundModeSync: on`, LG's Settings app
+shows AI Sound Pro for `soundMode: aiSound_soundbar`. The sound mode
+description marks that value visible and active and hides `aiSoundPlus`.
+
+The stock Sound menu displays **Select Mode(Sound Bar)** on this HDMI ARC
+route. Its Settings app reads `com.webos.service.audio/getSoundOutput` and
+uses `external_arc_sound_mode_sync` and `wow_cast` as the soundbar-only
+routes. The combined WOW Orchestra routes use a different title. For the
+tested ARC soundbar, `audio/master/getVolume` reported the same
+`external_arc_sound_mode_sync` route.
 
 ## LG DS90TR over Wi-Fi with HDMI eARC (webOS 10.3.1)
 
@@ -4876,6 +4905,13 @@ callback: 9 aborted started at once, 8 from `setImmediate`, none from
 `setTimeout(fn, 0)`. Every start through `lib/children.js` now comes from a
 timer. A start that does not go through it can still abort.
 
+On 0.192.0 a G1 (OLED65G13LA) still logged five of these in 1.4 s (#2609):
+only the luna calls and a few others went through `lib/children.js`, and about
+40 starts of one-shot programs did not (`systemctl is-active` for each
+service, `du`, `df`, `ps`, `dmesg`, curl, the bind mounts). They now go through
+`children.execFile`, which starts each from a timer and starts it once more if
+it still aborted.
+
 ## Source EDIDs after sam restarts (55UP77006LB, webOS 6.5.3)
 
 LG's HDMI input service, `/usr/sbin/extinput-integration`, subscribes to
@@ -5721,6 +5757,19 @@ Three minutes later, with the install done, the same launch opened it. An app
 that is not installed answers -101 "not exist", so -102 says the app is still
 there.
 
+## A launch that answers late (B4, webOS 10.3.2)
+
+`com.webos.applicationManager/launch` does not always answer within the 2 s
+Glasshouse waits, though the app is starting. On an OLED65B4AUA (webOS 10.3.2)
+with the Chromium port, 8 of 21 launches over nine days gave no answer in time.
+In the TV's log (`/var/log/messages`), sam had begun all four of those it still
+held (`NL_APP_LAUNCH_BEGIN`) before the wait ran out. In two, Chromium's window
+came up 16 and 18 s later (`NL_VSC`), though LG's browser had been launched 2 s
+after it; in the others LG's browser kept the screen. A second launch while the
+first is under way answers `returnValue: false`, `errorCode: -203`,
+`errorText: "<id> is already launching"`. So neither silence nor -203 says the
+app won't open.
+
 ## LG account sign-in and its AM error codes (C6, webOS 11.2.0)
 
 Observed on an OLED65C64LA (webOS 11.2.0, firmware 43.21.63) with LG Account
@@ -5962,16 +6011,25 @@ Read on a C2 (webOS 9.2.2, kernel 5.4) and a B8 (webOS 4.4.3, kernel 4.4).
 
 - In Active Standby the C2 keeps every socket powered. The B8 is there for
   about 5 s before Suspend, in which nothing can be read.
-- Each socket is a root hub with one port. `ClearPortFeature(PORT_POWER)` sent
-  through usbfs (`/dev/bus/usb/<bus>/001`) clears the port's power bit, and it
-  stays clear until `SetPortFeature`: on the C2 through standby and a wake.
-- **The TV's Wi-Fi and Bluetooth are on one of these hubs**: `043e:3106` on
-  `generic-ehci.2` on the B8, `043e:3110` on the first `xhci` hub on the C2.
-  Clearing that one would take the network and the Magic Remote away.
-- The B8's USB 3 hub (`usb2`, one socket with `usb1`) reports power, status
-  `02a0`, whatever it is sent. The C2's goes from `02a0` to `0080`.
-- Not known: whether the 5 V itself goes with the bit, as nothing was plugged
-  in, and what the sockets do in Suspend.
+- **Each socket's 5 V has a switch, a GPIO**: 1 is on, 0 is off. LG's
+  `libdile_gpio.so.1` gives the number by name, `GPIO_WR_USB1_CTRL` to
+  `GPIO_WR_USB3_CTRL`, through `DILE_GPIO_GetGPIOPortNum(name, int *)`: 97, 22
+  and 44 on the C2, and 90, 95 and 14 on the B8. All are exported in
+  `/sys/class/gpio`.
+- On the C2, clearing 22 stopped a phone charging and took it off the bus, and
+  setting it brought it back. Not tried on the B8.
+- LG's device manager writes the same switches (`UsbPortManager::setUSBVbus` in
+  `libpdm-plugin.so.1`), and its `resetVbus` method clears one for up to half a
+  second. The permission files name `getUsbPowerControl` and
+  `setUsbPowerControl`, but the C2's service has neither.
+- `/etc/usb_port_map_o22.conf` on the C2 has the devices of each socket in the
+  order of those names: `5-1` and `6-1`, `7-1` and `8-1`, `3-1` and `4-1`. The
+  fourth, `1-1` and `2-1`, has the TV's own Wi-Fi and Bluetooth, and no switch.
+  The same file has another order for sets with a hub inside. The B8 has no
+  such file; its Wi-Fi and Bluetooth are `043e:3106` on `generic-ehci.2`.
+- **The power bit of a root hub's port does not cut the 5 V.** With
+  `ClearPortFeature(PORT_POWER)` sent to all three sockets of the C2, a phone
+  still charged, though the TV no longer saw it.
 
 ## Accessibility settings
 

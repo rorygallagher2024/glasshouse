@@ -85,6 +85,12 @@ function keepLg(n, value) {
   writeLg(lg);
 }
 
+// Whether a key kept as LG had it is set to anything else now.
+function differs(kept, now) {
+  if (!kept) return false;
+  return kept.id !== (now.id || '') || JSON.stringify(kept.params || {}) !== JSON.stringify(now.params || {});
+}
+
 function validKey(n) {
   n = parseInt(n, 10);
   return KEYS.indexOf(n) !== -1 ? n : null;
@@ -178,7 +184,7 @@ function getQuickAccess(cb, snapshot) {
           title = msg('srv.quickAccess.channel', 'Live TV, channel {channel}', { channel: params.channelNumber });
         }
         return { key: n, id: id, title: title, channel: id === LIVE_TV && params.channelNumber ? String(params.channelNumber) : '', lgDefault: v.override === true, installed: !id || !known || !!titles[id],
-                 changed: Object.prototype.hasOwnProperty.call(lg, String(n)) };
+                 changed: differs(lg[n], v) };
       });
       cb({ ok: true, supported: true, keys: keys, choices: inputs.concat(bar, appChoices(apps)) });
     });

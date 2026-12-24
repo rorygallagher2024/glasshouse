@@ -610,6 +610,24 @@ function renderIptvRadioScreen() {
   sel.disabled = !iptvWritable();
 }
 
+function renderIptvRadioSaver() {
+  const btn = q('home-radio-saver');
+  if (!btn) return;
+  const on = !!(homeLayout && homeLayout.radioSaver);
+  updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+  btn.disabled = !iptvWritable();
+}
+
+async function homeRadioSaver() {
+  if (!iptvWritable()) return;
+  const next = !(homeLayout && homeLayout.radioSaver);
+  try {
+    const r = await homePost('/api/home/layout', { radioSaver: next });
+    if (r && r.layout) homeLayout = r.layout;
+  } catch (e) { showErr(e.message); }
+  renderIptvRadioSaver();
+}
+
 async function homeSetRadioScreen(val) {
   if (!iptvWritable()) return;
   const next = val === 'logo' || val === 'text' || val === 'black' ? val : 'glow';
@@ -721,8 +739,6 @@ function iptvPlaybackChoices() {
     ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
   ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
     ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
-  ]) + row('playbackBanner', t('home.tv.playbackBanner', 'Playback banner'), [
-    ['standard', t('home.tv.bannerStandard', 'Standard')], ['black', t('home.tv.bannerBlack', 'Black')]
   ]);
 }
 
@@ -804,7 +820,8 @@ function homeGuideTabsHtml() {
   const firstShown = tabs.find(x => !x.hidden) || tabs[0];
   const customised = !!((homeLayout && homeLayout.guideTabOrder && homeLayout.guideTabOrder.length) ||
     (homeLayout && homeLayout.guideTabHidden && homeLayout.guideTabHidden.length));
-  const rows = tabs.map((tab, i) => `<div class="iptv-gtab-row${tab.hidden ? ' is-hidden' : ''}">
+  const rows = tabs.map((tab, i) => `<div class="iptv-gtab-row${tab.hidden ? ' is-hidden' : ''}" data-drag-id="${esc(tab.key)}">
+    ${dragGrip(usable)}
     <div class="iptv-gtab-name"><span${tab.custom ? ' translate="no"' : ''}>${esc(tab.label)}</span><b>${tab.count}</b></div>
     <div class="iptv-gtab-acts">
       <button type="button" class="pill idle home-move" ${usable && i > 0 ? '' : 'disabled'} onclick="iptvMoveGuideTab('${jsq(tab.key)}', -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
@@ -819,7 +836,7 @@ function homeGuideTabsHtml() {
         <div class="prot-desc">${esc(t('home.tv.guideTabsDesc', 'Starts on {name}. Reorder or hide the filter tabs at the top of the TV guide.', { name: firstShown.label }))}</div>
       </div>
     </summary>
-    <div class="iptv-gtab-list">${rows}</div>
+    <div class="iptv-gtab-list" data-drag-list="guide-tabs">${rows}</div>
     ${customised ? `<div class="iptv-gtab-foot"><button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="iptvResetGuideTabs()">${esc(t('home.tv.guideTabsReset', 'Reset to default'))}</button></div>` : ''}
   </details>`;
 }
@@ -832,6 +849,11 @@ async function iptvSaveGuideTabs(patch) {
   } catch (e) { showErr(e.message); }
   renderHomeTv();
 }
+
+dragList('guide-tabs', (id, targetId, after) => {
+  const keys = orderAfterDrop(iptvGuideTabsAvailable().map(x => x.key), id, targetId, after);
+  if (keys) iptvSaveGuideTabs({ guideTabOrder: keys });
+});
 
 function iptvMoveGuideTab(key, delta) {
   const tabs = iptvGuideTabsAvailable();
@@ -869,6 +891,11 @@ function homeTvRadioScreenHtml() {
       <option value="text"${cur === 'text' ? ' selected' : ''}>${esc(t('home.tv.radioScreenText', 'Station name'))}</option>
       <option value="black"${cur === 'black' ? ' selected' : ''}>${esc(t('home.tv.radioScreenBlack', 'Black screen'))}</option>
     </select></div>
+  </div>
+  <div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioSaver', 'Screen saver during radio'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.radioSaverDesc', 'Your screen saver starts over a radio station after the TV\'s usual wait, and the station keeps playing.'))}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${homeLayout && homeLayout.radioSaver ? 'good' : 'idle'}" id="home-radio-saver" ${iptvWritable() ? '' : 'disabled'} aria-pressed="${!!(homeLayout && homeLayout.radioSaver)}" aria-label="${esc(t('home.tv.radioSaver', 'Screen saver during radio'))}" onclick="homeRadioSaver()">${homeLayout && homeLayout.radioSaver ? esc(t('common.on', 'On')) : esc(t('common.off', 'Off'))}</button></div>
   </div>`;
 }
 

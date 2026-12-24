@@ -43,7 +43,7 @@ function home(keys) {
   var win = {
     TVWebHomeIptv: { create: function (deps) {
       x.deps = deps;
-      return { state: stream, lease: noop, open: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: {},
+      return { state: stream, lease: noop, open: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
         holdTuner: function () { return false; }, stop: function () { stream.item = null; } };
     }, bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
@@ -68,7 +68,7 @@ function home(keys) {
   h.items = function () { return []; };
   h.toast = function (s) { x.toasts.push(s); };
   h.layout = function () { return { rows: [], off: [] }; };
-  h.data = function () { return { iptv: [], iptvStatus: { lineup: 1, lineupRevision: x.catalogue || 1 } }; };
+  h.data = function () { return { iptv: [], iptvStatus: { lineup: 1, lineupRevision: x.catalogue || 1, tunerHere: true } }; };
   h.rowOff = function () { return true; };
   h.postJson = noop;
   h.getJson = function (url, cb) {
@@ -92,6 +92,7 @@ function home(keys) {
   x.message = function () { return els.pmsg.innerHTML; };
   x.said = function () { return els.pmsg && els.pmsg.className === 'show' ? els.pmsg.innerHTML : ''; };
   x.stream = stream;
+  x.panel = function () { return els.clItems.innerHTML; };
   return x;
 }
 
@@ -189,23 +190,75 @@ function home(keys) {
 (function () {
   var x = home(['a', 'b']);
   x.open('a');
-  x.run(1900);
+  x.run(2900);
   assert.strictEqual(x.said(), '', 'nothing over the picture while a channel starts');
-  x.run(2000);
+  x.run(3000);
   assert.ok(/Connecting to/.test(x.said()), 'said once it takes longer');
   x.stream.onState('playing');
   assert.strictEqual(x.said(), '');
   var y = home(['a', 'b']);
   y.open('a');
   y.stream.onState('playing');
-  y.run(2000);
+  y.run(3000);
   assert.strictEqual(y.said(), '', 'a channel that started in time never says it');
   var z = home(['a', 'b']);
   z.open('a');
   z.fail();
-  z.run(2000);
+  z.run(3000);
   assert.ok(/isn.t playing/.test(z.said()), 'a failure is not covered by it');
+  // A satellite channel, changed to from an internet one still starting.
+  var w = home(['a', 'b']);
+  w.lineup.channels[1].tuner = 'satellite';
+  w.lineup.revision = w.revision = 2;
+  w.open('a');
+  w.lease();
+  w.run(1000);
+  w.key('chUp');
+  w.run(1000);
+  assert.strictEqual(w.stream.item.key, 'b', 'plays here');
+  w.run(60000);
+  assert.strictEqual(w.said(), '', 'never for the TV\u2019s own channels');
   console.log('  \u2713 Connecting to shows only when a channel is slow to start');
+})();
+
+// The names in the panel, and what each row is set to.
+(function () {
+  function menu(x) {
+    x.api.openPlayerMenu();
+    return x.panel().split('<div class="cl').slice(1).map(function (row) {
+      var name = /class="nm">([^<]*)/.exec(row), value = /class="v">([^<]*)/.exec(row);
+      return name[1] + (value ? ': ' + value[1] : '');
+    });
+  }
+  var tracks = { audio: [{ lang: 'eng', on: true }, { lang: 'cym' }], text: [{ lang: 'eng' }] };
+  var x = home(['a', 'b']);
+  x.tracks = tracks;
+  x.open('a');
+  assert.deepEqual(menu(x), ['Channel list'], 'no tracks before it plays, and no channel to go back to');
+  x.key('back');
+  x.stream.playing = true;
+  assert.deepEqual(menu(x), ['Channel list', 'Sound: ENG', 'Subtitles: Off']);
+  // Left closes the menu, and comes back to it from a list it opened; Right opens one.
+  x.key('down');
+  x.key('right');
+  assert.ok(/CYM/.test(x.panel()));
+  x.key('left');
+  assert.ok(/Subtitles/.test(x.panel()) && x.api.player.list);
+  x.key('left');
+  assert.strictEqual(x.api.player.list, false);
+
+  var y = home(['a', 'r']);
+  y.lineup.channels[1].radio = true;
+  y.lineup.revision = y.revision = 2;
+  y.open('a');
+  y.lease();
+  y.key('chUp');
+  y.run(1000);
+  y.stream.playing = true;
+  y.tracks = { audio: [{ lang: 'eng', on: true }], text: [] };
+  assert.strictEqual(y.on(), 'r');
+  assert.deepEqual(menu(y), ['Previous channel', 'Channel list'], 'a radio station');
+  console.log('  \u2713 the player\u2019s menu has only what the channel has');
 })();
 
 console.log('ALL test-home-iptv-lineup.js assertions passed!\n');

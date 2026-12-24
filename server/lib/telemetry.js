@@ -18,7 +18,7 @@ var localAddress4 = require('./util').localAddress4;
 var localAddress6 = require('./util').localAddress6;
 var hexColor = require('./util').hexColor;
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var names = require('./names');
 var hdmiLink = require('./hdmilink');
 var audio = require('./audio');
@@ -2382,7 +2382,10 @@ function readSystemAndDisplayStats(out, done) {
       }
       // Stopping LG's Bluetooth services while off is for Quick Start+'s suspend (#1995).
       if (btStandbyModule && btStandbyModule.offered() && out.quickBoot) out.btStandby = btStandbyModule.enabled();
-      if (usbPowerModule && usbPowerModule.offered()) out.usbPower = usbPowerModule.mode();
+      if (usbPowerModule && usbPowerModule.offered()) {
+        out.usbPower = usbPowerModule.mode();
+        out.usbPowered = usbPowerModule.powered();
+      }
       var gpuHz = gpuClockHz();
       out.gpuMhz = gpuClockMhz(gpuHz);
       out.gpuHz = gpuHz;

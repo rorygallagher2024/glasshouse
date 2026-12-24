@@ -20,7 +20,7 @@ Automatically uninstalls new promotional stub apps (`type: "stub"`, `internalIns
 
 Lists the web pages on the Home screen, each of which opens in the TV's browser. They are on Glasshouse Home's Apps row too. A page saved from the browser takes its whole title as its name, so a long one can be given a shorter name here. Pages can also be added, pointed at a new address, or removed.
 
-With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser. While the chosen browser is updating, the page doesn't open, and Glasshouse says to try again in a moment.
+With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser. A browser that is slow to start is waited for, not replaced by the other. While the chosen browser is updating, the page doesn't open, and Glasshouse says to try again in a moment.
 
 ## Catalog
 
@@ -84,7 +84,7 @@ It is off until switched on, and shown only on TVs where it helps. Some load the
 
 ![Turn off background services, each with what it does, its memory or effect, and a Disabled button](../screenshots/apps-services.png)
 
-Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, LG's voice control and microphone daemons, LG's usage logger, and LG's diagnostics and telemetry uploaders. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
+Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, LG's voice control and microphone daemons, LG's usage logger, LG's diagnostics and telemetry uploaders, Live Pick and sports alerts. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
 
 **Voice Control & Microphone** also holds down LG's Alexa and ThinQ wake-word listeners where the TV has LG's own list of services not to start: they keep calling the voice services, which otherwise came back within seconds of each stop. Off, holding the Settings button can pause before opening on webOS 10 while Settings waits for the voice services (a short press still opens immediately).
 

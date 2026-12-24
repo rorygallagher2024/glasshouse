@@ -175,19 +175,12 @@ async function submitCustom(apply) {
 function localCheckCard(sim, active, writable, custom=false) {
   const b=q(custom?'local-check-custom':sim?'local-check-sim':'local-check-lg');
   if(!b) return;
-  b.disabled=!writable;
-  b.className='hm-card'+(active?(sim?' on warn ab-warn':' on'):'');
-  b.setAttribute('aria-pressed',String(active));
-  if(!b.firstElementChild) b.innerHTML=`<span class="hm-screen">
-    <span class="hm-s hm-s-ab ${sim?'ab-full':'ab-ads'}">
-      ${connectionPreview(sim,custom)}
-    </span>
-    <span class="hm-badge">${esc(t('pv.connectivity.selected', 'Selected'))}</span>
-  </span><span class="hm-meta">
-    <span class="hm-name">${custom?esc(t('pv.customCheck.custom', 'Custom check')):sim?esc(t('pv.connectivity.sim', 'Simulate internet access')):esc(t('pv.connectivity.lg', 'LG check'))}</span>
-    <span class="hm-sub">${custom?esc(t('pv.customCheck.desc', 'Glasshouse checks a public HTTPS address from the TV and reports the result to webOS. The server sees your public IP address.')):sim?esc(t('pv.connectivity.simDesc', 'The TV looks up the LG server address using DNS. Glasshouse answers the check on the TV itself. Apps see the TV as online even when it has no internet access.')):esc(t('pv.connectivity.lgDesc', 'The TV checks its internet connection with an LG server. If the server does not respond, webOS may report that the TV is offline.'))}</span>
-  </span>`;
-  b.querySelector('.hm-badge').hidden=!active;
+  setPickCard(b, {
+    picture: `<span class="hm-s hm-s-ab ${sim?'ab-full':'ab-ads'}">${connectionPreview(sim,custom)}</span>`,
+    on: active, warn: sim, disabled: !writable,
+    name: custom?t('pv.customCheck.custom', 'Custom check'):sim?t('pv.connectivity.sim', 'Simulate internet access'):t('pv.connectivity.lg', 'LG check'),
+    desc: custom?t('pv.customCheck.desc', 'Glasshouse checks a public HTTPS address from the TV and reports the result to webOS. The server sees your public IP address.'):sim?t('pv.connectivity.simDesc', 'The TV looks up the LG server address using DNS. Glasshouse answers the check on the TV itself. Apps see the TV as online even when it has no internet access.'):t('pv.connectivity.lgDesc', 'The TV checks its internet connection with an LG server. If the server does not respond, webOS may report that the TV is offline.')
+  });
 }
 
 function connectionDiagram(mode, simulated) {
@@ -623,23 +616,13 @@ function renderAdBlockCards(mode) {
       ]
     }
   ];
-  const badge = t('ss.inUse', 'In use');
   tiers.forEach(tier => {
+    const ledger = tier.rows.map(r => `<span class="ab-lrow"><span>${esc(r[0])}</span><span class="ab-lval ${r[2]}">${esc(r[1])}</span></span>`).join('');
     const btn = q('ab-' + tier.id);
     if (!btn) return;
-    const active = mode === tier.id;
-    btn.className = 'hm-card' + (active ? (tier.id === 'full' ? ' on ab-warn' : ' on') : '');
-    btn.setAttribute('aria-pressed', String(active));
-    const ledger = tier.rows.map(r => `<span class="ab-lrow"><span>${esc(r[0])}</span><span class="ab-lval ${r[2]}">${esc(r[1])}</span></span>`).join('');
-    btn.innerHTML = `<span class="hm-screen">
-        ${renderAdBlockPreview(tier.id)}
-        <span class="hm-badge"${active ? '' : ' hidden'}>${esc(badge)}</span>
-      </span>
-      <span class="hm-meta">
-        <span class="hm-name">${esc(tier.title)}</span>
-        <span class="hm-sub">${esc(tier.sub)}</span>
-        <span class="ab-ledger">${ledger}</span>
-      </span>`;
+    const was = btn.disabled;
+    setPickCard(btn, { picture: renderAdBlockPreview(tier.id), on: mode === tier.id, warn: tier.id === 'full', disabled: was,
+      name: tier.title, desc: tier.sub, meta: `<span class="ab-ledger">${ledger}</span>` });
   });
 }
 

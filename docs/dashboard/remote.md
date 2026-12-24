@@ -9,9 +9,9 @@ The tab is left out on a TV that has neither buttons to set nor Quick Access.
 
 ## Remote keys
 
-![Remote keys: the number keys with a press and a hold for each, then the channel keys, voice assistant buttons, menu keys, streaming buttons and color keys, each showing what it does](../screenshots/apps-remote-keys.png)
+![Remote keys: the changed buttons first, each showing what a press and a hold do, then the other groups folded: number keys, channel keys, menu keys, color keys and other keys](../screenshots/apps-remote-keys.png)
 
-Each button is a box showing what it does now, with a row for a **Press** and one for a **Hold**, grouped and in order from the top of the remote: **Number keys**, **Channel keys**, **Voice assistant buttons**, **Menu keys**, **Streaming buttons**, **Color keys** and **Other keys**. Choose a row to see its choices underneath, and type in the search box to find one. A change applies straight away, on every screen, and lasts across restarts.
+Each button is a box showing what it does now, with a row for a **Press** and one for a **Hold**, grouped and in order from the top of the remote: **Number keys**, **Channel keys**, **Voice assistant buttons**, **Menu keys**, **Streaming buttons**, **Color keys** and **Other keys**. Buttons that have been changed come first, under **Changed**, with the other groups folded; with nothing changed, every group is open. One you change stays where it is until the tab is next opened. Choose a row to see its choices underneath, and type in the search box to find one. A change applies straight away, on every screen, and lasts across restarts.
 
 Home, Back, volume, mute and power cannot be changed.
 

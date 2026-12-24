@@ -31,7 +31,11 @@ lgs.init({
     cb({ returnValue: true, settings: stored[payload.category] || {} });
   },
   luna: function (uri, payload, cb) {
-    if (/Desc$/.test(uri)) return cb({ returnValue: true, results: greyed[payload.keys[0]] ? [{ key: payload.keys[0], ui: { active: false } }] : [] });
+    if (/Desc$/.test(uri)) {
+      var key = payload.keys[0];
+      return cb({ returnValue: true, results: greyed[key] ? [{ key: key, ui: { active: false } }]
+        : (described[payload.category] || []).filter(function (entry) { return entry.key === key; }) });
+    }
     if (uri === 'com.webos.service.wowplay/p2pConnect') {
       writes.push({ uri: uri, payload: payload });
       return cb({ returnValue: true });
@@ -146,6 +150,38 @@ lgs.set('systemPin', true, function (r) {
   console.log('  ✓ anything outside the table is refused');
 });
 
+// LG offers a distinct AI Sound Pro value while sharing sound mode over ARC.
+(function () {
+  var previousSound = stored.sound;
+  var previousDesc = described.sound;
+  stored.sound = { soundOutput: 'external_arc', soundMode: 'aiSound_soundbar', soundModeSync: 'on' };
+  described.sound = [{ key: 'soundMode', values: { arrayExt: [
+    { value: 'aiSoundPlus', visible: false, active: false },
+    { value: 'aiSound_soundbar', visible: true, active: true },
+    { value: 'standard', visible: true, active: true }
+  ] } }];
+  lgs.collect('sound', function (r) {
+    var mode = r.rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+    assert.strictEqual(mode.value, 'aiSound_soundbar');
+    assert.deepEqual(mode.choices.map(function (c) { return { value: c.value, label: c.label }; }), [
+      { value: 'aiSound_soundbar', label: 'AI Sound Pro' },
+      { value: 'standard', label: 'Standard' }
+    ]);
+  });
+  lgs.set('soundMode', 'aiSound_soundbar', function (r) { assert.strictEqual(r.ok, true); });
+  assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { soundMode: 'aiSound_soundbar' } });
+  described.sound = [];
+  lgs.collect('sound', function (r) {
+    var mode = r.rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+    var current = mode.choices.filter(function (choice) { return choice.value === mode.value; })[0];
+    assert.deepEqual(current, { value: 'aiSound_soundbar', label: 'AI Sound Pro', active: false });
+  });
+  lgs.set('soundMode', 'aiSound_soundbar', function (r) { assert.strictEqual(r.ok, false); });
+  stored.sound = previousSound;
+  described.sound = previousDesc;
+  console.log('  ✓ ARC sound mode uses the AI Sound Pro label and follows availability');
+})();
+
 // The sound outputs read as the names module names them everywhere else
 var names = require('../server/lib/names');
 lgs.ROWS.filter(function (x) { return x.id === 'soundOutput'; })[0].choices.forEach(function (c) {
@@ -180,6 +216,31 @@ console.log('  ✓ the sound outputs have the names module\'s English');
 
 (function () {
   var previous = stored.sound;
+  function checkMode(output, liveRoute, soundbarMode) {
+    stored.sound = { soundOutput: output, soundMode: 'standard' };
+    liveVolume = liveRoute ? { soundOutput: liveRoute } : null;
+    lgs.collect('sound', function (r) {
+      var mode = r.rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+      assert.strictEqual(mode.title, 'Sound mode');
+      assert.strictEqual(mode.value, 'standard');
+      assert.strictEqual(mode.soundbarMode, soundbarMode);
+    });
+  }
+  checkMode('external_arc', 'external_arc_sound_mode_sync', true);
+  checkMode('external_arc', 'external_arc');
+  checkMode('external_arc', 'external_arc_sound_alive');
+  checkMode('external_arc', null);
+  checkMode('tv_speaker', 'external_arc_sound_mode_sync');
+  checkMode('wow_cast', 'wow_cast', true);
+  checkMode('wow_cast', 'tv_speaker_wow_cast');
+  checkMode('tv_speaker_external_arc', 'tv_speaker_external_arc_harmony');
+  stored.sound = previous;
+  liveVolume = null;
+  console.log('  ✓ the mode targets the soundbar only on a matching live route');
+})();
+
+(function () {
+  var previous = stored.sound;
   var dfs = 'Wi-Fi is connected to 5Ghz DFS';
   var device = { state: 'disconnected', p2pAddress: '02:00:00:00:00:01', orchestraDevice: true };
   stored.sound = { soundOutput: 'external_arc' };
@@ -189,7 +250,7 @@ console.log('  ✓ the sound outputs have the names module\'s English');
     lgs.collect('sound', function (r) {
       var row = r.rows.filter(function (x) { return x.id === 'soundOutput'; })[0];
       assert.strictEqual(row.value, 'external_arc');
-      cb(row.choices.filter(function (c) { return /wow_cast$/.test(c.value); }));
+      cb(row.choices.filter(function (c) { return /wow_cast$/.test(c.value); }), row.wowcastConnection);
     });
   }
   wirelessChoices(function (choices) {
@@ -218,9 +279,31 @@ console.log('  ✓ the sound outputs have the names module\'s English');
     assert.ok(/Pair a soundbar/.test(r.error), r.error);
     assert.strictEqual(writes.length, before);
   });
-  wowcastStatus.connectable = true;
+  wowcastStatus = { returnValue: true, connectable: true, device: { p2pRequesting: device.p2pAddress } };
+  var connecting = 'Connecting to LG WOWCAST…';
+  wirelessChoices(function (choices, status) {
+    assert.deepEqual(choices, [], 'a request alone does not make an unpaired output selectable');
+    assert.deepEqual(status, { detail: connecting });
+  });
   wowcastStatus.device = device;
-  wirelessChoices(function (choices) {
+  ['registering', 'connecting'].forEach(function (state) {
+    device.state = state;
+    wirelessChoices(function (choices, status) {
+      assert.deepEqual(status, { detail: connecting });
+      assert.strictEqual(choices.length, 2);
+      choices.forEach(function (choice) {
+        assert.strictEqual(choice.active, false);
+        assert.strictEqual(choice.reason, undefined);
+      });
+    });
+    lgs.set('soundOutput', 'wow_cast', function (r) {
+      assert.deepEqual(r, { ok: false, error: connecting });
+      assert.strictEqual(writes.length, before);
+    });
+  });
+  device.state = 'disconnected';
+  wirelessChoices(function (choices, status) {
+    assert.strictEqual(status, undefined);
     assert.strictEqual(choices.length, 2);
     choices.forEach(function (choice) { assert.strictEqual(choice.active, undefined); });
   });
@@ -232,6 +315,8 @@ console.log('  ✓ the sound outputs have the names module\'s English');
     });
   });
   device.state = 'connected';
+  device.p2pRequesting = device.p2pAddress;
+  wirelessChoices(function (choices, status) { assert.strictEqual(status, undefined); });
   lgs.set('soundOutput', 'wow_cast', function (r) {
     assert.strictEqual(r.ok, true);
     assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { soundOutput: 'wow_cast' } });
@@ -250,6 +335,39 @@ console.log('  ✓ the sound outputs have the names module\'s English');
   stored.sound = previous;
   wowcastStatus = null;
   console.log('  ✓ WOWCAST choices and writes follow LG’s connection status');
+})();
+
+(function () {
+  var previousSound = stored.sound;
+  var previousDesc = described.sound;
+  stored.sound = { soundOutput: 'external_optical' };
+  described.sound = [];
+  function opticalChoices() {
+    var optical;
+    lgs.collect('sound', function (r) {
+      var output = r.rows.filter(function (row) { return row.id === 'soundOutput'; })[0];
+      optical = output.choices.filter(function (choice) {
+        return choice.value === 'external_optical' || choice.value === 'tv_external_speaker';
+      });
+    });
+    return optical;
+  }
+  assert.deepEqual(opticalChoices().map(function (choice) { return choice.value; }), ['external_optical']);
+  var supported = { value: 'tv_external_speaker', active: true, visible: true };
+  described.sound = [{ key: 'soundOutput', values: { arrayExt: [{ value: 'external_optical' }, supported] } }];
+  assert.deepEqual(opticalChoices().map(function (choice) { return choice.label; }), ['Optical', 'TV Speaker + Optical']);
+  lgs.set('soundOutput', 'tv_external_speaker', function (r) { assert.strictEqual(r.ok, true); });
+  assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { soundOutput: 'tv_external_speaker' } });
+  supported.active = false;
+  assert.strictEqual(opticalChoices().length, 1);
+  var before = writes.length;
+  lgs.set('soundOutput', 'tv_external_speaker', function (r) { assert.strictEqual(r.ok, false); });
+  assert.strictEqual(writes.length, before);
+  stored.sound.soundOutput = 'tv_external_speaker';
+  assert.strictEqual(opticalChoices()[1].active, false, 'keep a current route readable when LG stops offering it');
+  stored.sound = previousSound;
+  described.sound = previousDesc;
+  console.log('  ✓ combined Optical is offered and writable only when LG describes it');
 })();
 
 // 6. Picture: what the TV describes decides the rows, their values and ranges

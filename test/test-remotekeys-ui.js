@@ -95,6 +95,7 @@ navigation.numberPad = { on: true, assigned: {} };
 context.renderRemoteKeys({ writable: true, remoteKeys: navigation });
 html = node('apps-rk-list').innerHTML;
 assert.ok(/data-key="num5"[^>]*disabled/.test(html) && !/data-key="num1"[^>]*disabled/.test(html));
+assert.ok(/rk-pad"[\s\S]*data-num="2"[\s\S]*data-num="5"/.test(html), 'the keys it took stay on the pad, though changed');
 context.confirm = function () { throw new Error('disabling does not replace any choices'); };
 context.rkToggleNavigation(toggle);
 assert.deepEqual(changed, { numberPad: false });

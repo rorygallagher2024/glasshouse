@@ -1888,7 +1888,7 @@ step(function (next) {
             assert.strictEqual(tv.hdr, true, 'and writes it as HDR starts');
             assert.strictEqual(tv.keys.blueGrey, true, 'a colour chosen on the Appearance tab reaches the filter');
             assert.strictEqual(tv.keys.volumeStyle, 'dial', 'with the rest as it was');
-            tone = 'graphite';
+            tone = 'black';
             rk.getVolumeSettings(guard(function (r) {
               assert.strictEqual(r.volumeStyleOffered, true);
               assert.strictEqual(r.volumeStyle, 'dial');
@@ -1896,11 +1896,14 @@ step(function (next) {
               rk.setVolumeHdrDim(false, guard(function (dimOff) {
                 assert.ok(dimOff.ok, dimOff.error);
                 assert.strictEqual(tv.keys.volumeHdrDim, false, 'dimming off reaches the filter');
-                assert.strictEqual(tv.keys.blueGrey, undefined, 'and graphite again');
+                assert.strictEqual(tv.keys.blueGrey, undefined, 'and black in its place');
+                assert.strictEqual(tv.keys.black, true);
+                tone = 'graphite';
                 assert.strictEqual(tv.hdr, false, 'and HDR is no longer followed, left as not HDR');
                 rk.setVolumeStyle('slim', guard(function (slim) {
                   assert.ok(slim.ok, slim.error);
                   assert.strictEqual(tv.keys.volumeStyle, 'slim');
+                  assert.strictEqual(tv.keys.black, undefined, 'and graphite again');
                   rk.setVolumeHdrDim(true, guard(function () {
                     rk.setVolumeStyle('lg', guard(function (back) {
                       assert.ok(back.ok, back.error);

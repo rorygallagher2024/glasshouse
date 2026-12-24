@@ -165,7 +165,7 @@ function renderUpdate(d) {
       on: d.screenGlowAllowed,
       disabled: !d.writable
     });
-    glowAllowed(d.screenGlowAllowed && !none);
+    glowAllowed(d.screenGlowAllowed && !none, !none);
   }
   if (d.watchHistory) {
     updateToggle('srv-watch', {

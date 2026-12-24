@@ -595,6 +595,65 @@ async function visitServerTab(browser, base, problems) {
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
+// The Appearance tab's Black in each bar and in Glasshouse Settings: pure black even with Transparency on, and an outline in focus.
+async function visitBlack(browser, base, problems) {
+  const layout = { surfaceTone: 'black', inputBarTransparent: true };
+  const devices = [{ id: 'hdmi1', name: 'Games', input: 'hdmi1', port: 1 }, { id: 'hdmi2', name: 'PC', input: 'hdmi2', port: 2 }, { id: 'hdmi3', name: 'Box', input: 'hdmi3', port: 3 }];
+  const tile = (id, domain, label, valueText, active) => ({ id, domain, label, state: active ? 'on' : 'off', active, adjustable: domain !== 'switch', pct: active && domain !== 'climate' ? 60 : null, valueText, subText: '' });
+  const answers = {
+    '/api/home/now': { kind: 'input', port: 2, devices: ['hdmi2'], behindHome: false },
+    '/api/home/catalogue': { ok: true, layout, order: { dev: devices.map(d => d.id), app: ['a', 'b'] }, devices, apps: [{ id: 'a', title: 'Films' }, { id: 'b', title: 'Music' }] },
+    '/api/home/switcher': { ok: true, surfaceTone: 'black', transparent: false, title: 'App switcher', close: 'Close', closeAll: 'Close all', empty: 'Nothing is open',
+      cards: [{ id: 'a', name: 'Films', image: '', icon: '', canClose: true }, { id: 'b', name: 'Music', image: '', icon: '', canClose: true }] },
+    '/api/settingsbar/state': { ok: true, view: 'main', context: 'PC', surfaceTone: 'black', transparentBars: false, rows: [
+      { id: 'backlight', section: 'picture', type: 'number', title: 'Panel brightness', value: 60, min: 0, max: 100, step: 1 },
+      { id: 'pictureMode', section: 'picture', type: 'choice', title: 'Picture mode', value: 'Cinema', choices: [{ value: 'Cinema', label: 'Cinema' }, { value: 'Game', label: 'Game' }] },
+      { id: 'morePicture', section: 'picture', type: 'page', view: 'picture', title: 'More picture settings' }] },
+    '/api/ha/bar/state': { ok: true, configured: true, surfaceTone: 'black', transparentBars: false, showHints: true, tiles: [
+      tile('light.desk', 'light', 'Desk lamp', '60%', true), tile('light.hall', 'light', 'Hall', 'Off', false), tile('climate.living', 'climate', 'Thermostat', '20.1\u00b0C', true),
+      tile('cover.blind', 'cover', 'Blind', '60%', true), tile('switch.fan', 'switch', 'Fan', 'On', true)] }
+  };
+  const osd = { glasshouse: 'osd', kind: 'brightness', level: 60, style: 'horizontal', black: true };
+  await Promise.all([
+    ['Glasshouse Bar', 'homebar-app/index.html', '#bar', '.tile.focus', {}],
+    ['Input bar', 'inputbar-app/index.html', '#tiles', '.tile.focus .selected', {}],
+    ['App switcher', 'inputbar-app/index.html', '#switcher', '.sc.picked', { glasshouse: 'switcher' }],
+    ['Brightness display', 'inputbar-app/index.html', '#osd', '', osd],
+    ['Glasshouse Settings', 'settingsbar.html', '#panel', '.row.focus', {}],
+    ['Home Assistant bar', 'habar.html', '#bar', '#row .tile.focus', {}]
+  ].map(async ([name, file, panel, chosen, params]) => {
+    const fail = m => problems.push(name + ' in black: ' + m);
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    page.on('pageerror', e => fail(e.message));
+    await page.addInitScript(p => {
+      window.PalmSystem = { launchParams: JSON.stringify(p) };
+      window.PalmServiceBridge = function () {};
+      window.PalmServiceBridge.prototype.call = function () {};
+      window.close = function () {};
+    }, params);
+    await page.route(u => u.pathname.startsWith('/api/') || u.port === '8080', route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.startsWith('/assets/')) return route.continue({ url: base + path });
+      return route.fulfill({ json: answers[path] || {} });
+    });
+    try {
+      await page.goto(base + '/assets/' + file);
+      await page.waitForSelector((chosen || panel), { timeout: 8000 });
+      const seen = await page.evaluate(([box, on]) => {
+        const paint = s => { const c = getComputedStyle(document.querySelector(s)); return c.backgroundColor + ' ' + c.backgroundImage; };
+        return { panel: paint(box), chosen: on ? paint(on) : '' };
+      }, [panel, chosen]);
+      if (process.env.SHOTDIR) {
+        await page.addStyleTag({ content: 'html{background:linear-gradient(120deg,#89b4d8,#e8d9b0 45%,#7a9a5b 60%,#3e5b2f)!important}' });
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: process.env.SHOTDIR + '/black-' + name.replace(/ /g, '-') + '.png' });
+      }
+      if (seen.panel !== 'rgb(0, 0, 0) none') fail('the background is ' + seen.panel);
+      if (chosen && !/^(rgb\(0, 0, 0\)|rgba\(0, 0, 0, 0\)) none$/.test(seen.chosen)) fail('what is chosen is filled: ' + seen.chosen);
+    } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
+  }));
+}
+
 // The Appearance tab and the TV app's section of the same name: the two settings the bars share.
 async function visitAppearance(browser, base, problems) {
   const fail = m => problems.push('Appearance: ' + m);
@@ -628,6 +687,12 @@ async function visitAppearance(browser, base, problems) {
     await glass.click(); await ready();
     if (!/good/.test(await glass.getAttribute('class')) || await bar() !== looks[2]) fail('a refused change was left showing');
     refuse = false;
+    // Black is solid, and the transparency chosen comes back with another colour.
+    await colour.selectOption('black'); await page.waitForFunction(() => !appearanceSaving && !q('appearance-colour').disabled);
+    if (await bar() !== 'nonergb(0, 0, 0)' || !await glass.isDisabled() || /good/.test(await glass.getAttribute('class')) || !await page.locator('#appearance-black-note').isVisible()) fail('black is not shown as solid: ' + await bar());
+    if (process.env.SHOT) await page.locator('#appearancepane').screenshot({ path: process.env.SHOT.replace('.png', '-black.png') });
+    await colour.selectOption('blue-grey'); await ready();
+    if (await bar() !== looks[2]) fail('transparency did not come back after black');
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) fail(over + 'px too wide on a phone');
     // Neither setting is on the tabs it came from.
@@ -648,16 +713,59 @@ async function visitAppearance(browser, base, problems) {
     await tv.goto(base + '/assets/dashboard.html?tab=appearance');
     await tv.waitForFunction(() => T().key === 'appearance' && rows.length === 2);
     await tv.evaluate(() => { sel = 0; activate(); });
-    await tv.waitForFunction(() => rows.length === 2 && rows[0].key === 'blue-grey');
+    await tv.waitForFunction(() => rows.length === 2 && rows[0].key === 'graphite' && !rows[1].act);
+    await tv.evaluate(() => { sel = 0; activate(); });
+    await tv.waitForFunction(() => rows.length === 2 && rows[0].key === 'blue-grey' && rows[1].act);
     await tv.evaluate(() => { sel = 1; activate(); });
     await tv.waitForFunction(() => rows.length === 2 && rows[1].on === false);
-    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'graphite' }, { inputBarTransparent: false }])) fail('TV app: saved ' + JSON.stringify(saved));
+    if (JSON.stringify(saved) !== JSON.stringify([{ surfaceTone: 'black' }, { surfaceTone: 'graphite' }, { inputBarTransparent: false }])) fail('TV app: saved ' + JSON.stringify(saved));
     // Settings keeps the dashboard's own light and dark theme.
     if (!await tv.evaluate(() => settingsRows({ ok: false }).some(r => r.act === 'toggleTheme'))) fail('TV app: no Theme in Settings');
     runs = false;
     await tv.goto(base + '/assets/dashboard.html?tab=apps');
     await tv.waitForFunction(() => tabIndex('appearance') === -1);
   } catch (e) { fail('TV app: ' + e.message.split('\n')[0]); } finally { await tv.close(); }
+}
+
+// The header is one row, with a second line on a phone: a long name is cut short rather than wrapping or
+// pushing the page wide, and leaves room for the format. In the Android app, which keeps the page below the
+// camera cutout itself, the page leaves no space for it again.
+async function visitHeaderRow(browser, base, problems) {
+  const fail = m => problems.push('Header: ' + m);
+  for (const [width, state, app] of [[360, 'on'], [820, 'on'], [1440, 'on'], [360, 'standby'], [1440, 'standby'], [412, 'on', true], [412, 'standby', true]]) {
+    const page = await browser.newPage(Object.assign({ viewport: { width, height: 800 } }, app ? { userAgent: 'Glasshouse-Android/1.0' } : {}));
+    const at = width + ' ' + state + (app ? ' in the app' : ''), phone = width <= 620;
+    if (app) await page.addInitScript(() => { window.GlasshouseApp = { navState() {}, tabState() {} }; });
+    if (phone) await (await page.context().newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 48, topMax: 48 } });
+    page.on('pageerror', e => fail(at + ': ' + e.message));
+    const on = state === 'on';
+    await page.route('**/api/stats*', async route => {
+      const d = await (await route.fetch()).json();
+      Object.assign(d, { display_title: 'The games console in the living room, by its longest name', sleepTimer: '30', volume: 100,
+        signal_format: { type: 'dolby_vision', type_display: 'Dolby Vision' },
+        powerState: { raw: on ? 'Active' : 'Standby', label: on ? 'On' : 'Standby', systemOn: on, screenOn: on } });
+      return route.fulfill({ json: d });
+    });
+    try {
+      await page.goto(base + '/?tab=control');
+      await page.waitForFunction(cls => q('state').classList.contains(cls), state);
+      const s = await page.evaluate(() => {
+        const box = el => el.getBoundingClientRect();
+        const h = box(document.querySelector('header')), src = box(q('state').parentElement), end = box(document.querySelector('.hdr-status'));
+        // Seen, not only there: what does not fit is on a line out of sight.
+        const seen = el => { const r = el && box(el); return !!r && r.height > 0 && r.right <= innerWidth && r.bottom <= h.bottom && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el; };
+        return { top: h.top, height: h.height, clear: (src.right <= end.left || src.top >= end.bottom) && end.right <= innerWidth && src.right <= innerWidth, menu: box(q('nav-toggle')).width >= 44, tab: box(q('nav-current')).width > 0,
+          sleep: box(q('hdr-sleep')).height > 0, word: box(q('state').querySelector('span')).width > 2, format: seen(document.querySelector('#stream-primary .stream-tag')) };
+      });
+      if (s.height > (phone ? 80 : 52)) fail(at + ': ' + s.height + ' pixels tall');
+      if (phone && (s.top >= 48) === !!app) fail(at + ': starts ' + s.top + ' pixels down with a camera cutout of 48');
+      if (!s.clear) fail(at + ': the source runs under the volume or remote');
+      if (s.menu !== (width < 1024 && !app) || s.tab !== (width < 1024 && !app)) fail(at + ': the menu and the tab\'s name do not follow the sidebar');
+      if (s.word === on) fail(at + ': the state is ' + (on ? 'spelt out beside the green dot' : 'not named'));
+      if (s.format !== on) fail(at + ': the format is ' + (on ? 'missing' : 'shown in standby'));
+      if (!on && s.sleep) fail(at + ': a sleep timer shows in standby');
+    } catch (e) { fail(at + ': ' + e.message.split('\n')[0]); } finally { await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await page.close(); }
+  }
 }
 
 // The System tab's list of what the drawer shows: add, move, remove and reset.
@@ -713,6 +821,59 @@ async function visitSettingsBarControls(browser, base, problems) {
     }
     if (process.env.SHOT) await page.locator('#settingspane').screenshot({ path: process.env.SHOT });
   } finally { await page.close(); }
+}
+
+// A list put in order by its grips: by mouse, by finger, and Escape or letting go well outside putting it back.
+async function visitDragOrder(browser, base, problems) {
+  const fail = m => problems.push('Dragging a list into order: ' + m);
+  const controls = ['a', 'b', 'c', 'd'].map(id => ({ id, section: 'tv', title: id, now: true }));
+  for (const touch of [false, true]) {
+    const context = await browser.newContext(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {});
+    const page = await context.newPage();
+    page.on('pageerror', e => fail(e.message));
+    let shown = ['a', 'b', 'c', 'd'];
+    const saved = [];
+    await page.route('**/api/settingsbar/controls', route => {
+      if (route.request().method() === 'POST') saved.push(shown = route.request().postDataJSON().controls);
+      return route.fulfill({ json: { ok: true, controls, shown, own: true } });
+    });
+    try {
+      await page.goto(base + '/?tab=settingspanel');
+      await page.evaluate(() => {
+        loadSettingsBar = () => {};
+        showSettingsPanelTab = () => {};
+        renderSettingsBar = () => {};
+        settingsBarInfo = { writable: true };
+        showTab('settingspanel');
+        return loadSettingsBarControls();
+      });
+      // Anything still loading could redraw the list or move it down the page under the pointer.
+      await page.waitForLoadState('networkidle');
+      await page.evaluate(() => document.fonts.ready);
+      const rows = page.locator('#settings-bar-list [data-drag-id]');
+      await rows.first().scrollIntoViewIfNeeded();
+      const cdp = touch ? await context.newCDPSession(page) : null;
+      const at = async (i, grip) => {
+        const r = await (grip ? rows.nth(i).locator('.drag-grip') : rows.nth(i)).boundingBox();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      };
+      const finger = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+      const down = async p => { if (touch) return finger('touchStart', p); await page.mouse.move(p.x, p.y); await page.mouse.down(); };
+      const move = async p => { if (touch) return finger('touchMove', p); await page.mouse.move(p.x, p.y, { steps: 4 }); };
+      const up = () => touch ? finger('touchEnd') : page.mouse.up();
+      const settled = () => page.waitForFunction(() => !settingsBarSaving && !dragNow);
+      const last = await at(2);
+      await down(await at(0, true)); await move({ x: last.x, y: last.y - 4 }); await move(last);
+      if (await page.locator('.dragging-item').count() !== 1) fail('nothing is in hand' + (touch ? ' by touch' : ''));
+      await up(); await settled();
+      if (JSON.stringify(saved) !== '[["b","c","a","d"]]') fail((touch ? 'by touch' : 'by mouse') + ' saved ' + JSON.stringify(saved));
+      if (touch) continue;
+      await down(await at(3, true)); await move(await at(0)); await page.keyboard.press('Escape'); await up(); await settled();
+      const out = await at(1);
+      await down(await at(3, true)); await move({ x: 5, y: out.y }); await up(); await settled();
+      if (saved.length !== 1) fail('a drag given up was saved: ' + JSON.stringify(saved.slice(1)));
+    } catch (e) { fail(e.message.split('\n')[0]); } finally { await context.close(); }
+  }
 }
 
 // The weather badge: Home Assistant's last push or Open-Meteo's, brought by the heartbeat.
@@ -3547,6 +3708,14 @@ async function visitHomeColours(browser, base, problems) {
     await page.clock.fastForward(5000);
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.row .tile:not(.focus)')).backgroundImage.includes('52, 65, 80'));
     await check('#d4e6f4', '#5fc4ee', rgb('#f5f7fa'));
+    // Black: no fill in focus, and the ring in the accent.
+    layout.surfaceTone = 'black';
+    version++;
+    await page.clock.fastForward(5000);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.tile.focus')).backgroundColor === 'rgb(0, 0, 0)');
+    await page.waitForFunction(() => /^rgba?\(0, 0, 0(, 1)?\)$/.test(getComputedStyle(document.querySelector('.row .tile:not(.focus)')).backgroundColor));
+    await check('#d4e6f4', '#5fc4ee', 'rgb(0, 0, 0)');
+    if (!await page.evaluate(c => getComputedStyle(document.querySelector('.tile.focus')).boxShadow.includes(c), rgb('#5fc4ee'))) problems.push('Home colours: black lost the accent ring');
   } finally { await page.close(); }
 }
 
@@ -4007,13 +4176,13 @@ async function visitHomeOrder(browser, base, problems) {
     // Reloaded first, so the save's own reload has finished drawing the cards.
     await page.goto(base + '/?tab=home');
     await page.locator('details.home-row[data-kind="app"] summary').click();
-    await page.waitForSelector('#home-rows .home-row[data-kind="app"] .home-grip');
+    await page.waitForSelector('#home-rows .home-row[data-kind="app"] .drag-grip');
     const appCards = page.locator('#home-rows .home-row[data-kind="app"] .home-tile[data-home-app]');
     const cardCount = await appCards.count();
     if (cardCount !== 3) problems.push('Home order: the Apps row showed ' + cardCount + ' cards with a grip');
     const dropBox = await appCards.nth(1).boundingBox();
     saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
-    await appCards.nth(0).locator('.home-grip').dragTo(appCards.nth(1), { targetPosition: { x: dropBox.width - 12, y: 20 } });
+    await appCards.nth(0).locator('.drag-grip').dragTo(appCards.nth(1), { targetPosition: { x: dropBox.width - 12, y: 20 } });
     await saved;
     const dragged = saves[saves.length - 1].order && saves[saves.length - 1].order.app;
     if (JSON.stringify(dragged) !== JSON.stringify(['two', 'one', 'lg-home'])) {
@@ -4024,10 +4193,10 @@ async function visitHomeOrder(browser, base, problems) {
     await page.goto(base + '/?tab=home');
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     await page.locator('details.home-row[data-kind="app"] summary').click();
-    await page.waitForSelector('#home-rows .home-row[data-kind="app"] .home-grip');
+    await page.waitForSelector('#home-rows .home-row[data-kind="app"] .drag-grip');
     const savesBefore = saves.length;
     saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout', { timeout: 5000 }).catch(() => null);
-    await appCards.nth(0).locator('.home-grip').dragTo(appCards.nth(1), { targetPosition: { x: 12, y: 20 } });
+    await appCards.nth(0).locator('.drag-grip').dragTo(appCards.nth(1), { targetPosition: { x: 12, y: 20 } });
     await saved;
     const rtlDragged = saves.length > savesBefore && saves[saves.length - 1].order && saves[saves.length - 1].order.app;
     if (JSON.stringify(rtlDragged) !== JSON.stringify(['two', 'one', 'lg-home'])) {
@@ -4694,6 +4863,10 @@ async function visitAudioOverride(browser, base, problems) {
     output.badge = 'WOW Orchestra';
     output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' },
       { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason }];
+    state.outputPreference = 'wow_cast';
+    state.outputPreferenceChoices = output.choices.map(choice => ({
+      id: choice.value, title: choice.label, active: choice.active, reason: choice.reason
+    }));
     state.settings.soundOutput = output.value;
     state.outputName = output.choices[0].label;
     state.live.output = 'PCM';
@@ -4712,7 +4885,8 @@ async function visitAudioOverride(browser, base, problems) {
       }
       if (new URL(route.request().url()).searchParams.get('with') === 'settings-only') {
         return route.fulfill({ json: { ok: true, writable: state.writable,
-          lgSettings: state.lgSettings, soundTestAvailable: state.soundTestAvailable } });
+          lgSettings: state.lgSettings, soundTestAvailable: state.soundTestAvailable,
+          outputPreference: state.outputPreference, outputPreferenceChoices: state.outputPreferenceChoices } });
       }
       if (failed) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Audio service unavailable' }) });
       if (holdRead) {
@@ -4742,6 +4916,12 @@ async function visitAudioOverride(browser, base, problems) {
     if (await wowcast.count() !== 1 || !await wowcast.isDisabled() ||
         await wowcastNote.count() !== 1 || await wowcastNote.innerText() !== 'LG WOWCAST unavailable:\n' + wowcastReason)
       problems.push('Web audio: WOWCAST should be disabled and its reason shown on a separate line');
+    const preferred = page.locator('#audio-output-preference select');
+    const preferredWowcast = preferred.locator('option[value="wow_cast"]');
+    if (await preferredWowcast.count() !== 1 || !await preferredWowcast.isDisabled() ||
+        await preferredWowcast.getAttribute('title') !== wowcastReason || await preferredWowcast.getAttribute('selected') === null ||
+        await preferred.locator('option[value=""]').isDisabled())
+      problems.push('Web audio: a blocked WOWCAST preference should show its reason and still allow Off');
     // The audio path holds its place at the top, with no readings until the response.
     if (!await page.locator('#audio-now').isVisible()) problems.push('Web audio: the audio path did not hold its place while reading');
     if (await page.locator('#audio-path li:not(.pending)').count()) problems.push('Web audio: receiver readings showed before the response');
@@ -4767,6 +4947,12 @@ async function visitAudioOverride(browser, base, problems) {
     if (await page.locator('#audio-settings').getByText('WOW Orchestra', { exact: true }).count())
       problems.push('Web audio: WOW Orchestra is duplicated in settings');
     if (!await page.locator('#audio-forwarding').evaluate(el => el.hidden)) problems.push('Web audio: a TV with no forwarding helper shows the override');
+    output.wowcastConnection = { detail: 'Connecting to LG WOWCAST…' };
+    await page.evaluate(() => loadAudio(true));
+    if (await wowcastNote.innerText() !== output.wowcastConnection.detail ||
+        await combined.inputValue() !== output.value || !await wowcast.isDisabled())
+      problems.push('Web audio: WOWCAST should show connection progress and keep the reported output selected');
+    delete output.wowcastConnection;
     delete output.badge;
     state.override = offered;
     await page.goto(base + '/?tab=audio');
@@ -4933,6 +5119,82 @@ async function visitHomeSaverWake(browser, base, problems) {
     await back();
     try { await page.waitForSelector('#stage.recents', { timeout: 5000 }); }
     catch (e) { problems.push('Home saver wake: Back after the screen saver did not open Recents'); }
+  } finally { await page.close(); }
+}
+
+// Under the screen saver Home is covered, not hidden, and the pulse on the app
+// in focus kept the page drawing: it stops with the rest, in each look it has.
+async function visitHomePulseRests(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Home pulse: ' + e.message));
+  let look = {};
+  await page.route('**/api/home/**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    const body = pathname === '/api/home/catalogue' ? {
+      ok: true, apps: [{ id: 'app0', title: 'App 0' }], devices: [], channels: [], sources: {}, order: { app: ['app0'], dev: [], ch: [] },
+      layout: Object.assign({ rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true,
+        searchHintSeen: true, focusPulse: true }, look)
+    } : { ok: true, covered: false, kind: null, build: 'one' };
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  const looks = [
+    { name: 'a square tile', layout: {}, pulse: 'tilePulse' },
+    { name: 'a card', layout: { appCards: true }, pulse: 'cardPulse' },
+    { name: 'a shaped tile without its name', layout: { iconShape: 'circle', showAppLabels: false }, pulse: 'ringPulse' },
+    { name: 'the Alternative View', layout: { view: 'alternative' }, pulse: 'ringPulse' }
+  ];
+  try {
+    for (const { name, layout, pulse } of looks) {
+      look = layout;
+      await page.goto(base + '/assets/home.html');
+      await page.waitForSelector('#stage.pulse .tile.app.focus');
+      // In one step, so no heartbeat comes between.
+      const seen = await page.evaluate(() => {
+        const tile = document.querySelector('#stage .tile.app.focus'), card = tile.querySelector('.card');
+        const running = () => [getComputedStyle(tile).animationName].concat(card ? getComputedStyle(card, ':after').animationName : [])
+          .filter(n => n !== 'none').join();
+        const root = document.documentElement.classList;
+        const before = running();
+        root.add('resting');
+        const covered = running();
+        root.remove('resting');
+        return { before, covered, after: running() };
+      });
+      if (seen.before !== pulse || seen.after !== pulse) problems.push('Home pulse: ' + name + ' in focus did not pulse: ' + JSON.stringify(seen));
+      if (seen.covered) problems.push('Home pulse: ' + name + ' went on pulsing under the screen saver (' + seen.covered + ')');
+    }
+  } finally { await page.close(); }
+}
+
+// Under the screen saver Home is covered, not hidden: the news line scrolling
+// along the bottom stops with the rest, and goes on from there after it.
+async function visitHomeNewsRests(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push('Home news rest: ' + e.message));
+  await page.route('**/api/home/**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    const body = pathname === '/api/home/catalogue' ? {
+      ok: true, apps: [], devices: [], channels: [], sources: {}, order: { app: ['lg-home'], dev: [], ch: [] },
+      layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true,
+        newsStyle: 'scroll' }
+    } : { ok: true, covered: false, kind: null, build: 'one', news: [{ source: 'Source', title: 'Headline' }] };
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('#news:not(.none) #newsRun span');
+    // In one step, so no heartbeat comes between.
+    const seen = await page.evaluate(() => {
+      const state = () => getComputedStyle(document.getElementById('newsRun')).animationPlayState;
+      const root = document.documentElement.classList;
+      const before = state();
+      root.add('resting');
+      const covered = state();
+      root.remove('resting');
+      return { before, covered, after: state() };
+    });
+    if (seen.before !== 'running' || seen.after !== 'running') problems.push('Home news rest: the line did not scroll: ' + JSON.stringify(seen));
+    if (seen.covered !== 'paused') problems.push('Home news rest: the line went on scrolling under the screen saver');
   } finally { await page.close(); }
 }
 
@@ -5364,7 +5626,26 @@ async function visitTvAudio(browser, base, problems) {
   output.value = 'tv_speaker_wow_cast';
   output.badge = 'WOW Orchestra';
   output.choices = [{ value: output.value, label: 'TV Speaker + WOWCAST' }, { value: 'tv_speaker', label: 'TV Speaker' }];
-  const posts = [];
+  const mode = { id: 'soundMode', section: 'sound', title: 'Sound mode', type: 'choice', value: 'standard',
+    choices: [{ value: 'standard', label: 'Standard' }, { value: 'movie', label: 'Cinema' },
+      { value: 'music', label: 'Music' }, { value: 'aiSound_soundbar', label: 'AI Sound Pro', active: false }] };
+  state.lgSettings = state.lgSettings.filter(row => row.id !== mode.id).concat(mode);
+  const posts = [], outputWrites = [], modeWrites = [];
+  let refuseMode = false;
+  await page.route('**/api/control', route => {
+    const body = route.request().postDataJSON();
+    if (body.action !== 'lgSetting') return route.fallback();
+    if (body.value.id === output.id) {
+      outputWrites.push(body.value.value);
+      output.value = body.value.value;
+      output.badge = output.value === 'tv_speaker_external_arc' ? 'WOW Orchestra' : undefined;
+    } else if (body.value.id === mode.id) {
+      modeWrites.push(body.value.value);
+      if (refuseMode) return route.fulfill({ json: { ok: false, error: 'Mode unavailable' } });
+      mode.value = body.value.value;
+    } else return route.fallback();
+    return route.fulfill({ json: { ok: true } });
+  });
   state.live.hdmi = { channels: 6, channelAllocation: 11, sampleRate: null };
   let failed = false;
   await page.route('**/api/audio*', async route => {
@@ -5386,31 +5667,145 @@ async function visitTvAudio(browser, base, problems) {
     await page.waitForSelector(failed ? '#rows .row:has-text("Audio readings unavailable")' : state.override.offered ? '#rows .bdg' : '#rows .row');
   }
   try {
+    await page.clock.install();
     await open();
     if (await selected() !== 'Sound output') problems.push('TV audio: did not open on the Sound settings');
     const value = page.locator('#rows .row.sel .val');
     if (await value.locator('.value-badge').count() !== 1 || await value.textContent() !== 'WOW Orchestra TV Speaker + WOWCAST')
-      problems.push('TV audio: WOW Orchestra badge and sound output name did not appear together');
+      problems.push('TV audio: WOW Orchestra badge did not appear beside the output without a TV speaker switch');
     if (await page.locator('#rows .row').filter({ hasText: /HDMI channel information|Return channel|TV playback/ }).count())
       problems.push('TV audio: lists readings, which only the web dashboard does');
     if (await forwarding().count() || await page.locator('#rows .row').filter({ hasText: 'DTS forwarding' }).count())
       problems.push('TV audio: a TV with no forwarding helper shows the override');
     delete output.badge;
+    output.value = 'tv_speaker';
+    output.choices = [
+      { value: 'tv_speaker', label: 'TV Speaker' },
+      { value: 'external_arc', label: 'HDMI ARC' },
+      { value: 'tv_speaker_external_arc', label: 'TV Speaker + HDMI ARC' },
+      { value: 'bt_soundbar', label: 'Bluetooth' },
+      { value: 'tv_speaker_bluetooth', label: 'TV Speaker + Bluetooth' },
+      { value: 'external_optical', label: 'Optical' },
+      { value: 'tv_external_speaker', label: 'TV Speaker + Optical' }
+    ];
+    const outputRow = label => page.locator('#rows .row').filter({ has: page.locator('.lbl').getByText(label, { exact: true }) });
+    const alsoSpeakers = outputRow('Also use TV speakers');
+    async function activateRow(row) {
+      if (!await row.evaluate(el => el.classList.contains('sel'))) await row.click();
+      await page.keyboard.press('Enter');
+    }
+    const sound = outputRow('Sound output');
+    const soundMode = outputRow('Sound mode');
+    const waitForChange = () => page.waitForResponse(r => new URL(r.url()).pathname === '/api/control');
+    const ready = () => page.waitForFunction(() => !busy, null, { timeout: 3000 });
+    async function applyPreview() {
+      const changed = waitForChange();
+      await page.clock.runFor(650);
+      await changed;
+      await ready();
+    }
+    const soundSays = name => page.waitForFunction(expected => {
+      const value = document.querySelector('#rows .row.sel .val');
+      return value && value.firstChild && value.firstChild.nodeValue === expected;
+    }, name, { timeout: 3000 });
+
+    await open();
+    if (await alsoSpeakers.count()) problems.push('TV audio: the extra speaker switch should be absent on TV Speaker');
+    await activateRow(sound);
+    await soundSays('HDMI ARC');
+    if (await sound.locator('.sub').count()) problems.push('TV audio: an unpaired TV shows a WOWCAST warning');
+    await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await applyPreview();
+    await activateRow(alsoSpeakers);
+    const speakerValue = alsoSpeakers.locator('.val');
+    await speakerValue.locator('.value-badge').waitFor({ timeout: 3000 });
+    if (await speakerValue.textContent() !== 'WOW Orchestra On')
+      problems.push('TV audio: WOW Orchestra badge did not appear before On');
+    if (await sound.locator('.val').textContent() !== 'HDMI ARC')
+      problems.push('TV audio: Sound output still includes the WOW Orchestra badge');
+    await activateRow(sound);
+    await soundSays('Bluetooth');
+    await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+    await applyPreview();
+    await activateRow(alsoSpeakers);
+    await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await activateRow(sound);
+    await soundSays('Optical');
+    await alsoSpeakers.getByText('Off', { exact: true }).waitFor({ timeout: 3000 });
+    await applyPreview();
+    await activateRow(alsoSpeakers);
+    await alsoSpeakers.getByText('On', { exact: true }).waitFor({ timeout: 3000 });
+    if (outputWrites.join() !== 'external_arc,tv_speaker_external_arc,tv_speaker_bluetooth,bt_soundbar,external_optical,tv_external_speaker')
+      problems.push('TV audio: wrong route writes when cycling outputs and using the extra speaker switch');
+
+    const previousOutputWrites = outputWrites.length;
+    await activateRow(sound);
+    await soundSays('TV Speaker');
+    await page.clock.runFor(340);
+    await activateRow(sound);
+    await soundSays('HDMI ARC');
+    await page.clock.runFor(340);
+    if (outputWrites.length !== previousOutputWrites)
+      problems.push('TV audio: an output preview applied before the delay after the last press');
+    await applyPreview();
+    if (outputWrites.slice(previousOutputWrites).join() !== 'tv_speaker_external_arc')
+      problems.push('TV audio: cycling should apply only the final output and preserve the extra TV speakers');
+
+    await activateRow(soundMode);
+    await soundSays('Cinema');
+    await page.keyboard.press('Enter');
+    await soundSays('Music');
+    if (modeWrites.length) problems.push('TV audio: an intermediate sound mode was written');
+    await applyPreview();
+    if (modeWrites.join() !== 'music') problems.push('TV audio: only the final sound mode should apply');
+    await page.keyboard.press('Enter');
+    await soundSays('Standard');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await soundSays('Music');
+    await page.clock.runFor(650);
+    if (modeWrites.length !== 1) problems.push('TV audio: cycling back to the current mode wrote a setting');
+
+    refuseMode = true;
+    await page.keyboard.press('Enter');
+    await soundSays('Standard');
+    await applyPreview();
+    await soundSays('Music');
+    refuseMode = false;
+    if (await page.locator('#flash').textContent() !== 'Mode unavailable')
+      problems.push('TV audio: a refused mode write lost its error');
+
     const wowcastReason = 'Wi-Fi is connected to 5Ghz DFS';
     output.value = 'tv_speaker_external_arc';
-    output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' },
-      { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason }];
+    delete output.badge;
+    output.choices = [
+      { value: 'tv_speaker', label: 'TV Speaker' },
+      { value: output.value, label: 'TV Speaker + HDMI ARC' },
+      { value: 'wow_cast', label: 'LG WOWCAST', active: false, reason: wowcastReason },
+      { value: 'tv_speaker_wow_cast', label: 'TV Speaker + WOWCAST', active: false, reason: wowcastReason }
+    ];
     // Installed but not verified: shown, and refused.
     state.override = { ...state.override, offered: true };
+    output.wowcastConnection = { detail: 'Connecting to LG WOWCAST…' };
+    const reason = sound.locator('.sub');
+    await open();
+    await soundSays('TV Speaker + HDMI ARC');
+    if ((await reason.allTextContents()).join('\n') !== output.wowcastConnection.detail)
+      problems.push('TV audio: WOWCAST should show connection progress beside the reported output');
+    delete output.wowcastConnection;
     await open();
     if (await page.locator('#rows .value-badge').count()) problems.push('TV audio: WOW Orchestra badge shown for regular combined output');
-    await page.keyboard.press('Enter');
-    const wowcast = page.locator('#rows .row').filter({ has: page.getByText('LG WOWCAST', { exact: true }) });
-    if (await wowcast.count() !== 1 || await wowcast.getAttribute('aria-disabled') !== 'true' ||
-        !(await wowcast.textContent()).includes(wowcastReason))
-      problems.push('TV audio: the Sound output list should show the disabled WOWCAST choice and its reason');
-    await page.keyboard.press('ArrowLeft');
+    if ((await reason.allTextContents()).join('\n') !== 'LG WOWCAST unavailable:\n' + wowcastReason)
+      problems.push('TV audio: Sound output should display LG’s reason while WOWCAST is blocked');
+    const writesBefore = outputWrites.length;
+    await activateRow(sound);
+    await soundSays('TV Speaker');
+    const changedOnMove = waitForChange();
     await forwarding().click();
+    await changedOnMove;
+    await ready();
+    if (outputWrites.slice(writesBefore).join() !== 'tv_speaker' || !(await reason.allTextContents()).includes(wowcastReason))
+      problems.push('TV audio: moving away should apply the preview and keep LG’s WOWCAST reason visible');
     await page.keyboard.press('Enter');
     if (posts.length) problems.push('TV audio: unsupported helper offered an override');
     if (!/Experimental/.test(await forwarding().textContent())) problems.push('TV audio: missing experimental label');
@@ -5953,6 +6348,15 @@ async function visitHomeInternetTv(browser, base, problems) {
     await playing();
     const bandColour = await page.evaluate(() => getComputedStyle(document.getElementById('band')).backgroundColor);
     if (bandColour !== 'rgba(12, 18, 27, 0.72)') fail('the playback banner did not follow Appearance: ' + bandColour);
+    // The menus with Black chosen on the Appearance tab.
+    const onBlack = await page.evaluate(() => {
+      const root = document.documentElement, had = root.classList.contains('on-black');
+      root.classList.add('on-black');
+      const colours = ['band', 'chlist', 'lmenu'].map(id => { const c = getComputedStyle(document.getElementById(id)); return c.backgroundColor + ' ' + c.backgroundImage; });
+      root.classList.remove('on-black');
+      return { had, colours };
+    });
+    if (onBlack.had || onBlack.colours.some(c => c !== 'rgb(0, 0, 0) none')) fail('the menus on black: ' + JSON.stringify(onBlack));
     const guideKey = () => page.evaluate(() => {
       window.PalmSystem = { launchParams: JSON.stringify({ glasshouse: 'guide' }) };
       document.dispatchEvent(new Event('webOSRelaunch'));
@@ -6430,7 +6834,7 @@ async function visitSameChannel(browser, base, problems) {
       return false;
     };
     await hold();
-    if (await choose('Source: Satellite')) {
+    if (await choose('Source')) {
       if (await page.locator('#lmItems .on .nm').textContent() !== 'Satellite') fail('the source in use is not marked');
       await choose('Harbour TV');
       await waitUntil(page, () => use === net.id);
@@ -6846,12 +7250,36 @@ async function visitInputsAndRemote(browser, base, problems) {
     await page.goto(base + '/?tab=inputs');
     await page.locator('#inputs-list .home-tile').first().waitFor();
     if (await page.locator('#inputs-list .home-tile').count() !== 3) fail('the inputs are not listed');
-    if (await page.locator('#inputs-list .home-tile .inp-ico svg').count() !== 3) fail('input cards have no device icons');
+    if (await page.locator('#inputs-list .home-tile .inp-ico .dico svg').count() !== 3) fail('input cards have no device icons');
     if (await page.locator('#inputs-list .home-tile').first().locator('.inp-status').count() !== 0) fail('Live TV card showed a connection status');
     if (!await page.locator('#inputs-sort').isVisible() || !await page.locator('#home-hide-unused').isVisible()) fail('the input list options are missing');
     await page.locator('#inputs-list [data-dev="HDMI_2"]').click();
     await page.locator('#inputs-list [data-dev="HDMI_2"].idle').waitFor();
     if (JSON.stringify(writes[0]) !== JSON.stringify({ hidden: { dev: ['HDMI_2'] } })) fail('hiding an input did not save it');
+    // The owner's own picture for an input, in the window the Home tab's icons use.
+    let sentAs = '';
+    await page.route('**/api/home/card-icons/upload?*', async route => {
+      sentAs = new URL(route.request().url()).searchParams.get('name');
+      devices[1].picture = '/api/home/card-icon?name=' + sentAs + '&v=1-1';
+      await route.fulfill({ json: { ok: true, name: sentAs, names: [] } });
+    });
+    await page.route('**/api/home/card-icons/remove', async route => {
+      if (route.request().postDataJSON().name === sentAs) delete devices[1].picture;
+      await route.fulfill({ json: { ok: true, names: [] } });
+    });
+    await page.locator('#inputs-list [data-picture="HDMI_1"]').click();
+    const pictureBox = page.locator('#home-card-modal');
+    await pictureBox.waitFor();
+    if (!(await page.locator('#home-card-modal-title').textContent()).includes('Console')) fail('the picture window does not name its input');
+    if (await page.locator('#home-card-modal-remove').isVisible()) fail('Remove shows with no picture to remove');
+    await page.locator('#home-card-icon-file').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml',
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="18" fill="#fff"/></svg>') });
+    await page.locator('#home-card-modal-remove').waitFor();
+    if (sentAs !== 'tile-input.HDMI_1') fail('the picture was sent as ' + sentAs);
+    if (await page.locator('#inputs-list [data-picture="HDMI_1"] img').count() !== 1) fail('the card does not show the new picture');
+    await page.locator('#home-card-modal-remove').click();
+    await page.locator('#inputs-list [data-picture="HDMI_1"] .dico svg').waitFor();
+    await page.locator('#home-card-modal-close').click();
     // Editing an HDMI input's name directly on its card.
     const nameIn = page.locator('#inputs-list [data-dev-name="HDMI_1"]');
     await nameIn.fill('Living Room');
@@ -7082,7 +7510,7 @@ async function visitBrightnessKeySettings(browser, base, problems) {
     if (!await stepSel.isVisible() || !await styleSel.isVisible()) fail('the step or the style row is missing from the section');
     const [hy, sy, by] = await Promise.all([heading.boundingBox(), stepSel.boundingBox(), styleSel.boundingBox()]);
     if (!(hy.y < sy.y && Math.abs(sy.y - by.y) < 10 && sy.x < by.x)) fail('step and style are not side by side under the heading on desktop');
-    if (await page.locator('#apps-rk-list .rk-key').last().boundingBox().then(b => b.y) > hy.y) fail('the section is above the keys');
+    if (await page.locator('#apps-rk-list .rk-key:visible, #apps-rk-list .rk-more summary').last().boundingBox().then(b => b.y) > hy.y) fail('the section is above the keys');
     const options = await styleSel.locator('option').evaluateAll(o => o.map(x => x.value));
     if (JSON.stringify(options) !== JSON.stringify(['lg', 'horizontal', 'vertical', 'none'])) fail('the style offers ' + options + ', not lg, horizontal, vertical and none');
     if (await styleSel.inputValue() !== 'lg') fail('the style does not start on the LG-style bar');
@@ -7223,10 +7651,14 @@ async function visitRemoteFolding(browser, base, problems) {
     state.mode = 'auto';
     state.known = false;
     await page.goto(base + '/?tab=remote');
-    await page.locator('#apps-rk-list .rk-key[data-key="netflix"]').waitFor();
+    await page.locator('#apps-rk-changed').waitFor();
     if (await filter.isVisible()) fail('folding switch was shown for an unlisted remote');
     if (await otherGroup.count()) fail('Buttons on other remotes was shown for an unlisted remote');
-    if (!await page.locator('#apps-rk-list .rk-key[data-key="red"]').isVisible()) fail('Red key was not shown for an unlisted remote');
+    // Holding 1 is changed, so it is listed first and the groups are folded.
+    if (!await page.locator('#apps-rk-changed .rk-box[data-num="1"]').isVisible()) fail('a changed key is not listed first');
+    if (await redKey.isVisible()) fail('the groups are not folded while a key is changed');
+    await page.locator('#apps-rk-list .rk-more summary', { hasText: 'Color keys' }).click();
+    if (!await redKey.isVisible()) fail('Red key was not shown for an unlisted remote');
 
     // A number's hold is set from the number pad, with the picker's search, and Reset puts it back.
     const holdWrites = [];
@@ -7253,6 +7685,8 @@ async function visitRemoteFolding(browser, base, problems) {
     await page.locator('#apps-remote-reset').waitFor({ state: 'hidden' });
     if (JSON.stringify(holdWrites[1]) !== JSON.stringify({ reset: true })) fail('Reset did not put the holds back');
     if (writes.some(w => w.reset)) fail('Reset saved the presses where none is set');
+    if (await page.locator('#apps-rk-changed').count()) fail('Changed stayed after Reset');
+    if (!await redKey.isVisible()) fail('the groups are folded with nothing changed');
   } catch (e) {
     fail(e.message);
   } finally {
@@ -7770,6 +8204,35 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
   } finally { await page.close(); }
 }
 
+// The warning about LG's updates: only while they are allowed and a saver of Glasshouse's is on, and one press blocks them.
+async function visitSaverUpdatesNote(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('screen saver updates note: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  let blocked = false, current = 'clock';
+  const writes = [];
+  try {
+    await page.route('**/api/screensaver', async route => {
+      const data = await (await route.fetch()).json();
+      Object.assign(data, { tvUpdatesBlocked: blocked, current, writable: true });
+      await route.fulfill({ json: data });
+    });
+    await page.route('**/api/control', async route => {
+      const cmd = route.request().postDataJSON();
+      if (cmd.action === 'blockTvUpdates') { writes.push(cmd.value); blocked = cmd.value; }
+      await route.fulfill({ json: { ok: true } });
+    });
+    await page.goto(base + '/?tab=screensaver');
+    await page.waitForSelector('#ss-updates:not([hidden])');
+    await page.locator('#ss-updates-block').click();
+    await page.waitForSelector('#ss-updates', { state: 'hidden' });
+    if (JSON.stringify(writes) !== '[true]') fail('unexpected writes: ' + JSON.stringify(writes));
+    blocked = false; current = 'stock';
+    await page.evaluate(() => loadScreensavers());
+    if (await page.locator('#ss-updates').isVisible()) fail("shown while LG's own screen saver is on");
+  } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
+}
+
 async function visitAdblockCards(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('adblock cards: ' + message);
@@ -7792,16 +8255,17 @@ async function visitAdblockCards(browser, base, problems) {
     });
     await page.goto(base + '/?tab=privacy');
     await page.locator('#pv-adv > summary').click();
-    await page.waitForSelector('#ab-cards #ab-ads.hm-card.on');
-    if (await page.locator('#ab-cards button.hm-card').count() !== 3) fail('expected 3 tier cards');
+    await page.waitForSelector('#ab-cards #ab-ads.ss-card.on');
+    if (await page.locator('#ab-cards button.ss-card').count() !== 3) fail('expected 3 tier cards');
     if (await page.locator('#ab-ads .ab-lrow').count() !== 3) fail('expected 3 ledger rows per card');
+    if (await page.locator('#ab-cards .in-use:not([hidden])').count() !== 1) fail('not one card marked in use');
     await page.locator('#ab-off').click();
     await page.waitForFunction(() => document.getElementById('ab-off').classList.contains('on'));
     acceptDialog = true;
     await page.locator('#ab-full').click();
     await page.waitForFunction(() => {
       const el = document.getElementById('ab-full');
-      return el.classList.contains('on') && el.classList.contains('ab-warn');
+      return el.classList.contains('on') && el.classList.contains('warn');
     });
     await page.locator('#ab-ads').click();
     await page.waitForFunction(() => !document.getElementById('adblock-reconnect').hidden);
@@ -8159,6 +8623,72 @@ async function visitRemoteThenMenu(browser, base, problems) {
   }
 }
 
+/*
+ * Times of day follow the TV's 12-hour clock, not the browser's language
+ * (#2598): the timers, bedtime, a picture profile's time and the nightly
+ * power-down, sent as 24-hour times whichever is shown.
+ */
+async function visitTimeBoxes(browser, base, problems) {
+  const fail = what => problems.push('Time boxes: ' + what);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
+  page.on('pageerror', e => fail(e.message));
+  let twelve = false;
+  const sent = [];
+  const timer = { enabled: true, time: '21:30', days: [1] };
+  try {
+    await page.route('**/api/stats*', async r => {
+      const d = await (await r.fetch()).json();
+      Object.assign(d, { clockHour12: twelve, powerTimers: { on: timer, off: { enabled: false, time: '00:05', days: [] } }, alwaysReady: true, alwaysReadyOff: { start: '23:00', end: '04:00' } });
+      await r.fulfill({ json: d });
+    });
+    await page.route('**/api/control*', async r => {
+      const d = JSON.parse(r.request().postData());
+      sent.push(d);
+      if (d.action === 'powerTimer' && d.value.time) timer.time = d.value.time;
+      await r.fulfill({ json: { ok: true } });
+    });
+    // The timers have a view of their own in the System tab, which a link can open.
+    await page.goto(base + '/?tab=advanced&open=timers');
+    const on = page.locator('#time_ontimer'), off = page.locator('#time_offtimer');
+    await on.locator('select').first().waitFor();
+    const shown = box => box.evaluate(el => [...el.querySelectorAll('select')].map(s => s.selectedOptions[0].textContent).join(' '));
+    const is = async (box, want, what) => { const got = await shown(box); if (got !== want) fail(what + ' shows ' + got + ', not ' + want); };
+    await is(on, '21 30', 'a 24-hour clock');
+    await is(off, '00 05', 'midnight on a 24-hour clock');
+    await on.locator('.time-m').selectOption('45');
+    await on.locator('.time-h').focus();
+    twelve = true;
+    await page.waitForFunction(() => document.querySelectorAll('#time_ontimer select').length === 3, null, { timeout: 8000 });
+    await is(on, '9 45 PM', 'a 12-hour clock');
+    await is(off, '12 05 AM', 'midnight on a 12-hour clock');
+    if (!/^11:00 PM . 4:00 AM$/.test(await page.locator('#sel_aroff option:checked').textContent())) fail('the nightly power-down is not on the 12-hour clock');
+    await on.locator('.time-half').selectOption('0');
+    await on.locator('.time-h').selectOption({ label: '12' });
+    for (let i = 0; i < 40 && sent.filter(d => d.action === 'powerTimer').length < 3; i++) await page.waitForTimeout(50);
+    const times = sent.filter(d => d.action === 'powerTimer').map(d => d.value.time).join();
+    if (times !== '21:45,09:45,00:45') fail('sent ' + times);
+    if (await on.locator('.time-h option[value=""]').evaluate(o => !o.disabled)) fail('a timer can be left with no time');
+    // One that can be empty, as bedtime can.
+    const got = await page.evaluate(() => {
+      const box = document.createElement('time-box'), out = [];
+      box.setAttribute('optional', '');
+      box.setAttribute('value', '');
+      document.body.appendChild(box);
+      box.addEventListener('change', e => out.push(e.target === box ? box.value : 'a list'));
+      const pick = (name, v) => { const s = box.querySelector('.time-' + name); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
+      pick('m', '15'); pick('h', '8'); pick('half', '12'); pick('h', '');
+      box.disabled = true;
+      out.push([...box.querySelectorAll('select')].every(s => s.disabled));
+      box.remove();
+      return out.join();
+    });
+    if (got !== '08:15,20:15,,true') fail('one that can be empty gave ' + got);
+  } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.close();
+  }
+}
+
 async function visitProcessOwners(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const top = [
@@ -8244,13 +8774,13 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
-      visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
-      visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead] },
+      visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
+      visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
     { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitTvChannels, visitTvGuideTile] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
