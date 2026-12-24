@@ -1992,27 +1992,53 @@ step(function (next) {
         assert.ok(on.ok, on.error);
         assert.strictEqual(tv.keys.speakerBar, true);
         paired = false;
-        rk.sonosChanged();
+        rk.soundSystemChanged();
       }));
     }));
   }));
   function removed() {
     assert.strictEqual(tv.keys.speakerBar, undefined, 'the filter gives LG\'s bar back');
     paired = true;
-    rk.sonosChanged();
+    rk.soundSystemChanged();
   }
   function pairedAgain() {
     assert.strictEqual(tv.keys.speakerBar, true);
     assert.deepEqual(told, [true, false, true]);
     rk.setSpeakerVolumeBar(false, guard(function (off) {
       assert.ok(off.ok, off.error);
-      rk.sonosChanged();
+      rk.soundSystemChanged();
       fs.unlinkSync(view);
       assert.strictEqual(told.length, 4, 'nothing to do while switched off');
       console.log('  ✓ without the log a paired Sonos has the sound system\'s volume offered, where the bar can be drawn, and pairing or removing one takes effect at once');
       next();
     }));
   }
+});
+
+// The Linux CEC monitor is a source like a Sonos: offered only where the bar can be drawn (not webOS 4).
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  var view = path.join(dir, 'MonitorStarfishVolume.qml');
+  fs.writeFileSync(view, 'text: LS.audioService.volume');
+  function init(file) {
+    rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+      cecLog: function () { return false; }, cecMonitor: function () { return true; }, starfishVolume: file,
+      inputBarAllowed: function () { return bar.allowed; },
+      inputBarApp: function (action, cb) { process.nextTick(function () { cb({ ok: true }); }); },
+      onInputBarKey: function () {} });
+  }
+  init(path.join(dir, 'missing.qml'));
+  rk.setSpeakerVolumeBar(true, guard(function (refused) {
+    assert.strictEqual(refused.ok, false, 'not where the bar cannot be drawn');
+    init(view);
+    rk.getVolumeSettings(guard(function (r) {
+      assert.strictEqual(r.speakerBarOffered, true);
+      fs.unlinkSync(view);
+      console.log('  ✓ without the log the CEC monitor has the sound system\'s volume offered, only where the bar can be drawn');
+      next();
+    }));
+  }));
 });
 
 // The TV's own volume in a look of Glasshouse's: offered only where LG's volume view is a file
