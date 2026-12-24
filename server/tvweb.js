@@ -2116,6 +2116,7 @@ function startGlasshouseHome() {
     pageBrowser: function () { return browsers.chosen(CONFIG); },
     // webOS 11 with the Home key changed: LG's Home stays drawn under Glasshouse Bar unless it is closed.
     lgHomeUnderBar: remoteKeys.nativeHomeBarOn,
+    dismissBar: function (cb) { barPress.dismiss(homebar.APP, cb); },
     screensavers: screensavers,
     weather: weather,
     news: news,

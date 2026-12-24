@@ -158,6 +158,19 @@ function closed(app, n) {
   return true;
 }
 
+/*
+ * Closes app where it is on screen, or on its way there, and then calls cb: the
+ * Home key held, whose press opened Glasshouse Bar, goes on to LG's Home, and
+ * nothing that opens under a bar closes it.
+ */
+function dismiss(app, cb) {
+  var p = own(pending, app) ? pending[app] : null;
+  if (p) { clearTimeout(p.timer); delete pending[app]; }
+  if ((!p && !own(shown, app)) || !lunaFn) return cb();
+  delete shown[app];
+  lunaFn('com.webos.applicationManager/launch', { id: app, params: { glasshouse: 'bar', close: true } }, function () { cb(); });
+}
+
 // Whether another app's overlay is on screen, from the app manager's answer.
 function replaced(app, r) {
   var list = r && Array.isArray(r.foregroundAppInfo) ? r.foregroundAppInfo : [];
@@ -228,6 +241,7 @@ module.exports = {
   pressed: pressed,
   seen: seen,
   closed: closed,
+  dismiss: dismiss,
   exited: exited,
   fresh: fresh,
   loaded: loaded,

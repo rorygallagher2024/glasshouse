@@ -5021,6 +5021,8 @@ function remoteBatteryAvailable() {
  */
 var BAR_APP = 'com.tvweb.homebar';
 var lgHomeUnderBarFn = function () { return false; };
+// Closes Glasshouse Bar where it is on screen (lib/barpress.js dismiss).
+var dismissBarFn = function (cb) { cb(); };
 var barFromLgHome = false;
 /*
  * Whether LG's Home is under the bar that has opened, and stays drawn there.
@@ -5203,7 +5205,7 @@ function opensBar() {
 
 // Glasshouse Home's app, for the Bar to go on to, where a Home press now opens the Bar; '' where it does not.
 function barHome() {
-  return opensBar() && !viewInFront() ? (isStandalone() ? HOME_APP : LG_HOME) : '';
+  return opensBar() && !viewInFront() && !isLgHome(foreground) ? (isStandalone() ? HOME_APP : LG_HOME) : '';
 }
 
 // The remote's Home button, as remotebuttons or homerelay report it: held, LG's Home.
@@ -5261,6 +5263,8 @@ function homeKey(down, from) {
   if (escaped) return;
   holdTimer = setTimeout(function () {
     holdTimer = null;
+    // The press itself may have opened the Bar, which would stay over LG's Home.
+    if (opensBar()) return dismissBarFn(function () { toLgHome('Home held'); });
     toLgHome('Home held');
   }, holdMs);
 }
@@ -6040,6 +6044,7 @@ function init(opts) {
   pageSeenAt = 0;
   execFn = opts.exec || execFile;
   if (typeof opts.lgHomeUnderBar === 'function') lgHomeUnderBarFn = opts.lgHomeUnderBar;
+  if (typeof opts.dismissBar === 'function') dismissBarFn = opts.dismissBar;
   systemctlPath = opts.systemctl !== undefined ? opts.systemctl
     : SYSTEMCTLS.filter(function (p) { return fs.existsSync(p); })[0] || '';
   if (typeof opts.tvInfo === 'function') tvInfoFn = opts.tvInfo;

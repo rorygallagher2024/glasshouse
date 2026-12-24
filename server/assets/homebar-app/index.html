@@ -950,6 +950,12 @@ img.ico{object-fit:contain}
   document.addEventListener('webOSRelaunch', function (ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.preload) return;
+    if (detail.close) {
+      // The Home key held, on its way to LG's Home (lib/barpress.js dismiss).
+      seq++;
+      if (opening || document.body.className === 'on') close();
+      return;
+    }
     var at = Date.now();
     var again = !!detail.home && detail.press !== seenPress;
     if (detail.press) {
