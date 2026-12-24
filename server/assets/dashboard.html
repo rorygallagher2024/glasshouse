@@ -451,7 +451,7 @@ var TABS = [
   // Left out with Home's own answer (below), rather than asking /api/home twice at the start.
   { key: 'appearance', label: t('tab.appearance', 'Appearance'), url: '/api/home', build: barLookRows },
   { key: 'home',    label: t('tab.home', 'Home'),         url: '/api/home?with=catalogue,channels,lghome', build: homeRows, optional: true },
-  { key: 'iptv',    label: t('home.row.iptv', 'IPTV'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
+  { key: 'iptv',    label: t('tab.iptv', 'TV & Radio'),    url: '/api/iptv/playlists', build: function (d) { return iptvTab.rows(d); }, poll: 10000 },
   { key: 'privacy', label: t('tab.privacy', 'Privacy'),      url: '/api/privacy',     build: privacyRows },
   { key: 'options', label: t('tv.tab.system', 'System'),       url: '/api/stats?with=settings', build: optionRows, poll: 5000 },
   // Metrics keeps the key it had as System, which the installed app asks for (see startTab).
@@ -737,17 +737,28 @@ function optionRows(d) {
       r.push(toggle(t('adv.wol', 'Wake-on-LAN'), d.wakeOnLan, 'wakeOnLan',
         t('tv.options.wol.hint', 'Lets Home Assistant, a phone or another device on the network switch the TV on from standby. Requires Quick Boot (Quick Start+) to keep the network connection responsive while off. LG calls this Mobile TV On.')));
   }
-  if (d.sleepTimer !== undefined || timers.on || timers.off) {
+  var ls = d.lgSettings || [];
+  var lgTimers = ls.filter(function (x) { return x.section === 'timers'; });
+  if (d.sleepTimer !== undefined || timers.on || timers.off || lgTimers.length) {
     r.push(head(t('adv.timers', 'Timers')));
     if (d.sleepTimer !== undefined) r.push(sleepRow(d.sleepTimer));
     // The time and days are set from the browser dashboard; here they are
     // shown, and the timer switched on or off.
     if (timers.on) r.push(timerRow(timers.on, 'on', t('adv.onTimer', 'On Timer')));
     if (timers.off) r.push(timerRow(timers.off, 'off', t('adv.offTimer', 'Off Timer')));
+    for (var ti = 0; ti < lgTimers.length; ti++) r.push(lgRow(lgTimers[ti]));
   }
+  // A row that only matters while another is on waits for it, as in the browser.
+  var access = ls.filter(function (x) {
+    return x.section === 'accessibility' && (!x.needs || ls.some(function (y) { return y.id === x.needs && y.on; }));
+  });
+  if (access.length) r.push(head(t('adv.accessibility', 'Accessibility')));
+  for (var ai = 0; ai < access.length; ai++) r.push(lgRow(access[ai]));
+  var subs = ls.filter(function (x) { return x.section === 'subtitles'; });
+  if (subs.length) r.push(head(t('adv.subtitles', 'Subtitles')));
+  for (var si = 0; si < subs.length; si++) r.push(lgRow(subs[si]));
   // HDMI and SIMPLINK, from lgsettings.js; each shows only where the TV has it.
   // Sound, and each input's audio format, are on the Audio tab.
-  var ls = d.lgSettings || [];
   var dev = ls.filter(function (x) { return x.section === 'devices'; });
   var hin = ls.filter(function (x) { return x.section === 'hdmi' && x.column !== 'audioFormat'; });
   if (hin.length) {
@@ -952,20 +963,23 @@ function lgRow(g) {
     if (g.type === 'choice') for (var gc = 0; gc < g.choices.length; gc++) if (g.choices[gc].value === g.value) shown = g.choices[gc].label;
     if (g.type === 'number') shown = lgNumber(g, g.value);
     return { label: g.title, value: shown, hint: g.desc + ' ' + (g.inactive === 'game' ? t('pic.cms.game', 'Not used in Game mode.')
+      : g.inactive === 'equaliser' ? t('lgs.equaliserInactive', 'Used only in the Standard sound mode, on the TV’s own speakers.')
       : g.inactive === 'colourAdjustment' ? t('pic.cms.needsUser', 'Set Colour adjustment to User Selection to use these.')
-      : g.section === 'picture' ? t('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
+      : g.section === 'picture' || g.section === 'aiPicture' ? t('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
       : t('lgs.inactive', 'Not available with the TV’s current input or sound output.')) };
   }
   if (g.type === 'choice') {
     var at = 0;
     for (var c = 0; c < g.choices.length; c++) if (g.choices[c].value === g.value) at = c;
+    // Dozens of languages are too many to step through one press at a time.
+    if (g.choices.length > 15) return { label: g.title, value: g.choices[at].label, hint: g.desc, web: '/?tab=advanced' };
     var nx = g.choices[(at + 1) % g.choices.length];
     return { label: g.title, value: g.choices[at].label, cls: 'act', act: 'lgValue', key: g.id, next: nx.value,
              press: t('tv.game.next', 'Press OK for {name}', { name: nx.label }), hint: g.desc };
   }
   // A picture setting is adjusted with a bar, as in LG's own menu, however
   // wide its range (see startAdjust).
-  if (g.type === 'number' && g.section === 'picture') {
+  if (g.type === 'number' && (g.section === 'picture' || g.section === 'equaliser' || g.section === 'accessibility')) {
     return { label: g.title, value: lgNumber(g, g.value), cls: 'act', act: 'lgAdjust', key: g.id, cur: g.value,
              min: g.min, max: g.max, fmt: g.track || 'signed', press: t('tv.pic.adjust', 'Press OK to adjust'), hint: g.desc };
   }
@@ -1195,7 +1209,7 @@ function saverRows(d) {
                hint: cs.description || '' });
     }
   }
-  r.push(head(t('tv.saver.head.aFirmwareUpdatePuts', 'A firmware update puts LG’s own back')));
+  if (d.tvUpdatesBlocked === false) r.push(head(t('tv.saver.head.aFirmwareUpdatePuts', 'A firmware update puts LG’s own back')));
   return r;
 }
 
@@ -1212,6 +1226,7 @@ function homeItemTitle(kind, id) {
     var appNames = homeData.layout && homeData.layout.appNames;
     return (appNames && appNames[id]) || t('home.lgHome', 'LG Home');
   }
+  if (kind === 'dev' && c.guideTile && c.guideTile.id === id) return t('home.tv.tvGuide', 'TV Guide');
   for (i = 0; i < list.length; i++) {
     if (list[i].id !== id) continue;
     if (kind === 'app') return list[i].title;
@@ -1466,7 +1481,7 @@ function glasshouseHomeRows(d) {
   }
   if (!d.enabled || launcherOn) {
     if (d.catalogue && d.layout && d.catalogue.sources && d.catalogue.sources.iptv) {
-      r.push(head(t('tab.iptv', 'IPTV & Radio')));
+      r.push(head(t('tab.iptv', 'TV & Radio')));
       r.push(homeRowEntry('iptv', d));
     }
     return r;
@@ -1755,7 +1770,7 @@ function homeRowEntry(kind, d) {
   // A playlist needs typing, so it is added in a browser.
   if (kind === 'iptv' && !(c.sources && c.sources.iptv)) {
     return { label: name, value: t('tv.home.tv.noPlaylist', 'No playlist'), cls: 'off', plain: true, web: '/?tab=iptv',
-             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed.'),
+             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s TV & Radio tab, where its link or login can be typed.'),
              scan: t('tv.settings.address.scan', 'Scan to open it on your phone.') };
   }
   var shown = homeRowShown(kind, d), total = homeRowTotal(kind, d);
@@ -2034,7 +2049,7 @@ function homeIptvRows(d) {
 }
 
 function tvLineupRows() {
-  var r = [{ label: t('tv.backRow.iptv', '\u2039 IPTV'), value: '', act: 'close', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'), hint: t('tv.tvm.backHint', 'Back one list.') }];
+  var r = [{ label: '\u2039 ' + t('tab.iptv', 'TV & Radio'), value: '', act: 'close', press: t('tv.backRow.privacy.press', 'Press OK or Back to return'), hint: t('tv.tvm.backHint', 'Back one list.') }];
   var lu = tvm.lineup;
   if (!lu) { r.push({ label: t('tv.loading', 'Loading…'), value: '' }); return r; }
   r.push(head(t('tv.iptv.sections', 'Groups and numbering')));
@@ -2177,6 +2192,20 @@ function appsRows(d) {
               (a.loaded ? ' ' + t('tv.apps.preload.loadedNow', 'It is loaded now.') : '')
       });
     }
+  }
+
+  var ia = d.inputApps;
+  if (ia) {
+    r.push(head(t('tv.apps.head.inputApps', 'Live TV and HDMI')));
+    r.push({
+      label: t('apps.inputApps', 'Close LG\'s input apps when not in use'),
+      value: ia.on ? t('common.on', 'On') : t('common.off', 'Off'),
+      cls: ia.on ? 'good' : 'off',
+      act: 'inputApps',
+      on: ia.on,
+      hint: t('apps.inputApps.desc', 'Live TV and each HDMI input stay loaded once they have been opened. This closes each one after 5 minutes off screen, which frees memory. The next switch to it takes about half a second longer. Live TV is closed only while TV channels open in Glasshouse.') +
+            (ia.standing === 'untried' ? ' ' + t('apps.inputApps.untried', 'Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV.', { version: ia.webos || '?' }) : '')
+    });
   }
 
   var svcs = d.services || [];
@@ -2392,6 +2421,10 @@ function privacyRows(d) {
                hint: ps.desc });
     }
   }
+
+  var online = (d.lgSettings || []).filter(function (s) { return s.section === 'hbbtv'; });
+  if (online.length) r.push(head(t('pv.hbbtv', 'TV channels online')));
+  online.forEach(function (s) { r.push(lgRow(s)); });
 
   if (d.acr) {
     r.push(head(t('tv.privacy.head.screenContentRecognition', 'Screen content recognition')));
@@ -2631,7 +2664,7 @@ function pushAdjust(r) {
       adjustInFlight = false;
       // A refused value is not retried: the row is put right by the next read.
       if (res && res.ok === false) {
-        flash(res.error || t('tv.failed', 'That did not work'));
+        flash(sentence(res.error || t('tv.failed', 'That did not work')));
         r.adjustSent = r.cur;
       } else r.adjustSent = value;
       pushAdjust(r);
@@ -2676,6 +2709,9 @@ function pictureRows(d) {
     r.push(head(grp[1]));
     list.forEach(function (g) { r.push(pictureDefault(g, lgRow(g))); });
   });
+  var ai = ls.filter(function (g) { return g.section === 'aiPicture'; });
+  if (ai.length) r.push(head(t('pic.ai', 'AI')));
+  ai.forEach(function (g) { r.push(lgRow(g)); });
   // Glasshouse's own (lib/mutedim), beside LG's.
   if (ls.length) {
     r.push(head(t('pic.group.muted', 'While muted')));
@@ -2770,7 +2806,12 @@ function audioRows(d) {
     }
     r.push(row);
   });
-  ls.forEach(function (g) { if (g.column === 'audioFormat') r.push(lgRow(g)); });
+  var bands = ls.filter(function (g) { return g.section === 'equaliser'; });
+  if (bands.length) r.push(head(t('audio.group.equaliser', 'Equaliser')));
+  bands.forEach(function (g) { r.push(lgRow(g)); });
+  var formats = ls.filter(function (g) { return g.column === 'audioFormat'; });
+  if (bands.length && formats.length) r.push(head(t('audio.group.hdmiFormat', 'HDMI audio formats')));
+  formats.forEach(function (g) { r.push(lgRow(g)); });
   if (d.sonos) {
     var bar = d.sonos.device, named = false;
     if (bar) {
@@ -2894,10 +2935,16 @@ function settingsRows(d) {
            act: d.writable ? 'net' : null, on: d.network,
            press: d.network ? t('tv.press.switchItOff', 'Press OK to switch it off') : t('tv.press.switchItOn', 'Press OK to switch it on'),
            hint: WEB + (d.network
-             ? (d.token
+             ? (d.password ? t('tv.settings.web.password', 'It is on for your home network, and asks for your password.')
+               : d.token
                ? t('tv.settings.web.token', 'It is on for your home network, and needs the dashboard’s access token, which the code under Address includes.')
                : t('tv.settings.web.open', 'It is on for your home network, with no password, so anyone on that network can use it.'))
              : t('tv.settings.web.off', 'It is off, so only this TV can reach the dashboard.')) });
+  if (d.password) {
+    r.push({ label: t('mqtt.password', 'Password'), value: t('common.on', 'On'), cls: 'on', act: 'passwordOff',
+             press: t('tv.press.switchItOff', 'Press OK to switch it off'),
+             hint: t('tv.settings.pw.hint', 'Other devices are asked for it to open the web dashboard. If it is forgotten, switch it off here and set a new one on the web dashboard’s Server tab.') });
+  }
   if (d.network && d.address) {
     // The TV's DNS name where the home network's DNS has one, and its local
     // addresses under it.
@@ -3797,7 +3844,7 @@ function send(body, note, done) {
   }).then(function (r) { return r.json().catch(function () { return {}; }); })
     .then(function (res) {
       busy = false;
-      if (res && res.ok === false) { flash(res.error || t('tv.failed', 'That did not work')); return done ? done() : fetchTab(true); }
+      if (res && res.ok === false) { flash(sentence(res.error || t('tv.failed', 'That did not work'))); return done ? done() : fetchTab(true); }
       if (note) flash(note);
       if (done) done();
       else fetchTab(true);
@@ -3813,7 +3860,7 @@ function sendPost(url, body, note) {
   }).then(function (r) { return r.json().catch(function () { return {}; }); })
     .then(function (res) {
       busy = false;
-      if (res && res.ok === false) { flash(res.error || t('tv.failed', 'That did not work')); return fetchTab(true); }
+      if (res && res.ok === false) { flash(sentence(res.error || t('tv.failed', 'That did not work'))); return fetchTab(true); }
       if (note) flash(note);
       if (sub === 'catalog') loadCatalog(true);
       fetchTab(true);
@@ -3833,7 +3880,7 @@ function setNetwork(open) {
     body: JSON.stringify({ action: 'network', open: open })
   }).then(function (r) { return r.json().catch(function () { return {}; }); })
     .then(function (res) {
-      if (res && res.ok === false) { busy = false; flash(res.error || t('tv.failed', 'That did not work')); return; }
+      if (res && res.ok === false) { busy = false; flash(sentence(res.error || t('tv.failed', 'That did not work'))); return; }
       setTimeout(function () { untilBack(30); }, 1500);
     })
     .catch(function () { busy = false; flash(t('tv.failed', 'That did not work')); });
@@ -3936,6 +3983,8 @@ function activate() {
       r.value = makeOff ? t('tv.disabling', 'Disabling…') : t('tv.enabling', 'Enabling…');
       render();
       return sendPost('/api/preload/toggle', { id: r.key, off: makeOff }, makeOff ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
+    case 'inputApps':
+      return send({ action: 'closeInputApps', value: !r.on }, r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
     case 'oled':
       return send({ action: 'oledProtection', value: { key: r.key, enabled: !r.on } },
                   r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
@@ -3982,7 +4031,7 @@ function activate() {
         .then(function (res) { return res.json(); })
         .then(function (res) {
           busy = false;
-          if (!res || !res.ok) { flash((res && res.error) || t('tv.failed', 'That did not work')); return fetchTab(true); }
+          if (!res || !res.ok) { flash(sentence((res && res.error) || t('tv.failed', 'That did not work'))); return fetchTab(true); }
           sendPost('/api/home/enable', {}, t('home.launcher.isOn', '{title} is the TV\u2019s Home', { title: r.title }));
         })
         .catch(function () { busy = false; flash(t('tv.failed', 'That did not work')); });
@@ -4298,6 +4347,9 @@ function activate() {
       return send({ action: 'serviceMenuOpen', value: { menu: r.key } }, t('tv.flash.opening', 'Opening…'));
     case 'net':
       return setNetwork(!r.on);
+    case 'passwordOff':
+      if (confirmFirst(r, t('tv.settings.pw.again', 'Press OK again, and anyone on your home network can open the dashboard'))) return;
+      return sendPost('/api/signin', { action: 'off' }, t('tv.settings.pw.isOff', 'The password is off'));
     case 'ha':
       return location.assign('/assets/setup.html#ha');
     case 'toggleTheme':
@@ -4352,7 +4404,7 @@ function activate() {
         .then(function (res) {
           if (res && res.ok === false) {
             busy = false;
-            flash(res.error || t('server.updateFailed', 'The update failed.'));
+            flash(sentence(res.error || t('server.updateFailed', 'The update failed.')));
             return fetchTab(true);
           }
           awaitRestart(r.targetVer, t('server.step.updated', 'Updated to v{version}', { version: r.targetVer }));
@@ -4397,7 +4449,7 @@ function activate() {
         .then(function (res) {
           if (res && res.ok === false) {
             busy = false;
-            flash(res.error || t('server.rollbackFailed', 'The rollback failed.'));
+            flash(sentence(res.error || t('server.rollbackFailed', 'The rollback failed.')));
             return fetchTab(true);
           }
           awaitRestart(r.targetVer, t('server.step.rolledBack', 'Rolled back to v{version}', { version: r.targetVer }));
@@ -4451,7 +4503,7 @@ function startSaverAfterRelease() {
     if (!saverPending) return;
     clearTimeout(saverPending);
     saverPending = null;
-    setTimeout(function () { send({ action: 'screensaver' }); }, 300);
+    setTimeout(function () { send({ action: 'screensaver', value: 'start' }); }, 300);
   }
   saverPending = setTimeout(go, 1000);
   document.addEventListener('keyup', function once() {

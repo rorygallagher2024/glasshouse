@@ -1,6 +1,6 @@
 {
-  "level": 3,
-  "about": "The routes and control actions add-on API level 3 promises (level 2 is the same without /api/addons/messages, and level 1 also without /api/signal and /api/addons/scopes) (docs/development/WRITING-ADDONS.md). test/test-addon-api.js fails if one goes from the server or the page; removing or changing one means a new level.",
+  "level": 4,
+  "about": "The routes and control actions add-on API level 4 promises (level 3 has the same routes without source change notifications, level 2 is the same without /api/addons/messages, and level 1 also without /api/signal and /api/addons/scopes) (docs/development/WRITING-ADDONS.md). test/test-addon-api.js fails if one goes from the server or the page; removing or changing one means a new level.",
   "routes": [
     { "method": "GET", "path": "/api/stats" },
     { "method": "GET", "path": "/api/sysinfo" },

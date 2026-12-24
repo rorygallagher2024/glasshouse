@@ -91,6 +91,10 @@ var wsPingId = 0;
 // Commands sent over the socket that wait for their result (cameraHls), by id.
 var wsCalls = {};
 var WS_CALL_MS = 10000;
+// The TV's device in Home Assistant, found by its MQTT identifier: Assist
+// takes a request that names no room to be about that device's area.
+var tvMqttId = null;
+var tvDeviceId = '';
 
 function isEnabled(ha) {
   if (!ha) return false;
@@ -118,6 +122,7 @@ function init(opts) {
   watchedAt = {};
   cache = {};
   wsBackoffMs = typeof opts.wsBackoffMs === 'number' ? opts.wsBackoffMs : WS_BACKOFF_MS;
+  tvMqttId = opts.tvMqttId || null;
   wsStop();
   applyUpdateMode();
 }
@@ -214,7 +219,7 @@ function requestHaJson(targetUrl, token, opts, cb) {
   var payload = (opts && opts.body !== undefined) ? JSON.stringify(opts.body) : null;
   var headers = {
     'Authorization': 'Bearer ' + token,
-    'Accept': 'application/json'
+    'Accept': opts && opts.raw ? '*/*' : 'application/json'
   };
   if (payload !== null) {
     headers['Content-Type'] = 'application/json';
@@ -258,6 +263,10 @@ function requestHaJson(targetUrl, token, opts, cb) {
           false, res.statusCode);
       }
       if (bytes > maxBytes) return fail(label + ' answered more than ' + maxBytes + ' bytes', true);
+      if (opts && opts.raw) {
+        answered = true;
+        return cb({ ok: true, body: Buffer.concat(chunks), type: String(res.headers['content-type'] || ''), ms: Date.now() - startedAt });
+      }
       var body;
       try {
         // Joined as bytes first: a character split across two chunks would
@@ -425,6 +434,18 @@ function wsCommand(message, cb) {
   wsSend(ws, message);
 }
 
+// Home Assistant has no command for one device by its identifier, so its list is read.
+function findTvDevice() {
+  var mqttId = tvMqttId ? tvMqttId() : '';
+  if (!mqttId) return;
+  wsCommand({ type: 'config/device_registry/list' }, function (err, devices) {
+    if (err || !Array.isArray(devices)) return;
+    devices.forEach(function (d) {
+      if ((d.identifiers || []).some(function (i) { return i[0] === 'mqtt' && i[1] === mqttId; })) tvDeviceId = d.id;
+    });
+  });
+}
+
 // Subscriptions that send events after their result (camera/webrtc/offer), by id.
 var wsSubs = {};
 
@@ -503,6 +524,8 @@ function assistRun(options, onEvent) {
     if (ev.type === 'run-end' || ev.type === 'closed') finish();
     if (ev.type === 'closed') return onEvent({ type: 'error', message: ev.message });
     onEvent(ev);
+    // Voice switched on, or the TV announced, since the socket opened: known for the next request.
+    if (ev.type === 'run-end' && !tvDeviceId) findTvDevice();
   };
   wsCalls[id] = {
     cb: function (err) {
@@ -523,6 +546,7 @@ function assistRun(options, onEvent) {
     input: { sample_rate: options.sampleRate || 16000 }, timeout: options.timeoutSec || 30 };
   if (options.conversationId) run.conversation_id = options.conversationId;
   if (options.pipeline) run.pipeline = options.pipeline;
+  if (tvDeviceId) run.device_id = tvDeviceId;
   wsSend(ws, run);
   return {
     // Large chunks are cut to stay inside a 16-bit frame length.
@@ -568,6 +592,19 @@ function assistPipelines(cb) {
       preferred: result && typeof result.preferred_pipeline === 'string' ? result.preferred_pipeline : ''
     });
   });
+}
+
+/*
+ * A media player's picture, the album cover of what it plays, through Home
+ * Assistant's own proxy for it, which takes the token as any other request
+ * does: cb({ ok, body: Buffer, type }) or cb({ ok: false, error }).
+ */
+var PICTURE_MAX_BYTES = 1536 * 1024;
+function mediaPicture(entityId, cb) {
+  if (!/^media_player\.[a-z0-9_]+$/.test(String(entityId || ''))) return cb({ ok: false, error: 'not a media player' });
+  if (!configured()) return cb({ ok: false, error: 'Home Assistant is not configured' });
+  requestHaJson(cfg.url + '/api/media_player_proxy/' + entityId, cfg.token,
+    { raw: true, maxBytes: PICTURE_MAX_BYTES, label: entityId + "'s picture", entityId: entityId }, cb);
 }
 
 function resolveUrl(rel) {
@@ -896,6 +933,7 @@ function wsStop() {
   wsPingTimer = null;
   wsPingSentAt = 0;
   wsAuthed = false;
+  tvDeviceId = '';
   clearTimeout(wsResubTimer);
   wsResubTimer = null;
   wsSubscribeId = 0;
@@ -1078,6 +1116,7 @@ function wsConnect() {
         wsAuthed = true;
         wsBackoffMs = WS_BACKOFF_MS;
         wsResubscribe();
+        findTvDevice();
         wsPing();
         clearInterval(wsPingTimer);
         wsPingTimer = setInterval(wsPing, WS_PING_MS);
@@ -1435,20 +1474,21 @@ function history(entityId, sinceMs, attributes, cb, untilMs) {
 }
 
 /*
- * statistics(entityId, sinceMs, cb) - a reading's 5-minute means from Home
+ * statistics(entityId, sinceMs, cb, period) - a reading's means from Home
  * Assistant's long-term statistics (recorder/statistics_during_period, over
- * the socket): cb({ ok: true, changes: [[ms, value], ...] }), 288 for a day,
+ * the socket), 5-minute unless period says 'hour':
+ * cb({ ok: true, changes: [[ms, value], ...] }), 288 for a day,
  * where history() would bring every reading. Only an entity with a
  * state_class has them: cb({ ok: false }) otherwise, and without the socket.
  */
-function statistics(entityId, sinceMs, cb) {
+function statistics(entityId, sinceMs, cb, period) {
   cb = cb || function () {};
   if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(entityId || ''))) return cb({ ok: false, error: 'not an entity id' });
   wsCommand({
     type: 'recorder/statistics_during_period',
     start_time: new Date(sinceMs).toISOString(),
     statistic_ids: [entityId],
-    period: '5minute',
+    period: period || '5minute',
     types: ['mean']
   }, function (err, result) {
     var rows = !err && result && Array.isArray(result[entityId]) ? result[entityId] : [];
@@ -1478,6 +1518,7 @@ module.exports = {
   assistRun: assistRun,
   assistPipelines: assistPipelines,
   resolveUrl: resolveUrl,
+  mediaPicture: mediaPicture,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,
   cameraStreamTypes: cameraStreamTypes,

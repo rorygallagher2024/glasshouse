@@ -22,7 +22,7 @@ var cecVolumeLib = null;  // lib/cecvolume.js
 var sonosVolumeLib = null; // lib/sonosvolume.js
 var source = null;        // the one of them the levels come from while running
 var SubscriptionCtor = null; // luna.Subscription
-/** @type {function(number): void} */
+/** @type {function(number, boolean=, boolean=): void} */
 var setLevelFn = function () {};
 var enabledFn = function () { return false; };
 /** @type {function(boolean): void} */
@@ -81,6 +81,8 @@ function onReport(r) {
     return lostFn();
   }
   lastLevel = r.level;
+  // The level as it was before any key: known to the bar, so that the first key's bar is not LG's.
+  if (r.quiet) return setLevelFn(r.level, r.muted, true);
   if (r.muted) return mutedFn(r.level, source === sonosVolumeLib);
   setLevelFn(r.level);
 }
@@ -109,7 +111,8 @@ function outputMessage(r) {
 /*
  * opts.cecVolume: lib/cecvolume.js, opts.sonosVolume: lib/sonosvolume.js,
  * where there is one, opts.subscription: luna.Subscription,
- * opts.setLevel(level): hands a level (-1 to clear) to the filter's bar,
+ * opts.setLevel(level, muted, quiet): hands a level (-1 to clear) to the filter's bar,
+ * quiet not to draw it yet,
  * opts.enabled(): whether the setting is on where the bar can draw it,
  * opts.following(on): told as the sound starts and stops going out over ARC
  * while it is on, opts.muted(level, sonos): a report of a muted receiver, which

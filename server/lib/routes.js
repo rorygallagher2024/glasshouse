@@ -30,6 +30,7 @@ var fetchLib = require('./fetch');
 var devtools = require('./devtools');
 var names = require('./names');
 var nosignal = require('./nosignal');
+var signin = require('./signin');
 /** @type {typeof import('./soundbar')} */
 var soundbar = require('./soundbar');
 var soundbarChanging = false;
@@ -80,6 +81,7 @@ var controlsModule = null;
 var pointerModule = null;
 /** @type {typeof import('./telemetry')} */
 var telemetryModule = null;
+var usbPowerModule = null;
 /** @type {typeof import('./oled')} */
 var oledModule = null;
 /** @type {typeof import('./privacy')} */
@@ -148,6 +150,8 @@ var recommendedModule = null;
 var inputBarModule = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBannerModule = null;
+/** @type {typeof import('./inputapps') | null} */
+var inputAppsModule = null;
 /** @type {typeof import('./ask')} */
 var askModule = null;
 /** @type {typeof import('./hacamera')} */
@@ -547,7 +551,7 @@ function validateSettings(j) {
   var me = (m && m.entities) || {};
   for (var c = 0; c < HA_CATEGORIES.length; c++) {
     var cat = HA_CATEGORIES[c].id;
-    out.mqtt.entities[cat] = typeof me[cat] === 'boolean' ? me[cat] : true;
+    out.mqtt.entities[cat] = typeof me[cat] === 'boolean' ? me[cat] : !HA_CATEGORIES[c].offByDefault;
   }
   out.mqtt.entities.disabled = Array.isArray(me.disabled) ? me.disabled.filter(function (id) {
     return typeof id === 'string' && /^[a-z0-9_.]{1,64}$/.test(id);
@@ -790,6 +794,7 @@ function setupState(isDemo, hasAlwaysOn) {
     writable: config.allowControl,
     network: open,
     token: !!config.token,
+    password: signin.on(),
     address: addr,
     address6: ip6 ? hostPort(ip6, config.port) : null,
     hostname: name ? hostPort(name, config.port) : null,
@@ -1105,6 +1110,8 @@ function loadUI() {
 function updateSummary() {
   var s = updaterModule.updateSummary();
   s.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
+  // Whether LG's updater itself is held down; null where the TV has none to hold.
+  s.tvUpdaterStopped = servicesModule && servicesModule.available && servicesModule.available('lgupdater') ? servicesModule.isDisabled('lgupdater') : null;
   // LG's own switch for store apps updating by themselves; null where the TV has none.
   s.appAutoUpdate = controlsModule && controlsModule.appAutoUpdate ? controlsModule.appAutoUpdate() : null;
   s.devtools = devtools.status();
@@ -1156,7 +1163,7 @@ function updateSummary() {
   return s;
 }
 
-function send(res, code, body, type) {
+function send(res, code, body, type, cookie) {
   if (!type || type.indexOf('application/json') === 0) {
     body = say.translateBody(body, res && res.glasshouseLang);
   }
@@ -1166,12 +1173,16 @@ function send(res, code, body, type) {
    * site the user happened to visit read all of it from their browser. The
    * dashboard is same-origin, so it needs no CORS grant.
    */
-  res.writeHead(code, {
+  var headers = {
     'Content-Type': type || 'application/json',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer'
-  });
+  };
+  // A page open since before the password, or signed out elsewhere, goes to the sign-in page by this.
+  if (code === 401 && signin.on()) headers['X-Glasshouse-Sign-In'] = '1';
+  if (cookie) headers['Set-Cookie'] = cookie;
+  res.writeHead(code, headers);
   res.end(body);
 }
 
@@ -1208,24 +1219,88 @@ function cookieToken(req) {
 // The read token comes as a header or ?k= only. The tvweb_k cookie is set
 // for the main token alone, and monitors send a header.
 function readAuthed(q, req) {
-  if (!config.token || !config.readToken) return false;
+  if ((!config.token && !signin.on()) || !config.readToken) return false;
   var bearer = /^Bearer\s+(\S+)$/i.exec((req && req.headers && req.headers.authorization) || '');
   if (bearer && readTokenMatches(bearer[1])) return true;
   return !!(q && readTokenMatches(q.k));
 }
 
 function authed(q, req) {
-  if (!config.token) return true;
+  if (!config.token && !signin.on()) return true;
+  if (config.token && carriesToken(q, req)) return true;
+  if (signin.signedIn(req)) return true;
+  // The on-TV dashboard app fetches from localhost and has no way to carry a
+  // token (there is no login prompt on a TV remote).  A process on the TV
+  // already has root, so the token adds nothing for local requests.
+  return !!(req && fromTV(req));
+}
+
+function carriesToken(q, req) {
   // RFC 7235 makes the scheme case-insensitive. Any other Authorization
   // header is ignored, so it neither allows nor refuses a valid ?k=.
   var bearer = /^Bearer\s+(\S+)$/i.exec((req && req.headers && req.headers.authorization) || '');
   if (bearer && tokenMatches(bearer[1])) return true;
   if (q && tokenMatches(q.k)) return true;
-  if (tokenMatches(cookieToken(req))) return true;
-  // The on-TV dashboard app fetches from localhost and has no way to carry a
-  // token (there is no login prompt on a TV remote).  A process on the TV
-  // already has root, so the token adds nothing for local requests.
-  return !!(req && fromTV(req));
+  return tokenMatches(cookieToken(req));
+}
+
+/*
+ * The password (lib/signin). GET says whether there is one, to whoever may use
+ * the dashboard. POST { action }: 'in' is open to all, as it is the way in; the
+ * rest need to be in already, and 'set' over a password and 'off' the password
+ * itself, but for the TV, whose remote is the way back in when it is forgotten.
+ *
+ * A password opens the dashboard and no more: what asks for a token in
+ * config.json (SSH keys, packages from anywhere) still does, since anyone on
+ * the network can set the first password but not a token.
+ */
+function handleSignIn(req, res, u) {
+  var from = String((req.connection && req.connection.remoteAddress) || '');
+  function reply(r, cookie) {
+    send(res, r.ok ? 200 : r.error === 'wait' ? 429 : r.error === 'save' ? 500 : 400,
+         JSON.stringify(r.ok ? { ok: true } : { ok: false, error: r.error }), undefined, cookie);
+  }
+  function keyed(r) { reply(r, r.ok && r.key ? signin.cookie(r.key) : undefined); }
+  if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'GET or POST' }));
+  if (req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'not signed in' }));
+    return send(res, 200, JSON.stringify({ ok: true, on: signin.on(), browsers: signin.browsers(), here: signin.signedIn(req),
+      writable: !!config.allowControl, telnet: signin.telnetOpen() }));
+  }
+  readJsonBody(req, res, function (body) {
+    if (body.action === 'in') {
+      if (!signin.on()) return reply({ ok: true });
+      return signin.signIn(body.password, from, keyed);
+    }
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'not signed in' }));
+    if (body.action === 'set') {
+      if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+      return signin.set(body.password, body.current, from, function (r) { if (r.ok) cutOff(); keyed(r); });
+    }
+    if (body.action === 'off') {
+      // hostAllowed: a page in the TV's browser under a name of its own is not the owner with the remote.
+      return signin.off(body.current, fromTV(req) && hostAllowed(req), from, function (r) { reply(r, r.ok ? signin.cookie('') : undefined); });
+    }
+    if (body.action === 'out' || body.action === 'outAll') {
+      if (!signin.signOut(req, body.action === 'outAll')) return reply({ ok: false, error: 'save' });
+      cutOff();
+      return reply({ ok: true }, signin.cookie(''));
+    }
+    reply({ ok: false, error: 'action' });
+  });
+}
+
+// The pointer's sockets were let in once: closed, so those still signed in open theirs again.
+function cutOff() { if (pointerModule && pointerModule.stop) pointerModule.stop(); }
+
+// The sign-in page, in the dashboard's place until this browser is let in.
+function sendSignInPage(res) {
+  var page = assetPath('sign-in.html');
+  if (!page) return send(res, 503, missingAssetsPage(), 'text/html; charset=utf-8');
+  fs.readFile(page, 'utf8', function (err, text) {
+    if (err) return send(res, 500, 'could not read the sign-in page', 'text/plain; charset=utf-8');
+    send(res, 200, text, 'text/html; charset=utf-8');
+  });
 }
 
 // The TV's menu language as a language file names it (sv, pt-br), or null
@@ -1258,6 +1333,7 @@ var READ_ROUTES = {
   '/api/tv-activity': true,
   '/api/cpu': true,
   '/api/hdmi': true,
+  '/api/usb': true,
   '/api/inputs': true,
   // Read-only audio, frame-rate and panel-health summaries.
   '/api/audio': true,
@@ -1530,14 +1606,14 @@ function getSettingsPayload() {
       discoveryPrefix: mc.discoveryPrefix || 'homeassistant',
       telemetryIntervalMs: mc.telemetryIntervalMs || 10000,
       universalMediaPlayer: mc.universalMediaPlayer === true,
-      entities: {
-        controls: !mc.entities || mc.entities.controls !== false,
-        oled: !mc.entities || mc.entities.oled !== false,
-        video: !mc.entities || mc.entities.video !== false,
-        system: !mc.entities || mc.entities.system !== false,
-        diagnostics: !mc.entities || mc.entities.diagnostics !== false,
-        disabled: (mc.entities && Array.isArray(mc.entities.disabled)) ? mc.entities.disabled : []
-      },
+      entities: (function () {
+        var ents = {};
+        HA_CATEGORIES.forEach(function (c) {
+          ents[c.id] = mc.entities && typeof mc.entities[c.id] === 'boolean' ? mc.entities[c.id] : !c.offByDefault;
+        });
+        ents.disabled = (mc.entities && Array.isArray(mc.entities.disabled)) ? mc.entities.disabled : [];
+        return ents;
+      })(),
       categories: HA_CATEGORIES,
       entityCatalogue: HA_ENTITIES
     },
@@ -1673,6 +1749,7 @@ var NOT_HANDLED = {};
 
 function handleStaticRoute(req, res, u, pathname) {
   if (pathname === '/' || pathname === '/index.html') {
+    if (signin.on() && !authed(u.query, req)) return sendSignInPage(res);
     if (UI_HTML || UI_HTML_GZ) {
       var gzip = !!UI_HTML_GZ && acceptsGzip(req.headers && req.headers['accept-encoding']);
       // no-cache, not no-store: the browser keeps the page and asks each
@@ -1861,6 +1938,8 @@ function handleRequest(req, res) {
 
   if (handleStaticRoute(req, res, u, pathname) !== NOT_HANDLED) return;
 
+  if (pathname === '/api/signin') return handleSignIn(req, res, u);
+
   if (pathname.indexOf('/api/') === 0 && !authed(u.query, req)) {
     if (!readAuthed(u.query, req)) {
       return send(res, 401, JSON.stringify({ ok: false, error: 'bad or missing token' }));
@@ -1940,6 +2019,7 @@ function init(opts) {
   if (opts.controls) controlsModule = opts.controls;
   if (opts.pointer) pointerModule = opts.pointer;
   if (opts.telemetry) telemetryModule = opts.telemetry;
+  if (opts.usbPower) usbPowerModule = opts.usbPower;
   if (opts.oled) oledModule = opts.oled;
   if (opts.privacy) privacyModule = opts.privacy;
   if (opts.localConnectivity) localConnectivityModule = opts.localConnectivity;
@@ -1975,6 +2055,7 @@ function init(opts) {
   if (opts.recommended) recommendedModule = opts.recommended;
   if (opts.inputBar) inputBarModule = opts.inputBar;
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
+  if (opts.inputApps) inputAppsModule = opts.inputApps;
   if (opts.ask) askModule = opts.ask;
   if (opts.haCamera) haCameraModule = opts.haCamera;
   if (opts.updater) updaterModule = opts.updater;
@@ -2068,6 +2149,7 @@ function init(opts) {
     huesyncStatusFn: huesyncStatusFn,
     idlePowerOffModule: idlePowerOffModule,
     inputBannerModule: inputBannerModule,
+    inputAppsModule: inputAppsModule,
     inputBarModule: inputBarModule,
     installBusyRefusal: installBusyRefusal,
     installError: installError,
@@ -2139,6 +2221,7 @@ function init(opts) {
     sysinfoModule: sysinfoModule,
     syslogModule: syslogModule,
     telemetryModule: telemetryModule,
+    usbPowerModule: usbPowerModule,
     tileHidingAvailable: tileHidingAvailable,
     tileHidingOffMsg: tileHidingOffMsg,
     tvApp: tvApp,

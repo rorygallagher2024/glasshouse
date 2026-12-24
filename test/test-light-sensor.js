@@ -14,6 +14,7 @@ console.log('Running test-light-sensor.js ...');
 
 var SEEN = '/var/lib/tvweb/light_sensor_seen';
 var URI = 'com.webos.service.tv.display/getLightSensorData';
+var PICTURE = 'com.webos.service.settings/getSystemSettings';
 var answering = false;
 mockEnv.files[SEEN] = null;
 mockEnv.luna[URI] = function () {
@@ -49,6 +50,42 @@ function checked(fn) {
   };
 }
 
+/*
+ * 4. A B8 reads its sensor only with Energy saving on Auto, and leaves the
+ * last value standing on any other step: that is not shown as the room now.
+ */
+function steps() {
+  var step = 'max', value = 132, picture = mockEnv.luna[PICTURE];
+  mockEnv.luna[URI] = function () { return { returnValue: true, sensorData: [{ property: 'visibleLuminance', value: value }] }; };
+  mockEnv.luna[PICTURE] = function (payload) {
+    if (payload.category !== 'picture') return typeof picture === 'function' ? picture.apply(null, arguments) : picture;
+    return step ? { returnValue: true, settings: { energySaving: step } } : { returnValue: false };
+  };
+  var t = load();
+  // [step, value, what is shown]; no step is a read that failed
+  var plan = [['max', 132, null], ['max', 132, null], [null, 132, null],
+    ['auto', 132, null], ['auto', 125, 125], [null, 124, 124], ['auto', 124, 124],
+    // Leaving Auto: one last change, then it stands still
+    ['off', 124, null], ['off', 123, null], ['off', 123, null],
+    // A TV whose sensor keeps going on another step
+    ['off', 120, 120], ['off', 118, 118]];
+  (function next(i) {
+    if (i === plan.length) {
+      console.log('  ✓ a reading left standing off Auto is not shown, and one that moves is');
+      mockEnv.restore();
+      console.log('ALL test-light-sensor.js assertions passed!\n');
+      return process.exit(0);
+    }
+    step = plan[i][0]; value = plan[i][1];
+    t.expireStats();
+    t.collectStats(checked(function (s) {
+      assert.strictEqual(s.lightSensor && s.lightSensor.lux, plan[i][2], 'step ' + i + ' ' + JSON.stringify(plan[i]));
+      assert.ok(hasSensor(t), 'the entity stays, with no value');
+      setTimeout(function () { next(i + 1); }, 0);
+    }));
+  })(0);
+}
+
 function hasSensor(t) {
   return t.getCapabilities().hasLightSensor === true;
 }
@@ -79,9 +116,7 @@ t1.collectStats(checked(function (s) {
       assert.ok(hasSensor(t2), 'not withdrawn by a restart');
       assert.strictEqual(s3.lightSensor, null, 'no value while the sensor does not answer');
       console.log('  ✓ after a restart whose reads fail it stays');
-      mockEnv.restore();
-      console.log('ALL test-light-sensor.js assertions passed!\n');
-      process.exit(0);
+      steps();
     }));
   }));
 }));

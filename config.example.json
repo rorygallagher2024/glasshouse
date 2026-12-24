@@ -39,6 +39,10 @@
       "video": true,
       "system": true,
       "diagnostics": true,
+      "picture_settings": false,
+      "sound_settings": false,
+      "input_settings": false,
+      "other_settings": false,
       "disabled": []
     }
   },

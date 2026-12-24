@@ -109,6 +109,28 @@ var T = Date.UTC(2026, 9, 14, 18, 50, 0);
   history.stop();
 })();
 
+// 1c. An input by the name it has now, not the TV's title for it as an app
+(function () {
+  var tv = setup({ wall: T }), named = 'PC (HDMI2)';
+  history.init({
+    config: { history: { enabled: true } }, dir: root, liveState: {
+      state: tv.state, startGroup: function () {}, stopGroup: function () {}
+    },
+    appTitle: function (id) { return /hdmi2$/.test(id) ? 'HDMI2' : null; },
+    inputTitle: function (key) { return key === 'hdmi2' ? named : null; },
+    now: function () { return tv.clock.wall; }, mono: function () { return tv.clock.mono; }
+  });
+  history.start();
+  tv.on('hdmi2', 'HDMI2');
+  tv.advance(60000);
+  function title() { return history.query(T - 3600000, T + 3600000).titles.hdmi2; }
+  assert.strictEqual(title(), 'PC (HDMI2)');
+  named = 'Steam Deck (HDMI2)';
+  assert.strictEqual(title(), 'Steam Deck (HDMI2)', 'named again, it changes for the time already counted');
+  console.log('  ✓ an input is named as the Inputs tab has it');
+  history.stop();
+})();
+
 // 2. Screen off
 (function () {
   var tv = setup({ wall: T });

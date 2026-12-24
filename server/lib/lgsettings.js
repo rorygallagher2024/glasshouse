@@ -12,6 +12,11 @@
  * screen, and these follow that. It greys other settings too - sound mode
  * while sound is not on the TV speakers - which stay changeable here.
  *
+ * byUser: a switch LG's menu stores as onByUser and offByUser, where the TV
+ * offers those, so that a default for the country does not replace it.
+ *
+ * ownList: every value the TV offers, named by labelOf, as for a picture row.
+ *
  * unless: another key in the same category that, where the TV has it, takes
  * this row's place - a C2 keeps one Deep Colour for the input on screen, and
  * still reports the per-port keys a B8 uses, set to off and unused.
@@ -42,6 +47,12 @@ var LEVELS = {
 };
 function lmh(value) { return { value: value, label: LEVELS[value] }; }
 
+// The voice of audio guidance has two more, one at each end.
+var FIVE_LEVELS = [
+  { value: 'veryLow', label: msg('srv.lgs.audioGuidance.veryLow', 'Very low') }, lmh('low'), lmh('medium'), lmh('high'),
+  { value: 'veryHigh', label: msg('srv.lgs.audioGuidance.veryHigh', 'Very high') }
+];
+
 /*
  * A row of the Picture tab. Like LG's own app, a change to one marks the
  * picture mode as adjusted (pictureSettingModified), which is what offers
@@ -69,6 +80,29 @@ function cms(colour, property, title) {
   return picture({ id: 'cms' + property + name, group: 'cms', cms: colour, part: property.toLowerCase(),
     key: 'colorManagement' + property + name, type: 'number', min: -30, max: 30, title: title, desc: CMS_DESC[property] });
 }
+
+/*
+ * One band of LG's equaliser. The five are one list to LG, written whole, and
+ * at: is this one's place in it. LG's older menus have a switch beside the
+ * list (userEqualizer): with that off every band reads 0 here, and a change
+ * to one switches it on, so there is no switch to find first. LG uses the
+ * equaliser only in the Standard sound mode (see equaliserState).
+ */
+function band(at, id, title, desc) {
+  return { id: id, section: 'equaliser', category: 'sound', key: 'userEqualizerValues', at: at, type: 'number', min: -10, max: 10,
+    hideable: true, also: { userEqualizer: 'on', soundModeModified: 'true' }, title: title, desc: desc };
+}
+
+// The languages LG lists for subtitles, each by its own name.
+var LANGUAGES = { alb: 'Shqip', ara: 'العربية', arm: 'Հայերեն', aze: 'Azərbaycan', baq: 'Euskara', bel: 'Беларуская', bos: 'Bosanski',
+  bul: 'Български', cat: 'Català', ces: 'Čeština', cym: 'Cymraeg', cze: 'Čeština', dan: 'Dansk', deu: 'Deutsch', dut: 'Nederlands',
+  eng: 'English', est: 'Eesti', eus: 'Euskara', fin: 'Suomi', fra: 'Français', fre: 'Français', ger: 'Deutsch', gla: 'Gàidhlig',
+  gle: 'Gaeilge', glg: 'Galego', gre: 'Ελληνικά', heb: 'עברית', hrv: 'Hrvatski', hun: 'Magyar', ice: 'Íslenska', ita: 'Italiano',
+  kaz: 'Қазақша', kor: '한국어', lav: 'Latviešu', lit: 'Lietuvių', mac: 'Македонски', may: 'Melayu', nld: 'Nederlands', nor: 'Norsk',
+  pol: 'Polski', por: 'Português', ron: 'Română', rum: 'Română', rus: 'Русский', scc: 'Srpski', scr: 'Hrvatski', slk: 'Slovenčina',
+  slo: 'Slovenčina', slv: 'Slovenščina', spa: 'Español', sqi: 'Shqip', srp: 'Srpski', swe: 'Svenska', tha: 'ไทย', tur: 'Türkçe',
+  ukr: 'Українська', uzb: 'Oʻzbekcha', vie: 'Tiếng Việt', wel: 'Cymraeg' };
+function languageName(code) { return LANGUAGES.hasOwnProperty(code) ? LANGUAGES[code] : String(code); }
 
 // LG's ads and promotions. Each is 'on' when the ads show; the names and
 // meanings are those of LG's own Settings menu on webOS 9.2.
@@ -590,6 +624,12 @@ var ROWS = [
     title: msg('srv.lgs.justScan', 'Just Scan'),
     desc: msg('srv.lgs.justScan.desc', 'Shows every pixel the source sends, without cropping the edges. Turn it off if a line shows at the edge of the screen.') }),
 
+  band(0, 'eq100', '100 Hz', msg('srv.lgs.eq.100', 'Deep bass')),
+  band(1, 'eq300', '300 Hz', msg('srv.lgs.eq.300', 'Bass')),
+  band(2, 'eq1k', '1 kHz', msg('srv.lgs.eq.1k', 'Voices')),
+  band(3, 'eq3k', '3 kHz', msg('srv.lgs.eq.3k', 'How clear speech sounds')),
+  band(4, 'eq10k', '10 kHz', msg('srv.lgs.eq.10k', 'Treble')),
+
   // HDMI inputs. Deep Colour on a C2 is one setting, for the input on screen.
   { id: 'deepColor', section: 'hdmi', column: 'deepColor', greyable: true, category: 'other', key: 'uhdDeepColor', type: 'choice',
     choices: [
@@ -653,6 +693,107 @@ var ROWS = [
   { id: 'ipControl', section: 'devices', category: 'option', key: 'enableIpControl', on: 'on', off: 'off',
     title: msg('srv.lgs.ipControl', 'IP control'),
     desc: msg('srv.lgs.ipControl.desc', 'Lets home automation systems control the TV over the network with LG\'s own protocol. Off unless something needs it.') },
+
+  // How long the TV stays on without its remote being used, in hours. LG's nopd
+  // counts it and follows a change at once (a C2 on webOS 9.2.2 and a B8 on
+  // 4.4.3). It counts 4 hours as 3 hours 45 minutes, and the others in full.
+  { id: 'autoPowerOff', section: 'timers', category: 'time', key: 'automaticStandBy', type: 'choice', hideable: true,
+    choices: [
+      { value: '0', label: LEVELS.off },
+      { value: '2', label: msg('srv.lgs.autoPowerOff.h2', '2 hours') },
+      { value: '4', label: msg('srv.lgs.autoPowerOff.h4', '4 hours') },
+      { value: '6', label: msg('srv.lgs.autoPowerOff.h6', '6 hours') },
+      { value: '8', label: msg('srv.lgs.autoPowerOff.h8', '8 hours') }
+    ],
+    title: msg('srv.lgs.autoPowerOff', 'Auto power off'),
+    desc: msg('srv.lgs.autoPowerOff.desc', 'LG’s own setting: switches the TV off after this long without the remote being used, even while something is playing. The TV shows a message five minutes before.') },
+
+  // LG keeps these two under names that say otherwise: the On Timer's is
+  // called 2 hours on every TV, and is 2 on a B8 and 4 on a C2.
+  { id: 'noSignalOff', section: 'timers', category: 'time', key: 'autoOff15Min', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.noSignalOff', 'Switch off with no signal'),
+    desc: msg('srv.lgs.noSignalOff.desc', 'Switches the TV off after 15 minutes with no picture from the channel or input it is on.') },
+  { id: 'onTimerOff', section: 'timers', category: 'time', key: 'autoOff2HourOnTimer', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.onTimerOff', 'Switch off again after the On Timer'),
+    desc: msg('srv.lgs.onTimerOff.desc', 'Where the On Timer switched the TV on and nobody uses the remote, switches it off after 2 hours, or 4 on newer TVs.') },
+
+  // LG's Accessibility menu. needs: a row that only matters while that one is
+  // on, so a page leaves it out until then. Screen zoom is newer than webOS 4.
+  { id: 'audioGuidance', section: 'accessibility', category: 'option', key: 'audioGuidance', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.audioGuidance', 'Audio guidance'),
+    desc: msg('srv.lgs.audioGuidance.desc', 'The TV speaks the names of LG’s menus and settings as you move through them.') },
+  { id: 'audioGuidanceSpeed', section: 'accessibility', category: 'option', key: 'audioGuidanceSpeed', type: 'choice', hideable: true, needs: 'audioGuidance',
+    choices: [
+      { value: 'verySlow', label: msg('srv.lgs.audioGuidance.verySlow', 'Very slow') },
+      { value: 'slow', label: msg('srv.lgs.pointerSpeed.slow', 'Slow') },
+      { value: 'medium', label: LEVELS.medium },
+      { value: 'fast', label: msg('srv.lgs.pointerSpeed.fast', 'Fast') },
+      { value: 'veryFast', label: msg('srv.lgs.audioGuidance.veryFast', 'Very fast') }
+    ],
+    title: msg('srv.lgs.audioGuidanceSpeed', 'Audio guidance speed'),
+    desc: msg('srv.lgs.audioGuidanceSpeed.desc', 'How fast the voice speaks.') },
+  { id: 'audioGuidancePitch', section: 'accessibility', category: 'option', key: 'audioGuidancePitch', type: 'choice', hideable: true, needs: 'audioGuidance',
+    choices: FIVE_LEVELS,
+    title: msg('srv.lgs.audioGuidancePitch', 'Audio guidance pitch'),
+    desc: msg('srv.lgs.audioGuidancePitch.desc', 'How high or deep the voice sounds.') },
+  { id: 'audioGuidanceVolume', section: 'accessibility', category: 'option', key: 'audioGuidanceVolume', type: 'choice', hideable: true, needs: 'audioGuidance',
+    choices: FIVE_LEVELS,
+    title: msg('srv.lgs.audioGuidanceVolume', 'Audio guidance volume'),
+    desc: msg('srv.lgs.audioGuidanceVolume.desc', 'How loud the voice is.') },
+  { id: 'audioDescription', section: 'accessibility', category: 'sound', key: 'audioDescription', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.audioDescription', 'Audio description'),
+    desc: msg('srv.lgs.audioDescription.desc', 'A voice describes what is happening on screen, on TV programmes that are broadcast with one.') },
+  { id: 'audioDescriptionVolume', section: 'accessibility', category: 'sound', key: 'audioDescriptionVolume', type: 'number', min: -15, max: 15, store: 'string',
+    hideable: true, needs: 'audioDescription',
+    title: msg('srv.lgs.audioDescriptionVolume', 'Audio description volume'),
+    desc: msg('srv.lgs.audioDescriptionVolume.desc', 'How loud the description is beside the programme’s own sound.') },
+  { id: 'highContrast', section: 'accessibility', category: 'option', key: 'highContrast', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.highContrast', 'High contrast'),
+    desc: msg('srv.lgs.highContrast.desc', 'Makes the text in LG’s own menus stand out more.') },
+  { id: 'screenZoom', section: 'accessibility', category: 'option', key: 'screenMagnification', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.screenZoom', 'Screen zoom'),
+    desc: msg('srv.lgs.screenZoom.desc', 'Enlarges everything on the TV’s screen. Hold the Home button on the remote to move around, change the size or stop.') },
+
+  // Subtitles on the TV's own channels. LG lists the languages by code, and
+  // each country's TV has its own set, so a TV offers those it describes.
+  { id: 'subtitles', section: 'subtitles', category: 'caption', key: 'captionEnable', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.subtitles', 'Subtitles'),
+    desc: msg('srv.lgs.subtitles.desc', 'Shows subtitles, or closed captions, on TV channels that have them.') },
+  { id: 'hardOfHearing', section: 'subtitles', category: 'caption', key: 'hardOfHearing', on: 'on', off: 'off', hideable: true,
+    title: msg('srv.lgs.hardOfHearing', 'Hard of hearing'),
+    desc: msg('srv.lgs.hardOfHearing.desc', 'Uses the subtitles that also describe sounds, where a channel has them.') },
+  { id: 'subtitleLanguageFirst', section: 'subtitles', category: 'option', key: 'subtitleLanguageFirst', type: 'choice', hideable: true,
+    choices: [], ownList: true, labelOf: languageName,
+    title: msg('srv.lgs.subtitleLanguageFirst', 'Subtitle language'),
+    desc: msg('srv.lgs.subtitleLanguageFirst.desc', 'The language to show where a channel has more than one.') },
+  { id: 'subtitleLanguageSecond', section: 'subtitles', category: 'option', key: 'subtitleLanguageSecond', type: 'choice', hideable: true,
+    choices: [], ownList: true, labelOf: languageName,
+    title: msg('srv.lgs.subtitleLanguageSecond', 'Second subtitle language'),
+    desc: msg('srv.lgs.subtitleLanguageSecond.desc', 'Used where a channel does not have the first.') },
+
+  // HbbTV, the services a broadcaster runs over its channels. LG's menu writes
+  // onByUser and offByUser where the TV offers them (a C2) and on and off
+  // where it does not (a B8). LG describes neither of the other two.
+  { id: 'hbbTv', section: 'hbbtv', category: 'option', key: 'hbbTV', on: 'on', off: 'off', byUser: true, hideable: true,
+    title: msg('srv.lgs.hbbTv', 'Broadcasters’ online services'),
+    desc: msg('srv.lgs.hbbTv.desc', 'Lets a TV channel load its own pages from the internet, such as its catch-up service or red button. LG calls this HbbTV.') },
+  { id: 'hbbTvDnt', section: 'hbbtv', category: 'option', key: 'hbbTvDnt', on: 'on', off: 'off',
+    title: msg('srv.lgs.hbbTvDnt', 'Ask broadcasters not to track'),
+    desc: msg('srv.lgs.hbbTvDnt.desc', 'Tells those pages not to follow what you watch. It is up to each broadcaster to respect it.') },
+  { id: 'hbbTvDeviceId', section: 'hbbtv', category: 'option', key: 'hbbTvDeviceId', on: 'on', off: 'off', byUser: true,
+    title: msg('srv.lgs.hbbTvDeviceId', 'Give broadcasters an ID for this TV'),
+    desc: msg('srv.lgs.hbbTvDeviceId.desc', 'Lets those pages recognise this TV when it comes back to them.') },
+
+  // Newer TVs' own adjustments, kept apart from the picture modes.
+  { id: 'aiPicture', section: 'aiPicture', category: 'aiPicture', key: 'ai_Picture', on: 'on', off: 'off', hideable: true, greyable: true,
+    title: msg('srv.lgs.aiPicture', 'AI Picture'),
+    desc: msg('srv.lgs.aiPicture.desc', 'Sharpens the picture and adds depth to suit what is playing. It has no effect on copy-protected video.') },
+  { id: 'aiBrightness', section: 'aiPicture', category: 'aiPicture', key: 'ai_Brightness', on: 'on', off: 'off', hideable: true, greyable: true,
+    title: msg('srv.lgs.aiBrightness', 'AI Brightness'),
+    desc: msg('srv.lgs.aiBrightness.desc', 'Lifts dark areas to suit the light in the room and what is playing.') },
+  { id: 'aiGenre', section: 'aiPicture', category: 'aiPicture', key: 'ai_Genre', on: 'on', off: 'off', hideable: true, greyable: true,
+    title: msg('srv.lgs.aiGenre', 'AI Genre Selection'),
+    desc: msg('srv.lgs.aiGenre.desc', 'Changes the picture to suit films, sport and other kinds of programme. It has no effect on copy-protected video.') },
 
   // The Magic Remote's pointer, as LG's Pointer options menu sets it. LG also
   // keeps pointerShape and pointerAlignment here, which its menus leave out.
@@ -766,12 +907,13 @@ function exportPicture(cb) {
 function rowValue(r, v, desc, factory) {
   var out = { id: r.id, section: r.section, type: r.type || 'switch', title: r.title, desc: r.desc };
   if (r.port) out.port = r.port;
+  if (r.needs) out.needs = r.needs;
   if (r.column) out.column = r.column;
   if (r.group) out.group = r.group;
   if (r.cms) { out.cms = r.cms; out.part = r.part; }
   if (r.track) out.track = r.track;
   if (r.greyable && desc && desc.active === false) out.active = false;
-  if (out.type === 'switch') out.on = v === r.on;
+  if (out.type === 'switch') out.on = v === r.on || (!!r.byUser && v === r.on + 'ByUser');
   // A number can come back as text even where LG's menu writes numbers:
   // backlight read "80" on a G3 after a write of "80" (the Control tab's).
   else out.value = out.type === 'number' ? Number(v) : v;
@@ -810,7 +952,7 @@ function choicesFor(r, desc) {
   var visible = shown.filter(function (c) {
     return c.visible !== false && c.active !== false && !(r.exclude && r.exclude.indexOf(c.value) !== -1);
   });
-  if (r.section === 'picture') {
+  if (r.section === 'picture' || r.ownList) {
     return visible.map(function (c) { return { value: c.value, label: labelFor(r, c.value) }; });
   }
   return r.choices.filter(function (c) {
@@ -1014,7 +1156,7 @@ function collect(section, cb, ttl, descTtl, only) {
     rows.forEach(function (r) {
       if (r.type === 'points' || r.type === 'pointsData') return;
       var store = values[storeOf(r)] || {};
-      var v = ofColourSystem(r, store[r.key], colourSystem);
+      var v = r.at === undefined ? ofColourSystem(r, store[r.key], colourSystem) : bandsOf(store)[r.at];
       // An object is a setting kept some other way than the row's, such as
       // an app's Video Range, which LG keeps for each colour system, where
       // the colour system on screen is not known.
@@ -1039,6 +1181,7 @@ function collect(section, cb, ttl, descTtl, only) {
     if (sections.indexOf('picture') !== -1 && !(descs.picture && Object.keys(descs.picture).length)) {
       out = out.filter(function (x) { return x.section !== 'picture'; });
     }
+    equaliserState(out, values.sound || {});
     enrichSoundOutput(out, function () { cb({ ok: true, rows: out, dimensions: dims }); });
   }
 
@@ -1165,6 +1308,34 @@ function enrichSoundOutput(rows, done) {
   });
 }
 
+// The equaliser's five values as the TV applies them: flat while it is off.
+function bandsOf(store) {
+  var list = store.userEqualizerValues;
+  if (!Array.isArray(list) || store.userEqualizer === undefined) return [];
+  return list.map(function (v) { return store.userEqualizer === 'on' ? Number(v) : 0; });
+}
+
+var bandWaiting = [];
+function bandTurn(work) {
+  bandWaiting.push(work);
+  if (bandWaiting.length === 1) work(done);
+  function done() {
+    bandWaiting.shift();
+    if (bandWaiting.length) bandWaiting[0](done);
+  }
+}
+
+// Greyed out as in LG's menu, which uses it in the Standard sound mode, with
+// sound on the TV's speakers or HDMI ARC (LG's menus on a C2 and a B8).
+function equaliserUsed(sound) {
+  return sound.soundMode === 'standard' && sound.smartSoundMode !== 'on' && sound.soundOutput !== 'tv_speaker_bluetooth' &&
+    /^(tv_speaker|tv_external_speaker|builtin_soundbar|external_arc$)/.test(String(sound.soundOutput || ''));
+}
+function equaliserState(rows, sound) {
+  if (equaliserUsed(sound)) return;
+  rows.forEach(function (x) { if (x.section === 'equaliser') { x.active = false; x.inactive = 'equaliser'; } });
+}
+
 /*
  * Colour management as LG's menu has it. Where Dynamic colour offers User
  * Selection, LG names it Colour adjustment and its per-colour sliders apply only
@@ -1195,7 +1366,7 @@ function set(id, value, cb) {
   var r = rowById(id);
   if (!r || r.type === 'pointsData') return cb({ ok: false, error: msg('srv.lgsettings.unknown', 'Unknown setting') });
   if (r.type === 'points') return setPoint(r, value, cb);
-  var inactive = { ok: false, error: r.section === 'picture'
+  var inactive = { ok: false, error: r.section === 'picture' || r.section === 'aiPicture'
     ? msg('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
     : msg('lgs.inactive', 'Not available with the TV’s current input or sound output.') };
   if (id === 'soundOutput' && (value === 'wow_cast' || value === 'tv_speaker_wow_cast')) return selectWowcast();
@@ -1235,6 +1406,27 @@ function set(id, value, cb) {
        * honoured.
        */
       if (r.greyable && desc && desc.active === false) return cb(inactive);
+      if (r.at !== undefined) {
+        // One of the list LG writes whole, from the TV's own reading now, and one
+        // at a time: two together would each write the other's old value.
+        return bandTurn(function (done) {
+          var answer = cb;
+          cb = function (res) { done(); answer(res); };
+          luna('com.webos.service.settings/getSystemSettings', { category: r.category }, function (cur) {
+            var sound = cur && cur.settings || {};
+            if (bandsOf(sound).length <= r.at || !equaliserUsed(sound)) return cb(inactive);
+            // Named, as the whole category can lag a change (see collect), and
+            // the band moved just before would be put back.
+            luna('com.webos.service.settings/getSystemSettings', { category: r.category, keys: [r.key, 'userEqualizer'] }, function (now) {
+              var bands = bandsOf(now && now.settings || {});
+              if (bands.length <= r.at) bands = bandsOf(sound);
+              bands[r.at] = stored;
+              settings[r.key] = bands;
+              write(settings);
+            });
+          });
+        });
+      }
       if (r.section !== 'picture') return write(settings);
       var keys = ['pictureMode', 'pictureSettingModified'];
       if (r.perColourSystem) keys.push(r.key);
@@ -1455,7 +1647,10 @@ function reapply(cb) {
 function valueToStore(r, value, desc) {
   var type = r.type || 'switch';
   var stored;
-  if (type === 'switch') stored = value === true ? r.on : r.off;
+  if (type === 'switch') {
+    stored = value === true ? r.on : r.off;
+    if (r.byUser && desc && desc.arrayExt && desc.arrayExt.some(function (c) { return c.value === stored + 'ByUser'; })) stored += 'ByUser';
+  }
   else if (type === 'choice') {
     choicesFor(r, desc).forEach(function (c) { if (c.value === value) stored = value; });
   } else {

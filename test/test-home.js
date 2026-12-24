@@ -1295,6 +1295,144 @@ step('the TV\'s tuner is the first tile in the Inputs row, on the channel it was
   });
 });
 
+step('the guide is told the channel LG\'s Live TV shows behind it, and nothing after anything else', function (done) {
+  var played = 0, silent = false;
+  start({ enabled: false }, { iptv: {
+    rowItems: function () { return []; }, rowStatus: function () { return { tuner: true }; }, front: function () {},
+    hasPlaylists: function () { return true; }, onHome: function () { return false; }, revision: function () { return 1; },
+    tunerItem: function (id) { return 'p0000000000:' + id; }, playedAt: function () { return played; }
+  }, luna: function (uri, p, cb) {
+    if (silent && uri === 'com.webos.service.utp.boot/getLastChannelId') return;
+    luna(uri, p, cb);
+  } });
+  tv.lastChannel = '1_1';
+  function onTv(cb) { home.catalogueReply(function (c) { cb(c.onTv, c.rev); }, { iptvOnly: true }); }
+  onTv(function (before, rev) {
+    assert.strictEqual(before, null, 'Live TV was not in front');
+    at('com.webos.app.livetv');
+    onTv(function (inLive, rev2) {
+      assert.strictEqual(inLive, 'p0000000000:1_1');
+      assert.strictEqual(rev2, rev, 'which gives the view nothing to draw again');
+      tv.lastChannel = '1_2';
+      at('com.tvweb.iptv');
+      onTv(function (over) {
+        assert.strictEqual(over, 'p0000000000:1_2', 'the guide over it, the channel changed there');
+        at('com.webos.app.hdmi1');
+        at('com.tvweb.iptv');
+        onTv(function (hdmi) {
+          assert.strictEqual(hdmi, null, 'an input since');
+          at('com.webos.app.livetv');
+          at('com.tvweb.home');
+          played = Infinity;
+          onTv(function (after) {
+            assert.strictEqual(after, null, 'a channel played in Glasshouse since');
+            played = 0;
+            silent = true;
+            at('com.webos.app.livetv');
+            onTv(function (none) {
+              assert.strictEqual(none, null, 'a TV that does not say keeps the guide waiting no longer');
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('with Home off, Live TV\'s channel is followed for a guide with the TV\'s own channels, and otherwise not', function (done) {
+  var on = false, subs = [];
+  function FakeSub(uri, payload) { this.uri = uri; this.payload = payload; this.handlers = {}; subs.push(this); }
+  FakeSub.prototype.start = function () { this.started = true; };
+  FakeSub.prototype.stop = function () { this.started = false; };
+  start({ enabled: false }, { Subscription: FakeSub, iptv: {
+    rowItems: function () { return []; }, rowStatus: function () { return {}; }, front: function () {},
+    hasPlaylists: function () { return true; }, onHome: function () { return false; }, revision: function () { return 1; },
+    tunerOn: function () { return on; }, tunerItem: function (id) { return 'p0000000000:' + id; }, playedAt: function () { return 0; }
+  }, luna: function (uri, p, cb) {
+    // As an OLED65B8SLC (webOS 4.4.3).
+    if (uri === 'com.webos.service.utp.boot/getLastChannelId') return cb({ returnValue: false, errorText: 'Service does not exist' });
+    luna(uri, p, cb);
+  } });
+  function follower() { return subs.filter(function (s) { return s.uri === 'com.webos.service.apiadapter/tv/getCurrentChannel'; })[0]; }
+  at('com.webos.app.livetv');
+  assert.ok(!follower(), 'no channels of its own in the guide');
+  at('com.webos.app.hdmi1');
+  on = true;
+  at('com.webos.app.livetv');
+  var sub = follower();
+  assert.ok(sub && sub.started);
+  sub.handlers.message({ returnValue: true, channelId: '7_101' });
+  sub.handlers.message({ returnValue: true, channelId: '7_102' });
+  at('com.tvweb.iptv');
+  assert.strictEqual(sub.started, false, 'only while Live TV is in front');
+  home.catalogueReply(function (c) {
+    assert.strictEqual(c.onTv, 'p0000000000:7_102');
+    done();
+  }, { iptvOnly: true });
+});
+
+step('Home Assistant hears which channel Live TV is on, with Home off and no channels in the guide', function (done) {
+  var wanted = false, heard = [], subs = [];
+  function FakeSub(uri, payload) { this.uri = uri; this.payload = payload; this.handlers = {}; subs.push(this); }
+  FakeSub.prototype.start = function () { this.started = true; };
+  FakeSub.prototype.stop = function () { this.started = false; };
+  start({ enabled: false }, { Subscription: FakeSub, channelWanted: function () { return wanted; }, channelChanged: function () { heard.push(home.liveChannel()); } });
+  function follower() { return subs.filter(function (s) { return s.uri === 'com.webos.service.apiadapter/tv/getCurrentChannel'; })[0]; }
+  at('com.webos.app.livetv');
+  assert.ok(!follower(), 'nobody asks');
+  wanted = true;
+  home.followChannel();
+  var sub = follower();
+  assert.ok(sub && sub.started, 'followed where Live TV was in front already');
+  sub.handlers.message({ returnValue: true, channelId: '7_101' });
+  sub.handlers.message({ returnValue: true, channelId: '7_101' });
+  sub.handlers.message({ returnValue: true, channelId: '7_102' });
+  at('com.webos.app.hdmi1');
+  assert.deepEqual(heard, ['7_101', '7_102', null], 'each change once, and none once it is left');
+  home.followChannel();
+  assert.strictEqual(sub.started, false);
+  done();
+});
+
+step('the TV\'s own channels alone put a TV Guide tile beside the TV\'s, sent apart from the inputs', function (done) {
+  var onHome = false, own = true;
+  start({ order: { app: [], dev: ['hdmi1'], ch: [] } }, { iptv: {
+    rowItems: function () { return []; }, rowStatus: function () { return { tuner: own }; },
+    hasPlaylists: function () { return true; }, onHome: function () { return onHome; }, revision: function () { return 1; }
+  } });
+  tv.channels = ['c1'];
+  home.catalogue(function (c) {
+    assert.deepEqual(c.order.dev.slice(0, 3), ['tv', 'tv-guide', 'hdmi1'], 'beside the TV\'s own tile');
+    assert.deepEqual(c.guideTile, { id: 'tv-guide', name: 'TV Guide', kind: 'guide' });
+    assert.ok(!c.devices.some(function (d) { return d.id === 'tv-guide'; }), 'the bars and launchers, which open the devices, are not given it');
+    home.open({ kind: 'dev', id: 'tv-guide' }, function (r) {
+      assert.ok(r.ok);
+      assert.deepEqual(tv.launches, [], 'the view opens the guide itself');
+      home.setLayout({ order: { dev: ['tv', 'hdmi1', 'tv-guide'] }, hidden: { dev: ['tv-guide'] } }, function (saved) {
+        assert.deepEqual(saved.layout.hidden.dev, ['tv-guide'], 'it can be hidden');
+        home.catalogue(function (c2) {
+          assert.deepEqual(c2.order.dev.slice(0, 3), ['tv', 'hdmi1', 'tv-guide'], 'and moved');
+          onHome = true;
+          home.catalogue(function (c3) {
+            assert.strictEqual(c3.guideTile, null, 'IPTV\'s row has a guide tile of its own');
+            assert.strictEqual(c3.order.dev.indexOf('tv-guide'), -1);
+            onHome = false;
+            own = false;
+            home.catalogue(function (c4) {
+              assert.strictEqual(c4.guideTile, null, 'none once the channels are switched off');
+              home.open({ kind: 'dev', id: 'tv-guide' }, function (r2) {
+                assert.strictEqual(r2.ok, false);
+                done();
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('an animated background is off unless chosen, and its colours follow the part of the day, a preset or #rrggbb of one\'s own', function (done) {
   assert.strictEqual(home.normalise({}).wallAnim, 'off', 'no animated background unless chosen');
   assert.strictEqual(home.normalise({ wallAnim: 'aquarium' }).wallAnim, 'aquarium');
@@ -4963,7 +5101,10 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
   start(null);
   var l = home.layout();
   assert.deepEqual([l.showLastOn, l.showAppCount, l.showAppLabels, l.showCec, l.showTvLogos], [true, true, true, true, true]);
-  assert.strictEqual(home.normalise({}).guideOverlay, false);
+  assert.strictEqual(home.normalise({}).guideOverlay, false, 'a TV already set up keeps it off');
+  assert.strictEqual(home.normalise({ guideOverlay: true }).guideOverlay, true);
+  assert.strictEqual(home.normalise(null).guideOverlay, 'appearance', 'a new one follows Appearance');
+  assert.strictEqual(home.normalise({ guideOverlay: 'appearance' }).guideOverlay, 'appearance');
   assert.strictEqual(home.normalise({}).iptvOpenLast, false);
   assert.strictEqual(home.normalise({}).iptvBackPrevious, false);
   assert.deepEqual(home.normalise({}).guideTabOrder, []);
@@ -5871,6 +6012,7 @@ step('the weather Home Assistant pushes is kept across a restart, capped, hidden
   assert.strictEqual(w.temp, 9.6);
   assert.strictEqual(w.city.indexOf('Glasgow x'), 0, 'spaces folded');
   assert.strictEqual(w.city.length, 40, 'capped');
+  assert.deepEqual([w.unit, w.high, w.low, w.rain], [null, null, null, null], 'Home Assistant gives nothing of the day');
   // A restart reads it back from home-weather.json.
   home.init(lastInit);
   home.weather(function (r) {
@@ -6071,7 +6213,7 @@ step('a Weather switch saved off before the source choice stays off', function (
 step('weather from the internet: asked for only with a place and the screen on, then every 30 minutes', function (done) {
   var clock = Date.now();
   var asked = [];
-  var reply = { condition: 'cloudy', temp: 9.7, unit: 'C' };
+  var reply = { condition: 'cloudy', temp: 9.7, unit: 'C', high: 12, low: 0, rain: 35 };
   var weather = {
     current: function (place, cb) { asked.push(place.name); cb(reply ? null : new Error('offline'), reply); },
     search: function (q, lang, cb) { cb(null, [{ name: q, lat: 1, lon: 2 }]); }
@@ -6087,7 +6229,8 @@ step('weather from the internet: asked for only with a place and the screen on, 
           countryCode: 'GB', lat: 55.8652, lon: -4.2576 }, 'kept to four decimals');
         wait(20, function () {
           assert.deepEqual(asked, ['Glasgow'], 'asked once the place is chosen');
-          assert.deepEqual(home.beat().weather, { condition: 'cloudy', temp: 9.7, city: 'Glasgow', source: 'internet' });
+          assert.deepEqual(home.beat().weather, { condition: 'cloudy', temp: 9.7, city: 'Glasgow', source: 'internet',
+            unit: 'C', high: 12, low: 0, rain: 35 });
           home.weatherPlaces('Glas', 'en', function (found) {
             assert.strictEqual(found.ok, true);
             assert.strictEqual(found.places[0].name, 'Glas');
@@ -6505,6 +6648,23 @@ step('the input bar\'s Switch only on OK is off until switched on, and kept (#15
       });
     });
   })();
+});
+
+step('a further press closing the input bar is off until switched on, kept, and told of once', function (done) {
+  var told = 0;
+  start(null, { onInputBarPress: function () { told++; } });
+  assert.strictEqual(home.inputBarPressCloses(), false);
+  home.setLayout({ inputBarPressCloses: true }, function (r) {
+    assert.ok(r.ok, r.error);
+    assert.strictEqual(r.layout.inputBarPressCloses, true);
+    assert.strictEqual(home.inputBarPressCloses(), true);
+    home.setLayout({ inputBarPressCloses: 'no' }, function (r2) {
+      assert.strictEqual(r2.layout.inputBarPressCloses, true, 'only a true or false changes it');
+      assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).inputBarPressCloses, true, 'saved');
+      assert.strictEqual(told, 1);
+      done();
+    });
+  });
 });
 
 step('apps take card icons from the folder by title, or the one chosen, and the switches are kept', function (done) {

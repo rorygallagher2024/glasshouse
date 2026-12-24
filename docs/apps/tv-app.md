@@ -26,9 +26,9 @@ The **Picture** tab has the same settings as the web dashboard's
 slider starts adjusting it: Left and Right change it, faster while held, Up and
 Down take bigger steps, and OK or Back finish.
 
-### IPTV
+### TV & Radio
 
-The **IPTV** tab opens the guide, finds channels by name, country and picture
+The **TV & Radio** tab opens the guide, finds channels by name, country and picture
 quality, and adds, removes and reorders them. See
 [Choosing channels](../dashboard/iptv.md#choosing-channels).
 
@@ -88,6 +88,8 @@ All choices made during setup can be changed at any time from the TV app's **Sys
 **Settings**, at the top of its **System** tab beside **Updates** and **Screenshots**, gives the web dashboard's address, with a QR code to scan on a phone: the TV's DNS name where the home network's DNS has one, with its IPv4 and IPv6 local addresses under it.
 
 Scanning the code automatically pairs the phone with the TV, passing the access token if one is configured, allowing the dashboard to be opened without typing an IP address with the remote.
+
+While the web dashboard has a [password](../dashboard/server.md#viewing-and-privacy), a **Password** row switches it off, with a second press to confirm. That is the way back in when it is forgotten.
 
 ![Settings in the TV app, showing web dashboard address and pairing QR code](../screenshots/tv-app-settings.png)
 

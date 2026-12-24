@@ -17,7 +17,7 @@ var readTrimmed = require('./util').readTrimmed;
 var unlinkQuiet = require('./util').unlinkQuiet;
 var writeJsonAtomic = require('./util').writeJsonAtomic;
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var spawn = require('child_process').spawn;
 var power = require('./power');
 var idlesaver = require('./idlesaver');
@@ -78,6 +78,12 @@ var SWITCH_TIMEOUT_MS = 150000;
 var CLOSE_LOOKS = 16;
 // After a switch, before the new one is asked for in place of one closed for it.
 var SHOW_AGAIN_MS = 3000;
+var showAgainTimer = null;
+// Those waiting on a start already asked of the TV, and since when. A start
+// takes about 4 s at most; past this, its answer is not coming.
+var STARTING_MS = 15000;
+var starting = null;
+var startingSince = 0;
 // screenmanager may not be up yet when the server starts at boot.
 var VIDEO_MODE_TRIES = 6;
 var videoModeRetryMs = 10000;
@@ -1029,6 +1035,7 @@ function init(opts) {
   hour12Fn = opts.hour12 || function () { return false; };
   qtLocaleFn = opts.qtLocale || function () { return ''; };
   newsFeedsFn = opts.newsFeeds || null;
+  nowPlayingModule = opts.nowPlaying || null;
   webosVersion = opts.webosVersion || null;
   saverRoots = opts.saverRoots || DEFAULT_ROOTS;
   catalogCache = null;
@@ -1116,6 +1123,39 @@ function onByDefault() {
  */
 function webos2() {
   return parseInt(String(webosVersion || ''), 10) === 2;
+}
+
+// The Now playing card (lib/nowplaying), put into the staged screen saver while it is on.
+var nowPlayingModule = null;
+var NOW_PLAYING_DIR = path.join(__dirname, '..', 'assets', 'nowplaying');
+var NOW_PLAYING_QML = 'GlasshouseNowPlaying.qml';
+
+function nowPlayingUrl() {
+  var port = (configObj && configObj.port) || 8080;
+  var token = configObj && configObj.token;
+  return 'http://127.0.0.1:' + port + '/api/nowplaying' + (token ? '?k=' + encodeURIComponent(token) : '');
+}
+
+/*
+ * The card as the last child of a QML screen saver's root, above its own
+ * layers and Glasshouse's brightness layer, with its component beside it.
+ */
+function withNowPlaying(qml, qmlDir) {
+  var end = qml.lastIndexOf('}');
+  if (end === -1) return qml;
+  fs.writeFileSync(path.join(qmlDir, NOW_PLAYING_QML), oldQt(fs.readFileSync(path.join(NOW_PLAYING_DIR, NOW_PLAYING_QML), 'utf8')));
+  return qml.slice(0, end) +
+    '\n    // Glasshouse\'s Now playing card.\n' +
+    '    GlasshouseNowPlaying { anchors.fill: parent; z: 1000001; feed: ' + JSON.stringify(nowPlayingUrl()) + ' }\n' +
+    qml.slice(end);
+}
+
+function withNowPlayingWeb(html) {
+  var at = html.lastIndexOf('</body>');
+  var script = fs.readFileSync(path.join(NOW_PLAYING_DIR, 'nowplaying-web.js'), 'utf8')
+    .replace(/__TVWEB_NOW_PLAYING__/g, function () { return nowPlayingUrl().replace(/'/g, '%27'); });
+  var tag = '<script>\n' + script.replace(/<\//g, '<\\/') + '</script>\n';
+  return at === -1 ? html + tag : html.slice(0, at) + tag + html.slice(at);
 }
 
 // On webOS 2 the saver is staged under this name, and main.qml is a wrapper
@@ -1707,13 +1747,16 @@ function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId
   if (e.runtime === 'web') {
     var webMain = path.join(dir, e.main);
     mkdirp(path.dirname(webMain));
-    fs.writeFileSync(webMain, fillSaverWeb(e, mainSource, level));
+    var page = fillSaverWeb(e, mainSource, level);
+    if (!previewId && nowPlayingModule && nowPlayingModule.active()) page = withNowPlayingWeb(page);
+    fs.writeFileSync(webMain, page);
     if (previewId) {
       fs.writeFileSync(path.join(dir, 'entry.js'), 'window.__glasshousePreviewSrc=' + JSON.stringify('preview/' + e.main) + ';\n');
     }
   }
   else {
     var qml = oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList));
+    if (!previewId && nowPlayingModule && nowPlayingModule.active()) qml = withNowPlaying(qml, qmlDir);
     if (previewId) {
       // Keep the saver above the source in its own app window.
       qml = qml.replace(/(['"])com\.webos\.app\.screensaver\1/g, JSON.stringify(previewId))
@@ -1992,10 +2035,13 @@ function switchTo(saver, mode, level, choice, cb) {
       r.switching = switching();
       cb(r);
       if (r.ok && wasShowing && mode !== 'stock') {
-        setTimeout(function () {
+        clearTimeout(showAgainTimer);
+        showAgainTimer = setTimeout(function () {
+          showAgainTimer = null;
+          if (previewSession) return;
           trigger(function (t) {
             if (!t.ok) console.log('screensaver: could not show the new one again: ' + (t.error || 'refused'));
-          });
+          }, true);
         }, SHOW_AGAIN_MS);
       }
     });
@@ -2442,12 +2488,21 @@ function readyLingers(pw) {
   return !!(pw && pw.processing === 'Screen Saver Ready' && !power.isScreenSaver(power.mapState(pw.state)));
 }
 
-function trigger(cb) {
+/*
+ * Starts the screen saver, or closes the one showing. With startOnly, one
+ * showing is left alone: a switch shows its new one a few seconds later, and
+ * a start pressed in between was closed by it, or closed it.
+ */
+function trigger(cb, startOnly) {
   if (!lunaFn) return cb({ ok: false, error: 'luna bus not available' });
   // Asking tvpower for a screen saver while sam is down can park it at
   // "Screen Saver Ready" until a reboot.
   if (switching()) return cb({ ok: false, error: SWITCHING_ERROR });
   if (previewSession) return closePreview(cb);
+  // Asked for now, so not again when the switch's own start is due.
+  clearTimeout(showAgainTimer);
+  showAgainTimer = null;
+  if (starting && Date.now() - startingSince < STARTING_MS) return starting.push(cb);
   lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (first) {
     if (!readyLingers(first)) return withPower(first);
     // tvpower passes through it for a moment on the way to a screen saver.
@@ -2462,6 +2517,7 @@ function trigger(cb) {
   function withPower(pw) {
     var isSS = power.isScreenSaver(power.mapState(pw && pw.state));
     if (isSS) {
+      if (startOnly) return cb({ ok: true });
       if (!injectKeyFn || !keyBackVal) {
         return cb({ ok: false, error: 'key injection not available' });
       }
@@ -2474,8 +2530,9 @@ function trigger(cb) {
         // Closed already: start one. No answer is not closed.
         if (launchedGone(running)) {
           setLaunched(false);
-          return trigger(cb);
+          return trigger(cb, startOnly);
         }
+        if (startOnly) return cb({ ok: true });
         closeLaunched(function (r) {
           cb(r && r.returnValue ? { ok: true } : {
             ok: false,
@@ -2490,6 +2547,17 @@ function trigger(cb) {
     if (minErr) return cb({ ok: false, error: minErr });
     if (saverMissingHa(activeSaver)) return cb({ ok: false, error: NEEDS_HA_ERROR });
 
+    // Another start may have come in while tvpower answered this one.
+    if (starting && Date.now() - startingSince < STARTING_MS) return starting.push(cb);
+    var waiting = starting = [cb];
+    startingSince = Date.now();
+    start(function (r) {
+      if (starting === waiting) starting = null;
+      waiting.forEach(function (fn) { fn(r); });
+    });
+  }
+
+  function start(cb) {
     lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
       var fgId = (fg && fg.appId) ? inputKeyFn(fg.appId) : '';
       if (names.isHdmiKey(fgId) || fgId === 'livetv') {

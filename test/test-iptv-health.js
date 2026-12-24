@@ -137,6 +137,15 @@ var responses = {
   'https://cdn.other.test/chunk.m3u8': { status: 403, contentType: 'text/plain', url: 'https://cdn.other.test/chunk.m3u8', body: 'Forbidden' }
 };
 
+[500, 502, 503, 504, 410].forEach(function (code) {
+  var url = 'https://outage.test/' + code;
+  responses[url] = { status: code, url: url, contentType: 'text/html', body: '<html>Provider message</html>' };
+});
+responses['https://outage.test/master'] = {
+  status: 200, url: 'https://outage.test/master', contentType: 'text/plain',
+  body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1200000\n503\n'
+};
+
 var probedCalls = [];
 iptv.init({
   stateDir: tmp,
@@ -157,6 +166,12 @@ var cases = [
   ['http://html.test/page', 'format'],
   ['http://drm.test/master.m3u8', 'drm'],
   ['http://limit.test/ch.m3u8', 'ratelimited'],
+  ['https://outage.test/500', 'temporary'],
+  ['https://outage.test/502', 'temporary'],
+  ['https://outage.test/503', 'temporary'],
+  ['https://outage.test/504', 'temporary'],
+  ['https://outage.test/master', 'temporary'],
+  ['https://outage.test/410', 'gone'],
   ['http://aes.test/master.m3u?mode=hls&token=abc', 'ok'],
   ['https://provider.test/master.m3u?token=SECRET', 'blocked'],
   ['https://provider.test/port.m3u?token=SECRET', 'blocked'],

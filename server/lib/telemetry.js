@@ -18,7 +18,7 @@ var localAddress4 = require('./util').localAddress4;
 var localAddress6 = require('./util').localAddress6;
 var hexColor = require('./util').hexColor;
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var names = require('./names');
 var hdmiLink = require('./hdmilink');
 var audio = require('./audio');
@@ -43,6 +43,7 @@ var oledModule = null;
 /** @type {typeof import('./privacy')} */
 var privacyModule = null;
 var btStandbyModule = null;
+var usbPowerModule = null;
 /** @type {typeof import('./screensavers')} */
 var screensaversModule = null;
 /** @type {typeof import('./game')} */
@@ -84,6 +85,33 @@ function noteLightSensorSeen() {
   if (hasLightSensor) return;
   hasLightSensor = true;
   try { fs.writeFileSync(LIGHT_SENSOR_SEEN_FILE, '1\n', 'utf8'); } catch (e) {}
+}
+/*
+ * Whether the light sensor's reading is of the room now. On a B8 (webOS 4.4)
+ * it is read only while Energy saving is on Auto, and any other step leaves
+ * the last value standing for good. On a TV where something else keeps the
+ * sensor going the value still moves: twice, as the first can be a change made
+ * on the way out of Auto, and lately.
+ */
+var LIGHT_MOVED_MS = 10 * 60 * 1000;
+var lightOffAuto = null; // { lux, moves, at } since Auto was left
+var lightAskAgain = false;
+var lightStep = null;    // the step last read, kept over a read that fails
+function lightIsLive(step, lux) {
+  if (step) lightStep = step;
+  if (!lightStep || lightStep === 'auto') {
+    // Just back on Auto: the reading in hand is from before, so ask again.
+    lightAskAgain = !!lightOffAuto;
+    lightOffAuto = null;
+    return !lightAskAgain;
+  }
+  if (!lightOffAuto) lightOffAuto = { lux: lux, moves: 0, at: 0 };
+  if (lux !== lightOffAuto.lux) {
+    lightOffAuto.lux = lux;
+    lightOffAuto.moves++;
+    lightOffAuto.at = Date.now();
+  }
+  return lightOffAuto.moves >= 2 && Date.now() - lightOffAuto.at < LIGHT_MOVED_MS;
 }
 var lightSensorFailures = 0;
 var lastLightSensorProbe = 0;
@@ -268,6 +296,7 @@ function init(opts) {
   oledModule = opts.oled;
   privacyModule = opts.privacy;
   btStandbyModule = opts.btStandby || null;
+  usbPowerModule = opts.usbPower || null;
   screensaversModule = opts.screensavers;
   gameModule = opts.game;
   powerModule = opts.power || null;
@@ -2309,7 +2338,8 @@ function probeLightSensor(out, next) {
     return next();
   }
   lastLightSensorProbe = Date.now();
-  lunaCachedFn('com.webos.service.tv.display/getLightSensorData', {}, 30000, function (ls) {
+  lunaCachedFn('com.webos.service.tv.display/getLightSensorData', {}, lightAskAgain ? 0 : 30000, function (ls) {
+    lightAskAgain = false;
     if (!ls || ls.returnValue === false) {
       lightSensorFailures++;
     } else {
@@ -2352,6 +2382,10 @@ function readSystemAndDisplayStats(out, done) {
       }
       // Stopping LG's Bluetooth services while off is for Quick Start+'s suspend (#1995).
       if (btStandbyModule && btStandbyModule.offered() && out.quickBoot) out.btStandby = btStandbyModule.enabled();
+      if (usbPowerModule && usbPowerModule.offered()) {
+        out.usbPower = usbPowerModule.mode();
+        out.usbPowered = usbPowerModule.powered();
+      }
       var gpuHz = gpuClockHz();
       out.gpuMhz = gpuClockMhz(gpuHz);
       out.gpuHz = gpuHz;
@@ -2627,6 +2661,7 @@ function readForegroundAndPictureStats(out, receiverMap, hdmiStatus, done) {
 }
 
 function finishStats(out, pic, flushStats) {
+  if (out.lightSensor && !lightIsLive(pic && pic.settings && pic.settings.energySaving, out.lightSensor.lux)) out.lightSensor = null;
   refreshInstalledApps(function (apps) {
     out.apps = apps || [];
     out.privacy = {
@@ -2749,6 +2784,13 @@ function getCapabilities(extra) {
   };
 }
 
+// An HDMI input's name, with its port where the name is not just that: "PC (HDMI2)". Null for anything else.
+function inputTitle(key) {
+  var name = /^hdmi\d$/.test(key) ? inputNameMap[key] : null;
+  if (!name) return null;
+  return name.replace(/\s/g, '').toLowerCase() === key ? name : names.inputTitle(key, name);
+}
+
 // An app's title, by its full id, once the installed apps have been read.
 function appTitle(appId) {
   return appTitles[appId] || BUILTIN_APP_TITLES[appId] || null;
@@ -2841,6 +2883,7 @@ module.exports = {
   refreshInstalledApps: refreshInstalledApps,
   getInstalledApps: getInstalledApps,
   appTitle: appTitle,
+  inputTitle: inputTitle,
   getPictureModes: getPictureModes,
   getCapabilitySignature: getCapabilitySignature,
   loadHdmiSeen: loadHdmiSeen,

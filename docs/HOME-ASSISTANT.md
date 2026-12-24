@@ -184,10 +184,12 @@ Custom QML screen savers added on the TV can read Home Assistant entities too. E
 #### Home Assistant control bar
 
 1. Set up **Connect to Home Assistant** above so the **Home Assistant control bar** section appears underneath.
-2. Add up to 16 entities, with optional custom display labels, and reorder them as they should appear from left to right. The entity picker beside **Add an entity** opens a dialog with search, types and areas down the left and the entities in a grid on the right, grouped by their Home Assistant area, with unavailable entities marked and listed last. Areas need a token from an administrator: Glasshouse reads them through Home Assistant's template API, which only administrators may use, so with a token from a user made for the TV, as [Security](SECURITY.md) recommends, the entities are listed without areas. Glasshouse asks once for that address and token, as Home Assistant logs each refusal as a failed login. It lists only the types the bar can show (**Other types** shows the rest), and stays open while entities are clicked one after another, each added as it is clicked, until **Done** or the bar is full. Cameras are listed with **Video** where the TV plays the camera's video (a camera with a stream, on webOS 8 and later) or **Stills only** where it shows the camera's pictures, and **Video cameras** narrows the list to the first. Clear **Control** beside an entity to have the TV show it without changing it, on the bar and on Glasshouse Home's row alike, for a child's TV say. The server refuses any change to it, whichever page asks. The list is included in [settings backups](dashboard/server.md).
+2. Add up to 16 entities, with optional custom display labels, and put them in order from left to right by dragging their grips or with the arrow buttons. The entity picker beside **Add an entity** opens a dialog with search, types and areas down the left and the entities in a grid on the right, grouped by their Home Assistant area, with unavailable entities marked and listed last. Areas need a token from an administrator: Glasshouse reads them through Home Assistant's template API, which only administrators may use, so with a token from a user made for the TV, as [Security](SECURITY.md) recommends, the entities are listed without areas. Glasshouse asks once for that address and token, as Home Assistant logs each refusal as a failed login. It lists only the types the bar can show (**Other types** shows the rest), and stays open while entities are clicked one after another, each added as it is clicked, until **Done** or the bar is full. Cameras are listed with **Video** where the TV plays the camera's video (a camera with a stream, on webOS 8 and later) or **Stills only** where it shows the camera's pictures, and **Video cameras** narrows the list to the first. Clear **Control** beside an entity to have the TV show it without changing it, on the bar and on Glasshouse Home's row alike, for a child's TV say. The server refuses any change to it, whichever page asks. The list is included in [settings backups](dashboard/server.md).
 3. Assign **Home Assistant bar** to a button on the [**Remote** tab](dashboard/remote.md) (webOS 4 to 10 keys, webOS 11 streaming keys, and Quick Access keys 1 to 9), or click **Open on TV** to try it straight away. **Button hints** shows which remote buttons do what, above the bar and on Glasshouse Home's row.
 4. On the [**Home** tab](dashboard/home.md#home-assistant-row), Glasshouse Home can show the same entities as a **Home Assistant** row, and Glasshouse Bar can add a tile that opens the control bar.
-5. On the TV, **Left** and **Right** (or the Magic Remote pointer) move between tiles. The Magic Remote wheel scrolls a long row or moves the highlight when all tiles fit on screen. **OK** toggles a light, switch, climate device, cover, lock or media player, or runs a scene or script; a climate device switched back on returns to the mode it was in, such as **Dry**; sensors are shown, not toggled. **Up** and **Down** on the bar (on Glasshouse Home's row, **Ch +** and **Ch -**, or the on-screen step buttons) step a light's brightness, a thermostat's target, a fan's speed or a cover. Holding **OK** on a tile (with the arrows or the pointer), or clicking a light's colour dot, opens the entity's card in the middle of the screen, the same card as on [Glasshouse Home](dashboard/home.md#home-assistant-row): its state, its last 24 hours, and every choice it offers, sliders and modes included. **Back** closes the card, and then the bar. **OK** on a camera closes the bar and opens the camera, live where the TV can play its video and as its pictures otherwise, in a window at the top right, or full screen where its full-screen button is set on the dashboard (in place of **Control**, as watching changes nothing). **Back** closes it, and it closes itself after ten minutes; Home Assistant hears nothing of it, unlike a [doorbell camera](#10-a-doorbell-camera-on-the-tv) it sends. Only the entities on the bar can be controlled from it, and the Home Assistant token never leaves the TV's server.
+5. On the TV, **Left** and **Right** (or the Magic Remote pointer) move between tiles. The Magic Remote wheel scrolls a long row or moves the highlight when all tiles fit on screen. **OK** toggles a light, switch, climate device, cover, lock or media player, or runs a scene or script; a climate device switched back on returns to the mode it was in, such as **Dry**; sensors are shown, not toggled, and **OK** on one opens its card, where **Left** and **Right** choose 6 or 24 hours of history, and up to 30 days for a sensor with long-term statistics. A temperature sensor shows the humidity named beside it (`sensor.x_temperature` and `sensor.x_humidity`), and **Up** and **Down** switch the card between them. **Up** and **Down** on the bar (on Glasshouse Home's row, **Ch +** and **Ch -**, or the on-screen step buttons) step a light's brightness, a thermostat's target, a fan's speed or a cover. Holding **OK** on a tile (with the arrows or the pointer), or clicking a light's colour dot, opens the entity's card in the middle of the screen, the same card as on [Glasshouse Home](dashboard/home.md#home-assistant-row): its state, its last 24 hours, and every choice it offers, sliders and modes included. **Back** closes the card, and then the bar. **OK** on a camera closes the bar and opens the camera, live where the TV can play its video and as its pictures otherwise, in a window at the top right, or full screen where its full-screen button is set on the dashboard (in place of **Control**, as watching changes nothing). **Back** closes it, and it closes itself after an hour; Home Assistant hears nothing of it, unlike a [doorbell camera](#10-a-doorbell-camera-on-the-tv) it sends. Only the entities on the bar can be controlled from it, and the Home Assistant token never leaves the TV's server.
+
+To protect an OLED panel, a camera watched full screen loses its name a few seconds after the picture appears, until an arrow button is pressed or the pointer moves. One in a window moves by 2 pixels every half minute, and its **LIVE** label goes in the same way.
 
 The bar shows a centred row of cards. The selected card turns white. Coloured bars show levels such as brightness and blind position.
 
@@ -208,6 +210,8 @@ Hold the remote's microphone button, ask, and let go: Home Assistant's [Assist](
 3. Under **Assist pipeline**, choose which of your Home Assistant's voice assistants hears it, with its speech-to-text, language and conversation agent, or leave it on **Preferred** for the one Home Assistant prefers.
 4. Optionally, under **Speak replies on**, pick a Home Assistant `media_player` speaker to read Assist's reply aloud using the pipeline's text-to-speech voice (`announce: true`; works with speakers that accept audio playback such as Sonos, Google Cast, HomePod or Music Assistant, not Alexa Media Player Echo entities). When a speaker is selected, **Dismiss card quickly** can be switched on so the on-screen card hides after a few seconds while the speaker finishes reading.
 5. Another button can be set to **Home Assistant voice** on the [**Remote** tab](dashboard/remote.md#available-actions) instead.
+
+For a request that names no room, such as "turn on the lights", Home Assistant uses the area of the TV's MQTT device: set it in Home Assistant under **Settings → Devices & services → MQTT**. This needs [MQTT](#setting-it-up-from-the-dashboard) connected.
 
 On the TV, a capsule drops in at the top with a level meter while the button is held, then **Thinking** with what was heard, then the answer, which stays for a time that suits its length. A tap shows how to use it, and nothing heard or an error from Home Assistant is said there too. A request of up to 12 seconds is heard.
 
@@ -237,6 +241,15 @@ Categories:
 * **Video & HDMI Signal** (`video`): Active picture mode, dynamic range, refresh rate, VRR, ALLM, and link mode.
 * **System & Telemetry** (`system`): CPU, RAM, swap, SoC temperature, network rates, and storage health.
 * **Diagnostics & Settings** (`diagnostics`): Standby light, logo light, sleep timer, ad blocker, and update status.
+
+Four categories of the TV's own additional settings start **off** and appear only once turned on:
+
+* **Picture settings** (`picture_settings`): the rest of the Picture tab's settings, such as contrast, colour, gamma, white balance, colour management, clarity and motion.
+* **Sound settings** (`sound_settings`): the rest of the Sound tab's settings, such as installation type, audio priority, AV sync and sound sharing.
+* **Input settings** (`input_settings`): each HDMI input's audio format, and HDMI Deep Colour for the input on screen.
+* **Other settings** (`other_settings`): Magic Remote pointer speed and size, and the TV's debug and fault log uploads.
+
+![What Home Assistant gets with the four new settings categories: Picture settings and Other settings on, Sound settings and Input settings off](screenshots/ha-settings-categories.png)
 
 ---
 
@@ -534,7 +547,7 @@ action:
 ```
 
 ### 10. A doorbell camera on the TV
-To see who is at the door, send the doorbell's camera to `<topicPrefix>/command/haCamera`. A card slides into a corner over whatever is playing, with the camera's live picture, a title and message under it (beside it in a compact card), and up to four buttons. It closes by itself after `timeout` seconds, or when a button or Back is pressed; without buttons, OK closes it too. A card with a picture and buttons also has a round arrow button before them, which starts its `timeout` again to keep watching, without an answer to Home Assistant; `'extend': false` leaves it out. It needs the [Home Assistant API](#configuring-the-home-assistant-api) set up, since Glasshouse fetches the picture from Home Assistant with the token saved there. The camera app is put on the TV the first time a card is sent, which takes a few seconds.
+To see who is at the door, send the doorbell's camera to `<topicPrefix>/command/haCamera`. A card slides into a corner over whatever is playing, with the camera's live picture, a title and message under it (beside it in a compact card), and up to four buttons. It closes by itself after `timeout` seconds, or when a button or Back is pressed; without buttons, OK closes it too. A card stays up for its `timeout` without a key press on the remote: the TV's screen saver does not start over it, and the TV does not close it after two minutes. A card with a picture and buttons also has a round arrow button before them, which starts its `timeout` again to keep watching, without an answer to Home Assistant; `'extend': false` leaves it out. It needs the [Home Assistant API](#configuring-the-home-assistant-api) set up, since Glasshouse fetches the picture from Home Assistant with the token saved there. The camera app is put on the TV the first time a card is sent, which takes a few seconds.
 
 ```yaml
 alias: "Doorbell on the TV"
@@ -579,6 +592,8 @@ actions:
 | `size` | `large` (unless given), the picture over the text, `compact`, a 700 px banner with a 240x180 picture beside the title, the message and the buttons (shrinking to the picture alone when `title`, `message` and `options` are all omitted), or `full`, the picture filling the screen at its own shape with the title, message and buttons over its top. |
 | `timeout` | Seconds before it closes by itself: 30 unless given, at most 600. |
 | `extend` | `false` leaves out the round arrow button, so the card always closes after `timeout` seconds. `true` unless given. |
+| `polite` | `true` leaves a camera opened on the TV to watch, from Glasshouse Home or the control bar, where it is: this card is not shown, and `failed` fires. A camera left behind another app does not count. `false` unless given. |
+| `video` | `false` keeps the picture as stills, about two a second at most, and never starts the camera's video. `true` always plays the video, even on a TV whose own picture goes black under it (below). Unless given, the card plays the video where the TV can. |
 | `keyDelay` | Seconds, up to 10, the card ignores the remote after it comes up, Back included, so a key pressed for the app behind it neither answers nor closes it. A ring in the card's corner fills up as they pass, the seconds left inside, then turns into an X, which the pointer can click to close it. None unless given. |
 
 `event.lg_tv_camera_answer` fires when the card ends: `answer` with the button's `id` in its `choice` attribute, or `dismissed` (Back), `timeout`, `replaced` (another camera card, or a question, took its place: the TV shows one of the two at a time), `closed` or `failed` (the TV would not show it). Its `id` attribute is the card's. Sending the card's `id` to `<topicPrefix>/command/haCameraClose` takes it off the screen, as when the door was answered elsewhere; an empty payload closes whichever card is up. A camera card and a [question](#8-ask-a-question-on-the-tv) are separate, but the TV shows one at a time: the newer takes the other's place.
@@ -589,7 +604,9 @@ The picture is Home Assistant's MJPEG stream for the camera at first, at the fra
 - a TV whose browser has WebCodecs with an H.264 decoder: a C3 on webOS 11.2 has it. The video is decoded in software, which took about 1.2 of the C3's cores for 1080p while the card was up. A TV that cannot keep up, or has no WebCodecs, keeps the stills in pop-up cards (older TVs on webOS 4 to 7 fall back to native `<video>` for full-screen HLS where the TV's pipeline is free), as does a card whose HLS stream does not start.
 - Home Assistant's websocket connection (`updateMode` left at `websocket`), which is how a stream is asked for.
 
-Some cameras play in Home Assistant's dashboard only over WebRTC, with no HLS stream: a Ring doorbell's live view (`camera.front_door_live_view`) is one. For those, the card asks Home Assistant for a WebRTC session instead and shows its video in the stills' place, about two seconds after the card comes up on a C2 (webOS 9.2) or B8 (webOS 4.4) with a Ring Doorbell Pro 2. The last still stays on screen until the video's first frame, as a Ring camera's stills stop once its live view starts, and a spinner covers the picture while the video is on its way. On webOS 8 and later (Chrome 94+), the TV reads or decodes the track onto a canvas. On webOS 4 to 7 (such as a B8 on Chrome 53), WebRTC plays natively in `<video>` inside Chromium's UI layer — working in pop-up cards as well as full screen without blacking out the TV picture underneath. The Glasshouse server passes the session's setup between the TV and Home Assistant, so Home Assistant's token stays on the server; the video itself comes from the camera's side, which for Ring is Ring's servers.
+Some cameras play in Home Assistant's dashboard only over WebRTC, with no HLS stream: a Ring doorbell's live view (`camera.front_door_live_view`) is one. For those, the card asks Home Assistant for a WebRTC session instead and shows its video in the stills' place, about two seconds after the card comes up on a C2 (webOS 9.2) or B8 (webOS 4.4) with a Ring Doorbell Pro 2. The last still stays on screen until the video's first frame, as a Ring camera's stills stop once its live view starts, and a spinner covers the picture while the video is on its way. On webOS 8 and later (Chrome 94+), the TV reads or decodes the track onto a canvas. On webOS 4 to 7 (such as a B8 on Chrome 53), WebRTC plays natively in `<video>`, in pop-up cards as well as full screen. The Glasshouse server passes the session's setup between the TV and Home Assistant, so Home Assistant's token stays on the server; the video itself comes from the camera's side, which for Ring is Ring's servers.
+
+Some of these TVs, such as an OLED55A16LA on webOS 6, black out their own picture while a pop-up card plays video, though the sound carries on. A B8 does not. Glasshouse notices within about two seconds and changes the card to stills, which brings the picture back. After two such cards in a row, later pop-up cards start with stills, so the picture stays on. An update to the TV's software makes Glasshouse try the video again, as does sending a card with `"video": true`, which always plays it. Full-screen cards always play the video, as they cover the picture anyway.
 
 A camera that has both, as Home Assistant's dashboard shows it, plays over WebRTC first: the card asks Home Assistant which stream types the camera has (`camera/capabilities`, as the dashboard does), and where they include WebRTC and HLS it tries WebRTC, going on to HLS if no frame has come within eight seconds. WebRTC's picture is within about a second of live; Home Assistant's HLS stream starts several seconds behind and can fall further behind as it runs. A camera Home Assistant restreams through its built-in go2rtc, such as a Frigate camera, is one: on a G5 (webOS 11.2) its video came about 0.7 s after the card. A camera with HLS alone, or a Home Assistant that does not answer, plays HLS as before.
 
@@ -619,6 +636,41 @@ action:
 ```
 
 The fields are listed in [Messages from Home Assistant](development/WRITING-ADDONS.md#messages-from-home-assistant).
+
+### 12. Put a TV channel on
+On a TV with channels of its own (aerial, satellite or cable), the **Channel** select lists them by number and name. Selecting one opens it in Live TV, or in Glasshouse where [Open TV channels in](dashboard/iptv.md) is set to that. An automation can also publish the channel's number or its name to `<topicPrefix>/command/tvChannel`, so it need not match the select's text exactly:
+
+```yaml
+alias: "News at ten"
+trigger:
+  - platform: time
+    at: "22:00:00"
+condition:
+  - condition: state
+    entity_id: binary_sensor.lg_tv_power
+    state: "on"
+action:
+  - service: mqtt.publish
+    data:
+      topic: lgtv/command/tvChannel
+      payload: "101"
+```
+
+### 13. Switch a light on the TV's USB
+On a TV that has [USB power](dashboard/advanced.md#usb-power), the **USB Power** switch turns a light plugged into one of its USB sockets on and off. It switches the sockets ticked there together, except one the TV is using, such as for a drive. With only the light's socket ticked, it leaves a charger in another alone. To have it as a light, open the switch's settings in Home Assistant and set **Show as** to **Light**.
+
+```yaml
+alias: "Light behind the TV at sunset"
+trigger:
+  - platform: sun
+    event: sunset
+action:
+  - service: switch.turn_on
+    target:
+      entity_id: switch.lg_tv_usb_power
+```
+
+The switch sets **USB power** to **On** or **Off**, so using it replaces **Off while the TV is off**. It works while the TV is off only as long as the TV stays on the network.
 
 ## Universal Media Player Setup
 
@@ -715,7 +767,7 @@ When the TV is switched off, its entities stay available and show a switched-off
 
 A TV in standby is asleep and cannot receive commands, so it is switched back on over the network with Wake-on-LAN.
 
-1. Turn on **Wake-on-LAN** on the TV: in the web dashboard under **System &rarr; Power**, on the TV dashboard under **System &rarr; Power**, or in LG's menu under **Settings &rarr; General &rarr; Mobile TV On**. Wake-on-LAN works over Ethernet and, on most models, Wi-Fi.
+1. Turn on **Wake-on-LAN** on the TV: in the web dashboard under **System &rarr; Power & standby**, on the TV dashboard under **System &rarr; Power**, or in LG's menu under **Settings &rarr; General &rarr; Mobile TV On**. Wake-on-LAN works over Ethernet and, on most models, Wi-Fi.
 2. In Home Assistant, add the **Wake on LAN** integration (**Settings &rarr; Devices &amp; services &rarr; Add integration &rarr; Wake on LAN**) with the TV's MAC address. The address is listed under **Connections** on the TV's device page in Home Assistant, and as the **MAC Address** sensor. A TV has one MAC address for Ethernet and another for Wi-Fi: use the one Glasshouse lists, which is the connection in use. As the broadcast address, give the network's (`192.168.1.255` on a `192.168.1.x` network), not the TV's own: a TV asleep does not answer at its address, so a packet sent there never leaves Home Assistant.
 
 This creates a button that wakes the TV from standby. To make one switch that shows whether the TV is on and turns it on or off, add a template switch to `configuration.yaml`, with the TV's MAC address. If it already has a `template:` key, add the `switch:` entry under it:

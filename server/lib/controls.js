@@ -5,7 +5,7 @@ var toInt = require('./util').toInt;
 var allocBuffer = require('./util').allocBuffer;
 var monotonicMs = require('./util').monotonicMs;
 var listenDualStack = require('./util').listenDualStack;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var msg = require('./say').msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
@@ -76,6 +76,12 @@ var RCU_KEYS = {
   1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 0: 11
 };
 
+// List, 795 in LG's table less the 8 xkb adds.
+var LIST_KEY = 787;
+
+// Whether the paired remote sends its Guide button's press and hold the other way round (lib/remotekeys).
+var guideSwappedFn = function () { return false; };
+
 // What one Keyboard Text entry may insert into the focused field.
 var KEYBOARD_TEXT_MAX = 100;
 // The dashboard's keyboard box: enough for a web address.
@@ -95,6 +101,8 @@ var POWER_SETTLE_MS = 1500;
 
 var SLEEP_TIMER_VALUES = ['off', '10', '30', '60', '90', '120'];
 var ENERGY_SAVING_VALUES = names.ENERGY_SAVING_STEPS;
+// The screen was turned off from the energy saving steps.
+var offFromStep = false;
 var LOGO_DIMMING_VALUES = Object.keys(names.LOGO_DIMMING);
 
 var luna = null;
@@ -139,6 +147,7 @@ var updater = null;
 var updateAsk = null;
 /** @type {typeof import('./inputbanner')} */
 var inputBanner = null;
+var inputApps = null;
 /** @type {typeof import('./devtools')} */
 var devtoolsModule = null;
 /** @type {typeof import('./ntp')} */
@@ -152,6 +161,7 @@ var resettimeModule = null;
 /** @type {typeof import('./home')} */
 var homeModule = null;
 var btStandbyModule = null;
+var usbPowerModule = null;
 /** @type {typeof import('./homebar')} */
 var homeBarModule = null;
 var republishDiscoveryFn = null;
@@ -704,10 +714,34 @@ function doControl(action, value, cb, verifyRouting) {
       if (ENERGY_SAVING_VALUES.indexOf(energySaving) === -1) {
         return cb({ ok: false, error: 'energy saving must be one of ' + ENERGY_SAVING_VALUES.join(', ') });
       }
-      return luna('com.webos.service.settings/setSystemSettings', {
-        category: 'picture',
-        settings: { energySaving: energySaving, energySavingModified: 'true' }
-      }, function (r) { cb({ ok: !!(r && r.returnValue) }); });
+      var writeStep = function (done) {
+        luna('com.webos.service.settings/setSystemSettings', {
+          category: 'picture',
+          settings: { energySaving: energySaving, energySavingModified: 'true' }
+        }, function (r) { done({ ok: !!(r && r.returnValue) }); });
+      };
+      /*
+       * LG's Screen off step takes the place of the step the owner chose, and
+       * the TV wakes on Auto (a B8 on Maximum). The screen is turned off by
+       * itself instead, and the step is left alone; LG's is for a TV without
+       * that call.
+       */
+      if (energySaving === 'screen_off') {
+        return luna('com.webos.service.tvpower/power/turnOffScreen', {}, function (r) {
+          offFromStep = !!(r && r.returnValue);
+          if (offFromStep) return cb({ ok: true });
+          writeStep(cb);
+        });
+      }
+      // Another step brings the screen back, as it does after LG's own.
+      return writeStep(function (res) {
+        if (!offFromStep || !res.ok) return cb(res);
+        offFromStep = false;
+        luna('com.webos.service.tvpower/power/getPowerState', {}, function (st) {
+          if (!st || st.state !== 'Screen Off') return cb(res);
+          luna('com.webos.service.tvpower/power/turnOnScreen', {}, function () { cb(res); });
+        });
+      });
 
     case 'backlight':
       // OLED Light, or Backlight on an LCD: the current picture mode's own,
@@ -982,6 +1016,21 @@ function doControl(action, value, cb, verifyRouting) {
                     telemetry.clearCache();
                     cb({ ok: !!(r && r.returnValue) });
                   });
+
+    case 'usbPower':
+      if (!usbPowerModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return usbPowerModule.setMode(String(value), function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
+
+    // The numbers of the sockets USB power is for.
+    case 'usbSockets':
+      if (!usbPowerModule) return cb({ ok: false, error: 'not offered on this TV' });
+      return usbPowerModule.setSockets(value, function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
 
     case 'btStandby':
       if (!btStandbyModule) return cb({ ok: false, error: 'not offered on this TV' });
@@ -1261,6 +1310,14 @@ function doControl(action, value, cb, verifyRouting) {
           cb({ ok: ok });
         });
       }
+      // With a remote paired that sends List for its Guide button pressed, Guide's
+      // own key is that button held. Network input refuses List's code.
+      if (rcuName === 'guide' && guideSwappedFn()) {
+        return injectKey(LIST_KEY, function (ok) {
+          telemetry.clearCache();
+          cb({ ok: ok });
+        });
+      }
       return lunaUrgent('com.webos.service.networkinput/test/sendKeyCode',
                   { keyCode: RCU_KEYS[rcuName] },
                   function (r, raw, timing) {
@@ -1335,10 +1392,11 @@ function doControl(action, value, cb, verifyRouting) {
       return cb({ ok: true, pool: screensavers.getRandomPool() });
 
     case 'screensaver':
+      // 'start' never closes one that is showing; anything else starts or closes.
       return screensavers.trigger(function (r) {
         telemetry.clearCache();
         cb(r);
-      });
+      }, value === 'start');
 
     case 'screensaverEntities':
       if (!screensavers) return cb({ ok: false, error: 'screensavers module not available' });
@@ -1486,7 +1544,20 @@ function doControl(action, value, cb, verifyRouting) {
       });
 
     case 'blockTvUpdates':
-      return privacy.setTvUpdatesBlocked(value === true || value === 'on' || value === 'true', function (r) {
+      var blockUpdates = value === true || value === 'on' || value === 'true';
+      return privacy.setTvUpdatesBlocked(blockUpdates, function (r) {
+        if (!r || !r.ok) return cb(r);
+        // Allowed again, LG's updater has to run.
+        if (blockUpdates || !servicesModule || !servicesModule.isDisabled('lgupdater')) return cb(getUpdateSummary());
+        servicesModule.switchHidden('lgupdater', false, function (s) { cb(s && s.ok ? getUpdateSummary() : s); });
+      });
+
+    // Experimental: LG's updater itself held down, beside its hosts being blocked (#2506).
+    case 'stopTvUpdater':
+      if (!servicesModule || !servicesModule.available('lgupdater')) return cb({ ok: false, error: 'not on this TV' });
+      var stopUpdater = value === true || value === 'on' || value === 'true';
+      if (stopUpdater && !privacy.tvUpdatesBlocked()) return cb({ ok: false, error: 'only while TV updates are blocked' });
+      return servicesModule.switchHidden('lgupdater', stopUpdater, function (r) {
         cb((r && r.ok) ? getUpdateSummary() : r);
       });
 
@@ -1524,6 +1595,13 @@ function doControl(action, value, cb, verifyRouting) {
       if (!inputBanner) return cb({ ok: false, error: 'not available' });
       return inputBanner.setHideEnabled(value === true || value === 'on' || value === 'true', function (r) {
         cb(r && r.ok ? { ok: true, inputBanner: inputBanner.summary() } : r);
+      });
+
+    case 'closeInputApps':
+      if (!inputApps) return cb({ ok: false, error: 'not available' });
+      return inputApps.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
+        if (!r || !r.ok) return cb(r);
+        inputApps.summary(function (s) { cb({ ok: true, inputApps: s }); });
       });
 
     case 'updateRollback':
@@ -1841,6 +1919,7 @@ function init(opts) {
   if (opts.lunaUrgent) lunaUrgent = opts.lunaUrgent;
   if (opts.clearLunaCache) clearLunaCache = opts.clearLunaCache;
   if (opts.config) config = opts.config;
+  if (opts.guideSwapped) guideSwappedFn = opts.guideSwapped;
   if (opts.writeSettings) writeSettingsFn = opts.writeSettings;
   if (opts.pointerChanged) pointerChangedFn = opts.pointerChanged;
   if (opts.outputPreferenceChanged) outputPreferenceChangedFn = opts.outputPreferenceChanged;
@@ -1858,6 +1937,7 @@ function init(opts) {
   if (opts.updater) updater = opts.updater;
   if (opts.updateAsk) updateAsk = opts.updateAsk;
   if (opts.inputBanner) inputBanner = opts.inputBanner;
+  if (opts.inputApps) inputApps = opts.inputApps;
   if (opts.devtools) devtoolsModule = opts.devtools;
   if (opts.ntp) ntpModule = opts.ntp;
   if (opts.history) historyModule = opts.history;
@@ -1865,6 +1945,7 @@ function init(opts) {
   if (opts.resettime) resettimeModule = opts.resettime;
   if (opts.home) homeModule = opts.home;
   if (opts.btStandby) btStandbyModule = opts.btStandby;
+  if (opts.usbPower) usbPowerModule = opts.usbPower;
   if (opts.homeBar) homeBarModule = opts.homeBar;
   if (opts.republishDiscovery) republishDiscoveryFn = opts.republishDiscovery;
   if (opts.deviceNameChanged) deviceNameChangedFn = opts.deviceNameChanged;

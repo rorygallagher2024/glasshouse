@@ -32,6 +32,8 @@ var postGuard = null;
 /** @type {typeof import('./preload') | null} */
 var preloadModule = null;
 var preloadWithIcons = null;
+/** @type {typeof import('./inputapps') | null} */
+var inputAppsModule = null;
 /** @type {typeof import('./privacy') | null} */
 var privacyModule = null;
 /** @type {typeof import('./pushedapps') | null} */
@@ -71,6 +73,7 @@ function init(ctx) {
   if (ctx.homeScreenModule !== undefined) homeScreenModule = ctx.homeScreenModule;
   if (ctx.postGuard !== undefined) postGuard = ctx.postGuard;
   if (ctx.preloadModule !== undefined) preloadModule = ctx.preloadModule;
+  if (ctx.inputAppsModule !== undefined) inputAppsModule = ctx.inputAppsModule;
   if (ctx.preloadWithIcons !== undefined) preloadWithIcons = ctx.preloadWithIcons;
   if (ctx.privacyModule !== undefined) privacyModule = ctx.privacyModule;
   if (ctx.pushedAppsModule !== undefined) pushedAppsModule = ctx.pushedAppsModule;
@@ -88,6 +91,12 @@ function init(ctx) {
   if (ctx.writeSettings !== undefined) writeSettings = ctx.writeSettings;
 }
 
+// Adds whether LG's input apps are closed while not in use, null where that is not offered.
+function withInputApps(d, cb) {
+  if (!inputAppsModule) return cb();
+  inputAppsModule.summary(function (s) { d.inputApps = s; cb(); });
+}
+
 function handleAppsAndOverlaysRoute(req, res, u, pathname) {
   if (pathname === '/api/apps' && req.method === 'GET') {
     return appsModule.getApps(function (d, snapshot) {
@@ -97,7 +106,8 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
       d.tileHidingOverridden = false;
       d.pushedApps = pushedAppsModule ? pushedAppsModule.status() : null;
       if (d.pushedApps && privacyModule) d.pushedApps.adblockFull = privacyModule.adBlockMode() === 'full';
-      servicesModule.getServices(function (sRes) {
+      withInputApps(d, function () {
+       servicesModule.getServices(function (sRes) {
         if (sRes && sRes.services) d.services = sRes.services;
         if (!preloadModule) return send(res, 200, JSON.stringify(d));
         preloadWithIcons(function (pRes) {
@@ -116,6 +126,7 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
             }, snapshot);
           }, snapshot);
         }, snapshot);
+       });
       });
     });
   }
@@ -466,6 +477,12 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
       return readJsonBody(req, res, function (body) {
         send(res, 200, JSON.stringify({ ok: haCameraModule.restart(String(body.token || '')) }));
       });
+    }
+    // Asked for by Glasshouse Home, with no card yet and so no token.
+    if (pathname === '/api/hacamera/warm') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      haCameraModule.warm();
+      return send(res, 200, JSON.stringify({ ok: true }));
     }
     if (pathname === '/api/hacamera/answer') {
       if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));

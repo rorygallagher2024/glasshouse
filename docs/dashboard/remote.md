@@ -9,9 +9,9 @@ The tab is left out on a TV that has neither buttons to set nor Quick Access.
 
 ## Remote keys
 
-![Remote keys: the number keys with a press and a hold for each, then the channel keys, voice assistant buttons, menu keys, streaming buttons and color keys, each showing what it does](../screenshots/apps-remote-keys.png)
+![Remote keys: the changed buttons first, each showing what a press and a hold do, then the other groups folded: number keys, channel keys, menu keys, color keys and other keys](../screenshots/apps-remote-keys.png)
 
-Each button is a box showing what it does now, with a row for a **Press** and one for a **Hold**, grouped and in order from the top of the remote: **Number keys**, **Channel keys**, **Voice assistant buttons**, **Menu keys**, **Streaming buttons**, **Color keys** and **Other keys**. Choose a row to see its choices underneath, and type in the search box to find one. A change applies straight away, on every screen, and lasts across restarts.
+Each button is a box showing what it does now, with a row for a **Press** and one for a **Hold**, grouped and in order from the top of the remote: **Number keys**, **Channel keys**, **Voice assistant buttons**, **Menu keys**, **Streaming buttons**, **Color keys** and **Other keys**. Buttons that have been changed come first, under **Changed**, with the other groups folded; with nothing changed, every group is open. One you change stays where it is until the tab is next opened. Choose a row to see its choices underneath, and type in the search box to find one. A change applies straight away, on every screen, and lasts across restarts.
 
 Home, Back, volume, mute and power cannot be changed.
 
@@ -24,6 +24,7 @@ On webOS 4 to 10, most buttons can do one thing when pressed and another when he
 **With a hold set, a short press acts when you let go of the button** instead of as it goes down, because the TV cannot know sooner that it is not a hold. It can feel slightly slower. Buttons with no hold set work as fast as before.
 
 * A press left on **Default** still does what LG has it do, such as opening Netflix. LG's own hold, where a button has one, is replaced: holding Settings opens LG's Settings, and on some remotes holding Guide opens LG's guide, until you choose something else.
+* A remote with **List** printed on the button and Guide beside it (MR21N) has one box for it, **List / Guide**: Press is a short press and Hold a long one.
 * **Brightness**, **Volume**, **Home Assistant voice**, **Home Assistant** and **Screenshot** can only be set to a press. A button pressed for one of them has no Hold row. Nor does the microphone while LG has it, as LG listens while it is held.
 
 On webOS 11, only the number keys and the **?** button have a Hold row.
@@ -66,6 +67,8 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 Home Assistant hears the streaming buttons, the color keys, the microphone and Google Assistant as [remote button events](../HOME-ASSISTANT-REMOTE-BUTTONS.md) whatever they are set to, while MQTT is on.
 
 On webOS 11 fewer choices are offered: see [webOS 11](#webos-11).
+
+On TVs with the JavaScript key filter, select **Guide only in Glasshouse IPTV** for the Guide button to open the guide inside the standalone IPTV app. Everywhere else, LG handles the button as usual. This option is unavailable on TVs with native key handling, including webOS 11.
 
 ### App switcher
 

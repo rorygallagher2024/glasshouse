@@ -4,6 +4,7 @@ site_url: https://rorygallagher2024.github.io/glasshouse/
 repo_url: https://github.com/rorygallagher2024/glasshouse
 repo_name: glasshouse
 edit_uri: edit/main/docs/
+copyright: <a href="https://buymeacoffee.com/rorygallagher2024">Buy me a coffee</a>
 strict: true
 
 theme:
@@ -52,7 +53,7 @@ nav:
       - Appearance: dashboard/appearance.md
       - Home: dashboard/home.md
       - Launchers: dashboard/launchers.md
-      - IPTV: dashboard/iptv.md
+      - TV & Radio: dashboard/iptv.md
       - Inputs: dashboard/inputs.md
       - Settings panel: dashboard/settings-panel.md
       - Remote: dashboard/remote.md
@@ -112,6 +113,7 @@ nav:
       - Home performance baseline: development/performance.md
       - TV research: development/TV-RESEARCH.md
       - Screen saver design: development/SCREENSAVER-DESIGN.md
+      - Screen saver performance: development/screensaver-performance.md
       - Writing a screen saver: development/WRITING-SCREENSAVERS.md
       - Writing a No Signal screen: development/WRITING-NOSIGNAL.md
       - Writing a launcher: development/WRITING-LAUNCHERS.md

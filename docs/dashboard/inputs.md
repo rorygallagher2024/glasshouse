@@ -12,6 +12,7 @@ The **Inputs** tab (`/?tab=inputs`) controls how the remote's **Input** key beha
 
 * **When you press Input on the remote:** Preview cards choose between **LG's list** and **Glasshouse Input bar**. This is the same setting as the **Input** key under [Remote keys](remote.md#remote-keys), where you can also assign the bar to any other remote key.
 * **Switch only on OK:** Off by default, so the TV switches a second after your last press. Switched on, moving along the bar only picks an input, and **OK** switches to it.
+* **Press again to close:** Off by default. Switched on, pressing **Input** while the bar is open closes it instead of moving to the next input, and **Left** and **Right** choose one.
 * **Back to previous app or input** adds a shortcut at the start of the bar. For example, after switching from YouTube to HDMI 2, press **Input**, then **OK** to reopen YouTube. The shortcut never switches automatically. It is off by default and only appears when Glasshouse knows the previous destination. Apps hidden from Home or Recent apps and hidden inputs stay out of the shortcut.
 
 The bar's colour and transparency are on the [Appearance tab](appearance.md).
@@ -20,7 +21,7 @@ The bar's colour and transparency are on the [Appearance tab](appearance.md).
 
 ### How it works
 
-* **Stepping & switching:** Unless the **Back to** shortcut is available, pressing **Input** opens the bar on the current input (marked with a green dot). Over Glasshouse Home or another launcher, it starts on the last watched input with **OK** switching straight back to it. Each press moves to the next input, wrapping round to the first, and the TV switches a second after the last press.
+* **Stepping & switching:** Unless the **Back to** shortcut is available, pressing **Input** opens the bar on the current input (marked with a green dot). Over Glasshouse Home or another launcher, it starts on the last watched input with **OK** switching straight back to it. Each press moves to the next input, wrapping round to the first, and the TV switches a second after the last press. With **Press again to close** on, a further press closes the bar instead.
 * **Navigation:** **Left** and **Right** step horizontally (**Up** and **Down** move between rows in the two-row layout), **OK** switches at once, and **Back** closes it. With the Magic Remote pointer, hovering focuses a tile and clicking switches immediately. The highlighted tile turns white. Rapid steps skip the zoom animation.
 * **Auto-close:** Left alone, the bar closes after 3 seconds on the input already on screen, or after 6 seconds on another input highlighted by the pointer.
 * **Two-row layout:** When **6 or more** inputs are shown, the bar automatically stacks them into two rows so every source fits on screen without horizontal scrolling.
@@ -51,8 +52,9 @@ Shows when **Glasshouse Input bar** or a Glasshouse launcher ([Glasshouse Home](
 * **Show media servers:** Off by default so speakers and network devices broadcasting DLNA do not clutter your inputs list. Switch it on to show discovered DLNA media servers across your inputs; leave it off to omit all current and future media servers.
 * **Input cards:** Each input card lets you:
   * **Rename** the input inline by clicking its name (HDMI ports and extra sources keep their physical port or source type in the subtitle; clearing the name restores the TV's own name).
-  * **Reorder** with `←` and `→` when **Order** is set to **Your order**.
+  * **Reorder** by dragging the grip, or with `←` and `→`, when **Order** is set to **Your order**.
   * **Show or hide** each tile individually using the **Shown** / **Hidden** pill.
+* **TV Guide:** On a TV with channels tuned and no IPTV playlist, the list has the [TV Guide tile](home.md#inputs-and-connected-devices) while Glasshouse Home is on. It is on Home only, not on the Input bar.
 
 ## No Signal screen
 
@@ -60,7 +62,7 @@ Offered on TVs whose No Signal overlay Glasshouse knows how to replace (tried on
 
 * **LG's screen:** LG's default No Signal graphic, text, and help banner.
 * **Just “No Signal”:** Strips out the animated picture and help text so only the words “No Signal” drift quietly across a black screen.
-* **Disconnected cable:** Hides the “No Signal” text as well and shows a subtle disconnected HDMI cable icon instead.
+* **Disconnected cable:** A white outline of an HDMI socket crossed by a diagonal line drifts on black, with no text. [Preview the icon](../screenshots/no-signal-disconnected.png).
 * **Picture frame:** Shows the [Picture frame screen saver](screen-savers.md#picture-frame)'s pictures, your own and the collections picked there, each fading into the next. Each picture's label starts with LG's own “No Signal”, and shows as the picture frame's does: for a moment after each change, always, or never. Until the first picture is in, or with nothing picked, LG's “No Signal” stays on screen. Pictures are asked for only while the screen shows. With it chosen, **Now showing**, with **Previous** and **Next**, is beside its picture at the top, and **Picture frame settings** opens the dialog where its pictures are picked, the same one the Screensaver tab opens. The remote's left and right step back and forward through them too, where Glasshouse can read the remote's keys. Tried on a B8 running webOS 4.4.3.
 * **A screen saver:** One of Glasshouse's own [screen savers](screen-savers.md) as the No Signal screen, with LG's own "No Signal" drifting over it as on **Just "No Signal"**. **Screen saver to show**, beside its picture at the top, picks which: Bokeh, Currents, Filament, Fireworks, Harmonograph, Incense, Murmuration, Neo, [Pelagia](screen-savers.md#pelagia), Starfield, Tesseract, Veils or Vortex. Those that show something from Glasshouse or Home Assistant (the clock, the news, Vitals, video, the Home Assistant savers) are not offered, and the picture frame has its card above. Each is drawn at the level it is drawn at as the screen saver, dim at the default brightness, and is the same saver: a change to one in a Glasshouse update shows on both. In the TV app each is listed as **Screen saver:** and its name.
 * **Community No Signal screens:** On TVs that support custom No Signal screens, the **Community** sub-tab at the top of the **Inputs** tab lists third-party No Signal overlays from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) (or lets you test an unlisted `https://` GitHub repository or `.zip` link when URL installs are enabled). Packages are verified by SHA-256 and checked for QtQuick compatibility before unpacking into `/var/lib/tvweb/nosignals/`. Once installed, each one joins the cards with the picture its author supplied, and picking its card makes it the No Signal screen; see [Writing a No Signal screen](../development/WRITING-NOSIGNAL.md) to create and submit one, and [Community add-ons](community.md) for the catalog as a whole.

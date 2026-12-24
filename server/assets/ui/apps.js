@@ -365,6 +365,7 @@ function renderAppsPanel() {
 
   renderRunningApps(d);
   renderPreload(d);
+  renderInputApps(d);
   renderBackgroundServices(d);
   renderAppDns(d);
   updateAppsOverview();
@@ -433,7 +434,7 @@ function qaDevSvg(dev) {
 }
 
 // Choices that are Glasshouse's own show its icon: its Home, the IPTV guide.
-const RK_GLASSHOUSE_IDS = { 'action:appSwitcher': true, 'action:homeGuide': true, 'com.tvweb.iptv': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true, 'com.tvweb.settingsbar': true };
+const RK_GLASSHOUSE_IDS = { 'action:appSwitcher': true, 'action:iptvGuideOnly': true, 'action:homeGuide': true, 'com.tvweb.iptv': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true, 'com.tvweb.settingsbar': true };
 function rkChoiceIconHint(id) {
   const lists = [typeof rkData !== 'undefined' && rkData && rkData.choices, typeof qaData !== 'undefined' && qaData && qaData.choices];
   for (const list of lists) {
@@ -444,7 +445,7 @@ function rkChoiceIconHint(id) {
 }
 // Glasshouse's own choices, in their own group in this order: its Home, Home's
 // guide, its bars and the dashboard. A choice not listed here keeps its group.
-const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'com.tvweb.iptv', 'action:homeGuide', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'action:appSwitcher', 'com.tvweb.settingsbar', 'com.tvweb.dashboard'];
+const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'com.tvweb.iptv', 'action:homeGuide', 'action:iptvGuideOnly', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'action:appSwitcher', 'com.tvweb.settingsbar', 'com.tvweb.dashboard'];
 function rkIsGlasshouse(c) {
   if (c.id === 'com.webos.app.home') return c.icon === 'glasshouse';
   return RK_GLASSHOUSE_ORDER.indexOf(c.id) !== -1 || /^com\.tvweb\.(?!addon\.)/.test(c.id);
@@ -511,6 +512,8 @@ let rkOpen = null;     // the key whose picker is open; held:<key> for its hold,
 let rkDirty = false;   // a redraw skipped while a choice was open
 let rkCols = 0;        // the columns its grid had when it opened
 let rkWritable = false;
+let rkFirst = null;    // the keys listed first, as changed: those that were when the tab was opened, so none moves as it is set
+let rkGroupOpen = {};  // the groups opened or closed by hand; otherwise open only where nothing is changed
 let rkMoreOpen = false;  // the other countries' keys, folded until opened
 let rkOtherOpen = false; // the other remotes' keys, folded until opened
 // The keyboard's F-keys: null follows whether one is set (open if so), true or
@@ -588,6 +591,12 @@ function rkTitle(k) {
 // Whether a button has been changed, in what pressing or holding it does.
 const rkSet = k => k.action !== 'lg' || !!(k.hold && k.hold.id);
 
+// Works out afresh which keys are listed first.
+function rkStartOver() {
+  rkFirst = null;
+  rkGroupOpen = {};
+}
+
 // A button's box: its name, and a row each for its press and its hold.
 function rkBox(name, rows, attrs) {
   return `<div class="rk-box"${attrs || ''}><span class="rk-name" translate="no">${name}</span>${rows}</div>`;
@@ -598,12 +607,13 @@ function rkBox(name, rows, attrs) {
  * Quick Access; one whose press is set has a hold of its own where the TV
  * allows it. Either row may be missing on a TV. While only the buttons of the
  * remotes in use are shown and none has numbers, a number is left out unless
- * it has been set.
+ * it has been set. Those in first are listed apart, before the groups, and
+ * leave a gap on the pad: { first, pad }.
  */
-function rkNumberPad(keys, qa, remotes, pressRow, holdRow) {
+function rkNumberPad(keys, qa, remotes, pressRow, holdRow, first) {
   const selected = (remotes && remotes.selected) || [];
   const noNumbers = !!(remotes && remotes.folding && selected.length && selected.every(r => r.numberKeys === false));
-  const cells = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => {
+  const cell = n => {
     const press = keys.find(k => k.key === 'num' + n);
     const hold = qa && qa.keys.find(k => k.key === n);
     const pressSet = !!press && press.action !== 'lg';
@@ -625,11 +635,13 @@ function rkNumberPad(keys, qa, remotes, pressRow, holdRow) {
         <span class="rk-when">${esc(holdName)}</span><span class="rk-does">${does}</span></button>`;
     }
     return rkBox(String(n), (press ? pressRow(press) : '') + holdHtml, ` data-num="${n}"`);
-  }).join('');
-  if (!cells) return '';
-  return `<div class="rk-grp">${esc(RK_GROUPS[0].title())}</div>
-    ${qa ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.padDesc', 'Holding a number is LG\u2019s Quick Access. A number set to do something when pressed no longer types itself, and no longer opens its Quick Access choice when held.'))}</p>` : ''}
-    <div class="rk-grid rk-pad">${cells}</div>`;
+  };
+  const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+  const listed = numbers.filter(n => first['num' + n]).map(cell).join('');
+  if (!numbers.some(n => !first['num' + n] && cell(n))) return { first: listed, pad: '' };
+  const cells = numbers.map(n => first['num' + n] ? (n ? '<div class="rk-gap"></div>' : '') : cell(n)).join('');
+  return { first: listed, pad: `${qa ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.padDesc', 'Holding a number is LG\u2019s Quick Access. A number set to do something when pressed no longer types itself, and no longer opens its Quick Access choice when held.'))}</p>` : ''}
+    <div class="rk-grid rk-pad">${cells}</div>` };
 }
 
 // A hold not set: LG's own, or none once the press is changed.
@@ -722,28 +734,45 @@ function renderRemoteKeys(d) {
     } else if (k.hold) rows += holdRow(k);
     return rkBox(dot + esc(rkTitle(k)), rows);
   };
+  if (!rkFirst) {
+    rkFirst = {};
+    allKeys.forEach(k => { if (rkSet(k) && !isFKey(k)) rkFirst[k === questionHeld && question ? question.key : k.key] = true; });
+    if (qa) qa.keys.forEach(k => { if (k.changed) rkFirst['num' + k.key] = true; });
+  }
+  const anyFirst = Object.keys(rkFirst).length > 0;
   // A key only another country's remotes have waits at the end, folded away,
   // unless it has been changed.
-  const away = allKeys.filter(k => k.elsewhere && !rkSet(k));
+  const away = allKeys.filter(k => k.elsewhere && !rkFirst[k.key]);
+  const folded = rk && rk.remotes && rk.remotes.mode === 'auto';
   // Keys none of the remotes in use has, where the server knows them all (the catalogue); one that is
   // changed stays in sight whatever the remote.
-  const otherRemotes = allKeys.filter(k => k.offRemote && !k.elsewhere && !rkSet(k) && !isFKey(k) && !k.numberKey);
+  const otherRemotes = allKeys.filter(k => k.offRemote && !k.elsewhere && !rkFirst[k.key] && !(folded && rkSet(k)) && !isFKey(k) && !k.numberKey);
   const fkeys = RK_FKEYS.map(name => allKeys.find(k => k.key === name)).filter(Boolean);
   const placed = new Set(away.concat(otherRemotes, fkeys).map(k => k.key));
+  const fold = (g, html) => {
+    const open = g.id in rkGroupOpen ? rkGroupOpen[g.id] : !anyFirst;
+    return `<details class="rk-more"${open ? ' open' : ''} ontoggle="rkGroupOpen.${g.id} = this.open">
+      <summary class="rk-grp">${esc(g.title())}</summary>${html}</details>`;
+  };
+  const first = [];
   const groups = RK_GROUPS.map(g => {
     if (g.id === 'number') {
       const numbers = allKeys.filter(k => g.keys.indexOf(k.key) !== -1);
       numbers.forEach(k => placed.add(k.key));
-      return rkNumberPad(numbers, qa, rk && rk.remotes, pressRow, holdRow);
+      const pad = rkNumberPad(numbers, qa, rk && rk.remotes, pressRow, holdRow, rkFirst);
+      first.push(pad.first);
+      return pad.pad && fold(g, pad.pad);
     }
     // In the group's own order, as the remote has them.
     const inGroup = g.keys ? g.keys.map(name => allKeys.find(k => k.key === name)).filter(Boolean) : allKeys;
     const keys = inGroup.filter(k => !placed.has(k.key));
     keys.forEach(k => placed.add(k.key));
-    if (!keys.length) return '';
-    return `<div class="rk-grp">${esc(g.title())}</div>
-      <div class="rk-grid">${keys.map(box).join('')}</div>`;
+    first.push(keys.filter(k => rkFirst[k.key]).map(box).join(''));
+    const rest = keys.filter(k => !rkFirst[k.key]).map(box).join('');
+    return rest && fold(g, `<div class="rk-grid">${rest}</div>`);
   }).join('');
+  const changedKeys = first.join('') ? `<div class="rk-grp">${esc(t('apps.remoteKeys.changed', 'Changed'))}</div>
+    <div class="rk-grid" id="apps-rk-changed">${first.join('')}</div>` : '';
   const more = away.length ? `<details class="rk-more"${rkMoreOpen ? ' open' : ''} ontoggle="rkMoreOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.elsewhere', 'Buttons on remotes sold elsewhere ({n})', { n: away.length }))}</summary>
       <div class="rk-grid">${away.map(box).join('')}</div></details>` : '';
@@ -776,7 +805,6 @@ function renderRemoteKeys(d) {
   // otherRemotes keys are always left out of the groups above. With Display only buttons for
   // your remote on (mode 'auto'), they are dead on the remote in use and left off the page
   // entirely; off (mode 'all'), they come back here, apart, in case another remote has them.
-  const folded = rk && rk.remotes && rk.remotes.mode === 'auto';
   const other = otherRemotes.length && !folded ? `<details class="rk-more"${rkOtherOpen ? ' open' : ''} ontoggle="rkOtherOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.otherRemotes', 'Buttons on other remotes ({n})', { n: otherRemotes.length }))}</summary>
       <div class="rk-grid">${otherRemotes.map(box).join('')}</div></details>` : '';
@@ -791,7 +819,7 @@ function renderRemoteKeys(d) {
   // webOS 11 tells a hold apart on these alone.
   const holdNote = rk && rk.native && qa && questionHeld
     ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.holdSome', 'On this TV, only the number keys and the ? button can be set to do something when held.'))}</p>` : '';
-  list.innerHTML = holdNote + groups + more + other + keyboard + brightness;
+  list.innerHTML = holdNote + changedKeys + groups + more + other + keyboard + brightness;
   rkDirty = false;
   if (rkOpen) {
     const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
@@ -905,7 +933,7 @@ function rkKeyChoices(k, held) {
   const fits = c => !nativeInput || c.id.length <= k.maxIdLength;
   const media = all.filter(c => c.kind === 'media');
   const inputs = all.filter(c => c.kind === 'input' && fits(c));
-  const offered = c => c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
+  const offered = c => c.id === 'action:iptvGuideOnly' ? k.key === 'guide' : c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
   const ghs = rkGlasshouseFirst(all.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
   const apps = all.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
   // Installed add-ons, and each way one can be opened: an action (with a label) not on webOS 11's keys that open an app alone.
@@ -1117,6 +1145,7 @@ async function resetRemoteKeys(btn) {
   }
   btn.classList.remove('busy');
   closeRemoteKeyPicker(false, false);
+  rkStartOver();
   if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
   if (typeof loadHaVoice === 'function') loadHaVoice();
   await loadApps();
@@ -1659,6 +1688,32 @@ async function togglePreload(appId, makeOff) {
   }
   if (appsData) renderPreload(appsData);
   if (error) alert(t('apps.preload.failed', 'Could not change it: {error}', { error }));
+}
+
+// LG's HDMI and Live TV apps closed while off screen (lib/inputapps.js).
+function renderInputApps(d) {
+  const sec = q('disc-input-apps');
+  const ia = d && d.inputApps;
+  if (!sec) return;
+  sec.hidden = !ia;
+  if (!ia) return;
+  const btn = q('btn-input-apps');
+  btn.textContent = ia.on ? t('common.on', 'On') : t('common.off', 'Off');
+  btn.className = 'pill ' + (ia.on ? 'good' : 'idle');
+  btn.setAttribute('aria-pressed', String(!!ia.on));
+  btn.disabled = !d.writable;
+  q('apps-input-apps-compat').innerHTML = ia.standing === 'untried' && ia.report
+    ? homeCompatNote(t('apps.inputApps.untried', 'Not yet reported working on webOS {version}. If an input does not open, switch this off and restart the TV.', { version: ia.webos || '?' }), ia.report)
+    : '';
+}
+
+async function toggleInputApps() {
+  const ia = appsData && appsData.inputApps;
+  if (!ia) return;
+  q('btn-input-apps').disabled = true;
+  const r = await sendCommand('closeInputApps', !ia.on);
+  if (r && r.ok && r.inputApps) appsData.inputApps = r.inputApps;
+  renderInputApps(appsData);
 }
 
 // DNS servers of an app's own (lib/appdns.js): a row per sandboxed app, its

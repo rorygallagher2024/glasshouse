@@ -53,7 +53,7 @@ The [installation guide](https://rorygallagher2024.github.io/glasshouse/install/
 
 ## What it's for
 
-https://github.com/user-attachments/assets/a1efd451-681d-4c3b-87d7-8358ff3d19f3
+https://github.com/user-attachments/assets/8547263e-c6be-438c-bf39-61deded7a6a2
 
 Glasshouse gives you control over how your LG TV looks, behaves and connects to the outside world. Keep the parts of webOS you like, replace the parts you don't, and switch off the things you never wanted in the first place.
 

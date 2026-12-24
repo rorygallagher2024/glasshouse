@@ -153,14 +153,8 @@ WebOSWindow {
                     width: Math.round(74 * win.unit)
                     height: gauge.height
 
-                    // A second of fade each way, so it reads as a pulse rather
-                    // than a flash.
-                    SequentialAnimation on opacity {
-                        loops: Animation.Infinite
-                        running: true
-                        NumberAnimation { from: 1.0; to: 0.25; duration: 1000; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: 0.25; to: 1.0; duration: 1000; easing.type: Easing.InOutSine }
-                    }
+                    // See win.pulse.
+                    opacity: win.pulse
 
                     Rectangle {
                         width: Math.round(19 * win.unit)
@@ -197,20 +191,14 @@ WebOSWindow {
                     color: win.inkBright
                     text: "0"
                 }
-                // The same colon again before the seconds. It starts with the
-                // one above, so the two pulse together.
+                // The same colon again before the seconds.
                 Item {
                     id: colonSec
                     visible: win.withDate
                     width: Math.round(74 * win.unit)
                     height: gauge.height
 
-                    SequentialAnimation on opacity {
-                        loops: Animation.Infinite
-                        running: true
-                        NumberAnimation { from: 1.0; to: 0.25; duration: 1000; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: 0.25; to: 1.0; duration: 1000; easing.type: Easing.InOutSine }
-                    }
+                    opacity: win.pulse
 
                     Rectangle {
                         width: Math.round(19 * win.unit)
@@ -344,6 +332,13 @@ WebOSWindow {
         block.x = nx;
         block.y = ny;
     }
+
+    // The colons fade out and in over two seconds, in ten steps a second. A
+    // running animation has the TV draw the whole screen 60 times a second for
+    // these four dots: a fifth of one core on a B8.
+    property int beat: 0
+    property real pulse: 0.625 + 0.375 * Math.cos(win.beat * Math.PI / 10)
+    Timer { interval: 100; running: true; repeat: true; onTriggered: win.beat = (win.beat + 1) % 20 }
 
     // Four checks a second, so every second lands even if a tick is late or
     // dropped. refresh() writes only what changed.
