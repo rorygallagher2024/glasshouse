@@ -182,12 +182,17 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   // the bar it showed, and the next press does.
   var again = shownWithNoRelaunch('?t=9');
   again.advance(300);
-  again.fire('webOSRelaunch', { detail: { press: 5 } });
+  again.fire('webOSRelaunch', { detail: { press: 5, repeat: true } });
   assert.strictEqual(again.document.body.className, 'on', 'the press sent again leaves the bar open');
   assert.ok(again.answer('/api/bar/seen?app=com.tvweb.habar&press=5', {}), 'and the server is told of it');
   again.advance(300);
   again.fire('webOSRelaunch', { detail: { press: 6 } });
   assert.notStrictEqual(again.document.body.className, 'on', 'the next press closes it');
+
+  var fresh = shownWithNoRelaunch('?t=11');
+  fresh.advance(300);
+  fresh.fire('webOSRelaunch', { detail: { press: 6 } });
+  assert.notStrictEqual(fresh.document.body.className, 'on', 'a new press within the retry window closes the bar');
 
   // A relaunch that does arrive opens the bar, and the wait then changes nothing.
   var both = page('?t=10&preload=1');

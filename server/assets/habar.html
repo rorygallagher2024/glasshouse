@@ -691,7 +691,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       took(seenPress);
       // The press that showed the page, sent again: the bar is already open for it.
-      var sentAgain = openedByShowing && at - openedByShowing <= SHOWN_PRESS_MS;
+      var sentAgain = detail.repeat === true && openedByShowing && at - openedByShowing <= SHOWN_PRESS_MS;
       openedByShowing = 0;
       if (sentAgain && !closing && !hidden() && document.body.className === 'on') return;
     } else {
