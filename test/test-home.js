@@ -4435,6 +4435,54 @@ step('a short Home press with the view in front opens it again, which reaches it
   });
 });
 
+// The Home key opens Glasshouse Bar over an app or an input (#1699).
+step('with Home set to open Glasshouse Bar, a press over an input is not taken for a view that did not open, and a held one closes the Bar first', function (done) {
+  var dismissed = 0, told = 0;
+  start({ enabled: true }, { systemctl: '/bin/systemctl', slowOpenMs: 7000,
+    onHomeOpensBar: function () { told++; },
+    dismissBar: function (cb) { dismissed++; assert.strictEqual(tv.samType, 'web', 'before LG\'s Home opens'); cb(); } });
+  home.start(function () {
+    assert.strictEqual(home.layout().homeOpensBar, false, 'off unless chosen');
+    assert.strictEqual(home.opensBar(), false);
+    assert.strictEqual(home.barHome(), '');
+    foreground('com.webos.app.hdmi1');
+    home.setLayout({ homeOpensBar: true }, function (r) {
+      assert.ok(r.ok, r.error);
+      assert.strictEqual(r.layout.homeOpensBar, true);
+      assert.strictEqual(told, 1, 'the key filter is told');
+      assert.strictEqual(home.opensBar(), true);
+      assert.strictEqual(home.barHome(), LG_HOME, 'over an input');
+      tv.launched = [];
+      home.homeKey(true);
+      home.homeKey(false);
+      wait(7200, function () {
+        assert.ok(taken(), 'Glasshouse Home keeps the place');
+        assert.deepEqual(tv.launched, [], 'and is not opened over the Bar');
+        foreground(LG_HOME);
+        home.beat();
+        assert.strictEqual(home.barHome(), '', 'with Home in front, Home is Home');
+        home.homeKey(true);
+        home.homeKey(false);
+        assert.deepEqual(tv.launched, [LG_HOME], 'a press there opens it again, as without the Bar');
+        home.beat();
+        foreground('com.webos.app.hdmi1');
+        home.homeKey(true);
+        wait(1300, function () {
+          home.homeKey(false);
+          assert.strictEqual(dismissed, 1);
+          wait(50, function () {
+            assert.strictEqual(tv.samType, 'native', 'held: LG\'s Home');
+            home.disable(function () {
+              assert.strictEqual(home.opensBar(), false, 'only with Glasshouse Home on');
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 // A G4 (webOS 11.2.0) with WebAppMgr stopped under the view: sam kept naming the view in
 // front, launched it on every press, and nothing drew it, nor LG's Home.
 step('a short Home press that brings no heartbeat starts WebAppMgr and opens the view again', function (done) {

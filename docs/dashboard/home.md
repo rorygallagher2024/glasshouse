@@ -469,8 +469,9 @@ The list is there on webOS 2 to 6, where the Home key opens it, and on any TV wi
 
 #### Navigation
 
-![Magic Remote pointer, wheel direction and sound controls](../screenshots/home-wheel-direction.png)
+![Home button, Magic Remote pointer, wheel direction and sound settings](../screenshots/home-wheel-direction.png)
 
+* **Home button opens Glasshouse Bar:** Over an app or an input, **Home** opens [Glasshouse Bar](launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default; offered on webOS 4 to 10.
 * **Magic Remote pointer:** On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and moving the remote no longer moves the focus, so use the arrow keys or wheel to move and OK to open the highlighted tile. Apps, inputs and LG's menus keep the pointer.
 * **Magic Remote wheel:** Glasshouse Home moves along a row or between rows. Glasshouse Minimal switches between Apps and Inputs with **Left and right**, or moves through the list with **Up and down**. Glasshouse Bar always moves along its single row. Prism 3D 1.1.2 moves between tiles or between its Apps, Inputs and Home Assistant rows. Other installed launchers can use the same preference through the launcher API. External pages handle the wheel themselves.
 * **Sound when moving with the pointer:** The same choices for focus moved by the Magic Remote's pointer or wheel, and for a click. It is unavailable while Magic Remote pointer is off, and not shown with no Magic Remote paired. Until Home's settings are first saved after updating, it takes the buttons' sound; **Your own** is the file uploaded above.
