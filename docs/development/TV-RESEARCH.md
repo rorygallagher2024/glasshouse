@@ -1653,12 +1653,21 @@ Checked on 24 December 2026. `/proc/asound/pcm` lists only playback devices, so
   an HDMI input.
 - The sound is read before it is heard. `0xc040430a` gives each piece's play time
   at byte 0x10, in 1/90000 s. For a stream LG's media player plays, the kernel log
-  has `_AUDIO_RenPresentStartCb ... pts(26 ms)` when it starts to sound. From the
-  two, internet radio was heard 1.61 to 1.63 s after it was read, on every start of
-  three stations, and once 1.2 s more after a burst of data.
-- Satellite radio has no such line. Its play times are the broadcaster's, and it
-  was read 8 to 13 ms before the broadcast clock (`/proc/lg/sdec/clock/stc0`, the
-  same units, in hex) reached them. How much later it is heard is not known.
+  has `_AUDIO_RenPresentStartCb ... pts(26 ms)` when the TV reaches its start.
+- The lead is not one figure. A stream's first pieces are read almost as the TV
+  reaches them, then the decoder runs ahead within half a second: by 1.4 s for an
+  AAC file, 1.6 s for MP3 radio. A file of a new note every 0.1 s showed the play
+  times to be right throughout, so each piece is timed by its own.
+- When it is heard, from a laptop's microphone lined up with what was read:
+  internet radio 0.70 s after the TV reaches it (three stations, within 15 ms),
+  satellite radio 0.21 s after it is read (two stations, within 10 ms), the same
+  right after a change of station. Through Headphone / AUX; the TV's own speakers
+  were 20 ms sooner. ARC, optical and Bluetooth were not measured.
+- Satellite radio has no such line in the log. Its play times are the
+  broadcaster's, and it was read 8 to 13 ms before the broadcast clock
+  (`/proc/lg/sdec/clock/stc0`, the same units, in hex) reached them.
+- A capture connected before a stream plays stays empty, and has to be opened
+  again. `_AUDIO_DecodedInfoCb` in the kernel log tells that one is about to.
 - `/proc/lg/amst0/status` gives 35 ms for Headphone and `ren0/status` 10 ms.
 - Each refused connection writes a line to the kernel log.
 - **Do not** connect to the driver's "module" sources (`0x1002xxxx`,
@@ -6248,6 +6257,9 @@ Read on the radio screen (a full-screen WebGL canvas in the TV's own page),
   49 to 50: 16.7 ms four times, then 33.3 ms. `osd_irq` and `DE2IPC` counted 100
   a second at the time, on radio and on an HDMI input without a signal. Not read
   with a 60 Hz source.
+- A drawing page sometimes got 60 instead, until the station was next changed. What
+  decides it is not known: it went either way with the words over the drawing
+  hidden, still or moving.
 - Movement by the time between frames then looks uneven, as the TV takes the
   frames at an even 20 ms. `radio-scene.js` moves by the usual time instead.
 - The drawing is not the limit: 960x540, half the lines or no panes took as long
