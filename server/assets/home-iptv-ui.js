@@ -892,7 +892,43 @@
       var plays = toPlay(it);
       if (plays.tuner) renderPmsg();
       else renderConnecting(it.name);
-      playTvStream(plays, false, playerState);
+      evenFirst(it, function () { playTvStream(plays, false, playerState); });
+    }
+
+    /*
+     * With radio60Hz (lib/evenrate.js), a silent black clip before a station
+     * with the wireframe screen, where the TV refreshes at 50 Hz: it moves the
+     * TV to 60. The station follows whatever becomes of the clip.
+     */
+    var EVEN_PLAYED_S = 0.8;
+    var EVEN_GIVE_UP_MS = 4000;
+    var EVEN_HANDOFF_MS = 400;
+    var evenGen = 0;
+    function evenFirst(it, play) {
+      var gen = ++evenGen, data = h.data(), v = $('pvVideo'), timer = null, done = false;
+      if (!it.radio || !data || !data.radio60 || (h.layout() || {}).radioScreen !== 'wireframe') return play();
+      var current = function () { return gen === evenGen && player.open && playerChannel() === it; };
+      var after = function () {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (!current()) return;
+        releaseVideo(true);
+        setTimeout(function () { if (current()) play(); }, EVEN_HANDOFF_MS);
+      };
+      getJson('/api/home/rate', function (r) {
+        if (!current()) return;
+        if (!r || !r.low) return play();
+        stopTvStream();
+        releaseVideo(true);
+        timer = setTimeout(after, EVEN_GIVE_UP_MS);
+        v.ontimeupdate = function () { if (v.currentTime >= EVEN_PLAYED_S) after(); };
+        v.onerror = after;
+        v.setAttribute('src', '/assets/sixty.mp4');
+        v.load();
+        var played = v.play();
+        if (played && played.then) played.then(null, function () {});
+      });
     }
 
     /*

@@ -3,6 +3,7 @@
  * Strict ES5: runs on Node 0.10 / 0.12.
  */
 var appSwitcher = require('./app-switcher');
+var evenrate = require('./evenrate');
 var allocBuffer = require('./util').allocBuffer;
 var fs = require('fs');
 var msg = require('./say').msg;
@@ -315,6 +316,7 @@ function handleHomeRoute(req, res, u, pathname) {
       return homePictureModule.picture(String(u.query && u.query.kind || ''), Number(u.query && u.query.port), reply,
         String(u.query && u.query.app || ''));
     }
+    if (pathname === '/api/home/rate') return evenrate.low(function (low) { reply({ ok: true, low: low }); });
     if (pathname === '/api/home/signal') return homePictureModule.signal(Number(u.query && u.query.port), reply);
     if (pathname === '/api/home/wallpaper') {
       var wallpaper = homeModule.wallpaperPath(String(u.query && u.query.slot || ''), String(u.query && u.query.id || ''));

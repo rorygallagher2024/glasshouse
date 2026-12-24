@@ -50,14 +50,19 @@ var SCRIPT = [
  * for, and the switches as they were found. With any other number of a switch
  * it is not the same TV, and it has no sockets here.
  */
-var KNOWN = {
-  // webOS 6.5.3 (#2472, #2594). A drive was seen on each high-speed path, a receiver on each full-speed one.
-  OLED65C17LB: {
-    board: 'O20_DVB',
+// webOS 6.5.3 (#2472, #2594). On the first a drive was seen on each high-speed path, a receiver on each full-speed
+// one. The US model gave the same, but for the full-speed paths of USB 2 and 3, which were not looked at.
+function c1(board) {
+  return {
+    board: board,
     pins: { 1: 90, 2: 95, 3: 86 },
     usbInfoString: [{ high: '4-1', full: '8-1' }, { high: '3-1', full: '7-1' }, { high: '2-1', full: '6-1' }],
     'built-in': [{ full: '5-1' }]
-  }
+  };
+}
+var KNOWN = {
+  OLED65C17LB: c1('O20_DVB'),
+  OLED65C1PUB: c1('O20_ATSC')
 };
 
 var dirs = {};

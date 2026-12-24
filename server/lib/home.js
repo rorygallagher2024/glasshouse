@@ -29,6 +29,7 @@ var crypto = require('crypto');
 var path = require('path');
 var execFile = require('./children').execFile;
 var say = require('./say');
+var evenrate = require('./evenrate');
 var msg = say.msg;
 var clock = require('./clock');
 var names = require('./names');
@@ -2348,7 +2349,7 @@ function catalogueReply(cb, opts) {
       ch: [],
       rec: [],
       iptv: tv,
-      iptvStatus: iptvModule ? iptvModule.rowStatus() : null,
+      iptvStatus: iptvModule ? iptvModule.rowStatus() : null, radio60: evenrate.on(),
       order: { app: [], dev: [], ch: [], rec: [], iptv: tv.map(function (t) { return t.id; }), ha: [] },
       sources: { iptv: iptvModule ? iptvModule.hasPlaylists() : false },
       layout: st.layout,
@@ -2500,7 +2501,7 @@ function build(c, apps, devs, chans, recs, tv) {
     channels: picked,
     recommended: cards,
     iptv: tv || [],
-    iptvStatus: iptvModule ? iptvModule.rowStatus() : null,
+    iptvStatus: iptvModule ? iptvModule.rowStatus() : null, radio60: evenrate.on(),
     haBarAvailable: haBarAvailable(),
     haBarCount: haBarCount(),
     haBar: !!(haBarAvailable() && c.haBarInHomeBar === true),

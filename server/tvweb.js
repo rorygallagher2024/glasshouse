@@ -61,6 +61,8 @@ var appsModule = require('./lib/apps');
 var pushedApps = require('./lib/pushedapps');
 var btStandby = require('./lib/btstandby');
 var usbPower = require('./lib/usbpower');
+var fastScreen = require('./lib/fastscreen');
+var evenRate = require('./lib/evenrate');
 var inputType = require('./lib/inputtype');
 var signin = require('./lib/signin');
 var iconServer = require('./lib/iconserver');
@@ -289,6 +291,10 @@ var CONFIG = {
   // untried (#366, #768). Set here or from the Server tab. It was named
   // allowOnWebos10 until 0.105, and migrateConfigFile() renames that.
   allowExperimentalScreensavers: false,
+  // Experimental: 120 frames a second, "all", or true without the pages (lib/fastscreen.js).
+  screen120Hz: false,
+  // The TV moved from 50 to 60 frames a second before a radio station's drawing (lib/evenrate.js).
+  radio60Hz: false,
   // One-shot luna calls through LG's palmbus binding rather than a luna-send
   // process each (lib/palmbus.js): true or false, or null for the default,
   // on where lib/compat lists the TV's webOS version as tried.
@@ -1109,6 +1115,9 @@ haBar.init({
 });
 // The Now playing card over the screen saver: written into it again when it is switched on or off.
 nowPlaying.init({ ha: haEntity, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
+// Before the screen savers, which it changes as they are written out.
+fastScreen.init({ setting: CONFIG.screen120Hz, stateDir: __dirname, onChanged: function () { screensavers.restageScreensaver(); } });
+evenRate.init({ setting: CONFIG.radio60Hz });
 screensavers.init({
   luna: luna,
   nowPlaying: nowPlaying,
@@ -2287,6 +2296,7 @@ if (!CLI_MODE) {
     if (ev.group === 'power' && ev.key === 'state') remoteKeys.powerChanged(ev.value);
     if (ev.group === 'power' && ev.key === 'state') btStandby.powerChanged(ev.value);
     if (ev.group === 'power' && ev.key === 'state') usbPower.powerChanged(ev.value);
+    if (ev.group === 'power' && ev.key === 'state') fastScreen.powerChanged(ev.value);
     if (ev.group === 'surface' && ev.key === 'control_app_id' && ev.value === 'com.webos.app.home') refreshHomeTitles();
   });
 

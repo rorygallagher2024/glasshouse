@@ -252,7 +252,8 @@ setTimeout(function () {
   assert.strictEqual(c1Pins(), '111');
   [
     function () { c1('OLED65C1PUB', 'O20N_ATSC_US'); },
-    function () { c1('OLED65C17LB', 'O20N_ATSC_US'); },
+    function () { c1('OLED65C17LB', 'O20_ATSC'); },
+    function () { c1('OLED65C1PUB', 'O20_DVB'); },
     function () { c1(); rm(device); },
     function () { c1(); fs.writeFileSync(device, '{'); },
     // A map of LG's that can't be read is no reason to use this one.
@@ -271,6 +272,11 @@ setTimeout(function () {
   c1(); unplug('5-1'); plug('6-1', '043e', 'btusb', 'e0'); start(); answer = C1_PINS;
   set('off');
   assert.strictEqual(c1Pins(), '001');
+  // The US model has another board.
+  c1('OLED65C1PUB', 'O20_ATSC'); start(); answer = C1_PINS;
+  assert.ok(set('off').ok);
+  assert.strictEqual(c1Pins(), '000');
+  assert.ok(set('on').ok);
   console.log('  \u2713 a C1 without LG\'s map has its own');
 
   // No map, no Python, no library, a pin the TV reads instead of sets, and a switch that does not move.

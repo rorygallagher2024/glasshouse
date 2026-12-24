@@ -227,6 +227,8 @@ function renderUpdate(d) {
     }
   }
 
+  renderExpFast(d.screen120, d.writable);
+
   const pbRow = q('exp-palmbus-row');
   if (pbRow) {
     const pb = d.palmbus;
@@ -1050,6 +1052,34 @@ async function toggleExpScreensaver() {
   const b = q('exp-screensaver');
   b.disabled = true;
   const r = await sendCommand('setWebos10ScreensaversAllowed', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+// 120 frames a second (lib/fastscreen.js): only on a TV it was found possible on.
+function renderExpFast(fast, writable) {
+  const row = q('exp-fast-row'), note = q('exp-fast-note');
+  if (!row) return;
+  row.hidden = !(fast && fast.offered);
+  if (row.hidden) return;
+  updateToggle('exp-fast', {
+    cls: fast.on ? 'good' : 'idle',
+    label: fast.on ? t('common.on', 'On') : t('common.off', 'Off'),
+    on: fast.on,
+    disabled: !writable
+  });
+  note.textContent = fast.stopped ? t('server.experimental.fast.stopped', 'Left off, as the TV restarted soon after it was last switched on. Switch it on to try again.')
+    : fast.pending === 'failed' ? t('server.experimental.fast.failed', "The TV's software did not allow the change.")
+    : fast.pending === 'standby' ? t('server.experimental.fast.standby', 'To finish, put the TV in standby for two minutes. This is needed after each restart of the TV.')
+    : fast.pending === 'restart' ? t('server.experimental.fast.restart', 'Restart the TV to finish switching it off.')
+    : '';
+  note.hidden = !note.textContent;
+}
+
+async function toggleExpFast() {
+  const b = q('exp-fast'), on = !b.dataset.on;
+  if (on && !confirm(t('server.experimental.fast.confirm', 'Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV.'))) return;
+  b.disabled = true;
+  const r = await sendCommand('setScreen120Hz', on);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 

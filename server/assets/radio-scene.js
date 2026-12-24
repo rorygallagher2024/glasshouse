@@ -285,6 +285,8 @@
     var half = false, odd = false, counted = 0, took = 0, slow = 0;
     // The usual time between frames, and how far the movement is behind the clock.
     var step = 0, behind = 0;
+    // When the next frame may be drawn: with screen120Hz (lib/fastscreen.js) the web engine asks for hundreds a second.
+    var due = 0;
 
     function common(i) {
       var turn = 0.62 + seconds * 0.07;
@@ -358,6 +360,9 @@
         return;
       }
       frame = requestAnimationFrame(next);
+      var clock = performance.now();
+      if (clock < due) return;
+      due = Math.max(due + 1000 / 120, clock - 4);
       odd = !odd;
       if (odd && (half || opts.light && opts.light())) return;
       var gone = last ? now - last : 16;
