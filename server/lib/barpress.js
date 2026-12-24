@@ -27,7 +27,9 @@
  * page also says when it closes itself, and a bar that stops running in its
  * first 3 s on screen without saying so is opened again, with the same press,
  * once, where the app under it is the same: opening another app closes a bar
- * too, and that one stays closed.
+ * too, and that one stays closed. So does a bar whose place another overlay
+ * took, such as the Input bar, which the app manager is asked for first: on a
+ * B8, Inputs pressed soon after Home had the bar come back over the Input bar.
  *
  * It also says how long to leave a bar the TV closed unused before loading it
  * again. Short of memory, the TV closes what is preloaded before anything
@@ -151,6 +153,14 @@ function closed(app, n) {
   return true;
 }
 
+// Whether another app's overlay is on screen, from the app manager's answer.
+function replaced(app, r) {
+  var list = r && Array.isArray(r.foregroundAppInfo) ? r.foregroundAppInfo : [];
+  return list.some(function (w) {
+    return !!w && w.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY' && !!w.appId && w.appId !== app;
+  });
+}
+
 // app is no longer running (lib/homebar.js and lib/habar.js see it go).
 function exited(app) {
   var s = own(shown, app) ? shown[app] : null;
@@ -159,10 +169,14 @@ function exited(app) {
   var t = setTimeout(function () {
     if (shown[app] !== s) return;
     delete shown[app];
-    if (reopened[app] === s.press || foregroundFn() !== s.under) return;
-    reopened[app] = s.press;
-    console.log('bar: the TV closed ' + app + ' as it showed press ' + s.press + '; opened again');
-    launch(app, s.press);
+    if (reopened[app] === s.press || foregroundFn() !== s.under || !lunaFn) return;
+    lunaFn('com.webos.applicationManager/getForegroundAppInfo', { extraInfo: true }, function (r) {
+      // A press since then, for this bar or another, or a second answer.
+      if (reopened[app] === s.press || taken[app] !== s.press || waiting(app) !== null || anyShown() || replaced(app, r)) return;
+      reopened[app] = s.press;
+      console.log('bar: the TV closed ' + app + ' as it showed press ' + s.press + '; opened again');
+      launch(app, s.press);
+    });
   }, CLOSE_GRACE_MS);
   if (t && t.unref) t.unref();
   return true;

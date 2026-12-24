@@ -5,7 +5,7 @@ var toInt = require('./util').toInt;
 var allocBuffer = require('./util').allocBuffer;
 var monotonicMs = require('./util').monotonicMs;
 var listenDualStack = require('./util').listenDualStack;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var msg = require('./say').msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
@@ -533,6 +533,18 @@ function switchingOff(raw) {
   return false;
 }
 
+function saveAudioPreference(action, value, cb) {
+  if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+  var preference = {};
+  preference[action] = value;
+  writeSettingsFn(preference, function (err) {
+    if (err) return cb({ ok: false, error: err.message });
+    config[action] = value;
+    outputPreferenceChangedFn();
+    cb({ ok: true });
+  });
+}
+
 /** @param {boolean} [verifyRouting] Require confirmation from the audio service when restoring an output. */
 function doControl(action, value, cb, verifyRouting) {
   cb = cb || function () {};
@@ -760,21 +772,20 @@ function doControl(action, value, cb, verifyRouting) {
       });
 
     case 'audioPauseHeadphones':
+      if (typeof value !== 'boolean') return cb({ ok: false, error: 'expected a boolean' });
+      return saveAudioPreference(action, value, cb);
+
     case 'audioOutputPreference':
-      if (action === 'audioPauseHeadphones') {
-        if (typeof value !== 'boolean') return cb({ ok: false, error: 'expected a boolean' });
-      } else if (typeof value !== 'string' || (value && telemetry.getSoundOutputs().indexOf(value) === -1)) {
+      if (lgSettings && names.wowcastOutput(value)) {
+        return lgSettings.checkWowcastOutput(value, function (reason) {
+          if (reason) return cb({ ok: false, error: reason });
+          saveAudioPreference(action, value, cb);
+        });
+      }
+      if (typeof value !== 'string' || (value && telemetry.getSoundOutputs().indexOf(value) === -1)) {
         return cb({ ok: false, error: msg('srv.audio.outputPreferenceInvalid', 'Choose an available sound output.') });
       }
-      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
-      var preference = {};
-      preference[action] = value;
-      return writeSettingsFn(preference, function (err) {
-        if (err) return cb({ ok: false, error: err.message });
-        config[action] = value;
-        outputPreferenceChangedFn();
-        cb({ ok: true });
-      });
+      return saveAudioPreference(action, value, cb);
 
     case 'sound_output':
     case 'soundOutput':
@@ -835,6 +846,9 @@ function doControl(action, value, cb, verifyRouting) {
         if (verifyRouting && (matchesOutput(originalOutput) ||
             (config.audioPauseHeadphones === true && names.headphoneOutput(originalOutput)))) return cb({ ok: true });
         var done = settled(before, originalOutput);
+        if (verifyRouting && lgSettings && names.wowcastOutput(sOut)) {
+          return lgSettings.set('soundOutput', sOut, function (result) { done(!!(result && result.ok)); });
+        }
         setOut(sOut, function (ok) {
           if (ok || !sAlias) return done(ok);
           setOut(sAlias, done);

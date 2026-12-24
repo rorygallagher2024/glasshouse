@@ -13,13 +13,29 @@
 <body>
 
 <header>
-  <div class="src now">
-    <div class="st" id="state"><i></i><span>&mdash;</span></div>
-    <button type="button" class="t src-btn" id="source" aria-haspopup="true" aria-expanded="false" onclick="toggleSourceMenu(event)">&mdash;</button>
-    <div class="src-menu" id="source-menu" role="menu" aria-label="Switch input" data-t-aria-label="header.switchInput" hidden></div>
-    <div class="stream-info">
-      <div class="stream-primary num" id="stream-primary">&mdash;</div>
+  <!-- The menu, where the tabs are a drawer: on a phone, or with the sidebar hidden. -->
+  <div class="nav-bar">
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="sidenav" aria-expanded="false" onclick="openNav()">
+      <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <span class="sr-only" data-t="nav.open">Open menu</span>
+    </button>
+  </div>
+  <div class="hdr-main">
+    <div class="nav-current" id="nav-current" onclick="openNav()"></div>
+    <!-- What the TV is doing, on one line: what does not fit is left out, last first. -->
+    <div class="src now">
+      <div class="src-lead">
+        <div class="st" id="state"><i></i><span></span></div>
+        <button type="button" class="t src-btn" id="source" aria-haspopup="true" aria-expanded="false" onclick="toggleSourceMenu(event)">&mdash;</button>
+      </div>
+      <div class="hdr-signal">
+        <div class="stream-primary num" id="stream-primary"></div>
+        <div class="hdr-sleep" id="hdr-sleep" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7z"/></svg><span></span>
+        </div>
+      </div>
     </div>
+    <div class="src-menu" id="source-menu" role="menu" aria-label="Switch input" data-t-aria-label="header.switchInput" hidden></div>
   </div>
   <div class="hdr-status">
     <!-- The remote at any time (#1586), with a live volume/mute badge beside it. -->
@@ -34,28 +50,12 @@
         <span class="hdr-remote-label" data-t="header.remote">Remote</span>
       </button>
     </div>
-    <div class="hdr-line" id="hdr-sleep" hidden></div>
   </div>
 </header>
 
 <div id="offline" role="status" hidden><span id="offline-msg"><b data-t="offline.title">Can’t reach the TV.</b> <span data-t="offline.body">It may be switched off or in standby. This page reconnects by itself when the TV is back.</span></span><span id="err" role="alert" style="display:none"></span></div>
 
-
-
-
-
-
-
-
-
-<!-- The tabs: a sidebar on a wide screen, a drawer behind the menu bar on a narrow one. -->
-<div class="nav-bar">
-  <button type="button" class="nav-toggle" id="nav-toggle" aria-controls="sidenav" aria-expanded="false" onclick="openNav()">
-    <svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    <span class="nav-current" id="nav-current"></span>
-    <span class="sr-only" data-t="nav.open">Open menu</span>
-  </button>
-</div>
+<!-- The tabs: a sidebar on a wide screen, a drawer behind the header's menu button on a narrow one. -->
 <div class="nav-backdrop" id="nav-backdrop" hidden onclick="closeNav()"></div>
 <aside class="sidenav" id="sidenav" aria-label="Sections" data-t-aria-label="nav.sections">
   <div class="sidenav-head">
@@ -997,18 +997,35 @@
       <div class="prot-main">
         <div class="prot-title" id="appearance-colour-title" data-t="appearance.colour">Colour</div>
         <div class="prot-desc" data-t="appearance.colourDesc">The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View.</div>
+        <div class="prot-desc" data-t="appearance.colourTv">TV &amp; Radio’s guide, playback banner and menus use it as well.</div>
       </div>
       <div class="prot-status"><select class="pill-sel" id="appearance-colour" disabled aria-labelledby="appearance-colour-title" onchange="saveAppearance({ surfaceTone: this.value })">
         <option value="graphite" data-t="home.surface.graphite">Graphite</option>
         <option value="blue-grey" data-t="home.surface.blueGrey">Blue-grey</option>
+        <option value="black" data-t="home.surface.black">Black</option>
       </select></div>
     </div>
     <div class="prot-row">
       <div class="prot-main">
         <div class="prot-title" id="appearance-transparent-title" data-t="appearance.transparency">Transparency</div>
         <div class="prot-desc" data-t="appearance.transparencyDesc">Lets the picture show through. What is highlighted stays solid.</div>
+        <div class="prot-desc" id="appearance-black-note" data-t="appearance.blackSolid" hidden>Black is always solid.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="appearance-transparent" disabled aria-labelledby="appearance-transparent-title appearance-transparent" onclick="toggleAppearanceTransparent()">&mdash;</button></div>
+    </div>
+  </div>
+  <!-- glow.js: the same choice as Preferences and the footer's button. -->
+  <div id="appearance-glow-sec" hidden>
+    <div class="pv-sec adv-sec" data-t="appearance.dashboard">This dashboard</div>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" id="appearance-glow-title" data-t="server.glow.title">Screen glow</div>
+          <div class="prot-desc" data-t="appearance.glowDesc">Lights the top of the page with the colours on the TV’s screen. Set for this browser only.</div>
+          <div class="prot-desc" id="appearance-glow-note" role="status" hidden></div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="appearance-glow" aria-labelledby="appearance-glow-title appearance-glow" onclick="toggleGlow()">&mdash;</button></div>
+      </div>
     </div>
   </div>
 </section>
@@ -1022,15 +1039,15 @@
       <div>
         <div class="pv-g" data-t="adv.settingsBar.key">The Settings key opens</div>
         <div class="hm-grid hm-grid-2" id="settings-bar-choice">
-          <button type="button" class="hm-card" id="settings-bar-lg" onclick="setSettingsKey(false)">&mdash;</button>
-          <button type="button" class="hm-card" id="settings-bar-ours" onclick="setSettingsKey(true)">&mdash;</button>
+          <button type="button" class="ss-card" id="settings-bar-lg" onclick="setSettingsKey(false)">&mdash;</button>
+          <button type="button" class="ss-card" id="settings-bar-ours" onclick="setSettingsKey(true)">&mdash;</button>
         </div>
         <div class="pv-sub" id="settings-bar-choice-note" hidden></div>
       </div>
       <div id="settings-bar-controls" hidden>
         <div class="pv-g" data-t="adv.settingsBar.controls">Controls in the panel</div>
         <div class="pv-sub sb-ctl-sub" data-t="adv.settingsBar.controls.desc">Shown from top to bottom. LG&rsquo;s Settings always comes last.</div>
-        <div class="sb-ctl-list" id="settings-bar-list"></div>
+        <div class="sb-ctl-list" id="settings-bar-list" data-drag-list="settings-bar" data-drag-axis="y"></div>
         <div class="sb-ctl-add">
           <select class="pill-sel" id="settings-bar-add" aria-label="Add a control" data-t-aria-label="adv.settingsBar.add" onchange="settingsBarAdd(this.value)"></select>
           <button type="button" class="pill idle" id="settings-bar-reset" onclick="saveSettingsBarControls(null)" data-t="home.arrange.reset">Reset</button>
@@ -1040,8 +1057,17 @@
   </div>
 </section>
 
-<section class="priv panel" id="advpane" role="tabpanel" hidden>
+<section class="priv panel" id="advpane" data-adv-view="power" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.system">System</div>
+  <div class="subtabs adv-subnav" id="adv-subnav" role="tablist" aria-label="System" data-t-aria-label="tab.system">
+    <button type="button" class="subtab on" role="tab" data-adv-view="power" aria-selected="true" onclick="setAdvSubView('power')" data-t="adv.powerStandby">Power &amp; standby</button>
+    <button type="button" class="subtab" role="tab" data-adv-view="timers" aria-selected="false" tabindex="-1" onclick="setAdvSubView('timers')" data-t="adv.timers">Timers</button>
+    <button type="button" class="subtab" role="tab" data-adv-view="screentime" aria-selected="false" tabindex="-1" onclick="setAdvSubView('screentime')" data-t="adv.screenTime">Screen time</button>
+    <button type="button" class="subtab" role="tab" data-adv-view="accessibility" aria-selected="false" tabindex="-1" onclick="setAdvSubView('accessibility')" data-t="adv.accessibility">Accessibility</button>
+    <button type="button" class="subtab" role="tab" data-adv-view="devices" aria-selected="false" tabindex="-1" onclick="setAdvSubView('devices')" data-t="adv.sub.devices">Display and devices</button>
+    <button type="button" class="subtab" role="tab" data-adv-view="updates" aria-selected="false" tabindex="-1" onclick="setAdvSubView('updates')" data-t="adv.sub.updates">Updates and service</button>
+  </div>
+  <div data-adv-sub="power">
   <div class="pv-sec" data-t="adv.powerStandby">Power &amp; standby</div>
   <div class="prot-table">
     <div class="prot-row" id="row-quickboot" hidden>
@@ -1120,6 +1146,26 @@
     </div>
   </div>
 
+  <div class="pv-sec adv-sec" id="adv-lights" hidden data-t="adv.frontLights">Front lights</div>
+  <div class="prot-table">
+    <div class="prot-row" id="row-standby" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.standbyLight">Standby light</div>
+        <div class="prot-desc" data-t="adv.standbyLight.desc">The small light on the front of the TV that shows while it is switched off.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="lt_standby" onclick="toggleLight('standbyLight')">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="row-logolight" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.logoLight">Logo light</div>
+        <div class="prot-desc" data-t="adv.logoLight.desc">The lit LG logo on the front of the TV, on models that have one.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="lt_logo" onclick="toggleLight('logoLight')">&mdash;</button></div>
+    </div>
+  </div>
+  </div>
+
+  <div data-adv-sub="timers">
   <div class="pv-sec adv-sec" id="adv-timers" hidden data-t="adv.timers">Timers</div>
   <div class="prot-table">
     <div class="prot-row" id="row-ontimer" hidden>
@@ -1149,6 +1195,39 @@
     <div id="adv-lgs-timers" data-reload="loadAdvSettings" style="display:contents"></div>
   </div>
 
+  <!-- Power off when the remote isn't used (lib/idlepoweroff). -->
+  <div class="prot-table" id="idle-off-table">
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" id="idle-off-lbl" data-t="adv.idleOff">Power off when the remote isn’t used</div>
+        <div class="prot-desc" data-t="adv.idleOff.desc">Switches the TV off once no button has been pressed on its remote
+          for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button
+          keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.</div>
+        <div class="prot-desc st-note" id="idle-off-note" hidden></div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="idle-off" aria-labelledby="idle-off-lbl"
+        onchange="saveIdleOff({ minutes: Number(this.value) })"></select></div>
+    </div>
+    <div class="prot-row" id="idle-off-volume-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.idleOff.volume">Volume buttons count as use</div>
+        <div class="prot-desc" data-t="adv.idleOff.volume.desc">Off, changing the volume or muting does not keep the TV on,
+          so music still stops overnight.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="idle-off-volume" onclick="toggleIdleOff('volumeCounts')">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="idle-off-game-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.idleOff.game">Keep on in Game mode</div>
+        <div class="prot-desc" data-t="adv.idleOff.game.desc">A game console’s controller presses nothing on the TV, so while
+          the picture is in Game mode the TV is not switched off.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="idle-off-game" onclick="toggleIdleOff('skipGame')">&mdash;</button></div>
+    </div>
+  </div>
+  </div>
+
+  <div data-adv-sub="screentime">
   <div class="pv-sec adv-sec" id="adv-screentime" data-t="adv.screenTime">Screen time</div>
   <div class="prot-table">
     <div class="prot-row">
@@ -1207,64 +1286,17 @@
         onchange="saveScreenTime({ appAction: this.value })"></select></div>
     </div>
   </div>
-  <!-- Power off when the remote isn't used (lib/idlepoweroff). -->
-  <div class="prot-table" id="idle-off-table">
-    <div class="prot-row">
-      <div class="prot-main">
-        <div class="prot-title" id="idle-off-lbl" data-t="adv.idleOff">Power off when the remote isn’t used</div>
-        <div class="prot-desc" data-t="adv.idleOff.desc">Switches the TV off once no button has been pressed on its remote
-          for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button
-          keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.</div>
-        <div class="prot-desc st-note" id="idle-off-note" hidden></div>
-      </div>
-      <div class="prot-status"><select class="pill-sel" id="idle-off" aria-labelledby="idle-off-lbl"
-        onchange="saveIdleOff({ minutes: Number(this.value) })"></select></div>
-    </div>
-    <div class="prot-row" id="idle-off-volume-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.idleOff.volume">Volume buttons count as use</div>
-        <div class="prot-desc" data-t="adv.idleOff.volume.desc">Off, changing the volume or muting does not keep the TV on,
-          so music still stops overnight.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="idle-off-volume" onclick="toggleIdleOff('volumeCounts')">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="idle-off-game-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.idleOff.game">Keep on in Game mode</div>
-        <div class="prot-desc" data-t="adv.idleOff.game.desc">A game console’s controller presses nothing on the TV, so while
-          the picture is in Game mode the TV is not switched off.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="idle-off-game" onclick="toggleIdleOff('skipGame')">&mdash;</button></div>
-    </div>
   </div>
 
-  <div class="pv-sec adv-sec" id="adv-updates" data-t="adv.systemUpdates">System updates</div>
-  <div class="prot-table">
-    <div class="prot-row">
-      <div class="prot-main">
-        <div class="prot-title" data-t="server.tvUpdates.block">Block TV software updates</div>
-        <div class="prot-desc" data-t="server.tvUpdates.block.desc">Stops the TV installing LG's system
-          updates, which can take away the access Glasshouse runs with. Apps and Glasshouse's own updates are
-          unaffected.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="upd-tvblock" onclick="toggleTvUpdates()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="upd-lgupdater-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="server.tvUpdater">Stop LG's updater (experimental)</div>
-        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="upd-lgupdater" onclick="toggleTvUpdater()">&mdash;</button></div>
-    </div>
-    <div class="prot-row" id="upd-appauto-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="server.appUpdates.auto">Update apps automatically</div>
-        <div class="prot-desc" data-t="server.appUpdates.auto.desc">Updates apps from LG's store by themselves. With it off, the TV asks whether to update an app that has one waiting when you open it, from LG's Home or Glasshouse Home. LG keeps this switch out of its menus.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="upd-appauto" onclick="toggleAppAutoUpdate()">&mdash;</button></div>
-    </div>
+  <div data-adv-sub="accessibility">
+  <div class="pv-sec adv-sec" id="adv-accessibility" hidden data-t="adv.accessibility">Accessibility</div>
+  <div class="prot-table" id="adv-lgs-accessibility" data-reload="loadAdvSettings"></div>
+
+  <div class="pv-sec adv-sec" id="adv-subtitles" hidden data-t="adv.subtitles">Subtitles</div>
+  <div class="prot-table" id="adv-lgs-subtitles" data-reload="loadAdvSettings"></div>
   </div>
 
+  <div data-adv-sub="devices">
   <div class="pv-sec adv-sec" id="adv-display" hidden data-t="adv.display">Display</div>
   <div class="prot-table">
     <div class="prot-row" id="row-clock12" hidden>
@@ -1282,12 +1314,6 @@
       <div class="prot-status"><button type="button" class="pill idle" id="btn_lglogo" onclick="toggleLgLogo()">&mdash;</button></div>
     </div>
   </div>
-
-  <div class="pv-sec adv-sec" id="adv-accessibility" hidden data-t="adv.accessibility">Accessibility</div>
-  <div class="prot-table" id="adv-lgs-accessibility" data-reload="loadAdvSettings"></div>
-
-  <div class="pv-sec adv-sec" id="adv-subtitles" hidden data-t="adv.subtitles">Subtitles</div>
-  <div class="prot-table" id="adv-lgs-subtitles" data-reload="loadAdvSettings"></div>
 
   <div class="pv-sec adv-sec" id="adv-hdmi" hidden data-t="adv.hdmi">HDMI inputs</div>
   <div class="hdmi-in" id="adv-lgs-hdmi" data-reload="loadAdvSettings"></div>
@@ -1315,22 +1341,33 @@
       <div class="prot-status"><button type="button" class="pill idle" id="btn_devscans" onclick="toggleDeviceScans()">&mdash;</button></div>
     </div>
   </div>
+  </div>
 
-  <div class="pv-sec adv-sec" id="adv-lights" hidden data-t="adv.frontLights">Front lights</div>
+  <div data-adv-sub="updates">
+  <div class="pv-sec adv-sec" id="adv-updates" data-t="adv.systemUpdates">System updates</div>
   <div class="prot-table">
-    <div class="prot-row" id="row-standby" hidden>
+    <div class="prot-row">
       <div class="prot-main">
-        <div class="prot-title" data-t="adv.standbyLight">Standby light</div>
-        <div class="prot-desc" data-t="adv.standbyLight.desc">The small light on the front of the TV that shows while it is switched off.</div>
+        <div class="prot-title" data-t="server.tvUpdates.block">Block TV software updates</div>
+        <div class="prot-desc" data-t="server.tvUpdates.block.why">Recommended. An LG system update could
+          break Glasshouse, or remove the root access it needs. Apps and Glasshouse's own updates are
+          unaffected.</div>
       </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="lt_standby" onclick="toggleLight('standbyLight')">&mdash;</button></div>
+      <div class="prot-status"><button type="button" class="pill idle" id="upd-tvblock" onclick="toggleTvUpdates()">&mdash;</button></div>
     </div>
-    <div class="prot-row" id="row-logolight" hidden>
+    <div class="prot-row" id="upd-lgupdater-row" hidden>
       <div class="prot-main">
-        <div class="prot-title" data-t="adv.logoLight">Logo light</div>
-        <div class="prot-desc" data-t="adv.logoLight.desc">The lit LG logo on the front of the TV, on models that have one.</div>
+        <div class="prot-title" data-t="server.tvUpdater">Stop LG's updater (experimental)</div>
+        <div class="prot-desc" data-t="server.tvUpdater.desc">For a TV that still offers an update after starting up. While this is on, LG's Software Update page doesn't work and the TV can't be updated from USB. The message may still appear once as the TV starts.</div>
       </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="lt_logo" onclick="toggleLight('logoLight')">&mdash;</button></div>
+      <div class="prot-status"><button type="button" class="pill idle" id="upd-lgupdater" onclick="toggleTvUpdater()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="upd-appauto-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="server.appUpdates.auto">Update apps automatically</div>
+        <div class="prot-desc" data-t="server.appUpdates.auto.desc">Updates apps from LG's store by themselves. With it off, the TV asks whether to update an app that has one waiting when you open it, from LG's Home or Glasshouse Home. LG keeps this switch out of its menus.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="upd-appauto" onclick="toggleAppAutoUpdate()">&mdash;</button></div>
     </div>
   </div>
 
@@ -1342,6 +1379,7 @@
     the PIN on the TV.
   </div>
   <div class="prot-table" id="svc-rows"></div>
+  </div>
 </section>
 
 <section class="priv panel" id="sspane" role="tabpanel" data-ss-top="savers" hidden>
@@ -1367,7 +1405,7 @@
         <div class="ss-hero-frame">
           <img class="ss-hero-img" id="ss-hero-img" alt="" hidden onerror="this.hidden=true;q('ss-hero-empty').hidden=false;">
           <div class="ss-thumb-empty" id="ss-hero-empty" hidden></div>
-          <span class="ss-live-badge"><span class="ss-live-dot" aria-hidden="true"></span><span data-t="ss.inUse">In use</span></span>
+          <span class="in-use over" data-t="ss.inUse">In use</span>
         </div>
         <div class="ss-hero-act">
           <button type="button" id="ss-toggle" onclick="pressScreensaver('ss-toggle')">&mdash;</button>
@@ -1491,6 +1529,12 @@
 
     <div class="ss-hero-foot">
       <div class="pv-note" id="ss-note"></div>
+      <div class="pv-note warn" id="ss-updates" hidden>
+        <div data-t="ss.updatesOn">LG software updates are switched on. An update puts LG’s own screen saver back, and could stop Glasshouse working. Blocking them is recommended.</div>
+        <div class="pv-note-acts">
+          <button type="button" class="pill idle" id="ss-updates-block" onclick="ssBlockTvUpdates()" data-t="home.hideLgBlockUpdates">Block TV updates</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1891,8 +1935,8 @@
     <div id="inputs-bar-compat"></div>
     <div class="pv-g" data-t="inputs.bar.inputKey">The Input key opens</div>
     <div class="hm-grid hm-grid-2" id="inputs-bar-choice">
-      <button type="button" class="hm-card" id="inputs-bar-lg" onclick="setInputKey(false)">&mdash;</button>
-      <button type="button" class="hm-card" id="inputs-bar-ours" onclick="setInputKey(true)">&mdash;</button>
+      <button type="button" class="ss-card" id="inputs-bar-lg" onclick="setInputKey(false)">&mdash;</button>
+      <button type="button" class="ss-card" id="inputs-bar-ours" onclick="setInputKey(true)">&mdash;</button>
     </div>
     <div class="pv-sub" id="inputs-bar-choice-note" hidden></div>
     <div class="prot-table" id="inputs-bar-opts" style="margin-top:12px"></div>
@@ -1913,7 +1957,7 @@
           <div class="ss-hero-frame">
             <img class="ss-hero-img" id="ns-hero-img" alt="" hidden onerror="this.hidden=true;q('ns-hero-empty').hidden=false;">
             <div class="ss-thumb-empty" id="ns-hero-empty" hidden></div>
-            <span class="ss-live-badge"><span class="ss-live-dot" aria-hidden="true"></span><span data-t="ss.inUse">In use</span></span>
+            <span class="in-use over" data-t="ss.inUse">In use</span>
           </div>
         </div>
         <div class="ss-hero-info">
@@ -2942,9 +2986,9 @@
     <div class="pv-h" data-t="pv.adblock">Ad &amp; telemetry blocker</div>
     <div class="pv-sub" data-t="pv.adblock.desc">Stops the TV reaching LG's ad, tracking and diagnostics servers.</div>
     <div class="hm-grid hm-grid-3" id="ab-cards">
-      <button type="button" class="hm-card" id="ab-off" onclick="setAdBlockMode('off')">&mdash;</button>
-      <button type="button" class="hm-card" id="ab-ads" onclick="setAdBlockMode('ads')">&mdash;</button>
-      <button type="button" class="hm-card" id="ab-full" onclick="setAdBlockMode('full')">&mdash;</button>
+      <button type="button" class="ss-card" id="ab-off" onclick="setAdBlockMode('off')">&mdash;</button>
+      <button type="button" class="ss-card" id="ab-ads" onclick="setAdBlockMode('ads')">&mdash;</button>
+      <button type="button" class="ss-card" id="ab-full" onclick="setAdBlockMode('full')">&mdash;</button>
     </div>
     <div class="sub" id="adblock-detail" style="margin-top:14px" hidden>&mdash;</div>
     <div class="pv-note" id="adblock-reconnect" hidden data-t="pv.adblock.reconnect">LG's apps, such as the Content Store and LG Channels, can take about a minute to connect again. If one shows an error, exit it and open it again after a minute.</div>
@@ -2962,9 +3006,9 @@
     <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
     <div class="pv-note" id="local-check-dns-only" hidden data-t="pv.connectivity.dnsOnly">This TV’s config lists DNS-only checks, though some firmware still sends an HTTP check. If AirPlay won’t connect, make sure your router answers DNS lookups or use Simulate internet access.</div>
     <div class="hm-grid hm-grid-3" id="local-check-modes" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
-      <button type="button" class="hm-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
-      <button type="button" class="hm-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
-      <button type="button" class="hm-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
+      <button type="button" class="ss-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
+      <button type="button" class="ss-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
+      <button type="button" class="ss-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
     </div>
     <div id="custom-box" hidden>
       <label class="pv-h" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
@@ -3272,7 +3316,7 @@
             <span data-t="ha.bar.onBar">On the bar</span>
             <span class="ss-li-count num" id="ha-bar-count"></span>
           </div>
-          <div class="ha-bar-list" id="ha-bar-list"></div>
+          <div class="ha-bar-list" id="ha-bar-list" data-drag-list="ha-bar" data-drag-axis="y"></div>
           <div class="pv-sub ha-bar-legend" id="ha-bar-legend" hidden><span class="ha-bar-legend-box" aria-hidden="true">&#10003;</span><span data-t="ha.bar.controlHint">Control: clear it for an entity the TV should only show, without changing it.</span></div>
           <div class="pv-sub ha-bar-legend" id="ha-bar-legend-cam" hidden><span class="ha-bar-legend-box" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span data-t="ha.bar.fullHint">Full screen: a camera opens over the whole picture rather than in a window at the top right. Back closes it.</span></div>
         </div>
@@ -4193,6 +4237,7 @@
 <script src="/assets/devicons.js"></script>
 <!-- The server puts these back inline as one script, in this order: see inlineUI in lib/routes.js. -->
 <script src="/assets/ui/core.js"></script>
+<script src="/assets/ui/dragorder.js"></script>
 <script src="/assets/ui/theme.js"></script>
 <script src="/assets/ui/timebox.js"></script>
 <script src="/assets/ui/format.js"></script>

@@ -125,6 +125,23 @@ function init(ctx) {
   if (ctx.telemetryModule !== undefined) telemetryModule = ctx.telemetryModule;
 }
 
+function preferredOutputChoices(ids, rows, current) {
+  var choices = ids.filter(function (id) { return !names.wowcastOutput(id); }).map(function (id) {
+    return { id: id, title: names.soundOutput(id).display };
+  });
+  var output = rows.filter(function (row) { return row.id === 'soundOutput'; })[0];
+  // Keep a saved wireless preference visible and clearable if LG loses the pairing.
+  ((output && output.choices) || []).forEach(function (choice) {
+    if (names.wowcastOutput(choice.value)) {
+      choices.push({ id: choice.value, title: choice.label, active: choice.active, reason: choice.reason });
+    }
+  });
+  if (names.wowcastOutput(current) && !choices.some(function (choice) { return choice.id === current; })) {
+    choices.push({ id: current, title: names.soundOutput(current).display, active: false });
+  }
+  return choices;
+}
+
 function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/audio/sonos') return handleSonos(req, res);
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
@@ -156,13 +173,17 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
       }
       function sendWithSoundSettings(result) {
         lgSettingsModule.collect(['sound', 'equaliser', 'hdmi'], function (settings) {
+          var mode = settings.rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+          if (mode && mode.soundbarMode) {
+            mode.title = msg('srv.lgs.soundMode.soundbar', 'Sound mode (Sound Bar)');
+            mode.desc = msg('srv.lgs.soundMode.soundbar.desc', 'Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format.');
+          }
           result.lgSettings = settings.rows;
           result.inputs = telemetryModule.inputNameMap;
           result.outputPreference = config.audioOutputPreference || '';
           result.pauseHeadphones = config.audioPauseHeadphones === true;
-          result.outputPreferenceChoices = (telemetryModule && telemetryModule.getSoundOutputs ? telemetryModule.getSoundOutputs() : []).map(function (id) {
-            return { id: id, title: names.soundOutput(id).display };
-          });
+          var offered = telemetryModule && telemetryModule.getSoundOutputs ? telemetryModule.getSoundOutputs() : [];
+          result.outputPreferenceChoices = preferredOutputChoices(offered, settings.rows, result.outputPreference);
           var target = config.sonos;
           if (u.query.sonos === '1' && target && target.id) {
             // Only the first read after pairing is waited for.
@@ -396,6 +417,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
       }
     }
     ssList.noSignal = noSignalStatus();
+    if (privacyModule && privacyModule.tvUpdatesBlocked) ssList.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
     return send(res, 200, JSON.stringify(ssList));
   }
 

@@ -27,7 +27,7 @@
 var fs = require('fs');
 var crypto = require('crypto');
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var say = require('./say');
 var msg = say.msg;
 var clock = require('./clock');
@@ -1050,7 +1050,7 @@ function normalise(raw) {
   d.haBarInHomeBar = raw.haBarInHomeBar === true;
   d.homeBarClock = raw.homeBarClock !== false;
   d.homeBarInputs = raw.homeBarInputs !== false;
-  if (raw.surfaceTone === 'blue-grey') d.surfaceTone = 'blue-grey';
+  if (raw.surfaceTone === 'blue-grey' || raw.surfaceTone === 'black') d.surfaceTone = raw.surfaceTone;
   // Its cards come and go with the apps' lists, so it keeps no order of its own.
   d.order.rec = [];
   d.sort.rec = 'custom';
@@ -1311,7 +1311,8 @@ function setLayout(body, cb) {
     showAppLabels: typeof body.showAppLabels === 'boolean' ? body.showAppLabels : c.showAppLabels,
     showCec: typeof body.showCec === 'boolean' ? body.showCec : c.showCec,
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
-    playbackBanner: body.playbackBanner === undefined ? c.playbackBanner : body.playbackBanner,
+    // Its own choice until 0.192.0, now the Appearance tab's Black: a banner kept black from then goes with the next colour chosen.
+    playbackBanner: body.playbackBanner !== undefined ? body.playbackBanner : body.surfaceTone === undefined ? c.playbackBanner : 'standard',
     guideView: body.guideView === undefined ? c.guideView : body.guideView,
     guidePreview: body.guidePreview === undefined ? c.guidePreview : body.guidePreview,
     tvLogoColours: typeof body.tvLogoColours === 'boolean' ? body.tvLogoColours : c.tvLogoColours,
@@ -6473,7 +6474,8 @@ module.exports = {
   setHidden: setHidden,
   layout: function () { return layoutOf(readConfig()); },
   // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
-  transparentBars: function () { return (config || readConfig()).inputBarTransparent; },
+  // Black is always solid.
+  transparentBars: function () { var c = config || readConfig(); return c.inputBarTransparent && c.surfaceTone !== 'black'; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
   inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
   barClock: function () { return (config || readConfig()).homeBarClock !== false; },

@@ -5,7 +5,9 @@
 const ROWS = [
   { k: 'cpu',   label: t('metrics.processor', 'Processor'), warn: 85 },
   { k: 'mem',   label: t('metrics.memory', 'Memory'),       warn: 90 },
-  { k: 'swap',  label: t('metrics.swap', 'Swap'),           warn: 70 },
+  /* No threshold either: these TVs keep a compressed swap mostly full in
+     ordinary use, so a high figure is not a fault. */
+  { k: 'swap',  label: t('metrics.swap', 'Swap'),           warn: 101, flat: true },
   /* Throughput has no threshold to cross - warn: 101 was the tell. A level
      hue on it would be a lie, and the fixed blue it used to carry read as
      level anyway, sitting in a column where every other bar meant exactly
@@ -355,7 +357,7 @@ async function tick() {
     const isStandby = !isComp && (ps.systemOn === false || ps.raw === 'Standby' || ps.raw === 'Active Standby');
     const isScreenOff = !isComp && !isStandby && ps.screenOn === false;
     const isOn = !isComp && !isStandby && !isScreenOff && ps.screenOn !== false && (ps.systemOn === true || ps.label === 'On');
-    const stEl = q('state');
+    const stEl = q('state'), srcEl = q('source').closest('.src');
     stEl.classList.toggle('comp', isComp);
     stEl.classList.toggle('standby', isStandby);
     stEl.classList.toggle('off', isScreenOff);
@@ -367,7 +369,7 @@ async function tick() {
       stEl.querySelector('span').textContent = ps.label || '—';
       q('source').textContent = d.display_title || d.app_name || d.app || '—';
     }
-    q('source').parentElement.classList.toggle('dim', ps.screenOn === false && !isComp);
+    srcEl.classList.toggle('dim', ps.screenOn === false && !isComp);
     // In standby the source and picture lines are the last ones seen, not what
     // the TV is doing, so they are labelled as such. With only the screen off
     // it is still playing them.
@@ -376,13 +378,16 @@ async function tick() {
     // started, the headline is the TV's own name.
     const nothingSeen = asleep && q('source').textContent === '—';
     if (nothingSeen) q('source').textContent = deviceName || '—';
-    q('source').parentElement.classList.toggle('last', asleep && !nothingSeen);
-    q('source').parentElement.classList.toggle('blank', nothingSeen);
+    srcEl.classList.toggle('last', asleep && !nothingSeen);
+    srcEl.classList.toggle('blank', nothingSeen);
     const sleepEl = q('hdr-sleep');
     if (sleepEl) {
       const sl = d.sleepTimer && d.sleepTimer !== 'off' ? d.sleepTimer : '';
       sleepEl.hidden = asleep || !sl;
-      if (sl) sleepEl.textContent = t('header.sleep', 'Sleep timer {n} min', { n: sl });
+      if (sl) {
+        sleepEl.title = t('header.sleep', 'Sleep timer {n} min', { n: sl });
+        sleepEl.querySelector('span').textContent = t('ctl.sleep.minutes', '{n} min', { n: sl });
+      }
     }
     const pic = d.picture || {};
 
@@ -467,6 +472,7 @@ async function tick() {
       const scanVal = getLease('deviceScans', d.deviceScans);
       advPill('devscans', 'btn_devscans', scanVal !== undefined ? scanVal : d.deviceScans);
       if (q('adv-devices')) q('adv-devices').hidden = d.deviceDetection === undefined && d.deviceScans === undefined && !advLgsDevices;
+      if (typeof syncAdvSubTabs === 'function') syncAdvSubTabs();
       if (q('tl-cur')) {
         q('tl-cur').textContent = st === 'off' ? t('common.off', 'Off') : t('ctl.sleep.minutes', '{n} min', { n: st });
       }
@@ -495,12 +501,12 @@ async function tick() {
     }
     const drBadge = dr ? `<span class="stream-tag ${drClass}">${esc(dr)}</span>` : '';
     const modeName = picModeName(pic);
-    const modeBadge = modeName ? `<span class="stream-mode">${esc(modeName)}</span>` : '';
-    const resStr = d.signal ? esc(d.signal) : '';
+    const modeBadge = modeName ? `<span class="stream-mode stream-pic">${esc(modeName)}</span>` : '';
+    const resStr = d.signal ? `<span class="stream-mode">${esc(d.signal)}</span>` : '';
     lastInputNames = d.inputs || {};
 
-    const primList = [resStr, drBadge, modeBadge].filter(Boolean);
-    q('stream-primary').innerHTML = primList.length ? primList.join('  ') : '&mdash;';
+    const primList = [drBadge, resStr, modeBadge].filter(Boolean);
+    q('stream-primary').innerHTML = primList.length ? primList.join('') : '';
 
     if (typeof hdmiStats === 'function') hdmiStats(d);
     renderHdmiDiag(d.hdmi_diag, d.colorimetry || (d.picture_engine && d.picture_engine.colorimetry) || '');
@@ -549,7 +555,7 @@ async function tick() {
     const su = d.swap.total ? 100 * (d.swap.total - d.swap.free) / d.swap.total : 0;
     row('swap', su.toFixed(0) + '<small>%</small>', su,
         mb(d.swap.total - d.swap.free) + ' / ' + mb(d.swap.total) + ' MB' +
-        (d.swap.backing ? ' ' + d.swap.backing : ''), 70);
+        (d.swap.backing ? ' ' + d.swap.backing : ''), 101);
 
     // Wired sets report no wlan0; hide rather than showing a blank signal.
     q('row-net').hidden = !(d.wifi || d.net);

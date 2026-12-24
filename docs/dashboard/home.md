@@ -135,7 +135,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    The colour of the tiles in Alternative View and the Home Assistant row, **Graphite** or **Blue-grey**, is on the [Appearance tab](appearance.md), as the bars and Glasshouse Settings share it.
+    The colour of the tiles in Alternative View and the Home Assistant row, **Graphite**, **Blue-grey** or **Black**, is on the [Appearance tab](appearance.md), as the bars and Glasshouse Settings share it.
 
     ![Graphite in Alternative View with app labels, inputs and channels](../screenshots/home-graphite.jpg)
 
@@ -485,7 +485,7 @@ Individual toggles in the **Shown on Home** section control informative badges a
 * **App labels:** Shows names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar. When using Glasshouse Bar, find **App labels** beside **Clock**. Input names stay visible. Individual apps can also be renamed inline under **Rows and tiles** → **Apps** on the web dashboard, applying across Glasshouse Home, Glasshouse Minimal, and Glasshouse Bar (clearing a custom name restores the TV's own title).
 * **Apps as cards:** Off by default. Switched on, apps show as wide dark cards rather than square icons, with a logo of your own on each where you add one (see [Card icons](#card-icons)); the name shows under the card in focus. An app with no card icon shows its own icon on the card.
 * **Card transparency:** With apps as cards, how see-through the cards not in focus are, from Solid to 90% (20% by default). The card in focus is always solid.
-* **Pulse on the app in focus:** Off by default. The ring around the app in focus breathes, with a soft glow around it, as a card or a square tile. Both the ring and the glow take the accent of Home's colours. The frame of the channel in focus in the TV guide and in the player's channel list breathes too.
+* **Pulse on the app in focus:** Off by default. The ring around the app in focus breathes, with a soft glow around it, as a card or a square tile. Both the ring and the glow take the accent of Home's colours. The frame of the channel in focus in the TV guide and in the player's channel list breathes too. The pulse pauses while the screen saver covers Home.
 * **Picture details:** Displays the active picture preset, OLED light / backlight level, and signal format in the top-right corner. Where the top line has no room for them, the signal is left out first, then the rest.
 * **CEC addresses:** Displays physical HDMI-CEC port addresses (such as `1.0.0.0` or `2.1.0.0`) on each input tile.
 

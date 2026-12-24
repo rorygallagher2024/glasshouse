@@ -68,6 +68,8 @@ if (openSection === 'metrics' || openSection === 'system' || openSection === 'in
   if (typeof setToolsSubView === 'function') setToolsSubView('screenshots');
 } else if (openSection === 'advanced' && new URLSearchParams(location.search).get('tab') === 'server') {
   if (typeof setServerSubView === 'function') setServerSubView('advanced', false);
+} else if (openSection && new URLSearchParams(location.search).get('tab') === 'advanced') {
+  setAdvSubView(openSection);
 }
 
 // The remote on the Control tab opens on its touchpad or keyboard with ?open=.

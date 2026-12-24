@@ -77,6 +77,14 @@
     "from": "{label} cannot be set to that.",
     "text": "{label} ne može da se postavi na tu vrednost."
   },
+  "adv.sub.devices": {
+    "text": "Ekran i uređaji",
+    "from": "Display and devices"
+  },
+  "adv.sub.updates": {
+    "text": "Ažuriranja i servis",
+    "from": "Updates and service"
+  },
   "adv.idleOff": {
     "from": "Power off when the remote isn’t used",
     "text": "Isključi kada se daljinski ne koristi"
@@ -1312,6 +1320,10 @@
   "apps.remoteKeys.colour": {
     "text": "Tasteri u boji",
     "from": "Color keys"
+  },
+  "apps.remoteKeys.changed": {
+    "text": "Promenjeni",
+    "from": "Changed"
   },
   "apps.remoteKeys.count": {
     "text": "Promenjeno: {n}",
@@ -3822,18 +3834,6 @@
     "from": "Detailed",
     "text": "Detaljan"
   },
-  "home.tv.playbackBanner": {
-    "from": "Playback banner",
-    "text": "Traka za reprodukciju"
-  },
-  "home.tv.bannerStandard": {
-    "from": "Standard",
-    "text": "Standardna"
-  },
-  "home.tv.bannerBlack": {
-    "from": "Black",
-    "text": "Crna"
-  },
   "home.tv.guideView": {
     "from": "Guide layout",
     "text": "Raspored vodiča"
@@ -3853,10 +3853,6 @@
   "home.tv.menuGuide": {
     "from": "TV guide",
     "text": "TV vodič"
-  },
-  "home.tv.menuGuideDesc": {
-    "from": "What is on now and later, on every channel",
-    "text": "Шта је сада и касније на свим каналима"
   },
   "home.tv.openLast": {
     "from": "Open on the last channel",
@@ -4419,6 +4415,10 @@
   "home.surface.graphite": {
     "text": "Grafitna",
     "from": "Graphite"
+  },
+  "home.surface.black": {
+    "text": "Crna",
+    "from": "Black"
   },
   "home.surface.blueGrey": {
     "text": "Plavosiva",
@@ -5612,10 +5612,6 @@
     "text": "Pregled uživo i detalji slike",
     "from": "Live preview and picture details"
   },
-  "home.presets.active": {
-    "text": "Aktivno",
-    "from": "Active"
-  },
   "home.presets.desc": {
     "text": "Izaberite unapred podešeni izgled kao početnu tačku, a zatim fino podesite bilo koju opciju ispod. Vaše aplikacije, ulazi i pozadine ostaju kakvi jesu.",
     "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."
@@ -6216,10 +6212,6 @@
     "text": "Sport sada",
     "from": "Sport now"
   },
-  "home.sport.menuDesc": {
-    "text": "Sportski prenosi u toku i kasnije, sa podsetnicima",
-    "from": "Sport on now and later, with reminders"
-  },
   "home.sport.note": {
     "text": "OK na budućem događaju postavlja podsetnik",
     "from": "OK on one to come sets a reminder"
@@ -6681,21 +6673,17 @@
     "text": "Naziv nove liste",
     "from": "New list’s name"
   },
+  "home.tv.listRow": {
+    "text": "Lista: {list}",
+    "from": "List: {list}"
+  },
   "home.tv.listNew": {
     "text": "Nova lista",
     "from": "New list"
   },
-  "home.tv.listNewDesc": {
-    "text": "Zasebna lista koja počinje ovim kanalom",
-    "from": "A list of its own, starting with this channel"
-  },
   "home.tv.listsFull": {
     "text": "Može postojati najviše {n} lista",
     "from": "There can be {n} lists at most"
-  },
-  "home.tv.listsSub": {
-    "text": "OK dodaje kanal na listu ili ga uklanja sa nje",
-    "from": "OK puts the channel in a list or takes it out"
   },
   "home.tv.liveAsk": {
     "text": "Nazad na prenos uživo?",
@@ -6712,10 +6700,6 @@
   "home.tv.loadingGroup": {
     "text": "Očitavanje grupe…",
     "from": "Reading the group…"
-  },
-  "home.tv.lockDesc": {
-    "text": "Traži PIN pre početka reprodukcije",
-    "from": "Asks for the PIN before it plays"
   },
   "home.tv.lockRow": {
     "text": "Zaključano PIN-om",
@@ -6781,49 +6765,25 @@
     "text": "Dan unazad",
     "from": "A day back"
   },
-  "home.tv.menuDayBackDesc": {
-    "text": "Vodič 24 sata ranije",
-    "from": "The guide 24 hours earlier"
-  },
   "home.tv.menuDayOn": {
     "text": "Dan unapred",
     "from": "A day on"
-  },
-  "home.tv.menuDayOnDesc": {
-    "text": "Vodič 24 sata kasnije",
-    "from": "The guide 24 hours later"
   },
   "home.tv.menuGroups": {
     "text": "Grupe",
     "from": "Groups"
   },
-  "home.tv.menuGroupsDesc": {
-    "text": "Druga kartica vodiča",
-    "from": "Another tab of the guide"
-  },
   "home.tv.menuList": {
     "text": "Lista kanala",
     "from": "Channel list"
-  },
-  "home.tv.menuListDesc": {
-    "text": "Drugi kanal sa liste",
-    "from": "Another channel from the list"
   },
   "home.tv.menuLive": {
     "text": "Nazad na prenos uživo",
     "from": "Back to live"
   },
-  "home.tv.menuLiveDesc": {
-    "text": "Kanal kakav se trenutno emituje",
-    "from": "The channel as it is on now"
-  },
   "home.tv.menuPause": {
     "text": "Pauza",
     "from": "Pause"
-  },
-  "home.tv.menuPauseDesc": {
-    "text": "Zaustavlja sliku ovde",
-    "from": "Stops the picture here"
   },
   "home.tv.menuPlay": {
     "text": "Reprodukuj",
@@ -6833,17 +6793,9 @@
     "text": "Reprodukuje snimak od početka",
     "from": "Plays the recording from its start"
   },
-  "home.tv.menuPrevDesc": {
-    "text": "Nazad na prethodno gledani kanal",
-    "from": "Back to the channel watched before"
-  },
   "home.tv.menuRecent": {
     "text": "Nedavni kanali",
     "from": "Recent channels"
-  },
-  "home.tv.menuRecentDesc": {
-    "text": "Poslednji gledani kanali",
-    "from": "The channels watched last"
   },
   "home.tv.menuRemove": {
     "text": "Ukloni, kao i njegovu datoteku sa USB memorije",
@@ -6857,45 +6809,13 @@
     "text": "Nastavi reprodukciju",
     "from": "Play on"
   },
-  "home.tv.menuResumeDesc": {
-    "text": "Nastavlja reprodukciju od mesta gde je stala",
-    "from": "Plays on from where it stopped"
-  },
   "home.tv.menuSearch": {
     "text": "Pretraži kanale i emisije",
     "from": "Search channels and programmes"
   },
-  "home.tv.menuSearchDesc": {
-    "text": "Po nazivu kanala ili emisije",
-    "from": "By a channel’s or a programme’s name"
-  },
-  "home.tv.menuSoundDesc": {
-    "text": "Jezik ili zvučni zapis koji želite da čujete",
-    "from": "The language or sound track to hear"
-  },
   "home.tv.menuStartOver": {
     "text": "Pusti ispočetka",
     "from": "Start over"
-  },
-  "home.tv.menuStartOverDesc": {
-    "text": "Ova emisija od početka, iz arhive",
-    "from": "This programme from its beginning, from the archive"
-  },
-  "home.tv.menuStreamDesc": {
-    "text": "Izaberite MPEG-TS ili HLS strim",
-    "from": "Choose the MPEG-TS or HLS stream"
-  },
-  "home.tv.menuStreamDescAll": {
-    "text": "Izaberite MPEG-TS, HLS ili transkodovani strim",
-    "from": "Choose the MPEG-TS, HLS or transcoded stream"
-  },
-  "home.tv.menuStreamDescTc": {
-    "text": "Izaberite MPEG-TS ili transkodovani strim",
-    "from": "Choose the MPEG-TS or transcoded stream"
-  },
-  "home.tv.menuSubsDesc": {
-    "text": "Titlovi za prikaz ili bez titlova",
-    "from": "Subtitles to show, or none"
   },
   "home.tv.minutes": {
     "text": "{n} min",
@@ -6913,25 +6833,13 @@
     "text": "Pomeri nadole u {list}",
     "from": "Move down in {list}"
   },
-  "home.tv.moveDownDesc": {
-    "text": "Kanal jedno mesto niže",
-    "from": "The channel one place lower"
-  },
   "home.tv.moveFirst": {
     "text": "Pomeri na prvo mesto u {list}",
     "from": "Move first in {list}"
   },
-  "home.tv.moveFirstDesc": {
-    "text": "Kanal na vrh liste",
-    "from": "The channel at the top of the list"
-  },
   "home.tv.moveUp": {
     "text": "Pomeri nagore u {list}",
     "from": "Move up in {list}"
-  },
-  "home.tv.moveUpDesc": {
-    "text": "Kanal jedno mesto više",
-    "from": "The channel one place higher"
   },
   "home.tv.myChannels": {
     "text": "Moji kanali",
@@ -8817,7 +8725,12 @@
   "appearance.bars": {"text": "Trake", "from": "The bars"},
   "appearance.colour": {"text": "Boja", "from": "Colour"},
   "appearance.colourDesc": {"text": "Koriste je i prikazi jačine zvuka i osvetljenosti, osim ako su LG-jevi. Takođe i Glasshouse Home, za red Home Assistant i pločice u alternativnom prikazu.", "from": "The volume and Brightness displays use it too, unless they are LG’s own. So does Glasshouse Home, for the Home Assistant row and the tiles in Alternative View."},
+  "appearance.colourTv": {"text": "Koriste je i vodič, traka reprodukcije i meniji za TV i radio.", "from": "TV & Radio’s guide, playback banner and menus use it as well."},
   "appearance.transparency": {"text": "Providnost", "from": "Transparency"},
+  "appearance.blackSolid": {"text": "Crna je uvek neprovidna.", "from": "Black is always solid."},
+  "appearance.dashboard": {"text": "Ova kontrolna tabla", "from": "This dashboard"},
+  "appearance.glowDesc": {"text": "Osvetljava vrh stranice bojama sa ekrana TV-a. Čuva se za ovaj pregledač.", "from": "Lights the top of the page with the colours on the TV’s screen. Set for this browser only."},
+  "appearance.glowOff": {"text": "Isključeno za sve pregledače na kartici Server.", "from": "Switched off for every browser on the Server tab."},
   "appearance.transparencyDesc": {"text": "Slika se vidi kroz njih. Izabrana stavka ostaje neprovidna.", "from": "Lets the picture show through. What is highlighted stays solid."},
   "inputs.compat.untried": {
     "text": "Još uvek nije potvrđeno da traka ulaza radi na sistemu webOS {version}. Ako se ponaša neispravno, vratite taster Input na LG-jevu listu.",
@@ -11728,10 +11641,6 @@
     "text": "Provera je u toku",
     "from": "Check in progress"
   },
-  "pv.connectivity.selected": {
-    "text": "Izabrano",
-    "from": "Selected"
-  },
   "pv.connectivity.sim": {
     "text": "Simuliraj pristup internetu",
     "from": "Simulate internet access"
@@ -12886,9 +12795,9 @@
     "text": "Blokiraj ažuriranja softvera TV-a",
     "from": "Block TV software updates"
   },
-  "server.tvUpdates.block.desc": {
-    "text": "Sprečava TV da instalira LG-jeva sistemska ažuriranja, koja mogu ukloniti pristup pomoću kojeg Glasshouse radi. Aplikacije i ažuriranja samog Glasshouse-a ostaju nepromenjeni.",
-    "from": "Stops the TV installing LG's system updates, which can take away the access Glasshouse runs with. Apps and Glasshouse's own updates are unaffected."
+  "server.tvUpdates.block.why": {
+    "text": "Preporučeno. LG-jevo ažuriranje sistema može da pokvari Glasshouse ili ukloni root pristup koji mu je potreban. Aplikacije i ažuriranja samog Glasshouse-a ostaju nepromenjeni.",
+    "from": "Recommended. An LG system update could break Glasshouse, or remove the root access it needs. Apps and Glasshouse's own updates are unaffected."
   },
   "server.tvUpdates.blocked": {
     "text": "Blokirano",
@@ -16419,6 +16328,14 @@
     "text": "Sport",
     "from": "Sports"
   },
+  "srv.lgs.soundMode.soundbar": {
+    "text": "Režim zvuka (soundbar)",
+    "from": "Sound mode (Sound Bar)"
+  },
+  "srv.lgs.soundMode.soundbar.desc": {
+    "text": "Bira režim zvuka povezanog LG soundbara. Podrška zavisi od modela soundbara i formata zvuka.",
+    "from": "Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format."
+  },
   "srv.lgs.soundMode.standard": {
     "text": "Standardno",
     "from": "Standard"
@@ -16475,6 +16392,7 @@
     "text": "Zvučnik TV-a + slušalice",
     "from": "TV Speaker + Headphone"
   },
+  "srv.lgs.soundOutput.tvSpeakerOptical": {"text": "Zvučnik TV-a + optički izlaz", "from": "TV Speaker + Optical"},
   "srv.lgs.soundOutput.tvSpeakerWowCast": {
     "text": "Zvučnik TV-a + WOWCAST",
     "from": "TV Speaker + WOWCAST"
@@ -18296,10 +18214,6 @@
     "text": "Na TV-u je trenutno aktivan homebrew čuvar ekrana treće strane. Izborom Glasshouse čuvara ekrana on će biti zamenjen.",
     "from": "A third-party homebrew screen saver is currently active on the TV. Selecting a Glasshouse screen saver will replace it."
   },
-  "ss.firmwareNote": {
-    "text": "Napomena: ako se primeni ažuriranje firmvera, čuvar ekrana će biti vraćen na LG podrazumevani.",
-    "from": "Note: if a firmware update is applied, the screen saver will be restored to the LG default."
-  },
   "ss.galleryCount": {
     "text": "Čuvari ekrana: {n}",
     "from": "{n} screen savers"
@@ -18335,6 +18249,10 @@
   "ss.held": {
     "text": "Prilagođeni čuvari ekrana su za sada isključeni na ovom TV-u, jer nisu isprobani na njegovoj verziji sistema webOS. Prebacite na LG-jev čuvar ekrana da biste odmah prestali da koristite ovaj; u suprotnom, ukloniće se pri sledećem potpunom ponovnom pokretanju TV-a.",
     "from": "Custom screen savers are turned off on this TV for now, as they have not been tried on its webOS version. Switch to LG's screen saver to stop using this one now; otherwise it goes when the TV is next fully restarted."
+  },
+  "ss.updatesOn": {
+    "text": "LG ažuriranja softvera su uključena. Ažuriranje vraća LG-jev čuvar ekrana i može da onemogući rad Glasshouse-a. Preporučuje se da ih blokirate.",
+    "from": "LG software updates are switched on. An update puts LG’s own screen saver back, and could stop Glasshouse working. Blocking them is recommended."
   },
   "ss.inUse": {
     "text": "U upotrebi",
@@ -21204,10 +21122,6 @@
     "from": "OK puts it on Home’s row",
     "text": "OK ga stavlja u red na početnom ekranu"
   },
-  "home.tv.menuFindDesc": {
-    "from": "More from the playlist, to add",
-    "text": "Još sa plejliste, za dodavanje"
-  },
   "home.tv.dropSure": {
     "from": "Press OK again to remove it",
     "text": "Pritisnite OK ponovo da ga uklonite"
@@ -21899,7 +21813,7 @@
  "audio.wowCastUnavailable": {"text": "LG WOWCAST nije dostupan:", "from": "LG WOWCAST unavailable:"},
  "srv.lgs.soundOutput.wowCastPair": {"text": "Uparite soundbar u LG podešavanjima izlaza zvuka.", "from": "Pair a soundbar in LG’s Sound Out settings."},
  "srv.lgs.soundOutput.wowCastUnavailable": {"text": "Televizor javlja da WOWCAST nije dostupan.", "from": "The TV reports that WOWCAST is unavailable."},
- "tv.audio.outputSelected": {"text": "Izabrano", "from": "Selected"},
+ "tv.audio.alsoUseTvSpeakers": {"text": "Koristi i zvučnike TV-a", "from": "Also use TV speakers"},
  "home.tv.fromSatellite": {"text": "Satelit", "from": "Satellite"},
  "home.tv.fromAerial": {"text": "Antena", "from": "Aerial"},
  "home.tv.fromCable": {"text": "Kabl", "from": "Cable"},
@@ -21921,14 +21835,6 @@
   "home.tv.source": {
     "text": "Izvor",
     "from": "Source"
-  },
-  "home.tv.sourceRow": {
-    "text": "Izvor: {name}",
-    "from": "Source: {name}"
-  },
-  "home.tv.sourceDesc": {
-    "text": "Odakle se ovaj kanal pušta",
-    "from": "Where this channel is played from"
   },
   "home.tv.sourceSet": {
     "text": "Sada se pušta sa izvora: {name}",
@@ -21953,10 +21859,6 @@
   "home.tv.sameDesc": {
     "text": "Kanal koji imate dvaput prikazuje samo jednom",
     "from": "Shows a channel you have twice only once"
-  },
-  "home.tv.sameAs": {
-    "text": "{name} je isti kao",
-    "from": "{name} is the same as"
   },
   "home.tv.sameNone": {
     "text": "Nema kanala sličnog imena",

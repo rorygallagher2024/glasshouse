@@ -50,7 +50,7 @@
 .see-through #band{background:rgba(17,18,20,.72)}
 .blue-grey.see-through #band{background:rgba(12,18,27,.72)}
 .see-through #bdNext b,.see-through #bdFmt{color:#ddd9d3}
-#band.black,.see-through #band.black{background:#000;box-shadow:none}
+.on-black #band#band{background:#000;box-shadow:none}
 #player.band #band{opacity:1;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
 #band .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 #bdHead,#bdLine,#bdNext{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;white-space:nowrap}
@@ -82,42 +82,74 @@
 #digits.show{display:block}
 #digits small{display:block;font-family:'Manrope',sans-serif;font-size:23px;color:#a39d93;text-align:right;margin-top:8px}
 
-#chlist{position:absolute;left:0;top:0;bottom:0;width:760px;padding:84px 56px 0 112px;
-  background:linear-gradient(90deg,rgba(0,0,0,.94) 0,rgba(0,0,0,.9) 78%,rgba(0,0,0,0) 100%);
-  -webkit-transform:translateX(-100%);transform:translateX(-100%);visibility:hidden;
-  -webkit-transition:-webkit-transform .24s cubic-bezier(.2,.7,.2,1),visibility 0s .24s;transition:transform .24s cubic-bezier(.2,.7,.2,1),visibility 0s .24s}
-#player.list #chlist{-webkit-transform:none;transform:none;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
-#clHead{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;margin-bottom:26px;white-space:nowrap}
-#clGroup{font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;letter-spacing:-.4px;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#clCount{margin-left:22px;font-size:23px;color:#a39d93;-webkit-flex:0 0 auto;flex:0 0 auto}
-#clCount i{font-style:normal;color:#6b665e;margin:0 10px}
-#clWrap{position:absolute;left:100px;right:44px;top:170px;bottom:70px;overflow:hidden;padding:6px 12px}
-#clItems{-webkit-transition:-webkit-transform .2s cubic-bezier(.2,.7,.2,1);transition:transform .2s cubic-bezier(.2,.7,.2,1)}
-.cl{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:112px;padding:0 20px;margin-bottom:6px;
-  border-radius:6px;opacity:.72}
-/* The frame is drawn apart so it can fade to the right, as the list's own background does. */
-.cl:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:6px;outline:2px solid transparent;outline-offset:-2px;pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 55%,transparent 100%);
-  -webkit-transition:outline-color .12s;transition:outline-color .12s}
-.cl.focus{opacity:1}
-.cl.focus:after{outline-color:#ece7df}
-.cl .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:104px;height:46px;margin-right:2px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;overflow:hidden}
+/* The panel of the player's channel list and menu, and of the guide's menu:
+   Glasshouse Settings' (settingsbar.html), its colours and rows. The channels
+   are on the left, where Left opens them, and the menus on the right. */
+#chlist,#lmenu{position:absolute;top:56px;width:600px;padding:30px 26px 14px;border-radius:36px;color:#fff;
+  background:-webkit-linear-gradient(290deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55)}
+.blue-grey #chlist,.blue-grey #lmenu{background:-webkit-linear-gradient(290deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
+  background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97))}
+.see-through #chlist{background:rgba(17,18,20,.72)}
+.blue-grey.see-through #chlist{background:rgba(12,18,27,.72)}
+#chlist{left:56px;opacity:0;visibility:hidden;-webkit-transform:translateX(-36px);transform:translateX(-36px);
+  -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
+#chlist.menu{left:auto;right:56px;-webkit-transform:translateX(36px);transform:translateX(36px)}
+#player.list #chlist{opacity:1;visibility:visible;-webkit-transform:none;transform:none;-webkit-transition-delay:0s;transition-delay:0s}
+#clHead,#lmHead{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1);white-space:nowrap}
+#clHead .h,#lmHead .h{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
+#clGroup,#lmTitle{font-size:32px;font-weight:600;letter-spacing:-.01em;line-height:38px;overflow:hidden;text-overflow:ellipsis}
+#clCount,#lmSub{font-size:20px;line-height:26px;color:#b7c3d3;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
+#clCount:empty,#lmSub:empty{display:none}
+#clCount i{font-style:normal;margin:0 10px 0 0}
+#clCount i+i{margin:0 0 0 10px}
+#clClock{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:16px;font-size:28px;line-height:38px;color:#dce4ef}
+#clWrap,#lmWrap{position:relative;overflow:hidden;margin:0 -24px;padding:14px 24px 0}
+.above:before,.below:after{content:"";position:absolute;left:0;right:0;height:26px;z-index:1;pointer-events:none}
+.above:before{top:0;background:-webkit-linear-gradient(top,rgba(0,0,0,.5),rgba(0,0,0,0));background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0))}
+.below:after{bottom:0;background:-webkit-linear-gradient(bottom,rgba(0,0,0,.5),rgba(0,0,0,0));background:linear-gradient(0deg,rgba(0,0,0,.5),rgba(0,0,0,0))}
+.cl{position:relative;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:84px;padding:0 20px;margin-bottom:10px;
+  border-radius:22px;background:#232528;border:2px solid rgba(255,255,255,.08)}
+.blue-grey .cl{background:#252e39}
+.cl.focus,.blue-grey .cl.focus{background:#fafbfd;color:#101820;border-color:#fff}
+/* The Appearance tab's Black: only the words, and an outline in focus. */
+.on-black #chlist#chlist,.on-black #lmenu#lmenu{background:#000;box-shadow:none}
+/* The guide behind its menu is black as well. */
+.on-black #lmenu#lmenu{box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+.on-black .cl.cl{background:none;border-color:transparent}
+.on-black .cl.cl.focus{color:#fff;border-color:#ece7df}
+/* The menu's parts: a line between them. */
+.cl.part{margin-top:29px}
+.cl.part:first-child{margin-top:0}
+.cl.part:not(:first-child):before{content:"";position:absolute;left:4px;right:4px;top:-17px;height:1px;background:rgba(255,255,255,.14)}
+/* A channel's logo straight on the row. On the white row in focus, one drawn white is drawn dark. */
+.cl .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:104px;height:56px;margin-right:16px;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;overflow:hidden}
 .cl .glyph img{display:block;max-width:92px;max-height:46px}
-.cl .n{-webkit-flex:0 0 auto;flex:0 0 auto;width:56px;font-family:'Outfit',sans-serif;font-size:30px;font-weight:300;color:#a39d93}
+html:not(.on-black) .cl.focus .glyph img{opacity:1}
+/* A white one in its own colours is turned over, so dark lettering in it still shows. */
+html:not(.on-black) .cl.focus .glyph img.pale{-webkit-filter:invert(1) hue-rotate(180deg);filter:invert(1) hue-rotate(180deg)}
+html:not(.on-black) .cl.focus .glyph img.mark,html:not(.on-black) .cl.focus .glyph img.dark{-webkit-filter:brightness(0);filter:brightness(0);opacity:.85}
+.cl.pk .glyph{width:42px;height:42px;border-radius:21px;margin-right:16px;background:rgba(255,255,255,.08);color:#dae2ee}
+html:not(.on-black) .cl.pk.focus .glyph{background:#243143;color:#fff}
+.cl.pk .glyph svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cl .n{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:40px;padding-right:12px;font-size:22px;color:#b7c3d3}
 .cl .c{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
-.cl .nm{font-size:25px;line-height:30px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cl .pg{font-size:21px;line-height:25px;color:#a39d93;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cl .bar{height:2px;background:#2a2825;margin-top:10px}
-.cl .bar i{display:block;height:100%;background:#a39d93}
-.cl.focus .bar i{background:#ece7df}
-.cl.on .n:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e9ad55;margin:0 10px 0 -18px;vertical-align:6px}
-/* A pick's picture (sound, subtitles, stream), in a channel's logo place. */
-/* The size of a 5:3 logo in a channel's row (92 by 46 at most): 77 by 46. */
-.cl.pk .glyph svg{display:block;width:77px;height:46px;fill:none;stroke:#a39d93;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.cl.pk .glyph .bd{display:block;box-sizing:border-box;width:77px;height:46px;border:2px solid #a39d93;border-radius:6px;text-align:center;
-  font-family:'Outfit',sans-serif;font-size:20px;line-height:42px;font-weight:600;color:#a39d93;white-space:nowrap;overflow:hidden}
-.cl.pk.focus .glyph svg{stroke:#ece7df}
-.cl.pk.focus .glyph .bd{border-color:#ece7df;color:#ece7df}
+.cl .nm{font-size:23px;line-height:29px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl .pg{font-size:19px;line-height:24px;color:#aebacc;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(.on-black) .cl.focus .pg,html:not(.on-black) .cl.focus .n{color:#4f6071}
+.cl .bar{height:4px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.16);margin-top:5px}
+.cl .bar i{display:block;height:100%;background:rgba(255,255,255,.85)}
+html:not(.on-black) .cl.focus .bar{background:rgba(16,24,32,.16)}
+html:not(.on-black) .cl.focus .bar i{background:#101820}
+.cl .v{-webkit-flex:0 0 auto;flex:0 0 auto;max-width:210px;margin-left:14px;font-size:21px;font-weight:600;color:#dbe4f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(.on-black) .cl.focus .v{color:#101820}
+.cl .go{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:12px;font-size:26px;line-height:26px;font-weight:600;color:rgba(255,255,255,.45)}
+html:not(.on-black) .cl.focus .go{color:#3c4f66}
+.cl .tk{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:14px;color:#e9ad55}
+.cl .tk svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+html:not(.on-black) .cl.focus .tk{color:#925710}
 
 /* The guide shares the preview with Home. Its own clock sits beside the timeline. */
 #guide{position:absolute;left:0;right:0;top:282px;bottom:0;padding:0 112px;background:#000;display:none}
@@ -192,6 +224,11 @@
 .blue-grey .gc,.blue-grey #guide.plain .gr{background:#181f29}
 .blue-grey .gc.live,.blue-grey #guide.plain .gr.focus,.blue-grey #guide:not(.plain) .gr.focus .gch{background:#303c49}
 .blue-grey .gc.past{background:#10151b}
+.tone-black #guide .gc,.tone-black #guide.plain .gr{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.tone-black #guide .gc.live{box-shadow:inset 0 0 0 1px rgba(255,255,255,.42)}
+.tone-black #guide .gc.past{box-shadow:none}
+.tone-black #guide.plain .gr.focus,.tone-black #guide .gc.focus,.tone-black #guide:not(.plain) .gr.focus .gch{background:#000}
+.tone-black #guide.plain .gr.focus,.tone-black #guide .gc.focus{color:#ece7df;box-shadow:inset 0 0 0 2px #e9ad55}
 /* Keep the time line behind the selection, including short programmes. */
 #guide .gc.focus{z-index:1;background:#f5f6f7;color:#111214;box-shadow:inset 0 0 0 2px #e9ad55}
 #guide.light-fill .gc.focus b{color:#111214}
@@ -217,26 +254,14 @@
 #ppDigits span.focus{outline-color:#ece7df}
 #ppHint{font-size:24px;color:#a39d93;margin-top:44px}
 #ppHint.bad{color:#e9ad55}
-/* The guide's menu for a channel, over its right: the player's channel list
-   mirrored, its rows the same .cl ones with the picture and number on the right.
-   Solid behind its rows: over the guide's own text, the list's 90% let the
-   programme titles show through the menu's. */
-#lmenu{position:absolute;right:0;top:0;bottom:0;width:760px;padding:84px 112px 0 56px;z-index:9;
-  background:linear-gradient(270deg,#000 0,#000 90%,rgba(0,0,0,0) 100%);display:none}
+/* The guide's menu for a channel, over its right, in the player's panel. Never
+   see-through: the guide's own text is behind it. */
+#lmenu{right:56px;z-index:9;display:none}
 #lmenu.on{display:block}
-#lmHead{display:-webkit-flex;display:flex;-webkit-justify-content:flex-end;justify-content:flex-end;margin-bottom:26px;white-space:nowrap}
-#lmTitle{font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;letter-spacing:-.4px;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#lmWrap{position:absolute;left:44px;right:100px;top:170px;bottom:70px;overflow:hidden;padding:6px 12px}
-#lmenu .cl{-webkit-flex-direction:row-reverse;flex-direction:row-reverse;text-align:right}
-#lmenu .cl:after{-webkit-mask-image:linear-gradient(270deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(270deg,#000 0,#000 55%,transparent 100%)}
-#lmenu .cl .glyph{margin:0 0 0 2px;-webkit-justify-content:flex-end;justify-content:flex-end}
-#lmenu .cl .n{text-align:right}
-#lmenu .cl.on .n:before{display:none}
-#lmenu .cl.on .n:after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e9ad55;margin:0 -18px 0 10px;vertical-align:6px}
-#lmAsk{display:none;position:absolute;left:56px;right:112px;top:176px;border-bottom:2px solid #ece7df}
+#lmAsk{display:none;margin:20px 0 12px;padding:0 20px;border-radius:22px;background:#fafbfd}
 #lmenu.typing #lmAsk{display:block}
 #lmenu.typing #lmWrap{display:none}
-#lmName{width:100%;height:84px;border:0;outline:0;background:transparent;padding:0;font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;color:#ece7df;caret-color:#ece7df}
+#lmName{width:100%;height:84px;border:0;outline:0;background:transparent;padding:0;font-family:'Manrope',sans-serif;font-size:28px;font-weight:600;color:#101820;caret-color:#101820}
 /* Behind the titles so the marker never obscures a letter. */
 #gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#e9ad55;opacity:.7;pointer-events:none;display:none}
 #gNow:before{content:"";position:absolute;left:-5px;top:-6px;width:12px;height:12px;border-radius:50%;background:#e9ad55}
