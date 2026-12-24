@@ -1979,7 +1979,16 @@ channels) and an OLED42C24LA (webOS 9.2.2, five terrestrial ones):
   made the listings service restart (`Message status unknown`, then `iEPG
   service is initializing`). It came back by itself.
 - `tv/getChannelList` gives each channel's logo as a file in `imgUrl`:
-  `/mnt/lg/cmn_data/channel_logo/` on webOS 4, `/tmp/gibbips/logo/` on webOS 9.
+  `/mnt/lg/cmn_data/channel_logo/` on webOS 4, `/tmp/gibbips/logo/` on webOS 9,
+  `/tmp/fepg_dir/logo/` on webOS 3.
+- An OLED55B7V-Z (webOS 3.9.3) with 178 Freeview channels answers
+  `apiadapter/tv/getChannelList`, `iepg/getEventList` (UTC times, an empty
+  `channelId`, `signalChannelId` filled) and `systemservice/time/getSystemTime`
+  as webOS 4 does. `utp.boot/getLastChannelId` is not there, and
+  `tv/getCurrentChannel` without `subscribe` gives -1000 "internal error" with
+  Live TV in front; the guide, which subscribes,
+  does open on the channel being watched. LG's own broadcast logos there are
+  white (#2616).
   On the C2 that folder was empty, so none of the five files named was there.
 - LG's guide is `com.webos.app.livemenu` on both; `com.webos.app.tvguide` does
   not exist on the B8.

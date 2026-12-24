@@ -44,8 +44,8 @@ var NOW_AGE_MS = 5 * 60000;
 // What is on, for the dashboard's cards: channels to a request, and how long an answer is kept.
 var CARDS_MAX = 24;
 var CARDS_KEPT_MS = 30 * 60000;
-// Where the TV keeps its channels' logos: webOS 4 and webOS 9.
-var LOGO_DIRS = ['/mnt/lg/cmn_data/channel_logo/', '/tmp/gibbips/logo/'];
+// Where the TV keeps its channels' logos: webOS 4, webOS 9 and webOS 3.
+var LOGO_DIRS = ['/mnt/lg/cmn_data/channel_logo/', '/tmp/gibbips/logo/', '/tmp/fepg_dir/logo/'];
 
 var file = '';
 var lunaFn = null;
