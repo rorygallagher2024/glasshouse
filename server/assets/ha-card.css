@@ -39,18 +39,12 @@
 .hc-switch i{position:absolute;left:5px;top:5px;width:42px;height:42px;border-radius:50%;background:#fff}
 .hc-switch.on{background:#4ae37b}
 .hc-switch.on i{left:45px}
-/* A tall slider down the left, and one or two columns of choices. */
-.hc-cols{display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;margin-bottom:26px}
-.hc-col{-webkit-flex:1 1 0px;flex:1 1 0px;min-width:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
+/* How far it is, across the top, over one or two columns of choices. */
+.hc-rows{margin-bottom:26px}
+.hc-top+.hc-cols{margin-top:24px}
+.hc-cols{display:-webkit-flex;display:flex}
+.hc-col{-webkit-flex:1 1 0px;flex:1 1 0px;min-width:0}
 .hc-col+.hc-col{margin-left:36px}
-.hc-vcol{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;width:168px;margin-right:32px;-webkit-flex-shrink:0;flex-shrink:0}
-.hc-vtext{margin-bottom:16px;text-align:center;font-size:20px;line-height:26px;color:#b7c3d3;white-space:nowrap}
-.hc-vtext b{display:block;font-size:34px;font-weight:600;line-height:40px;color:#fff}
-.hc-vslider{position:relative;-webkit-flex:1 0 auto;flex:1 0 auto;height:200px;border-radius:26px;background:rgba(255,255,255,.12);overflow:hidden;cursor:pointer}
-.hc-vslider i{position:absolute;left:0;right:0;bottom:0}
-.hc-vsteps{display:-webkit-flex;display:flex;margin-top:18px}
-.hc-vsteps .hl-chip{-webkit-flex:1;flex:1;padding:0}
-.hc-vsteps .hl-chip+.hl-chip{margin-left:12px}
 .hl-sec{margin-bottom:24px}
 .hl-sec:last-child{margin-bottom:0}
 .hc-slhead{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:baseline;align-items:baseline;margin-bottom:12px;padding:0 2px}
@@ -69,9 +63,6 @@
 .hl-chip.hc-step{font-size:30px}
 .hl-chip.active{border-color:rgba(255,255,255,.85)}
 #haCard .hl-chip.focus{background:#fafbfd;border-color:#fff;color:#101820}
-/* One above the other, as tall as the slider beside them. */
-.hl-sec.list,.hl-sec.list .hl-row{-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
-.hl-sec.list .hl-chip{-webkit-flex:1 0 64px;flex:1 0 64px;height:auto;padding:0 28px;-webkit-justify-content:flex-start;justify-content:flex-start}
 .hl-swatch{box-sizing:border-box;height:66px;padding:0;border:0;border-radius:22px;font-size:21px;font-weight:600;cursor:pointer}
 #haCard .hl-swatch{color:#141310}
 /* So many to a line. */
@@ -80,9 +71,10 @@
 .per3{width:calc(33.33% - 12px)}
 .per4{width:calc(25% - 12px)}
 .per5{width:calc(20% - 12px)}
+.per6{width:calc(16.66% - 12px)}
 /* The one chosen has a thin ring, the one in focus a thick one. */
 .hl-swatch.active{box-shadow:0 0 0 3px #17181a,0 0 0 5px rgba(255,255,255,.7)}
-.hl-swatch.focus,.hc-switch.focus,.hc-vslider.focus{box-shadow:0 0 0 4px #17181a,0 0 0 8px #fff}
+.hl-swatch.focus,.hc-switch.focus{box-shadow:0 0 0 4px #17181a,0 0 0 8px #fff}
 /* A climate device's target, between - and +. */
 .hc-stepper{box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:10px;border-radius:28px;border:2px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);cursor:pointer}
 .hc-stepper .hc-step{width:96px;height:68px}
@@ -99,7 +91,7 @@
 .hc-slider.focus .hc-knob{-webkit-transform:scale(1.2);transform:scale(1.2)}
 /* The hours behind it. */
 .hc-full .hc-graph{display:none}
-.hc-cols+.hc-graph{border-top:1px solid rgba(255,255,255,.1);padding-top:20px}
+.hc-rows+.hc-graph{border-top:1px solid rgba(255,255,255,.1);padding-top:20px}
 /* Larger to click than it looks, with the heading laid out as without it. */
 .hc-range{cursor:pointer;padding:14px 16px;margin:0 -16px}
 .hc-range:hover{color:#fff}

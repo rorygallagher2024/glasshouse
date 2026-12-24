@@ -928,7 +928,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // A click on the card picks or sets what it is on; anywhere off it closes it.
   document.addEventListener('click', function (e) {
     if (!card.isOpen()) return;
-    if (card.click(e.target, e.clientX, e.clientY)) return;
+    if (card.click(e.target, e.clientX)) return;
     var el = e.target, box = $('haCard');
     while (el && el !== document.body) {
       if (el === box) return;

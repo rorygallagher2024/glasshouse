@@ -1743,7 +1743,7 @@ async function visitHaCard(browser, base, problems) {
     await page.waitForSelector('#haCard .hc-off');
     const at = () => page.evaluate(() => {
       const el = document.querySelector('#haCard .focus');
-      return el ? (el.className.match(/hc-switch|hc-vslider|hl-swatch|hc-slider|hc-stepper|hl-chip/) || [''])[0] + ':' + el.textContent.trim() : '';
+      return el ? (el.className.match(/hc-switch|hl-swatch|hc-slider|hc-stepper|hl-chip/) || [''])[0] + ':' + el.textContent.trim() : '';
     });
     // Presses each arrow and says where the focus went.
     const go = async (keys, want, why) => {
@@ -1774,14 +1774,13 @@ async function visitHaCard(browser, base, problems) {
     const note = await c.page.textContent('#haCard .hc-note');
     if (note !== 'On \u00b7 8 h 30 min') fail('the hours it was on: ' + note);
     if (!await c.page.locator('#haCard').evaluate(el => getComputedStyle(el).backgroundImage.includes('42, 53, 64'))) fail('Blue-grey does not reach it');
-    await c.go('Down Right', 'hl-chip:+', 'under the tall slider');
-    await c.go('OK', 'hl-chip:+', 'after a press of +');
-    await sent(c, [['brightness', 70]], '+ at 65%');
-    await c.go('Up Right Right', 'hl-swatch:', 'to the colours');
+    await c.go('Right', 'hc-slider:', 'on the brightness');
+    await sent(c, [['brightness', 70]], 'Right at 65%');
+    await c.go('Down Right', 'hl-swatch:', 'to the colours');
     await c.go('Down Right Right Right Right', 'hl-swatch:4000K', 'across to White, on the same line');
-    await c.go('Left Left Left Left Left Left', 'hl-chip:+', 'and all the way back');
-    await c.go('Up Up', 'hc-switch:', 'up to the switch');
-    await c.go('OK Down', 'hc-vslider:', 'and down from it');
+    await c.go('Up Up', 'hc-slider:', 'up to the brightness');
+    await c.go('Up', 'hc-switch:', 'and the switch');
+    await c.go('OK Down Down', 'hl-swatch:2200K', 'and back down to where it was');
     await sent(c, [['power', 'off']], 'the switch');
   } finally {
     await c.page.close();
@@ -1806,9 +1805,10 @@ async function visitHaCard(browser, base, problems) {
   await c.page.close();
   c = await open(cover, { surfaceTone: 'black' });
   try {
-    await c.go('Right Down', 'hl-chip:Stop', 'down the buttons beside the position');
-    await c.go('Left', 'hl-chip:+', 'back to the foot of the slider');
-    await c.go('Right', 'hl-chip:Close', 'and across to the last button');
+    await c.go('Left', 'hc-slider:', 'on the position');
+    await sent(c, [['position', 70]], 'Left at 75%');
+    await c.go('Down Right', 'hl-chip:Stop', 'to the buttons under it');
+    await c.go('Up Down', 'hl-chip:Stop', 'up, and back to the same one');
     if (!await c.page.locator('#haCard').evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(0, 0, 0)')) fail('Black does not reach it');
   } finally {
     await c.page.close();

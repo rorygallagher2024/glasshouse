@@ -151,35 +151,30 @@
     }
     /*
      * The rows of choices an entity card offers, by what the entity is. Each has
-     * its place (at): the switch in the heading, a tall slider down the left, or
-     * one of the two columns beside it.
+     * its place (at): the switch in the heading, how far it is across the top, or
+     * one of the two columns under that.
      */
-    var HA_HEAD = -1, HA_TALL = 0, HA_FIRST = 1, HA_SECOND = 2;
+    var HA_HEAD = -1, HA_TOP = 0, HA_FIRST = 1, HA_SECOND = 2;
     function buildHaCardRows(h) {
       var rows = [];
       if (h.readOnly || h.error) return rows;
       var d = h.domain;
       var add = function (at, row) { row.at = at; rows.push(row); return row; };
       var onOff = function () { add(HA_HEAD, { kind: 'power', items: [null] }); };
-      // Its value above it and - and + below, each to the next ten.
-      var tall = function (kind, label) {
-        var row = add(HA_TALL, haSlider(kind, label, 0, 100, 1));
-        row.items = [0, -1, 1];
-      };
+      // A percentage, which Left and Right take to the next five and the channel keys by one.
+      var percent = function (at, kind, label) { add(at, haSlider(kind, label, 0, 100, 1)).coarse = 5; };
       if (d === 'light') {
         onOff();
-        var beside = h.hasColor || h.hasTemp;
-        if (h.adjustable && beside) tall('brightness', t('habar.light.brightness', 'Brightness'));
-        else if (h.adjustable) add(HA_FIRST, haSlider('brightness', t('habar.light.brightness', 'Brightness'), 0, 100, 1));
+        if (h.adjustable) percent(HA_TOP, 'brightness', t('habar.light.brightness', 'Brightness'));
         if (h.hasColor) {
           add(HA_FIRST, { kind: 'preset_col', action: 'color', label: t('habar.light.colour', 'Colour'), items: HA_COLOR_PRESETS, per: 5 });
           add(HA_FIRST, haSlider('hue', '', 0, 359, 2));
-          add(HA_FIRST, haSlider('saturation', t('home.ha.card.saturation', 'Saturation'), 0, 100, 1));
+          percent(HA_FIRST, 'saturation', t('home.ha.card.saturation', 'Saturation'));
         }
         if (h.hasTemp) {
           var whites = haKelvinChoices(h), at = h.hasColor ? HA_SECOND : HA_FIRST;
           add(at, { kind: 'preset_ct', action: 'color_temp', label: t('habar.light.white', 'White'), items: whites,
-            per: whites.length < 5 ? whites.length : whites.length > 6 ? 4 : 3, value: h.colorMode === 'color_temp' ? 'color_temp' : '' });
+            per: whites.length < 5 || (whites.length < 7 && !h.hasColor) ? whites.length : whites.length > 6 ? 4 : 3, value: h.colorMode === 'color_temp' ? 'color_temp' : '' });
           add(at, haSlider('color_temp', '',
             typeof h.minKelvin === 'number' && h.minKelvin > 0 ? h.minKelvin : 2000,
             typeof h.maxKelvin === 'number' && h.maxKelvin > 0 ? h.maxKelvin : 6500, 50));
@@ -188,7 +183,7 @@
         onOff();
       } else if (d === 'fan') {
         onOff();
-        if (h.adjustable) add(HA_FIRST, haSlider('percentage', t('home.ha.card.speed', 'Speed'), 0, 100, 1));
+        if (h.adjustable) percent(HA_TOP, 'percentage', t('home.ha.card.speed', 'Speed'));
       } else if (d === 'climate') {
         // The target in the entity's own steps and range, or two for a range:
         // its value between - and +, which Left and Right step.
@@ -230,9 +225,8 @@
         var acts = ['open'], names = [t('home.ha.card.open', 'Open')], icons = ['up'];
         if (h.canStop) { acts.push('stop'); names.push(t('home.ha.card.stop', 'Stop')); icons.push('stop'); }
         acts.push('close'); names.push(t('home.ha.card.close', 'Close')); icons.push('down');
-        if (h.canPosition) tall('position', t('home.ha.card.position', 'Position'));
-        // Beside the position one above the other, else in a line.
-        add(HA_FIRST, { kind: 'cover', label: '', items: acts, names: names, icons: icons, per: h.canPosition ? 1 : acts.length });
+        if (h.canPosition) percent(HA_TOP, 'position', t('home.ha.card.position', 'Position'));
+        add(HA_FIRST, { kind: 'cover', label: '', items: acts, names: names, icons: icons, per: acts.length });
       } else if (d === 'lock') {
         add(HA_FIRST, { kind: 'power', label: '', items: ['on', 'off'], names: [t('home.ha.card.lock', 'Lock'), t('home.ha.card.unlock', 'Unlock')] });
       } else if (haIsOneShot(d)) {
@@ -563,12 +557,12 @@
       for (var r = 0; r < haCard.rows.length; r++) {
         if (haCard.rows[r].at === HA_HEAD) continue;
         if (haCard.rows[r].at !== column) {
-          cols += (column === HA_HEAD ? '' : '</div>') + '<div class="' + (haCard.rows[r].at === HA_TALL ? 'hc-vcol' : 'hc-col') + '">';
+          cols += (column === HA_HEAD ? '' : '</div>') + (column < HA_FIRST && haCard.rows[r].at > HA_TOP ? '<div class="hc-cols">' : '') + '<div class="' + (haCard.rows[r].at === HA_TOP ? 'hc-top' : 'hc-col') + '">';
           column = haCard.rows[r].at;
         }
         cols += haRowHtml(h, r);
       }
-      if (cols) html += '<div class="hc-cols">' + cols + '</div></div>';
+      if (cols) html += '<div class="hc-rows">' + cols + (column > HA_TOP ? '</div></div></div>' : '</div></div>');
       html += haGraphHtml(haShown(h));
       // The page's Button hints setting holds here too, for the keys the card does not show itself.
       if (!o.showHints || o.showHints()) {
@@ -588,27 +582,22 @@
     }
     var HA_MAX_H = 1040;
     var HA_ICONS = { up: '<path d="M6 14l6-6 6 6"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>', down: '<path d="M6 10l6 6 6-6"/>' };
-    // One row of the card: a tall slider, a target between - and +, a slider, or its choices.
+    // One row of the card: a target between - and +, a slider, or its choices.
     function haRowHtml(h, r) {
       var row = haCard.rows[r], here = r === haCard.r, at = ' data-hlr="' + r + '" data-hlc="';
       var v = row.slider ? haSliderValue(h, row) : 0;
       var pos = row.slider ? (v - row.slider.min) / ((row.slider.max - row.slider.min) || 1) * 100 : 0;
-      // - and +. c is its place in the row: a target's two are one stop, moved with Left and Right.
-      var step = function (dir, c) {
-        return '<button type="button" class="hl-chip hc-step' + (c && here && haCard.c === c ? ' focus' : '') + '"' + at + c + '" data-hcstep="' + dir + '">' + (dir < 0 ? '\u2212' : '+') + '</button>';
+      // A target's - and + are one stop with it, moved with Left and Right.
+      var step = function (dir) {
+        return '<button type="button" class="hl-chip hc-step"' + at + '0" data-hcstep="' + dir + '">' + (dir < 0 ? '\u2212' : '+') + '</button>';
       };
-      if (row.at === HA_TALL) {
-        return '<div class="hc-vtext"><b>' + esc(haSliderText(row, v)) + '</b>' + esc(row.label) + '</div>' +
-          '<div class="hc-vslider' + (here && haCard.c === 0 ? ' focus' : '') + '"' + at + '0"><i style="height:' + pos + '%;background:' + haAccent(h) + '"></i></div>' +
-          '<div class="hc-vsteps">' + step(-1, 1) + step(1, 2) + '</div>';
-      }
       if (row.stepper) {
-        return '<div class="hl-sec"><div class="hc-stepper' + (here ? ' focus' : '') + '"' + at + '0">' + step(-1, 0) +
-          '<span class="hc-stval"><b>' + esc(haSliderText(row, v)) + '</b>' + esc(row.label) + '</span>' + step(1, 0) + '</div></div>';
+        return '<div class="hl-sec"><div class="hc-stepper' + (here ? ' focus' : '') + '"' + at + '0">' + step(-1) +
+          '<span class="hc-stval"><b>' + esc(haSliderText(row, v)) + '</b>' + esc(row.label) + '</span>' + step(1) + '</div></div>';
       }
       var side = row.slider && row.label ? haSliderText(row, v) : '';
       if (row.value) side = haSliderText(haCard.rows[haCardRowOf(row.value)], haSliderValue(h, haCard.rows[haCardRowOf(row.value)]));
-      var html = '<div class="hl-sec' + (row.per === 1 ? ' list' : '') + '">' +
+      var html = '<div class="hl-sec">' +
         (row.label ? '<div class="hc-slhead"><span class="hl-lbl">' + esc(row.label) + '</span><span class="hc-sval">' + esc(side) + '</span></div>' : '');
       if (row.slider) {
         var track = haSliderTrack(h, row);
@@ -690,50 +679,44 @@
     // Into a row from above (down) or below, as far along as it was left (0 to 1).
     function haEnter(r, down, along) {
       var row = haCard.rows[r], per = haPer(row);
-      if (row.at === HA_TALL || row.slider) return haGo(r, 0);
+      if (row.slider) return haGo(r, 0);
       var from = down ? 0 : Math.floor((row.items.length - 1) / per) * per;
       haGo(r, from + Math.round(along * (Math.min(per, row.items.length - from) - 1)));
     }
-    // Up or down: within a grid, then to the next row of the same column, and
-    // from the topmost to the switch, whose Down comes back.
+    // Up or down: within a grid, then to the next row of the same column. Off a
+    // column's top to what is above the columns, whose Down comes back to it.
     function haVertical(row, dir) {
-      if (row.at === HA_HEAD) {
-        if (dir < 0 || haCard.rows.length < 2) return;
-        return haCard.under ? haGo(haCard.under[0], haCard.under[1]) : haGo(haFirstRow(), 0);
-      }
       var per = haPer(row), c = haCard.c, line = Math.floor(c / per) + dir;
-      if (row.at !== HA_TALL && !row.slider && line >= 0 && line * per < row.items.length) {
+      if (!row.slider && line >= 0 && line * per < row.items.length) {
         return haGo(haCard.r, Math.min(row.items.length - 1, line * per + c % per));
       }
       var next = haCard.rows[haCard.r + dir];
-      if (next && next.at === row.at) return haEnter(haCard.r + dir, dir > 0, per > 1 ? c % per / (per - 1) : 0);
-      if (dir < 0 && haCard.rows[0].at === HA_HEAD) {
+      if (row.at >= HA_FIRST && !(next && next.at === row.at)) {
+        if (dir > 0 || haCard.rows[0].at >= HA_FIRST) return;
         haCard.under = [haCard.r, c];
-        haGo(0, 0);
+        return haGo(haCard.rows[1].at === HA_TOP ? 1 : 0, 0);
       }
+      if (!next) return;
+      if (dir > 0 && row.at < HA_FIRST && next.at >= HA_FIRST && haCard.under) return haGo(haCard.under[0], haCard.under[1]);
+      haEnter(haCard.r + dir, dir > 0, per > 1 ? c % per / (per - 1) : 0);
     }
-    // Across to the next column: level with where it was left, on its
+    // Across to the other column: level with where it was left, on its
     // choices rather than on a slider, which Left and Right would then move.
     function haAcross(row, dir) {
-      var to = [], level = 0, foot = row.at === HA_TALL && haCard.c > 0;
+      var choices = [], level = 0;
       for (var i = 0; i < haCard.rows.length; i++) {
-        if (haCard.rows[i].at === row.at + dir) to.push(i);
+        if (row.at >= HA_FIRST && haCard.rows[i].at === row.at + dir && !haCard.rows[i].slider) choices.push(i);
         if (haCard.rows[i].at === row.at && i < haCard.r) level++;
       }
-      if (!to.length) return;
-      var line = Math.floor(haCard.c / haPer(row));
-      if (haCard.rows[to[0]].at === HA_TALL) return haGo(to[0], level || line ? 2 : 0);
-      var choices = to.filter(function (r) { return !haCard.rows[r].slider; });
-      if (!choices.length) return haGo(to[0], 0);
-      var r = foot ? choices[choices.length - 1] : choices[Math.min(level, choices.length - 1)];
-      var next = haCard.rows[r], per = haPer(next), lines = Math.ceil(next.items.length / per);
-      var from = (foot ? lines - 1 : row.at === HA_TALL ? 0 : Math.min(line, lines - 1)) * per;
+      if (!choices.length) return;
+      var r = choices[Math.min(level, choices.length - 1)], next = haCard.rows[r], per = haPer(next);
+      var from = Math.min(Math.floor(haCard.c / haPer(row)), Math.ceil(next.items.length / per) - 1) * per;
       haGo(r, dir > 0 ? from : Math.min(from + per, next.items.length) - 1);
     }
-    // - and + under a tall slider: to the next ten, as a press for each percent is too many.
-    function haTenStep(tile, row, dir) {
-      var v = haSliderValue(tile, row);
-      haSliderMove(tile, row, (dir > 0 ? Math.floor(v / 10) + 1 : Math.ceil(v / 10) - 1) * 10 - v);
+    // To the next multiple of row.coarse, as a press for each percent is too many.
+    function haCoarseStep(tile, row, dir) {
+      var v = haSliderValue(tile, row), by = row.coarse;
+      haSliderMove(tile, row, (dir > 0 ? Math.floor(v / by) + 1 : Math.ceil(v / by) - 1) * by - v);
     }
     // One step of a slider; held, a key repeats about ten times a second, and after a second of it the steps grow.
     function haKeyStep(tile, row, dir) {
@@ -747,21 +730,13 @@
       if (k === KEY.ok && !row) return closeHaCard();
       if (!row) return haReadingKey(k);
       if (!tile) return;
-      // On a slider, or its - and +, the channel keys move it: a remote
-      // without a pointer or a wheel has no other way to set it finely.
+      // On a slider the channel keys move it too: a remote without a pointer
+      // or a wheel has no other way to set a percentage finely.
       if (row.slider && KEY.chUp && (k === KEY.chUp || k === KEY.chDown)) return haKeyStep(tile, row, k === KEY.chUp ? 1 : -1);
-      if (k === KEY.up || k === KEY.down) {
-        // The tall slider, then - and + under it.
-        if (row.at === HA_TALL && (k === KEY.down || haCard.c > 0)) {
-          if (k === KEY.up || !haCard.c) haGo(haCard.r, k === KEY.up ? 0 : 1);
-          return;
-        }
-        return haVertical(row, k === KEY.up ? -1 : 1);
-      }
+      if (k === KEY.up || k === KEY.down) return haVertical(row, k === KEY.up ? -1 : 1);
       if (k === KEY.left || k === KEY.right) {
         var dir = k === KEY.left ? -1 : 1;
-        if (row.at === HA_TALL && haCard.c > 0 && haCard.c + dir > 0 && haCard.c + dir < 3) return haGo(haCard.r, haCard.c + dir);
-        if (row.at === HA_TALL || row.at === HA_HEAD) return row.at === HA_TALL ? haAcross(row, dir) : undefined;
+        if (row.coarse) return haCoarseStep(tile, row, dir);
         if (row.slider) return haKeyStep(tile, row, dir);
         var to = haCard.c + dir, per = haPer(row);
         if (to >= 0 && to < row.items.length && Math.floor(to / per) === Math.floor(haCard.c / per)) return haGo(haCard.r, to);
@@ -769,7 +744,6 @@
       }
       if (k !== KEY.ok) return;
       if (row.at === HA_HEAD) return actHa(tile, 'power', tile.active ? 'off' : 'on');
-      if (row.at === HA_TALL && haCard.c > 0) return haTenStep(tile, row, row.items[haCard.c]);
       if (row.slider) return;
       // Choosing the state it is in already would wait for a change that never comes.
       if ((row.kind === 'power' || row.kind === 'hvac_mode' || row.current !== undefined) && haCardActive(tile, row) === haCard.c) return;
@@ -808,7 +782,7 @@
     // A click on a choice picks it, on a slider sets it where it was clicked,
     // and on an arrow beside the time range changes that. False where it was
     // not on one, for the page to decide.
-    function click(target, clientX, clientY) {
+    function click(target, clientX) {
       var arrow = haUnder(target, 'data-hcrange'), reading = findHaTile(haCard.id);
       if (arrow && reading) {
         haRangeStep(reading, Number(arrow.getAttribute('data-hcrange')));
@@ -821,15 +795,12 @@
       var row = haCard.rows[haCard.r], tile = findHaTile(haCard.id);
       var step = pick.getAttribute('data-hcstep');
       if (step && row && row.slider && tile) {
-        if (row.at === HA_TALL) haTenStep(tile, row, Number(step));
-        else haSliderMove(tile, row, Number(step));
+        haSliderMove(tile, row, Number(step));
         return true;
       }
       if (row && row.slider && tile) {
         var rect = pick.getBoundingClientRect(), sl = row.slider;
-        var frac = Math.max(0, Math.min(1, row.at === HA_TALL
-          ? (rect.bottom - clientY) / (rect.height || 1)
-          : (clientX - rect.left) / (rect.width || 1)));
+        var frac = Math.max(0, Math.min(1, (clientX - rect.left) / (rect.width || 1)));
         var want = Math.round(Math.round((sl.min + frac * (sl.max - sl.min)) / sl.step) * sl.step * 100) / 100;
         haSliderMove(tile, row, (want - haSliderValue(tile, row)) / sl.step);
         return true;

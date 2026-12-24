@@ -5207,7 +5207,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.guide.open) return iptv.guideClick(e.target);
     if (iptv.adder.open) return iptv.adderClick(e.target);
     if (haCard.isOpen()) {
-      if (!haCard.click(e.target, e.clientX, e.clientY) && !within(e.target, 'haCard')) haCard.close();
+      if (!haCard.click(e.target, e.clientX) && !within(e.target, 'haCard')) haCard.close();
       return;
     }
     if (folder.open) {
