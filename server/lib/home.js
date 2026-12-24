@@ -796,6 +796,8 @@ function defaults() {
     // The channel plays on behind the guide: true, false, or 'appearance',
     // while the Appearance tab's Transparency is on.
     guideOverlay: /** @type {boolean|string} */ ('appearance'),
+    // The same three for seeing it through the player's banner, channel list and menus.
+    menuOverlay: /** @type {boolean|string} */ ('appearance'),
     // The Glasshouse IPTV app opens on the channel last watched, not the guide.
     iptvOpenLast: false,
     // Back in that app goes to the channel watched before, and from the guide to the channel.
@@ -1016,6 +1018,7 @@ function normalise(raw) {
   if (raw.guidePreview === 'on' || raw.guidePreview === 'off') d.guidePreview = raw.guidePreview;
   // A file from before the third choice keeps what it had, off where it had none.
   d.guideOverlay = raw.guideOverlay === 'appearance' ? 'appearance' : raw.guideOverlay === true;
+  if (typeof raw.menuOverlay === 'boolean') d.menuOverlay = raw.menuOverlay;
   d.iptvOpenLast = raw.iptvOpenLast === true;
   d.iptvBackPrevious = raw.iptvBackPrevious === true;
   d.guideTabOrder = stringList(raw.guideTabOrder, 100);
@@ -1319,6 +1322,7 @@ function setLayout(body, cb) {
     guidePreview: body.guidePreview === undefined ? c.guidePreview : body.guidePreview,
     tvLogoColours: typeof body.tvLogoColours === 'boolean' ? body.tvLogoColours : c.tvLogoColours,
     guideOverlay: typeof body.guideOverlay === 'boolean' || body.guideOverlay === 'appearance' ? body.guideOverlay : c.guideOverlay,
+    menuOverlay: typeof body.menuOverlay === 'boolean' || body.menuOverlay === 'appearance' ? body.menuOverlay : c.menuOverlay,
     iptvOpenLast: typeof body.iptvOpenLast === 'boolean' ? body.iptvOpenLast : c.iptvOpenLast,
     iptvBackPrevious: typeof body.iptvBackPrevious === 'boolean' ? body.iptvBackPrevious : c.iptvBackPrevious,
     guideTabOrder: body.guideTabOrder !== undefined ? stringList(body.guideTabOrder, 100) : c.guideTabOrder,
@@ -1512,7 +1516,7 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     guideHome: guideHome,

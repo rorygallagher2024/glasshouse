@@ -44,6 +44,8 @@
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Son kanalda aç"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Glasshouse IPTV uygulaması rehber yerine uygulamada en son izlediğiniz kanalı başlatır."},
  "home.tv.followAppearance": {"text": "Görünüm sekmesine uy", "from": "Follow Appearance"},
+ "home.tv.menuOverlay": {"text": "Kanal, şerit ve menülerin arkasında görünsün", "from": "See the channel through the banner and menus"},
+ "home.tv.menuOverlayDesc": {"text": "Oynatıcının şeridi, kanal listesi ve menüleri için. Siyahta opak kalırlar.", "from": "For the player’s banner, channel list and menus. In Black they stay solid."},
  "home.tv.guideOverlayDesc": {"text": "“Görünüm sekmesine uy”: Görünüm sekmesinde Saydamlık açıkken kanal oynamaya devam eder.", "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Rehberin arkasında kanalı oynatmaya devam et"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Orijinali geri yükle"},

@@ -44,6 +44,8 @@
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Avaa viimeisimmältä kanavalta"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Glasshouse IPTV -sovellus käynnistää ohjelmaoppaan sijaan kanavan, jota katsoit siinä viimeksi."},
  "home.tv.followAppearance": {"text": "Ulkoasu-välilehden mukaan", "from": "Follow Appearance"},
+ "home.tv.menuOverlay": {"text": "Kanava näkyy palkin ja valikoiden läpi", "from": "See the channel through the banner and menus"},
+ "home.tv.menuOverlayDesc": {"text": "Koskee soittimen palkkia, kanavaluetteloa ja valikoita. Mustana ne pysyvät läpinäkymättöminä.", "from": "For the player’s banner, channel list and menus. In Black they stay solid."},
  "home.tv.guideOverlayDesc": {"text": "”Ulkoasu-välilehden mukaan”: kanava jatkuu, kun Läpinäkyvyys on päällä Ulkoasu-välilehdellä.", "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Jatka kanavan toistoa ohjelmaoppaan taustalla"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Palauta alkuperäinen"},

@@ -44,6 +44,8 @@
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Otevřít na posledním kanálu"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Aplikace Glasshouse IPTV spustí místo průvodce kanál, který jste v ní naposledy sledovali."},
  "home.tv.followAppearance": {"text": "Podle karty Vzhled", "from": "Follow Appearance"},
+ "home.tv.menuOverlay": {"text": "Kanál prosvítá pruhem a nabídkami", "from": "See the channel through the banner and menus"},
+ "home.tv.menuOverlayDesc": {"text": "Pro pruh přehrávače, seznam kanálů a nabídky. V černé zůstávají neprůhledné.", "from": "For the player’s banner, channel list and menus. In Black they stay solid."},
  "home.tv.guideOverlayDesc": {"text": "„Podle karty Vzhled“: kanál hraje dál, když je na kartě Vzhled zapnutá Průhlednost.", "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Přehrávat kanál na pozadí průvodce"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Obnovit původní"},

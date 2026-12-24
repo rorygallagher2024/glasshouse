@@ -44,6 +44,8 @@
  "home.tv.openLast": {"from": "Open on the last channel", "text": "Öppna på den senaste kanalen"},
  "home.tv.openLastDesc": {"from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.", "text": "Appen Glasshouse IPTV startar kanalen du senast såg i den i stället för programguiden."},
  "home.tv.followAppearance": {"text": "Följ Utseende", "from": "Follow Appearance"},
+ "home.tv.menuOverlay": {"text": "Se kanalen genom banderollen och menyerna", "from": "See the channel through the banner and menus"},
+ "home.tv.menuOverlayDesc": {"text": "För spelarens banderoll, kanallista och menyer. I svart förblir de ogenomskinliga.", "from": "For the player’s banner, channel list and menus. In Black they stay solid."},
  "home.tv.guideOverlayDesc": {"text": "”Följ Utseende”: kanalen fortsätter så länge Genomskinlighet är på under fliken Utseende.", "from": "Follow Appearance keeps it playing while Transparency is on in the Appearance tab."},
  "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Fortsätt spela kanalen bakom programguiden"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Återställ originalet"},
