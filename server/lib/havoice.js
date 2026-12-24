@@ -8,12 +8,11 @@
  * { deviceType: 'remote', subscribe: true } answers with a socket path, and
  * the socket carries 16 kHz, 16-bit mono PCM from the remote until
  * stopStreaming, LG's own 10 s limit or a long silence, when it answers with
- * state "voice stop" (a C2, webOS 9.2.2). The 10 s count from when LG turned
- * the remote's microphone on, not from the press (REOPEN_BEFORE_MS). The
- * audio goes to Home Assistant as it arrives (lib/haentity's assistRun), so
- * the answer comes about a second after the key is let go. LG's voice
- * assistant is not used: its terms never show, and it can stay switched off
- * (lib/services keeps the voice input running for this alone).
+ * state "voice stop" (a C2, webOS 9.2.2). The audio goes to Home Assistant as
+ * it arrives (lib/haentity's assistRun), so the answer comes about a second
+ * after the key is let go. LG's voice assistant is not used: its terms never
+ * show, and it can stay switched off (lib/services keeps the voice input
+ * running for this alone).
  *
  * The key filter (lib/remotekeys) shows the card at once on the press and
  * posts the press and release here (routes.js, /api/havoice). Each state is
