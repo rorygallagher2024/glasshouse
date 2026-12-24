@@ -11,6 +11,22 @@ var os = require('os');
 var path = require('path');
 var fast = require('../server/lib/fastscreen');
 
+// A clock of the test's own, so that a busy computer changes nothing.
+var now = 0, timers = [];
+global.setTimeout = function (fn, ms) { var t = { at: now + ms, fn: fn }; timers.push(t); return t; };
+global.clearTimeout = function (t) { timers = timers.filter(function (x) { return x !== t; }); };
+function pass(ms) {
+  var end = now + ms;
+  for (;;) {
+    var due = timers.filter(function (t) { return t.at <= end; }).sort(function (a, b) { return a.at - b.at; })[0];
+    if (!due) break;
+    clearTimeout(due);
+    now = due.at;
+    due.fn();
+  }
+  now = end;
+}
+
 console.log('Running test-fastscreen.js ...');
 
 var root = path.join(os.tmpdir(), 'fastscreen-' + process.pid + '-' + Date.now());
@@ -134,18 +150,17 @@ var steps = [
   ['the trial ends once the TV has lived with it', function () { fresh(); start(true, { trialMs: 20 }); }, function () { assert.deepEqual(kept(), {}); }]
 ];
 
-(function next(i) {
-  if (i === steps.length) {
-    ['pelagia', 'tesseract', 'fireworks'].forEach(function (id) {
-      var qml = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'screensavers', id, 'main.qml'), 'utf8');
-      assert(/onFrameSwapped/.test(fast.saver(qml)), id + ' is moved on every picture');
-    });
-    console.log('  ✓ the screen savers it is for are changed');
-    fast.init({ setting: false, stateDir: root, runDir: run, unitsDir: units, exec: function () {} });
-    rm(root);
-    console.log('test-fastscreen.js passed');
-    return process.exit(0);
-  }
-  steps[i][1]();
-  setTimeout(function () { steps[i][2](); console.log('  ✓ ' + steps[i][0]); next(i + 1); }, 120);
-})(0);
+steps.forEach(function (step) {
+  step[1]();
+  pass(120);
+  step[2]();
+  console.log('  ✓ ' + step[0]);
+});
+['pelagia', 'tesseract', 'fireworks'].forEach(function (id) {
+  var qml = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'screensavers', id, 'main.qml'), 'utf8');
+  assert(/onFrameSwapped/.test(fast.saver(qml)), id + ' is moved on every picture');
+});
+console.log('  ✓ the screen savers it is for are changed');
+fast.init({ setting: false, stateDir: root, runDir: run, unitsDir: units, exec: function () {} });
+rm(root);
+console.log('test-fastscreen.js passed');
