@@ -5526,6 +5526,7 @@
  "setup.summary.stock": {"from": "LG defaults", "text": "По умолчанию LG"},
  "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Удобные панели, приватность, свои заставки, IPTV и Home Assistant для вашего телевизора."},
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Что показывает телевизор при прослушивании радио. Плавно перемещается по чисто чёрному фону для защиты OLED-экрана, с названием трека, если станция его передаёт; Чёрный экран оставляет дисплей тёмным."},
+ "home.tv.radioScreenWave": {"text": "Сейчас играет с бегущей звуковой волной", "from": "Now playing with a scrolling waveform"},
  "home.tv.radioScreenWire": {"text": "Сейчас играет с каркасной теплицей", "from": "Now playing with a wireframe glasshouse"},
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Сейчас играет (часы и радио)"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Работать в фоновом режиме и видеть выбранное приложение или вход"},

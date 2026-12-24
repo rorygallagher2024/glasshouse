@@ -892,6 +892,7 @@ function homeTvRadioScreenHtml() {
     <div class="prot-status"><select class="pill-sel" id="home-radio-screen" aria-label="${esc(t('home.tv.radioScreen', 'Radio screen'))}" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetRadioScreen(this.value)">
       <option value="nowPlaying"${cur === 'nowPlaying' ? ' selected' : ''}>${esc(t('home.tv.radioScreenNowPlaying', 'Now playing (clock and radio)'))}</option>
       <option value="wireframe"${cur === 'wireframe' ? ' selected' : ''}>${esc(t('home.tv.radioScreenWire', 'Now playing with a wireframe glasshouse'))}</option>
+      <option value="waveform"${cur === 'waveform' ? ' selected' : ''}>${esc(t('home.tv.radioScreenWave', 'Now playing with a scrolling waveform'))}</option>
       <option value="logo"${cur === 'logo' ? ' selected' : ''}>${esc(t('home.tv.radioScreenLogo', 'Logo only'))}</option>
       <option value="text"${cur === 'text' ? ' selected' : ''}>${esc(t('home.tv.radioScreenText', 'Station name'))}</option>
       <option value="black"${cur === 'black' ? ' selected' : ''}>${esc(t('home.tv.radioScreenBlack', 'Black screen'))}</option>
