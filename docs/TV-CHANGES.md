@@ -85,6 +85,10 @@ C2 (webOS 9.2.2) LG then changes the picture mode and hides Game Optimizer
 until the device disconnects. Connecting while another device is
 connected asks for confirmation.
 
+## Number keys for navigation
+
+The switch sets 2, 4, 5, 6 and 8 to Up, Left, OK, Right and Down through the existing key filter. The switch is saved in `remotekeys.json` alongside the original presses and holds. Switching it off brings back the saved choices, including any restored from a backup while navigation was on. The switch leaves LG's Quick Access destinations in place.
+
 ## Pointer input
 
 An authenticated `POST /api/pointer` opens LG's network-input pointer socket on

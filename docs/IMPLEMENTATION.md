@@ -1227,8 +1227,9 @@ returns `NextPolicy`. A key set to a media control holds `media:` and the
 control's name (`media:pause`) in place of an app id, and its press sends the
 control's Linux key code through `com.webos.service.networkinput/test/sendKeyCode`,
 the same codes as the dashboard's media buttons (play 207, pause 119, stop 128,
-rewind 168, fast forward 208, volume up 115, volume down 114, mute 113;
-volume repeats while the key is held). Those keys go through the chain again, and the
+rewind 168, fast forward 208, volume up 115, volume down 114, mute 113,
+up 103, right 106, down 108, left 105). Volume and arrows repeat on hold.
+Those keys go through the chain again, and the
 filter names none of them, so they reach LG's filters and the app in front.
 A key set to an add-on holds `addon:` and the add-on's id (`addon:weather`), or
 its id, a colon and one of the actions its `addon.json` declares
@@ -1289,6 +1290,12 @@ LG's files are never written. configd has no way to
 delete a value, so **As LG has it** on every key leaves the filter in the
 chain, passing every key on, and `tvwebctl restore-keys` takes it out, deletes
 the file and leaves `glasshouse.remoteKeys` as an empty map.
+
+With `numberPad` on in `remotekeys.json`, the filter gets four arrows and OK
+in place of the five numbers' presses and holds. A settings backup reads and restores
+the underlying presses and holds without changing the switch. Manual edits
+to those five keys stay locked. The switch checks the five keys
+against the assignments confirmed on the dashboard before taking over.
 
 Only keys this TV's own filter files name are offered, found by searching them
 for the symbol (`WebOS.Key_webOS_Disneyplus` is in a C5's `appLaunch.js` and

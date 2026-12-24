@@ -385,6 +385,10 @@ const RK_PICK_SVGS = {
   'action:haVoice': '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M20.5 8.5v5M3.5 8.5v5"/>',
   'action:piccap': '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.3 1.5 1.3 2.4h5c0-.9.6-1.8 1.3-2.4A6 6 0 0 0 12 3z"/>',
   ha: '<path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/><circle cx="12" cy="14" r="2"/>',
+  'media:up': '<path d="M12 20V4M5 11l7-7 7 7"/>',
+  'media:down': '<path d="M12 4v16M5 13l7 7 7-7"/>',
+  'media:left': '<path d="M20 12H4M11 5l-7 7 7 7"/>',
+  'media:right': '<path d="M4 12h16M13 5l7 7-7 7"/>',
   'media:ok': '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
   'media:play': '<polygon points="7,5 19,12 7,19"/>',
   'media:pause': '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
@@ -602,6 +606,63 @@ function rkBox(name, rows, attrs) {
   return `<div class="rk-box"${attrs || ''}><span class="rk-name" translate="no">${name}</span>${rows}</div>`;
 }
 
+const RK_NAVIGATION = ['num2', 'num4', 'num5', 'num6', 'num8'];
+
+function rkNavigation(on) {
+  const title = t('apps.remoteKeys.numberPad', 'Use number keys for navigation');
+  const hint = on ? t('apps.remoteKeys.numberPadLocked', 'Turn off navigation to change these keys.')
+    : t('apps.remoteKeys.numberPadHint', 'These keys lose number entry and Quick Access. Turn this off to restore their previous assignments.');
+  return `<div class="prot-table"><div class="prot-row row-alone">
+      <div class="prot-main"><div class="prot-title">${esc(title)}<br><bdi dir="ltr">2&nbsp;↑ &nbsp; 4&nbsp;← &nbsp; 5&nbsp;OK &nbsp; 6&nbsp;→ &nbsp; 8&nbsp;↓</bdi></div>
+        <div class="prot-desc">${esc(hint)}</div></div>
+      <div class="prot-status">${renderToggle({ cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'),
+        on, disabled: !rkWritable, attrs: 'aria-label="' + esc(title) + '" aria-pressed="' + on + '"', onclick: 'rkToggleNavigation(this)' })}</div>
+    </div></div>`;
+}
+
+// LG's Quick Access stays saved but is unavailable while the preset takes a number.
+function rkNavigationJobs(rk, qa, confirmed) {
+  const jobs = [];
+  const title = id => {
+    const choice = rk.choices.find(c => c.id === id);
+    if (!choice) return id || t('apps.remoteKeys.doesNothing', 'Does nothing');
+    return choice.kind === 'addon' ? rkAddonTitle(choice) : choice.title;
+  };
+  RK_NAVIGATION.forEach(key => {
+    const n = Number(key.slice(3));
+    const old = rk.numberPad.assigned[key];
+    if (old) {
+      confirmed[key] = old;
+      if (old.press !== null) jobs.push(rkPressLabel(n) + ': ' + title(old.press));
+      if (old.hold) jobs.push(rkHoldLabel(n) + ': ' + title(old.hold));
+    } else if (qa) {
+      const held = qa.keys.find(k => k.key === n);
+      if (held && held.id) {
+        jobs.push(rkHoldLabel(n) + ': ' + (held.title || held.id));
+        confirmed[key] = { quickAccess: held.id, channel: held.channel || '' };
+      }
+    }
+  });
+  return jobs;
+}
+
+async function rkToggleNavigation(btn) {
+  const pad = rkData.numberPad;
+  const body = { numberPad: !pad.on };
+  if (!pad.on) {
+    body.confirmed = {};
+    const jobs = rkNavigationJobs(rkData, qaData, body.confirmed);
+    if (jobs.length && !confirm(t('apps.remoteKeys.numberPadConfirm', 'Replace these assignments until navigation is turned off?') + '\n\n' + jobs.join('\n'))) return;
+  }
+  closeRemoteKeyPicker(false, false);
+  btn.disabled = true;
+  btn.classList.add('busy');
+  await rkSetOption(body);
+  btn.classList.remove('busy');
+  btn.disabled = !rkWritable;
+  if (typeof loadHaVoice === 'function') loadHaVoice();
+}
+
 /*
  * The number pad, as on the remote. 1 to 9 as LG has them are held for its
  * Quick Access; one whose press is set has a hold of its own where the TV
@@ -637,10 +698,15 @@ function rkNumberPad(keys, qa, remotes, pressRow, holdRow, first) {
     return rkBox(String(n), (press ? pressRow(press) : '') + holdHtml, ` data-num="${n}"`);
   };
   const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-  const listed = numbers.filter(n => first['num' + n]).map(cell).join('');
-  if (!numbers.some(n => !first['num' + n] && cell(n))) return { first: listed, pad: '' };
-  const cells = numbers.map(n => first['num' + n] ? (n ? '<div class="rk-gap"></div>' : '') : cell(n)).join('');
+  // Those the navigation switch has taken stay on the pad with it.
+  const navigation = rkData && rkData.numberPad;
+  const apart = n => first['num' + n] && !(navigation && navigation.on && RK_NAVIGATION.includes('num' + n));
+  const switchRow = navigation && (!noNumbers || navigation.on) ? rkNavigation(navigation.on) : '';
+  const listed = numbers.filter(apart).map(cell).join('');
+  if (!numbers.some(n => !apart(n) && cell(n))) return { first: listed, pad: listed && switchRow };
+  const cells = numbers.map(n => apart(n) ? (n ? '<div class="rk-gap"></div>' : '') : cell(n)).join('');
   return { first: listed, pad: `${qa ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.padDesc', 'Holding a number is LG\u2019s Quick Access. A number set to do something when pressed no longer types itself, and no longer opens its Quick Access choice when held.'))}</p>` : ''}
+    ${switchRow}
     <div class="rk-grid rk-pad">${cells}</div>` };
 }
 
@@ -708,8 +774,9 @@ function renderRemoteKeys(d) {
     if (kindOf(k.id) === 'addon') return { ...k, opens: rkAddonTitle(choices.find(c => c.id === k.id)) };
     return k;
   };
+  const locked = id => rk && rk.numberPad && rk.numberPad.on && RK_NAVIGATION.includes(id.replace(/^held:/, ''));
   const row = (id, when, label, k, does) => `<button type="button" class="rk-key rk-row${k.action !== 'lg' ? ' rk-changed' : ''}" data-key="${esc(id)}"
-        aria-expanded="false" aria-label="${esc(label)}" ${rkWritable ? '' : 'disabled'} onclick="toggleRemoteKey(this)">
+        aria-expanded="false" aria-label="${esc(label)}" ${rkWritable && !locked(id) ? '' : 'disabled'} onclick="toggleRemoteKey(this)">
       <span class="rk-when">${esc(when)}</span><span class="rk-does">${does}</span></button>`;
   const pressRow = k => {
     k = named(k);
@@ -736,8 +803,8 @@ function renderRemoteKeys(d) {
   };
   if (!rkFirst) {
     rkFirst = {};
-    allKeys.forEach(k => { if (rkSet(k) && !isFKey(k)) rkFirst[k === questionHeld && question ? question.key : k.key] = true; });
-    if (qa) qa.keys.forEach(k => { if (k.changed) rkFirst['num' + k.key] = true; });
+    allKeys.forEach(k => { if (rkSet(k) && !isFKey(k) && !locked(k.key)) rkFirst[k === questionHeld && question ? question.key : k.key] = true; });
+    if (qa) qa.keys.forEach(k => { if (k.changed && !locked('num' + k.key)) rkFirst['num' + k.key] = true; });
   }
   const anyFirst = Object.keys(rkFirst).length > 0;
   // A key only another country's remotes have waits at the end, folded away,
@@ -1087,13 +1154,17 @@ async function chooseRemoteKey(btn) {
   }
 }
 
-async function rkSetBrightnessStep(value) {
+function rkSetBrightnessStep(value) {
+  return rkSetOption({ brightnessStep: Number(value) });
+}
+
+async function rkSetOption(body) {
   let error = null;
   try {
     const res = await fetch(api('/api/remotekeys'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ brightnessStep: Number(value) })
+      body: JSON.stringify(body)
     });
     const r = await res.json();
     if (!r || !r.ok) error = (r && r.error) || t('common.unknownError', 'unknown error');
@@ -1101,6 +1172,7 @@ async function rkSetBrightnessStep(value) {
     error = e.message;
   }
   if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
+  if (error && body.numberPad) return loadApps();
   await refreshRemoteKeys();
 }
 

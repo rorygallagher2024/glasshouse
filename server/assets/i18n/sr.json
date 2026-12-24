@@ -1433,6 +1433,22 @@
     "text": "Tasteri na drugim daljinskim upravljačima ({n})",
     "from": "Buttons on other remotes ({n})"
   },
+  "apps.remoteKeys.numberPad": {
+    "text": "Koristi numeričke tastere za navigaciju",
+    "from": "Use number keys for navigation"
+  },
+  "apps.remoteKeys.numberPadHint": {
+    "text": "Ovi tasteri više ne služe za unos brojeva i brzi pristup. Isključi ovu opciju da vratiš njihove prethodne funkcije.",
+    "from": "These keys lose number entry and Quick Access. Turn this off to restore their previous assignments."
+  },
+  "apps.remoteKeys.numberPadConfirm": {
+    "text": "Zameniti ove funkcije dok se navigacija ne isključi?",
+    "from": "Replace these assignments until navigation is turned off?"
+  },
+  "apps.remoteKeys.numberPadLocked": {
+    "text": "Isključi navigaciju da promeniš funkcije ovih tastera.",
+    "from": "Turn off navigation to change these keys."
+  },
   "apps.remoteKeys.padDesc": {"text": "Držanje broja je LG-ov brzi pristup. Broj podešen da nešto uradi na pritisak više se ne upisuje, a kada se drži više ne otvara svoj izbor iz brzog pristupa.", "from": "Holding a number is LG’s Quick Access. A number set to do something when pressed no longer types itself, and no longer opens its Quick Access choice when held."},
   "apps.remoteKeys.holdDelay": {"text": "Kada je držanje podešeno, kratak pritisak deluje tek kada pustite dugme, pa može da deluje malo sporije. Na ostalu dugmad to ne utiče.", "from": "With a hold set, a short press acts when you let go, so it can feel slightly slower. Other buttons aren’t affected."},
   "apps.remoteKeys.holdSome": {"text": "Na ovom televizoru držanje može da se podesi samo za brojeve i dugme ?.", "from": "On this TV, only the number keys and the ? button can be set to do something when held."},
@@ -17097,6 +17113,10 @@
   "srv.remoteKeys.notReported": {
     "text": "Home Assistant ne prima pritiske ovog tastera",
     "from": "Home Assistant does not receive this key's presses"
+  },
+  "srv.remoteKeys.numberPadChanged": {
+    "text": "Funkcije numeričkih tastera su se promenile. Proveri ih i pokušaj ponovo.",
+    "from": "The number keys have changed. Check their assignments and try again."
   },
   "srv.remoteKeys.ok": {
     "text": "OK",

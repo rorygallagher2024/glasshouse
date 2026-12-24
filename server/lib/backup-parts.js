@@ -289,7 +289,7 @@ var PARTS = [
         var out = {};
         (r.keys || []).forEach(function (k) { out[k.key] = k.action === 'lg' ? null : k.action === 'nothing' ? '' : k.id; });
         cb(out);
-      });
+      }, null, true); // Save the owner's choices beneath the navigation preset.
     },
     merge: function (v, current) {
       var out = {};
@@ -306,7 +306,7 @@ var PARTS = [
         remoteKeys.setRemoteKey(keys[i], to === null ? 'lg' : to === '' ? 'nothing' : 'open', to || '', function (r) {
           if (!r || !r.ok) failed.push(keys[i]);
           next(i + 1);
-        });
+        }, false, 'backup');
       })(0);
     }
   },
@@ -323,7 +323,7 @@ var PARTS = [
         var out = {}, any = false;
         ((r && r.supported && r.keys) || []).forEach(function (k) { if (k.hold) { out[k.key] = k.hold.id || null; any = true; } });
         cb(any ? out : undefined);
-      });
+      }, null, true); // Save the owner's choices beneath the navigation preset.
     },
     merge: function (v, current) {
       var out = {};
@@ -339,7 +339,7 @@ var PARTS = [
         remoteKeys.setRemoteKey(keys[i], to ? 'open' : 'lg', to || '', function (r) {
           if (!r || !r.ok) failed.push(keys[i]);
           next(i + 1);
-        }, true);
+        }, true, 'backup');
       })(0);
     }
   },
