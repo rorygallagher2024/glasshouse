@@ -905,6 +905,8 @@
     var RADIO_META_MS = 15000;
     var radioRoamTimer = null, radioRoamPos = null;
     var radioClockTimer = null;
+    // The wireframe screen's drawing (radio-scene.js): its script, asked for once, and the one running.
+    var radioScene = null, radioSceneAsked = false;
     var radioMeta = { id: '', artist: '', title: '', raw: '', supported: true, timer: null, seq: 0 };
 
     function stopRadioRoam() {
@@ -915,6 +917,30 @@
     function stopRadioClock() {
       clearTimeout(radioClockTimer);
       radioClockTimer = null;
+    }
+    function stopRadioScene() {
+      if (radioScene) radioScene.stop();
+      radioScene = null;
+    }
+    // Where the TV cannot draw it, the words stay on black.
+    function startRadioScene(canvas) {
+      var drawing = /** @type {any} */ (window).RadioScene;
+      if (!drawing) {
+        if (radioSceneAsked) return;
+        radioSceneAsked = true;
+        var s = document.createElement('script');
+        s.onload = function () {
+          var c = $('radioArt').querySelector('.rscene');
+          if (c && !radioScene) startRadioScene(c);
+        };
+        s.onerror = function () { radioSceneAsked = false; };
+        s.src = '/assets/radio-scene.js';
+        document.head.appendChild(s);
+        return;
+      }
+      radioScene = drawing.start(canvas, { hidden: function () {
+        return document.hidden || /\b(band|list)\b/.test($('player').className);
+      } });
     }
     function stopRadioMeta() {
       clearTimeout(radioMeta.timer);
@@ -1062,6 +1088,7 @@
       var on = mode !== 'black' && playingRadio && !guide.open;
       if (!on) {
         if (!box.getAttribute('data-for')) return;
+        stopRadioScene();
         stopRadioRoam();
         stopRadioClock();
         box.className = '';
@@ -1072,19 +1099,21 @@
       var withLogo = mode !== 'text' && hasRadioLogo(it);
       var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : ':' + (it.name || ''));
       if (box.getAttribute('data-for') !== key) {
+        stopRadioScene();
         stopRadioRoam();
         stopRadioClock();
         box.setAttribute('data-for', key);
-        if (mode === 'nowPlaying') {
+        if (mode === 'nowPlaying' || mode === 'wireframe') {
+          var wire = mode === 'wireframe';
           var logoHtml = withLogo ? '<span class="rnp-logo glyph">' + glyphHtml(it) + '</span>' : '';
-          box.innerHTML = '<div class="soft rnp">' +
+          box.innerHTML = (wire ? '<canvas class="rscene" width="1920" height="1080"></canvas>' : '') + '<div class="soft rnp' + (wire ? ' low' : '') + '">' +
             '<div class="rnp-time">' +
               '<div class="rnp-clock"></div>' +
               '<div class="rnp-date"></div>' +
             '</div>' +
             '<div class="rnp-rule"></div>' +
             '<div class="rnp-info">' +
-              '<div class="rnp-station"><span class="rnp-eq"><i></i><i></i><i></i></span>' + logoHtml + '<span class="rnp-name">' + esc(it.name || '') + '</span></div>' +
+              '<div class="rnp-station">' + (wire ? '' : '<span class="rnp-eq"><i></i><i></i><i></i></span>') + logoHtml + '<span class="rnp-name">' + esc(it.name || '') + '</span></div>' +
               '<div class="rnp-track"></div>' +
               '<div class="rnp-meta"></div>' +
             '</div>' +
@@ -1092,7 +1121,8 @@
           if (withLogo) wireGlyphs(box);
           scheduleRadioClock();
           updateRadioMetaDom();
-          startRadioRoam(box.firstChild, 280, 220);
+          if (wire) startRadioScene(box.firstChild);
+          startRadioRoam(box.lastChild, 280, wire ? 50 : 220);
         } else if (withLogo) {
           box.innerHTML = '<div class="soft"><div class="rlogo-wrap glyph">' + glyphHtml(it) + '</div><div class="rsub"></div></div>';
           wireGlyphs(box);

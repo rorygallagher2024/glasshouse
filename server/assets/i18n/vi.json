@@ -5377,6 +5377,7 @@
  "setup.summary.stock": {"from": "LG defaults", "text": "Mặc định LG"},
  "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Thanh nổi gọn gàng, kiểm soát quyền riêng tư, trình bảo vệ màn hình tùy chỉnh, IPTV và Home Assistant cho TV của bạn."},
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Nội dung TV hiển thị khi nghe đài phát thanh. Di chuyển chậm trên nền đen thuần để bảo vệ màn hình OLED, kèm tên bài hát khi đài có phát; Màn hình đen giữ màn hình tối."},
+ "home.tv.radioScreenWire": {"text": "Đang phát với nhà kính khung dây", "from": "Now playing with a wireframe glasshouse"},
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Đang phát (đồng hồ và radio)"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Chạy trong nền và xem ứng dụng hoặc đầu vào nào đang được chọn"},
  "addons.perm.messages": {"from": "Receive messages from Home Assistant", "text": "Nhận tin nhắn từ Home Assistant"},
