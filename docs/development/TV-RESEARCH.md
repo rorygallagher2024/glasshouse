@@ -6385,9 +6385,15 @@ them were changed in memory or under `/run`, so a restart puts them back.
 - Radio played with all three in place. In an earlier try, with the web engine
   started again before the window system, no channel would play until the TV
   was restarted. Why is not known.
-- The number's place in memory differs with each firmware. Before writing, the
-  kernel's version, the address of `FBDEV_SyncWithVsync` and the number itself
-  (1 or 2) were checked. A wrong write can stop the TV until it is restarted.
+- The number's place in memory differs with each firmware, but the driver's own
+  code gives it away: `FBDEV_SyncWithVsync`, whose address is in
+  `/proc/kallsyms`, loads the count of refreshes and the number, and divides one
+  by the other within its first instructions. Both places read from there on the
+  C2 were the ones found by hand. So other firmware, and other 64-bit models with
+  the same driver, can be recognised without a list. Not tried on any other TV.
+- Before writing, check that those instructions are the ones expected, that the
+  number is 1 or 2, and that the count goes up with the refreshes. A wrong write
+  can stop the TV until it is restarted.
 
 - The window system and the web engine can be started again in standby. The TV
   stayed in standby and woke as usual.
@@ -6410,4 +6416,9 @@ the clip is gone.
   some seconds and came back by itself once the clip was gone, so the clip has to
   play before the station starts.
 - Memory left was the same, 240 MB.
-- Not tried: whether it lasts through standby, or a change of source.
+- It lasted through five minutes in standby and through waking: 120 refreshes a
+  second in both.
+- A black 320x180 H.264 clip is enough, and is 7 KB for 3 seconds. 0.8 seconds
+  of it moved the TV each time. A 640x360 one did not move it, on the one try.
+- A 50 fps clip moves the TV back to 100 refreshes, so either can be tested.
+- Not tried: a change of source.
