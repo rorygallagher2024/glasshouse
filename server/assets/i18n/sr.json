@@ -4656,10 +4656,6 @@
     "text": "Zatvori",
     "from": "Close"
   },
-  "home.ha.card.control": {
-    "text": "Kontrola",
-    "from": "Control"
-  },
   "home.ha.card.coolTo": {
     "text": "Hlađenje na",
     "from": "Cool to"
@@ -4671,14 +4667,6 @@
   "home.ha.card.heatTo": {
     "text": "Grejanje na",
     "from": "Heat to"
-  },
-  "home.ha.card.hintArrows": {
-    "text": "Strelice za izbor",
-    "from": "Arrows to choose"
-  },
-  "home.ha.card.hintOk": {
-    "text": "OK za primenu",
-    "from": "OK to apply"
   },
   "home.ha.card.history": {
     "text": "Poslednja 24 sata",
@@ -4744,10 +4732,6 @@
     "text": "Sada",
     "from": "Now"
   },
-  "home.ha.card.off": {
-    "text": "Isključeno",
-    "from": "Off"
-  },
   "home.ha.card.on": {
     "text": "Uključeno",
     "from": "On"
@@ -4776,10 +4760,6 @@
     "text": "Brzina",
     "from": "Speed"
   },
-  "home.ha.card.stateClosed": {
-    "text": "Zatvoreno",
-    "from": "Closed"
-  },
   "home.ha.card.stateOpen": {
     "text": "Otvoreno",
     "from": "Open"
@@ -4799,14 +4779,6 @@
   "home.ha.card.targetLabel": {
     "text": "Ciljna",
     "from": "Target"
-  },
-  "home.ha.card.turnOff": {
-    "text": "Isključi",
-    "from": "Turn off"
-  },
-  "home.ha.card.turnOn": {
-    "text": "Uključi",
-    "from": "Turn on"
   },
   "home.ha.card.unlock": {
     "text": "Otključaj",

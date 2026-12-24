@@ -347,7 +347,9 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
       if (pathname === '/api/ask/progress') {
         return send(res, 200, JSON.stringify({ ok: true, progress: askModule.progressFor(askToken) }));
       }
-      return send(res, 200, JSON.stringify({ ok: true, question: askModule.current(askToken) }));
+      return send(res, 200, JSON.stringify({ ok: true, question: askModule.current(askToken),
+        surfaceTone: homeModule && homeModule.surfaceTone ? homeModule.surfaceTone() : undefined,
+        transparent: homeModule && homeModule.transparentBars ? homeModule.transparentBars() : undefined }));
     }
     if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
     return readJsonBody(req, res, function (body) {
