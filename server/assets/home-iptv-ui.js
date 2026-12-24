@@ -1197,7 +1197,7 @@
       clearTimeout(player.listTimer);
       clearTimeout(zapTimer);
       zapKey = null;
-      clearDigits();
+      cancelDigitEntry();
       endAskLive();
       renderPmsg();
       $('player').className = '';
@@ -1543,6 +1543,10 @@
     // Wait briefly for another tap after release. Remotes without keyup
     // still tune after the last repeat, even if no release ever arrives.
     function playerKeyUp(key) {
+      if (digitKeysDown[key]) {
+        digitKeyUps[key] = true;
+        delete digitKeysDown[key];
+      }
       if (zapKey !== key || zapTimer === null) return;
       zapKey = null;
       if (Date.now() - zapAt >= ZAP_DWELL_MS - ZAP_RELEASE_MS) return;
@@ -1703,11 +1707,19 @@
       }), 'data-l', player.lcol, from, list.length);
     }
 
+    var digitKeysDown = {}, digitKeyUps = {};
+
     function clearDigits() {
       clearTimeout(player.digitTimer);
       player.digits = '';
       $('digits').className = '';
     }
+
+    function cancelDigitEntry() {
+      digitKeysDown = {};
+      if (player.digits) clearDigits();
+    }
+    window.addEventListener('blur', cancelDigitEntry);
 
     // A channel by its number in the lineup, or its place in the row's order before the lineup is read.
     function byNumber(n) {
@@ -1716,20 +1728,25 @@
     }
 
     // Numbers as the lineup gives them, entered within 2 s.
-    function digit(d) {
+    function digit(d, key, repeat) {
+      // Some remotes send no keyup. A matching keydown alone can be a second tap.
+      var held = repeat || (digitKeyUps[key] && digitKeysDown[key]);
+      digitKeysDown[key] = true;
+      if (held) return clearDigits();
       player.digits = (player.digits + d).slice(-4);
       var n = +player.digits, it = player.items[byNumber(n)];
       $('digits').innerHTML = esc(player.digits) + '<small>' + esc(it ? it.name : t('home.tv.noNumber', 'No channel {n}', { n: n })) + '</small>';
       $('digits').className = 'show';
       clearTimeout(player.digitTimer);
       player.digitTimer = setTimeout(function () {
+        if (!document.hasFocus()) return cancelDigitEntry();
         var target = byNumber(+player.digits);
         clearDigits();
         if (target !== -1 && target !== player.idx) zapTo(target);
       }, DIGIT_MS);
     }
 
-    function playerKey(k) {
+    function playerKey(k, repeat) {
       if (player.catchup && catchupKey(k)) return;
       if (player.askLive) {
         // OK goes to live, or changes channel; Back, or any other key, stays.
@@ -1752,8 +1769,8 @@
         if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide();
         return closePlayer(true);
       }
-      if (k >= 48 && k <= 57) return digit(k - 48);
-      if (k >= 96 && k <= 105) return digit(k - 96);
+      if (k >= 48 && k <= 57) return digit(k - 48, k, repeat);
+      if (k >= 96 && k <= 105) return digit(k - 96, k, repeat);
       if ((k === KEY.chUp || k === KEY.chDown) && player.list && !player.pick && player.groups.length > 1) {
         listIdle();
         player.pickGroup = false;

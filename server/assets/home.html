@@ -5006,7 +5006,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         return iptv.okHold(function () { iptv.playerKey(KEY.ok); }, iptv.openPlayerMenu);
       }
       if (e.keyCode === KEY.back) { if (backDown) return; backDown = true; }
-      return iptv.playerKey(e.keyCode);
+      return iptv.playerKey(e.keyCode, e.repeat);
     }
     if (iptv.guide.open) {
       e.preventDefault();

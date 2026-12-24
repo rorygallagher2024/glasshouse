@@ -30,13 +30,13 @@ function ch(key, number) { return { id: 'p:' + key, pl: 'p', key: key, name: key
  * Home with the module installed: server.lineup is what /api/iptv/lineup
  * answers, deps what the module gave its player, timers run by run().
  */
-function home(keys) {
+function home(keys, numbers) {
   var els = {}, timers = [], noop = function () {};
   var x = { played: [], reads: 0, toasts: [], held: null, hold: false };
   x.set = function (list, revision) {
     x.revision = revision;
     x.lineup = { ok: true, revision: revision, sections: [{ id: 's', name: 'S', kind: 'pick' }], favourites: [], lists: [],
-      channels: list.map(function (k, i) { return ch(k, i + 1); }) };
+      channels: list.map(function (k, i) { return ch(k, numbers ? numbers[i] : i + 1); }) };
   };
   x.set(keys, 1);
   var stream = { item: null, gen: 0, playing: false };
@@ -47,14 +47,18 @@ function home(keys) {
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
         holdTuner: function () { return false; }, stop: function () { stream.item = null; } };
     }, bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
-    localStorage: { getItem: function () { return null; }, setItem: noop, removeItem: noop }, addEventListener: noop,
+    localStorage: { getItem: function () { return null; }, setItem: noop, removeItem: noop },
+    addEventListener: function (type, fn) { if (type === 'blur') x.blur = fn; },
     // What Home loads before the module: the name helpers, and the channel finder, not needed here.
     TVWebIptvNames: require('../server/assets/iptv-names.js'),
     TVWebIptvFinder: { install: function () {
       return { openFind: noop, close: noop, key: noop, click: noop, hover: noop, isTyping: noop };
     } }
   };
-  var doc = { hidden: false, createElement: el, querySelectorAll: function () { return []; }, addEventListener: noop };
+  x.focused = true;
+  x.blur = noop;
+  var doc = { hidden: false, hasFocus: function () { return x.focused; },
+    createElement: el, querySelectorAll: function () { return []; }, addEventListener: noop };
   var page = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home.html'), 'utf8');
   var from = page.indexOf('  function iptvHost() {'), h = {};
   page.slice(from, page.indexOf('\n  }\n', from)).replace(/^ {4,6}([A-Za-z_$][\w$]*):/gm, function (m, n) { h[n] = noop; return m; });
@@ -90,11 +94,76 @@ function home(keys) {
   x.on = function () { return x.api.player.items[x.api.player.idx].key; };
   x.fail = function () { stream.onState('failed', 'no-stream'); };
   x.message = function () { return els.pmsg.innerHTML; };
+  x.digitClass = function () { return els.digits.className; };
   x.said = function () { return els.pmsg && els.pmsg.className === 'show' ? els.pmsg.innerHTML : ''; };
   x.stream = stream;
   x.panel = function () { return els.clItems.innerHTML; };
   return x;
 }
+
+(function () {
+  var x = home(['a', 'b', 'c', 'd'], [1, 8, 88, 18]);
+  var eight = 56, numpadEight = 104;
+  var down = x.api.playerKey, up = x.api.playerKeyUp;
+  x.open('a');
+
+  down(eight);
+  assert.strictEqual(x.digitClass(), 'show');
+  x.blur();
+  assert.strictEqual(x.digitClass(), '', 'blur clears the entry even if focus is back by the deadline');
+  x.run(2000);
+  assert.deepEqual(x.played, ['a']);
+
+  down(eight);
+  x.focused = false;
+  x.run(2000);
+  assert.strictEqual(x.digitClass(), '', 'the timer also detects missing focus');
+  assert.deepEqual(x.played, ['a']);
+  x.focused = true;
+
+  down(eight);
+  down(eight, true);
+  down(eight, true);
+  assert.strictEqual(x.digitClass(), '', 'the entry stays hidden across explicit repeats');
+  x.run(2000);
+  assert.deepEqual(x.played, ['a'], 'explicit repeats cancel without a keyup');
+
+  down(numpadEight);
+  up(numpadEight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'b', 'a short numpad press still tunes');
+
+  down(eight);
+  down(eight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'c', 'two taps still enter 88 when only the numpad sends keyup');
+
+  down(49);
+  down(numpadEight);
+  down(numpadEight);
+  assert.strictEqual(x.digitClass(), '', 'an unreleased digit with a known keyup clears the whole entry');
+  x.run(2000);
+  assert.deepEqual(x.played, ['a', 'b', 'c']);
+  up(numpadEight);
+
+  down(49);
+  down(numpadEight);
+  up(numpadEight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'd', 'different digits still enter 18');
+
+  down(numpadEight);
+  up(numpadEight);
+  down(numpadEight);
+  up(numpadEight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'c', 'releasing between taps enters 88');
+
+  down(eight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'b', 'a single tap still tunes without keyup');
+  console.log('  \u2713 channel numbers work with or without keyup and are cancelled by focus loss or a recognized hold');
+})();
 
 (function () {
   var x = home(['a', 'b', 'c']);
