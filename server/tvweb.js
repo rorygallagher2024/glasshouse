@@ -58,6 +58,7 @@ var haEntity = require('./lib/haentity');
 var idlesaver = require('./lib/idlesaver');
 var nosignal = require('./lib/nosignal');
 var appsModule = require('./lib/apps');
+var appSize = require('./lib/appsize');
 var pushedApps = require('./lib/pushedapps');
 var btStandby = require('./lib/btstandby');
 var usbPower = require('./lib/usbpower');
@@ -774,6 +775,7 @@ oled.init({ luna: luna, lunaFirst: lunaTransport.callFirst, config: CONFIG });
 audioLevels.init({ webos: telemetry.detectWebosVersion() });
 screenColour.init({ luna: luna });
 samrescan.init({ luna: luna });
+appSize.init({ luna: luna, stateDir: __dirname, webosVersion: telemetry.detectWebosVersion() });
 appsModule.init({ luna: luna, config: CONFIG, webosVersion: telemetry.detectWebosVersion() });
 iconServer.init({ config: CONFIG, apps: appsModule, iptv: iptv });
 
@@ -1927,6 +1929,68 @@ if (!CLI_MODE) {
   if (keysRecheck.unref) keysRecheck.unref();
 }
 
+/* Glasshouse's apps on the TV, brought up to this release at start. */
+function refreshApps() {
+  if (fromHomebrewChannel()) {
+    // The Homebrew Channel app is the tile, so the one deploy.sh added goes.
+    // Boot is the moment to do it: nothing is open, and it is never removed
+    // while open. Once it is gone this finds nothing to do.
+    tvApp('retire', function (r) {
+      if (r && r.retired) console.log('tvapp: old tile removed; Homebrew Channel replaces it');
+    });
+  } else {
+    // The home-screen app packages its own loading screen, name and icons at
+    // install - the dashboard itself is served fresh - so bring those up to
+    // date with this release. A removed app is left removed.
+    refreshAtStart(function (r) {
+      if (r && r.refreshed && r.ok) console.log('tvapp: refreshed to current release');
+    });
+  }
+  // The input bar's app carries its page, so it is brought up to this
+  // release however Glasshouse was updated. One that is not installed is
+  // left alone: it is installed when a key is set to it.
+  refreshAtStart(function (r) {
+    if (r && r.refreshed && r.ok) console.log('inputbar: app refreshed to current release');
+    inputBar.poke();
+    // One at a time: the installer takes one job.
+    tvApp('refresh', function (r2) {
+      if (r2 && r2.refreshed && r2.ok) console.log('homebar: app refreshed to current release');
+      // A reinstall closes the copy kept loaded, so it is loaded again now
+      // rather than at the first press.
+      homebar.poke();
+      // The question app, installed at the first question.
+      tvApp('refresh', function (r3) {
+        if (r3 && r3.refreshed && r3.ok) console.log('ask: app refreshed to current release');
+        if (r3 && r3.refreshed) askQuestion.forgetInstalled();
+        tvApp('refresh', function (r4) {
+          if (r4 && r4.refreshed && r4.ok) console.log('habar: app refreshed to current release');
+          haBar.poke();
+          // The camera app, installed at the first camera card.
+          tvApp('refresh', function (r5) {
+            if (r5 && r5.refreshed && r5.ok) console.log('hacamera: app refreshed to current release');
+            if (r5 && r5.refreshed) haCamera.forgetInstalled();
+            tvApp('refresh', function (r6) {
+              if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
+              tvApp('refresh', function (r7) {
+                if (r7 && r7.refreshed && r7.ok) console.log('iptv: standalone app refreshed to current release');
+                tvApp('refresh', function (r8) {
+                  if (r8 && r8.refreshed && r8.ok) console.log('settingsbar: app refreshed to current release');
+                  settingsBar.poke();
+                  // Where a build put the bars in one shared app, theirs come back.
+                  overlayRetire.run({ luna: luna, app: tvApp, haBarWanted: remoteKeys.opensHaBar }, function (r) {
+                    if (!r.installed.length) return;
+                    pokeBars();
+                  });
+                }, 'settingsbar-app');
+              }, 'iptv-app');
+            }, 'wakefocus-app');
+          }, 'hacamera-app');
+        }, 'habar-app');
+      }, 'ask-app');
+    }, 'homebar-app');
+  }, 'inputbar-app');
+}
+
 if (CLI_MODE) {
   // A one-shot run installs a release and exits: no listener, no bridge, no
   // timers, and nothing that would fight the server already running.
@@ -1945,64 +2009,14 @@ if (CLI_MODE) {
     }
     oled.detectOled(function () {});   // resolve and log panel type up front
     telemetry.detectLogoLight(function () {});
-    if (fromHomebrewChannel()) {
-      // The Homebrew Channel app is the tile, so the one deploy.sh added goes.
-      // Boot is the moment to do it: nothing is open, and it is never removed
-      // while open. Once it is gone this finds nothing to do.
-      tvApp('retire', function (r) {
-        if (r && r.retired) console.log('tvapp: old tile removed; Homebrew Channel replaces it');
-      });
-    } else {
-      // The home-screen app packages its own loading screen, name and icons at
-      // install - the dashboard itself is served fresh - so bring those up to
-      // date with this release. A removed app is left removed.
-      refreshAtStart(function (r) {
-        if (r && r.refreshed && r.ok) console.log('tvapp: refreshed to current release');
-      });
-    }
-    // The input bar's app carries its page, so it is brought up to this
-    // release however Glasshouse was updated. One that is not installed is
-    // left alone: it is installed when a key is set to it.
-    refreshAtStart(function (r) {
-      if (r && r.refreshed && r.ok) console.log('inputbar: app refreshed to current release');
-      inputBar.poke();
-      // One at a time: the installer takes one job.
-      tvApp('refresh', function (r2) {
-        if (r2 && r2.refreshed && r2.ok) console.log('homebar: app refreshed to current release');
-        // A reinstall closes the copy kept loaded, so it is loaded again now
-        // rather than at the first press.
-        homebar.poke();
-        // The question app, installed at the first question.
-        tvApp('refresh', function (r3) {
-          if (r3 && r3.refreshed && r3.ok) console.log('ask: app refreshed to current release');
-          if (r3 && r3.refreshed) askQuestion.forgetInstalled();
-          tvApp('refresh', function (r4) {
-            if (r4 && r4.refreshed && r4.ok) console.log('habar: app refreshed to current release');
-            haBar.poke();
-            // The camera app, installed at the first camera card.
-            tvApp('refresh', function (r5) {
-              if (r5 && r5.refreshed && r5.ok) console.log('hacamera: app refreshed to current release');
-              if (r5 && r5.refreshed) haCamera.forgetInstalled();
-              tvApp('refresh', function (r6) {
-                if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
-                tvApp('refresh', function (r7) {
-                  if (r7 && r7.refreshed && r7.ok) console.log('iptv: standalone app refreshed to current release');
-                  tvApp('refresh', function (r8) {
-                    if (r8 && r8.refreshed && r8.ok) console.log('settingsbar: app refreshed to current release');
-                    settingsBar.poke();
-                    // Where a build put the bars in one shared app, theirs come back.
-                    overlayRetire.run({ luna: luna, app: tvApp, haBarWanted: remoteKeys.opensHaBar }, function (r) {
-                      if (!r.installed.length) return;
-                      pokeBars();
-                    });
-                  }, 'settingsbar-app');
-                }, 'iptv-app');
-              }, 'wakefocus-app');
-            }, 'hacamera-app');
-          }, 'habar-app');
-        }, 'ask-app');
-      }, 'homebar-app');
-    }, 'inputbar-app');
+    // Before the apps are compared with this release, as it changes what they should be.
+    appSize.detect(function (changed) {
+      if (changed) {
+        appsModule.syncLauncherAppinfo();
+        if (glasshouseHome) glasshouseHome.appSizeChanged();
+      }
+      refreshApps();
+    });
   });
 } else {
   console.log('server: web dashboard disabled (web.enabled: false) - mqtt bridge only');

@@ -4821,6 +4821,14 @@ function refreshApp() {
   tryRefreshApp();
 }
 
+/* Another size to draw apps at (lib/appsize): the app installed again, or the
+ * copy laid over LG's Home written again for the TV's next start. */
+function appSizeChanged() {
+  if (isStandalone()) return refreshApp();
+  if (!takeover.mounted()) return;
+  if (takeover.stage().ok) takeover.placeStartCopy();
+}
+
 function tryRefreshApp() {
   if (!appRefreshPending || appRefreshing) return;
   clearTimeout(appRefreshTimer);
@@ -6800,6 +6808,7 @@ module.exports = {
   haBarInHomeBar: haBarInHomeBar,
   portName: portName,
   refreshApp: refreshApp,
+  appSizeChanged: appSizeChanged,
   autoLaunchHeld: autoLaunchHeld,
   setAutoLaunch: setAutoLaunch,
   syncAutoLaunch: syncLgAutoLaunch,

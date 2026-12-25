@@ -6559,6 +6559,29 @@ the clip is gone.
   without the change. The clip before a station took it to 121.
 - Not tried: a change of source.
 
+## The size a TV draws web apps at (49LH630V, webOS 3.0; 55EG910V, webOS 2.2.3)
+
+- LG gives web apps a 1280x720 surface on Full HD models and 1920x1080 on 4K ones
+  ([LG's page](https://webostv.developer.lge.com/develop/specifications/app-resolution)).
+  An app whose `appinfo.json` asks for 1920x1080 on a Full HD model is cut off, not
+  scaled: only its top left two thirds show. With `"resolution": "1280x720"` it
+  fills the screen (a 49LH630V, webOS 3.0,
+  [#1675](https://github.com/rorygallagher2024/glasshouse/issues/1675); a 28MT49S,
+  webOS 3.9.3, [free-my-tv#402](https://github.com/simbasjungles/free-my-tv/issues/402)).
+- A 55EG910V (webOS 2.2.3) is Full HD too and shows a 1920x1080 app whole.
+- **The framebuffer does not tell them apart.** Both have a `virtual_size` of
+  `1920,2160` and a 1920x1080 mode in `/sys/class/graphics/fb0`.
+- `com.webos.service.tv.systemproperty/getSystemInfo` with `{"keys":["UHD"]}`
+  answers `"true"` or `"false"`, as text. The 55EG910V answers `"false"`, so the
+  webOS version is needed as well.
+- A page is not always told: comparing `window.screen` with the window did not
+  notice it on an LM5600
+  ([NuvioTVSmart#2365](https://github.com/NuvioMedia/NuvioTVSmart/issues/2365)).
+- The app manager reads `resolution` when an app is installed and when the TV
+  starts, so a change to the installed file waits for a restart.
+- Not known: whether other Full HD models on webOS 2 are like the 55EG910V, and
+  what an 8K model answers.
+
 ## What works on webOS 2.2.3 (55EG910V-ZB, firmware 04.06.75)
 
 Measured on 25 December 2026. The hardware is on its

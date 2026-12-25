@@ -7,6 +7,8 @@
 *{margin:0;padding:0;box-sizing:border-box}
 /* The window is an overlay: whatever is on screen shows through above the bar. */
 html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:sans-serif;color:#fff;cursor:default}
+/* A TV that is not 4K draws this page at 1280x720 (lib/appsize.js). */
+@media (width:1280px){html{width:1280px;height:720px}body{-webkit-transform:scale(.66667);transform:scale(.66667);-webkit-transform-origin:0 0;transform-origin:0 0}}
 /* Over LG's Home, which webOS 11 keeps drawn under an overlay: black, as webOS 5 leaves behind it. */
 #backdrop{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000}
 #backdrop.on{display:block}
@@ -450,10 +452,12 @@ img.ico{object-fit:contain}
   });
   document.addEventListener('mousemove', function (ev) {
     if (document.body.className.indexOf('on') === -1) return stopEdge();
-    if (ev.clientX >= EDGE && ev.clientX <= 1920 - EDGE) return stopEdge();
+    // The pointer is in screen pixels, 1280 across where the page is drawn at that size.
+    var x = window.innerWidth === 1280 ? ev.clientX * 1.5 : ev.clientX;
+    if (x >= EDGE && x <= 1920 - EDGE) return stopEdge();
     var r = $('bar').getBoundingClientRect();
     var over = ev.clientY >= r.top && ev.clientY <= r.bottom;
-    var dir = !over ? 0 : ev.clientX < EDGE ? -1 : ev.clientX > 1920 - EDGE ? 1 : 0;
+    var dir = !over ? 0 : x < EDGE ? -1 : x > 1920 - EDGE ? 1 : 0;
     if (!dir) return stopEdge();
     edgeDir = dir;
     if (edgeTimer) return;
