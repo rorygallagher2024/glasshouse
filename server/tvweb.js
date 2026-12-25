@@ -2159,6 +2159,7 @@ function startGlasshouseHome() {
     },
     version: TVWEB_VERSION,
     luna: luna,
+    oldPlayer: /^2\./.test(String(telemetry.detectWebosVersion() || '')),
     // The TV's own channels in the IPTV guide: the versions their listings are known on, or are between.
     tunerSupported: function () { return /^(3|4|5|6|7|8|9|10)\./.test(String(telemetry.detectWebosVersion() || '')); },
     Subscription: lunaTransport.Subscription,

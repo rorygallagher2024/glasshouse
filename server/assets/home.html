@@ -969,6 +969,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 <!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
 <script src="/assets/ha-card.js?r=2"></script>
 <script src="/assets/video-order.js"></script>
+<script>if (!('onplaying' in document.createElement('video'))) document.write('<script src="/assets/media-events.js"><\/script>');</script>
 <script>
 /*
  * Glasshouse Home's view. Everything comes from /api/home/*: the layout shared
@@ -7312,6 +7313,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // comes forward only when it asks: opened again in the moment before it
     // closes itself behind another app, it would otherwise stay hidden.
     if (iptvAppMode) {
+      // As on a first start: webOS 2 holds a covered page still, so a heartbeat
+      // from before it was opened again would close it as it comes forward.
+      iptvAppSeenFront = false;
+      iptvAppStarted = Date.now();
       var sys = window.webOSSystem || window.PalmSystem;
       try { if (sys && sys.activate) sys.activate(); } catch (e) {}
     }

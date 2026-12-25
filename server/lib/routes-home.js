@@ -677,6 +677,11 @@ function handleIptvRoute(req, res, u, pathname) {
       return iptvModule.relay(String(qs.pl || ''), String(qs.key || ''), req, res, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '',
         iptvModule.soundPick({ audio: qs.audio, lang: qs.lang }));
     }
+    if (pathname.indexOf('/api/iptv/hls/') === 0) {
+      // A secure channel's playlist or piece, for the player of webOS 2 (lib/iptv-hls).
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+      return iptvModule.secureHls(pathname.slice('/api/iptv/hls/'.length), res);
+    }
     if (pathname === '/api/iptv/timeshift') {
       if (qs.pl === undefined) return iptvModule.timeshiftStatus(reply);
       var ts = iptvModule.timeshiftStats(String(qs.pl || ''), String(qs.key || ''));

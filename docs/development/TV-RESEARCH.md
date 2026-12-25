@@ -6566,6 +6566,50 @@ Measured on 25 December 2026. The hardware is on its
   or SSH had none, so with Glasshouse Home on, LG's ribbon opened first on every
   Home press.
 
+**Playing video and radio**
+
+- A `<video>` sends its events to `addEventListener` listeners, but there are no
+  `on…` properties for `playing`, `ended`, `timeupdate`, `loadedmetadata`,
+  `loadeddata`, `canplay`, `resize`, `pause`, `play`, `waiting`, `stalled`,
+  `volumechange` or `seeked`. Setting one does nothing, so a page that waits for
+  `onplaying` never hears that its channel plays. `onerror` works. `resize` is
+  not sent at all. `assets/media-events.js` adds the missing ones.
+- LG's media player speaks no TLS newer than 1.0. Of 14 https channel servers
+  tried with TLS 1.0 alone, 8 answered and 6 refused. A channel of a server that
+  refuses stays at `readyState` 0 with no error. The same playlist served over
+  http by the TV itself plays.
+- The TV's own curl (7.29, OpenSSL 1.0.1h) speaks TLS 1.2. `curl -1` asks with
+  TLS 1.0 alone, and leaves with code 35 where that is refused.
+- Every piece of every channel passed through Node 0.10 cost a quarter of the
+  processor: with BBC One playing, the TV was 66% busy, and the server had 25%
+  of that itself. Only servers that refuse TLS 1.0 go through it now, and the
+  same channel leaves the TV 28% busy, the server under 1%.
+- WebKit holds a covered page still. Opened again, it runs the replies it was
+  holding before anything new, so the IPTV app took itself for covered and
+  closed as it came to the front.
+- An https internet radio stream that is not HLS still goes to the player
+  directly, and is not expected to play from a server that refuses TLS 1.0.
+
+**How root starts**
+
+- `/etc/init/devmode.conf` runs
+  `/media/cryptofs/apps/usr/palm/services/com.palmdts.devmode.service/start-devmode.sh`
+  at start-up where `/var/luna/preferences/devmode_enabled` exists. The Homebrew
+  Channel's `jumpstart.sh`, copied there, starts the rest. This TV had the
+  preference and not the file, so nothing of the Homebrew Channel or Glasshouse
+  ran until the Homebrew Channel was opened by hand.
+- After one `/sbin/reboot` from Glasshouse the TV did not join its Wi-Fi, even
+  with the password typed again, until its power was cut. The cause is not
+  known. Nothing of Glasshouse's was running on that start.
+
+**Built-in placeholders of store apps**
+
+- Netflix, Amazon, BBC iPlayer and Wuaki.tv are in `/mnt/otncabi` at version
+  0.0.1, with a tile each. A download from the store goes to
+  `/media/cryptofs/apps` in front of it, and removing that leaves the
+  placeholder and its tile.
+- `removeLaunchPoint` took Wuaki.tv's tile away at once, as on the 49UF850V.
+
 **Temperature**
 
 - Nothing gives one out. There is no `/sys/class/hwmon` and no
