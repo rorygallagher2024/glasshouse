@@ -129,6 +129,7 @@ nav:
           - Appearance: development/details/appearance.md
           - Apps: development/details/apps.md
           - Audio: development/details/audio.md
+          - Changes on the TV: development/details/tv-changes.md
           - Control: development/details/control.md
           - Experimental features: development/details/experimental.md
           - Game: development/details/game.md
@@ -154,6 +155,7 @@ nav:
           - Settings panel: development/details/settings-panel.md
           - System: development/details/system.md
           - The dashboard: development/details/dashboard.md
+          - The tests: development/details/testing.md
           - The TV app: development/details/tv-app.md
           - Tools: development/details/tools.md
           - TV & Radio: development/details/tv-radio.md
