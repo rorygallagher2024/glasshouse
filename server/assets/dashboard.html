@@ -28,9 +28,11 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#fff;
    height and full strength, level with the end of the tab bar. */
 #top{display:flex;display:-webkit-flex;align-items:center;-webkit-align-items:center;
   justify-content:space-between;-webkit-justify-content:space-between;flex:0 0 auto;-webkit-flex:0 0 auto;margin:0 4vw 3.4vh 0}
-#mark{height:4.6vh;width:auto;color:#fff;opacity:.92}
+/* A width of its own, the drawing's 264:302 of the height: WebKit 538.2 (webOS 2)
+   gives an SVG with width:auto its default 300 px, and centres the mark in it. */
+#mark{height:4.6vh;width:4.02vh;color:#fff;opacity:.92}
 #clock{font-family:'Manrope',sans-serif;font-weight:400;font-size:4.4vh;letter-spacing:.01em;
-  line-height:1;opacity:.65}
+  line-height:1;opacity:.65;white-space:nowrap}
 
 #tabs{display:flex;display:-webkit-flex;align-items:baseline;-webkit-align-items:baseline;flex:0 0 auto;-webkit-flex:0 0 auto;margin:-1.2vh 4vw 3.2vh 0;
   /* the bar clips so it can scroll, and at line-height 1 that takes tall
@@ -109,6 +111,11 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#fff;
 .row:not(.head){cursor:pointer}
 .row.sel{opacity:1;-webkit-transform:scale(1.03);transform:scale(1.03)}
 .lbl{font-family:'Manrope',sans-serif;font-weight:500;font-size:3.1vh;letter-spacing:.01em}
+/* WebKit 538.2 (webOS 2) makes a flex item slightly narrower than its text, so
+   the last word of every label dropped onto the row below (#2300). It is the
+   one engine here without unprefixed flex; the others keep their wrapping. */
+.lbl{white-space:nowrap}
+@supports (display:flex){.lbl{white-space:normal}}
 .val{font-family:'Manrope',sans-serif;font-weight:400;font-size:3.1vh;color:rgba(255,255,255,.75);
   text-align:right;white-space:nowrap;padding-left:2vw}
 .row.sel .val{font-weight:600;color:rgba(255,255,255,.90)}
