@@ -5,6 +5,7 @@
 var fs = require('fs');
 var http = require('http');
 var msg = require('./say').msg;
+var switchOff = require('./switchoff');
 var path = require('path');
 var url = require('url');
 
@@ -846,13 +847,14 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
           var keyboardUp = keyboardUpFn();
           // Network device scans, Glasshouse's beside LG's Auto device detection: on unless held down.
           var scans = servicesModule && servicesModule.available('iconnectivity') ? !servicesModule.isDisabled('iconnectivity') : undefined;
-          if (!pc && !hs && !clockModule && keyboardUp === null && scans === undefined && u.query.with !== 'settings') {
+          if (!pc && !hs && !clockModule && keyboardUp === null && scans === undefined && !switchOff.supported() && u.query.with !== 'settings') {
             return send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(s) : s));
           }
           // Copied, since s is telemetry's cache.
           var copy = {};
           for (var k in s) copy[k] = s[k];
           if (clockModule) copy.clockHour12 = clockHour12();
+          copy.switchOffPicture = switchOff.state(s.lgLogo);
           if (pc) { pc.writable = config.allowControl === true; copy.piccapCapture = pc; }
           if (hs) { hs.writable = config.allowControl === true; copy.huesyncStreaming = hs; }
           if (scans !== undefined) copy.deviceScans = scans;

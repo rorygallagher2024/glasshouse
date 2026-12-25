@@ -1319,6 +1319,17 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_lglogo" onclick="toggleLgLogo()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="row-switchoff" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.switchOff">Switch-off picture</div>
+        <div class="prot-desc" data-t="adv.switchOff.desc">What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="switchoff-sel" onchange="sendCommand('switchOffPicture', this.value)" aria-label="Switch-off picture" data-t-aria-label="adv.switchOff">
+        <option value="off" data-t="common.off">Off</option>
+        <option value="logo" data-t="adv.lgLogo">LG logo</option>
+        <option value="crt" data-t="adv.switchOff.crt">Old tube TV</option>
+      </select></div>
+    </div>
   </div>
 
   <div class="pv-sec adv-sec" id="adv-hdmi" hidden data-t="adv.hdmi">HDMI inputs</div>
