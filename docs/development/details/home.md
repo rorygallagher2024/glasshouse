@@ -5,7 +5,7 @@ search:
 
 # Glasshouse Home in detail
 
-How each part of the **Home** tab and Glasshouse Home behaves, in full: limits, defaults, fallbacks and special cases. It is for people and agents who work on the code. To use the feature, read [Glasshouse Home](../../dashboard/home/index.md). For how the code is put together, read [Internals](../../IMPLEMENTATION.md) and [Home and the bars](../home-design.md).
+How each part of the **Home** tab and Glasshouse Home behaves, in full: limits, defaults, fallbacks and special cases. It is for people and agents who work on the code, and where the two disagree, the code is right. To use the feature, read [Glasshouse Home](../../dashboard/home/index.md). For how the code is put together, read [Internals](../../IMPLEMENTATION.md) and [Home and the bars](../home-design.md).
 
 ## Overview
 
