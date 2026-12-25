@@ -1046,11 +1046,11 @@ recommended.init({
   }
 });
 // What the TV says for a Home press before the server is up (early-home.sh), in its language.
-var noticeWanted = false;
-function earlyNotice(on) {
-  if (typeof on === 'boolean') noticeWanted = on;
-  homerelay.setNotice(TOAST_SOURCE, !noticeWanted ? '' :
-    say.textForLocale('srv.homebar.starting', 'Glasshouse is starting. Glasshouse Bar opens as soon as it is ready.', clockFormat.qtLocale()));
+var noticeWanted = { home: false, bar: false };
+function earlyNotice(who, on) {
+  if (who) noticeWanted[who] = !!on;
+  homerelay.setNotice(TOAST_SOURCE, !noticeWanted.home && !noticeWanted.bar ? '' :
+    say.textForLocale('srv.homebar.starting', 'Glasshouse is starting. It opens as soon as it is ready.', clockFormat.qtLocale()));
 }
 
 homebar.init({
@@ -1064,7 +1064,7 @@ homebar.init({
   applyKeys: remoteKeys.ensure,
   // webOS 2 has no key filters: the Magic Remote's Home is taken for it instead.
   relay: function () { return /^2\./.test(String(telemetry.detectWebosVersion() || '')) && homerelay.installed(); },
-  relayWant: function (on) { homerelay.want(on, 'bar'); earlyNotice(on); },
+  relayWant: function (on) { homerelay.want(on, 'bar'); earlyNotice('bar', on); },
   usePress: function () {
     if (saverUp()) { screensavers.trigger(function () {}); return true; }
     var p = power.mapState((liveState.state.snapshot().power || {}).state);
@@ -2267,6 +2267,7 @@ function startGlasshouseHome() {
     homeKeys: function (on) {
       if (remotebuttons.isSupported()) remotebuttons.want('home', on);
       homePicture.want('home', on);
+      earlyNotice('home', on);
       // What is in front, which the MQTT bridge starts only with a broker.
       if (on !== homeWatchesForeground) liveState[on ? 'startGroup' : 'stopGroup']('application');
       homeWatchesForeground = on;

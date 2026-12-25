@@ -2866,7 +2866,7 @@
  "srv.homebar.install": {"text": "Không thể cài đặt ứng dụng của Glasshouse Bar.", "from": "Could not install Glasshouse Bar's app."},
  "srv.homebar.key": {"text": "Không thể gán phím Home cho Glasshouse Bar.", "from": "Could not give the Home key to Glasshouse Bar."},
  "srv.homebar.keyBack": {"text": "Không thể trả lại phím Home cho LG.", "from": "Could not give the Home key back to LG."},
- "srv.homebar.starting": {"text": "Glasshouse đang khởi động. Glasshouse Bar sẽ mở ngay khi sẵn sàng.", "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."},
+ "srv.homebar.starting": {"text": "Glasshouse đang khởi động. Ứng dụng sẽ mở ngay khi sẵn sàng.", "from": "Glasshouse is starting. It opens as soon as it is ready."},
  "srv.homebar.magicOnly": {"text": "Trên TV này, Glasshouse Bar mở bằng Magic Remote. Nút Home của điều khiển thường vẫn mở màn hình chính của LG.", "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."},
  "srv.home.slow": {"text": "Glasshouse Home có thể chậm trên webOS 2. Glasshouse Bar và Glasshouse Minimal nhanh hơn.", "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."},
  "srv.homebar.notOffered": {"text": "Glasshouse Bar không khả dụng trên TV này.", "from": "Glasshouse Bar is not offered on this TV."},

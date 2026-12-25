@@ -3494,7 +3494,7 @@
  "srv.homebar.install": {"from": "Could not install Glasshouse Bar's app.", "text": "Glasshouse Bar uygulaması yüklenemedi."},
  "srv.homebar.key": {"from": "Could not give the Home key to Glasshouse Bar.", "text": "Ana ekran tuşu Glasshouse Bar'a verilemedi."},
  "srv.homebar.keyBack": {"from": "Could not give the Home key back to LG.", "text": "Ana ekran tuşu LG'ye geri verilemedi."},
- "srv.homebar.starting": {"text": "Glasshouse başlatılıyor. Glasshouse Bar hazır olur olmaz açılır.", "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."},
+ "srv.homebar.starting": {"text": "Glasshouse başlatılıyor. Hazır olur olmaz açılır.", "from": "Glasshouse is starting. It opens as soon as it is ready."},
  "srv.homebar.magicOnly": {"text": "Bu TV’de Glasshouse Bar, Magic Remote ile açılır. Standart kumandanın Home tuşu LG’nin ana ekranını açmaya devam eder.", "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."},
  "srv.home.slow": {"text": "Glasshouse Home, webOS 2 üzerinde yavaş olabilir. Glasshouse Bar ve Glasshouse Minimal daha hızlıdır.", "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."},
  "srv.homebar.notOffered": {"from": "Glasshouse Bar is not offered on this TV.", "text": "Glasshouse Bar bu TV'de sunulmuyor."},

@@ -1,0 +1,164 @@
+---
+search:
+  exclude: true
+---
+
+# Picture in detail
+
+How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and special cases. It is for people and agents who work on the code, and where the two disagree, the code is right. To use the feature, read [Picture](../../dashboard/picture.md).
+
+## Overview
+
+The Picture tab gathers LG's picture settings in one place, grouped as LG's own
+Picture menu groups them: brightness, colour, clarity, motion and aspect ratio,
+with white balance and colour management folded below. The TV app has the same
+tab.
+
+Each TV shows only what its own menu offers: a setting the TV does not
+describe, or hides, is left out, and one it greys out for the picture mode or
+what is on screen is greyed out here too. A TV that describes none of its
+picture settings, as some older webOS versions may, has no Picture tab.
+
+## The picture on screen
+
+LG keeps a picture mode, and every adjustment to it, for each input. The tab
+shows and changes the settings of the picture on screen: its mode heads the
+tab, with the input and dynamic range they belong to, such as HDMI 4 in SDR,
+or apps in Dolby Vision. Switching input or mode with the remote changes what
+the tab shows within a few seconds.
+
+A change marks the mode as adjusted, as LG's menu does, so LG's own **Reset**
+puts it back.
+
+## Picture profiles
+
+A profile keeps your picture mode and settings under a name, such as Day or
+Night. Set the picture as you like it, press **Save current settings** and give
+it a name. **Use** switches to a profile, and **In use** marks the one that
+matches the picture now. Saving under a name already in the list replaces that
+profile, after asking. There is room for 20. The TV app lists them too, and OK
+switches to one; profiles are saved in a browser.
+
+A profile changes the input on screen, whichever input it was saved from. It
+belongs to the kind of picture it was saved from: one saved from SDR never
+changes HDR or Dolby Vision, and says **Only for SDR** while those are on
+screen.
+
+Switching writes over the settings of that picture mode for that input. If you
+had not saved those in a profile, **Undo last change** brings them back, along
+with the picture mode you were in. Only one change can be undone, so save a
+careful calibration as a profile first.
+
+**Use every day at** gives a profile a time, such as 07:00 for Day and 21:00 for
+Night. Each is then used from its time until the next one's. The TV keeps the
+picture apart for each input, so each input changes when it is next on screen,
+and a TV that was off changes when it is next on. Two things are left alone:
+
+- **An input that is not on one of your profiles.** Its settings are saved
+  nowhere, and would be lost.
+- **A picture you change by hand.** It stays until the next set time.
+
+Setting a time changes nothing until that time comes.
+
+With [Home Assistant](../../HOME-ASSISTANT.md) over MQTT, the TV has a **Picture
+Profile** list to switch with, so an automation can choose one. This switches to
+Night at sunset:
+
+```yaml
+alias: "TV to Night at sunset"
+trigger:
+  - platform: sun
+    event: sunset
+action:
+  - action: select.select_option
+    target:
+      entity_id: select.lg_tv_picture_profile
+    data:
+      option: "Night"
+```
+
+A profile that does not fit what is on screen, such as one for SDR during an HDR
+film, is not used, and the server's log says why.
+
+A profile holds what LG's own menu offers in that picture mode, white balance
+and colour management included. Video Range is left out, since it follows the
+source, and so are the aspect ratio, Just Scan and TruMotion, which the TV
+keeps for each app and input. If the TV refuses a setting, the others are
+changed and the refused one is named. Profiles stay on the TV and are not part
+of a backup, as the settings suit the panel.
+
+## LG's defaults, and Reset
+
+Each setting that a picture mode's Reset puts back shows LG's default for the
+mode and input on screen. A slider has a short mark under its track at LG's
+value; on the web dashboard, clicking the mark puts that one setting back. A
+list labels LG's value **(default)**. A switch set differently from LG says
+**Default value: On** (or Off) in its description. In the TV app, a setting
+that differs shows its default value under its name. The mode itself,
+Filmmaker Mode, energy saving, Reduce Blue Light, aspect ratio, Just Scan and
+TruMotion have none, since the mode's Reset leaves them alone.
+
+**Reset** (under the settings, and at the end of the TV app's tab) does what
+the Reset in LG's own Picture menu does: every setting of the picture mode on
+screen, for the input on screen, goes back to LG's defaults, and the mode is
+no longer marked as adjusted. Other inputs and picture modes, and the per-app
+settings, stay as they are. The web dashboard asks first, and the TV app asks
+for OK a second time. It cannot be undone; **Export JSON** beforehand keeps a
+record of the values. A mode locked by an ISF calibration is not reset here,
+as LG's menu asks for the calibrator's PIN first.
+
+## Export current settings
+
+On the web dashboard, **Export JSON** downloads the picture settings for what is on screen now, as the TV reports them, including aspect ratio, Just Scan and TruMotion for that app or input. Nothing on the TV changes. The file is for keeping or comparing; it cannot be loaded back.
+
+## What each TV shows
+
+Which settings appear, the choices each offers and each slider's range come
+from the TV itself, so a TV shows what its own menu has: Local Dimming only on
+an LCD, Dynamic Tone Mapping only for HDR video, Video Range only on an HDMI
+input. A setting LG greys out, such as Gamma in Filmmaker Mode, is greyed out
+here too and cannot be changed. Aspect ratio, Just Scan and TruMotion are kept
+for each app and input, and show while video is on screen.
+
+Hidden settings and choices LG marks inactive cannot be written. If a change
+is refused, the web tab restores the value read from the TV.
+
+White balance has LG's **Method** where the TV offers one: 2 points uses the
+gain and offset, and a multipoint method (10 or 22 points on a C2, 20 on a B8)
+adds a table on the web dashboard with red, green, blue and luminance at each
+signal level. In HDR, LG offers 10 or 22 points by code value instead, and
+the table names each point by its code value, as LG's menu does. Only the
+points of the method chosen are shown, as in LG's menu.
+The gain and offset stay, since they still change the picture with a
+multipoint method on. The TV app has the method but not the table.
+
+**Reset white balance**, at the end of the White balance section on the web
+dashboard, puts the method, gain, offset and every point of the picture mode on
+screen back to LG's defaults, as Reset in LG's White Balance menu does. It asks
+first, and leaves other inputs and picture modes alone.
+
+On TVs that have them, **AI** has LG's AI Picture, AI Brightness and AI Genre
+Selection. They are not part of a picture mode, so a picture profile does not
+carry them. LG greys out AI Picture and AI Genre Selection in some modes, such
+as Game.
+
+Colour management follows LG's **Colour adjustment** where the TV has one, as
+a C2 does: it heads the section, and the colours are greyed out until it is set
+to **User Selection**. On a TV without it, such as a B8, colour management
+stands on its own. In the game picture modes the colours are greyed out, since
+Game mode ignores them.
+
+Screen Off in the energy saving step is not offered, as it blanks the screen.
+Some TVs, such as those sold in Europe, ask on screen to confirm any other step
+but Auto, and go back to Auto if it is cancelled there.
+While Gallery is on screen the picture is locked.
+
+## On the TV
+
+In the TV app, OK on a slider starts adjusting it, with a bar under its value,
+as in LG's menu. Left and Right change it by one, faster while held; Up and
+Down jump a tenth of its range; OK or Back finish. The TV takes each value as
+it changes. Outside a slider, Left and Right switch tabs as everywhere else in
+the app. OK cycles a choice or switches a setting.
+Moving to another slider while a change is still being saved keeps both
+adjustments; a refused change does not discard another row's pending value.

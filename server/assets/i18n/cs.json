@@ -3494,7 +3494,7 @@
  "srv.homebar.install": {"from": "Could not install Glasshouse Bar's app.", "text": "Aplikaci Glasshouse Bar se nepodařilo nainstalovat."},
  "srv.homebar.key": {"from": "Could not give the Home key to Glasshouse Bar.", "text": "Tlačítko Home se nepodařilo předat Glasshouse Bar."},
  "srv.homebar.keyBack": {"from": "Could not give the Home key back to LG.", "text": "Tlačítko Home se nepodařilo vrátit LG."},
- "srv.homebar.starting": {"text": "Glasshouse se spouští. Glasshouse Bar se otevře, jakmile bude připravený.", "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."},
+ "srv.homebar.starting": {"text": "Glasshouse se spouští. Otevře se, jakmile bude připravený.", "from": "Glasshouse is starting. It opens as soon as it is ready."},
  "srv.homebar.magicOnly": {"text": "Na této televizi se Glasshouse Bar otevírá z ovladače Magic Remote. Tlačítko Home na běžném ovladači dál otevírá domovskou obrazovku LG.", "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."},
  "srv.home.slow": {"text": "Glasshouse Home může být na webOS 2 pomalý. Glasshouse Bar a Glasshouse Minimal jsou rychlejší.", "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."},
  "srv.homebar.notOffered": {"from": "Glasshouse Bar is not offered on this TV.", "text": "Glasshouse Bar se na této televizi nenabízí."},

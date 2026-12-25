@@ -3,6 +3,8 @@
  * itself, then turns slowly while a light passes over its panes. Drawn in the
  * page's own text colour, so it follows the theme. It runs only while it is on
  * screen, at 30 frames a second, and stands still where less motion is asked for.
+ * The docs' home page draws it too (docs/javascripts), so it needs nothing else
+ * of the dashboard's but --fg, the text colour as "r,g,b".
  */
 const aboutHouse = (() => {
   const HALF = 1, DEEP = 1.7, EAVES = 1.05, RIDGE = 1.8, BAYS = 7;
@@ -147,4 +149,3 @@ const aboutHouse = (() => {
     watch.observe(canvas);
   };
 })();
-aboutHouse(q('srv-about').querySelector('.srv-about-art'));

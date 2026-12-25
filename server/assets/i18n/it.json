@@ -3775,7 +3775,7 @@
  "home.bar.isOn": {"text": "Glasshouse Bar si apre con Home", "from": "Glasshouse Bar opens on Home"},
  "home.bar.isOnDesc": {"text": "Il tasto Home apre una fila delle tue app e dei tuoi ingressi sopra l’immagine; Indietro o Home la chiude. La Home di LG resta al suo posto, e il suo riquadro è alla fine delle app.", "from": "The Home button opens a row of your apps and inputs over the picture; Back or Home closes it. LG’s Home stays in its place, and its tile is at the end of the apps."},
  "tv.home.bar.on": {"text": "Premi OK per usare Glasshouse Bar", "from": "Press OK to use Glasshouse Bar"},
- "srv.homebar.starting": {"text": "Glasshouse si sta avviando. Glasshouse Bar si aprirà appena sarà pronta.", "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."},
+ "srv.homebar.starting": {"text": "Glasshouse si sta avviando. Si aprirà appena sarà pronto.", "from": "Glasshouse is starting. It opens as soon as it is ready."},
  "srv.homebar.magicOnly": {"text": "Su questo televisore Glasshouse Bar si apre dal Magic Remote. Il tasto Home di un telecomando normale apre ancora la Home di LG.", "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."},
  "srv.home.slow": {"text": "Glasshouse Home può essere lento su webOS 2. Glasshouse Bar e Glasshouse Minimal sono più veloci.", "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."},
  "srv.homebar.notOffered": {"text": "Glasshouse Bar non è disponibile su questo TV.", "from": "Glasshouse Bar is not offered on this TV."},
