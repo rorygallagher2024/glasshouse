@@ -1043,10 +1043,10 @@ function audioOutputs() {
           assert.strictEqual(seen[j], cases[j][3], cases[j][0]);
         }
         console.log('  ✓ the audio output is named from the volume service, and from the scenario without it');
-        testHdmiDeviceSeen(function () {
+        testHdmiDeviceSeen(function () { testNetworkNameWebos2(function () {
           console.log('ALL test-telemetry.js assertions passed!\n');
           mockEnv.restore();
-        });
+        }); });
       });
     }
     mockEnv.luna['com.webos.audio/getSoundOut'] = cases[i][1];
@@ -1057,4 +1057,23 @@ function audioOutputs() {
       next(i + 1);
     });
   })(0);
+}
+
+// webOS 2 answers connectionmanager/getStatus with "Unknown method" and names it getstatus.
+function testNetworkNameWebos2(done) {
+  var S = 'com.palm.connectionmanager/';
+  mockEnv.luna[S + 'getStatus'] = { returnValue: false, errorCode: -1, errorText: 'Unknown method "getStatus" for category "/"' };
+  mockEnv.luna[S + 'getstatus'] = { returnValue: true, wifi: { state: 'connected', ssid: 'Example' } };
+  telemetry.clearCache();
+  telemetry.collectStats(function (stats) {
+    assert.strictEqual(stats.ssid, 'Example', 'the network name is read through the older method name');
+    telemetry.clearCache();
+    delete mockEnv.luna[S + 'getStatus'];
+    telemetry.collectStats(function (again) {
+      assert.strictEqual(again.ssid, 'Example', 'and the older name is kept from then on');
+      delete mockEnv.luna[S + 'getstatus'];
+      console.log('  ✓ The network name is read on webOS 2, whose method is getstatus');
+      done();
+    });
+  });
 }
