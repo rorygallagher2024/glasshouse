@@ -6560,8 +6560,11 @@ Measured on 25 December 2026. The hardware is on its
 - Joined up, a Home press written to `event4` opened the Bar over Live TV and a
   second one closed it. A press during the TV's screen saver ended the screen
   saver and opened nothing. A held press was not tried.
-- sam closes the Bar's hidden page whenever another app opens, so it has to be
-  loaded again each time.
+- **Never keep an overlay loaded here.** Launched with `preload`, the Bar drew
+  nothing, but sam listed its window in front of Live TV and it had the number
+  buttons: 1 did nothing with the Bar loaded, and showed LG's "1" as soon as its
+  app was closed. The keys reached the compositor either way
+  (`NL_MRCU_CONTROL_USE` in `/var/log/messages`). So the press loads it.
 - The input bar, Glasshouse Settings and the Home Assistant bar draw properly
   too, tried by installing their apps by hand and launching each with a `press`.
   Glasshouse Settings was open in under 2 seconds from closed, with its values
