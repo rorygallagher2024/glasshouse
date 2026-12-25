@@ -154,7 +154,7 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
     Automate the TV with Home Assistant or MQTT. [Adjust the lights and blinds without leaving a film](HOME-ASSISTANT.md#home-assistant-control-bar), see who's at the door when the doorbell rings, [answer a question your automations put on screen](HOME-ASSISTANT.md#8-ask-a-question-on-the-tv), or [ask Home Assistant a question](https://www.youtube.com/watch?v=yYcizm98UXQ) using the Magic Remote.
 
--   **[Watch IPTV and listen to internet radio](dashboard/iptv.md)**
+-   **[Watch IPTV and listen to internet radio](dashboard/iptv/index.md)**
 
     ---
 

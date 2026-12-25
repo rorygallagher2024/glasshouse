@@ -41,7 +41,7 @@ plugins:
   - search
   - redirects:
       redirect_maps:
-        dashboard/internet-tv.md: dashboard/iptv.md
+        dashboard/internet-tv.md: dashboard/iptv/index.md
 
 nav:
   - Home: index.md
@@ -58,7 +58,12 @@ nav:
       - Appearance: dashboard/appearance.md
       - Home: dashboard/home.md
       - Launchers: dashboard/launchers.md
-      - TV & Radio: dashboard/iptv.md
+      - TV & Radio:
+          - Overview: dashboard/iptv/index.md
+          - Sources: dashboard/iptv/sources.md
+          - Choosing channels: dashboard/iptv/channels.md
+          - The guide: dashboard/iptv/guide.md
+          - Watching and recording: dashboard/iptv/watching.md
       - Inputs: dashboard/inputs.md
       - Settings panel: dashboard/settings-panel.md
       - Remote: dashboard/remote.md

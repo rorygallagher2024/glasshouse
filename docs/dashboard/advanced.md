@@ -126,7 +126,7 @@ LG's own accessibility settings, on both dashboards. A TV without one of them do
 
 ![Subtitles: a switch, hard of hearing, and the first and second language](../screenshots/advanced-subtitles.png)
 
-LG's subtitle settings for TV channels: whether to show them, whether to use the ones that also describe sounds, and a first and second language. The languages are those the TV offers for its country. The TV app shows the languages, and a browser changes them. They apply to LG's Live TV; streaming apps and [internet TV](iptv.md) have their own.
+LG's subtitle settings for TV channels: whether to show them, whether to use the ones that also describe sounds, and a first and second language. The languages are those the TV offers for its country. The TV app shows the languages, and a browser changes them. They apply to LG's Live TV; streaming apps and [internet TV](iptv/index.md) have their own.
 
 ## Display and devices
 
