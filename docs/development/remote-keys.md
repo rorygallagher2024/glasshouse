@@ -106,7 +106,7 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `amazon` | `IR_KEY_AMAZON` | 1046 (1038) | `Key_webOS_Amazon` | `KEY_AMAZON` | `mapping_info` |
 | `disneyplus` | `IR_KEY_DISNEYPLUS` | 1050 (1042) | `Key_webOS_Disneyplus` | `KEY_DISNEY` | `mapping_info` |
 | `lgchannels` | `IR_KEY_LGCHANNELS` | 1051 (1043) | `Key_webOS_LGChannels` | – | `mapping_info` |
-| `new` | `IR_KEY_NEW` | – | `Key_webOS_New` | – | `mapping_info` |
+| `new` | `IR_KEY_NEW` | 1124 (1116) | `Key_webOS_New` | – | `mapping_info` |
 | `rakutentv` | `IR_KEY_RAKUTENTV` | 1052 (1044) | `Key_webOS_RakutenTV` | – | `mapping_info` |
 | `movies` | `IR_KEY_USP` | 1091 (1083) | `Key_webOS_USP` | – | `mapping_info` |
 | `hulu` | `IR_KEY_HULU` | 1103 (1095) | `Key_webOS_Hulu` | – | `mapping_info` |
