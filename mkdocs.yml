@@ -118,8 +118,10 @@ nav:
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Feature details:
-          - TV & Radio: development/details/tv-radio.md
+          - Changes on the TV: development/details/tv-changes.md
           - Glasshouse Home: development/details/home.md
+          - TV & Radio: development/details/tv-radio.md
+          - The tests: development/details/testing.md
           - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
