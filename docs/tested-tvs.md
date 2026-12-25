@@ -47,6 +47,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | OLED55C41LA | 10.2.0 | 33.21.85 |  |
     | OLED55C4PUA | 9.2.0 | 23.20.35 | Rooted with faultmanager. |
     | OLED65C41LA | 10.3.0 | 33.31.24 | Rooted with Dangbro. |
+    | OLED65C45LA | 11.2.0 | 43.21.96 | [Hardware](development/tv-specs/c4.md) |
     | OLED65C4PSA | 10.3.1 | 33.31.6 |  |
     | OLED77C4PSA | 10.3.1 | 33.31.68 | Rooted with Dangbro. Resolution shown as 1920x1081. |
     | OLED55G42LW | 10 | 33.31.68 | Rooted with SlopBro. |
