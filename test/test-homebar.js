@@ -20,7 +20,7 @@ var events = [], launches = [], homeKey = '', allowed = true, keyRefused = false
 // webOS 11: the Home key's library changed by lib/guidepatch, which applyKeys does as the choice stands.
 // general.lastAppHandlerPolicy, null on a TV without it; policyRefused has the TV refuse a write.
 var policy = null, policyWrites = [], policyRefused = false, policyUnread = false;
-var barHome = '';
+var barHome = '', homeToInput = false;
 var relay = false, relayWants = [], usesPress = false, lgHomes = 0;
 var native = false, libraryOn = false, libraryRefused = false;
 function FakeSub() { this.handlers = {}; }
@@ -76,6 +76,7 @@ homebar.init({
   lastCardApp: function () { return lastCard; },
   homeOff: function (cb) { events.push(homeOn ? 'Glasshouse Home off' : 'LG Home already'); homeOn = false; setImmediate(function () { cb({ ok: true }); }); },
   byKey: function () { return byKey; },
+  homeToInput: function () { return homeToInput; },
   barHome: function () { return barHome; }
 });
 
@@ -351,6 +352,39 @@ var steps = [
           }, 50);
         });
       }, 50);
+    });
+  },
+  // The same for Glasshouse Home where it asks, LG's value kept through a change of launcher.
+  function (next) {
+    var file = path.join(dir, 'homebar.json');
+    function kept() { return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null; }
+    homeToInput = true;
+    homebar.syncLastApp(function (ok, set) {
+      assert.ok(ok && set);
+      assert.strictEqual(policy, 'lastInputApp');
+      assert.deepEqual(kept(), { enabled: false, lastApp: 'idleApp' });
+      // Put back and changed again before the TV has answered.
+      homeToInput = false;
+      homebar.syncLastApp();
+      homeToInput = true;
+      homebar.syncLastApp(function () {
+        assert.strictEqual(policy, 'lastInputApp');
+        assert.deepEqual(kept(), { enabled: false, lastApp: 'idleApp' }, 'LG\'s own not lost');
+        homeToInput = false;
+        homebar.syncLastApp(function (back, still) {
+          assert.ok(back && !still);
+          assert.strictEqual(policy, 'idleApp');
+          assert.strictEqual(kept(), null);
+          policy = null;
+          homeToInput = true;
+          homebar.syncLastApp(function (fine, without) {
+            assert.ok(fine && !without, 'a TV without the setting says so');
+            homeToInput = false;
+            console.log('  ✓ Glasshouse Home can have an app that closes go back to the last input too');
+            next();
+          });
+        });
+      });
     });
   }
 ];
