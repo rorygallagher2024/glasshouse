@@ -53,17 +53,22 @@ function linkCapacity(phyMode) {
   return null;
 }
 
-// The lanes' counters, in hex as the driver prints them.
+// A lane's counter has 15 bits and stays at its highest.
+var FULL = 0x7fff;
+
+// The lanes' counters, in hex as the driver prints them: { total, lanes }, or null where none is valid.
 function counters(raw, label) {
   var line = field(raw, new RegExp(label + '\\s+Valid/Error\\s*:\\s*([^\\n]+)', 'i'));
   if (!line) return null;
-  var total = 0, valid = false;
+  var total = 0, valid = false, lanes = [];
   var re = /\[(\d)\]\[0x([0-9a-f]+)\]/gi, m;
   while ((m = re.exec(line))) {
     if (m[1] === '1') valid = true;
-    total += parseInt(m[2], 16);
+    var n = parseInt(m[2], 16);
+    total += n;
+    lanes.push(n);
   }
-  return valid ? total : null;
+  return valid ? { total: total, lanes: lanes } : null;
 }
 
 /*
@@ -121,6 +126,7 @@ function detail(raw, o) {
   var tmdsErrors = counters(raw, 'TMDS CED');
   var rsm = raw.match(/Reed Solomon Corrections Valid\/Count\s*:\s*\[(\d)\]\[0x([0-9a-f]+)\]/i);
   var isFrl = cap && cap.kind === 'frl';
+  var laneErrors = isFrl ? frlErrors : tmdsErrors;
 
   var out = {
     powered: powered === '1',
@@ -152,7 +158,8 @@ function detail(raw, o) {
     qms: field(raw, /QMSMode\[(\d+)\]/i) === '1',
     dsc: field(raw, /\bDSC\[(\d+)\]/i) === '1',
     dolby: field(raw, /Dolby HDR Info\[(\d+)\]/i) === '1',
-    errors: isFrl ? frlErrors : tmdsErrors,
+    errors: laneErrors ? laneErrors.total : null,
+    errorLanes: laneErrors ? laneErrors.lanes : null,
     corrected: isFrl && rsm && rsm[1] === '1' ? parseInt(rsm[2], 16) : null,
     modeChanges: int(field(raw, /VideoChangeCount\[(\d+)\]/i)),
     connectedAt: at(field(raw, /Cable Connected Time\[(\d+)\]/i)),
@@ -162,7 +169,7 @@ function detail(raw, o) {
   // lock they describe nothing on the cable now.
   if (!locked) {
     ['width', 'height', 'totalWidth', 'totalHeight', 'refreshHz', 'vic', 'chroma', 'chromaKey', 'bpc', 'pixelClockMhz',
-      'phyMode', 'link', 'hdcp', 'errors', 'corrected', 'modeChanges', 'steadyAt'].forEach(function (k) { out[k] = null; });
+      'phyMode', 'link', 'hdcp', 'errors', 'errorLanes', 'corrected', 'modeChanges', 'steadyAt'].forEach(function (k) { out[k] = null; });
     out.allm = out.vrr = out.qms = out.dsc = out.dolby = false;
   }
   return out;
@@ -178,21 +185,33 @@ function realtek(raw) {
     powered: powered, locked: locked, width: null, height: null, refreshHz: null, chroma: null, bpc: null,
     pixelClockMhz: null, phyMode: null, link: null, payloadGbps: null, hdcp: null,
     allm: rf('allm_mode') === '1', vrr: null, qms: null, dsc: null, dolby: null,
-    errors: null, corrected: null, modeChanges: null, connectedAt: null, steadyAt: null
+    errors: null, errorLanes: null, corrected: null, modeChanges: null, connectedAt: null, steadyAt: null
   };
 }
 
 /*
- * The link's error counters cover a short interval and start again, so one
- * reading says little. Every 5 seconds each receiver with a lock adds its
- * counts here, from when Glasshouse first saw that cable connected; a new
- * connection, or losing the lock, starts again.
+ * Every 5 seconds each receiver with a lock has its error counters read, from
+ * when Glasshouse first saw that cable connected; a new connection, or losing
+ * the lock, starts again.
+ *
+ * On the TVs known before a C1 the counters cover a short interval and start
+ * again, so the readings are added up. On a C1 (webOS 6.5.3) they run on from
+ * when the cable was connected, stay at FULL once there, and are cleared by a
+ * new mode (4K 60 Hz to 30 Hz), which starts the count again: the link then
+ * runs at another rate. Which kind a TV has shows as they fall: twice under one
+ * mode, and never FULL in two readings running, they start again. Until then
+ * what a lane had before it fell is kept, and the last reading added to it. The
+ * driver can note a new mode a reading before or after it clears them. A full
+ * counter gives a lowest count.
  */
 var TALLY_MS = 5000;
 var tallies = {};
 var tallyTimer = null;
 var tallyRead = null;
+var tallyStarting = true;   // no reading taken yet
 var tallyNow = function () { return Date.now(); };
+
+function isFull(n) { return n >= FULL; }
 
 function tallySample() {
   for (var r = 0; r < 4; r++) {
@@ -200,13 +219,38 @@ function tallySample() {
     var d = raw ? detail(raw, {}) : null;
     if (!d || !d.locked || d.errors === null) { delete tallies[r]; continue; }
     var cable = (raw.match(/Cable Connected Time\[(\d+)\]/i) || [])[1] || '';
-    var t = tallies[r];
-    if (!t || t.cable !== cable) t = tallies[r] = { cable: cable, since: tallyNow(), errors: 0, corrected: 0, readings: 0 };
-    t.errors += d.errors;
-    t.corrected += d.corrected || 0;
-    t.readings++;
+    var mode = (raw.match(/Stable Time Updated\[(\d+)\]/i) || [])[1] || '';
+    tallyReading(r, cable, mode, d);
   }
+  tallyStarting = false;
 }
+
+function tallyReading(r, cable, mode, d) {
+  var t = tallies[r], lanes = d.errorLanes;
+  var fallen = t ? t.lanes.filter(function (n, i) { return lanes[i] < n; }) : [];
+  var newMode = !!t && t.mode !== mode;
+  if (!t || t.cable !== cable || (!t.restarts && (newMode || t.newMode) && (fallen.length || t.falls || !t.sum))) {
+    t = tallies[r] = { cable: cable, since: tallyNow(), lanes: [], sum: 0, kept: 0, falls: 0, runsOn: false,
+      restarts: false, full: false, corrected: 0, readings: 0,
+      // Counted before Glasshouse started, over a time it does not know.
+      older: tallyStarting && d.errors > 0 };
+    newMode = false;
+  } else if (fallen.length) {
+    t.kept += total(fallen);
+    t.falls++;
+  }
+  if (lanes.some(function (n, i) { return isFull(n) && isFull(t.lanes[i]); })) t.runsOn = true;
+  t.restarts = t.falls > 1 && !t.runsOn;
+  t.mode = mode;
+  t.newMode = newMode;
+  t.lanes = lanes;
+  t.sum += d.errors;
+  if (lanes.some(isFull)) t.full = true;
+  t.corrected += d.corrected || 0;
+  t.readings++;
+}
+
+function total(lanes) { return lanes.reduce(function (a, n) { return a + n; }, 0); }
 
 function startTally(read, now) {
   tallyRead = read;
@@ -221,12 +265,14 @@ function stopTally() {
   if (tallyTimer) clearInterval(tallyTimer);
   tallyTimer = null;
   tallies = {};
+  tallyStarting = true;
 }
 
-// The counts since then for one receiver, or null before a reading.
+// The counts since then for one receiver, or null before a reading. since is null where they are older than Glasshouse's start.
 function tally(receiver) {
   var t = tallies[receiver];
-  return t && t.readings ? { since: t.since, errors: t.errors, corrected: t.corrected, readings: t.readings } : null;
+  if (!t || !t.readings) return null;
+  return { since: t.older && !t.restarts ? null : t.since, errors: t.restarts ? t.sum : t.kept + total(t.lanes), atLeast: t.full, corrected: t.corrected, readings: t.readings };
 }
 
 module.exports = {

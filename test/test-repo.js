@@ -436,9 +436,28 @@ function added() {
       repo.getCatalog(false, function (r2) {
         assert.strictEqual(byId(r2.others)['com.example.player'].state, 'installed', 'once replaced, the catalog\'s is installed');
         console.log('  ✓ an app the LG store installed under the same id is not the catalog\'s, until it is replaced');
-        check();
+        builtIn();
       });
     });
+  }
+
+  // Nor is one in the TV's firmware: a 55EG910V (webOS 2.2.3) has Wuaki.tv
+  // 0.0.1 under ui30, which a catalog app uses for the Rakuten TV button.
+  function builtIn() {
+    var folders = ['/usr/palm/applications/', '/mnt/otncabi/usr/palm/applications/', '/media/system/apps/usr/palm/applications/'];
+    (function next() {
+      var folder = folders.shift();
+      if (!folder) {
+        console.log('  ✓ nor is one LG built into the TV');
+        return check();
+      }
+      setup({ apps: { repos: [FORK] } }, extra);
+      installed = [{ id: 'com.example.player', version: '0.0.1', folderPath: folder + 'com.example.player' }];
+      repo.getCatalog(false, function (r) {
+        assert.strictEqual(byId(r.others)['com.example.player'].state, 'store', folder);
+        next();
+      });
+    })();
   }
 
   function check() {

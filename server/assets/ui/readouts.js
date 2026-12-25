@@ -450,7 +450,11 @@ async function tick() {
         if (typeof renderHomeColours === 'function') renderHomeColours();
       }
       const logoVal = getLease('lgLogo', d.lgLogo);
-      advPill('lglogo', 'btn_lglogo', logoVal !== undefined ? logoVal : d.lgLogo);
+      // One choice in its place where the TV's own switch-off picture can be changed.
+      const offPicture = d.switchOffPicture;
+      advPill('lglogo', 'btn_lglogo', offPicture ? undefined : logoVal !== undefined ? logoVal : d.lgLogo);
+      q('row-switchoff').hidden = !offPicture;
+      if (offPicture) q('switchoff-sel').value = getLease('switchOffPicture', offPicture) || offPicture;
       const sbVal = getLease('standbyLight', lights.standby);
       advPill('standby', 'lt_standby', sbVal !== undefined ? sbVal : lights.standby);
       const ltLogoVal = getLease('logoLight', lights.logo);
@@ -569,6 +573,7 @@ async function tick() {
     // row() writes the sub-line as textContent, so the SSID goes in unescaped.
     if (d.ssid) netParts.push(d.ssid);
     if (d.wifi && d.wifi.level) netParts.push(d.wifi.level + ' dBm');
+    else if (d.wifiPercent) netParts.push(t('metrics.sys.signalPercent', 'Signal {percent}%', { percent: d.wifiPercent }));
     if (tx > 0) netParts.push(t('metrics.net.up', '{rate} kB/s up', { rate: tx.toFixed(0) }));
     if (nt) netParts.push('↓ ' + bytes(nt.rx) + ' ↑ ' + bytes(nt.tx));
     row('net', rx.toFixed(0) + '<small>kB/s</small>', Math.min(100, rx / 20),

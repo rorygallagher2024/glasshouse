@@ -1,7 +1,21 @@
 # Internals
 
-How this works on the inside, and the platform quirks that shaped it. Nothing
-here is needed to use the project - see [Installing](install.md) and [the dashboard](dashboard/index.md) for that.
+How Glasshouse works on the inside, for people and agents who change the code. To use it, start with [Installing](install.md).
+
+This is a long page to look things up in. Good places to start:
+
+| Subject | Section |
+| :-- | :-- |
+| **How it fits together** | [Architecture](#architecture) |
+| **What the TV's software can't do** | [Platform constraints](#platform-constraints) |
+| **Where readings come from** | [Telemetry](#where-the-telemetry-comes-from) |
+| **Remote buttons** | [The filter chain](#remote-keys-through-the-compositors-filter-chain) |
+| **Glasshouse Home** | [Glasshouse Home](#glasshouse-home) |
+| **IPTV** | [Worker processes](#iptv-worker-processes-and-published-snapshots) |
+| **Screen savers** | [Staging and start-up](#screensaver-staging-boot-persistence) |
+| **Updates** | [The updater](#in-place-updater-and-binary-probing) |
+
+[Feature details](development/details/home.md) has how each feature behaves, and [TV research](development/TV-RESEARCH.md) how LG's software does.
 
 ---
 
@@ -463,7 +477,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `xmltv.php` read in its place, and is asked again every six hours), failures
   backing off 15 minutes, an hour, 6 and 24 hours, or a 429's `Retry-After` if longer. A refused login stops a
   playlist's jobs until it is edited or refreshed. Times are kept in
-  `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake.
+  `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake, and 20 minutes
+  after on webOS 2.
   While Home plays a stream it renews a 2-minute lease, and background jobs
   wait for it, but none more than two hours past due.
 - **Archive (catch-up).** An Xtream channel's `tv_archive_duration` (days,
@@ -1547,7 +1562,7 @@ Testing against 2016 hardware (such as 43UH610V-ZB and 55UH6030-UC on webOS 3.4.
 
 * **OLED Protections & Metrics**: 2016 UH-series models use IPS LCD panels. Features such as Pixel Refresher, Screen Shift, Logo Luminance Dimming, GSR stress counts, and panel hours do not exist on LCD hardware. The server inspects the model name at startup, sets `capabilities.oled: false`, and hides the OLED Care tab and associated MQTT discovery entities.
 * **SoC Temperature**: webOS 3.x kernels (Linux 3.10) do not expose `/proc/lg/pm/temperature`, `/sys/class/thermal`, or `hwmon`. The server detects the absence of the file, marks `capabilities.thermal: false`, withholds the Home Assistant entity, and hides the Temperature section from the UI and dashboard rather than printing a fake 0&deg;C reading or empty sensor panel.
-* **eMMC Flash Wear**: Older eMMC 5.0 controllers and Linux 3.10 lack the `/sys/block/mmcblk0/device/life_time` and `pre_eol_info` sysfs nodes. The server flags `capabilities.emmcWear: false` and prunes the flash wear and health cells from the Storage section.
+* **eMMC Flash Wear**: Older eMMC 5.0 controllers and Linux 3.10 lack the `/sys/block/mmcblk0/device/life_time` and `pre_eol_info` sysfs nodes. The server flags `capabilities.emmcWear: false` and prunes the flash wear and health cells from the Storage section. webOS 2's kernel (3.16) shows the card's registers in debugfs instead, so there the server mounts debugfs in `/tmp` for one read at its start and takes bytes 267 to 269, the same values, from an eMMC 5.0 card.
 * **Screen Off & Screen Saver**: Luna commands `com.webos.service.tvpower/power/turnOffScreen` and `turnOnScreenSaver` are designed for OLED panel protection without system standby. On LCD sets, the backlight and panel cannot be powered down independently of the main SoC, so these calls fail or are no-ops.
 * **Startup Duration**: Older dual/quad-core Cortex-A9 chipsets paired with slower flash memory require significant time to complete boot initialization. The server's boot startup delay was tuned to 5s in v0.37.4, which provides sufficient margin for network interfaces and Luna routing daemons to settle without causing service crashes.
 
@@ -2014,11 +2029,18 @@ it. The driver's times are milliseconds since boot and become clock times by
 `/proc/uptime`. Without a lock, a sleeping source's last mode and counts are
 still in the file and are cleared.
 
-The FRL and TMDS character error counters cover a short interval and start
-again, so every 5 seconds each locked receiver's counts are added up from when
-the cable was connected (`Cable Connected Time`); a new connection, or losing
-the lock, starts again. The driver's `PHY Error Count` climbs on a clean link
-too and is not used.
+The FRL and TMDS character error counters are read every 5 seconds for each
+locked receiver, from when the cable was connected (`Cable Connected Time`); a
+new connection, or losing the lock, starts again. On the TVs known before a C1
+they cover a short interval and start again, so the readings are added up. On a
+C1 (webOS 6.5.3, TMDS) they run on from when the cable was connected and stay at
+0x7fff once there, so the last reading is the count; a new mode, such as 30 Hz
+after 60, clears them, and the count starts again. Counters that fall twice with
+`Stable Time Updated` unchanged, and are not full in two readings running, are
+the first kind; until then what a counter had before it fell is kept, and the
+last reading added to it. A full counter is shown as "or more", without a rate,
+and a count from before Glasshouse started without a time. The driver's
+`PHY Error Count` climbs on a clean link too and is not used.
 
 `GET /api/usb` (`server/lib/usbpower.js`) is the USB part of the same view: each
 socket with its power, whether USB power is for it (`chosen`), whether the TV

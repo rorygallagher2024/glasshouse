@@ -1319,6 +1319,17 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_lglogo" onclick="toggleLgLogo()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="row-switchoff" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.switchOff">Switch-off picture</div>
+        <div class="prot-desc" data-t="adv.switchOff.desc">What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="switchoff-sel" onchange="sendCommand('switchOffPicture', this.value)" aria-label="Switch-off picture" data-t-aria-label="adv.switchOff">
+        <option value="off" data-t="common.off">Off</option>
+        <option value="logo" data-t="adv.lgLogo">LG logo</option>
+        <option value="crt" data-t="adv.switchOff.crt">Old tube TV</option>
+      </select></div>
+    </div>
   </div>
 
   <div class="pv-sec adv-sec" id="adv-hdmi" hidden data-t="adv.hdmi">HDMI inputs</div>
@@ -2364,6 +2375,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-opens-bar" onclick="homeToggleOpensBar()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="home-close-to-input-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.closeToInput">Return to the last input when an app closes</div>
+        <div class="prot-desc" data-t="home.closeToInputDesc">When an app closes, the TV goes back to its last input, such as Live TV or HDMI, instead of opening Glasshouse Home. The Home button still opens Glasshouse Home.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-close-to-input" onclick="homeCloseToInput()">&mdash;</button></div>
+    </div>
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.showPointer">Magic Remote pointer</div>
@@ -2886,7 +2904,7 @@
     </div>
   </div>
   <div id="home-bg-video" data-home-sub="appearance" hidden>
-    <div class="sub"><span data-t="home.video.help">Links to video files, one per line, such as https://example.com/beach.mp4, or to a playlist of them. The TV streams them itself, from the internet or your own network.</span> <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/home/#which-video-links-work" target="_blank" rel="noopener" data-t="home.video.docs">Which links work</a></div>
+    <div class="sub"><span data-t="home.video.help">Links to video files, one per line, such as https://example.com/beach.mp4, or to a playlist of them. The TV streams them itself, from the internet or your own network.</span> <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/home/background/#which-video-links-work" target="_blank" rel="noopener" data-t="home.video.docs">Which links work</a></div>
     <textarea id="home-video-urls" class="home-video-urls" rows="5" spellcheck="false" aria-label="Video URLs, one per line" data-t-aria-label="home.video.urlsLabel" oninput="homeVideoCount()"></textarea>
     <div class="wall-foot">
       <div class="sub" id="home-video-count"></div>

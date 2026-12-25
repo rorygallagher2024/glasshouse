@@ -43,6 +43,9 @@
     "vi": "Những con sứa trong mờ co bóp giữa làn nước tối, để lại các dải sáng. TV dựng cảnh 3D trực tiếp.",
     "nl": "Doorschijnende kwallen pulseren door donker water en laten lichtlinten achter. In 3D gerenderd op de tv."
   },
+  "requires": {
+    "webos": 3
+  },
   "license": "MIT",
   "uses": [
     "level"

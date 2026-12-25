@@ -283,6 +283,8 @@ function applyOptimistic(action, value) {
       homeStatus.clockHour12 = on;
       if (typeof renderHomeColours === 'function') renderHomeColours();
     }
+  } else if (action === 'switchOffPicture') {
+    setLease('switchOffPicture', value);
   } else if (action === 'lgLogo') {
     const on = value === 'on' || value === true;
     setLease('lgLogo', on);

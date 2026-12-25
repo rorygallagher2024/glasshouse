@@ -44,6 +44,7 @@ var addons = null;
 var alwaysOnSupported = function (cb) { cb(false); };
 
 var browsers = require('./browsers');
+var switchOff = require('./switchoff');
 
 function isBool(v) { return typeof v === 'boolean'; }
 function isOn(v) { return v === true || v === 'on' || v === 'ON' || v === 'true'; }
@@ -89,6 +90,15 @@ function hourValid(v) { return typeof v === 'number' && v % 1 === 0 && v >= 0 &&
  */
 var PARTS = [
   lgSwitch('lgLogo', 'other', 'lgLogoDisplay', 'lgLogo'),
+  {
+    id: 'switchOffPicture',
+    action: 'switchOffPicture',
+    valid: function (v) { return ['crt', 'logo', 'off'].indexOf(v) !== -1; },
+    read: function (cb) {
+      lgValue('other', 'lgLogoDisplay', function (v) { cb(switchOff.state(v === undefined ? undefined : isOn(v))); });
+    },
+    write: function (v, cb) { control('switchOffPicture', v, cb); }
+  },
   lgSwitch('quickBoot', 'option', 'quickStartMode', 'quickBoot'),
   lgSwitch('wakeOnLan', 'network', 'wolwowlOnOff', 'wakeOnLan'),
   lgSwitch('deviceDetection', 'other', 'ueiEnable', 'deviceDetection'),

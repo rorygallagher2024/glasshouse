@@ -8,6 +8,7 @@ var listenDualStack = require('./util').listenDualStack;
 var execFile = require('./children').execFile;
 var say = require('./say');
 var fastscreen = require('./fastscreen');
+var switchOff = require('./switchoff');
 var msg = say.msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
@@ -1242,6 +1243,13 @@ function doControl(action, value, cb, verifyRouting) {
                     telemetry.clearCache();
                     cb({ ok: !!(r && r.returnValue) });
                   });
+
+    // LG's logo, an old TV's closing picture or nothing as the TV switches off (lib/switchoff).
+    case 'switchOffPicture':
+      return switchOff.set(value, function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
 
     /*
      * systemservice's timeFormat preference (HH12 or HH24), which sets the hour

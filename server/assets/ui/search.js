@@ -63,7 +63,8 @@
       aliases: ['gsr', 'burn-in', 'burn in', 'image retention', 'dimming', 'static image', 'stationary', 'hud', 'heads up display', 'global stress reduction', 'panel protection'],
       searchText: 'Global Stress Reduction GSR Dims the whole screen when it detects a stationary element',
       selector: '[data-oled="gsr"]',
-      fallbackId: 'oled-rows'
+      fallbackId: 'oled-rows',
+      when: () => !(typeof oledSettable === 'object' && oledSettable && !oledSettable.includes('gsr'))
     },
     {
       key: 'oled:tpc',
@@ -73,7 +74,8 @@
       aliases: ['tpc', 'asbl', 'abl', 'burn-in', 'burn in', 'dimming', 'brightness', 'peak brightness', 'automatic brightness', 'temporal peak control', 'auto static brightness limiter'],
       searchText: 'Temporal Peak Control TPC ASBL Lowers overall brightness when a bright image is held',
       selector: '[data-oled="tpc"]',
-      fallbackId: 'oled-rows'
+      fallbackId: 'oled-rows',
+      when: () => !(typeof oledSettable === 'object' && oledSettable && !oledSettable.includes('tpc'))
     },
     {
       key: 'oled:screenShift',
