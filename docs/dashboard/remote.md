@@ -101,7 +101,7 @@ On some standard remotes a **TV** button sits with the streaming buttons and ope
 
 Each press shows the level in Glasshouse's own bar. **Level bar style** chooses its look: vertical at the right edge like the TV's volume bar, horizontal low on the screen, or **No bar**. The horizontal bar is in the **Colour** set on the [Appearance tab](appearance.md). Both settings are under **Brightness key settings**, below the buttons, once one is set to Brightness.
 
-On Glasshouse Home, a channel key set to Brightness steps the [Home Assistant tile](home.md) in focus instead, where that tile can step.
+On Glasshouse Home, a channel key set to Brightness steps the [Home Assistant tile](home/index.md) in focus instead, where that tile can step.
 
 ### Sound output key
 

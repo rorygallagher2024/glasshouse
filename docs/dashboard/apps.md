@@ -8,7 +8,7 @@ The **Apps** tab, `/?tab=apps`, opens with interactive overview cards (**Install
 
 ![Manage applications, listing each installed app with its size and Launch and Uninstall buttons](../screenshots/apps-manage.png)
 
-Lists the apps downloaded from the LG store or installed by hand in a card grid, with their version, vendor, a live filter field when several are installed, and a storage badge showing disk footprint. Launch opens the application on the TV, while Uninstall deletes an app completely and frees its storage. LG's built-in apps can't be removed this way; they can be [hidden](home.md#hide-home-screen-system-apps) instead. On webOS 2, LG also built an icon for Netflix, Amazon, BBC iPlayer and Wuaki.tv into the TV, which stays after the app is uninstalled. To take it off Glasshouse Bar, choose **Hidden** for the app under **Rows and tiles** on the **Home** tab; to take it off LG's Home, use **Hide home screen system apps** there.
+Lists the apps downloaded from the LG store or installed by hand in a card grid, with their version, vendor, a live filter field when several are installed, and a storage badge showing disk footprint. Launch opens the application on the TV, while Uninstall deletes an app completely and frees its storage. LG's built-in apps can't be removed this way; they can be [hidden](home/lg-home.md#hide-home-screen-system-apps) instead. On webOS 2, LG also built an icon for Netflix, Amazon, BBC iPlayer and Wuaki.tv into the TV, which stays after the app is uninstalled. To take it off Glasshouse Bar, choose **Hidden** for the app under **Rows and tiles** on the **Home** tab; to take it off LG's Home, use **Hide home screen system apps** there.
 
 ### Remove LG-pushed apps
 

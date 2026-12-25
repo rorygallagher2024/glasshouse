@@ -74,7 +74,7 @@ These are for the Glasshouse IPTV app, under **Settings → Opening the guide**.
     * After a power cut, the TV starts on its last input.
     * A device on an HDMI input is no longer switched on together with the TV.
     * LG's own input list shows **Glasshouse IPTV** as an input.
-    * With Glasshouse Home on, use [Start on Glasshouse Home](../home.md#start-on-glasshouse-home-experimental) instead.
+    * With Glasshouse Home on, use [Start on Glasshouse Home](../home/startup.md#when-the-tv-is-switched-on) instead.
 
 ## Privacy
 

@@ -1,162 +1,118 @@
-# Home
+---
+search:
+  exclude: true
+---
 
-The **Home** tab chooses what opens when you press **Home** on the remote, described under [Launchers](launchers.md), and sets up **Glasshouse Home**, the home screen this page is about: an ad-free replacement for LG's, with your own background, rows of apps, inputs and channels, [IPTV](iptv/index.md) and Home Assistant.
+# Glasshouse Home in detail
 
-![Glasshouse Home on an OLED55G36LA (webOS 9.2): clock and the Apps, Inputs and Channels rows over an uploaded afternoon wallpaper](../screenshots/home.jpg)
+How each part of the **Home** tab and Glasshouse Home behaves, in full: limits, defaults, fallbacks and special cases. It is for people and agents who work on the code. To use the feature, read [Glasshouse Home](../../dashboard/home/index.md). For how the code is put together, read [Internals](../../IMPLEMENTATION.md) and [Home and the bars](../home-design.md).
+
+## Overview
+
+The **Home** tab chooses what opens when you press **Home** on the remote, described under [Launchers](../../dashboard/launchers.md), and sets up **Glasshouse Home**, the home screen this page is about: an ad-free replacement for LG's, with your own background, rows of apps, inputs and channels, [IPTV](../../dashboard/iptv/index.md) and Home Assistant.
 
 ## What is on screen
 
 **Glasshouse Home** displays a clock and date (following the TV's 12-hour or 24-hour time setting), the last active source or app, and its rows (any row with no visible items is automatically hidden). When there are more rows than fit, they scroll to keep the focused row in view:
 
-<div class="grid cards" markdown>
+### Apps
 
--   **Apps**
+Installed applications with native icons, saved web pages, and quick tiles for **Notifications**, **Search**, **AirPlay** and **LG Home**. Promotional clutter starts hidden, and apps can be reordered, hidden, or grouped into a **More apps** folder.
 
-    ---
+### Magic Remote & navigation
 
-    Installed applications with native icons, saved web pages, and quick tiles for **Notifications**, **Search**, **AirPlay** and **LG Home**. Promotional clutter starts hidden, and apps can be reordered, hidden, or grouped into a **More apps** folder.
+Hover to focus, click to open, and rest near row edges to glide across off-screen tiles. Home remembers the focused tile and scroll position when you return from an app. **Up** and **Down** move to the tile directly above or below.
 
--   **Magic Remote & navigation**
+Under **Behavior & startup → Navigation**, choose **Magic Remote wheel**. Minimal and uploaded launchers show **Navigation** directly. **Up and down** moves between rows, like the arrow keys. **Left and right** is the default.
 
-    ---
+With **Left and right**, turn the wheel to scroll a long row one tile per notch. When the whole row fits or the pointer is off, the highlight moves instead. It stops at either end. Press the wheel to open the highlighted tile, or move the pointer to choose another.
 
-    Hover to focus, click to open, and rest near row edges to glide across off-screen tiles. Home remembers the focused tile and scroll position when you return from an app. **Up** and **Down** move to the tile directly above or below.
+### Inputs & connected devices
 
-    Under **Behavior & startup → Navigation**, choose **Magic Remote wheel**. Minimal and uploaded launchers show **Navigation** directly. **Up and down** moves between rows, like the arrow keys. **Left and right** is the default.
+Displays the TV tuner, HDMI ports with device icons, AV and Component inputs where the TV has them, HDMI-CEC devices behind receivers, and discovered Media Servers, USB storage, AirPlay, Screen Share, and All Inputs tiles. Configured on the [Inputs tab](../../dashboard/inputs.md#your-inputs). See [Inputs and connected devices](#inputs-and-connected-devices).
 
-    With **Left and right**, turn the wheel to scroll a long row one tile per notch. When the whole row fits or the pointer is off, the highlight moves instead. It stops at either end. Press the wheel to open the highlighted tile, or move the pointer to choose another.
+### Channels
 
-    ![Glasshouse highlighted in the Apps row](../screenshots/home-wheel-before.jpg)
-    ![YouTube highlighted after one notch down](../screenshots/home-wheel-after.jpg)
+Favourite live broadcast TV channels added from the dashboard or TV app, showing current programme details from the TV guide when available. IP channels in Live TV, such as LG Channels', are listed too, unless the Privacy tab's blocker blocks LG Channels (the **Everything** level, or your own list).
 
--   **Inputs & connected devices**
+### IPTV
 
-    ---
+The channels of your IPTV lineup put on Home, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#iptv).
 
-    Displays the TV tuner, HDMI ports with device icons, AV and Component inputs where the TV has them, HDMI-CEC devices behind receivers, and discovered Media Servers, USB storage, AirPlay, Screen Share, and All Inputs tiles. Configured on the [Inputs tab](inputs.md#your-inputs). See [Inputs and connected devices](#inputs-and-connected-devices).
+### Sport now
 
--   **Channels**
+Today's events on the IPTV channels that are named after the one event they carry, as a sport provider's often are: those on now first, then those still to come. Shown only while there are any. See [Sport now](../../dashboard/iptv/guide.md#sport-now).
 
-    ---
+### Recommended
 
-    Favourite live broadcast TV channels added from the dashboard or TV app, showing current programme details from the TV guide when available. IP channels in Live TV, such as LG Channels', are listed too, unless the Privacy tab's blocker blocks LG Channels (the **Everything** level, or your own list).
+Shows continuing titles and recommendations from installed streaming apps (such as Netflix, Prime Video, Disney+, and YouTube) as a row of cards below Apps. Off by default. See [Recommended row](#recommended-row).
 
--   **IPTV**
+### Home Assistant
 
-    ---
+Control your home from Home: a row of your Home Assistant lights, switches, thermostats, fans, blinds, locks and scenes, with sensors shown as readings. **OK** toggles, holding **OK** opens the entity's card with its last 24 hours and every choice it offers, and the step buttons, or **Ch +** and **Ch -**, dim or adjust. Off by default. See [Home Assistant row](#home-assistant-row).
 
-    The channels of your IPTV lineup put on Home, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#iptv).
+### Recent apps (Back button)
 
--   **Sport now**
+Press **Back** on Glasshouse Home for the [app switcher](../../dashboard/remote.md#app-switcher). It shows recent apps and inputs with the last preview webOS saved. Press **OK** to switch, **Down** then **OK** to close one app, or **Up** then **OK** to close all eligible apps in the strip. On webOS 2 to 4, **Back** closes Home and returns to the input behind it, and opens the switcher only where there is none, such as after switching the TV on with **Start on Glasshouse Home**. A remote button can open the switcher at any time. The key that ends the screen saver over Home only wakes the screen, so **Back** there leaves the strip closed and **OK** opens nothing.
 
-    ---
+### Picture details plate
 
-    Today's events on the IPTV channels that are named after the one event they carry, as a sport provider's often are: those on now first, then those still to come. Shown only while there are any. See [Sport now](iptv/guide.md#sport-now).
+When **Picture details** is switched on, a top-right badge shows the active picture preset, OLED light / backlight level, and signal format, live HDMI resolution, refresh rate, chroma, bit depth, HDR format, and VRR, or the last video format played in an app.
 
--   **Recommended**
+### Live preview
 
-    ---
+Hovering an input, TV channel, or IPTV tile displays a live video preview beside the clock or directly within the tile, along with current signal and programme details. Silent unless **Preview sound** is on. Off by default. See [Live preview](#live-preview).
 
-    Shows continuing titles and recommendations from installed streaming apps (such as Netflix, Prime Video, Disney+, and YouTube) as a row of cards below Apps. Off by default. See [Recommended row](#recommended-row).
+### Weather badge
 
--   **Home Assistant**
+Displays current temperature, condition icon, and location level with the clock, sourced from Home Assistant or Open-Meteo. See [Weather badge](#weather-badge).
 
-    ---
+### Home Assistant: board
 
-    Control your home from Home: a row of your Home Assistant lights, switches, thermostats, fans, blinds, locks and scenes, with sensors shown as readings. **OK** toggles, holding **OK** opens the entity's card with its last 24 hours and every choice it offers, and the step buttons, or **Ch +** and **Ch -**, dim or adjust. Off by default. See [Home Assistant row](#home-assistant-row).
+A short list beside the clock that Home Assistant sends, such as today's matches from a sports integration, a few lines at a time. See [Home Assistant: board](#home-assistant-board).
 
--   **Recent apps (`Back` button)**
+### Home Assistant: values at a glance
 
-    ---
+Up to four short lines from Home Assistant beside the clock: the next bin collection, a parcel on its way, a share price. Each reads an entity picked on the dashboard, or an automation sends them. See [Home Assistant: values at a glance](#home-assistant-values-at-a-glance).
 
-    Press **Back** on Glasshouse Home for the [app switcher](remote.md#app-switcher). It shows recent apps and inputs with the last preview webOS saved. Press **OK** to switch, **Down** then **OK** to close one app, or **Up** then **OK** to close all eligible apps in the strip. On webOS 2 to 4, **Back** closes Home and returns to the input behind it, and opens the switcher only where there is none, such as after switching the TV on with **Start on Glasshouse Home**. A remote button can open the switcher at any time. The key that ends the screen saver over Home only wakes the screen, so **Back** there leaves the strip closed and **OK** opens nothing.
+### Badges & labels
 
--   **Picture details plate**
+Customizable status badges across rows: **Last watched** (top banner and active input highlight), **App count** (e.g. "4 of 18 shown"), **App labels** (show or hide app names beneath icons), **CEC addresses** on input tiles, and **Channel logos** for IPTV. See [Badges and labels](#badges-and-labels).
 
-    ---
+### Rows along the bottom
 
-    When **Picture details** is switched on, a top-right badge shows the active picture preset, OLED light / backlight level, and signal format — live HDMI resolution, refresh rate, chroma, bit depth, HDR format, and VRR, or the last video format played in an app.
+Positions rows along the bottom of the screen (similar to LG's built-in launcher) instead of centered, scrolling subsequent rows into view as you navigate down. Off by default. See [Layout options](#layout-options).
 
--   **Live preview**
+### Centred rows, clock position and icon shape
 
-    ---
+Centres the apps and inputs of each row that fits on screen, places the clock on the left, in the centre or on the right, and gives the apps' icons another shape, such as a circle or a squircle. See [Layout options](#layout-options).
 
-    Hovering an input, TV channel, or IPTV tile displays a live video preview beside the clock or directly within the tile, along with current signal and programme details. Silent unless **Preview sound** is on. Off by default. See [Live preview](#live-preview).
+### Alternative View
 
--   **Weather badge**
+A compact layout featuring rounded translucent tiles, a smaller clock on the right, and status indicators aligned horizontally. Can be combined with **Rows along the bottom** for a minimalist home screen. See [Layout options](#layout-options).
 
-    ---
+### Animations
 
-    Displays current temperature, condition icon, and location level with the clock, sourced from Home Assistant or Open-Meteo. See [Weather badge](#weather-badge).
+Independent switches for motion and transitions: smooth row scrolling, wallpaper drift, cross-fades between times of day, sliding panels, and smooth fade transitions when opening apps or inputs. See [Animations](#animations).
 
--   **Home Assistant: board**
+### Colours & themes
 
-    ---
+The colour of the tiles in Alternative View and the Home Assistant row, **Graphite**, **Blue-grey** or **Black**, is on the [Appearance tab](../../dashboard/appearance.md), as the bars and Glasshouse Settings share it.
 
-    A short list beside the clock that Home Assistant sends, such as today's matches from a sports integration, a few lines at a time. See [Home Assistant: board](#home-assistant-board).
-
--   **Home Assistant: values at a glance**
-
-    ---
-
-    Up to four short lines from Home Assistant beside the clock: the next bin collection, a parcel on its way, a share price. Each reads an entity picked on the dashboard, or an automation sends them. See [Home Assistant: values at a glance](#home-assistant-values-at-a-glance).
-
--   **Badges & labels**
-
-    ---
-
-    Customizable status badges across rows: **Last watched** (top banner and active input highlight), **App count** (e.g. "4 of 18 shown"), **App labels** (show or hide app names beneath icons), **CEC addresses** on input tiles, and **Channel logos** for IPTV. See [Badges and labels](#badges-and-labels).
-
--   **Rows along the bottom**
-
-    ---
-
-    Positions rows along the bottom of the screen (similar to LG's built-in launcher) instead of centered, scrolling subsequent rows into view as you navigate down. Off by default. See [Layout options](#layout-options).
-
--   **Centred rows, clock position and icon shape**
-
-    ---
-
-    Centres the apps and inputs of each row that fits on screen, places the clock on the left, in the centre or on the right, and gives the apps' icons another shape, such as a circle or a squircle. See [Layout options](#layout-options).
-
--   **Alternative View**
-
-    ---
-
-    A compact layout featuring rounded translucent tiles, a smaller clock on the right, and status indicators aligned horizontally. Can be combined with **Rows along the bottom** for a minimalist home screen. See [Layout options](#layout-options).
-
--   **Animations**
-
-    ---
-
-    Independent switches for motion and transitions: smooth row scrolling, wallpaper drift, cross-fades between times of day, sliding panels, and smooth fade transitions when opening apps or inputs. See [Animations](#animations).
-
--   **Colours & themes**
-
-    ---
-
-    The colour of the tiles in Alternative View and the Home Assistant row, **Graphite**, **Blue-grey** or **Black**, is on the [Appearance tab](appearance.md), as the bars and Glasshouse Settings share it.
-
-    ![Graphite in Alternative View with app labels, inputs and channels](../screenshots/home-graphite.jpg)
-
-    Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the default fill, and can also be stepped through presets on the TV app.
-
-</div>
+Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the default fill, and can also be stepped through presets on the TV app.
 
 ## Inputs and connected devices
 
 The standard layout fits four inputs across the screen. Each HDMI device shows its port and connection status below its name.
 
-![Four inputs on Glasshouse Home with sample apps and guide data](../screenshots/home-inputs.jpg)
-
 The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/casting sources:
 
 * **Live TV tuner:** A **TV** tile comes first on TVs with channels tuned, showing the last active channel; selecting it opens Live TV.
-* **TV Guide:** With channels tuned and no IPTV playlist, a **TV Guide** tile beside it opens Glasshouse's guide to [the TV's own channels](iptv/sources.md#the-tvs-own-channels). It can be moved and hidden like an input. With a playlist, the IPTV row's guide tile has these channels too, and this one goes.
+* **TV Guide:** With channels tuned and no IPTV playlist, a **TV Guide** tile beside it opens Glasshouse's guide to [the TV's own channels](../../dashboard/iptv/sources.md#the-tvs-own-channels). It can be moved and hidden like an input. With a playlist, the IPTV row's guide tile has these channels too, and this one goes.
 * **HDMI ports and CEC devices:** Each HDMI port is listed, alongside separate tiles for connected HDMI-CEC devices discovered through an AV receiver or soundbar (for example, *"HDMI 2, through STEREO 70s"*). A receiver listed as both a tuner and an audio system at the same address and under the same name appears once. Selecting a CEC tile wakes the device and switches intermediary receivers to that source.
-* **Media servers, USB, AirPlay & Screen Share:** Attached USB storage, AirPlay, Screen Share, LG's All Inputs / Home Hub, and (when **Show media servers** is switched on under [Inputs](inputs.md#your-inputs)) discovered DLNA media servers are offered alongside your HDMI inputs. Screen Share opens Home Hub's guide to sharing a phone's screen, and is offered only where Home Hub has that guide: LG's Screen Share app itself opens only while a phone is connected. Where AirPlay is also on the Apps row, Glasshouse Bar shows it there only, so hiding it there hides it from the Bar.
-* **Device icons:** Each tile automatically picks an icon matching the source or device name (console, handheld, streaming box, soundbar, disc player, PC, cable box, media server, USB, AirPlay, Screen Share, or HDMI plug), or shows [your own picture](inputs.md#your-inputs).
-* **Customising inputs:** Renaming, showing/hiding, reordering, and **Hide inputs with nothing connected** live on the [Inputs tab](inputs.md#your-inputs) so they can be arranged whether a Glasshouse launcher or the [Glasshouse Input bar](inputs.md#glasshouse-input-bar) is in use. Inputs can also be reordered and hidden directly in arrange mode on Glasshouse Home. An input keeps its name, place and hiding when the TV starts or stops listing the device on it, as many consoles and boxes drop off that list when switched off; where a port has two devices, such as a console behind a receiver, each keeps its own.
+* **Media servers, USB, AirPlay & Screen Share:** Attached USB storage, AirPlay, Screen Share, LG's All Inputs / Home Hub, and (when **Show media servers** is switched on under [Inputs](../../dashboard/inputs.md#your-inputs)) discovered DLNA media servers are offered alongside your HDMI inputs. Screen Share opens Home Hub's guide to sharing a phone's screen, and is offered only where Home Hub has that guide: LG's Screen Share app itself opens only while a phone is connected. Where AirPlay is also on the Apps row, Glasshouse Bar shows it there only, so hiding it there hides it from the Bar.
+* **Device icons:** Each tile automatically picks an icon matching the source or device name (console, handheld, streaming box, soundbar, disc player, PC, cable box, media server, USB, AirPlay, Screen Share, or HDMI plug), or shows [your own picture](../../dashboard/inputs.md#your-inputs).
+* **Customising inputs:** Renaming, showing/hiding, reordering, and **Hide inputs with nothing connected** live on the [Inputs tab](../../dashboard/inputs.md#your-inputs) so they can be arranged whether a Glasshouse launcher or the [Glasshouse Input bar](../../dashboard/inputs.md#glasshouse-input-bar) is in use. Inputs can also be reordered and hidden directly in arrange mode on Glasshouse Home. An input keeps its name, place and hiding when the TV starts or stops listing the device on it, as many consoles and boxes drop off that list when switched off; where a port has two devices, such as a console behind a receiver, each keeps its own.
 
 ## Recommended row
 
@@ -170,16 +126,16 @@ The **Recommended** row surfaces content cards provided by installed streaming a
 
 ## Home Assistant row
 
-When Glasshouse is connected to Home Assistant and at least one entity is configured in the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar) on the **Home Assistant** tab, a **Home Assistant** row toggle appears under **Rows and tiles** on the web dashboard and under **Rows** on the TV app (off by default).
+When Glasshouse is connected to Home Assistant and at least one entity is configured in the [Home Assistant control bar](../../HOME-ASSISTANT.md#home-assistant-control-bar) on the **Home Assistant** tab, a **Home Assistant** row toggle appears under **Rows and tiles** on the web dashboard and under **Rows** on the TV app (off by default).
 
 The selected tile has a light background, like the Home Assistant bar. Device names and readings line up across the row, with level indicators along the bottom.
 
 * **Shared entity list:** Displays and controls the same entities configured for the control bar (`habar.json`), without maintaining a separate list.
 * **Sensors:** a temperature, humidity, power or other sensor shows its reading, with an icon for what it measures, and is not toggled. **OK** opens its history. A temperature sensor named `sensor.x_temperature` with a humidity sensor named `sensor.x_humidity` shows both on its tile, unless the humidity has a tile of its own.
 * **History:** on the card of a sensor, or of an entity with control withheld, **Left** and **Right** change how far back the graph goes: 6 or 24 hours, and 3, 7 or 30 days for a sensor whose averages Home Assistant keeps in its long-term statistics (state class `measurement`). The arrows beside the time range can be clicked with the Magic Remote pointer too. Where a temperature shows its humidity, **Up** and **Down** switch the graph between them. A climate device keeps its 24 hours.
-* **Inline control:** **OK** or clicking a tile toggles a switch, light, climate device, cover, or lock, or runs a scene, script, or button (a climate device switched back on returns to the mode it was in, such as drying, and its tile names it as a state, **Drying**, where the card's buttons say what each mode does, **Dry**); clickable step buttons on focused adjustable tiles (**−** and **+**, or **▼** and **▲** on a cover, here and on the Home Assistant bar) or **Ch +** / **Ch -** on the remote adjust brightness, fan percentage, cover state, or target temperature while leaving **Up** and **Down** for row navigation. Where **Ch +** and **Ch -** are set to **Brightness up** and **Brightness down** on the [Remote](remote.md) tab, they step the tile in focus instead while one that steps has focus, and set the TV's brightness everywhere else. A tile gives its state first and then how far, as **Closed · 0%** on a cover and **On · 64%** or **Off · 0%** on a dimmable light or a fan, and a climate device what it is doing and the room's temperature, **Heating · 21.0°**, with its target under them.
+* **Inline control:** **OK** or clicking a tile toggles a switch, light, climate device, cover, or lock, or runs a scene, script, or button (a climate device switched back on returns to the mode it was in, such as drying, and its tile names it as a state, **Drying**, where the card's buttons say what each mode does, **Dry**); clickable step buttons on focused adjustable tiles (**−** and **+**, or **▼** and **▲** on a cover, here and on the Home Assistant bar) or **Ch +** / **Ch -** on the remote adjust brightness, fan percentage, cover state, or target temperature while leaving **Up** and **Down** for row navigation. Where **Ch +** and **Ch -** are set to **Brightness up** and **Brightness down** on the [Remote](../../dashboard/remote.md) tab, they step the tile in focus instead while one that steps has focus, and set the TV's brightness everywhere else. A tile gives its state first and then how far, as **Closed · 0%** on a cover and **On · 64%** or **Off · 0%** on a dimmable light or a fan, and a climate device what it is doing and the room's temperature, **Heating · 21.0°**, with its target under them.
 * **Cameras:** **OK** on a camera's tile shows its picture. The camera app is made ready as the tile takes focus, so the picture comes sooner, and closes itself after 90 seconds unused.
-* **Entity card:** Holding **OK** on a tile (with the arrows or the Magic Remote pointer), or clicking a light's colour dot, opens the entity's card in the middle of the screen: its name and state, its choices, and its last 24 hours from Home Assistant's history. It follows the [Appearance](appearance.md) tab's **Colour** and **Transparency**, and the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar) opens the same card. **Back** closes it. Holding **OK** on a camera still opens Arrange mode, as **OK** already opens its card.
+* **Entity card:** Holding **OK** on a tile (with the arrows or the Magic Remote pointer), or clicking a light's colour dot, opens the entity's card in the middle of the screen: its name and state, its choices, and its last 24 hours from Home Assistant's history. It follows the [Appearance](../../dashboard/appearance.md) tab's **Colour** and **Transparency**, and the [Home Assistant bar](../../HOME-ASSISTANT.md#home-assistant-control-bar) opens the same card. **Back** closes it. Holding **OK** on a camera still opens Arrange mode, as **OK** already opens its card.
     * **Light:** a switch beside its name, a brightness slider, and, side by side under it, **Colour** (swatches, a colour slider and saturation) and **White** (presets and a slider within the bulb's Kelvin range), as far as the light has them.
     * **Climate device:** its target temperature between **−** and **+**, in the entity's own steps and range (two, heat to and cool to, where it keeps a range), its modes, and, where it has them, its fan modes, vertical and horizontal swing, a target humidity slider and its presets (named air direction where they are a Mitsubishi i-See sensor's). What it is doing, the room's temperature and its humidity are under its name.
     * **Cover:** a slider where its position can be set, and open, stop and close.
@@ -191,16 +147,12 @@ The selected tile has a light background, like the Home Assistant bar. Device na
 
     A reading in numbers is drawn as a line, with its lowest and highest above it; a climate device's target is a dashed line. Anything else is a band of its states, with how long it was on, or open, in the day. History is read from Home Assistant at most every five minutes per entity and span, a sensor's from its statistics where it has them. The hint under the graph follows **Button hints** on the Home Assistant tab.
 
-    ![A light's card: a switch beside its name, a brightness slider, colour swatches and white presets side by side with sliders under them, and the hours it was on](../screenshots/ha-card-light.jpg)
-
-![Home Assistant row with a light selected beside a thermostat, switch, fan, blinds and lock](../screenshots/home-ha-row.png)
-
 ## Search
 
 > [!WARNING]
-> **Sends queries to LG's search service:** Enabling **Search** sends typed search queries to LG's cloud search service (`com.webos.service.nlpmanager` / `*.nextlgsdp.com` — the same backend used by LG's built-in Search app), and to your own Jellyfin servers where any are saved, and nowhere else. It is **off by default** so nothing leaves the TV unless explicitly switched on.
+> **Sends queries to LG's search service:** Enabling **Search** sends typed search queries to LG's cloud search service (`com.webos.service.nlpmanager` / `*.nextlgsdp.com`, the same backend used by LG's built-in Search app), and to your own Jellyfin servers where any are saved, and nowhere else. It is **off by default** so nothing leaves the TV unless explicitly switched on.
 
-When switched on under **Home** on the web dashboard or in the TV app's Home section, **Search** adds a mark in the left margin beside the rows: **Left** from the first tile of any row reaches it, and **Right** goes back. **Search at the top** puts a **Search** bar in the middle at the top of the screen instead: **Up** from the top row reaches it too, and **Down** goes back. **OK** opens a search panel over the left of Glasshouse Home for films and series, typed on the TV's keyboard. While the keyboard is up the titles are single lines, with the icons of the apps that have them; once it closes each shows its poster, year, running time and apps. Editing the query clears the previous titles immediately. Up and down move between titles, left and right between apps, and OK opens the app at that title. A series opens at its start where the app allows: Prime Video and HBO Max at its first season, Disney+ and BBC iPlayer playing its first episode, Netflix at the series; Apple TV opens its latest episode. With an [IPTV](iptv/guide.md) lineup, its channels and the guide's programmes that match come first, searched on the TV. Titles only on apps the TV does not have are counted, not listed, and trailers, teasers and sneak peeks are never shown or opened. Back closes the keyboard, then the panel. Coming back from an app opened there within 30 minutes, without the TV having been switched off, finds the panel as it was left. Switched off, the mark goes and nothing typed leaves the TV.
+When switched on under **Home** on the web dashboard or in the TV app's Home section, **Search** adds a mark in the left margin beside the rows: **Left** from the first tile of any row reaches it, and **Right** goes back. **Search at the top** puts a **Search** bar in the middle at the top of the screen instead: **Up** from the top row reaches it too, and **Down** goes back. **OK** opens a search panel over the left of Glasshouse Home for films and series, typed on the TV's keyboard. While the keyboard is up the titles are single lines, with the icons of the apps that have them; once it closes each shows its poster, year, running time and apps. Editing the query clears the previous titles immediately. Up and down move between titles, left and right between apps, and OK opens the app at that title. A series opens at its start where the app allows: Prime Video and HBO Max at its first season, Disney+ and BBC iPlayer playing its first episode, Netflix at the series; Apple TV opens its latest episode. With an [IPTV](../../dashboard/iptv/guide.md) lineup, its channels and the guide's programmes that match come first, searched on the TV. Titles only on apps the TV does not have are counted, not listed, and trailers, teasers and sneak peeks are never shown or opened. Back closes the keyboard, then the panel. Coming back from an app opened there within 30 minutes, without the TV having been switched off, finds the panel as it was left. Switched off, the mark goes and nothing typed leaves the TV.
 
 **Jellyfin servers**, under **Search** on the web dashboard, adds the films and series on your Jellyfin servers to the results, opened in Litefin at the title. Add a server with its address, such as `http://192.168.1.10:8096`, and an API key made in Jellyfin's dashboard under **API keys**; adding checks that the server answers, and the saved servers, up to five, are listed below by name and address, each with **Remove**. Adding an address already saved with the key left blank keeps its key. A title on Jellyfin and on LG's apps is one result, with Litefin beside the other apps. The keys stay on the TV and are never shown on the dashboard. Litefin is needed on the TV: without it the servers' titles are not shown, and the section says so. LG's titles wait at most a second for the servers once they come, so a server that is asleep or off doesn't hold up Search; its titles are left out of that search. A server on `https://` needs a certificate from a public authority such as Let's Encrypt, which older TVs check against Glasshouse's own root certificates; one the server signed itself is refused, and adding it says so.
 
@@ -210,7 +162,7 @@ LG's search needs the TV online and LG's search server (`gb.nextlgsdp.com` on a 
 
 The **Background** section chooses what is behind Glasshouse Home, and shows only the settings for that choice:
 
-* **None**, the default: a pure `#000` OLED black, which leaves the TV's [screen saver](screen-savers.md) untouched.
+* **None**, the default: a pure `#000` OLED black, which leaves the TV's [screen saver](../../dashboard/screen-savers.md) untouched.
 * **Pictures**: a picture for each part of the day, or your own pictures in a random order.
 * **Animated**: light that moves slowly behind the rows.
 
@@ -261,7 +213,7 @@ Its colours: **Time of day**, the default, follows the four times of day, and th
 
 Plays videos behind Glasshouse Home, and in the **Video** screen saver. Enter links in the box, one per line, and press **Save videos**: [Which video links work](#which-video-links-work) says what to enter. Up to 50 videos play, muted, streamed by the TV as they play and never copied to it. Links are read again only when **Save videos** is pressed; the other settings below save as they are changed. **Random order** plays every video once, in a new order each time round, before any plays again; otherwise they play in order and repeat. Home's existing darkening setting applies over the video.
 
-**Captions** show each scene's name, and what is in view as it plays, where a [playlist](#which-video-links-work) gives them; a plain video link has none. They can be switched off, placed in any corner, made one of four sizes and set in Outfit or Manrope. They show on Glasshouse Home in its text colour (see Colours) and on the Video screen saver, whose clock, date and weather are set on the [Screen savers](screen-savers.md) tab.
+**Captions** show each scene's name, and what is in view as it plays, where a [playlist](#which-video-links-work) gives them; a plain video link has none. They can be switched off, placed in any corner, made one of four sizes and set in Outfit or Manrope. They show on Glasshouse Home in its text colour (see Colours) and on the Video screen saver, whose clock, date and weather are set on the [Screen savers](../../dashboard/screen-savers.md) tab.
 
 While an IPTV channel, a TV channel or an input plays in a tile or full screen, the video wallpaper stops and gives the TV's video decoder to it, and starts again when it ends.
 
@@ -292,30 +244,6 @@ Links with a user name or password in them are refused, and so is anything other
 
 **Darkening** sets how much the background is darkened behind the clock and the rows, which keeps them easy to read on a bright picture. It is 100% by default; the web dashboard's slider goes down in steps of 5% to **Off**, which shows the picture as it is, and the TV app's **Darkening** row steps through 100%, 75%, 50%, 25% and Off with OK. Behind an animated background it is lighter, as these are dark already. With **None** chosen it is not shown.
 
-=== "Darkening 100% (default)"
-
-    ![Glasshouse Home with the Abstract afternoon wallpaper darkened behind the rows](../screenshots/home-darkening-full.jpg)
-
-=== "Darkening off"
-
-    ![The same wallpaper with no darkening](../screenshots/home-darkening-off.jpg)
-
-=== "Afternoon wallpaper"
-
-    ![Glasshouse Home with an uploaded afternoon wallpaper](../screenshots/home.jpg)
-
-=== "Evening wallpaper"
-
-    ![Glasshouse Home with an uploaded evening wallpaper](../screenshots/home-evening.jpg)
-
-=== "Pure black (default)"
-
-    ![Glasshouse Home on its default pure black background](../screenshots/home-black.jpg)
-
-=== "Upload controls"
-
-    ![Personal wallpapers uploaded for all four time-of-day slots](../screenshots/home-wallpaper-upload.png)
-
 ## Arranging
 
 Rows and tiles can be arranged from the **web dashboard**, the **TV app**, or **directly on Glasshouse Home**:
@@ -324,7 +252,7 @@ Rows and tiles can be arranged from the **web dashboard**, the **TV app**, or **
 * **Hiding a whole row:** In the web dashboard, each row under **Rows and tiles** has a **Shown** / **Hidden** switch beside **Row up** and **Row down**. A hidden row is left off Glasshouse Home whatever its tiles, and shows dimmed while arranging so it can still be moved. **Reset the layout** shows every row again.
 * **More apps:** Apps that should not take up the Apps row can go into a folder instead of being hidden. While arranging, focus an app and choose **More apps** in the bar at the foot of the screen (or press the green button), which puts it in or takes it out. The Apps row then ends with a **More apps** tile showing the first four icons; **OK** opens every app in it as a grid, and **Back** or **Home** closes the grid. The LG Home tile can go into the folder too. Hiding an app takes it out of the folder, and **Reset** empties the folder. In the web dashboard's Home tab, each app in the Apps row has a choice of **Shown**, **In More apps** or **Hidden**.
 * **Row ordering (`Your order` vs `Last opened`):** Each row can be set to stay in a fixed custom order (**Your order**) or automatically move the most recently used app, input, or channel to the front (**Last opened**, keeping **LG Home** pinned at the end). The Channels row also offers **Last watched, then random**, set on the web dashboard: the channels watched last come first, and the rest follow in a random order that changes once a day. With no channel added, it fills the row from all channels but radio, up to 40.
-* **Apps, Channels, Recommended & IPTV:** In the web dashboard, the Apps row groups apps under **Shown**, **More apps**, and a collapsed **Hidden** section; apps can be renamed inline, moved between those sections, or reordered within **Shown** and **More apps** by dragging a card's bottom-left grip or using its arrows. Inputs are configured on the [Inputs tab](inputs.md#your-inputs), and live TV channels are added by name or number under **Add channels** and removed when no longer needed.
+* **Apps, Channels, Recommended & IPTV:** In the web dashboard, the Apps row groups apps under **Shown**, **More apps**, and a collapsed **Hidden** section; apps can be renamed inline, moved between those sections, or reordered within **Shown** and **More apps** by dragging a card's bottom-left grip or using its arrows. Inputs are configured on the [Inputs tab](../../dashboard/inputs.md#your-inputs), and live TV channels are added by name or number under **Add channels** and removed when no longer needed.
 
 In the TV app's Home section each row has one entry, in the rows' order, with
 what it holds beside it: **7 of 9 shown**, **10 on Home**. While an entry is
@@ -336,18 +264,6 @@ reset** are lists of their own too.
 The Apps preview shows **More apps** in place of the apps inside it; those
 apps are labelled **In More apps** in its list. Hidden app, input and channel
 rows are labelled **Hidden**.
-
-=== "Arranging on the TV (hold OK)"
-
-    ![Arranging on the TV: Netflix picked up in the Apps row, with the keys that move it and put it down along the foot of the screen](../screenshots/home-arrange.jpg)
-
-=== "Web dashboard"
-
-    ![Rows and tiles on the Home tab in the browser dashboard: each row with its Shown or Hidden switch, Row up and Row down, and + to open its tiles, with the Home Assistant row's entities edited on the Home Assistant tab](../screenshots/home-dashboard.png)
-
-=== "TV app"
-
-    ![The Home section of the TV app: inputs shown or hidden, channels removed with OK, and Add channels](../screenshots/home-tv-app.jpg)
 
 ## Home customisation
 
@@ -363,8 +279,6 @@ Four presets apply layout and appearance bundles in one click without changing y
 * **Full Dashboard:** Live preview, picture details and every row switched on (including the Home Assistant row where entities are set up).
 
 Every setting remains editable afterwards, and **Undo** puts the previous visual settings back.
-
-![Home customisation on a C2, grouped under Starting up, Layout, Shown on Home, Live preview, Search and Animations](../screenshots/home-customisation.png)
 
 * **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
@@ -390,23 +304,13 @@ The **Layout** section configures the on-screen placement of rows and status ele
 * **Clock position:** Where the clock and date sit in the top strip: **Default** keeps each view's own place, on the left, or on the right in Alternative View; **Left**, **Centre** and **Right** fix it there in either view. In the centre, Last watched stays on the left and the weather, values at a glance, the board and the preview share the space to the right of the clock: the weather's place line, values at a glance and the board narrow with an ellipsis, and beside the standard view's large weather values at a glance and the board may have no room left. The picture details beside the preview are left out there.
 * **Centre the rows:** Off by default. Switched on, the apps and inputs of a row that fits on the screen sit in the middle of it rather than from the left, and row titles are centred too. A row with more than fits still starts at the left and scrolls as before.
 
-    ![Glasshouse Home in Alternative View with the rows along the bottom and centred, and the clock in the centre](../screenshots/home-centred.jpg)
-
-* **Icon shape:** The outline of the apps' icons: **Default** (Glasshouse Home's own rounded square), **Square**, **Squircle**, **Circle**, **Leaf**, **Arch** or **Drop**. With **App labels** off, a tile holds only its icon and takes the same shape, and its focus frame follows the shape on every webOS. The shapes are those of the [Hearth](https://github.com/rudra-avatar/Hearth) launcher ([MIT](../licenses/hearth-MIT.txt)). Not used with **Apps as cards**, which keep their own shape.
-
-    ![The apps row with app labels off in each icon shape: Square and Squircle, Circle and Leaf, Arch and Drop](../screenshots/home-icon-shapes.jpg)
+* **Icon shape:** The outline of the apps' icons: **Default** (Glasshouse Home's own rounded square), **Square**, **Squircle**, **Circle**, **Leaf**, **Arch** or **Drop**. With **App labels** off, a tile holds only its icon and takes the same shape, and its focus frame follows the shape on every webOS. The shapes are those of the [Hearth](https://github.com/rudra-avatar/Hearth) launcher ([MIT](../../licenses/hearth-MIT.txt)). Not used with **Apps as cards**, which keep their own shape.
 
 * **Rows along the bottom:** Places the rows along the bottom of the screen (as on LG's launcher) rather than in the middle. The row in focus sits at the bottom and subsequent rows wait below the screen: moving down scrolls the rows up by one. Off by default.
 
-    ![Glasshouse Home with the clock off and the rows along the bottom](../screenshots/home-bottom.jpg)
-
 * **Alternative View:** A compact layout with a smaller clock on the right, status badges to its left, and rounded, translucent tiles. The selected app icon, input or channel has a light background and dark text unless a custom **Tile highlight** is set. Row titles show only while arranging, so **App count** is greyed out. Off by default, and works with **Rows along the bottom** and the other switches:
 
-    ![Glasshouse Home in Alternative View with the rows along the bottom](../screenshots/home-alternative.jpg)
-
     Disabling the clock, Last watched, and CEC addresses over the Abstract wallpaper creates a minimal interface:
-
-    ![A minimal Glasshouse Home: Alternative View with the clock, Last watched and CEC addresses off, apps and one input over the Abstract wallpaper](../screenshots/home-minimal.jpg)
 
 #### App icons
 
@@ -415,8 +319,6 @@ With **Apps as cards** off, open **Home** → **Rows and tiles** → **Apps** in
 A square image works best. The dashboard fits the whole image into a 360 × 360 PNG. Home keeps the selected icon shape, so keep important details away from the corners. Each icon stays with its app through name changes. Wide cards keep their own artwork. The two share the storage limit in `home-icons` on the TV. Keep a separate copy of the images when backing up settings.
 
 #### Card icons
-
-![Glasshouse Home with a custom Cinema card alongside apps using their own icons](../screenshots/home-app-cards.jpg)
 
 With **Apps as cards** on, each card can show a wide logo of your own. Glasshouse comes with none: you add the ones you want.
 
@@ -447,7 +349,7 @@ Each kind of motion has its own switch:
 
 #### Open Home at power-on
 
-Opens the Home screen when the TV is switched on, rather than staying on the last input. LG calls this Home Auto Launch (`general.homeAutoLaunch`). While Glasshouse Home is on, the Home it opens is Glasshouse Home (see [Switching it on and off](launchers.md#switching-it-on-and-off)).
+Opens the Home screen when the TV is switched on, rather than staying on the last input. LG calls this Home Auto Launch (`general.homeAutoLaunch`). While Glasshouse Home is on, the Home it opens is Glasshouse Home (see [Switching it on and off](../../dashboard/launchers.md#switching-it-on-and-off)).
 
 With Quick Start+ off, every power-on is a full start, and LG's Home would come up first and stay for about 25 seconds before Glasshouse Home could take its place. So while Glasshouse Home is on, Glasshouse switches LG's own setting off and keeps your choice itself: the TV starts on its last input, and Glasshouse Home opens over it once it is ready, 25 to 40 seconds after power-on. LG's Home settings then show Home Auto Launch as **Recent Input**. Use this switch to change it. Once it has been switched off here, it stays off, even on TVs such as the CX that turn LG's own setting back on at every start. Until then, a change made in LG's menu is taken as your choice and set back at the next start. Your setting is put back in LG's menu when Glasshouse Home is switched off.
 
@@ -481,9 +383,7 @@ The list is there on webOS 2 to 6, where the Home key opens it, and on any TV wi
 
 #### Navigation
 
-![Home button, Magic Remote pointer, wheel direction and sound settings](../screenshots/home-wheel-direction.png)
-
-* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default; offered on webOS 4 to 10.
+* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default; offered on webOS 4 to 10.
 * **Magic Remote pointer:** On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and moving the remote no longer moves the focus, so use the arrow keys or wheel to move and OK to open the highlighted tile. Apps, inputs and LG's menus keep the pointer.
 * **Magic Remote wheel:** Glasshouse Home moves along a row or between rows. Glasshouse Minimal switches between Apps and Inputs with **Left and right**, or moves through the list with **Up and down**. Glasshouse Bar always moves along its single row. Prism 3D 1.1.2 moves between tiles or between its Apps, Inputs and Home Assistant rows. Other installed launchers can use the same preference through the launcher API. External pages handle the wheel themselves.
 * **Sound when moving with the pointer:** The same choices for focus moved by the Magic Remote's pointer or wheel, and for a click. It is unavailable while Magic Remote pointer is off, and not shown with no Magic Remote paired. Until Home's settings are first saved after updating, it takes the buttons' sound; **Your own** is the file uploaded above.
@@ -498,7 +398,6 @@ Individual toggles in the **Shown on Home** section control informative badges a
 * **App labels:** Shows names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar. When using Glasshouse Bar, find **App labels** beside **Clock**. Input names stay visible. Individual apps can also be renamed inline under **Rows and tiles** → **Apps** on the web dashboard, applying across Glasshouse Home, Glasshouse Minimal, and Glasshouse Bar (clearing a custom name restores the TV's own title).
 * **App icons fill the tile:** Off by default. Switched on, app icons go edge to edge in their tiles, keeping the **Icon shape** you chose. It does nothing while **Apps as cards** is on.
 
-  ![Glasshouse Home with app icons filling their tiles](../screenshots/home-icons-fill.jpg)
 * **Apps as cards:** Off by default. Switched on, apps show as wide dark cards rather than square icons, with a logo of your own on each where you add one (see [Card icons](#card-icons)); the name shows under the card in focus. An app with no card icon shows its own icon on the card.
 * **Card transparency:** With apps as cards, how see-through the cards not in focus are, from Solid to 90% (20% by default). The card in focus is always solid.
 * **Pulse on the app in focus:** Off by default. The ring around the app in focus breathes, with a soft glow around it, as a card or a square tile. Both the ring and the glow take the accent of Home's colours. The frame of the channel in focus in the TV guide and in the player's channel list breathes too. The pulse pauses while the screen saver covers Home.
@@ -509,7 +408,7 @@ Individual toggles in the **Shown on Home** section control informative badges a
 
 The weather badge displays the current temperature and an icon level with the clock, with the place and condition on the date line below. The **Weather** setting on the dashboard chooses where it comes from:
 
-* **From Home Assistant (default):** Displays whatever was last written to the `text.lg_tv_weather` entity, a JSON string such as `{"condition":"partlycloudy","temp":14.2,"city":"Paris"}` ([entities](../HOME-ASSISTANT-ENTITIES.md)). The `city` field is optional, and so is `unit`, `"°C"` or `"°F"`, which lets the temperature be converted. An automation keeps this current ([example automation](../HOME-ASSISTANT.md#6-the-weather-on-glasshouse-home)).
+* **From Home Assistant (default):** Displays whatever was last written to the `text.lg_tv_weather` entity, a JSON string such as `{"condition":"partlycloudy","temp":14.2,"city":"Paris"}` ([entities](../../HOME-ASSISTANT-ENTITIES.md)). The `city` field is optional, and so is `unit`, `"°C"` or `"°F"`, which lets the temperature be converted. An automation keeps this current ([example automation](../../HOME-ASSISTANT.md#6-the-weather-on-glasshouse-home)).
 * **From the internet:** Weather from [Open-Meteo](https://open-meteo.com/) for a location searched by name on the dashboard. The TV queries Open-Meteo every 30 minutes while the screen is on (sending only coordinates, never polling while the TV is off). *Weather data by Open-Meteo.com* appears in the bottom corner while shown.
 * **Off:** Disables the badge completely.
 
@@ -519,7 +418,7 @@ The badge appears once data is received, is kept when the TV restarts, and is hi
 
 #### Home Assistant: values at a glance
 
-Up to four lines of your own after the weather unless [another order](#order-beside-the-clock) is chosen, or before the clock in the Alternative View, each an icon, a name and a value: *Bin 1 · collected on Wednesday*, *PostNord · arrives tomorrow*, *Viscaria · 14.58 SEK*. For Home Assistant users. The setting chooses where they come from, and offers only what is set up: **Entities you pick** needs the [Home Assistant API](../HOME-ASSISTANT.md#reading-home-assistant-entities) on the Home Assistant tab, and **Sent by an automation** needs MQTT. With neither, the setting is not shown.
+Up to four lines of your own after the weather unless [another order](#order-beside-the-clock) is chosen, or before the clock in the Alternative View, each an icon, a name and a value: *Bin 1 · collected on Wednesday*, *PostNord · arrives tomorrow*, *Viscaria · 14.58 SEK*. For Home Assistant users. The setting chooses where they come from, and offers only what is set up: **Entities you pick** needs the [Home Assistant API](../../HOME-ASSISTANT.md#reading-home-assistant-entities) on the Home Assistant tab, and **Sent by an automation** needs MQTT. With neither, the setting is not shown.
 
 * **Entities you pick (default):** each line reads a Home Assistant entity, every 30 seconds while Home is on screen. **Add a line** uses the Home Assistant entity picker (search by name, entity ID, unit or area, filter by entity type such as `Sensors` or `Weather` or by Home Assistant area, with entities grouped by area, unavailable ones marked and listed last, and more results loaded on scroll), up to four, picked one after another in its dialog until **Done** or all four are used, and says what it added, or why it could not. Each line can be moved or removed, and **Customise** gives it, all optional:
   * **Name:** shown in place of the entity's own name.
@@ -540,7 +439,7 @@ Up to four lines of your own after the weather unless [another order](#order-bes
   | `sensor.outdoor_temperature` | | Outside | | *Outside · 3.4 °C* |
 
   To find an attribute, open the entity in Home Assistant's **Developer tools → States**: its attributes are listed beside its state. An attribute shows without the entity's unit, which belongs to its state.
-* **Sent by an automation:** whatever was last written to the `text.lg_tv_home_info` entity, a JSON list such as `[{"icon":"trash-can","label":"Bin 1","value":"in 4 days"}]` ([entities](../HOME-ASSISTANT-ENTITIES.md)), kept across a restart until the next one. An empty value or `[]` takes them away ([example automation](../HOME-ASSISTANT.md#7-your-own-lines-on-glasshouse-home)).
+* **Sent by an automation:** whatever was last written to the `text.lg_tv_home_info` entity, a JSON list such as `[{"icon":"trash-can","label":"Bin 1","value":"in 4 days"}]` ([entities](../../HOME-ASSISTANT-ENTITIES.md)), kept across a restart until the next one. An empty value or `[]` takes them away ([example automation](../../HOME-ASSISTANT.md#7-your-own-lines-on-glasshouse-home)).
 * **Off.**
 
 Icons are [Material Design Icons](https://pictogrammers.com/library/mdi/) names, with or without `mdi:`. Glasshouse Home draws its own outline for names starting with trash, delete, recycle, mail, email, post, chart, trending, finance, cash, car, flash, lightning, power, battery, calendar, thermometer, home, package and truck, and a dot for any other.
@@ -549,7 +448,7 @@ Icons are [Material Design Icons](https://pictogrammers.com/library/mdi/) names,
 
 Beside the lines, a board of up to twenty lines that Home Assistant sends, shown four at a time, turning to the next four every 8 seconds, with a page count by its title. It keeps one width as the pages turn, that of its longest line, and a line too long for it slides to show its end and back. For Home Assistant users, and offered only with MQTT set up, as Home Assistant sends the board over it. The setting chooses whether it shows:
 
-* **Sent by an automation:** whatever was last written to the `text.lg_tv_home_board` entity, `{"title":"Football today","minutes":10,"lines":[{"label":"Arsenal 2–1 Chelsea","value":"67'"}]}`. It is not kept across a restart, and with `minutes` it goes that long after the last push. An empty value takes it away at once. Glasshouse fetches nothing for it: the matches, or anything else, come from an integration of the owner's choice, such as a sports one, through an automation that writes the entity. [Home Assistant](../HOME-ASSISTANT.md#9-a-board-on-glasshouse-home) has an example.
+* **Sent by an automation:** whatever was last written to the `text.lg_tv_home_board` entity, `{"title":"Football today","minutes":10,"lines":[{"label":"Arsenal 2–1 Chelsea","value":"67'"}]}`. It is not kept across a restart, and with `minutes` it goes that long after the last push. An empty value takes it away at once. Glasshouse fetches nothing for it: the matches, or anything else, come from an integration of the owner's choice, such as a sports one, through an automation that writes the entity. [Home Assistant](../../HOME-ASSISTANT.md#9-a-board-on-glasshouse-home) has an example.
 
   **Shown** puts the board **Beside the lines** (default) or **Running along the bottom**: there its lines open every run of the strip the news uses, with the next headlines after them, so a changed line comes round within a run. The strip shows even with the news off.
 * **Off (default).**
@@ -560,7 +459,7 @@ The weather badge, the values at a glance and the board sit beside the clock fro
 
 #### News strip
 
-Along the bottom, below the rows: the headlines of up to three news feeds, each after its source, on one line, eight headlines a run and the next eight the run after. The **News strip** setting turns it on. A scrolling strip waits while the screen saver covers Home. **Add a feed** takes a feed's address (RSS 2.0, RSS 1.0 or Atom, such as `https://www.svt.se/rss.xml`), up to three, and each feed's card then says whether it was read and how many headlines it gave, or why not: it could not be read, it is not a feed, or it is over 2 MB, which stops its download there. Feeds can be moved or removed, and **Customise** gives one a name to show in place of its own. The feeds take turns, up to fifteen headlines from each. Each feed is read every 10 minutes at most while the strip is on screen, and new headlines join at the end of a run, so none is cut off. The [News screen saver](screen-savers.md#news) reads the same feeds. **Headlines** shows them **One at a time** (default), each for a few seconds and fading to the next, or **Running** right to left. **Speed** is **Slow** (default) or **Normal**: 8 or 6 seconds a headline, or 60 or 100 pixels a second. Both apply to the board's matches when they are in the strip, and to the News screen saver. Running is less smooth on TVs whose browser cannot draw every frame, such as a C6.
+Along the bottom, below the rows: the headlines of up to three news feeds, each after its source, on one line, eight headlines a run and the next eight the run after. The **News strip** setting turns it on. A scrolling strip waits while the screen saver covers Home. **Add a feed** takes a feed's address (RSS 2.0, RSS 1.0 or Atom, such as `https://www.svt.se/rss.xml`), up to three, and each feed's card then says whether it was read and how many headlines it gave, or why not: it could not be read, it is not a feed, or it is over 2 MB, which stops its download there. Feeds can be moved or removed, and **Customise** gives one a name to show in place of its own. The feeds take turns, up to fifteen headlines from each. Each feed is read every 10 minutes at most while the strip is on screen, and new headlines join at the end of a run, so none is cut off. The [News screen saver](../../dashboard/screen-savers.md#news) reads the same feeds. **Headlines** shows them **One at a time** (default), each for a few seconds and fading to the next, or **Running** right to left. **Speed** is **Slow** (default) or **Normal**: 8 or 6 seconds a headline, or 60 or 100 pixels a second. Both apply to the board's matches when they are in the strip, and to the News screen saver. Running is less smooth on TVs whose browser cannot draw every frame, such as a C6.
 
 #### Remote battery
 
@@ -575,8 +474,6 @@ The setting is not offered with no remote paired, or once the remote's battery h
 #### Live preview
 
 Rest on an input or TV channel for a moment to see it live. With the small preview, the name and programme appear beside the picture, above any picture details. A green dot appears when playback starts. With a centred clock, the name stays to the left of the clock and the picture to the right. Live preview is off by default.
-
-![Small live preview with sample HDMI content and picture details](../screenshots/home-preview-small.jpg)
 
 * **Picture details plate:** With [Picture details](#badges-and-labels) also enabled, the plate moves beside the preview window, level with its foot, and describes what it shows: incoming HDMI resolution, refresh rate, HDR, chroma, picture preset, and backlight/OLED light levels. Changing Picture details updates the plate during a preview without restarting video playback.
 * **AV receiver handling:** Devices connected behind an AV receiver share its HDMI input, so each shows what that input shows. Moving to another input takes the TV's HDMI receiver off the active input without sending CEC commands.
@@ -594,13 +491,12 @@ Rest on an input or TV channel for a moment to see it live. With the small previ
 **Recent apps**, under the rows on the Home tab, lists the apps with a **Shown** or **Hidden** switch each. A hidden app never appears in the app switcher, and Glasshouse no longer serves its last screen, including one saved before it was hidden. Its tile stays on the Apps row; hiding a tile is the Apps row's own choice. This doesn't stop webOS taking its snapshots or change LG's own Recents.
 
 The list is kept as `excludedRecents` in `/var/lib/tvweb/home.json`, a list of app IDs, and `POST /api/home/layout` takes it too, for example `{"excludedRecents":["private.app.id"]}`.
+
 ### LG's Home
 
 For LG's own Home screen, whichever launcher is chosen.
 
 #### Hide home screen system apps
-
-![Hide home screen system apps switched on, with each built-in LG app as a tile marked hidden or shown](../screenshots/apps-system-apps.png)
 
 Hides built-in LG apps that can't be uninstalled, such as Gallery, Music, Sports, Alexa and the User Guide, from the Home screen ribbon. Each app is a tile, dimmed and marked **Hidden** while hidden; choosing one hides or shows it. The apps themselves stay on the TV, and switching the feature off brings every one back. The Web Browser is not offered: hidden, it no longer opens, and saved web pages and links from other apps open in it. A TV that had it hidden shows it again.
 
@@ -610,11 +506,9 @@ On webOS 2, the TV's own delete hides the app, as LG's Home does for apps that c
 
 It is for LG's Home, and is not offered while Glasshouse Home is on, which hides apps itself from [Arranging](#arranging) or the Apps row. Switching Glasshouse Home on switches it off, and the apps it was hiding stay hidden in Glasshouse Home, apart from any in More apps. Switching back to LG's Home, they show there again until it is switched on again.
 
-It is experimental, and off until it is turned on under **Server** → **Advanced** → **Experimental features**; see [Experimental features](../experimental.md) for why. It is not offered on a Homebrew Channel install.
+It is experimental, and off until it is turned on under **Server** → **Advanced** → **Experimental features**; see [Experimental features](../../experimental.md) for why. It is not offered on a Homebrew Channel install.
 
 #### Home screen layout
-
-![Home screen layout on webOS 9, with HDMI 1 and HDMI 2 on Home, the banner, Quick Cards and recent input hidden, and the app tiles shown](../screenshots/apps-home-layout.png)
 
 Switches parts of LG's Home screen off, for a Home screen with only the apps and inputs on it:
 
@@ -636,11 +530,10 @@ a failed discovery keeps the last good title.
 
 **Put back LG's Home screen** shows every part again and takes off the input tiles added here; ones added on the TV stay. The TV app has the same switches.
 
-It is offered on webOS 9 (LG's webOS 24), where it has been tried on a C2, and as an [experimental feature](../experimental.md#home-screen-layout-on-webos-10) on webOS 10 (LG's webOS 25), where it has been tried on a C2 with webOS 10.3.1. webOS 3 and 4 have a much plainer Home screen, so they do not have it. A webOS 8 TV may have the same home app as webOS 9, and webOS 11 a layout of its own; neither is offered it until one has been tried.
+It is offered on webOS 9 (LG's webOS 24), where it has been tried on a C2, and as an [experimental feature](../../experimental.md#home-screen-layout-on-webos-10) on webOS 10 (LG's webOS 25), where it has been tried on a C2 with webOS 10.3.1. webOS 3 and 4 have a much plainer Home screen, so they do not have it. A webOS 8 TV may have the same home app as webOS 9, and webOS 11 a layout of its own; neither is offered it until one has been tried.
 
 On webOS 10 the section has a switch at the top, with its warning, and nothing in it changes until that is on. The parts that can be switched off there are the **Side buttons** (profile, notifications, settings and search), the **Quick Cards**, the **Recommended shelf** and the **Banner text**, the line inviting a new experience with webOS and its **Go to Apps** button. The banner stays, and **Banner picture** chooses what it shows: LG's picture, plain black, or your own. Your own is uploaded from the browser and cropped for each shape the banner can take, so it fills the banner whichever parts are shown; the banner grows into the space hidden rows leave, and with the side buttons hidden it reaches the screen's edges and top. It stops above the apps row, which LG draws on black.
 
 ### IPTV
 
-Playlists, channels, guide and settings are on the [TV & Radio tab](iptv/index.md).
-
+Playlists, channels, guide and settings are on the [TV & Radio tab](../../dashboard/iptv/index.md).
