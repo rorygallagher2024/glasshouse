@@ -374,6 +374,8 @@ var FIRST_BEAT_GRACE_MS = 20000;
 var BEAT_LATE_MS = 5000;
 // Holding Home this long opens LG's Home.
 var HOLD_MS = 1200;
+// For a release lib/homerelay sent that a busy server has yet to read.
+var LATE_RELEASE_MS = 100;
 var holdMs = HOLD_MS;
 /*
  * webOS 5 and 6: how long LG's Home, opened by the TV, stays in front before
@@ -596,6 +598,8 @@ var holdTimer = null;
 var homeDownAt = 0;
 // The press now down came through lib/homerelay, so LG's ribbon did not open for it.
 var homeDownFromRelay = false;
+// Pressed while the TV was starting, before this was: Home opens for it once it is.
+var pressedEarly = false;
 var homeDownOnView = false; // Glasshouse Home was in front as the Home key went down
 // lib/homerelay, which takes the Magic Remote's Home on webOS 2 and 3.
 /** @type {{want: function(boolean): void, running: function(): boolean, available: function(): boolean, status: function(): {state: string}}} */
@@ -5329,6 +5333,10 @@ function homeKey(down, from) {
   var wasHeld = !holdTimer && homeDownAt && nowMs() - homeDownAt >= holdMs;
   if (holdTimer) clearTimeout(holdTimer);
   holdTimer = null;
+  if (!lunaFn) {
+    if (down) pressedEarly = true;
+    return;
+  }
   if (!readConfig().enabled) return;
   if (!down) {
     /*
@@ -5377,12 +5385,15 @@ function homeKey(down, from) {
   homeDownFromRelay = from === 'relay';
   homeDownInSaver = powerState === 'Screen Saver';
   if (escaped) return;
-  holdTimer = setTimeout(function () {
+  function held() {
     holdTimer = null;
     // The press itself may have opened the Bar, which would stay over LG's Home.
     if (opensBar()) return dismissBarFn(function () { toLgHome('Home held'); });
     toLgHome('Home held');
-  }, holdMs);
+  }
+  // As for Glasshouse Bar (lib/homebar.js): a server busy for longer than holdMs
+  // gets to this timer before a release that has long been sent.
+  holdTimer = setTimeout(homeDownFromRelay ? function () { holdTimer = setTimeout(held, LATE_RELEASE_MS); } : held, holdMs);
 }
 
 /*
@@ -6414,6 +6425,8 @@ function start(done) {
     if (c.enabled) {
       homeKeys(true);
       handOverFn(hideApps);
+      if (pressedEarly) { homeKey(true, 'relay'); homeKey(false, 'relay'); }
+      pressedEarly = false;
     }
     function clearPreviousTakeover(next) {
       if (!isStandalone()) return next();

@@ -3585,6 +3585,54 @@ step('on webOS 3, the Magic Remote Home relay runs while Glasshouse Home is on, 
   });
 });
 
+// A server busy as it starts reads the release after the timer for a held button has come round.
+step('on webOS 2, a short press opens Glasshouse Home where the server was too busy to read its release in time', function (done) {
+  var injected = [];
+  start({ enabled: true }, {
+    webosVersion: '2.2.3',
+    allowExperimental: function () { return true; },
+    readsHomeKey: function () { return true; },
+    holdMs: 40,
+    injectKey: function (code, cb) { injected.push(code); if (cb) cb(true); }
+  });
+  tv.oldAppInstalled = true;
+  wait(500, function () {
+    foreground('com.webos.app.livetv');
+    tv.launched = [];
+    home.homeKey(true, 'relay');
+    wait(90, function () {
+      home.homeKey(false, 'relay');
+      assert.deepEqual(tv.launched, [OLD_APP]);
+      wait(200, function () {
+        assert.deepEqual(injected, [], 'and not LG\'s, as if it were held');
+        done();
+      });
+    });
+  });
+});
+
+step('a press before Glasshouse Home has started opens it once it has', function (done) {
+  var file = require.resolve('../server/lib/home'), kept = require.cache[file];
+  delete require.cache[file];
+  var early = require('../server/lib/home');
+  require.cache[file] = kept;
+  freshTv();
+  fs.writeFileSync(path.join(dir, 'home.json'), JSON.stringify({ enabled: true }));
+  tv.oldAppInstalled = true;
+  var o = {};
+  for (var k in lastInit) o[k] = lastInit[k];
+  o.webosVersion = '2.2.3';
+  early.homeKey(true, 'relay');
+  early.homeKey(false, 'relay');
+  early.init(o);
+  early.start(function () {});
+  wait(500, function () {
+    assert.ok(tv.launched.indexOf(OLD_APP) !== -1, 'opened: ' + tv.launched);
+    early.stop();
+    done();
+  });
+});
+
 // A B6 (webOS 3.4.3): the LG Home tile has no Home press behind it, so it opens LG's ribbon itself (#2252).
 step('on webOS 3, the LG Home tile opens LG\'s ribbon', function (done) {
   var injected = [];

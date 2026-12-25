@@ -76,7 +76,7 @@ Switching an app off frees its memory once the app is next closed or the TV rest
 
 Live TV and each HDMI input are apps of LG's, and each stays loaded once it has been opened. With this on, each is closed after 5 minutes off screen, which frees its memory. On a B8 (webOS 4.4.3), Live TV and the four HDMI inputs together held about 275 MB of its 2 GB.
 
-An input that has been closed opens as usual, about half a second slower. The one in front is never closed, nor one on screen beside another app. Live TV is closed only while **Open TV channels in** is set to Glasshouse on the [TV & Radio tab](iptv.md), and not while LG is recording.
+An input that has been closed opens as usual, about half a second slower. The one in front is never closed, nor one on screen beside another app. Live TV is closed only while **Open TV channels in** is set to Glasshouse on the [TV & Radio tab](iptv/index.md), and not while LG is recording.
 
 It is off until switched on, and shown only on TVs where it helps. Some load their input apps again within seconds of being closed, such as a C2 (webOS 9.2.2), and are not offered it.
 

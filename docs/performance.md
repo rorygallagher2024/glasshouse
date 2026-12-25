@@ -66,7 +66,7 @@ Opening LG's apps, and the TV with Glasshouse Bar or IPTV open, have not been co
 
 ## TV guide
 
-LG's guide against the [Glasshouse guide](dashboard/iptv.md#the-tvs-own-channels), each opened from Live TV.
+LG's guide against the [Glasshouse guide](dashboard/iptv/sources.md#the-tvs-own-channels), each opened from Live TV.
 
 * **Memory:** Glasshouse's guide takes about a third of what LG's does. It also closes when you leave it and gives that memory back. LG's was still loaded after it was left.
 * **Processor time:** Opening Glasshouse's guide takes the B8 a little over half the work of opening LG's. On the C2 the two are level.
@@ -82,7 +82,7 @@ LG's guide against the [Glasshouse guide](dashboard/iptv.md#the-tvs-own-channels
 
 ## Changing channel
 
-Satellite channels on the B8, in LG's Live TV and in Glasshouse with [Open TV channels in](dashboard/iptv.md#the-tvs-own-channels) set to **Glasshouse**. The two are level: most of the time goes on the TV's tuner finding the channel, which is the same for both.
+Satellite channels on the B8, in LG's Live TV and in Glasshouse with [Open TV channels in](dashboard/iptv/sources.md#the-tvs-own-channels) set to **Glasshouse**. The two are level: most of the time goes on the TV's tuner finding the channel, which is the same for both.
 
 | From the change until | LG | Glasshouse |
 | --- | ---: | ---: |

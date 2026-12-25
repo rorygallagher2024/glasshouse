@@ -1,11 +1,12 @@
 #!/bin/sh
 # early-home.sh: the Magic Remote's Home on webOS 2, taken before the server is up.
 #
-# Glasshouse Bar opens from bin/homerelay there, which the server used to start:
+# Glasshouse Bar, Glasshouse Home and the launchers in its place open from
+# bin/homerelay there, which the server used to start:
 # 55 to 82 s into a cold start of a 55EG910V (webOS 2.2.3), with Home opening
 # LG's until then. The boot hook runs at 36 to 43 s and starts the relay with
 #   early-home.sh run
-# which notes a press and says on the TV that the Bar is on its way. The server
+# which notes a press and says on the TV that Glasshouse is on its way. The server
 # starts its relay with
 #   early-home.sh join
 # which takes over the one running, never letting go of the remote in between,
@@ -93,10 +94,10 @@ join() {
       [ -z "$pressed" ] || echo PRESSED
       cat <&7 >&5 5>&- 6<&- &
       keep=$!
-      # A server still starting can miss its turn for 2 s: spoken for over its
-      # first 30 s, for as long as it is there.
+      # A server still starting can miss its turn for 2 s, and did 60 and 143 s
+      # into a start: spoken for over its first two minutes, while it is there.
       ( turn=0
-        while [ "$turn" -lt 30 ] && kill -0 "$keep" 2>/dev/null; do
+        while [ "$turn" -lt 120 ] && kill -0 "$keep" 2>/dev/null; do
           printf P
           sleep 1
           turn=$((turn + 1))
