@@ -11,7 +11,7 @@
  *               report that it works or that it does not
  *   unsupported known not to work, for the reason given: not offered
  *
- * A test report moves a version into `tried` here; docs/tested-tvs.md says
+ * A test report moves a version into `tried` here; docs/features-by-version.md says
  * why each `from` and `upTo` is where it is, with what was found on the TV. Features whose failure can
  * need the TV unplugged (custom screen savers on webOS 12 and later, tile
  * hiding) are not in this table: they keep their own confirmation.
