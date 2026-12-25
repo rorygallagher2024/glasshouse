@@ -3330,6 +3330,7 @@
  "srv.homebar.install": {"from": "Could not install Glasshouse Bar's app.", "text": "Glasshouse Barin sovellusta ei voitu asentaa."},
  "srv.homebar.key": {"from": "Could not give the Home key to Glasshouse Bar.", "text": "Home-näppäintä ei voitu antaa Glasshouse Barille."},
  "srv.homebar.keyBack": {"from": "Could not give the Home key back to LG.", "text": "Home-näppäintä ei voitu palauttaa LG:lle."},
+ "srv.homebar.starting": {"text": "Glasshouse käynnistyy. Glasshouse Bar avautuu heti, kun se on valmis.", "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."},
  "srv.homebar.magicOnly": {"text": "Tässä televisiossa Glasshouse Bar avataan Magic Remotella. Tavallisen kaukosäätimen Home-painike avaa edelleen LG:n aloitusnäytön.", "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."},
  "srv.home.slow": {"text": "Glasshouse Home voi olla hidas webOS 2:ssa. Glasshouse Bar ja Glasshouse Minimal ovat nopeampia.", "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."},
  "srv.homebar.notOffered": {"from": "Glasshouse Bar is not offered on this TV.", "text": "Glasshouse Baria ei tarjota tässä TV:ssä."},

@@ -754,6 +754,7 @@
  "home.bar.isOn": {"text": "Glasshouse Bar öffnet sich mit Home", "from": "Glasshouse Bar opens on Home"},
  "home.bar.isOnDesc": {"text": "Die Home-Taste öffnet eine Reihe Ihrer Apps und Eingänge über dem Bild; Zurück oder Home schließt sie. LGs Home bleibt an seinem Platz, seine Kachel steht am Ende der Apps.", "from": "The Home button opens a row of your apps and inputs over the picture; Back or Home closes it. LG’s Home stays in its place, and its tile is at the end of the apps."},
  "tv.home.bar.on": {"text": "OK drücken, um Glasshouse Bar zu verwenden", "from": "Press OK to use Glasshouse Bar"},
+ "srv.homebar.starting": {"text": "Glasshouse startet. Glasshouse Bar öffnet sich, sobald sie bereit ist.", "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."},
  "srv.homebar.magicOnly": {"text": "Auf diesem Fernseher öffnet die Magic Remote die Glasshouse Bar. Die Home-Taste einer Standardfernbedienung öffnet weiterhin LGs Startbildschirm.", "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."},
  "srv.home.slow": {"text": "Glasshouse Home kann unter webOS 2 langsam sein. Glasshouse Bar und Glasshouse Minimal sind schneller.", "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."},
  "metrics.sys.signalPercent": {"text": "Signal {percent} %", "from": "Signal {percent}%"},
