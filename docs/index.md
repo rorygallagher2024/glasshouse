@@ -128,7 +128,7 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
     ---
 
-    Tidy up LG's Home or replace it with an ad-free launcher. Choose Glasshouse Bar to open apps from a strip over live TV, [Glasshouse Home](dashboard/home.md) for a customisable layout with live previews, or Glasshouse Minimal for a simple list of apps and inputs. You can even use your Home Assistant dashboard as your Home screen.
+    Tidy up LG's Home or replace it with an ad-free launcher. Choose Glasshouse Bar to open apps from a strip over live TV, [Glasshouse Home](dashboard/home/index.md) for a customisable layout with live previews, or Glasshouse Minimal for a simple list of apps and inputs. You can even use your Home Assistant dashboard as your Home screen.
 
 -   **[Take back your privacy](dashboard/privacy.md)**
 
@@ -164,7 +164,7 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
     ---
 
-    [Open Home at power-on](dashboard/home.md#open-home-at-power-on) or stay on the last input. Rename, reorder or hide inputs, replace the No Signal screen and set [screen time limits](dashboard/advanced.md#screen-time) for individual apps or inputs.
+    [Open Home at power-on](dashboard/home/startup.md#when-the-tv-is-switched-on) or stay on the last input. Rename, reorder or hide inputs, replace the No Signal screen and set [screen time limits](dashboard/advanced.md#screen-time) for individual apps or inputs.
 
 -   **[Turn an idle TV into a picture frame](dashboard/screen-savers.md)**
 

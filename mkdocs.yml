@@ -56,7 +56,14 @@ nav:
       - Control: dashboard/control.md
       - Metrics: dashboard/metrics.md
       - Appearance: dashboard/appearance.md
-      - Home: dashboard/home.md
+      - Glasshouse Home:
+          - Overview: dashboard/home/index.md
+          - Rows and tiles: dashboard/home/rows.md
+          - Look and layout: dashboard/home/look.md
+          - Background: dashboard/home/background.md
+          - Beside the clock: dashboard/home/clock.md
+          - Starting up and the remote: dashboard/home/startup.md
+          - LG's Home: dashboard/home/lg-home.md
       - Launchers: dashboard/launchers.md
       - TV & Radio:
           - Overview: dashboard/iptv/index.md
@@ -112,6 +119,7 @@ nav:
       - Internals: IMPLEMENTATION.md
       - Feature details:
           - TV & Radio: development/details/tv-radio.md
+          - Glasshouse Home: development/details/home.md
           - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md

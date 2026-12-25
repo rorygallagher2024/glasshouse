@@ -60,7 +60,7 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
     The colour and transparency of the bars and Glasshouse Settings.
 
--   **[Home](home.md)**
+-   **[Home](home/index.md)**
 
     ---
 
