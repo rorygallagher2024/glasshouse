@@ -42,7 +42,7 @@ Catalogs other than the Homebrew Channel's, such as the one a developer keeps fo
 
 A catalog can include an app's manifest directly or link to a separate HTTPS manifest. If an app's manifest cannot be read, that app is skipped and the rest of the catalog still loads.
 
-These apps are listed apart from the Homebrew Channel's, so an app both list, such as YouTube AdFree and a fork of it, shows in each, and Install or Update installs the one in that list. Where the TV has an LG store app under the same id, as YouTube is for YouTube AdFree and its forks, the catalog's app shows as not installed, and installing it asks before replacing the store's. An app from an added catalog is never given root without asking, as for an install from a URL.
+These apps are listed apart from the Homebrew Channel's, so an app both list, such as YouTube AdFree and a fork of it, shows in each, and Install or Update installs the one in that list. Where the TV has an LG store app under the same id, as YouTube is for YouTube AdFree and its forks, the catalog's app shows as not installed, and installing it asks before replacing the store's. One LG built into the TV under the same id, such as the app behind the Rakuten TV button, does not count as installed either. An app from an added catalog is never given root without asking, as for an install from a URL.
 
 Apps here also show **View source** when their catalog declares a valid HTTPS source address, regardless of where the repository is hosted.
 
