@@ -1981,6 +1981,10 @@ function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').re
  * used there instead: a CEC device behind the port, or a link on it.
  */
 function pluggedPorts(devs, cb) {
+  // webOS 2 (a 55EG910V, 2.2.3) says activate where later versions say connected.
+  if (/^2\./.test(String(webosVersion || ''))) {
+    devs.forEach(function (d) { if (d && d.connected === undefined && typeof d.activate === 'boolean') d.connected = d.activate; });
+  }
   var told = devs.some(function (d) { return d && (typeof d.hdmiPlugIn === 'boolean' || typeof d.connected === 'boolean'); });
   if (told || !hdmiInputsFn) return cb(null);
   hdmiInputsFn(function (r) {
