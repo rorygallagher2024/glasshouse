@@ -56,7 +56,14 @@ nav:
       - Control: dashboard/control.md
       - Metrics: dashboard/metrics.md
       - Appearance: dashboard/appearance.md
-      - Home: dashboard/home.md
+      - Glasshouse Home:
+          - Overview: dashboard/home/index.md
+          - Rows and tiles: dashboard/home/rows.md
+          - Look and layout: dashboard/home/look.md
+          - Background: dashboard/home/background.md
+          - Beside the clock: dashboard/home/clock.md
+          - Starting up and the remote: dashboard/home/startup.md
+          - LG's Home: dashboard/home/lg-home.md
       - Launchers: dashboard/launchers.md
       - TV & Radio:
           - Overview: dashboard/iptv/index.md
@@ -89,8 +96,15 @@ nav:
   - Smart Home & Lighting:
       - Home Assistant:
           - Overview: HOME-ASSISTANT.md
+          - Control bar: ha/control-bar.md
+          - Voice: ha/voice.md
+          - Notifications and questions: ha/messages.md
+          - Doorbell camera: ha/cameras.md
+          - Automation examples: ha/automations.md
+          - Power and media player: ha/media-player.md
+          - Remote buttons: HOME-ASSISTANT-REMOTE-BUTTONS.md
           - Entities: HOME-ASSISTANT-ENTITIES.md
-          - Remote button events: HOME-ASSISTANT-REMOTE-BUTTONS.md
+          - Advanced set-up: ha/advanced.md
       - Ambient Light (PicCap): piccap.md
       - Hue Sync: huesync.md
   - Advanced & Administration:
@@ -111,7 +125,41 @@ nav:
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Feature details:
+          - Android app: development/details/android.md
+          - Appearance: development/details/appearance.md
+          - Apps: development/details/apps.md
+          - Audio: development/details/audio.md
+          - Changes on the TV: development/details/tv-changes.md
+          - Control: development/details/control.md
+          - Experimental features: development/details/experimental.md
+          - Game: development/details/game.md
+          - Glasshouse Home: development/details/home.md
+          - Home Assistant entities: development/details/entities.md
+          - Home Assistant: development/details/home-assistant.md
+          - Hue Sync: development/details/huesync.md
+          - Inputs: development/details/inputs.md
+          - Installing: development/details/install.md
+          - Launchers: development/details/launchers.md
+          - LG's ACR: development/details/acr.md
+          - Metrics: development/details/metrics.md
+          - OLED Care: development/details/oled-care.md
+          - PicCap: development/details/piccap.md
+          - Picture: development/details/picture.md
+          - Privacy: development/details/privacy.md
+          - Prometheus: development/details/prometheus.md
+          - Remote buttons in Home Assistant: development/details/remote-buttons.md
+          - Remote: development/details/remote.md
+          - Screen savers: development/details/screen-savers.md
+          - Security: development/details/security.md
+          - Server: development/details/server.md
+          - Settings panel: development/details/settings-panel.md
+          - System: development/details/system.md
+          - The dashboard: development/details/dashboard.md
+          - The tests: development/details/testing.md
+          - The TV app: development/details/tv-app.md
+          - Tools: development/details/tools.md
           - TV & Radio: development/details/tv-radio.md
+          - Updating and uninstalling: development/details/updating.md
           - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
