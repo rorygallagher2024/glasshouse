@@ -118,8 +118,15 @@ nav:
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Feature details:
-          - TV & Radio: development/details/tv-radio.md
+          - Appearance: development/details/appearance.md
           - Glasshouse Home: development/details/home.md
+          - OLED Care: development/details/oled-care.md
+          - Picture: development/details/picture.md
+          - Privacy: development/details/privacy.md
+          - Screen savers: development/details/screen-savers.md
+          - TV & Radio: development/details/tv-radio.md
+          - The dashboard: development/details/dashboard.md
+          - Tools: development/details/tools.md
           - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
