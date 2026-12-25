@@ -246,6 +246,8 @@ var HANDOFF_MS = 10 * 60 * 1000;
 var UI_HTML = null;
 var UI_HTML_GZ = null;
 var UI_ETAG = null;
+// Put together at the first request, where node cannot keep the page gzipped between starts (loadUI).
+var uiLater = false;
 // Where the gzipped page is kept between starts (loadUI), or null for none.
 var uiCacheDir = null;
 var UI_MISSING = 'ui.html';   // the file named by the missing-assets page
@@ -1077,7 +1079,15 @@ function readJsonSafe(f) {
 
 // Called only where something will serve it: not with the web dashboard off,
 // nor for a one-shot run such as --update.
-function loadUI() {
+function loadUI(now) {
+  /*
+   * Node 0.10 has no gzipSync, so it can keep nothing between starts. Putting the
+   * page together took 0.4 s of each start on a 55EG910V (webOS 2.2.3), with the
+   * whole text held after, for a dashboard that may not be opened. So it waits for
+   * the first request.
+   */
+  uiLater = now !== true && typeof zlib.gzipSync !== 'function';
+  if (uiLater) return;
   var f = assetPath('ui.html');
   if (!f) {
     console.error('assets: ui.html not found in ' + assetDirsList.join(', ') +
@@ -1802,6 +1812,7 @@ var NOT_HANDLED = {};
 function handleStaticRoute(req, res, u, pathname) {
   if (pathname === '/' || pathname === '/index.html') {
     if (signin.on() && !authed(u.query, req)) return sendSignInPage(res);
+    if (uiLater) loadUI(true);
     if (UI_HTML || UI_HTML_GZ) {
       var gzip = !!UI_HTML_GZ && acceptsGzip(req.headers && req.headers['accept-encoding']);
       // no-cache, not no-store: the browser keeps the page and asks each

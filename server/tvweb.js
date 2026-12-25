@@ -1558,6 +1558,18 @@ function checkHomebrewChannelApp() {
 }
 
 // appDir: another app the same script installs, Glasshouse Home's.
+/*
+ * Glasshouse's apps on the TV brought up to this release. That matters after an
+ * update, not at each switch-on, when webOS 2 is busy for minutes (a 55EG910V,
+ * 2.2.3): there it waits until the TV has been on for ten.
+ */
+function refreshAtStart(cb, appDir) {
+  var wait = onWebos2() ? 600 - os.uptime() : 0;
+  if (wait <= 0) return tvApp('refresh', cb, appDir);
+  var t = setTimeout(function () { tvApp('refresh', cb, appDir); }, wait * 1000);
+  if (t.unref) t.unref();
+}
+
 function tvApp(action, cb, appDir) {
   if (installer.isWorking()) {
     return cb({ ok: false, error: msg('srv.install.busy.tvApp', 'an install is in progress; try again when it has finished') });
@@ -1960,14 +1972,14 @@ if (CLI_MODE) {
       // The home-screen app packages its own loading screen, name and icons at
       // install - the dashboard itself is served fresh - so bring those up to
       // date with this release. A removed app is left removed.
-      tvApp('refresh', function (r) {
+      refreshAtStart(function (r) {
         if (r && r.refreshed && r.ok) console.log('tvapp: refreshed to current release');
       });
     }
     // The input bar's app carries its page, so it is brought up to this
     // release however Glasshouse was updated. One that is not installed is
     // left alone: it is installed when a key is set to it.
-    tvApp('refresh', function (r) {
+    refreshAtStart(function (r) {
       if (r && r.refreshed && r.ok) console.log('inputbar: app refreshed to current release');
       inputBar.poke();
       // One at a time: the installer takes one job.
@@ -2196,8 +2208,10 @@ function startGlasshouseHome() {
     onFront: function () { iptvFrontChanged(); },
     radioSaver: function () { return !!(glasshouseHome && glasshouseHome.layout().radioSaver); },
     onReminder: askReminder,
-    // File-only, for the emulator: how long after start overdue jobs wait.
-    catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs : undefined,
+    // How long after a start or a wake overdue jobs wait. Longer on webOS 2, where
+    // reading a guide kept a 55EG910V busy for eight minutes. In the file, for the emulator.
+    catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs
+      : onWebos2() ? 20 * 60000 : undefined,
     // File-only, for the emulator: where USB sticks are mounted, and the list of mounts.
     usbRoot: CONFIG.iptv && typeof CONFIG.iptv.usbRoot === 'string' ? CONFIG.iptv.usbRoot : undefined,
     mountsFile: CONFIG.iptv && typeof CONFIG.iptv.mountsFile === 'string' ? CONFIG.iptv.mountsFile : undefined

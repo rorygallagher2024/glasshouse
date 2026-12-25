@@ -12,7 +12,7 @@ On webOS 4 to 10 (where Glasshouse's remote key filter can intercept the Setting
 - **Audio:** sound mode, Dolby Atmos, digital sound output, automatic volume and AV sync.
 - **TV:** LG's signal information, where the TV has it.
 
-A control that does not apply to what is on screen is left out of the panel until it does. **Reset** goes back to the original controls. The choice is part of a [backup](server.md).
+A control that does not apply to what is on screen is left out of the panel, and of this list, until it does. It keeps its place. **Reset** goes back to the original controls. The choice is part of a [backup](server.md).
 
 Left and Right cycle through available choices for **Sound output**.
 

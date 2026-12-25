@@ -21808,10 +21808,6 @@
     "from": "Add a control",
     "text": "Dodaj kontrolu"
   },
-  "adv.settingsBar.notNow": {
-    "from": "Not available right now, so the panel leaves it out.",
-    "text": "Trenutno nije dostupno, pa ga tabla izostavlja."
-  },
   "srv.settingsBar.badControls": {
     "from": "Those controls could not be read.",
     "text": "Te kontrole nije bilo moguće pročitati."

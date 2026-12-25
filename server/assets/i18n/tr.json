@@ -5446,7 +5446,6 @@
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "Paneldeki denetimler"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Yukarıdan aşağıya gösterilir. LG Ayarları her zaman en sondadır."},
  "adv.settingsBar.add": {"from": "Add a control", "text": "Denetim ekle"},
- "adv.settingsBar.notNow": {"from": "Not available right now, so the panel leaves it out.", "text": "Şu anda kullanılamadığından panelde gösterilmiyor."},
  "srv.settingsBar.badControls": {"from": "Those controls could not be read.", "text": "Bu denetimler okunamadı."},
  "adv.settingsBar.isLg": {"from": "LG’s own quick settings menu, as the TV came.", "text": "TV ile gelen LG’nin kendi hızlı ayarlar menüsü."},
  "adv.settingsBar.isOurs": {"from": "Simple picture, sound, sleep and screen-off controls over the picture.", "text": "Görüntü üzerinde sade resim, ses, uyku ve ekran kapatma kontrolleri."},

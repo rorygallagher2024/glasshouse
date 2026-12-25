@@ -5335,7 +5335,6 @@
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "Các mục trong bảng"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Hiển thị từ trên xuống dưới. Cài đặt LG luôn ở cuối."},
  "adv.settingsBar.add": {"from": "Add a control", "text": "Thêm mục điều khiển"},
- "adv.settingsBar.notNow": {"from": "Not available right now, so the panel leaves it out.", "text": "Hiện không khả dụng nên bảng sẽ bỏ qua."},
  "srv.settingsBar.badControls": {"from": "Those controls could not be read.", "text": "Không thể đọc các mục điều khiển này."},
  "adv.settingsBar.isLg": {"from": "LG’s own quick settings menu, as the TV came.", "text": "Menu cài đặt nhanh mặc định của LG trên TV."},
  "adv.settingsBar.isOurs": {"from": "Simple picture, sound, sleep and screen-off controls over the picture.", "text": "Điều khiển đơn giản hình ảnh, âm thanh, hẹn giờ tắt và tắt màn hình ngay trên hình ảnh."},
