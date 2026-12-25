@@ -114,9 +114,11 @@ function hdmiLinkCard(i, now) {
   // Zero is good news; any other count means little without the rate, as a
   // fast link carries hundreds of billions of bits a second.
   const errTone = l.errors === 0 ? ' good' : '';
-  const errText = l.errors == null ? '\u2014' : l.errors === 0 ? t('metrics.hdmiv.noErrors', 'None') : String(l.errors);
+  const errText = l.errors == null ? '\u2014' : l.errors === 0 ? t('metrics.hdmiv.noErrors', 'None')
+    : l.errorsAtLeast ? t('metrics.hdmiv.atLeast', '{n} or more', { n: l.errors }) : String(l.errors);
   let errNote = l.errorsSince ? t('metrics.hdmiv.inLast', 'in {time}', { time: hdmiAgo(l.errorsSince, now) }) : '';
-  if (l.errors > 0 && l.errorsSince && l.link) {
+  // No rate from a full counter: when it filled up is not known.
+  if (l.errors > 0 && !l.errorsAtLeast && l.errorsSince && l.link) {
     const bits = l.link.rawGbps * 1e9 * Math.max(1, (now - l.errorsSince) / 1000);
     const per = bits / l.errors;
     const rate = per >= 1e12 ? t('metrics.hdmiv.perTrillion', '1 bit in {n} trillion', { n: Math.round(per / 1e12) })

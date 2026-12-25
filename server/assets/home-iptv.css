@@ -298,6 +298,14 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 #radioArt{position:absolute;left:0;right:0;top:0;bottom:0;display:none;overflow:hidden;pointer-events:none;z-index:1;background:#000}
 #radioArt.on{display:block}
 #player.band #radioArt.on,#player.list #radioArt.on{display:none}
+/* The wireframe or the waveform stays, and its words make way. */
+#player.band #radioArt.on.wire,#player.list #radioArt.on.wire{display:block}
+#player.band #radioArt.wire .rnp,#player.list #radioArt.wire .rnp,.guiding #radioArt.wire .rnp{visibility:hidden}
+#radioArt.wire~#pmsg,#radioArt.wire~#digits,#radioArt.wire~#chlist{z-index:2}
+[data-scene].playing.guiding #player{display:block;z-index:0}
+[data-scene].playing.guiding #player>:not(#radioArt){display:none}
+/* The station's empty picture would cover it. */
+[data-scene].playing.guiding #preview{visibility:hidden}
 #radioArt .soft{position:absolute;left:50%;top:50%;width:520px;margin:-140px 0 0 -260px;text-align:center;
   -webkit-transition:-webkit-transform 75s ease-in-out;transition:transform 75s ease-in-out}
 #radioArt .rlogo-wrap{height:204px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
@@ -309,6 +317,10 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 /* Architectural two-column Now Playing (clock + live radio) composition */
 #radioArt .soft.rnp{width:1180px;margin:-170px 0 0 -590px;text-align:left;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+/* The wireframe and waveform radio screens (radio-scene.js): the drawing, with the words along the bottom.
+   No moving bars beside the station: they had the whole screen redrawn 60 times a second, twice the drawing's own rate. */
+#radioArt .rscene{position:absolute;left:0;top:0;width:100%;height:100%}
+#radioArt .soft.rnp.low{margin-top:190px}
 #radioArt .rnp-time{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:360px;padding-right:56px;text-align:right}
 #radioArt .rnp-clock{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:144px;line-height:.88;letter-spacing:-4px;
   font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum";color:#ece7df;white-space:nowrap}

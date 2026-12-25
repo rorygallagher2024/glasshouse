@@ -35,7 +35,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .blue-grey .transparent .tile{background:rgba(37,46,57,.72)}
 .tile .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
 .dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:52px;height:52px;margin-right:18px}
-.dico svg{display:block;width:100%;height:100%}
+.dico svg,.dico img{display:block;width:100%;height:100%}
+.dico img{border-radius:22%}
+.selected .dico img{background:#15171a}
 .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 .nm{font-size:26px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .path{font-size:20px;color:#d0d9e6;margin-top:4px;white-space:nowrap}
@@ -148,6 +150,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .vend #vheard{margin-top:22px;font-size:34px;color:#b8b8bc}
 #vreply{margin:18px auto 0;max-width:1560px;font-size:46px;line-height:1.25;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+/* What was heard and the answer each on a panel of their own: over the shade
+   alone Glasshouse Home's own text stayed readable through them (a C6, webOS 11.1). */
+#vheard:not(:empty),#vreply:not(:empty){width:-webkit-fit-content;width:fit-content;padding:14px 36px 18px;border-radius:24px;background:#161618;text-shadow:none;
+  box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .switching #bar{display:none}
 .switching #shade{opacity:1;height:580px}
 </style>
@@ -201,12 +207,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // choosing it still switches to it.
   function isLast(e) {
     if (!e) return false;
-    if (e.tuner) return onPort === 'tuner';
+    if (e.tuner) return onPort === 'tuner' || (!!e.opens && onPort === e.opens);
     if (!e.port) return false;
     return e.port === onPort && (!onDevs || onDevs.indexOf(e.id) !== -1);
   }
+  // A TV tile that opens Glasshouse is on where Glasshouse IPTV is in front, not LG's Live TV.
   function isOn(e) {
-    return !underHome && isLast(e);
+    return !underHome && isLast(e) && (!e.opens || onPort === e.opens);
   }
   function isSoleOn(e) {
     return isOn(e) && (!onDevs || onDevs.length <= 1);
@@ -259,6 +266,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (d.appId) {
       return callService('luna://com.webos.applicationManager/launch',
         { id: d.appId, params: d.params || (d.deviceId ? { requestDevice: d.deviceId } : {}) }, cb);
+    }
+    if (d.tuner && d.opens) {
+      return callService('luna://com.webos.applicationManager/launch', { id: d.opens, params: {} }, function (r) {
+        // Live TV where Glasshouse's own app is not on the TV: not for one being updated (-102) or already starting (-203).
+        if (!r || r.returnValue || r.errorCode === -102 || r.errorCode === -203) return cb(r);
+        callService('luna://com.webos.applicationManager/launch', { id: 'com.webos.app.livetv', params: {} }, cb);
+      });
     }
     var id = d.tuner ? 'com.webos.app.livetv' : 'com.webos.app.' + d.input;
     var params = !d.tuner && typeof d.uniqueId === 'number' && d.uniqueId > 0 && d.uniqueId < 15 ?
@@ -342,6 +356,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }, OSD_POLL_MS);
   }
   function osdShow(p) {
+    // A level over the voice card takes its place.
+    if (vOpen) { clearInterval(vPoll); vPoll = null; clearTimeout(vTimer); vOpen = false; }
     var level = Math.max(0, Math.min(100, Math.round(Number(p.level))));
     if (isNaN(level)) return osdClose();
     clearTimeout(switchTimer);
@@ -412,12 +428,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var kindText = d.kind === 'dms' ? words.mediaServer || 'Media server'
       : d.kind === 'component' ? words.component || 'Component' : '';
     return { id: d.id, name: name, kindText: kindText, tuner: !!d.tuner, port: d.port, input: d.input, uniqueId: d.uniqueId,
-             kind: d.kind || null, appId: d.appId || null, deviceId: d.deviceId || null,
-             icon: window.glasshouseDevIcon(d) };
+             kind: d.kind || null, appId: d.appId || null, opens: d.opens || null, deviceId: d.deviceId || null,
+             icon: window.glasshouseDevIcon(d, BASE) };
   }
   function previousTile(current, inputs, apps, words) {
     var id = current && current.previousCard;
-    if (!id || id === current.appId || current.behindHome || current.homeInFront) return null;
+    if (!id || id === current.appId || (current.behindHome && current.kind !== 'app') || current.homeInFront) return null;
     var match = /^com\.webos\.app\.(hdmi[0-9]+)$/.exec(id);
     var target;
     if (match || id === 'com.webos.app.livetv') {
@@ -439,6 +455,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function tileClass(i) {
     return 'tile' + (i === focus ? ' focus' : '') + (isOn(list[i]) ? ' now' : '');
   }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function render() {
     var twoRow = list.length >= 6;
     var cols = twoRow ? Math.ceil(list.length / 2) : list.length;
@@ -624,9 +643,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (switching) { e.preventDefault(); strip.key(k); return; }
-    // The voice card takes no keys: Back closes it, the rest are left alone.
+    // The voice card takes no keys while it listens and thinks: Back closes it, and once it has answered
+    // any key does, and a key other than Back goes on to the app under the card.
     if (vOpen) {
       if (k === KEY.back || k === KEY.backspace) voiceClose();
+      else if (/ vend/.test(document.body.className)) { voiceClose(); postKey(k); }
       e.preventDefault();
       return;
     }
@@ -686,6 +707,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     lastMove = 0;
     $('tiles').className = '';
     if (!reuse) render();
+    if (!/\bon\b/.test(document.body.className)) {
+      var shift = careShift();
+      $('bar').style.marginLeft = shift + 'px';
+      $('bar').style.marginRight = -shift + 'px';
+    }
     document.body.className = bodyClass(true);
     stillThere();
   }
@@ -701,7 +727,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var back = previousEnabled && previousTile(now, fresh, cat.apps, words);
     if (back) fresh.unshift(back);
     if (!fresh.length) return close();
-    var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : null);
+    var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : now && now.kind === 'app' ? now.appId : null);
     var devs = now && now.kind === 'input' && Array.isArray(now.devices) ? now.devices : null;
     var under = !!now && now.behindHome === true;
     var tone = cat.layout && cat.layout.surfaceTone;

@@ -30,13 +30,13 @@ function ch(key, number) { return { id: 'p:' + key, pl: 'p', key: key, name: key
  * Home with the module installed: server.lineup is what /api/iptv/lineup
  * answers, deps what the module gave its player, timers run by run().
  */
-function home(keys) {
+function home(keys, numbers) {
   var els = {}, timers = [], noop = function () {};
   var x = { played: [], reads: 0, toasts: [], held: null, hold: false };
   x.set = function (list, revision) {
     x.revision = revision;
     x.lineup = { ok: true, revision: revision, sections: [{ id: 's', name: 'S', kind: 'pick' }], favourites: [], lists: [],
-      channels: list.map(function (k, i) { return ch(k, i + 1); }) };
+      channels: list.map(function (k, i) { return ch(k, numbers ? numbers[i] : i + 1); }) };
   };
   x.set(keys, 1);
   var stream = { item: null, gen: 0, playing: false };
@@ -47,14 +47,18 @@ function home(keys) {
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
         holdTuner: function () { return false; }, stop: function () { stream.item = null; } };
     }, bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
-    localStorage: { getItem: function () { return null; }, setItem: noop, removeItem: noop }, addEventListener: noop,
+    localStorage: { getItem: function () { return null; }, setItem: noop, removeItem: noop },
+    addEventListener: function (type, fn) { if (type === 'blur') x.blur = fn; },
     // What Home loads before the module: the name helpers, and the channel finder, not needed here.
     TVWebIptvNames: require('../server/assets/iptv-names.js'),
     TVWebIptvFinder: { install: function () {
       return { openFind: noop, close: noop, key: noop, click: noop, hover: noop, isTyping: noop };
     } }
   };
-  var doc = { hidden: false, createElement: el, querySelectorAll: function () { return []; }, addEventListener: noop };
+  x.focused = true;
+  x.blur = noop;
+  var doc = { hidden: false, hasFocus: function () { return x.focused; },
+    createElement: el, querySelectorAll: function () { return []; }, addEventListener: noop };
   var page = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home.html'), 'utf8');
   var from = page.indexOf('  function iptvHost() {'), h = {};
   page.slice(from, page.indexOf('\n  }\n', from)).replace(/^ {4,6}([A-Za-z_$][\w$]*):/gm, function (m, n) { h[n] = noop; return m; });
@@ -90,11 +94,107 @@ function home(keys) {
   x.on = function () { return x.api.player.items[x.api.player.idx].key; };
   x.fail = function () { stream.onState('failed', 'no-stream'); };
   x.message = function () { return els.pmsg.innerHTML; };
+  x.digitClass = function () { return els.digits.className; };
   x.said = function () { return els.pmsg && els.pmsg.className === 'show' ? els.pmsg.innerHTML : ''; };
   x.stream = stream;
   x.panel = function () { return els.clItems.innerHTML; };
   return x;
 }
+
+(function () {
+  var x = home(['a', 'b', 'c', 'd'], [1, 8, 88, 18]);
+  var eight = 56, numpadEight = 104;
+  var down = x.api.playerKey, up = x.api.playerKeyUp;
+  x.open('a');
+
+  down(eight);
+  assert.strictEqual(x.digitClass(), 'show');
+  x.blur();
+  assert.strictEqual(x.digitClass(), '', 'blur clears the entry even if focus is back by the deadline');
+  x.run(2000);
+  assert.deepEqual(x.played, ['a']);
+
+  down(eight);
+  x.focused = false;
+  x.run(2000);
+  assert.strictEqual(x.digitClass(), '', 'the timer also detects missing focus');
+  assert.deepEqual(x.played, ['a']);
+  x.focused = true;
+
+  down(eight);
+  down(eight, true);
+  down(eight, true);
+  assert.strictEqual(x.digitClass(), '', 'the entry stays hidden across explicit repeats');
+  x.run(2000);
+  assert.deepEqual(x.played, ['a'], 'explicit repeats cancel without a keyup');
+
+  down(numpadEight);
+  up(numpadEight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'b', 'a short numpad press still tunes');
+
+  down(eight);
+  down(eight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'c', 'two taps still enter 88 when only the numpad sends keyup');
+
+  down(49);
+  down(numpadEight);
+  down(numpadEight);
+  assert.strictEqual(x.digitClass(), '', 'an unreleased digit with a known keyup clears the whole entry');
+  x.run(2000);
+  assert.deepEqual(x.played, ['a', 'b', 'c']);
+  up(numpadEight);
+
+  down(49);
+  down(numpadEight);
+  up(numpadEight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'd', 'different digits still enter 18');
+
+  down(numpadEight);
+  up(numpadEight);
+  down(numpadEight);
+  up(numpadEight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'c', 'releasing between taps enters 88');
+
+  down(eight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'b', 'a single tap still tunes without keyup');
+  console.log('  \u2713 channel numbers work with or without keyup and are cancelled by focus loss or a recognized hold');
+})();
+
+(function () {
+  var x = home(['a', 'b', 'c', 'd']);
+  x.open('b');
+  x.api.playerWheel(-1);
+  x.api.playerWheel(-1);
+  assert.strictEqual(x.on(), 'd', 'a notch up is the next channel');
+  assert.deepEqual(x.played, ['b'], 'none starts while the wheel turns');
+  x.run(1000);
+  assert.deepEqual(x.played, ['b', 'd'], 'only the one it stopped on');
+  x.api.playerWheel(1);
+  x.run(1000);
+  assert.strictEqual(x.on(), 'c', 'a notch down is the previous channel');
+
+  // Behind live, the rest of a spin neither answers nor closes the question.
+  x.stream.timeshift = x.stream.paused = true;
+  x.api.playerWheel(-1);
+  assert.ok(x.api.player.askLive);
+  x.api.playerWheel(-1);
+  assert.ok(x.api.player.askLive, 'still asking');
+  assert.strictEqual(x.on(), 'c');
+  x.key('back');
+  x.stream.timeshift = x.stream.paused = false;
+
+  x.key('left');
+  assert.ok(x.api.player.list);
+  x.api.playerWheel(1);
+  assert.strictEqual(x.api.player.lcol, 3, 'in the channel list it moves the focus');
+  assert.strictEqual(x.on(), 'c');
+  console.log('  \u2713 the wheel changes channel, and moves the focus in the channel list');
+})();
 
 (function () {
   var x = home(['a', 'b', 'c']);
@@ -222,14 +322,15 @@ function home(keys) {
 })();
 
 // The names in the panel, and what each row is set to.
+function menu(x) {
+  x.api.openPlayerMenu();
+  return x.panel().split('<div class="cl').slice(1).map(function (row) {
+    var name = /class="nm">([^<]*)/.exec(row), value = /class="v">([^<]*)/.exec(row);
+    return name[1] + (value ? ': ' + value[1] : '');
+  });
+}
+
 (function () {
-  function menu(x) {
-    x.api.openPlayerMenu();
-    return x.panel().split('<div class="cl').slice(1).map(function (row) {
-      var name = /class="nm">([^<]*)/.exec(row), value = /class="v">([^<]*)/.exec(row);
-      return name[1] + (value ? ': ' + value[1] : '');
-    });
-  }
   var tracks = { audio: [{ lang: 'eng', on: true }, { lang: 'cym' }], text: [{ lang: 'eng' }] };
   var x = home(['a', 'b']);
   x.tracks = tracks;
@@ -259,6 +360,42 @@ function home(keys) {
   assert.strictEqual(y.on(), 'r');
   assert.deepEqual(menu(y), ['Previous channel', 'Channel list'], 'a radio station');
   console.log('  \u2713 the player\u2019s menu has only what the channel has');
+})();
+
+(function () {
+  // Two sections, a and b in the first, c in the second.
+  var x = home(['a', 'b', 'c']);
+  x.lineup.sections.push({ id: 's2', name: 'S2', kind: 'pick' });
+  x.lineup.channels[2].sid = 's2';
+  x.lineup.revision = x.revision = 2;
+  x.open('b');
+  x.lease();
+  var p = x.api.player;
+  function at() { return !p.list ? 'closed' : p.pick || (p.pickGroup ? 'groups ' + p.gcol : p.group + '/' + p.lcol); }
+  function press(keys) { return keys.split(' ').map(function (k) { x.key(k); return at(); }); }
+  assert.deepEqual(press('left right right left left'), ['0/1', '1/0', '0/1', '1/0', '0/1'], 'Left and Right go round the groups');
+  assert.deepEqual(press('chUp chDown back'), ['1/0', '0/1', 'closed']);
+  x.run(5000);
+  x.key('left');
+  x.run(29000);
+  assert.strictEqual(at(), '0/1', 'still open short of 30 seconds');
+  x.run(30000);
+  assert.strictEqual(at(), 'closed');
+  // Groups, from the menu: Back from a group's channels is to the groups, Left to the menu.
+  assert.deepEqual(menu(x), ['Channel list', 'Groups']);
+  assert.deepEqual(press('down ok down ok back left'), ['menu', 'groups 0', 'groups 1', '1/0', 'groups 1', 'menu']);
+  // Left came back on the row that opened Groups, and Back goes back a list at a time.
+  assert.deepEqual(press('ok back back'), ['groups 0', 'menu', 'closed']);
+  console.log('  \u2713 Left and Right go through the groups, and Back returns to the list of them');
+
+  // One group: nothing to go through, so Right still closes the list.
+  var y = home(['a', 'b']);
+  y.open('a');
+  y.key('left');
+  y.key('left');
+  assert.strictEqual(y.api.player.list, true);
+  y.key('right');
+  assert.strictEqual(y.api.player.list, false);
 })();
 
 console.log('ALL test-home-iptv-lineup.js assertions passed!\n');

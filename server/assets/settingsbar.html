@@ -689,8 +689,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clockTimer = setTimeout(scheduleClock, wait > 200 ? wait : 1000);
   }
 
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
     closing = false;
+    if (document.body.className !== 'on') {
+      var shift = careShift();
+      $('panel').style.marginTop = shift + 'px';
+      $('panel').style.marginBottom = -shift + 'px';
+    }
     document.body.className = 'on';
     scheduleClock();
     watchRate();
@@ -700,6 +708,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function close() {
     if (closing) return;
     closing = true;
+    offPressed = false;
     flushPendingStep();
     clearTimeout(idleTimer);
     clearTimeout(clockTimer);
@@ -759,6 +768,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
   });
 
+  // Screen off waits for OK to be let go: the TV takes the release of a key that blanked it for a wake.
+  var offPressed = false;
+  document.addEventListener('keyup', function (e) {
+    if (e.keyCode !== KEY.ok || !offPressed) return;
+    offPressed = false;
+    if (closing || document.body.className !== 'on' || !items[focus] || items[focus].id !== 'screenOff') return;
+    e.preventDefault();
+    activateItem();
+  }, true);
+
   document.addEventListener('keydown', function (e) {
     if (closing || document.body.className !== 'on') return;
     var k = e.keyCode;
@@ -780,7 +799,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       stepItem(1, held(k));
     } else if (k === KEY.ok) {
       e.preventDefault();
-      activateItem();
+      if (items[focus] && items[focus].id === 'screenOff') offPressed = true;
+      else activateItem();
     }
   }, true);
 

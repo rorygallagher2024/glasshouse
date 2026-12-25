@@ -40,6 +40,8 @@ var inputBannerModule = null;
 var inputBarModule = null;
 /** @type {typeof import('./lgsettings') | null} */
 var lgSettingsModule = null;
+/** @type {typeof import('./inputtype') | null} */
+var inputTypeModule = null;
 /** @type {typeof import('./saved-pictures')} */
 var savedPicturesModule = null;
 /** @type {typeof import('./local-connectivity') | null} */
@@ -100,6 +102,7 @@ function init(ctx) {
   if (ctx.inputBannerModule !== undefined) inputBannerModule = ctx.inputBannerModule;
   if (ctx.inputBarModule !== undefined) inputBarModule = ctx.inputBarModule;
   if (ctx.lgSettingsModule !== undefined) lgSettingsModule = ctx.lgSettingsModule;
+  if (ctx.inputTypeModule !== undefined) inputTypeModule = ctx.inputTypeModule;
   if (ctx.savedPicturesModule !== undefined) savedPicturesModule = ctx.savedPicturesModule;
   if (ctx.localConnectivityModule !== undefined) localConnectivityModule = ctx.localConnectivityModule;
   if (ctx.lunaFn !== undefined) lunaFn = ctx.lunaFn;
@@ -581,7 +584,11 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
     return lgSettingsModule.collect(secs, function (r) {
       // The names the TV gives its inputs, for the HDMI table.
       r.inputs = telemetryModule.inputNameMap;
-      send(res, 200, JSON.stringify(r));
+      if (!inputTypeModule || secs.indexOf('hdmi') === -1) return send(res, 200, JSON.stringify(r));
+      inputTypeModule.status(function (types) {
+        r.inputTypes = types;
+        send(res, 200, JSON.stringify(r));
+      });
     });
   }
 

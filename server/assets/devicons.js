@@ -53,7 +53,9 @@
     if (d && d.kind && ICONS[d.kind]) return d.kind;
     return (d && (matchKind(d.name) || matchKind(d.id))) || 'plug';
   }
-  root.glasshouseDevIcon = function (d) {
+  // d.picture: the owner's own, from the server at base (none where the page is the server's own).
+  root.glasshouseDevIcon = function (d, base) {
+    if (d && d.picture) return '<i class="dico pic"><img src="' + (base || '') + String(d.picture).replace(/&/g, '&amp;') + '" alt=""></i>';
     return '<i class="dico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
       'stroke-linecap="round" stroke-linejoin="round">' + ICONS[kindOf(d)] + '</svg></i>';
   };

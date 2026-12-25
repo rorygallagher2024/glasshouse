@@ -97,7 +97,6 @@ function renderInputList() {
   const rows = order.map((id, i) => {
     const d = byId[id], isShown = hidden.indexOf(id) === -1;
     const leftOut = !!(d.unused && unusedOff);
-    const ico = typeof window.glasshouseDevIcon === 'function' ? window.glasshouseDevIcon(d) : '';
     let path;
     if (d.tuner) path = t('ctl.liveTv', 'Live TV');
     else if (d.kind === 'guide') path = t('inputs.kind.guide', 'On Glasshouse Home only');
@@ -127,7 +126,10 @@ function renderInputList() {
             : `<span class="inp-status conn"><i></i>${esc(t('home.dev.connected', 'Connected'))}</span>`;
     return `<div class="inp-card home-tile${!isShown || leftOut ? ' home-hidden' : ''}${d.unused ? ' inp-unused' : isActionTile || d.noSignal ? '' : ' inp-conn'}" data-drag-id="${esc(id)}">
       <div class="inp-head">
-        <div class="inp-ico">${ico}</div>
+        ${d.kind === 'guide' ? `<div class="inp-ico">${inputIconHtml(d)}</div>`
+          : `<button type="button" class="inp-ico" data-picture="${esc(id)}" ${writable ? '' : 'disabled'} onclick="homeCardIconOpen(this.dataset.picture, true)"
+          title="${esc(t('inputs.pictureChange', 'Change the picture'))}" aria-label="${esc(t('inputs.pictureFor', 'Picture for {input}', { input: d.name }))}">${inputIconHtml(d)}
+          <svg class="inp-ico-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button>`}
         <div class="inp-txt">
           ${nameHtml}
           <div class="inp-port">${esc(path)}</div>
@@ -161,6 +163,12 @@ function inputsSetSort(value) {
   const cur = layout.sort && layout.sort.dev === 'recent' ? 'recent' : 'custom';
   if (value === cur) return;
   inputsSave({ sort: { dev: value } });
+}
+
+// An input's line icon, or the owner's own picture in its place.
+function inputIconHtml(d) {
+  if (typeof window.glasshouseDevIcon !== 'function') return '';
+  return window.glasshouseDevIcon(d && d.picture ? Object.assign({}, d, { picture: api(d.picture) }) : d);
 }
 
 // What the Inputs row can hold, by ID: the TV's inputs, and the TV Guide tile while Glasshouse Home is on and has it there.

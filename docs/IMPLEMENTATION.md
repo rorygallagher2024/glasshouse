@@ -1,7 +1,21 @@
 # Internals
 
-How this works on the inside, and the platform quirks that shaped it. Nothing
-here is needed to use the project - see [Installing](install.md) and [the dashboard](dashboard/index.md) for that.
+How Glasshouse works on the inside, for people and agents who change the code. To use it, start with [Installing](install.md).
+
+This is a long page to look things up in. Good places to start:
+
+| Subject | Section |
+| :-- | :-- |
+| **How it fits together** | [Architecture](#architecture) |
+| **What the TV's software can't do** | [Platform constraints](#platform-constraints) |
+| **Where readings come from** | [Telemetry](#where-the-telemetry-comes-from) |
+| **Remote buttons** | [The filter chain](#remote-keys-through-the-compositors-filter-chain) |
+| **Glasshouse Home** | [Glasshouse Home](#glasshouse-home) |
+| **IPTV** | [Worker processes](#iptv-worker-processes-and-published-snapshots) |
+| **Screen savers** | [Staging and start-up](#screensaver-staging-boot-persistence) |
+| **Updates** | [The updater](#in-place-updater-and-binary-probing) |
+
+[Feature details](development/details/home.md) has how each feature behaves, and [TV research](development/TV-RESEARCH.md) how LG's software does.
 
 ---
 
@@ -463,7 +477,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `xmltv.php` read in its place, and is asked again every six hours), failures
   backing off 15 minutes, an hour, 6 and 24 hours, or a 429's `Retry-After` if longer. A refused login stops a
   playlist's jobs until it is edited or refreshed. Times are kept in
-  `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake.
+  `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake, and 20 minutes
+  after on webOS 2.
   While Home plays a stream it renews a 2-minute lease, and background jobs
   wait for it, but none more than two hours past due.
 - **Archive (catch-up).** An Xtream channel's `tv_archive_duration` (days,
@@ -1227,9 +1242,26 @@ returns `NextPolicy`. A key set to a media control holds `media:` and the
 control's name (`media:pause`) in place of an app id, and its press sends the
 control's Linux key code through `com.webos.service.networkinput/test/sendKeyCode`,
 the same codes as the dashboard's media buttons (play 207, pause 119, stop 128,
-rewind 168, fast forward 208, volume up 115, volume down 114, mute 113;
-volume repeats while the key is held). Those keys go through the chain again, and the
+rewind 168, fast forward 208, volume up 115, volume down 114, mute 113,
+up 103, right 106, down 108, left 105). Volume and arrows repeat on hold.
+Those keys go through the chain again, and the
 filter names none of them, so they reach LG's filters and the app in front.
+`media:playpause` holds no code of its own: it sends pause while the TV's own
+player is playing and play for any other player state (paused, buffering, loaded,
+stopped), from the `playState` of a `com.webos.media/getForegroundAppInfo`
+subscription the filter opens only once a key is set to it, pressed or held. On
+webOS 4 `com.webos.media` has no such call, and the filter hears no error, so
+`com.webos.service.acb/getForegroundAppInfo` (`playStateNow`) is asked beside it
+and the one that answers is followed. acb lists live TV and HDMI inputs as well,
+always `playing`: neither counts as a player. Off a player the
+state is empty; there the filter sends OK (KEY_ENTER) while an HDMI input
+(`com.webos.app.hdmi1` to `hdmi4`, by `global.isForegroundApp`, or acb's
+`external input` on webOS 4) is in front, so
+the key reaches the device over HDMI-CEC (an Apple TV toggles play/pause on
+Select), and play elsewhere, so it never selects a focused item on the home
+screen or in a dialog. A dropped subscription (`returnValue` or `subscribed`
+false, as when the service restarts) forgets the state and lets the next press
+subscribe again, so a player last seen playing cannot send pause for ever.
 A key set to an add-on holds `addon:` and the add-on's id (`addon:weather`), or
 its id, a colon and one of the actions its `addon.json` declares
 (`addon:weather:compact`). Its press launches `com.tvweb.addon.<id>` with
@@ -1289,6 +1321,12 @@ LG's files are never written. configd has no way to
 delete a value, so **As LG has it** on every key leaves the filter in the
 chain, passing every key on, and `tvwebctl restore-keys` takes it out, deletes
 the file and leaves `glasshouse.remoteKeys` as an empty map.
+
+With `numberPad` on in `remotekeys.json`, the filter gets four arrows and OK
+in place of the five numbers' presses and holds. A settings backup reads and restores
+the underlying presses and holds without changing the switch. Manual edits
+to those five keys stay locked. The switch checks the five keys
+against the assignments confirmed on the dashboard before taking over.
 
 Only keys this TV's own filter files name are offered, found by searching them
 for the symbol (`WebOS.Key_webOS_Disneyplus` is in a C5's `appLaunch.js` and
@@ -1457,8 +1495,9 @@ What the [Remote](dashboard/remote.md#webos-11) page sums up, button by button:
 
 * **Guide:** **Glasshouse IPTV guide** is offered on the Guide key alone, on TVs whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92 and an OLED65C35LA on 43.21.71 so far, and a C2 on 11.2.0-3704). Setting it changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, about 35 s, and again each time the TV starts. Where the TV's build is not known, it is not offered. Without it (or on a build that does not skip the input branch), LG hands the Guide key to the input before Glasshouse's setting is read, so on Live TV and the HDMI inputs it opens the input's own guide whatever the key is set to, while the setting applies on Home and in apps ([#1615](https://github.com/rorygallagher2024/glasshouse/issues/1615)). On the OLED65C35LA with Glasshouse Home's guide set, Guide on an HDMI input opens Glasshouse Home's guide too.
 * **Input:** offered on the same TVs, with the same change to LG's library and the same restart of the screen. It can open an app, an HDMI input, Live TV or the input bar, or stay as LG has it; it cannot do nothing, take a media key or an action, or open an app whose id is longer than 30 characters.
-* **Screen off:** on Netflix, Prime Video and Home Hub. The button shows LG's "This function is not supported" notice, and Glasshouse turns the screen off about 0.5 s after the press. LG restores its streaming button assignments when the screen goes off, and Glasshouse applies them again moments later.
-* **Brightness up and down, Ambient light:** on the same buttons as Screen off, and the patched channel keys, answered from the system log in the same way. A press is one step; holding a streaming button does not repeat, and two presses less than half a second apart count as one.
+* **Screen off:** on Home Hub, AI, Alexa and the streaming buttons whose press the TV's log has been seen to name: Netflix, Prime Video, Disney+, LG Channels, YouTube, Rakuten TV, Globoplay, Stan, Ivi, Okko, LG Shop, Premier and VK Video. A streaming button shows LG's "This function is not supported" notice, and Glasshouse turns the screen off about 0.5 s after the press. LG restores its streaming button assignments when the screen goes off, and Glasshouse applies them again moments later.
+* **Screenshot:** on the same buttons as Screen off, the channel keys and the color keys, once screenshots are switched on. The capture starts up to about 0.2 s after the press, as the log is read. A streaming button's "This function is not supported" notice can be in a full screen or graphics capture. On Alexa, notices are off for 4 s after the press, so the one for the screenshot does not show.
+* **Brightness up and down, Ambient light:** on the same buttons as Screen off, and the patched channel keys, answered from the system log in the same way. A press is one step; holding the button does not repeat, and two presses less than half a second apart count as one.
 * **Channel up and down:** where the key handler can be changed (an OLED48C54LA on firmware 43.21.77 so far), each can do Nothing, Screen off, Brightness up or down, or open an app or an input, and no longer changes the channel anywhere; setting one, or setting it back, restarts the screen once, about 35 s, and the change is made again at each start. A Brightness key then steps while held, about five a second after the first half second. Without a known key handler, on a TV with a readable remote input device, each can only open an app or an input: the press is read from the remote's own input events rather than taken from LG, so Glasshouse must be running, the key may still change the channel too, and nothing on the TV is changed to offer it. On webOS 4 to 10 they were tried on a B8 (webOS 4.4) and an OLED48C56LB (webOS 10.3.0).
 * **Color keys:** where Glasshouse can read the remote's input devices, Red, Green, Yellow and Blue can open an app, an HDMI input, Live TV or the input switcher. They need the Glasshouse server running, without MQTT or Home Assistant, and are kept with the other keys and in settings backups. The key still reaches the app on screen, so its own action may run too, and Nothing is not offered.
 * **AI:** changing it switches off LG's voice assistant entirely (voice search, the AI assistant and the microphone) until it is As LG has it again. Glasshouse opens the chosen target about 1 s after the press. AI, Alexa and Home Hub can open the input bar too; AI and Alexa are launched by the server, and Home Hub launches `com.tvweb.inputbar` directly through `com.webos.keyaction.inputHub`, so no key filter is involved and it is offered on webOS 11 where the Input key's handler is not known.
@@ -1523,7 +1562,7 @@ Testing against 2016 hardware (such as 43UH610V-ZB and 55UH6030-UC on webOS 3.4.
 
 * **OLED Protections & Metrics**: 2016 UH-series models use IPS LCD panels. Features such as Pixel Refresher, Screen Shift, Logo Luminance Dimming, GSR stress counts, and panel hours do not exist on LCD hardware. The server inspects the model name at startup, sets `capabilities.oled: false`, and hides the OLED Care tab and associated MQTT discovery entities.
 * **SoC Temperature**: webOS 3.x kernels (Linux 3.10) do not expose `/proc/lg/pm/temperature`, `/sys/class/thermal`, or `hwmon`. The server detects the absence of the file, marks `capabilities.thermal: false`, withholds the Home Assistant entity, and hides the Temperature section from the UI and dashboard rather than printing a fake 0&deg;C reading or empty sensor panel.
-* **eMMC Flash Wear**: Older eMMC 5.0 controllers and Linux 3.10 lack the `/sys/block/mmcblk0/device/life_time` and `pre_eol_info` sysfs nodes. The server flags `capabilities.emmcWear: false` and prunes the flash wear and health cells from the Storage section.
+* **eMMC Flash Wear**: Older eMMC 5.0 controllers and Linux 3.10 lack the `/sys/block/mmcblk0/device/life_time` and `pre_eol_info` sysfs nodes. The server flags `capabilities.emmcWear: false` and prunes the flash wear and health cells from the Storage section. webOS 2's kernel (3.16) shows the card's registers in debugfs instead, so there the server mounts debugfs in `/tmp` for one read at its start and takes bytes 267 to 269, the same values, from an eMMC 5.0 card.
 * **Screen Off & Screen Saver**: Luna commands `com.webos.service.tvpower/power/turnOffScreen` and `turnOnScreenSaver` are designed for OLED panel protection without system standby. On LCD sets, the backlight and panel cannot be powered down independently of the main SoC, so these calls fail or are no-ops.
 * **Startup Duration**: Older dual/quad-core Cortex-A9 chipsets paired with slower flash memory require significant time to complete boot initialization. The server's boot startup delay was tuned to 5s in v0.37.4, which provides sufficient margin for network interfaces and Luna routing daemons to settle without causing service crashes.
 
@@ -1990,11 +2029,18 @@ it. The driver's times are milliseconds since boot and become clock times by
 `/proc/uptime`. Without a lock, a sleeping source's last mode and counts are
 still in the file and are cleared.
 
-The FRL and TMDS character error counters cover a short interval and start
-again, so every 5 seconds each locked receiver's counts are added up from when
-the cable was connected (`Cable Connected Time`); a new connection, or losing
-the lock, starts again. The driver's `PHY Error Count` climbs on a clean link
-too and is not used.
+The FRL and TMDS character error counters are read every 5 seconds for each
+locked receiver, from when the cable was connected (`Cable Connected Time`); a
+new connection, or losing the lock, starts again. On the TVs known before a C1
+they cover a short interval and start again, so the readings are added up. On a
+C1 (webOS 6.5.3, TMDS) they run on from when the cable was connected and stay at
+0x7fff once there, so the last reading is the count; a new mode, such as 30 Hz
+after 60, clears them, and the count starts again. Counters that fall twice with
+`Stable Time Updated` unchanged, and are not full in two readings running, are
+the first kind; until then what a counter had before it fell is kept, and the
+last reading added to it. A full counter is shown as "or more", without a rate,
+and a count from before Glasshouse started without a time. The driver's
+`PHY Error Count` climbs on a clean link too and is not used.
 
 `GET /api/usb` (`server/lib/usbpower.js`) is the USB part of the same view: each
 socket with its power, whether USB power is for it (`chosen`), whether the TV
@@ -2776,8 +2822,8 @@ Custom QML screensavers are staged in `/var/lib/tvweb/screensaver` and bind-moun
 * **Now playing card**: `lib/nowplaying.js` keeps the Screensaver tab's settings (`/var/lib/tvweb/nowplaying.json`: on, the media players, seconds). While it is on with a player picked, staging puts `assets/nowplaying/GlasshouseNowPlaying.qml` beside the saver's `main.qml` and the card as the last child of its root, above the brightness layer (`withNowPlaying` in `lib/screensavers.js`), or `assets/nowplaying/nowplaying-web.js` before a web saver's `</body>`; switching it on or off stages the screen saver again. The card asks `GET /api/nowplaying` every 2.5 s, which reads the players through `lib/haentity` (its socket keeps them current) and calls a song news only when a player's title and artist change between two polls; polls more than 20 s apart start over, so a song already playing as the screen saver starts is learnt, not shown. A new song must stay playing for 2 s (the next poll) before it is news, and is held back again whenever the player reports a new `media_position_updated_at` with `media_position` no further on: a Sonos speaker says `playing` at position 0 while Spotify Connect hands a song over, before anything plays. The answer gives the position counted on to the moment it is sent, not to when the song was announced. The same song from another player within 15 s is not news again (a Sonos group). The cover is fetched once, through Home Assistant's `/api/media_player_proxy/<entity>` with the token, held for that song and served at `/api/nowplaying/cover`; the answer waits up to 4 s for it so the card fades in whole. A player that is paused, plays the TV's own sound (`source: TV`) or has no title shows nothing.
 * **Cold Boot vs Quick Start+**: On Quick Start+ suspend-to-RAM, active bind-mounts persist in memory. On a cold boot (such as after the 4-hour OLED Pixel Cleaning cycle or extended standby on webOS 9 and 10), `/var/lib/webosbrew/init.d/50-tvweb` re-applies the bind-mount if `/var/lib/tvweb/screensaver/.tvweb-screensaver` is present.
 * **Making sam read the new manifest**: sam reads an `appinfo.json` only when it scans, and where LG's screen saver is Flutter (webOS 10 and later) ours changes the app's `type`, so sam has to read it again or the launch goes to the wrong runner. `ensureScreensaverRunner` in `lib/screensavers.js` and the boot hook try two things in turn: `applicationManager/blockSystemApp` followed by `releaseBlockSystemApp` for the one app (`samrescan.rereadApp`; the block adds `"forceBlockSystemApp": false` where the TV's `applicationManager.blockSystemApp.schema` names it, as webOS 11.2 requires; on a C5 on webOS 10.3.1 sam reported the new type within the second and kept its pid), then the configd nudge below (webOS 9). They never restart sam, the restart behind the black-picture reports in #366, which they used to fall back to, except on webOS 2: its sam can neither reread one app nor be nudged, so there it is restarted (`samrescan.restart` at a switch, `initctl restart sam` in the boot hook), which a 49UF850V (webOS 2.2.3) took each time. Custom screen savers are on by default on webOS 2 as well as webOS 10 and 11. Its Qt is 5.2, and a saver that imports or sets anything newer makes `qml-runner` exit, leaving the picture under the screen saver on screen; there the saver is staged as `qml/glasshouse-saver.qml` under a `main.qml` (`assets/screensaver-fallback-webos2.qml`) that loads it and shows a dim, moving clock where it fails to load. A switch to one of ours that sam has not taken is undone (unmounted, staged files cleared) and answered with an error, and a switch back to LG's is answered as taking effect from the next restart; the boot hook unmounts ours likewise. A running screen saver is relaunched after either, since neither stops it. The release goes out even when the block got no answer, which may still have been a block sam made, and on a TV whose stock screen saver is not QML the boot hook releases it once at every boot, so a run cut short between the two calls cannot leave it blocked. Custom screen savers are on by default on webOS 10 and 11 (#768) and stay held back on webOS 12 and later unless `allowExperimentalScreensavers` is set; the version is read from `/etc/issue`.
-* **Music highway's sound**: `lib/audiolevels.js` serves `GET /api/audio/levels` (token or a request from the TV) as `{ok, silent, level, bands[8], beats, hits}`. The first request starts `arecord` on the mixer's "App" capture device, found in `/proc/asound/pcm` (`hw:0,10` on an OLED55A19LA, webOS 6.5.3), at 48 kHz stereo, through `children.launch`; it is killed 3 s after the last request, and a failed start is not retried for 10 s. Every four frames are averaged to 12 kHz mono, and every 256 samples a 512-point FFT gives eight bands from 30 Hz to 6 kHz, each scaled by a peak that sinks over a few seconds. A beat is bass (to 160 Hz) at 1.45 times its average over the last second, at least 250 ms after the last; a hit is spectral flux above 640 Hz at 1.8 times its average, 300 ms apart. Only the last 512 samples are held. The screen saver asks for it with `"audio"` in `uses`, which only Glasshouse's own are given, as the address carries the token, and polls it 15 times a second. With it showing on the OLED55A19LA, the server took 4-6% of one core and `arecord` 7%.
-  `music` in the answer comes from `lib/beattrack.js`, fed each frame's log-magnitude rises in three bands (to 150 Hz, to 2.5 kHz, above) and its time on the capture's clock: the earliest bound of when each chunk's last sample was taken, allowed to creep 1 ms a second. Every 0.5 s the last 8 s of onsets, less their trailing half-second mean and spread over three frames, are autocorrelated over 70-180 BPM; a lag scores its own correlation and half that at twice itself, less half that at a third of itself (three eighth notes line up there, a beat in duple metre does not), weighted toward 120 BPM. A new tempo replaces the old after 8 estimates in a row (16 during a breakdown or build), never when it is 4/3, 3/4, 3/2 or 2/3 of it, and a switch starts the sections afresh, as a crossfaded new song. Double or half the tempo replaces it after 4 in a row if nearer 120 BPM, keeping the beat clock's phase and learning beat 1 and the pattern again: a song at 160.7 BPM had run at 79.6. A comb over the last seconds gives the phase; the beat clock moves 0.4 of the way to it (a fifth of that in a breakdown or build), 3% of the error per beat goes into the period, and each autocorrelation pulls the period a tenth of the way to its own, the period kept within 4% of the tempo the lock began with and left alone in a breakdown. Each eighth note is scored per band against a sinking peak into an 8-slot pattern; beat 1 is where claps fall either side of it and crashes and rises fall on it, changed after 8 beats in a row. Each bar's bass against the 75th percentile of the last 16 bars outside breakdowns gives the section: two bars in a row under 0.3 a breakdown, over 0.6 again a drop if the breakdown lasted 4 bars (back to the groove if not), a breakdown with rising hats a build, and back to the groove with the bass reference cleared after 24 bars of either. A breakdown, from its first quiet bar, or a drop starts an 8-bar phrase, and `barsToDrop` counts to the 8th or 16th bar after a breakdown began. Over eleven recordings of Spotify (88-161 BPM; techno, electro, drum and bass, pop), beats predicted 2.5 s ahead were within 70 ms of the reference half-beat grid 72-96% of the time, against 37% of beats for the earlier bass threshold; on the first, the breakdown, build and drop were found where they were, the drop 16 bars after the breakdown. The screen saver places each block by how long it has left at a block speed that changes by at most a third of itself a second, so a new section never makes the blocks on their way jump; the beat's surge and the drop's rush move only the road and the camera. When the beat count or tempo jumps in a way the clock does not explain (a move to half the tempo halves the count), the saver plans and pulses by the new count at once: waiting for it to reach the old one left the road empty for about 90 s.
+* **Music highway's sound**: `lib/audiolevels.js` serves `GET /api/audio/levels` (token or a request from the TV) as `{ok, silent, level, bands[8], beats, hits}`. The first request starts `arecord` on the mixer's "App" capture device, found in `/proc/asound/pcm` (`hw:0,10` on an OLED55A19LA, webOS 6.5.3), at 48 kHz stereo, through `children.launch`; it is killed 3 s after the last request, and a failed start is not retried for 10 s. Every four frames are averaged to 12 kHz mono, and every 256 samples a 512-point FFT gives eight bands from 30 Hz to 6 kHz, each scaled by a peak that sinks over a few seconds. A beat is bass (to 160 Hz) at 1.45 times its average over the last second, at least 250 ms after the last; a hit is spectral flux above 640 Hz at 1.8 times its average, 300 ms apart. Only the last 512 samples are held. The screen saver asks for it with `"audio"` in `uses`, which only Glasshouse's own are given, as the address carries the token, and polls it 15 times a second. With it showing on the OLED55A19LA, the server took 4-6% of one core and `arecord` 7%. webOS 4 lists no capture device to ALSA: there `lib/soundcapture.py` reads the audio driver's own, `/dev/lg/acap0`, a copy of what the decoder in use plays (`docs/development/TV-RESEARCH.md`). It writes 16-bit stereo at the decoder's own rate, measured as the driver does not give it, and names the rate on stderr so that the beat's clock is right. That sound is read before it is heard, by anything from nothing at the start of a stream to over 2 s, so the reader holds each piece and writes it 200 ms before it is heard: 0.7 s after the TV reaches it, from the piece's own play time and the stream's start in the kernel log (to which the reader writes a line of its own now and then to tie the clocks), or 0.21 s after it is read for a tuner's. The answers are what is heard at that moment, and with `?for=radio` also carry `next`: the readings of the coming 200 ms, as `[when, level, beats, bands...]`, which the wireframe radio screen draws each at its time. `?for=wave&since=<n>` is the waveform radio screen's: `cols`, the columns after number `n` of 5 ms each, as ten hex digits (the peak of the bass, the middle and the treble, split at 200 Hz and 2 kHz, then the highest and lowest sample), with `at`, when the first of them is heard. They are worked out from the 12 kHz samples only while it is asked for, and the last three seconds are held. A driver that refuses its calls is not asked again until Glasshouse restarts.
+  `music` in the answer comes from `lib/beattrack.js`, fed each frame's log-magnitude rises in three bands (to 150 Hz, to 2.5 kHz, above) and its time on the capture's clock: the earliest bound of when each chunk's last sample was taken, allowed to creep 1 ms a second. Every 0.5 s the last 8 s of onsets, less their trailing half-second mean and spread over three frames, are autocorrelated over 70-180 BPM; a lag scores its own correlation and half that at twice itself, less half that at a third of itself (three eighth notes line up there, a beat in duple metre does not), weighted toward 120 BPM. A new tempo replaces the old after 8 estimates in a row (16 during a breakdown or build), never when it is 4/3, 3/4, 3/2 or 2/3 of it, and a switch starts the sections afresh, as a crossfaded new song. Double or half the tempo replaces it after 4 in a row if nearer 120 BPM, keeping the beat clock's phase and learning beat 1 and the pattern again: a song at 160.7 BPM had run at 79.6. A comb over the last seconds gives the phase, moved half a beat where the lows are 1.3 times stronger there, as an open hat between the kicks can outdo them; the beat clock moves 0.4 of the way to it (a fifth of that in a breakdown or build), 3% of the error per beat goes into the period, and each autocorrelation pulls the period a tenth of the way to its own, the period kept within 4% of the tempo the lock began with and left alone in a breakdown. Each eighth note is scored per band against a sinking peak into an 8-slot pattern; beat 1 is where claps fall either side of it and crashes and rises fall on it, changed after 8 beats in a row. Each bar's bass against the 75th percentile of the last 16 bars outside breakdowns gives the section: two bars in a row under 0.3 a breakdown, over 0.6 again a drop if the breakdown lasted 4 bars (back to the groove if not), a breakdown with rising hats a build, and back to the groove with the bass reference cleared after 24 bars of either. A breakdown, from its first quiet bar, or a drop starts an 8-bar phrase, and `barsToDrop` counts to the 8th or 16th bar after a breakdown began. Over eleven recordings of Spotify (88-161 BPM; techno, electro, drum and bass, pop), beats predicted 2.5 s ahead were within 70 ms of the reference half-beat grid 72-96% of the time, against 37% of beats for the earlier bass threshold; on the first, the breakdown, build and drop were found where they were, the drop 16 bars after the breakdown. The screen saver places each block by how long it has left at a block speed that changes by at most a third of itself a second, so a new section never makes the blocks on their way jump; the beat's surge and the drop's rush move only the road and the camera. When the beat count or tempo jumps in a way the clock does not explain (a move to half the tempo halves the count), the saver plans and pulses by the new count at once: waiting for it to reach the old one left the road empty for about 90 s.
 * **Reverting to Stock**: When the user selects "LG default" (`stock`), `screensavers.setScreensaver('stock')` unmounts the live overlay and deletes `.tvweb-screensaver` along with all staged files. Without this cleanup, the boot hook would see the stale marker file on cold boot and re-mount the previously staged screensaver. `screensavers.init()` also auto-heals any orphaned marker files if the live screensaver is currently stock.
 
 ---
@@ -2862,8 +2908,10 @@ in progress and gives unconfirmed files 15 seconds from their last change.
 The newest completed capture is kept even if it alone exceeds the budget.
 Failures are logged and retried on later passes.
 
-Remote capture requires a compositor key filter and a key with a known evdev
-code. Assignments hold `capture:<method>:<resolution>` in the existing
+On webOS 4 to 10, remote capture requires the compositor key filter and a key with a known evdev
+code. On webOS 11 a button whose press the system log names is answered from the
+log, as for Screen off, and the color keys (and the channel keys, where they are
+only observed) from the remote's evdev events, without being taken from LG. Assignments hold `capture:<method>:<resolution>` in the existing
 mapping. The compositor filter consumes the assigned key. The server captures
 once on an evdev key-down from `LGE RCU` or `LGE M-RCU - Builtin [n]`. Paired
 controllers report Blue with the same code on `Smart Remote RCU Input`, so the

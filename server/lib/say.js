@@ -154,6 +154,9 @@ function langOf(req) {
   return LANG_CODE.test(want) && want !== 'en' && dictFor(want) ? want : null;
 }
 
+// Whether there is a language file for a code (sv, pt-br).
+function hasLanguage(code) { return Object.prototype.hasOwnProperty.call(langFiles, code); }
+
 // The language file for a locale as Qt or LG names it (sv_SE, pt-BR), or
 // null without one: for what the TV shows, which follows the TV's language.
 function langOfLocale(locale) {
@@ -184,7 +187,28 @@ function madeFrom(entry, english) {
   return typeof entry.h === 'string' && entry.h === englishHash(String(english));
 }
 
-function translateText(text, dict) {
+// The form of a translation a count takes, as in assets/i18n.js, which explains it.
+function pluralForm(code, n) {
+  var d = n % 10, h = n % 100;
+  var few = d >= 2 && d <= 4 && !(h >= 12 && h <= 14);
+  if (code === 'pl') return n === 1 ? 'one' : few ? 'few' : 'text';
+  if (code === 'cs') return n === 1 ? 'one' : n >= 2 && n <= 4 ? 'few' : 'text';
+  if (code === 'ru' || code === 'sr') return d === 1 && h !== 11 ? 'one' : few ? 'few' : 'text';
+  if (code === 'lt') return h >= 11 && h <= 19 || d === 0 ? 'text' : d === 1 ? 'one' : 'few';
+  if (code === 'ar') return n === 0 ? 'zero' : n === 1 ? 'one' : n === 2 ? 'two' : h >= 3 && h <= 10 ? 'few' : h >= 11 ? 'many' : 'text';
+  return 'text';
+}
+
+// The words for the count in vars.n, which can come written out for reading, 1,234.
+function wordsFor(entry, code, vars) {
+  if (!vars || vars.n === undefined) return entry.text;
+  var n = String(vars.n).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x660); })
+    .replace(/\D(?=\d{3}(\D|$))/g, '');
+  var form = /^\d+$/.test(n) ? entry[pluralForm(code, Number(n))] : null;
+  return typeof form === 'string' ? form : entry.text;
+}
+
+function translateText(text, dict, lang) {
   var has = Object.prototype.hasOwnProperty;
   var m = has.call(fixed, text) ? fixed[text] : has.call(filled, text) ? filled[text] : null;
   if (!m) return text;
@@ -196,17 +220,17 @@ function translateText(text, dict) {
   if (m.vars) {
     vars = {};
     for (var k in m.vars) {
-      if (has.call(m.vars, k)) vars[k] = typeof m.vars[k] === 'string' ? translateText(m.vars[k], dict) : m.vars[k];
+      if (has.call(m.vars, k)) vars[k] = typeof m.vars[k] === 'string' ? translateText(m.vars[k], dict, lang) : m.vars[k];
     }
   }
-  return fill(entry.text, vars);
+  return fill(wordsFor(entry, lang, vars), vars);
 }
 
-function walk(v, dict, field) {
-  if (typeof v === 'string') return field && DISPLAY_FIELDS[field] ? translateText(v, dict) : v;
+function walk(v, dict, lang, field) {
+  if (typeof v === 'string') return field && DISPLAY_FIELDS[field] ? translateText(v, dict, lang) : v;
   if (Array.isArray(v)) {
     // An array of strings in a display field, such as a list of names.
-    for (var i = 0; i < v.length; i++) v[i] = walk(v[i], dict, field);
+    for (var i = 0; i < v.length; i++) v[i] = walk(v[i], dict, lang, field);
     return v;
   }
   if (v && typeof v === 'object') {
@@ -214,7 +238,7 @@ function walk(v, dict, field) {
     for (var k in v) {
       if (!Object.prototype.hasOwnProperty.call(v, k)) continue;
       if (named && (k === 'title' || k === 'name') && typeof v[k] === 'string') continue;
-      v[k] = walk(v[k], dict, k);
+      v[k] = walk(v[k], dict, lang, k);
     }
   }
   return v;
@@ -224,7 +248,7 @@ function walk(v, dict, field) {
 // page to translate it, such as a toast. English without a file for it.
 function forLocale(text, locale) {
   var lang = langOfLocale(locale);
-  return lang ? translateText(text, dictFor(lang)) : text;
+  return lang ? translateText(text, dictFor(lang), lang) : text;
 }
 
 // A string by its key in the language of a locale, for words a page on the TV
@@ -245,7 +269,7 @@ function translateBody(body, lang) {
   if (!dict) return body;
   var obj;
   try { obj = JSON.parse(body); } catch (e) { return body; }
-  return JSON.stringify(walk(obj, dict, null));
+  return JSON.stringify(walk(obj, dict, lang, null));
 }
 
 module.exports = {
@@ -253,6 +277,7 @@ module.exports = {
   define: define,
   list: list,
   init: init,
+  hasLanguage: hasLanguage,
   langOf: langOf,
   langOfLocale: langOfLocale,
   forLocale: forLocale,

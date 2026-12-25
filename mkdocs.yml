@@ -4,7 +4,11 @@ site_url: https://rorygallagher2024.github.io/glasshouse/
 repo_url: https://github.com/rorygallagher2024/glasshouse
 repo_name: glasshouse
 edit_uri: edit/main/docs/
-copyright: <a href="https://buymeacoffee.com/rorygallagher2024">Buy me a coffee</a>
+copyright: >-
+  &copy; 2026 Rory Gallagher &middot;
+  <a href="https://rorygallagher2024.github.io/glasshouse/privacy-policy/">Privacy policy</a> &middot;
+  <a href="https://rorygallagher2024.github.io/glasshouse/licences/">Licences and trademarks</a> &middot;
+  <a href="https://buymeacoffee.com/rorygallagher2024">Buy me a coffee</a>
 strict: true
 
 theme:
@@ -37,13 +41,14 @@ plugins:
   - search
   - redirects:
       redirect_maps:
-        dashboard/internet-tv.md: dashboard/iptv.md
+        dashboard/internet-tv.md: dashboard/iptv/index.md
 
 nav:
   - Home: index.md
   - Getting started:
       - Installing: install.md
       - Tested TVs: tested-tvs.md
+      - Features by webOS version: features-by-version.md
       - Performance: performance.md
       - Updating and uninstalling: managing.md
   - The dashboard:
@@ -51,9 +56,21 @@ nav:
       - Control: dashboard/control.md
       - Metrics: dashboard/metrics.md
       - Appearance: dashboard/appearance.md
-      - Home: dashboard/home.md
+      - Glasshouse Home:
+          - Overview: dashboard/home/index.md
+          - Rows and tiles: dashboard/home/rows.md
+          - Look and layout: dashboard/home/look.md
+          - Background: dashboard/home/background.md
+          - Beside the clock: dashboard/home/clock.md
+          - Starting up and the remote: dashboard/home/startup.md
+          - LG's Home: dashboard/home/lg-home.md
       - Launchers: dashboard/launchers.md
-      - TV & Radio: dashboard/iptv.md
+      - TV & Radio:
+          - Overview: dashboard/iptv/index.md
+          - Sources: dashboard/iptv/sources.md
+          - Choosing channels: dashboard/iptv/channels.md
+          - The guide: dashboard/iptv/guide.md
+          - Watching and recording: dashboard/iptv/watching.md
       - Inputs: dashboard/inputs.md
       - Settings panel: dashboard/settings-panel.md
       - Remote: dashboard/remote.md
@@ -79,8 +96,15 @@ nav:
   - Smart Home & Lighting:
       - Home Assistant:
           - Overview: HOME-ASSISTANT.md
+          - Control bar: ha/control-bar.md
+          - Voice: ha/voice.md
+          - Notifications and questions: ha/messages.md
+          - Doorbell camera: ha/cameras.md
+          - Automation examples: ha/automations.md
+          - Power and media player: ha/media-player.md
+          - Remote buttons: HOME-ASSISTANT-REMOTE-BUTTONS.md
           - Entities: HOME-ASSISTANT-ENTITIES.md
-          - Remote button events: HOME-ASSISTANT-REMOTE-BUTTONS.md
+          - Advanced set-up: ha/advanced.md
       - Ambient Light (PicCap): piccap.md
       - Hue Sync: huesync.md
   - Advanced & Administration:
@@ -91,21 +115,63 @@ nav:
       - Prometheus metrics: PROMETHEUS.md
       - Log forwarding (syslog): syslog.md
       - Experimental features: experimental.md
+      - 120 frames a second: 120hz.md
+      - Privacy policy: privacy-policy.md
+      - Licences and trademarks: licences.md
   - Development:
       - Roadmap: ROADMAP.md
       - Contributing: CONTRIBUTING.md
       - Glasshouse design language: development/design-language.md
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
+      - Feature details:
+          - Android app: development/details/android.md
+          - Appearance: development/details/appearance.md
+          - Apps: development/details/apps.md
+          - Audio: development/details/audio.md
+          - Changes on the TV: development/details/tv-changes.md
+          - Control: development/details/control.md
+          - Experimental features: development/details/experimental.md
+          - Game: development/details/game.md
+          - Glasshouse Home: development/details/home.md
+          - Home Assistant entities: development/details/entities.md
+          - Home Assistant: development/details/home-assistant.md
+          - Hue Sync: development/details/huesync.md
+          - Inputs: development/details/inputs.md
+          - Installing: development/details/install.md
+          - Launchers: development/details/launchers.md
+          - LG's ACR: development/details/acr.md
+          - Metrics: development/details/metrics.md
+          - OLED Care: development/details/oled-care.md
+          - PicCap: development/details/piccap.md
+          - Picture: development/details/picture.md
+          - Privacy: development/details/privacy.md
+          - Prometheus: development/details/prometheus.md
+          - Remote buttons in Home Assistant: development/details/remote-buttons.md
+          - Remote: development/details/remote.md
+          - Screen savers: development/details/screen-savers.md
+          - Security: development/details/security.md
+          - Server: development/details/server.md
+          - Settings panel: development/details/settings-panel.md
+          - System: development/details/system.md
+          - The dashboard: development/details/dashboard.md
+          - The tests: development/details/testing.md
+          - The TV app: development/details/tv-app.md
+          - Tools: development/details/tools.md
+          - TV & Radio: development/details/tv-radio.md
+          - Updating and uninstalling: development/details/updating.md
+          - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
       - TV hardware specifications:
           - development/tv-specs/index.md
+          - LG EG910V (55EG910V-ZB): development/tv-specs/eg910v.md
           - LG B8 (OLED65B8SLC): development/tv-specs/b8.md
           - LG C9 (OLED65C97LA): development/tv-specs/c9.md
           - LG CX (OLED48CXPUB): development/tv-specs/cx.md
           - LG C1 (OLED48C14LB): development/tv-specs/c1.md
           - LG C2 (OLED42C24LA): development/tv-specs/c2.md
+          - LG C4 (OLED65C45LA): development/tv-specs/c4.md
           - LG C5 (OLED48C5PUA): development/tv-specs/c5.md
           - LG UA73 (55UA73006LA): development/tv-specs/ua73.md
           - LG NU80 (43NU800BPSC): development/tv-specs/nu80.md
@@ -128,6 +194,16 @@ not_in_nav: |
 extra_css:
   - stylesheets/extra.css
 
+# Gives each version of the files above and below its own address.
+hooks:
+  - scripts/docs-hooks.py
+
+# glasshouse.js is a link to the dashboard's server/assets/ui/about.js.
+extra_javascript:
+  - javascripts/glasshouse.js
+  - javascripts/home.js
+  - javascripts/tested-tvs.js
+
 markdown_extensions:
   - github-callouts
   - admonition
@@ -137,6 +213,7 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.superfences
+  - pymdownx.details
   - pymdownx.highlight
   - pymdownx.tabbed:
       alternate_style: true
