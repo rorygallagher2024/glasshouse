@@ -548,7 +548,7 @@ Scrolling checks, on a row of 30 apps under the pointer, cover hovering a tile l
 
 The app switcher checks cover the remote shortcut, recent destination order, excluded apps, hidden inputs, snapshot fallback and closing a background app. The browser checks cover Home and the remote overlay, including held OK, cancelling Close, Close all with an input in the strip, wheel and pointer selection, and dismissing a pending request. The remote filter tests cover a dedicated Recent key and a colour key.
 
-The bars' TV tile is checked over LG's Live TV with **Open TV channels in** set to Glasshouse: it opens Glasshouse, Live TV where the Glasshouse IPTV app is missing, and nothing else where that app is already starting. With Glasshouse IPTV in front, OK on it in the Input bar only closes the bar.
+Home's TV tile is checked with **Open TV channels in** set each way: it opens LG's Live TV or the guide, never both. The bars' TV tile is checked over LG's Live TV with **Open TV channels in** set to Glasshouse: it opens Glasshouse, Live TV where the Glasshouse IPTV app is missing, and nothing else where that app is already starting. With Glasshouse IPTV in front, OK on it in the Input bar only closes the bar.
 
 The Input bar checks cover the optional previous destination, including explicit OK, hidden inputs and keeping the shortcut out of local storage. They check that a further press closes the bar where that is on, and moves on otherwise. They also cover rapid stepping, limiting focus changes to two tiles and reusing the current input tile on reopen. The Glasshouse Settings check follows focus across a key press, wheel step and pointer movement, verifying that the drawer keeps its rows and saves a pending brightness change once.
 

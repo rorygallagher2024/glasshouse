@@ -1457,6 +1457,21 @@ step('the TV\'s tile names Glasshouse for the bars to open where the TV\'s own c
   });
 });
 
+step('the TV\'s tile opens Live TV, and is only recorded where the view opened the guide for it', function (done) {
+  start({ sort: { dev: 'recent' } }, {});
+  tv.channels = ['c1'];
+  home.open({ kind: 'dev', id: 'tv', guide: true }, function (r) {
+    assert.ok(r.ok);
+    assert.deepEqual(tv.launches, []);
+    home.open({ kind: 'dev', id: 'tv' }, function (r2) {
+      assert.ok(r2.ok);
+      assert.strictEqual(tv.launches.length, 1);
+      assert.strictEqual(tv.launches[0].id || tv.launches[0], 'com.webos.app.livetv');
+      done();
+    });
+  });
+});
+
 step('the TV\'s own channels alone put a TV Guide tile beside the TV\'s, sent apart from the inputs', function (done) {
   var onHome = false, own = true;
   start({ order: { app: [], dev: ['hdmi1'], ch: [] } }, { iptv: {

@@ -3455,6 +3455,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     });
   }
 
+  // Whether the TV's tile opens the guide: its own channels play in Glasshouse, as chosen on the TV & Radio tab.
+  function tvOpensGuide() {
+    var st = data.iptvStatus;
+    return !!(st && st.tuner && st.tunerHere);
+  }
+
   function activate() {
     if (state.rail) return openSearch();
     var kind = rowKey(), it = items(kind)[colOf(kind)];
@@ -3485,6 +3491,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     if (kind === 'dev' && it.kind === 'guide') {
       if (byRecent(kind)) postJson('/api/home/open', { kind: kind, id: it.id });
+      return openGuideTile(kind);
+    }
+    if (kind === 'dev' && it.tuner && tvOpensGuide()) {
+      if (byRecent(kind)) postJson('/api/home/open', { kind: kind, id: it.id, guide: true });
       return openGuideTile(kind);
     }
     // The input goes back to its own app, which opens it full screen.

@@ -155,7 +155,7 @@ var ANIM_THEMES = [
   { id: 'silver', sky: '#15181e', light: '#d8dee8' }
 ];
 var HEX_COLOUR = /^#[0-9a-f]{6}$/i;
-// The Inputs row's tile for the TV's own tuner, which opens Live TV.
+// The Inputs row's tile for the TV's own tuner, which opens Live TV or the guide (tunerTile).
 var TUNER_TILE = 'tv';
 // The guide to the TV's own channels, beside the TV's tile (guideTile).
 var GUIDE_TILE = 'tv-guide';
@@ -2530,7 +2530,8 @@ function recommendedCards(c, cb) {
 
 /*
  * The TV's own tuner as a tile in the Inputs row, with the channel it was
- * last on, or null on a TV with no channels tuned. Opening it opens Live TV.
+ * last on, or null on a TV with no channels tuned. Opening it opens Live TV,
+ * or, in the view, the guide where the TV's own channels play in Glasshouse.
  * opens names the app the bars open for it instead, where the owner has the
  * TV's own channels play in Glasshouse.
  */
@@ -3568,6 +3569,11 @@ function open(body, cb) {
   if (kind === 'dev' && id === TUNER_TILE) {
     return channelList(function (chans) {
       if (!chans || !chans.length) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+      // The view opened the guide for it itself: only recorded here.
+      if (body.guide === true) {
+        noteOpened('dev', TUNER_TILE);
+        return cb({ ok: true });
+      }
       launch(LIVE_TV, null, opened('dev', TUNER_TILE, cb));
     });
   }
