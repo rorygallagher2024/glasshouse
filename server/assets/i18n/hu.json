@@ -5493,7 +5493,6 @@
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "A panel vezérlői"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Fentről lefelé jelennek meg. Az LG Beállítások mindig az utolsó."},
  "adv.settingsBar.add": {"from": "Add a control", "text": "Vezérlő hozzáadása"},
- "adv.settingsBar.notNow": {"from": "Not available right now, so the panel leaves it out.", "text": "Most nem érhető el, ezért a panel kihagyja."},
  "srv.settingsBar.badControls": {"from": "Those controls could not be read.", "text": "Ezeket a vezérlőket nem sikerült beolvasni."},
  "adv.settingsBar.isLg": {"from": "LG’s own quick settings menu, as the TV came.", "text": "Az LG saját gyorsbeállítás menüje, ahogy a tévé érkezett."},
  "adv.settingsBar.isOurs": {"from": "Simple picture, sound, sleep and screen-off controls over the picture.", "text": "Egyszerű kép-, hang-, időzítő- és képernyő-kikapcsoló vezérlők a kép felett."},

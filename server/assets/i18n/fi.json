@@ -5469,7 +5469,6 @@
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "Paneelin säätimet"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Näytetään ylhäältä alas. LG:n asetukset ovat aina viimeisenä."},
  "adv.settingsBar.add": {"from": "Add a control", "text": "Lisää säädin"},
- "adv.settingsBar.notNow": {"from": "Not available right now, so the panel leaves it out.", "text": "Ei käytettävissä juuri nyt, joten paneeli jättää sen pois."},
  "srv.settingsBar.badControls": {"from": "Those controls could not be read.", "text": "Säätimiä ei voitu lukea."},
  "adv.settingsBar.isLg": {"from": "LG’s own quick settings menu, as the TV came.", "text": "LG:n oma pika-asetusvalikko, kuten televisiossa alun perin."},
  "adv.settingsBar.isOurs": {"from": "Simple picture, sound, sleep and screen-off controls over the picture.", "text": "Yksinkertaiset kuva-, ääni-, uniajastin- ja näytön sammutusasetukset kuvan päällä."},

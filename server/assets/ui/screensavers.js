@@ -74,7 +74,9 @@ function ssMeta(m) {
 function ssModeVisible(m, d) {
   if (m.active) return true;
   if (m.needsHa && !d.haConfigured) return false;
-  if (m.id === 'video' && (!m.available || m.note)) return false;
+  if (m.id === 'video' && !m.available) return false;
+  // One of Glasshouse's own that this TV cannot show. One added on the TV stays, with the reason.
+  if (m.builtin !== false && m.note && !m.needsHa) return false;
   return true;
 }
 
