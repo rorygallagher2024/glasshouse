@@ -45,6 +45,16 @@ That short list lets you open something before Home is ready. It is also there o
     * With this off, a device on the last input can switch on with the TV each time.
     * With it on, a TV switched on over the network opens Home, as the remote's power button does.
 
+## When an app closes
+
+On webOS 5 and 6, Glasshouse Home opens when an app closes. Switch on **Return to the last input when an app closes** to go back to Live TV or your HDMI input instead. It is off to begin with, and **Home** still opens Glasshouse Home.
+
+It works with a launcher chosen in Home's place too.
+
+??? note "With Start on Glasshouse Home on"
+
+    Glasshouse Home counts as the last input until you open another one.
+
 ## Magic Remote
 
 ![Home button, Magic Remote pointer, wheel direction and sound settings](../../screenshots/home-wheel-direction.png)

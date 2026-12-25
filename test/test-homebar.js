@@ -19,8 +19,8 @@ fs.mkdirSync(dir);
 var events = [], launches = [], homeKey = '', allowed = true, keyRefused = false, homeOn = true, homeFront = false, preloads = 0, byKey = false, lastCard = '', systemLastInput = '';
 // webOS 11: the Home key's library changed by lib/guidepatch, which applyKeys does as the choice stands.
 // general.lastAppHandlerPolicy, null on a TV without it; policyRefused has the TV refuse a write.
-var policy = null, policyWrites = [], policyRefused = false, policyUnread = false;
-var barHome = '';
+var policy = null, policyWrites = [], policyRefused = false, policyUnread = false, policyRaw = '';
+var barHome = '', homeToInput = false;
 var relay = false, relayWants = [], usesPress = false, lgHomes = 0;
 var native = false, libraryOn = false, libraryRefused = false;
 function FakeSub() { this.handlers = {}; }
@@ -35,7 +35,7 @@ homebar.init({
       return setImmediate(function () { cb({ returnValue: !policyRefused }); });
     }
     if (uri === 'com.webos.service.settings/getSystemSettings' && params.keys[0] === 'lastAppHandlerPolicy') {
-      return setImmediate(function () { cb(policyUnread ? null : policy === null ? { returnValue: false } : { returnValue: true, settings: { lastAppHandlerPolicy: policy } }); });
+      return setImmediate(function () { if (policyRaw) return cb(null, policyRaw); cb(policyUnread ? null : policy === null ? { returnValue: false } : { returnValue: true, settings: { lastAppHandlerPolicy: policy } }); });
     }
     if (uri === 'com.webos.service.settings/getSystemSettings') {
       return setImmediate(function () { cb({ returnValue: true, settings: systemLastInput ? { lastInputApp: systemLastInput } : {} }); });
@@ -76,6 +76,8 @@ homebar.init({
   lastCardApp: function () { return lastCard; },
   homeOff: function (cb) { events.push(homeOn ? 'Glasshouse Home off' : 'LG Home already'); homeOn = false; setImmediate(function () { cb({ ok: true }); }); },
   byKey: function () { return byKey; },
+  homeToInput: function () { return homeToInput; },
+  lastAppRetryMs: [20, 20, 20],
   barHome: function () { return barHome; }
 });
 
@@ -357,6 +359,91 @@ var steps = [
           }, 50);
         });
       }, 50);
+    });
+  },
+  // The same for Glasshouse Home where it asks, LG's value kept through a change of launcher.
+  function (next) {
+    var file = path.join(dir, 'homebar.json');
+    function kept() { return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null; }
+    homeToInput = true;
+    homebar.syncLastApp(function (ok, set) {
+      assert.ok(ok && set);
+      assert.strictEqual(policy, 'lastInputApp');
+      assert.deepEqual(kept(), { enabled: false, lastApp: 'idleApp' });
+      // Put back and changed again before the TV has answered.
+      homeToInput = false;
+      homebar.syncLastApp();
+      homeToInput = true;
+      homebar.syncLastApp(function () {
+        assert.strictEqual(policy, 'lastInputApp');
+        assert.deepEqual(kept(), { enabled: false, lastApp: 'idleApp' }, 'LG\'s own not lost');
+        homeToInput = false;
+        homebar.syncLastApp(function (back, still) {
+          assert.ok(back && !still);
+          assert.strictEqual(policy, 'idleApp');
+          assert.strictEqual(kept(), null);
+          policy = null;
+          homeToInput = true;
+          homebar.syncLastApp(function (fine, without) {
+            assert.ok(fine && !without, 'a TV without the setting says so');
+            homeToInput = false;
+            assert.strictEqual(homebar.lastInputSet(), false);
+            console.log('  ✓ Glasshouse Home can have an app that closes go back to the last input too');
+            next();
+          });
+        });
+      });
+    });
+  },
+  // A C1 (webOS 6.5.3) did not answer the write as the server came up after a full restart.
+  function (next) {
+    policy = 'idleApp';
+    homeToInput = true;
+    policyRefused = true;
+    homebar.syncLastApp(function (ok) {
+      assert.strictEqual(ok, false);
+      assert.strictEqual(homebar.lastInputSet(), false, 'not counted on until the TV has taken it');
+      policyRefused = false;
+      waitFor(function () { return homebar.lastInputSet(); }, function () {
+        assert.strictEqual(policy, 'lastInputApp');
+        // Uninstalling while one is due: LG's value stays.
+        policyRefused = true;
+        homebar.syncLastApp(function () {
+          policyRefused = false;
+          homebar.restoreLastApp(function (ok) {
+            assert.ok(ok);
+            setTimeout(function () {
+              assert.strictEqual(policy, 'idleApp', 'not written again after it was put back');
+              homeToInput = false;
+              console.log('  ✓ a write the TV did not take is asked for again, but not once it is put back');
+              next();
+            }, 60);
+          });
+        });
+      }, 'the write asked for again', 2000);
+    });
+  },
+  // No answer to the first read is asked for again too; a refusal, only in the raw reply, is a TV without the setting.
+  function (next) {
+    policy = 'idleApp';
+    homeToInput = true;
+    policyUnread = true;
+    homebar.syncLastApp(function (ok) {
+      assert.strictEqual(ok, false);
+      policyUnread = false;
+      waitFor(function () { return policy === 'lastInputApp'; }, function () {
+        homeToInput = false;
+        homebar.syncLastApp(function () {
+          policyRaw = '{"returnValue":false}';
+          homeToInput = true;
+          homebar.syncLastApp(function (fine, set) {
+            assert.ok(fine && !set);
+            homeToInput = false;
+            console.log('  ✓ a read without an answer is asked again, a refused one is not');
+            next();
+          });
+        });
+      }, 'the read asked for again', 2000);
     });
   }
 ];

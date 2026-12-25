@@ -6355,6 +6355,9 @@ once the app in front closes. `/etc/palm/description.json` lists two values:
   command line, `Snapshot=YES` in `bootd.log`) with sam already running in it:
   its first log lines carry the same time at each start. It may have read the
   key before the snapshot was made.
+- On the same TV, a write 0.7 s after the server came up on a cold start got no
+  answer, and sam still opened LG's Home, 3 of 3 times. Written again a minute
+  later, it was followed at once.
 
 ## Refresh rate under QMS (C4, webOS 9, firmware 23.20.35)
 
