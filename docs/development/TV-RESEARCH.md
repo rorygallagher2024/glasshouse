@@ -1407,7 +1407,11 @@ pressed (#1592).
   `/usr/share/X11/xkb/keycodes/lg`, less xkb's 8), as on a B4 with webOS 10.3.
   A web app never sees it; held, it reaches `/dev/input` as down and, later, up.
 - A web app gets OK (13) down and up, and Back (461).
-- A web app's page renders at 3840x2160: `devicePixelRatio` is 2 at 1920x1080.
+- A web app's page has a `devicePixelRatio` of 2 at 1920x1080. That does not
+  make it 4K on screen: on an OLED42C24LA (webOS 9.2.2), which reports the same,
+  the graphics framebuffer is 1920x1080 (`/sys/class/graphics/fb0/modes`), and
+  in a 3840x2160 `GRAPHIC` capture of a page with fine stripes every pixel was
+  doubled. A G4 on webOS 11 is reported to give a ratio of 1 (#2697).
 - `PalmServiceBridge` in the app's own page, `file://` or `http://localhost`,
   can launch `com.webos.app.home`, but called about 23 s after a cold start
   it opened nothing.
