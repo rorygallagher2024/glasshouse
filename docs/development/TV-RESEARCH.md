@@ -2769,9 +2769,17 @@ characteristic `2a19` (`read: true, notify: true`), and
 `gatt/readCharacteristicValue` with that `clientId` returned `bytes: [46]`
 (and `[42]` on a later read). After `gatt/disconnect`, `gatt/getStatus`
 reported `connected: false` and `discoveringServices: false`, while LG's
-remote service still reported `connected: true`. Because standby/wake cycles
-have not been tested on webOS 11, the C5 uses `getDeviceInfo`'s `"HIGH"`,
-`"MID"` and `"LOW"` steps without opening a GATT connection.
+remote service still reported `connected: true`.
+
+On an OLED65C45LA (webOS 11.2.0, firmware 43.21.96) with an LGE MR24N
+(firmware `23.52(H).04.1.0.192.7.1.0.62.1`), read on 25 December 2026:
+`getDeviceInfo` answered `batteryLevel: "HIGH"` while awake, and GATT `180f` /
+`2a19` returned `bytes: [63]`, followed by `gatt/disconnect` (`returnValue:
+true`) and `gatt/getStatus` `connected: false`. Across repeated reads and
+standby/wake cycles (both manual and via Glasshouse's `remotebattery`), the
+pointer and all buttons kept working normally, so webOS 11 now reads the exact
+percentage over GATT and falls back to `getDeviceInfo`'s coarse step if GATT
+fails.
 
 ## No firewall in the kernel (50QNED80A6A, webOS 10)
 

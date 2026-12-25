@@ -95,11 +95,31 @@ var steps = [
 var C5_REMOTE = { paired: true, typeOfDevice: 'ble', name: 'LGE MR25GA', address: REMOTE.address };
 var INFO_CALLS = ['mrcu/getConnectionStatus', 'mrcu/getDeviceInfo'];
 steps.push(function () {
-  check('C5/MR25GA on webOS 11.2 uses mrcu/getDeviceInfo MID without opening Bluetooth GATT', {
+  check('webOS 11.2 reads exact percentage over Bluetooth GATT instead of coarse MID step', {
     webosVersion: '11.2.0', devices: [C5_REMOTE],
     remoteInfo: { mac: REMOTE.address.toUpperCase(), model: 'LGE MR25GA' },
     deviceInfo: { returnValue: true, batteryLevel: 'MID', bdAddress: REMOTE.address }
-  }, 50, INFO_CALLS);
+  }, 61, ALL);
+});
+steps.push(function () {
+  pending++;
+  var luna = fakeLuna({
+    devices: [C5_REMOTE],
+    deviceInfo: { returnValue: true, batteryLevel: 'HIGH', bdAddress: REMOTE.address },
+    connect: { returnValue: false }
+  });
+  rb.init({
+    luna: luna, webosVersion: '11.2.0', discoverMs: 0,
+    getRemoteInfo: function () { return { mac: REMOTE.address, model: 'LGE MR24N' }; }
+  });
+  rb.read(function (level) {
+    assert.strictEqual(level, 100, 'falls back to coarse HIGH step when GATT connect fails');
+    var det = rb.details({ mac: REMOTE.address });
+    assert.strictEqual(det.batterySource, 'mrcu');
+    assert.strictEqual(det.batteryStep, 'high');
+    console.log('  ✓ webOS 11.2 falls back to mrcu coarse step when Bluetooth GATT fails');
+    pending--;
+  });
 });
 [
   { version: '9.2.2', model: 'LGE MR22GN' },
@@ -372,11 +392,11 @@ steps.push(function () {
   console.log('  ✓ tracks remote signal strength and state persistence');
 });
 
-// Only webOS 9 and 10 open a Bluetooth GATT connection when getDeviceInfo
-// returns "-": a webOS 5 TV's remote lost its pointer after GATT reads began
-// in v0.97.0, and webOS 11+ has not been qualified across standby cycles.
+// Only webOS 9, 10 and 11 open a Bluetooth GATT connection: a webOS 5 TV's
+// remote lost its pointer after GATT reads began in v0.97.0, and webOS 12+
+// has not been qualified yet.
 steps.push(function () {
-  ['2.0.0', '3.0.0', '4.4.3', '5.6.2', '6.4.0', '7.0.0', '8.0.0', '11.2.0', '12.0.0', null, 'unknown'].forEach(function (version) {
+  ['2.0.0', '3.0.0', '4.4.3', '5.6.2', '6.4.0', '7.0.0', '8.0.0', '12.0.0', null, 'unknown'].forEach(function (version) {
     pending++;
     var luna = fakeLuna();
     rb.init({ luna: luna, webosVersion: version, discoverMs: 0, settleMs: 0 });
@@ -386,7 +406,7 @@ steps.push(function () {
       pending--;
     });
   });
-  console.log('  ✓ webOS stacks outside 9 and 10 do not open a Bluetooth connection');
+  console.log('  ✓ webOS stacks outside 9, 10 and 11 do not open a Bluetooth connection');
 });
 
 (function next(i) {
