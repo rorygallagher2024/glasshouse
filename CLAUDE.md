@@ -104,7 +104,8 @@ at a rooted TV over SSH; run it bare for usage.
 For background, read the doc for the area, not README.md:
 docs/IMPLEMENTATION.md (platform quirks, how each subsystem works),
 docs/development/details/ (exactly how a feature behaves, which the pages in
-docs/dashboard/ only sum up),
+docs/dashboard/ only sum up; where it and the code disagree, the code is
+right),
 docs/HOME-ASSISTANT.md and docs/HOME-ASSISTANT-ENTITIES.md, docs/TV-CHANGES.md,
 docs/development/tv-specs/index.md (tested TVs' hardware),
 docs/development/TV-RESEARCH.md (read before investigating LG's software, and

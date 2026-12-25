@@ -119,14 +119,25 @@ nav:
       - Internals: IMPLEMENTATION.md
       - Feature details:
           - Appearance: development/details/appearance.md
+          - Apps: development/details/apps.md
+          - Audio: development/details/audio.md
+          - Control: development/details/control.md
+          - Game: development/details/game.md
           - Glasshouse Home: development/details/home.md
+          - Inputs: development/details/inputs.md
+          - Launchers: development/details/launchers.md
+          - Metrics: development/details/metrics.md
           - OLED Care: development/details/oled-care.md
           - Picture: development/details/picture.md
           - Privacy: development/details/privacy.md
+          - Remote: development/details/remote.md
           - Screen savers: development/details/screen-savers.md
-          - TV & Radio: development/details/tv-radio.md
+          - Server: development/details/server.md
+          - Settings panel: development/details/settings-panel.md
+          - System: development/details/system.md
           - The dashboard: development/details/dashboard.md
           - Tools: development/details/tools.md
+          - TV & Radio: development/details/tv-radio.md
           - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
