@@ -6562,6 +6562,18 @@ Measured on 25 December 2026. The hardware is on its
   saver and opened nothing. A held press was not tried.
 - sam closes the Bar's hidden page whenever another app opens, so it has to be
   loaded again each time.
+- The input bar, Glasshouse Settings and the Home Assistant bar draw properly
+  too, tried by installing their apps by hand and launching each with a `press`.
+  Glasshouse Settings was open in under 2 seconds from closed, with its values
+  read. Launched without a `press` it takes itself for loaded ahead and stays
+  hidden. They are not offered, as no button opens them.
+- There are no key filters, so no other button can be changed. `homerelay`
+  already sees every Magic Remote key and passes on all but Home, so it could
+  hold back others in the same way: a change to the native program, not tried.
+  A standard remote (`LGE RCU`) has no second device to pass keys on to.
+- With Live TV on, the TV was 14.7% busy with Glasshouse running and 12.9% with
+  it stopped, and LG's app manager answered in 40 ms and 41 ms. The server
+  itself used 0.3% and about 50 MB.
 - **Cold start.** The boot hook ran 36 s and 43 s into two starts, and the server
   had the Home button at 55 s and 82 s: Home opened LG's until then. The boot
   hook now starts the relay itself (`early-home.sh`) and the server takes it over.

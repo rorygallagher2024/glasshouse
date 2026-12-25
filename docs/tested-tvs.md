@@ -206,6 +206,8 @@ Confirmed on **116 TVs across 69 series** running **webOS 2.2 through 11** (LG's
 
 ## Launchers and overlays by webOS version
 
+[Features by webOS version](features-by-version.md) covers the rest of Glasshouse.
+
 Glasshouse Home and the launchers in its place, and the overlay bars the remote opens, depend on parts of webOS that change between versions. Each is offered wherever it can work. Where no one has yet reported it working, the dashboard says so, with links to report how it went; where it is known not to work, it is not offered.
 
 | Feature | Reported working | Offered, with a warning | Not offered |
