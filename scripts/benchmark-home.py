@@ -62,6 +62,10 @@ def idle_samples(output):
     return rows
 
 
+# Open the log before the pipeline so tail cannot hide a failure to open it.
+EVENTS = "{ grep -E 'NL_APP_LAUNCH_BEGIN|NL_VSC' | tail -100; } < /var/log/messages"
+
+
 # One SSH session for the four snapshots keeps connection setup out of the intervals.
 SAMPLE = """
 set -e
@@ -105,9 +109,6 @@ def measure(target, app, dashboard=DASHBOARD, idle_only=False):
         time.sleep(3)  # The published baseline gives each app three seconds.
         check_front(target_app)
 
-    def events():
-        return ssh("grep -E 'NL_APP_LAUNCH_BEGIN|NL_VSC' /var/log/messages | tail -100")
-
     check_front(app)
     if ssh('test ! -e /var/lib/tvweb/home-trace || echo tracing').strip():
         raise ValueError('Turn off the frame trace first.')
@@ -119,7 +120,7 @@ def measure(target, app, dashboard=DASHBOARD, idle_only=False):
         launch(dashboard)
         since = float(ssh('cat /proc/uptime').split()[0])
         launch(app)
-        times.append(launch_time(events(), app, since))
+        times.append(launch_time(ssh(EVENTS), app, since))
 
     print('Leave Home idle for 40 seconds.', file=sys.stderr)
     time.sleep(10)
@@ -128,10 +129,10 @@ def measure(target, app, dashboard=DASHBOARD, idle_only=False):
     check_front(app)
     # Home can crash and be relaunched between the two foreground checks.
     if idle_only:
-        changes = re.finditer(r'\[([0-9.]+)\].*?\b(?:NL_APP_LAUNCH_BEGIN|NL_VSC)\s+(\{.*\})', events())
+        changes = re.finditer(r'\[([0-9.]+)\].*?\b(?:NL_APP_LAUNCH_BEGIN|NL_VSC)\s+(\{.*\})', ssh(EVENTS))
         if any(float(m[1]) >= since and json.loads(m[2]).get('app_id') == app for m in changes):
             raise ValueError('Home changed during idle sampling.')
-    elif launch_time(events(), app, since) != times[-1]:
+    elif launch_time(ssh(EVENTS), app, since) != times[-1]:
         raise ValueError('Home changed during idle sampling.')
     return {'app': app, 'first_ms': None if idle_only else round(times[0], 2),
             'repeat_ms': None if idle_only else summary(times[1:]),

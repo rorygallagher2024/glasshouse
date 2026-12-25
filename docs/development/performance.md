@@ -121,7 +121,8 @@ If the dashboard is installed through Homebrew Channel instead of the
 script, pass `--dashboard io.github.rorygallagher2024.lg-webos-dashboard`.
 If the dashboard cannot switch back to Home reliably, use `--idle-only`
 with Home already visible. This launches no apps and reports both return
-times as null. Discard the readings if Home closed during the run.
+times as null. The event log must still be readable so the script can check
+for an interrupted sample. Discard the readings if Home closed during the run.
 
 The script requests Home directly through the TV's application manager.
 This skips the remote and measures from the same launch event as the

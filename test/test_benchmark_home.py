@@ -1,6 +1,9 @@
 """Synthetic webOS log and proc records. No SSH connection."""
 import importlib.util
 from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -53,7 +56,7 @@ class BenchmarkTests(unittest.TestCase):
                 return '12.0 0'
             if cmd == benchmark.SAMPLE:
                 return counters()
-            if cmd.startswith('grep '):
+            if cmd == benchmark.EVENTS:
                 visible = VISIBLE.replace('13.011', '13.200') if len(calls) == 2 else VISIBLE
                 return BEGIN + '\n' + visible
             self.fail('Unexpected command')
@@ -81,7 +84,7 @@ class BenchmarkTests(unittest.TestCase):
                 return '%s 0' % since
             if cmd == benchmark.SAMPLE:
                 return counters()
-            if cmd.startswith('grep '):
+            if cmd == benchmark.EVENTS:
                 return BEGIN + '\n' + VISIBLE
             self.fail('Unexpected command ' + cmd)
 
@@ -93,6 +96,15 @@ class BenchmarkTests(unittest.TestCase):
         self.assertIsNone(result['first_ms'])
         self.assertIsNone(result['repeat_ms'])
         self.assertEqual(result['server_rss_mib']['median'], 50)
+
+    @unittest.skipUnless(shutil.which('sh'), 'Needs a POSIX shell')
+    def test_missing_log_fails_but_quiet_log_is_valid(self):
+        with tempfile.TemporaryDirectory() as folder:
+            command = ['sh', '-c', benchmark.EVENTS.replace('/var/log/messages', './messages')]
+            missing = subprocess.run(command, cwd=folder, capture_output=True)
+            self.assertNotEqual(missing.returncode, 0)
+            Path(folder, 'messages').touch()
+            self.assertEqual(subprocess.check_output(command, cwd=folder), b'')
 
     def test_idle_units(self):
         self.assertEqual(benchmark.idle_samples(counters()), [[5, 0.1, 50]] * 3)
