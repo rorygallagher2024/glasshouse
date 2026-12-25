@@ -40,7 +40,7 @@ function load(opts) {
   };
   if (opts.onTv !== undefined) win.GLASSHOUSE_LANG = opts.onTv;
   win.window = win;
-  vm.runInNewContext(SRC, win);
+  vm.runInNewContext(opts.src || SRC, win);
   return win.I18N;
 }
 
@@ -55,18 +55,22 @@ load.hash = function (english) {
 
 var HOME = '/assets/home.html', TV = '/assets/dashboard.html', WEB = '/';
 
-// German covers Glasshouse Home in full and nothing else.
-assert.strictEqual(load({ browser: 'de-DE', page: HOME }).lang(), 'de', 'Glasshouse Home, which German covers');
-assert.strictEqual(load({ browser: 'de-DE', page: WEB }).lang(), 'en', 'not the dashboard, which it does not');
-assert.strictEqual(load({ browser: 'de-DE', page: TV }).lang(), 'en', 'nor the TV app');
+// No language is partial now, so one is made so here: German, covering Glasshouse Home and nothing else.
+var NONE_PARTIAL = 'var PARTIAL = {};';
+assert.ok(SRC.indexOf(NONE_PARTIAL) !== -1, 'no language is partial');
+var PART = SRC.replace(NONE_PARTIAL, "var PARTIAL = { de: ['home'] };");
+assert.strictEqual(load({ src: PART, browser: 'de-DE', page: HOME }).lang(), 'de', 'Glasshouse Home, which it covers');
+assert.strictEqual(load({ src: PART, browser: 'de-DE', page: WEB }).lang(), 'en', 'not the dashboard, which it does not');
+assert.strictEqual(load({ src: PART, browser: 'de-DE', page: TV }).lang(), 'en', 'nor the TV app');
 console.log('  ✓ a partial language is picked from the browser only on the pages it covers');
 
-assert.strictEqual(load({ browser: 'de-DE', page: WEB, stored: 'de' }).lang(), 'de', 'chosen in the list');
-assert.strictEqual(load({ browser: 'en-US', page: WEB, search: '?lang=de' }).lang(), 'de', 'asked for in the address');
+assert.strictEqual(load({ src: PART, browser: 'de-DE', page: WEB, stored: 'de' }).lang(), 'de', 'chosen in the list');
+assert.strictEqual(load({ src: PART, browser: 'en-US', page: WEB, search: '?lang=de' }).lang(), 'de', 'asked for in the address');
 console.log('  ✓ chosen, or asked for in the address, it is used on every page');
 
 // A complete language follows the browser on every page.
 [HOME, TV, WEB].forEach(function (p) {
+  assert.strictEqual(load({ browser: 'de-DE', page: p }).lang(), 'de', p);
   assert.strictEqual(load({ browser: 'es-ES', page: p }).lang(), 'es', p);
   assert.strictEqual(load({ browser: 'fr-FR', page: p }).lang(), 'fr', p);
   assert.strictEqual(load({ browser: 'vi-VN', page: p }).lang(), 'vi', p);
@@ -94,7 +98,8 @@ assert.strictEqual(load({ browser: 'es-MX', page: WEB }).lang(), 'es', 'a region
 console.log('  ✓ a language with its region is picked whole');
 
 var web = load({ browser: 'en-GB', page: WEB });
-assert.strictEqual(web.complete('de'), false, 'the list marks German as partial on the dashboard');
+assert.strictEqual(load({ src: PART, browser: 'en-GB', page: WEB }).complete('de'), false, 'the list marks a partial language on the dashboard');
+assert.strictEqual(web.complete('de'), true);
 assert.strictEqual(web.complete('es'), true);
 assert.strictEqual(web.names.de, 'Deutsch');
 assert.strictEqual(web.complete('vi'), true);
