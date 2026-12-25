@@ -98,7 +98,7 @@ For config-file deployments, `deploy.sh` checks for `server/config.<tv-ip>.json`
 
 The dashboard can change the broker, credentials, topic prefix and device identity, the settings that decide *where* telemetry goes, along with the Home Assistant API URL and token used by screen savers and Glasshouse Home's values at a glance.
 
-`port`, `host`, `allowControl`, `allowPower`, `token` and `readToken` are file-only. They decide *who can reach the server at all*, and a web UI able to widen its own exposure would defeat the point of setting them. `syslog` is file-only too. `allowTileHiding`, `allowExperimentalScreensavers`, `allowNetworkDebugger`, `prometheus.enabled` and `ntp` can be set in `config.json` or from the Server tab, and `iconServer` from the Home Assistant tab ([App icons](#app-icons-for-launchers)).
+`port`, `host`, `allowControl`, `allowPower` and `token` are file-only. They decide *who can reach the server at all*, and a web UI able to widen its own exposure would defeat the point of setting them. `readToken` can be generated or removed from the Server tab, but only in a dashboard opened with the `token`. `syslog` is file-only too. `allowTileHiding`, `allowExperimentalScreensavers`, `allowNetworkDebugger`, `prometheus.enabled` and `ntp` can be set in `config.json` or from the Server tab, and `iconServer` from the Home Assistant tab ([App icons](#app-icons-for-launchers)).
 
 Edit those in `config.json` and redeploy, or edit `/var/lib/tvweb/config.json` on the TV and restart.
 
