@@ -685,20 +685,36 @@
      * The channel last watched, for the Glasshouse IPTV app opened on it
      * (home.html, openAskedGuide). Back from it shows the guide on it, as from
      * a channel picked there: a remote may have no other key for the guide.
-     * false where none has been watched or the lineup no longer has it.
+     * false where none has been watched or the lineup no longer has it. onTvOnly:
+     * the last of the TV's own channels, for the TV's tile (lastTvChannel).
      */
-    function openLast() {
-      var it = lastWatched();
+    function openLast(onTvOnly) {
+      var it = onTvOnly ? lastTvChannel() : lastWatched();
       if (!it) return false;
       openPlayer(it);
       // The one before it, from before the app was last closed.
-      if (!player.prevId && recent.length > 1) player.prevId = recent[1];
+      if (!onTvOnly && !player.prevId && recent.length > 1) player.prevId = recent[1];
       player.fromGuide = { group: '', fromTop: 0, start: 0, archive: 0 };
       return true;
     }
     function lastWatched() {
       var items = lineupItems(), i = recent.length ? indexIn(items, recent[0]) : -1;
       return i === -1 ? null : items[i];
+    }
+
+    function fromTv(it) { return !!it && (!!it.tuner || (it.sources || []).some(function (s) { return !!s.tuner; })); }
+    /*
+     * The TV's own channel that its tile opens: the one LG's Live TV was on
+     * just before, else the last one watched here, else lgLast, the one LG
+     * says was last on. null where there is none that plays here.
+     */
+    function lastTvChannel(lgLast) {
+      var items = lineupItems(), ids = [onTv()].concat(recent, lgLast || '');
+      for (var i = 0; i < ids.length; i++) {
+        var at = ids[i] ? indexIn(items, ids[i]) : -1;
+        if (at !== -1 && fromTv(items[at]) && inPlayer(items[at])) return items[at];
+      }
+      return null;
     }
 
     /*
@@ -4041,6 +4057,8 @@
       keepBehindGuide: keepBehindGuide,
       togglePlayerGuide: togglePlayerGuide,
       openLast: openLast,
+      lastTvChannel: lastTvChannel,
+      playingTv: function () { return player.open && fromTv(playerChannel()); },
       openPlayer: openPlayer,
       openPlayerMenu: openPlayerMenu,
       pctOf: pctOf,

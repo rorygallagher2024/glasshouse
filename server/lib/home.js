@@ -155,7 +155,7 @@ var ANIM_THEMES = [
   { id: 'silver', sky: '#15181e', light: '#d8dee8' }
 ];
 var HEX_COLOUR = /^#[0-9a-f]{6}$/i;
-// The Inputs row's tile for the TV's own tuner, which opens Live TV or the guide (tunerTile).
+// The Inputs row's tile for the TV's own tuner, which opens Live TV or its last channel in Glasshouse (tunerTile).
 var TUNER_TILE = 'tv';
 // The guide to the TV's own channels, beside the TV's tile (guideTile).
 var GUIDE_TILE = 'tv-guide';
@@ -2541,7 +2541,7 @@ function recommendedCards(c, cb) {
 /*
  * The TV's own tuner as a tile in the Inputs row, with the channel it was
  * last on, or null on a TV with no channels tuned. Opening it opens Live TV,
- * or, in the view, the guide where the TV's own channels play in Glasshouse.
+ * or, in the view, that channel where the TV's own channels play in Glasshouse.
  * opens names the app the bars open for it instead, where the owner has the
  * TV's own channels play in Glasshouse.
  */
@@ -2553,7 +2553,7 @@ function tunerTile(chans, cb) {
     chans.forEach(function (ch) { if (ch.id === chId) hit = ch; });
     /** @type {any} */
     var tile = { id: TUNER_TILE, name: 'TV', input: 'tv', tuner: true, port: 0, via: null, address: null,
-      channel: hit ? { id: hit.id, number: hit.number, name: hit.name } : null };
+      channel: hit ? playsIn({ id: hit.id, number: hit.number, name: hit.name }) : null };
     if (iptvAppFn && iptvModule && iptvModule.tunerHere && iptvModule.tunerHere()) tile.opens = IPTV_APP;
     cb(tile);
   });
@@ -3579,7 +3579,7 @@ function open(body, cb) {
   if (kind === 'dev' && id === TUNER_TILE) {
     return channelList(function (chans) {
       if (!chans || !chans.length) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
-      // The view opened the guide for it itself: only recorded here.
+      // The view opened it itself: only recorded here.
       if (body.here === true) {
         noteOpened('dev', TUNER_TILE);
         return cb({ ok: true });
