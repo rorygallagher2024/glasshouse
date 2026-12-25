@@ -2910,7 +2910,7 @@
  "srv.homebar.install": {"from": "Could not install Glasshouse Bar's app.", "text": "Kunde inte installera Glasshouse Bars app."},
  "srv.homebar.key": {"from": "Could not give the Home key to Glasshouse Bar.", "text": "Kunde inte ge Hem-knappen till Glasshouse Bar."},
  "srv.homebar.keyBack": {"from": "Could not give the Home key back to LG.", "text": "Kunde inte ge tillbaka Hem-knappen till LG."},
- "srv.homebar.starting": {"text": "Glasshouse startar. Glasshouse Bar öppnas så snart den är klar.", "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."},
+ "srv.homebar.starting": {"text": "Glasshouse startar. Det öppnas så snart det är klart.", "from": "Glasshouse is starting. It opens as soon as it is ready."},
  "srv.homebar.magicOnly": {"text": "På den här tv:n öppnas Glasshouse Bar med Magic Remote. Home-knappen på en vanlig fjärrkontroll öppnar fortfarande LG:s hemskärm.", "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."},
  "srv.home.slow": {"text": "Glasshouse Home kan vara långsamt på webOS 2. Glasshouse Bar och Glasshouse Minimal är snabbare.", "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."},
  "srv.homebar.notOffered": {"from": "Glasshouse Bar is not offered on this TV.", "text": "Glasshouse Bar erbjuds inte på den här TV:n."},

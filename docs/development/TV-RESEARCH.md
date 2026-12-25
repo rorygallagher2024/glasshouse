@@ -6588,6 +6588,10 @@ Measured on 25 December 2026. The hardware is on its
   On the next start a short press still opened LG's Home in place of the Bar: the
   server was busy for 3 s, and its timer for a held button came round before it had
   read the release. Stopping the server for 1.4 s just after a press does the same.
+  With Meridian in Glasshouse Home's place the hook started nothing, as it looked
+  for the Bar only: the server had the button at 57 s, lost it at 65 s and had it back
+  at 69 s. The hook now does the same for Glasshouse Home, and `early-home.sh` speaks for
+  the server over its first two minutes.
 - **Installing or removing any app can stop LG's video player.** IPTV and BBC
   iPlayer then hang in every app: `getActivePipelines` keeps a new playback at
   `processState` `starting`, and `starfish-media-pipeline` sits idle. The TV's

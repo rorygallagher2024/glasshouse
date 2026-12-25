@@ -1,6 +1,6 @@
 # Experimental features
 
-Four features are experimental and off by default, turned on under **Server** → **Advanced** → **Experimental features**: each can leave a TV needing a restart when it goes wrong. Another, [60 frames a second behind the radio](#60-frames-a-second-behind-the-radio), is set in a file. [Faster communication with the TV](#faster-communication-with-the-tv-palmbus) is on by default on the webOS versions it has been tried on. Glasshouse Home, its launchers and the overlay bars are not among them: they are offered on every webOS version they can work on, with a warning where no one has reported them working yet; see [Launchers and overlays by webOS version](tested-tvs.md#launchers-and-overlays-by-webos-version).
+Four features are experimental and off by default, turned on under **Server** → **Advanced** → **Experimental features**: each can leave a TV needing a restart when it goes wrong. Another, [60 frames a second behind the radio](#60-frames-a-second-behind-the-radio), is set in a file. [Faster communication with the TV](#faster-communication-with-the-tv-palmbus) is on by default on the webOS versions it has been tried on. Glasshouse Home, its launchers and the overlay bars are not among them: they are offered on every webOS version they can work on, with a warning where no one has reported them working yet; see [Features by webOS version](features-by-version.md).
 
 ## Hiding home screen system apps
 

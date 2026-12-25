@@ -41,7 +41,7 @@ plugins:
   - search
   - redirects:
       redirect_maps:
-        dashboard/internet-tv.md: dashboard/iptv.md
+        dashboard/internet-tv.md: dashboard/iptv/index.md
 
 nav:
   - Home: index.md
@@ -58,7 +58,12 @@ nav:
       - Appearance: dashboard/appearance.md
       - Home: dashboard/home.md
       - Launchers: dashboard/launchers.md
-      - TV & Radio: dashboard/iptv.md
+      - TV & Radio:
+          - Overview: dashboard/iptv/index.md
+          - Sources: dashboard/iptv/sources.md
+          - Choosing channels: dashboard/iptv/channels.md
+          - The guide: dashboard/iptv/guide.md
+          - Watching and recording: dashboard/iptv/watching.md
       - Inputs: dashboard/inputs.md
       - Settings panel: dashboard/settings-panel.md
       - Remote: dashboard/remote.md
@@ -105,6 +110,9 @@ nav:
       - Glasshouse design language: development/design-language.md
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
+      - Feature details:
+          - TV & Radio: development/details/tv-radio.md
+          - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
       - TV hardware specifications:
@@ -137,6 +145,16 @@ not_in_nav: |
 extra_css:
   - stylesheets/extra.css
 
+# Gives each version of the files above and below its own address.
+hooks:
+  - scripts/docs-hooks.py
+
+# glasshouse.js is a link to the dashboard's server/assets/ui/about.js.
+extra_javascript:
+  - javascripts/glasshouse.js
+  - javascripts/home.js
+  - javascripts/tested-tvs.js
+
 markdown_extensions:
   - github-callouts
   - admonition
@@ -146,6 +164,7 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.superfences
+  - pymdownx.details
   - pymdownx.highlight
   - pymdownx.tabbed:
       alternate_style: true
