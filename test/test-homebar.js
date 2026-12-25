@@ -213,23 +213,29 @@ var steps = [
       setTimeout(function () {
         assert.strictEqual(preloads, loads, 'never loaded ahead of a press');
         assert.strictEqual(lgHomes, 0, 'a short press is not a held one');
+        // A busy server gets to the timer of a held button before it reads the release.
         homebar.homeKey(true);
-        waitFor(function () { return lgHomes === 1; }, function () {
-          homebar.homeKey(false);
-          assert.strictEqual(launches[launches.length - 1].params.press > 0, true);
-          assert.strictEqual(homebar.openLgHome(), true, 'its LG Home tile');
-          assert.strictEqual(lgHomes, 2);
-          homebar.disable(function (r2) {
-            assert.strictEqual(r2.ok, true, r2.error);
-            assert.deepEqual(relayWants, [true, false], 'the button is LG\'s again');
-            assert.strictEqual(homebar.openLgHome(), false);
-            allowed = true;
-            assert.strictEqual(homebar.status().relay, undefined, 'never where the key filter opens it');
-            relay = false; events = [];
-            console.log('  ✓ on webOS 2 the Magic Remote\'s Home opens it, and a held one opens LG\'s Home');
-            next();
-          });
-        }, 'a held button', 2000);
+        setTimeout(function () { homebar.homeKey(false); }, 80);
+        setTimeout(function () {
+          assert.strictEqual(lgHomes, 0, 'nor is one whose release was read late');
+          homebar.homeKey(true);
+          waitFor(function () { return lgHomes === 1; }, function () {
+            homebar.homeKey(false);
+            assert.strictEqual(launches[launches.length - 1].params.press > 0, true);
+            assert.strictEqual(homebar.openLgHome(), true, 'its LG Home tile');
+            assert.strictEqual(lgHomes, 2);
+            homebar.disable(function (r2) {
+              assert.strictEqual(r2.ok, true, r2.error);
+              assert.deepEqual(relayWants, [true, false], 'the button is LG\'s again');
+              assert.strictEqual(homebar.openLgHome(), false);
+              allowed = true;
+              assert.strictEqual(homebar.status().relay, undefined, 'never where the key filter opens it');
+              relay = false; events = [];
+              console.log('  ✓ on webOS 2 the Magic Remote\'s Home opens it, and a held one opens LG\'s Home');
+              next();
+            });
+          }, 'a held button', 2000);
+        }, 300);
       }, 80);
     });
   },
