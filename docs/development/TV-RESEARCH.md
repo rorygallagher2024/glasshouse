@@ -6586,6 +6586,24 @@ Measured on 25 December 2026. The hardware is on its
   through the relay, but a program waking 50 times a second there waited 6.5 ms
   at most at normal priority and 4.3 ms at -10, so the relay was not shown to
   be the cause. It runs at -10 now all the same.
+- **LG's own guide database is the busiest thing after switching on.** The
+  `mojodb-luna` started with `epgdb.conf` used about a third of a core from 80 s
+  to at least 220 s after a cold start on Live TV, and was no longer among the
+  busiest 50 minutes in. Glasshouse had no part in it.
+- **Where Glasshouse's start goes** (55EG910V, Node 0.10, TV otherwise idle): 6.6 s
+  of processor time in the first 12 s, then next to none. About 4.6 s is loading
+  179 files and setting up, with 2 s of that compiling. Putting the dashboard page
+  together took 0.4 s of each start, as Node 0.10 has no `gzipSync` to keep it
+  with; it now waits for the first request. Starting 38 programs took 1.4 s, nine
+  of them checks of Glasshouse's own apps, which now wait until the TV has been on
+  for ten minutes.
+- A guide for one playlist took 7 min 47 s at the lowest priority, so overdue IPTV
+  reads wait 20 minutes from switching on here.
+- **A cold start without the remote:** power off, wait two minutes for the TV to go
+  fully off, and let LG's On Timer (`time.onTimerEnable`, `onTimerHour`,
+  `onTimerMinute`) switch it on. The Wi-Fi came straight back, where after
+  `/sbin/reboot` it once did not. Set `onTimerVolume` first (it was 10), and
+  put back `onTimerChannel`, which the TV fills in when the timer is switched on.
 - `homerelay` comes in the Homebrew Channel package only. An install over telnet
   or SSH had none, so with Glasshouse Home on, LG's ribbon opened first on every
   Home press.
