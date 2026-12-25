@@ -3445,7 +3445,7 @@ step('on webOS 5 and 6, a close while another app starts, the TV switches off or
 
 // Return to the last input when an app closes (#2720): sam opens the input, with its setting changed by lib/homebar.
 step('on webOS 5 and 6, an app that closes can be left to go back to the last input', function (done) {
-  var subs = [], asked = [], takes = true, has = true;
+  var subs = [], asked = [], takes = true, has = true, set = false;
   function FakeSub(uri, payload, appId, handlers) { this.uri = uri; this.handlers = handlers || {}; subs.push(this); }
   FakeSub.prototype.start = function () { this.started = true; };
   FakeSub.prototype.stop = function () { this.started = false; };
@@ -3466,8 +3466,10 @@ step('on webOS 5 and 6, an app that closes can be left to go back to the last in
     allowExperimental: function () { return true; },
     syncLastApp: function (cb) {
       asked.push(home.closesToLastInput());
-      cb(takes, takes && has && home.closesToLastInput());
-    }
+      set = takes && has && home.closesToLastInput();
+      cb(takes, set);
+    },
+    lastInputSet: function () { return set; }
   };
   start(null, opts);
   home.enable(function (r) {
@@ -3479,7 +3481,12 @@ step('on webOS 5 and 6, an app that closes can be left to go back to the last in
       assert.strictEqual(saved(), true);
       assert.strictEqual(asked.pop(), true);
       assert.ok(!closeOpens('netflix'), 'left to sam');
+      set = false;
+      assert.ok(closeOpens('netflix'), 'not before the TV has taken the setting, as just after a start');
+      set = true;
       // The setting not followed: LG's Home is still covered.
+      foreground('netflix');
+      tv.launched = [];
       foreground(LG_HOME);
       until(function () { return tv.launched.length > 0; }, 500, function () {
         assert.deepEqual(tv.launched, [OLD_APP], 'opened over LG\'s Home');
@@ -3507,6 +3514,10 @@ step('on webOS 5 and 6, an app that closes can be left to go back to the last in
                       home.status(function (st) {
                         assert.strictEqual(st.closeToLastInputAvailable, true);
                         assert.strictEqual(st.closeToLastInput, false);
+                        start(null, { webosVersion: '10.3.0', webosLite: true });
+                        home.status(function (lite) {
+                          assert.strictEqual(lite.closeToLastInputAvailable, false, 'not where it has not been tried');
+                        });
                         start(null, { webosVersion: '4.4.3' });
                         home.status(function (w4) {
                           assert.strictEqual(w4.closeToLastInputAvailable, false, 'webOS 4 goes to the last input by itself');

@@ -538,6 +538,8 @@ var setStartingFn = function (text, cb) { cb({ ok: true, none: true }); };
 var homeKeyAppFn = function () { return ''; };
 // What opens after an app closes set as closesToLastInput() says (lib/homebar syncLastApp).
 var syncLastAppFn = function (cb) { cb(true, false); };
+// Whether the TV has taken it since the server started.
+var lastInputSetFn = function () { return false; };
 // This release, which the view compares to reload itself after an update.
 var buildId = '';
 var nowMs = Date.now;
@@ -4161,7 +4163,7 @@ function disable(cb) {
   stopBeatWatch();
   stopHomePreload();
   syncWakeHome();
-  // Refused, it is put back at the next start of the server (lib/homebar).
+  // Refused, it is asked for again, and at the next start of the server (lib/homebar).
   syncLastAppFn(function () {});
   switchTo(false, function (r) {
     if (!r.ok) return cb({ ok: false, error: msg('srv.home.restoreFailed', 'the TV would not take its earlier Home settings back') + ' (' + r.error + ')' });
@@ -4251,10 +4253,10 @@ function launcherChanged() {
 /*
  * After an app closes, the TV's last input rather than Glasshouse Home, as on
  * webOS 4: sam opens it itself with its setting for that changed (lib/homebar
- * syncLastApp), and appLifeEvent leaves the close to sam. Where the setting
- * did not take, LG's Home opens and Glasshouse Home over it, as without this.
+ * syncLastApp), and appLifeEvent leaves the close to sam. Until the TV has
+ * taken the setting, Glasshouse Home opens, as without this.
  */
-function closeToLastInputOffered() { return isStandalone() && lgHomeOpensOnClose(); }
+function closeToLastInputOffered() { return /^[56]\./.test(String(webosVersion || '')); }
 
 function closesToLastInput() {
   var c = readConfig();
@@ -6247,6 +6249,7 @@ function init(opts) {
   lgHomeSettleMs = opts.lgHomeSettleMs || LG_HOME_SETTLE_MS;
   nothingFrontMs = opts.nothingFrontMs || NOTHING_FRONT_MS;
   homeKeyAppFn = opts.homeKeyApp || function () { return ''; };
+  lastInputSetFn = opts.lastInputSet || function () { return false; };
   syncLastAppFn = opts.syncLastApp || function (cb) { cb(true, false); };
   setStartingFn = opts.setStarting || function (text, cb) { cb({ ok: true, none: true }); };
   buildId = opts.build || '';
@@ -6390,7 +6393,7 @@ function appLifeEvent(r) {
   if (OVER_LIVE_TV[id]) return;
   if (r.reason === 'powerOff' || switchingOff() || powerState === 'Screen Saver') return;
   if (escaped || !powerActive || otherStarting() || !readConfig().enabled) return;
-  if (closesToLastInput()) return;
+  if (closesToLastInput() && lastInputSetFn()) return;
   console.log('home: ' + id + ' closed (' + (r.reason || 'no reason') + '); opening Glasshouse Home before LG\'s Home');
   launch(HOME_APP, null, function (res) {
     if (!res || !res.ok) console.error('home: could not open Glasshouse Home after ' + id + ' closed');

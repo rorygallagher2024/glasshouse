@@ -2257,6 +2257,7 @@ function startGlasshouseHome() {
     launcherTitle: function () { return homeLauncher ? homeLauncher.chosenTitle() : null; },
     // What opens after an app closes: the setting is Glasshouse Bar's too, which keeps LG's value.
     syncLastApp: homebar.syncLastApp,
+    lastInputSet: homebar.lastInputSet,
     setHomeKey: remoteKeys.setHome,
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,

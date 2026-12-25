@@ -133,6 +133,10 @@ function save(on, lastApp) {
  * from Glasshouse Bar to Glasshouse Home, LG's value is still being put back as
  * the next is asked for.
  */
+// A C1's settings service left the write unanswered 0.7 s after the server was up, on a cold start:
+// asked again after each of these.
+var LAST_APP_RETRY_MS = [2000, 5000, 15000, 60000];
+var lastAppRetryMs = LAST_APP_RETRY_MS;
 var LAST_APP_KEY = 'lastAppHandlerPolicy';
 function writeLastApp(value, cb) {
   var settings = {};
@@ -144,14 +148,26 @@ function writeLastApp(value, cb) {
 
 function lastInputWanted() { return enabled() || homeToInputFn(); }
 
-var lastAppBusy = false, lastAppNext = [];
+var lastAppBusy = false, lastAppNext = [], lastAppTimer = null, lastAppTries = 0;
+var lastAppSet = false;        // the TV took "lastInputApp" since the server started
 function syncLastApp(cb) {
+  lastAppTries = 0;
+  runLastApp(cb);
+}
+
+function runLastApp(cb) {
   if (lastAppBusy) return lastAppNext.push(cb);
   lastAppBusy = true;
+  clearTimeout(lastAppTimer);
   syncLastAppNow(function (ok, set) {
     lastAppBusy = false;
+    lastAppSet = !!set;
+    if (!ok && lastAppTries < lastAppRetryMs.length) {
+      lastAppTimer = setTimeout(runLastApp, lastAppRetryMs[lastAppTries++]);
+      if (lastAppTimer.unref) lastAppTimer.unref();
+    }
     if (cb) cb(ok, set);
-    if (!lastAppBusy && lastAppNext.length) syncLastApp(lastAppNext.shift());
+    if (!lastAppBusy && lastAppNext.length) runLastApp(lastAppNext.shift());
   });
 }
 
@@ -159,8 +175,11 @@ function syncLastAppNow(cb) {
   if (!lunaFn) return cb(true, false);
   if (!lastInputWanted()) return restoreLastApp(function (ok) { cb(ok, false); });
   if (lastAppKept() === 'idleApp') return change();
-  lunaFn('com.webos.service.settings/getSystemSettings', { category: 'general', keys: [LAST_APP_KEY] }, function (r) {
+  lunaFn('com.webos.service.settings/getSystemSettings', { category: 'general', keys: [LAST_APP_KEY] }, function (r, raw) {
+    // luna-send can exit non-zero on a refusal itself, with the reply only in raw.
+    try { r = r || JSON.parse(raw); } catch (e) {}
     var value = r && r.settings && r.settings[LAST_APP_KEY];
+    if (!r) return cb(false, false);
     if (!lastInputWanted() || value !== 'idleApp') return cb(true, value === 'lastInputApp');
     try { save(enabled(), 'idleApp'); } catch (e) { return cb(false, false); }
     change();
@@ -185,6 +204,14 @@ function restoreLastApp(cb) {
     console.log('homebar: an app that closes goes to LG\'s Home again');
     cb(true);
   });
+}
+
+// Before uninstalling, with Glasshouse Bar still chosen: no write asked for again after it.
+function restoreForGood(cb) {
+  clearTimeout(lastAppTimer);
+  lastAppTries = lastAppRetryMs.length;
+  if (lastAppBusy) return lastAppNext.push(function () { restoreLastApp(cb); });
+  restoreLastApp(cb);
 }
 
 function schedule(ms) {
@@ -257,6 +284,7 @@ function init(opts) {
   if (typeof opts.homeInFront === 'function') homeInFrontFn = opts.homeInFront;
   if (typeof opts.lastCardApp === 'function') lastCardAppFn = opts.lastCardApp;
   if (typeof opts.barHome === 'function') barHomeFn = opts.barHome;
+  lastAppRetryMs = opts.lastAppRetryMs || LAST_APP_RETRY_MS;
   if (typeof opts.homeToInput === 'function') homeToInputFn = opts.homeToInput;
   if (typeof opts.byKey === 'function') byKeyFn = opts.byKey;
   if (opts.Subscription) Subscription = opts.Subscription;
@@ -463,7 +491,7 @@ function keySet() {
   poke();
 }
 
-module.exports = { init: init, syncLastApp: syncLastApp, restoreLastApp: restoreLastApp, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable, homeKey: homeKey, openLgHome: openLgHome,
+module.exports = { init: init, syncLastApp: syncLastApp, lastInputSet: function () { return lastAppSet; }, restoreLastApp: restoreForGood, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable, homeKey: homeKey, openLgHome: openLgHome,
   enabled: enabled, besideHome: besideHome, keepsApp: function () { return taking || enabled(); }, status: status, runningChanged: runningChanged, APP: APP };
 
 // tvwebctl restore-keys, before uninstalling: what opens after an app as LG had it.
