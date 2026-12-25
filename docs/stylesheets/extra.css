@@ -194,6 +194,10 @@
    there: elsewhere a long service path has to wrap to fit. */
 .md-typeset .entity-tables table code { white-space: nowrap; }
 
+/* A short name in a table's first column, such as a field, stays in one piece
+   on a phone rather than breaking before its last letter. */
+.md-typeset table td:first-child > code { word-break: normal; overflow-wrap: normal; }
+
 /* Bento grid cards in the dashboard's monochrome style. */
 .md-typeset .grid.cards > ul > li,
 .md-typeset .grid.cards > ol > li,
