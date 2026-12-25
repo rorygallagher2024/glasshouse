@@ -118,8 +118,18 @@ nav:
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Feature details:
-          - TV & Radio: development/details/tv-radio.md
+          - Android app: development/details/android.md
+          - Experimental features: development/details/experimental.md
           - Glasshouse Home: development/details/home.md
+          - Hue Sync: development/details/huesync.md
+          - Installing: development/details/install.md
+          - LG's ACR: development/details/acr.md
+          - PicCap: development/details/piccap.md
+          - Prometheus: development/details/prometheus.md
+          - Security: development/details/security.md
+          - TV & Radio: development/details/tv-radio.md
+          - The TV app: development/details/tv-app.md
+          - Updating and uninstalling: development/details/updating.md
           - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
