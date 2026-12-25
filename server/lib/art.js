@@ -671,6 +671,13 @@ function inQueue(key) {
   return false;
 }
 
+// How much of a repeat a picture would be: 0 for none, 1 shown lately, 2 on screen now, 3 already waiting.
+function shownRank(key) {
+  if (inQueueOnly(key)) return 3;
+  if (history[pos] && history[pos].key === key) return 2;
+  return recent.indexOf(key) !== -1 || inQueue(key) ? 1 : 0;
+}
+
 /*
  * Whether a fetched file is a JPEG the TV can show. What follows the picture,
  * such as an HDR photo's gain map, is cut off.
@@ -1054,7 +1061,7 @@ function pickFrom(source, cb) {
   if (c) return c.museum === 'rijks' ? pickRijks(c, cb) : pickCleveland(c, cb);
   var f = folderByKey(source);
   if (f) return pickFolder(f, cb);
-  if (immich.has(source)) return immich.pick(source, function (key) { return recent.indexOf(key) !== -1 || inQueue(key); }, cb);
+  if (immich.has(source)) return immich.pick(source, shownRank, cb);
   cb(null, null);
 }
 

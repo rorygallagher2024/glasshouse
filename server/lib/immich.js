@@ -319,16 +319,20 @@ function batchOf(sv, album, cb) {
 
 /**
  * A picture of an album for lib/art: cb(error), cb(null, null) with none, or
- * cb(null, pick). taken(key) says whether one was shown lately.
+ * cb(null, pick), one of those with the lowest rank(key): 0 for a new one.
  */
-function pick(source, taken, cb) {
+function pick(source, rank, cb) {
   var album = albumBySource(source), sv = server;
   if (!album || !sv) return cb(null, null);
   batchOf(sv, album, function (err, pictures) {
     if (err) return cb(new Error(reason(err)));
     if (!pictures.length) return cb(null, null);
-    var fresh = pictures.filter(function (p) { return !taken(itemKey(source, p.id)); });
-    var from = fresh.length ? fresh : pictures;
+    var least = Infinity, from = [];
+    pictures.forEach(function (p) {
+      var r = rank(itemKey(source, p.id));
+      if (r < least) { least = r; from = []; }
+      if (r === least) from.push(p);
+    });
     var p = from[Math.floor(Math.random() * from.length)];
     // Used once: the next batch is another random one.
     var b = batches[album.id];
