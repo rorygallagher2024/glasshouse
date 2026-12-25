@@ -88,7 +88,7 @@ Confirmed on **116 TVs across 69 series** running **webOS 2.2 through 11** (LG's
     | 55UF850T-TB | 2.2.1        | 04.05.60 | LCD   | Remote button events needed a fix for Node 0.10 ([#1256](https://github.com/rorygallagher2024/glasshouse/issues/1256)) |
     | 49UF850V-ZB | 2.2.3        | 04.06.25 | LCD   | palmbus confirmed with 0 fallbacks ([#2103](https://github.com/rorygallagher2024/glasshouse/issues/2103)) |
     | 55UH600V-ZA | 2.2.3        | 04.26.35 | LCD   | PicCap withheld on webOS 2 to prevent watchdog reboot ([#746](https://github.com/rorygallagher2024/glasshouse/issues/746)); runs cleanly |
-    | 55EG910V-ZB | 2.2.3        | 04.06.75 | OLED  | Glasshouse Home confirmed ([#1725](https://github.com/rorygallagher2024/glasshouse/issues/1725)) |
+    | 55EG910V-ZB | 2.2.3        | 04.06.75 | OLED  | Glasshouse Home confirmed ([#1725](https://github.com/rorygallagher2024/glasshouse/issues/1725)); telnet install, dashboard, TV app and built-in screen savers checked, except the 3D ones |
     | 43UH610V-ZB | 3.4.3        | 05.70.50 | LCD   | No SoC temp, eMMC wear, or OLED metrics by hardware design     |
     | 55UH6030-UC | 3.4.3        | —        | LCD   |                                                                |
     | 58UH635V    | 3.x          | 05.70.40 | LCD   | no eMMC wear reported                                          |
