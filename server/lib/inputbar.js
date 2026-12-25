@@ -63,7 +63,7 @@ function schedule(ms) {
 
 function ensure() {
   timer = null;
-  if (failures >= MAX_FAILURES || running !== false) return;
+  if (failures >= MAX_FAILURES || running !== false || !compat.loadsAhead(webosVersion)) return;
   if (!((offered() && wantedFn()) || voiceFn()) || !onFn()) return;
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) {

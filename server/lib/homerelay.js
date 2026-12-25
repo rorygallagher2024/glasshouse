@@ -17,6 +17,11 @@
  * (early-home.sh), and the server's takes that one over, with "PRESSED" where
  * Home was pressed meanwhile.
  *
+ * It can hold back other buttons as well (holdKeys), which is how the Magic
+ * Remote's can be changed on webOS 2 (lib/remotekeys): it is sent their codes,
+ * and says "KEY <code> 1" and "KEY <code> 0" as one goes down and up. Wanted for
+ * those alone, it lets Home go on to LG.
+ *
  * Strict ES5 for Node 0.12.2.
  */
 
@@ -52,6 +57,12 @@ var releasedMs = RELEASED_MS;
 
 /** @type {function(boolean): void} */
 var onHomeFn = function () {};
+/** @type {function(number, boolean): void} */
+var onKeyFn = function () {};
+// The codes of the other buttons it holds back.
+var held = [];
+// Whether the program here can hold them back: one built before it could says nothing of KEY.
+var holds = null;
 var spawnFn = child_process.spawn;
 var binPath = BIN;
 var noticePath = NOTICE;
@@ -59,7 +70,7 @@ var noticePath = NOTICE;
 var earlyFn = function () { return false; };
 var namesFn = deviceNames;
 var wanted = false;
-// Who wants it: Glasshouse Home ('home') or Glasshouse Bar ('bar').
+// Who wants it: Glasshouse Home ('home'), Glasshouse Bar ('bar') or buttons that are changed ('keys').
 var wanters = {};
 // Told to stop, with its end still to come.
 var stopping = false;
@@ -109,6 +120,12 @@ function retry(ms) {
   }, ms);
 }
 
+// Whether it takes Home too, and which other buttons. Told as it starts and at each change.
+function tell(child) {
+  var home = wanters.home || wanters.bar;
+  try { child.stdin.write((home ? 'H' : 'h') + 'K' + held.join(',') + '\n'); } catch (e) {}
+}
+
 function start() {
   if (proc || !wanted || released) return;
   if (!fs.existsSync(binPath)) return setState('unavailable', 'no binary');
@@ -134,6 +151,8 @@ function start() {
     buf = lines.pop();
     lines.forEach(function (line) {
       if (line === 'HOME 1' || line === 'HOME 0') return onHomeFn(line === 'HOME 1');
+      var key = /^KEY (\d+) ([01])$/.exec(line);
+      if (key) return onKeyFn(+key[1], key[2] === '1');
       if (line === 'PRESSED') {
         console.log('homerelay: Home was pressed while Glasshouse was starting');
         onHomeFn(true);
@@ -151,6 +170,7 @@ function start() {
     try { child.stdin.write('P'); } catch (e) {}
   }, KEEPALIVE_MS);
   try { child.stdin.write('P'); } catch (e) {}
+  tell(child);
   child.on('error', function (e) { console.error('homerelay: ' + e.message); });
   child.on('exit', function (code, signal) {
     if (keepalive) clearInterval(keepalive);
@@ -164,7 +184,7 @@ function start() {
     if (gotRelease || code === 27) {
       setState('released', 'three quick Home presses gave the remote back to LG');
       // Opening and closing the Bar is quick presses too, so it has the button again in a moment.
-      if (wanters.bar) return retry(releasedMs);
+      if (wanters.bar || (wanters.keys && !wanters.home)) return retry(releasedMs);
       released = true;
       return;
     }
@@ -206,8 +226,11 @@ function installed() { return fs.existsSync(binPath); }
  */
 function want(on, who) {
   wanters[who || 'home'] = !!on;
-  on = !!(wanters.home || wanters.bar);
-  if (on === wanted) return;
+  on = !!(wanters.home || wanters.bar || wanters.keys);
+  if (on === wanted) {
+    if (proc && !stopping) tell(proc);
+    return;
+  }
   wanted = on;
   if (!on) return stop();
   released = false;
@@ -215,9 +238,23 @@ function want(on, who) {
   start();
 }
 
-// Whether the Magic Remote's Home is going through the relay now.
+// Whether the Magic Remote's Home is taken by the relay now.
 function running() {
-  return state === 'running';
+  return state === 'running' && !!(wanters.home || wanters.bar);
+}
+
+// Whether other buttons can be held back with the program that came with this install.
+function canHoldKeys() {
+  if (holds === null) {
+    try { holds = fs.readFileSync(binPath).toString('binary').indexOf('KEY %d') !== -1; } catch (e) { holds = false; }
+  }
+  return holds;
+}
+
+// Hold back the buttons with these codes, beside Home where that is wanted; [] for none.
+function holdKeys(codes) {
+  held = canHoldKeys() ? codes.slice() : [];
+  want(held.length > 0, 'keys');
 }
 
 function status() {
@@ -246,8 +283,9 @@ function init(opts) {
   if (typeof opts.early === 'function') earlyFn = opts.early;
   if (opts.notice) noticePath = opts.notice;
   if (typeof opts.onHome === 'function') onHomeFn = opts.onHome;
+  if (typeof opts.onKey === 'function') onKeyFn = opts.onKey;
   if (opts.spawn) spawnFn = opts.spawn;
-  if (opts.bin) binPath = opts.bin;
+  if (opts.bin) { binPath = opts.bin; holds = null; }
   if (typeof opts.releasedMs === 'number') releasedMs = opts.releasedMs;
   if (opts.deviceNames) namesFn = opts.deviceNames;
 }
@@ -256,6 +294,8 @@ module.exports = {
   init: init,
   want: want,
   running: running,
+  canHoldKeys: canHoldKeys,
+  holdKeys: holdKeys,
   available: available,
   installed: installed,
   setNotice: setNotice,

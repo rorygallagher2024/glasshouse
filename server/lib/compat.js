@@ -72,6 +72,13 @@ var FEATURES = {
   }
 };
 
+/*
+ * Whether a bar's page can be loaded ahead of its first press. webOS 2 (a
+ * 55EG910V, 2.2.3) puts an overlay app that is only being loaded in front, so
+ * it took Live TV's number buttons, and closed another bar in use.
+ */
+function loadsAhead(version) { return major(version) !== 2; }
+
 function major(version) {
   var m = parseInt(String(version || ''), 10);
   return isNaN(m) ? null : m;
@@ -138,4 +145,4 @@ function info(id, tv, part) {
   return out;
 }
 
-module.exports = { FEATURES: FEATURES, standing: standing, info: info, issueUrl: issueUrl, details: details, REPO: REPO };
+module.exports = { FEATURES: FEATURES, standing: standing, info: info, issueUrl: issueUrl, details: details, loadsAhead: loadsAhead, REPO: REPO };

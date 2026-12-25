@@ -6569,11 +6569,25 @@ Measured on 25 December 2026. The hardware is on its
   too, tried by installing their apps by hand and launching each with a `press`.
   Glasshouse Settings was open in under 2 seconds from closed, with its values
   read. Launched without a `press` it takes itself for loaded ahead and stays
-  hidden. They are not offered, as no button opens them.
-- There are no key filters, so no other button can be changed. `homerelay`
-  already sees every Magic Remote key and passes on all but Home, so it could
-  hold back others in the same way: a change to the native program, not tried.
-  A standard remote (`LGE RCU`) has no second device to pass keys on to.
+  hidden.
+- There are no key filters, but `homerelay` sees every Magic Remote key, and
+  holds back others as it does Home. A press of Blue and of Yellow written to
+  `event4` opened Glasshouse Settings and the input bar over Live TV, their apps
+  running 1.1 s and 1.3 s later, and a second press closed Settings.
+- **From the press to the screen:** the input bar was up in a picture asked for at
+  0.7 s, as it draws the inputs it last showed. Glasshouse Settings' page was open
+  at 0.4 s and then waited until 1.1 s for the TV's settings, so they are now read
+  from the press on. Leaving out its shade, its shadow or its font changed nothing.
+  `setTimeout` and `requestAnimationFrame` in the page are no guide to when it is
+  drawn; use pictures of the screen.
+- The Magic Remote's device lists these keys besides the usual ones: 139
+  Settings, 241 Input, 358 Info, 362 Guide, 787 List, 428 microphone, 779 Text,
+  780 T.Opt, 829 AD, 934 Help, 994 the 123 button, 987 My Apps, 821 3D, 799 CC,
+  771 Dash and 1022 advanced settings. It lists no streaming button. Which of
+  them the remote has a button for was not checked.
+- A standard remote (`LGE RCU`) has no second device to pass keys on to.
+- One overlay is on screen at a time: loading the input bar's page with `preload`
+  showed it over Live TV and closed Glasshouse Settings, then open.
 - With Live TV on, the TV was 14.7% busy with Glasshouse running and 12.9% with
   it stopped, and LG's app manager answered in 40 ms and 41 ms. The server
   itself used 0.3% and about 50 MB.

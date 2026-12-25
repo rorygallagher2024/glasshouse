@@ -842,6 +842,9 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, son
   // The Appearance tab's colour, for the volume and Brightness displays.
   surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
   port: CONFIG.port,
+  // webOS 2: the Magic Remote's buttons, held back by the program its Home button goes through.
+  relay: { offered: function () { return onWebos2() && homerelay.canHoldKeys(); }, hold: homerelay.holdKeys,
+    opensSettings: function () { settingsBar.readAhead(); } },
   injectKey: controls.injectKey,
   webosVersion: telemetry.detectWebosVersion(),
   takeScreenshot: screenshots.take,
@@ -1007,7 +1010,7 @@ inputBar.init({
   luna: luna,
   webosVersion: telemetry.detectWebosVersion(),
   wanted: remoteKeys.opensInputBar,
-  native: remoteKeys.nativeInputBar,
+  native: function () { return remoteKeys.nativeInputBar() || remoteKeys.relayOn(); },
   voice: function () { return haVoice.micOn(); },
   tvInfo: compatTv,
   // liveState is set up further on; the bar only asks once started.
@@ -1023,6 +1026,7 @@ settingsBar.init({
   home: glasshouseHome,
   webosVersion: telemetry.detectWebosVersion(),
   wanted: remoteKeys.opensSettingsBar,
+  relay: remoteKeys.relayOn,
   stateDir: __dirname,
   signalInfo: require('./lib/util').signalInfoSupported,
   tvInfo: compatTv,
@@ -1053,6 +1057,16 @@ function earlyNotice(on) {
     say.textForLocale('srv.homebar.starting', 'Glasshouse is starting. Glasshouse Bar opens as soon as it is ready.', clockFormat.qtLocale()));
 }
 
+// A button LG never sees, pressed under a screen saver or with the screen off: it brings the picture back, and that is all.
+function wakesPicture() {
+  if (!liveState) return false;
+  if (saverUp()) { screensavers.trigger(function () {}); return true; }
+  var p = power.mapState((liveState.state.snapshot().power || {}).state);
+  if (p.systemOn === false || p.screenOn !== false) return false;
+  luna('com.webos.service.tvpower/power/turnOnScreen', {}, function () {});
+  return true;
+}
+
 homebar.init({
   luna: luna,
   stateDir: __dirname,
@@ -1063,15 +1077,9 @@ homebar.init({
   nativeOn: remoteKeys.nativeHomeBarOn,
   applyKeys: remoteKeys.ensure,
   // webOS 2 has no key filters: the Magic Remote's Home is taken for it instead.
-  relay: function () { return /^2\./.test(String(telemetry.detectWebosVersion() || '')) && homerelay.installed(); },
+  relay: function () { return onWebos2() && homerelay.installed(); },
   relayWant: function (on) { homerelay.want(on, 'bar'); earlyNotice(on); },
-  usePress: function () {
-    if (saverUp()) { screensavers.trigger(function () {}); return true; }
-    var p = power.mapState((liveState.state.snapshot().power || {}).state);
-    if (p.systemOn === false || p.screenOn !== false) return false;
-    luna('com.webos.service.tvpower/power/turnOnScreen', {}, function () {});
-    return true;
-  },
+  usePress: wakesPicture,
   openLgHome: function () { controls.injectKey(125, function () {}, 100); },
   lunaUrgent: lunaTransport.callUrgent,
   standing: function () { return compat.standing('homeBar', telemetry.detectWebosVersion()); },
@@ -1133,6 +1141,7 @@ haBar.init({
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   camera: haCamera,
   on: barsWanted,
+  loadsAhead: function () { return compat.loadsAhead(telemetry.detectWebosVersion()); },
   byKey: function () {
     return remoteKeys.opensHaBar() || quickAccess.opensHaBar() ||
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
@@ -1291,6 +1300,13 @@ homerelay.init({
   onHome: function (down) {
     if (glasshouseHome) glasshouseHome.homeKey(down, 'relay');
     homebar.homeKey(down);
+  },
+  onKey: function (code, down) {
+    if (down) {
+      idlePowerOff.keyPressed(code);
+      if (wakesPicture()) return;
+    }
+    remoteKeys.relayKey(code, down);
   }
 });
 
@@ -1323,6 +1339,7 @@ remotebuttons.init({
 if (!CLI_MODE) remoteKeys.startColorButtons();
 if (!CLI_MODE) haVoice.start();
 if (!CLI_MODE) remoteKeys.startChannelButtons();
+if (!CLI_MODE) remoteKeys.startRelayKeys();
 
 controls.init({
   luna: luna,
@@ -1736,8 +1753,8 @@ pointer.init({ luna: luna, hasService: lunaTransport.hasService, config: CONFIG,
   authed: function (req) { return routes.authed(url.parse(req.url || '/', true).query, req); } });
 barPress.init({
   luna: luna,
-  // webOS 2 loads the page at the press, in up to 2 s: not sent again before then.
-  retryAtMs: /^2\./.test(String(telemetry.detectWebosVersion() || '')) ? [2500, 5000, 8000] : undefined,
+  // webOS 2 loads a bar's page at its press, in 2 s or more: not sent again before then.
+  retryAtMs: onWebos2() ? [2500, 5000, 8000] : undefined,
   foreground: function () { return (liveState.state.snapshot().application || {}).app || ''; }
 });
 routes.init({

@@ -20,6 +20,14 @@ on a held one, as it does for the presses it only reads. It runs whenever
 Glasshouse Home is on, on webOS 2 and 3, where the package has the relay and
 the TV has both devices; there is nothing to switch on.
 
+On webOS 2 it also holds back other buttons, for the ones changed on the Remote
+tab. `K`, their Linux codes with commas between and a newline on stdin replaces
+the list, and `KEY <code> 1` and `KEY <code> 0` on stdout say when one goes down
+and up. A button's release goes where its press went, whatever the list says by
+then. `filter_hold` refuses OK, the arrows, Back, Exit, volume, mute, power and
+the pointer's codes. `h` lets Home go on to LG, for when only other buttons are
+wanted, and `H` takes it again.
+
 It lets go of the remote:
 
 - when it hears nothing on stdin for 2 seconds (the server sends `P` every

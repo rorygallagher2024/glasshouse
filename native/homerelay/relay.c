@@ -1,6 +1,6 @@
 /*
- * homerelay: takes the remote's Home button before LG's compositor sees it, on
- * TVs with no remote key filters (webOS 2 and 3).
+ * homerelay: takes the remote's Home button, and others it is told to, before
+ * LG's compositor sees them, on TVs with no remote key filters (webOS 2 and 3).
  *
  * The Magic Remote shows up as two input devices with the same capabilities,
  * "LGE M-RCU - Builtin [0]", which the remote's events arrive on, and
@@ -18,9 +18,12 @@
  * a 60UJ6519-ZA on webOS 3.9.3 ran with Glasshouse (#1222).
  *
  * stdin, one byte each: P keeps it running (with none for 2 s it lets go, with
- * a 10 s grace after waking from Quick Start+ suspend), Q stops it.
+ * a 10 s grace after waking from Quick Start+ suspend), Q stops it, h lets
+ * Home go on to LG and H takes it again. K, codes with commas between and a
+ * newline is every other button to hold back (filter.c refuses some).
  * stdout, one line each: DEVICE <path> <name>, READY, HOME 1, HOME 0,
- * RELEASED (three quick Home taps), FAIL <why>, EXIT <code>.
+ * KEY <code> 1, KEY <code> 0, RELEASED (three quick Home taps), FAIL <why>,
+ * EXIT <code>.
  *
  * Whatever way it ends, the kernel drops the grab when the process exits, so
  * the remotes go back to LG.
@@ -85,6 +88,8 @@ enum exit_code {
 
 static volatile sig_atomic_t stopping;
 static int output_failed;
+/* The Magic Remote's buttons and the standard remote's, held back alike. */
+static struct filter magic, ir;
 
 static void on_signal(int n) { (void)n; stopping = 1; }
 
@@ -194,6 +199,27 @@ static int release_keys(int out) {
   return 0;
 }
 
+/* One byte of a K list, which can arrive in pieces. Returns 0 once it ends. */
+static int hold_list(char c, int start) {
+  static unsigned char next[KEY_CODES / 8];
+  static int code;
+  if (start) {
+    memset(next, 0, sizeof next);
+    code = 0;
+    return 1;
+  }
+  if (c >= '0' && c <= '9') {
+    if (code < KEY_CODES) code = code * 10 + (c - '0');
+    return 1;
+  }
+  filter_hold(next, code);
+  code = 0;
+  if (c != '\n') return 1;
+  memcpy(magic.hold, next, sizeof next);
+  memcpy(ir.hold, next, sizeof next);
+  return 0;
+}
+
 /* Answers stdin. Returns 0 to go on, or why to stop. */
 static int read_commands(uint64_t *last_keepalive) {
   char b[64];
@@ -201,8 +227,13 @@ static int read_commands(uint64_t *last_keepalive) {
   if (n < 0 && (errno == EAGAIN || errno == EINTR)) return 0;
   if (n <= 0) return STDIN_CLOSED;
   *last_keepalive = now_ms();
-  for (ssize_t i = 0; i < n; i++)
-    if (b[i] == 'Q') stopping = 1;
+  static int listing;
+  for (ssize_t i = 0; i < n; i++) {
+    if (listing) listing = hold_list(b[i], 0);
+    else if (b[i] == 'K') listing = hold_list(0, 1);
+    else if (b[i] == 'H' || b[i] == 'h') magic.pass_home = ir.pass_home = b[i] == 'h';
+    else if (b[i] == 'Q') stopping = 1;
+  }
   return 0;
 }
 
@@ -284,7 +315,6 @@ int main(void) {
   }
   report("READY\n");
 
-  struct filter f = {0}, irf = {0};
   int ir_pass = -1;
   uint64_t ir_pass_since = 0;
   uint64_t last_turn = boot_ms(), grace_until = 0;
@@ -334,7 +364,7 @@ int main(void) {
             }
             continue;
           }
-          int a = filter_event(&irf, &e[i], now_ms());
+          int a = filter_event(&ir, &e[i], now_ms());
           if (a == PASS && e[i].type == EV_KEY_TYPE && e[i].code != CURSOR_SHOW &&
               !key_supported(ir_bits, e[i].code)) {
             if (e[i].value == 1) {
@@ -347,6 +377,8 @@ int main(void) {
           switch (a) {
             case HOME_DOWN: report("HOME 1\n"); break;
             case HOME_UP: report("HOME 0\n"); break;
+            case KEY_DOWN: report("KEY %d 1\n", e[i].code); break;
+            case KEY_UP: report("KEY %d 0\n", e[i].code); break;
             case DROP: break;
             case RELEASE:
               if (e[i].code == HOME_KEY) {
@@ -372,9 +404,11 @@ int main(void) {
     if (n < 0 && errno == ENODEV) { reason = SOURCE_GONE; break; }
     if (n <= 0 || n % sizeof e[0]) { reason = READ_FAILED; break; }
     for (int i = 0; i < (int)(n / sizeof e[0]) && !reason; i++) {
-      switch (filter_event(&f, &e[i], now_ms())) {
+      switch (filter_event(&magic, &e[i], now_ms())) {
         case HOME_DOWN: report("HOME 1\n"); break;
         case HOME_UP: report("HOME 0\n"); break;
+        case KEY_DOWN: report("KEY %d 1\n", e[i].code); break;
+        case KEY_UP: report("KEY %d 0\n", e[i].code); break;
         case DROP: break;
         case RELEASE:
           if (e[i].code == HOME_KEY) {

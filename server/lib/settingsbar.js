@@ -27,6 +27,7 @@ var fs = require('fs');
 var path = require('path');
 var compat = require('./compat');
 var util = require('./util');
+var monotonicMs = util.monotonicMs;
 var runningApps = require('./running');
 var barPress = require('./barpress');
 var say = require('./say');
@@ -104,7 +105,7 @@ function schedule(ms) {
 
 function ensure() {
   timer = null;
-  if (failures >= MAX_FAILURES || running !== false) return;
+  if (failures >= MAX_FAILURES || running !== false || !compat.loadsAhead(webosVersion)) return;
   if (!allowed() || !wantedFn() || !onFn() || !lunaFn) return;
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
@@ -133,6 +134,7 @@ function runningChanged(r) {
 function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
+  relayFn = typeof opts.relay === 'function' ? opts.relay : function () { return false; };
   if (opts.lgsettings) lgSettingsModule = opts.lgsettings;
   if (opts.controls) controlsModule = opts.controls;
   if (opts.home) homeModule = opts.home;
@@ -158,8 +160,11 @@ function standing() {
   return compat.standing('inputBar', webosVersion);
 }
 
+// Whether the Magic Remote's buttons can open it on webOS 2 (lib/remotekeys).
+var relayFn = function () { return false; };
+
 function allowed() {
-  return standing() !== 'unsupported';
+  return standing() !== 'unsupported' || relayFn();
 }
 
 function summary() {
@@ -400,11 +405,28 @@ function counterRow(counter) {
 }
 
 /*
+ * webOS 2 loads the page at the press that opens it, and the TV then took 0.6 s
+ * to answer for its settings (a 55EG910V). So they are read from the press on,
+ * and the page's first question takes that answer, once.
+ */
+var AHEAD_MS = 3000;
+var ahead = null;
+function readAhead() {
+  var got = null, waiting = null;
+  ahead = null;
+  state(function (r) { got = r; if (waiting) waiting(r); }, '', 'main');
+  ahead = { at: monotonicMs(), take: function (cb) { if (got) cb(got); else waiting = cb; } };
+}
+
+/*
  * What a page shows: cb(answer). view is main, picture or game, or empty for the
  * one to open on: Game in a game picture mode, where the TV has it. was is the
  * page it opened on last, which is then read first, so neither case reads both.
  */
 function state(cb, view, was) {
+  var early = ahead;
+  ahead = null;
+  if (!view && early && monotonicMs() - early.at < AHEAD_MS) return early.take(cb);
   if (view === 'picture') return pageState('picture', 'picture', pictureIds(), cb);
   if (view === 'game') return gameState(cb);
   // A page still loaded from before an update asks with neither, and knows only this one.
@@ -586,6 +608,7 @@ module.exports = {
   standing: standing,
   summary: summary,
   state: state,
+  readAhead: readAhead,
   live: live,
   list: list,
   chosen: chosen,
