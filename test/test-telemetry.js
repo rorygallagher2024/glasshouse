@@ -103,6 +103,21 @@ console.log('Running test-telemetry.js ...');
   assert.strictEqual(info.life_est_a, 1, 'the type A estimate as the card gives it');
   assert.strictEqual(info.life_est_b, 1);
   console.log('  ✓ emmcInfo parses healthy multi-region eMMC');
+  // webOS 2 (a 55EG910V, 2.2.3): the card's registers, 512 bytes in hexadecimal.
+  function registers(rev, eol, a, b) {
+    var out = [];
+    for (var i = 0; i < 512; i++) out.push(i === 192 ? rev : i === 267 ? eol : i === 268 ? a : i === 269 ? b : '00');
+    return out.join('') + '\n';
+  }
+  var card = telemetry.emmcFromRegisters(registers('07', '01', '01', '00'));
+  assert.strictEqual(card.wear, '0-10%');
+  assert.strictEqual(card.eol, 'Normal');
+  assert.strictEqual(card.life_est_a, 1);
+  assert.strictEqual(card.life_est_b, null, 'an estimate the card does not define');
+  assert.strictEqual(telemetry.emmcFromRegisters(registers('07', '02', '09', '00')).wear, '80-90%');
+  assert.strictEqual(telemetry.emmcFromRegisters(registers('06', '00', '00', '00')), null, 'a card older than eMMC 5.0');
+  assert.strictEqual(telemetry.emmcFromRegisters('mount: failed'), null);
+  console.log('  ✓ the wear is read from the card\'s own registers where the kernel does not name it');
 })();
 
 // 1b. The Magic Remote's pairing file

@@ -43,6 +43,8 @@ var APP = 'com.tvweb.homebar';
 var AFTER_CLOSE_MS = 1200;
 var AFTER_START_MS = 5000;
 var AFTER_SWITCH_ON_MS = 5000;
+var AFTER_DROP_MS = 8000;
+var afterDropMs = AFTER_DROP_MS;
 var afterCloseMs = AFTER_CLOSE_MS, afterStartMs = AFTER_START_MS, afterSwitchOnMs = AFTER_SWITCH_ON_MS;
 var LEAVE_POLL_MS = 100, LEAVE_WAIT_MS = 1500;
 var leavePollMs = LEAVE_POLL_MS, leaveWaitMs = LEAVE_WAIT_MS;
@@ -200,7 +202,9 @@ function runningChanged(r) {
     clearTimeout(timer);
     timer = null;
   } else if (was !== false) {
-    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
+    // webOS 2 closes it as another app opens, so it waits for that app to have started.
+    var after = viaRelay() ? afterDropMs : afterCloseMs;
+    schedule(was ? barPress.reloadAfter(APP, after) : after);
   }
 }
 
@@ -237,7 +241,7 @@ function init(opts) {
   if (opts.Subscription) Subscription = opts.Subscription;
   // For the tests.
   if (opts.delaysMs) {
-    afterCloseMs = afterStartMs = afterSwitchOnMs = opts.delaysMs;
+    afterCloseMs = afterDropMs = afterStartMs = afterSwitchOnMs = opts.delaysMs;
     leavePollMs = opts.delaysMs;
     leaveWaitMs = opts.delaysMs * 10;
   }
