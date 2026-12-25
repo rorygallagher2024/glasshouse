@@ -254,6 +254,10 @@ function inputAppId(key) {
   return APP_PREFIX + key;
 }
 
+// App IDs the remote's IPTV guide can return to.
+var GUIDE_RETURN_APPS = ['hdmi1', 'hdmi2', 'hdmi3', 'hdmi4', 'livetv'].map(inputAppId)
+  .concat(['netflix', 'youtube.leanback.v4', 'amazon', 'com.disney.disneyplus-prod']);
+
 /*
  * An input in the foreground, as the TV's settings name it with the short app
  * id after it: "Apple TV (HDMI2)". Without a name of its own it is the id.
@@ -527,6 +531,7 @@ module.exports = {
   isHdmiKey: isHdmiKey,
   shortAppId: shortAppId,
   inputAppId: inputAppId,
+  GUIDE_RETURN_APPS: GUIDE_RETURN_APPS,
   isInputAppId: isInputAppId,
   input: input,
   inputTitle: inputTitle,

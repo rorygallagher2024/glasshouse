@@ -344,6 +344,11 @@ for listings every 30 minutes. If all those requests fail, it uses the full
 guide and retries the individual requests after six hours. When a channel won't play, the server reads that stream's playlist,
 and its first variant's, once an hour at most, to see whether it is protected.
 
+The guide shortcut carries a press ID and a recognised foreground app ID where
+the key filter can supply them. On webOS 11 the guide reads the source from the
+foreground transition to Home. A second press closes the guide and launches a
+recognised source by app ID.
+
 An M3U channel can include one alternate HTTPS HLS address in `glasshouse-fallback`.
 The worker stores it beside the private stream data. Only the TV's full-screen
 player receives it, and only a reconnect uses it. No extra background check runs.
