@@ -6574,6 +6574,15 @@ Measured on 25 December 2026. The hardware is on its
 - With Live TV on, the TV was 14.7% busy with Glasshouse running and 12.9% with
   it stopped, and LG's app manager answered in 40 ms and 41 ms. The server
   itself used 0.3% and about 50 MB.
+- **Cold start.** The boot hook ran 36 s and 43 s into two starts, and the server
+  had the Home button at 55 s and 82 s: Home opened LG's until then. The boot
+  hook now starts the relay itself (`early-home.sh`) and the server takes it over.
+- Volume lagged once, about 4 minutes into a start, with a load of 6 to 7 on two
+  cores. LG's `tvservice`, `mojodb-luna` and `surface-manager` were the busy
+  ones, and Glasshouse's server had 3% of the processor. The remote's keys pass
+  through the relay, but a program waking 50 times a second there waited 6.5 ms
+  at most at normal priority and 4.3 ms at -10, so the relay was not shown to
+  be the cause. It runs at -10 now all the same.
 - `homerelay` comes in the Homebrew Channel package only. An install over telnet
   or SSH had none, so with Glasshouse Home on, LG's ribbon opened first on every
   Home press.

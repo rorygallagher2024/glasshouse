@@ -840,7 +840,8 @@ function buildPreview(j) {
     if (ids.indexOf(primary) < 0 && ids.length) primary = ids[0];
     var installed = null, i;
     for (i = 0; list && i < list.length; i++) {
-      if (list[i] && list[i].id === primary) installed = list[i].version || '';
+      // One LG built into the TV under the same id is another app, which this does not update.
+      if (list[i] && list[i].id === primary && !/^\/(usr|mnt|media\/system)\//.test(String(list[i].folderPath || ''))) installed = list[i].version || '';
     }
     var direction = 'new';
     if (installed !== null) {

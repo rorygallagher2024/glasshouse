@@ -15005,6 +15005,10 @@
     "text": "Nije moguće vratiti taster Home LG-ju.",
     "from": "Could not give the Home key back to LG."
   },
+  "srv.homebar.starting": {
+    "text": "Glasshouse se pokreće. Glasshouse Bar će se otvoriti čim bude spreman.",
+    "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."
+  },
   "srv.homebar.magicOnly": {
     "text": "Na ovom televizoru Glasshouse Bar se otvara daljinskim Magic Remote. Dugme Home na običnom daljinskom i dalje otvara LG početni ekran.",
     "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."
