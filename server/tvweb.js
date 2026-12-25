@@ -2437,6 +2437,7 @@ if (!CLI_MODE) {
   // The input bar is preloaded while a remote key opens it and the TV is on.
   inputBar.start();
   homebar.start();
+  if (onWebos2()) require('./lib/playercheck').start({ luna: luna });
   haBar.start();
   settingsBar.start();
   var saverWasUp = saverUp();
