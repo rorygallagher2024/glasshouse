@@ -1840,6 +1840,7 @@
   "home.tv.radioScreenBlack": {"text": "Zwart scherm", "from": "Black screen"},
   "home.tv.radioScreenDesc": {"text": "Wat de tv toont tijdens het luisteren naar een radiozender. Beweegt over een volledig zwarte achtergrond om OLED-panelen te beschermen, met actuele nummerinformatie als de zender die doorgeeft. Zwart scherm houdt het scherm donker.", "from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark."},
   "home.tv.radioScreenLogo": {"text": "Alleen logo", "from": "Logo only"},
+  "home.tv.radioScreenWave": {"text": "Wordt nu afgespeeld met een lopende golfvorm", "from": "Now playing with a scrolling waveform"},
   "home.tv.radioScreenWire": {"text": "Wordt nu afgespeeld met een kas in lijnen", "from": "Now playing with a wireframe glasshouse"},
   "home.tv.radioScreenNowPlaying": {"text": "Wordt nu afgespeeld (klok en radio)", "from": "Now playing (clock and radio)"},
   "home.tv.radioScreenText": {"text": "Zendernaam", "from": "Station name"},

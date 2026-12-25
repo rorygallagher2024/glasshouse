@@ -22039,6 +22039,10 @@
     "from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.",
     "text": "Šta televizor prikazuje tokom slušanja radija. Lagano se pomera po potpuno crnoj pozadini radi zaštite OLED ekrana, uz naziv pesme kada ga stanica šalje; Crni ekran drži ekran tamnim."
   },
+  "home.tv.radioScreenWave": {
+    "text": "Sada svira sa pokretnim zvučnim talasom",
+    "from": "Now playing with a scrolling waveform"
+  },
   "home.tv.radioScreenWire": {
     "text": "Sada svira sa žičanim modelom staklenika",
     "from": "Now playing with a wireframe glasshouse"

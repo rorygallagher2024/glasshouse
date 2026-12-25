@@ -826,13 +826,15 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
   }
 
   // The sound output's levels, for the Music Highway screen saver, which
-  // asks several times a second while it shows, and the wireframe radio
-  // screen, which is told of a screen saver over it and not given them then.
+  // asks several times a second while it shows, and the wireframe and
+  // waveform radio screens, which are told of a screen saver
+  // over them and not given them then.
   if (pathname === '/api/audio/levels' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
     if (!audioLevelsModule) return send(res, 503, JSON.stringify({ ok: false, error: 'audio levels not available' }));
-    if (u.query.for === 'radio' && saverUpFn()) return send(res, 200, JSON.stringify({ ok: false, saver: true }));
-    return send(res, 200, JSON.stringify(audioLevelsModule.read(u.query.for === 'radio')));
+    var wave = u.query.for === 'wave';
+    if ((wave || u.query.for === 'radio') && saverUpFn()) return send(res, 200, JSON.stringify({ ok: false, saver: true }));
+    return send(res, 200, JSON.stringify(wave ? audioLevelsModule.wave(parseInt(u.query.since, 10)) : audioLevelsModule.read(u.query.for === 'radio')));
   }
 
   if (pathname === '/api/stats') {

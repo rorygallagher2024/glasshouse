@@ -897,7 +897,7 @@
 
     /*
      * With radio60Hz (lib/evenrate.js), a silent black clip before a station
-     * with the wireframe screen, where the TV refreshes at 50 Hz: it moves the
+     * with a drawing behind it, where the TV refreshes at 50 Hz: it moves the
      * TV to 60. The station follows whatever becomes of the clip.
      */
     var EVEN_PLAYED_S = 0.8;
@@ -906,7 +906,7 @@
     var evenGen = 0;
     function evenFirst(it, play) {
       var gen = ++evenGen, data = h.data(), v = $('pvVideo'), timer = null, done = false;
-      if (!it.radio || !data || !data.radio60 || (h.layout() || {}).radioScreen !== 'wireframe') return play();
+      if (!it.radio || !data || !data.radio60 || !RADIO_DRAWN[(h.layout() || {}).radioScreen]) return play();
       var current = function () { return gen === evenGen && player.open && playerChannel() === it; };
       var after = function () {
         if (done) return;
@@ -936,14 +936,15 @@
      * the list is open, #radioArt shows a drifting Clock + Now Playing view
      * (or the station logo / name alone) on true #000 black for OLED wear
      * levelling, polling /api/iptv/radiometa for live ICY StreamTitle updates.
-     * The wireframe screen's drawing stays behind the band, the list and the
+     * The wireframe's and the waveform's drawing stays behind the band, the list and the
      * guide, and from one station to the next: only its words come and go.
      */
     var RADIO_ROAM_MS = 75000;
     var RADIO_META_MS = 15000;
     var radioRoamTimer = null, radioRoamPos = null;
     var radioClockTimer = null;
-    // The wireframe screen's drawing (radio-scene.js): its script, asked for once, and the one running.
+    var RADIO_DRAWN = { wireframe: true, waveform: true };
+    // The drawing of those screens (radio-scene.js): its script, asked for once, and the one running.
     var radioScene = null, radioSceneAsked = false;
     var radioMeta = { id: '', artist: '', title: '', raw: '', supported: true, timer: null, seq: 0 };
 
@@ -977,6 +978,7 @@
         return;
       }
       radioScene = drawing.start(canvas, {
+        look: canvas.getAttribute('data-look'),
         hidden: function () { return document.hidden; },
         // Drawn behind the guide, it was choppy itself and slowed scrolling (an OLED65B8SLC).
         still: function () { return guide.open; }
@@ -1125,9 +1127,9 @@
       var mode = rawMode === 'glow' ? 'nowPlaying' : rawMode;
       var playingRadio = player.open && !player.catchup && tvStream.radio && tvStream.playing && streaming(it);
       syncRadioMeta(it, playingRadio && mode !== 'black');
-      var wire = mode === 'wireframe';
+      var wire = !!RADIO_DRAWN[mode];
       // Between two stations, and behind the guide, the drawing already there stays.
-      var stays = wire && !!box.querySelector('.rscene') && player.open && !player.catchup && !player.failed && !!it && !!it.radio && (guide.open || !tvStream.playing);
+      var stays = wire && !!box.querySelector('.rscene[data-look="' + mode + '"]') && player.open && !player.catchup && !player.failed && !!it && !!it.radio && (guide.open || !tvStream.playing);
       if (stays && !playingRadio) return;
       var on = mode !== 'black' && playingRadio && (!guide.open || stays);
       if (!on) {
@@ -1144,15 +1146,15 @@
       var withLogo = mode !== 'text' && hasRadioLogo(it);
       var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : ':' + (it.name || ''));
       if (box.getAttribute('data-for') !== key) {
-        var scene = wire ? box.querySelector('.rscene') : null;
+        var scene = wire ? box.querySelector('.rscene[data-look="' + mode + '"]') : null;
         if (!scene) stopRadioScene();
         stopRadioRoam();
         stopRadioClock();
         box.setAttribute('data-for', key);
-        if (mode === 'nowPlaying' || mode === 'wireframe') {
+        if (mode === 'nowPlaying' || wire) {
           var logoHtml = withLogo ? '<span class="rnp-logo glyph">' + glyphHtml(it) + '</span>' : '';
           if (scene) box.removeChild(box.lastChild);
-          else box.innerHTML = wire ? '<canvas class="rscene" width="1920" height="1080"></canvas>' : '';
+          else box.innerHTML = wire ? '<canvas class="rscene" data-look="' + mode + '" width="1920" height="1080"></canvas>' : '';
           box.insertAdjacentHTML('beforeend', '<div class="soft rnp' + (wire ? ' low' : '') + '">' +
             '<div class="rnp-time">' +
               '<div class="rnp-clock"></div>' +

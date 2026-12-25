@@ -5503,6 +5503,7 @@
  "setup.summary.stock": {"from": "LG defaults", "text": "LG varsayılanları"},
  "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "TV’niz için sade katmanlar, gizlilik kontrolleri, özel ekran koruyucular, IPTV ve Home Assistant."},
  "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Radyo istasyonu dinlerken TV’nin ne göstereceği. OLED panelleri korumak için tam siyah üzerinde yavaşça kayar ve istasyon gönderiyorsa çalan parçayı gösterir; Siyah ekran görüntüyü karanlık tutar."},
+ "home.tv.radioScreenWave": {"text": "Şimdi çalıyor ve kayan ses dalgası", "from": "Now playing with a scrolling waveform"},
  "home.tv.radioScreenWire": {"text": "Şimdi çalıyor ve tel kafes cam ev", "from": "Now playing with a wireframe glasshouse"},
  "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Şimdi çalıyor (saat ve radyo)"},
  "addons.perm.sourceChanges": {"from": "Run in the background and see which app or input is selected", "text": "Arka planda çalışıp hangi uygulamanın veya girişin seçildiğini görme"},
