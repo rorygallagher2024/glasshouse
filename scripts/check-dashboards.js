@@ -331,6 +331,13 @@ async function visitSettingsBarFocus(browser, base, problems) {
     await saved;
     if (writes.length !== 1 || writes[0].id !== 'backlight' || writes[0].value !== 60)
       problems.push('Glasshouse Settings brightness: ' + JSON.stringify(writes));
+    // The pointer left the focus on Screen off, which acts as OK is let go.
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(100);
+    if (writes.length !== 1) problems.push('Glasshouse Settings: Screen off acted before OK was let go');
+    const off = page.waitForRequest(request => request.url().includes('/api/settingsbar/act'), { timeout: 3000 });
+    await page.keyboard.up('Enter');
+    if ((await off).postDataJSON().id !== 'screenOff') problems.push('Glasshouse Settings: letting go of OK sent ' + JSON.stringify(writes));
   } finally {
     await page.close();
   }
