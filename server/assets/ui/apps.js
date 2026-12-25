@@ -896,7 +896,10 @@ function renderRemoteKeys(d) {
   // webOS 11 tells a hold apart on these alone.
   const holdNote = rk && rk.native && qa && questionHeld
     ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.holdSome', 'On this TV, only the number keys and the ? button can be set to do something when held.'))}</p>` : '';
-  list.innerHTML = holdNote + changedKeys + groups + more + other + keyboard + brightness + sound;
+  // webOS 2 passes the Magic Remote's buttons through Glasshouse, and no other remote's.
+  const magicNote = rk && rk.magicOnly
+    ? `<p class="sub rk-pad-desc">${esc(t('apps.remoteKeys.magicOnly', 'Only the Magic Remote\u2019s buttons can be changed on this TV. Glasshouse must be running for them to work. Three quick Home presses give every button back to LG for 30 seconds.'))}</p>` : '';
+  list.innerHTML = magicNote + holdNote + changedKeys + groups + more + other + keyboard + brightness + sound;
   rkDirty = false;
   if (rkOpen) {
     const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);

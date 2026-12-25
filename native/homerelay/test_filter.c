@@ -57,6 +57,46 @@ int main(void) {
   expect(filter_event(&f, &e, 40000), RELEASE, "lost events let go");
   e.code = 0; expect(filter_event(&f, &e, 40000), PASS, "SYN_REPORT goes on");
 
+  /* Buttons held back: reported, their repeats dropped, all others untouched. */
+  f = (struct filter){0};
+  expect(filter_hold(f.hold, 362), 1, "Guide can be held back");
+  e = key(362, 1); expect(filter_event(&f, &e, 50000), KEY_DOWN, "a held-back button is reported");
+  e = key(362, 2); expect(filter_event(&f, &e, 50100), DROP, "its repeat is dropped");
+  e = key(362, 0); expect(filter_event(&f, &e, 50200), KEY_UP, "its release is reported");
+  e = key(362, 0); expect(filter_event(&f, &e, 50300), PASS, "a release LG had the press of goes on");
+  e = key(358, 1); expect(filter_event(&f, &e, 50400), PASS, "a button not asked for goes on");
+  e = key(358, 0); expect(filter_event(&f, &e, 50500), PASS, "and so does its release");
+
+  /* The list changes while a button is down: its release goes where its press went. */
+  e = key(362, 1); filter_event(&f, &e, 51000);
+  for (unsigned i = 0; i < sizeof f.hold; i++) f.hold[i] = 0;
+  e = key(362, 0); expect(filter_event(&f, &e, 51100), KEY_UP, "held back until let go");
+  e = key(362, 1); expect(filter_event(&f, &e, 51200), PASS, "then LG's again");
+  filter_hold(f.hold, 362);
+  e = key(362, 0); expect(filter_event(&f, &e, 51300), PASS, "a press LG had is lifted for LG");
+
+  /* Never held back, whatever is asked. */
+  int never[] = {-1, 0, 28, 103, 105, 106, 108, 113, 114, 115, 116, 174, 272, 352, 353, 412, HOME_KEY, CURSOR_SHOW, 1199, 5000};
+  for (unsigned i = 0; i < sizeof never / sizeof never[0]; i++)
+    expect(filter_hold(f.hold, never[i]), 0, "a button the TV cannot be used without");
+
+  /* Home left to LG: it goes on, and three quick taps still give all back. */
+  f = (struct filter){0};
+  f.pass_home = 1;
+  for (int i = 0; i < 3; i++) {
+    uint64_t t = 60000 + i * 300;
+    e = key(HOME_KEY, 1); expect(filter_event(&f, &e, t), PASS, "Home goes on down");
+    e = key(HOME_KEY, 2); expect(filter_event(&f, &e, t + 50), PASS, "and its repeat");
+    e = key(HOME_KEY, 0); expect(filter_event(&f, &e, t + 100), i < 2 ? PASS : RELEASE, "and up");
+  }
+  /* Taken again while it is down: still LG's until it is up. */
+  f = (struct filter){0};
+  f.pass_home = 1;
+  e = key(HOME_KEY, 1); filter_event(&f, &e, 70000);
+  f.pass_home = 0;
+  e = key(HOME_KEY, 0); expect(filter_event(&f, &e, 71000), PASS, "a Home LG had is lifted for LG");
+  e = key(HOME_KEY, 1); expect(filter_event(&f, &e, 72000), HOME_DOWN, "the next is taken");
+
   if (failures) return 1;
   printf("homerelay filter: all checks pass\n");
   return 0;

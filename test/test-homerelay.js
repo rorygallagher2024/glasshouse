@@ -153,6 +153,36 @@ function early() {
 }
 
 function finish() {
+// Other buttons held back (webOS 2), with Home left to LG while nothing wants it.
+var keys = [];
+relay.want(false);
+relay.want(false, 'bar');
+if (last()) last().emit('exit', 0, null);
+relay.init({ onKey: function (code, down) { keys.push(code + (down ? ' down' : ' up')); } });
+var count = children.length;
+assert.strictEqual(relay.canHoldKeys(), false, 'a program built before it could');
+relay.holdKeys([362]);
+assert.strictEqual(children.length, count, 'is not started for it');
+fs.writeFileSync(bin, 'READY KEY %d 1');
+relay.init({ bin: bin });
+assert.strictEqual(relay.canHoldKeys(), true);
+relay.holdKeys([362, 398]);
+assert.strictEqual(children.length, count + 1, 'started for the buttons alone');
+assert.ok(/hK362,398\n$/.test(last().written), 'told of them, with Home left to LG: ' + last().written);
+last().stdout.emit('data', 'READY\nKEY 362 1\nKEY 36');
+last().stdout.emit('data', '2 0\n');
+assert.deepEqual(keys, ['362 down', '362 up'], 'each press and release handed on');
+assert.strictEqual(relay.running(), false, 'Home is still LG\'s');
+relay.want(true, 'bar');
+assert.ok(/HK362,398\n$/.test(last().written), 'Home taken too, by the one running');
+assert.strictEqual(relay.running(), true);
+relay.holdKeys([]);
+assert.ok(/HK\n$/.test(last().written), 'the buttons given back, Home kept');
+relay.want(false, 'bar');
+assert.ok(/Q$/.test(last().written), 'nothing wanted: stopped');
+last().emit('exit', 0, null);
+assert.strictEqual(relay.status().state, 'off');
+
 assert.strictEqual(relay.installed(), true);
 fs.unlinkSync(bin);
 assert.strictEqual(relay.installed(), false);
@@ -161,6 +191,7 @@ fs.rmdirSync(dir);
 
 console.log('  ✓ runs only while wanted, hands Home on, waits for the remote, and stays with LG after three quick presses');
 console.log('  ✓ Glasshouse Bar takes it over from Glasshouse Home, and has it again after three quick presses');
+console.log('  ✓ holds back other buttons where its program can, and leaves Home to LG while only those are wanted');
 console.log('test-homerelay.js OK');
 process.exit(0);
 }

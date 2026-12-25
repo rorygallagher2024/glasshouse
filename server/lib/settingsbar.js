@@ -133,6 +133,7 @@ function runningChanged(r) {
 function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
+  relayFn = typeof opts.relay === 'function' ? opts.relay : function () { return false; };
   if (opts.lgsettings) lgSettingsModule = opts.lgsettings;
   if (opts.controls) controlsModule = opts.controls;
   if (opts.home) homeModule = opts.home;
@@ -158,8 +159,11 @@ function standing() {
   return compat.standing('inputBar', webosVersion);
 }
 
+// Whether the Magic Remote's buttons can open it on webOS 2 (lib/remotekeys).
+var relayFn = function () { return false; };
+
 function allowed() {
-  return standing() !== 'unsupported';
+  return standing() !== 'unsupported' || relayFn();
 }
 
 function summary() {
