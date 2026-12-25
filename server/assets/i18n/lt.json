@@ -490,6 +490,7 @@
  "apps.uninstall.done": {"from": "Uninstalled {name}.", "text": "Pašalinta: {name}."},
  "apps.uninstall.failed": {"from": "Could not uninstall {name}: {error}", "text": "Nepavyko pašalinti {name}: {error}"},
  "apps.uninstall.notRemoved": {"from": "{name} was not uninstalled.", "text": "Nepašalinta: {name}."},
+ "apps.uninstall.builtIn": {"text": "„{name}“ pašalinta, bet jos piktogramą LG įdėjo į patį televizorių, todėl ji lieka. Ją galite paslėpti skirtuke „Pradžia“.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"from": "Removed", "text": "Pašalinta"},
  "apps.uninstall.working": {"from": "Uninstalling…", "text": "Šalinama…"},
  "apps.updates.count": {"from": "{n} updates", "text": "Naujinių: {n}"},

@@ -410,6 +410,7 @@
  "apps.uninstall.done": {"text": "{name} desinstalada.", "from": "Uninstalled {name}."},
  "apps.uninstall.failed": {"text": "Não foi possível desinstalar {name}: {error}", "from": "Could not uninstall {name}: {error}"},
  "apps.uninstall.notRemoved": {"text": "{name} não foi desinstalada.", "from": "{name} was not uninstalled."},
+ "apps.uninstall.builtIn": {"text": "{name} foi removida, mas a LG incluiu o ícone no próprio televisor e esse fica. Pode ocultá-lo no separador Início.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"text": "Removida", "from": "Removed"},
  "apps.uninstall.working": {"text": "A desinstalar…", "from": "Uninstalling…"},
  "audio.advertised": {"text": "Anunciado", "from": "Advertised"},

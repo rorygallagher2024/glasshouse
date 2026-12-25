@@ -404,6 +404,7 @@
  "apps.uninstall.done": {"text": "Eltávolítva: {name}.", "from": "Uninstalled {name}."},
  "apps.uninstall.failed": {"text": "A(z) {name} eltávolítása nem sikerült: {error}", "from": "Could not uninstall {name}: {error}"},
  "apps.uninstall.notRemoved": {"text": "Nem sikerült eltávolítani: {name}.", "from": "{name} was not uninstalled."},
+ "apps.uninstall.builtIn": {"text": "A(z) {name} eltávolítva, de az LG magába a tévébe építette az ikonját, és az megmarad. A Kezdőképernyő lapon elrejtheted.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"text": "Eltávolítva", "from": "Removed"},
  "apps.uninstall.working": {"text": "Eltávolítás…", "from": "Uninstalling…"},
  "common.actionFailed": {"text": "A művelet nem sikerült", "from": "Action failed"},

@@ -490,6 +490,7 @@
  "apps.uninstall.done": {"from": "Uninstalled {name}.", "text": "Kaldırıldı: {name}."},
  "apps.uninstall.failed": {"from": "Could not uninstall {name}: {error}", "text": "Kaldırılamadı: {name}: {error}"},
  "apps.uninstall.notRemoved": {"from": "{name} was not uninstalled.", "text": "Kaldırılmadı: {name}."},
+ "apps.uninstall.builtIn": {"text": "{name} kaldırıldı, ancak LG simgesini TV’nin kendisine yerleştirdiği için simge kalıyor. Simgeyi Home sekmesinden gizleyebilirsiniz.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"from": "Removed", "text": "Kaldırıldı"},
  "apps.uninstall.working": {"from": "Uninstalling…", "text": "Kaldırılıyor…"},
  "apps.updates.count": {"from": "{n} updates", "text": "{n} güncelleme"},

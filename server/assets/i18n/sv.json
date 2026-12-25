@@ -453,6 +453,7 @@
  "apps.uninstall.done": {"from": "Uninstalled {name}.", "text": "Avinstallerade {name}."},
  "apps.uninstall.failed": {"from": "Could not uninstall {name}: {error}", "text": "Kunde inte avinstallera {name}: {error}"},
  "apps.uninstall.notRemoved": {"from": "{name} was not uninstalled.", "text": "{name} avinstallerades inte."},
+ "apps.uninstall.builtIn": {"text": "{name} togs bort, men LG har byggt in en ikon för den i själva tv:n och den finns kvar. Du kan dölja den på fliken Hem.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"from": "Removed", "text": "Borttagen"},
  "apps.uninstall.working": {"from": "Uninstalling…", "text": "Avinstallerar…"},
  "audio.advertised": {"from": "Advertised", "text": "Annonserad"},

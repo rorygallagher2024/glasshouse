@@ -400,6 +400,7 @@
  "apps.uninstall.confirm": {"text": "¿Desinstalar \"{name}\" de la TV? Esto borrará permanentemente la aplicación y sus datos guardados.", "from": "Uninstall \"{name}\" from the TV?\n\nThis will permanently delete the application and its stored data."},
  "apps.uninstall.done": {"text": "Se ha desinstalado {name}.", "from": "Uninstalled {name}."},
  "apps.uninstall.failed": {"text": "No se pudo desinstalar {name}: {error}", "from": "Could not uninstall {name}: {error}"},
+ "apps.uninstall.builtIn": {"text": "Se ha eliminado {name}, pero LG incluyó su icono en el propio televisor y ese se queda. Puedes ocultarlo en la pestaña Home.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"text": "Eliminada", "from": "Removed"},
  "apps.uninstall.working": {"text": "Desinstalando…", "from": "Uninstalling…"},
  "common.actionFailed": {"text": "La acción falló", "from": "Action failed"},
