@@ -4116,6 +4116,7 @@
  "metrics.hdmiv.perBillion": {"from": "1 bit in {n} billion", "text": "1 бит на {n} млрд"},
  "metrics.hdmiv.perMillion": {"from": "1 bit in {n} million", "text": "1 бит на {n} млн"},
  "metrics.hdmiv.about": {"from": "about {rate}", "text": "около {rate}"},
+ "metrics.hdmiv.atLeast": {"text": "{n} или больше", "from": "{n} or more"},
  "metrics.hdmiv.errors": {"from": "Link errors", "text": "Ошибки канала"},
  "metrics.hdmiv.connected": {"from": "Connected for", "text": "Подключено"},
  "metrics.hdmiv.steady": {"from": "Picture steady for", "text": "Изображение стабильно"},

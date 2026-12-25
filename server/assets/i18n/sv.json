@@ -1783,6 +1783,7 @@
  "metrics.hdmiv.connected": {"from": "Connected for", "text": "Ansluten i"},
  "metrics.hdmiv.days": {"from": "{n} days", "text": "{n} dagar"},
  "metrics.hdmiv.dscTitle": {"from": "The picture is compressed to fit the link", "text": "Bilden komprimeras för att få plats i länken"},
+ "metrics.hdmiv.atLeast": {"text": "{n} eller fler", "from": "{n} or more"},
  "metrics.hdmiv.errors": {"from": "Link errors", "text": "Länkfel"},
  "metrics.hdmiv.frl": {"from": "FRL, {lanes} lanes at {rate} Gbps", "text": "FRL, {lanes} banor på {rate} Gbit/s"},
  "metrics.hdmiv.gbps": {"from": "{n} Gbps", "text": "{n} Gbit/s"},

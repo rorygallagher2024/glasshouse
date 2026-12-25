@@ -2344,6 +2344,7 @@
  "metrics.hdmiv.connected": {"from": "Connected for", "text": "Prijungta jau"},
  "metrics.hdmiv.days": {"from": "{n} days", "text": "{n} d."},
  "metrics.hdmiv.dscTitle": {"from": "The picture is compressed to fit the link", "text": "Vaizdas suglaudinamas, kad tilptų į ryšį"},
+ "metrics.hdmiv.atLeast": {"text": "{n} ar daugiau", "from": "{n} or more"},
  "metrics.hdmiv.errors": {"from": "Link errors", "text": "Ryšio klaidos"},
  "metrics.hdmiv.frl": {"from": "FRL, {lanes} lanes at {rate} Gbps", "text": "FRL, linijų: {lanes}, po {rate} Gbps"},
  "metrics.hdmiv.gbps": {"from": "{n} Gbps", "text": "{n} Gbps"},

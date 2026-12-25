@@ -2133,6 +2133,7 @@
  "metrics.hdmiv.connected": {"from": "Connected for", "text": "Připojeno po dobu"},
  "metrics.hdmiv.days": {"from": "{n} days", "text": "{n} d"},
  "metrics.hdmiv.dscTitle": {"from": "The picture is compressed to fit the link", "text": "Obraz je zkomprimovaný, aby se vešel do spoje"},
+ "metrics.hdmiv.atLeast": {"text": "{n} nebo více", "from": "{n} or more"},
  "metrics.hdmiv.errors": {"from": "Link errors", "text": "Chyby spoje"},
  "metrics.hdmiv.frl": {"from": "FRL, {lanes} lanes at {rate} Gbps", "text": "FRL, dráhy: {lanes}, {rate} Gb/s"},
  "metrics.hdmiv.gbps": {"from": "{n} Gbps", "text": "{n} Gb/s"},

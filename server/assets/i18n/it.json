@@ -4116,6 +4116,7 @@
  "metrics.hdmiv.perBillion": {"from": "1 bit in {n} billion", "text": "1 bit ogni {n} miliardi"},
  "metrics.hdmiv.perMillion": {"from": "1 bit in {n} million", "text": "1 bit ogni {n} milioni"},
  "metrics.hdmiv.about": {"from": "about {rate}", "text": "circa {rate}"},
+ "metrics.hdmiv.atLeast": {"text": "{n} o più", "from": "{n} or more"},
  "metrics.hdmiv.errors": {"from": "Link errors", "text": "Errori del collegamento"},
  "metrics.hdmiv.connected": {"from": "Connected for", "text": "Collegato da"},
  "metrics.hdmiv.steady": {"from": "Picture steady for", "text": "Immagine stabile da"},

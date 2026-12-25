@@ -19,7 +19,7 @@ The tabs are down the left, or behind the menu button on a phone. The row at the
 
 ## Languages
 
-Glasshouse comes in 19 languages, translated by the community. German is only partly done.
+Glasshouse comes in 19 languages, translated by the community.
 
 The dashboard follows your browser's language, or the one you choose under **Preferences**. On the TV, Glasshouse follows the TV's language. To change it, open the TV app and go to **System → Settings → Language**.
 

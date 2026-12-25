@@ -2124,6 +2124,7 @@
  "metrics.hdmiv.connected": {"from": "Connected for", "text": "Kytkettynä"},
  "metrics.hdmiv.days": {"from": "{n} days", "text": "{n} päivää"},
  "metrics.hdmiv.dscTitle": {"from": "The picture is compressed to fit the link", "text": "Kuva pakataan mahtumaan yhteyteen"},
+ "metrics.hdmiv.atLeast": {"text": "{n} tai enemmän", "from": "{n} or more"},
  "metrics.hdmiv.errors": {"from": "Link errors", "text": "Yhteysvirheet"},
  "metrics.hdmiv.frl": {"from": "FRL, {lanes} lanes at {rate} Gbps", "text": "FRL, {lanes} kaistaa, {rate} Gbit/s"},
  "metrics.hdmiv.gbps": {"from": "{n} Gbps", "text": "{n} Gbit/s"},
