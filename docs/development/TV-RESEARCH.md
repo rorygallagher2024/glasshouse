@@ -6587,6 +6587,9 @@ Measured on 25 December 2026. The hardware is on its
 - WebKit holds a covered page still. Opened again, it runs the replies it was
   holding before anything new, so the IPTV app took itself for covered and
   closed as it came to the front.
+- The same stillness keeps the page from closing itself behind another app, so
+  85 MB stayed in use after leaving IPTV. `closeByAppId` from the server ends
+  it, which freed 33 MB at once.
 - An https internet radio stream that is not HLS still goes to the player
   directly, and is not expected to play from a server that refuses TLS 1.0.
 
