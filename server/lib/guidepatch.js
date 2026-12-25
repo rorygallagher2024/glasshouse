@@ -150,6 +150,24 @@ var LIBRARIES = {
             { at: 0x18ab2, was: '3ff4d8aa', now: 'aff30080' }
           ]
         }
+      },
+      '5deaf1026c6a20e8f795ba9a530f26c209bdcb08634e40df61451e130c737bde': {
+        tv: 'OLED65C45LA, webOS 11.2.0, firmware 43.21.96',
+        sets: {
+          bar: [
+            // launchHomeApp: call the always-on-display settings launcher (0xcdc0) and jump to the epilogue (0xd816).
+            { at: 0xd76e, was: '3046f8f7d8ebbc49', now: 'fff727fb00f050b8' },
+            // Id and parameter lengths changed from 21 and 29 to 17 and 20, literals pointed at padding after .eh_frame.
+            { at: 0xcdee, was: '15', now: '11' },
+            { at: 0xcdf9, was: '75', now: '74' },
+            { at: 0xce26, was: '1d2380f81d', now: '142380f814' },
+            { at: 0xcf0c, was: '9294010074940100', now: '82ff01006cff0100' },
+            { at: 0x2cd80, was: '0000000000000000000000000000000000', now: '636f6d2e74767765622e686f6d65626172' },
+            { at: 0x2cda0, was: '0000000000000000000000000000000000000000', now: '7b22676c617373686f757365223a22626172227d' },
+            // handleHomeKeys: beq to skip launchHomeApp when the home app is in front becomes a nop.
+            { at: 0x193d2, was: '3ff4d8aa', now: 'aff30080' }
+          ]
+        }
       }
     }
   },

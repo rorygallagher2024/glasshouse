@@ -3339,6 +3339,21 @@ compositor a new chain destroys the loader, not what it made.
 - **The compositor's restart leaves no app.** With Glasshouse Home off nothing
   opens LG's Home after it, and the screen stays black until an app is launched.
 
+## The Home key on another build (OLED65C45LA, webOS 11.2.0, firmware 43.21.96)
+
+- **The same structure, shifted.** `libsystemUI.so.1` is 192,228 bytes,
+  SHA-256 `5deaf102…` (`libappLaunch.so.1` matches the OLED65C35LA `43.21.71`
+  build and `libpreProcess.so.1` matches the OLED48C54LA `43.21.77` build).
+  `launchHomeApp` is at `0xd594`, with the always-on-display settings launcher
+  before it at `0xcdc0` (pool literals at `0xcf0c` and `0xcf10`, lengths at
+  `0xcdee`, `0xcdf9` and `0xce26`). Patching `0xd76e` to `bl 0xcdc0; b.w
+  0xd816`, pointing the literals at `0x2cd80` and `0x2cda0` in the zero padding
+  after `.eh_frame` (`0x2cd60` to `0x2d000`), and replacing the foreground-home
+  `beq.w` at `0x193d2` in `handleHomeKeys` with `nop.w` opened Glasshouse Bar
+  from HDMI, from LG's Apps store, and from LG's Home screen (with a black
+  screen behind it when launched from LG's Home). Switching back to Glasshouse
+  Home restored normal behaviour cleanly.
+
 ## The channel keys, native key filters (OLED48C54LA, webOS 11.2.0, firmware 43.21.77)
 
 - **Volume and channel reach the key filters.** `libsystemUI.so`'s
