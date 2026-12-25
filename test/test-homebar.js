@@ -184,6 +184,7 @@ var steps = [
   // webOS 2: no key filter, the Magic Remote's Home taken by lib/homerelay.
   function (next) {
     allowed = false; relay = true; events = []; launches = [];
+    var loads = preloads;
     homebar.homeKey(true);
     assert.strictEqual(launches.length, 0, 'the button is not the Bar\'s until it is chosen');
     homebar.enable(function (r) {
@@ -203,7 +204,12 @@ var steps = [
       homebar.homeKey(false);
       assert.strictEqual(launches.length, 1, 'a press that ended the screen saver opens nothing');
       usesPress = false;
+      // Loaded, its page would stand in front of Live TV and take its buttons.
+      homebar.poke();
+      homebar.runningChanged({ running: [{ id: 'com.tvweb.homebar' }] });
+      homebar.runningChanged({ running: [] });
       setTimeout(function () {
+        assert.strictEqual(preloads, loads, 'never loaded ahead of a press');
         assert.strictEqual(lgHomes, 0, 'a short press is not a held one');
         homebar.homeKey(true);
         waitFor(function () { return lgHomes === 1; }, function () {
