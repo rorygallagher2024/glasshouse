@@ -2501,7 +2501,7 @@ function readAlwaysOnAndDisplayStats(out, done) {
 
           lunaCachedFn('com.webos.service.tv.display/getDimmingStatus', {}, 15000, function (dim) {
             out.dimming = (dim && dim.status) || null;
-            done();
+            wifiPercent(out, done);
           });
         });
       });
@@ -2521,6 +2521,20 @@ function connectionStatus(cb) {
       return connectionStatus(cb);
     }
     cb(cm);
+  });
+}
+
+/*
+ * webOS 2's Wi-Fi driver leaves /proc/net/wireless at zero (a 55EG910V, 2.2.3),
+ * and com.palm.wifi, whose method is getstatus there too, has the signal as a
+ * percentage. Later TVs have it in dBm and are not asked.
+ */
+function wifiPercent(out, cb) {
+  if (out.wifi || !out.ssid || connectionMethod !== 'getstatus') return cb();
+  lunaCachedFn('com.palm.wifi/getstatus', {}, 15000, function (r) {
+    var level = r && r.returnValue !== false && r.networkInfo && r.networkInfo.signalLevel;
+    if (typeof level === 'number' && level > 0 && level <= 100) out.wifiPercent = level;
+    cb();
   });
 }
 

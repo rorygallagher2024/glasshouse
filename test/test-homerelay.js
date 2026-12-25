@@ -96,10 +96,42 @@ assert.strictEqual(relay.status().state, 'unavailable');
 assert.strictEqual(relay.status().why, 'mismatch');
 relay.want(false);
 
+// Glasshouse Home gives way to Glasshouse Bar: asked for again while it stops, it starts once that has ended.
+relay.want(true);
+last().stdout.emit('data', 'READY\n');
+var before = children.length;
+relay.want(false);
+relay.want(true, 'bar');
+assert.strictEqual(children.length, before, 'not two at once');
+last().emit('exit', 0, null);
+assert.strictEqual(children.length, before + 1, 'started for the Bar as the other ended');
+relay.want(false);
+assert.ok(!/Q$/.test(last().written), 'Glasshouse Home not wanting it leaves the Bar\'s alone');
+last().stdout.emit('data', 'READY\nHOME 1\nHOME 0\nRELEASED\n');
+last().emit('exit', 27, null);
+assert.strictEqual(relay.status().state, 'released');
+relay.init({ releasedMs: 0 });
+relay.want(false, 'bar');
+relay.want(true, 'bar');
+last().stdout.emit('data', 'READY\nRELEASED\n');
+last().emit('exit', 27, null);
+var count = children.length;
+setTimeout(function () {
+  assert.strictEqual(children.length, count + 1, 'the Bar has the button again after a while');
+  relay.want(false, 'bar');
+  last().emit('exit', 0, null);
+  finish();
+}, 50);
+
+function finish() {
+assert.strictEqual(relay.installed(), true);
 fs.unlinkSync(bin);
+assert.strictEqual(relay.installed(), false);
 assert.strictEqual(relay.available(), false, 'not without the binary');
 fs.rmdirSync(dir);
 
 console.log('  ✓ runs only while wanted, hands Home on, waits for the remote, and stays with LG after three quick presses');
+console.log('  ✓ Glasshouse Bar takes it over from Glasshouse Home, and has it again after three quick presses');
 console.log('test-homerelay.js OK');
 process.exit(0);
+}

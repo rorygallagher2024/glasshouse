@@ -1064,6 +1064,7 @@ function testNetworkNameWebos2(done) {
   var S = 'com.palm.connectionmanager/';
   mockEnv.luna[S + 'getStatus'] = { returnValue: false, errorCode: -1, errorText: 'Unknown method "getStatus" for category "/"' };
   mockEnv.luna[S + 'getstatus'] = { returnValue: true, wifi: { state: 'connected', ssid: 'Example' } };
+  mockEnv.luna['com.palm.wifi/getstatus'] = { returnValue: true, networkInfo: { signalBars: 3, signalLevel: 72 } };
   telemetry.clearCache();
   telemetry.collectStats(function (stats) {
     assert.strictEqual(stats.ssid, 'Example', 'the network name is read through the older method name');
@@ -1071,7 +1072,9 @@ function testNetworkNameWebos2(done) {
     delete mockEnv.luna[S + 'getStatus'];
     telemetry.collectStats(function (again) {
       assert.strictEqual(again.ssid, 'Example', 'and the older name is kept from then on');
+      assert.strictEqual(again.wifiPercent, again.wifi ? undefined : 72, 'the signal is a percentage where the driver gives none');
       delete mockEnv.luna[S + 'getstatus'];
+      delete mockEnv.luna['com.palm.wifi/getstatus'];
       console.log('  ✓ The network name is read on webOS 2, whose method is getstatus');
       done();
     });

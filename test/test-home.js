@@ -3607,6 +3607,19 @@ step('on webOS 3, the LG Home tile opens LG\'s ribbon', function (done) {
   });
 });
 
+step('on webOS 2, Glasshouse Home is offered with a word that it can be slow, and nowhere else', function (done) {
+  start(null, { webosVersion: '2.2.3' });
+  home.status(function (st) {
+    assert.strictEqual(st.supported.ok, true);
+    assert.ok(/slow on webOS 2/.test(st.supported.slow), st.supported.slow);
+    start(null, { webosVersion: '3.9.3' });
+    home.status(function (three) {
+      assert.strictEqual(three.supported.slow, undefined);
+      done();
+    });
+  });
+});
+
 step('on webOS 3, Glasshouse Home is not switched on where the remote cannot be read', function (done) {
   var actions = [];
   start(null, {

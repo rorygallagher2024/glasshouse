@@ -21,6 +21,7 @@ var events = [], launches = [], homeKey = '', allowed = true, keyRefused = false
 // general.lastAppHandlerPolicy, null on a TV without it; policyRefused has the TV refuse a write.
 var policy = null, policyWrites = [], policyRefused = false, policyUnread = false;
 var barHome = '';
+var relay = false, relayWants = [], usesPress = false, lgHomes = 0;
 var native = false, libraryOn = false, libraryRefused = false;
 function FakeSub() { this.handlers = {}; }
 FakeSub.prototype.start = function () { events.push('watch running'); sub = this; };
@@ -65,6 +66,11 @@ homebar.init({
     if (!libraryRefused) libraryOn = homebar.enabled();
     setImmediate(function () { cb(true); });
   },
+  relay: function () { return relay; },
+  relayWant: function (on) { relayWants.push(on); },
+  usePress: function () { return usesPress; },
+  openLgHome: function () { lgHomes++; },
+  holdMs: 40,
   standing: function () { return 'tried'; },
   homeInFront: function () { return homeFront; },
   lastCardApp: function () { return lastCard; },
@@ -173,6 +179,50 @@ var steps = [
       libraryRefused = false; native = false; allowed = true; events = [];
       console.log('  ✓ on webOS 11 a change the TV did not take leaves the TV as it was');
       next();
+    });
+  },
+  // webOS 2: no key filter, the Magic Remote's Home taken by lib/homerelay.
+  function (next) {
+    allowed = false; relay = true; events = []; launches = [];
+    homebar.homeKey(true);
+    assert.strictEqual(launches.length, 0, 'the button is not the Bar\'s until it is chosen');
+    homebar.enable(function (r) {
+      assert.strictEqual(r.ok, true, r.error);
+      assert.deepEqual(events, ['install app', 'LG Home already']);
+      assert.deepEqual(relayWants, [true], 'the button is taken');
+      assert.strictEqual(homeKey, '', 'and no key filter is touched');
+      assert.ok(homebar.status().relay, 'the dashboards say which remote opens it');
+      launches = [];
+      homebar.homeKey(true);
+      homebar.homeKey(false);
+      assert.strictEqual(launches.length, 1, 'opened as the button goes down');
+      assert.strictEqual(launches[0].id, 'com.tvweb.homebar');
+      assert.ok(launches[0].params.press > 0, 'with a number of its own');
+      usesPress = true;
+      homebar.homeKey(true);
+      homebar.homeKey(false);
+      assert.strictEqual(launches.length, 1, 'a press that ended the screen saver opens nothing');
+      usesPress = false;
+      setTimeout(function () {
+        assert.strictEqual(lgHomes, 0, 'a short press is not a held one');
+        homebar.homeKey(true);
+        waitFor(function () { return lgHomes === 1; }, function () {
+          homebar.homeKey(false);
+          assert.strictEqual(launches[launches.length - 1].params.press > 0, true);
+          assert.strictEqual(homebar.openLgHome(), true, 'its LG Home tile');
+          assert.strictEqual(lgHomes, 2);
+          homebar.disable(function (r2) {
+            assert.strictEqual(r2.ok, true, r2.error);
+            assert.deepEqual(relayWants, [true, false], 'the button is LG\'s again');
+            assert.strictEqual(homebar.openLgHome(), false);
+            allowed = true;
+            assert.strictEqual(homebar.status().relay, undefined, 'never where the key filter opens it');
+            relay = false; events = [];
+            console.log('  ✓ on webOS 2 the Magic Remote\'s Home opens it, and a held one opens LG\'s Home');
+            next();
+          });
+        }, 'a held button', 2000);
+      }, 80);
     });
   },
   // A remote key set to open it, beside Glasshouse Home (#1499).
