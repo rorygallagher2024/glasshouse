@@ -2183,7 +2183,11 @@ number from 0 to 100. On webOS 9, 10 and 11, where `getDeviceInfo` answers
 Glasshouse reads the exact percentage over Bluetooth GATT, which has been
 tested across standby cycles on those versions: on a webOS 5 TV the remote lost
 its pointer and some buttons after waking once Bluetooth reads began, until a
-reboot. The
+reboot. When a GATT read fails (or before Bluetooth is confirmed after a
+restart) and LG reports a coarse step, the last exact charge for that remote is
+kept as long as it still fits that step against the pairing file's Mid and Low
+thresholds (defaulting to 52 and 35), and the next attempt is scheduled after
+five minutes rather than an hour unless the remote lacks the Battery Service. The
 pairing address identifies the remote even when its Bluetooth name differs from
 the model in LG's pairing file; without an address, a single paired `LGE MR*`
 BLE device is used. lginput2 holds the remote's own connection, and the

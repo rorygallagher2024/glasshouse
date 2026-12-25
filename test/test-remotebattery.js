@@ -409,6 +409,140 @@ steps.push(function () {
   console.log('  ✓ webOS stacks outside 9, 10 and 11 do not open a Bluetooth connection');
 });
 
+// Point 2: Keep showing the last exact charge when a GATT read fails, as long
+// as it still fits High / Mid / Low against the remote's thresholds.
+steps.push(function () {
+  pending++;
+  util.writeJsonAtomic(tmpFile, { level: 63, at: 1000, mac: REMOTE.address, source: 'bluetooth', step: null });
+  var heard = [];
+  var luna = fakeLuna({
+    webosVersion: '11.2.0',
+    deviceInfo: { returnValue: true, batteryLevel: 'HIGH', bdAddress: REMOTE.address },
+    connect: { returnValue: false }
+  });
+  rb.init({
+    luna: luna, webosVersion: '11.2.0', discoverMs: 0, settleMs: 0, stateFile: tmpFile,
+    getRemoteInfo: function () { return { mac: REMOTE.address, batteryMid: 52, batteryLow: 35 }; },
+    onLevel: function (l) { heard.push(l); }
+  });
+  rb.read(function (level) {
+    assert.strictEqual(level, null, 'coarse HIGH does not replace matching exact 63%');
+    assert.strictEqual(rb.level(REMOTE.address), 63, 'exact 63% is kept');
+    assert.strictEqual(rb.details({ mac: REMOTE.address }).batteryStep, null, 'stays an exact reading');
+    assert.strictEqual(rb.details({ mac: REMOTE.address }).batterySource, 'bluetooth');
+    assert.deepEqual(heard, [], 'onLevel not fired when keeping cached exact charge');
+
+    // Low exact charge (22%) is also kept when LG says LOW, avoiding a jump to 10%.
+    util.writeJsonAtomic(tmpFile, { level: 22, at: 1000, mac: REMOTE.address, source: 'bluetooth', step: null });
+    var lowLuna = fakeLuna({
+      deviceInfo: { returnValue: true, batteryLevel: 'LOW', bdAddress: REMOTE.address },
+      connect: { returnValue: false }
+    });
+    rb.init({
+      luna: lowLuna, webosVersion: '11.2.0', discoverMs: 0, settleMs: 0, stateFile: tmpFile,
+      getRemoteInfo: function () { return { mac: REMOTE.address, batteryMid: 52, batteryLow: 35 }; },
+      onLevel: function (l) { heard.push(l); }
+    });
+    rb.read(function (lowRes) {
+      assert.strictEqual(lowRes, null, 'coarse LOW does not replace matching exact 22%');
+      assert.strictEqual(rb.level(REMOTE.address), 22, 'exact 22% is kept');
+      assert.deepEqual(heard, [], 'no spurious low-battery jump to 10%');
+
+      // When exact 63% no longer fits MID (<= 52), fall back to coarse MID (50).
+      util.writeJsonAtomic(tmpFile, { level: 63, at: 1000, mac: REMOTE.address, source: 'bluetooth', step: null });
+      var midLuna = fakeLuna({
+        deviceInfo: { returnValue: true, batteryLevel: 'MID', bdAddress: REMOTE.address },
+        connect: { returnValue: false }
+      });
+      rb.init({
+        luna: midLuna, webosVersion: '11.2.0', discoverMs: 0, settleMs: 0, stateFile: tmpFile,
+        getRemoteInfo: function () { return { mac: REMOTE.address, batteryMid: 52, batteryLow: 35 }; },
+        onLevel: function (l) { heard.push(l); }
+      });
+      rb.read(function (midRes) {
+        assert.strictEqual(midRes, 50, 'mismatched exact 63% updates to coarse MID');
+        assert.strictEqual(rb.level(REMOTE.address), 50);
+        assert.strictEqual(rb.details({ mac: REMOTE.address }).batteryStep, 'mid');
+        assert.deepEqual(heard, [50]);
+
+        // Custom thresholds from pairing file are respected.
+        assert.strictEqual(rb.fitsStep(55, 'high', { batteryMid: 60, batteryLow: 20 }), false);
+        assert.strictEqual(rb.fitsStep(55, 'mid', { batteryMid: 60, batteryLow: 20 }), true);
+        assert.strictEqual(rb.fitsStep(20, 'low', { batteryMid: 60, batteryLow: 20 }), true);
+        assert.strictEqual(rb.fitsStep(21, 'low', { batteryMid: 60, batteryLow: 20 }), false);
+        util.unlinkQuiet(tmpFile);
+        console.log('  ✓ failed GATT keeps the last exact charge while it fits High/Mid/Low, and falls back when it no longer fits');
+        pending--;
+      });
+    });
+  });
+});
+
+// Point 3: Retry after RETRY_MS (5 min), not HOUR_MS (1 h), when only a coarse
+// step could be read on webOS 11 (e.g. right after a restart before isBle is
+// confirmed, or after a transient GATT failure); wait an hour when unsupported.
+steps.push(function () {
+  pending++;
+  var status = { returnValue: true, connected: true, isBleRemocon: false };
+  var readVal = { returnValue: true, value: { value: { bytes: [63] } } };
+  var luna = fakeLuna({
+    status: status,
+    deviceInfo: { returnValue: true, batteryLevel: 'HIGH', bdAddress: REMOTE.address },
+    read: readVal
+  });
+  rb.init({
+    luna: luna, webosVersion: '11.2.0', discoverMs: 0, settleMs: 0,
+    getRemoteInfo: function () { return { mac: REMOTE.address, batteryMid: 52, batteryLow: 35 }; }
+  });
+  function gattReads() {
+    return luna.calls.filter(function (c) { return c === 'bluetooth2/gatt/readCharacteristicValue'; }).length;
+  }
+  rb.read(function (first) {
+    assert.strictEqual(first, 100, 'coarse HIGH shown right after restart while isBle is still false');
+    assert.strictEqual(rb.details({ mac: REMOTE.address }).batteryStep, 'high');
+    assert.strictEqual(gattReads(), 0);
+
+    // Before 5 minutes, a wake does not hammer GATT.
+    status.isBleRemocon = true;
+    rb.connectionChanged({ returnValue: true, connected: true, isBleRemocon: true });
+    setTimeout(function () {
+      assert.strictEqual(gattReads(), 0, 'still within the 5-minute retry window');
+      // After 5 minutes (well under an hour), the next wake reads exact % via GATT.
+      setTimeout(function () {
+        rb.connectionChanged({ returnValue: true, connected: true, isBleRemocon: true });
+        until(function () { return gattReads() === 1; }, 'retries GATT after 5 minutes', function () {
+          assert.strictEqual(rb.level(REMOTE.address), 63, 'exact percentage replaces coarse HIGH');
+          assert.strictEqual(rb.details({ mac: REMOTE.address }).batteryStep, null);
+          assert.strictEqual(rb.details({ mac: REMOTE.address }).batterySource, 'bluetooth');
+          console.log('  ✓ coarse step after restart retries GATT after 5 minutes instead of waiting an hour');
+
+          // When the remote genuinely lacks Battery Service (unsupported), coarse fallback waits an hour.
+          var unsupLuna = fakeLuna({
+            deviceInfo: { returnValue: true, batteryLevel: 'MID', bdAddress: REMOTE.address },
+            services: { returnValue: true, services: [{ service: '1800', characteristics: [] }] }
+          });
+          rb.init({
+            luna: unsupLuna, webosVersion: '11.2.0', discoverMs: 0, settleMs: 0,
+            getRemoteInfo: function () { return { mac: REMOTE.address, batteryMid: 52, batteryLow: 35 }; }
+          });
+          rb.read(function (uLevel) {
+            assert.strictEqual(uLevel, 50, 'falls back to coarse MID when Battery Service is absent');
+            var callsAfterFirst = unsupLuna.calls.length;
+            setTimeout(function () {
+              rb.connectionChanged({ returnValue: true, connected: true, isBleRemocon: true });
+              setTimeout(function () {
+                assert.strictEqual(unsupLuna.calls.length, callsAfterFirst, 'unsupported remote is not retried after 5 minutes');
+                console.log('  ✓ unsupported remote without Battery Service keeps hourly cadence on coarse fallback');
+                pending--;
+              }, 20);
+            }, 300001);
+          });
+        });
+      }, 300001);
+    }, 20);
+  });
+});
+
 (function next(i) {
   if (i === steps.length) {
     assert.strictEqual(rb.remoteAddress([{ paired: false, typeOfDevice: 'ble', name: 'LGE MR24', address: 'a' }, REMOTE]), REMOTE.address,

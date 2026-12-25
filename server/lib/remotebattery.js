@@ -31,6 +31,10 @@ var DISCOVER_MS = 2000;
 var discoverMs = DISCOVER_MS;
 // The steps some remotes give instead of a percentage (deviceLevelFrom).
 var STEPS = ['high', 'mid', 'low'];
+// LG's pairing file (mrcu1.info) records the remote's Mid and Low thresholds
+// ("Battery = 52(M) 35(L)" on MR24/MR25); used when no thresholds were parsed.
+var DEFAULT_MID_THRESHOLD = 52;
+var DEFAULT_LOW_THRESHOLD = 35;
 var settleMs = SETTLE_MS;
 /*
  * The Bluetooth read connects to the remote alongside lginput2's own
@@ -175,6 +179,21 @@ function savedStep(saved) {
   return { 100: 'high', 50: 'mid', 10: 'low' }[saved.level] || null;
 }
 
+// Whether an exact percentage still fits LG's reported High/Mid/Low band.
+function fitsStep(exactLevel, step, info) {
+  if (!validLevel(exactLevel) || !step) return false;
+  var mid = info && validLevel(info.batteryMid) ? info.batteryMid : DEFAULT_MID_THRESHOLD;
+  var low = info && validLevel(info.batteryLow) ? info.batteryLow : DEFAULT_LOW_THRESHOLD;
+  if (low >= mid) {
+    mid = DEFAULT_MID_THRESHOLD;
+    low = DEFAULT_LOW_THRESHOLD;
+  }
+  if (step === 'high') return exactLevel > mid;
+  if (step === 'mid') return exactLevel > low && exactLevel <= mid;
+  if (step === 'low') return exactLevel <= low;
+  return false;
+}
+
 function saveLevel(level, mac, source, step) {
   step = step || null;
   var changed = !last || last.level !== level || !sameAddress(last.mac, mac);
@@ -208,12 +227,20 @@ function read(done) {
   var status = 'unavailable';
   // The step getDeviceInfo gave in place of a percentage, if it did.
   var step = null;
+  // On a GATT-capable platform, a coarse step alone (before Bluetooth is
+  // confirmed after a restart, or when GATT fails) retries after RETRY_MS.
+  var retrySoon = false;
+
+  function keepExact() {
+    return !!(step && last && !last.step && sameAddress(last.mac, address) &&
+      fitsStep(last.level, step, identity));
+  }
 
   function finish(level) {
     function end() {
       busy = false;
       if (tried) {
-        dueAt = Date.now() + (level !== null ? HOUR_MS : RETRY_MS);
+        dueAt = Date.now() + (level !== null && !retrySoon ? HOUR_MS : RETRY_MS);
         attemptedMac = address;
         attemptedStatus = status;
       }
@@ -263,14 +290,20 @@ function read(done) {
         tried = true;
         return finish(dl);
       }
-      if (!gattPlatformSupported() || !isBle) {
+      if (!gattPlatformSupported()) {
         if (dl !== null) {
           tried = true;
           return finish(dl);
         }
-        if (!gattPlatformSupported()) {
+        tried = true;
+        status = 'unsupported';
+        return finish(null);
+      }
+      if (!isBle) {
+        if (dl !== null) {
           tried = true;
-          status = 'unsupported';
+          retrySoon = true;
+          return finish(keepExact() ? null : dl);
         }
         return finish(null);
       }
@@ -284,7 +317,8 @@ function read(done) {
       if (level !== null) return finish(level);
       if (fallbackLevel !== null) {
         source = 'mrcu';
-        return finish(fallbackLevel);
+        if (status !== 'unsupported') retrySoon = true;
+        return finish(keepExact() ? null : fallbackLevel);
       }
       return finish(null);
     }
@@ -457,6 +491,7 @@ module.exports = {
   remoteAddress: remoteAddress,
   levelFrom: levelFrom,
   deviceLevelFrom: deviceLevelFrom,
-  deviceStepFrom: deviceStepFrom
+  deviceStepFrom: deviceStepFrom,
+  fitsStep: fitsStep
 };
 
