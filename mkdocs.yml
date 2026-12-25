@@ -145,6 +145,7 @@ hooks:
 extra_javascript:
   - javascripts/glasshouse.js
   - javascripts/home.js
+  - javascripts/tested-tvs.js
 
 markdown_extensions:
   - github-callouts
@@ -155,6 +156,7 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.superfences
+  - pymdownx.details
   - pymdownx.highlight
   - pymdownx.tabbed:
       alternate_style: true

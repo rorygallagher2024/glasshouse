@@ -412,7 +412,7 @@ With Apps as cards off, upload, replace and remove an app icon in Home → Rows 
 
 The state-push suite checks `keyboard_visible` from the window list: pushed on change, the app under it kept as the control target, false in standby, and left out on a TV without the method. `test-controls.js` checks that with Glasshouse Bar chosen the dashboard's Home opens the Bar, with a press of its own, rather than LG's Home, and that remote keys go to the remote's device while the keyboard is up and that typing, Enter and Backspace reach the input method service in order, and that the Server tab's TV name is saved and applied without a restart, with empty putting back LG and the model; `test-mqtt-remote.js` that typed text keeps its spaces and schedules no telemetry read.
 
-`test-compat.js` checks `lib/compat.js`: each webOS version tried, untried or not offered, the report links filled in with the TV's webOS, model, firmware and Glasshouse version, and the table in docs/tested-tvs.md saying the same as the code.
+`test-compat.js` checks `lib/compat.js`: each webOS version tried, untried or not offered, the report links filled in with the TV's webOS, model, firmware and Glasshouse version, and the table in docs/features-by-version.md saying the same as the code.
 
 `test-config-startup.js` checks that a fresh install can start without settings,
 while an unreadable or invalid file keeps the dashboard on the TV and disables
