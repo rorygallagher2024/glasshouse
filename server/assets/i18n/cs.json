@@ -490,6 +490,7 @@
  "apps.uninstall.done": {"from": "Uninstalled {name}.", "text": "Odinstalováno: {name}."},
  "apps.uninstall.failed": {"from": "Could not uninstall {name}: {error}", "text": "Aplikaci {name} se nepodařilo odinstalovat: {error}"},
  "apps.uninstall.notRemoved": {"from": "{name} was not uninstalled.", "text": "Aplikace {name} nebyla odinstalována."},
+ "apps.uninstall.builtIn": {"text": "Aplikace {name} byla odebrána, ale její ikonu zabudovala LG přímo do televize, a ta zůstává. Můžete ji skrýt na kartě Domů.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"from": "Removed", "text": "Odebráno"},
  "apps.uninstall.working": {"from": "Uninstalling…", "text": "Odinstalování…"},
  "apps.updates.count": {"from": "{n} updates", "text": "Počet aktualizací: {n}"},

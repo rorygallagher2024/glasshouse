@@ -404,6 +404,7 @@
  "apps.uninstall.done": {"text": "Удалено: {name}.", "from": "Uninstalled {name}."},
  "apps.uninstall.failed": {"text": "Не удалось удалить {name}: {error}", "from": "Could not uninstall {name}: {error}"},
  "apps.uninstall.notRemoved": {"text": "{name} не удалено.", "from": "{name} was not uninstalled."},
+ "apps.uninstall.builtIn": {"text": "Приложение {name} удалено, но его значок LG встроила в сам телевизор, и он останется. Скрыть его можно на вкладке «Главный экран».", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"text": "Удалено", "from": "Removed"},
  "apps.uninstall.working": {"text": "Удаление…", "from": "Uninstalling…"},
  "common.actionFailed": {"text": "Не удалось выполнить действие", "from": "Action failed"},

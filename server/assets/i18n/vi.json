@@ -453,6 +453,7 @@
  "apps.uninstall.done": {"text": "Đã gỡ cài đặt {name}.", "from": "Uninstalled {name}."},
  "apps.uninstall.failed": {"text": "Không thể gỡ cài đặt {name}: {error}", "from": "Could not uninstall {name}: {error}"},
  "apps.uninstall.notRemoved": {"text": "Không gỡ cài đặt được {name}.", "from": "{name} was not uninstalled."},
+ "apps.uninstall.builtIn": {"text": "Đã gỡ {name}, nhưng LG đã đưa biểu tượng của ứng dụng vào chính TV nên biểu tượng vẫn còn. Bạn có thể ẩn biểu tượng trong tab Màn hình chính.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"text": "Đã gỡ", "from": "Removed"},
  "apps.uninstall.working": {"text": "Đang gỡ cài đặt…", "from": "Uninstalling…"},
  "audio.advertised": {"text": "Được khai báo", "from": "Advertised"},

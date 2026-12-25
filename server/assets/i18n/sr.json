@@ -1842,6 +1842,10 @@
     "text": "{name} nije deinstalirana.",
     "from": "{name} was not uninstalled."
   },
+  "apps.uninstall.builtIn": {
+    "text": "Aplikacija {name} je uklonjena, ali je LG njenu ikonu ugradio u sam televizor i ona ostaje. Možete je sakriti na kartici Početna.",
+    "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."
+  },
   "apps.uninstall.removed": {
     "text": "Uklonjeno",
     "from": "Removed"

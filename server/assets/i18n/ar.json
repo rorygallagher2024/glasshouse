@@ -410,6 +410,7 @@
  "apps.uninstall.done": {"text": "تم إلغاء تثبيت {name}.", "from": "Uninstalled {name}."},
  "apps.uninstall.failed": {"text": "تعذر إلغاء تثبيت {name}: {error}", "from": "Could not uninstall {name}: {error}"},
  "apps.uninstall.notRemoved": {"text": "لم يتم إلغاء تثبيت {name}.", "from": "{name} was not uninstalled."},
+ "apps.uninstall.builtIn": {"text": "‏تمت إزالة {name}، لكن LG وضعت أيقونة له في التلفزيون نفسه وستبقى. يمكنك إخفاء الأيقونة من علامة التبويب «الرئيسية».", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"text": "تمت الإزالة", "from": "Removed"},
  "apps.uninstall.working": {"text": "جاري إلغاء التثبيت…", "from": "Uninstalling…"},
  "audio.advertised": {"text": "مدعوم ومُعلن", "from": "Advertised"},

@@ -440,6 +440,7 @@
  "apps.uninstall.done": {"from": "Uninstalled {name}.", "text": "{name} désinstallée."},
  "apps.uninstall.failed": {"from": "Could not uninstall {name}: {error}", "text": "Impossible de désinstaller {name} : {error}"},
  "apps.uninstall.notRemoved": {"from": "{name} was not uninstalled.", "text": "{name} n'a pas été désinstallée."},
+ "apps.uninstall.builtIn": {"text": "{name} a été supprimée, mais LG a intégré son icône au téléviseur, et celle-ci reste. Vous pouvez la masquer dans l’onglet Accueil.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"from": "Removed", "text": "Retirée"},
  "apps.uninstall.working": {"from": "Uninstalling…", "text": "Désinstallation…"},
  "audio.advertised": {"from": "Advertised", "text": "Annoncé"},
