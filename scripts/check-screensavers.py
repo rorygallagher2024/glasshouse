@@ -110,6 +110,81 @@ EXAMPLES = pathlib.Path('server/screensavers')
 # "ha" has one placeholder per entity the saver declares, so it has none here.
 USES = {'level': '__TVWEB_LEVEL__', 'stats': '__TVWEB_URL__', 'audio': '__TVWEB_AUDIO__', 'choice': '__TVWEB_CHOICE__', 'videos': '__TVWEB_VIDEOS__', 'home-weather': '__TVWEB_HOME_WEATHER__', 'video-busy': '__TVWEB_VIDEO_BUSY__', 'ha': '', 'ha-list': '__TVWEB_HA_LIST__', 'ha-all': '__TVWEB_HA_ALL__', 'color': '__TVWEB_COLOR__', 'art': '__TVWEB_ART__', 'news': '__TVWEB_NEWS__'}
 
+def setting_allows(s, v):
+    """Whether a setting can have this value, as server/lib/saversettings.js reads it."""
+    if s['type'] == 'switch':
+        return isinstance(v, bool)
+    if s['type'] == 'color':
+        return isinstance(v, str) and bool(re.match(r'^[0-9a-f]{6}\Z', v))
+    if s['type'] == 'list':
+        return isinstance(v, str) and any(o['value'] == v for o in s['options'])
+    return is_number(v) and s['min'] <= v <= s['max']
+
+def is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) <= 100000
+
+def is_name(v):
+    return isinstance(v, str) and bool(v) or isinstance(v, dict) and isinstance(v.get('en'), str) and bool(v['en'])
+
+def setting_problem(s):
+    """What is wrong with one of saver.json's settings, or None."""
+    if not isinstance(s, dict) or not re.match(r'^[a-z][a-z0-9]{0,15}\Z', str(s.get('id'))):
+        return 'needs an id of lowercase letters and digits, starting with a letter, up to 16 characters'
+    if not is_name(s.get('name')) or ('group' in s and not is_name(s['group'])):
+        return 'needs a name in English, and a group in English where it has one'
+    if s.get('type') not in ('list', 'switch', 'range', 'color'):
+        return 'needs a type of list, switch, range or color'
+    if s['type'] == 'list':
+        options = s.get('options')
+        if not isinstance(options, list) or not 1 <= len(options) <= 64 or not all(
+                isinstance(o, dict) and is_name(o.get('name')) and
+                isinstance(o.get('value'), str) and re.match(r'^[A-Za-z0-9_.-]{1,32}\Z', o['value']) for o in options):
+            return 'needs 1 to 64 options, each with a name and a value of letters, digits and . _ -, up to 32 characters'
+        if len(set(o['value'] for o in options)) != len(options):
+            return 'has two options with the same value'
+    if s['type'] == 'range':
+        step = s.get('step', 1)
+        if not all(is_number(v) for v in (s.get('min'), s.get('max'), step)) or step < 0.01 or s['max'] - s['min'] < step:
+            return 'needs a min and a max at least a step apart, up to 100000, and a step of 0.01 or more'
+        if not isinstance(s.get('unit', ''), str) or len(s.get('unit', '')) > 8:
+            return 'has a unit over 8 characters'
+    if not setting_allows(s, s.get('default')):
+        return 'needs a default it allows'
+    return None
+
+def check_settings(m, check_text):
+    """Problems with saver.json's settings, and the options' values for them."""
+    settings = m['settings']
+    choices = m.get('choices')
+    if not isinstance(choices, dict) or not isinstance(choices.get('options'), list):
+        return ['saver.json: settings needs choices']
+    if not isinstance(settings, list) or not 1 <= len(settings) <= 24:
+        return ['saver.json: settings is a list of 1 to 24']
+    bad = []
+    for i, s in enumerate(settings):
+        wrong = setting_problem(s)
+        if wrong:
+            bad.append('saver.json: settings[%d] %s' % (i, wrong))
+            continue
+        check_text('settings[%d].name' % i, s['name'])
+        check_text('settings[%d].group' % i, s.get('group'))
+        for o in s.get('options', []) if s['type'] == 'list' else []:
+            check_text('settings[%d].options.%s' % (i, o['value']), o['name'])
+    if bad:
+        return bad
+    known = {s['id']: s for s in settings}
+    if len(known) != len(settings):
+        bad.append('saver.json: two settings have the same id')
+    for o in choices['options']:
+        start = o.get('settings', {}) if isinstance(o, dict) else {}
+        if not isinstance(start, dict):
+            bad.append('saver.json: option "%s": settings maps ids to values' % o.get('id'))
+            continue
+        for k, v in start.items():
+            if k not in known or not setting_allows(known[k], v):
+                bad.append('saver.json: option "%s": %s cannot be %s' % (o.get('id'), k, json.dumps(v)))
+    return bad
+
 def check_folder(d, own):
     """Problems with one saver folder's saver.json, and its main QML file."""
     bad = []
@@ -139,6 +214,14 @@ def check_folder(d, own):
             for i, option in enumerate(options):
                 if isinstance(option, dict):
                     check_text('choices.options[%d].name' % i, option.get('name'))
+    page = m.get('previewPage')
+    if page is not None:
+        if not isinstance(page, str) or not re.match(r'^[A-Za-z0-9_-][A-Za-z0-9_.-]*\.html\Z', page) or not (d / page).is_file():
+            bad.append('saver.json: previewPage must name an .html file in the folder')
+        elif 'settings' not in m:
+            bad.append('saver.json: previewPage is shown beside settings, and there are none')
+    if 'settings' in m:
+        bad += check_settings(m, check_text)
     for field in ('name', 'description'):
         check_text(field, m.get(field))
         v = m.get(field)

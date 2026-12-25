@@ -8852,6 +8852,76 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
   } finally { await page.close(); }
 }
 
+/*
+ * A screen saver's own settings: each kind of control sends its value, changes
+ * made together go in one save, a refused one goes back to what it was, and
+ * Undo all changes is offered only while something is changed. The saver's
+ * preview page is told of a change as it is made, and cannot reach the server.
+ */
+async function visitSaverSettings(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('Saver settings: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  const own = { metal: 'gold', accent: 'c9a227', size: 85, seconds: true };
+  let now = { ...own };
+  const writes = [];
+  try {
+    await page.route('**/api/screensaver', async route => {
+      const data = await (await route.fetch()).json();
+      Object.assign(data, { writable: true, held: false, current: 'clock' });
+      data.modes.forEach(m => { m.active = m.id === 'clock'; });
+      const clock = data.modes.find(m => m.id === 'clock');
+      clock.previewPage = { url: '/saver-preview/clock/preview.html', locale: 'fi_FI', clock12: false };
+      clock.settings = {
+        value: 'dial=gold',
+        changed: JSON.stringify(now) !== JSON.stringify(own),
+        groups: [{ label: 'Colors', items: [
+          { id: 'metal', type: 'list', label: 'Metal', value: now.metal, options: [{ value: 'gold', label: 'Gold' }, { value: 'steel', label: 'Steel' }] },
+          { id: 'accent', type: 'color', label: 'Accent', value: now.accent }] },
+        { items: [{ id: 'size', type: 'range', label: 'Size', min: 60, max: 100, step: 5, unit: '%', value: now.size },
+          { id: 'seconds', type: 'switch', label: 'Seconds', value: now.seconds }] }]
+      };
+      await route.fulfill({ json: data });
+    });
+    await page.route('**/api/control', async route => {
+      const { action, value } = route.request().postDataJSON();
+      if (action !== 'screensaverSettings') return route.fulfill({ json: { ok: true } });
+      writes.push(value.values);
+      const refused = !!value.values && value.values.accent === 'ff0000';
+      if (!refused) now = value.values ? { ...now, ...value.values } : { ...own };
+      await route.fulfill({ json: refused ? { ok: false, error: 'refused' } : { ok: true } });
+    });
+    await page.route('**/saver-preview/clock/preview.html', route => route.fulfill({ contentType: 'text/html',
+      body: `<p id="got"></p><p id="reach"></p><script>
+        addEventListener('message', e => { got.textContent = e.data.choice; });
+        try { reach.textContent = parent.document.title; } catch (e) { reach.textContent = 'refused'; }
+        parent.postMessage('ready', '*');</script>` }));
+    await page.goto(base + '/?tab=screensaver');
+    await page.locator('#ss-set-row:not([hidden])').waitFor();
+    const preview = page.frameLocator('#ss-set-preview iframe');
+    const previewSays = text => preview.locator('#got').getByText(text, { exact: true }).waitFor({ timeout: 4000 })
+      .catch(async () => fail('the preview was told ' + await preview.locator('#got').textContent() + ', not ' + text));
+    await previewSays('dial=gold');
+    if (await preview.locator('#reach').textContent() !== 'refused') fail('the preview can reach the dashboard');
+    await page.locator('#ss-set-size').evaluate(el => { el.value = 60; el.dispatchEvent(new Event('input', { bubbles: true })); el.value = 85; });
+    await previewSays('dial=gold&size=60');
+    if (await page.locator('#ss-set-reset').isVisible()) fail('undo is offered with nothing changed');
+    await page.locator('#ss-set-metal').selectOption('steel');
+    await page.locator('#ss-set-seconds').click();
+    await page.locator('#ss-set-size').press('ArrowRight');
+    await page.locator('#ss-set-size').press('ArrowRight');
+    if (await page.locator('#ss-set-size-num').textContent() !== '95%') fail('the slider does not say where it is');
+    await page.locator('#ss-set-reset').waitFor();
+    if (JSON.stringify(writes) !== JSON.stringify([{ metal: 'steel', seconds: false, size: 95 }])) fail('unexpected writes: ' + JSON.stringify(writes));
+    if (await page.evaluate(() => document.activeElement.id) !== 'ss-set-size') fail('the slider lost focus when saved');
+    await page.locator('#ss-set-accent').fill('#ff0000');
+    if (!await waitUntil(page, async () => writes.length === 2 && await page.locator('#ss-set-accent').inputValue() === '#c9a227')) fail('a refused color stays shown');
+    await page.locator('#ss-set-reset').click();
+    await page.locator('#ss-set-reset').waitFor({ state: 'hidden' });
+    if (writes[2] !== null || await page.locator('#ss-set-metal').inputValue() !== 'gold') fail('undo did not put the values back');
+  } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
+}
+
 // The warning about LG's updates: only while they are allowed and a saver of Glasshouse's is on, and one press blocks them.
 async function visitSaverUpdatesNote(browser, base, problems) {
   const page = await browser.newPage();
@@ -9429,7 +9499,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitSaverSettings, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

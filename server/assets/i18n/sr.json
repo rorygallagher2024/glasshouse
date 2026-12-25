@@ -17479,6 +17479,10 @@
     "text": "{file}: runtime mora biti \"qml\" ili \"web\".",
     "from": "{file}: runtime must be \"qml\" or \"web\"."
   },
+  "srv.saver.badSettings": {
+    "from": "{file}: settings needs up to 24 of them, each with an id, a name, a type of list, switch, range or color and a default it allows, and options can only give them values they allow.",
+    "text": "{file}: settings može imati do 24 podešavanja, svako sa id, nazivom, tipom list, switch, range ili color i dozvoljenom podrazumevanom vrednošću, a opcije im mogu dati samo dozvoljene vrednosti."
+  },
   "srv.saver.badUses": {
     "text": "{file}: uses mora biti lista.",
     "from": "{file}: uses must be a list."
@@ -17678,6 +17682,10 @@
   "srv.saver.refusedHere": {
     "text": "TV nije hteo da pokrene čuvar ekrana iz ovog izvora",
     "from": "the TV would not start a screen saver from this source"
+  },
+  "srv.saver.settingsChoices": {
+    "from": "{file}: settings needs choices, as their values follow the picked option's.",
+    "text": "{file}: settings zahteva choices, jer njihove vrednosti slede vrednost izabrane opcije."
   },
   "srv.saver.stageFailed": {
     "text": "nije moguće pripremiti čuvar ekrana: {error}",
@@ -18574,6 +18582,14 @@
   "ss.openHaTab": {
     "text": "Otvori podešavanja Home Assistant-a",
     "from": "Open Home Assistant settings"
+  },
+  "ss.own.title": {
+    "from": "Settings",
+    "text": "Podešavanja"
+  },
+  "ss.own.reset": {
+    "from": "Undo all changes",
+    "text": "Poništi sve izmene"
   },
   "ss.poolCount": {
     "text": "Izabrano: {n} od {total}",

@@ -19,6 +19,7 @@ They are all mostly black and always moving, to protect an OLED panel.
 | :-- | :-- |
 | **Brightness** | From 5% to 100% |
 | **Power off after** | Switches the TV off once a screen saver has been up for 15 minutes to 4 hours |
+| **Settings** | An added screen saver's own, such as its size and colours, with a preview where it brings one |
 | **Value colour** | The colour of readings, on the Home Assistant and Panel vitals ones |
 | **Now playing** | Shows a card when a new song starts on a media player in Home Assistant, such as a Sonos |
 

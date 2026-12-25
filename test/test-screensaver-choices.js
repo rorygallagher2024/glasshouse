@@ -80,8 +80,8 @@ process.nextTick(checked(function () {
   // 1. Listed with its options under their groups, the default until one is picked.
   var chooser = byId('chooser');
   assert.ok(chooser && chooser.available, chooser && chooser.note);
-  assert.deepEqual(chooser.choices, [{ id: 'one', label: 'One', group: 'First' }, { id: 'two', label: 'Two', group: 'First' },
-                                     { id: 'three', label: 'Three', group: 'Second' }]);
+  assert.deepEqual(chooser.choices, [{ id: 'one', label: 'One', group: 'First', groupLabel: 'First' }, { id: 'two', label: 'Two', group: 'First', groupLabel: 'First' },
+                                     { id: 'three', label: 'Three', group: 'Second', groupLabel: 'Second' }]);
   assert.strictEqual(chooser.choice, 'one');
   console.log('  ✓ a screen saver\'s options are listed under their groups, its default until one is picked');
 

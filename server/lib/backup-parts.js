@@ -594,8 +594,8 @@ var NOT_CARRIED = {
   tileHiding: 'choose',
   // Rewrites LG's No Signal screen, as tile hiding rewrites its app list.
   plainNoSignal: 'choose',
-  // Screen saver entity slots and colors can be chosen per TV.
-  screensaverEntities: 'choose', screensaverColor: 'choose',
+  // Screen saver entity slots, colors and own settings can be chosen per TV.
+  screensaverEntities: 'choose', screensaverColor: 'choose', screensaverSettings: 'choose',
   setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setScreen120Hz: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
   setNetworkDebuggerAllowed: 'access', setDashboardPort: 'access',
   setDeviceName: 'tvName',

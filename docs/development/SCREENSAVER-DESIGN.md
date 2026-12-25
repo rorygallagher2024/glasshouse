@@ -215,6 +215,8 @@ files and 5 MB.
 | `main` | no | The file to start: a QML file in the folder, or `web/index.html` for a web saver. Defaults to `main.qml` or `web/index.html` for its runtime. |
 | `runtime` | no | `qml` (the default) or `web`. A web saver runs `web/index.html` in the system screen saver app's Web runtime and can use browser media playback. Switching runtimes closes the running saver first; after installing a runtime change, re-select that saver in settings. |
 | `choices` | no | `{"default": "a", "options": [{"id": "a", "name": "A", "value": "x=1"}]}`: options the dashboard offers as a dropdown, the picked one's `value` (letters, digits and `. = & - _`) put in for `__TVWEB_CHOICE__`. An option's `group` puts it under a heading. `label` names the dropdown, `Animation` otherwise. Clock's is an example: `"true"` or `"false"` for a `bool`. Needs `choice` in `uses`. |
+| `settings` | no | A list of settings the owner can change one by one, shown under the screen saver on the **Screensaver** tab. Needs `choices`. See [Settings of its own](#settings-of-its-own). |
+| `previewPage` | no | An `.html` file in the folder that shows the screen saver beside its `settings`. See [A preview that follows them](#a-preview-that-follows-them). |
 | `entities` | no | `{"daylight": "sensor.outdoor_daylight"}`: fixed Home Assistant entity slots (`sensor_1`, etc.) whose defaults can be overridden (with optional custom `label`) on the **Screensaver** tab. A blank id (`""`) leaves the slot for the owner to fill in; until then its placeholder is put in as an empty string. Each filled one is put in for `__TVWEB_HA_<name>__` as this server's local entity URL, carrying the dashboard's token. Up to 24. Needs `ha` or `ha-all` in `uses`. |
 | `entityList` | no | `{"min": 2, "max": 100}`: an ordered, user-managed list of Home Assistant entities (1 to 100 items, with optional per-item `label`) configured on the **Screensaver** tab and injected into `__TVWEB_HA_LIST__` as a JSON array of `{ entity, label, url }`. Needs `ha-list` in `uses`. Starting the saver is refused when fewer than `min` entities are configured. |
 | `author`, `license`, `homepage` | no | Shown under an added one. Glasshouse's own are MIT. |
@@ -222,6 +224,121 @@ files and 5 MB.
 | `requires` | no | `{"webos": 5}`: the oldest webOS it runs on. |
 | `panels` | no | `["oled"]` or `["lcd"]`, for one made for one kind of panel. |
 | `order` | no | Its place among Glasshouse's own. Added ones follow, by name. |
+
+### Settings of its own
+
+`choices` offers ready-made looks. `settings` lets the owner change parts of
+the one picked:
+
+```json
+{
+  "uses": ["choice"],
+  "choices": {
+    "default": "gold",
+    "options": [
+      { "id": "gold", "name": "Gold", "value": "dial=gold" },
+      { "id": "steel", "name": "Steel", "value": "dial=steel", "settings": { "metal": "steel", "size": 70 } }
+    ]
+  },
+  "settings": [
+    { "id": "metal", "name": "Metal", "group": "Colors", "type": "list", "default": "gold",
+      "options": [{ "value": "gold", "name": "Gold" }, { "value": "steel", "name": "Steel" }] },
+    { "id": "accent", "name": "Accent", "group": "Colors", "type": "color", "default": "c9a227" },
+    { "id": "size", "name": "Size", "type": "range", "min": 60, "max": 100, "step": 5, "unit": "%", "default": 85 },
+    { "id": "seconds", "name": "Seconds", "type": "switch", "default": true }
+  ]
+}
+```
+
+Each has an `id` (a lowercase letter, then up to 15 letters and digits), a
+`name`, a `type`, a `default` and, to put it under a heading, a `group`. Names
+and groups take a map by language, as elsewhere. Up to 24.
+
+| `type` | Shown as | Its values |
+| :--- | :--- | :--- |
+| `list` | a dropdown | the `value` of one of its `options`, up to 64: letters, digits and `. _ -`, up to 32 characters |
+| `switch` | On or Off | `true` or `false`, put in as `1` or `0` |
+| `range` | a slider | a number from `min` to `max`, in steps of `step` (1), shown with `unit` after it |
+| `color` | a color picker | six lowercase hex digits, without `#` |
+
+What the owner changed follows the option's `value` in `__TVWEB_CHOICE__`, as
+`&id=value`: with Steel picked and the seconds switched off, `dial=steel&seconds=0`.
+With nothing changed, it is the option's `value` alone. An option's own
+`settings` are where the tab shows its settings start, for those that differ
+from their `default`; the QML has to know them from the option's `value`.
+
+A Glasshouse from before `settings` ignores the list and offers the options
+alone, so the same folder works on both. Read the string so that the last of
+two values for a name counts, and hold each to its limits in the QML too:
+
+```qml
+property var set: ({ metal: "gold", accent: "c9a227", size: 85, seconds: "1" })
+Component.onCompleted: {
+    var s = set;
+    "__TVWEB_CHOICE__".split("&").forEach(function (pair) {
+        var at = pair.indexOf("=");
+        if (at > 0) s[pair.slice(0, at)] = pair.slice(at + 1);
+    });
+    s.size = Math.max(60, Math.min(100, Number(s.size) || 85));
+    set = s;
+}
+```
+
+Limits are the place to protect the panel: a clock's drift speed has a `min`
+above 0, and no Off.
+
+#### Changes on screen
+
+A change shows the next time the screen saver starts, unless it asks for it.
+`__TVWEB_CHOICE_URL__` is the address that answers `{ "ok": true, "choice":
+"dial=steel&seconds=0" }`, what `__TVWEB_CHOICE__` would be now. An older
+Glasshouse leaves the placeholder as it is, so ask only where it starts with
+`http`:
+
+```qml
+property string choice: "__TVWEB_CHOICE__"      // everything drawn is bound to it
+property string choiceUrl: "__TVWEB_CHOICE_URL__"
+property bool asking: false
+
+Timer {
+    interval: 1000; repeat: true; running: choiceUrl.indexOf("http") === 0
+    onTriggered: {
+        if (asking) return;
+        asking = true;
+        var x = new XMLHttpRequest();
+        x.onreadystatechange = function () {
+            if (x.readyState !== XMLHttpRequest.DONE) return;
+            asking = false;
+            try { var r = JSON.parse(x.responseText); if (r.ok) choice = r.choice; } catch (e) {}
+        };
+        x.open("GET", choiceUrl);
+        x.send();
+    }
+}
+```
+
+#### A preview that follows them
+
+`"previewPage": "preview.html"` names a page in the folder that draws the
+screen saver beside its settings, as they are changed. The page listens for
+messages and then says it is ready:
+
+```js
+window.addEventListener("message", function (e) {
+    draw(e.data);   // { choice: "dial=steel&seconds=0", locale: "fi_FI", clock12: false }
+});
+parent.postMessage("ready", "*");
+```
+
+`choice` is what `__TVWEB_CHOICE__` would be, sent many times a second while a
+slider moves. The frame is 16:9 and as small as 300 pixels wide. The page runs
+in a sandbox: it loads scripts, styles, pictures and fonts from its own folder,
+and connects to nothing else, so it draws made-up readings. A `preview.jpg`,
+`.png` or `.webp` in the folder is the still picture in the gallery.
+
+Changes are kept for each option in
+`/var/lib/tvweb/screensaver-settings.json` until undone on the tab. One the
+screen saver no longer allows, after an update, is left out.
 
 ### A screen saver's own values
 
