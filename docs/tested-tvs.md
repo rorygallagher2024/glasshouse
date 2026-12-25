@@ -82,6 +82,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | OLED42C24LA | 9.2.2 | 23.25.55 | Rooted with jsbro-autoroot. [Hardware](development/tv-specs/c2.md) |
     | OLED42C26LB | 10.3.1 | 33.31.68 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1510) |
     | OLED48C24LA | 10.3.0 | 33.31.24 | Rooted with DualBro or WTFBro. |
+    | OLED48C27LA | 11.2.0 | 43.21.74 | Rooted with SlopBro. |
     | OLED55C24LA | 10.3.1 | 33.31.68 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1874) |
     | OLED55C25LB | 10.3.1 | 33.31.68 |  |
     | OLED65C2PSC | 7.3.1 | 03.33.65 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1874) |
