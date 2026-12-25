@@ -1078,6 +1078,44 @@ step('Screen off is turned off once more when the button\'s release wakes the TV
   }); });
 });
 
+step('a screenshot is offered on the buttons the log names once screenshots are on, and a press takes one', function (next) {
+  var shot = 'capture:DISPLAY:3840x2160', shotsOn = true, taken = [];
+  var opts = {};
+  Object.keys(initOpts).forEach(function (k) { opts[k] = initOpts[k]; });
+  opts.screenshots = function () { return shotsOn; };
+  opts.takeScreenshot = function (id) { taken.push(id); };
+  rk.init(opts);
+  rk.getRemoteKeys(function (r) {
+    var by = {};
+    r.keys.forEach(function (k) { by[k.key] = k; });
+    assert.ok(r.choices.some(function (c) { return c.id === shot && c.kind === 'capture'; }), 'offered');
+    assert.ok(!by.netflix.noCapture && !by.homehub.noCapture && !by.ai.noCapture);
+    assert.ok(by.guide.noCapture && by.multikey.noCapture && by.hulu.noCapture, 'not on a button whose press is not seen');
+    rk.setRemoteKey('guide', 'open', shot, function (g) {
+      assert.strictEqual(g.ok, false, 'refused on Guide');
+      set('netflix', 'open', shot, function () { set('homehub', 'open', shot, function () { afterWatching(function () {
+        assert.strictEqual(entry('netflix').isActive, false, 'LG\'s app switched off');
+        assert.deepEqual(tv.configs['com.webos.keyaction.inputHub'], { action: 'ignore', accept: true });
+        launched = [];
+        logLine(NETFLIX_LINE);
+        until(function () { return taken.length; }, 5000, function () {
+          assert.deepEqual(taken, [shot], 'one press, one screenshot');
+          assert.deepEqual(launched, []);
+          shotsOn = false;
+          rk.screenshotsChanged(false, function (off) {
+            assert.ok(off.ok, off.error);
+            assert.strictEqual(entry('netflix').isActive, true, 'switched off, the buttons are LG\'s again');
+            assert.deepEqual(tv.configs['com.webos.keyaction.inputHub'], INPUT_HUB);
+            assert.ok(!rk.isFollowingLog());
+            rk.init(initOpts);
+            next();
+          });
+        });
+      }); }); });
+    });
+  });
+});
+
 step('Brightness up and down on streaming buttons switch LG\'s entries off and step the panel brightness from the log, within 0 to 100', function (next) {
   rk.getRemoteKeys(function (r) {
     ['action:brightnessUp', 'action:brightnessDown'].forEach(function (id) {
