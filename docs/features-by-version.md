@@ -18,14 +18,14 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [Glasshouse Home](dashboard/home.md) | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ |
 | [Glasshouse Minimal and other launchers](dashboard/launchers.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ |
 | [Glasshouse Bar](dashboard/launchers.md#glasshouse-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ |
-| [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
-| [Glasshouse Settings](dashboard/settings-panel.md) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
+| [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
+| [Glasshouse Settings](dashboard/settings-panel.md) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
 | [Hide apps from LG's Home](dashboard/home.md#hide-home-screen-system-apps) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | [Switch off parts of LG's Home](dashboard/home.md#home-screen-layout) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ⚠️ | ➖ |
 
 * **Glasshouse Home on webOS 2** can be slow. Glasshouse Bar and Glasshouse Minimal are quicker.
 * **Glasshouse Home and other launchers on webOS 8** did not take the Home button on the TV they were tried on, an OLED77G3PUA (8.4.0). Glasshouse Bar works there.
-* **Glasshouse Bar on webOS 2** opens from the Magic Remote's Home button. A standard remote's Home button still opens LG's Home.
+* **The bars on webOS 2** open from the Magic Remote only: Glasshouse Bar from Home, and the others from a [button you choose](dashboard/remote.md#webos-2). A standard remote's buttons stay as LG has them.
 * **The bars on webOS 11** need one of the [firmware versions Glasshouse knows](tested-tvs.md#why-some-versions-are-not-offered).
 * **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) from webOS 3. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden.
 * **Switching off parts of LG's Home** is [experimental](experimental.md#home-screen-layout-on-webos-10) on webOS 10.
@@ -35,10 +35,11 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | Feature | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | [Control from a phone or computer](dashboard/control.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Change what buttons do](dashboard/remote.md#remote-keys) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
+| [Change what buttons do](dashboard/remote.md#remote-keys) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
 | [A second action on a held button](dashboard/remote.md#hold) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
 | [App switcher on a button](dashboard/remote.md#app-switcher) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ➖ |
 
+* **webOS 2:** the Magic Remote's buttons only, and [some of them](dashboard/remote.md#webos-2).
 * **webOS 11:** fewer buttons can be changed, and which ones depends on the TV. Only the number keys and the **?** button can have a second action.
 
 ## TV and radio

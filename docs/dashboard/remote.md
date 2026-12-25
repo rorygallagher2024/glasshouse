@@ -69,7 +69,7 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 
 Home Assistant hears the streaming buttons, the color keys, the microphone and Google Assistant as [remote button events](../HOME-ASSISTANT-REMOTE-BUTTONS.md) whatever they are set to, while MQTT is on.
 
-On webOS 11 fewer choices are offered: see [webOS 11](#webos-11).
+On webOS 2 and 11 fewer choices are offered: see [webOS 2](#webos-2) and [webOS 11](#webos-11).
 
 On TVs with the JavaScript key filter, select **Guide only in Glasshouse IPTV** for the Guide button to open the guide inside the standalone IPTV app. Everywhere else, LG handles the button as usual. This option is unavailable on TVs with native key handling, including webOS 11.
 
@@ -139,6 +139,15 @@ Glasshouse puts its own filter first in the TV's key handling, so a button it ha
 ## Pointer
 
 **Pointer speed** (Slow, Normal or Fast) and **Pointer size** (Small, Medium or Large) are the two settings in LG's own Pointer options menu, changed here the same way. A change applies at once and lasts across restarts. A setting the TV does not have, or keeps but does not show in its own menu, is left out, and so is the section when neither is there.
+
+## webOS 2
+
+On webOS 2 (tried on a 55EG910V, 2.2.3), the Magic Remote's buttons can be changed, where Glasshouse was installed from the Homebrew Channel. A standard remote's buttons stay as LG has them.
+
+* **Can be changed:** Guide, List, Input, Settings, Info, Help, 123, the microphone, the channel keys, the color keys, Text, T.Opt and AD.
+* **Choices:** an app, an input, an add-on, **Input bar**, **Glasshouse Settings**, **Glasshouse Bar**, **Home Assistant bar**, **Screen off**, **Brightness** or **Nothing**. There is no **Hold** row.
+* The bars take a few seconds to open, as that TV cannot keep them loaded. Glasshouse Bar is quicker. One shows at a time.
+* The buttons work while Glasshouse is running. Three quick presses of Home give them all back to LG for 30 seconds.
 
 ## webOS 11
 
