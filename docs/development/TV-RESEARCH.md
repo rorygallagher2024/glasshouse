@@ -6679,3 +6679,16 @@ Measured on 25 December 2026. The hardware is on its
   Tesseract kept running with nothing drawn, and Live TV stayed visible.
   Pelagia and Fireworks were the same after 18 seconds. The other 15 drew.
   Frame rates were not measured.
+
+## HDMI link error counters (C1, webOS 6.5.3)
+
+`TMDS CED Valid/Error` in `/proc/lg/hdmi20/port<n>/status`, read once a second
+with a PC at 4K 60 Hz over a 20 m cable that does not carry it cleanly, 25
+December 2026:
+
+- The counters start at 0 as the cable is connected and only climb. They are not
+  started again by being read, and stay at 0x7fff once there.
+- A new mode (4K 60 Hz to 30 Hz) clears them, with `Cable Connected Time`
+  unchanged and `Stable Time Updated` changing within a second or so.
+- At 4K 30 Hz over the same cable they stayed at 0.
+- With no steady picture `Stable Time Updated` keeps the time of the last one.

@@ -9270,6 +9270,10 @@
     "text": "Slika je komprimovana da bi stala u propusni opseg veze",
     "from": "The picture is compressed to fit the link"
   },
+  "metrics.hdmiv.atLeast": {
+    "text": "{n} ili više",
+    "from": "{n} or more"
+  },
   "metrics.hdmiv.errors": {
     "text": "Greške veze",
     "from": "Link errors"

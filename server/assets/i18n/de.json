@@ -758,6 +758,7 @@
  "srv.homebar.magicOnly": {"text": "Auf diesem Fernseher öffnet die Magic Remote die Glasshouse Bar. Die Home-Taste einer Standardfernbedienung öffnet weiterhin LGs Startbildschirm.", "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."},
  "srv.home.slow": {"text": "Glasshouse Home kann unter webOS 2 langsam sein. Glasshouse Bar und Glasshouse Minimal sind schneller.", "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."},
  "metrics.sys.signalPercent": {"text": "Signal {percent} %", "from": "Signal {percent}%"},
+ "metrics.hdmiv.atLeast": {"text": "{n} oder mehr", "from": "{n} or more"},
  "apps.uninstall.builtIn": {"text": "{name} wurde entfernt. LG hat dafür aber ein Symbol fest in den Fernseher eingebaut, und das bleibt. Du kannst es im Tab „Home“ ausblenden.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "srv.homebar.notOffered": {"text": "Glasshouse Bar wird auf diesem TV nicht angeboten.", "from": "Glasshouse Bar is not offered on this TV."},
  "srv.homebar.homeOff": {"text": "LGs Home konnte seinen Platz nicht zurückbekommen.", "from": "Could not give LG's Home its place back."},

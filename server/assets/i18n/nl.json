@@ -2380,6 +2380,7 @@
   "metrics.hdmiv.connected": {"text": "Verbonden gedurende", "from": "Connected for"},
   "metrics.hdmiv.days": {"text": "{n} dagen", "from": "{n} days"},
   "metrics.hdmiv.dscTitle": {"text": "Het beeld wordt gecomprimeerd om binnen de bandbreedte van de verbinding te passen", "from": "The picture is compressed to fit the link"},
+  "metrics.hdmiv.atLeast": {"text": "{n} of meer", "from": "{n} or more"},
   "metrics.hdmiv.errors": {"text": "Verbindingsfouten", "from": "Link errors"},
   "metrics.hdmiv.frl": {"text": "FRL, {lanes} lanes met {rate} Gbps", "from": "FRL, {lanes} lanes at {rate} Gbps"},
   "metrics.hdmiv.gbps": {"text": "{n} Gbps", "from": "{n} Gbps"},
