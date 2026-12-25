@@ -6,7 +6,7 @@ Small pieces of information that sit next to the clock. Each has its own setting
 
 | Source | How it works |
 | :-- | :-- |
-| **From Home Assistant** | Shows what an [automation](../../HOME-ASSISTANT.md#6-the-weather-on-glasshouse-home) sends. This is the default. |
+| **From Home Assistant** | Shows what an [automation](../../ha/automations.md#the-weather) sends. This is the default. |
 | **From the internet** | Shows [Open-Meteo](https://open-meteo.com/) weather for a place you search for, updated every 30 minutes while the screen is on |
 | **Off** | No weather |
 
@@ -16,11 +16,11 @@ Small pieces of information that sit next to the clock. Each has its own setting
 
 Show up to four lines of your own, such as *Bin 1 · collected on Wednesday* or *Outside · 3.4 °C*.
 
-1. Connect the [Home Assistant API](../../HOME-ASSISTANT.md#reading-home-assistant-entities).
+1. Connect the [Home Assistant API](../../HOME-ASSISTANT.md#configuring-the-home-assistant-api).
 2. Under **Values at a glance**, choose **Entities you pick**, then **Add a line**.
 3. Press **Customise** on a line to change its name, or to add words before the value.
 
-An automation can [send the lines](../../HOME-ASSISTANT.md#7-your-own-lines-on-glasshouse-home) instead.
+An automation can [send the lines](../../ha/automations.md#your-own-lines) instead.
 
 ??? note "Examples"
 
@@ -37,7 +37,7 @@ An automation can [send the lines](../../HOME-ASSISTANT.md#7-your-own-lines-on-g
 
 A list of up to 20 lines, such as today's football scores, shown four at a time. It can also run along the bottom of the screen.
 
-It needs MQTT and an automation that sends the lines. [Home Assistant](../../HOME-ASSISTANT.md#9-a-board-on-glasshouse-home) has an example.
+It needs MQTT and an automation that sends the lines. [Home Assistant](../../ha/automations.md#a-board) has an example.
 
 ## News
 
