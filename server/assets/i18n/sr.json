@@ -21795,6 +21795,7 @@
     "from": "LG signal info (VRR, HDMI)",
     "text": "LG info o signalu (VRR, HDMI)"
   },
+  "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Informacije o emisiji"},
   "adv.settingsBar.desc": {
     "from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
     "text": "Jednostavna tabla podešavanja preko slike, sa kontrolama koje izaberete i dugmetom za LG podešavanja. Držite taster Podešavanja u bilo kom trenutku da direktno otvorite LG podešavanja."

@@ -5490,6 +5490,7 @@
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "A képernyő alacsony felbontású képének látása"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "LG jelinformáció"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG jelinformáció (VRR, HDMI)"},
+ "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Műsorinformáció"},
  "adv.settingsBar.desc": {"from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.", "text": "Egyszerű beállításpanel a kép felett az Ön által választott vezérlőkkel és az LG Beállítások gombjával. A Beállítások gomb nyomva tartásával bármikor közvetlenül megnyitható az LG Beállítások."},
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "A panel vezérlői"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Fentről lefelé jelennek meg. Az LG Beállítások mindig az utolsó."},

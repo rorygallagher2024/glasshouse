@@ -5331,6 +5331,7 @@
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Xem hình ảnh độ phân giải thấp của màn hình"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "Thông tin tín hiệu LG"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "Thông tin tín hiệu LG (VRR, HDMI)"},
+ "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Thông tin chương trình"},
  "adv.settingsBar.desc": {"from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.", "text": "Bảng cài đặt đơn giản hiển thị trên hình ảnh, với các mục điều khiển bạn chọn và nút mở Cài đặt LG. Nhấn giữ nút Cài đặt bất kỳ lúc nào để mở trực tiếp Cài đặt LG."},
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "Các mục trong bảng"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Hiển thị từ trên xuống dưới. Cài đặt LG luôn ở cuối."},

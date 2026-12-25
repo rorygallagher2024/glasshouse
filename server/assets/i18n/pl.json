@@ -5489,6 +5489,7 @@
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Podgląd ekranu w niskiej rozdzielczości"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "Informacje o sygnale LG"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "Informacje o sygnale LG (VRR, HDMI)"},
+ "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Informacje o programie"},
  "adv.settingsBar.desc": {"from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.", "text": "Prosty panel ustawień nad obrazem z wybranymi elementami sterującymi i przyciskiem do Ustawień LG. Przytrzymaj przycisk Ustawienia w dowolnym momencie, aby otworzyć bezpośrednio Ustawienia LG."},
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "Elementy sterujące w panelu"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Wyświetlane od góry do dołu. Ustawienia LG są zawsze na końcu."},

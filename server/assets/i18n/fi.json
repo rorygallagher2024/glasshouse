@@ -5466,6 +5466,7 @@
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Nähdä näytöstä matalaresoluutioinen kuva"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "LG:n signaalitiedot"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG:n signaalitiedot (VRR, HDMI)"},
+ "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Ohjelman tiedot"},
  "adv.settingsBar.desc": {"from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.", "text": "Yksinkertainen asetuspaneeli kuvan päällä: valitsemasi säätimet ja painike LG:n asetuksille. Avaa LG:n asetukset suoraan pitämällä Asetukset-painiketta pohjassa."},
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "Paneelin säätimet"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Näytetään ylhäältä alas. LG:n asetukset ovat aina viimeisenä."},

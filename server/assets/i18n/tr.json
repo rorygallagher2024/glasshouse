@@ -5442,6 +5442,7 @@
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Ekranın düşük çözünürlüklü bir görüntüsünü görmek"},
   "ctl.signalInfo": {"from": "LG signal info", "text": "LG sinyal bilgisi"},
   "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG sinyal bilgisi (VRR, HDMI)"},
+  "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Program bilgisi"},
  "adv.settingsBar.desc": {"from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.", "text": "Görüntünün üzerinde, seçtiğiniz denetimleri ve LG Ayarları düğmesini içeren sade bir ayar paneli. LG Ayarları’nı doğrudan açmak için Ayarlar tuşuna basılı tutun."},
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "Paneldeki denetimler"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Yukarıdan aşağıya gösterilir. LG Ayarları her zaman en sondadır."},

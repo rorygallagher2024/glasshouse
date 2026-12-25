@@ -44,6 +44,30 @@ function createMockRes(cb) {
   return res;
 }
 
+(function testIptvGuide() {
+  var now = { start: 10, end: 20, title: 'News', desc: 'The headlines' };
+  var guide = { 'p000001:k1': [{ start: 10, end: 20, title: 'News' }] };
+  var calls = [];
+  routes.init({
+    config: { web: { enabled: true } },
+    iptv: {
+      currentProgramme: function (pl, key, cb) { calls.push([pl, key]); cb(now); },
+      nowNext: function () { return { guide: guide, nextChange: 20 }; },
+      tunerGuide: function (keys, cb) { calls.push(keys); cb({ ok: true, guide: {} }); }
+    }
+  });
+  function get(query) {
+    var res = createMockRes();
+    routes.handleRequest(createMockReq({ url: '/api/iptv/guide' + query }), res);
+    assert.strictEqual(res.statusCode, 200);
+    return JSON.parse(res.body);
+  }
+  assert.deepEqual(get('?pl=p000001&key=k1'), { ok: true, now: now });
+  assert.deepEqual(get(''), { ok: true, guide: guide, nextChange: 20 });
+  assert.deepEqual(get('?tv=t1,t2'), { ok: true, guide: {} });
+  assert.deepEqual(calls, [['p000001', 'k1'], ['t1', 't2']]);
+})();
+
 (function testDebugAccess() {
   var logs = require('../server/lib/logs');
   function check(enabled, fixed, minutes, expected) {

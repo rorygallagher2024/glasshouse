@@ -355,7 +355,8 @@ test('the choice of player is kept, and a channel with the PIN lock needs the PI
   var iptv = require('../server/lib/iptv'), state = path.join(dir, 'state');
   fs.mkdirSync(state);
   fs.mkdirSync(path.join(state, 'iptv'));
-  iptv.init({ stateDir: state, clients: function () { return []; }, version: 'test', catchupMs: 600000, luna: luna, tunerSupported: function () { return true; } });
+  iptv.init({ stateDir: state, clients: function () { return []; }, version: 'test', catchupMs: 600000, luna: luna,
+    nowMs: function () { return NOW; }, tunerSupported: function () { return true; } });
   iptv.setTuner({ on: true }, function () {
     var plain = iptv.lineup().channels.filter(function (c) { return c.name === 'BBC One'; })[0], k = plain.key;
     assert.equal(iptv.rowStatus().tunerHere, false);
@@ -376,9 +377,13 @@ test('the choice of player is kept, and a channel with the PIN lock needs the PI
             assert.equal(yes.ok, true);
             iptv.setTuner({ playsHere: false }, function () {
               assert.equal(iptv.tunerPlaysHere(k), false);
-              if (iptv.stop) iptv.stop();
-              tuner.init(own);
-              done();
+              iptv.currentProgramme(tuner.ID, k, function (p) {
+                assert.strictEqual(p.title, 'News 101');
+                assert.strictEqual(p.desc, 'All of it', 'the live banner can read the tuner guide description');
+                iptv.stop();
+                tuner.init(own);
+                done();
+              });
             });
           });
         });

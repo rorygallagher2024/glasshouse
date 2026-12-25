@@ -288,6 +288,8 @@ The playback banner shows the current programme, its progress and what’s next.
 
 The banner disappears after five seconds during playback or 30 seconds when paused or after a stream fails. Press **Info** to bring it back. Hiding the banner leaves playback paused or the retry message on screen.
 
+Click the live banner to show or collapse the current programme’s description. **Yellow** does the same while the banner is visible and the stream has no format choices. The expanded banner stays for up to 45 seconds or until the programme ends. A button assigned to [Programme info](remote.md#remote-keys) opens the banner with the description and hides it on the next press.
+
 ### Remote navigation
 
 * **OK:** Shows or hides the playback banner.
@@ -352,7 +354,7 @@ Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half ho
 * **Red / Green:** A day back or on, for an archive's earlier days. A day other than today is named above the hours.
 * **Channel Up / Channel Down:** Pages through channels a full screen at a time.
 * **Tabs:** **All** has every channel of the lineup. Beside it are the channels **On Home**, in the order of Home's row, where those are not all of them, **Radio**, the radio stations, where the lineup has TV channels too, your lists, and each group added whole or section you named; channels added one by one have no tab of their own, nor does a group that holds every channel, as **All** shows the same. Moving **Up** from the first channel highlights the tabs; use **Left** and **Right** to switch sections, or point at a tab with the Magic Remote and click it.
-* **Programme details:** The top banner displays the title, start/end times, and synopsis of the focused programme, accompanied by a live preview of the channel.
+* **Programme details:** The top banner displays the title, start/end times, and synopsis of the focused programme, accompanied by a live preview of the channel. **Programme info** opens a window with the channel, airtime, title and description. A key press or click dismisses the window and keeps the programme selected.
 * **Tune / Scheduled:** Pressing **OK** on an active programme tunes to the channel; pressing **OK** on an upcoming programme sets a reminder, marked with an amber dot, and pressing it again takes it off. A minute before the programme starts the TV asks, with **Watch** playing its channel on Glasshouse Home and **Record**, on a channel that can be recorded, recording it to the USB stick instead, which a toast confirms, also where it was already set to record; with the screen off, or another question on it, it is not asked. Up to 50 reminders, kept over a restart. **Back** from a channel tuned this way returns to the guide as it was left, in the same tab and place, on the channel playing.
 
 ### Archive (catch-up)
