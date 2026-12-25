@@ -20,7 +20,7 @@ On a phone the menu button and the tab's name share the row with the volume and 
 
 ## Languages
 
-The dashboard and the TV app come in English, Arabic, Czech, Dutch, Finnish, French, German (partly), Hungarian, Italian, Lithuanian, Polish, Portuguese, Brazilian Portuguese, Russian, Serbian, Spanish, Swedish, Turkish and Vietnamese, all translated by the community. It follows the browser's language until one is chosen under **Preferences**.
+The dashboard and the TV app come in English, Arabic, Czech, Dutch, Finnish, French, German, Hungarian, Italian, Lithuanian, Polish, Portuguese, Brazilian Portuguese, Russian, Serbian, Spanish, Swedish, Turkish and Vietnamese, all translated by the community. It follows the browser's language until one is chosen under **Preferences**.
 
 On the TV, Glasshouse follows the TV's menu language. To use another, open the TV app and go to **System** → **Settings** → **Language**. It applies to the TV app, Glasshouse Home, the bars and Glasshouse's messages, and leaves LG's own menus as they are.
 
