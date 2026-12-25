@@ -1,0 +1,24 @@
+{
+  "manifest": 1,
+  "version": "1.0.0",
+  "name": "Dial",
+  "description": "A screen saver with settings of its own, to test with.",
+  "license": "MIT",
+  "uses": ["choice"],
+  "previewPage": "preview.html",
+  "choices": {
+    "default": "gold",
+    "options": [
+      { "id": "gold", "name": "Gold", "value": "dial=gold" },
+      { "id": "steel", "name": "Steel", "value": "dial=steel",
+        "settings": { "size": 70, "metal": "steel", "accent": "9ec9ff", "seconds": false } }
+    ]
+  },
+  "settings": [
+    { "id": "metal", "type": "list", "name": "Metal", "group": { "en": "Colors", "fi": "Värit" }, "default": "gold",
+      "options": [{ "value": "gold", "name": { "en": "Gold", "fi": "Kulta" } }, { "value": "steel", "name": { "en": "Steel", "fi": "Teräs" } }] },
+    { "id": "accent", "type": "color", "name": "Accent", "group": { "en": "Colors", "fi": "Värit" }, "default": "c9a227" },
+    { "id": "size", "type": "range", "name": { "en": "Size", "fi": "Koko" }, "min": 60, "max": 100, "step": 5, "unit": "%", "default": 85 },
+    { "id": "seconds", "type": "switch", "name": { "en": "Seconds", "fi": "Sekunnit" }, "default": true }
+  ]
+}

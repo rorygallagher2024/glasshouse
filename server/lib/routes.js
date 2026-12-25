@@ -1888,6 +1888,35 @@ function handleStaticRoute(req, res, u, pathname) {
     });
   }
 
+  /*
+   * An added screen saver's preview page (lib/screensavers), shown in a
+   * sandboxed frame on the Screensaver tab. The sandbox in the header holds
+   * where the address is opened by itself too: the page has an origin of its
+   * own and may connect to nothing, so it can neither read nor control the TV.
+   * No token is asked for, as the page's own requests for its pictures cannot
+   * carry one, and its files are what anyone can download with the saver.
+   */
+  if (pathname.indexOf('/saver-preview/') === 0 && screensaversModule && (req.method === 'GET' || req.method === 'HEAD')) {
+    var spParts = pathname.slice('/saver-preview/'.length).split('/');
+    var spFile = screensaversModule.previewPageFile(spParts.shift() || '', spParts.join('/'));
+    if (!spFile) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+    return fs.readFile(spFile, function (spErr, spBuf) {
+      if (spErr) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+      res.writeHead(200, {
+        'Content-Type': MIME[path.extname(spFile).toLowerCase()],
+        'Content-Length': spBuf.length,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        // A font is only loaded across origins with this, and the page's is its own.
+        'Access-Control-Allow-Origin': '*',
+        'Content-Security-Policy': "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; " +
+          "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; form-action 'none'"
+      });
+      res.end(req.method === 'HEAD' ? undefined : spBuf);
+    });
+  }
+
   // Community No Signal screens (lib/nosignal) served to com.webos.app.inputcommon over loopback (or with token).
   if (pathname.indexOf('/nosignal/') === 0 && nosignal) {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));

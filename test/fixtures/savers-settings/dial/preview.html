@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<body style="background:#000;color:#fff"><p id="choice"></p>
+<script>
+window.addEventListener("message", function (e) { document.getElementById("choice").textContent = e.data.choice; });
+parent.postMessage("ready", "*");
+</script>

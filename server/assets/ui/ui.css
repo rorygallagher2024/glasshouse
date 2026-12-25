@@ -3534,8 +3534,23 @@ button.set-item:where(:enabled):hover{color:var(--w100)}
 .ss-art-now-words .prot-desc{margin-top:2px}
 .ss-art-now-btns{grid-column:1/-1;display:flex;gap:8px}
 .ss-art-now-btns .pill{flex:1;min-width:0}
+.ss-set-head{font:600 var(--h-row) 'Manrope',sans-serif;color:var(--w100)}
+/* Columns rather than a grid: groups differ in length, and a short one goes under another. */
+#ss-set-groups{display:block;columns:3 210px;column-gap:24px}
+/* The saver's own preview stays in view beside the settings it follows. */
+.ss-set-body.has-preview{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+.ss-set-body.has-preview #ss-set-groups{columns:2 170px}
+.ss-set-preview{position:sticky;top:12px;z-index:3}
+.ss-set-preview[hidden]{display:none}
+.ss-set-preview iframe{display:block;width:100%;height:100%;border:0;background:#000}
+@media(max-width:860px){.ss-set-body.has-preview{grid-template-columns:1fr}}
+#ss-set-groups .ss-video-col{gap:14px;break-inside:avoid;padding-bottom:22px}
+.ss-set .ss-level-lbl{margin-bottom:6px}
+.ss-set .lgs-range input{flex:1;width:auto;min-width:0}
+.ss-set-switch{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ss-set-switch .ss-level-lbl{margin-bottom:0}
+.ss-set-color input,.ss-video-colour input[type=color]{width:40px;height:28px;padding:0;border:1px solid var(--edge);border-radius:var(--r-md);background:none}
 .ss-video-colour{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--w80);font-size:13px}
-.ss-video-colour input[type=color]{width:40px;height:28px;padding:0;border:1px solid var(--edge);border-radius:var(--r-md);background:none}
 .ss-video-actions{margin:14px 0 8px}
 
 /* Cross-panel search: opened from the sidebar or keyboard, so it does not

@@ -1509,6 +1509,18 @@
         </div>
       </div>
 
+      <!-- What the screen saver's own saver.json lets the owner set (saversettings.js) -->
+      <div class="ss-level-row" id="ss-set-row" hidden>
+        <div class="ss-pool-head">
+          <div class="ss-level-lbl" data-t="ss.own.title">Settings</div>
+          <button type="button" class="ss-pool-btn" id="ss-set-reset" onclick="ssSettingsReset()" data-t="ss.own.reset" hidden>Undo all changes</button>
+        </div>
+        <div class="ss-set-body" id="ss-set-body">
+          <div class="ss-hero-frame ss-set-preview" id="ss-set-preview" hidden></div>
+          <div class="ss-video-grid" id="ss-set-groups"></div>
+        </div>
+      </div>
+
       <!-- The Video saver's details over the video, kept with Home's playlist -->
       <div class="ss-level-row" id="ss-video-row" hidden>
         <div class="ss-video-grid">
@@ -4372,6 +4384,7 @@
 <script src="/assets/ui/glow.js"></script>
 <script src="/assets/ui/oled.js"></script>
 <script src="/assets/ui/screensavers.js"></script>
+<script src="/assets/ui/saversettings.js"></script>
 <script src="/assets/ui/community.js"></script>
 <script src="/assets/ui/addons.js"></script>
 <script src="/assets/ui/mqtt.js"></script>
