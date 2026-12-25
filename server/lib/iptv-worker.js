@@ -313,10 +313,13 @@ function downloadOnce(url, opts, sink, cb) {
           }
           feed(d);
         });
-        gunzip.on('error', function () { if (!sinkErr) sinkErr = fail('format', { detail: 'gzip' }); });
+        // Nothing more drains, so a body held back is let through to its end.
+        gunzip.on('error', function () { if (!sinkErr) sinkErr = fail('format', { detail: 'gzip' }); child.stdout.resume(); });
+        gunzip.on('drain', function () { child.stdout.resume(); });
       }
     }
-    if (gunzip) gunzip.write(chunk);
+    // Held back while it is unzipped: a slow TV had the whole download waiting in memory.
+    if (gunzip) { if (gunzip.write(chunk) === false && !sinkErr) child.stdout.pause(); }
     else feed(chunk);
   });
   child.stderr.on('data', function (d) { if (stderr.length < 2000) stderr += d; });

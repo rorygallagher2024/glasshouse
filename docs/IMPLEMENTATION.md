@@ -163,7 +163,9 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   a list or the lineup, else 60 MB. An edit the owner is waiting on asks at most
   20 MB over the floor. The heap is 60% of the cost, from 24 MB to 64 MB, and a
   worker that dies on it has the full one next time; a batch of logos is 40, not
-  300. In either mode a job also needs 70 MB free where the snapshots live (`df`). Its output is not known before it runs, so the
+  300. A gzip body is held back while it is unzipped, so a TV slower than its
+  connection does not collect the download in memory: on a 55EG910V (webOS
+  2.2.3) a guide that was stopped at 165 MB now peaks at 51 MB. In either mode a job also needs 70 MB free where the snapshots live (`df`). Its output is not known before it runs, so the
   worker counts every byte it writes and stops with `disk` once only 50 MB
   would be left.
 - **Home can draw the IPTV Guide tile from the catalogue alone.** With
