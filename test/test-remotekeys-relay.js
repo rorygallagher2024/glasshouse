@@ -33,6 +33,8 @@ function luna(uri, payload, cb) {
     reply.settings = { backlight: '50' };
   } else if (uri === 'com.webos.service.settings/setSystemSettings') {
     settings.push(payload.settings.backlight);
+  } else if (uri === 'com.webos.appInstallService/dev/remove') {
+    installed.push('uninstall ' + payload.id);
   } else {
     throw new Error('Unexpected call: ' + uri);
   }
@@ -152,6 +154,7 @@ function back(next) {
     rk.restore(function (ok) {
       assert.strictEqual(ok, true);
       assert.deepEqual(held, []);
+      assert.deepEqual(installed.slice(1), ['uninstall com.tvweb.settingsbar'], 'the bar a button still opened goes too');
       assert.ok(!fs.existsSync(path.join(dir, 'remotekeys.json')));
       next();
     });

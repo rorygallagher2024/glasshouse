@@ -4636,7 +4636,7 @@ function setStarting(text, cb) {
 function restore(done) {
   // LG's volume bar back first, where the overlay had it hidden (lib/volumeoverlay.js).
   volumeOverlay.restoreLgBar(lunaFn, stateDir, function () {
-    if (lunaFn && !keysOnTv() && nativeFilters === null) {
+    if (lunaFn && !relayOn() && !keysOnTv() && nativeFilters === null) {
       return hasNativeFilters(function (yes) { restoreKeys(done, yes); });
     }
     restoreKeys(done, nativeFilters === true);
