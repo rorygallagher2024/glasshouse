@@ -187,14 +187,16 @@ fi
 # --owner; the one on macOS 10.15 to 15.3 (libarchive before 3.7.3) takes --uid
 # instead, and the one on macOS 10.14 or older neither, so there the IDs stay.
 make_bundle() { ( cd "$WORK/b" && COPYFILE_DISABLE=1 tar --format=ustar "$@" -cf "$WORK/bundle.tar" . ); }
-make_bundle --owner=0 --group=0 2>/dev/null || make_bundle --uid=0 --gid=0 2>/dev/null || make_bundle
-
 SUM=""
-if command -v md5sum >/dev/null 2>&1; then
-  SUM=$(md5sum < "$WORK/bundle.tar" | cut -d' ' -f1)
-elif command -v md5 >/dev/null 2>&1; then
-  SUM=$(md5 -q "$WORK/bundle.tar")
-fi
+bundle() {
+  make_bundle --owner=0 --group=0 2>/dev/null || make_bundle --uid=0 --gid=0 2>/dev/null || make_bundle
+  if command -v md5sum >/dev/null 2>&1; then
+    SUM=$(md5sum < "$WORK/bundle.tar" | cut -d' ' -f1)
+  elif command -v md5 >/dev/null 2>&1; then
+    SUM=$(md5 -q "$WORK/bundle.tar")
+  fi
+}
+bundle
 
 # What runs on the TV once the bundle is there, whichever way it arrived. It
 # reports with TVWEB_ lines, which are how this script learns what happened.
@@ -318,6 +320,7 @@ ssh_needs_key() {
   [ -z "$FORCE_TELNET" ] && command -v ssh >/dev/null 2>&1 && answers 22
 }
 
+SEED_SENT=""   # set where this computer's config.json went over telnet
 deploy_telnet() {
   if ! answers 23; then
     if ssh_needs_key; then
@@ -375,6 +378,26 @@ EOF
     # the shell prints a continuation prompt for each line of the bundle.
     printf 'PS1=; PS2=; stty -echo; echo __TVWEB_START__\n'
     sleep 1
+  } >&3
+  # Telnet is not encrypted, so this computer's config.json, which may hold
+  # passwords, goes over it only where the TV has none and it will be used. The
+  # quotes keep the answer from being found in an echo of the question.
+  if [ -f "$WORK/b/config.seed.json" ]; then
+    printf 'if [ -f /var/lib/tvweb/config.json ]; then echo __TVWEB_"CONFIG"_KEPT__; else echo __TVWEB_"CONFIG"_NONE__; fi\n' >&3
+    for _ in $(seq 1 10); do
+      grep -q '__TVWEB_CONFIG_' "$WORK/raw" 2>/dev/null && break
+      sleep 1
+    done
+    if grep -q '__TVWEB_CONFIG_NONE__' "$WORK/raw" 2>/dev/null; then
+      SEED_SENT=1
+    else
+      grep -q '__TVWEB_CONFIG_KEPT__' "$WORK/raw" 2>/dev/null ||
+        echo "The TV didn't say whether it has a config.json, so yours was not sent."
+      rm -f "$WORK/b/config.seed.json"
+      bundle
+    fi
+  fi
+  {
     printf "mkdir -p %s && base64 -d > %s/bundle.tar <<'__TVWEB_B64__'\n" "$STAGE" "$STAGE"
     base64 < "$WORK/bundle.tar" | fold -w 76
     printf '__TVWEB_B64__\n'
@@ -394,7 +417,7 @@ EOF
   # Only what the TV printed once the install began: before that come telnet's
   # control bytes, the login banner and the first command echoed back.
   LC_ALL=C tr -cd '\11\12\40-\176' < "$WORK/raw" |
-    sed -n '/__TVWEB_START__/,$p' | grep -Ev '__TVWEB_(START|DONE)__' > "$WORK/out" || true
+    sed -n '/__TVWEB_START__/,$p' | grep -v '__TVWEB_' > "$WORK/out" || true
 }
 
 # ---------------------------------------------------------------- go
@@ -417,6 +440,9 @@ EOF
 fi
 
 echo
+if [ -n "$SEED_SENT" ]; then
+  echo "Your config.json was sent unencrypted. If it has passwords in it, set up SSH for future installs."
+fi
 # Where the TV will not answer on the network by design, skip the check rather
 # than report a false failure.
 if grep -q '^TVWEB_WEB_OFF' "$WORK/out"; then
