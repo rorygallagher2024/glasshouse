@@ -125,29 +125,39 @@ nav:
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Feature details:
+          - Android app: development/details/android.md
           - Appearance: development/details/appearance.md
           - Apps: development/details/apps.md
           - Audio: development/details/audio.md
           - Control: development/details/control.md
+          - Experimental features: development/details/experimental.md
           - Game: development/details/game.md
           - Glasshouse Home: development/details/home.md
           - Home Assistant entities: development/details/entities.md
           - Home Assistant: development/details/home-assistant.md
+          - Hue Sync: development/details/huesync.md
           - Inputs: development/details/inputs.md
+          - Installing: development/details/install.md
           - Launchers: development/details/launchers.md
+          - LG's ACR: development/details/acr.md
           - Metrics: development/details/metrics.md
           - OLED Care: development/details/oled-care.md
+          - PicCap: development/details/piccap.md
           - Picture: development/details/picture.md
           - Privacy: development/details/privacy.md
+          - Prometheus: development/details/prometheus.md
           - Remote buttons in Home Assistant: development/details/remote-buttons.md
           - Remote: development/details/remote.md
           - Screen savers: development/details/screen-savers.md
+          - Security: development/details/security.md
           - Server: development/details/server.md
           - Settings panel: development/details/settings-panel.md
           - System: development/details/system.md
           - The dashboard: development/details/dashboard.md
+          - The TV app: development/details/tv-app.md
           - Tools: development/details/tools.md
           - TV & Radio: development/details/tv-radio.md
+          - Updating and uninstalling: development/details/updating.md
           - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
