@@ -85,7 +85,9 @@ Previews use the last picture webOS saved. An icon or initial takes its place wh
 
 ### Which buttons are listed
 
-The tab lists the buttons the TV's software knows, which can be more than your remote has: a Magic Remote has no color or Guide keys, and a standard remote has no streaming buttons. Setting a button your remote lacks does nothing and does no harm.
+The tab lists the buttons the TV's software knows, which can be more than your remote has: a Magic Remote has no color or Guide keys, and some standard remotes have no streaming buttons. Setting a button your remote lacks does nothing and does no harm.
+
+On some standard remotes a **TV** button sits with the streaming buttons and opens LG Channels, or LG's store where LG Channels is not installed. That one is **TV (LG Channels)** under **Streaming buttons**. **TV** under **Menu keys** is a different button.
 
 * **Display only buttons for your remote** (on by default) hides the buttons none of your remotes have. It shows where every remote paired with the TV, or used in the last 30 days, is one Glasshouse knows fully ([Remotes](../development/remotes.md)). Off, those buttons come back under **Buttons on other remotes**. A button you have changed always shows.
 * **Buttons on remotes sold elsewhere** holds buttons only sold on remotes in other countries, such as Hulu in the US or BBC iPlayer in the UK.

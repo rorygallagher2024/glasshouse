@@ -3099,6 +3099,17 @@ opened; with the entry as LG has it, the same press opened LG Channels five time
 out of five. LG did not write the list back while the screen was off or when it
 woke.
 
+### The TV button of a standard remote
+
+On a 32LM637BPLA the button marked TV, beside Netflix and Prime Video, sends Linux
+1116 (#1471). LG's key table on an OLED42C24LA (webOS 9.2.2) has that as 1124,
+`IR_KEY_NEW`, `Key_webOS_New`. The same TV's `appLaunch.js` handles it as a streaming
+button, and `other.mapping_info` has an entry for it, `new`, which opens
+`com.webos.app.lgchannels` and is active. `IR_KEY_TV` (385, `Key_webOS_InputTV`) is
+another button, so setting that one does not change this one. A 55UT7570PUB
+(webOS 10.2.1) with an AKB76040302 behaves the same way
+(rorygallagher2024/glasshouse-android#36), its code not read.
+
 ## Drawing in the compositor from a key filter (C5, webOS 10.3.0)
 
 A JavaScript key filter is loaded by `controllers/base/StarfishKeyFilterLoader.qml`
