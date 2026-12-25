@@ -2495,7 +2495,7 @@ function readAlwaysOnAndDisplayStats(out, done) {
           out.homeAutoLaunch = !!(homeModule && homeModule.autoLaunchHeld()) || hal === 'on' || hal === true;
         }
 
-        lunaCachedFn('com.palm.connectionmanager/getStatus', {}, 60000, function (cm) {
+        connectionStatus(function (cm) {
           var w = cm && cm.wifi;
           out.ssid = (w && w.ssid) ? w.ssid : null;
 
@@ -2506,6 +2506,21 @@ function readAlwaysOnAndDisplayStats(out, done) {
         });
       });
     });
+  });
+}
+
+/*
+ * The TV's network connection. webOS 2 (a 55EG910V, 2.2.3) names the method
+ * getstatus, in lower case, and answers getStatus with "Unknown method".
+ */
+var connectionMethod = 'getStatus';
+function connectionStatus(cb) {
+  lunaCachedFn('com.palm.connectionmanager/' + connectionMethod, {}, 60000, function (cm) {
+    if (connectionMethod === 'getStatus' && cm && cm.returnValue === false && /unknown method/i.test(String(cm.errorText || ''))) {
+      connectionMethod = 'getstatus';
+      return connectionStatus(cb);
+    }
+    cb(cm);
   });
 }
 

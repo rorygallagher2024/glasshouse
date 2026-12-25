@@ -968,7 +968,6 @@
  "oled.logo.high": {"text": "Wysokie", "from": "High"},
  "oled.logo.light": {"text": "Lekkie", "from": "Light"},
  "oled.logo.sub": {"text": "Lokalne przyciemnianie", "from": "Local dimming"},
- "oled.notAdjustable": {"text": "Nie można zmienić na tym telewizorze", "from": "Not adjustable on this TV"},
  "oled.panelLife": {"text": "Żywotność panelu", "from": "Panel life"},
  "oled.protection.confirm": {"text": "Wyłączenie tej opcji usuwa ochronę przed wypaleniem. Kontynuować?", "from": "Switching this off removes a protection against burn-in. Continue?"},
  "oled.protections": {"text": "Zabezpieczenia", "from": "Protections"},

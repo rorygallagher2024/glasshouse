@@ -846,7 +846,6 @@ button.key-hit{background:var(--w10)}
 /* A protection this TV will not talk about is still worth describing, but it
    should not compete with the ones that answer: its name steps down to the
    description's shade, the dimmest that still reads at AA. */
-.oled-row.silent .oled-name,.oled-row.silent .oled-desc{color:var(--w60)}
 
 
 /* ---- privacy pane ---- */

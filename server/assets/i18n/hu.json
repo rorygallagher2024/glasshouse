@@ -818,7 +818,6 @@
  "oled.logo.high": {"text": "Erős", "from": "High"},
  "oled.logo.light": {"text": "Enyhe", "from": "Light"},
  "oled.logo.sub": {"text": "Helyi halványítás", "from": "Local dimming"},
- "oled.notAdjustable": {"text": "Ezen a TV-n nem állítható", "from": "Not adjustable on this TV"},
  "oled.panelLife": {"text": "Panel élettartama", "from": "Panel life"},
  "oled.protection.confirm": {"text": "Ennek kikapcsolása megszünteti a beégés elleni egyik védelmet. Folytatja?", "from": "Switching this off removes a protection against burn-in. Continue?"},
  "oled.protections": {"text": "Védelmi funkciók", "from": "Protections"},

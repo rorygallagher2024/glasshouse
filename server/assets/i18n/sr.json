@@ -10714,10 +10714,6 @@
     "text": "Lokalno zatamnjivanje",
     "from": "Local dimming"
   },
-  "oled.notAdjustable": {
-    "text": "Nije podesivo na ovom TV-u",
-    "from": "Not adjustable on this TV"
-  },
   "oled.panelLife": {
     "text": "Radni vek panela",
     "from": "Panel life"

@@ -1319,6 +1319,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       } catch (e) { /* no formatToParts in webOS 4's browser */ }
       return part({ month: 'long' });
     }
+    // webOS 2's WebKit has no Intl and answers every part with the whole date:
+    // the words in English there, and figures in other languages.
+    if (typeof Intl === 'undefined') {
+      if (lang !== 'en') return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear();
+      return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] + ' ' + d.getDate() + ' ' +
+        ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()];
+    }
     var line = t('home.date', '{weekday} {day} {month}', {
       weekday: part({ weekday: 'long' }), day: d.getDate(), month: month()
     });
