@@ -4078,6 +4078,8 @@ function supported() {
   if (isStandalone()) out.standalone = true;
   // webOS 5 and 6 open LG's Home when the view closes, so Back keeps it open.
   if (lgHomeOpensOnClose()) out.lgHomeOnClose = true;
+  // A 55EG910V (webOS 2.2.3) runs it, slowly: the web dashboard says what is quicker there.
+  if (/^2\./.test(v)) out.slow = msg('srv.home.slow', 'Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker.');
   // The live preview options (Preview sound, Keep the preview on, Preview in
   // the tile) are omitted on webOS 2 to 4.
   if (/^[234]\./.test(v)) out.previewOptions = false;

@@ -5379,6 +5379,10 @@ async function visitAudioPollStill(browser, base, problems) {
       : route.fulfill({ contentType: 'application/json', body: JSON.stringify(state) }));
     await page.goto(base + '/?tab=audio');
     await page.waitForFunction(() => audioState && document.querySelectorAll('#audio-settings [data-lgs]').length);
+    // The fake TV reports nothing of its formats or receiver, so that section is hidden until it does.
+    if (await page.locator('#audio-more').isVisible()) fail('the receiver section shows on a TV that reports nothing for it');
+    state.tv.dtsDecoder = true;
+    await page.evaluate(() => loadAudio(true));
     const choice = (state.lgSettings || []).find(r => r.section === 'sound' && r.type === 'choice' && r.active !== false &&
       r.choices && r.choices.length > 1);
     if (!choice) return fail('the fake TV reports no sound setting with a choice to change');

@@ -10090,6 +10090,10 @@
     "text": "Prikaži",
     "from": "Show"
   },
+  "metrics.sys.signalPercent": {
+    "text": "Signal {percent}%",
+    "from": "Signal {percent}%"
+  },
   "metrics.sys.signal": {
     "text": "Signal {dbm} dBm",
     "from": "Signal {dbm} dBm"
@@ -13714,8 +13718,8 @@
     "from": "From webOS 11 the remote's keys are LG's own, and cannot open an app of Glasshouse's."
   },
   "srv.compat.bar.old": {
-    "text": "webOS 3 nema filtere tastera daljinskog upravljača, koji otvaraju traku ulaza i Glasshouse traku.",
-    "from": "webOS 3 has no remote key filters, which open the input bar and Glasshouse Bar."
+    "text": "webOS 2 i 3 nemaju filtere tastera daljinskog, koji otvaraju traku ulaza.",
+    "from": "webOS 2 and 3 have no remote key filters, which open the input bar."
   },
   "srv.configUnreadable": {
     "text": "Datoteka {file} nije mogla da se očita, pa je ostavljena kakva jeste. Ispravite je ili je uklonite da biste počeli iznova, a zatim ponovo pokrenite Glasshouse.",
@@ -14996,6 +15000,14 @@
   "srv.homebar.keyBack": {
     "text": "Nije moguće vratiti taster Home LG-ju.",
     "from": "Could not give the Home key back to LG."
+  },
+  "srv.homebar.magicOnly": {
+    "text": "Na ovom televizoru Glasshouse Bar se otvara daljinskim Magic Remote. Dugme Home na običnom daljinskom i dalje otvara LG početni ekran.",
+    "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."
+  },
+  "srv.home.slow": {
+    "text": "Glasshouse Home može biti spor na webOS 2. Glasshouse Bar i Glasshouse Minimal su brži.",
+    "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."
   },
   "srv.homebar.notOffered": {
     "text": "Glasshouse traka nije ponuđena na ovom TV-u.",

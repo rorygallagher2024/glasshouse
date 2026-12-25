@@ -103,6 +103,21 @@ console.log('Running test-telemetry.js ...');
   assert.strictEqual(info.life_est_a, 1, 'the type A estimate as the card gives it');
   assert.strictEqual(info.life_est_b, 1);
   console.log('  ✓ emmcInfo parses healthy multi-region eMMC');
+  // webOS 2 (a 55EG910V, 2.2.3): the card's registers, 512 bytes in hexadecimal.
+  function registers(rev, eol, a, b) {
+    var out = [];
+    for (var i = 0; i < 512; i++) out.push(i === 192 ? rev : i === 267 ? eol : i === 268 ? a : i === 269 ? b : '00');
+    return out.join('') + '\n';
+  }
+  var card = telemetry.emmcFromRegisters(registers('07', '01', '01', '00'));
+  assert.strictEqual(card.wear, '0-10%');
+  assert.strictEqual(card.eol, 'Normal');
+  assert.strictEqual(card.life_est_a, 1);
+  assert.strictEqual(card.life_est_b, null, 'an estimate the card does not define');
+  assert.strictEqual(telemetry.emmcFromRegisters(registers('07', '02', '09', '00')).wear, '80-90%');
+  assert.strictEqual(telemetry.emmcFromRegisters(registers('06', '00', '00', '00')), null, 'a card older than eMMC 5.0');
+  assert.strictEqual(telemetry.emmcFromRegisters('mount: failed'), null);
+  console.log('  ✓ the wear is read from the card\'s own registers where the kernel does not name it');
 })();
 
 // 1b. The Magic Remote's pairing file
@@ -1064,6 +1079,7 @@ function testNetworkNameWebos2(done) {
   var S = 'com.palm.connectionmanager/';
   mockEnv.luna[S + 'getStatus'] = { returnValue: false, errorCode: -1, errorText: 'Unknown method "getStatus" for category "/"' };
   mockEnv.luna[S + 'getstatus'] = { returnValue: true, wifi: { state: 'connected', ssid: 'Example' } };
+  mockEnv.luna['com.palm.wifi/getstatus'] = { returnValue: true, networkInfo: { signalBars: 3, signalLevel: 72 } };
   telemetry.clearCache();
   telemetry.collectStats(function (stats) {
     assert.strictEqual(stats.ssid, 'Example', 'the network name is read through the older method name');
@@ -1071,7 +1087,9 @@ function testNetworkNameWebos2(done) {
     delete mockEnv.luna[S + 'getStatus'];
     telemetry.collectStats(function (again) {
       assert.strictEqual(again.ssid, 'Example', 'and the older name is kept from then on');
+      assert.strictEqual(again.wifiPercent, again.wifi ? undefined : 72, 'the signal is a percentage where the driver gives none');
       delete mockEnv.luna[S + 'getstatus'];
+      delete mockEnv.luna['com.palm.wifi/getstatus'];
       console.log('  ✓ The network name is read on webOS 2, whose method is getstatus');
       done();
     });

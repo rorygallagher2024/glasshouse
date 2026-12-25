@@ -1053,8 +1053,20 @@ homebar.init({
   native: remoteKeys.nativeHomeBar,
   nativeOn: remoteKeys.nativeHomeBarOn,
   applyKeys: remoteKeys.ensure,
-  standing: function () { return inputBar.standing(); },
-  compat: function () { return compat.info('inputBar', compatTv(), 'Glasshouse Bar'); },
+  // webOS 2 has no key filters: the Magic Remote's Home is taken for it instead.
+  relay: function () { return /^2\./.test(String(telemetry.detectWebosVersion() || '')) && homerelay.installed(); },
+  relayWant: function (on) { homerelay.want(on, 'bar'); },
+  usePress: function () {
+    if (saverUp()) { screensavers.trigger(function () {}); return true; }
+    var p = power.mapState((liveState.state.snapshot().power || {}).state);
+    if (p.systemOn === false || p.screenOn !== false) return false;
+    luna('com.webos.service.tvpower/power/turnOnScreen', {}, function () {});
+    return true;
+  },
+  openLgHome: function () { controls.injectKey(125, function () {}, 100); },
+  lunaUrgent: lunaTransport.callUrgent,
+  standing: function () { return compat.standing('homeBar', telemetry.detectWebosVersion()); },
+  compat: function () { return compat.info('homeBar', compatTv()); },
   on: barsWanted,
   byKey: remoteKeys.opensHomeBar,
   homeInFront: function () { return !!(glasshouseHome && glasshouseHome.viewInFront()); },
@@ -1182,6 +1194,7 @@ telemetry.init({
   onSiliconInfo: function () { republishDiscovery(); },
   tvwebVersion: TVWEB_DISPLAY_VERSION
 });
+telemetry.emmcFromCard(function (read) { if (read) republishDiscovery(); });
 resettime.init({ luna: luna, config: CONFIG, alwaysOnSupported: telemetry.alwaysOnSupported });
 
 var liveState = stateModule.init({
@@ -1267,6 +1280,7 @@ var onRemoteButton = function (button, code) { mqttBridge.onRemoteButton(button,
 homerelay.init({
   onHome: function (down) {
     if (glasshouseHome) glasshouseHome.homeKey(down, 'relay');
+    homebar.homeKey(down);
   }
 });
 

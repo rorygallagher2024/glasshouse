@@ -49,7 +49,7 @@ only the Magic Remote is relayed.
 
 A static 32-bit ARM binary with no TV library to match, so one build runs on
 every webOS version. `scripts/build-ipk.py` builds it into the package as
-`bin/homerelay`:
+`bin/homerelay`, and `server/deploy.sh` sends `dist/homerelay` where it has been built:
 
 ```
 pip install ziglang==0.14.1

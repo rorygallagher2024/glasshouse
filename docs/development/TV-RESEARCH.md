@@ -6557,8 +6557,40 @@ Measured on 25 December 2026. The hardware is on its
   Magic Remote's Home key, and LG's launcher stayed shut. There is no
   `LGE Simple Premium` here, so the standard remote's Home key has nowhere to be
   passed on to.
-- The two have not been joined up: Glasshouse Bar is still not offered below
-  webOS 4.
+- Joined up, a Home press written to `event4` opened the Bar over Live TV and a
+  second one closed it. A press during the TV's screen saver ended the screen
+  saver and opened nothing. A held press was not tried.
+- sam closes the Bar's hidden page whenever another app opens, so it has to be
+  loaded again each time.
+- `homerelay` comes in the Homebrew Channel package only. An install over telnet
+  or SSH had none, so with Glasshouse Home on, LG's ribbon opened first on every
+  Home press.
+
+**Temperature**
+
+- Nothing gives one out. There is no `/sys/class/hwmon` and no
+  `/proc/lg/pm`, `/sys/class/thermal` is empty, and no service or log names
+  a temperature.
+- The TV measures a panel temperature all the same. LG's `tvservice` program has
+  the texts "Module Temperature Test" and "read Temperature data = %d" for its
+  factory menu, and `POWER_OFF_BY_OVERHEATING`. How it reads the sensor was
+  not looked into, as trying addresses on the TV's internal bus is a risk.
+
+**Other readings**
+
+- `com.palm.wifi/getstatus` has the Wi-Fi signal as a percentage:
+  `networkInfo.signalLevel` 72 with `signalBars` 3.
+- `com.webos.service.tv.display/getHDMIInfo` gives `HDMImode`, `width`,
+  `height`, `frameRate` and `scanType`, all 0 on Live TV. Not tried with an HDMI
+  device.
+- `getLightSensorData` gives `backlightValue` 100 and an empty sensor list.
+- The storage chip's wear is in debugfs, which is not mounted:
+  `mmc0/mmc0:0001/ext_csd` is its 512 registers in hexadecimal. Byte 192 (its
+  version) is 7, eMMC 5.0; 267 (pre-end-of-life) is 1, normal; 268 (life used) is
+  1, up to 10%; 269 is 0, not defined.
+- There is no CPU clock: `/sys/devices/system/cpu/cpu0` has no `cpufreq`.
+- Live TV's channel is only in `/var/log/messages`, as `NL_CHANNEL_CHANGE` with
+  `channel_name` and `channel_number`.
 
 **Screen savers**
 

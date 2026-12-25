@@ -211,7 +211,8 @@ Glasshouse Home and the launchers in its place, and the overlay bars the remote 
 | Feature | Reported working | Offered, with a warning | Not offered |
 | :------ | :--------------- | :---------------------- | :---------- |
 | Glasshouse Home, Minimal and custom launchers | 2, 3, 4, 5, 6, 7, 9, 10, 11 | 1 and earlier, 8, 12 and later | None |
-| Glasshouse Bar and the input bar | 4, 5, 6, 7, 9, 10 | 8 | 3 and earlier, 11 and later |
+| Glasshouse Bar | 2, 4, 5, 6, 7, 9, 10 | 8 | 1, 3, 11 and later |
+| The input bar and Glasshouse Settings | 4, 5, 6, 7, 9, 10 | 8 | 3 and earlier, 11 and later |
 | Faster communication with the TV (palmbus) | 2, 4, 5, 6, 7, 9, 10 | 1 and earlier, 3, 8, 11 and later | None |
 | Closing LG's input apps when not in use | 4 | 3 and earlier, 5 and later | None |
 
@@ -223,10 +224,11 @@ On webOS 2 and 3, Glasshouse Home runs as an app beside LG's Home, and reads the
 
 ### Why some versions are not offered
 
-Only Glasshouse Bar and the input bar are refused anywhere, and each refusal comes from something found on a TV. Each could change: if you have a TV on one of these versions and want to try, [open an issue](https://github.com/rorygallagher2024/glasshouse/issues/new) or a pull request ([CONTRIBUTING.md](CONTRIBUTING.md#testing-on-a-real-tv) explains how), and add what you find to [TV research](development/TV-RESEARCH.md).
+Only Glasshouse Bar, the input bar and Glasshouse Settings are refused anywhere, and each refusal comes from something found on a TV. Each could change: if you have a TV on one of these versions and want to try, [open an issue](https://github.com/rorygallagher2024/glasshouse/issues/new) or a pull request ([CONTRIBUTING.md](CONTRIBUTING.md#testing-on-a-real-tv) explains how), and add what you find to [TV research](development/TV-RESEARCH.md).
 
-**webOS 3: no remote key filters.** Both bars are opened by LG's remote key filters: files the TV's compositor loads that say which app a key opens, where Glasshouse points the Home or Input key at its own app. webOS 3 has none. A 60UJ6519-ZA (webOS 3.9.3) had no `KeyFilters` folder and no setting for one, and every Home press opened LG's ribbon ([details](development/TV-RESEARCH.md#no-remote-key-filters-on-webos-3-60uj6519-za-webos-393)).
-*The lead:* Glasshouse Home gets around this on webOS 3 by reading the Home press from the remote's input device and opening over LG's ribbon. The bars could do the same, with LG's own list or ribbon opening underneath; no one has tried it yet.
+**webOS 2 and 3: no remote key filters.** The bars are opened by LG's remote key filters: files the TV's compositor loads that say which app a key opens, where Glasshouse points the Home or Input key at its own app. webOS 2 and 3 have none. A 60UJ6519-ZA (webOS 3.9.3) had no `KeyFilters` folder and no setting for one, and every Home press opened LG's ribbon ([details](development/TV-RESEARCH.md#no-remote-key-filters-on-webos-3-60uj6519-za-webos-393)).
+*Since then:* on webOS 2, Glasshouse Bar opens from the Magic Remote's Home button, which Glasshouse takes before LG's compositor sees it (a 55EG910V, 2.2.3; [details](development/TV-RESEARCH.md#what-works-on-webos-223-55eg910v-zb-firmware-040675)).
+*The lead:* webOS 3 has the same input devices and Glasshouse Home already takes Home there this way, so the Bar may work too; no one has tried it yet.
 
 **webOS 3: Home before LG's ribbon.** Glasshouse takes the Home press before LG's compositor sees it: a small native program holds the Magic Remote's input device (`LGE M-RCU - Builtin [0]`) exclusively and passes every other key on to its sibling (`[1]`), and does the same for the standard IR remote (`LGE RCU` into `LGE Simple Premium`, where present, briefly passing unsupported keys straight through `LGE RCU`), so Home opens Glasshouse Home straight away. Nothing needs switching on. Holding Home still opens LG's ribbon, and three quick presses give the remotes back to LG until Glasshouse Home is switched off and on again or Glasshouse restarts. On a 60UJ6519-ZA (webOS 3.9.3) every other key worked as before, and Home worked after waking the TV and within a few seconds of a cold boot ([#1222](https://github.com/rorygallagher2024/glasshouse/issues/1222)). The program is adapted from the relay of [Home Helper](https://github.com/TheoGal/lg-homehelper) ([#1522](https://github.com/rorygallagher2024/glasshouse/issues/1522)). Where a TV has no `LGE Simple Premium` device, the standard remote's Home is read alongside LG's compositor instead, so LG's ribbon still shows for about a second first.
 

@@ -152,6 +152,12 @@ for f in $FILES; do
   cp "$DIR/$f" "$WORK/b/$f"
 done
 cp "$DIR/50-tvweb.sh" "$WORK/b/50-tvweb.sh"
+# The Magic Remote's Home on webOS 2 and 3, where native/homerelay/build.py has built it.
+if [ -f "$DIR/../dist/homerelay" ]; then
+  mkdir -p "$WORK/b/bin"
+  cp "$DIR/../dist/homerelay" "$WORK/b/bin/homerelay"
+  chmod +x "$WORK/b/bin/homerelay"
+fi
 if [ "${GLASSHOUSE_COMPACT:-0}" = 1 ]; then
   node "$DIR/../scripts/compact-server.js" "$WORK/b/lib"
 fi

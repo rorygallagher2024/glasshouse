@@ -9,8 +9,9 @@
  * 2 seconds, so this sends a keepalive every half second; if the server stops,
  * the remote goes back to LG. Three quick Home presses also give it back, and
  * it stays with LG until Glasshouse Home is switched on again or the server
- * restarts. It runs wherever it can, with nothing to switch on: webOS 2 and 3,
- * Glasshouse Home on, and the remote's two devices there.
+ * restarts, or for 30 seconds where it is Glasshouse Bar's. It runs wherever it can, with nothing to switch on: webOS 2 and 3,
+ * Glasshouse Home on, or Glasshouse Bar chosen on webOS 2, and the remote's two
+ * devices there.
  *
  * Strict ES5 for Node 0.12.2.
  */
@@ -37,6 +38,9 @@ var EXIT = {
 };
 var RETRY_MS = 2000;
 var MAX_QUICK_FAILURES = 5;
+// How long three quick presses leave Home with LG while it is Glasshouse Bar's.
+var RELEASED_MS = 30000;
+var releasedMs = RELEASED_MS;
 
 /** @type {function(boolean): void} */
 var onHomeFn = function () {};
@@ -44,6 +48,10 @@ var spawnFn = child_process.spawn;
 var binPath = BIN;
 var namesFn = deviceNames;
 var wanted = false;
+// Who wants it: Glasshouse Home ('home') or Glasshouse Bar ('bar').
+var wanters = {};
+// Told to stop, with its end still to come.
+var stopping = false;
 var proc = null;
 var keepalive = null;
 var retryTimer = null;
@@ -102,6 +110,7 @@ function start() {
     return retry(30000);
   }
   proc = child;
+  stopping = false;
   setState('starting');
   var buf = '';
   var gotRelease = false;
@@ -128,10 +137,15 @@ function start() {
     keepalive = null;
     proc = null;
     if (!wanted) return setState('off');
+    // Asked for again while it was stopping, as from Glasshouse Home to the Bar.
+    if (stopping) return start();
     var known = EXIT[code];
     if (gotRelease || code === 27) {
+      setState('released', 'three quick Home presses gave the remote back to LG');
+      // Opening and closing the Bar is quick presses too, so it has the button again in a moment.
+      if (wanters.bar) return retry(releasedMs);
       released = true;
-      return setState('released', 'three quick Home presses gave the remote back to LG');
+      return;
     }
     if (known && known.retryMs === 0) return setState('unavailable', known.why);
     if (known) {
@@ -154,6 +168,7 @@ function start() {
 function stop() {
   clearRetry();
   if (!proc) return setState('off');
+  stopping = true;
   try { proc.stdin.write('Q'); } catch (e) {}
   var child = proc;
   setTimeout(function () {
@@ -161,12 +176,16 @@ function stop() {
   }, 1000);
 }
 
+// Whether its program came with this install, a Magic Remote paired or not.
+function installed() { return fs.existsSync(binPath); }
+
 /*
- * Run it or not. Wanted again after it was not (Glasshouse Home switched off
+ * Run it or not, for Glasshouse Home unless who says the Bar. Wanted again after it was not (Glasshouse Home switched off
  * and on), it also undoes three quick Home presses.
  */
-function want(on) {
-  on = !!on;
+function want(on, who) {
+  wanters[who || 'home'] = !!on;
+  on = !!(wanters.home || wanters.bar);
   if (on === wanted) return;
   wanted = on;
   if (!on) return stop();
@@ -189,6 +208,7 @@ function init(opts) {
   if (typeof opts.onHome === 'function') onHomeFn = opts.onHome;
   if (opts.spawn) spawnFn = opts.spawn;
   if (opts.bin) binPath = opts.bin;
+  if (typeof opts.releasedMs === 'number') releasedMs = opts.releasedMs;
   if (opts.deviceNames) namesFn = opts.deviceNames;
 }
 
@@ -197,6 +217,7 @@ module.exports = {
   want: want,
   running: running,
   available: available,
+  installed: installed,
   status: status,
   SOURCE: SOURCE,
   SIBLING: SIBLING
