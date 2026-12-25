@@ -1459,12 +1459,12 @@ function homeTvFormHtml() {
               : n === 1 ? t('home.tv.everyHour', 'Every hour') : t('home.tv.everyHours', 'Every {n} hours', { n }))}</option>`).join('')}</select></label>
         <div class="sub">${esc(t('home.tv.readEveryNote', 'More often helps where the channels’ links stop working after a few hours. It waits while a channel is playing.'))}</div>`}
     ${f.kind === 'enigma2' || f.kind === 'radiobrowser' ? '' : field('home-tv-guide', t('home.tv.guideLink', 'Guide link (optional)'), 'url', p && p.hasGuideLink ? keep : f.kind === 'xtream' ? t('home.tv.guidePhX', 'Not needed: the guide comes from the login') : t('home.tv.guidePh', 'XMLTV link, if the playlist has none'))}
-    ${['hdhomerun', 'm3u', 'xtream'].includes(f.kind) ? `<details class="home-tv-field"${p && p.extraGuides && p.extraGuides.some(Boolean) ? ' open' : ''}>
+    ${HOME_TV_GUIDE_KINDS.includes(f.kind) ? `<details class="home-tv-field"${p && p.extraGuides && p.extraGuides.some(Boolean) ? ' open' : ''}>
       <summary>${esc(t('home.tv.fallbackGuides', 'More guides for missing channels'))}</summary>
       ${[0, 1, 2].map(i => {
-        const saved = p && p.extraGuides && p.extraGuides[i];
-        return field('home-tv-extra-' + i, t('home.tv.extraGuide', 'Extra guide {n}', { n: i + 1 }), 'url', saved ? keep : 'XMLTV') +
-          (saved ? `<label><input type="checkbox" id="home-tv-remove-${i}"> ${esc(t('home.tv.remove', 'Remove'))} ${i + 2}</label>` : '');
+        const saved = p && p.extraGuides && p.extraGuides[i], name = t('home.tv.extraGuide', 'Extra guide {n}', { n: i + 1 }), remove = t('home.tv.remove', 'Remove');
+        return field('home-tv-extra-' + i, name, 'url', saved ? keep : 'XMLTV') +
+          (saved ? `<label class="tvm-check"><input type="checkbox" id="home-tv-remove-${i}" aria-label="${esc(remove + ': ' + name)}"> ${esc(remove)}</label>` : '');
       }).join('')}
     </details>` : ''}
     <div class="wall-foot-btns" style="margin-top:12px">
@@ -1497,6 +1497,21 @@ function homeTvOpenForm(kind, id) {
   const first = kind === 'tuner' ? document.querySelector('.home-tv-tuners .chip')
     : q(id ? 'home-tv-label' : kind === 'radiobrowser' ? 'home-tv-radio-country' : kind === 'xtream' || kind === 'enigma2' || kind === 'hdhomerun' ? 'home-tv-server' : 'home-tv-url');
   if (first) first.focus();
+}
+
+// The sources that take links to more guides.
+const HOME_TV_GUIDE_KINDS = ['hdhomerun', 'm3u', 'xtream'];
+
+// A source's form at its first free guide link: an extra one where it has a guide already, the first of them where all are taken.
+function homeTvAddGuide(id) {
+  const p = homeTv && homeTv.playlists.find(x => x.id === id);
+  if (!p) return;
+  homeTvOpenForm(p.kind, id);
+  const extra = Math.max(0, [0, 1, 2].findIndex(i => !(p.extraGuides || [])[i]));
+  const field = q(p.hasGuideLink || p.guideInPlaylist || p.kind === 'xtream' ? 'home-tv-extra-' + extra : 'home-tv-guide');
+  const more = field.closest('details');
+  if (more) more.open = true;
+  field.focus();
 }
 
 async function iptvAddFree() {

@@ -882,9 +882,12 @@ XMLTV guide with a DTD whose entity must not expand, CDATA, numeric entities,
 offsets and shortened times. Logins are refused by `auth` and `status`
 whatever the HTTP status, short EPG text is decoded only when it is base64 of
 UTF-8 text, a guide id matches loosely only where one guide channel does,
-two channels whose links differ only in a rotated token keep separate keys,
-and an archive address names its start in the panel's own time, worked out
-from its clock.
+iptv-org's notes after a name ("(1080p)", "[Geo-blocked]") don't keep its
+guide from it while HD and +1 still tell channels apart, a guide that has
+the notes too is matched by the whole name, an entry the owner chose is taken
+from its own guide alone, two channels whose links differ only in a rotated
+token keep separate keys, and an archive address names its start in the
+panel's own time, worked out from its clock.
 An event channel's name gives its start and title in each shape providers
 write it, in the zone the name gives, the owner's where it gives none, with
 North America's summer time, and ordinary channels whose names hold a time,
@@ -1016,8 +1019,11 @@ a shell that sends itself SIGABRT before executing curl. It checks that an
 early abort is retried once, repeated aborts stop after two attempts, and a
 partial body, ordinary network error or other signal is never retried, and
 two aborts are reported as such rather than as a network failure. A
-failed job leaves no partial snapshot. The native webOS libuv fault still
-needs a Node 8 TV; the test injects its downloader exit signal.
+failed job leaves no partial snapshot. A large guide leaves the next one its
+share of the list an entry is chosen from, and iptv-org's notes are left out
+of a name only where none of the guides has the channel as it is. The native
+webOS libuv fault still needs a Node 8 TV; the test injects its downloader
+exit signal.
 
 `test-iptv-guide-login.js` runs a real guide worker against a local provider
 that answers 401 without a login. A guide link with a user name and password
@@ -1044,15 +1050,27 @@ next recording off, within their limits; and a series, one for a channel and
 a title, its episodes marked, one taken off not added again, and ended with
 its recordings to come. It is skipped where there is no curl.
 
+`test-iptv-guides.js` checks the guide entry an owner chooses for a channel:
+the same guide under a new password, malformed choices dropped, the closest
+names suggested, with +1 as another channel, a search by the words of a name or
+the start of one in an ID, and the whole list by name, a page at a time.
+`test-iptv.js` chooses entries from real guides: the same ID in two guides, an
+entry with nothing on, Undo, choices made while the guides are read or just
+before a restart, a guide that fails, gives the entry another ID or has
+another link, and an Xtream favourite beside the panel's short EPG, from the
+panel's whole guide or an extra one. Hidden programmes show in no list,
+schedule or search.
+
 `test-iptv-lineup.js` checks the lineup's rules alone: a version 1 selection
 becoming one section of favourites, numbering through sections with a start
 number already passed moved on, a channel in two sections counted once, a
 channel removed from a pick ahead of its group staying out of both, the 60
 favourites, stars kept by a channel another section still carries, renames,
-the 2,000 cap, moved keys followed, malformed entries dropped, several
-groups added or sections removed in one edit, stars for many stopping at a
-full row, channels moved out of a group into a new section and added into
-one, sections and single channels taken out in one edit, and a refused
+the 2,000 cap, moved keys followed, by a chosen guide entry too, malformed
+entries dropped, several groups added or sections removed in one edit, stars
+for many stopping at a full row, channels moved out of a group into a new
+section and added into one, sections and single channels taken out in one
+edit, and a refused
 edit leaving the selection as it was. The owner's lists hold a channel in
 several, only from the lineup, through a restart, a moved key and a removed
 playlist, with an empty list going and no number moving. A lock follows its
@@ -1122,8 +1140,9 @@ drills. The emulator starts IPTV's overdue jobs after 5 s rather than
 3 to 8 minutes (`iptv.catchupMs` in its config).
 
 The Home tab loads IPTV playlist settings from `assets/ui/iptv.js` and
-the channel manager from `assets/ui/tvchannels.js`; the browser check exercises
-both through their page entry points.
+the channel manager from `assets/ui/tvchannels.js`, with a channel's programme
+guide in `assets/ui/tvguide.js`; the browser check exercises them through
+their page entry points.
 
 The browser check drives IPTV on Glasshouse Home with its API answered
 in the page: the row's names tidied, a channel previewed after its dwell with
@@ -1136,8 +1155,9 @@ guide's schedule, and the add panel listing a playlist's groups. It then
 drives the channel manager the same way: a hidden group left out, a group's
 channels listed and added whole, a star, a Shift-click run added from the
 bar in one edit, Delete taking a selected channel out, Escape clearing a
-selection before it closes the page and its address, one pane at a time at phone width, and in the TV app, the groups,
-a channel added with OK, and Back up one list.
+selection before it closes the page and its address, a channel's guide entry
+chosen from the list and by a search, one pane at a time at phone width, and
+in the TV app, the groups, a channel added with OK, and Back up one list.
 
 The sideload route check forces an upload to abort before its file opens,
 then confirms that the eventual descriptor closes and the staging file is

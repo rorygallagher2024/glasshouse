@@ -457,12 +457,14 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   A jump ahead skips up to 6,000 sort keys per pass to fit a 24 MB heap.
 - **Schedule.** A playlist is read daily between 03:00 and 05:00, the guide
   every six hours (an Xtream login's `xmltv.php` once the lineup goes beyond
-  the row's favourites, and its short EPG for the favourites every 30
+  the row's favourites or one of them has an entry chosen from it, and its
+  short EPG for the other favourites every 30
   minutes, each job linking the other's channels from the last guide rather
   than dropping them; a panel that fails the short EPG for every favourite has
   `xmltv.php` read in its place, and is asked again every six hours), failures
   backing off 15 minutes, an hour, 6 and 24 hours, or a 429's `Retry-After` if longer. A refused login stops a
-  playlist's jobs until it is edited or refreshed. Times are kept in
+  playlist's jobs until it is edited or refreshed, except where only a guide
+  read to choose from was refused. Times are kept in
   `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake, and 20 minutes
   after on webOS 2.
   While Home plays a stream it renews a 2-minute lease, and background jobs
@@ -500,6 +502,19 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   (`iptv-parse.js` `fold`). It reads the day files of the lineup's channels
   from now on, and back as far as a channel's archive. At most 20 on now,
   25 to come and 15 from the archive; ids and times only, no link.
+- **A channel's guide entry** (`lib/iptv-guides.js`) is the one `matchGuide`
+  (`iptv-parse.js`) finds by ID, then name, unless the owner chose one. A
+  choice holds a hash of the guide's link without its login, and the entry's
+  ID and name; by the name it is found again once the guide gives it another
+  ID or has another link. The guide job writes `guides.tsv`, the guides'
+  channels to choose from (2 MB at most, a share for each guide), and
+  `guide.json`, each channel's entry and the choice it was read with: under
+  another choice a channel's last programmes are another channel's, and are
+  not kept. An Xtream login served by its short EPG, with no extra guide, has
+  its whole guide read when the owner opens the list, once a day at most.
+  Hiding reads nothing and takes the place of a chosen entry: the programmes are
+  left out where they are shown, and a series is recorded still, from the entry
+  that matches by itself.
 - **The lineup** (`lib/iptv-lineup.js`, pure functions over `selection.json`)
   is sections in order: a group section names a provider group and the keys
   taken out of it, and the select job reads the group's channels afresh each
@@ -528,7 +543,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   TV's own, else the first. `sources` on the entry lists them all, `rec` is the
   one a recording is made from where the entry's own has no stream, and `epg`
   the one whose listings are shown where its own guide has nothing on or to
-  come. Edits name any of the ids and reach all of them, a lock included. The
+  come. Edits name any of the ids and reach all of them, a lock included, but
+  a guide entry is chosen for one source alone. The
   actions on `POST /api/iptv/lineup` are `combine` (`ids`, or `sets` for many
   in one edit), `separate` and `source`. `GET /api/iptv/same` suggests sets:
   the same name on two sources once quality marks are off, television with

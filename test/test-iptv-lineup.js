@@ -177,6 +177,51 @@ test('worker groupsCut distinguishes group cap from lineup cap and propagates lu
   assert.equal(luLegacy.sections[1].cut, undefined);
 });
 
+test('a guide entry chosen for a channel follows it, and goes with it', function () {
+  var entry = { feed: '0123456789ab', id: 'one.uk', name: 'UK - One' };
+  var raw = { version: 2, sections: [{ id: 's00000001', kind: 'pick', channels: [{ pl: PL, key: 'm1' }, { pl: PL, key: 'm2' }, { pl: OTHER, key: 'm1' }] }], guides: {} };
+  raw.guides[PL + ':m1'] = entry;
+  raw.guides[PL + ':m2'] = { off: true };
+  raw.guides[OTHER + ':m1'] = { id: 'no guide' };
+  raw.guides.bad = entry;
+  var sel = lineup.normalise(raw), docs = {}, ctx = ctxFor(sel, docs);
+  assert.deepEqual(Object.keys(sel.guides), [PL + ':m1', PL + ':m2'], 'malformed ones dropped');
+  assert.equal(lineup.apply(sel, { action: 'guide', id: OTHER + ':m1', to: entry }, ctx).changed, true);
+  assert.equal(lineup.apply(sel, { action: 'guide', id: OTHER + ':m1', to: entry }, ctx).changed, false, 'the same again is no edit');
+  assert.equal(lineup.apply(sel, { action: 'guide', id: OTHER + ':m1', to: { feed: 'x', id: 'y' } }, ctx).error, 'guide');
+  [OTHER + ':m9', 'constructor'].forEach(function (id) { assert.equal(lineup.apply(sel, { action: 'guide', id: id, to: entry }, ctx).error, 'not-in-lineup'); });
+  // The provider moved its key: a new name or token.
+  assert.equal(lineup.applyRematch(sel, PL, { m1: 'm7' }), true);
+  assert.deepEqual(sel.guides[PL + ':m7'], entry);
+  assert.ok(!sel.guides[PL + ':m1']);
+  // Followed by its key even where only a group section carries it.
+  assert.deepEqual(lineup.trackedKeys(lineup.normalise({ version: 2, guides: sel.guides }), PL).map(function (c) { return c.key; }), ['m2', 'm7']);
+  var r = lineup.apply(sel, { action: 'guide', id: PL + ':m7', to: null }, ctx);
+  assert.deepEqual([r.ok, r.changed, r.composition], [true, true, false], 'the channels carried stay the same');
+  lineup.apply(sel, { action: 'remove', ids: [PL + ':m2'] }, ctx);
+  assert.deepEqual(Object.keys(sel.guides), [OTHER + ':m1']);
+  lineup.dropPlaylist(sel, OTHER);
+  assert.deepEqual(sel.guides, {});
+  for (var i = 0; i < 2000; i++) sel.guides[PL + ':n' + i] = entry;
+  assert.equal(lineup.apply(sel, { action: 'guide', id: PL + ':m7', to: entry }, ctx).error, 'guides');
+  assert.equal(Object.keys(sel.guides).length, 2000);
+});
+
+test('a channel on several sources is hidden on each, and has an entry for each', function () {
+  var entry = { feed: '0123456789ab', id: 'one.uk', name: 'UK - One' }, a = PL + ':m1', b = OTHER + ':m1';
+  var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'pick', channels: [{ pl: PL, key: 'm1' }, { pl: OTHER, key: 'm1' }] }] });
+  var ctx = ctxFor(sel, {});
+  function set(to) { assert.ok(lineup.apply(sel, { action: 'guide', id: a, to: to }, ctx).ok); return sel.guides; }
+  assert.ok(lineup.apply(sel, { action: 'combine', ids: [a, b] }, ctx).ok);
+  assert.deepEqual(Object.keys(set({ off: true })).sort(), [a, b].sort());
+  assert.deepEqual(Object.keys(set(entry)), [a], 'no other source stays hidden');
+  sel.guides[b] = entry;
+  assert.deepEqual(Object.keys(set(null)), [b], 'the other source keeps the entry of its own guides');
+  assert.deepEqual(Object.keys(set(entry)).sort(), [a, b].sort());
+  set({ off: true });
+  assert.deepEqual(set(null), {});
+});
+
 test('a moved key follows into picks, favourites and names', function () {
   var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'pick', channels: [{ pl: PL, key: 'm1' }] }],
     favourites: [{ pl: PL, key: 'm1' }], names: { 'p0a1b2c3d:m1': 'Mine' } });
@@ -482,6 +527,8 @@ test('channels combined are one entry, the TV’s own with its number and name; 
   assert.equal(lu.byId[ONE].name, 'BBC One');
   assert.equal(lu.byId[ONE].tuner, undefined);
   assert.equal(lu.byId[SAT1].under, ONE);
+  assert.ok(lineup.apply(two.sel, { action: 'guide', id: ONE, to: { off: true } }, two.ctx).ok);
+  assert.deepEqual(Object.keys(two.sel.guides), [ONE], 'what LG lists for the TV’s own is not hidden');
   // Its source gone, the channel is still there from the one left.
   two.docs[PL].groups.s00000001 = ['x3', 'x4'];
   assert.deepEqual(idsIn(two.ctx.lineup()), [PL + ':x3', PL + ':x4', SAT1, PL + ':x2'].filter(function (id) { return id !== TWO; }).concat(SAT2));
