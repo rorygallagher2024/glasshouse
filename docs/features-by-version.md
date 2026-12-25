@@ -8,7 +8,7 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | :-: | :-- |
 | ✅ | Works |
 | ⚠️ | Works with a limit, or is experimental: see the notes under the table |
-| ❔ | Offered, but nobody has confirmed it yet |
+| **?** | Offered, but nobody has confirmed it yet |
 | ➖ | Not available |
 
 ## Home screens and bars
@@ -18,8 +18,8 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [Glasshouse Home](dashboard/home.md) | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ |
 | [Glasshouse Minimal and other launchers](dashboard/launchers.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ |
 | [Glasshouse Bar](dashboard/launchers.md#glasshouse-bar) | ⚠️ | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ |
-| [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
-| [Glasshouse Settings](dashboard/settings-panel.md) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
+| [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
+| [Glasshouse Settings](dashboard/settings-panel.md) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
 | [Hide apps from LG's Home](dashboard/home.md#hide-home-screen-system-apps) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | [Switch off parts of LG's Home](dashboard/home.md#home-screen-layout) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ⚠️ | ➖ |
 
@@ -35,9 +35,9 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | Feature | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | [Control from a phone or computer](dashboard/control.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Change what buttons do](dashboard/remote.md#remote-keys) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
-| [A second action on a held button](dashboard/remote.md#hold) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ⚠️ |
-| [App switcher on a button](dashboard/remote.md#app-switcher) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ➖ |
+| [Change what buttons do](dashboard/remote.md#remote-keys) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
+| [A second action on a held button](dashboard/remote.md#hold) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
+| [App switcher on a button](dashboard/remote.md#app-switcher) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ➖ |
 
 * **webOS 11:** fewer buttons can be changed, and which ones depends on the TV. Only the number keys and the **?** button can have a second action.
 
@@ -45,8 +45,8 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 
 | Feature | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| [IPTV and internet radio](dashboard/iptv.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ✅ |
-| [The TV's own channels in the guide](dashboard/iptv.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ➖ |
+| [IPTV and internet radio](dashboard/iptv.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
+| [The TV's own channels in the guide](dashboard/iptv.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ➖ |
 
 * **IPTV on webOS 2** does not work properly yet. On a 55EG910V, channels were stopped after a few seconds and radio stations did not play.
 
@@ -54,10 +54,10 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 
 | Feature | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| [Screen savers](dashboard/screen-savers.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ✅ |
-| [3D screen savers](dashboard/screen-savers.md) (Pelagia, Fireworks, Tesseract) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ✅ |
-| [Refresh rate over games](dashboard/game.md) | ➖ | ➖ | ➖ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ➖ |
-| [Ambient Light with PicCap](piccap.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ❔ | ❔ | ❔ | ❔ |
+| [Screen savers](dashboard/screen-savers.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
+| [3D screen savers](dashboard/screen-savers.md) (Pelagia, Fireworks, Tesseract) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ✅ |
+| [Refresh rate over games](dashboard/game.md) | ➖ | ➖ | ➖ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ➖ |
+| [Ambient Light with PicCap](piccap.md) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | **?** | **?** | **?** | **?** |
 
 * Screen savers are [experimental](experimental.md#custom-screen-savers-on-webos-12-and-later) from webOS 12, where nobody has tried them.
 
@@ -67,7 +67,7 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | :-- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | [The TV in Home Assistant](HOME-ASSISTANT.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [Tracking and ads switched off](dashboard/privacy.md) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Stay connected when off](dashboard/advanced.md) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ❔ | ✅ | ✅ | ✅ |
+| [Stay connected when off](dashboard/advanced.md) | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | **?** | ✅ | ✅ | ✅ |
 
 * **Stay connected when off** needs a TV with LG's Always-on setting.
 * **webOS 2 and 3** show still pictures from a Home Assistant camera instead of video.
