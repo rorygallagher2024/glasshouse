@@ -1622,7 +1622,7 @@ updateAsk.init({
 // LG's input banner closed for the remote to reach an HDMI device at once (Inputs tab).
 inputBanner.init({ config: CONFIG, luna: luna, writeSettings: routes.writeSettings });
 inputBanner.apply();
-// An old TV's closing picture in place of LG's logo as the TV switches off (Advanced tab).
+// An old TV's closing picture in place of LG's logo as the TV switches off (System tab).
 switchOff.init({ config: CONFIG, luna: luna, writeSettings: routes.writeSettings, stateDir: __dirname });
 switchOff.apply();
 // LG's HDMI and Live TV apps closed once off screen a while, where switched on (Apps tab).

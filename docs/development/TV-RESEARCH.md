@@ -2517,6 +2517,26 @@ Neither is worth building on what LG offers. Tried on an OLED42C24LA.
 What Glasshouse sends itself, such as messages from Home Assistant, it could
 draw in a window of its own instead of as a toast.
 
+## The logo at switch-off (C2, webOS 9.2.2)
+
+- With `other.lgLogoDisplay` `on`, tvpowerd goes through a step of its own
+  before standby, `request power off logo`, and asks clients registered with
+  `power2/registerPowerOffLogoRequest`. The compositor is one: it launches
+  `com.webos.app.masterbrand`, a system UI drawn by
+  `/usr/lib/qml/MasterBrand/MasterBrand.qml`, and passes on its answer
+  (`responseOffLogoRequest(true)`) with `power2/responsePowerOffLogoRequest`.
+- **tvpowerd waits about 3 seconds.** LG's logo takes 3.5 s and was cut off at
+  3.1. From the request to `active standby`: 3.3 s with LG's logo, 0.2 s with
+  the setting `off`, and 1.2 s with a drawing that answers after 0.9 s.
+- **The compositor keeps the file it has loaded.** A drawing bind-mounted over
+  it after LG's logo had shown once was not used until the TV restarted.
+  Mounted before the first switch-off, it was.
+- The file's path comes from configd (`com.webos.surfacemanager.systemUIManager`,
+  `appinfo`). Changing it there was not tried: configd keeps the whole list
+  through restarts and updates, LG's quick settings among it.
+- An OLED65B8SLC (webOS 4.4.3) has no `MasterBrand`, no `lgLogoDisplay` and no
+  such step: it goes dark at once.
+
 ## Switching off (C5, webOS 10.3.1)
 
 `power/powerOff` with reason `remoteKey` switched the TV off, going Active,
