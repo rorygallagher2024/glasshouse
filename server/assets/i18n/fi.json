@@ -2438,7 +2438,6 @@
  "oled.logo.high": {"from": "High", "text": "Voimakas"},
  "oled.logo.light": {"from": "Light", "text": "Kevyt"},
  "oled.logo.sub": {"from": "Local dimming", "text": "Paikallinen himmennys"},
- "oled.notAdjustable": {"from": "Not adjustable on this TV", "text": "Ei säädettävissä tässä TV:ssä"},
  "oled.panelLife": {"from": "Panel life", "text": "Paneelin käyttöikä"},
  "oled.protection.confirm": {"from": "Switching this off removes a protection against burn-in. Continue?", "text": "Tämän kytkeminen pois poistaa suojauksen kiinni palamista vastaan. Jatketaanko?"},
  "oled.protections": {"from": "Protections", "text": "Suojaukset"},

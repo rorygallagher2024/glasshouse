@@ -2097,7 +2097,6 @@
  "oled.logo.high": {"from": "High", "text": "Hög"},
  "oled.logo.light": {"from": "Light", "text": "Lätt"},
  "oled.logo.sub": {"from": "Local dimming", "text": "Lokal dimning"},
- "oled.notAdjustable": {"from": "Not adjustable on this TV", "text": "Kan inte justeras på den här TV:n"},
  "oled.panelLife": {"from": "Panel life", "text": "Panelens livslängd"},
  "oled.protection.confirm": {"from": "Switching this off removes a protection against burn-in. Continue?", "text": "Att stänga av detta tar bort ett skydd mot inbränning. Fortsätta?"},
  "oled.protections": {"from": "Protections", "text": "Skydd"},

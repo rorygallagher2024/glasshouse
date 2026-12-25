@@ -1134,7 +1134,6 @@
  "oled.logo.high": {"text": "Alto", "from": "High"},
  "oled.logo.light": {"text": "Leve", "from": "Light"},
  "oled.logo.sub": {"text": "Escurecimento local", "from": "Local dimming"},
- "oled.notAdjustable": {"text": "Não ajustável nesta TV", "from": "Not adjustable on this TV"},
  "oled.panelLife": {"text": "Vida útil do painel", "from": "Panel life"},
  "oled.protection.confirm": {"text": "Desligar isto remove uma proteção contra burn-in. Continuar?", "from": "Switching this off removes a protection against burn-in. Continue?"},
  "oled.protections": {"text": "Proteções", "from": "Protections"},

@@ -2094,7 +2094,6 @@
  "oled.logo.high": {"text": "Cao", "from": "High"},
  "oled.logo.light": {"text": "Nhẹ", "from": "Light"},
  "oled.logo.sub": {"text": "Làm mờ cục bộ", "from": "Local dimming"},
- "oled.notAdjustable": {"text": "Không điều chỉnh được trên TV này", "from": "Not adjustable on this TV"},
  "oled.panelLife": {"text": "Tuổi thọ tấm nền", "from": "Panel life"},
  "oled.protection.confirm": {"text": "Tắt tính năng này sẽ bỏ đi một lớp bảo vệ chống lưu ảnh (burn-in). Tiếp tục?", "from": "Switching this off removes a protection against burn-in. Continue?"},
  "oled.protections": {"text": "Tính năng bảo vệ", "from": "Protections"},

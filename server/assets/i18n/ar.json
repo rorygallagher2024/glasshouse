@@ -937,7 +937,6 @@
  "oled.logo.high": {"text": "مرتفع", "from": "High"},
  "oled.logo.light": {"text": "خفيف", "from": "Light"},
  "oled.logo.sub": {"text": "تعتيم موضعي للشعارات", "from": "Local dimming"},
- "oled.notAdjustable": {"text": "غير قابل للتعديل على هذا التلفاز", "from": "Not adjustable on this TV"},
  "oled.panelLife": {"text": "عمر لوحة الشاشة", "from": "Panel life"},
  "oled.protection.confirm": {"text": "إيقاف هذه الميزة يزيل إحدى وسائل حماية الشاشة من التطبيع (Burn-in). هل تريد المتابعة؟", "from": "Switching this off removes a protection against burn-in. Continue?"},
  "oled.protections": {"text": "وسائل حماية الشاشة", "from": "Protections"},
