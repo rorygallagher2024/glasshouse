@@ -7166,6 +7166,19 @@ async function visitTvGuideTile(browser, base, problems) {
     app = true;
     await page.goto(base + '/assets/home.html?mode=iptv&tv=1');
     if (!await waitUntil(page, () => tunes.length) || tunes[0].key !== own[1].key) fail('the bars\' TV tile tuned ' + JSON.stringify(tunes));
+    // An IPTV channel playing, and enough of them watched to fill the recent list: still the last TV channel.
+    own.push({ id: 'p1:x1', pl: 'p1', key: 'x1', sid: 's0000000c', number: '900', name: 'Island News', group: 'News' });
+    await watched([own[2].id].concat([1, 2, 3, 4, 5, 6, 7, 8].map(n => 'p1:y' + n)));
+    await page.goto(base + '/assets/home.html?mode=iptv&pl=p1&key=x1');
+    await page.waitForSelector('#stage.playing', { timeout: 4000 });
+    tunes.length = 0;
+    await page.evaluate(() => {
+      window.PalmSystem = { launchParams: '{"glasshouse":"tv"}' };
+      document.dispatchEvent(new Event('webOSRelaunch'));
+    });
+    if (!await waitUntil(page, () => tunes.length) || tunes[0].key !== own[1].key) fail('the TV tile over an IPTV channel tuned ' + JSON.stringify(tunes));
+    own.splice(2);
+    await page.evaluate(() => localStorage.removeItem('gh-iptv-last-tv'));
     await watched([]);
     await page.goto(base + '/assets/home.html?mode=iptv&tv=1');
     await page.waitForSelector('#stage.guiding:not(.playing) .gr.focus', { timeout: 4000 });

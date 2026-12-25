@@ -545,7 +545,15 @@
       var kept = JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]');
       if (Object.prototype.toString.call(kept) === '[object Array]') recent = kept.filter(function (id) { return typeof id === 'string'; }).slice(0, RECENT_MAX);
     } catch (e) {}
+    // The last of the TV's own channels, kept apart: any number of IPTV channels watched since leaves it.
+    var LAST_TV_KEY = 'gh-iptv-last-tv';
+    var lastTv = '';
+    try { lastTv = window.localStorage.getItem(LAST_TV_KEY) || ''; } catch (e) {}
     function noteWatched(it) {
+      if (fromTv(it) && it.id && lastTv !== it.id) {
+        lastTv = it.id;
+        try { window.localStorage.setItem(LAST_TV_KEY, lastTv); } catch (e) {}
+      }
       if (!it || !it.id || recent[0] === it.id) return;
       recent = [it.id].concat(recent.filter(function (id) { return id !== it.id; })).slice(0, RECENT_MAX);
       try { window.localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch (e) {}
@@ -709,7 +717,7 @@
      * says was last on. null where there is none that plays here.
      */
     function lastTvChannel(lgLast) {
-      var items = lineupItems(), ids = [onTv()].concat(recent, lgLast || '');
+      var items = lineupItems(), ids = [onTv(), lastTv].concat(recent, lgLast || '');
       for (var i = 0; i < ids.length; i++) {
         var at = ids[i] ? indexIn(items, ids[i]) : -1;
         if (at !== -1 && fromTv(items[at]) && inPlayer(items[at])) return items[at];
