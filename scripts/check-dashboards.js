@@ -805,7 +805,8 @@ async function visitSettingsBarControls(browser, base, problems) {
   page.on('pageerror', e => fail(e.message));
   const controls = [['pictureMode', 'picture'], ['contrast', 'picture'], ['soundMode', 'sound'], ['screenOff', 'tv']]
     .map(([id, section]) => ({ id, section, title: id, now: id !== 'soundMode' }));
-  const first = ['pictureMode', 'screenOff'];
+  // soundMode is not on this TV now: left out of the list, and kept in its place.
+  const first = ['pictureMode', 'soundMode', 'screenOff'];
   let shown = first;
   const saved = [];
   await page.route('**/api/settingsbar/controls', route => {
@@ -829,13 +830,13 @@ async function visitSettingsBarControls(browser, base, problems) {
     const names = () => page.locator('#settings-bar-list .sb-ctl-name').allTextContents();
     const settled = () => page.waitForFunction(() => !settingsBarSaving);
     if (await page.locator('#settings-bar-reset').isVisible()) fail('Reset shows before anything is chosen');
-    await page.selectOption('#settings-bar-add', 'soundMode'); await settled();
+    await page.selectOption('#settings-bar-add', 'contrast'); await settled();
     await page.locator('.sb-ctl-row').nth(2).locator('button').nth(0).click(); await settled();
     await page.locator('.sb-ctl-row').nth(0).locator('button').nth(2).click(); await settled();
     const list = await names();
-    if (list.length !== 3 || !/^soundMode.+/.test(list[0]) || list[1] !== 'screenOff') fail('list: ' + JSON.stringify(list));
+    if (list.length !== 3 || list[0] !== 'contrast' || list[1] !== 'screenOff') fail('list: ' + JSON.stringify(list));
     await page.locator('#settings-bar-reset').click(); await settled();
-    const want = [['pictureMode', 'screenOff', 'soundMode'], ['pictureMode', 'soundMode', 'screenOff'], ['soundMode', 'screenOff'], null];
+    const want = [['pictureMode', 'soundMode', 'screenOff', 'contrast'], ['pictureMode', 'soundMode', 'contrast', 'screenOff'], ['soundMode', 'contrast', 'screenOff'], null];
     if (JSON.stringify(saved) !== JSON.stringify(want)) fail('saved: ' + JSON.stringify(saved));
     // The tab is there only where the TV can have Glasshouse Settings.
     for (const offered of [true, false]) {
@@ -8862,6 +8863,9 @@ async function visitSaverUpdatesNote(browser, base, problems) {
     await page.route('**/api/screensaver', async route => {
       const data = await (await route.fetch()).json();
       Object.assign(data, { tvUpdatesBlocked: blocked, current, writable: true });
+      const cannot = { available: false, active: false, note: 'It needs webOS 99 or later.' };
+      Object.assign(data.modes.find(m => m.id === 'pelagia'), cannot);
+      data.modes.push(Object.assign({ id: 'user-newer', label: 'Newer', description: '', builtin: false }, cannot));
       await route.fulfill({ json: data });
     });
     await page.route('**/api/control', async route => {
@@ -8871,6 +8875,10 @@ async function visitSaverUpdatesNote(browser, base, problems) {
     });
     await page.goto(base + '/?tab=screensaver');
     await page.waitForSelector('#ss-updates:not([hidden])');
+    // One of Glasshouse's own that the TV cannot show is left out; one added on the TV says why.
+    const cards = await page.locator('#ss-list').innerText();
+    if (/Pelagia/.test(cards)) fail('Pelagia is listed on a TV that cannot show it');
+    if (!/Newer[\s\S]*It needs webOS 99/.test(cards)) fail('one added on the TV is not listed with its reason');
     await page.locator('#ss-updates-block').click();
     await page.waitForSelector('#ss-updates', { state: 'hidden' });
     if (JSON.stringify(writes) !== '[true]') fail('unexpected writes: ' + JSON.stringify(writes));

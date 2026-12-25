@@ -2168,7 +2168,6 @@
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "Bedienelemente im Menü"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "Von oben nach unten angezeigt. Die LG-Einstellungen stehen immer am Ende."},
  "adv.settingsBar.add": {"from": "Add a control", "text": "Bedienelement hinzufügen"},
- "adv.settingsBar.notNow": {"from": "Not available right now, so the panel leaves it out.", "text": "Derzeit nicht verfügbar und daher im Menü ausgelassen."},
  "srv.settingsBar.badControls": {"from": "Those controls could not be read.", "text": "Diese Bedienelemente konnten nicht gelesen werden."},
  "adv.settingsBar.isLg": {"from": "LG’s own quick settings menu, as the TV came.", "text": "Das eigene Schnelleinstellungsmenü von LG, wie ab Werk."},
  "adv.settingsBar.isOurs": {"from": "Simple picture, sound, sleep and screen-off controls over the picture.", "text": "Einfache Bild-, Ton-, Timer- und Bildschirm-aus-Steuerung über dem Bild."},

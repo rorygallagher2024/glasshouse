@@ -1795,7 +1795,6 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .sb-ctl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--w06)}
 .sb-ctl-row:last-child{border-bottom:0}
 .sb-ctl-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
-.sb-ctl-name span{display:block;margin-top:2px;font-weight:400;color:var(--w80)}
 .sb-ctl-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
 .sb-ctl-add select{max-width:100%;font-size:14px}
 .mqtt-net.off .mqtt-net-node{opacity:.6}
