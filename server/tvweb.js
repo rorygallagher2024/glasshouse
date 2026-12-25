@@ -1044,6 +1044,14 @@ recommended.init({
     try { fs.unlinkSync(path.join(__dirname, '.setup-pending')); } catch (e) {}
   }
 });
+// What the TV says for a Home press before the server is up (early-home.sh), in its language.
+var noticeWanted = false;
+function earlyNotice(on) {
+  if (typeof on === 'boolean') noticeWanted = on;
+  homerelay.setNotice(TOAST_SOURCE, !noticeWanted ? '' :
+    say.textForLocale('srv.homebar.starting', 'Glasshouse is starting. Glasshouse Bar opens as soon as it is ready.', clockFormat.qtLocale()));
+}
+
 homebar.init({
   luna: luna,
   stateDir: __dirname,
@@ -1055,7 +1063,7 @@ homebar.init({
   applyKeys: remoteKeys.ensure,
   // webOS 2 has no key filters: the Magic Remote's Home is taken for it instead.
   relay: function () { return /^2\./.test(String(telemetry.detectWebosVersion() || '')) && homerelay.installed(); },
-  relayWant: function (on) { homerelay.want(on, 'bar'); },
+  relayWant: function (on) { homerelay.want(on, 'bar'); earlyNotice(on); },
   usePress: function () {
     if (saverUp()) { screensavers.trigger(function () {}); return true; }
     var p = power.mapState((liveState.state.snapshot().power || {}).state);
@@ -1083,7 +1091,7 @@ homeScreen.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap
 homeScreen.reapply();
 // The TV's own 12 or 24 hour setting, for every clock Glasshouse draws. A
 // change restages a clock screen saver, which has it written into its file.
-clockFormat.init({ language: CONFIG.tvLanguage, luna: luna, onChange: function () { screensavers.restageScreensaver(); } });
+clockFormat.init({ language: CONFIG.tvLanguage, luna: luna, onChange: function () { screensavers.restageScreensaver(); earlyNotice(); } });
 // The reads a screen saver's own values come from: the token stays here, in
 // config.json, and the saver only ever sees this server's address.
 haEntity.init({ config: CONFIG, stateDir: __dirname,
@@ -1278,6 +1286,7 @@ var onRemoteButton = function (button, code) { mqttBridge.onRemoteButton(button,
 
 // The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522).
 homerelay.init({
+  early: function () { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); },
   onHome: function (down) {
     if (glasshouseHome) glasshouseHome.homeKey(down, 'relay');
     homebar.homeKey(down);

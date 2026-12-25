@@ -3788,6 +3788,7 @@
  "srv.homebar.install": {"from": "Could not install Glasshouse Bar's app.", "text": "Nepavyko įdiegti Glasshouse Bar programos."},
  "srv.homebar.key": {"from": "Could not give the Home key to Glasshouse Bar.", "text": "Nepavyko perduoti mygtuko Home Glasshouse Bar."},
  "srv.homebar.keyBack": {"from": "Could not give the Home key back to LG.", "text": "Nepavyko grąžinti mygtuko Home LG."},
+ "srv.homebar.starting": {"text": "„Glasshouse“ paleidžiama. „Glasshouse Bar“ atsidarys, kai tik bus paruošta.", "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."},
  "srv.homebar.magicOnly": {"text": "Šiame televizoriuje Glasshouse Bar atidaromas Magic Remote pultu. Įprasto pulto mygtukas Home ir toliau atidaro LG pradžios ekraną.", "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."},
  "srv.home.slow": {"text": "Glasshouse Home webOS 2 sistemoje gali veikti lėtai. Glasshouse Bar ir Glasshouse Minimal veikia greičiau.", "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."},
  "srv.homebar.notOffered": {"from": "Glasshouse Bar is not offered on this TV.", "text": "Glasshouse Bar šiame televizoriuje nesiūloma."},

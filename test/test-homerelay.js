@@ -120,8 +120,37 @@ setTimeout(function () {
   assert.strictEqual(children.length, count + 1, 'the Bar has the button again after a while');
   relay.want(false, 'bar');
   last().emit('exit', 0, null);
+  early();
   finish();
 }, 50);
+
+// webOS 2: the server's takes over the one the boot hook started (early-home.sh).
+function early() {
+  var notice = path.join(dir, 'early-home.json');
+  var ran = null;
+  relay.setNotice('com.webos.app.home', 'Starting');
+  relay.init({ notice: notice });
+  relay.setNotice('com.webos.app.home', 'Starting');
+  assert.strictEqual(fs.existsSync(notice), false, 'no notice where the boot hook does not start it');
+  relay.init({ early: function () { return true; }, spawn: function (file, args) { ran = [file].concat(args); return fakeSpawn(bin); } });
+  relay.setNotice('com.webos.app.home', 'Starting');
+  assert.deepEqual(JSON.parse(fs.readFileSync(notice, 'utf8')), { sourceId: 'com.webos.app.home', message: 'Starting' });
+  relay.setNotice('com.webos.app.home', '');
+  assert.strictEqual(fs.existsSync(notice), false, 'and none once Glasshouse Bar is not chosen');
+  presses = [];
+  relay.want(true, 'bar');
+  assert.strictEqual(ran[0], 'sh');
+  assert.ok(/early-home\.sh$/.test(ran[1]) && fs.existsSync(ran[1]));
+  assert.strictEqual(ran[2], 'join');
+  last().stdout.emit('data', 'READY\nPRESSED\n');
+  assert.deepEqual(presses, [true, false], 'a press before the server was up counts once it is');
+  // The shell ends with 0 whatever the relay it took over said.
+  last().stdout.emit('data', 'EXIT 25\n');
+  last().emit('exit', 0, null);
+  assert.strictEqual(relay.status().why, 'no-remote', 'the relay\'s own reason');
+  relay.want(false, 'bar');
+  console.log('  ✓ on webOS 2 it takes over the one started at boot, with a press made meanwhile');
+}
 
 function finish() {
 assert.strictEqual(relay.installed(), true);
