@@ -39,7 +39,7 @@ let homeTvPin = null;      // /api/iptv/pin status: whether a PIN is set, and ho
 let homeTvOwn = null;      // what was made on Glasshouse Home: { lists, reminders, recordings, series, margins }
 let homeTvLineup = null;   // /api/iptv/lineup: { channels, sections, favourites, lists }
 let homeTvGuide = {};      // /api/iptv/guide: { [channelId]: [now, next] }
-let iptvApp = null;        // /api/iptv/app: { supported, installed }
+let iptvApp = null;        // /api/iptv/app: { supported, installed, startOnIptv, startOnIptvAvailable }
 let iptvAppBusy = false;
 let iptvOpening = false;
 let iptvOpened = false;
@@ -491,7 +491,22 @@ async function iptvToggleApp() {
   renderHomeTv();
   try {
     const r = await homePost('/api/iptv/app', { action: iptvApp.installed ? 'remove' : 'install' });
-    iptvApp = { supported: !!r.supported, installed: !!r.installed };
+    iptvApp = r;
+  } catch (e) {
+    showErr(e.message);
+  } finally {
+    iptvAppBusy = false;
+    renderHomeTv();
+  }
+}
+
+async function iptvToggleStart() {
+  if (!iptvWritable() || iptvAppBusy) return;
+  iptvAppBusy = true;
+  renderHomeTv();
+  try {
+    await homePost('/api/home/start-on-iptv', { startOnIptv: iptvApp.startOnIptv !== true });
+    iptvApp = await homeGet('/api/iptv/app');
   } catch (e) {
     showErr(e.message);
   } finally {
@@ -919,16 +934,21 @@ function iptvAppRowHtml() {
 
 // The Glasshouse IPTV app's own settings, only with it on the TV.
 function iptvAppSettingRowsHtml() {
-  if (!iptvApp || !iptvApp.installed) return '';
-  const row = (id, key, title, desc) => {
-    const on = !!(homeLayout && homeLayout[key]);
-    return `<div class="prot-row">
+  if (!iptvApp || !(iptvApp.installed || iptvApp.startOnIptv)) return '';
+  const toggleRow = (id, on, usable, click, title, desc) => `<div class="prot-row">
     <div class="prot-main"><div class="prot-title">${esc(title)}</div>
       <div class="prot-desc">${esc(desc)}</div></div>
-    <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="${id}" ${iptvWritable() && homeLayout ? '' : 'disabled'} onclick="iptvToggleLayout('${key}')">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="${id}" ${usable ? '' : 'disabled'} onclick="${click}">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
   </div>`;
-  };
-  return row('iptv-open-last', 'iptvOpenLast', t('home.tv.openLast', 'Open on the last channel'),
+  const row = (id, key, title, desc) =>
+    toggleRow(id, !!(homeLayout && homeLayout[key]), iptvWritable() && homeLayout, `iptvToggleLayout('${key}')`, title, desc);
+  // Offered with Glasshouse Home off: with it on, the TV starts on Home (Home tab).
+  const startRow = !iptvApp.startOnIptvAvailable ? '' :
+    toggleRow('iptv-start-on', iptvApp.startOnIptv === true, iptvWritable() && !iptvAppBusy, 'iptvToggleStart()',
+      t('home.tv.startOnIptv', 'Start on Glasshouse IPTV (experimental)'),
+      t('home.tv.startOnIptvDesc', 'Starts the TV on Glasshouse IPTV instead of the last input. If Glasshouse is not ready in time, the last input opens. A device on an HDMI input is no longer switched on with the TV.'));
+  if (!iptvApp.installed) return startRow;
+  return startRow + row('iptv-open-last', 'iptvOpenLast', t('home.tv.openLast', 'Open on the last channel'),
     t('home.tv.openLastDesc', 'The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.')) +
     row('iptv-back-previous', 'iptvBackPrevious', t('home.tv.backPrevious', 'Back goes to the previous channel'),
       t('home.tv.backPreviousDesc', 'In the Glasshouse IPTV app, Back switches between the last two channels, and goes from the guide to the channel you last watched. Press Home to leave the app.'));

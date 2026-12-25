@@ -7536,12 +7536,12 @@ async function visitIptvOpenLast(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on('pageerror', e => fail(e.message));
   const posts = [];
-  let installed = false;
+  let installed = false, startOnIptv = false, startOffered = true;
   const channel = { id: 'p1:x1', pl: 'p1', key: 'x1', sid: 's00000001', number: '101', name: 'Harbour News', group: 'News' };
   await page.route('**/api/iptv/**', r => {
     const pathname = new URL(r.request().url()).pathname;
     const reply = body => r.fulfill({ json: body });
-    if (pathname.endsWith('/app')) return reply({ ok: true, supported: true, installed });
+    if (pathname.endsWith('/app')) return reply({ ok: true, supported: true, installed, startOnIptv, startOnIptvAvailable: startOffered });
     if (pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: 1, playlists: [{ id: 'p1', label: 'Harbour TV', ready: true, channels: 1 }] });
     if (pathname.endsWith('/lineup')) return reply({ ok: true, channels: [channel], favourites: [], lists: [],
       sections: [{ id: 's00000001', kind: 'group', pl: 'p1', group: 'News', name: '', from: 101, start: 101, end: 101, count: 1, state: 'ready' }] });
@@ -7552,6 +7552,10 @@ async function visitIptvOpenLast(browser, base, problems) {
     const body = JSON.parse(r.request().postData() || '{}');
     posts.push(body);
     return r.fulfill({ json: { ok: true, layout: body } });
+  });
+  await page.route('**/api/home/start-on-iptv', async r => {
+    startOnIptv = JSON.parse(r.request().postData() || '{}').startOnIptv;
+    return r.fulfill({ json: { ok: true } });
   });
   try {
     for (installed of [false, true]) {
@@ -7568,6 +7572,15 @@ async function visitIptvOpenLast(browser, base, problems) {
     await page.click('#iptv-back-previous');
     if (!await waitUntil(page, async () => await page.locator('#iptv-back-previous').textContent() === 'On')) fail('Back goes to the previous channel did not turn on');
     if (JSON.stringify(posts[1]) !== '{"iptvBackPrevious":true}') fail('sent ' + JSON.stringify(posts[1]));
+    await page.click('#iptv-start-on');
+    if (!await waitUntil(page, async () => await page.locator('#iptv-start-on').textContent() === 'On')) fail('Start on Glasshouse IPTV did not turn on');
+    if (startOnIptv !== true) fail('Start on Glasshouse IPTV sent ' + startOnIptv);
+    startOffered = false;
+    await page.goto(base + '/?tab=iptv');
+    await page.waitForSelector('#iptv-app-btn, #iptvpane button:text-is("Settings")', { state: 'attached' });
+    if (await page.locator('#iptvpane button:text-is("Settings")').count()) await page.locator('#iptvpane button:text-is("Settings")').first().click();
+    await page.waitForSelector('#iptv-open-last');
+    if (await page.locator('#iptv-start-on').count()) fail('Start on Glasshouse IPTV was offered with Glasshouse Home on');
   } catch (e) {
     fail(e.message);
   }

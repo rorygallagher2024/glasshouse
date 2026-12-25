@@ -3910,6 +3910,9 @@
     "from": "Open on the last channel",
     "text": "Отвори на последњем каналу"
   },
+  "home.tv.startOnIptv": {"from": "Start on Glasshouse IPTV (experimental)", "text": "Pokretanje na Glasshouse IPTV (eksperimentalno)"},
+  "home.tv.startOnIptvDesc": {"from": "Starts the TV on Glasshouse IPTV instead of the last input. If Glasshouse is not ready in time, the last input opens. A device on an HDMI input is no longer switched on with the TV.", "text": "Pokreće televizor na Glasshouse IPTV umesto na poslednjem ulazu. Ako Glasshouse ne bude spreman na vreme, otvara se poslednji ulaz. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom."},
+  "srv.home.startOnIptvFailed": {"from": "the TV would not take Glasshouse IPTV as an input", "text": "televizor nije prihvatio Glasshouse IPTV kao ulaz"},
   "home.tv.openLastDesc": {
     "from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.",
     "text": "Апликација Glasshouse IPTV уместо водича покреће канал који сте у њој последњи гледали."

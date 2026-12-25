@@ -186,6 +186,9 @@ function luna(uri, p, cb) {
       if (tv.samCategory) r.appInfo.appCategory = copy(tv.samCategory);
       if (tv.samFolder) r.appInfo.folderPath = tv.samFolder;
     }
+    else if (p.id === 'com.tvweb.iptv' && tv.iptvAppInstalled !== undefined) {
+      if (tv.iptvAppInstalled) r.appInfo = { id: p.id }; else r.returnValue = false;
+    }
     else if (p.id === 'com.webos.app.notificationcenter' && tv.sidebarApps) {
       r.appInfo = { id: p.id, title: 'Notifications', icon: 'icon_notification.png', folderPath: '/usr/palm/applications/' + p.id };
     } else if (p.id === 'com.webos.app.voice' && tv.sidebarApps) {
@@ -313,6 +316,10 @@ function powerState(state) {
 }
 function power(on) {
   listeners.forEach(function (fn) { fn({ group: 'power', key: 'screenOn', value: on }); });
+}
+
+function system(on) {
+  listeners.forEach(function (fn) { fn({ group: 'power', key: 'systemOn', value: on }); });
 }
 
 function start(file, opts) {
@@ -1812,6 +1819,77 @@ step('switching on reads the new files into sam before stopping LG\'s Home, and 
   });
 });
 
+// Start on Glasshouse IPTV (lib/iptvstart): the same input, with Home off.
+step('Start on Glasshouse IPTV has the input open IPTV with Home off, gives way to Home, and goes with the IPTV app and an uninstall', function (done) {
+  var installed = { input: false, iptv: false };
+  function installer(which) {
+    return function (action, cb) {
+      if (action === 'status') return cb({ ok: true, supported: true, installed: installed[which] });
+      if (action === 'install' || action === 'refresh') installed[which] = true;
+      if (action === 'remove') installed[which] = false;
+      if (which === 'iptv') tv.iptvAppInstalled = installed[which];
+      cb({ ok: true });
+    };
+  }
+  var opts = { homeInputApp: installer('input'), iptvApp: installer('iptv'), iptvStartOpeningMs: 0 };
+  start(null, opts);
+  home.iptvAppStatus(function (st) {
+    assert.strictEqual(st.startOnIptv, false, 'off unless chosen');
+    assert.strictEqual(st.startOnIptvAvailable, true);
+    home.setStartOnIptv({ startOnIptv: true }, function (s) {
+      assert.ok(s.ok, s.error);
+      assert.strictEqual(installed.iptv, true, 'the IPTV app put on the TV for it');
+      assert.strictEqual(tv.homeInputLabel, 'Glasshouse IPTV');
+      assert.notStrictEqual((tv.lastInput || {}).lastSourceAppId, 'com.tvweb.homeinput', 'not the last input while the TV is on');
+      // The picture alone switched off is no switch-off: IPTV can be in front under it.
+      power(false);
+      power(true);
+      assert.notStrictEqual((tv.lastInput || {}).lastSourceAppId, 'com.tvweb.homeinput');
+      system(false);
+      until(function () { return tv.lastInput.lastSourceAppId === 'com.tvweb.homeinput'; }, 500, function () {
+        system(true);
+        tv.launched = [];
+        home.openFromInput(function (o) {
+          assert.deepEqual(o, { ok: true, opened: true });
+          assert.deepEqual(tv.launched, ['com.tvweb.iptv']);
+          until(function () { return tv.lastInput.lastSourceAppId === 'com.webos.app.hdmi2'; }, 500, function () {
+          assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.webos.app.hdmi2', 'the last physical input again');
+          home.enable(function (e) {
+            assert.ok(e.ok, e.error);
+            until(function () { return !tv.homeInput; }, 500, function () {
+              assert.strictEqual(tv.homeInput, null, 'Glasshouse Home has its own way to start');
+              home.disable(function (d) {
+                assert.ok(d.ok, d.error);
+                until(function () { return !!tv.homeInput; }, 500, function () {
+                  assert.strictEqual(tv.homeInput, 'com.tvweb.homeinput', 'back with Glasshouse Home off');
+                  home.iptvAppAction('remove', function (gone) {
+                    assert.strictEqual(gone.startOnIptv, false, 'off with the IPTV app removed');
+                    assert.strictEqual(tv.homeInput, null);
+                    home.setStartOnIptv({ startOnIptv: true }, function (on) {
+                      assert.ok(on.ok, on.error);
+                      home.uninstall(function (u) {
+                        assert.ok(u.ok, u.error);
+                        assert.strictEqual(tv.homeInput, null, 'an uninstall leaves no input');
+                        assert.strictEqual(installed.input, false);
+                        start(null, { homeInputApp: opts.homeInputApp, iptvApp: opts.iptvApp, webosVersion: '11.2.0' });
+                        home.setStartOnIptv({ startOnIptv: true }, function (refused) {
+                          assert.strictEqual(refused.ok, false, 'not offered on webOS 11');
+                          done();
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+    });
+  });
+});
+
 // Start on Glasshouse Home (lib/homeinput): Home's input, opened from it, and gone with Home.
 step('Start on Glasshouse Home adds Home as the last input, the input opens Home, and switching Home off takes it away', function (done) {
   var appCalls = [];
@@ -1859,9 +1937,8 @@ step('Start on Glasshouse Home adds Home as the last input, the input opens Home
               assert.deepEqual(tv.launched, ['com.webos.app.home'], 'Glasshouse Home opened, in LG\'s Home\'s place');
               home.disable(function (d) {
                 assert.ok(d.ok, d.error);
-                until(function () { return !tv.homeInput && tv.inputAppInstalled === false; }, 500, function () {
+                until(function () { return !tv.homeInput; }, 500, function () {
                   assert.strictEqual(tv.homeInput, null, 'switched off, Home is no longer an input');
-                  assert.strictEqual(tv.inputAppInstalled, false, 'and its app is gone');
                   assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.webos.app.hdmi2', 'the last physical input is back');
                   assert.ok(!fs.existsSync(path.join(dir, 'home-input-on')));
                   start(null, { homeInputApp: inputApp, webosVersion: '11.2.0' });
