@@ -148,14 +148,14 @@ var HDMI_INPUT_COUNT = 4;
  * Mute is KEY_MUTE, a toggle like the remote's. Each worked on a C3 (webOS
  * 10.2.2). OK is KEY_ENTER, which opened the tile in focus in Glasshouse Bar
  * on a C2 (webOS 9.2.2): for a remote whose OK is the scroll wheel's press
- * (#1513). Play / Pause sends pause while com.webos.media reports the foreground
- * player playing and play for any other player state, followed through a
- * subscription the filter opens only while a key is set to it. Off a player it
+ * (#1513). Play / Pause sends pause while com.webos.media, or acb on webOS 4
+ * (a B8), reports the foreground player playing and play for any other player
+ * state, followed through a subscription the filter opens only while a key is
+ * set to it, pressed or held. Off a player it
  * sends OK on an HDMI input, where that reaches the device over CEC (an Apple TV
  * toggles play/pause on Select), and play elsewhere, so it never selects a
- * focused item on the home screen or in a dialog; an earlier attempt asked the
- * acb service, absent on a C3, and did nothing. webOS 11's native filters launch
- * apps only, so they are not offered there.
+ * focused item on the home screen or in a dialog. webOS 11's native filters
+ * launch apps only, so they are not offered there.
  */
 var MEDIA_PREFIX = 'media:';
 var MEDIA_CODES = {
@@ -339,6 +339,10 @@ var KEYS = [
   { key: 'amazon', lg: 'IR_KEY_AMAZON', log: 'KEY_AMAZON', symbol: 'WebOS.Key_webOS_Amazon', title: 'Prime Video' },
   { key: 'disneyplus', lg: 'IR_KEY_DISNEYPLUS', log: 'KEY_DISNEY', symbol: 'WebOS.Key_webOS_Disneyplus', title: 'Disney+' },
   { key: 'lgchannels', lg: 'IR_KEY_LGCHANNELS', symbol: 'WebOS.Key_webOS_LGChannels', title: 'LG Channels' },
+  // The TV button among the streaming buttons of a standard remote (Linux 1116
+  // on a 32LM637BPLA). LG's list calls it new and opens LG Channels from it, or
+  // the store where that is not installed. Not livetv, which is IR_KEY_TV.
+  { key: 'new', lg: 'IR_KEY_NEW', symbol: 'WebOS.Key_webOS_New', title: 'TV (LG Channels)' },
   { key: 'rakutentv', lg: 'IR_KEY_RAKUTENTV', symbol: 'WebOS.Key_webOS_RakutenTV', title: 'Rakuten TV' },
   // The Movies button on 2020 remotes (the MR20's white MOVIES key). LG's
   // filters open whichever film store the region has from it, a hotkey id
@@ -495,10 +499,12 @@ var haVoiceAvailableFn = function () { return false; };
 // Whether the TV's hotkey app has the signal info overlay (util.signalInfoSupported).
 var signalInfoFn = function () { return false; };
 // Whether the TV keeps LG's CEC log, where a sound system's level is read
-// (lib/cecvolume): not on webOS 4 (a B8) or 5 (a CX), so nothing would show.
+// (lib/cecvolume): not on webOS 4 (a B8) or 5 (a CX).
 var cecLogFn = function () { return true; };
 // Whether a Sonos is paired, which gives its own level where there is no log (lib/sonosvolume).
 var sonosPairedFn = function () { return false; };
+// Whether the Linux CEC monitor works, which reads the level where there is neither (lib/cecdevice).
+var cecMonitorFn = function () { return false; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
@@ -616,6 +622,7 @@ function init(opts) {
   signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
   cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
   sonosPairedFn = typeof opts.sonosPaired === 'function' ? opts.sonosPaired : function () { return false; };
+  cecMonitorFn = typeof opts.cecMonitor === 'function' ? opts.cecMonitor : function () { return false; };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
@@ -1101,11 +1108,12 @@ function readStoredSpeakerBar() {
 
 /*
  * Where the filter's bar can draw a sound system's level and there is a source
- * for it. A Sonos can be paired with a webOS 4 TV, whose compositor keeps its
- * volume view compiled in and has nowhere for the bar, so that is checked for.
+ * for it. A webOS 4 TV can have a Sonos paired or a CEC adapter to monitor, but
+ * its compositor keeps its volume view compiled in and has nowhere for the bar,
+ * so that is checked for.
  */
 function speakerBarOffered() {
-  return barAvailable() && (cecLogFn() || (sonosPairedFn() && volumeViewFound()));
+  return barAvailable() && (cecLogFn() || ((sonosPairedFn() || cecMonitorFn()) && volumeViewFound()));
 }
 
 // On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
@@ -1116,7 +1124,7 @@ function speakerBarOn() {
 // Where webOS 11's native filters leave that bar nowhere to be drawn, the
 // bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
 function speakerOverlayOffered() {
-  return nativeFilters === true && !!barAppFn && (cecLogFn() || sonosPairedFn());
+  return nativeFilters === true && !!barAppFn && (cecLogFn() || sonosPairedFn() || cecMonitorFn());
 }
 
 function speakerOverlayOn() {
@@ -1310,8 +1318,8 @@ function setSpeakerVolumeBar(on, cb) {
   });
 }
 
-// A Sonos was paired or removed: a setting kept on takes effect or stops, as the TV has a source for it.
-function sonosChanged() {
+// Reapply a stored choice when the log, monitor or paired receiver changes.
+function soundSystemChanged() {
   if (!lunaFn || !readStoredSpeakerBar()) return;
   applyAny(function (ok) {
     if (!ok) console.log('remotekeys: the TV did not take the sound system volume change');
@@ -1444,9 +1452,13 @@ function filterSource() {
     frameCounter.filterSource(serverPort),
     barSpinner.filterSource(SETTINGS_BAR),
     '// The foreground player\'s playState, for a Play / Pause key, followed only',
-    '// once a key is set to one (com.webos.media is left alone otherwise).',
+    '// once a key is set to one (the services are left alone otherwise), and the',
+    '// service that answers.',
     'var glasshousePlayState = "";',
     'var glasshousePlayStateWatched = false;',
+    'var glasshousePlayStateFrom = "";',
+    '// An HDMI input in front, as acb says it.',
+    'var glasshousePlayStateHdmi = false;',
     '',
     '// Key code by name; a name this firmware lacks is left out.',
     'function glasshouseKeyCodes() {',
@@ -1514,9 +1526,7 @@ function filterSource() {
     '        glasshouseHoldCodes = holdCodes;',
     '        glasshouseKeyIds = ids;',
     '        glasshouseCodes = codes;',
-    '        for (var code in ids) {',
-    '            if (ids.hasOwnProperty(code) && ids[code] === ' + JSON.stringify(MEDIA_PREFIX + 'playpause') + ') { glasshouseWatchPlayState(); break; }',
-    '        }',
+    '        if (glasshouseSetTo(' + JSON.stringify(MEDIA_PREFIX + 'playpause') + ', [ids, holdIds, heldIds])) glasshouseWatchPlayState();',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
     '        glasshouseHomeBar = value.homeBar === true;',
     '        glasshouseHomeTv = value.homeTv === true;',
@@ -1778,41 +1788,73 @@ function filterSource() {
     '    lunaCall.send("com.webos.service.networkinput", "/test/sendKeyCode", JSON.stringify({ "keyCode": code }), function () {});',
     '}',
     '',
-    '// com.webos.media\'s foreground player and what it is doing; empty off a player.',
+    'function glasshouseSetTo(id, maps) {',
+    '    for (var i = 0; i < maps.length; i++) {',
+    '        for (var code in maps[i]) if (maps[i].hasOwnProperty(code) && maps[i][code] === id) return true;',
+    '    }',
+    '    return false;',
+    '}',
+    '',
+    '// What the foreground player is doing; empty off a player. acb (webOS 4) also',
+    '// lists live TV and an HDMI input, always as playing: neither is a player here.',
+    'function glasshousePlayStateIn(r) {',
+    '    glasshousePlayStateHdmi = false;',
+    '    var info = r.foregroundAppInfo && r.foregroundAppInfo[0];',
+    '    if (info) return info.playState ? String(info.playState) : "";',
+    '    var acbs = r.acbs || [];',
+    '    for (var i = 0; i < acbs.length; i++) {',
+    '        if (acbs[i].playerType === "external input") glasshousePlayStateHdmi = true;',
+    '        else if (acbs[i].playerType !== "tv") return String(acbs[i].playStateNow || "");',
+    '    }',
+    '    return "";',
+    '}',
+    '',
     '// A dropped subscription (returnValue or subscribed false, as when the service',
     '// restarts) forgets the state and lets the next press subscribe afresh, so a',
     '// player last seen playing does not send pause for ever.',
-    'function glasshousePlayStateChanged(payload) {',
+    'function glasshousePlayStateChanged(from, payload) {',
+    '    if (glasshousePlayStateFrom && glasshousePlayStateFrom !== from) return;',
     '    try {',
     '        var r = typeof payload === "string" ? JSON.parse(payload) : payload;',
     '        if (!r || r.returnValue === false || r.subscribed === false) {',
     '            glasshousePlayState = "";',
+    '            glasshousePlayStateHdmi = false;',
+    '            glasshousePlayStateFrom = "";',
     '            glasshousePlayStateWatched = false;',
     '            return;',
     '        }',
-    '        var info = r.foregroundAppInfo && r.foregroundAppInfo[0];',
-    '        glasshousePlayState = info && info.playState ? String(info.playState) : "";',
+    '        glasshousePlayStateFrom = from;',
+    '        glasshousePlayState = glasshousePlayStateIn(r);',
     '    } catch (e) {}',
     '}',
     '',
+    'function glasshouseFollowPlayState(from) {',
+    '    lunaCall.subscribe(from, "/getForegroundAppInfo", JSON.stringify({ "subscribe": true }),',
+    '        function (payload) { glasshousePlayStateChanged(from, payload); }, true);',
+    '}',
+    '',
     '// Opened the first time a key is set to Play / Pause, and again from the next',
-    '// press after a drop cleared the flag above; the guard keeps it to one.',
+    '// press after a drop; the guard keeps it to one. Both services are asked, as a',
+    '// TV has the call in one of them (webOS 4 in acb), and a webOS 4 filter hears',
+    '// nothing at all where the call is not there.',
     'function glasshouseWatchPlayState() {',
-    '    if (glasshousePlayStateWatched) return;',
+    '    if (glasshousePlayStateWatched || glasshousePlayStateFrom) return;',
     '    glasshousePlayStateWatched = true;',
     '    try {',
-    '        lunaCall.subscribe("com.webos.media", "/getForegroundAppInfo",',
-    '            JSON.stringify({ "subscribe": true }), glasshousePlayStateChanged, true);',
+    '        glasshouseFollowPlayState("com.webos.media");',
+    '        glasshouseFollowPlayState("com.webos.service.acb");',
     '    } catch (e) {',
     '        glasshousePlayStateWatched = false;',
     '        console.warn("glasshouse keyfilter: " + e + "; play state not followed");',
     '    }',
     '}',
     '',
-    '// An HDMI input in front, by the compositor\'s own helper as the others here do.',
-    '// There com.webos.media has no player, so Play / Pause has no state to go by, and',
+    '// An HDMI input in front, by the compositor\'s own helper as the others here do,',
+    '// or by acb on webOS 4, whose compositor has none.',
+    '// There is no player of the TV\'s there, so Play / Pause has no state to go by, and',
     '// OK reaches the device over CEC (an Apple TV toggles play/pause on Select).',
     'function glasshouseHdmiInFront() {',
+    '    if (glasshousePlayStateHdmi) return true;',
     '    try {',
     '        if (typeof global === "undefined" || typeof global.isForegroundApp !== "function") return false;',
     '        for (var i = 1; i <= ' + HDMI_INPUT_COUNT + '; i++) {',
@@ -4648,7 +4690,7 @@ module.exports = {
   homeAdjustLast: homeAdjustLast,
   setBrightnessBarStyle: setBrightnessBarStyle,
   setSpeakerVolumeBar: setSpeakerVolumeBar,
-  sonosChanged: sonosChanged,
+  soundSystemChanged: soundSystemChanged,
   setVolumeStyle: setVolumeStyle,
   haVoiceOn: haVoiceOn,
   haVoiceKeys: haVoiceKeys,

@@ -90,6 +90,7 @@ function loadFilter(broken, extra) {
   var subscribed = null;
   var powerCb = null;
   var mediaCb = null;
+  var acbCb = null;
   var timers = [];
   var ctx = {
     genericTimer: { set: function (ms, fn) { timers.push({ ms: ms, fn: fn }); return timers.length; } },
@@ -102,8 +103,13 @@ function loadFilter(broken, extra) {
       // configd's keys, and tvpower's state, which the test sets with power().
       subscribe: function (service, method, payload, cb) {
         if (method === '/power/getPowerState') { powerCb = cb; return; }
-        // com.webos.media, for a Play / Pause key; opened only once one is set.
-        if (method === '/getForegroundAppInfo') { mediaCb = cb; return; }
+        // The player's state, for a Play / Pause key; opened only once one is set. acb is webOS 4's (tv.acb).
+        if (method === '/getForegroundAppInfo') {
+          if (service === 'com.webos.media') mediaCb = cb;
+          else if (tv.acb) acbCb = cb;
+          else cb(JSON.stringify({ returnValue: false, errorText: 'Service does not exist: ' + service + '.' }));
+          return;
+        }
         // The speaker level's own subscription (lib/levelbar.js) is test-levelbar.js's.
         if (JSON.parse(payload).configNames[0] !== rk.MAP_KEY) return;
         subscribed = { service: service, method: method, payload: JSON.parse(payload), cb: cb };
@@ -160,6 +166,7 @@ function loadFilter(broken, extra) {
   return { handle: ctx.handler, launched: launched, sent: sent, subscribed: subscribed, tell: tell,
            timers: timers, expire: expire, power: power,
            playState: playState, playStateDrop: playStateDrop,
+           acbs: function (list) { acbCb(JSON.stringify({ returnValue: true, acbs: list })); },
            watchingMedia: function () { return mediaCb !== null; } };
 }
 
@@ -393,8 +400,34 @@ step(function (next) {
     hdmi.playState('playing');
     hdmi.handle(1004, true, false);
     assert.deepEqual(keyCodes(hdmi), [28, 119]);
+    // webOS 4 has no such call in com.webos.media, and acb says it. Live TV and an
+    // HDMI input are always playing there, and are no player to pause.
+    // Its filter hears nothing from com.webos.media, not even an error.
+    tv.acb = true;
+    var old = loadFilter();
+    tv.acb = false;
+    old.acbs([{ playerType: 'video', playStateNow: 'playing' }]);
+    old.handle(1004, true, false);
+    old.acbs([{ playerType: 'video', playStateNow: 'paused' }]);
+    old.handle(1004, true, false);
+    old.acbs([{ playerType: 'external input', playStateNow: 'playing' }]);
+    old.handle(1004, true, false);
+    old.acbs([{ playerType: 'tv', playStateNow: 'playing' }]);
+    old.handle(1004, true, false);
+    old.acbs([]);
+    old.handle(1004, true, false);
+    assert.deepEqual(keyCodes(old), [119, 207, 28, 207, 207]);
+    // With acb answering, com.webos.media is not listened to.
+    old.playState('playing');
+    old.handle(1004, true, false);
+    assert.strictEqual(keyCodes(old)[5], 207);
+    // Set to a hold alone, the player is followed before the first one.
+    var held = loadFilter();
+    held.tell({ keys: { red: 'netflix' } });
+    held.tell({ keys: {}, holds: { red: 'media:playpause' } });
+    assert.strictEqual(held.watchingMedia(), true, 'a hold follows the player too');
     rk.setRemoteKey('red', 'lg', '', guard(function () {
-      console.log('  ✓ Play / Pause pauses only while playing, plays for any other state, sends OK off a player on HDMI and play elsewhere, re-subscribing after a drop');
+      console.log('  ✓ Play / Pause pauses only while playing, plays for any other state, sends OK off a player on HDMI and play elsewhere, re-subscribing after a drop, on webOS 4 and for a hold too');
       next();
     }));
   }));
@@ -1959,27 +1992,53 @@ step(function (next) {
         assert.ok(on.ok, on.error);
         assert.strictEqual(tv.keys.speakerBar, true);
         paired = false;
-        rk.sonosChanged();
+        rk.soundSystemChanged();
       }));
     }));
   }));
   function removed() {
     assert.strictEqual(tv.keys.speakerBar, undefined, 'the filter gives LG\'s bar back');
     paired = true;
-    rk.sonosChanged();
+    rk.soundSystemChanged();
   }
   function pairedAgain() {
     assert.strictEqual(tv.keys.speakerBar, true);
     assert.deepEqual(told, [true, false, true]);
     rk.setSpeakerVolumeBar(false, guard(function (off) {
       assert.ok(off.ok, off.error);
-      rk.sonosChanged();
+      rk.soundSystemChanged();
       fs.unlinkSync(view);
       assert.strictEqual(told.length, 4, 'nothing to do while switched off');
       console.log('  ✓ without the log a paired Sonos has the sound system\'s volume offered, where the bar can be drawn, and pairing or removing one takes effect at once');
       next();
     }));
   }
+});
+
+// The Linux CEC monitor is a source like a Sonos: offered only where the bar can be drawn (not webOS 4).
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  var view = path.join(dir, 'MonitorStarfishVolume.qml');
+  fs.writeFileSync(view, 'text: LS.audioService.volume');
+  function init(file) {
+    rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+      cecLog: function () { return false; }, cecMonitor: function () { return true; }, starfishVolume: file,
+      inputBarAllowed: function () { return bar.allowed; },
+      inputBarApp: function (action, cb) { process.nextTick(function () { cb({ ok: true }); }); },
+      onInputBarKey: function () {} });
+  }
+  init(path.join(dir, 'missing.qml'));
+  rk.setSpeakerVolumeBar(true, guard(function (refused) {
+    assert.strictEqual(refused.ok, false, 'not where the bar cannot be drawn');
+    init(view);
+    rk.getVolumeSettings(guard(function (r) {
+      assert.strictEqual(r.speakerBarOffered, true);
+      fs.unlinkSync(view);
+      console.log('  ✓ without the log the CEC monitor has the sound system\'s volume offered, only where the bar can be drawn');
+      next();
+    }));
+  }));
 });
 
 // The TV's own volume in a look of Glasshouse's: offered only where LG's volume view is a file

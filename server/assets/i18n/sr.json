@@ -477,6 +477,18 @@
     "text": "Zvuk",
     "from": "Sound"
   },
+  "adv.switchOff": {
+    "text": "Slika pri gašenju",
+    "from": "Switch-off picture"
+  },
+  "adv.switchOff.crt": {
+    "text": "Stari televizor sa katodnom cevi",
+    "from": "Old tube TV"
+  },
+  "adv.switchOff.desc": {
+    "text": "Šta televizor prikazuje pri gašenju: LG logotip ili sliku koja se skuplja u liniju i tačku, kao na starom televizoru sa katodnom cevi. Posle promene prethodno može da se prikazuje dok se televizor ne pokrene ponovo.",
+    "from": "What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts."
+  },
   "adv.standbyLight": {
     "text": "Lampica pripravnosti",
     "from": "Standby light"
@@ -1829,6 +1841,10 @@
   "apps.uninstall.notRemoved": {
     "text": "{name} nije deinstalirana.",
     "from": "{name} was not uninstalled."
+  },
+  "apps.uninstall.builtIn": {
+    "text": "Aplikacija {name} je uklonjena, ali je LG njenu ikonu ugradio u sam televizor i ona ostaje. Možete je sakriti na kartici Početna.",
+    "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."
   },
   "apps.uninstall.removed": {
     "text": "Uklonjeno",
@@ -3910,6 +3926,9 @@
     "from": "Open on the last channel",
     "text": "Отвори на последњем каналу"
   },
+  "home.tv.startOnIptv": {"from": "Start on Glasshouse IPTV (experimental)", "text": "Pokretanje na Glasshouse IPTV (eksperimentalno)"},
+  "home.tv.startOnIptvDesc": {"from": "Starts the TV on Glasshouse IPTV instead of the last input. If Glasshouse is not ready in time, the last input opens. A device on an HDMI input is no longer switched on with the TV.", "text": "Pokreće televizor na Glasshouse IPTV umesto na poslednjem ulazu. Ako Glasshouse ne bude spreman na vreme, otvara se poslednji ulaz. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom."},
+  "srv.home.startOnIptvFailed": {"from": "the TV would not take Glasshouse IPTV as an input", "text": "televizor nije prihvatio Glasshouse IPTV kao ulaz"},
   "home.tv.openLastDesc": {
     "from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.",
     "text": "Апликација Glasshouse IPTV уместо водича покреће канал који сте у њој последњи гледали."
@@ -8671,6 +8690,10 @@
     "text": "Susnežica",
     "from": "Snow and rain"
   },
+  "home.weather.unitDesc": {
+    "text": "Automatski koristi jedinicu uobičajenu na izabranom mestu. Vreme iz Home Assistant-a može da se preračuna samo ako automatizacija šalje i jedinicu.",
+    "from": "Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too."
+  },
   "home.weather.sunny": {
     "text": "Sunčano",
     "from": "Sunny"
@@ -10071,6 +10094,10 @@
     "text": "Prikaži",
     "from": "Show"
   },
+  "metrics.sys.signalPercent": {
+    "text": "Signal {percent}%",
+    "from": "Signal {percent}%"
+  },
   "metrics.sys.signal": {
     "text": "Signal {dbm} dBm",
     "from": "Signal {dbm} dBm"
@@ -10694,10 +10721,6 @@
   "oled.logo.sub": {
     "text": "Lokalno zatamnjivanje",
     "from": "Local dimming"
-  },
-  "oled.notAdjustable": {
-    "text": "Nije podesivo na ovom TV-u",
-    "from": "Not adjustable on this TV"
   },
   "oled.panelLife": {
     "text": "Radni vek panela",
@@ -12697,6 +12720,30 @@
     "text": "Prometheus metrike",
     "from": "Prometheus metrics"
   },
+  "server.readToken.title": {
+    "text": "Token samo za čitanje",
+    "from": "Read-only token"
+  },
+  "server.readToken.desc": {
+    "text": "Omogućava nadzoru, kao što su Prometheus, Uptime Kuma ili Home Assistant, da čita stanje TV-a bez mogućnosti da bilo šta promeni.",
+    "from": "Lets monitoring, such as Prometheus, Uptime Kuma or Home Assistant, read the TV's state without being able to change anything."
+  },
+  "server.readToken.needsToken": {
+    "text": "Za generisanje ili uklanjanje potreban je token podešen u datoteci config.json i kontrolna tabla otvorena sa tim tokenom.",
+    "from": "Generating or removing it needs a token set in config.json, and the dashboard opened with that token."
+  },
+  "server.readToken.generate": {
+    "text": "Generiši",
+    "from": "Generate"
+  },
+  "server.readToken.once": {
+    "text": "Kopirajte ga sada. Neće biti ponovo prikazan.",
+    "from": "Copy it now. It is not shown again."
+  },
+  "server.readToken.removeConfirm": {
+    "text": "Ukloniti token samo za čitanje? Ono što ga koristi više neće moći da čita podatke sa TV-a.",
+    "from": "Remove the read-only token? Whatever uses it can no longer read from the TV."
+  },
   "server.releaseNotes": {
     "text": "Beleške o izdanju",
     "from": "Release notes"
@@ -13675,8 +13722,8 @@
     "from": "From webOS 11 the remote's keys are LG's own, and cannot open an app of Glasshouse's."
   },
   "srv.compat.bar.old": {
-    "text": "webOS 3 nema filtere tastera daljinskog upravljača, koji otvaraju traku ulaza i Glasshouse traku.",
-    "from": "webOS 3 has no remote key filters, which open the input bar and Glasshouse Bar."
+    "text": "webOS 2 i 3 nemaju filtere tastera daljinskog, koji otvaraju traku ulaza.",
+    "from": "webOS 2 and 3 have no remote key filters, which open the input bar."
   },
   "srv.configUnreadable": {
     "text": "Datoteka {file} nije mogla da se očita, pa je ostavljena kakva jeste. Ispravite je ili je uklonite da biste počeli iznova, a zatim ponovo pokrenite Glasshouse.",
@@ -14957,6 +15004,18 @@
   "srv.homebar.keyBack": {
     "text": "Nije moguće vratiti taster Home LG-ju.",
     "from": "Could not give the Home key back to LG."
+  },
+  "srv.homebar.starting": {
+    "text": "Glasshouse se pokreće. Glasshouse Bar će se otvoriti čim bude spreman.",
+    "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."
+  },
+  "srv.homebar.magicOnly": {
+    "text": "Na ovom televizoru Glasshouse Bar se otvara daljinskim Magic Remote. Dugme Home na običnom daljinskom i dalje otvara LG početni ekran.",
+    "from": "On this TV, Glasshouse Bar opens from the Magic Remote. The Home button of a standard remote still opens LG’s Home."
+  },
+  "srv.home.slow": {
+    "text": "Glasshouse Home može biti spor na webOS 2. Glasshouse Bar i Glasshouse Minimal su brži.",
+    "from": "Glasshouse Home can be slow on webOS 2. Glasshouse Bar and Glasshouse Minimal are quicker."
   },
   "srv.homebar.notOffered": {
     "text": "Glasshouse traka nije ponuđena na ovom TV-u.",
@@ -17280,6 +17339,10 @@
     "text": "OK",
     "from": "OK"
   },
+  "srv.remoteKeys.playPause": {
+    "text": "Reprodukuj / Pauza",
+    "from": "Play / Pause"
+  },
   "srv.remoteKeys.pause": {
     "text": "Pauza",
     "from": "Pause"
@@ -17367,6 +17430,10 @@
   "srv.repo.unreachable": {
     "text": "nije moguće očitati {url}: {error}",
     "from": "could not read {url}: {error}"
+  },
+  "srv.switchOff.unsupported": {
+    "text": "ovaj televizor nema sliku pri gašenju koja može da se promeni",
+    "from": "this TV has no switch-off picture to change"
   },
   "srv.saveSettingFailed": {
     "text": "nije moguće sačuvati podešavanje: {error}",
@@ -21740,10 +21807,6 @@
     "from": "Add a control",
     "text": "Dodaj kontrolu"
   },
-  "adv.settingsBar.notNow": {
-    "from": "Not available right now, so the panel leaves it out.",
-    "text": "Trenutno nije dostupno, pa ga tabla izostavlja."
-  },
   "srv.settingsBar.badControls": {
     "from": "Those controls could not be read.",
     "text": "Te kontrole nije bilo moguće pročitati."
@@ -22031,6 +22094,10 @@
   "home.tv.radioScreenDesc": {
     "from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.",
     "text": "Šta televizor prikazuje tokom slušanja radija. Lagano se pomera po potpuno crnoj pozadini radi zaštite OLED ekrana, uz naziv pesme kada ga stanica šalje; Crni ekran drži ekran tamnim."
+  },
+  "home.tv.radioScreenWave": {
+    "text": "Sada svira sa pokretnim zvučnim talasom",
+    "from": "Now playing with a scrolling waveform"
   },
   "home.tv.radioScreenWire": {
     "text": "Sada svira sa žičanim modelom staklenika",

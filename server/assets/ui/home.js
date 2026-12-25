@@ -709,7 +709,7 @@ function renderHome() {
   const opensBar = !!st.enabled && st.layout?.homeOpensBar === true;
   // Beside Glasshouse Home, where the TV's Home key can open the Bar (not webOS 11).
   const opensBarRow = q('home-opens-bar-row');
-  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.native);
+  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.native && !st.bar.relay);
   const opensBarBtn = q('home-opens-bar');
   if (opensBarBtn) {
     updateToggle(opensBarBtn, { cls: opensBar ? 'good' : 'idle', label: opensBar ? t('common.on', 'On') : t('common.off', 'Off'), on: opensBar });
@@ -1442,6 +1442,9 @@ function renderHomeCompat(st) {
     : bar
     ? homeCompatNote(t('home.compat.untriedBar', 'Glasshouse Bar has not yet been reported working on webOS {version}. If it misbehaves, choose LG Home to put everything back.', { version: (st.bar.webos || v) }), st.bar.report)
     : '';
+  // webOS 2: Glasshouse Home is slow there, and which remote opens the bar.
+  const notes = [st.supported && st.supported.slow, st.bar && st.bar.relay].filter(Boolean);
+  if (notes.length) box.innerHTML += `<div class="pv-note">${esc(notes.join(' '))}</div>`;
   // webOS 11: the Home key is LG's own, and Glasshouse changes its handler for the bar.
   if (st.bar && st.bar.native) box.innerHTML += `<div class="pv-note">${esc(t('home.bar.native', 'On this TV the Home key needs a change to LG’s key handler for Glasshouse Bar. Choosing the bar, or any other launcher after it, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>`;
 }
@@ -1791,6 +1794,9 @@ function renderHomeWeather(st) {
     ? t('home.weather.showing', 'Showing the weather for {place}.', { place: placeLabel(place) })
     : t('home.weather.choose', 'Search for your town, then choose it from the list.');
   q('home-weather-go').disabled = !homeWritable();
+  q('home-weather-unit-row').hidden = !st.supported.ok || source === 'off';
+  q('home-weather-unit').value = (st.layout && st.layout.weatherUnit) || 'auto';
+  q('home-weather-unit').disabled = !homeWritable();
 }
 
 function homePreviewSize(value) {

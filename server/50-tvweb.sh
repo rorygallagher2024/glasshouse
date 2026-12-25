@@ -21,6 +21,15 @@ BOOTLOG=/var/lib/webosbrew/tvweb-boot.log
 exec >>"$BOOTLOG" 2>&1
 echo "$(date): starting"
 
+# webOS 2, Glasshouse Bar chosen: the Magic Remote's Home taken now rather than
+# once the server is up, 20 to 40 s from here on a 55EG910V (2.2.3).
+early_home=0
+if [ -f /var/lib/tvweb/early-home.sh ] && grep -q 'webOS TV 2\.' /etc/issue 2>/dev/null &&
+   grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/homebar.json 2>/dev/null; then
+  early_home=1
+  setsid sh /var/lib/tvweb/early-home.sh run </dev/null >/dev/null 2>&1 &
+fi
+
 # DNS for one app (lib/appdns.js). The jailer copies the TV's resolv.conf into
 # an app's jail at each launch, and the server writes the owner's servers back
 # over it, but only once it is up: on a 50NANO753PR (webOS 6.5.3) this hook ran
@@ -385,7 +394,8 @@ start_server() {
   # the server answers, about 12 s after the open with the buffer (a G5,
   # webOS 10.3.1), and on webOS 4 the Home key opens it before this hook runs
   # (25 s and 41 s into a B8's boot).
-  [ "$home_on" -eq 1 ] || sleep 5
+  # Nor where a press of Home may be waiting for it already.
+  [ "$home_on" -eq 1 ] || [ "$early_home" -eq 1 ] || sleep 5
   /usr/bin/pkill -9 -f tvweb.js 2>/dev/null && sleep 1
   if [ -f /var/lib/tvweb/services_stopped ]; then
     while read -r job; do

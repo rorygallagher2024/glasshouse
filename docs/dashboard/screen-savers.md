@@ -27,6 +27,8 @@ An LG software update puts LG's own screen saver back, and could stop Glasshouse
 
 ## Built-in screen savers
 
+One that needs a newer webOS than the TV has is left out of the tab.
+
 ### Video
 
 Plays the muted video playlist configured under **Home → Background → Video**. A [playlist](home.md#which-video-links-work) adds its scenes' names and timed captions. The same list is shared with Glasshouse Home; the screen saver appears on webOS 10 and later once at least one usable video is saved. The playlist repeats in order or random order as configured there, and its captions are placed and styled as set there. With Video chosen, this tab sets the rest of what shows over it: the clock, date, weather and captions can each be switched off, the clock and weather placed in any corner, made one of four sizes and set in Outfit or Manrope, the date, weather and captions set in either, and all of it given one text colour. **Use the default look** puts these back as Glasshouse Home has them. Weather from Open-Meteo is credited in the corner, as on Home. Each video fades out at its end and the next fades in; while the first is still loading, the screen saver says so.
@@ -112,7 +114,7 @@ A cosmic starscape of drifting multi-depth stars with occasional meteors leaving
 
 ![A blue and violet burst beside tilted golden rings](../screenshots/screensaver-fireworks.png)
 
-Rockets rise in singles and pairs. Some open into rings or layered spheres, others split into smaller bursts or fall in long golden trails like willow branches. The TV draws the fireworks in 3D.
+Rockets rise in singles and pairs. Some open into rings or layered spheres, others split into smaller bursts or fall in long golden trails like willow branches. The TV draws the fireworks in 3D. Needs webOS 3 or later.
 
 ### Bokeh
 
@@ -154,7 +156,7 @@ Flocks of light points sweeping, banking, and swooping across the display in coo
 
 ![Four translucent jellyfish trailing light through dark water](../screenshots/screensaver-pelagia.png)
 
-Four jellyfish pulse and turn as particles drift past. The TV draws the scene in 3D, starting at a different point each time. Pelagia also works as a [No Signal screen](inputs.md).
+Four jellyfish pulse and turn as particles drift past. The TV draws the scene in 3D, starting at a different point each time. Needs webOS 3 or later. Pelagia also works as a [No Signal screen](inputs.md).
 
 ### Vortex
 
@@ -178,7 +180,7 @@ Geometric pendulum ribbons of light weaving intricate Lissajous curves and fadin
 
 ![Tesseract screen saver: a four-dimensional cube turning through the fourth dimension](../screenshots/screensaver-tesseract.png)
 
-A four-dimensional hypercube turning through the fourth dimension, rendered in fine lines of light that shift intensity and violet hue with depth.
+A four-dimensional hypercube turning through the fourth dimension, rendered in fine lines of light that shift intensity and violet hue with depth. Needs webOS 3 or later.
 
 ### Panel vitals
 

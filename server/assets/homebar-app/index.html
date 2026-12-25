@@ -151,7 +151,13 @@ img.ico{object-fit:contain}
 
   // What a tile opens, as Glasshouse Home's tile opens it (lib/home.js open).
   function open(e, cb) {
-    if (e.kind === 'lg') return launch(LG_HOME, null, cb);
+    if (e.kind === 'lg') {
+      return launch(LG_HOME, null, function (r) {
+        // webOS 2 has no app of LG's Home: the server opens its ribbon.
+        if (r && r.returnValue === false) return getJson(BASE + '/api/bar/lghome', function () { cb(); });
+        cb(r);
+      });
+    }
     if (e.kind === 'habar') return launch('com.tvweb.habar', { glasshouse: 'habar', t: Date.now() }, cb);
     if (e.kind === 'airplay') {
       return call('luna://airplay.service/showAirplayPage', {}, function (r) {

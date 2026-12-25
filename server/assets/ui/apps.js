@@ -504,7 +504,7 @@ const RK_GROUPS = [
   { id: 'assistant', title: () => t('apps.remoteKeys.assistant', 'Voice assistant buttons'), keys: ['voice', 'ai', 'alexa', 'googleassistant', 'yandex'] },
   { id: 'menu', title: () => t('apps.remoteKeys.menu', 'Menu keys'), keys: ['homehub', 'apps', 'input', 'guide', 'settings', 'screenremote', 'multikey', 'multikeyhold', 'recent', 'livetv'] },
   { id: 'streaming', title: () => t('apps.remoteKeys.streaming', 'Streaming buttons'),
-    keys: ['netflix', 'amazon', 'disneyplus', 'rakutentv', 'lgchannels', 'movies', 'youtube', 'stan', 'ivi', 'okko', 'kinopoisk', 'shop', 'vkvideo', 'premier', 'hulu', 'iplayer', 'freeviewplay', 'slingtv', 'globoplay', 'shahid'] },
+    keys: ['netflix', 'amazon', 'disneyplus', 'rakutentv', 'lgchannels', 'new', 'movies', 'youtube', 'stan', 'ivi', 'okko', 'kinopoisk', 'shop', 'vkvideo', 'premier', 'hulu', 'iplayer', 'freeviewplay', 'slingtv', 'globoplay', 'shahid'] },
   { id: 'colour', title: () => t('apps.remoteKeys.colour', 'Color keys'), keys: ['red', 'green', 'yellow', 'blue'] },
   // Anything else, including keys a later server offers.
   { id: 'other', title: () => t('apps.remoteKeys.other', 'Other keys'), keys: null }
@@ -1945,6 +1945,7 @@ async function confirmUninstall(appId, appTitle) {
   renderCatalog();
   renderAppsPanel();
   let error = null;
+  let builtIn = false;
   try {
     const res = await fetch(api('/api/apps/uninstall'), {
       method: 'POST',
@@ -1953,6 +1954,7 @@ async function confirmUninstall(appId, appTitle) {
     });
     const d = await res.json();
     if (!d || !d.ok) error = (d && d.error) || t('common.unknownError', 'unknown error');
+    else builtIn = !!d.builtIn;
   } catch (e) {
     error = e.message;
   }
@@ -1969,6 +1971,7 @@ async function confirmUninstall(appId, appTitle) {
   renderAppsPanel();
   loadApps();
   loadCatalog();
+  if (builtIn) alert(t('apps.uninstall.builtIn', '{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab.', { name: appTitle }));
 }
 
 async function toggleTileVisibility(appId, makeHidden) {

@@ -26,7 +26,7 @@ fs.mkdirSync(stateDir);
 fs.mkdirSync(filtersDir);
 // The TV's own filters name the streaming buttons, as a webOS 10 TV's do.
 fs.writeFileSync(path.join(filtersDir, 'appLaunch.js'),
-  'case WebOS.Key_webOS_Netflix: case WebOS.Key_webOS_Amazon: case WebOS.Key_webOS_Disneyplus: case WebOS.Key_webOS_LGChannels: case WebOS.Key_webOS_RakutenTV:');
+  'case WebOS.Key_webOS_Netflix: case WebOS.Key_webOS_Amazon: case WebOS.Key_webOS_Disneyplus: case WebOS.Key_webOS_LGChannels: case WebOS.Key_webOS_New: case WebOS.Key_webOS_RakutenTV:');
 var MAP = path.join(stateDir, 'remotekeys.json');
 var LG_FILE = path.join(stateDir, 'remotekeys-lg.json');
 
@@ -41,7 +41,9 @@ var MAPPING = [
   { disneyplus: { launch_param: null, app_id: 'com.disney.disneyplus-prod', isActive: true } },
   { lgchannels: { launch_param: null, app_id: 'com.webos.app.lgchannels', isActive: true } },
   { rakutentv: { launch_param: null, app_id: 'ui30', isActive: true } },
-  { apps: { launch_param: null, app_id: 'com.webos.app.discovery', isActive: false } }
+  { apps: { launch_param: null, app_id: 'com.webos.app.discovery', isActive: false } },
+  // The TV button of a standard remote, as a C2 (webOS 9.2.2) lists it.
+  { 'new': { launch_param: null, app_id: 'com.webos.app.lgchannels', isActive: true } }
 ];
 var LG_CHAIN = [{ file: '/usr/lib/qt5/qml/KeyFilters/appLaunch.js', handler: 'handleHotkeys' }];
 var APPS = [
@@ -149,6 +151,21 @@ step('the filter still answers the keys, and a key sets one entry only when it c
     assert.ok(tv.chain.some(function (e) { return e.handler === rk.HANDLER; }), 'the filter is in the chain');
     assert.deepEqual(tv.keys.keys.amazon, '', 'and holds the key');
     next();
+  });
+});
+
+step('the TV button of a standard remote, which LG\'s list calls new, is offered and stops opening LG Channels', function (next) {
+  rk.getRemoteKeys(function (r) {
+    var key = r.keys.filter(function (k) { return k.key === 'new'; })[0];
+    assert.strictEqual(key && key.title, 'TV (LG Channels)');
+    set('new', 'nothing', '', function () {
+      assert.strictEqual(tv.keys.keys['new'], '', 'the filter holds it');
+      assert.strictEqual(entry('new').isActive, false, 'and with the screen off it opens nothing');
+      set('new', 'lg', '', function () {
+        assert.strictEqual(entry('new').isActive, true);
+        next();
+      });
+    });
   });
 });
 

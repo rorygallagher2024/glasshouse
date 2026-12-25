@@ -2517,6 +2517,26 @@ Neither is worth building on what LG offers. Tried on an OLED42C24LA.
 What Glasshouse sends itself, such as messages from Home Assistant, it could
 draw in a window of its own instead of as a toast.
 
+## The logo at switch-off (C2, webOS 9.2.2)
+
+- With `other.lgLogoDisplay` `on`, tvpowerd goes through a step of its own
+  before standby, `request power off logo`, and asks clients registered with
+  `power2/registerPowerOffLogoRequest`. The compositor is one: it launches
+  `com.webos.app.masterbrand`, a system UI drawn by
+  `/usr/lib/qml/MasterBrand/MasterBrand.qml`, and passes on its answer
+  (`responseOffLogoRequest(true)`) with `power2/responsePowerOffLogoRequest`.
+- **tvpowerd waits about 3 seconds.** LG's logo takes 3.5 s and was cut off at
+  3.1. From the request to `active standby`: 3.3 s with LG's logo, 0.2 s with
+  the setting `off`, and 1.2 s with a drawing that answers after 0.9 s.
+- **The compositor keeps the file it has loaded.** A drawing bind-mounted over
+  it after LG's logo had shown once was not used until the TV restarted.
+  Mounted before the first switch-off, it was.
+- The file's path comes from configd (`com.webos.surfacemanager.systemUIManager`,
+  `appinfo`). Changing it there was not tried: configd keeps the whole list
+  through restarts and updates, LG's quick settings among it.
+- An OLED65B8SLC (webOS 4.4.3) has no `MasterBrand`, no `lgLogoDisplay` and no
+  such step: it goes dark at once.
+
 ## Switching off (C5, webOS 10.3.1)
 
 `power/powerOff` with reason `remoteKey` switched the TV off, going Active,
@@ -3079,6 +3099,17 @@ opened; with the entry as LG has it, the same press opened LG Channels five time
 out of five. LG did not write the list back while the screen was off or when it
 woke.
 
+### The TV button of a standard remote
+
+On a 32LM637BPLA the button marked TV, beside Netflix and Prime Video, sends Linux
+1116 (#1471). LG's key table on an OLED42C24LA (webOS 9.2.2) has that as 1124,
+`IR_KEY_NEW`, `Key_webOS_New`. The same TV's `appLaunch.js` handles it as a streaming
+button, and `other.mapping_info` has an entry for it, `new`, which opens
+`com.webos.app.lgchannels` and is active. `IR_KEY_TV` (385, `Key_webOS_InputTV`) is
+another button, so setting that one does not change this one. A 55UT7570PUB
+(webOS 10.2.1) with an AKB76040302 behaves the same way
+(rorygallagher2024/glasshouse-android#36), its code not read.
+
 ## Drawing in the compositor from a key filter (C5, webOS 10.3.0)
 
 A JavaScript key filter is loaded by `controllers/base/StarfishKeyFilterLoader.qml`
@@ -3505,6 +3536,10 @@ and others' work on webOS 10
 - The B8 answers `com.webos.service.acb/getForegroundAppInfo` with an `acbs`
   pipeline list, each with `playStateNow` and `playerType` (`external input`
   for HDMI). The C2 has no such service ("Service does not exist").
+- With `subscribe`, the B8's acb sends each change: a station paused in our
+  player read `playing`, `paused`, `playing`. Live TV (`tv`) and an HDMI input
+  read `playing` all the time. The B8's `com.webos.media` has no
+  `getForegroundAppInfo` ("Unknown method").
 - A C1 (webOS 6.4.0) has no acb either. An app playing through Web Audio
   (Afterglow, a music visualiser built as a web app) gets an empty
   `foregroundAppInfo` from `com.webos.media`, so its state can't be read.
@@ -5630,6 +5665,7 @@ Reports collected from the Server tab's compatibility prompts:
 - **webOS 10.2.2 (OLED55CS6LA, `#1871`):** ran 24 hours without issues with 5 fallbacks (`audio/master/getVolume`, `panelcontroller/getPanelUsageTime` and `admanager/getAdid` refused; `tvpower/power/powerOff` and `settings/getSystemSettings` unanswered).
 - **webOS 10.3.0 / 10.3.1 (OLED42C34LA, 65UT81006LA, `#1999`):** worked cleanly on both TVs (`audio/master/getVolume` and `panelcontroller/getPanelUsageTime` refused on both, plus `admanager/getAdid` and `oledepl/getGlobalStressReduction` on C3).
 - **webOS 10.3.1 (OLED55C24LA, `#1874`):** `crashd` logged `audiod__Linux Crash: audiod crashes at location libc.so.6(+0x21ca6)` on the first `com.webos.service.audio/master/getVolume` call over palmbus; `audiod` respawned ~0.5 s later on `tv_speaker`, dropping HDMI ARC.
+- **webOS 5.6.2 (OLED65CX9LA):** every `com.webos.service.arccontroller/getARCState` over palmbus restarted `arccontroller` (a new bus connection in `ls-monitor`, followed by `terminateARC`), so audiod left HDMI ARC for `tv_speaker` for a few seconds: once per read of the Audio tab, every 8 s while it was open. Through `luna-send` the call is harmless, but answers only with `{"subscribe":true}`; without it nothing comes back. `lib/luna.js` routes it through `luna-send`.
 - **webOS 11.2.0 (55QNED72B6B, `#1869`):** palmbus binding was unavailable on the TV.
 
 Across webOS 5, 6, 7 and 10, `com.webos.service.audio/master/getVolume` was consistently refused with `Message status unknown.` (and went unanswered on webOS 7.6 and 9.2), because calling `audiod`'s `master/*` endpoint over palmbus segfaults `audiod`. `lib/luna.js` now routes `com.webos.service.audio/master/*` straight through `luna-send` without touching palmbus. `panelcontroller/getPanelUsageTime` and `settings/getSystemSettings` fall back cleanly across webOS 6, 7 and 10.
@@ -5694,6 +5730,12 @@ Measured on 12 December 2026 on an OLED77C64LA with a Sonos Beam on eARC.
 - A launch of an overlay web app that is already loaded, carrying the level
   as its parameters, was answered in 40 to 100 ms, thirty in a row while a
   volume key was held, and the bar followed the level.
+
+## ARC volume through /dev/cec0 (OLED65C14LB, webOS 6.5.3-47, Bose Soundbar 700)
+
+On firmware 03.53.45 the C1 has no `/var/log/cecmessages` or EIM `getArcVolume` method. The 32-bit ARM helper could monitor `/dev/cec0` (`lg1k-cec`, AArch64 kernel 4.4.84) in `CEC_MODE_MONITOR` while EIM continued using the adapter.
+
+The soundbar sent `50 7A` with the level in the low seven bits and mute in bit 7. A single tap moved one level and the report followed about 920 ms later. Rapid taps could share a release and the soundbar skipped some intermediate levels. Switching from TV speakers to ARC produced no audio status report during a 20-second capture.
 
 ## A volume key without the CEC log (OLED55G19LA, webOS 6.5.3, Sonos Arc)
 
@@ -5767,7 +5809,8 @@ the server: GET and POST to `127.0.0.1` both arrive with their bodies. Its
 `onreadystatechange` never runs, for any request, so the filter never learns
 what the server answered. `lunaCall.send` cancels its request and never calls
 back on this firmware (#1815), so the filter has no way to read a value it
-asks for; `lunaCall.subscribe` does call back.
+asks for; `lunaCall.subscribe` does call back, but not where the service has no
+such method: a subscription to `com.webos.media/getForegroundAppInfo` was silent.
 
 - In `init()` the filter's scope holds only `lunaCall`, `genericTimer`,
   `configdService` and `Qt`. In a key handler `applicationManager` is there
@@ -6039,6 +6082,20 @@ Start on Glasshouse Home (`lib/homeinput.js`, discussion #2255).
 - An input whose app closes itself is opened again by `last_input_handler`
   about 2.5 s later, over and over: the B8's view closed itself while
   Glasshouse Home was switched off.
+- An OLED65C17LB (webOS 6.5.3) opens the input too: 27 s into a cold start,
+  with the server answering at 51 s, and at each wake from Quick Start+. A
+  launch of Live TV over `PalmServiceBridge` from the input's page works there.
+- On the same C1, eim listed an input whose app had just been
+  installed and dropped it about 1 s later, in 1 of 3 tries. Added again, it
+  stayed. `setDeviceInfo` answered `EIM.102` at first and was taken a few
+  seconds later.
+- On the same C1, removing the input's app (`appInstallService/dev/remove`)
+  emptied the `localStorage` of `http://localhost:8080`, which Glasshouse's
+  other apps' pages use. Taking away only the input left it.
+- On the same C1, a launch from the input's page can be answered before the TV
+  has brought that page to the front, and the page coming to the front makes it
+  the last input. `setLastInput` sent as the launch was answered did not last in
+  at least 4 of 9 wakes; the new app coming to the front is the time to send it.
 - eim lists the input under the app's title, whatever `label` `addDevice`
   is given (it keeps the `description`). `setDeviceInfo` with `id` and
   `label` names it, as LG's own Edit inputs does, and leaves `modified`
@@ -6160,6 +6217,23 @@ A C1 has no `/etc/usb_port_map_*.conf`. Two owners found its switches (#2472,
   high-speed paths are the same, and USB 1 is `8-1` at full speed. Its Wi-Fi and
   Bluetooth are `043e:310e`, on `5-1` too.
 
+The B8 (OLED65B8SLC, `board_type` `M16P_DVB`) has no such file either, but its
+device manager (`/usr/sbin/physical-device-manager`) has the places in itself, in
+the order of the sockets, and `tv.model.usb1` to `usb3` in configd give each the
+switch of its own number (`usb ctl1` to `usb ctl3`, the same on the C2):
+
+| Socket | Switch | Super speed | High speed | Full speed |
+| --- | --- | --- | --- | --- |
+| 1 | 90 | `2-1` | `1-1` | `1-1` |
+| 2 | 95 | | `4-1` | `7-1` |
+| 3 | 14 | | `3-1` | `6-1` |
+| The TV's own Wi-Fi and Bluetooth | none | | `5-1` | `8-1` |
+
+- The table there leaves out super speed; `2-1` is the other bus of the same
+  controller (`xhci-hcd.0`).
+- Its own Wi-Fi was on `5-1`, as the table says. No device was in a socket, so
+  neither the places nor the cut in power have been seen.
+
 ## Accessibility settings
 
 Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.
@@ -6261,6 +6335,13 @@ once the app in front closes. `/etc/palm/description.json` lists two values:
   1.4 s.
 - LG's first-use setup app (`com.webos.app.installation`) also writes the key,
   choosing between the two.
+- On an OLED65C17LB (webOS 6.5.3), after a cold start a closed app led to LG's
+  Home, 6 of 6 times over two starts, with the key still at `lastInputApp`.
+  Writing the same value again had sam follow it, through standby too, until the
+  next cold start. The TV starts from a snapshot (`resume=` on the kernel's
+  command line, `Snapshot=YES` in `bootd.log`) with sam already running in it:
+  its first log lines carry the same time at each start. It may have read the
+  key before the snapshot was made.
 
 ## Refresh rate under QMS (C4, webOS 9, firmware 23.20.35)
 
@@ -6452,3 +6533,142 @@ the clip is gone.
 - The C2 woke once at 100 refreshes. A 120-frame saver then got 100, and 50
   without the change. The clip before a station took it to 121.
 - Not tried: a change of source.
+
+## What works on webOS 2.2.3 (55EG910V-ZB, firmware 04.06.75)
+
+Measured on 25 December 2026. The hardware is on its
+[own page](tv-specs/eg910v.md).
+
+**Web engine (WebKit 538.2)**
+
+- A flex item comes out slightly narrower than its text, so the last word
+  wraps. `white-space:nowrap` on the item cures it.
+- An `<svg>` with `width:auto` is 300 px wide, whatever its `viewBox`.
+- `@supports (display:flex)` is not matched, so it separates this engine from
+  every newer one.
+- There is no `Intl`, and `toLocaleDateString` ignores its options: every
+  part of a date comes back as "December 25, 2026".
+
+**Services**
+
+- `com.webos.service.audio`, `acb`, `videooutput`, `oledepl`,
+  `panelcontroller`, `bluetooth2` and `preloadmanager` answer "Service does
+  not exist".
+- `com.palm.connectionmanager` and `com.palm.wifi` have `getstatus`, all in
+  lower case. The second gives `signalLevel` and `signalBars`.
+  `/proc/net/wireless` stays at 0.
+- `com.webos.service.tv.capture/executeOneShot` with `path`, `method`
+  `DISPLAY`, `format`, `width` and `height` saves the screen, live video
+  included.
+- `/proc/lg/adec0`, `amst0`, `aren0` and `aad` hold only `author` and
+  `command`, so the audio format has no known source. `com.webos.audio`
+  gives the volume and the output, not the format.
+
+**Glasshouse Bar**
+
+- sam opens a web app with `defaultWindowType: overlay` over Live TV, and Live
+  TV stays the app in front. The Bar's page drew this way, moved with the
+  remote's arrows and closed on Back. The first launch loads it hidden, and a
+  second with `press` opens it.
+- `homerelay` held `LGE M-RCU - Builtin [0]` for 8 seconds. It reported the
+  Magic Remote's Home key, and LG's launcher stayed shut. There is no
+  `LGE Simple Premium` here, so the standard remote's Home key has nowhere to be
+  passed on to.
+- Joined up, a Home press written to `event4` opened the Bar over Live TV and a
+  second one closed it. A press during the TV's screen saver ended the screen
+  saver and opened nothing. A held press was not tried.
+- **Never keep an overlay loaded here.** Launched with `preload`, the Bar drew
+  nothing, but sam listed its window in front of Live TV and it had the number
+  buttons: 1 did nothing with the Bar loaded, and showed LG's "1" as soon as its
+  app was closed. The keys reached the compositor either way
+  (`NL_MRCU_CONTROL_USE` in `/var/log/messages`). So the press loads it.
+- The input bar, Glasshouse Settings and the Home Assistant bar draw properly
+  too, tried by installing their apps by hand and launching each with a `press`.
+  Glasshouse Settings was open in under 2 seconds from closed, with its values
+  read. Launched without a `press` it takes itself for loaded ahead and stays
+  hidden. They are not offered, as no button opens them.
+- There are no key filters, so no other button can be changed. `homerelay`
+  already sees every Magic Remote key and passes on all but Home, so it could
+  hold back others in the same way: a change to the native program, not tried.
+  A standard remote (`LGE RCU`) has no second device to pass keys on to.
+- With Live TV on, the TV was 14.7% busy with Glasshouse running and 12.9% with
+  it stopped, and LG's app manager answered in 40 ms and 41 ms. The server
+  itself used 0.3% and about 50 MB.
+- **Cold start.** The boot hook ran 36 s and 43 s into two starts, and the server
+  had the Home button at 55 s and 82 s: Home opened LG's until then. The boot
+  hook now starts the relay itself (`early-home.sh`) and the server takes it over.
+  On a later start the picture was up at 22 s and the hook ran at 41 s: LG starts
+  developer mode at 33 s, and Homebrew Channel's own steps take the 8 s after it.
+  Home still opens LG's before then. The server, taking over at 55 s, then went 2 s
+  without a word at 60 s and lost the button until 64 s, so `early-home.sh` now
+  speaks for it over its first 30 s.
+  On the next start a short press still opened LG's Home in place of the Bar: the
+  server was busy for 3 s, and its timer for a held button came round before it had
+  read the release. Stopping the server for 1.4 s just after a press does the same.
+- **LG's video player can hang until the TV is restarted.** From the first try
+  after one cold start, by the On Timer, no IPTV channel started, and nor did an
+  MP4 from the TV itself loaded with `com.webos.media/load`, without any page:
+  `getActivePipelines` kept it at `processState` `starting`, and
+  `starfish-media-pipeline` sat idle. Closing Live TV and restarting `umediaserver`
+  did not help. After the next cold start a channel played in 1.7 s with the same
+  Glasshouse. The cause is not known.
+- Volume lagged once, about 4 minutes into a start, with a load of 6 to 7 on two
+  cores. LG's `tvservice`, `mojodb-luna` and `surface-manager` were the busy
+  ones, and Glasshouse's server had 3% of the processor. The remote's keys pass
+  through the relay, but a program waking 50 times a second there waited 6.5 ms
+  at most at normal priority and 4.3 ms at -10, so the relay was not shown to
+  be the cause. It runs at -10 now all the same.
+- **LG's own guide database is the busiest thing after switching on.** The
+  `mojodb-luna` started with `epgdb.conf` used about a third of a core from 80 s
+  to at least 220 s after a cold start on Live TV, and was no longer among the
+  busiest 50 minutes in. Glasshouse had no part in it.
+- **Where Glasshouse's start goes** (55EG910V, Node 0.10, TV otherwise idle): 6.6 s
+  of processor time in the first 12 s, then next to none. About 4.6 s is loading
+  179 files and setting up, with 2 s of that compiling. Putting the dashboard page
+  together took 0.4 s of each start, as Node 0.10 has no `gzipSync` to keep it
+  with; it now waits for the first request. Starting 38 programs took 1.4 s, nine
+  of them checks of Glasshouse's own apps, which now wait until the TV has been on
+  for ten minutes.
+- A guide for one playlist took 7 min 47 s at the lowest priority, so overdue IPTV
+  reads wait 20 minutes from switching on here.
+- **A cold start without the remote:** power off, wait two minutes for the TV to go
+  fully off, and let LG's On Timer (`time.onTimerEnable`, `onTimerHour`,
+  `onTimerMinute`) switch it on. The Wi-Fi came straight back, where after
+  `/sbin/reboot` it once did not. Set `onTimerVolume` first (it was 10), and
+  put back `onTimerChannel`, which the TV fills in when the timer is switched on.
+- `homerelay` comes in the Homebrew Channel package only. An install over telnet
+  or SSH had none, so with Glasshouse Home on, LG's ribbon opened first on every
+  Home press.
+
+**Temperature**
+
+- Nothing gives one out. There is no `/sys/class/hwmon` and no
+  `/proc/lg/pm`, `/sys/class/thermal` is empty, and no service or log names
+  a temperature.
+- The TV measures a panel temperature all the same. LG's `tvservice` program has
+  the texts "Module Temperature Test" and "read Temperature data = %d" for its
+  factory menu, and `POWER_OFF_BY_OVERHEATING`. How it reads the sensor was
+  not looked into, as trying addresses on the TV's internal bus is a risk.
+
+**Other readings**
+
+- `com.palm.wifi/getstatus` has the Wi-Fi signal as a percentage:
+  `networkInfo.signalLevel` 72 with `signalBars` 3.
+- `com.webos.service.tv.display/getHDMIInfo` gives `HDMImode`, `width`,
+  `height`, `frameRate` and `scanType`, all 0 on Live TV. Not tried with an HDMI
+  device.
+- `getLightSensorData` gives `backlightValue` 100 and an empty sensor list.
+- The storage chip's wear is in debugfs, which is not mounted:
+  `mmc0/mmc0:0001/ext_csd` is its 512 registers in hexadecimal. Byte 192 (its
+  version) is 7, eMMC 5.0; 267 (pre-end-of-life) is 1, normal; 268 (life used) is
+  1, up to 10%; 269 is 0, not defined.
+- There is no CPU clock: `/sys/devices/system/cpu/cpu0` has no `cpufreq`.
+- Live TV's channel is only in `/var/log/messages`, as `NL_CHANNEL_CHANGE` with
+  `channel_name` and `channel_number`.
+
+**Screen savers**
+
+- Previews of 18 built-in screen savers were launched. Pelagia, Fireworks and
+  Tesseract kept running with nothing drawn, and Live TV stayed visible.
+  Pelagia and Fireworks were the same after 18 seconds. The other 15 drew.
+  Frame rates were not measured.

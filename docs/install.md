@@ -97,7 +97,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     | `port` | `8080` | Port for the web dashboard and REST API. Also set under Server → Advanced → Dashboard port; the port after it (`port + 1`) and the one after that (`port + 2`) serve the phone handoff and the icons. |
     | `host` | `"::"` | Bind address. `"::"` listens dual-stack (IPv4 and IPv6), `"0.0.0.0"` listens on all IPv4 interfaces, and `"127.0.0.1"` keeps the dashboard private to the TV only. |
     | `token` | `""` | Optional access token. When set, every web dashboard visit and API request requires `?k=<token>`. The TV app automatically embeds this token into its phone pairing QR code. |
-    | `readToken` | `""` | Optional read-only token for monitoring, file-only. See [Security](SECURITY.md#the-basics). |
+    | `readToken` | `""` | Optional read-only token for monitoring. The Server tab can generate it once `token` is set. See [Security](SECURITY.md#the-basics). |
     | `allowControl` | `true` | When `false`, disables remote TV controls (volume, inputs, screen on/off, app launch, toast). |
     | `allowPower` | `true` | When `false`, hides and refuses power off, power on, and reboot actions. |
     | `mqtt.enabled` | `false` | Enables the Home Assistant MQTT bridge. |
@@ -168,6 +168,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
 
 ## Troubleshooting
 
+* **On webOS 2 or 3, LG's Home shows before Glasshouse's.** The program that takes the Home button comes with the [Homebrew Channel app](install-homebrew-channel.md). To include it with `deploy.sh`, run `native/homerelay/build.py` first ([how](https://github.com/rorygallagher2024/glasshouse/tree/main/native/homerelay#building)).
 * **Connection refused or password prompt during install.** The installer tries passwordless SSH first, then telnet. If SSH prompts for a password, make sure telnet is toggled **ON** in the TV's Homebrew Channel app settings, or run `./deploy.sh <tv-ip> --telnet` to connect directly over telnet. The installer can't type a password, so to use SSH, add your computer's key first: see [moving from telnet to SSH](SECURITY.md#moving-from-telnet-to-ssh).
 * **"Couldn't reach the TV" on a Mac, though the TV is on.** macOS lets an app reach devices on your home network only once you have allowed it. Switch on your terminal app under System Settings → Privacy & Security → Local Network, then run the installer again.
 * **Dashboard restricted to this TV.** The TV app names the configuration file that could not be loaded, and so does `tvweb.log`. Correct it and restart Glasshouse to restore the saved access settings.

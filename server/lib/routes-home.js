@@ -454,6 +454,7 @@ function handleHomeRoute(req, res, u, pathname) {
       if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
       if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
       if (pathname === '/api/home/start-on-home') return homeModule.setStartOnHome(body, reply);
+      if (pathname === '/api/home/start-on-iptv') return homeModule.setStartOnIptv(body, reply);
       // Glasshouse Bar leaves LG's Home its place, so it is switched off. On
       // takeover TVs, enable Glasshouse Home first so the Home key is not
       // briefly handed back to LG's Home before takeover mounts it.

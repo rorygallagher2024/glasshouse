@@ -160,7 +160,7 @@ function applyOptimistic(action, value) {
     muted = m;
     if (q('mute')) q('mute').classList.toggle('on', m);
     if (q('vol-wrap')) q('vol-wrap').classList.toggle('muted', m);
-    const curVol = q('vol-slider') ? q('vol-slider').value : '';
+    const curVol = volumeUnknown ? '—' : q('vol-slider') ? q('vol-slider').value : '';
     if (q('vol')) q('vol').textContent = m ? t('ctl.muted', 'MUTED') : curVol;
     if (q('hdr-vol')) {
       q('hdr-vol').classList.toggle('muted', m);
@@ -283,6 +283,8 @@ function applyOptimistic(action, value) {
       homeStatus.clockHour12 = on;
       if (typeof renderHomeColours === 'function') renderHomeColours();
     }
+  } else if (action === 'switchOffPicture') {
+    setLease('switchOffPicture', value);
   } else if (action === 'lgLogo') {
     const on = value === 'on' || value === true;
     setLease('lgLogo', on);

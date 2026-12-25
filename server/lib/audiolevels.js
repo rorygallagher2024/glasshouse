@@ -57,6 +57,12 @@ var EARLY_MS = 200;
 var PAST_MS = 1000;
 // Frames between two looks at where the music is, kept for later.
 var MUSIC_EVERY = 4;
+// The waveform radio screen's history: a column of WAVE_SAMPLES each 5 ms, kept while it is asked for.
+var WAVE_SAMPLES = 60;
+var WAVE_MS = WAVE_SAMPLES / RATE * 1000;
+var WAVE_KEEP = 600;
+var WAVE_LOW_HZ = 200;
+var WAVE_HIGH_HZ = 2000;
 
 var proc = null;
 var idleTimer = null;
@@ -102,6 +108,13 @@ var lastHitAt = 0;
 var early = 0;
 var past = [];
 var musicIn = 0;
+
+var waveOn = false;
+var waveCols = [];
+var waveMade = 0;
+var waveGain = 0.02;
+var waveMax = 0, waveMin = 0, waveLow = 0, waveMid = 0, waveHigh = 0, waveCount = 0;
+var waveLows, waveMids, waveHighs;
 
 var state = { ok: true, silent: true, level: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0], beats: 0, hits: 0 };
 
@@ -283,8 +296,61 @@ function heard(withNext) {
   return { ok: state.ok, silent: p.silent, level: p.level, bands: p.bands, beats: p.beats, hits: p.hits, music: music, next: withNext ? next : undefined };
 }
 
+/*
+ * A waveform's history: for each 5 ms the highest and lowest sample, and the
+ * peak of the bass, the middle and the treble by themselves. After WaveHistory
+ * in velo-visualiser-mac, at a quarter of the samples.
+ */
+function filter(hz, high) {
+  var w = 2 * Math.PI * hz / RATE, c = Math.cos(w), alpha = Math.sin(w) * Math.SQRT1_2, a0 = 1 + alpha;
+  var b = (high ? 1 + c : 1 - c) / 2 / a0;
+  return { b0: b, b1: (high ? -2 : 2) * b, a1: -2 * c / a0, a2: (1 - alpha) / a0, x: 0, y: 0 };
+}
+// Each filter twice is a crossover's edge: one band does not leak into the next.
+function through(filters, v) {
+  for (var i = 0; i < filters.length; i++) {
+    var f = filters[i], out = f.b0 * v + f.x;
+    f.x = f.b1 * v - f.a1 * out + f.y;
+    f.y = f.b0 * v - f.a2 * out;
+    v = out;
+  }
+  return v < 0 ? -v : v;
+}
+function startWave() {
+  waveOn = true;
+  waveCols = [];
+  waveMax = waveMin = waveLow = waveMid = waveHigh = waveCount = 0;
+  waveLows = [filter(WAVE_LOW_HZ), filter(WAVE_LOW_HZ)];
+  waveMids = [filter(WAVE_LOW_HZ, true), filter(WAVE_LOW_HZ, true), filter(WAVE_HIGH_HZ), filter(WAVE_HIGH_HZ)];
+  waveHighs = [filter(WAVE_HIGH_HZ, true), filter(WAVE_HIGH_HZ, true)];
+}
+function waveSample(v) {
+  var low = through(waveLows, v), mid = through(waveMids, v), high = through(waveHighs, v);
+  if (v > waveMax) waveMax = v;
+  if (v < waveMin) waveMin = v;
+  if (low > waveLow) waveLow = low;
+  if (mid > waveMid) waveMid = mid;
+  if (high > waveHigh) waveHigh = high;
+  if (++waveCount < WAVE_SAMPLES) return;
+  // Quick to turn down, and slow to turn up: a quiet part stays smaller than the loud one before it.
+  var peak = Math.max(waveMax, -waveMin);
+  waveGain = peak > waveGain ? waveGain + (peak - waveGain) * 0.3 : Math.max(waveGain * 0.99986, 0.02);
+  waveCols.push(shown(waveLow, true) + shown(waveMid, true) + shown(waveHigh, true) + shown(waveMax) + shown(-waveMin));
+  waveMade++;
+  if (waveCols.length > WAVE_KEEP) waveCols.shift();
+  waveMax = waveMin = waveLow = waveMid = waveHigh = waveCount = 0;
+}
+// A height as two hex digits. What little of a band leaks through a crossover is none of it.
+function shown(v, band) {
+  var h = Math.pow(Math.min(1, v / waveGain * 0.85), 0.85);
+  if (band) { var t = Math.max(0, Math.min(1, (h - 0.05) / 0.07)); h *= t * t * (3 - 2 * t); }
+  h = Math.round(h * 255);
+  return (h < 16 ? '0' : '') + h.toString(16);
+}
+
 function takeSample(value) {
   samplesIn++;
+  if (waveOn) waveSample(value);
   ring[ringPos] = value;
   ringPos = (ringPos + 1) % FFT_SIZE;
   if (++sinceHop >= HOP) {
@@ -319,6 +385,7 @@ function setRate(rate) {
   if (!(rate >= 8000) || rate === inRate) return;
   inRate = rate;
   samplesIn = 0;
+  waveOn = false;
   audioStartAt = null;
   tracker.reset();
 }
@@ -353,6 +420,7 @@ function stop() {
   if (!proc) return;
   var p = proc;
   proc = null;
+  waveOn = false;
   try { p.kill('SIGTERM'); } catch (e) { }
 }
 
@@ -386,6 +454,7 @@ function start() {
     decimAcc = decimCount = decimPhase = 0;
     leftover = null;
     samplesIn = 0;
+    waveOn = false;
     audioStartAt = null;
     past = [];
     early = device === OWN_DEVICE ? EARLY_MS : 0;
@@ -437,6 +506,23 @@ function read(withNext) {
 }
 
 /**
+ * The waveform's columns after number since, starting capture as read() does.
+ * @param {number} since
+ * @returns {object} ok, silent, and once there are any: from, the number of the first, at, when
+ *   it is heard, ms, the time each lasts, and cols, ten hex digits each: bass, middle, treble, up, down
+ */
+function wave(since) {
+  var now = read();
+  if (!now.ok || !proc) return { ok: now.ok, error: now.error, silent: true };
+  if (!waveOn) startWave();
+  var first = waveMade - waveCols.length, from = since >= first && since <= waveMade ? since : first;
+  if (audioStartAt === null || from === waveMade) return { ok: true, silent: now.silent };
+  // The column being filled began waveCount samples ago.
+  var at = audioStartAt + early + (samplesIn - waveCount) / RATE * 1000 - (waveMade - from) * WAVE_MS;
+  return { ok: true, silent: now.silent, from: from, at: Math.round(at * 10) / 10, ms: WAVE_MS, cols: waveCols.slice(from - first).join('') };
+}
+
+/**
  * Replaces what capture runs with: now, launch (a child start's turn), spawn,
  * readPcmList, idleMs and retryMs, which only the tests need to, and webos,
  * the TV's version.
@@ -459,5 +545,6 @@ module.exports = {
   init: init,
   available: available,
   read: read,
+  wave: wave,
   stop: stop
 };

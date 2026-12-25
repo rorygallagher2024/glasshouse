@@ -8,7 +8,7 @@ The **Apps** tab, `/?tab=apps`, opens with interactive overview cards (**Install
 
 ![Manage applications, listing each installed app with its size and Launch and Uninstall buttons](../screenshots/apps-manage.png)
 
-Lists the apps downloaded from the LG store or installed by hand in a card grid, with their version, vendor, a live filter field when several are installed, and a storage badge showing disk footprint. Launch opens the application on the TV, while Uninstall deletes an app completely and frees its storage. LG's built-in apps can't be removed this way; they can be [hidden](home.md#hide-home-screen-system-apps) instead.
+Lists the apps downloaded from the LG store or installed by hand in a card grid, with their version, vendor, a live filter field when several are installed, and a storage badge showing disk footprint. Launch opens the application on the TV, while Uninstall deletes an app completely and frees its storage. LG's built-in apps can't be removed this way; they can be [hidden](home.md#hide-home-screen-system-apps) instead. On webOS 2, LG also built an icon for Netflix, Amazon, BBC iPlayer and Wuaki.tv into the TV, which stays after the app is uninstalled. To take it off Glasshouse Bar, choose **Hidden** for the app under **Rows and tiles** on the **Home** tab; to take it off LG's Home, use **Hide home screen system apps** there.
 
 ### Remove LG-pushed apps
 
@@ -42,7 +42,7 @@ Catalogs other than the Homebrew Channel's, such as the one a developer keeps fo
 
 A catalog can include an app's manifest directly or link to a separate HTTPS manifest. If an app's manifest cannot be read, that app is skipped and the rest of the catalog still loads.
 
-These apps are listed apart from the Homebrew Channel's, so an app both list, such as YouTube AdFree and a fork of it, shows in each, and Install or Update installs the one in that list. Where the TV has an LG store app under the same id, as YouTube is for YouTube AdFree and its forks, the catalog's app shows as not installed, and installing it asks before replacing the store's. An app from an added catalog is never given root without asking, as for an install from a URL.
+These apps are listed apart from the Homebrew Channel's, so an app both list, such as YouTube AdFree and a fork of it, shows in each, and Install or Update installs the one in that list. Where the TV has an LG store app under the same id, as YouTube is for YouTube AdFree and its forks, the catalog's app shows as not installed, and installing it asks before replacing the store's. One LG built into the TV under the same id, such as the app behind the Rakuten TV button, does not count as installed either. An app from an added catalog is never given root without asking, as for an install from a URL.
 
 Apps here also show **View source** when their catalog declares a valid HTTPS source address, regardless of where the repository is hosted.
 

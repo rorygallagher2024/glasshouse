@@ -1,6 +1,6 @@
 /**
- * test/test-read-token-config.js - readToken configuration is file-only and
- * ignored unless it is distinct from the main token and at least 16 characters.
+ * test/test-read-token-config.js - the settings neither show nor change readToken,
+ * which is ignored unless it is distinct from the main token and at least 16 characters.
  *
  * Strict ES5: runs on node 0.12.
  */

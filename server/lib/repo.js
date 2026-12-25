@@ -260,8 +260,8 @@ function withInstalled(apps, installed, fromStore) {
     a.installedVersion = have === undefined ? null : have;
     if (isHbc(a.id)) a.state = 'hbc';
     else if (have === undefined) a.state = 'none';
-    // The LG store's own copy under the same id, as YouTube is for YouTube
-    // AdFree, is a different app with LG's version numbers: the catalog's is
+    // LG's own copy under the same id, from its store as YouTube is for YouTube
+    // AdFree or built into the TV, is a different app with LG's version numbers: the catalog's is
     // not installed, and installing it replaces the store's, which the
     // install preview confirms.
     else if (fromStore[a.id]) a.state = 'store';
@@ -281,8 +281,9 @@ function listInstalled(cb) {
     for (var i = 0; i < raw.length; i++) {
       if (!raw[i] || !raw[i].id) continue;
       map[raw[i].id] = String(raw[i].version || '');
-      // The copy that is installed now: the LG store's lives under cryptofs.
-      if (/^\/media\/cryptofs\//.test(String(raw[i].folderPath || ''))) fromStore[raw[i].id] = true;
+      // The copy that is installed now: the LG store's lives under cryptofs, one
+      // LG built into the TV in its firmware, such as the ui30 behind the Rakuten TV button.
+      if (/^\/(media\/(cryptofs|system)|usr|mnt)\//.test(String(raw[i].folderPath || ''))) fromStore[raw[i].id] = true;
     }
     cb(map, fromStore);
   });

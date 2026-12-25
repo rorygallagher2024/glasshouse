@@ -333,11 +333,43 @@ function emmcInfo() {
   if (EMMC_CACHE) return EMMC_CACHE;
   var raw = readTrimmed('/sys/block/mmcblk0/device/life_time');
   var eolRaw = readTrimmed('/sys/block/mmcblk0/device/pre_eol_info');
+  EMMC_CACHE = emmcWearOf(raw, eolRaw);
+  return EMMC_CACHE;
+}
+
+/*
+ * webOS 2's kernel (3.16) has no life_time or pre_eol_info, but shows the
+ * card's whole register block in debugfs, which it asks the card for with the
+ * read every start makes. Mounted for that one read, once per server start.
+ * Bytes 267 to 269 are the same three values, from eMMC 5.0 (byte 192, 7) on.
+ */
+var EXT_CSD_READ = 'd=/tmp/glasshouse-debugfs; mkdir -p $d && mount -t debugfs none $d || exit 1; ' +
+  'cat $d/mmc0/mmc0:*/ext_csd; umount $d; rmdir $d';
+function emmcFromCard(cb) {
+  cb = cb || function () {};
+  if (EMMC_WEAR_PRESENT || !/^2\./.test(String(detectWebosVersion() || ''))) return cb(false);
+  execFile('/bin/sh', ['-c', EXT_CSD_READ], { timeout: 5000 }, function (err, stdout) {
+    var card = emmcFromRegisters(stdout);
+    if (!card) return cb(false);
+    EMMC_CACHE = card;
+    EMMC_WEAR_PRESENT = true;
+    cb(true);
+  });
+}
+
+function emmcFromRegisters(text) {
+  var hex = String(text || '').trim();
+  if (!/^[0-9a-f]{1024}$/i.test(hex)) return null;
+  function at(i) { return hex.substr(i * 2, 2); }
+  if (parseInt(at(192), 16) < 7 || !(parseInt(at(268), 16) || parseInt(at(269), 16))) return null;
+  return emmcWearOf('0x' + at(268) + ' 0x' + at(269), '0x' + at(267));
+}
+
+function emmcWearOf(raw, eolRaw) {
   var eolState = names.emmcEol(parseInt(eolRaw, 16));
   var eol = eolState ? eolState.display : 'unknown';
   if (!raw) {
-    EMMC_CACHE = { life: 'unknown', wear: 'unknown', health: 'unknown', eol: eol, life_est_a: null, life_est_b: null };
-    return EMMC_CACHE;
+    return { life: 'unknown', wear: 'unknown', health: 'unknown', eol: eol, life_est_a: null, life_est_b: null };
   }
 
   var parts = raw.split(/\s+/), wearList = [], minHealth = 100;
@@ -366,7 +398,7 @@ function emmcInfo() {
   }
   var wearStr = uniqWear.length ? uniqWear.join(' / ') : '0-10%';
   var healthStr = (minHealth >= 90) ? '>90% (Healthy)' : (minHealth + '% remaining');
-  EMMC_CACHE = {
+  return {
     life: wearStr,
     wear: wearStr,
     health: healthStr,
@@ -374,7 +406,6 @@ function emmcInfo() {
     life_est_a: estimates.length > 0 ? estimates[0] : null,
     life_est_b: estimates.length > 1 ? estimates[1] : null
   };
-  return EMMC_CACHE;
 }
 
 // In millidegrees, which the kernel's thermal zone reads in; LG's file has
@@ -2495,13 +2526,13 @@ function readAlwaysOnAndDisplayStats(out, done) {
           out.homeAutoLaunch = !!(homeModule && homeModule.autoLaunchHeld()) || hal === 'on' || hal === true;
         }
 
-        lunaCachedFn('com.palm.connectionmanager/getStatus', {}, 60000, function (cm) {
+        connectionStatus(function (cm) {
           var w = cm && cm.wifi;
           out.ssid = (w && w.ssid) ? w.ssid : null;
 
           lunaCachedFn('com.webos.service.tv.display/getDimmingStatus', {}, 15000, function (dim) {
             out.dimming = (dim && dim.status) || null;
-            done();
+            wifiPercent(out, done);
           });
         });
       });
@@ -2509,8 +2540,37 @@ function readAlwaysOnAndDisplayStats(out, done) {
   });
 }
 
+/*
+ * The TV's network connection. webOS 2 (a 55EG910V, 2.2.3) names the method
+ * getstatus, in lower case, and answers getStatus with "Unknown method".
+ */
+var connectionMethod = 'getStatus';
+function connectionStatus(cb) {
+  lunaCachedFn('com.palm.connectionmanager/' + connectionMethod, {}, 60000, function (cm) {
+    if (connectionMethod === 'getStatus' && cm && cm.returnValue === false && /unknown method/i.test(String(cm.errorText || ''))) {
+      connectionMethod = 'getstatus';
+      return connectionStatus(cb);
+    }
+    cb(cm);
+  });
+}
+
+/*
+ * webOS 2's Wi-Fi driver leaves /proc/net/wireless at zero (a 55EG910V, 2.2.3),
+ * and com.palm.wifi, whose method is getstatus there too, has the signal as a
+ * percentage. Later TVs have it in dBm and are not asked.
+ */
+function wifiPercent(out, cb) {
+  if (out.wifi || !out.ssid || connectionMethod !== 'getstatus') return cb();
+  lunaCachedFn('com.palm.wifi/getstatus', {}, 15000, function (r) {
+    var level = r && r.returnValue !== false && r.networkInfo && r.networkInfo.signalLevel;
+    if (typeof level === 'number' && level > 0 && level <= 100) out.wifiPercent = level;
+    cb();
+  });
+}
+
 // A sound system's own level over ARC, where Show the sound system's volume
-// follows it (lib/speakerbar.js); -1 where it does not.
+// follows it (lib/speakerbar.js); null while not known, -1 where none is followed.
 var soundSystemLevelFn = function () { return -1; };
 
 function readSoundAndMediaStats(out, done) {
@@ -2533,7 +2593,7 @@ function readSoundAndMediaStats(out, done) {
       // system moved (a Sonos Beam moves two): its own level goes beside the
       // TV's, which is what setVolume sets.
       var system = soundSystemLevelFn();
-      if (system >= 0) out.sound_system_volume = system;
+      if (system === null || system >= 0) out.sound_system_volume = system;
       lunaCachedFn('com.webos.service.settings/getSystemSettings',
         { category: 'sound', keys: ['soundOutput', 'soundMode'] }, 15000,
         function (snd) {
@@ -2877,6 +2937,8 @@ module.exports = {
   init: init,
   meminfo: meminfo,
   emmcInfo: emmcInfo,
+  emmcFromCard: emmcFromCard,
+  emmcFromRegisters: emmcFromRegisters,
   onlineCpus: onlineCpus,
   presentCpus: presentCpus,
   socTemp: socTemp,

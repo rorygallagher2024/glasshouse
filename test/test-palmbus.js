@@ -371,6 +371,17 @@ step(function (next) {
   });
 });
 
+// 9c. arccontroller/getARCState restarts its service over palmbus on a CX.
+step(function (next) {
+  var arc = 'com.webos.service.arccontroller/getARCState';
+  luna.call(arc, { subscribe: true }, function (r) {
+    assert.strictEqual(r.via, 'luna-send');
+    assert.strictEqual(busTo(arc), 0, 'getARCState never touches palmbus');
+    console.log('  ✓ getARCState goes through luna-send');
+    next();
+  });
+});
+
 // 9c. Changes palmbus left unanswered on a tried version never touch it: the first would be lost.
 step(function (next) {
   var changes = ['com.webos.service.preloadmanager/setPreloadPolicy', 'com.webos.applicationManager/launch',

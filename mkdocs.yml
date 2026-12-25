@@ -48,6 +48,7 @@ nav:
   - Getting started:
       - Installing: install.md
       - Tested TVs: tested-tvs.md
+      - Features by webOS version: features-by-version.md
       - Performance: performance.md
       - Updating and uninstalling: managing.md
   - The dashboard:
@@ -108,6 +109,7 @@ nav:
       - Remotes: development/remotes.md
       - TV hardware specifications:
           - development/tv-specs/index.md
+          - LG EG910V (55EG910V-ZB): development/tv-specs/eg910v.md
           - LG B8 (OLED65B8SLC): development/tv-specs/b8.md
           - LG C9 (OLED65C97LA): development/tv-specs/c9.md
           - LG CX (OLED48CXPUB): development/tv-specs/cx.md

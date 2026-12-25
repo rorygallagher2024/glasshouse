@@ -19,6 +19,8 @@ a redacted diagnostics download when the memory sample fails.
 
 `test-signin.js` checks the dashboard's password: nothing changes until one is set, then other devices sign in while the TV and the tokens carry on, five wrong tries a minute, browsers signed out by a change of password, and a damaged file leaving the dashboard shut until the TV switches the password off.
 
+`test-read-token-manage.js` checks generating and removing the read-only token: only with the main token, not from the TV or a browser signed in with the password, saved beside the other settings, shown once and in use without a restart. The dashboard check `visitServerTab` covers its row.
+
 `test-tvchannels.js` checks the TV's own channels for Home Assistant: every option different, the channel on in Live TV or in Glasshouse, one put on by its option, number, name or id, and an empty answer asked again. `test-home.js` checks that Live TV's channel is followed for it with Home off.
 
 `test-ha.js` also checks that Home Assistant receives the TV display state, wake reason, and live IPTV programme metadata. It checks every known power state against the display enum, unknown readings, empty IPTV values and removal of retained sensor discovery when the media player is published.
@@ -346,6 +348,8 @@ Panel vitals (tiles) never shows one reading on two tiles, whichever sensors the
 
 `test-screensaver-showing.js` checks that a switch made while a screen saver is on screen closes it with Back before sam rereads the app and asks for the new one only after, that one which will not close leaves the switch undone, and that tvpower stuck at Screen Saver Ready is reported as stuck. `test-screensaver-shadowed.js` checks that the start-up clean-up leaves a staged screen saver alone while it is mounted over LG's app, even when the app saver it names reads as gone, and still clears one that is not mounted. `test-screensaver-video.js` checks that on a TV whose stock screen saver is Flutter a screen saver that plays video puts the app in screenmanager's manual mode, asked for again until screenmanager answers, that an app's other QML files count for this without being staged, but not those in its `node_modules` or past the limit on entries looked through, that any other and LG's own put it back to auto, and that a TV whose stock one is QML is not asked. `test-screensaver-choices.js` checks that a screen saver's options are listed under their groups, and that the one picked is filled into its QML and an unknown one is its default.
 
+`test-cecdiscovery.js` checks late adapters and logs, Sonos priority over the monitor, missing or failed helpers, longer waits after a reader that keeps stopping, split messages, mute and fresh readings after an ARC switch. `test-cechold.js` checks display timing during holds, half steps reported after the bar moves, a partial reply to a hold that could look like a half step, the receiver's own remote used after an unanswered key, and keys at the receiver's loudest. `test-remotekeys.js` checks that the Linux monitor alone offers the volume bar only where the filter can draw it. See the [native reader setup](native-cec.md) for a hardware check.
+
 `test-remote-buttons.js` checks the codes of the buttons reported to Home Assistant, that the Python worker that reads the devices has the same codes as `remotebuttons.js`, and that the Remote Button entity declares every reported button as an event type. The worker starts with `-S` to skip Python’s site packages and save memory. `test-remotekeys.js` also checks that Power off requests standby once on release, works with the panel blank, and does not switch off after a press that wakes the TV; `test-remotekeys-webos11.js` checks that native filters neither offer nor accept it. `test-inputbanner.js` checks **Hide the input launch banner** (patching `InputBanner.qml` only where `onVisibleChanged: {` appears once, leaving Live TV and manual OK banners intact, bind-mounting, gracefully closing stale background HDMI inputs via `closeByAppId` while deferring the foreground HDMI input until switched away and never closing shared-PID processes, skipping `Back` while hidden, and unmounting cleanly) and **Close the input banner at once**: Back is sent once, a moment after an HDMI input with a player on SIMPLINK comes to the front, and not for an input with nothing on SIMPLINK or only a sound bar, another app, an input left before it was due, the state at start, or with the switch off.
 
 `test-remotekeys.js` checks that the Home Assistant choice is offered only with MQTT on and for those buttons, and that the filter keeps a key set to it from the TV. It also checks that the signal info choice is offered, and that its key launches LG's `com.webos.app.tvhotkey` with `freesync-info` once, on the press and not on the release or auto-repeat. `test-remotekeys-webos11.js` also checks active regional streaming buttons (Ivi, Okko, Kinopoisk and LG Shop), app assignment, disabling and restoring each original entry without changing other buttons.
@@ -573,7 +577,9 @@ change is merged.
 
 ## Releases
 
-Run `npm ci` before `python3 scripts/build-ipk.py`. Terser removes comments
+Install `ziglang==0.14.1` with pip and run `npm ci` before `python3 scripts/build-ipk.py`. The package build uses `native/tvbuild.py` to cross-compile the static ARM helpers `bin/homerelay` and `bin/cecvolume`. To build either separately, run `python3 native/homerelay/build.py` or `python3 native/cecvolume/build.py`. The output goes to `dist/`.
+
+Terser removes comments
 and extra spaces from the package's `server/lib/*.js` and escapes non-ASCII
 characters so the TV can keep the source in less memory. The build checks
 that the result is ES5. It keeps function names and leaves the version line
@@ -852,6 +858,12 @@ cannot refill a closed panel, and switching search off removes its entry point.
 Home interaction fixtures mark both introductory hints as seen so hint saves
 do not count as layout edits.
 
+`test-iptvstart.js` checks **Start on Glasshouse IPTV**: opened once at each
+switch-on, never again as it is left, nothing in standby, and the last physical
+input put back once the TV is on. `test-home-early.js` has the input's page open
+that input itself where the server does not answer, and `test-home.js` the
+switch with Glasshouse Home switched on, the IPTV app removed and an uninstall.
+
 `test-iptv-headings.js` checks which names in a provider's list are
 headings left out of search and browse (`### UK General ###`), and that one
 written the same way that names a guide (`*** DYN Programm Guide ***`) is not.
@@ -908,6 +920,8 @@ stream's own program read for its sound track. A transcoded channel opened
 twice at once asks a stand-in encoder that, like a receiver's, gives its one
 stream to the latest request only once, and the first relay plays on after
 the second goes.
+The first read checks the half-second pause between requests. The steps
+after it ask for a shorter one (`requestGapMs`), to keep the test quick.
 
 `test-iptv-health.js` checks temporary provider and gateway errors on a stream
 and its first variant. A lineup check in `test-iptv.js` gives every channel

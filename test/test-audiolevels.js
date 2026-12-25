@@ -68,6 +68,31 @@ test('the first read starts arecord on the App capture device', function () {
   assert.ok(spawned[0].indexOf('hw:0,10') !== -1, 'reads hw:0,10: ' + spawned[0].join(' '));
 });
 
+test('a waveform is asked for by column, 5 ms each, with its bands apart', function () {
+  assert.strictEqual(audiolevels.wave(NaN).cols, undefined, 'none before any sound');
+  play(tone(60, 0.5, 1, 0));
+  var low = audiolevels.wave(NaN);
+  assert.strictEqual(low.ms, 5);
+  assert.ok(Math.abs(low.cols.length / 10 - 200) <= 1, low.cols.length / 10 + ' columns in a second');
+  assert.ok(Math.abs(low.at + low.cols.length / 10 * 5 - clock) < 6, 'the last ends now');
+  var parts = function (r, n) { return [0, 2, 4, 6, 8].map(function (k) { return parseInt(r.cols.substr(n * 10 + k, 2), 16); }); };
+  var last = parts(low, 190);
+  assert.ok(last[0] > 100 && last[1] < 40 && last[2] === 0, 'a bass tone is bass: ' + last);
+  var since = low.from + low.cols.length / 10;
+  assert.strictEqual(audiolevels.wave(since).cols, undefined, 'nothing new');
+  play(tone(4000, 0.5, 0.1, 0));
+  var high = audiolevels.wave(since);
+  assert.strictEqual(high.from, since);
+  assert.ok(Math.abs(high.cols.length / 10 - 20) <= 1);
+  last = parts(high, 15);
+  assert.ok(last[2] > 100 && last[0] < 10 && last[1] < 40, 'a treble tone is treble: ' + last);
+  play(tone(60, 0.5, 5, 0));
+  assert.strictEqual(audiolevels.wave(since).cols.length / 10, 600, 'three seconds are kept');
+  audiolevels.stop();
+  audiolevels.read();
+  spawned.pop();
+});
+
 test('a 100 Hz tone fills the 80-160 Hz band and is not silent', function () {
   play(tone(100, 0.5, 1.5, 0));
   var s = audiolevels.read();

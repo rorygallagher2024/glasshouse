@@ -37,10 +37,14 @@ assert.ok(decodeURIComponent(untried.report.works).indexOf(' works on webOS 8.3.
 assert.strictEqual(compat.info('home', { webos: '9.2.2' }).report, undefined, 'no links where it is tried');
 assert.ok(/remote key filters/.test(compat.info('inputBar', { webos: '3.9.3' }).reason));
 assert.ok(/webOS 11/.test(compat.info('inputBar', { webos: '11.2.0' }).reason));
-var bar = compat.info('inputBar', tv, 'Glasshouse Bar').report;
+['2.2.3', '4.4.3', '10.3.1'].forEach(function (v) { assert.strictEqual(compat.standing('homeBar', v), 'tried'); });
+['1.4.0', '3.9.3', '11.2.0'].forEach(function (v) { assert.strictEqual(compat.standing('homeBar', v), 'unsupported'); });
+assert.ok(/remote key filters/.test(compat.info('homeBar', { webos: '3.9.3' }).reason));
+assert.ok(/webOS 11/.test(compat.info('homeBar', { webos: '11.2.0' }).reason));
+var bar = compat.info('homeBar', tv).report;
 assert.ok(decodeURIComponent(bar.problem).indexOf('title=Glasshouse Bar does not work on webOS 8.3.0') !== -1, 'names the bar it came from');
 assert.ok(decodeURIComponent(bar.works).indexOf('Feature: Glasshouse Bar\n') !== -1);
-assert.ok(decodeURIComponent(compat.issueUrl('inputBar', true, tv)).indexOf('Glasshouse Bar and the input bar work on') !== -1, 'both together, plural');
+assert.ok(decodeURIComponent(compat.issueUrl('inputBar', true, tv)).indexOf('The input bar and Glasshouse Settings work on') !== -1, 'both together, plural');
 assert.strictEqual(untried.report.details, 'Feature: Glasshouse Home\nwebOS: 8.3.0\nModel: OLED55C34LA\nFirmware: 33.20.75\nGlasshouse: 0.151.0', 'the details to copy');
 assert.strictEqual(body.indexOf(untried.report.details), 0, 'the issue opens with the same details');
 console.log('  ✓ report links carry the TV\'s webOS, model, firmware and Glasshouse version, and which bar');
@@ -56,7 +60,7 @@ function covers(cell, v) {
   });
 }
 var docs = fs.readFileSync(path.join(__dirname, '..', 'docs', 'tested-tvs.md'), 'utf8');
-var rows = { home: 'Glasshouse Home, Minimal and custom launchers', inputBar: 'Glasshouse Bar and the input bar', palmbus: 'Faster communication with the TV (palmbus)',
+var rows = { home: 'Glasshouse Home, Minimal and custom launchers', homeBar: 'Glasshouse Bar', inputBar: 'The input bar and Glasshouse Settings', palmbus: 'Faster communication with the TV (palmbus)',
   inputApps: 'Closing LG\'s input apps when not in use' };
 var STANDINGS = ['tried', 'untried', 'unsupported'];
 Object.keys(rows).forEach(function (id) {
