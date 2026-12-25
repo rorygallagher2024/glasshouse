@@ -198,7 +198,7 @@ step('a soundbar that does not answer has its level cleared, and is left alone f
     setTimeout(function () {
       assert.deepEqual(levels, [20, 21, -1], 'LG\'s bar is back');
       assert.strictEqual(lost, 1);
-      assert.strictEqual(speakerBar.level(), -1);
+      assert.strictEqual(speakerBar.level(), null, 'not known, rather than the TV\'s count');
       var n = asked.length;
       assert(n <= 2, 'one read');
       bar.gone = false;

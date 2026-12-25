@@ -2520,6 +2520,17 @@
       <div class="sub" id="home-weather-chosen" role="status"></div>
       <div class="sub home-weather-credit" data-t="home.weather.credits">Weather data by Open-Meteo.com. Location data based on GeoNames.</div>
     </div>
+    <div class="prot-row home-gh-row home-show-row" id="home-weather-unit-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.ha.card.temperature">Temperature</div>
+        <div class="prot-desc" data-t="home.weather.unitDesc">Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="home-weather-unit" onchange="homeSaveLayout({ weatherUnit: this.value })" aria-label="Temperature" data-t-aria-label="home.ha.card.temperature">
+        <option value="auto" data-t="srv.lgs.digitalAudioPriority.auto">Auto</option>
+        <option value="C">°C</option>
+        <option value="F">°F</option>
+      </select></div>
+    </div>
     <div class="prot-row home-gh-row home-show-row" id="home-info-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.info">Home Assistant: values at a glance</div>
@@ -3852,6 +3863,22 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="srv-prometheus" onclick="togglePrometheus()">&mdash;</button></div>
       </div>
+      <div class="prot-row" id="rt-row" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="server.readToken.title">Read-only token</div>
+          <div class="prot-desc" data-t="server.readToken.desc">Lets monitoring, such as Prometheus, Uptime Kuma or Home Assistant, read the TV's state without being able to change anything.</div>
+          <div class="prot-desc" id="rt-needs" hidden data-t="server.readToken.needsToken">Generating or removing it needs a token set in config.json, and the dashboard opened with that token.</div>
+          <div class="rt-value" id="rt-value" hidden>
+            <code id="rt-code" translate="no"></code>
+            <button type="button" class="link-btn" id="rt-copy" hidden onclick="copyReadToken()" data-t="tools.copy">Copy</button>
+          </div>
+          <div class="prot-desc" id="rt-once" role="status" hidden data-t="server.readToken.once">Copy it now. It is not shown again.</div>
+        </div>
+        <div class="prot-status">
+          <button type="button" class="pill good" id="rt-generate" onclick="changeReadToken('generate')" data-t="server.readToken.generate">Generate</button>
+          <button type="button" class="pill bad" id="rt-remove" hidden onclick="removeReadToken()" data-t="server.ssh.remove">Remove</button>
+        </div>
+      </div>
       <div class="prot-row">
         <div class="prot-main">
           <div class="prot-title" data-t="server.devtools.short.title">Web app debugger</div>
@@ -4322,6 +4349,7 @@
 <script src="/assets/ui/history.js"></script>
 <script src="/assets/ui/ssh.js"></script>
 <script src="/assets/ui/signin.js"></script>
+<script src="/assets/ui/readtoken.js"></script>
 <script src="/assets/ui/screentime.js"></script>
 <script src="/assets/ui/apps.js"></script>
 <script src="/assets/ui/install.js"></script>

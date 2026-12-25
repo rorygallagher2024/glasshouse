@@ -5637,6 +5637,7 @@ Reports collected from the Server tab's compatibility prompts:
 - **webOS 10.2.2 (OLED55CS6LA, `#1871`):** ran 24 hours without issues with 5 fallbacks (`audio/master/getVolume`, `panelcontroller/getPanelUsageTime` and `admanager/getAdid` refused; `tvpower/power/powerOff` and `settings/getSystemSettings` unanswered).
 - **webOS 10.3.0 / 10.3.1 (OLED42C34LA, 65UT81006LA, `#1999`):** worked cleanly on both TVs (`audio/master/getVolume` and `panelcontroller/getPanelUsageTime` refused on both, plus `admanager/getAdid` and `oledepl/getGlobalStressReduction` on C3).
 - **webOS 10.3.1 (OLED55C24LA, `#1874`):** `crashd` logged `audiod__Linux Crash: audiod crashes at location libc.so.6(+0x21ca6)` on the first `com.webos.service.audio/master/getVolume` call over palmbus; `audiod` respawned ~0.5 s later on `tv_speaker`, dropping HDMI ARC.
+- **webOS 5.6.2 (OLED65CX9LA):** every `com.webos.service.arccontroller/getARCState` over palmbus restarted `arccontroller` (a new bus connection in `ls-monitor`, followed by `terminateARC`), so audiod left HDMI ARC for `tv_speaker` for a few seconds: once per read of the Audio tab, every 8 s while it was open. Through `luna-send` the call is harmless, but answers only with `{"subscribe":true}`; without it nothing comes back. `lib/luna.js` routes it through `luna-send`.
 - **webOS 11.2.0 (55QNED72B6B, `#1869`):** palmbus binding was unavailable on the TV.
 
 Across webOS 5, 6, 7 and 10, `com.webos.service.audio/master/getVolume` was consistently refused with `Message status unknown.` (and went unanswered on webOS 7.6 and 9.2), because calling `audiod`'s `master/*` endpoint over palmbus segfaults `audiod`. `lib/luna.js` now routes `com.webos.service.audio/master/*` straight through `luna-send` without touching palmbus. `panelcontroller/getPanelUsageTime` and `settings/getSystemSettings` fall back cleanly across webOS 6, 7 and 10.
@@ -5701,6 +5702,12 @@ Measured on 12 December 2026 on an OLED77C64LA with a Sonos Beam on eARC.
 - A launch of an overlay web app that is already loaded, carrying the level
   as its parameters, was answered in 40 to 100 ms, thirty in a row while a
   volume key was held, and the bar followed the level.
+
+## ARC volume through /dev/cec0 (OLED65C14LB, webOS 6.5.3-47, Bose Soundbar 700)
+
+On firmware 03.53.45 the C1 has no `/var/log/cecmessages` or EIM `getArcVolume` method. The 32-bit ARM helper could monitor `/dev/cec0` (`lg1k-cec`, AArch64 kernel 4.4.84) in `CEC_MODE_MONITOR` while EIM continued using the adapter.
+
+The soundbar sent `50 7A` with the level in the low seven bits and mute in bit 7. A single tap moved one level and the report followed about 920 ms later. Rapid taps could share a release and the soundbar skipped some intermediate levels. Switching from TV speakers to ARC produced no audio status report during a 20-second capture.
 
 ## A volume key without the CEC log (OLED55G19LA, webOS 6.5.3, Sonos Arc)
 
@@ -6182,6 +6189,23 @@ A C1 has no `/etc/usb_port_map_*.conf`. Two owners found its switches (#2472,
   high-speed paths are the same, and USB 1 is `8-1` at full speed. Its Wi-Fi and
   Bluetooth are `043e:310e`, on `5-1` too.
 
+The B8 (OLED65B8SLC, `board_type` `M16P_DVB`) has no such file either, but its
+device manager (`/usr/sbin/physical-device-manager`) has the places in itself, in
+the order of the sockets, and `tv.model.usb1` to `usb3` in configd give each the
+switch of its own number (`usb ctl1` to `usb ctl3`, the same on the C2):
+
+| Socket | Switch | Super speed | High speed | Full speed |
+| --- | --- | --- | --- | --- |
+| 1 | 90 | `2-1` | `1-1` | `1-1` |
+| 2 | 95 | | `4-1` | `7-1` |
+| 3 | 14 | | `3-1` | `6-1` |
+| The TV's own Wi-Fi and Bluetooth | none | | `5-1` | `8-1` |
+
+- The table there leaves out super speed; `2-1` is the other bus of the same
+  controller (`xhci-hcd.0`).
+- Its own Wi-Fi was on `5-1`, as the table says. No device was in a socket, so
+  neither the places nor the cut in power have been seen.
+
 ## Accessibility settings
 
 Read and written on a C2 (webOS 9.2.2) and a B8 (webOS 4.4.3), each put back.
@@ -6283,6 +6307,13 @@ once the app in front closes. `/etc/palm/description.json` lists two values:
   1.4 s.
 - LG's first-use setup app (`com.webos.app.installation`) also writes the key,
   choosing between the two.
+- On an OLED65C17LB (webOS 6.5.3), after a cold start a closed app led to LG's
+  Home, 6 of 6 times over two starts, with the key still at `lastInputApp`.
+  Writing the same value again had sam follow it, through standby too, until the
+  next cold start. The TV starts from a snapshot (`resume=` on the kernel's
+  command line, `Snapshot=YES` in `bootd.log`) with sam already running in it:
+  its first log lines carry the same time at each start. It may have read the
+  key before the snapshot was made.
 
 ## Refresh rate under QMS (C4, webOS 9, firmware 23.20.35)
 

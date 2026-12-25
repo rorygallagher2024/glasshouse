@@ -38,7 +38,8 @@ scrape_configs:
 
 The [read-only token](SECURITY.md#the-basics) works here too and suits a
 scraper better: it reads the metrics but cannot change anything. The
-credentials file can hold either token.
+credentials file can hold either token. **Read-only token** on the
+[Server tab](dashboard/server.md#developer) generates one.
 
 Each scrape runs the same stats collection as the dashboard, behind its 1.5 s cache, so 15 s is the recommended minimum scrape interval. At that rate it costs about the same as the MQTT bridge's 10 s publish.
 

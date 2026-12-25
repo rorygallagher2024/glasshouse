@@ -331,6 +331,13 @@ async function visitSettingsBarFocus(browser, base, problems) {
     await saved;
     if (writes.length !== 1 || writes[0].id !== 'backlight' || writes[0].value !== 60)
       problems.push('Glasshouse Settings brightness: ' + JSON.stringify(writes));
+    // The pointer left the focus on Screen off, which acts as OK is let go.
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(100);
+    if (writes.length !== 1) problems.push('Glasshouse Settings: Screen off acted before OK was let go');
+    const off = page.waitForRequest(request => request.url().includes('/api/settingsbar/act'), { timeout: 3000 });
+    await page.keyboard.up('Enter');
+    if ((await off).postDataJSON().id !== 'screenOff') problems.push('Glasshouse Settings: letting go of OK sent ' + JSON.stringify(writes));
   } finally {
     await page.close();
   }
@@ -572,6 +579,10 @@ async function visitServerTab(browser, base, problems) {
   page.on('pageerror', e => fail(e.message));
   await page.route('**/api/ssh', r => r.fulfill({ json: { ok: true, running: true, fileExists: true, writable: true, passwordNow: false, needsToken: false,
     keys: [{ type: 'ssh-ed25519', fingerprint: 'SHA256:one', comment: '' }, { type: 'ssh-ed25519', fingerprint: 'SHA256:two', comment: 'laptop' }] } }));
+  await page.route('**/api/token/read', r => r.fulfill({ json: { ok: true, exists: false, writable: true, needsToken: false } }));
+  await page.route('**/api/token/read/generate', r => r.fulfill({ json: { ok: true, readToken: '0123456789abcdef0123456789abcdef' } }));
+  await page.route('**/api/token/read/remove', r => r.fulfill({ json: { ok: true } }));
+  page.on('dialog', d => d.accept());
   try {
     await page.goto(base + '/?tab=server');
     const about = page.locator('#srv-about');
@@ -600,8 +611,17 @@ async function visitServerTab(browser, base, problems) {
     if (names[0] === 'ssh-ed25519' || !/1/.test(names[0]) || names[1] !== 'laptop') fail('key names: ' + names.join());
     const groups = await page.locator('#srv-adv .pv-g').evaluateAll(gs => gs.map(g => g.getAttribute('data-t')));
     if (groups.join() !== 'server.network,rp.touchpad,server.developer,server.experimental') fail('groups: ' + groups.join());
+    // The read-only token: shown whole once it is generated, masked once the tab is opened again, and removed.
+    await page.locator('#rt-generate').click();
+    await page.locator('#rt-remove').waitFor();
+    if (await page.locator('#rt-code').textContent() !== '0123456789abcdef0123456789abcdef' || !await page.locator('#rt-once').isVisible()) fail('the generated read-only token is not shown');
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) fail(over + 'px too wide on a phone');
+    await page.evaluate(() => { newReadToken = ''; renderReadToken(); });
+    if (await page.locator('#rt-code').textContent() !== '********' || await page.locator('#rt-copy').isVisible()) fail('the read-only token is not masked');
+    await page.locator('#rt-remove').click();
+    await page.locator('#rt-generate').waitFor();
+    if (await page.locator('#rt-value').isVisible()) fail('the removed read-only token is still there');
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
@@ -2610,9 +2630,16 @@ async function visitHomeWeatherSetting(browser, base, problems) {
     await page.waitForFunction(() => /Glasgow, Scotland/.test(document.getElementById('home-weather-chosen').textContent));
     if (JSON.stringify(searches) !== '["Nowhere","Glasgow"]') fail('searched for ' + JSON.stringify(searches));
     if (!/GeoNames/.test(await page.locator('#home-weather-place').textContent())) fail('no credit for the place search');
+    const unit = page.locator('#home-weather-unit');
+    if (await unit.inputValue() !== 'auto') fail('the temperature read ' + await unit.inputValue() + ' before a choice');
+    saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
+    await unit.selectOption('F');
+    await saved;
+    if (saves[saves.length - 1].weatherUnit !== 'F') fail('choosing Fahrenheit saved ' + JSON.stringify(saves[saves.length - 1]));
     saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
     await sel.selectOption('off');
     await saved;
+    await page.waitForFunction(() => document.getElementById('home-weather-unit-row').hidden);
     await page.waitForFunction(() => document.getElementById('home-weather-place').hidden);
   } catch (e) {
     fail(e.message);

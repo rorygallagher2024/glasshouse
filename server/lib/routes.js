@@ -302,8 +302,9 @@ function setupPending() {
  * Settings the dashboard is allowed to write. Security-sensitive settings in
  * config.json (port, host, allowControl, allowPower, token, readToken) stay file-only:
  * those decide who may reach this server at all, and a UI that can widen its
- * own exposure defeats the point of setting them. The one exception is host,
- * from the TV itself during setup - see setNetworkAccess. Experimental feature
+ * own exposure defeats the point of setting them. The exceptions are host,
+ * from the TV itself during setup - see setNetworkAccess - and readToken, which
+ * whoever holds token can generate or remove - see setReadToken. Experimental feature
  * toggles (allowTileHiding, allowExperimentalScreensavers), allowNetworkDebugger and
  * prometheus.enabled are writable from the Server tab, and iconServer from the
  * MQTT tab: its port answers nothing but the icons the dashboard serves.
@@ -463,7 +464,7 @@ function handleSonos(req, res) {
         sonosChanging = false;
         if (err) return reply(500, 'save');
         config.sonos = next;
-        if (remoteKeysModule) remoteKeysModule.sonosChanged();
+        if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
         status(next || {});
       });
     }
@@ -679,6 +680,23 @@ function setNetworkAccess(open, cb) {
     if (!configFilePath) return cb(new Error('no config file path configured'));
     writeJsonAtomic(configFilePath, file, parseInt('600', 8));
   } catch (err) { return cb(err); }
+  cb(null);
+}
+
+/*
+ * Saves the read token, or takes it out of config.json where value is ''.
+ * In use at once, with no restart: readAuthed compares with config.
+ */
+function setReadToken(value, cb) {
+  var file = readConfigFile();
+  if (!file) return cb(unreadableConfigError());
+  if (value) file.readToken = value;
+  else delete file.readToken;
+  try {
+    if (!configFilePath) return cb(new Error('no config file path configured'));
+    writeJsonAtomic(configFilePath, file, parseInt('600', 8));
+  } catch (err) { return cb(err); }
+  config.readToken = value;
   cb(null);
 }
 
@@ -1292,6 +1310,35 @@ function handleSignIn(req, res, u) {
       return reply({ ok: true }, signin.cookie(''));
     }
     reply({ ok: false, error: 'action' });
+  });
+}
+
+/*
+ * The read token. GET /api/token/read says whether there is one, never what it
+ * is; POST .../generate makes one, in place of any before it, and gives it back
+ * this once; POST .../remove takes it away.
+ *
+ * Changing it needs the main token itself. A browser signed in with the
+ * password and the TV's own requests are refused: a read token outlasts a
+ * change of password, and any app on the TV comes from 127.0.0.1.
+ */
+function handleReadToken(req, res, u, pathname) {
+  var holdsToken = !!config.token && carriesToken(u.query, req);
+  if (pathname === '/api/token/read') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, JSON.stringify({ ok: false, error: 'GET only' }));
+    return send(res, 200, JSON.stringify({ ok: true, exists: !!config.readToken,
+      writable: !!config.allowControl && holdsToken, needsToken: !!config.allowControl && !holdsToken }));
+  }
+  if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+  if (!holdsToken) return send(res, 401, JSON.stringify({ ok: false, error: 'bad or missing token' }));
+  if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+  readJsonBody(req, res, function () {
+    var made = pathname === '/api/token/read/generate' ? crypto.randomBytes(16).toString('hex') : '';
+    setReadToken(made, function (err) {
+      if (err) return send(res, 500, JSON.stringify({ ok: false, error: 'could not save setting: ' + err.message }));
+      console.log('security: read token ' + (made ? 'generated' : 'removed') + ' from the dashboard');
+      send(res, 200, JSON.stringify(made ? { ok: true, readToken: made } : { ok: true }));
+    });
   });
 }
 
@@ -1964,6 +2011,10 @@ function handleRequest(req, res) {
     readOnly = true;
     // The read token never sees unredacted logs.
     if (pathname === '/api/logs' || pathname === '/api/logs/power-timeouts') u.query.redact = '1';
+  }
+
+  if (pathname === '/api/token/read' || pathname === '/api/token/read/generate' || pathname === '/api/token/read/remove') {
+    return handleReadToken(req, res, u, pathname);
   }
 
   if (pathname === '/api/caps') {

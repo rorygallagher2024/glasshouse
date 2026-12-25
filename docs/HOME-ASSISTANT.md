@@ -98,7 +98,7 @@ For config-file deployments, `deploy.sh` checks for `server/config.<tv-ip>.json`
 
 The dashboard can change the broker, credentials, topic prefix and device identity, the settings that decide *where* telemetry goes, along with the Home Assistant API URL and token used by screen savers and Glasshouse Home's values at a glance.
 
-`port`, `host`, `allowControl`, `allowPower`, `token` and `readToken` are file-only. They decide *who can reach the server at all*, and a web UI able to widen its own exposure would defeat the point of setting them. `syslog` is file-only too. `allowTileHiding`, `allowExperimentalScreensavers`, `allowNetworkDebugger`, `prometheus.enabled` and `ntp` can be set in `config.json` or from the Server tab, and `iconServer` from the Home Assistant tab ([App icons](#app-icons-for-launchers)).
+`port`, `host`, `allowControl`, `allowPower` and `token` are file-only. They decide *who can reach the server at all*, and a web UI able to widen its own exposure would defeat the point of setting them. `readToken` can be generated or removed from the Server tab, but only in a dashboard opened with the `token`. `syslog` is file-only too. `allowTileHiding`, `allowExperimentalScreensavers`, `allowNetworkDebugger`, `prometheus.enabled` and `ntp` can be set in `config.json` or from the Server tab, and `iconServer` from the Home Assistant tab ([App icons](#app-icons-for-launchers)).
 
 Edit those in `config.json` and redeploy, or edit `/var/lib/tvweb/config.json` on the TV and restart.
 
@@ -452,10 +452,11 @@ action:
       value: >-
         {{ {'condition': states('weather.home'),
             'temp': state_attr('weather.home', 'temperature'),
+            'unit': state_attr('weather.home', 'temperature_unit'),
             'city': 'Glasgow'} | to_json }}
 ```
 
-The temperature is shown as sent, in the unit the weather entity uses. `city` is optional.
+The temperature is shown as sent, unless **Temperature** on the Home tab is set to °C or °F: with `unit`, it is then converted. `unit` and `city` are optional.
 
 ### 7. Your own lines on Glasshouse Home
 Glasshouse Home shows up to four lines of your own beside the clock, each an icon, a label and a value. The Home tab's **Home Assistant: values at a glance** can read them from entities with no automation at all ([Home tab](dashboard/home.md#home-assistant-values-at-a-glance)); with **Sent by an automation** chosen there, an automation writes them instead, for text the entities do not have. This sends the next bin collection and the next post delivery whenever one changes and when Home Assistant starts. The list goes straight to the command topic, as `text.set_value` takes 255 characters at most. They stay until the next push; an empty payload takes them away.
