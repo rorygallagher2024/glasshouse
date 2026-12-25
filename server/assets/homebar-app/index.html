@@ -570,15 +570,31 @@ img.ico{object-fit:contain}
   }
   /*
    * Each kept icon's tone, kept beside the icons: 'lite' for a light symbol
-   * on a clear ground, 'dark' for a dark one, where most of a 24 px copy is
-   * clear and what is not is near white or near black. '' for any other,
-   * such as an icon that fills its square.
+   * on a clear ground, 'dark' for a dark near-neutral one, where most of a
+   * 24 px copy is clear and what is not is near white or near black. Saturated
+   * dark logos (such as Netflix red, Homebrew Channel magenta or Disney+ blue)
+   * stay '' so they are not inverted.
    */
-  var TONE_CACHE = 'glasshouse.homebar.iconTones';
+  var TONE_CACHE = 'glasshouse.homebar.iconTones.v2';
   var iconTone = {};
+  try { window.localStorage.removeItem('glasshouse.homebar.iconTones'); } catch (e) {}
   try { iconTone = JSON.parse(window.localStorage.getItem(TONE_CACHE) || '{}') || {}; } catch (e) { iconTone = {}; }
   function saveTones() {
     try { window.localStorage.setItem(TONE_CACHE, JSON.stringify(iconTone)); } catch (e) {}
+  }
+  function classifyIconPixels(d) {
+    var clear = 0, n = 0, lum = 0, chroma = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) { clear++; continue; }
+      var r = d[i], gr = d[i + 1], b = d[i + 2];
+      n++;
+      lum += 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+      chroma += Math.max(r, gr, b) - Math.min(r, gr, b);
+    }
+    if (clear < (d.length / 4) * 0.3 || !n) return '';
+    var avgLum = lum / n;
+    if (avgLum > 200) return 'lite';
+    return avgLum < 60 && chroma / n < 30 ? 'dark' : '';
   }
   function toneIcon(url, data) {
     var img = new Image();
@@ -589,13 +605,7 @@ img.ico{object-fit:contain}
         c.width = c.height = 24;
         var g = c.getContext('2d');
         g.drawImage(img, 0, 0, 24, 24);
-        var d = g.getImageData(0, 0, 24, 24).data, clear = 0, n = 0, lum = 0;
-        for (var i = 0; i < d.length; i += 4) {
-          if (d[i + 3] < 128) { clear++; continue; }
-          n++;
-          lum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-        }
-        tone = clear < 24 * 24 * 0.3 || !n ? '' : lum / n > 200 ? 'lite' : lum / n < 60 ? 'dark' : '';
+        tone = classifyIconPixels(g.getImageData(0, 0, 24, 24).data);
       } catch (e) { return; }
       if (iconTone[url] === tone) return;
       iconTone[url] = tone;
