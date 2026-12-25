@@ -158,6 +158,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // WebRTC tried first, for a camera with an HLS stream too: no frame by
   // then, and the card plays HLS instead.
   var WEBRTC_FIRST_MS = 8000;
+  // A C1 (webOS 6) decodes one frame, then nothing for up to nine seconds. The
+  // video takes the stills' place once this many are decoded, or after
+  // FRAMES_WAIT_MS on a TV that does not count them.
+  var MIN_FRAMES = 5, FRAMES_WAIT_MS = 15000;
   var liveWait = null, live = null, nativePc = null, nativePoll = null, nativeUrl = '';
   // Video is being tried for the card: the spinner stays until its first
   // frame, as a still can be black (a Ring live view's) or stale.
@@ -340,7 +344,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var hasRtc = !!(RtcCtor && types.indexOf('web_rtc') >= 0);
       var wantRtc = hasRtc && (modernRtc || !hasHls);
       var wantHls = allowHls && (hasHls || !wantRtc);
-      if (wantRtc) return startNativeWebRtc(seq, RtcCtor, wantHls ? function () { startNativeHls(seq, null); } : null);
+      if (wantRtc) return startNativeWebRtc(seq, RtcCtor, wantHls ? function () { startNativeHls(seq, null); } : null, hasHls);
       if (wantHls) return startNativeHls(seq, null);
       liveOver();
     }, 5000);
@@ -423,9 +427,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
     return parts.join(nl + 'm=');
   }
-  function startNativeWebRtc(seq, RtcCtor, orElse) {
+  function startNativeWebRtc(seq, RtcCtor, orElse, hasHls) {
     liveTrying = true;
-    if (!orElse) holdStill();
+    // A camera with HLS keeps its stills moving while the video starts, so they
+    // need no spinner. One without can stop them (a Ring's live view).
+    if (hasHls) liveOver();
+    else holdStill();
     function fail() {
       var shown = $('cam').style.display === 'none' && $('vid').style.display === 'block';
       stopNativeVideo();
@@ -449,7 +456,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       nativePc = pc;
       var modern = typeof pc.addTransceiver === 'function';
       var offered = false, early = [], remoteSet = false, remoteEarly = [], from = 0;
-      var offerSdp = '';
+      var offerSdp = '', framesCheck = null, framesBy = 0;
       function addRemoteCand(rawCand) {
         var raw = typeof rawCand === 'string' ? { candidate: rawCand, sdpMLineIndex: 0 } : rawCand;
         if (raw.sdpMid == null && raw.sdpMLineIndex == null) raw.sdpMLineIndex = 0;
@@ -460,11 +467,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           else pc.addIceCandidate(ic, function () {}, function () {});
         } catch (e) {}
       }
+      function showOnceRunning() {
+        clearTimeout(framesCheck);
+        if (nativePc !== pc || closing || !c || c.seq !== seq) return;
+        // It is playing, so the wait for it is over: no going on to HLS.
+        clearTimeout(liveWait);
+        if (!framesBy) framesBy = Date.now() + FRAMES_WAIT_MS;
+        if ($('vid').webkitDecodedFrameCount < MIN_FRAMES && Date.now() < framesBy) {
+          framesCheck = setTimeout(showOnceRunning, 200);
+          return;
+        }
+        showNativeVideo(seq);
+      }
       function attachStream(stream) {
         if (!stream || closing || !c || c.seq !== seq) return;
         var v = $('vid');
         if (c && c.size === 'full') v.style.display = 'block';
-        v.onplaying = function () { showNativeVideo(seq); };
+        v.onplaying = showOnceRunning;
         v.onerror = function () { fail(); };
         try {
           if ('srcObject' in v) v.srcObject = stream;
