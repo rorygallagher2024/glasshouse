@@ -118,10 +118,15 @@ nav:
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Feature details:
+          - Apps: development/details/apps.md
+          - Audio: development/details/audio.md
           - Control: development/details/control.md
           - Game: development/details/game.md
           - Glasshouse Home: development/details/home.md
+          - Inputs: development/details/inputs.md
+          - Launchers: development/details/launchers.md
           - Metrics: development/details/metrics.md
+          - Remote: development/details/remote.md
           - Server: development/details/server.md
           - Settings panel: development/details/settings-panel.md
           - System: development/details/system.md

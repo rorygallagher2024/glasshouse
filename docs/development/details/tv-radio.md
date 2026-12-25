@@ -5,7 +5,7 @@ search:
 
 # TV & Radio in detail
 
-How each part of the **TV & Radio** tab, the guide and the player behaves, in full: limits, defaults, fallbacks and special cases. It is for people and agents who work on the code. To use the feature, read [TV & Radio](../../dashboard/iptv/index.md). For how the code is put together, read [Internals](../../IMPLEMENTATION.md).
+How each part of the **TV & Radio** tab, the guide and the player behaves, in full: limits, defaults, fallbacks and special cases. It is for people and agents who work on the code, and where the two disagree, the code is right. To use the feature, read [TV & Radio](../../dashboard/iptv/index.md). For how the code is put together, read [Internals](../../IMPLEMENTATION.md).
 
 ## Overview
 
