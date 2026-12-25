@@ -148,6 +148,9 @@ one soundbar or receiver is connected over HDMI, the tab then shows **HDMI
 audio device detected**, with its name and HDMI port. That says it is plugged
 in, not that ARC or eARC is working or which formats it takes.
 
+A TV that reports none of this, such as a 55EG910V on webOS 2, does not show the
+section, and lists only where its sound goes.
+
 For Dolby and DTS playback, **Incoming audio** can show the format without
 a channel count. Some TVs report only how many channels they use internally
 or for the connection to the receiver.
