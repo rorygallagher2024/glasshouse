@@ -118,8 +118,14 @@ nav:
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Feature details:
-          - TV & Radio: development/details/tv-radio.md
+          - Control: development/details/control.md
+          - Game: development/details/game.md
           - Glasshouse Home: development/details/home.md
+          - Metrics: development/details/metrics.md
+          - Server: development/details/server.md
+          - Settings panel: development/details/settings-panel.md
+          - System: development/details/system.md
+          - TV & Radio: development/details/tv-radio.md
           - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
