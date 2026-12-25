@@ -137,6 +137,11 @@ not_in_nav: |
 extra_css:
   - stylesheets/extra.css
 
+# glasshouse.js is a link to the dashboard's server/assets/ui/about.js.
+extra_javascript:
+  - javascripts/glasshouse.js
+  - javascripts/home.js
+
 markdown_extensions:
   - github-callouts
   - admonition

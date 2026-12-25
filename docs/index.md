@@ -1,27 +1,33 @@
-<p align="center"><img src="logo/glasshouse-512.png" width="112" alt="Glasshouse logo: a G whose top is a roof"></p>
+<div class="hero" markdown>
+
+<canvas class="hero-art" aria-hidden="true"></canvas>
+
+<img class="hero-logo" src="logo/glasshouse-512.png" width="72" alt="Glasshouse logo: a G whose top is a roof">
 
 # Glasshouse
 
 **Own the glass.** Local control, customisation, privacy and smart home integration for rooted LG webOS TVs.
 
-> [!NOTE]
->
-> ## You bought the TV.
->
-> **It's your TV and you should control it. You own the glass.**
->
-> Designed for those who reject their network-connected home appliances being
-> used as a platform for advertising, telemetry and vendor-controlled
-> experiences, this project brings control, visibility and automation back to
-> the device.
->
-> It offers multiple ways to remove ads, withdraw from agreements and services
-> designed to monetize your data, and make the TV a simpler, more streamlined
-> experience — alongside a wide range of useful features, customisation and
-> local smart-home integration.
->
-> Glasshouse itself is local, transparent, and requires no cloud service.
-> No nonsense, no data collection, no ads, no dark patterns. I don't want your data.
+[Install](install.md){ .md-button .md-button--primary } [See the dashboard](dashboard/index.md){ .md-button }
+
+</div>
+
+## You bought the TV.
+
+**It's your TV and you should control it. You own the glass.**
+
+Designed for those who reject their network-connected home appliances being
+used as a platform for advertising, telemetry and vendor-controlled
+experiences, this project brings control, visibility and automation back to
+the device.
+
+It offers multiple ways to remove ads, withdraw from agreements and services
+designed to monetize your data, and make the TV a simpler, more streamlined
+experience — alongside a wide range of useful features, customisation and
+local smart-home integration.
+
+Glasshouse itself is local, transparent, and requires no cloud service.
+No nonsense, no data collection, no ads, no dark patterns. I don't want your data.
 
 **Glasshouse** is a server that runs directly on a rooted LG webOS TV, providing both a live browser dashboard and a dashboard app.
 
@@ -33,8 +39,6 @@ Use it for remote control, app installation and removal, OLED panel care, privac
 * **Panels**: OLED (full panel wear telemetry and burn-in controls) and LCD (core dashboard, controls, and telemetry; OLED Care tab hides automatically)
 * **Access**: Rooted via [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel). Telnet or SSH. No external dependencies or internet access needed on the TV
 * **Tested hardware**: 95 TVs across 61 series verified so far (LF632V, UF850T, EG910V, UH600V, UH6030, UH610V, UH635V, B6, B7, SJ80, UJ63, UJ65, UJ75, B8, C8, LK61, UK63, LM57, UM71, UM73, C9, CX, GX, UN70, UN73, A1, C1, G1, NANO75, NANO85, UP80, UP81, A2, B2, C2, G2, QNED82, UQ80, LX3, SQ700S, CS, B3, C3, G3, UR80, QNED80, B4, C4, G4, QNED86, UT73, UT81, C5, G5, UA73, UA75, C6, G6, MRGB87, NU80, QNED84). Other rooted models should work; [see full table](tested-tvs.md)
-
-[Install](install.md){ .md-button .md-button--primary } [See the dashboard](dashboard/index.md){ .md-button }
 
 <div id="screenshots"></div>
 
