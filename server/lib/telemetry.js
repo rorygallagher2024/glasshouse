@@ -2510,7 +2510,7 @@ function readAlwaysOnAndDisplayStats(out, done) {
 }
 
 // A sound system's own level over ARC, where Show the sound system's volume
-// follows it (lib/speakerbar.js); -1 where it does not.
+// follows it (lib/speakerbar.js); null while not known, -1 where none is followed.
 var soundSystemLevelFn = function () { return -1; };
 
 function readSoundAndMediaStats(out, done) {
@@ -2533,7 +2533,7 @@ function readSoundAndMediaStats(out, done) {
       // system moved (a Sonos Beam moves two): its own level goes beside the
       // TV's, which is what setVolume sets.
       var system = soundSystemLevelFn();
-      if (system >= 0) out.sound_system_volume = system;
+      if (system === null || system >= 0) out.sound_system_volume = system;
       lunaCachedFn('com.webos.service.settings/getSystemSettings',
         { category: 'sound', keys: ['soundOutput', 'soundMode'] }, 15000,
         function (snd) {
