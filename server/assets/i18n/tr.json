@@ -2133,6 +2133,7 @@
  "metrics.hdmiv.connected": {"from": "Connected for", "text": "Bağlı kalma süresi"},
  "metrics.hdmiv.days": {"from": "{n} days", "text": "{n} gün"},
  "metrics.hdmiv.dscTitle": {"from": "The picture is compressed to fit the link", "text": "Görüntü bağlantıya sığması için sıkıştırılıyor"},
+ "metrics.hdmiv.atLeast": {"text": "{n} veya daha fazla", "from": "{n} or more"},
  "metrics.hdmiv.errors": {"from": "Link errors", "text": "Bağlantı hataları"},
  "metrics.hdmiv.frl": {"from": "FRL, {lanes} lanes at {rate} Gbps", "text": "FRL, {rate} Gbps hızında {lanes} şerit"},
  "metrics.hdmiv.gbps": {"from": "{n} Gbps", "text": "{n} Gbps"},

@@ -1733,6 +1733,9 @@ function hdmiInputs(cb) {
             var tl = inputs[k].link && inputs[k].link.locked ? hdmiLink.tally(receiver) : null;
             if (inputs[k].link) {
               inputs[k].link.errors = tl ? tl.errors : null;
+              // A counter of the TV's is full: there were this many or more.
+              inputs[k].link.errorsAtLeast = !!(tl && tl.atLeast);
+              delete inputs[k].link.errorLanes;
               inputs[k].link.corrected = tl ? tl.corrected : null;
               inputs[k].link.errorsSince = tl ? tl.since : null;
             }

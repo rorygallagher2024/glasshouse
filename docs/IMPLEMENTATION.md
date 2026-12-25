@@ -2013,11 +2013,18 @@ it. The driver's times are milliseconds since boot and become clock times by
 `/proc/uptime`. Without a lock, a sleeping source's last mode and counts are
 still in the file and are cleared.
 
-The FRL and TMDS character error counters cover a short interval and start
-again, so every 5 seconds each locked receiver's counts are added up from when
-the cable was connected (`Cable Connected Time`); a new connection, or losing
-the lock, starts again. The driver's `PHY Error Count` climbs on a clean link
-too and is not used.
+The FRL and TMDS character error counters are read every 5 seconds for each
+locked receiver, from when the cable was connected (`Cable Connected Time`); a
+new connection, or losing the lock, starts again. On the TVs known before a C1
+they cover a short interval and start again, so the readings are added up. On a
+C1 (webOS 6.5.3, TMDS) they run on from when the cable was connected and stay at
+0x7fff once there, so the last reading is the count; a new mode, such as 30 Hz
+after 60, clears them, and the count starts again. Counters that fall twice with
+`Stable Time Updated` unchanged, and are not full in two readings running, are
+the first kind; until then what a counter had before it fell is kept, and the
+last reading added to it. A full counter is shown as "or more", without a rate,
+and a count from before Glasshouse started without a time. The driver's
+`PHY Error Count` climbs on a clean link too and is not used.
 
 `GET /api/usb` (`server/lib/usbpower.js`) is the USB part of the same view: each
 socket with its power, whether USB power is for it (`chosen`), whether the TV

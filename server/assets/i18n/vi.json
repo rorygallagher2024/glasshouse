@@ -1777,6 +1777,7 @@
  "metrics.hdmiv.connected": {"text": "Đã kết nối được", "from": "Connected for"},
  "metrics.hdmiv.days": {"text": "{n} ngày", "from": "{n} days"},
  "metrics.hdmiv.dscTitle": {"text": "Hình ảnh được nén để vừa với kết nối", "from": "The picture is compressed to fit the link"},
+ "metrics.hdmiv.atLeast": {"text": "{n} trở lên", "from": "{n} or more"},
  "metrics.hdmiv.errors": {"text": "Lỗi kết nối", "from": "Link errors"},
  "metrics.hdmiv.frl": {"text": "FRL, {lanes} làn ở {rate} Gbps", "from": "FRL, {lanes} lanes at {rate} Gbps"},
  "metrics.hdmiv.gbps": {"text": "{n} Gbps", "from": "{n} Gbps"},
