@@ -2116,6 +2116,13 @@ async function visitHaBar(browser, base, problems) {
       return wheel === 'translateX(-' + step + 'px)' && row.style.transform === 'translateX(-' + limit + 'px)' && last.classList.contains('focus');
     });
     if (!scroll) fail('wheel step or focus wrap on a long row');
+    // Smooth scrolling (Home tab): the row glides unless it is off.
+    const glides = () => page.evaluate(() => getComputedStyle(document.getElementById('row')).transitionDuration);
+    if (await glides() !== '0.32s') fail('the row does not glide with Smooth scrolling on');
+    await page.route('**/api/ha/bar/state**', route => route.fulfill({ json: { ok: true, configured: true, smoothScroll: false, tiles } }));
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 16);
+    if (await glides() !== '0s') fail('the row still glides with Smooth scrolling off');
   } finally {
     await page.close();
   }

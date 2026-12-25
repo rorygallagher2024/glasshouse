@@ -5846,6 +5846,15 @@ step('all bars inherit the saved Input Bar transparency independently of tone', 
   });
 });
 
+step('the Home Assistant bar is told of Smooth scrolling, on unless switched off', function (done) {
+  start({});
+  assert.strictEqual(home.smoothScroll(), true);
+  home.setLayout({ smoothScroll: false }, function () {
+    assert.strictEqual(home.smoothScroll(), false);
+    done();
+  });
+});
+
 step('black is always solid, and keeps the transparency chosen for the other colours', function (done) {
   start({ inputBarTransparent: true, surfaceTone: 'black' });
   assert.strictEqual(home.surfaceTone(), 'black');
