@@ -1813,6 +1813,7 @@
  "srv.remoteKeys.noApps": {"text": "تعذرت قراءة تطبيقات التلفاز. حاول مجدداً بعد لحظة.", "from": "Could not read the TV's apps. Try again in a moment."},
  "srv.remoteKeys.noCaptureResult": {"text": "لم تُرجع عملية الالتقاط نتيجة", "from": "No capture result"},
  "srv.remoteKeys.noNothing": {"text": "لا يمكن ضبط هذا الزر ليكون «بلا وظيفة»", "from": "This key cannot be set to do nothing"},
+ "srv.remoteKeys.playPause": {"text": "تشغيل / إيقاف مؤقت", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"text": "إيقاف مؤقت", "from": "Pause"},
  "srv.remoteKeys.play": {"text": "تشغيل", "from": "Play"},
  "srv.remoteKeys.rewind": {"text": "ترجيع", "from": "Rewind"},

@@ -1670,6 +1670,7 @@
  "srv.remoteKeys.noApps": {"text": "Nem sikerült beolvasni a TV alkalmazásait. Próbálja újra egy pillanat múlva.", "from": "Could not read the TV's apps. Try again in a moment."},
  "srv.remoteKeys.noCaptureResult": {"text": "Nincs rögzítési eredmény", "from": "No capture result"},
  "srv.remoteKeys.noNothing": {"text": "Ennél a gombnál nem állítható be a Nincs művelet lehetőség", "from": "This key cannot be set to do nothing"},
+ "srv.remoteKeys.playPause": {"text": "Lejátszás / Szünet", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"text": "Szünet", "from": "Pause"},
  "srv.remoteKeys.play": {"text": "Lejátszás", "from": "Play"},
  "srv.remoteKeys.rewind": {"text": "Visszatekerés", "from": "Rewind"},

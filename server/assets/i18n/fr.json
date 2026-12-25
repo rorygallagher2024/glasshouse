@@ -2810,6 +2810,7 @@
  "srv.remoteKeys.noCaptureResult": {"from": "No capture result", "text": "Aucun résultat de capture"},
  "srv.remoteKeys.noNothing": {"from": "This key cannot be set to do nothing", "text": "Cette touche ne peut pas être réglée pour ne rien faire"},
  "srv.remoteKeys.notReported": {"from": "Home Assistant does not receive this key's presses", "text": "Home Assistant ne reçoit pas les appuis de cette touche"},
+ "srv.remoteKeys.playPause": {"text": "Lecture / Pause", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"from": "Pause", "text": "Pause"},
  "srv.remoteKeys.play": {"from": "Play", "text": "Lecture"},
  "srv.remoteKeys.powerOff": {"from": "Power off", "text": "Éteindre"},

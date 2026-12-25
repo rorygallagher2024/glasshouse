@@ -17280,6 +17280,10 @@
     "text": "OK",
     "from": "OK"
   },
+  "srv.remoteKeys.playPause": {
+    "text": "Reprodukuj / Pauza",
+    "from": "Play / Pause"
+  },
   "srv.remoteKeys.pause": {
     "text": "Pauza",
     "from": "Pause"

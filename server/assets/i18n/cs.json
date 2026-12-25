@@ -4048,6 +4048,7 @@
  "srv.remoteKeys.notReported": {"from": "Home Assistant does not receive this key's presses", "text": "Home Assistant se o stisknutí tohoto tlačítka nedozví"},
  "srv.remoteKeys.numberPadChanged": {"text": "Funkce číselných tlačítek se změnily. Zkontrolujte je a zkuste to znovu.", "from": "The number keys have changed. Check their assignments and try again."},
  "srv.remoteKeys.ok": {"from": "OK", "text": "OK"},
+ "srv.remoteKeys.playPause": {"text": "Přehrát / Pozastavit", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"from": "Pause", "text": "Pozastavit"},
  "srv.remoteKeys.piccap": {"from": "Ambient light", "text": "Okolní světlo"},
  "srv.remoteKeys.play": {"from": "Play", "text": "Přehrát"},

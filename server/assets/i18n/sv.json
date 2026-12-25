@@ -3315,6 +3315,7 @@
  "srv.remoteKeys.notReported": {"from": "Home Assistant does not receive this key's presses", "text": "Home Assistant tar inte emot den här knappens tryck"},
  "srv.remoteKeys.numberPadChanged": {"text": "Sifferknapparnas funktioner har ändrats. Kontrollera dem och försök igen.", "from": "The number keys have changed. Check their assignments and try again."},
  "srv.remoteKeys.ok": {"from": "OK", "text": "OK"},
+ "srv.remoteKeys.playPause": {"text": "Spela / Paus", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"from": "Pause", "text": "Paus"},
  "srv.remoteKeys.play": {"from": "Play", "text": "Spela"},
  "srv.remoteKeys.powerOff": {"from": "Power off", "text": "Stäng av"},

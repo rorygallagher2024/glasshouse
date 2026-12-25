@@ -1842,6 +1842,7 @@
  "srv.remoteKeys.noCaptureResult": {"text": "Brak wyniku przechwytywania", "from": "No capture result"},
  "srv.remoteKeys.noNothing": {"text": "Dla tego przycisku nie można ustawić braku akcji", "from": "This key cannot be set to do nothing"},
  "srv.remoteKeys.notReported": {"text": "Home Assistant nie otrzymuje zdarzeń naciśnięcia tego przycisku", "from": "Home Assistant does not receive this key's presses"},
+ "srv.remoteKeys.playPause": {"text": "Odtwórz / Pauza", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"text": "Pauza", "from": "Pause"},
  "srv.remoteKeys.play": {"text": "Odtwórz", "from": "Play"},
  "srv.remoteKeys.rewind": {"text": "Przewiń do tyłu", "from": "Rewind"},

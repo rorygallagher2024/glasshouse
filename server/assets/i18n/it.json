@@ -1868,6 +1868,7 @@
  "srv.remoteKeys.noApps": {"text": "Impossibile leggere le app della TV. Riprova tra un momento.", "from": "Could not read the TV's apps. Try again in a moment."},
  "srv.remoteKeys.noCaptureResult": {"text": "Nessun risultato della cattura", "from": "No capture result"},
  "srv.remoteKeys.noNothing": {"text": "Questo tasto non può essere impostato su Niente", "from": "This key cannot be set to do nothing"},
+ "srv.remoteKeys.playPause": {"text": "Play / Pausa", "from": "Play / Pause"},
  "srv.remoteKeys.pause": {"text": "Pausa", "from": "Pause"},
  "srv.remoteKeys.play": {"text": "Play", "from": "Play"},
  "srv.remoteKeys.rewind": {"text": "Indietro veloce", "from": "Rewind"},
