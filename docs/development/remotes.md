@@ -10,6 +10,7 @@ The LG remotes Glasshouse knows, with the Remote tab keys each is known to have.
 | [Magic Remote MR26GA (Brazil)](#mr26gabr) | not known | `LGE MR26GA` | 15 | yes |
 | [Magic Remote MR26GC](#mr26gc) | not known | `LGE MR26GC` | 15 | yes |
 | [Magic Remote MR25GA](#mr25ga) | not known | `LGE MR25GA` | 15 | yes |
+| [Magic Remote MR24N](#mr24n) | not known | `LGE MR24N` | 17 | yes |
 | [Magic Remote MR23](#mr23) | not known | `LGE MR23` | 17 | yes |
 | [Magic Remote MR22N](#mr22n) | not known | `LGE MR22N` | 16 | yes |
 | [Magic Remote MR21N](#mr21n) | not known | `LGE MR21N` | 16 | yes |
@@ -158,6 +159,41 @@ Where this comes from:
 * The AI key as its own key (ai) is from webOS 11's native mapping; on webOS 10 it arrives as the microphone key (voice), so the Remote tab names that key AI for this remote
 * No number keys, no red, green, yellow or blue keys, and no Info or Input key
 * 123 (screenremote) was pressed on 21 November 2026 above but left out until the Remote tab offered it (#1709)
+
+## Magic Remote MR24N
+
+<a id="mr24n"></a>
+
+Reported by the TV as `LGE MR24N` (measured). Has number keys. The list of keys below is every button the remote has.
+
+| Remote tab key | Evidence |
+| :------------- | :------- |
+| Netflix (`netflix`) | measured |
+| Prime Video (`amazon`) | measured |
+| Disney+ (`disneyplus`) | measured |
+| LG Channels (`lgchannels`) | measured |
+| Rakuten TV (`rakutentv`) | measured |
+| Alexa (`alexa`) | measured |
+| Channel up (`channelup`) | measured |
+| Channel down (`channeldown`) | measured |
+| Guide (`guide`) | measured |
+| Microphone (`voice`) | measured |
+| AI (`ai`) | documented |
+| Input (`input`) | measured |
+| 123 button (`screenremote`), printed as … | measured |
+| Red (`red`) | measured |
+| Green (`green`) | measured |
+| Yellow (`yellow`) | measured |
+| Blue (`blue`) | measured |
+
+Every Remote tab key on the remote was pressed and read from the log on 25 December 2026.
+
+Where this comes from:
+
+* OLED65C45LA (Poland), webOS 11.2.0, firmware 43.21.96, 25 December 2026: the remote, labelled MR24GN (remote firmware 23.52(H).04.1.0.192.7.1.0.62.1), reported by the TV as LGE MR24N in mrcu1.info, mrcu_info and every lginput2 press; each button pressed and read from lginput2's NL_BUTTON_CLICK and NL_NON_LIST_BUTTON_CLICK lines in /var/log/messages: a number key (KEY_5), Guide (KEY_GUIDE, pressed and held; LIST printed under it), the … button under which AD/SAP is printed (KEY_SCREEN_REMOTE), Input (KEY_INPUT), channel up and down (KEY_CHANNELUP, KEY_CHANNELDOWN), the microphone (KEY_VOICE), Netflix (KEY_NETFLIX), Prime Video (KEY_AMAZON), Disney+ (KEY_DISNEY), Rakuten TV (KEY_RAKUTEN), LG Channels (KEY_LGCHANNELS), Alexa (KEY_ALEXAVOICE), and Red, Green, Yellow and Blue (KEY_RED, KEY_GREEN, KEY_YELLOW, KEY_BLUE); also Home (KEY_HOME), Back (KEY_PREVIOUS), Settings (KEY_SETTINGS), OK (KEY_OK) and the arrows, which the Remote tab does not offer
+* The owner confirmed on 25 December 2026 that the remote also has Power, the number keys 0 to 9 (Quick Access printed under 0), volume, mute and the Magic Remote wheel, and no Home Hub, ? button, Apps, Movies or Info key
+* The same TV's other.mapping_info lists netflix, amazon, disneyplus, lgchannels and rakutentv as active
+* As for the MR25GA: the microphone arrives as the AI key (ai) on webOS 11's native mapping, which does not depend on the remote's model, rather than the microphone key (voice) that lginput2 logs
 
 ## Magic Remote MR23
 

@@ -6130,7 +6130,7 @@ async function visitTvLanguage(browser, base, problems) {
     await page.goto(base + '/assets/dashboard.html?tab=settings');
     if (await open() !== 'Same as the TV') fail('the row does not say it follows the TV');
     const list = await page.evaluate(() => rows.filter(r => !r.head).map(r => r.label));
-    if (list.length !== 21 || !list.includes('Français') || !list.includes('English') || !list.includes('Deutsch (partial)')) fail('the list is ' + list.join());
+    if (list.length !== 21 || !list.includes('Français') || !list.includes('English') || !list.includes('Deutsch')) fail('the list is ' + list.join());
     await pick('fr', 'fr');
     if (posted !== 'fr') fail('French was saved as ' + posted);
     if (await open() !== 'Français') fail('the row does not name French');

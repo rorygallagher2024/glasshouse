@@ -1,8 +1,10 @@
 # TV research
 
-Findings about how LG's webOS works, kept so the same ground is not covered
-twice. Each entry names the TV and webOS version it was found on. For how
-Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
+What has been found out about LG's webOS, dead ends included, so that nobody has to find it out twice. How Glasshouse itself works is in [Internals](../IMPLEMENTATION.md).
+
+* **Search it before you investigate something.** It is one long page so that a single search covers it all.
+* **Each heading names the TV and webOS version** the finding comes from. Other versions may differ.
+* **Add what you find**, even if it led nowhere.
 
 ## Node memory reclamation on the B8 (OLED65B8SLC, webOS 4.4.3)
 
@@ -6588,13 +6590,24 @@ Measured on 25 December 2026. The hardware is on its
   On the next start a short press still opened LG's Home in place of the Bar: the
   server was busy for 3 s, and its timer for a held button came round before it had
   read the release. Stopping the server for 1.4 s just after a press does the same.
-- **LG's video player can hang until the TV is restarted.** From the first try
-  after one cold start, by the On Timer, no IPTV channel started, and nor did an
-  MP4 from the TV itself loaded with `com.webos.media/load`, without any page:
-  `getActivePipelines` kept it at `processState` `starting`, and
-  `starfish-media-pipeline` sat idle. Closing Live TV and restarting `umediaserver`
-  did not help. After the next cold start a channel played in 1.7 s with the same
-  Glasshouse. The cause is not known.
+  With Meridian in Glasshouse Home's place the hook started nothing, as it looked
+  for the Bar only: the server had the button at 57 s, lost it at 65 s and had it back
+  at 69 s. The hook now does the same for Glasshouse Home, and `early-home.sh` speaks for
+  the server over its first two minutes.
+- **Installing or removing any app can stop LG's video player.** IPTV and BBC
+  iPlayer then hang in every app: `getActivePipelines` keeps a new playback at
+  `processState` `starting`, and `starfish-media-pipeline` sits idle. The TV's
+  service hub (`ls-hubd`) reads its permission files again after an install, an
+  update or a removal, and some of those reads leave the player unable to start.
+  `ls-control scan-services` alone does it: 13 of 24 such reads left it
+  broken, and it stayed that way, or working, until the next one. Switching
+  Glasshouse Bar on installs its app, and LG's store had just updated iPlayer when it hung.
+  Several of LG's own files in `/usr/share/ls2/roles` give different permissions
+  to `com.webos.pipeline.*`, so which one counts after a read may be what
+  varies; that part was not proved. Taking out Glasshouse's screen saver preview, whose
+  file names it too, changed nothing. Closing Live TV and restarting
+  `umediaserver` do not help. `lib/playercheck.js` has the player load a short sound after
+  the apps change and at start, and has the hub read again until it runs.
 - Volume lagged once, about 4 minutes into a start, with a load of 6 to 7 on two
   cores. LG's `tvservice`, `mojodb-luna` and `surface-manager` were the busy
   ones, and Glasshouse's server had 3% of the processor. The remote's keys pass

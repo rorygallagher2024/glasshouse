@@ -1,0 +1,24 @@
+---
+search:
+  exclude: true
+---
+
+# Appearance in detail
+
+How this part of Glasshouse behaves, in full: limits, defaults, fallbacks and special cases. It is for people and agents who work on the code, and where the two disagree, the code is right. To use the feature, read [Appearance](../../dashboard/appearance.md).
+
+## Overview
+
+The **Appearance** tab, `/?tab=appearance`, sets how Glasshouse looks over the picture. **Colour** and **Transparency** apply to [Glasshouse Bar](../../dashboard/launchers.md), the [Input bar](../../dashboard/inputs.md), the [Home Assistant bar](../../HOME-ASSISTANT.md#home-assistant-control-bar), the [card a Home Assistant tile opens](../../dashboard/home/rows.md#home-assistant), a [question from Home Assistant](../../HOME-ASSISTANT.md#8-ask-a-question-on-the-tv), the [app switcher](../../dashboard/remote.md) and [Glasshouse Settings](../../dashboard/settings-panel.md). The two pictures at the top show each choice as you make it.
+
+* **Colour:** **Graphite** (the default), **Blue-grey** or **Black**. Black is pure black, with an outline around what is selected in place of a white fill, for less wear on an OLED panel. Glasshouse Home uses it too, for the Home Assistant row, app cards without artwork and the tiles in [Alternative View](../../dashboard/home/look.md#layout). So do the **Dial** and **Slim bar** [volume displays](../../dashboard/audio.md#volume-display), the horizontal bar of a [Brightness button](../../dashboard/remote.md) and, on webOS 11, the sound system's volume. LG's own volume bar stays as it is. The [TV guide, playback banner and menus](../../dashboard/iptv/index.md) use it as well.
+* **Transparency:** Lets the picture show through. Glasshouse Settings keeps a darker background so its text stays readable. The TV & Radio playback banner and channel list are as dark, and the TV guide can [keep the channel playing behind it](../../dashboard/iptv/index.md) while this is on. Highlighted tiles, app artwork and the volume and Brightness displays stay solid. It works with Graphite and Blue-grey, and is off by default. Black is always solid.
+
+| Default | Transparency on | Black |
+| --- | --- | --- |
+
+**Screen glow**, under **This dashboard**, lights the top of the page with the colours on the TV's screen. It is set for each browser, and is also in the sidebar's **Preferences**. [Screen glow](../../dashboard/index.md#screen-glow) has the details.
+
+Colour and Transparency are in the [TV app](../../apps/tv-app.md) as well, under **Appearance**, and are part of a [backup](../../dashboard/server.md).
+
+Text colours, the accent, wallpapers and animations belong to Glasshouse Home, and are on the [Home tab](../../dashboard/home/index.md) under **Colours & wallpaper**.
