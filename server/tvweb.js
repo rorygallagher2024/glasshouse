@@ -1140,6 +1140,7 @@ haBar.init({
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   camera: haCamera,
   on: barsWanted,
+  loadsAhead: function () { return compat.loadsAhead(telemetry.detectWebosVersion()); },
   byKey: function () {
     return remoteKeys.opensHaBar() || quickAccess.opensHaBar() ||
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
@@ -1739,6 +1740,8 @@ pointer.init({ luna: luna, hasService: lunaTransport.hasService, config: CONFIG,
   authed: function (req) { return routes.authed(url.parse(req.url || '/', true).query, req); } });
 barPress.init({
   luna: luna,
+  // webOS 2 loads a bar's page at its press, in 2 s or more: not sent again before then.
+  retryAtMs: onWebos2() ? [2500, 5000, 8000] : undefined,
   foreground: function () { return (liveState.state.snapshot().application || {}).app || ''; }
 });
 routes.init({

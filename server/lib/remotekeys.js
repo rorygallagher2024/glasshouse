@@ -4012,7 +4012,7 @@ function nativeChoices(def, native) {
  * from webOS 11): a plain launch of its app shows it (a G5, 11.2.0).
  */
 function loggedBarChoices(def, native) {
-  if (!native || (!LOGGED_BUTTONS[def.key] && def.key !== 'homehub') || !barAppFn) return [];
+  if (!native || relayOn() || (!LOGGED_BUTTONS[def.key] && def.key !== 'homehub') || !barAppFn) return [];
   return [{ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'inputbar' }];
 }
 

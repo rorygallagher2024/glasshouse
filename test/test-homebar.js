@@ -211,6 +211,13 @@ var steps = [
           assert.strictEqual(launches[launches.length - 1].params.press > 0, true);
           assert.strictEqual(homebar.openLgHome(), true, 'its LG Home tile');
           assert.strictEqual(lgHomes, 2);
+          // One bar on screen at a time there: not loaded while another is open.
+          var loads = preloads;
+          homebar.runningChanged({ running: [{ id: 'com.tvweb.settingsbar' }] });
+          setTimeout(function () {
+          assert.strictEqual(preloads, loads, 'left while Glasshouse Settings is open');
+          homebar.runningChanged({ running: [] });
+          waitFor(function () { return preloads === loads + 1; }, function () {
           homebar.disable(function (r2) {
             assert.strictEqual(r2.ok, true, r2.error);
             assert.deepEqual(relayWants, [true, false], 'the button is LG\'s again');
@@ -221,6 +228,8 @@ var steps = [
             console.log('  ✓ on webOS 2 the Magic Remote\'s Home opens it, and a held one opens LG\'s Home');
             next();
           });
+          }, 'loaded again once it has closed', 2000);
+          }, 120);
         }, 'a held button', 2000);
       }, 80);
     });
