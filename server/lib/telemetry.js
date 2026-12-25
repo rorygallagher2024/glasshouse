@@ -22,6 +22,7 @@ var execFile = require('./children').execFile;
 var names = require('./names');
 var hdmiLink = require('./hdmilink');
 var audio = require('./audio');
+var evenRate = require('./evenrate');
 var power = require('./power');
 var timers = require('./timers');
 
@@ -2509,7 +2510,7 @@ function readAlwaysOnAndDisplayStats(out, done) {
 }
 
 // A sound system's own level over ARC, where Show the sound system's volume
-// follows it (lib/speakerbar.js); -1 where it does not.
+// follows it (lib/speakerbar.js); null while not known, -1 where none is followed.
 var soundSystemLevelFn = function () { return -1; };
 
 function readSoundAndMediaStats(out, done) {
@@ -2532,7 +2533,7 @@ function readSoundAndMediaStats(out, done) {
       // system moved (a Sonos Beam moves two): its own level goes beside the
       // TV's, which is what setVolume sets.
       var system = soundSystemLevelFn();
-      if (system >= 0) out.sound_system_volume = system;
+      if (system === null || system >= 0) out.sound_system_volume = system;
       lunaCachedFn('com.webos.service.settings/getSystemSettings',
         { category: 'sound', keys: ['soundOutput', 'soundMode'] }, 15000,
         function (snd) {
@@ -2641,6 +2642,9 @@ function applyForegroundApp(out, app, receiverMap, hdmiStatus) {
     out.signal_timing = null;
     out.hdmi_diag = null;
   }
+  // Nothing is on the screen to refresh while it is off, though the TV counts on.
+  var lit = !!out.powerState && out.powerState.systemOn !== false && out.powerState.screenOn !== false;
+  out.screen_refresh_hz = lit ? evenRate.rate() : null;
   return inputShown;
 }
 

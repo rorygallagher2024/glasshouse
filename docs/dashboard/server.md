@@ -4,7 +4,7 @@ The **Server** tab, `/?tab=server`, holds Glasshouse's own settings in two sub-t
 
 ## General
 
-![General: the version, memory and uptime, Check now and the update switches beside the release notes, then This TV, Viewing and privacy, Backup and About Glasshouse](../screenshots/server.png)
+![General: the version, memory and uptime, Check now and the update switches beside the release notes, then This TV, Viewing and privacy, Backup, and About Glasshouse beside a wireframe glasshouse](../screenshots/server.png)
 
 *The version and updates beside the release notes, then the TV's name and app, the password, watch time and screen glow, backups, and About Glasshouse.*
 
@@ -45,7 +45,7 @@ Under **Updates**, **Check for updates daily** looks once a day on its own, and 
 | The screen saver and how long before the TV switches off, and Dim the picture while muted | LG's On and Off Timers |
 | [Add-on](addons.md) settings, for the add-ons the TV has | Add-ons themselves, which are installed from the catalog |
 | — | Hue Sync app settings, which belong to Hue Sync, and Hue Sync/PicCap streaming actions |
-| Glasshouse Home's layout | Whether Glasshouse Home is on, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
+| Glasshouse Home's layout | Whether Glasshouse Home is on, whether the TV starts on it or on Glasshouse IPTV, a custom launcher, wallpaper pictures and IPTV playlists, which can hold logins |
 | Logging, the log server, the time server, watch time and daily backups being on, screen glow being allowed, the browser saved web pages open in, Prometheus, the daily update check, Ask on the TV and the screenshot storage target, and the controls chosen for Glasshouse Settings | Who can reach the dashboard (password, port, host, token, controls), MQTT, Home Assistant API, per-screen-saver entity, colour and random pool choices, the TV's name, the experimental switches, the screenshot opt-in, and watch time itself |
 
 Backups save the presses and holds underneath **Use number keys for navigation**. Restoring a backup updates those choices and leaves the switch as it is. If navigation is on, the restored choices take effect when you turn it off.
@@ -76,9 +76,10 @@ Nothing here needs changing for everyday use.
 ### Developer
 
 * **Prometheus metrics** turns on the [Prometheus endpoint](../PROMETHEUS.md).
+* **Read-only token** lets monitoring, such as Prometheus, Uptime Kuma or Home Assistant, read the TV's state without being able to change anything. **Generate** makes one and shows it once, to copy, and **Remove** stops it working at once. Both need a [token](../SECURITY.md#the-basics) in `config.json`, and the dashboard opened with it.
 * **Web app debugger** opens or closes Developer Mode's debugger to the network. It is closed unless it is needed, since webOS leaves it open with no password. On a TV whose kernel has no firewall there is no switch, since the port cannot be closed, and the row says the debugger stays open to the network.
 * **SSH keys** lists the public keys that can log in as root over SSH, in `/home/root/.ssh/authorized_keys`, by comment, type and SHA256 fingerprint, as `ssh-keygen -l` prints it. A key with no comment is numbered, as **Unnamed key 1**. A public key pasted in is added, and **Remove** takes one out. While the file is there, the Homebrew Channel leaves root without a password, so only those keys get in. **Delete the key file** stops every key at once, and from the next reboot the Homebrew Channel gives root the password `alpine`, which everyone knows; until that reboot nothing can log in over SSH. The row says which applies now and after the next reboot, and offers **Reboot now** when they differ. None of it applies while SSH is off in the Homebrew Channel. Changing the keys needs a [token](../SECURITY.md); without one the row only lists them, by type and fingerprint.
 
 ### Experimental features
 
-Hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, and the Home screen layout on webOS 10. See [Experimental features](../experimental.md) for why they are experimental.
+Hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, the Home screen layout on webOS 10, and [120 frames a second](../120hz.md) on a TV that allows it. See [Experimental features](../experimental.md) for why they are experimental.

@@ -25,6 +25,7 @@ var bootHook = require('./boothook');
 var names = require('./names');
 var saverPowerOff = require('./saverpoweroff');
 var qmlcheck = require('./qmlcheck');
+var fastscreen = require('./fastscreen');
 var homeWallpapers = require('./home-wallpapers');
 var art = require('./art');
 
@@ -828,6 +829,8 @@ var watchKeysFn = function () {};
 /** @type {function(function(?{state: string, fullScreen: boolean}): void, boolean=): void} */
 var mediaStateFn = function (cb) { cb(null); };
 var homeVideoBackgroundFn = function () { return false; };
+// Whether a radio station plays that the screen saver may come over.
+var radioFn = function () { return false; };
 
 /*
  * Where LG's screen saver is Flutter (webOS 10 and later), screenmanager ends
@@ -1048,6 +1051,7 @@ function init(opts) {
   lastPointerEnd = 0;
   mediaStateFn = opts.mediaState || function (cb) { cb(null); };
   homeVideoBackgroundFn = opts.homeVideoBackground || function () { return false; };
+  radioFn = opts.radio || function () { return false; };
   launchedDirectly = false;
   launchGeneration++;
   closeCallbacks = [];
@@ -1961,6 +1965,7 @@ function fillSaverQml(e, qml, level, choice, effEnts, entityList) {
   qml = qml.replace(/__TVWEB_CLOCK12__/g, hour12Fn() ? 'true' : 'false');
   // The TV's menu language, for dates: the saver app's own locale is en_US (lib/clock).
   qml = qml.replace(/__TVWEB_LOCALE__/g, qtLocaleFn());
+  if (e.builtin) qml = fastscreen.saver(qml);
   if (!e.fromApp) qml = withLayer(qml, layerOpacity(e, level));
   return qml;
 }
@@ -2441,7 +2446,7 @@ function launchScreensaverApp(cb) {
   mediaStateFn(function (media) {
     var homeVideo = homeVideoBackgroundFn();
     if (!media && !homeVideo) return cb(false, msg('srv.saver.unknownPlayback', 'the TV could not check whether anything is playing'));
-    if (media && media.state === 'playing' && media.fullScreen && !homeVideo) {
+    if (media && media.state === 'playing' && media.fullScreen && !homeVideo && !radioFn()) {
       return cb(false, msg('srv.saver.playing', 'the TV does not start a screen saver while something is playing'));
     }
     // The request and media checks can take seconds. Do not cover an input

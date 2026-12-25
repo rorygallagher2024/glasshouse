@@ -136,6 +136,9 @@ LG's subtitle settings for TV channels: whether to show them, whether to use the
 
 * **12-hour clock:** Shows the time as `9:40 PM` rather than `21:40` on the TV dashboard, Glasshouse Home and the clock screen savers, and for the times set in the web dashboard: the timers, bedtime, the nightly power-down and a picture profile's time. Sets the TV's `timeFormat` preference (`HH12` or `HH24`), which webOS seeds as `HH12` by default and gives no menu switch for.
 * **LG logo:** Controls whether the LG logo animation displays during power-on and power-off (LG Logo Display).
+* **Switch-off picture:** In place of **LG logo** on TVs where Glasshouse can change it (tried on a C2, webOS 9): **LG logo**, **Old tube TV**, or **Off**. **Old tube TV** closes the picture to a bright line, then a dot that fades, in about a second; LG's logo takes three. The TV keeps the picture it last used until it restarts, so after a change the one before can still show.
+
+![Old tube TV: the picture closing to a line, the line to a dot](../screenshots/switch-off-crt.jpg)
 
 ### HDMI inputs
 

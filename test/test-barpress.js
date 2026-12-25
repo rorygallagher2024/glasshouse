@@ -59,6 +59,43 @@ function after(ms, fn) { setTimeout(fn, ms); }
   console.log('  ✓ a bar the TV keeps closing unused waits longer each time, until one is used');
 })();
 
+// 9. A Home press beside Glasshouse Home names the Home a further press opens. Held, it closes the Bar.
+(function () {
+  var home = 'com.tvweb.homebar';
+  function noop() {}
+  barPress.dismiss(home, function () { launched.push('went on'); });
+  assert.deepEqual(launched, ['went on'], 'nothing to close');
+  launched = [];
+  barPress.seen(home, 2);
+  barPress.dismiss(home, function () { launched.push('went on'); });
+  assert.deepEqual(launched[0].payload, { id: home, params: { glasshouse: 'bar', close: true } });
+  assert.strictEqual(launched[1], 'went on', 'closed first');
+  launched = [];
+  barPress.pressed(home, 3, 'com.webos.app.home');
+  barPress.dismiss(home, noop);
+  assert.strictEqual(launched.length, 1, 'closed on its way to the screen too');
+  assert.strictEqual(barPress.waiting(home), null, 'and not sent again');
+  barPress.closed(home, 3);
+  launched = [];
+  console.log('  ✓ a held Home closes the Bar its press opened, before going on');
+})();
+
+function besideHome(cb) {
+  launched = [];
+  barPress.pressed('com.tvweb.homebar', 60, 'com.webos.app.home');
+  after(120, function () {
+    assert.deepEqual(launched[0].payload.params, { glasshouse: 'bar', press: 60, repeat: true, home: 'com.webos.app.home' });
+    launched = [];
+    barPress.pressed('com.tvweb.homebar', 61, 'netflix');
+    after(120, function () {
+      assert.strictEqual(launched[0].payload.params.home, undefined, 'no app but Glasshouse Home\'s');
+      barPress.seen('com.tvweb.homebar', 61);
+      console.log('  ✓ a Home press sent again still names Glasshouse Home');
+      cb();
+    });
+  });
+}
+
 // 8. Another overlay took the bar's place, as the Input bar does: left closed.
 function replacedByOverlay() {
   launched = [];
@@ -217,7 +254,7 @@ after(400, function () {
                 assert.deepEqual(launched, []);
                 assert.strictEqual(barPress.waiting('com.tvweb.homebar'), null);
                 console.log('  ✓ a press the page took before the filter told of it is not sent again');
-                reopening();
+                besideHome(reopening);
               });
               return;
               console.log('ALL test-barpress.js assertions passed!\n');

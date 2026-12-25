@@ -19,7 +19,8 @@ fs.mkdirSync(dir);
 var events = [], launches = [], homeKey = '', allowed = true, keyRefused = false, homeOn = true, homeFront = false, preloads = 0, byKey = false, lastCard = '', systemLastInput = '';
 // webOS 11: the Home key's library changed by lib/guidepatch, which applyKeys does as the choice stands.
 // general.lastAppHandlerPolicy, null on a TV without it; policyRefused has the TV refuse a write.
-var policy = null, policyWrites = [], policyRefused = false;
+var policy = null, policyWrites = [], policyRefused = false, policyUnread = false;
+var barHome = '';
 var native = false, libraryOn = false, libraryRefused = false;
 function FakeSub() { this.handlers = {}; }
 FakeSub.prototype.start = function () { events.push('watch running'); sub = this; };
@@ -33,7 +34,7 @@ homebar.init({
       return setImmediate(function () { cb({ returnValue: !policyRefused }); });
     }
     if (uri === 'com.webos.service.settings/getSystemSettings' && params.keys[0] === 'lastAppHandlerPolicy') {
-      return setImmediate(function () { cb(policy === null ? { returnValue: false } : { returnValue: true, settings: { lastAppHandlerPolicy: policy } }); });
+      return setImmediate(function () { cb(policyUnread ? null : policy === null ? { returnValue: false } : { returnValue: true, settings: { lastAppHandlerPolicy: policy } }); });
     }
     if (uri === 'com.webos.service.settings/getSystemSettings') {
       return setImmediate(function () { cb({ returnValue: true, settings: systemLastInput ? { lastInputApp: systemLastInput } : {} }); });
@@ -68,10 +69,21 @@ homebar.init({
   homeInFront: function () { return homeFront; },
   lastCardApp: function () { return lastCard; },
   homeOff: function (cb) { events.push(homeOn ? 'Glasshouse Home off' : 'LG Home already'); homeOn = false; setImmediate(function () { cb({ ok: true }); }); },
-  byKey: function () { return byKey; }
+  byKey: function () { return byKey; },
+  barHome: function () { return barHome; }
 });
 
 var steps = [
+  function (next) {
+    assert.strictEqual(homebar.besideHome(), '', 'a Home press opens the Bar only where lib/home.js says');
+    barHome = 'com.webos.app.home';
+    assert.strictEqual(homebar.besideHome(), 'com.webos.app.home');
+    allowed = false;
+    assert.strictEqual(homebar.besideHome(), '', 'and where the Bar is offered');
+    allowed = true;
+    barHome = '';
+    next();
+  },
   function (next) {
     allowed = false;
     homebar.enable(function (r) {
@@ -254,20 +266,29 @@ var steps = [
                 policy = 'idleApp';
                 homebar.start();
                 waitFor(function () { return policy === 'lastInputApp'; }, function () {
-                  policyRefused = true;
-                  homebar.disable(function (r) {
-                    assert.strictEqual(r.ok, true, r.error);
-                    setTimeout(function () {
-                      assert.strictEqual(homebar.enabled(), false);
-                      assert.deepEqual(kept(), { enabled: false, lastApp: 'idleApp' }, 'a refused write is not forgotten');
-                      policyRefused = false;
-                      homebar.start();
-                      waitFor(function () { return policy === 'idleApp' && !kept(); }, function () {
-                        console.log('  ✓ while chosen an app that closes goes back to the last input, and LG\'s own choice is put back after');
-                        next();
-                      }, 'LG\'s choice put back at the next start', 2000);
-                    }, 50);
-                  });
+                  // Written again at the next start, as sam can come up without it after a restart of the TV, and settings not answer yet.
+                  var writes = policyWrites.length;
+                  policyUnread = true;
+                  homebar.start();
+                  waitFor(function () { return policyWrites.length > writes; }, function () {
+                    policyUnread = false;
+                    assert.strictEqual(policy, 'lastInputApp');
+                    assert.deepEqual(kept(), { enabled: true, lastApp: 'idleApp' }, 'LG\'s own still kept');
+                    policyRefused = true;
+                    homebar.disable(function (r) {
+                      assert.strictEqual(r.ok, true, r.error);
+                      setTimeout(function () {
+                        assert.strictEqual(homebar.enabled(), false);
+                        assert.deepEqual(kept(), { enabled: false, lastApp: 'idleApp' }, 'a refused write is not forgotten');
+                        policyRefused = false;
+                        homebar.start();
+                        waitFor(function () { return policy === 'idleApp' && !kept(); }, function () {
+                          console.log('  ✓ while chosen an app that closes goes back to the last input, and LG\'s own choice is put back after');
+                          next();
+                        }, 'LG\'s choice put back at the next start', 2000);
+                      }, 50);
+                    });
+                  }, 'the same value written again at a start', 2000);
                 }, 'the setting put right at a start', 2000);
               }, 'the last input chosen', 2000);
             });

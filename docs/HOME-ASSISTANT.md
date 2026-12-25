@@ -98,7 +98,7 @@ For config-file deployments, `deploy.sh` checks for `server/config.<tv-ip>.json`
 
 The dashboard can change the broker, credentials, topic prefix and device identity, the settings that decide *where* telemetry goes, along with the Home Assistant API URL and token used by screen savers and Glasshouse Home's values at a glance.
 
-`port`, `host`, `allowControl`, `allowPower`, `token` and `readToken` are file-only. They decide *who can reach the server at all*, and a web UI able to widen its own exposure would defeat the point of setting them. `syslog` is file-only too. `allowTileHiding`, `allowExperimentalScreensavers`, `allowNetworkDebugger`, `prometheus.enabled` and `ntp` can be set in `config.json` or from the Server tab, and `iconServer` from the Home Assistant tab ([App icons](#app-icons-for-launchers)).
+`port`, `host`, `allowControl`, `allowPower` and `token` are file-only. They decide *who can reach the server at all*, and a web UI able to widen its own exposure would defeat the point of setting them. `readToken` can be generated or removed from the Server tab, but only in a dashboard opened with the `token`. `syslog` is file-only too. `allowTileHiding`, `allowExperimentalScreensavers`, `allowNetworkDebugger`, `prometheus.enabled` and `ntp` can be set in `config.json` or from the Server tab, and `iconServer` from the Home Assistant tab ([App icons](#app-icons-for-launchers)).
 
 Edit those in `config.json` and redeploy, or edit `/var/lib/tvweb/config.json` on the TV and restart.
 
@@ -208,10 +208,16 @@ Hold the remote's microphone button, ask, and let go: Home Assistant's [Assist](
 1. Set up **Connect to Home Assistant** above so the **Voice** section appears under the control bar's.
 2. Switch on **Voice on the microphone button**. Switching it off puts back what the button did before.
 3. Under **Assist pipeline**, choose which of your Home Assistant's voice assistants hears it, with its speech-to-text, language and conversation agent, or leave it on **Preferred** for the one Home Assistant prefers.
-4. Optionally, under **Speak replies on**, pick a Home Assistant `media_player` speaker to read Assist's reply aloud using the pipeline's text-to-speech voice (`announce: true`; works with speakers that accept audio playback such as Sonos, Google Cast, HomePod or Music Assistant, not Alexa Media Player Echo entities). When a speaker is selected, **Dismiss card quickly** can be switched on so the on-screen card hides after a few seconds while the speaker finishes reading.
+4. Optionally, under **Speak replies on**, pick a Home Assistant `media_player` speaker to read Assist's reply aloud using the pipeline's text-to-speech voice (`announce: true`; works with speakers that accept audio playback such as Sonos, Google Cast, HomePod or Music Assistant, not Alexa Media Player Echo entities), or **This TV** to hear it through the TV's own sound, over whatever is on. **This TV** is offered where the TV has the speech output LG's own spoken guidance uses; the TV lowers the programme's sound a little while the reply plays, and a new press stops a reply still being spoken. It fetches the reply from the address set under **Connect to Home Assistant**. When a speaker is selected, **Dismiss card quickly** can be switched on so the on-screen card hides after a few seconds while the speaker finishes reading.
 5. Another button can be set to **Home Assistant voice** on the [**Remote** tab](dashboard/remote.md#available-actions) instead.
 
+Everything said until the button is let go is heard, pauses included. A press lasts at most about 10 seconds, the limit of LG's microphone.
+
 Asked something back, such as **Which lamp?**, hold the button again within a minute of the answer and reply: Home Assistant takes it as part of the same conversation. After a minute the next request starts a new one.
+
+On webOS 11 it is the microphone button only, which LG's newer remotes mark **AI**: no other button can be set to it there. The card is drawn by Glasshouse's own overlay, which takes the remote's other buttons while it is up: they do nothing until the answer shows, and then close it and carry on to the app underneath.
+
+If LG's own assistant opens as well, set the **AI** button to **Nothing** on the [**Remote** tab](dashboard/remote.md). Set to open something there, the button does that instead of listening.
 
 For a request that names no room, such as "turn on the lights", Home Assistant uses the area of the TV's MQTT device: set it in Home Assistant under **Settings → Devices & services → MQTT**. This needs [MQTT](#setting-it-up-from-the-dashboard) connected.
 
@@ -446,10 +452,11 @@ action:
       value: >-
         {{ {'condition': states('weather.home'),
             'temp': state_attr('weather.home', 'temperature'),
+            'unit': state_attr('weather.home', 'temperature_unit'),
             'city': 'Glasgow'} | to_json }}
 ```
 
-The temperature is shown as sent, in the unit the weather entity uses. `city` is optional.
+The temperature is shown as sent, unless **Temperature** on the Home tab is set to °C or °F: with `unit`, it is then converted. `unit` and `city` are optional.
 
 ### 7. Your own lines on Glasshouse Home
 Glasshouse Home shows up to four lines of your own beside the clock, each an icon, a label and a value. The Home tab's **Home Assistant: values at a glance** can read them from entities with no automation at all ([Home tab](dashboard/home.md#home-assistant-values-at-a-glance)); with **Sent by an automation** chosen there, an automation writes them instead, for text the entities do not have. This sends the next bin collection and the next post delivery whenever one changes and when Home Assistant starts. The list goes straight to the command topic, as `text.set_value` takes 255 characters at most. They stay until the next push; an empty payload takes them away.

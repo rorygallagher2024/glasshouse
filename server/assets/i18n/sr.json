@@ -477,6 +477,18 @@
     "text": "Zvuk",
     "from": "Sound"
   },
+  "adv.switchOff": {
+    "text": "Slika pri gašenju",
+    "from": "Switch-off picture"
+  },
+  "adv.switchOff.crt": {
+    "text": "Stari televizor sa katodnom cevi",
+    "from": "Old tube TV"
+  },
+  "adv.switchOff.desc": {
+    "text": "Šta televizor prikazuje pri gašenju: LG logotip ili sliku koja se skuplja u liniju i tačku, kao na starom televizoru sa katodnom cevi. Posle promene prethodno može da se prikazuje dok se televizor ne pokrene ponovo.",
+    "from": "What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts."
+  },
   "adv.standbyLight": {
     "text": "Lampica pripravnosti",
     "from": "Standby light"
@@ -3722,6 +3734,22 @@
     "text": "Držite taster, govorite, pa ga pustite. Isključivanjem se vraća prethodna funkcija tastera.",
     "from": "Hold the button, speak, and let go. Turning it off puts back what the button did before."
   },
+  "ha.voice.onMicOnly": {
+    "text": "Držite taster mikrofona ili AI, govorite i pustite.",
+    "from": "Hold the microphone or AI button, speak, and let go."
+  },
+  "ha.voice.offMicOnly": {
+    "text": "Kada je uključeno, taster mikrofona ili AI sluša za Home Assistant.",
+    "from": "Turning it on has the microphone or AI button listen for Home Assistant."
+  },
+  "ha.voice.lgToo": {
+    "text": "Ako se otvori i LG-jev asistent, podesite taster AI na Ništa na kartici Daljinski upravljač.",
+    "from": "If LG's assistant opens too, set the AI button to Nothing on the Remote tab."
+  },
+  "ha.voice.micElsewhere": {
+    "text": "Taster AI je na kartici Daljinski upravljač podešen da nešto otvori. Podesite ga tamo na Ništa da biste ga koristili za Home Assistant.",
+    "from": "The AI button is set to open something on the Remote tab. Set it to Nothing there to use it for Home Assistant."
+  },
   "ha.voice.onOtherKey": {
     "text": "Na drugom tasteru, podešeno na kartici Daljinski upravljač.",
     "from": "On another button, set on the Remote tab."
@@ -3749,6 +3777,14 @@
   "ha.voice.playerOff": {
     "text": "Isključeno (samo kartica)",
     "from": "Off (card only)"
+  },
+  "ha.voice.playerTv": {
+    "text": "Ovaj televizor",
+    "from": "This TV"
+  },
+  "ha.voice.playerTvDesc": {
+    "text": "Izgovoreni odgovor Assist-a čuje se preko zvuka samog televizora, preko onoga što se prikazuje, glasom za pretvaranje teksta u govor iz toka obrade.",
+    "from": "Assist's spoken reply plays through the TV's own sound, over whatever is on, in the pipeline's text-to-speech voice."
   },
   "ha.voice.preferred": {
     "text": "Podrazumevani",
@@ -3886,6 +3922,9 @@
     "from": "Open on the last channel",
     "text": "Отвори на последњем каналу"
   },
+  "home.tv.startOnIptv": {"from": "Start on Glasshouse IPTV (experimental)", "text": "Pokretanje na Glasshouse IPTV (eksperimentalno)"},
+  "home.tv.startOnIptvDesc": {"from": "Starts the TV on Glasshouse IPTV instead of the last input. If Glasshouse is not ready in time, the last input opens. A device on an HDMI input is no longer switched on with the TV.", "text": "Pokreće televizor na Glasshouse IPTV umesto na poslednjem ulazu. Ako Glasshouse ne bude spreman na vreme, otvara se poslednji ulaz. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom."},
+  "srv.home.startOnIptvFailed": {"from": "the TV would not take Glasshouse IPTV as an input", "text": "televizor nije prihvatio Glasshouse IPTV kao ulaz"},
   "home.tv.openLastDesc": {
     "from": "The Glasshouse IPTV app starts the channel you last watched in it instead of the guide.",
     "text": "Апликација Glasshouse IPTV уместо водича покреће канал који сте у њој последњи гледали."
@@ -4026,21 +4065,37 @@
     "text": "Gotovo",
     "from": "Done"
   },
+  "home.arrange.hideTile": {
+    "text": "Sakrij",
+    "from": "Hide"
+  },
+  "home.arrange.showTile": {
+    "text": "Prikaži",
+    "from": "Show"
+  },
+  "home.arrange.pickUp": {
+    "text": "Uzmi",
+    "from": "Pick up"
+  },
+  "home.arrange.putDown": {
+    "text": "Spusti",
+    "from": "Put down"
+  },
+  "home.arrange.move": {
+    "text": "Pomeri",
+    "from": "Move"
+  },
+  "home.arrange.moveRow": {
+    "text": "Pomeri red",
+    "from": "Move the row"
+  },
   "home.arrange.emptyRow": {
     "text": "Ovaj red je prazan",
     "from": "This row is empty"
   },
-  "home.arrange.folder": {
-    "text": "U ili iz Više aplikacija",
-    "from": "Into or out of More apps"
-  },
   "home.arrange.folderAppsOnly": {
     "text": "Samo aplikacije idu u Više aplikacija",
     "from": "Only apps go into More apps"
-  },
-  "home.arrange.hide": {
-    "text": "Sakrij ili prikaži",
-    "from": "Hide or show"
   },
   "home.arrange.isHidden": {
     "text": "(sakriveno)",
@@ -4049,10 +4104,6 @@
   "home.arrange.isInFolder": {
     "text": "{name} (u Više aplikacija)",
     "from": "{name} (in More apps)"
-  },
-  "home.arrange.keys": {
-    "text": "OK podiže ili spušta stavku. Dok je podignuta, strelice pomeraju nju ili njen red; kada je spuštena, Gore ili Dole vodi do ove trake. Zeleni taster premešta aplikaciju u ili iz Više aplikacija, a Crveni ili Nazad je sakriva ili uklanja. Levo od reda, OK podešava njegov redosled.",
-    "from": "OK picks up or puts down. Held, arrows move it or its row; put down, Up or Down reaches this bar. Green moves an app in or out of More apps, and Red or Back hides or removes it. Left of a row, OK sets its order."
   },
   "home.arrange.moving": {
     "text": "Premeštanje: {name}",
@@ -4077,10 +4128,6 @@
   "home.arrange.orderShuffle": {
     "text": "Redosled: poslednje gledano, zatim nasumično",
     "from": "Order: last watched, then random"
-  },
-  "home.arrange.removeChannel": {
-    "text": "Ukloni kanal",
-    "from": "Remove channel"
   },
   "home.arrange.reset": {
     "text": "Resetuj",
@@ -4130,10 +4177,6 @@
     "text": "Svaka pločica se pomera na početak kada se otvori",
     "from": "Each tile moves to the front when it is opened"
   },
-  "home.arrange.title": {
-    "text": "Raspoređivanje",
-    "from": "Arranging"
-  },
   "home.bar.clock": {
     "text": "Sat",
     "from": "Clock"
@@ -4146,6 +4189,8 @@
     "text": "Kompaktna prekrivajuća traka na dnu ekrana preko videa uživo, sa vašim aplikacijama, ulazima i opcionim Home Assistant kontrolama.",
     "from": "Compact overlay bar at the bottom of the screen over live video, with your apps, inputs and optional Home Assistant controls."
   },
+  "home.opensBarDesc": {"text": "U aplikaciji ili na ulazu dugme Home otvara Glasshouse Bar preko slike. Pritisnite ponovo za Glasshouse Home.", "from": "Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home."},
+  "home.opensBar": {"text": "Dugme Home otvara Glasshouse Bar", "from": "Home button opens Glasshouse Bar"},
   "home.bar.inputs": {"from": "Inputs", "text": "Ulazi"},
   "home.bar.inputsDesc": {"from": "Shows your inputs after the apps on Glasshouse Bar. Glasshouse Home and the Input bar keep theirs.", "text": "Prikazuje ulaze posle aplikacija na Glasshouse Bar-u. Glasshouse Home i traka ulaza zadržavaju svoje."},
   "home.bar.haTile": {
@@ -4662,10 +4707,6 @@
     "text": "Zatvori",
     "from": "Close"
   },
-  "home.ha.card.control": {
-    "text": "Kontrola",
-    "from": "Control"
-  },
   "home.ha.card.coolTo": {
     "text": "Hlađenje na",
     "from": "Cool to"
@@ -4677,14 +4718,6 @@
   "home.ha.card.heatTo": {
     "text": "Grejanje na",
     "from": "Heat to"
-  },
-  "home.ha.card.hintArrows": {
-    "text": "Strelice za izbor",
-    "from": "Arrows to choose"
-  },
-  "home.ha.card.hintOk": {
-    "text": "OK za primenu",
-    "from": "OK to apply"
   },
   "home.ha.card.history": {
     "text": "Poslednja 24 sata",
@@ -4750,10 +4783,6 @@
     "text": "Sada",
     "from": "Now"
   },
-  "home.ha.card.off": {
-    "text": "Isključeno",
-    "from": "Off"
-  },
   "home.ha.card.on": {
     "text": "Uključeno",
     "from": "On"
@@ -4782,10 +4811,6 @@
     "text": "Brzina",
     "from": "Speed"
   },
-  "home.ha.card.stateClosed": {
-    "text": "Zatvoreno",
-    "from": "Closed"
-  },
   "home.ha.card.stateOpen": {
     "text": "Otvoreno",
     "from": "Open"
@@ -4805,14 +4830,6 @@
   "home.ha.card.targetLabel": {
     "text": "Ciljna",
     "from": "Target"
-  },
-  "home.ha.card.turnOff": {
-    "text": "Isključi",
-    "from": "Turn off"
-  },
-  "home.ha.card.turnOn": {
-    "text": "Uključi",
-    "from": "Turn on"
   },
   "home.ha.card.unlock": {
     "text": "Otključaj",
@@ -8675,6 +8692,10 @@
     "text": "Susnežica",
     "from": "Snow and rain"
   },
+  "home.weather.unitDesc": {
+    "text": "Automatski koristi jedinicu uobičajenu na izabranom mestu. Vreme iz Home Assistant-a može da se preračuna samo ako automatizacija šalje i jedinicu.",
+    "from": "Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too."
+  },
   "home.weather.sunny": {
     "text": "Sunčano",
     "from": "Sunny"
@@ -9634,6 +9655,10 @@
   "metrics.light.from": {
     "text": "približno, sa senzora svetla na televizoru",
     "from": "approximate, from the TV’s light sensor"
+  },
+  "metrics.refresh.sub": {
+    "text": "Koliko se često ekran trenutno osvežava. Na TV-u od 120 Hz kanal od 50 Hz prikazuje se kao 100.",
+    "from": "How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100."
   },
   "metrics.roomLight": {
     "text": "Osvetljenje prostorije",
@@ -12453,6 +12478,38 @@
     "text": "WebSocket šalje podatke bez čekanja na HTTP odgovore i otvoren je samo dok je Pokazivač otvoren. HTTP šalje zasebne zahteve i može delovati manje glatko.",
     "from": "WebSocket sends without waiting for HTTP answers and opens only while Pointer is open. HTTP sends separate requests and may feel less smooth."
   },
+  "server.experimental.fast": {
+    "text": "120 sličica u sekundi",
+    "from": "120 frames a second"
+  },
+  "server.experimental.fast.warn": {
+    "text": "Eksperimentalno i zasad isprobano na malo televizora. Menja memoriju pokrenutog sistema televizora. Ponovno pokretanje televizora poništava promenu.",
+    "from": "Experimental, and tried on few TVs so far. It changes the memory of the TV's running system. Restarting the TV clears the change."
+  },
+  "server.experimental.fast.confirm": {
+    "text": "Uključiti 120 sličica u sekundi? Zasad je isprobano na malo televizora. Ako nešto pođe po zlu, ponovo pokrenite televizor.",
+    "from": "Switch on 120 frames a second? It has been tried on few TVs so far. If anything goes wrong, restart the TV."
+  },
+  "server.experimental.fast.short": {
+    "text": "Crta stranice, čuvare ekrana i menije televizora do 120 puta u sekundi umesto 60. Televizor radi više.",
+    "from": "Draws pages, screen savers and the TV's menus up to 120 times a second instead of 60. The TV works harder."
+  },
+  "server.experimental.fast.standby": {
+    "text": "Da završite, stavite televizor u stanje pripravnosti na dva minuta. To je potrebno posle svakog ponovnog pokretanja televizora.",
+    "from": "To finish, put the TV in standby for two minutes. This is needed after each restart of the TV."
+  },
+  "server.experimental.fast.restart": {
+    "text": "Ponovo pokrenite televizor da biste završili isključivanje.",
+    "from": "Restart the TV to finish switching it off."
+  },
+  "server.experimental.fast.stopped": {
+    "text": "Ostavljeno isključeno, jer se televizor ponovo pokrenuo ubrzo posle poslednjeg uključivanja. Uključite da pokušate ponovo.",
+    "from": "Left off, as the TV restarted soon after it was last switched on. Switch it on to try again."
+  },
+  "server.experimental.fast.failed": {
+    "text": "Softver televizora nije dozvolio promenu.",
+    "from": "The TV's software did not allow the change."
+  },
   "server.experimental.screensaver": {
     "text": "Prilagođeni čuvari ekrana (webOS 12+)",
     "from": "Custom screen savers (webOS 12+)"
@@ -12664,6 +12721,30 @@
   "server.prometheus.short.title": {
     "text": "Prometheus metrike",
     "from": "Prometheus metrics"
+  },
+  "server.readToken.title": {
+    "text": "Token samo za čitanje",
+    "from": "Read-only token"
+  },
+  "server.readToken.desc": {
+    "text": "Omogućava nadzoru, kao što su Prometheus, Uptime Kuma ili Home Assistant, da čita stanje TV-a bez mogućnosti da bilo šta promeni.",
+    "from": "Lets monitoring, such as Prometheus, Uptime Kuma or Home Assistant, read the TV's state without being able to change anything."
+  },
+  "server.readToken.needsToken": {
+    "text": "Za generisanje ili uklanjanje potreban je token podešen u datoteci config.json i kontrolna tabla otvorena sa tim tokenom.",
+    "from": "Generating or removing it needs a token set in config.json, and the dashboard opened with that token."
+  },
+  "server.readToken.generate": {
+    "text": "Generiši",
+    "from": "Generate"
+  },
+  "server.readToken.once": {
+    "text": "Kopirajte ga sada. Neće biti ponovo prikazan.",
+    "from": "Copy it now. It is not shown again."
+  },
+  "server.readToken.removeConfirm": {
+    "text": "Ukloniti token samo za čitanje? Ono što ga koristi više neće moći da čita podatke sa TV-a.",
+    "from": "Remove the read-only token? Whatever uses it can no longer read from the TV."
   },
   "server.releaseNotes": {
     "text": "Beleške o izdanju",
@@ -17248,6 +17329,10 @@
     "text": "OK",
     "from": "OK"
   },
+  "srv.remoteKeys.playPause": {
+    "text": "Reprodukuj / Pauza",
+    "from": "Play / Pause"
+  },
   "srv.remoteKeys.pause": {
     "text": "Pauza",
     "from": "Pause"
@@ -17335,6 +17420,10 @@
   "srv.repo.unreachable": {
     "text": "nije moguće očitati {url}: {error}",
     "from": "could not read {url}: {error}"
+  },
+  "srv.switchOff.unsupported": {
+    "text": "ovaj televizor nema sliku pri gašenju koja može da se promeni",
+    "from": "this TV has no switch-off picture to change"
   },
   "srv.saveSettingFailed": {
     "text": "nije moguće sačuvati podešavanje: {error}",
@@ -21999,6 +22088,14 @@
   "home.tv.radioScreenDesc": {
     "from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.",
     "text": "Šta televizor prikazuje tokom slušanja radija. Lagano se pomera po potpuno crnoj pozadini radi zaštite OLED ekrana, uz naziv pesme kada ga stanica šalje; Crni ekran drži ekran tamnim."
+  },
+  "home.tv.radioScreenWave": {
+    "text": "Sada svira sa pokretnim zvučnim talasom",
+    "from": "Now playing with a scrolling waveform"
+  },
+  "home.tv.radioScreenWire": {
+    "text": "Sada svira sa žičanim modelom staklenika",
+    "from": "Now playing with a wireframe glasshouse"
   },
   "home.tv.radioScreenNowPlaying": {
     "from": "Now playing (clock and radio)",

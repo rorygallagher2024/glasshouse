@@ -57,8 +57,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .color-btn{border:0;background:#e5eaf1;color:#222;border-radius:10px;padding:7px 9px;font-size:16px;line-height:1;cursor:pointer;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 .color-btn:active{background:#d4d4d8}
 .color-dot{width:14px;height:14px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
-/* The entity card (ha-card.css) over a darker screen. */
+/* The entity card (ha-card.css) over a darker screen, in the bar's place: the panel lets a little of what is behind it through. */
 #shade.card-open{height:1080px;background:rgba(0,0,0,.6)}
+#shade.card-open~#head,#shade.card-open~#bar{visibility:hidden}
 
 /* The dock stays still while the same composited row moves inside it. */
 #bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
@@ -309,9 +310,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     isBusy: function (id) { return busyId === id; },
     getJson: function (url, cb) { request('GET', url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), null, cb); },
     onChange: function (open) { $('shade').className = open ? 'card-open' : ''; },
-    showHints: function () { return showHints; },
-    // The bar's neutral greys, as on Glasshouse Home (ha-card.css).
-    skin: 'bar'
+    showHints: function () { return showHints; }
   });
   var hintTimer = null;
   function updateHint() {
@@ -929,7 +928,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // A click on the card picks or sets what it is on; anywhere off it closes it.
   document.addEventListener('click', function (e) {
     if (!card.isOpen()) return;
-    if (card.click(e.target, e.clientX, e.clientY)) return;
+    if (card.click(e.target, e.clientX)) return;
     var el = e.target, box = $('haCard');
     while (el && el !== document.body) {
       if (el === box) return;

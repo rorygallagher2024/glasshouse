@@ -44,6 +44,7 @@ var addons = null;
 var alwaysOnSupported = function (cb) { cb(false); };
 
 var browsers = require('./browsers');
+var switchOff = require('./switchoff');
 
 function isBool(v) { return typeof v === 'boolean'; }
 function isOn(v) { return v === true || v === 'on' || v === 'ON' || v === 'true'; }
@@ -89,6 +90,15 @@ function hourValid(v) { return typeof v === 'number' && v % 1 === 0 && v >= 0 &&
  */
 var PARTS = [
   lgSwitch('lgLogo', 'other', 'lgLogoDisplay', 'lgLogo'),
+  {
+    id: 'switchOffPicture',
+    action: 'switchOffPicture',
+    valid: function (v) { return ['crt', 'logo', 'off'].indexOf(v) !== -1; },
+    read: function (cb) {
+      lgValue('other', 'lgLogoDisplay', function (v) { cb(switchOff.state(v === undefined ? undefined : isOn(v))); });
+    },
+    write: function (v, cb) { control('switchOffPicture', v, cb); }
+  },
   lgSwitch('quickBoot', 'option', 'quickStartMode', 'quickBoot'),
   lgSwitch('wakeOnLan', 'network', 'wolwowlOnOff', 'wakeOnLan'),
   lgSwitch('deviceDetection', 'other', 'ueiEnable', 'deviceDetection'),
@@ -586,7 +596,7 @@ var NOT_CARRIED = {
   plainNoSignal: 'choose',
   // Screen saver entity slots and colors can be chosen per TV.
   screensaverEntities: 'choose', screensaverColor: 'choose',
-  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
+  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setScreen120Hz: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
   setNetworkDebuggerAllowed: 'access', setDashboardPort: 'access',
   setDeviceName: 'tvName',
   // config.json's, in backup.js's GLASSHOUSE.

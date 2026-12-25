@@ -83,6 +83,8 @@ q('readouts').innerHTML = ROWS.map(r =>
      <div class="v num" id="val-${r.k}">—</div>
    </div>`).join('');
 
+// The sound system followed over ARC has not reported its level, so none is shown.
+let volumeUnknown = false;
 let hist = [], lastOk = 0, muted = false, installedApps = [], lastAppId = '', lastMemTotalMb = 0;
 
 const POPULAR_APPS = [
@@ -448,7 +450,11 @@ async function tick() {
         if (typeof renderHomeColours === 'function') renderHomeColours();
       }
       const logoVal = getLease('lgLogo', d.lgLogo);
-      advPill('lglogo', 'btn_lglogo', logoVal !== undefined ? logoVal : d.lgLogo);
+      // One choice in its place where the TV's own switch-off picture can be changed.
+      const offPicture = d.switchOffPicture;
+      advPill('lglogo', 'btn_lglogo', offPicture ? undefined : logoVal !== undefined ? logoVal : d.lgLogo);
+      q('row-switchoff').hidden = !offPicture;
+      if (offPicture) q('switchoff-sel').value = getLease('switchOffPicture', offPicture) || offPicture;
       const sbVal = getLease('standbyLight', lights.standby);
       advPill('standby', 'lt_standby', sbVal !== undefined ? sbVal : lights.standby);
       const ltLogoVal = getLease('logoLight', lights.logo);
@@ -577,6 +583,8 @@ async function tick() {
 
     /* The ambient sensor is a reading rather than panel wear, so it stays on
        the System tab while the panel figures live with the protections. */
+    if (q('refreshblock')) q('refreshblock').hidden = !d.screen_refresh_hz;
+    if (d.screen_refresh_hz && q('refresh-hz')) q('refresh-hz').textContent = d.screen_refresh_hz;
     const lux = d.lightSensor;
     if (q('luxblock')) q('luxblock').hidden = !lux;
     if (lux && q('lux')) {
@@ -628,12 +636,15 @@ async function tick() {
     if (!volDragging) {
       // A sound system's own level over ARC (Show the sound system's volume): shown in
       // place of the TV's count, which setting a level would move instead, so it is stepped.
+      // It is null until the sound system reports one: no level is shown then.
+      const followed = d.sound_system_volume !== undefined;
       const system = typeof d.sound_system_volume === 'number' ? d.sound_system_volume : null;
-      const vLeased = system !== null ? undefined : getLease('volume', d.volume);
-      const v = system !== null ? system : vLeased !== undefined ? vLeased : (typeof d.volume === 'number' ? d.volume : 0);
+      volumeUnknown = followed && system === null;
+      const vLeased = followed ? undefined : getLease('volume', d.volume);
+      const v = followed ? system || 0 : vLeased !== undefined ? vLeased : (typeof d.volume === 'number' ? d.volume : 0);
       // The server says how the volume can be changed: set, stepped (a
       // receiver on HDMI ARC/eARC takes only up and down), or not at all.
-      const ctl = system !== null && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
+      const ctl = followed && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
       const level = ctl === 'level';
       const settling = Date.now() < volSettleUntil;
       /* On HDMI ARC the slider sets the TV's own level, which a receiver that
@@ -663,13 +674,13 @@ async function tick() {
       if (q('vol-wrap')) q('vol-wrap').classList.toggle('muted', muted);
       const hdrVol = q('hdr-vol'), hdrVolVal = q('hdr-vol-val'), hdrVolFill = q('hdr-vol-fill');
       if (hdrVol && hdrVolVal) {
-        const showHdrVol = !asleep && ctl !== 'none' && (level || muted || system !== null);
+        const showHdrVol = !asleep && ctl !== 'none' && (level || muted || followed);
         hdrVol.hidden = !showHdrVol;
         hdrVol.classList.toggle('muted', muted);
         hdrVol.classList.toggle('can-slide', level && !settling);
         hdrVol.disabled = settling;
         hdrVol.setAttribute('aria-pressed', String(muted));
-        hdrVolVal.textContent = muted ? t('ctl.muted', 'MUTED') : String(v);
+        hdrVolVal.textContent = muted ? t('ctl.muted', 'MUTED') : volumeUnknown ? '—' : String(v);
         if (hdrVolFill) hdrVolFill.style.width = (level || system !== null ? v : 0) + '%';
       }
     }

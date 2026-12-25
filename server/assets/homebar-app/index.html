@@ -117,6 +117,7 @@ img.ico{object-fit:contain}
   })();
   var KEY = { left: 37, right: 39, ok: 13, back: 461, backspace: 8 };
   var LG_HOME = 'com.webos.app.home';
+  var LIVE_TV = 'com.webos.app.livetv';
   var LG_HOME_TILE = 'lg-home';
   var list = [], mainList = [], folderOpen = false, folderReturnFocus = 0, folderName = 'More apps';
   var focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false, showClock = true;
@@ -158,7 +159,14 @@ img.ico{object-fit:contain}
         launch('airplay', null, cb);
       });
     }
-    if (e.kind === 'tuner') return launch('com.webos.app.livetv', null, cb);
+    if (e.kind === 'tuner') {
+      if (!e.opens) return launch(LIVE_TV, null, cb);
+      // Live TV where Glasshouse's own app is not on the TV: not for one being updated (-102) or already starting (-203).
+      return launch(e.opens, null, function (r) {
+        if (!r || r.returnValue || r.errorCode === -102 || r.errorCode === -203) return cb(r);
+        launch(LIVE_TV, null, cb);
+      });
+    }
     if (e.appId) return launch(e.appId, e.params || (e.deviceId ? { requestDevice: e.deviceId } : null), cb);
     if (e.kind === 'input') {
       var params = typeof e.uniqueId === 'number' && e.uniqueId > 0 && e.uniqueId < 15 ?
@@ -168,10 +176,23 @@ img.ico{object-fit:contain}
     launch(e.id, null, cb);
   }
 
+  // Glasshouse Home, as the Home key opens it.
+  function openHome(id, cb) { launch(id, { activateType: 'home', launchType: 'homeKey' }, cb); }
+  // The Home key pressed again with the Bar up, where it opens the Bar beside Glasshouse Home.
+  function goHome(id) {
+    if (closing) return;
+    opening = false;
+    seq++;
+    tellClosed();
+    openHome(id, close);
+    setTimeout(close, 1200);
+  }
+
   function close() {
     stopEdge();
     if (closing) return;
     closing = true;
+    opening = false;
     // Closed here, not by the TV, which the server opens again (lib/barpress.js).
     tellClosed();
     visibleSince = 0;
@@ -276,7 +297,7 @@ img.ico{object-fit:contain}
       if (layout.homeBarInputs === false || d.unused && layout.hideUnused === true) return;
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
       out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
-                 uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
+                 uniqueId: d.uniqueId, appId: d.appId || null, opens: d.opens || null, params: d.params || null, deviceId: d.deviceId || null,
                  dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d, BASE) : '' });
     });
     if (cat.haBar) {
@@ -519,6 +540,8 @@ img.ico{object-fit:contain}
   $('row').addEventListener('click', function () { choose(); });
 
   var CACHE = 'glasshouse.homebar';
+  // From a press until the Bar is drawn: Home pressed again by then goes on to Home as well.
+  var opening = false;
   var moved = false, waiting = 0, now = null, cat = null, labelsOff = false;
   var renderedJson = '', warmed = {}, iconScript = null, iconCallbacks = [], seq = 0;
 
@@ -724,6 +747,7 @@ img.ico{object-fit:contain}
       clockTimer = setInterval(tick, 10000);
     }
     document.body.className = 'on';
+    opening = false;
   }
   function hydrateFromCache() {
     try {
@@ -762,20 +786,28 @@ img.ico{object-fit:contain}
   function keptHome() {
     try { return window.localStorage.getItem(HOME_KEPT) === '1'; } catch (e) { return false; }
   }
-  // cb(true) where Glasshouse Home is in front.
-  function overHome(cb) {
+  // cb(true) where Glasshouse Home is in front, for its own key (home) only with its rows up, not TV & Radio.
+  function overHome(home, cb) {
     if (!keptHome()) return cb(false);
     var answered = false;
     var done = function (yes) { if (!answered) { answered = true; cb(yes); } };
     // Never held up for long: a press with no answer opens the Bar.
     setTimeout(function () { done(false); }, 500);
-    getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true)); });
+    getJson(BASE + '/api/home/now', function (j) { done(!!(j && j.homeInFront === true) && !(home && j.homeTv === true)); });
   }
   // A press: the Bar opened, unless Glasshouse Home is in front, where it closes unseen.
-  function pressed() {
-    overHome(function (yes) {
+  // home: Glasshouse Home's id where the press was the Home key's, which does
+  // over Home what it does without the Bar: opens it again, out of a folder or the guide.
+  function pressed(home) {
+    var mine = ++seq;
+    opening = true;
+    overHome(home, function (yes) {
+      // Pressed again meanwhile, and gone to Home.
+      if (mine !== seq) return;
       if (!yes) return start();
+      opening = false;
       idleUntilOpened = false;
+      if (home) openHome(home, function () {});
       // Closed unseen, as it should be: nothing to send again or open again.
       if (tellPress) { tell(tellPress); tellPress = 0; }
       tellClosed();
@@ -926,7 +958,14 @@ img.ico{object-fit:contain}
   document.addEventListener('webOSRelaunch', function (ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.preload) return;
+    if (detail.close) {
+      // The Home key held, on its way to LG's Home (lib/barpress.js dismiss).
+      seq++;
+      if (opening || document.body.className === 'on') close();
+      return;
+    }
     var at = Date.now();
+    var again = !!detail.home && detail.press !== seenPress;
     if (detail.press) {
       if (detail.press === seenPress) {
         // The same press sent again by the server: taken only where it never
@@ -947,18 +986,21 @@ img.ico{object-fit:contain}
       }
     }
     lastRelaunch = at;
+    if (again && opening) return goHome(detail.home);
     if (idleUntilOpened || closing || hidden() || document.body.className !== 'on') {
       idleUntilOpened = false;
       visibleSince = visibleSince || at;
       var sys = window.webOSSystem || window.PalmSystem;
       try { if (sys && sys.activate) sys.activate(); } catch (e) {}
-      pressed();
+      pressed(detail.home);
+    } else if (detail.home) {
+      goHome(detail.home);
     } else {
       close();
     }
   });
   if (idleUntilOpened) prewarm();
-  else pressed();
+  else pressed(initial.home);
 })();
 </script>
 </body>

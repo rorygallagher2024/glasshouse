@@ -95,6 +95,7 @@ nav:
       - Prometheus metrics: PROMETHEUS.md
       - Log forwarding (syslog): syslog.md
       - Experimental features: experimental.md
+      - 120 frames a second: 120hz.md
       - Privacy policy: privacy-policy.md
       - Licences and trademarks: licences.md
   - Development:

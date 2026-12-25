@@ -97,7 +97,7 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     | `port` | `8080` | Port for the web dashboard and REST API. Also set under Server → Advanced → Dashboard port; the port after it (`port + 1`) and the one after that (`port + 2`) serve the phone handoff and the icons. |
     | `host` | `"::"` | Bind address. `"::"` listens dual-stack (IPv4 and IPv6), `"0.0.0.0"` listens on all IPv4 interfaces, and `"127.0.0.1"` keeps the dashboard private to the TV only. |
     | `token` | `""` | Optional access token. When set, every web dashboard visit and API request requires `?k=<token>`. The TV app automatically embeds this token into its phone pairing QR code. |
-    | `readToken` | `""` | Optional read-only token for monitoring, file-only. See [Security](SECURITY.md#the-basics). |
+    | `readToken` | `""` | Optional read-only token for monitoring. The Server tab can generate it once `token` is set. See [Security](SECURITY.md#the-basics). |
     | `allowControl` | `true` | When `false`, disables remote TV controls (volume, inputs, screen on/off, app launch, toast). |
     | `allowPower` | `true` | When `false`, hides and refuses power off, power on, and reboot actions. |
     | `mqtt.enabled` | `false` | Enables the Home Assistant MQTT bridge. |
@@ -136,6 +136,8 @@ Glasshouse can be configured either directly on the TV screen with the remote or
     | `syslog.server` | `""` | Remote syslog server address to forward TV and Glasshouse logs over RFC 5424 UDP (port `514`). |
     | `allowTileHiding` | `false` | Experimental: allows hiding built-in LG system tiles and apps on the home screen. |
     | `allowExperimentalScreensavers` | `false` | Experimental: allows custom QML screensavers on webOS 12 and newer, which are untried there. Named `allowOnWebos10` before 0.105; that name is still read, and renamed when the server starts. |
+    | `screen120Hz` | `false` | Experimental. `"all"` draws pages, menus and screen savers at up to 120 frames a second instead of 60, `true` leaves pages out. `"all"` is also a switch on the Server tab where the TV allows it. See [120 frames a second](120hz.md). |
+    | `radio60Hz` | `false` | Experimental. Moves a TV that is at 50 frames a second to 60 before a radio station's wireframe picture. See [60 frames a second behind the radio](experimental.md#60-frames-a-second-behind-the-radio). |
     | `screensaverPowerOffMinutes` | unset (off) | Puts the TV in standby once a screen saver has been on this many minutes (1 to 1440). Also set from the Screensaver tab as **Power off after**, which offers 15 minutes to 4 hours and keeps any other number set here. |
     | `muteDim` | `false` | Lowers the panel brightness while the sound is muted. Also set from the Audio tab as **Dim the picture while muted**. |
     | `idlePowerOff` | unset (off) | Puts the TV in standby once its remote has not been used for `minutes` (1 to 1440), with a warning a minute before. `volumeCounts` (default `true`) counts the volume and mute buttons as use; `skipGame` (default `true`) keeps the TV on while the picture is in Game mode. Also set from the System tab as **Power off when the remote isn't used**. |

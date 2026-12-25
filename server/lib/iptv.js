@@ -132,6 +132,8 @@ var clientsFn = function () { return []; };
 var version = '';
 var nowMs = Date.now;
 var catchupMs = null;
+// The worker's own pause between requests, unless a test asks for a shorter one.
+var requestGapMs = null;
 var procDir = '/proc';
 /** @type {function(): void} */
 var changedFn = function () {};
@@ -600,6 +602,7 @@ function runWorker(job, lane, cb) {
       if (!w.done) end({ code: signal ? 'killed' : 'exited' });
     });
     child.stdin.on('error', function () {});
+    if (requestGapMs !== null) job.requestGapMs = requestGapMs;
     // Kept open: the worker exits when it closes, as when the server dies.
     child.stdin.write(JSON.stringify(job) + '\n');
     w.timer = setTimeout(function () { end({ code: 'timeout' }); }, WALL_MS[job.type] || 10 * MINUTE);
@@ -3942,7 +3945,7 @@ function fireReminder(r) {
 
 /**
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
- *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
+ *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, requestGapMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void }} opts
@@ -3977,6 +3980,7 @@ function init(opts) {
     partBytes: opts.recordPartBytes, statusMs: opts.recordStatusMs, seriesFile: path.join(dir, 'record-series.json') });
   applyRecordMargins();
   if (typeof opts.catchupMs === 'number') catchupMs = opts.catchupMs;
+  if (typeof opts.requestGapMs === 'number') requestGapMs = opts.requestGapMs;
   if (opts.procDir) procDir = opts.procDir;
   if (opts.nodePath) nodePath = opts.nodePath;
   niceBin = findNice();

@@ -770,7 +770,13 @@ function optionRows(d) {
       r.push(toggle(t('adv.clock12', '12-hour clock'), d.clockHour12, 'clockHour12',
         t('adv.clock12.desc', 'Shows the time as 9:40 PM rather than 21:40 on the TV dashboard, Glasshouse Home and the clock screen savers.')));
     }
-    if (d.lgLogo !== undefined) {
+    if (d.switchOffPicture) {
+      var offNames = { off: t('common.off', 'Off'), logo: t('adv.lgLogo', 'LG logo'), crt: t('adv.switchOff.crt', 'Old tube TV') };
+      var offNext = { off: 'logo', logo: 'crt', crt: 'off' }[d.switchOffPicture];
+      r.push({ label: t('adv.switchOff', 'Switch-off picture'), key: 'switchOffPicture', cls: 'act', value: offNames[d.switchOffPicture],
+               act: 'switchOffPicture', next: offNext, said: offNames[offNext], press: t('tv.press.change', 'Press OK to change'),
+               hint: t('adv.switchOff.desc', "What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts.") });
+    } else if (d.lgLogo !== undefined) {
       var logo = toggle(t('adv.lgLogo', 'LG logo'), d.lgLogo, 'lgLogo',
         t('adv.lgLogo.desc', 'Shows the LG logo as the TV switches on and off. LG calls this LG Logo Display.'), t('tv.options.lgLogo.shown', 'Shown'), t('apps.tile.hidden', 'Hidden'));
       logo.press = d.lgLogo ? t('tv.options.lgLogo.hide', 'Press OK to hide it') : t('tv.options.lgLogo.show', 'Press OK to show it');
@@ -1450,7 +1456,13 @@ function glasshouseHomeRows(d) {
              press: barOn ? t('tv.home.switch.off', 'Press OK to use LG Home again') : t('tv.home.bar.on', 'Press OK to use Glasshouse Bar'),
              hint: t('home.bar.isOnDesc', 'The Home button opens a row of your apps and inputs over the picture; Back or Home closes it. LG’s Home stays in its place, and its tile is at the end of the apps.'),
              warn: d.bar.report ? tvCompatWarn(d.bar.webos) : undefined });
-    if ((barOn || d.bar.byKey) && d.layout) {
+    var opensBar = !!d.enabled && !d.bar.native && !!d.layout;
+    if (opensBar) {
+      r.push(homeSwitchRow(d, 'homeOpensBar', t('home.opensBar', 'Home button opens Glasshouse Bar'),
+        t('home.opensBarDesc', 'Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home.'),
+        'homeOpensBar', d.layout.homeOpensBar === true));
+    }
+    if ((barOn || d.bar.byKey || opensBar && d.layout.homeOpensBar === true) && d.layout) {
       if (barOn) {
         r.push(homeSwitchRow(d, 'showAppLabels', t('home.showAppLabels', 'App labels'),
           t('home.showAppLabelsDesc', 'Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.'), 'homeShow', d.layout.showAppLabels !== false));
@@ -1566,6 +1578,13 @@ function glasshouseHomeRows(d) {
              hint: wxNow === 'internet' && !d.layout.weatherPlace
                ? t('home.weather.tvChoosePlace', 'Choose the place on the Home tab of the web dashboard.')
                : t('home.weatherDesc', 'Next to the clock: the weather Home Assistant sends, or the weather for a place you choose, from Open-Meteo.') });
+    var wxUnit = d.layout.weatherUnit || 'auto';
+    if (wxNow !== 'off') {
+      r.push({ label: t('home.ha.card.temperature', 'Temperature'), key: 'weatherUnit', cls: 'act',
+               value: wxUnit === 'auto' ? t('srv.lgs.digitalAudioPriority.auto', 'Auto') : '\u00b0' + wxUnit,
+               act: can ? 'homeWeatherUnit' : null, press: t('tv.press.change', 'Press OK to change'),
+               hint: t('home.weather.unitDesc', 'Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too.') });
+    }
     // The remote's battery after the date; OK steps through the choices. Not
     // offered with no remote paired, or one whose battery cannot be read.
     if (d.remoteBatteryAvailable !== false) {
@@ -4250,6 +4269,10 @@ function activate() {
       var wxOrder = ['off', 'ha', 'internet'];
       var wxAt = wxOrder.indexOf((homeData && homeData.layout && homeData.layout.weather) || 'ha');
       return homeLayout({ weather: wxOrder[(wxAt + 1) % wxOrder.length] });
+    case 'homeWeatherUnit':
+      var wuOrder = ['auto', 'C', 'F'];
+      var wuAt = wuOrder.indexOf((homeData && homeData.layout && homeData.layout.weatherUnit) || 'auto');
+      return homeLayout({ weatherUnit: wuOrder[(wuAt + 1) % wuOrder.length] });
     case 'homeRemoteBattery':
       var rbOrder = ['off', 'low', 'always'];
       var rbAt = rbOrder.indexOf((homeData && homeData.layout && homeData.layout.remoteBattery) || 'low');
@@ -4272,6 +4295,8 @@ function activate() {
       return homeLayout({ recommended: !r.on });
     case 'homeHaRow':
       return homeLayout({ haRow: !r.on });
+    case 'homeOpensBar':
+      return homeLayout({ homeOpensBar: !r.on });
     case 'homeBarClock':
       return homeLayout({ homeBarClock: !r.on });
     case 'homeBarInputs':
@@ -4390,6 +4415,8 @@ function activate() {
       clockHour12 = !r.on;
       tick();
       return send({ action: 'clockHour12', value: !r.on }, r.on ? t('tv.flash.clock24', '24-hour clock') : t('tv.flash.clock12', '12-hour clock'));
+    case 'switchOffPicture':
+      return send({ action: 'switchOffPicture', value: r.next }, t('adv.switchOff', 'Switch-off picture') + ': ' + r.said);
     case 'lgLogo':
       return send({ action: 'lgLogo', value: !r.on }, r.on ? t('tv.flash.logoHidden', 'LG logo hidden') : t('tv.flash.logoShown', 'LG logo shown'));
     case 'wakeOnLan':
