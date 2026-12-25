@@ -5317,6 +5317,18 @@
     "text": "Pokretanje na Glasshouse Home (eksperimentalno)",
     "from": "Start on Glasshouse Home (experimental)"
   },
+  "home.closeToInput": {
+    "text": "Povratak na poslednji ulaz kada se aplikacija zatvori",
+    "from": "Return to the last input when an app closes"
+  },
+  "home.closeToInputDesc": {
+    "text": "Kada se aplikacija zatvori, televizor se vraća na poslednji ulaz, na primer TV uživo ili HDMI, umesto da otvori Glasshouse Home. Dugme Home i dalje otvara Glasshouse Home.",
+    "from": "When an app closes, the TV goes back to its last input, such as Live TV or HDMI, instead of opening Glasshouse Home. The Home button still opens Glasshouse Home."
+  },
+  "srv.home.closeToInputFailed": {
+    "text": "televizor nije dozvolio promenu onoga što se otvara kada se aplikacija zatvori",
+    "from": "the TV would not change what opens after an app closes"
+  },
   "home.startOnHomeDesc": {
     "text": "Pokreće televizor na Glasshouse Home ili izabranom pokretaču umesto na poslednjem ulazu. Televizor ga sam otvara i prikazuje Glasshouse logo dok Home ne bude spreman, pa se pre toga na ekranu ne pojavljuje ništa drugo. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom.",
     "from": "Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV."
@@ -9269,6 +9281,10 @@
   "metrics.hdmiv.dscTitle": {
     "text": "Slika je komprimovana da bi stala u propusni opseg veze",
     "from": "The picture is compressed to fit the link"
+  },
+  "metrics.hdmiv.atLeast": {
+    "text": "{n} ili više",
+    "from": "{n} or more"
   },
   "metrics.hdmiv.errors": {
     "text": "Greške veze",
@@ -15006,8 +15022,8 @@
     "from": "Could not give the Home key back to LG."
   },
   "srv.homebar.starting": {
-    "text": "Glasshouse se pokreće. Glasshouse Bar će se otvoriti čim bude spreman.",
-    "from": "Glasshouse is starting. Glasshouse Bar opens as soon as it is ready."
+    "text": "Glasshouse se pokreće. Otvoriće se čim bude spreman.",
+    "from": "Glasshouse is starting. It opens as soon as it is ready."
   },
   "srv.homebar.magicOnly": {
     "text": "Na ovom televizoru Glasshouse Bar se otvara daljinskim Magic Remote. Dugme Home na običnom daljinskom i dalje otvara LG početni ekran.",

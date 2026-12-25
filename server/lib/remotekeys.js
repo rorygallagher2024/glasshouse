@@ -210,7 +210,7 @@ var PICCAP_TOGGLE = 'action:piccap';
 var SOUND_OUTPUT = 'action:soundOutput';
 // The actions webOS 11 answers from the log: LG's own action for the key is off.
 function isLoggedAction(id) {
-  return id === SCREEN_OFF || id === PICCAP_TOGGLE || id === SOUND_OUTPUT || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id) || isColorMedia(id);
+  return id === SCREEN_OFF || id === PICCAP_TOGGLE || id === SOUND_OUTPUT || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id) || isColorMedia(id) || isScreenshot(id);
 }
 // Wait for release to avoid sending more key events as standby starts.
 var POWER_OFF = 'action:powerOff';
@@ -831,6 +831,23 @@ function addonChoices() {
 function canCaptureKey(key) {
   var codes = screenshotKeyCodes();
   return Object.keys(codes).some(function (code) { return codes[code] === key; });
+}
+
+/*
+ * Whether a key can take a screenshot on webOS 11: one answered from the log,
+ * the channel keys, and the color keys, read from the remote itself.
+ */
+function canCaptureNative(def) {
+  return answeredFromLog(def.key) || !!def.blockCode || !!COLOR_CODES[def.key];
+}
+
+// webOS 11: the keys whose screenshot is taken from the remote's own press. The rest are answered from the log.
+function followNativeScreenshots(map) {
+  var observed = {};
+  Object.keys(map).forEach(function (key) {
+    if (COLOR_CODES[key] || (CHANNEL_EVDEV_CODES[key] && !guidePatch.status().channel)) observed[key] = map[key];
+  });
+  followScreenshotKeys(observed);
 }
 
 function followScreenshotKeys(map) {
@@ -2549,7 +2566,9 @@ function nativeKeys(tv, lg) {
 // The map as webOS 11 acts on it: a key set to an add-on since removed or revoked is left to LG.
 function nativeMap() {
   var map = readMap();
-  Object.keys(map).forEach(function (k) { if (isAddon(map[k]) && !addonUsable(map[k])) delete map[k]; });
+  Object.keys(map).forEach(function (k) {
+    if ((isAddon(map[k]) && !addonUsable(map[k])) || (isScreenshot(map[k]) && !screenshotsOn())) delete map[k];
+  });
   return map;
 }
 
@@ -2656,6 +2675,7 @@ function applyNext() {
     if (ok) {
       followColorButtons(job.map || nativeMap());
       followChannelButtons(job.map || nativeMap());
+      followNativeScreenshots(job.map || nativeMap());
     }
     applyQueue.shift();
     applyNext();
@@ -3235,6 +3255,7 @@ function buttonPressed(button) {
   if (id === SCREEN_OFF) return screenOffFromPress(button);
   if (id === PICCAP_TOGGLE) return togglePiccapFromPress();
   if (id === SOUND_OUTPUT) return soundOutputFromPress();
+  if (isScreenshot(id)) return takeScreenshot(id);
   if (Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id)) {
     if (homeAdjustPress(button, BRIGHTNESS_DELTAS[id])) return;
     return stepBrightness(BRIGHTNESS_DELTAS[id] * brightnessStep());
@@ -3656,7 +3677,7 @@ function actionChoices() {
   return out;
 }
 
-// webOS 11's actions, for the keys answered from the log (answeredFromLog).
+// webOS 11's actions, for the keys answered from the log (answeredFromLog). Screenshots are offered beside them.
 function loggedActionChoices() {
   var out = [
     { id: SCREEN_OFF, title: msg('srv.remoteKeys.screenOff', 'Screen off'), kind: 'action' },
@@ -3866,7 +3887,11 @@ function followColorButtons(map) {
 
 function startColorButtons() {
   if (!lunaFn || keysOnTv()) return;
-  hasNativeFilters(function (yes) { if (yes) followColorButtons(nativeMap()); });
+  hasNativeFilters(function (yes) {
+    if (!yes) return;
+    followColorButtons(nativeMap());
+    followNativeScreenshots(nativeMap());
+  });
 }
 
 function handleColorButton(key, code) {
@@ -3961,7 +3986,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
       (apps || []).forEach(function (a) { if (a && a.id) titles[a.id] = a.title || a.id; });
       appChoices(apps).forEach(function (c) { titles[c.id] = c.title; });
       var inputs = inputChoices();
-      var media = native ? loggedActionChoices() : actionChoices().concat(mediaChoices(), captureChoices());
+      var media = (native ? loggedActionChoices() : actionChoices().concat(mediaChoices())).concat(captureChoices());
       var cc = country();
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
       titles[IPTV_ONLY] = msg('srv.remoteKeys.iptvOnly', 'Guide only in Glasshouse IPTV');
@@ -4016,7 +4041,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
         // The Input key's launch holds an id of so many characters, and cannot do nothing or send a media key.
         if (key.nativeInput) { key.noNothing = true; key.maxIdLength = guidePatch.MAX_ID; }
         if (!native && homeAssistantOn() && reported(k.key)) key.homeAssistant = true;
-        if (!native && screenshotsOn() && !canCaptureKey(k.key)) key.noCapture = true;
+        if (screenshotsOn() && !(native ? canCaptureNative(k) : canCaptureKey(k.key))) key.noCapture = true;
         return key;
       });
       withDetectedRemotes(function (found) {
@@ -4141,7 +4166,8 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
       var media = kind === 'filter'
         ? actionChoices().concat(mediaChoices(), screenshotsOn() && canCaptureKey(def.key) ? captureChoices() : [])
-        : (answeredFromLog(def.key) || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [];
+        : ((answeredFromLog(def.key) || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [])
+          .concat(canCaptureNative(def) ? captureChoices() : []);
       // On webOS 11 the Input key opens an app, an input or the input bar, by an id its launch can hold.
       var nativeInputOk = nativeInput && guidePatch.validId(addonLaunch(id).id) &&
         inputChoices().concat(appChoices(apps), addonChoices(), nativeChoices(def, true)).some(function (c) { return c.id === id; });
@@ -4563,6 +4589,7 @@ function restoreKeys(done, native) {
     if (ok) {
       followColorButtons({});
       followChannelButtons({});
+      followScreenshotKeys({});
     }
     if (!lunaFn || (!barThere && !homeBarGoes && !haBarGoes && !settingsBarGoes)) return done(ok);
     var left = (barThere ? 1 : 0) + (homeBarGoes ? 1 : 0) + (haBarGoes ? 1 : 0) + (settingsBarGoes ? 1 : 0);

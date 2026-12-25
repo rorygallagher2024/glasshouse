@@ -166,6 +166,37 @@ function home(keys, numbers) {
 })();
 
 (function () {
+  var x = home(['a', 'b', 'c', 'd']);
+  x.open('b');
+  x.api.playerWheel(-1);
+  x.api.playerWheel(-1);
+  assert.strictEqual(x.on(), 'd', 'a notch up is the next channel');
+  assert.deepEqual(x.played, ['b'], 'none starts while the wheel turns');
+  x.run(1000);
+  assert.deepEqual(x.played, ['b', 'd'], 'only the one it stopped on');
+  x.api.playerWheel(1);
+  x.run(1000);
+  assert.strictEqual(x.on(), 'c', 'a notch down is the previous channel');
+
+  // Behind live, the rest of a spin neither answers nor closes the question.
+  x.stream.timeshift = x.stream.paused = true;
+  x.api.playerWheel(-1);
+  assert.ok(x.api.player.askLive);
+  x.api.playerWheel(-1);
+  assert.ok(x.api.player.askLive, 'still asking');
+  assert.strictEqual(x.on(), 'c');
+  x.key('back');
+  x.stream.timeshift = x.stream.paused = false;
+
+  x.key('left');
+  assert.ok(x.api.player.list);
+  x.api.playerWheel(1);
+  assert.strictEqual(x.api.player.lcol, 3, 'in the channel list it moves the focus');
+  assert.strictEqual(x.on(), 'c');
+  console.log('  \u2713 the wheel changes channel, and moves the focus in the channel list');
+})();
+
+(function () {
   var x = home(['a', 'b', 'c']);
   x.open('b');
   assert.deepEqual(x.items(), ['a', 'b', 'c']);
