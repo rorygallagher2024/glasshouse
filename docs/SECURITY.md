@@ -31,7 +31,7 @@ the defaults above.
   This gates the HTTP API only: **MQTT and the Home
   Assistant integration are unaffected**, since they use a separate channel.
 - **Give monitoring a read-only token.** `"readToken": "another-long-secret"`
-  in `config.json` (file-only, like `token`) can read but not change: only
+  in `config.json` can read but not change: only
   `GET` and `HEAD` on the paths in `READ_ROUTES` in `server/lib/routes.js`
   answer, among them `/api/stats`, `/api/prometheus/metrics`, `/api/caps`
   and `/api/logs` (always redacted for it); anything else is `403`. Send it as
@@ -42,7 +42,10 @@ the defaults above.
   Prometheus, Uptime Kuma or a Home Assistant `rest` sensor can then watch the
   TV without a key that can power it off or install apps. For the read token,
   `/api/stats` omits the TV's network identity: MAC/IP addresses, host name,
-  Wi-Fi name and the remote's MAC.
+  Wi-Fi name and the remote's MAC. **Read-only token**, under **Advanced** on
+  the Server tab, generates one and removes it, with no restart, in a dashboard
+  opened with the `token`; being signed in with a password is not enough. A
+  generated token is shown once.
 - **Never port-forward this.** It is designed for a trusted LAN.
 - **Bind to `127.0.0.1` to keep the on-TV app but close the port.** With
   `"host": "127.0.0.1"` nothing on the network can connect to port 8080, while

@@ -2299,6 +2299,9 @@ time-box.off select{cursor:default}
    seven fit on one line. */
 #row-ontimer,#row-offtimer{flex-wrap:wrap}
 #ssh-row{flex-wrap:wrap}
+.rt-value{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:10px}
+.rt-value code{font-size:14px;overflow-wrap:anywhere}
+.rt-value .link-btn{margin-top:0}
 .ssh-body{flex-basis:100%;margin-top:-4px}
 .ssh-key{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--edge)}
 .ssh-key .ssh-k{flex:1;min-width:0}

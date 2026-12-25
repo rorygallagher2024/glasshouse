@@ -579,6 +579,10 @@ async function visitServerTab(browser, base, problems) {
   page.on('pageerror', e => fail(e.message));
   await page.route('**/api/ssh', r => r.fulfill({ json: { ok: true, running: true, fileExists: true, writable: true, passwordNow: false, needsToken: false,
     keys: [{ type: 'ssh-ed25519', fingerprint: 'SHA256:one', comment: '' }, { type: 'ssh-ed25519', fingerprint: 'SHA256:two', comment: 'laptop' }] } }));
+  await page.route('**/api/token/read', r => r.fulfill({ json: { ok: true, exists: false, writable: true, needsToken: false } }));
+  await page.route('**/api/token/read/generate', r => r.fulfill({ json: { ok: true, readToken: '0123456789abcdef0123456789abcdef' } }));
+  await page.route('**/api/token/read/remove', r => r.fulfill({ json: { ok: true } }));
+  page.on('dialog', d => d.accept());
   try {
     await page.goto(base + '/?tab=server');
     const about = page.locator('#srv-about');
@@ -607,8 +611,17 @@ async function visitServerTab(browser, base, problems) {
     if (names[0] === 'ssh-ed25519' || !/1/.test(names[0]) || names[1] !== 'laptop') fail('key names: ' + names.join());
     const groups = await page.locator('#srv-adv .pv-g').evaluateAll(gs => gs.map(g => g.getAttribute('data-t')));
     if (groups.join() !== 'server.network,rp.touchpad,server.developer,server.experimental') fail('groups: ' + groups.join());
+    // The read-only token: shown whole once it is generated, masked once the tab is opened again, and removed.
+    await page.locator('#rt-generate').click();
+    await page.locator('#rt-remove').waitFor();
+    if (await page.locator('#rt-code').textContent() !== '0123456789abcdef0123456789abcdef' || !await page.locator('#rt-once').isVisible()) fail('the generated read-only token is not shown');
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) fail(over + 'px too wide on a phone');
+    await page.evaluate(() => { newReadToken = ''; renderReadToken(); });
+    if (await page.locator('#rt-code').textContent() !== '********' || await page.locator('#rt-copy').isVisible()) fail('the read-only token is not masked');
+    await page.locator('#rt-remove').click();
+    await page.locator('#rt-generate').waitFor();
+    if (await page.locator('#rt-value').isVisible()) fail('the removed read-only token is still there');
   } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
