@@ -93,12 +93,21 @@ join() {
       [ -z "$pressed" ] || echo PRESSED
       cat <&7 >&5 5>&- 6<&- &
       keep=$!
+      # A server still starting can miss its turn for 2 s: spoken for over its
+      # first 30 s, for as long as it is there.
+      ( turn=0
+        while [ "$turn" -lt 30 ] && kill -0 "$keep" 2>/dev/null; do
+          printf P
+          sleep 1
+          turn=$((turn + 1))
+        done ) >&5 5>&- 6<&- 7<&- 2>/dev/null &
+      busy=$!
       cat <&6 5>&- 7<&- &
       lines=$!
       exec 5>&- 6<&- 7<&-
       # The relay's lines end when it does; its last says why.
       wait "$lines"
-      kill "$keep" 2>/dev/null
+      kill "$keep" "$busy" 2>/dev/null
       return 0
     fi
     pressed=

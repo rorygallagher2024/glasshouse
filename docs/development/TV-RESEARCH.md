@@ -6580,6 +6580,18 @@ Measured on 25 December 2026. The hardware is on its
 - **Cold start.** The boot hook ran 36 s and 43 s into two starts, and the server
   had the Home button at 55 s and 82 s: Home opened LG's until then. The boot
   hook now starts the relay itself (`early-home.sh`) and the server takes it over.
+  On a later start the picture was up at 22 s and the hook ran at 41 s: LG starts
+  developer mode at 33 s, and Homebrew Channel's own steps take the 8 s after it.
+  Home still opens LG's before then. The server, taking over at 55 s, then went 2 s
+  without a word at 60 s and lost the button until 64 s, so `early-home.sh` now
+  speaks for it over its first 30 s.
+- **LG's video player can hang until the TV is restarted.** From the first try
+  after one cold start, by the On Timer, no IPTV channel started, and nor did an
+  MP4 from the TV itself loaded with `com.webos.media/load`, without any page:
+  `getActivePipelines` kept it at `processState` `starting`, and
+  `starfish-media-pipeline` sat idle. Closing Live TV and restarting `umediaserver`
+  did not help. After the next cold start a channel played in 1.7 s with the same
+  Glasshouse. The cause is not known.
 - Volume lagged once, about 4 minutes into a start, with a load of 6 to 7 on two
   cores. LG's `tvservice`, `mojodb-luna` and `surface-manager` were the busy
   ones, and Glasshouse's server had 3% of the processor. The remote's keys pass
