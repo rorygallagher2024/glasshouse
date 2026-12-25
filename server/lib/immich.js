@@ -117,7 +117,7 @@ function reason(err) {
   if (kind === 'public') return msg('srv.immich.publicHttp', 'This server is on the internet, so its address must start with https://, or the key would be sent unprotected.');
   if (kind === 'certificate') return msg('srv.immich.certificate', 'The server\u2019s HTTPS certificate was not accepted. One it signed itself cannot be checked.');
   if (kind === 'library') return msg('srv.immich.library', 'This version of Immich cannot be asked for one album. Immich 1.135 or later is needed.');
-  if (kind === 'webp') return msg('srv.immich.webp', 'Immich keeps its previews as WebP, which the TV cannot show. Choose JPEG for them in Immich\u2019s image settings.');
+  if (kind === 'format') return msg('srv.immich.format', 'Immich keeps its previews as {format}, which the TV cannot show. Choose JPEG for them in Immich\u2019s image settings.', { format: err.format });
   if (status === 401) return msg('srv.immich.key', 'Immich did not accept the API key.');
   if (status === 403) return msg('srv.immich.permission', 'The API key is not allowed to read the albums. It needs album.read, asset.read and asset.view.');
   if (status === 400) return msg('srv.immich.library', 'This version of Immich cannot be asked for one album. Immich 1.135 or later is needed.');
@@ -333,10 +333,10 @@ function pick(source, taken, cb) {
     // Used once: the next batch is another random one.
     var b = batches[album.id];
     if (b) b.pictures = b.pictures.filter(function (o) { return o !== p; });
-    var year = /^\d{4}/.exec(String(p.localDateTime || p.fileCreatedAt || ''));
+    var day = /^(\d{4})-\d\d-\d\d/.exec(String(p.localDateTime || p.fileCreatedAt || ''));
     cb(null, {
       key: itemKey(source, p.id), collection: source, immich: p.id,
-      info: { title: album.name, artist: '', date: year ? year[0] : '', credit: 'Immich' }
+      info: { title: album.name, artist: '', date: day ? day[1] : '', day: day ? day[0] : '', credit: 'Immich' }
     });
   });
 }
@@ -345,16 +345,34 @@ function itemKey(source, id) {
   return 'im-' + crypto.createHash('sha1').update(source + '\n' + id).digest('hex').slice(0, 16);
 }
 
-// The preview of one picture: cb(error) or cb(null, Buffer of a JPEG).
+// The preview of one picture: cb(error) or cb(null, Buffer).
 function fetch(id, cb) {
   if (!server || !UUID_RE.test(String(id))) return cb(new Error(reason(null)));
-  fetchFrom(server, id, function (err, buf) { cb(err ? new Error(reason(err)) : null, buf); });
+  fetchFrom(server, id, function (err, buf) {
+    if (!err) return cb(null, buf);
+    /** @type {any} */
+    var e = new Error(reason(err));
+    // This picture's fault and not the server's: another may do.
+    e.refused = err.kind === 'format' || err.kind === 'big' || err.status === 404;
+    cb(e);
+  });
+}
+
+// What a preview is kept as where that is not JPEG, by its first bytes.
+function otherFormat(buf) {
+  if (buf.length < 12) return '';
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'WebP';
+  if (buf.readUInt16BE(0) === 0xFF0A || buf.toString('ascii', 4, 8) === 'JXL ') return 'JPEG XL';
+  return '';
 }
 function fetchFrom(sv, id, cb) {
   ask(sv, 'GET', '/assets/' + id + '/thumbnail?size=preview', null, MAX_PICTURE, function (err, buf) {
     if (err) return cb(err);
-    if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return cb(kindOf('webp'));
-    cb(null, buf);
+    var format = otherFormat(buf);
+    if (!format) return cb(null, buf);
+    var e = kindOf('format');
+    e.format = format;
+    cb(e);
   });
 }
 

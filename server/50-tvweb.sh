@@ -21,6 +21,16 @@ BOOTLOG=/var/lib/webosbrew/tvweb-boot.log
 exec >>"$BOOTLOG" 2>&1
 echo "$(date): starting"
 
+# webOS 2, with Glasshouse Bar, Glasshouse Home or a launcher in its place: the
+# Magic Remote's Home taken now rather than once the server is up, 20 to 40 s
+# from here on a 55EG910V (2.2.3).
+early_home=0
+if [ -f /var/lib/tvweb/early-home.sh ] && grep -q 'webOS TV 2\.' /etc/issue 2>/dev/null &&
+   grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/homebar.json /var/lib/tvweb/home.json 2>/dev/null; then
+  early_home=1
+  setsid sh /var/lib/tvweb/early-home.sh run </dev/null >/dev/null 2>&1 &
+fi
+
 # DNS for one app (lib/appdns.js). The jailer copies the TV's resolv.conf into
 # an app's jail at each launch, and the server writes the owner's servers back
 # over it, but only once it is up: on a 50NANO753PR (webOS 6.5.3) this hook ran
@@ -294,8 +304,18 @@ webos_major=$(sed -n 's/.*webOS[^0-9]*\([0-9][0-9]*\)\..*/\1/p' /etc/issue 2>/de
 # webOS 7 and later, as lib/home.js offers it there (lib/compat).
 homeapp=/usr/palm/applications/com.webos.app.home
 homestage=/var/lib/tvweb/home-takeover
+# On webOS 2 to 6, and on webOS 8 from 8.4, Glasshouse Home is an app of its own
+# instead (lib/home.js isStandalone), and nothing is laid over LG's.
+webos_minor=$(sed -n 's/.*webOS[^0-9]*[0-9][0-9]*\.\([0-9][0-9]*\).*/\1/p' /etc/issue 2>/dev/null | head -n 1)
+[ -n "$webos_minor" ] ||
+  webos_minor=$(sed -n 's/.*release[^0-9]*[0-9][0-9]*\.\([0-9][0-9]*\).*/\1/p' /etc/starfish-release 2>/dev/null | head -n 1)
+home_own=0
+case "$webos_major" in
+  2|3|4|5|6) home_own=1 ;;
+  8) [ "${webos_minor:-0}" -ge 4 ] 2>/dev/null && home_own=1 ;;
+esac
 home_os=0
-[ "${webos_major:-0}" -ge 7 ] 2>/dev/null && home_os=1
+[ "$home_own" -eq 0 ] && [ "${webos_major:-0}" -ge 7 ] 2>/dev/null && home_os=1
 # Only Glasshouse Home's own staged copy, told by device and inode as
 # lib/home-takeover.js does: another launcher, such as CleanYourTV, may be
 # mounted here by a hook that ran before this one.
@@ -361,7 +381,7 @@ home_open_at_boot() {
     return 0
   fi
   target_home=com.webos.app.home
-  case "$webos_major" in 2|3|4|5|6) target_home=com.tvweb.home ;; esac
+  [ "$home_own" -eq 1 ] && target_home=com.tvweb.home
   luna-send -n 1 luna://com.webos.applicationManager/launch "{\"id\":\"$target_home\"}" 2>/dev/null |
     grep -q '"returnValue": *true' || return 0
   # The server watches for the view from its start and opens LG's Home if it
@@ -385,7 +405,8 @@ start_server() {
   # the server answers, about 12 s after the open with the buffer (a G5,
   # webOS 10.3.1), and on webOS 4 the Home key opens it before this hook runs
   # (25 s and 41 s into a B8's boot).
-  [ "$home_on" -eq 1 ] || sleep 5
+  # Nor where a press of Home may be waiting for it already.
+  [ "$home_on" -eq 1 ] || [ "$early_home" -eq 1 ] || sleep 5
   /usr/bin/pkill -9 -f tvweb.js 2>/dev/null && sleep 1
   if [ -f /var/lib/tvweb/services_stopped ]; then
     while read -r job; do
@@ -440,7 +461,7 @@ elif [ "$home_os" -eq 1 ] && [ -f "$homestage/appinfo.json" ] &&
     for pid in $(lg_home_pids); do kill "$pid" 2>/dev/null; done
     echo "$(date): sam did not take Glasshouse Home - LG's Home kept"
   fi
-elif { [ "$webos_major" = "2" ] || [ "$webos_major" = "3" ] || [ "$webos_major" = "4" ] || [ "$webos_major" = "5" ] || [ "$webos_major" = "6" ]; } && grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/home.json 2>/dev/null; then
+elif [ "$home_own" -eq 1 ] && grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/home.json 2>/dev/null; then
   home_open_at_boot
 fi
 

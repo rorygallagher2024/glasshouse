@@ -25,9 +25,12 @@ var file = path.join(dir, 'art-immich.json');
 // A small JPEG, valid as the server checks it (test-art.js's).
 var JPEG = util.toBuffer('/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAACKADAAQAAAABAAAABAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/8AAEQgABAAIAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAgICAgICAwICAwUDAwMFBgUFBQUGCAYGBgYGCAoICAgICAgKCgoKCgoKCgwMDAwMDA4ODg4ODw8PDw8PDw8PD//bAEMBAgICBAQEBwQEBxALCQsQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEP/dAAQAAf/aAAwDAQACEQMRAD8A+O6KKK/Ez+jD/9k=', 'base64');
 var WEBP = util.toBuffer('RIFF0000WEBPVP8 0000');
+var JXL = util.toBuffer('0000000c4a584c200d0a870a', 'hex');
+// An HDR preview as Immich 4 makes it: the picture, then its gain map, a JPEG too.
+var HDR = Buffer.concat([JPEG, JPEG]);
 
 var tv, seen, stray, printed = [];
-function fresh() { tv = { key: KEY, albumStatus: 200, search: 'normal', picture: JPEG, permissions: ['album.read', 'asset.read', 'asset.view'], redirect: null }; seen = []; }
+function fresh() { tv = { key: KEY, albumStatus: 200, search: 'normal', picture: JPEG, refuse: 0, permissions: ['album.read', 'asset.read', 'asset.view'], redirect: null }; seen = []; }
 fresh();
 
 function asset(album, n) {
@@ -54,7 +57,7 @@ var server = http.createServer(function (req, res) {
       return send(200, [asset(ids[0], 1), asset(ids[0], 2), { id: asset(ids[0], 3).id, type: 'VIDEO' }]);
     }
     var m = /^\/api\/assets\/([0-9a-f-]{36})\/thumbnail\?size=preview$/.exec(req.url);
-    if (m) { res.writeHead(200, { 'Content-Type': 'image/jpeg' }); return res.end(tv.picture); }
+    if (m) { res.writeHead(200, { 'Content-Type': 'image/jpeg' }); return res.end(tv.refuse-- > 0 ? WEBP : tv.picture); }
     send(404, {});
   });
 });
@@ -154,8 +157,12 @@ var steps = [
     fresh();
     tv.picture = WEBP;
     post({ connect: { url: base, key: KEY } }, function (r) {
-      assert(!r.ok && /JPEG/.test(r.error), r.error);
-      next();
+      assert(!r.ok && /WebP/.test(r.error), r.error);
+      tv.picture = JXL;
+      post({ connect: { url: base, key: KEY } }, function (r2) {
+        assert(!r2.ok && /JPEG XL/.test(r2.error), r2.error);
+        next();
+      });
     });
   },
   function connected(next) {
@@ -179,9 +186,51 @@ var steps = [
         assert.strictEqual(fs.statSync(path.join(dir, 'art-cache', cached()[0])).mode & 511, 384, 'the photos too');
         art.next(function (n) {
           assert(n.ok);
-          assert.deepEqual(n.info, { title: 'Family', artist: '', date: '2023', credit: 'Immich' });
+          assert.deepEqual(n.info, { title: 'Family', artist: '', date: '2023', day: n.info.day, credit: 'Immich' });
+          assert(/^2023-05-0[23]$/.test(n.info.day), n.info.day);
           assert(art.image(n.id), 'on screen');
           next();
+        });
+      });
+    });
+  },
+  function hdrPreview(next) {
+    post({ albums: [] }, function () {
+      tv.picture = HDR;
+      post({ albums: [A1] }, function () {
+        soon(function () {
+          assert.strictEqual(cached().length, 2, 'an HDR preview is shown');
+          cached().forEach(function (n) {
+            var f = path.join(dir, 'art-cache', n);
+            assert.strictEqual(fs.statSync(f).size, JPEG.length, 'without its gain map');
+            assert.strictEqual(fs.statSync(f).mode & 511, 384, 'still for root alone');
+          });
+          next();
+        });
+      });
+    });
+  },
+  function refusedOnesPassedOver(next) {
+    fresh();
+    post({ albums: [] }, function () {
+      tv.refuse = 3;
+      post({ albums: [A1] }, function () {
+        soon(function () {
+          assert.strictEqual(cached().length, 2, 'others are fetched without being asked again');
+          assert(!art.status().error, String(art.status().error));
+          post({ albums: [] }, function () {
+            tv.refuse = 100;
+            seen = [];
+            post({ albums: [A1] }, function () {
+              soon(function () {
+                assert.strictEqual(seen.filter(function (s) { return /thumbnail/.test(s.url); }).length, 5, 'but not without end');
+                assert(/WebP/.test(art.status().error), String(art.status().error));
+                fresh();
+                art.fill();
+                soon(next);
+              });
+            });
+          });
         });
       });
     });

@@ -74,7 +74,9 @@ function ssMeta(m) {
 function ssModeVisible(m, d) {
   if (m.active) return true;
   if (m.needsHa && !d.haConfigured) return false;
-  if (m.id === 'video' && (!m.available || m.note)) return false;
+  if (m.id === 'video' && !m.available) return false;
+  // One of Glasshouse's own that this TV cannot show. One added on the TV stays, with the reason.
+  if (m.builtin !== false && m.note && !m.needsHa) return false;
   return true;
 }
 
@@ -1114,8 +1116,9 @@ function renderSsArtNow(art, box) {
   const writable = art.writable !== undefined ? art.writable : ssWritable;
   const cur = art.current;
   const info = (cur && cur.info) || {};
+  const day = info.day ? new Date(info.day + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : info.date;
   const words = cur
-    ? [info.title || t('ss.art.yours', 'One of your pictures'), [info.artist, info.date].filter(Boolean).join(', '), info.credit].filter(Boolean)
+    ? [info.title || t('ss.art.yours', 'One of your pictures'), [info.artist, day].filter(Boolean).join(', '), info.credit].filter(Boolean)
     : [];
   const key = JSON.stringify([cur && cur.id, art.showing, art.canGoBack, writable]);
   if (box.dataset.key === key) return;

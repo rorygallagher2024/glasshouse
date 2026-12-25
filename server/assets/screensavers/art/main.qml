@@ -35,6 +35,8 @@ WebOSWindow {
     property int seconds: 600
     // The last Next or Previous taken up; -1 until the first answer says where it stands.
     property int seq: -1
+    // How often it has asked in vain for a picture still on its way.
+    property int waits: 0
     property string commandUrl: api.replace("/api/art/next", "/api/art/command") + (api.indexOf("?") === -1 ? "?" : "&") + "view=saver"
     property string fit: "fit"
     property string caption: "brief"
@@ -60,6 +62,19 @@ WebOSWindow {
         return n === "pt-br" ? n : n.split("-")[0];
     }
 
+    // The day a photo was taken, in the TV's language, or the date as it came.
+    function dated(i) {
+        if (!i) return "";
+        var p = /^(\d{4})-(\d\d)-(\d\d)$/.exec(i.day || "");
+        if (!p) return i.date || "";
+        try {
+            var l = win.tvLocale ? Qt.locale(win.tvLocale) : Qt.locale();
+            var f = l.dateFormat(Locale.LongFormat).replace(/^dddd\S*\s*/, "").replace(/,?\s*dddd\S*$/, "");
+            if (!/d/.test(f) || !/M/.test(f) || !/yyyy/.test(f) || /ddd/.test(f)) f = "d MMMM yyyy";
+            return new Date(p[1], p[2] - 1, p[3]).toLocaleDateString(l, f);
+        } catch (e) { return i.date || ""; }
+    }
+
     function later(seconds) {
         asker.interval = Math.max(1, seconds) * 1000;
         asker.restart();
@@ -78,8 +93,8 @@ WebOSWindow {
             if (d.caption) win.caption = d.caption;
             if (!d.ok || !d.image) {
                 if (!win.started) win.note = d.message || d.error || "";
-                // The first painting is on its way, or nothing is picked yet.
-                win.later(d.waiting ? 10 : 60);
+                // The next picture is on its way, or nothing is picked yet.
+                win.later(d.waiting ? (win.waits++ < 5 ? 3 : 10) : 60);
                 return;
             }
             var next = a.opacity > 0.5 ? b : a;
@@ -103,6 +118,7 @@ WebOSWindow {
         release.target = other;
         release.restart();
         win.started = true;
+        win.waits = 0;
         win.note = "";
         win.labelUp = false;
         win.shownInfo = f.info;
@@ -122,6 +138,7 @@ WebOSWindow {
             if (win.seq < 0) { win.seq = d.seq; return; }
             if (d.seq === win.seq) return;
             win.seq = d.seq;
+            win.waits = 0;
             asker.stop();
             win.ask(d.dir === "prev" ? "prev" : "next");
         };
@@ -208,7 +225,7 @@ WebOSWindow {
                     font.italic: true
                 }
                 Text {
-                    text: win.shownInfo ? [win.shownInfo.artist, win.shownInfo.date].filter(function (s) { return !!s; }).join(", ") : ""
+                    text: win.shownInfo ? [win.shownInfo.artist, win.dated(win.shownInfo)].filter(function (s) { return !!s; }).join(", ") : ""
                     visible: text !== ""
                     width: Math.min(implicitWidth, 760)
                     elide: Text.ElideRight

@@ -6,7 +6,10 @@ var allocBuffer = require('./util').allocBuffer;
 var monotonicMs = require('./util').monotonicMs;
 var listenDualStack = require('./util').listenDualStack;
 var execFile = require('./children').execFile;
-var msg = require('./say').msg;
+var say = require('./say');
+var fastscreen = require('./fastscreen');
+var switchOff = require('./switchoff');
+var msg = say.msg;
 var timers = require('./timers');
 var saverPowerOff = require('./saverpoweroff');
 var muteDim = require('./mutedim');
@@ -777,6 +780,13 @@ function doControl(action, value, cb, verifyRouting) {
       if (typeof value !== 'boolean') return cb({ ok: false, error: 'expected a boolean' });
       return saveAudioPreference(action, value, cb);
 
+    // The outputs a remote key set to Sound output goes through (lib/soundkey.js).
+    case 'soundOutputButton':
+      if (!Array.isArray(value) || value.length > 30 || value.some(function (id) { return typeof id !== 'string' || !/^[a-z0-9_]{1,80}$/.test(id); })) {
+        return cb({ ok: false, error: msg('srv.audio.outputPreferenceInvalid', 'Choose an available sound output.') });
+      }
+      return saveAudioPreference(action, value, cb);
+
     case 'audioOutputPreference':
       if (lgSettings && names.wowcastOutput(value)) {
         return lgSettings.checkWowcastOutput(value, function (reason) {
@@ -1234,12 +1244,30 @@ function doControl(action, value, cb, verifyRouting) {
                     cb({ ok: !!(r && r.returnValue) });
                   });
 
+    // LG's logo, an old TV's closing picture or nothing as the TV switches off (lib/switchoff).
+    case 'switchOffPicture':
+      return switchOff.set(value, function (r) {
+        telemetry.clearCache();
+        cb(r);
+      });
+
     /*
      * systemservice's timeFormat preference (HH12 or HH24), which sets the hour
      * cycle for every clock Glasshouse draws and persists in systemprefs.db.
      */
     case 'clockHour12':
       return clock.set(value, cb, luna);
+
+    // The language of what Glasshouse shows on the TV, '' for the TV's own (lib/clock).
+    case 'tvLanguage':
+      if (typeof value !== 'string' || (value && value !== 'en' && !say.hasLanguage(value))) return cb({ ok: false, error: 'unknown language' });
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ tvLanguage: value }, function (err) {
+        if (err) return cb({ ok: false, error: err.message });
+        config.tvLanguage = value;
+        clock.setLanguage(value);
+        cb({ ok: true });
+      });
 
     case 'wakeOnLan':
       var wolOn = (value === true || value === 'on' || value === 'ON' || value === 'true');
@@ -1281,19 +1309,22 @@ function doControl(action, value, cb, verifyRouting) {
     case 'rcu':
       var rcuName = String(value || '').trim().toLowerCase();
       var rcuAt = monotonicMs();
-      if (rcuName === 'home' && homeBarModule && homeBarModule.enabled()) {
+      var besideHome = rcuName === 'home' && homeBarModule ? homeBarModule.besideHome() : '';
+      if (rcuName === 'home' && homeBarModule && (homeBarModule.enabled() || besideHome)) {
         /*
-         * With Glasshouse Bar chosen, Home opens or closes the Bar, as the
+         * With Glasshouse Bar chosen, or opened beside Glasshouse Home, Home opens or closes the Bar, as the
          * remote's does: LG's Home app launched directly does not pass the key
          * filter that gives Home to the Bar (#1537). The press needs an id of
          * its own, as the filter's do, for the Bar to tell it from a repeat.
          */
         var barPressNo = Date.now();
+        var barParams = { glasshouse: 'bar', press: barPressNo };
+        if (besideHome) barParams.home = besideHome;
         return lunaUrgent('com.webos.applicationManager/launch',
-          { id: homeBarModule.APP, params: { glasshouse: 'bar', press: barPressNo } }, function (r, raw, timing) {
+          { id: homeBarModule.APP, params: barParams }, function (r, raw, timing) {
             logRcu(rcuName, rcuAt, timing, r && r.returnValue);
             // Sent again if the Bar's page, loading again after a close, never has it (lib/barpress).
-            if (r && r.returnValue) barPress.pressed(homeBarModule.APP, barPressNo);
+            if (r && r.returnValue) barPress.pressed(homeBarModule.APP, barPressNo, besideHome);
             cb({ ok: !!(r && r.returnValue) });
           });
       }
@@ -1710,6 +1741,19 @@ function doControl(action, value, cb, verifyRouting) {
         config.pointer.transport = transport;
         config.pointer.updatesPerSecond = rate;
         pointerChangedFn();
+        cb(getUpdateSummary());
+      });
+
+    // 120 frames a second (lib/fastscreen), pages with the rest.
+    case 'setScreen120Hz':
+      var fast120 = value === true || value === 'on' || value === 'true' ? 'all' : false;
+      var fastNow = fastscreen.status();
+      if (fast120 && !(fastNow && fastNow.offered)) return cb({ ok: false, error: 'not offered on this TV' });
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ screen120Hz: fast120 }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) config.screen120Hz = fast120;
+        fastscreen.set(fast120);
         cb(getUpdateSummary());
       });
 

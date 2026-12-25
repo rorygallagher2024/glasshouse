@@ -340,6 +340,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/art/next' && req.method === 'GET') {
     var artDir = String(u.query && u.query.dir || '');
     return artModule.next(function (r) {
+      r.locale = clockModule && clockModule.qtLocale ? clockModule.qtLocale() : '';
       if (r.ok) {
         r.image = '/api/art/image?id=' + encodeURIComponent(r.id) + (config.token ? '&k=' + encodeURIComponent(config.token) : '');
       }

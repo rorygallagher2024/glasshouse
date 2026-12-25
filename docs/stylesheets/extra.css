@@ -38,41 +38,103 @@
   margin-left: 0.2rem;
 }
 
-/* The dashboard's own black and white: #000 with white in the dark theme,
-   #f5f5f5 with black in the light one (server/assets/ui/ui.css), in place of
-   Material's navy and indigo. */
+/* The page uses the window's width, for the tables; Material stops at 61rem.
+   Text keeps to a length that is comfortable to read. */
+.md-grid { max-width: 90rem; }
+.md-content__inner > :is(p, ul, ol, dl, blockquote, details, .admonition) { max-width: 44rem; }
+/* Material makes every column at least 5rem wide, with wide gaps between them. */
+.md-typeset table:not([class]) th { min-width: 0; }
+.md-typeset table:not([class]) :is(th, td) { padding: 0.75em 0.9em; }
+
+/* Black and white like the dashboard, softened for reading: white on pure
+   black glares, so dark is a charcoal with light grey text, and light an
+   off-white with dark grey text. */
 [data-md-color-scheme="slate"] {
   --md-hue: 0;
-  --md-default-bg-color: #000;
-  --md-default-fg-color: rgba(255, 255, 255, 0.9);
-  --md-default-fg-color--light: rgba(255, 255, 255, 0.6);
-  --md-default-fg-color--lighter: rgba(255, 255, 255, 0.32);
-  --md-default-fg-color--lightest: rgba(255, 255, 255, 0.12);
-  --md-primary-fg-color: #000;
-  --md-primary-bg-color: #fff;
+  --fg: 236, 236, 237;
+  --md-default-bg-color: #1b1c1e;
+  --md-default-fg-color: #ececed;
+  --md-default-fg-color--light: #a9abaf;
+  --md-default-fg-color--lighter: rgba(255, 255, 255, 0.28);
+  --md-default-fg-color--lightest: rgba(255, 255, 255, 0.1);
+  --md-primary-fg-color: #1b1c1e;
+  --md-primary-bg-color: #ececed;
   --md-accent-fg-color: #fff;
-  --md-typeset-color: rgba(255, 255, 255, 0.82);
-  --md-typeset-a-color: #fff;
-  --md-code-bg-color: rgba(255, 255, 255, 0.06);
-  --md-footer-bg-color: #000;
-  --md-footer-bg-color--dark: #000;
+  --md-typeset-color: #d2d3d6;
+  --md-typeset-a-color: #f3f3f4;
+  --md-code-bg-color: #27282b;
+  --md-code-fg-color: #dcdde0;
+  --md-footer-bg-color: #1b1c1e;
+  --md-footer-bg-color--dark: #1b1c1e;
 }
 [data-md-color-scheme="default"] {
-  --md-default-bg-color: #f5f5f5;
-  --md-primary-fg-color: #f5f5f5;
-  --md-primary-bg-color: #000;
+  --fg: 31, 32, 35;
+  --md-default-bg-color: #f8f8f6;
+  --md-default-fg-color: #1f2023;
+  --md-default-fg-color--light: #5a5c61;
+  --md-default-fg-color--lighter: rgba(0, 0, 0, 0.3);
+  --md-default-fg-color--lightest: rgba(0, 0, 0, 0.08);
+  --md-primary-fg-color: #f8f8f6;
+  --md-primary-bg-color: #1f2023;
   --md-accent-fg-color: #000;
-  --md-typeset-a-color: #000;
-  --md-code-bg-color: rgba(0, 0, 0, 0.05);
-  --md-footer-bg-color: #f5f5f5;
-  --md-footer-fg-color: #000;
-  --md-footer-fg-color--light: rgba(0, 0, 0, 0.6);
-  --md-footer-fg-color--lighter: rgba(0, 0, 0, 0.4);
-  --md-footer-bg-color--dark: #ebebeb;
+  --md-typeset-color: #303236;
+  --md-typeset-a-color: #111214;
+  --md-code-bg-color: #ececea;
+  --md-code-fg-color: #303236;
+  --md-footer-bg-color: #f8f8f6;
+  --md-footer-fg-color: #1f2023;
+  --md-footer-fg-color--light: #5a5c61;
+  --md-footer-fg-color--lighter: rgba(0, 0, 0, 0.45);
+  --md-footer-bg-color--dark: #efefec;
 }
-.md-header, .md-tabs { border-bottom: 1px solid var(--md-default-fg-color--lightest); }
+.md-header, .md-header--shadow, .md-tabs {
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  box-shadow: none;
+}
 .md-footer { border-top: 1px solid var(--md-default-fg-color--lightest); }
 .md-copyright { font-size: 0.7rem; }
+
+/* Headings at a weight that stands out from the text. */
+.md-typeset :is(h1, h2, h3) {
+  color: var(--md-default-fg-color);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* The home page's opening, with the dashboard's own drawing beside the words
+   (javascripts/glasshouse.js), or above them where there is no room. */
+.hero {
+  position: relative;
+  z-index: 0;
+  overflow: hidden;
+  margin-bottom: 2rem;
+  padding: 1.4rem 2rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 12px;
+}
+.hero > :is(h1, p) { max-width: 22rem; }
+.hero-art {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 55%;
+  height: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%);
+  mask-image: linear-gradient(90deg, transparent, #000 34%);
+}
+.md-typeset .hero h1 { margin: 0.8rem 0 0.6rem; font-size: 2.4rem; }
+.md-typeset .hero p { font-size: 0.95rem; }
+.md-typeset .hero .md-button { margin: 0 0.4rem 0.5rem 0; font-size: 0.8rem; }
+@media (max-width: 59.9375em) {
+  .hero { padding: 10.5rem 1.2rem 0.4rem; }
+  .hero-art {
+    width: 100%;
+    height: 11.5rem;
+    -webkit-mask-image: linear-gradient(#000 70%, transparent);
+    mask-image: linear-gradient(#000 70%, transparent);
+  }
+}
 
 /* Links in white or black need more than colour to be told from the text. */
 .md-typeset a {
@@ -86,7 +148,7 @@
 .md-typeset .md-button {
   color: var(--md-default-fg-color);
   border-color: var(--md-default-fg-color--lighter);
-  border-radius: 0;
+  border-radius: 8px;
 }
 .md-typeset .md-button--primary, .md-typeset .md-button:hover {
   background-color: var(--md-default-fg-color);
@@ -97,7 +159,7 @@
 /* Notes and tips in the same greys, as the dashboard's own notices are. */
 .md-typeset .admonition, .md-typeset details {
   border-color: var(--md-default-fg-color--lighter) !important;
-  border-radius: 0;
+  border-radius: 8px;
   box-shadow: none;
 }
 .md-typeset .admonition-title, .md-typeset summary {
@@ -107,9 +169,13 @@
   background-color: var(--md-default-fg-color) !important;
 }
 
-/* A screenshot of the dashboard's black page would otherwise have no edge
-   against the black site. The logo keeps its own shape. */
+/* The arrow that opens a section, blue in Material. */
+.md-typeset summary::after { background-color: var(--md-default-fg-color--light) !important; }
+
+/* A screenshot of a dark page would otherwise have little edge against the
+   dark site. The logo keeps its own shape. */
 .md-typeset img:not([src*="logo/"]) {
+  border-radius: 8px;
   border: 1px solid var(--md-default-fg-color--lighter);
 }
 /* The form behind the field is tinted too; over a light header that reads
@@ -128,12 +194,16 @@
    there: elsewhere a long service path has to wrap to fit. */
 .md-typeset .entity-tables table code { white-space: nowrap; }
 
-/* Bento grid cards in the dashboard's sharp monochrome style. */
+/* A short name in a table's first column, such as a field, stays in one piece
+   on a phone rather than breaking before its last letter. */
+.md-typeset table td:first-child > code { word-break: normal; overflow-wrap: normal; }
+
+/* Bento grid cards in the dashboard's monochrome style. */
 .md-typeset .grid.cards > ul > li,
 .md-typeset .grid.cards > ol > li,
 .md-typeset .grid > .card {
   border: 1px solid var(--md-default-fg-color--lighter);
-  border-radius: 0;
+  border-radius: 8px;
   box-shadow: none;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -156,7 +226,7 @@
 
 /* Content tabs (pymdownx.tabbed) matched to the monochrome palette. */
 .md-typeset .tabbed-set {
-  border-radius: 0;
+  border-radius: 8px;
 }
 .md-typeset .tabbed-labels {
   box-shadow: 0 -0.05rem var(--md-default-fg-color--lightest) inset;
@@ -215,3 +285,50 @@
   background-color: rgba(0, 0, 0, 0.06);
   border-color: rgba(0, 0, 0, 0.18);
 }
+
+/* The rest of the corners, to match the dashboard's. */
+.md-typeset :is(pre > code, .highlight, table:not([class])) { border-radius: 8px; }
+.md-typeset code { border-radius: 4px; }
+.md-search__form { border-radius: 8px; }
+.md-typeset table:not([class]) th { background-color: var(--md-code-bg-color); }
+
+/* A warning is told from a note by its icon's colour. */
+.md-typeset .admonition.warning > .admonition-title::before { background-color: #d99a2b !important; }
+.md-typeset :is(.caution, .danger) > .admonition-title::before { background-color: #e5484d !important; }
+
+/* Tested TVs: a box to find a model (javascripts/tested-tvs.js) over a list of
+   years, each opening to its TVs. */
+.md-typeset .tv-list { max-width: 48rem; margin: 1rem 0 1.4rem; }
+.md-typeset .tv-find {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 26rem;
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+  color: var(--md-default-fg-color);
+  background-color: var(--md-code-bg-color);
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 8px;
+}
+.md-typeset .tv-find::placeholder { color: var(--md-default-fg-color--light); }
+.md-typeset .tv-said { min-height: 1.6em; margin: 0.4rem 0; color: var(--md-default-fg-color--light); }
+.md-typeset details.tvs {
+  margin: 0;
+  font-size: inherit;
+  border-width: 0 0 1px;
+  border-color: var(--md-default-fg-color--lightest) !important;
+  border-radius: 0;
+}
+.md-typeset details.tvs > summary {
+  position: relative;
+  padding: 0.6rem 2rem 0.6rem 3.6rem;
+  color: var(--md-default-fg-color--light);
+  font-weight: 400;
+  background-color: transparent !important;
+}
+.md-typeset details.tvs > summary:hover { color: var(--md-default-fg-color); }
+.md-typeset details.tvs > summary::before { content: none; }
+.md-typeset details.tvs > summary strong { position: absolute; left: 0; color: var(--md-default-fg-color); }
+.md-typeset details.tvs[hidden] { display: none; }
+.md-typeset details.tvs table:not([class]) :is(th, td):first-child { white-space: nowrap; }
+.md-typeset details.tvs table:not([class]) :is(th, td):last-child { min-width: 11rem; }

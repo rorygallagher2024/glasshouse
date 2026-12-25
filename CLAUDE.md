@@ -17,12 +17,16 @@ and say why where a PR departs from one.
 
 Update the docs that describe a change in the same PR, before pushing:
 
-- CI, tests or `scripts/`: docs/development/testing.md. Its links into
+- CI or `scripts/`: docs/development/testing.md. What a test covers:
+  docs/development/details/testing.md. Its links into
   `.github/workflows/*.yml` name line ranges: check them when a workflow
   changes.
 - What the dashboards show or do: that tab's page in docs/dashboard/, and its
-  screenshot once released.
-- What the server changes on the TV: docs/TV-CHANGES.md.
+  screenshot once released. Keep that page short. Limits, defaults, fallbacks
+  and special cases go in the feature's page in docs/development/details/,
+  where it has one.
+- What the server changes on the TV: docs/development/details/tv-changes.md,
+  and docs/TV-CHANGES.md, which sums it up, for a new kind of change.
 - What contributors must do differently: docs/CONTRIBUTING.md.
 - How LG's software works: docs/development/TV-RESEARCH.md.
 
@@ -43,7 +47,7 @@ JavaScript.
   subscriptions), `children` (the turn each child process waits for),
   `notifications`, `privacy` (consent, ad blocking), `devtools` (the web app
   debugger), `oled` (panel care, service menu), `homescreen` and `homescreen-webos9` (LG's Home layout),
-  `home` (Glasshouse Home), `home-launcher` (an owner's own launcher),
+  `home` (Glasshouse Home), `homeinput` and `iptvstart` (the TV starting on it or on Glasshouse IPTV), `home-launcher` (an owner's own launcher),
   `lgsettings` (LG's settings as rows), `mutedim` (panel brightness lowered while muted), `game`, `apps` (tiles, uninstall, saved pages), `browsers`,
   `installer` and `repo` (.ipk installs, the Homebrew Channel catalog),
   `services`, `appdns` (an app's own DNS servers) and `doh` (DNS over HTTPS for
@@ -101,7 +105,11 @@ at a rooted TV over SSH; run it bare for usage.
 
 For background, read the doc for the area, not README.md:
 docs/IMPLEMENTATION.md (platform quirks, how each subsystem works),
-docs/HOME-ASSISTANT.md and docs/HOME-ASSISTANT-ENTITIES.md, docs/TV-CHANGES.md,
+docs/development/details/ (exactly how a feature behaves, which the pages in
+docs/dashboard/ only sum up; where it and the code disagree, the code is
+right),
+docs/HOME-ASSISTANT.md and docs/HOME-ASSISTANT-ENTITIES.md,
+docs/development/details/tv-changes.md,
 docs/development/tv-specs/index.md (tested TVs' hardware),
 docs/development/TV-RESEARCH.md (read before investigating LG's software, and
 add findings), docs/ACR.md, docs/SECURITY.md and docs/STRINGS.md.

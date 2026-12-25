@@ -28,6 +28,26 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert(q('audio-path').innerHTML.indexOf('HDMI audio device detected') !== -1);
   assert(q('audio-path').innerHTML.indexOf('Synthetic &lt;soundbar&gt; · HDMI 2') !== -1);
   assert(q('audio-path').innerHTML.indexOf('Live audio status unavailable') !== -1, 'a TV that cannot say what comes in says so');
+  assert.strictEqual(q('audio-more').hidden, false);
+  // webOS 2 reports none of it: the section and its two lines go, and any one reading keeps them.
+  var full = JSON.stringify(state);
+  state.tv = { dtsDecoder: null, input: null, playbackDeclarations: null, formats: [{ id: 'dts', name: 'DTS', advertised: null, receiver: null }] };
+  state.receiver = { detected: null, connected: null, name: null, port: null, link: 'unknown', formatsKnown: false };
+  state.live = { input: null, inputReadable: false, hdmi: null, output: null }; state.outputName = 'TV Speaker'; render();
+  assert.strictEqual(q('audio-more').hidden, true, 'nothing to show');
+  assert(q('audio-path').innerHTML.indexOf('TV Speaker') !== -1, 'where the sound goes stays');
+  assert(q('audio-path').innerHTML.indexOf('Incoming audio') === -1);
+  assert(q('audio-path').innerHTML.indexOf('Return channel') === -1);
+  [function () { state.live.inputReadable = true; }, function () { state.receiver.link = 'inactive'; }, function () { state.receiver.detected = true; },
+    function () { state.tv.formats[0].advertised = false; }, function () { state.tv.dtsDecoder = false; }, function () { state.tv.playbackDeclarations = []; }
+  ].forEach(function (know) {
+    var before = JSON.stringify(state);
+    know(); render();
+    assert.strictEqual(q('audio-more').hidden, false, 'one reading is enough: ' + know);
+    assert(q('audio-path').innerHTML.indexOf('Incoming audio') !== -1);
+    Object.assign(state, JSON.parse(before));
+  });
+  Object.assign(state, JSON.parse(full));
   state.live.inputReadable = true; render();
   assert(q('audio-path').innerHTML.indexOf('No audio') !== -1, 'a TV that can, with nothing playing, reports no audio');
   assert(q('audio-path').innerHTML.indexOf('Live audio status unavailable') === -1);

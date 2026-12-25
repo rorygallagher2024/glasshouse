@@ -708,6 +708,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function close() {
     if (closing) return;
     closing = true;
+    offPressed = false;
     flushPendingStep();
     clearTimeout(idleTimer);
     clearTimeout(clockTimer);
@@ -767,6 +768,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
   });
 
+  // Screen off waits for OK to be let go: the TV takes the release of a key that blanked it for a wake.
+  var offPressed = false;
+  document.addEventListener('keyup', function (e) {
+    if (e.keyCode !== KEY.ok || !offPressed) return;
+    offPressed = false;
+    if (closing || document.body.className !== 'on' || !items[focus] || items[focus].id !== 'screenOff') return;
+    e.preventDefault();
+    activateItem();
+  }, true);
+
   document.addEventListener('keydown', function (e) {
     if (closing || document.body.className !== 'on') return;
     var k = e.keyCode;
@@ -788,7 +799,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       stepItem(1, held(k));
     } else if (k === KEY.ok) {
       e.preventDefault();
-      activateItem();
+      if (items[focus] && items[focus].id === 'screenOff') offPressed = true;
+      else activateItem();
     }
   }, true);
 

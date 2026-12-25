@@ -3,6 +3,7 @@
  * Strict ES5: runs on Node 0.10 / 0.12.
  */
 var appSwitcher = require('./app-switcher');
+var evenrate = require('./evenrate');
 var allocBuffer = require('./util').allocBuffer;
 var fs = require('fs');
 var msg = require('./say').msg;
@@ -288,7 +289,11 @@ function handleHomeRoute(req, res, u, pathname) {
     if (pathname === '/api/home/now') {
       // homeInFront: Glasshouse Bar, opened by a remote key, does nothing over Glasshouse Home (#1499).
       return homeModule.now(function (r) {
-        if (r && typeof r === 'object' && typeof homeModule.viewInFront === 'function') r.homeInFront = homeModule.viewInFront();
+        if (r && typeof r === 'object' && typeof homeModule.viewInFront === 'function') {
+          r.homeInFront = homeModule.viewInFront();
+          // Its guide or a channel up: a Home press opens the Bar there (#1699).
+          if (homeModule.showsTv && homeModule.showsTv()) r.homeTv = true;
+        }
         if (r && u.query && u.query.inputbar === '1' && fromTV(req)) {
           r.previousCard = homeModule.previousInputBarCard();
         }
@@ -311,6 +316,7 @@ function handleHomeRoute(req, res, u, pathname) {
       return homePictureModule.picture(String(u.query && u.query.kind || ''), Number(u.query && u.query.port), reply,
         String(u.query && u.query.app || ''));
     }
+    if (pathname === '/api/home/rate') return evenrate.low(function (low) { reply({ ok: true, low: low }); });
     if (pathname === '/api/home/signal') return homePictureModule.signal(Number(u.query && u.query.port), reply);
     if (pathname === '/api/home/wallpaper') {
       var wallpaper = homeModule.wallpaperPath(String(u.query && u.query.slot || ''), String(u.query && u.query.id || ''));
@@ -448,6 +454,8 @@ function handleHomeRoute(req, res, u, pathname) {
       if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
       if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
       if (pathname === '/api/home/start-on-home') return homeModule.setStartOnHome(body, reply);
+      if (pathname === '/api/home/close-to-last-input') return homeModule.setCloseToLastInput(body, reply);
+      if (pathname === '/api/home/start-on-iptv') return homeModule.setStartOnIptv(body, reply);
       // Glasshouse Bar leaves LG's Home its place, so it is switched off. On
       // takeover TVs, enable Glasshouse Home first so the Home key is not
       // briefly handed back to LG's Home before takeover mounts it.

@@ -140,6 +140,26 @@ setTimeout(function () {
     assert.strictEqual(events[2][0] + since - start, 25001);
     console.log('Headphone routes pause automatic restores only when enabled.');
   }, 25002);
+  // An output a remote key chose stays, until the TV leaves it.
+  setTimeout(function () {
+    audio.chooseOutput('headphone');
+    audio.refreshOutputPreference();
+    output('Headphone / AUX');
+  }, 25010);
+  setTimeout(function () {
+    assert.strictEqual(events.length, 3, 'the chosen output is left alone');
+    output('TV Speaker');
+  }, 27100);
+  setTimeout(function () {
+    assert.strictEqual(events.length, 4, 'the TV moving off it brings the preferred one back');
+    output('HDMI ARC');
+    output('Headphone / AUX');
+  }, 29110);
+  setTimeout(function () {
+    assert.strictEqual(events.length, 5, 'and the choice is over');
+    output('HDMI ARC');
+    console.log('An output chosen with a remote key stays until the TV leaves it.');
+  }, 31120);
 }, 18000);
 
 setTimeout(function () {

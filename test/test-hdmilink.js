@@ -71,24 +71,71 @@ assert.strictEqual(asleep.errors, null);
 // Nothing on the cable.
 assert.strictEqual(read('hdmi20-c4/port1.status'), null);
 
-// The error counts cover a short interval each, so they are added up.
-var raw = fixture('hdmi20-c2/port2-4k120-frl.status');
-var withErrors = raw.replace(/L1 \[1\]\[0x0\]/, 'L1 [1][0x3]');
-var files = { 2: raw };
-link.startTally(function (r) { return files[r] || ''; }, function () { return 1000; });
-files[2] = withErrors;
-link.tallySample();
-link.tallySample();
-var tl = link.tally(2);
-assert.strictEqual(tl.errors, 6, 'three a reading, twice');
-assert.strictEqual(tl.since, 1000);
-assert.strictEqual(tl.readings, 3);
-files[2] = withErrors.replace(/Cable Connected Time\[\d+\]/, 'Cable Connected Time[99]');
-link.tallySample();
-assert.strictEqual(link.tally(2).errors, 3, 'a new connection starts again');
-files[2] = '';
-link.tallySample();
-assert.strictEqual(link.tally(2), null, 'no link, no count');
+// Counters that cover a short interval and start again: the readings are added up.
+var frl = fixture('hdmi20-c2/port2-4k120-frl.status');
+var tmds = fixture('hdmi20-c4/port3-2160p.status');
+var files = {}, clock = 1000;
+function start() { link.stopTally(); files = {}; link.startTally(function (r) { return files[r] || ''; }, function () { return clock; }); }
+function sample(r, text) { files[r] = text; clock += 5000; link.tallySample(); return link.tally(r); }
+function interval(n) { return sample(2, frl.replace(/L1 \[1\]\[0x0\]/, 'L1 [1][0x' + n.toString(16) + ']')); }
+start();
+interval(0);
+assert.strictEqual(link.tally(2).since, 6000);
+assert.strictEqual(interval(500).errors, 500);
+assert.strictEqual(interval(0).errors, 500, 'a burst is kept');
+assert.strictEqual(interval(3).errors, 503);
+assert.strictEqual(interval(3).errors, 503, 'not known yet to start again');
+var tl = interval(0);
+assert.strictEqual(tl.errors, 506, 'fallen twice: every reading counts');
+assert.strictEqual(tl.atLeast, false);
+interval(3);
+assert.strictEqual(interval(3).errors, 512);
+assert.strictEqual(sample(2, files[2].replace(/Cable Connected Time\[\d+\]/, 'Cable Connected Time[99]')).errors, 3, 'a new connection starts again');
+assert.strictEqual(sample(2, ''), null, 'no link, no count');
+
+// A C1 (webOS 6.5.3): the counters run on, stay at 0x7fff, and are cleared by a new mode.
+var FULL = 0x7fff;
+function c1(a, b, c, mode) {
+  return sample(3, tmds.replace(/TMDS CED Valid\/Error.*/, 'TMDS CED Valid/Error : Ch0[1][0x' + a.toString(16) + '] Ch1[1][0x' + b.toString(16) + '] Ch2[1][0x' + c.toString(16) + ']')
+    .replace(/Stable Time Updated\[\d+\]/, 'Stable Time Updated[' + mode + ']'));
+}
+start();
+assert.strictEqual(c1(0, 0, 0, 1).errors, 0);
+assert.strictEqual(c1(426, 500, 410, 1).errors, 1336);
+assert.strictEqual(c1(1000, 500, 900, 1).errors, 2400, 'not added to the reading before');
+assert.strictEqual(link.tally(3).atLeast, false);
+c1(FULL, FULL, FULL, 1);
+tl = c1(FULL, FULL, FULL, 1);
+assert.strictEqual(tl.errors, 3 * FULL, 'a full counter does not climb');
+assert.strictEqual(tl.atLeast, true);
+// The new mode noted with the clearing, a reading after it, and a reading before it.
+[[[0, 2]], [[0, 1], [0, 2]], [[FULL, 2], [0, 2]]].forEach(function (steps) {
+  start();
+  c1(FULL, FULL, FULL, 1);
+  c1(FULL, FULL, FULL, 1);
+  steps.forEach(function (s) { tl = c1(s[0], s[0], s[0], s[1]); });
+  assert.strictEqual(tl.errors, 0, 'the count starts again with the mode');
+  assert.strictEqual(tl.atLeast, false);
+  assert.strictEqual(tl.readings, 1);
+});
+// Cleared again and again with no mode noted: never every reading added up.
+start();
+[FULL, FULL, 0, FULL, 0, FULL, FULL, FULL, FULL].forEach(function (n) { tl = c1(n, n, n, 1); });
+assert.strictEqual(tl.errors, 9 * FULL, 'three fills of three counters');
+start();
+[100, 0, 100, 0, 2000, FULL, FULL].forEach(function (n) { tl = c1(n, n, n, 1); });
+assert.strictEqual(tl.errors, 3 * (200 + FULL), 'taken for the other kind until full twice running');
+assert.strictEqual(c1(FULL, FULL, FULL, 1).errors, tl.errors);
+// No errors before a new mode: the time is the new mode's.
+start();
+c1(0, 0, 0, 1);
+c1(0, 0, 0, 2);
+assert.strictEqual(c1(100, 0, 0, 2).since, clock - 5000);
+// Counted before Glasshouse started: no time to give a rate over.
+link.stopTally();
+files = { 3: files[3] };
+link.startTally(function (r) { return files[r] || ''; }, function () { return clock; });
+assert.strictEqual(link.tally(3).since, null);
 link.stopTally();
 
 console.log('  ✓ mode, bandwidth, colour depth headroom, times, a sleeping source and the error tally');

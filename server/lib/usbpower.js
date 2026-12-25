@@ -9,9 +9,10 @@
  *
  * LG's /etc/usb_port_map_*.conf says which devices are on which socket, in the
  * order of those names. The TV's own Wi-Fi and Bluetooth are in it as built-in,
- * on a connection with no switch. A socket is left on while a driver of the
- * TV's holds the device in it: a drive, a keyboard, a network adapter. A phone
- * is only charging, and to the TV a light is not there at all.
+ * on a connection with no switch. A TV without that file has sockets here only
+ * where they were tried on that model (KNOWN). A socket is left on while a
+ * driver of the TV's holds the device in it: a drive, a keyboard, a network
+ * adapter. A phone is only charging, and to the TV a light is not there at all.
  *
  * Modes: 'on' (LG's own, the default), 'standby' (off while the TV is off) and
  * 'off'. A mode is for every socket but those left out of it (setSockets). A
@@ -44,6 +45,33 @@ var SCRIPT = [
   '            print("%d:%d" % (n, pin.value))'
 ].join('\n');
 
+/*
+ * By product_id, for TVs without LG's file: its two lists, the board they are
+ * for, and the switches as they were found. With any other number of a switch
+ * it is not the same TV, and it has no sockets here.
+ */
+// webOS 6.5.3 (#2472, #2594). On the first a drive was seen on each high-speed path, a receiver on each full-speed
+// one. The US model gave the same, but for the full-speed paths of USB 2 and 3, which were not looked at.
+function c1(board) {
+  return {
+    board: board,
+    pins: { 1: 90, 2: 95, 3: 86 },
+    usbInfoString: [{ high: '4-1', full: '8-1' }, { high: '3-1', full: '7-1' }, { high: '2-1', full: '6-1' }],
+    'built-in': [{ full: '5-1' }]
+  };
+}
+var KNOWN = {
+  OLED65C17LB: c1('O20_DVB'),
+  OLED65C1PUB: c1('O20_ATSC'),
+  // webOS 4.4.3: LG's device manager has these in itself, and the TV's settings give each the switch of its own number.
+  OLED65B8SLC: {
+    board: 'M16P_DVB',
+    pins: { 1: 90, 2: 95, 3: 14 },
+    usbInfoString: [{ super: '2-1', high: '1-1', full: '1-1' }, { high: '4-1', full: '7-1' }, { high: '3-1', full: '6-1' }],
+    'built-in': [{ high: '5-1', full: '8-1' }]
+  }
+};
+
 var dirs = {};
 var execFn = execFile;
 var python = null;
@@ -63,7 +91,9 @@ function paths(entry) { return ['super', 'high', 'full'].map(function (k) { retu
 
 function portMap() {
   var name = list(dirs.etc).filter(function (f) { return /^usb_port_map_.*\.conf$/.test(f); });
-  return name.length === 1 ? util.readJson(path.join(dirs.etc, name[0]), null) : null;
+  if (name.length) return name.length === 1 ? util.readJson(path.join(dirs.etc, name[0]), null) : null;
+  var tv = util.readJson(dirs.device, null) || {}, known = KNOWN[tv.product_id];
+  return known && known.board === tv.board_type ? known : null;
 }
 
 function valueFile(pin) { return path.join(dirs.gpio, 'gpio' + pin, 'value'); }
@@ -86,6 +116,7 @@ function held(device) {
 function pair(map, pins) {
   var ports = map && map.usbInfoString, own = map && map['built-in'];
   if (!Array.isArray(ports) || !Array.isArray(own)) return [];
+  if (map.pins && Object.keys(map.pins).some(function (n) { return pins[n] !== map.pins[n]; })) return [];
   var builtIn = [];
   own.forEach(function (e) { builtIn = builtIn.concat(paths(e)); });
   var out = [];
@@ -162,6 +193,7 @@ function init(opts) {
   dirs = {
     state: opts.stateDir || '/var/lib/tvweb',
     etc: opts.etcDir || '/etc',
+    device: opts.deviceInfo || '/var/run/nyx/device_info.json',
     usb: opts.usbDir || '/sys/bus/usb/devices',
     gpio: opts.gpioDir || '/sys/class/gpio',
     off: opts.offFile || OFF_FILE

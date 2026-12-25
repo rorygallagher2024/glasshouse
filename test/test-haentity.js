@@ -595,6 +595,7 @@ function testAssistRun(done) {
         assert.strictEqual(run.end_stage, 'intent');
         assert.strictEqual(run.device_id, 'tv1', 'the TV\'s MQTT device, for its area');
         assert.strictEqual(run.input.sample_rate, 16000);
+        assert.strictEqual(run.input.no_vad, true, 'the release ends the speech, not a pause');
         assert.ok(binary.length >= 3, 'the audio in parts, then the end');
         binary.forEach(function (b) { assert.strictEqual(b[0], 7, 'each frame headed by the handler id'); });
         var sent = Buffer.concat(binary.slice(0, -1).map(function (b) { return b.slice(1); }));

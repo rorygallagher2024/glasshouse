@@ -132,4 +132,26 @@ step(function (next) {
   }, 20);
 });
 
+// webOS 11 has no input bar, but its app draws Home Assistant voice's card there.
+step(function (next) {
+  var voice = false;
+  wanted = false; on = true; refuse = false;
+  bar.init({ luna: luna, webosVersion: '11.2.0', voice: function () { return voice; },
+    wanted: function () { return wanted; }, on: function () { return on; } });
+  bar.runningChanged({ running: [{ id: bar.APP }] });
+  launches = [];
+  bar.runningChanged({ running: [] });
+  realSetTimeout(function () {
+    assert.strictEqual(launches.length, 0, 'not loaded on webOS 11 with voice off');
+    voice = true;
+    // Refused five times above, while it was missing: tried afresh once it is there.
+    bar.appInstalled();
+    realSetTimeout(function () {
+      assert.deepEqual(launches, [{ id: bar.APP, preload: 'full' }], 'loaded, hidden, with voice on');
+      console.log('  ✓ preloaded on webOS 11 for the voice card');
+      next();
+    }, 5);
+  }, 5);
+});
+
 run(0);

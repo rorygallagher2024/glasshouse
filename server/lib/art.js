@@ -671,20 +671,26 @@ function inQueue(key) {
   return false;
 }
 
+/*
+ * Whether a fetched file is a JPEG the TV can show. What follows the picture,
+ * such as an HDR photo's gain map, is cut off.
+ */
 function readJpegFile(file) {
-  var buf;
   try {
     var st = fs.statSync(file);
     if (!st.isFile() || st.size > MAX_FETCH) return false;
-    buf = fs.readFileSync(file);
+    var buf = fs.readFileSync(file);
+    var end = wallpapers.jpegEnd(buf, MAX_FETCH_SIDE, MAX_FETCH_SIDE);
+    if (end && end < buf.length) fs.writeFileSync(file, buf.slice(0, end));
+    return end > 0;
   } catch (e) { return false; }
-  return wallpapers.validJpeg(buf, MAX_FETCH_SIDE, MAX_FETCH_SIDE);
 }
 
 /*
  * Fetches ahead until QUEUE pictures from the picked collections are waiting,
- * one at a time. A failure stops it until the next ask, and is shown on the
- * dashboard.
+ * one at a time. A picture that cannot be shown is passed over for another at
+ * once, a few in a row. Any other failure stops it until the next ask, and is
+ * shown on the dashboard.
  */
 // Linked Art's English name of a kind, else the first.
 function englishName(names, kind) {
@@ -1076,7 +1082,8 @@ function fetchTo(pick, part, cb) {
   });
 }
 
-function fill() {
+/** @param {number=} refused how many were passed over just before */
+function fill(refused) {
   var all = sources();
   if (filling || !all.length || queue.length >= QUEUE) return;
   filling = true;
@@ -1110,7 +1117,12 @@ function fill() {
       }
       var file = cacheFile(pick.key), part = file + '.part';
       fetchTo(pick, part, function (err2) {
-        if (err2 || !readJpegFile(part)) {
+        if (err2 ? err2.refused : !readJpegFile(part)) {
+          util.unlinkQuiet(part);
+          var count = (refused || 0) + 1;
+          if (count < PICK_TRIES) { filling = false; return fill(count); }
+        }
+        if (err2 || !fs.existsSync(part)) {
           util.unlinkQuiet(part);
           return done(err2 || new Error(msg('srv.art.notJpeg', 'the picture was not a JPEG the TV can show')));
         }
