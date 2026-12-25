@@ -803,7 +803,8 @@ function liveAudio(replies, hdmiMeta, full) {
 }
 
 function askLive(ask) {
-  ask('arc', 'com.webos.service.arccontroller/getARCState', {}, 3000);
+  // Unsubscribed, a CX (webOS 5.6.2) answers luna-send nothing.
+  ask('arc', 'com.webos.service.arccontroller/getARCState', { subscribe: true }, 3000);
   // The whole category, as lgsettings asks: webOS 4.4 answers nothing when a
   // named key it lacks, such as eArcSupport, is in the list.
   ask('settings', 'com.webos.service.settings/getSystemSettings', { category: 'sound' }, 3000);
