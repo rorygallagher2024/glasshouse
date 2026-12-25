@@ -6698,6 +6698,7 @@ module.exports = {
   layout: function () { return layoutOf(readConfig()); },
   // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
   // Black is always solid.
+  smoothScroll: function () { return (config || readConfig()).smoothScroll !== false; },
   transparentBars: function () { var c = config || readConfig(); return c.inputBarTransparent && c.surfaceTone !== 'black'; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
   inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
