@@ -106,7 +106,11 @@ function save(on, lastApp) {
  * out of AirPlay had LG's Home launched 24 ms after the press, too soon to
  * open anything ahead of it. sam follows the setting as it changes. Changed
  * only from "idleApp", so a TV without the setting is left alone, and put back
- * when another launcher is chosen. cb(ok).
+ * when another launcher is chosen. After a full restart sam on a C1
+ * (webOS 6.5.3), resumed from a snapshot, goes by "idleApp" with "lastInputApp"
+ * set, until that is written again. So it is written at each start where it was
+ * changed here, without reading it first: the TV can fail to answer that early.
+ * cb(ok).
  */
 var LAST_APP_KEY = 'lastAppHandlerPolicy';
 function writeLastApp(value, cb) {
@@ -121,14 +125,18 @@ function syncLastApp(cb) {
   cb = cb || function () {};
   if (!lunaFn) return cb(true);
   if (!enabled()) return restoreLastApp(cb);
+  if (lastAppKept() === 'idleApp') return change();
   lunaFn('com.webos.service.settings/getSystemSettings', { category: 'general', keys: [LAST_APP_KEY] }, function (r) {
     if (!enabled() || !r || !r.settings || r.settings[LAST_APP_KEY] !== 'idleApp') return cb(true);
     try { save(true, 'idleApp'); } catch (e) { return cb(false); }
+    change();
+  });
+  function change() {
     writeLastApp('lastInputApp', function (ok) {
       console.log(ok ? 'homebar: an app that closes goes back to the last input' : 'homebar: could not set what opens after an app');
       cb(ok);
     });
-  });
+  }
 }
 
 function restoreLastApp(cb) {

@@ -6287,6 +6287,13 @@ once the app in front closes. `/etc/palm/description.json` lists two values:
   1.4 s.
 - LG's first-use setup app (`com.webos.app.installation`) also writes the key,
   choosing between the two.
+- On an OLED65C17LB (webOS 6.5.3), after a cold start a closed app led to LG's
+  Home, 6 of 6 times over two starts, with the key still at `lastInputApp`.
+  Writing the same value again had sam follow it, through standby too, until the
+  next cold start. The TV starts from a snapshot (`resume=` on the kernel's
+  command line, `Snapshot=YES` in `bootd.log`) with sam already running in it:
+  its first log lines carry the same time at each start. It may have read the
+  key before the snapshot was made.
 
 ## Refresh rate under QMS (C4, webOS 9, firmware 23.20.35)
 
