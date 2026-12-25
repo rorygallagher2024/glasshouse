@@ -184,6 +184,7 @@ var steps = [
   // webOS 2: no key filter, the Magic Remote's Home taken by lib/homerelay.
   function (next) {
     allowed = false; relay = true; events = []; launches = [];
+    var loads = preloads;
     homebar.homeKey(true);
     assert.strictEqual(launches.length, 0, 'the button is not the Bar\'s until it is chosen');
     homebar.enable(function (r) {
@@ -203,7 +204,12 @@ var steps = [
       homebar.homeKey(false);
       assert.strictEqual(launches.length, 1, 'a press that ended the screen saver opens nothing');
       usesPress = false;
+      // Loaded, its page would stand in front of Live TV and take its buttons.
+      homebar.poke();
+      homebar.runningChanged({ running: [{ id: 'com.tvweb.homebar' }] });
+      homebar.runningChanged({ running: [] });
       setTimeout(function () {
+        assert.strictEqual(preloads, loads, 'never loaded ahead of a press');
         assert.strictEqual(lgHomes, 0, 'a short press is not a held one');
         homebar.homeKey(true);
         waitFor(function () { return lgHomes === 1; }, function () {
@@ -211,13 +217,6 @@ var steps = [
           assert.strictEqual(launches[launches.length - 1].params.press > 0, true);
           assert.strictEqual(homebar.openLgHome(), true, 'its LG Home tile');
           assert.strictEqual(lgHomes, 2);
-          // One bar on screen at a time there: not loaded while another is open.
-          var loads = preloads;
-          homebar.runningChanged({ running: [{ id: 'com.tvweb.settingsbar' }] });
-          setTimeout(function () {
-          assert.strictEqual(preloads, loads, 'left while Glasshouse Settings is open');
-          homebar.runningChanged({ running: [] });
-          waitFor(function () { return preloads === loads + 1; }, function () {
           homebar.disable(function (r2) {
             assert.strictEqual(r2.ok, true, r2.error);
             assert.deepEqual(relayWants, [true, false], 'the button is LG\'s again');
@@ -228,8 +227,6 @@ var steps = [
             console.log('  ✓ on webOS 2 the Magic Remote\'s Home opens it, and a held one opens LG\'s Home');
             next();
           });
-          }, 'loaded again once it has closed', 2000);
-          }, 120);
         }, 'a held button', 2000);
       }, 80);
     });

@@ -6560,8 +6560,11 @@ Measured on 25 December 2026. The hardware is on its
 - Joined up, a Home press written to `event4` opened the Bar over Live TV and a
   second one closed it. A press during the TV's screen saver ended the screen
   saver and opened nothing. A held press was not tried.
-- sam closes the Bar's hidden page whenever another app opens, so it has to be
-  loaded again each time.
+- **Never keep an overlay loaded here.** Launched with `preload`, the Bar drew
+  nothing, but sam listed its window in front of Live TV and it had the number
+  buttons: 1 did nothing with the Bar loaded, and showed LG's "1" as soon as its
+  app was closed. The keys reached the compositor either way
+  (`NL_MRCU_CONTROL_USE` in `/var/log/messages`). So the press loads it.
 - The input bar, Glasshouse Settings and the Home Assistant bar draw properly
   too, tried by installing their apps by hand and launching each with a `press`.
   Glasshouse Settings was open in under 2 seconds from closed, with its values
@@ -6583,10 +6586,8 @@ Measured on 25 December 2026. The hardware is on its
   771 Dash and 1022 advanced settings. It lists no streaming button. Which of
   them the remote has a button for was not checked.
 - A standard remote (`LGE RCU`) has no second device to pass keys on to.
-- **Never load the input bar ahead here.** sam showed its page over Live TV at a
-  launch with `preload`, and closed Glasshouse Settings, then open, to do it: one
-  overlay is on screen at a time. The Bar's page stays hidden because it checks
-  for itself, and is not loaded while another bar is open.
+- One overlay is on screen at a time: loading the input bar's page with `preload`
+  showed it over Live TV and closed Glasshouse Settings, then open.
 - With Live TV on, the TV was 14.7% busy with Glasshouse running and 12.9% with
   it stopped, and LG's app manager answered in 40 ms and 41 ms. The server
   itself used 0.3% and about 50 MB.

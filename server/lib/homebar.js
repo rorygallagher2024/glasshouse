@@ -43,11 +43,6 @@ var APP = 'com.tvweb.homebar';
 var AFTER_CLOSE_MS = 1200;
 var AFTER_START_MS = 5000;
 var AFTER_SWITCH_ON_MS = 5000;
-var AFTER_DROP_MS = 8000;
-var OTHER_BARS = ['com.tvweb.inputbar', 'com.tvweb.settingsbar', 'com.tvweb.habar'];
-// Whether one of them is running, which on webOS 2 is while it is on screen.
-var otherBar = false;
-var afterDropMs = AFTER_DROP_MS;
 var afterCloseMs = AFTER_CLOSE_MS, afterStartMs = AFTER_START_MS, afterSwitchOnMs = AFTER_SWITCH_ON_MS;
 var LEAVE_POLL_MS = 100, LEAVE_WAIT_MS = 1500;
 var leavePollMs = LEAVE_POLL_MS, leaveWaitMs = LEAVE_WAIT_MS;
@@ -184,8 +179,12 @@ function ensure() {
   timer = null;
   if (failures >= MAX_FAILURES || running !== false) return;
   if (!wanted() || !offered() || !onFn()) return;
-  // webOS 2 has one bar on screen at a time: loading this one would close it.
-  if (viaRelay() && otherBar) return;
+  /*
+   * Never on webOS 2: it puts even a page that is only being loaded in front, where
+   * it had every number button meant for Live TV (a 55EG910V, 2.2.3). There the
+   * press that opens the Bar loads it.
+   */
+  if (viaRelay()) return;
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
     failures++;
@@ -200,8 +199,6 @@ function runningChanged(r) {
   var now = r.running.some(function (a) { return a && a.id === APP; });
   var was = running;
   running = now;
-  var other = otherBar;
-  otherBar = r.running.some(function (a) { return !!a && OTHER_BARS.indexOf(a.id) !== -1; });
   // Closed by the TV just as it showed: lib/barpress opens it again.
   if (was === true && !now) barPress.exited(APP);
   if (now) {
@@ -209,11 +206,7 @@ function runningChanged(r) {
     clearTimeout(timer);
     timer = null;
   } else if (was !== false) {
-    // webOS 2 closes it as another app opens, so it waits for that app to have started.
-    var after = viaRelay() ? afterDropMs : afterCloseMs;
-    schedule(was ? barPress.reloadAfter(APP, after) : after);
-  } else if (viaRelay() && other && !otherBar) {
-    schedule(afterDropMs);
+    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
@@ -250,7 +243,7 @@ function init(opts) {
   if (opts.Subscription) Subscription = opts.Subscription;
   // For the tests.
   if (opts.delaysMs) {
-    afterCloseMs = afterDropMs = afterStartMs = afterSwitchOnMs = opts.delaysMs;
+    afterCloseMs = afterStartMs = afterSwitchOnMs = opts.delaysMs;
     leavePollMs = opts.delaysMs;
     leaveWaitMs = opts.delaysMs * 10;
   }

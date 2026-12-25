@@ -74,9 +74,8 @@ var FEATURES = {
 
 /*
  * Whether a bar's page can be loaded ahead of its first press. webOS 2 (a
- * 55EG910V, 2.2.3) shows an overlay app that is only being loaded, and has one
- * on screen at a time, so loading one closed another in use. Glasshouse Bar
- * alone is still loaded there: its page stays hidden by itself.
+ * 55EG910V, 2.2.3) puts an overlay app that is only being loaded in front, so
+ * it took Live TV's number buttons, and closed another bar in use.
  */
 function loadsAhead(version) { return major(version) !== 2; }
 
