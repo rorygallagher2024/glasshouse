@@ -477,6 +477,18 @@
     "text": "Zvuk",
     "from": "Sound"
   },
+  "adv.switchOff": {
+    "text": "Slika pri gašenju",
+    "from": "Switch-off picture"
+  },
+  "adv.switchOff.crt": {
+    "text": "Stari televizor sa katodnom cevi",
+    "from": "Old tube TV"
+  },
+  "adv.switchOff.desc": {
+    "text": "Šta televizor prikazuje pri gašenju: LG logotip ili sliku koja se skuplja u liniju i tačku, kao na starom televizoru sa katodnom cevi. Posle promene prethodno može da se prikazuje dok se televizor ne pokrene ponovo.",
+    "from": "What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts."
+  },
   "adv.standbyLight": {
     "text": "Lampica pripravnosti",
     "from": "Standby light"
@@ -17402,6 +17414,10 @@
   "srv.repo.unreachable": {
     "text": "nije moguće očitati {url}: {error}",
     "from": "could not read {url}: {error}"
+  },
+  "srv.switchOff.unsupported": {
+    "text": "ovaj televizor nema sliku pri gašenju koja može da se promeni",
+    "from": "this TV has no switch-off picture to change"
   },
   "srv.saveSettingFailed": {
     "text": "nije moguće sačuvati podešavanje: {error}",

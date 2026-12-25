@@ -770,7 +770,13 @@ function optionRows(d) {
       r.push(toggle(t('adv.clock12', '12-hour clock'), d.clockHour12, 'clockHour12',
         t('adv.clock12.desc', 'Shows the time as 9:40 PM rather than 21:40 on the TV dashboard, Glasshouse Home and the clock screen savers.')));
     }
-    if (d.lgLogo !== undefined) {
+    if (d.switchOffPicture) {
+      var offNames = { off: t('common.off', 'Off'), logo: t('adv.lgLogo', 'LG logo'), crt: t('adv.switchOff.crt', 'Old tube TV') };
+      var offNext = { off: 'logo', logo: 'crt', crt: 'off' }[d.switchOffPicture];
+      r.push({ label: t('adv.switchOff', 'Switch-off picture'), key: 'switchOffPicture', cls: 'act', value: offNames[d.switchOffPicture],
+               act: 'switchOffPicture', next: offNext, said: offNames[offNext], press: t('tv.press.change', 'Press OK to change'),
+               hint: t('adv.switchOff.desc', "What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts.") });
+    } else if (d.lgLogo !== undefined) {
       var logo = toggle(t('adv.lgLogo', 'LG logo'), d.lgLogo, 'lgLogo',
         t('adv.lgLogo.desc', 'Shows the LG logo as the TV switches on and off. LG calls this LG Logo Display.'), t('tv.options.lgLogo.shown', 'Shown'), t('apps.tile.hidden', 'Hidden'));
       logo.press = d.lgLogo ? t('tv.options.lgLogo.hide', 'Press OK to hide it') : t('tv.options.lgLogo.show', 'Press OK to show it');
@@ -4409,6 +4415,8 @@ function activate() {
       clockHour12 = !r.on;
       tick();
       return send({ action: 'clockHour12', value: !r.on }, r.on ? t('tv.flash.clock24', '24-hour clock') : t('tv.flash.clock12', '12-hour clock'));
+    case 'switchOffPicture':
+      return send({ action: 'switchOffPicture', value: r.next }, t('adv.switchOff', 'Switch-off picture') + ': ' + r.said);
     case 'lgLogo':
       return send({ action: 'lgLogo', value: !r.on }, r.on ? t('tv.flash.logoHidden', 'LG logo hidden') : t('tv.flash.logoShown', 'LG logo shown'));
     case 'wakeOnLan':
