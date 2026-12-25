@@ -1488,6 +1488,7 @@
  "home.weather.showing": {"from": "Showing the weather for {place}.", "text": "Météo affichée pour {place}."},
  "home.weather.snowy": {"from": "Snowy", "text": "Neigeux"},
  "home.weather.snowyRainy": {"from": "Snow and rain", "text": "Neige et pluie"},
+ "home.weather.unitDesc": {"text": "Automatique utilise l’unité habituelle du lieu choisi. La météo de Home Assistant ne peut être convertie que si l’automatisation envoie aussi son unité.", "from": "Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too."},
  "home.weather.sunny": {"from": "Sunny", "text": "Ensoleillé"},
  "home.weather.tvChoosePlace": {"from": "Choose the place on the Home tab of the web dashboard.", "text": "Choisissez le lieu dans l'onglet Accueil du tableau de bord web."},
  "home.weather.windy": {"from": "Windy", "text": "Venteux"},

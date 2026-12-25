@@ -1985,6 +1985,7 @@
  "home.weather.showing": {"from": "Showing the weather for {place}.", "text": "Näytetään paikan {place} sää."},
  "home.weather.snowy": {"from": "Snowy", "text": "Lumisadetta"},
  "home.weather.snowyRainy": {"from": "Snow and rain", "text": "Räntäsadetta"},
+ "home.weather.unitDesc": {"text": "Automaattinen käyttää valitsemasi paikan tavallista yksikköä. Home Assistantin sää voidaan muuntaa vain, jos automaatio lähettää myös yksikön.", "from": "Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too."},
  "home.weather.sunny": {"from": "Sunny", "text": "Aurinkoista"},
  "home.weather.tvChoosePlace": {"from": "Choose the place on the Home tab of the web dashboard.", "text": "Valitse paikka verkkohallintapaneelin Koti-välilehdellä."},
  "home.weather.windy": {"from": "Windy", "text": "Tuulista"},

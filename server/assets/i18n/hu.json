@@ -3543,6 +3543,7 @@
  "home.weather.rainy": {"text": "Esős", "from": "Rainy"},
  "home.weather.snowy": {"text": "Havas", "from": "Snowy"},
  "home.weather.snowyRainy": {"text": "Hóeső", "from": "Snow and rain"},
+ "home.weather.unitDesc": {"text": "Az automatikus beállítás a választott helyen szokásos mértékegységet használja. A Home Assistant időjárása csak akkor váltható át, ha az automatizálás a mértékegységet is elküldi.", "from": "Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too."},
  "home.weather.sunny": {"text": "Napos", "from": "Sunny"},
  "home.weather.windy": {"text": "Szeles", "from": "Windy"},
  "home.weather.windyVariant": {"text": "Szeles", "from": "Windy"},

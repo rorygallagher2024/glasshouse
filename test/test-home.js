@@ -6503,6 +6503,43 @@ step('weather from the internet: asked for only with a place and the screen on, 
   });
 });
 
+step('the temperature in Celsius or Fahrenheit, whichever unit it came in', function (done) {
+  var weather = {
+    current: function (place, cb) { cb(null, { condition: 'cloudy', temp: 9.7, unit: 'C', high: 12, low: 0, rain: 35 }); },
+    search: function (q, lang, cb) { cb(null, []); }
+  };
+  function shown() { var w = home.beat().weather; return [w.temp, w.unit, w.high, w.low, w.rain]; }
+  start(null, { weather: weather, weatherWakeMs: 0 });
+  home.setLayout({ weather: 'internet', weatherPlace: { name: 'Glasgow', countryCode: 'GB', lat: 55.9, lon: -4.3 } }, function (r) {
+    assert.strictEqual(r.layout.weatherUnit, 'auto');
+    wait(20, function () {
+      assert.deepEqual(shown(), [9.7, 'C', 12, 0, 35]);
+      home.setLayout({ weatherUnit: 'F' }, function (r2) {
+        assert.strictEqual(r2.layout.weatherUnit, 'F');
+        assert.deepEqual(shown(), [49.5, 'F', 53.6, 32, 35], 'converted at once, with nothing asked again');
+        assert.deepEqual(shown(), [49.5, 'F', 53.6, 32, 35], 'and only once');
+        home.setLayout({ weatherUnit: 'K' }, function (r3) {
+          assert.strictEqual(r3.layout.weatherUnit, 'F', 'another unit is not kept');
+          home.setLayout({ weather: 'ha' }, function () {
+            home.setWeather(JSON.stringify({ condition: 'sunny', temp: 20 }));
+            assert.deepEqual(shown(), [20, null, null, null, null], 'as sent where Home Assistant names no unit');
+            home.setWeather(JSON.stringify({ condition: 'sunny', temp: 20, unit: '\u00b0C' }));
+            assert.deepEqual(shown(), [68, 'F', null, null, null]);
+            home.setLayout({ weatherUnit: 'C' }, function () {
+              home.setWeather(JSON.stringify({ condition: 'sunny', temp: 68, unit: '\u00b0F' }));
+              assert.deepEqual(shown(), [20, 'C', null, null, null]);
+              home.init(lastInit);
+              assert.deepEqual(shown(), [20, 'C', null, null, null], 'kept across a restart');
+              home.setWeather('');
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('where the TV can neither nudge nor blockSystemApp, Glasshouse Home never falls back to restarting sam', function (done) {
   start(null);
   tv.rescanAbsent = true;
