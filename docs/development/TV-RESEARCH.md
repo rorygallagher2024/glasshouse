@@ -6516,3 +6516,53 @@ the clip is gone.
 - The C2 woke once at 100 refreshes. A 120-frame saver then got 100, and 50
   without the change. The clip before a station took it to 121.
 - Not tried: a change of source.
+
+## What works on webOS 2.2.3 (55EG910V-ZB, firmware 04.06.75)
+
+Measured on 25 December 2026. The hardware is on its
+[own page](tv-specs/eg910v.md).
+
+**Web engine (WebKit 538.2)**
+
+- A flex item comes out slightly narrower than its text, so the last word
+  wraps. `white-space:nowrap` on the item cures it.
+- An `<svg>` with `width:auto` is 300 px wide, whatever its `viewBox`.
+- `@supports (display:flex)` is not matched, so it separates this engine from
+  every newer one.
+- There is no `Intl`, and `toLocaleDateString` ignores its options: every
+  part of a date comes back as "December 25, 2026".
+
+**Services**
+
+- `com.webos.service.audio`, `acb`, `videooutput`, `oledepl`,
+  `panelcontroller`, `bluetooth2` and `preloadmanager` answer "Service does
+  not exist".
+- `com.palm.connectionmanager` and `com.palm.wifi` have `getstatus`, all in
+  lower case. The second gives `signalLevel` and `signalBars`.
+  `/proc/net/wireless` stays at 0.
+- `com.webos.service.tv.capture/executeOneShot` with `path`, `method`
+  `DISPLAY`, `format`, `width` and `height` saves the screen, live video
+  included.
+- `/proc/lg/adec0`, `amst0`, `aren0` and `aad` hold only `author` and
+  `command`, so the audio format has no known source. `com.webos.audio`
+  gives the volume and the output, not the format.
+
+**Glasshouse Bar**
+
+- sam opens a web app with `defaultWindowType: overlay` over Live TV, and Live
+  TV stays the app in front. The Bar's page drew this way, moved with the
+  remote's arrows and closed on Back. The first launch loads it hidden, and a
+  second with `press` opens it.
+- `homerelay` held `LGE M-RCU - Builtin [0]` for 8 seconds. It reported the
+  Magic Remote's Home key, and LG's launcher stayed shut. There is no
+  `LGE Simple Premium` here, so the standard remote's Home key has nowhere to be
+  passed on to.
+- The two have not been joined up: Glasshouse Bar is still not offered below
+  webOS 4.
+
+**Screen savers**
+
+- Previews of 18 built-in screen savers were launched. Pelagia, Fireworks and
+  Tesseract kept running with nothing drawn, and Live TV stayed visible.
+  Pelagia and Fireworks were the same after 18 seconds. The other 15 drew.
+  Frame rates were not measured.
