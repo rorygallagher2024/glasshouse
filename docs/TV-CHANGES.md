@@ -82,7 +82,7 @@ Glasshouse answers on your own network, on port 8080. It connects out only for t
 | **IPTV** | Your provider | Every night, and every six hours for the guide |
 | **Weather from the internet** | Open-Meteo, with your place's coordinates | Every 30 minutes, while the screen is on |
 | **News** | The feeds you add | Every 10 minutes, while they show |
-| **Picture frame** | The museum or archive you pick | While it shows |
+| **Picture frame** | The museum or archive you pick, or your Immich server | While it shows |
 | **Recommended on Glasshouse Home** | The streaming apps' own servers, for pictures | While it shows |
 | **Wallpapers** | GitHub, or the video addresses you add | When you download a set, or while a video shows |
 | **Search on Glasshouse Home** | LG, and your Jellyfin servers | When you search |

@@ -811,6 +811,11 @@ and Back or a Home relaunch cancelling a delayed panel reply.
 
 `test-home-date.js` runs Glasshouse Home's date with the browser's default locale at en-US, as on webOS 10: a Russian page gets Russian words with the month as it follows a number (`24 октября`), and the line starts with a capital, an English page is unchanged, a browser without `formatToParts` still uses the page's language, and so does a page in a language with its region. It is skipped on a node without full ICU.
 
+`test-immich.js` runs the Picture frame against a small Immich server of its
+own. Most of it is about where the API key may go. It also checks that an HDR
+preview is shown without its gain map, that refused previews are passed over
+for another, up to five in a row, and that a WebP or JPEG XL preview is named.
+
 `test-home-search.js` feeds a G3's real answer for "Dune" to Glasshouse
 Home's search: one film on three services is one title, only the TV's apps
 are listed, a listed title opens in its app at the id LG's item detail gives,

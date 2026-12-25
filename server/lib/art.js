@@ -2,7 +2,8 @@
 /*
  * lib/art.js - The pictures the Picture frame screen saver (id "art") shows: the owner's own,
  * uploaded from the browser, paintings from museum collections in the public
- * domain, and folders on the home network's media servers (lib/dlna).
+ * domain, folders on the home network's media servers (lib/dlna), and the
+ * owner's Immich albums (lib/immich).
  * Strict ES5 for Node 0.12.2 on webOS 4.
  *
  * The screen saver asks next() for each picture and is handed an address on
@@ -30,6 +31,7 @@ var msg = require('./say').msg;
 var fetchMod = require('./fetch');
 var wallpapers = require('./home-wallpapers');
 var dlna = require('./dlna');
+var immich = require('./immich');
 
 var stateDir = '/var/lib/tvweb';
 var uploadsDir, cacheDir, settingsFile, queueFile;
@@ -242,6 +244,7 @@ function init(opts) {
   watchTimer = null; watching = false;
   filling = false; lastError = ''; uploading = false; turn = 0;
   servers = {}; listings = {};
+  immich.init({ stateDir: stateDir, request: opts.immichRequest, lookup: opts.immichLookup });
   var raw = null;
   try { raw = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch (e) {}
   settings = readSettings(raw);
@@ -364,6 +367,7 @@ function status() {
     }),
     folders: settings.folders.map(function (f) { return { key: f.key, server: f.server, title: f.title }; }),
     maxFolders: MAX_FOLDERS,
+    immich: immich.status(),
     fetching: filling,
     error: lastError || undefined
   };
@@ -384,9 +388,9 @@ function save(patch, cb) {
   commit(read, cb);
 }
 
-// The collections and network folders pictures are fetched from.
+// The collections, network folders and Immich albums pictures are fetched from.
 function sources() {
-  return settings.collections.concat(settings.folders.map(function (f) { return f.key; }));
+  return settings.collections.concat(settings.folders.map(function (f) { return f.key; }), immich.sources());
 }
 
 /*
@@ -398,6 +402,11 @@ function commit(next, cb) {
   settings = next;
   try { util.writeJsonAtomic(settingsFile, settings); }
   catch (e) { return cb({ ok: false, error: e.message }); }
+  sourcesChanged(before);
+  cb(status());
+}
+
+function sourcesChanged(before) {
   var now = sources();
   var dropped = before.filter(function (id) { return now.indexOf(id) === -1; });
   if (dropped.length) {
@@ -408,9 +417,35 @@ function commit(next, cb) {
     });
     saveQueue();
   }
+  // The owner's own photos go with their album or server, those shown lately too.
+  history.forEach(function (h) {
+    if (h.key && /^im-/.test(h.collection || '') && dropped.indexOf(h.collection) !== -1) util.unlinkQuiet(cacheFile(h.key));
+  });
   lastError = '';
   fill();
-  cb(status());
+}
+
+/*
+ * Immich, from the dashboard: { connect: { url, key } }, { list: true },
+ * { albums: [ids] } or { forget: true }. The albums are asked for with a POST,
+ * as their names are not for a page that may only read.
+ */
+function setImmich(body, cb) {
+  var before = sources();
+  function done(r) {
+    if (!r.ok) return cb(r);
+    sourcesChanged(before);
+    var st = status();
+    if (r.albums) st.albums = r.albums;
+    cb(st);
+  }
+  if (body.connect && typeof body.connect === 'object') return immich.connect(body.connect, done);
+  if (body.list === true) return immich.list(done);
+  if (Array.isArray(body.albums)) return immich.choose(body.albums, done);
+  if (body.forget === true) {
+    return done(immich.forget() ? { ok: true } : { ok: false, error: msg('srv.immich.save', 'Immich could not be saved on the TV.') });
+  }
+  cb({ ok: false, error: 'nothing to do' });
 }
 
 /*
@@ -636,20 +671,33 @@ function inQueue(key) {
   return false;
 }
 
+// How much of a repeat a picture would be: 0 for none, 1 shown lately, 2 on screen now, 3 already waiting.
+function shownRank(key) {
+  if (inQueueOnly(key)) return 3;
+  if (history[pos] && history[pos].key === key) return 2;
+  return recent.indexOf(key) !== -1 || inQueue(key) ? 1 : 0;
+}
+
+/*
+ * Whether a fetched file is a JPEG the TV can show. What follows the picture,
+ * such as an HDR photo's gain map, is cut off.
+ */
 function readJpegFile(file) {
-  var buf;
   try {
     var st = fs.statSync(file);
     if (!st.isFile() || st.size > MAX_FETCH) return false;
-    buf = fs.readFileSync(file);
+    var buf = fs.readFileSync(file);
+    var end = wallpapers.jpegEnd(buf, MAX_FETCH_SIDE, MAX_FETCH_SIDE);
+    if (end && end < buf.length) fs.writeFileSync(file, buf.slice(0, end));
+    return end > 0;
   } catch (e) { return false; }
-  return wallpapers.validJpeg(buf, MAX_FETCH_SIDE, MAX_FETCH_SIDE);
 }
 
 /*
  * Fetches ahead until QUEUE pictures from the picked collections are waiting,
- * one at a time. A failure stops it until the next ask, and is shown on the
- * dashboard.
+ * one at a time. A picture that cannot be shown is passed over for another at
+ * once, a few in a row. Any other failure stops it until the next ask, and is
+ * shown on the dashboard.
  */
 // Linked Art's English name of a kind, else the first.
 function englishName(names, kind) {
@@ -1013,10 +1061,18 @@ function pickFrom(source, cb) {
   if (c) return c.museum === 'rijks' ? pickRijks(c, cb) : pickCleveland(c, cb);
   var f = folderByKey(source);
   if (f) return pickFolder(f, cb);
+  if (immich.has(source)) return immich.pick(source, shownRank, cb);
   cb(null, null);
 }
 
 function fetchTo(pick, part, cb) {
+  if (pick.immich) {
+    return immich.fetch(pick.immich, function (err, buf) {
+      if (err) return cb(err);
+      // The owner's own photo: for root alone.
+      fs.writeFile(part, buf, { mode: 384 }, cb);
+    });
+  }
   if (!pick.local) {
     var urls = [pick.url].concat(pick.also || []);
     return (function attempt(i, lastErr) {
@@ -1033,7 +1089,8 @@ function fetchTo(pick, part, cb) {
   });
 }
 
-function fill() {
+/** @param {number=} refused how many were passed over just before */
+function fill(refused) {
   var all = sources();
   if (filling || !all.length || queue.length >= QUEUE) return;
   filling = true;
@@ -1043,7 +1100,9 @@ function fill() {
     filling = false;
     if (err) {
       var detail = String(err.message || err);
-      lastError = folder
+      lastError = /^im-/.test(source)
+        ? 'Immich: ' + detail
+        : folder
         ? msg('srv.art.folderFailed', 'Could not fetch a picture from {folder}: {error}', { folder: folder.title || folder.server, error: detail })
         : msg('srv.art.fetchFailed', 'Could not fetch a painting: {error}', { error: detail });
       return;
@@ -1054,6 +1113,7 @@ function fill() {
   pickFrom(source, function (err, pick) {
     if (err) return done(err);
     if (!pick) {
+      if (/^im-/.test(source)) return done(new Error(msg('srv.immich.empty', 'One of the albums holds no pictures.')));
       return done(new Error(folder ? msg('srv.art.folderEmpty', 'it holds no JPEG pictures') : 'no painting of a size for the screen was found'));
     }
     try { if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir); }
@@ -1064,7 +1124,12 @@ function fill() {
       }
       var file = cacheFile(pick.key), part = file + '.part';
       fetchTo(pick, part, function (err2) {
-        if (err2 || !readJpegFile(part)) {
+        if (err2 ? err2.refused : !readJpegFile(part)) {
+          util.unlinkQuiet(part);
+          var count = (refused || 0) + 1;
+          if (count < PICK_TRIES) { filling = false; return fill(count); }
+        }
+        if (err2 || !fs.existsSync(part)) {
           util.unlinkQuiet(part);
           return done(err2 || new Error(msg('srv.art.notJpeg', 'the picture was not a JPEG the TV can show')));
         }
@@ -1104,7 +1169,7 @@ function nextCollection() {
   recent.push(item.key);
   if (recent.length > RECENT) recent = recent.slice(-RECENT);
   saveQueue();
-  return { id: 'c-' + item.key, info: item.info, key: item.key };
+  return { id: 'c-' + item.key, info: item.info, key: item.key, collection: item.collection };
 }
 
 /*
@@ -1113,7 +1178,7 @@ function nextCollection() {
  */
 function remember(pick) {
   history = history.slice(0, pos + 1);
-  history.push({ id: pick.id, info: pick.info, key: pick.key || null });
+  history.push({ id: pick.id, info: pick.info, key: pick.key || null, collection: pick.collection || null });
   while (history.length > HISTORY) {
     var old = history.shift();
     if (old.key && !inQueueOnly(old.key)) util.unlinkQuiet(cacheFile(old.key));
@@ -1251,6 +1316,7 @@ module.exports = {
   browseFolder: browseFolder,
   addFolder: addFolder,
   removeFolder: removeFolder,
+  setImmich: setImmich,
   COLLECTIONS: COLLECTIONS,
   MAX_PICTURES: MAX_PICTURES
 };
