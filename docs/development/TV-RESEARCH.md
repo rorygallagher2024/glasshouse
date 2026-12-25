@@ -6562,7 +6562,7 @@ Measured on 25 December 2026. The hardware is on its
 
 **Screen savers**
 
-- Previews of 16 built-in screen savers were launched. Pelagia, Fireworks and
+- Previews of 18 built-in screen savers were launched. Pelagia, Fireworks and
   Tesseract kept running with nothing drawn, and Live TV stayed visible.
-  Pelagia and Fireworks were the same after 18 seconds. The other 13 drew.
+  Pelagia and Fireworks were the same after 18 seconds. The other 15 drew.
   Frame rates were not measured.
