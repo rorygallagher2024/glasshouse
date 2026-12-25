@@ -169,6 +169,9 @@
   background-color: var(--md-default-fg-color) !important;
 }
 
+/* The arrow that opens a section, blue in Material. */
+.md-typeset summary::after { background-color: var(--md-default-fg-color--light) !important; }
+
 /* A screenshot of a dark page would otherwise have little edge against the
    dark site. The logo keeps its own shape. */
 .md-typeset img:not([src*="logo/"]) {
@@ -288,3 +291,40 @@
 /* A warning is told from a note by its icon's colour. */
 .md-typeset .admonition.warning > .admonition-title::before { background-color: #d99a2b !important; }
 .md-typeset :is(.caution, .danger) > .admonition-title::before { background-color: #e5484d !important; }
+
+/* Tested TVs: a box to find a model (javascripts/tested-tvs.js) over a list of
+   years, each opening to its TVs. */
+.md-typeset .tv-list { max-width: 48rem; margin: 1rem 0 1.4rem; }
+.md-typeset .tv-find {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 26rem;
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+  color: var(--md-default-fg-color);
+  background-color: var(--md-code-bg-color);
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 8px;
+}
+.md-typeset .tv-find::placeholder { color: var(--md-default-fg-color--light); }
+.md-typeset .tv-said { min-height: 1.6em; margin: 0.4rem 0; color: var(--md-default-fg-color--light); }
+.md-typeset details.tvs {
+  margin: 0;
+  font-size: inherit;
+  border-width: 0 0 1px;
+  border-color: var(--md-default-fg-color--lightest) !important;
+  border-radius: 0;
+}
+.md-typeset details.tvs > summary {
+  position: relative;
+  padding: 0.6rem 2rem 0.6rem 3.6rem;
+  color: var(--md-default-fg-color--light);
+  font-weight: 400;
+  background-color: transparent !important;
+}
+.md-typeset details.tvs > summary:hover { color: var(--md-default-fg-color); }
+.md-typeset details.tvs > summary::before { content: none; }
+.md-typeset details.tvs > summary strong { position: absolute; left: 0; color: var(--md-default-fg-color); }
+.md-typeset details.tvs[hidden] { display: none; }
+.md-typeset details.tvs table:not([class]) :is(th, td):first-child { white-space: nowrap; }
+.md-typeset details.tvs table:not([class]) :is(th, td):last-child { min-width: 11rem; }
