@@ -2,7 +2,7 @@
 
 How Glasshouse compares with LG's own software, measured on the same TV under the same conditions. Where LG's is quicker, this page says so.
 
-Three TVs are used: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C1** from 2021 (OLED48C14LB, webOS 6.5.3), and an **LG C2** from 2022 (OLED42C24LA, webOS 9.2.2).
+Three TVs are used: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C1** from 2021 (OLED48C14LB, webOS 6.5.3), and an **LG C2** from 2022 (OLED42C24LA, webOS 9.2.2). An **LG 55EG910V** (webOS 2.2.3) is used [once](#on-webos-2), to see what Glasshouse costs an older TV.
 
 ## At a glance
 
@@ -47,6 +47,22 @@ No difference that matters was found on the B8, the oldest and slowest of the th
 The three screens are **LG's own in both columns**: this shows whether the rest of the TV is held up while Glasshouse runs. For Glasshouse's own Inputs and Settings beside LG's, see [Home, Inputs and Settings](#home-inputs-and-settings).
 
 The other way round, LG's content recognition did not slow this TV either: it took about 0.4% of one core while it ran. What it and LG's adverts do send, and to whom, is in [What LG's ACR does](ACR.md#what-one-tv-contacted).
+
+### On webOS 2
+
+The 55EG910V has two processor cores and 914 MB of memory. With Live TV on, Glasshouse made no measurable difference to its speed. It was measured twice with Glasshouse running and twice with it stopped, in turn.
+
+| | Glasshouse stopped | Glasshouse running |
+| --- | ---: | ---: |
+| How busy the whole TV was | 7.9 and 10.5% | 10.9 and 10.4% |
+| Time for LG's software to answer a request | 36 and 36 ms | 37 and 34 ms |
+| Time to finish a fixed piece of work | 524 and 515 ms | 533 and 514 ms |
+| Memory left for apps | 315 and 314 MB | 261 and 280 MB |
+
+* **Memory:** Glasshouse takes 35 to 55 MB.
+* **Switching on:** Glasshouse needs about 6 seconds of processor time to start, while LG's software is busy starting too. Until it is ready, about a minute after switching on, Glasshouse Bar opens late.
+
+Opening LG's apps, and the TV with Glasshouse Bar or IPTV open, have not been compared there.
 
 ## TV guide
 
