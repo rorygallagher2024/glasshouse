@@ -647,7 +647,7 @@ action:
 The fields are listed in [Messages from Home Assistant](development/WRITING-ADDONS.md#messages-from-home-assistant).
 
 ### 12. Put a TV channel on
-On a TV with channels of its own (aerial, satellite or cable), the **Channel** select lists them by number and name. Selecting one opens it in Live TV, or in Glasshouse where [Open TV channels in](dashboard/iptv.md) is set to that. An automation can also publish the channel's number or its name to `<topicPrefix>/command/tvChannel`, so it need not match the select's text exactly:
+On a TV with channels of its own (aerial, satellite or cable), the **Channel** select lists them by number and name. Selecting one opens it in Live TV, or in Glasshouse where [Open TV channels in](dashboard/iptv/index.md) is set to that. An automation can also publish the channel's number or its name to `<topicPrefix>/command/tvChannel`, so it need not match the select's text exactly:
 
 ```yaml
 alias: "News at ten"
