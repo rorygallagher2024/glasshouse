@@ -1572,6 +1572,13 @@ function glasshouseHomeRows(d) {
              hint: wxNow === 'internet' && !d.layout.weatherPlace
                ? t('home.weather.tvChoosePlace', 'Choose the place on the Home tab of the web dashboard.')
                : t('home.weatherDesc', 'Next to the clock: the weather Home Assistant sends, or the weather for a place you choose, from Open-Meteo.') });
+    var wxUnit = d.layout.weatherUnit || 'auto';
+    if (wxNow !== 'off') {
+      r.push({ label: t('home.ha.card.temperature', 'Temperature'), key: 'weatherUnit', cls: 'act',
+               value: wxUnit === 'auto' ? t('srv.lgs.digitalAudioPriority.auto', 'Auto') : '\u00b0' + wxUnit,
+               act: can ? 'homeWeatherUnit' : null, press: t('tv.press.change', 'Press OK to change'),
+               hint: t('home.weather.unitDesc', 'Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too.') });
+    }
     // The remote's battery after the date; OK steps through the choices. Not
     // offered with no remote paired, or one whose battery cannot be read.
     if (d.remoteBatteryAvailable !== false) {
@@ -4256,6 +4263,10 @@ function activate() {
       var wxOrder = ['off', 'ha', 'internet'];
       var wxAt = wxOrder.indexOf((homeData && homeData.layout && homeData.layout.weather) || 'ha');
       return homeLayout({ weather: wxOrder[(wxAt + 1) % wxOrder.length] });
+    case 'homeWeatherUnit':
+      var wuOrder = ['auto', 'C', 'F'];
+      var wuAt = wuOrder.indexOf((homeData && homeData.layout && homeData.layout.weatherUnit) || 'auto');
+      return homeLayout({ weatherUnit: wuOrder[(wuAt + 1) % wuOrder.length] });
     case 'homeRemoteBattery':
       var rbOrder = ['off', 'low', 'always'];
       var rbAt = rbOrder.indexOf((homeData && homeData.layout && homeData.layout.remoteBattery) || 'low');

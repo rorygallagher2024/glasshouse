@@ -79,6 +79,8 @@ function normalizeRadioScreen(v, fallback) {
 }
 // Where the weather badge's weather comes from: nowhere, Home Assistant's pushes, or Open-Meteo.
 var WEATHER_SOURCES = ['off', 'ha', 'internet'];
+// Its temperatures: in the unit they come in, or always in Celsius or Fahrenheit.
+var WEATHER_UNITS = ['auto', 'C', 'F'];
 // Where the lines beside the clock come from: nowhere, Home Assistant
 // entities chosen on the dashboard, or lines Home Assistant sends.
 var INFO_SOURCES = ['off', 'entities', 'ha'];
@@ -820,6 +822,7 @@ function defaults() {
     // Where the weather comes from, and the place Open-Meteo is asked about.
     weather: 'ha',
     weatherPlace: null,
+    weatherUnit: 'auto',
     // The lines beside the clock, and the entities they read.
     info: 'entities',
     infoLines: [],
@@ -1014,6 +1017,7 @@ function normalise(raw) {
   // Before the choice, a Weather switch: off, or Home Assistant's.
   d.weather = WEATHER_SOURCES.indexOf(raw.weather) !== -1 ? raw.weather : raw.showWeather === false ? 'off' : 'ha';
   d.weatherPlace = weatherPlaceOf(raw.weatherPlace);
+  d.weatherUnit = WEATHER_UNITS.indexOf(raw.weatherUnit) !== -1 ? raw.weatherUnit : 'auto';
   d.info = INFO_SOURCES.indexOf(raw.info) !== -1 ? raw.info : 'entities';
   d.infoLines = infoLinesOf(raw.infoLines);
   d.board = BOARD_SOURCES.indexOf(raw.board) !== -1 ? raw.board : 'off';
@@ -1356,6 +1360,7 @@ function setLayout(body, cb) {
     weather: body.weather !== undefined ? body.weather
       : typeof body.showWeather === 'boolean' ? (body.showWeather ? 'ha' : 'off') : c.weather,
     weatherPlace: body.weatherPlace !== undefined ? body.weatherPlace : c.weatherPlace,
+    weatherUnit: WEATHER_UNITS.indexOf(body.weatherUnit) !== -1 ? body.weatherUnit : c.weatherUnit,
     info: body.info !== undefined ? body.info : c.info,
     infoLines: body.infoLines !== undefined ? body.infoLines : c.infoLines,
     board: body.board !== undefined ? body.board : c.board,
@@ -1539,7 +1544,7 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false, homeOpensBar: c.homeOpensBar === true,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, appIconFill: c.appIconFill, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, weatherUnit: c.weatherUnit, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     guideHome: guideHome,
@@ -2904,6 +2909,12 @@ function weatherText(v) {
   return t ? t.slice(0, WEATHER_TEXT_MAX) : null;
 }
 
+// The unit named in a push, as Home Assistant's temperature_unit gives it, or null.
+function weatherUnitOf(v) {
+  var m = /^\s*\u00b0?\s*([CF])\s*$/i.exec(typeof v === 'string' ? v : '');
+  return m ? m[1].toUpperCase() : null;
+}
+
 // An empty push, or {}, takes the badge away at once.
 function setWeather(raw) {
   var text = String(raw == null ? '' : raw).trim();
@@ -2915,7 +2926,7 @@ function setWeather(raw) {
   var parsed = null;
   try { parsed = JSON.parse(text); } catch (e) { /* ignored: not JSON, badge stays as it was */ }
   if (!parsed || typeof parsed.temp !== 'number' || !isFinite(parsed.temp)) return;
-  weatherPush = { condition: weatherText(parsed.condition), temp: parsed.temp, city: weatherText(parsed.city), at: nowMs() };
+  weatherPush = { condition: weatherText(parsed.condition), temp: parsed.temp, unit: weatherUnitOf(parsed.unit), city: weatherText(parsed.city), at: nowMs() };
   try {
     writeJsonAtomic(weatherFile(), weatherPush, 384);
   } catch (e) {
@@ -3219,24 +3230,37 @@ function weatherPlaces(query, lang, cb) {
 
 function numberOrNull(n) { return typeof n === 'number' && isFinite(n) ? n : null; }
 
+// The temperatures in the unit chosen. Those whose own unit is not known stay as they came.
+function inChosenUnit(w) {
+  var want = readConfig().weatherUnit;
+  if (want === 'auto' || !w.unit || w.unit === want) return w;
+  ['temp', 'high', 'low'].forEach(function (k) {
+    if (w[k] === null) return;
+    var n = want === 'F' ? w[k] * 9 / 5 + 32 : (w[k] - 32) * 5 / 9;
+    w[k] = Math.round(n * 10) / 10;
+  });
+  w.unit = want;
+  return w;
+}
+
 /*
  * The weather to show, from the chosen source: null where it is off, where
  * nothing has come, or where what came is over 3 hours old. Home Assistant
- * gives no unit and nothing of the day.
+ * gives nothing of the day, and its unit only where the push names one.
  */
 function currentWeather() {
   var c = readConfig();
   if (c.weather === 'ha') {
     if (!weatherPush || nowMs() - weatherPush.at > WEATHER_STALE_MS) return null;
-    return { condition: weatherPush.condition, temp: weatherPush.temp, city: weatherPush.city, source: 'ha',
-             unit: null, high: null, low: null, rain: null };
+    return inChosenUnit({ condition: weatherPush.condition, temp: weatherPush.temp, city: weatherPush.city, source: 'ha',
+                          unit: weatherPush.unit || null, high: null, low: null, rain: null });
   }
   if (c.weather === 'internet') {
     var w = internetWeather;
     if (!w || w.place !== placeKey(c.weatherPlace) || nowMs() - w.at > WEATHER_STALE_MS) return null;
     // One kept by an earlier version has only the unit.
-    return { condition: w.condition, temp: w.temp, city: w.city, source: 'internet',
-             unit: w.unit || null, high: numberOrNull(w.high), low: numberOrNull(w.low), rain: numberOrNull(w.rain) };
+    return inChosenUnit({ condition: w.condition, temp: w.temp, city: w.city, source: 'internet',
+                          unit: w.unit || null, high: numberOrNull(w.high), low: numberOrNull(w.low), rain: numberOrNull(w.rain) });
   }
   return null;
 }

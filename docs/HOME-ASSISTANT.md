@@ -452,10 +452,11 @@ action:
       value: >-
         {{ {'condition': states('weather.home'),
             'temp': state_attr('weather.home', 'temperature'),
+            'unit': state_attr('weather.home', 'temperature_unit'),
             'city': 'Glasgow'} | to_json }}
 ```
 
-The temperature is shown as sent, in the unit the weather entity uses. `city` is optional.
+The temperature is shown as sent, unless **Temperature** on the Home tab is set to °C or °F: with `unit`, it is then converted. `unit` and `city` are optional.
 
 ### 7. Your own lines on Glasshouse Home
 Glasshouse Home shows up to four lines of your own beside the clock, each an icon, a label and a value. The Home tab's **Home Assistant: values at a glance** can read them from entities with no automation at all ([Home tab](dashboard/home.md#home-assistant-values-at-a-glance)); with **Sent by an automation** chosen there, an automation writes them instead, for text the entities do not have. This sends the next bin collection and the next post delivery whenever one changes and when Home Assistant starts. The list goes straight to the command topic, as `text.set_value` takes 255 characters at most. They stay until the next push; an empty payload takes them away.

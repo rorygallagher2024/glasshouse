@@ -8674,6 +8674,10 @@
     "text": "Susnežica",
     "from": "Snow and rain"
   },
+  "home.weather.unitDesc": {
+    "text": "Automatski koristi jedinicu uobičajenu na izabranom mestu. Vreme iz Home Assistant-a može da se preračuna samo ako automatizacija šalje i jedinicu.",
+    "from": "Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too."
+  },
   "home.weather.sunny": {
     "text": "Sunčano",
     "from": "Sunny"

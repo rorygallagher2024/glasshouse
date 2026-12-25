@@ -2610,9 +2610,16 @@ async function visitHomeWeatherSetting(browser, base, problems) {
     await page.waitForFunction(() => /Glasgow, Scotland/.test(document.getElementById('home-weather-chosen').textContent));
     if (JSON.stringify(searches) !== '["Nowhere","Glasgow"]') fail('searched for ' + JSON.stringify(searches));
     if (!/GeoNames/.test(await page.locator('#home-weather-place').textContent())) fail('no credit for the place search');
+    const unit = page.locator('#home-weather-unit');
+    if (await unit.inputValue() !== 'auto') fail('the temperature read ' + await unit.inputValue() + ' before a choice');
+    saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
+    await unit.selectOption('F');
+    await saved;
+    if (saves[saves.length - 1].weatherUnit !== 'F') fail('choosing Fahrenheit saved ' + JSON.stringify(saves[saves.length - 1]));
     saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
     await sel.selectOption('off');
     await saved;
+    await page.waitForFunction(() => document.getElementById('home-weather-unit-row').hidden);
     await page.waitForFunction(() => document.getElementById('home-weather-place').hidden);
   } catch (e) {
     fail(e.message);

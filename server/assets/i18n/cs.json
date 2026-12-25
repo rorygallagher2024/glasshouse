@@ -1990,6 +1990,7 @@
  "home.weather.showing": {"from": "Showing the weather for {place}.", "text": "Zobrazuje se počasí pro místo {place}."},
  "home.weather.snowy": {"from": "Snowy", "text": "Sněžení"},
  "home.weather.snowyRainy": {"from": "Snow and rain", "text": "Sníh s deštěm"},
+ "home.weather.unitDesc": {"text": "Automaticky použije jednotku obvyklou v místě, které jste zvolili. Počasí z Home Assistant lze převést jen tehdy, když automatizace posílá i jeho jednotku.", "from": "Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too."},
  "home.weather.sunny": {"from": "Sunny", "text": "Slunečno"},
  "home.weather.tvChoosePlace": {"from": "Choose the place on the Home tab of the web dashboard.", "text": "Místo vyberte na kartě Domů ve webovém ovládacím panelu."},
  "home.weather.windy": {"from": "Windy", "text": "Větrno"},

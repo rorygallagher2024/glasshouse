@@ -3543,6 +3543,7 @@
  "home.weather.rainy": {"text": "Chuvoso", "from": "Rainy"},
  "home.weather.snowy": {"text": "Nevoso", "from": "Snowy"},
  "home.weather.snowyRainy": {"text": "Neve e chuva", "from": "Snow and rain"},
+ "home.weather.unitDesc": {"text": "Automático usa a unidade habitual no local escolhido. A meteorologia do Home Assistant só pode ser convertida se a automatização enviar também a unidade.", "from": "Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too."},
  "home.weather.sunny": {"text": "Soalheiro", "from": "Sunny"},
  "home.weather.windy": {"text": "Ventoso", "from": "Windy"},
  "home.weather.windyVariant": {"text": "Ventoso", "from": "Windy"},
