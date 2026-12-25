@@ -152,7 +152,7 @@ var LIBRARIES = {
         }
       },
       '5deaf1026c6a20e8f795ba9a530f26c209bdcb08634e40df61451e130c737bde': {
-        tv: 'OLED65G33LA, webOS 11.2.0, firmware 43.21.71',
+        tv: 'OLED65G33LA, webOS 11.2.0, firmware 43.21.71, and OLED65C45LA, webOS 11.2.0, firmware 43.21.96',
         sets: {
           bar: [
             // The OLED48C31LA's changes. The function that launches LG's settings is before

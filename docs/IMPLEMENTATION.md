@@ -1,7 +1,21 @@
 # Internals
 
-How this works on the inside, and the platform quirks that shaped it. Nothing
-here is needed to use the project - see [Installing](install.md) and [the dashboard](dashboard/index.md) for that.
+How Glasshouse works on the inside, for people and agents who change the code. To use it, start with [Installing](install.md).
+
+This is a long page to look things up in. Good places to start:
+
+| Subject | Section |
+| :-- | :-- |
+| **How it fits together** | [Architecture](#architecture) |
+| **What the TV's software can't do** | [Platform constraints](#platform-constraints) |
+| **Where readings come from** | [Telemetry](#where-the-telemetry-comes-from) |
+| **Remote buttons** | [The filter chain](#remote-keys-through-the-compositors-filter-chain) |
+| **Glasshouse Home** | [Glasshouse Home](#glasshouse-home) |
+| **IPTV** | [Worker processes](#iptv-worker-processes-and-published-snapshots) |
+| **Screen savers** | [Staging and start-up](#screensaver-staging-boot-persistence) |
+| **Updates** | [The updater](#in-place-updater-and-binary-probing) |
+
+[Feature details](development/details/home.md) has how each feature behaves, and [TV research](development/TV-RESEARCH.md) how LG's software does.
 
 ---
 

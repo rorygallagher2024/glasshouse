@@ -1,8 +1,10 @@
 # TV research
 
-Findings about how LG's webOS works, kept so the same ground is not covered
-twice. Each entry names the TV and webOS version it was found on. For how
-Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
+What has been found out about LG's webOS, dead ends included, so that nobody has to find it out twice. How Glasshouse itself works is in [Internals](../IMPLEMENTATION.md).
+
+* **Search it before you investigate something.** It is one long page so that a single search covers it all.
+* **Each heading names the TV and webOS version** the finding comes from. Other versions may differ.
+* **Add what you find**, even if it led nowhere.
 
 ## Node memory reclamation on the B8 (OLED65B8SLC, webOS 4.4.3)
 
@@ -3355,6 +3357,13 @@ compositor a new chain destroys the loader, not what it made.
   called the launcher's slot 0xc0 with `com.tvweb.homebar` and
   `{"glasshouse":"bar"}` and returned with the stack and registers as it found
   them. LG's own function, run the same way, passed `com.palm.app.settings`.
+- **An OLED65C45LA has the same file.** On webOS 11.2.0, firmware 43.21.96, its
+  `libsystemUI.so.1` has the same SHA-256, `libappLaunch.so.1` is the
+  OLED65C35LA's (firmware 43.21.71) and `libpreProcess.so.1` the OLED48C54LA's
+  (firmware 43.21.77). The same change, with the text 16 bytes further on, opened
+  Glasshouse Bar there from HDMI, from LG's Apps store and from LG's Home, with a
+  black screen behind it on LG's Home. Choosing Glasshouse Home again put the
+  Home key back.
 
 ## The channel keys, native key filters (OLED48C54LA, webOS 11.2.0, firmware 43.21.77)
 
@@ -6605,13 +6614,24 @@ Measured on 25 December 2026. The hardware is on its
   On the next start a short press still opened LG's Home in place of the Bar: the
   server was busy for 3 s, and its timer for a held button came round before it had
   read the release. Stopping the server for 1.4 s just after a press does the same.
-- **LG's video player can hang until the TV is restarted.** From the first try
-  after one cold start, by the On Timer, no IPTV channel started, and nor did an
-  MP4 from the TV itself loaded with `com.webos.media/load`, without any page:
-  `getActivePipelines` kept it at `processState` `starting`, and
-  `starfish-media-pipeline` sat idle. Closing Live TV and restarting `umediaserver`
-  did not help. After the next cold start a channel played in 1.7 s with the same
-  Glasshouse. The cause is not known.
+  With Meridian in Glasshouse Home's place the hook started nothing, as it looked
+  for the Bar only: the server had the button at 57 s, lost it at 65 s and had it back
+  at 69 s. The hook now does the same for Glasshouse Home, and `early-home.sh` speaks for
+  the server over its first two minutes.
+- **Installing or removing any app can stop LG's video player.** IPTV and BBC
+  iPlayer then hang in every app: `getActivePipelines` keeps a new playback at
+  `processState` `starting`, and `starfish-media-pipeline` sits idle. The TV's
+  service hub (`ls-hubd`) reads its permission files again after an install, an
+  update or a removal, and some of those reads leave the player unable to start.
+  `ls-control scan-services` alone does it: 13 of 24 such reads left it
+  broken, and it stayed that way, or working, until the next one. Switching
+  Glasshouse Bar on installs its app, and LG's store had just updated iPlayer when it hung.
+  Several of LG's own files in `/usr/share/ls2/roles` give different permissions
+  to `com.webos.pipeline.*`, so which one counts after a read may be what
+  varies; that part was not proved. Taking out Glasshouse's screen saver preview, whose
+  file names it too, changed nothing. Closing Live TV and restarting
+  `umediaserver` do not help. `lib/playercheck.js` has the player load a short sound after
+  the apps change and at start, and has the hub read again until it runs.
 - Volume lagged once, about 4 minutes into a start, with a load of 6 to 7 on two
   cores. LG's `tvservice`, `mojodb-luna` and `surface-manager` were the busy
   ones, and Glasshouse's server had 3% of the processor. The remote's keys pass
@@ -6629,6 +6649,17 @@ Measured on 25 December 2026. The hardware is on its
   with; it now waits for the first request. Starting 38 programs took 1.4 s, nine
   of them checks of Glasshouse's own apps, which now wait until the TV has been on
   for ten minutes.
+- **What Glasshouse costs once started** (55EG910V, Live TV in front, no dashboard
+  open, 30 minutes after switching on): stopped and started in turn, two rounds of
+  each. The whole TV was 10.9 and 10.4% busy with it and 7.9 and 10.5% without.
+  `getForegroundAppInfo` through `luna-send` took a median 37 and 34 ms with it, 36
+  and 36 ms without; a fixed Python loop 533 and 514 ms, and 524 and 515 ms. A 10 ms
+  sleep ended 0.13 ms late in all four. No page was read back from storage and
+  nothing was swapped in. Memory free or in caches was 261 and 280 MB with it, 315
+  and 314 MB without.
+- The server's own share was 0.4 to 0.8% of a core over 20 to 30 s, and 22 s of
+  processor time in its first 25 minutes, 6 of them starting. The relay used 0.1%.
+  LG's `tvservice` used 13%.
 - A guide for one playlist took 7 min 47 s at the lowest priority, so overdue IPTV
   reads wait 20 minutes from switching on here.
 - **A cold start without the remote:** power off, wait two minutes for the TV to go
