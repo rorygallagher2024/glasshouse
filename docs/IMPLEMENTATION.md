@@ -463,7 +463,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `xmltv.php` read in its place, and is asked again every six hours), failures
   backing off 15 minutes, an hour, 6 and 24 hours, or a 429's `Retry-After` if longer. A refused login stops a
   playlist's jobs until it is edited or refreshed. Times are kept in
-  `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake.
+  `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake, and 20 minutes
+  after on webOS 2.
   While Home plays a stream it renews a 2-minute lease, and background jobs
   wait for it, but none more than two hours past due.
 - **Archive (catch-up).** An Xtream channel's `tv_archive_duration` (days,
