@@ -107,9 +107,9 @@ device, setting or persistent file is created. Successful pointer input also
 dismisses a Glasshouse screen saver, as movement of the Magic Remote does.
 
 The existing remote reader forwards wheel turns over a local event
-stream while Glasshouse Home is in front with the pointer off, or while
-Minimal or a launcher using `Glasshouse.onWheel` is in front. It does
-not inject keys into other apps.
+stream while Glasshouse Home is in front with the pointer off or a channel
+playing full screen, or while Minimal or a launcher using
+`Glasshouse.onWheel` is in front. It does not inject keys into other apps.
 
 ## Files and startup
 

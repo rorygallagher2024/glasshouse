@@ -4973,9 +4973,10 @@ function foregroundWindows(cb) {
  */
 /*
  * Whether the remote's wheel, as remotebuttons reads it, goes to the page
- * (/api/home/wheel). To Home's view where the pointer is off or a launcher is
- * chosen, as the browser's own wheel events serve the pointer otherwise. To
- * the Glasshouse IPTV app (com.tvweb.iptv) whatever the pointer: a B8 (webOS
+ * (/api/home/wheel). To Home's view, which opens the stream only where the
+ * browser's own wheel events do not serve: with the pointer off, in the
+ * full-screen player and in a launcher that asked for the wheel. To the
+ * Glasshouse IPTV app (com.tvweb.iptv) whatever the pointer: a B8 (webOS
  * 4.4.3) gave its page no wheel events while the pointer was hidden, so the
  * wheel did not move the guide there.
  */
@@ -4984,7 +4985,7 @@ function wheelActive() {
   if (foreground === IPTV_APP) {
     return powerState !== 'Screen Saver' && !(screensaversModule && screensaversModule.launchedShowing());
   }
-  return viewInFront() && (!config.showPointer || launcherChosenFn()) && !viewCovered();
+  return viewInFront() && !viewCovered();
 }
 
 function viewCovered(saverActive) {
