@@ -65,7 +65,7 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 | **Home Assistant** | Does nothing on the TV, and leaves the button to your [Home Assistant automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md). |
 | **Home Assistant voice** | Hold the button and speak to ask Home Assistant's Assist, with its answer shown at the top of the screen. See [Home Assistant voice](../HOME-ASSISTANT.md#home-assistant-voice). Offered where Home Assistant is connected and the TV can read the remote's microphone. |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one (such as a C5 on webOS 11). |
-| **Screenshot** | Saves a picture of the screen in the chosen mode and size. Offered for keys with a known evdev code on TVs that use the compositor key filter, once screenshots are switched on in [Tools](tools.md#screenshots). A press on a recognized IR or Magic Remote takes one while the server runs, and the TV shows a notice. |
+| **Screenshot** | Saves a picture of the screen in the chosen mode and size. Offered once screenshots are switched on in [Tools](tools.md#screenshots), for keys whose press Glasshouse can read from the remote. [webOS 11](#webos-11) offers it on fewer. A press on a recognized IR or Magic Remote takes one while the server runs, and the TV shows a notice. |
 
 Home Assistant hears the streaming buttons, the color keys, the microphone and Google Assistant as [remote button events](../HOME-ASSISTANT-REMOTE-BUTTONS.md) whatever they are set to, while MQTT is on.
 
@@ -143,9 +143,10 @@ Glasshouse puts its own filter first in the TV's key handling, so a button it ha
 On webOS 11 (LG's webOS 26), LG keeps the button settings itself, and allows less:
 
 * **Can be changed:** the streaming buttons, Apps, Guide, Home Hub (MR25 remotes), AI, Alexa and **?** (press and hold separately). On some TVs also **Input**, **Channel up** and **Channel down**. Search, Info, Home and 123 cannot.
-* **Choices:** mostly opening an app or an input. **Screen off**, **Brightness**, **Sound output**, **Ambient light**, and **Red** / **Green** / **Yellow** / **Blue** are offered on AI, Alexa, Home Hub, most streaming buttons and, where they can be changed, the channel keys. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off** and **Home Assistant** are not offered.
+* **Choices:** mostly opening an app or an input. **Screen off**, **Brightness**, **Sound output**, **Ambient light**, and **Red** / **Green** / **Yellow** / **Blue** are offered on AI, Alexa, Home Hub, most streaming buttons and, where they can be changed, the channel keys. So is **Screenshot**, once screenshots are switched on in [Tools](tools.md#screenshots), and on the color keys too. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off** and **Home Assistant** are not offered.
 * **Add-ons** can be opened from any of these buttons. **Guide**, **Home Hub**, **Input** and **?** open an add-on itself but not one of its other ways to open, and **Input** only one with a short name.
-* **Color keys** can open an app, an input or the input switcher while Glasshouse runs. The key still reaches the app on screen too, so **Nothing** is not offered.
+* **Screenshot** on a streaming button can have LG's "This function is not supported" notice in the picture, unless it is set to **Video only**. AI, Home Hub and the color keys show no such notice.
+* **Color keys** can open an app, an input or the input switcher, or take a screenshot, while Glasshouse runs. The key still reaches the app on screen too, so **Nothing** is not offered.
 * **Guide** works on Home and in apps. While Live TV or an HDMI input is on screen, the TV opens its own guide instead, except on one known TV build when the key opens the Glasshouse IPTV guide.
 * **Guide**, **Input** and the **channel keys** need a small change to LG's key handling on the TVs Glasshouse knows. Setting one restarts the TV's screen once, about 35 seconds, and again each time the TV starts. If Live TV is on screen, the restart waits until you leave Live TV so audio playback is not interrupted.
 * **AI:** changing it turns off LG's voice assistant until it is set back to **Default**.

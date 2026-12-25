@@ -438,7 +438,9 @@ A failed deletion reports the error and refreshes the remaining images.
 
 A screenshot assignment stores its capture method and size in the existing
 remote-key mapping. The filter consumes the key and the running server captures
-once per press from an identified IR or Magic Remote evdev device. The TV shows
+once per press from an identified IR or Magic Remote evdev device. On webOS 11,
+LG's action for the button is switched off as for Screen off, and the press is
+read from the system log; a color key keeps its own action. The TV shows
 a notice pointing to the gallery or reporting an error. **As LG has it** or
 `tvwebctl restore-keys` removes the assignment.
 ### Internet connection check
