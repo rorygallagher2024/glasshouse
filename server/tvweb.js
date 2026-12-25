@@ -843,7 +843,8 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, son
   surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
   port: CONFIG.port,
   // webOS 2: the Magic Remote's buttons, held back by the program its Home button goes through.
-  relay: { offered: function () { return onWebos2() && homerelay.canHoldKeys(); }, hold: homerelay.holdKeys },
+  relay: { offered: function () { return onWebos2() && homerelay.canHoldKeys(); }, hold: homerelay.holdKeys,
+    opensSettings: function () { settingsBar.readAhead(); } },
   injectKey: controls.injectKey,
   webosVersion: telemetry.detectWebosVersion(),
   takeScreenshot: screenshots.take,

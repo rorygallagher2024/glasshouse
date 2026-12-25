@@ -27,6 +27,7 @@ var fs = require('fs');
 var path = require('path');
 var compat = require('./compat');
 var util = require('./util');
+var monotonicMs = util.monotonicMs;
 var runningApps = require('./running');
 var barPress = require('./barpress');
 var say = require('./say');
@@ -404,11 +405,28 @@ function counterRow(counter) {
 }
 
 /*
+ * webOS 2 loads the page at the press that opens it, and the TV then took 0.6 s
+ * to answer for its settings (a 55EG910V). So they are read from the press on,
+ * and the page's first question takes that answer, once.
+ */
+var AHEAD_MS = 3000;
+var ahead = null;
+function readAhead() {
+  var got = null, waiting = null;
+  ahead = null;
+  state(function (r) { got = r; if (waiting) waiting(r); }, '', 'main');
+  ahead = { at: monotonicMs(), take: function (cb) { if (got) cb(got); else waiting = cb; } };
+}
+
+/*
  * What a page shows: cb(answer). view is main, picture or game, or empty for the
  * one to open on: Game in a game picture mode, where the TV has it. was is the
  * page it opened on last, which is then read first, so neither case reads both.
  */
 function state(cb, view, was) {
+  var early = ahead;
+  ahead = null;
+  if (!view && early && monotonicMs() - early.at < AHEAD_MS) return early.take(cb);
   if (view === 'picture') return pageState('picture', 'picture', pictureIds(), cb);
   if (view === 'game') return gameState(cb);
   // A page still loaded from before an update asks with neither, and knows only this one.
@@ -590,6 +608,7 @@ module.exports = {
   standing: standing,
   summary: summary,
   state: state,
+  readAhead: readAhead,
   live: live,
   list: list,
   chosen: chosen,

@@ -3294,6 +3294,7 @@ function relayKey(code, down) {
     if (inputBarPressClosesFn()) launch.params.pressCloses = true;
   } else if (t.id === HOME_BAR || t.id === HA_BAR || t.id === SETTINGS_BAR) {
     launch = { id: t.id, params: { glasshouse: 'bar', press: press } };
+    if (t.id === SETTINGS_BAR && relay.opensSettings) relay.opensSettings();
   } else if (t.id === HOME_GUIDE) {
     launch = { id: homeGuideAppFn(), params: { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' } };
   }

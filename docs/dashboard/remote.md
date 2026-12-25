@@ -146,7 +146,7 @@ On webOS 2 (tried on a 55EG910V, 2.2.3), the Magic Remote's buttons can be chang
 
 * **Can be changed:** Guide, List, Input, Settings, Info, Help, 123, the microphone, the channel keys, the color keys, Text, T.Opt and AD.
 * **Choices:** an app, an input, an add-on, **Input bar**, **Glasshouse Settings**, **Glasshouse Bar**, **Home Assistant bar**, **Screen off**, **Brightness** or **Nothing**. There is no **Hold** row.
-* The bars take a few seconds to open, as that TV cannot keep them loaded. Glasshouse Bar is quicker. One shows at a time.
+* The bars open within a second or two. One shows at a time.
 * The buttons work while Glasshouse is running. Three quick presses of Home give them all back to LG for 30 seconds.
 
 ## webOS 11

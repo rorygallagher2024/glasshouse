@@ -15,6 +15,7 @@ console.log('Running test-remotekeys-relay.js ...');
 
 var dir = path.join(os.tmpdir(), 'glasshouse-relaykeys-' + process.pid + '-' + Date.now());
 fs.mkdirSync(dir);
+var reads = 0;
 var held = [], launches = [], installed = [], settings = [], offered = true, pressCloses = false, guideApp = '';
 
 function luna(uri, payload, cb) {
@@ -45,7 +46,7 @@ function app(name) {
 }
 function init() {
   rk.init({ luna: luna, stateDir: dir, filtersDir: path.join(dir, 'absent'), inputNames: { hdmi1: 'HDMI 1' },
-    relay: { offered: function () { return offered; }, hold: function (codes) { held = codes; } },
+    relay: { offered: function () { return offered; }, hold: function (codes) { held = codes; }, opensSettings: function () { reads++; } },
     inputBarApp: app('input'), settingsBarApp: app('settings'), haBarApp: app('ha'), homeBarApp: app('home'),
     haBarAllowed: function () { return true; }, settingsBarAllowed: function () { return true; },
     inputBarPressCloses: function () { return pressCloses; },
@@ -91,6 +92,7 @@ function bars(next) {
       assert.ok(launches[0].params.press > 0 && launches[0].params.pressCloses === undefined);
       assert.strictEqual(launches[1].id, 'com.tvweb.settingsbar');
       assert.strictEqual(launches[1].params.glasshouse, 'bar');
+      assert.strictEqual(reads, 1, 'the settings are read from that press on');
       assert.ok(launches[1].params.press > 0, 'numbered, so the page can tell a new press');
       rk.relayKey(362, true);
       assert.strictEqual(launches.length, 2, 'a button not set opens nothing');
