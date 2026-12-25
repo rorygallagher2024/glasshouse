@@ -96,7 +96,7 @@ function freshTv() {
   fs.writeFileSync(path.join(layoutDir, 'home_layoutShelfView.xml'), CUSTOM_LAYOUT);
   fs.mkdirSync(checkpointDir);
   fs.mkdirSync(path.join(checkpointDir, LG_HOME));
-  tv = { settings: copy(ORIGINAL), events: [], order: [], preload: [], launched: [], launches: [], samType: 'native', samCategory: null, samRefuses: false,
+  tv = { settings: copy(ORIGINAL), events: [], order: [], preload: [], launched: [], launches: [], tuned: [], samType: 'native', samCategory: null, samRefuses: false,
          oldAppInstalled: false, mountFails: false };
   lgRunning(true);
   wamRunning(true);
@@ -220,6 +220,8 @@ function luna(uri, p, cb) {
     if (tv.airplayPageRefused) r = { returnValue: false, errorText: 'Denied method call' };
   } else if (uri === 'com.webos.service.pkgUpdate/statusAll') {
     r.status = { apps: tv.updates || [] };
+  } else if (uri === 'com.webos.service.apiadapter/tv/openChannel') {
+    tv.tuned.push(p.channelId);
   } else if (uri === 'com.webos.applicationManager/launch') {
     tv.order.push('launch ' + p.id);
     tv.launched.push(p.id);
@@ -1460,7 +1462,7 @@ step('the TV\'s tile names Glasshouse for the bars to open where the TV\'s own c
 step('the TV\'s tile opens Live TV, and is only recorded where the view opened the guide for it', function (done) {
   start({ sort: { dev: 'recent' } }, {});
   tv.channels = ['c1'];
-  home.open({ kind: 'dev', id: 'tv', guide: true }, function (r) {
+  home.open({ kind: 'dev', id: 'tv', here: true }, function (r) {
     assert.ok(r.ok);
     assert.deepEqual(tv.launches, []);
     home.open({ kind: 'dev', id: 'tv' }, function (r2) {
@@ -1468,6 +1470,32 @@ step('the TV\'s tile opens Live TV, and is only recorded where the view opened t
       assert.strictEqual(tv.launches.length, 1);
       assert.strictEqual(tv.launches[0].id || tv.launches[0], 'com.webos.app.livetv');
       done();
+    });
+  });
+});
+
+step('a channel that plays in Glasshouse says so, and is only recorded where the view plays it', function (done) {
+  var here = true;
+  start({ channels: ['c1', 'c2'] }, { iptv: {
+    rowItems: function () { return []; }, rowStatus: function () { return { tuner: true, tunerHere: here }; },
+    tunerHereItem: function (id) { return here && id === 'c1' ? 'p0000000000:t1' : null; },
+    hasPlaylists: function () { return true; }, onHome: function () { return false; }, revision: function () { return here ? 1 : 2; }
+  } });
+  tv.channels = ['c1', 'c2'];
+  home.catalogue(function (c) {
+    assert.deepEqual(c.channels.map(function (ch) { return ch.plays; }), ['p0000000000:t1', undefined], 'one only LG\'s Live TV can show says nothing');
+    here = false;
+    home.catalogue(function (c2) {
+      assert.deepEqual(c2.channels.map(function (ch) { return ch.plays; }), [undefined, undefined], 'and none once LG\'s Live TV is chosen');
+      home.open({ kind: 'ch', id: 'c1', here: true }, function (r) {
+        assert.ok(r.ok);
+        assert.deepEqual(tv.tuned, []);
+        home.open({ kind: 'ch', id: 'c1' }, function (r2) {
+          assert.ok(r2.ok);
+          assert.deepEqual(tv.tuned, ['c1']);
+          done();
+        });
+      });
     });
   });
 });

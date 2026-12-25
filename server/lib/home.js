@@ -2453,6 +2453,16 @@ function rows(cb) {
   }, true);
 }
 
+// A channel for the Channels row, with its id in the guide as plays where the view is to play it itself.
+function playsIn(ch) {
+  var id = iptvModule && iptvModule.tunerHereItem ? iptvModule.tunerHereItem(ch.id) : null;
+  if (!id) return ch;
+  var out = /** @type {any} */ ({});
+  Object.keys(ch).forEach(function (k) { out[k] = ch[k]; });
+  out.plays = id;
+  return out;
+}
+
 function build(c, apps, devs, chans, recs, tv) {
   var appList = byUse(apps || []);
   var appIds = appList.map(function (a) { return a.id; }).concat([LG_HOME_TILE]);
@@ -2507,7 +2517,7 @@ function build(c, apps, devs, chans, recs, tv) {
     }),
     devices: devs || [],
     guideTile: guide,
-    channels: picked,
+    channels: picked.map(playsIn),
     recommended: cards,
     iptv: tv || [],
     iptvStatus: iptvModule ? iptvModule.rowStatus() : null, radio60: evenrate.on(),
@@ -3570,7 +3580,7 @@ function open(body, cb) {
     return channelList(function (chans) {
       if (!chans || !chans.length) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
       // The view opened the guide for it itself: only recorded here.
-      if (body.guide === true) {
+      if (body.here === true) {
         noteOpened('dev', TUNER_TILE);
         return cb({ ok: true });
       }
@@ -3604,6 +3614,11 @@ function open(body, cb) {
   if (kind === 'ch') {
     return fromList(channelList, function (chans) { return byId(chans, id); }, function (hit) {
       if (!hit) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+      // The view plays it itself (playsIn): only recorded here.
+      if (body.here === true) {
+        noteOpened('ch', hit.id);
+        return cb({ ok: true });
+      }
       // Live TV's launch parameters do not change the channel while it is
       // open; openChannel tunes, and brings Live TV to the front.
       luna('com.webos.service.apiadapter/tv/openChannel', { channelId: hit.id }, function (r) {
