@@ -65,6 +65,7 @@ var idleTimer = null;
 var styleCache = { value: 'lg', at: 0 };
 /** @type {{level: number, at: number, muted?: boolean} | null} */
 var speakerNext = null;      // the level waiting to be written, null: none
+var speakerQuiet = false;    // that level is for the next key, not to be drawn now
 var speakerWriting = false;
 
 /*
@@ -180,13 +181,15 @@ function watch() {
  * One luna-send runs at a time and only the latest level waits behind it, so
  * a held key's levels cannot queue up. muted: true draws it as muted. cb({ ok }).
  */
-function setSpeakerVolume(value, cb, muted) {
+// quiet: kept for the next key, and not drawn now.
+function setSpeakerVolume(value, cb, muted, quiet) {
   cb = cb || function () {};
   var n = Math.round(parseFloat(value));
   if (!lunaFn || !isFinite(n)) return cb({ ok: false });
   /** @type {{level: number, at: number, muted?: boolean}} */
   var next = { level: n < 0 ? -1 : Math.min(100, n), at: 0 };
   if (muted === true && n >= 0) next.muted = true;
+  speakerQuiet = quiet === true;
   speakerNext = next;
   if (!speakerWriting) writeSpeaker();
   cb({ ok: true });
@@ -195,7 +198,8 @@ function setSpeakerVolume(value, cb, muted) {
 function writeSpeaker() {
   if (speakerNext === null) { speakerWriting = false; return; }
   var configs = {};
-  speakerNext.at = Date.now();
+  // Time 0 is long ago, so the filter keeps the level without drawing it.
+  speakerNext.at = speakerQuiet ? 0 : Date.now();
   configs[SPEAKER_KEY] = speakerNext;
   speakerNext = null;
   speakerWriting = true;
@@ -339,7 +343,8 @@ var COMPOSITOR_BAR_QML = [
   '    // The Colour setting of the Appearance tab: the pill, dial and slim bar are drawn on this. The',
   '    // blue-grey is the middle of the bars\' gradient (inputbar-app\'s #2a3540 to #0c121b), as the graphite is.',
   '    property bool blueGrey: false',
-  '    property color face: blueGrey ? "#F01B242E" : "#F0222224"',
+  '    property bool black: false',
+  '    property color face: black ? "#000000" : blueGrey ? "#F01B242E" : "#F0222224"',
   '    property color ink: Qt.rgba(tone, tone, tone, 1)',
   '    property color faint: Qt.rgba(tone, tone, tone, 0.22)',
   '    // Whether every picture of LG\'s bar loaded from this TV.',
@@ -359,6 +364,8 @@ var COMPOSITOR_BAR_QML = [
   '        fade.stop();',
   '        opacity = 1;',
   '        hold.restart();',
+  '        // A speaker\'s first level comes with LG\'s bar already open for the key: hidden as it is on the next one.',
+  '        if (which === "volume" && speakerOwns && lgOpen) hideLg(true);',
   '        if (rightEdge && volumeBar && volumeBar.isOpen && !lgHidden) volumeBar.closeView();',
   '        return true;',
   '    }',
@@ -379,6 +386,7 @@ var COMPOSITOR_BAR_QML = [
   '    // back as it closes. Its open animation fades its content\'s opacity back to 1, so opacity',
   '    // would not hold; nothing of LG\'s sets its scale.',
   '    property bool lgHidden: false',
+  '    property bool lgOpen: false',
   '    property real lgScale: 1',
   '    function hideLg(hide) {',
   '        if (!volumeBar || hide === lgHidden) return;',
@@ -423,7 +431,7 @@ var COMPOSITOR_BAR_QML = [
   '        hold.stop();',
   '        fade.start();',
   '    }',
-  '    Connections { target: bar.volumeBar; ignoreUnknownSignals: true; onOpening: bar.lgVolume(false); onOpened: bar.lgVolume(true); onClosed: { bar.hideLg(false); bar.endTv(); } }',
+  '    Connections { target: bar.volumeBar; ignoreUnknownSignals: true; onOpening: { bar.lgOpen = true; bar.lgVolume(false); } onOpened: bar.lgVolume(true); onClosed: { bar.lgOpen = false; bar.hideLg(false); bar.endTv(); } }',
   '    Connections { target: bar.audio; ignoreUnknownSignals: true; onVolumeChanged: bar.tvChanged(); onMutedChanged: bar.tvChanged(); onDisabledChanged: bar.tvChanged(); onVolumeMaxChanged: bar.tvChanged() }',
   '    Connections { target: bar.volumeMute; ignoreUnknownSignals: true; onOpening: bar.giveWay(false); onOpened: bar.giveWay(true) }',
   '    // For the TV\'s own volume LG\'s bar closing ends it; the hold is only a backstop should closed not come.',
@@ -799,6 +807,7 @@ function filterConfig() {
     '        glasshouseVolumeStyle = value.volumeStyle === "dial" || value.volumeStyle === "slim" ? value.volumeStyle : "lg";',
     '        glasshouseVolumeDim = value.volumeHdrDim !== false;',
     '        glasshouseBlueGrey = value.blueGrey === true;',
+    '        glasshouseBlack = value.black === true;',
     '        if (!glasshouseSpeaker) glasshouseSpeakerClear();',
     '        else if (glasshouseSpeakerLast) glasshouseSpeakerApply(glasshouseSpeakerLast);',
     '        if (glasshouseOsd || glasshouseSpeakerLevel >= 0 || glasshouseVolumeStyle !== "lg") glasshouseVolumeSync(glasshouseCompositorBar());',
@@ -840,6 +849,7 @@ function filterShow(inputBarId) {
     'var glasshouseVolumeStyle = "lg";',
     'var glasshouseVolumeDim = true;',
     'var glasshouseBlueGrey = false;',
+    'var glasshouseBlack = false;',
     'var glasshouseHdr = false;',
     // views is the compositor's key-filter item's own property, reached by
     // name from the filter's scope; its volume view's parent is the layer
@@ -894,6 +904,7 @@ function filterShow(inputBarId) {
     '        bar.hdrDim = glasshouseVolumeDim;',
     '        bar.hdr = glasshouseHdr;',
     '        bar.blueGrey = glasshouseBlueGrey;',
+    '        bar.black = glasshouseBlack;',
     '        if (glasshouseVolumeStyle === "lg" || bar.audio) return;',
     '        var reader = Qt.createQmlObject(' + JSON.stringify('import QtQuick 2.4\nimport WebOSCompositorBase 1.0\nQtObject { property var service: LS.audioService }') + ', bar, "glasshouseAudio");',
     '        if (reader && reader.service) bar.audio = reader.service;',
@@ -956,7 +967,7 @@ function filterShow(inputBarId) {
     '    try { if (bar && bar.show(level, glasshouseOsdStyle) === true) return; } catch (e) {}',
     '    if (press === glasshouseOsdPress) return;',
     '    glasshouseOsdPress = press;',
-    '    try { applicationManager.launch(' + JSON.stringify(inputBarId) + ', JSON.stringify({ "glasshouse": "osd", "kind": "brightness", "level": level, "style": glasshouseOsdStyle, "blueGrey": glasshouseBlueGrey ? true : undefined })); } catch (e) {}',
+    '    try { applicationManager.launch(' + JSON.stringify(inputBarId) + ', JSON.stringify({ "glasshouse": "osd", "kind": "brightness", "level": level, "style": glasshouseOsdStyle, "blueGrey": glasshouseBlueGrey ? true : undefined, "black": glasshouseBlack ? true : undefined })); } catch (e) {}',
     '}'
   ].join('\n');
 }

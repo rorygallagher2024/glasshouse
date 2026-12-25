@@ -272,8 +272,8 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
   if (pathname === '/api/home/from-input' && req.method === 'POST') {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     if (!homeModule) return send(res, 200, JSON.stringify({ ok: false, off: true }));
-    return readJsonBody(req, res, function () {
-      homeModule.openFromInput(function (r) { send(res, 200, JSON.stringify(r)); });
+    return readJsonBody(req, res, function (body) {
+      homeModule.openFromInput(function (r) { send(res, 200, JSON.stringify(r)); }, body);
     });
   }
   // The voice card's state, for the input bar's app that draws it where the key filter cannot (webOS 4).
@@ -347,7 +347,9 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
       if (pathname === '/api/ask/progress') {
         return send(res, 200, JSON.stringify({ ok: true, progress: askModule.progressFor(askToken) }));
       }
-      return send(res, 200, JSON.stringify({ ok: true, question: askModule.current(askToken) }));
+      return send(res, 200, JSON.stringify({ ok: true, question: askModule.current(askToken),
+        surfaceTone: homeModule && homeModule.surfaceTone ? homeModule.surfaceTone() : undefined,
+        transparent: homeModule && homeModule.transparentBars ? homeModule.transparentBars() : undefined }));
     }
     if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
     return readJsonBody(req, res, function (body) {
@@ -477,6 +479,12 @@ function handleAppsAndOverlaysRoute(req, res, u, pathname) {
       return readJsonBody(req, res, function (body) {
         send(res, 200, JSON.stringify({ ok: haCameraModule.restart(String(body.token || '')) }));
       });
+    }
+    // Asked for by Glasshouse Home, with no card yet and so no token.
+    if (pathname === '/api/hacamera/warm') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      haCameraModule.warm();
+      return send(res, 200, JSON.stringify({ ok: true }));
     }
     if (pathname === '/api/hacamera/answer') {
       if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));

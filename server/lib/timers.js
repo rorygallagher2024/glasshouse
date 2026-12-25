@@ -46,7 +46,6 @@ function fromSettings(s) {
   if (on) {
     // Switched on by the timer, LG switches the TV off again after two hours
     // without a button press, while this is on.
-    if (s.autoOff2HourOnTimer !== undefined) on.autoOff = s.autoOff2HourOnTimer === 'on';
     out.on = on;
   }
   if (off) out.off = off;

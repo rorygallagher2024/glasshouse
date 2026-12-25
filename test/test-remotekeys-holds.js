@@ -19,7 +19,7 @@ console.log('Running test-remotekeys-holds.js ...');
 var dir = path.join(os.tmpdir(), 'tvweb-remotekeys-holds-' + process.pid);
 var stateDir = path.join(dir, 'state'), filtersDir = path.join(dir, 'KeyFilters');
 [dir, stateDir, filtersDir].forEach(function (d) { fs.mkdirSync(d); });
-fs.writeFileSync(path.join(filtersDir, 'all.js'), 'case Qt.Key_1: case WebOS.Key_webOS_Netflix: case WebOS.Key_webOS_Voice: case WebOS.Key_webOS_Red: case WebOS.Key_webOS_Settings: case WebOS.Key_webOS_Search: case WebOS.Key_webOS_TVGuide: case WebOS.Key_webOS_ProgramList:');
+fs.writeFileSync(path.join(filtersDir, 'all.js'), 'case Qt.Key_1: case WebOS.Key_webOS_Netflix: case WebOS.Key_webOS_Voice: case WebOS.Key_webOS_Red: case WebOS.Key_webOS_Settings: case WebOS.Key_webOS_Search: case WebOS.Key_webOS_TVGuide: case WebOS.Key_webOS_ProgramList: case WebOS.Key_webOS_InputSource: case Qt.Key_Video:');
 var TABLE = path.join(dir, 'lg');
 fs.writeFileSync(TABLE, [
   '<IR_KEY_NETFLIX> = 1045; // Qt::Key_webOS_Netflix=0x01200028',
@@ -27,6 +27,8 @@ fs.writeFileSync(TABLE, [
   '<IR_KEY_RED>     =  406; // Qt::Key_webOS_Red=0x01200011',
   '<IR_KEY_MENU>    =  147; // Qt::Key_webOS_Settings=0x01200004',
   '<IR_KEY_GUIDE>   =  370; // Qt::Key_webOS_TVGuide=0x01200039',
+  '<IR_KEY_TV_VIDEO> = 249; // Qt::Key_webOS_InputSource=0x01200042',
+  '<IR_KEY_INPUT_HUB> = 1031; // Qt::Key_Video=0x010000f3',
   '<IR_KEY_PRLIST>  =  795; // Qt::Key_webOS_ProgramList=0x01200056'
 ].join('\n'));
 var MAP = path.join(stateDir, 'remotekeys.json');
@@ -40,16 +42,24 @@ function luna(uri, params, cb) {
     r.configs[rk.CONFIG_KEY] = tv.chain.slice();
   } else if (uri === 'com.webos.service.config/setConfigs') {
     if (params.configs[rk.CONFIG_KEY]) tv.chain = params.configs[rk.CONFIG_KEY];
-    if (params.configs[rk.MAP_KEY]) tv.keys = params.configs[rk.MAP_KEY];
+    if (params.configs[rk.MAP_KEY]) {
+      tv.keys = params.configs[rk.MAP_KEY];
+      if (keysWritten) process.nextTick(keysWritten);
+    }
   } else if (uri === 'com.webos.applicationManager/listApps') r.apps = APPS;
   else if (uri === 'com.webos.applicationManager/getAppInfo') r.returnValue = false;
   process.nextTick(function () { cb(r); });
 }
+var keysWritten = null;
 var injected = [];
 var barOn = [];
-rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir, keyTablePath: TABLE,
+var paired = null;
+var options = { luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir, keyTablePath: TABLE,
+  pairedRemote: function () { return paired; },
+  detectRemotes: function (cb) { cb({ auto: paired ? [paired] : [], detected: [] }); },
   injectKey: function (code, cb) { injected.push(code); cb(true); }, haVoiceAvailable: function () { return true; },
-  settingsBarAllowed: function () { return true; }, settingsBarApp: function (action, cb) { barOn.push(action); cb({ ok: true }); } });
+  settingsBarAllowed: function () { return true; }, settingsBarApp: function (action, cb) { barOn.push(action); cb({ ok: true }); } };
+rk.init(options);
 
 // The filter as the compositor runs it, its timers fired by hand.
 function loadFilter() {
@@ -59,8 +69,8 @@ function loadFilter() {
       set: function (ms, fn) { out.timers[++n] = { ms: ms, fn: fn }; return n; },
       cancel: function (id) { delete out.timers[id]; }
     },
-    WebOS: { Key_webOS_Netflix: 1, Key_webOS_Voice: 2, Key_webOS_Red: 3, Key_webOS_Settings: 4, Key_webOS_TVGuide: 5, Key_webOS_ProgramList: 6 },
-    Qt: { Key_Super_L: 100, Key_1: 11, Key_0: 10, Key_Option: 7 },
+    WebOS: { Key_webOS_Netflix: 1, Key_webOS_Voice: 2, Key_webOS_Red: 3, Key_webOS_Settings: 4, Key_webOS_TVGuide: 5, Key_webOS_ProgramList: 6, Key_webOS_InputSource: 8 },
+    Qt: { Key_Super_L: 100, Key_1: 11, Key_0: 10, Key_Option: 7, Key_Video: 9 },
     KeyPolicy: { NextPolicy: 'next', Accepted: 'accepted' },
     lunaCall: {
       subscribe: function (service, method, payload, cb) {
@@ -112,7 +122,7 @@ step('a button can be given a hold, but not the microphone or numbers 1 to 9 whi
     assert.ok(by.red && by.settings && by.num0);
     assert.ok(!by.voice && !by.num1);
     assert.deepEqual(r.choices.filter(function (c) { return c.pressOnly; }).map(function (c) { return c.id; }).sort(),
-      ['action:brightnessDown', 'action:brightnessUp', 'action:haVoice', 'media:volumeDown', 'media:volumeUp']);
+      ['action:brightnessDown', 'action:brightnessUp', 'action:haVoice', 'media:down', 'media:left', 'media:right', 'media:up', 'media:volumeDown', 'media:volumeUp']);
     set('voice', 'open', 'youtube', true, function (r2) {
       assert.strictEqual(r2.ok, false);
       set('netflix', 'open', 'action:brightnessUp', true, function (r3) { assert.strictEqual(r3.ok, false); next(); });
@@ -283,6 +293,116 @@ step('a remote that sends another key for a button held does that button\'s hold
           assert.strictEqual(f.up(6), 'next');
           next();
         });
+      });
+    });
+  });
+});
+
+step('a remote that sends List pressed and Guide held has Guide\'s press and hold the right way round', function (next) {
+  paired = require('../server/lib/remotes').find('LGE MR21N');
+  set('guide', 'open', 'com.webos.app.hdmi1', true, function (r) {
+    ok(r);
+    assert.deepEqual(tv.keys.swapped, ['guide']);
+    var f = loadFilter();
+    assert.deepEqual([f.down(6), f.up(6)], ['next', 'next'], 'no press set: List is LG\'s');
+    assert.strictEqual(f.down(5), 'accepted');
+    assert.deepEqual(f.launched, ['com.webos.app.hdmi1'], 'at once: the remote has timed it');
+    assert.deepEqual(Object.keys(f.timers), []);
+    f.up(5);
+    set('guide', 'open', 'youtube', false, function (r2) {
+      ok(r2);
+      f.tell(tv.keys);
+      f.launched.length = 0;
+      f.down(6); f.up(6);
+      f.down(5); f.up(5);
+      assert.deepEqual(f.launched, ['youtube', 'com.webos.app.hdmi1']);
+      set('guide', 'lg', '', true, function (r3) {
+        ok(r3);
+        f.tell(tv.keys);
+        f.launched.length = 0;
+        f.down(6); f.up(6);
+        assert.deepEqual([f.down(5), f.up(5)], ['accepted', 'accepted'], 'the hold is None: LG does not get Guide');
+        assert.deepEqual(f.launched, ['youtube']);
+        set('programlist', 'open', 'netflix', false, function (r4) {
+          ok(r4);
+          assert.strictEqual(tv.keys.swapped, undefined, 'List set to something of its own');
+          f.tell(tv.keys);
+          f.launched.length = 0;
+          f.down(6); f.up(6);
+          f.down(5); f.up(5);
+          assert.deepEqual(f.launched, ['netflix', 'youtube']);
+          rk.resetKeys(function (r5) {
+            ok(r5);
+            set('guide', 'nothing', '', false, function (r6) {
+              ok(r6);
+              f.tell(tv.keys);
+              assert.deepEqual([f.down(6), f.up(6)], ['accepted', 'accepted'], 'set to nothing, a press does nothing');
+              f.launched.length = f.sent.length = 0;
+              assert.deepEqual([f.down(5), f.up(5)], ['accepted', 'accepted']);
+              assert.deepEqual([f.launched, f.sent, f.posts], [[], [], []]);
+              rk.resetKeys(function (r7) { ok(r7); paired = null; next(); });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('that remote has one box for the button, under its printed name, unless List was already set', function (next) {
+  function titles(then) {
+    rk.getRemoteKeys(function (r) {
+      var by = {};
+      r.keys.forEach(function (k) { by[k.key] = k.title; });
+      then(by);
+    });
+  }
+  titles(function (other) {
+    assert.deepEqual([other.guide, other.programlist], ['Guide', 'List / Guide']);
+    paired = require('../server/lib/remotes').find('LGE MR21N');
+    titles(function (one) {
+      assert.deepEqual([one.guide, one.programlist], ['List / Guide', undefined]);
+      set('programlist', 'open', 'youtube', false, function (r) {
+        ok(r);
+        titles(function (both) {
+          assert.deepEqual([both.guide, both.programlist], ['Guide', 'List / Guide']);
+          rk.resetKeys(function (r2) { ok(r2); paired = null; next(); });
+        });
+      });
+    });
+  });
+});
+
+step('pairing another remote writes the keys again for it', function (next) {
+  set('guide', 'open', 'youtube', false, function (r) {
+    ok(r);
+    rk.availabilityChanged();
+    assert.strictEqual(tv.keys.swapped, undefined);
+    paired = require('../server/lib/remotes').find('LGE MR21N');
+    keysWritten = function () {
+      keysWritten = null;
+      assert.deepEqual(tv.keys.swapped, ['guide']);
+      paired = null;
+      rk.resetKeys(function (r2) { ok(r2); next(); });
+    };
+    rk.availabilityChanged();
+  });
+});
+
+step('a press that cannot have a hold beside it is not swapped, and List keeps its row', function (next) {
+  paired = require('../server/lib/remotes').find('LGE MR21N');
+  set('guide', 'open', 'media:volumeUp', false, function (r) {
+    ok(r);
+    assert.strictEqual(tv.keys.swapped, undefined);
+    assert.strictEqual(rk.pressSwapped('guide'), false);
+    rk.getRemoteKeys(function (all) {
+      assert.ok(all.keys.some(function (k) { return k.key === 'programlist'; }));
+      set('guide', 'open', 'youtube', false, function (r2) {
+        ok(r2);
+        assert.strictEqual(rk.pressSwapped('guide'), true);
+        paired = require('../server/lib/remotes').find('LGE MR22N');
+        assert.strictEqual(rk.pressSwapped('guide'), false);
+        rk.resetKeys(function (r3) { ok(r3); paired = null; next(); });
       });
     });
   });

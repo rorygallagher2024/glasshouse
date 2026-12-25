@@ -46,6 +46,10 @@
   // The choice made on this browser's Server tab: 'en', one of LANGS, or
   // 'auto' (as when nothing is stored) to follow the browser's own language.
   function stored() {
+    // Chosen on the TV app, for all the TV shows, '' for the TV's own: the server
+    // puts it in front of this script, for the TV only. Never the one saved in
+    // the TV's browser, which is for the web dashboard opened there.
+    if (typeof root.GLASSHOUSE_LANG === 'string' && !/^\/(index\.html)?$/.test(location.pathname)) return root.GLASSHOUSE_LANG || 'auto';
     var v = null;
     try { v = localStorage.getItem('lang'); } catch (e) { /* private window */ }
     return v === 'en' || LANGS.indexOf(v) >= 0 ? v : 'auto';
@@ -145,11 +149,42 @@
     return typeof entry.h === 'string' && entry.h === englishHash(String(english));
   }
 
+  /*
+   * A count takes a different form of the words after it in some languages: 2
+   * kanały but 5 kanałów. A translation of a string with {n} can hold those
+   * forms beside "text", which serves every other number:
+   *
+   *   { "text": "{n} kanałów", "few": "{n} kanały", "one": "{n} kanał", "from": "{n} channels" }
+   *
+   * The names and the numbers are those of Unicode's plural rules, for whole
+   * numbers: d is the last digit, h the last two. Intl.PluralRules has them,
+   * but not on the older TVs. The same as in server/lib/say.js.
+   */
+  function pluralForm(code, n) {
+    var d = n % 10, h = n % 100;
+    var few = d >= 2 && d <= 4 && !(h >= 12 && h <= 14);
+    if (code === 'pl') return n === 1 ? 'one' : few ? 'few' : 'text';
+    if (code === 'cs') return n === 1 ? 'one' : n >= 2 && n <= 4 ? 'few' : 'text';
+    if (code === 'ru' || code === 'sr') return d === 1 && h !== 11 ? 'one' : few ? 'few' : 'text';
+    if (code === 'lt') return h >= 11 && h <= 19 || d === 0 ? 'text' : d === 1 ? 'one' : 'few';
+    if (code === 'ar') return n === 0 ? 'zero' : n === 1 ? 'one' : n === 2 ? 'two' : h >= 3 && h <= 10 ? 'few' : h >= 11 ? 'many' : 'text';
+    return 'text';
+  }
+
+  // The words for the count in vars.n, which can come written out for reading, 1,234.
+  function wordsFor(entry, code, vars) {
+    if (!vars || vars.n === undefined) return entry.text;
+    var n = String(vars.n).replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x660); })
+      .replace(/\D(?=\d{3}(\D|$))/g, '');
+    var form = /^\d+$/.test(n) ? entry[pluralForm(code, Number(n))] : null;
+    return typeof form === 'string' ? form : entry.text;
+  }
+
   // The key is what a translation is looked up by; the English is shown when
   // there is none, or when the one there was made from different words.
   function t(key, english, vars) {
     var entry = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : null;
-    return fill(madeFrom(entry, english) ? entry.text : english, vars);
+    return fill(madeFrom(entry, english) ? wordsFor(entry, lang, vars) : english, vars);
   }
 
   // Markup text is written across lines like any other; compare it as it reads.

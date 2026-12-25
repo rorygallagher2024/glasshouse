@@ -254,7 +254,12 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.strictEqual(api.keepBehindGuide(), false, 'TV respects guideOverlay off');
   lay.guideOverlay = true;
   assert.strictEqual(api.keepBehindGuide(), true, 'TV keeps playing when guideOverlay is on');
+  lay.guideOverlay = 'appearance';
+  assert.strictEqual(api.keepBehindGuide(), false, 'following Appearance: not with Transparency off');
+  lay.inputBarTransparent = true;
+  assert.strictEqual(api.keepBehindGuide(), true, 'and with it on');
   lay.guideOverlay = false;
+  assert.strictEqual(api.keepBehindGuide(), false, 'Off stays off whatever Transparency is');
   api.player.idx = 1;
   assert.strictEqual(api.keepBehindGuide(), true, 'tagged radio keeps playing with guideOverlay off');
   api.player.idx = 0;
@@ -291,10 +296,9 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   api.playerKey(h.KEY.info);
   assert.strictEqual(api.player.bandTimer.delay, 5000);
   assert.strictEqual(h.$('band').className, 'station');
-  lay.playbackBanner = 'black';
   fakeStream.state.paused = true;
   api.playerKey(h.KEY.info);
-  assert.strictEqual(h.$('band').className, 'station black');
+  assert.strictEqual(h.$('band').className, 'station');
   var pausedTimer = api.player.bandTimer;
   assert.strictEqual(pausedTimer.delay, 30000);
   api.renderBand();

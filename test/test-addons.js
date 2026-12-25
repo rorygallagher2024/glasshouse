@@ -530,6 +530,40 @@ test('addon.json permissions are read, and an unknown one needs a newer Glasshou
   done();
 });
 
+test('source changes only preload an approved, installed add-on', function (done) {
+  var ctx = setup();
+  assert.ok(addons.parseManifest('{"api":3,"permissions":["sourceChanges"]}').error);
+  var manifest = { api: 4, permissions: ['sourceChanges'] };
+  var pkg = makeAddon({ manifest: manifest });
+  function send() { addons.sourceChanged('com.webos.app.hdmi2', 2); }
+  ctx.install(pkg, 'weather', function (refused) {
+    assert.deepEqual(refused.permissions, ['sourceChanges']);
+    send();
+    assert.strictEqual(ctx.calls.length, 0);
+    ctx.install(pkg, 'weather', function (installed) {
+      assert.ok(installed.ok);
+      ctx.launchFails = true;
+      send();
+      assert.deepEqual(ctx.calls, [{
+        uri: 'com.webos.applicationManager/launch',
+        payload: { id: 'com.tvweb.addon.weather', preload: 'full',
+          params: { sourceChange: { appId: 'com.webos.app.hdmi2', hdmi: 2 } } }
+      }]);
+      ctx.revoked.weather = { reason: 'withdrawn' };
+      send();
+      assert.strictEqual(ctx.calls.length, 1);
+      delete ctx.revoked.weather;
+      addons.remove('weather', function (removed) {
+        assert.ok(removed.ok);
+        ctx.calls.length = 0;
+        send();
+        assert.strictEqual(ctx.calls.length, 0);
+        done();
+      });
+    }, metaWith(['sourceChanges']));
+  }, metaWith([]));
+});
+
 test('an add-on with a permission is installed only once the owner agrees', function (done) {
   var ctx = setup();
   ctx.install(makeAddon({ manifest: withPerms(['screen']) }), 'weather', function (r1) {

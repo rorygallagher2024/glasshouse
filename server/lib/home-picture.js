@@ -225,22 +225,6 @@ function sourceHdr(status, pkt) {
   return eotf && eotf.label === 'pq' ? 'hdr10' : eotf && eotf.label === 'hlg' ? 'hlg' : 'sdr';
 }
 
-/*
- * cvi_vfreq (and Realtek's link_frame_rate_x100_hz) gives the rate in hundredths
- * of a hertz. Sig's own is rounded down: a G3 read 23 there for a source at
- * 24.00 Hz (VIC 93).
- */
-function refreshHz(status, fallback) {
-  var m = status.match(/cvi_vfreq\[(\d+)\]/i) ||
-    status.match(/^\s*link_frame_rate_x100_hz\s*:\s*(\d+)/m);
-  var hz = m ? parseInt(m[1], 10) / 100 : 0;
-  if (!(hz > 0)) {
-    var vf = status.match(/^\s*timing_v_freq\s*:\s*(\d+)/m);
-    hz = vf ? parseInt(vf[1], 10) / 10 : 0;
-  }
-  return hz > 0 ? Math.round(hz * 100) / 100 : fallback;
-}
-
 function hdmiSignal(port, cb) {
   telemetry.hdmiReceiverMap(function (map) {
     var receiver = map[port];
@@ -267,7 +251,7 @@ function hdmiSignal(port, cb) {
     cb({
       width: found.timing.width,
       height: found.timing.height,
-      hz: refreshHz(status, found.timing.refresh_hz),
+      hz: telemetry.measuredRate(status) || found.timing.refresh_hz,
       chroma: found.diag ? found.diag.chroma : null,
       bits: bits > 0 ? bits : null,
       hdr: sourceHdr(status, realtek ? null : readFile(dir + 'pkt')),
@@ -360,6 +344,5 @@ module.exports = {
   want: want,
   picture: picture,
   signal: signal,
-  sourceHdr: sourceHdr,
-  refreshHz: refreshHz
+  sourceHdr: sourceHdr
 };

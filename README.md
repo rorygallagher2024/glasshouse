@@ -32,7 +32,7 @@ Use it for remote control, app installation and removal, OLED panel care, privac
 * **webOS**: 2.2 through 11 (LG's webOS 26) confirmed; tested across 2015–2026 models. Other versions likely work as well. LG names its versions two ways: [webOS version numbers](https://rorygallagher2024.github.io/glasshouse/tested-tvs/#webos-version-numbers) gives both
 * **Panels**: OLED (full panel wear telemetry and burn-in controls) and LCD (core dashboard, controls, and telemetry; OLED Care tab hides automatically)
 * **Access**: Rooted via [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel). Telnet or SSH. No external dependencies or internet access needed on the TV
-* **Tested hardware**: 95 TVs across 61 series verified so far (LF632V, UF850T, EG910V, UH600V, UH6030, UH610V, UH635V, B6, B7, SJ80, UJ63, UJ65, UJ75, B8, C8, LK61, UK63, LM57, UM71, UM73, C9, CX, GX, UN70, UN73, A1, C1, G1, NANO75, NANO85, UP80, UP81, A2, B2, C2, G2, QNED82, UQ80, LX3, SQ700S, CS, B3, C3, G3, UR80, QNED80, B4, C4, G4, QNED86, UT73, UT81, C5, G5, UA73, UA75, C6, G6, MRGB87, NU80, QNED84). Other rooted models should work; [see full table](https://rorygallagher2024.github.io/glasshouse/tested-tvs/)
+* **Tested hardware**: more than 110 TVs, from 2015 to 2026. [Find yours](https://rorygallagher2024.github.io/glasshouse/tested-tvs/)
 
 **[Read the documentation](https://rorygallagher2024.github.io/glasshouse/)** for the features, installation, Home Assistant and security.
 
@@ -53,7 +53,7 @@ The [installation guide](https://rorygallagher2024.github.io/glasshouse/install/
 
 ## What it's for
 
-https://github.com/user-attachments/assets/a1efd451-681d-4c3b-87d7-8358ff3d19f3
+https://github.com/user-attachments/assets/8547263e-c6be-438c-bf39-61deded7a6a2
 
 Glasshouse gives you control over how your LG TV looks, behaves and connects to the outside world. Keep the parts of webOS you like, replace the parts you don't, and switch off the things you never wanted in the first place.
 
@@ -71,7 +71,7 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 
 6. **[Watch IPTV and listen to internet radio](https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/).** Add your own playlists or connect a compatible satellite receiver on your network. Browse the TV guide, set reminders, record to USB and catch up on programmes where your provider offers an archive.
 
-7. **[Choose how the TV behaves](https://rorygallagher2024.github.io/glasshouse/dashboard/inputs/).** [Open Home at power-on](https://rorygallagher2024.github.io/glasshouse/dashboard/home/#open-home-at-power-on) or stay on the last input. Rename, reorder or hide inputs, replace the No Signal screen and set [screen time limits](https://rorygallagher2024.github.io/glasshouse/dashboard/advanced/#screen-time) for individual apps or inputs.
+7. **[Choose how the TV behaves](https://rorygallagher2024.github.io/glasshouse/dashboard/inputs/).** [Open Home at power-on](https://rorygallagher2024.github.io/glasshouse/dashboard/home/startup/#when-the-tv-is-switched-on) or stay on the last input. Rename, reorder or hide inputs, replace the No Signal screen and set [screen time limits](https://rorygallagher2024.github.io/glasshouse/dashboard/advanced/#screen-time) for individual apps or inputs.
 
 8. **[Turn an idle TV into a picture frame](https://rorygallagher2024.github.io/glasshouse/dashboard/screen-savers/).** Show family photos from a network folder, paintings or space photography. Choose from built-in and downloadable screen savers and adjust their brightness.
 
@@ -109,6 +109,12 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
   <a href="docs/screenshots/launcher-accent-meridian.jpg"><img src="docs/screenshots/launcher-accent-meridian.jpg" alt="Meridian launcher" width="440"></a>
   <br>
 <sub>Examples of replacement home screens available to use in Glasshouse including the fully featured <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/home/">Glasshouse Home</a>, silky smooth hardware accelerated launchers, and the extremely lightweight 'minimal' launcher.</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/d828cf64-59b6-4a1f-8c44-cd5fb5e921cd"><img src="https://github.com/user-attachments/assets/d828cf64-59b6-4a1f-8c44-cd5fb5e921cd" alt="Glasshouse TV and Radio interface with IPTV and audio-reactive radio visuals" width="720"></a>
+  <br>
+  <sub>Glasshouse has a better <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/">TV &amp; Radio</a> experience including IPTV and audio-reactive visuals for radio.</sub>
 </p>
 
 <p align="center">
@@ -169,8 +175,8 @@ Glasshouse is free, open-source, and maintained in spare time alongside communit
 
 * **Root access and hardware.** This runs custom software with `root` privileges on an embedded TV OS. It is designed to be lightweight and to leave the read-only rootfs untouched, but the author accepts **no responsibility** for damage, bootloops, bricked devices, voided warranties, data loss or panel issues.
 * **Power and control commands.** Reboot, power off, screen blanking and Pixel Refresher scheduling issue low-level `luna-send` calls. Understand what each does before using it.
-* **Trademarks.** An independent, unofficial community project, not affiliated with or endorsed by LG Electronics. webOS is a trademark of LG Electronics.
-* **Fonts.** Bundles [Outfit](https://github.com/Outfitio/Outfit-Fonts) and [Manrope](https://github.com/sharanda/manrope) under the [SIL Open Font License 1.1](https://openfontlicense.org/); licence texts ship in `server/assets/fonts/`.
+* **Trademarks.** An independent, unofficial community project, not affiliated with or endorsed by LG Electronics. LG and webOS are trademarks of LG Electronics.
+* **Privacy and licences.** The [privacy policy](https://rorygallagher2024.github.io/glasshouse/privacy-policy/), and the [licences and trademarks](https://rorygallagher2024.github.io/glasshouse/licences/) of what Glasshouse includes.
 
 ## License
 

@@ -8,6 +8,7 @@ var zlib = require('zlib');
 var crypto = require('crypto');
 var http = require('http');
 var say = require('./say');
+var fastscreen = require('./fastscreen');
 var routesHome = require('./routes-home');
 var routesMedia = require('./routes-media');
 var routesHa = require('./routes-ha');
@@ -18,6 +19,7 @@ var localAddress4 = require('./util').localAddress4;
 var localAddress6 = require('./util').localAddress6;
 var listenDualStack = require('./util').listenDualStack;
 var allocBuffer = require('./util').allocBuffer;
+var toBuffer = require('./util').toBuffer;
 var hostPort = require('./util').hostPort;
 var sendIconFile = require('./iconserver').sendIconFile;
 var artModule = require('./art');
@@ -30,6 +32,7 @@ var fetchLib = require('./fetch');
 var devtools = require('./devtools');
 var names = require('./names');
 var nosignal = require('./nosignal');
+var signin = require('./signin');
 /** @type {typeof import('./soundbar')} */
 var soundbar = require('./soundbar');
 var soundbarChanging = false;
@@ -51,7 +54,7 @@ var MIME = {
   '.otf': 'font/otf', '.ttf': 'font/ttf', '.woff2': 'font/woff2',
   '.css': 'text/css; charset=utf-8', '.js': 'application/javascript',
   '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml'
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4'
 };
 
 /**
@@ -80,6 +83,8 @@ var controlsModule = null;
 var pointerModule = null;
 /** @type {typeof import('./telemetry')} */
 var telemetryModule = null;
+var usbPowerModule = null;
+var inputTypeModule = null;
 /** @type {typeof import('./oled')} */
 var oledModule = null;
 /** @type {typeof import('./privacy')} */
@@ -134,6 +139,7 @@ var iptvModule = null;
 var screensaversModule = null;
 /** @type {typeof import('./audiolevels')} */
 var audioLevelsModule = null;
+var saverUpFn = function () { return false; };
 /** @type {typeof import('./haentity')} */
 var haEntityModule = null;
 var haVoiceModule = require('./havoice');
@@ -240,6 +246,8 @@ var HANDOFF_MS = 10 * 60 * 1000;
 var UI_HTML = null;
 var UI_HTML_GZ = null;
 var UI_ETAG = null;
+// Put together at the first request, where node cannot keep the page gzipped between starts (loadUI).
+var uiLater = false;
 // Where the gzipped page is kept between starts (loadUI), or null for none.
 var uiCacheDir = null;
 var UI_MISSING = 'ui.html';   // the file named by the missing-assets page
@@ -296,8 +304,9 @@ function setupPending() {
  * Settings the dashboard is allowed to write. Security-sensitive settings in
  * config.json (port, host, allowControl, allowPower, token, readToken) stay file-only:
  * those decide who may reach this server at all, and a UI that can widen its
- * own exposure defeats the point of setting them. The one exception is host,
- * from the TV itself during setup - see setNetworkAccess. Experimental feature
+ * own exposure defeats the point of setting them. The exceptions are host,
+ * from the TV itself during setup - see setNetworkAccess - and readToken, which
+ * whoever holds token can generate or remove - see setReadToken. Experimental feature
  * toggles (allowTileHiding, allowExperimentalScreensavers), allowNetworkDebugger and
  * prometheus.enabled are writable from the Server tab, and iconServer from the
  * MQTT tab: its port answers nothing but the icons the dashboard serves.
@@ -457,7 +466,7 @@ function handleSonos(req, res) {
         sonosChanging = false;
         if (err) return reply(500, 'save');
         config.sonos = next;
-        if (remoteKeysModule) remoteKeysModule.sonosChanged();
+        if (remoteKeysModule) remoteKeysModule.soundSystemChanged();
         status(next || {});
       });
     }
@@ -549,7 +558,7 @@ function validateSettings(j) {
   var me = (m && m.entities) || {};
   for (var c = 0; c < HA_CATEGORIES.length; c++) {
     var cat = HA_CATEGORIES[c].id;
-    out.mqtt.entities[cat] = typeof me[cat] === 'boolean' ? me[cat] : true;
+    out.mqtt.entities[cat] = typeof me[cat] === 'boolean' ? me[cat] : !HA_CATEGORIES[c].offByDefault;
   }
   out.mqtt.entities.disabled = Array.isArray(me.disabled) ? me.disabled.filter(function (id) {
     return typeof id === 'string' && /^[a-z0-9_.]{1,64}$/.test(id);
@@ -676,6 +685,23 @@ function setNetworkAccess(open, cb) {
   cb(null);
 }
 
+/*
+ * Saves the read token, or takes it out of config.json where value is ''.
+ * In use at once, with no restart: readAuthed compares with config.
+ */
+function setReadToken(value, cb) {
+  var file = readConfigFile();
+  if (!file) return cb(unreadableConfigError());
+  if (value) file.readToken = value;
+  else delete file.readToken;
+  try {
+    if (!configFilePath) return cb(new Error('no config file path configured'));
+    writeJsonAtomic(configFilePath, file, parseInt('600', 8));
+  } catch (err) { return cb(err); }
+  config.readToken = value;
+  cb(null);
+}
+
 // Whether the dashboard answers on the network, or only on the TV itself.
 function networkOpen() {
   return !/^(127\.|::1$|localhost$)/.test(String(config.host));
@@ -792,6 +818,7 @@ function setupState(isDemo, hasAlwaysOn) {
     writable: config.allowControl,
     network: open,
     token: !!config.token,
+    password: signin.on(),
     address: addr,
     address6: ip6 ? hostPort(ip6, config.port) : null,
     hostname: name ? hostPort(name, config.port) : null,
@@ -1052,7 +1079,15 @@ function readJsonSafe(f) {
 
 // Called only where something will serve it: not with the web dashboard off,
 // nor for a one-shot run such as --update.
-function loadUI() {
+function loadUI(now) {
+  /*
+   * Node 0.10 has no gzipSync, so it can keep nothing between starts. Putting the
+   * page together took 0.4 s of each start on a 55EG910V (webOS 2.2.3), with the
+   * whole text held after, for a dashboard that may not be opened. So it waits for
+   * the first request.
+   */
+  uiLater = now !== true && typeof zlib.gzipSync !== 'function';
+  if (uiLater) return;
   var f = assetPath('ui.html');
   if (!f) {
     console.error('assets: ui.html not found in ' + assetDirsList.join(', ') +
@@ -1107,6 +1142,8 @@ function loadUI() {
 function updateSummary() {
   var s = updaterModule.updateSummary();
   s.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
+  // Whether LG's updater itself is held down; null where the TV has none to hold.
+  s.tvUpdaterStopped = servicesModule && servicesModule.available && servicesModule.available('lgupdater') ? servicesModule.isDisabled('lgupdater') : null;
   // LG's own switch for store apps updating by themselves; null where the TV has none.
   s.appAutoUpdate = controlsModule && controlsModule.appAutoUpdate ? controlsModule.appAutoUpdate() : null;
   s.devtools = devtools.status();
@@ -1114,6 +1151,7 @@ function updateSummary() {
   s.allowTileHiding = !!(appsModule && appsModule.tileHidingAllowed && appsModule.tileHidingAllowed());
   s.allowExperimentalScreensavers = !!(screensaversModule && screensaversModule.allowedAnyway && screensaversModule.allowedAnyway());
   s.palmbus = palmbusInfoFn ? palmbusInfoFn() : null;
+  s.screen120 = fastscreen.status();
   s.pointer = {
     supported: !!(pointerModule && pointerModule.isSupported()),
     enabled: !!(pointerModule && pointerModule.isEnabled()),
@@ -1158,7 +1196,7 @@ function updateSummary() {
   return s;
 }
 
-function send(res, code, body, type) {
+function send(res, code, body, type, cookie) {
   if (!type || type.indexOf('application/json') === 0) {
     body = say.translateBody(body, res && res.glasshouseLang);
   }
@@ -1168,12 +1206,16 @@ function send(res, code, body, type) {
    * site the user happened to visit read all of it from their browser. The
    * dashboard is same-origin, so it needs no CORS grant.
    */
-  res.writeHead(code, {
+  var headers = {
     'Content-Type': type || 'application/json',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer'
-  });
+  };
+  // A page open since before the password, or signed out elsewhere, goes to the sign-in page by this.
+  if (code === 401 && signin.on()) headers['X-Glasshouse-Sign-In'] = '1';
+  if (cookie) headers['Set-Cookie'] = cookie;
+  res.writeHead(code, headers);
   res.end(body);
 }
 
@@ -1210,24 +1252,117 @@ function cookieToken(req) {
 // The read token comes as a header or ?k= only. The tvweb_k cookie is set
 // for the main token alone, and monitors send a header.
 function readAuthed(q, req) {
-  if (!config.token || !config.readToken) return false;
+  if ((!config.token && !signin.on()) || !config.readToken) return false;
   var bearer = /^Bearer\s+(\S+)$/i.exec((req && req.headers && req.headers.authorization) || '');
   if (bearer && readTokenMatches(bearer[1])) return true;
   return !!(q && readTokenMatches(q.k));
 }
 
 function authed(q, req) {
-  if (!config.token) return true;
+  if (!config.token && !signin.on()) return true;
+  if (config.token && carriesToken(q, req)) return true;
+  if (signin.signedIn(req)) return true;
+  // The on-TV dashboard app fetches from localhost and has no way to carry a
+  // token (there is no login prompt on a TV remote).  A process on the TV
+  // already has root, so the token adds nothing for local requests.
+  return !!(req && fromTV(req));
+}
+
+function carriesToken(q, req) {
   // RFC 7235 makes the scheme case-insensitive. Any other Authorization
   // header is ignored, so it neither allows nor refuses a valid ?k=.
   var bearer = /^Bearer\s+(\S+)$/i.exec((req && req.headers && req.headers.authorization) || '');
   if (bearer && tokenMatches(bearer[1])) return true;
   if (q && tokenMatches(q.k)) return true;
-  if (tokenMatches(cookieToken(req))) return true;
-  // The on-TV dashboard app fetches from localhost and has no way to carry a
-  // token (there is no login prompt on a TV remote).  A process on the TV
-  // already has root, so the token adds nothing for local requests.
-  return !!(req && fromTV(req));
+  return tokenMatches(cookieToken(req));
+}
+
+/*
+ * The password (lib/signin). GET says whether there is one, to whoever may use
+ * the dashboard. POST { action }: 'in' is open to all, as it is the way in; the
+ * rest need to be in already, and 'set' over a password and 'off' the password
+ * itself, but for the TV, whose remote is the way back in when it is forgotten.
+ *
+ * A password opens the dashboard and no more: what asks for a token in
+ * config.json (SSH keys, packages from anywhere) still does, since anyone on
+ * the network can set the first password but not a token.
+ */
+function handleSignIn(req, res, u) {
+  var from = String((req.connection && req.connection.remoteAddress) || '');
+  function reply(r, cookie) {
+    send(res, r.ok ? 200 : r.error === 'wait' ? 429 : r.error === 'save' ? 500 : 400,
+         JSON.stringify(r.ok ? { ok: true } : { ok: false, error: r.error }), undefined, cookie);
+  }
+  function keyed(r) { reply(r, r.ok && r.key ? signin.cookie(r.key) : undefined); }
+  if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'GET or POST' }));
+  if (req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'not signed in' }));
+    return send(res, 200, JSON.stringify({ ok: true, on: signin.on(), browsers: signin.browsers(), here: signin.signedIn(req),
+      writable: !!config.allowControl, telnet: signin.telnetOpen() }));
+  }
+  readJsonBody(req, res, function (body) {
+    if (body.action === 'in') {
+      if (!signin.on()) return reply({ ok: true });
+      return signin.signIn(body.password, from, keyed);
+    }
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'not signed in' }));
+    if (body.action === 'set') {
+      if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+      return signin.set(body.password, body.current, from, function (r) { if (r.ok) cutOff(); keyed(r); });
+    }
+    if (body.action === 'off') {
+      // hostAllowed: a page in the TV's browser under a name of its own is not the owner with the remote.
+      return signin.off(body.current, fromTV(req) && hostAllowed(req), from, function (r) { reply(r, r.ok ? signin.cookie('') : undefined); });
+    }
+    if (body.action === 'out' || body.action === 'outAll') {
+      if (!signin.signOut(req, body.action === 'outAll')) return reply({ ok: false, error: 'save' });
+      cutOff();
+      return reply({ ok: true }, signin.cookie(''));
+    }
+    reply({ ok: false, error: 'action' });
+  });
+}
+
+/*
+ * The read token. GET /api/token/read says whether there is one, never what it
+ * is; POST .../generate makes one, in place of any before it, and gives it back
+ * this once; POST .../remove takes it away.
+ *
+ * Changing it needs the main token itself. A browser signed in with the
+ * password and the TV's own requests are refused: a read token outlasts a
+ * change of password, and any app on the TV comes from 127.0.0.1.
+ */
+function handleReadToken(req, res, u, pathname) {
+  var holdsToken = !!config.token && carriesToken(u.query, req);
+  if (pathname === '/api/token/read') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, JSON.stringify({ ok: false, error: 'GET only' }));
+    return send(res, 200, JSON.stringify({ ok: true, exists: !!config.readToken,
+      writable: !!config.allowControl && holdsToken, needsToken: !!config.allowControl && !holdsToken }));
+  }
+  if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+  if (!holdsToken) return send(res, 401, JSON.stringify({ ok: false, error: 'bad or missing token' }));
+  if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+  readJsonBody(req, res, function () {
+    var made = pathname === '/api/token/read/generate' ? crypto.randomBytes(16).toString('hex') : '';
+    setReadToken(made, function (err) {
+      if (err) return send(res, 500, JSON.stringify({ ok: false, error: 'could not save setting: ' + err.message }));
+      console.log('security: read token ' + (made ? 'generated' : 'removed') + ' from the dashboard');
+      send(res, 200, JSON.stringify(made ? { ok: true, readToken: made } : { ok: true }));
+    });
+  });
+}
+
+// The pointer's sockets were let in once: closed, so those still signed in open theirs again.
+function cutOff() { if (pointerModule && pointerModule.stop) pointerModule.stop(); }
+
+// The sign-in page, in the dashboard's place until this browser is let in.
+function sendSignInPage(res) {
+  var page = assetPath('sign-in.html');
+  if (!page) return send(res, 503, missingAssetsPage(), 'text/html; charset=utf-8');
+  fs.readFile(page, 'utf8', function (err, text) {
+    if (err) return send(res, 500, 'could not read the sign-in page', 'text/plain; charset=utf-8');
+    send(res, 200, text, 'text/html; charset=utf-8');
+  });
 }
 
 // The TV's menu language as a language file names it (sv, pt-br), or null
@@ -1260,6 +1395,7 @@ var READ_ROUTES = {
   '/api/tv-activity': true,
   '/api/cpu': true,
   '/api/hdmi': true,
+  '/api/usb': true,
   '/api/inputs': true,
   // Read-only audio, frame-rate and panel-health summaries.
   '/api/audio': true,
@@ -1532,14 +1668,14 @@ function getSettingsPayload() {
       discoveryPrefix: mc.discoveryPrefix || 'homeassistant',
       telemetryIntervalMs: mc.telemetryIntervalMs || 10000,
       universalMediaPlayer: mc.universalMediaPlayer === true,
-      entities: {
-        controls: !mc.entities || mc.entities.controls !== false,
-        oled: !mc.entities || mc.entities.oled !== false,
-        video: !mc.entities || mc.entities.video !== false,
-        system: !mc.entities || mc.entities.system !== false,
-        diagnostics: !mc.entities || mc.entities.diagnostics !== false,
-        disabled: (mc.entities && Array.isArray(mc.entities.disabled)) ? mc.entities.disabled : []
-      },
+      entities: (function () {
+        var ents = {};
+        HA_CATEGORIES.forEach(function (c) {
+          ents[c.id] = mc.entities && typeof mc.entities[c.id] === 'boolean' ? mc.entities[c.id] : !c.offByDefault;
+        });
+        ents.disabled = (mc.entities && Array.isArray(mc.entities.disabled)) ? mc.entities.disabled : [];
+        return ents;
+      })(),
       categories: HA_CATEGORIES,
       entityCatalogue: HA_ENTITIES
     },
@@ -1675,6 +1811,8 @@ var NOT_HANDLED = {};
 
 function handleStaticRoute(req, res, u, pathname) {
   if (pathname === '/' || pathname === '/index.html') {
+    if (signin.on() && !authed(u.query, req)) return sendSignInPage(res);
+    if (uiLater) loadUI(true);
     if (UI_HTML || UI_HTML_GZ) {
       var gzip = !!UI_HTML_GZ && acceptsGzip(req.headers && req.headers['accept-encoding']);
       // no-cache, not no-store: the browser keeps the page and asks each
@@ -1785,16 +1923,15 @@ function handleStaticRoute(req, res, u, pathname) {
     // Node 0.10 has no gzipSync, and there nothing is compressed or varies.
     var compressible = (ext === '.html' || ext === '.css' || ext === '.js' || ext === '.json' || ext === '.svg') &&
       typeof zlib.gzipSync === 'function';
-    // The strings and their translations change with each release as the pages
+    // The scripts and styles a page loads change with each release as the pages
     // do, so a day-old copy beside a new page would show text the page no
-    // longer has, or miss text it now does.
-    // So is the script a custom launcher is given: a launcher written for a
-    // newer one calls what an older copy lacks, and the playlist order Home calls.
-    // So are IPTV's files, which Home hands its own functions to as it loads them,
-    // and the entity card Home and the Home Assistant bar build from their own:
-    // held a day, an older card met a newer page and its sliders took half the card.
+    // longer has, or lack what it now calls: an older entity card's sliders
+    // took half the card, and an older devicons.js drew an input's line icon
+    // where the new page had its picture (#2631). So the browser asks each time,
+    // and is told in a few bytes where nothing changed. The libraries in vendor/
+    // do not go with the pages.
     var fresh = playlistAsset || ext === '.html' || ext === '.json' ||
-      /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui|iptv-names|iptv-finder|dashboard-iptv|ha-card|switcher)\.js$|(^|\/)(home-iptv|iptv-finder|ha-card|switcher)\.css$/.test(file);
+      ((ext === '.js' || ext === '.css') && !/(^|[\/\\])vendor[\/\\]/.test(file));
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
     var respondWithEntry = function (entry) {
       var etag = entry.etag || '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';
@@ -1823,6 +1960,15 @@ function handleStaticRoute(req, res, u, pathname) {
       res.writeHead(200, assetHeaders);
       res.end(outBuf);
     };
+    // The language chosen on the TV app, told to the TV's own pages in the script that loads their words.
+    if (path.basename(file) === 'i18n.js' && fromTV(req) && clockModule) {
+      var tvLanguage = clockModule.language();
+      return fs.readFile(file, 'utf8', function (e, text) {
+        if (e) return send(res, 500, JSON.stringify({ ok: false, error: 'read failed' }));
+        respondWithEntry({ raw: toBuffer('var GLASSHOUSE_LANG = ' + JSON.stringify(tvLanguage) + ';\n' + text), gz: null,
+          etag: '"' + (displayVersionStr || '1') + '-' + text.length.toString(16) + '-tv-' + tvLanguage + '"' });
+      });
+    }
     if (!playlistAsset && ASSET_CACHE[file]) {
       return respondWithEntry(ASSET_CACHE[file]);
     }
@@ -1863,6 +2009,8 @@ function handleRequest(req, res) {
 
   if (handleStaticRoute(req, res, u, pathname) !== NOT_HANDLED) return;
 
+  if (pathname === '/api/signin') return handleSignIn(req, res, u);
+
   if (pathname.indexOf('/api/') === 0 && !authed(u.query, req)) {
     if (!readAuthed(u.query, req)) {
       return send(res, 401, JSON.stringify({ ok: false, error: 'bad or missing token' }));
@@ -1874,6 +2022,10 @@ function handleRequest(req, res) {
     readOnly = true;
     // The read token never sees unredacted logs.
     if (pathname === '/api/logs' || pathname === '/api/logs/power-timeouts') u.query.redact = '1';
+  }
+
+  if (pathname === '/api/token/read' || pathname === '/api/token/read/generate' || pathname === '/api/token/read/remove') {
+    return handleReadToken(req, res, u, pathname);
   }
 
   if (pathname === '/api/caps') {
@@ -1942,6 +2094,8 @@ function init(opts) {
   if (opts.controls) controlsModule = opts.controls;
   if (opts.pointer) pointerModule = opts.pointer;
   if (opts.telemetry) telemetryModule = opts.telemetry;
+  if (opts.usbPower) usbPowerModule = opts.usbPower;
+  if (opts.inputType) inputTypeModule = opts.inputType;
   if (opts.oled) oledModule = opts.oled;
   if (opts.privacy) privacyModule = opts.privacy;
   if (opts.localConnectivity) localConnectivityModule = opts.localConnectivity;
@@ -1971,6 +2125,7 @@ function init(opts) {
   if (opts.iptv) iptvModule = opts.iptv;
   if (opts.screensavers) screensaversModule = opts.screensavers;
   if (opts.audioLevels) audioLevelsModule = opts.audioLevels;
+  if (opts.saverUp) saverUpFn = opts.saverUp;
   if (opts.haEntity) haEntityModule = opts.haEntity;
   if (opts.haBar) haBarModule = opts.haBar;
   if (opts.settingsBar) settingsBarModule = opts.settingsBar;
@@ -2032,6 +2187,7 @@ function init(opts) {
     artModule: artModule,
     askModule: askModule,
     audioLevelsModule: audioLevelsModule,
+    saverUp: saverUpFn,
     audioModule: audioModule,
     authed: authed,
     backupModule: backupModule,
@@ -2143,6 +2299,8 @@ function init(opts) {
     sysinfoModule: sysinfoModule,
     syslogModule: syslogModule,
     telemetryModule: telemetryModule,
+    usbPowerModule: usbPowerModule,
+    inputTypeModule: inputTypeModule,
     tileHidingAvailable: tileHidingAvailable,
     tileHidingOffMsg: tileHidingOffMsg,
     tvApp: tvApp,

@@ -73,10 +73,21 @@ var config = { port: 8080, allowControl: true, allowExperimentalScreensavers: fa
 samrescan.init({ luna: env.mockLuna, nudgeMs: 1, pollMs: 1 });
 screensavers.init({ luna: env.mockLuna, config: config, webosVersion: '2.2.3' });
 
+// Those that need a newer webOS than the TV has
+function unavailable() {
+  return screensavers.catalog().filter(function (e) {
+    return e.problem && /needs webOS/.test(e.problem.en || String(e.problem));
+  }).map(function (e) { return e.id; }).filter(function (id) { return id !== 'video'; }).sort();
+}
+
 process.nextTick(function () {
   assert.strictEqual(screensavers.experimental(), false, 'not experimental on webOS 2');
   assert.strictEqual(screensavers.heldBack(), false, 'offered without the experimental switch');
   console.log('  ✓ custom screen savers on webOS 2 are offered without the experimental switch');
+
+  // The three drawn in 3D are too much for these TVs
+  assert.deepEqual(unavailable(), ['fireworks', 'pelagia', 'tesseract']);
+  console.log('  ✓ Pelagia, Fireworks and Tesseract cannot be picked on webOS 2');
 
   screensavers.setScreensaver('clock', 'dim', function (r) {
     assert.strictEqual(r.ok, true, r.error);
@@ -103,6 +114,11 @@ process.nextTick(function () {
       env.files[STOCK_TYPE_FILE] = 'native_builtin';
       assert.strictEqual(screensavers.onByDefault(), false, 'non-QML stock savers before 10 are experimental');
       console.log('  ✓ other versions with a non-QML stock saver are left as they were');
+      ['3.4.0', '4.4.3', '5.6.2', '9.2.2', '11.2.0'].forEach(function (v) {
+        screensavers.init({ luna: env.mockLuna, config: config, webosVersion: v });
+        assert.deepEqual(unavailable(), [], 'all offered on webOS ' + v);
+      });
+      console.log('  ✓ the 3D ones are still offered from webOS 3');
       env.restore();
     });
   });

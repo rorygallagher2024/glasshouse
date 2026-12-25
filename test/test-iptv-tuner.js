@@ -16,7 +16,7 @@ fs.mkdirSync(dir);
 var file = path.join(dir, 'tuner.json');
 var NOW = Date.UTC(2026, 11, 22, 13, 0, 0);
 var refuseTune = false, video = null, current = { returnValue: true };
-var clock = NOW, supported = true, calls = [], changes = 0, channelList, offset = -new Date(NOW).getTimezoneOffset() * 60000;
+var clock = NOW, supported = true, calls = [], changes = 0, moved = {}, choices = null, channelList, offset = -new Date(NOW).getTimezoneOffset() * 60000;
 
 function two(n) { return (n < 10 ? '0' : '') + n; }
 function stamp(ms) {
@@ -45,10 +45,17 @@ var epg = function (params) {
   });
   return { returnValue: true, programList: list };
 };
+// The TV's clock, offset ahead of UTC.
+function systemTime() {
+  var d = new Date(clock + offset);
+  return { returnValue: true, utc: Math.floor(clock / 1000), localtime: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(),
+    hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds() } };
+}
 function luna(uri, params, cb) {
   calls.push({ uri: uri, params: params });
   setTimeout(function () {
     if (/getChannelList$/.test(uri)) return cb(channelList);
+    if (/getSystemTime$/.test(uri)) return cb(systemTime());
     if (/getEventList$/.test(uri)) return cb(epg(params));
     if (/changeChannel$/.test(uri)) return cb({ returnValue: !refuseTune });
     if (/getVideoInfo$/.test(uri)) return cb(video);
@@ -182,6 +189,44 @@ test('a TV whose clock is in another zone than the server is asked in its own ti
   });
 });
 
+// What a TV with this offset gives for a programme at 12:30 UTC, its startTime in local time or in UTC.
+function zoneCase(hours, inLocal, day, done) {
+  var was = epg, here = offset, airs = Date.UTC(2026, 11, day, 12, 30);
+  offset = hours * 3600000;
+  // An hour on, so that the TV's offset is read again.
+  clock += 2 * 3600000;
+  calls = [];
+  epg = function (params) {
+    return { returnValue: true, programList: params.channelId.map(function (id) {
+      return { signalChannelId: id.split('_').slice(-3).join('_'), programName: 'News', description: '', localStartTime: stamp(airs + offset),
+        startTime: stamp(airs + (inLocal ? offset : 0)), endTime: stamp(airs + 3600000 + (inLocal ? offset : 0)) };
+    }) };
+  };
+  tuner.schedule(key('BBC One'), '202612' + day + '-2', function (list) {
+    var c = asked(/getEventList$/), last = c[c.length - 1].params.localStartTime;
+    epg = was;
+    offset = here;
+    assert.deepEqual(list.map(function (p) { return [p[0], p[1]]; }), [[airs, airs + 3600000]], hours + ' hours, ' + (inLocal ? 'local' : 'UTC'));
+    assert.equal(last, stamp(Date.UTC(2026, 11, day, 12) + hours * 3600000), 'asked in the TV\'s own time');
+    done();
+  });
+}
+test('programmes at the right time where startTime is the TV\'s local time, as in Japan', function (done) {
+  var before = clock;
+  zoneCase(9, true, 24, function () {
+    // West of UTC, a TV on UTC, and startTime in UTC again.
+    zoneCase(-3, true, 25, function () {
+      zoneCase(0, false, 26, function () {
+        zoneCase(9, false, 27, function () {
+          // The zone of the TV the other tests are of, learnt again.
+          clock = before;
+          tuner.schedule(key('BBC One'), '20261223-0', function () { done(); });
+        });
+      });
+    });
+  });
+});
+
 test('a bad block, an unknown channel and a refused read give nothing', function (done) {
   tuner.schedule(key('BBC One'), '20261222', function (a) {
     assert.equal(a, null);
@@ -297,7 +342,7 @@ test('one locked on the TV, or sent over the internet, is LG\'s Live TV\'s alone
     assert.deepEqual(lu.channels.map(function (c) { return [c.tuner, !!c.lg]; }), [['tv', true], ['satellite', true], ['satellite', false]]);
     assert.equal(lu.sections[0].tuner, 'satellite', 'the tab is named by the channels with a source');
     assert.equal(tuner.status().here, 1);
-    assert.equal(tuner.status().source, 'satellite');
+    assert.deepEqual(tuner.status().sources, ['satellite']);
     tuner.tune(key('Locked'), '', function (r) {
       assert.deepEqual(r, { ok: false, error: 'lg' });
       channelList = was;
@@ -342,6 +387,16 @@ test('the choice of player is kept, and a channel with the PIN lock needs the PI
   });
 });
 
+test('a webOS 3 TV\'s logos are taken from its own folder', function (done) {
+  var list = fresh();
+  list[0].imgUrl = '/tmp/fepg_dir/logo/4165_4165_9018_major_logo_img_h280x157.png';
+  channelList = { returnValue: true, channelList: list };
+  tuner.refresh(function () {
+    assert.equal(tuner.channel(key('BBC One')).logo, list[0].imgUrl);
+    done();
+  });
+});
+
 test('logos only from where the TV keeps them', function (done) {
   var list = fresh();
   list[0].imgUrl = '/etc/passwd';
@@ -383,6 +438,143 @@ test('in the lineup: the TV\'s own numbers, taking none from the playlists', fun
   done();
 });
 
+test('an aerial and a dish have a section each, as the owner left them', function (done) {
+  var was = channelList;
+  var air = { channelMode: 'Terrestrial', channelType: 'Terrestrial Digital TV' };
+  channelList = { returnValue: true, channelList: [ch(1, 'Air One', air), ch(2, 'Air Two', air), ch(3, 'Air Net', { channelMode: 'Terrestrial', rfIpChannel: true }),
+    ch(101, 'Sky One'), ch(102, 'Sky Two'), ch(700, 'Sky Radio', { Radio: true })] };
+  tuner.refresh(function () {
+    function names(sel) {
+      var lu = lineup.compute(sel, { added: function () { return tuner.added(sel.sections, sel.tunerSplit); },
+        hasPlaylist: function () { return true; }, isOff: function () { return false; }, selCurrent: function () { return true; } });
+      return lu.sections.map(function (s) {
+        return s.tuner + ': ' + lu.channels.filter(function (c) { return c.sid === s.id; }).map(function (c) { return c.name; }).join(', ');
+      });
+    }
+    var both = ['aerial: Air One, Air Two, Air Net', 'satellite: Sky One, Sky Two, Sky Radio'];
+    assert.deepEqual(tuner.status().sources, ['aerial', 'satellite']);
+    var sel = lineup.normalise({ version: 2, sections: [] });
+    assert.equal(tuner.place(sel, lineup.addSection), true);
+    assert.deepEqual(names(sel), both);
+    assert.equal(tuner.place(sel, lineup.addSection), false, 'once');
+    sel = lineup.normalise(JSON.parse(JSON.stringify(sel)));
+    assert.equal(tuner.place(sel, lineup.addSection), false, 'and after a restart');
+
+    // One section from an earlier version, with a channel of each taken out, an order, and a section after it.
+    var old = lineup.normalise({ version: 2, tunerPlaced: true, sections: [
+      { id: 's0000000a', kind: 'group', pl: tuner.ID, group: 'tuner', except: [key('Air One'), key('Sky One')], order: [key('Sky Radio'), key('Air Net')] },
+      { id: 's0000000b', kind: 'pick', name: 'Mine', channels: [{ pl: tuner.ID, key: key('Sky One') }] }] });
+    assert.equal(tuner.place(old, lineup.addSection), true);
+    assert.deepEqual(names(old), ['aerial: Air Net, Air Two', 'satellite: Sky Radio, Sky Two', 'undefined: Sky One']);
+
+    // Taken out, a source stays out, whichever it is, until the switch is turned on again.
+    var gone = sel.sections.pop();
+    assert.equal(tuner.place(sel, lineup.addSection), false);
+    assert.deepEqual(names(sel), both.slice(0, 1));
+    assert.equal(tuner.place(sel, lineup.addSection, true), true);
+    assert.deepEqual(names(sel), both);
+    assert.notEqual(sel.sections[1].id, gone.id);
+    sel.sections.shift();
+    assert.equal(tuner.place(sel, lineup.addSection), false);
+    assert.deepEqual(names(sel), both.slice(1));
+
+    // Named by the owner, it is theirs.
+    var named = lineup.normalise({ version: 2, tunerPlaced: true, sections: [{ id: 's0000000a', kind: 'group', pl: tuner.ID, group: 'tuner', name: 'Home' }] });
+    assert.equal(tuner.place(named, lineup.addSection), false);
+    assert.deepEqual(names(named), ['aerial: Air One, Air Two, Air Net, Sky One, Sky Two, Sky Radio']);
+
+    assert.equal(tuner.keyFor(ch(101, 'x').channelId), key('Sky One'), 'by LG\'s id');
+    assert.equal(tuner.keyFor('9_9'), null);
+    assert.equal(tuner.keyFor(null), null);
+    // A scan without the aerial, and one with it again.
+    sel = lineup.normalise({ version: 2, sections: [] });
+    tuner.place(sel, lineup.addSection);
+    var all = channelList;
+    channelList = { returnValue: true, channelList: all.channelList.slice(3) };
+    tuner.refresh(function () {
+      assert.equal(tuner.place(sel, lineup.addSection), false);
+      assert.deepEqual(names(sel), both.slice(1));
+      channelList = all;
+      tuner.refresh(function () {
+        assert.equal(tuner.place(sel, lineup.addSection), false);
+        assert.deepEqual(names(sel), both);
+        channelList = was;
+        tuner.refresh(function () { done(); });
+      });
+    });
+  });
+});
+
+/*
+ * A retune: ids as an OLED55B7V-Z (webOS 3.9.3) gives them, the number and the
+ * multiplex in front and the broadcaster's own three numbers at the end.
+ */
+function dvbt(mux, num, name, sid, more) {
+  return ch(num, name, { channelId: ['1', mux, num, num, '4165_9018', sid].join('_'), channelMode: 'Terrestrial', Radio: !!(more && more.Radio) });
+}
+function retuned(from, to, sel, then) {
+  channelList = { returnValue: true, channelList: from };
+  tuner.refresh(function () {
+    var id = {};
+    from.forEach(function (c) { id[c.channelName + c.channelNumber] = tuner.keyFor(c.channelId); });
+    moved = {};
+    choices = sel(id);
+    var left = to.slice();
+    (function step() {
+      if (!left.length) { choices = null; return then(id, moved); }
+      channelList = { returnValue: true, channelList: left.shift() };
+      tuner.refresh(step);
+    })();
+  });
+}
+
+test('a channel a retune moved is followed by its name, once', function (done) {
+  var before = [dvbt(43, 1, 'BBC ONE', 4164), dvbt(43, 2, 'BBC TWO', 4228), dvbt(50, 70, 'Talk', 9000), dvbt(50, 700, 'Talk', 9001, { Radio: true })];
+  var after = [dvbt(43, 1, 'BBC ONE', 4164), dvbt(47, 2, 'BBC Two', 5228), dvbt(51, 71, 'Talk', 9002), dvbt(51, 701, 'Talk', 9003, { Radio: true })];
+  retuned(before, [after], function () { return {}; }, function (id, moves) {
+    var want = {};
+    want[id['BBC TWO2']] = tuner.keyFor(after[1].channelId);
+    want[id.Talk70] = tuner.keyFor(after[2].channelId);
+    want[id.Talk700] = tuner.keyFor(after[3].channelId);
+    assert.deepEqual(moves, want, 'TV and radio of one name apart, and one that stayed left alone');
+    done();
+  });
+});
+
+test('of several with one name, only the one with the same service number', function (done) {
+  var before = [dvbt(43, 3, 'ITV1', 8261), dvbt(29, 800, 'ITV1', 8325)];
+  retuned(before, [[dvbt(44, 3, 'ITV1', 8325), dvbt(30, 801, 'ITV1', 8261)]], function () { return {}; }, function (id, moves) {
+    assert.equal(moves[id.ITV13], tuner.keyFor('1_30_801_801_4165_9018_8261'));
+    assert.equal(moves[id.ITV1800], tuner.keyFor('1_44_3_3_4165_9018_8325'));
+    retuned([before[0]], [[dvbt(44, 3, 'ITV1', 1), dvbt(30, 801, 'ITV1', 2)]], function () { return {}; }, function (id2, none) {
+      assert.deepEqual(none, {}, 'either could be it, so neither is taken');
+      done();
+    });
+  });
+});
+
+test('one the owner chose is waited for over a half-finished scan and a restart', function (done) {
+  var before = [dvbt(43, 1, 'BBC ONE', 4164), dvbt(43, 2, 'BBC TWO', 4228), dvbt(43, 4, 'Film4', 27)];
+  retuned(before, [[dvbt(43, 1, 'BBC ONE', 4164)]], function (id) {
+    var u = {};
+    u[id['BBC TWO2']] = true;
+    return u;
+  }, function (id, moves) {
+    assert.deepEqual(moves, {});
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).lost.map(function (c) { return c.name; }), ['BBC TWO'], 'only what the owner chose is kept');
+    tuner.load(true);
+    channelList = { returnValue: true, channelList: [dvbt(43, 1, 'BBC ONE', 4164), dvbt(47, 2, 'BBC TWO', 4228), dvbt(47, 4, 'Film4', 27)] };
+    tuner.refresh(function () {
+      var want = {};
+      want[id['BBC TWO2']] = tuner.keyFor('1_47_2_2_4165_9018_4228');
+      assert.deepEqual(moved, want);
+      assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).lost, []);
+      channelList = { returnValue: true, channelList: fresh() };
+      tuner.refresh(function () { done(); });
+    });
+  });
+});
+
 test('a TV it is not known on is never asked', function (done) {
   supported = false;
   calls = [];
@@ -396,7 +588,8 @@ test('a TV it is not known on is never asked', function (done) {
   });
 });
 
-var own = { file: file, luna: luna, nowMs: function () { return clock; }, supported: function () { return supported; }, onChange: function () { changes++; } };
+var own = { file: file, luna: luna, nowMs: function () { return clock; }, supported: function () { return supported; }, onChange: function () { changes++; },
+  used: function () { return choices || {}; }, onMoved: function (m) { moved = m; } };
 tuner.init(own);
 
 var late = setTimeout(function () { console.error('timed out'); process.exit(1); }, 15000);

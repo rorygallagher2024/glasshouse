@@ -18,7 +18,7 @@ var readTrimmed = require('./util').readTrimmed;
 var readJson = require('./util').readJson;
 var unlinkQuiet = require('./util').unlinkQuiet;
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 // Replaced by init's exec in tests, which must never restart a computer's own services.
 var execFn = execFile;
 var screensavers = require('./screensavers');
@@ -156,6 +156,11 @@ var APP_BASES = [
   '/mnt/otncabi/usr/palm/applications',
   '/mnt/otycabi/usr/palm/applications'
 ];
+
+// Whether an app's folder is in the TV's firmware, which no uninstall reaches.
+function isBuiltInPath(folder) {
+  return APP_BASES.some(function (base) { return String(folder || '').indexOf(base + '/') === 0; });
+}
 
 var PROTECTED_APP_IDS = {
   'com.tvweb.dashboard': true,
@@ -1576,6 +1581,9 @@ function uninstallApp(appId, cb) {
     screensavers.unmountScreensaver();
   }
 
+  // Under the copy just removed can be the one LG built into the TV, which stays:
+  // webOS 2 has a placeholder of Netflix, Amazon and others that opens the store.
+  var builtIn = false;
   var handleSuccess = function () {
     // Wait for the app removal to complete asynchronously in SAM / appInstallService
     var start = Date.now();
@@ -1586,14 +1594,15 @@ function uninstallApp(appId, cb) {
         for (var i = 0; i < apps.length; i++) {
           if (apps[i] && apps[i].id === appId) {
             stillThere = true;
+            builtIn = isBuiltInPath(apps[i].folderPath);
             break;
           }
         }
-        if (!stillThere || (Date.now() - start) >= 15000) {
+        if (!stillThere || builtIn || (Date.now() - start) >= 15000) {
           // Its screen saver, if it was the one in use, goes with it.
           screensavers.restageScreensaver();
           return refreshLauncher(function () {
-            cb({ ok: true, id: appId });
+            cb(builtIn ? { ok: true, id: appId, builtIn: true } : { ok: true, id: appId });
           });
         }
         setTimeout(poll, 300);

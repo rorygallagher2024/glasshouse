@@ -46,7 +46,7 @@ var lunaFn = null;
 var installFn = null;      // (action, cb): the input bar app's install script
 var stateDir = null;
 var onFn = function () { return true; };
-var blueGreyFn = function () { return false; }; // the Appearance tab's colour
+var surfaceToneFn = function () { return 'graphite'; }; // the Appearance tab's colour
 var setTimer = setTimeout;
 var active = false;        // the sound goes out over ARC with the setting on
 var keySeenFn = function () { return true; }; // volume keys are known to reach the sound system (lib/speakerbar.js)
@@ -198,7 +198,9 @@ function show(level, muted, cb) {
   }
   var params = { glasshouse: 'osd', what: 'volume', level: level, style: 'vertical' };
   if (muted) params.muted = true;
-  if (blueGreyFn()) params.blueGrey = true;
+  var tone = surfaceToneFn();
+  if (tone === 'blue-grey') params.blueGrey = true;
+  else if (tone === 'black') params.black = true;
   // Tried even before the app is known to be there, as it usually is from before;
   // a launch it refuses has it put on the TV.
   lunaFn('com.webos.applicationManager/launch', { id: APP, params: params }, function (r) {
@@ -214,7 +216,7 @@ function show(level, muted, cb) {
  * opts.luna (call), opts.installApp(action, cb) the input bar app's install
  * script, opts.stateDir where the marker is kept, opts.on() whether the TV is
  * on, opts.keySeen() whether the TV logs the volume keys it sends the sound
- * system, opts.blueGrey() whether the bars are blue-grey, opts.setTimeout for the tests.
+ * system, opts.surfaceTone() the Appearance tab's colour, opts.setTimeout for the tests.
  */
 function init(opts) {
   opts = opts || {};
@@ -225,7 +227,7 @@ function init(opts) {
   stateDir = opts.stateDir || null;
   onFn = typeof opts.on === 'function' ? opts.on : function () { return true; };
   keySeenFn = typeof opts.keySeen === 'function' ? opts.keySeen : function () { return true; };
-  blueGreyFn = typeof opts.blueGrey === 'function' ? opts.blueGrey : function () { return false; };
+  surfaceToneFn = typeof opts.surfaceTone === 'function' ? opts.surfaceTone : function () { return 'graphite'; };
   setTimer = opts.setTimeout || setTimeout;
   active = false;
   heard = false;

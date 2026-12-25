@@ -40,6 +40,8 @@ var inputBannerModule = null;
 var inputBarModule = null;
 /** @type {typeof import('./lgsettings') | null} */
 var lgSettingsModule = null;
+/** @type {typeof import('./inputtype') | null} */
+var inputTypeModule = null;
 /** @type {typeof import('./saved-pictures')} */
 var savedPicturesModule = null;
 /** @type {typeof import('./local-connectivity') | null} */
@@ -50,6 +52,7 @@ var newsModule = null;
 var noSignalStatus = null;
 /** @type {typeof import('./nosignal') | null} */
 var nosignal = null;
+var nowPlayingModule = require('./nowplaying');
 var postGuard = null;
 /** @type {typeof import('./privacy') | null} */
 var privacyModule = null;
@@ -99,6 +102,7 @@ function init(ctx) {
   if (ctx.inputBannerModule !== undefined) inputBannerModule = ctx.inputBannerModule;
   if (ctx.inputBarModule !== undefined) inputBarModule = ctx.inputBarModule;
   if (ctx.lgSettingsModule !== undefined) lgSettingsModule = ctx.lgSettingsModule;
+  if (ctx.inputTypeModule !== undefined) inputTypeModule = ctx.inputTypeModule;
   if (ctx.savedPicturesModule !== undefined) savedPicturesModule = ctx.savedPicturesModule;
   if (ctx.localConnectivityModule !== undefined) localConnectivityModule = ctx.localConnectivityModule;
   if (ctx.lunaFn !== undefined) lunaFn = ctx.lunaFn;
@@ -124,6 +128,23 @@ function init(ctx) {
   if (ctx.telemetryModule !== undefined) telemetryModule = ctx.telemetryModule;
 }
 
+function preferredOutputChoices(ids, rows, current) {
+  var choices = ids.filter(function (id) { return !names.wowcastOutput(id); }).map(function (id) {
+    return { id: id, title: names.soundOutput(id).display };
+  });
+  var output = rows.filter(function (row) { return row.id === 'soundOutput'; })[0];
+  // Keep a saved wireless preference visible and clearable if LG loses the pairing.
+  ((output && output.choices) || []).forEach(function (choice) {
+    if (names.wowcastOutput(choice.value)) {
+      choices.push({ id: choice.value, title: choice.label, active: choice.active, reason: choice.reason });
+    }
+  });
+  if (names.wowcastOutput(current) && !choices.some(function (choice) { return choice.id === current; })) {
+    choices.push({ id: current, title: names.soundOutput(current).display, active: false });
+  }
+  return choices;
+}
+
 function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/audio/sonos') return handleSonos(req, res);
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
@@ -131,7 +152,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
 
   // Add-on API level 1: the output and formats, without names or addresses.
   if (pathname === '/api/audio/now' && req.method === 'GET' && audioModule) {
-    return audioModule.status(function (r) { send(res, 200, JSON.stringify(audioModule.summary(r))); });
+    return audioModule.now(function (r) { send(res, 200, JSON.stringify(r)); });
   }
   if (pathname === '/api/audio' && audioModule) {
     if (req.method === 'GET' || req.method === 'HEAD') {
@@ -154,14 +175,18 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
         return send(res, 200, JSON.stringify(result));
       }
       function sendWithSoundSettings(result) {
-        lgSettingsModule.collect(['sound', 'hdmi'], function (settings) {
+        lgSettingsModule.collect(['sound', 'equaliser', 'hdmi'], function (settings) {
+          var mode = settings.rows.filter(function (row) { return row.id === 'soundMode'; })[0];
+          if (mode && mode.soundbarMode) {
+            mode.title = msg('srv.lgs.soundMode.soundbar', 'Sound mode (Sound Bar)');
+            mode.desc = msg('srv.lgs.soundMode.soundbar.desc', 'Selects the sound mode of the connected LG soundbar. Support depends on the soundbar model and audio format.');
+          }
           result.lgSettings = settings.rows;
           result.inputs = telemetryModule.inputNameMap;
           result.outputPreference = config.audioOutputPreference || '';
           result.pauseHeadphones = config.audioPauseHeadphones === true;
-          result.outputPreferenceChoices = (telemetryModule && telemetryModule.getSoundOutputs ? telemetryModule.getSoundOutputs() : []).map(function (id) {
-            return { id: id, title: names.soundOutput(id).display };
-          });
+          var offered = telemetryModule && telemetryModule.getSoundOutputs ? telemetryModule.getSoundOutputs() : [];
+          result.outputPreferenceChoices = preferredOutputChoices(offered, settings.rows, result.outputPreference);
           var target = config.sonos;
           if (u.query.sonos === '1' && target && target.id) {
             // Only the first read after pairing is waited for.
@@ -261,6 +286,35 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
     if (!newsModule || !homeModule) return send(res, 503, JSON.stringify({ ok: false, error: 'news is not available' }));
     return newsModule.status(homeModule.newsFeeds(), function (list) {
       send(res, 200, JSON.stringify({ ok: true, feeds: list }));
+    });
+  }
+
+  /* The Now playing card in the screen saver (lib/nowplaying): what has just
+     started, its cover, and the Screensaver tab's settings for it. */
+  if (pathname === '/api/nowplaying' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return nowPlayingModule.poll(function (r) { send(res, 200, JSON.stringify(r)); });
+  }
+  if (pathname === '/api/nowplaying/cover' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    var npCover = nowPlayingModule.coverFor(String(u.query && u.query.id || ''));
+    if (!npCover) return send(res, 404, JSON.stringify({ ok: false, error: 'no such cover' }));
+    res.writeHead(200, { 'Content-Type': npCover.type, 'Content-Length': npCover.body.length, 'Cache-Control': 'no-store' });
+    return res.end(npCover.body);
+  }
+  if (pathname === '/api/nowplaying/settings' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    var npStatus = nowPlayingModule.status();
+    npStatus.writable = !!config.allowControl;
+    return send(res, 200, JSON.stringify(npStatus));
+  }
+  if (pathname === '/api/nowplaying/settings' && req.method === 'POST') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return readJsonBody(req, res, function (body) {
+      nowPlayingModule.save(body, function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); });
     });
   }
 
@@ -366,6 +420,7 @@ function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
       }
     }
     ssList.noSignal = noSignalStatus();
+    if (privacyModule && privacyModule.tvUpdatesBlocked) ssList.tvUpdatesBlocked = privacyModule.tvUpdatesBlocked();
     return send(res, 200, JSON.stringify(ssList));
   }
 
@@ -510,9 +565,9 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
   }
 
   if (pathname === '/api/picture') {
-    return lgSettingsModule.collect('picture', function (r) {
+    return lgSettingsModule.collect(['picture', 'aiPicture'], function (r) {
       // available false where the TV offers none: both dashboards then leave the tab out.
-      var answer = { ok: true, available: r.rows.length > 0, writable: !!config.allowControl, rows: r.rows,
+      var answer = { ok: true, available: r.rows.some(function (x) { return x.section === 'picture'; }), writable: !!config.allowControl, rows: r.rows,
         muteDim: config.muteDim === true,
         dimension: r.dimensions.picture || null, inputs: telemetryModule.inputNameMap };
       if (!answer.available || !savedPicturesModule) return send(res, 200, JSON.stringify(answer));
@@ -529,7 +584,11 @@ function handlePictureAndPrivacyRoute(req, res, u, pathname) {
     return lgSettingsModule.collect(secs, function (r) {
       // The names the TV gives its inputs, for the HDMI table.
       r.inputs = telemetryModule.inputNameMap;
-      send(res, 200, JSON.stringify(r));
+      if (!inputTypeModule || secs.indexOf('hdmi') === -1) return send(res, 200, JSON.stringify(r));
+      inputTypeModule.status(function (types) {
+        r.inputTypes = types;
+        send(res, 200, JSON.stringify(r));
+      });
     });
   }
 

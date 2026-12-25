@@ -48,6 +48,8 @@ let activeTab = null;
 const appBridge = /Glasshouse-Android\//.test(navigator.userAgent) && window.GlasshouseApp &&
   typeof window.GlasshouseApp.navState === 'function' ? window.GlasshouseApp : null;
 if (appBridge) document.documentElement.classList.add('in-app');
+// Any version of the app keeps the page clear of the camera cutout itself.
+if (/Glasshouse-Android\//.test(navigator.userAgent)) document.documentElement.classList.add('android-app');
 
 /*
  * Tells the app whether the tabs are a drawer here, the tab's name, and
@@ -72,7 +74,7 @@ function showTab(name) {
   // The tab was System for a while, and links and remembered tabs still say so.
   if (name === 'system') name = 'metrics';
   // Service menu moved under System; deep links and remembered tabs follow.
-  if (name === 'servicemenu') name = 'advanced';
+  if (name === 'servicemenu') { name = 'advanced'; setAdvSubView('updates'); }
   if (!TABS[name] || remoteView) name = 'control';
   /*
    * The panel is about the OLED panel, so an LCD set has no tab for it - but a
@@ -116,12 +118,13 @@ function showTab(name) {
     if (typeof hdmiViewChanged === 'function') hdmiViewChanged();
   }
   if (name === 'apps') { loadApps(); loadCatalog(false); pollInstall(); loadRestoredApps(); }
-  if (name === 'remote') { loadApps(); loadRemotePointer(); }
+  if (name === 'remote') { rkStartOver(); loadApps(); loadRemotePointer(); }
   if (name === 'inputs') loadInputs();
   if (name === 'settingspanel') loadSettingsBar();
   if (name === 'server') checkOnOpen();
   if (name === 'server') loadTvApp();
   if (name === 'server') loadSsh();
+  if (name === 'server') loadReadToken();
   if (name === 'oledcare') loadOledCare();
   if (name === 'appearance') loadAppearance();
   if (name === 'home') loadHome();
@@ -137,6 +140,7 @@ function showTab(name) {
   if (name === 'advanced') { loadAdvSettings(); loadUpdate(); loadScreenTime(); loadServiceMenu(); }
   if (name === 'screensaver') loadScreensavers();
   if (name === 'privacy') loadPrivacy();
+  if (name === 'server') loadSignIn();
   if (name === 'mqtt') loadSettings();
   // Opened at the newest line, wherever it was left scrolled.
   if (name === 'tools') { toolsAutoScroll = true; if (toolsSubView === 'logs') loadLogs(); scheduleToolsPoll(); loadLogForwarding(); }

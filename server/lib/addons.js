@@ -27,7 +27,7 @@ var settingfields = require('./settingfields');
 var power = require('./power');
 
 // The add-on API this Glasshouse serves (docs/development/addon-api.json).
-var API_LEVEL = 3;
+var API_LEVEL = 4;
 var APP_PREFIX = 'com.tvweb.addon.';
 var ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 var ACTION_RE = /^[a-z][a-z0-9-]{0,31}$/;
@@ -41,9 +41,10 @@ var MAX_ACTIONS = 10;
  *   screen        counts of what is on the screen (scopes)
  *   screenImage   a value for each pixel of a small capture (false colour,
  *                 zebra), which outlines what is on the screen
+ *   sourceChanges  run in the background on a change of app or input
  *   messages      what Home Assistant sends this add-on, and no other's
  */
-var PERMISSIONS = ['screen', 'screenImage', 'messages'];
+var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges'];
 
 // Messages from Home Assistant (receive), by add-on and name. In memory only.
 var MAX_MESSAGE = 16384;
@@ -131,6 +132,9 @@ function parseManifest(text) {
     }
     for (var i = 0; i < raw.permissions.length; i++) {
       var p = raw.permissions[i];
+      if (p === 'sourceChanges' && api < 4) {
+        return { error: msg('srv.addons.badManifest', 'The add-on\'s addon.json could not be read.') };
+      }
       if (PERMISSIONS.indexOf(p) === -1) {
         return { error: msg('srv.addons.newerApi', 'This add-on needs a newer version of Glasshouse.') };
       }
@@ -284,6 +288,20 @@ function remove(id, cb) {
         finish({ ok: true, kind: 'addon', id: id });
       });
     })();
+  });
+}
+
+// Check the installed grant at delivery, including updates made with tvwebctl.
+// Only webOS runs the add-on. Its code never runs in the server.
+function sourceChanged(app, hdmi) {
+  if (busy || !lunaFn) return;
+  var installed = installedMap();
+  Object.keys(installed).forEach(function (id) {
+    var manifest = installed[id].manifest;
+    if (!manifest || !(manifest.api >= 4 && manifest.api <= API_LEVEL) || !Array.isArray(manifest.permissions) ||
+        manifest.permissions.indexOf('sourceChanges') === -1 || revokedFn(id)) return;
+    var params = { sourceChange: { appId: app, hdmi: hdmi } };
+    lunaFn('com.webos.applicationManager/launch', { id: appId(id), preload: 'full', params: params }, function () {});
   });
 }
 
@@ -508,6 +526,7 @@ module.exports = {
   setSettings: setSettings,
   open: open,
   allowed: allowed,
+  sourceChanged: sourceChanged,
   receive: receive,
   readMessages: readMessages,
   appId: appId,

@@ -27,7 +27,9 @@
  * page also says when it closes itself, and a bar that stops running in its
  * first 3 s on screen without saying so is opened again, with the same press,
  * once, where the app under it is the same: opening another app closes a bar
- * too, and that one stays closed.
+ * too, and that one stays closed. So does a bar whose place another overlay
+ * took, such as the Input bar, which the app manager is asked for first: on a
+ * B8, Inputs pressed soon after Home had the bar come back over the Input bar.
  *
  * It also says how long to leave a bar the TV closed unused before loading it
  * again. Short of memory, the TV closes what is preloaded before anything
@@ -40,6 +42,8 @@
 var monotonicMs = require('./util').monotonicMs;
 
 var APPS = { 'com.tvweb.homebar': true, 'com.tvweb.habar': true, 'com.tvweb.settingsbar': true };
+// Glasshouse Home's app: in LG's Home's place, or one of its own.
+var HOMES = { 'com.webos.app.home': true, 'com.tvweb.home': true };
 // After the press: about when a page preloaded after a close is loading, and
 // past it. A press later than that would surprise.
 var RETRY_AT_MS = [700, 1500, 2500];
@@ -85,8 +89,10 @@ function init(opts) {
 function own(map, app) { return Object.prototype.hasOwnProperty.call(map, app); }
 function valid(app, n) { return own(APPS, app) && typeof n === 'number' && n > 0; }
 
-function launch(app, n) {
-  if (lunaFn) lunaFn('com.webos.applicationManager/launch', { id: app, params: { glasshouse: 'bar', press: n } }, function () {});
+function launch(app, n, home) {
+  var params = { glasshouse: 'bar', press: n, repeat: true };
+  if (home) params.home = home;
+  if (lunaFn) lunaFn('com.webos.applicationManager/launch', { id: app, params: params }, function () {});
 }
 
 function schedule(app, p) {
@@ -100,7 +106,7 @@ function schedule(app, p) {
     if (pending[app] !== p || !lunaFn) return;
     p.tries++;
     if (p.tries === 1) console.log('bar: press ' + p.press + ' had not reached ' + app + '\'s page; sent again');
-    launch(app, p.press);
+    launch(app, p.press, p.home);
     schedule(app, p);
   }, wait);
   if (p.timer && p.timer.unref) p.timer.unref();
@@ -113,7 +119,8 @@ function clearOtherShown(app) {
 }
 
 // The key filter launched app for press number n. A later press takes its place.
-function pressed(app, n) {
+// home: Glasshouse Home's id, where the Home key opened Glasshouse Bar beside it.
+function pressed(app, n, home) {
   if (!valid(app, n)) return false;
   // Opening another bar replaces whichever one was on screen: its exit is expected.
   clearOtherShown(app);
@@ -123,7 +130,7 @@ function pressed(app, n) {
   if (taken[app] === n) return true;
   var was = pending[app];
   if (was) clearTimeout(was.timer);
-  var p = pending[app] = { press: n, tries: 0, timer: null };
+  var p = pending[app] = { press: n, tries: 0, timer: null, home: own(HOMES, home) ? home : '' };
   schedule(app, p);
   return true;
 }
@@ -151,6 +158,27 @@ function closed(app, n) {
   return true;
 }
 
+/*
+ * Closes app where it is on screen, or on its way there, and then calls cb: the
+ * Home key held, whose press opened Glasshouse Bar, goes on to LG's Home, and
+ * nothing that opens under a bar closes it.
+ */
+function dismiss(app, cb) {
+  var p = own(pending, app) ? pending[app] : null;
+  if (p) { clearTimeout(p.timer); delete pending[app]; }
+  if ((!p && !own(shown, app)) || !lunaFn) return cb();
+  delete shown[app];
+  lunaFn('com.webos.applicationManager/launch', { id: app, params: { glasshouse: 'bar', close: true } }, function () { cb(); });
+}
+
+// Whether another app's overlay is on screen, from the app manager's answer.
+function replaced(app, r) {
+  var list = r && Array.isArray(r.foregroundAppInfo) ? r.foregroundAppInfo : [];
+  return list.some(function (w) {
+    return !!w && w.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY' && !!w.appId && w.appId !== app;
+  });
+}
+
 // app is no longer running (lib/homebar.js and lib/habar.js see it go).
 function exited(app) {
   var s = own(shown, app) ? shown[app] : null;
@@ -159,10 +187,14 @@ function exited(app) {
   var t = setTimeout(function () {
     if (shown[app] !== s) return;
     delete shown[app];
-    if (reopened[app] === s.press || foregroundFn() !== s.under) return;
-    reopened[app] = s.press;
-    console.log('bar: the TV closed ' + app + ' as it showed press ' + s.press + '; opened again');
-    launch(app, s.press);
+    if (reopened[app] === s.press || foregroundFn() !== s.under || !lunaFn) return;
+    lunaFn('com.webos.applicationManager/getForegroundAppInfo', { extraInfo: true }, function (r) {
+      // A press since then, for this bar or another, or a second answer.
+      if (reopened[app] === s.press || taken[app] !== s.press || waiting(app) !== null || anyShown() || replaced(app, r)) return;
+      reopened[app] = s.press;
+      console.log('bar: the TV closed ' + app + ' as it showed press ' + s.press + '; opened again');
+      launch(app, s.press);
+    });
   }, CLOSE_GRACE_MS);
   if (t && t.unref) t.unref();
   return true;
@@ -209,6 +241,7 @@ module.exports = {
   pressed: pressed,
   seen: seen,
   closed: closed,
+  dismiss: dismiss,
   exited: exited,
   fresh: fresh,
   loaded: loaded,

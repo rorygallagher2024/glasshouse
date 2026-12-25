@@ -166,6 +166,26 @@ test('uninstallApp invokes appInstallService and waits for removal from listApps
   });
 });
 
+test('uninstallApp says when a copy built into the TV is left', function (done) {
+  init({
+    luna: function (uri, params, cb) {
+      if (uri === 'com.webos.appInstallService/remove') return cb({ returnValue: true });
+      if (uri === 'com.webos.applicationManager/listApps') {
+        return cb({ apps: [{ id: 'netflix', folderPath: '/mnt/otncabi/usr/palm/applications/netflix' }] });
+      }
+      cb({ returnValue: false });
+    },
+    config: { allowControl: true }
+  });
+  var asked = Date.now();
+  apps.uninstallApp('netflix', function (res) {
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.builtIn, true);
+    assert.ok(Date.now() - asked < 10000, 'not held for an app that never goes');
+    if (done) done();
+  });
+});
+
 test('readHiddenAppsList filters out protected IDs', function () {
   var hiddenFile = '/var/lib/tvweb/hidden_apps';
   mockEnv.files[hiddenFile] = 'com.webos.app.igallery\ncom.webos.app.livetv\ncom.webos.app.music\n';

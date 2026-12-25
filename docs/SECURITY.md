@@ -1,318 +1,69 @@
 # Security
 
-This server has **no authentication by default**, and binds dual-stack to
-`::` (`0.0.0.0` on a kernel without IPv6), so it is reachable from anywhere on
-your network. Anyone who can reach the port can use every enabled control. On a home LAN that is usually the point; understand
-it before exposing it more widely.
+Glasshouse trusts your home network. **Until you set a password, anyone on it can open the dashboard and control the TV.** For many homes that is fine.
 
-## A configuration error at startup
+> [!CAUTION]
+> Never make the dashboard reachable from the internet, such as by forwarding a port on your router.
 
-If Glasshouse cannot read an existing configuration or the file named by
-`--config`, the dashboard answers only on the TV. Controls, power commands
-and settings saves stay disabled. Check `tvweb.log`, correct the file and
-restart Glasshouse. A new installation without a configuration still uses
-the defaults above.
+## What to do first {#the-basics}
 
-## The basics
+| | What it stops |
+| :-- | :-- |
+| **[Switch telnet off](#moving-from-telnet-to-ssh)** | Anyone on your network controlling the whole TV. This matters most. |
+| **[Set a password](#a-password)** | Other people at home using the dashboard |
+| **[Give the TV its own Home Assistant login](#hardening-the-mqtt-bridge)** | A compromised TV reaching your lights and locks |
 
-- **Set a token.** Put `"token": "something-long"` in `config.json` and every
-  `/api/` request must carry `?k=something-long` or an
-  `Authorization: Bearer something-long` header. Open the dashboard once with
-  the token in the URL; the browser remembers it and the page takes it out of
-  the address bar, so it stays out of history and shared links. The server
-  also sets an `HttpOnly` cookie on that first visit, so a bookmark or an
-  Add to Home Screen shortcut keeps working even where the browser's
-  `localStorage` is not shared (a standalone web app on iOS, for instance).
-  The cookie is `SameSite=Strict`, so another site's page never sends it.
-  Browsers don't keep cookies apart by port, though, so another web service
-  on the TV's own address would be sent it too.
-  This gates the HTTP API only: **MQTT and the Home
-  Assistant integration are unaffected**, since they use a separate channel.
-- **Give monitoring a read-only token.** `"readToken": "another-long-secret"`
-  in `config.json` (file-only, like `token`) can read but not change: only
-  `GET` and `HEAD` on the paths in `READ_ROUTES` in `server/lib/routes.js`
-  answer, among them `/api/stats`, `/api/prometheus/metrics`, `/api/caps`
-  and `/api/logs` (always redacted for it); anything else is `403`. Send it as
-  `Authorization: Bearer` or `?k=`; it does not open the dashboard. It is used
-  only alongside `token`, with at least 16 characters and a different value;
-  otherwise the server ignores it and logs `security: readToken ignored: <reason>`.
-  Prometheus, Uptime Kuma or a Home Assistant `rest` sensor can then watch the
-  TV without a key that can power it off or install apps. For the read token,
-  `/api/stats` omits the TV's network identity: MAC/IP addresses, host name,
-  Wi-Fi name and the remote's MAC.
-- **Never port-forward this.** It is designed for a trusted LAN.
-- **Bind to `127.0.0.1` to keep the on-TV app but close the port.** With
-  `"host": "127.0.0.1"` nothing on the network can connect to port 8080, while
-  the on-TV app, which connects over the TV's own loopback, keeps working. The
-  app's QR codes are hidden in this mode, since they would point a phone at an
-  address the server no longer answers on.
-- No CORS headers are sent, so other websites cannot read your telemetry from
-  your browser. Cross-origin `POST`s are refused, and `/api/control` requires
-  `Content-Type: application/json`.
-- Remember the wider context: rooted webOS exposes an **unauthenticated root
-  telnet on port 23**. That is a far bigger exposure than this server, and it
-  is worth closing off if you have not already.
-- **Turn the dashboard off if you do not use it.** `"web": { "enabled": false }`
-  removes the HTTP endpoint altogether, which is stronger than gating it with a
-  token. An MQTT-only install has no reason to expose one. The on-TV app runs on
-  the same server, so it stops working too; a first install in this state does
-  not add it.
-- **`"allowPower": false`** hides and refuses power off, power on and reboot,
-  in the dashboard and in Home Assistant, for a TV that should never be
-  switched off over the network. The other controls stay.
-- **The web app debugger is closed to the network.** Developer Mode, which a
-  rooted TV keeps on, opens WebAppMgr's DevTools on port 9998 to anyone on the
-  network, with no login. Every Homebrew app is inspectable, so that is code
-  running inside the Homebrew Channel, whose service runs as root, or inside
-  the on-TV app, which needs no token. The server drops the port at its firewall
-  on every interface but loopback when it starts. The rule is in memory only:
-  it goes at a reboot and comes back when the server starts. DevTools remains
-  reachable over ssh with `ssh -L 9998:localhost:9998 root@<tv-ip>` and
-  `http://localhost:9998`. Where the kernel has no `ip6_tables` (a C1, webOS 6)
-  the rule covers IPv4 only, which leaves the port open on any IPv6 address the
-  TV has. Some kernels have no firewall at all (a 50QNED80A6A, webOS 10): there
-  the port stays open, and the Server tab says so in place of its switch.
-  WebAppMgr has no setting to listen only on the TV itself, so on such a TV
-  keep it on a network untrusted devices cannot reach, such as its own VLAN or
-  a guest network that keeps devices apart. Turning Developer Mode off
-  closes it, but on a rooted TV it also stops the Homebrew Channel starting. `{ "allowNetworkDebugger": true }` in `config.json` (or toggled
-  from the Server tab) leaves the port open for `ares-inspect`, and the server
-  takes out a rule left by an earlier start. Uninstalling from the Homebrew
-  Channel removes the rule too.
+## Set a password {#a-password}
 
----
+On the [Server tab](dashboard/server.md#viewing-and-privacy). Each phone or computer then signs in once, and stays signed in for 90 days.
 
----
+* The TV itself and Home Assistant don't need it.
+* **Forgotten it?** On the TV, open the Glasshouse app and go to **System → Settings** to switch it off.
 
-## Installing code
+> [!WARNING]
+> Use a password you don't use anywhere else. The dashboard isn't encrypted, so someone watching your network could read it.
 
-Anything that installs code on the TV, from a Glasshouse update to an app, a launcher or a community add-on, is limited as follows.
+## Switch telnet off {#moving-from-telnet-to-ssh}
 
-- **The upgrade and install endpoints install code.** `allowControl` gates
-  them along with everything else, so on a default install anyone who can reach
-  the port can move the TV to the current release, and can install any app in
-  the Homebrew Channel catalog. The upgrade comes from a fixed repository over
-  verified TLS. A catalog install must use https and match the sha256 hash the
-  catalog lists, and the package must keep to its own ids: nothing under
-  `com.webos.`, `com.palm.` or `com.lge.`, nothing already on the TV's system
-  partition, and not the Homebrew Channel or the dashboard's own package. That
-  still lets a reachable client choose which catalog app runs on the TV, so
-  `token` or `"allowControl": false` closes it.
-- **Installing from a URL or an uploaded file is opt-in.** Such a package has
-  no catalog behind it, so the routes refuse unless `"apps": {"sideload": true}`
-  is set (by the switch on the Apps tab, after a warning, or in `config.json`),
-  a `token` is set, or the request comes from the TV itself. The switch answers
-  to any client that can reach the port, so on a default install it is a
-  speed bump, not a lock; a `token` is what keeps others from turning it on. The package is held
-  to the same id rules as a catalog one, and an optional sha256 is checked when
-  given, but nothing vouches for what it does. An upload must be sent as
-  `application/octet-stream` with a `Content-Length`, because a form post is a
-  request a page on another site can send without a preflight. Once sideloading
-  is on, a client that can reach the port can run any package on the TV, so
-  turn it on only with a token or a closed port. `apps.sideload` without a
-  token opens exactly that, and the server logs a warning at start.
-- **A catalog app can be given root.** On a default install, a client that can
-  reach the port can install an app from the Homebrew Channel catalog and run
-  its services as root, as the Homebrew Channel itself would. An app from the
-  Homebrew Channel's catalog whose services need root gets it on install
-  without a separate prompt, as it would through the Homebrew Channel, and
-  gets it again after each update, since a reinstall undoes it. Root needs
-  the Homebrew Channel. `token` or
-  `"allowControl": false` closes this too. A package from a URL, a file or an
-  `apps.repos` catalog is never elevated automatically: the request must name
-  the services listed in its preview, and a later update asks again. The TV's
-  own dashboard offers root only for the Homebrew Channel's catalog, since the
-  remote cannot name services.
-- **The install routes check the Host header.** A page on an attacker's domain
-  that resolves to the TV's address (DNS rebinding) passes the same-origin
-  check on `POST`s and looks like a request from the TV itself. The routes
-  therefore answer only to an IP address, `localhost` or a name listed in
-  `apps.hosts` in `config.json`, which is file-only. A name such as `lgtv.local`
-  has to be added there to install from it.
-- **A custom launcher runs as the TV's Home app.** An uploaded launcher's page
-  runs in the app that holds LG's Home's place, which can call the TV's own
-  services, so uploading one is held to the rule for installing a package from
-  a file (`apps.sideload`, a token, or the TV itself) and to the Host check
-  above. A launcher given as a web address is shown in a frame of Glasshouse's
-  page and runs as its own site, without that access. Where a token is set,
-  the launcher's files are served only to the TV itself or with the token.
-- **`apps.repos` adds trust.** Each extra catalog listed there can offer
-  packages for installation, with their hashes. Its packages are not treated
-  as vetted: root for them is confirmed service by service, as for a URL, and
-  is never given back on an update. Every entry must be served over https.
-  The Apps tab can add and remove catalogs only where an install from a URL
-  is allowed (`apps.sideload`, a token, or the TV itself), since a catalog
-  added there is trusted as a URL install is, and the server logs each one
-  added.
-- **Community catalog add-ons follow the same rules as sideloads and launchers.**
-  Catalog packages are downloaded over HTTPS and verified against the SHA-256
-  checksum in `glasshouse-catalog` (refusing any item listed in `revoked` and
-  surfacing a removal warning if already installed). Installing an unlisted
-  add-on from a GitHub or archive URL requires `apps.sideload`, a token, or the
-  TV itself, and passes the same `Host` header check. Community screen savers
-  cannot declare `stats`, `art`, or `news` in `uses` (since those expose
-  dashboard tokens), community No Signal screens run inside
-  `com.webos.app.inputcommon` with files served from `/nosignal/<id>/` over
-  authenticated routes, and community launchers run inside the Home app with
-  the same access as an uploaded custom launcher.
-- **An upload disconnected while space is being reserved is cancelled before its staging file opens.** Its reservation is released, as for a connection dropped during streaming.
+Rooting a TV often leaves telnet open: full control of the TV, with no password. SSH replaces it.
 
-## What leaves the TV
+**Keep to this order.** If you switch telnet off before SSH works, you may have to root the TV again.
 
-- **The Tools tab shows the TV's logs** - its system log, Glasshouse's own and,
-  if asked, the kernel's - to whoever can reach the dashboard, as `/api/logs`,
-  and LG's power timeout log as `/api/logs/power-timeouts`.
-  They name the apps in use, the network and the broker the TV talks to. A
-  token gates them with the rest of the API.
-- **Syslog forwarding is off by default.** With `syslog.server` set in
-  `config.json` the same logs go to that server as plain UDP: unencrypted,
-  unauthenticated, and readable by anything on the path. Addresses,
-  credentials and postcodes are redacted unless `"redact": false` is set.
-- **Setting the clock from NTP is off by default.** With a time server set,
-  from the Server tab or as `ntp.server`, the TV takes its time from that
-  server over plain UDP, unauthenticated, and anything that can answer in its
-  place can set the TV's clock. The Server tab can change it only where
-  controls are allowed, and with the token where one is set.
-- **Music highway listens to what the TV plays.** While that screen saver is
-  on screen, the server records the TV's sound output (the mix it plays, not
-  a microphone) with `arecord` and turns it into levels and beats as it
-  arrives, keeping only the last fraction of a second; nothing is saved or
-  sent anywhere, and recording stops 3 seconds after the screen saver
-  closes. Whoever can reach the dashboard can read those levels at
-  `/api/audio/levels`, which a token gates with the rest of the API.
+1. In the Homebrew Channel, switch **SSH** on.
+2. Restart the TV.
+3. Add your computer's key, in one of the ways below.
+4. Restart the TV again.
+5. Check that it works: `ssh root@<tv-ip>`
+6. In the Homebrew Channel, switch **telnet** off.
 
-## IPTV
+=== "From your computer"
 
-An IPTV playlist's link often carries a token, and an Xtream playlist's play
-links carry its user name and password in their path. On the TV they are
-kept in `/var/lib/tvweb/iptv`, a folder only root can read (mode 700, its
-files 600), and they stay there:
+    The password is `alpine`. It stops working once your key is added and the TV has restarted.
 
-- The dashboard and the TV app are given each playlist's name, host, channel
-  count and account details, never its link, user name or password. A
-  password is write-only: an edit that leaves it blank keeps the one saved.
-- The play link is given only to a request from the TV itself, Glasshouse
-  Home's page, which plays it; the same request from the network gets 403.
-- Failures are reported as codes (the provider refused the login, answered
-  503, could not be reached), never in curl's or the provider's own words,
-  which can repeat the link. Nothing about a playlist goes to Home Assistant,
-  Prometheus or the logs, and so not to a syslog server either.
-- The downloads are read by a separate worker process, not the server, and
-  are parsed as they arrive rather than saved: nothing but the list of
-  channels it derives is written, and that only inside the folder above.
-- Logos and guide links found in a playlist are fetched only over http or
-  https and only without a user name in them; a logo is kept only if its
-  first bytes are a PNG, JPEG or WebP, and is 256 KB at most.
-- A login written into the owner's own guide link (`http://user:pass@host/...`)
-  is sent as HTTP Basic, to curl on its standard input and never in a command
-  line, and the address is asked for without it.
+    ```bash
+    ssh-copy-id root@<tv-ip>
+    ```
 
-A satellite tuner's login is kept the same way. It goes to curl on its
-standard input, never in a command line, and is sent only to the tuner's own
-address: a picon on another host is fetched without it. A tuner's channels are played through a relay on the TV that only Home's own page may use (the same request from the network gets 403), and that asks only the tuner's host, with the login only once its stream port has refused a channel without it. Home's own player reads a provider's MPEG-TS channels through the same relay, which asks only that channel's play link and the redirects it answers with. The tuner's address
-is stored as a bare origin, and an address with a user name in it is refused.
+=== "From the dashboard"
 
-A programme from a channel's archive is played the same way: its address
-carries the login and is given only to Home's own page.
+    On the **Server** tab, open **Advanced → SSH keys** and paste your public key. This needs a [token](#a-token).
 
-The PIN that locks channels on Glasshouse Home is kept as a salted SHA-256
-hash in IPTV's settings, checked by the server, five wrong tries a
-minute at most, and cleared only by a request from the network (a
-dashboard), not from the TV itself. It is a lock on Home, not on the play
-links: someone who can reach the server from the TV can still play a locked
-channel.
+=== "Over telnet"
 
-Removing a playlist on the TV & Radio tab deletes its folder at once.
+    ```bash
+    mkdir -p /home/root/.ssh
+    echo 'ssh-ed25519 AAAA...' >> /home/root/.ssh/authorized_keys
+    chmod 700 /home/root/.ssh && chmod 600 /home/root/.ssh/authorized_keys
+    ```
 
-## Narrowing access
+> [!WARNING]
+> Don't stop after step 2. Without a key, SSH accepts `alpine`, which everybody knows.
 
-| Setting                        | Browser on the network                                                   | App on the TV | MQTT  |
-| :----------------------------- | :----------------------------------------------------------------------- | :------------ | :---- |
-| `"token": "your-secret-token"` | with `?k=your-secret-token`, `Authorization: Bearer your-secret-token`, or the `tvweb_k` cookie | works         | works |
-| `"readToken": "another-long-secret"` | read-only: `GET`/`HEAD` on `READ_ROUTES`, with `Authorization: Bearer` or `?k=`; needs `token` | works         | works |
-| `"host": "0.0.0.0"`            | over IPv4 only                                                           | works         | works |
-| `"host": "127.0.0.1"`          | no: port 8080 is closed to the network                                  | works         | works |
-| `"web": { "enabled": false }`  | no                                                                       | does not work | works |
+## Protect Home Assistant {#hardening-the-mqtt-bridge}
 
-`"host": "127.0.0.1"` is the one to use to keep the on-TV app while closing the port to everything else.
+The TV keeps its Home Assistant login. If it is your main one, someone who gets into the TV can reach everything in your home.
 
-The app runs on the same server, so switching the web server off entirely leaves its tile with nothing to open, so remove it from the **Server** tab first; a first install with the web server off does not add it.
-
-## Moving from telnet to SSH
-
-A rooted webOS TV exposes an **unauthenticated root shell on port 23**. Anyone
-on your network gets root with no credentials, which makes every other measure
-here mitigation rather than a fix: nothing stored on the TV is secret
-while it is open.
-
-The Homebrew Channel ships dropbear, so this needs no extra software. If you
-already have your key on the TV and telnet turned off, you are done; there is
-nothing here for you.
-
-**The order matters.** The Homebrew Channel sets a placeholder root password
-(`alpine`, a publicly known default) *unless* `/home/root/.ssh/authorized_keys`
-already exists. Enabling SSH without a key installed therefore gets you
-password login as root with a password everybody knows: no safer than
-telnet.
-
-1. In the Homebrew Channel, turn **SSH** on.
-2. **Reboot.** The flag is only read at boot.
-3. Install your key. The Server tab's **SSH keys**, under Advanced, takes a
-   pasted public key, with no password involved. Or the placeholder password
-   `alpine` gets you in this once:
-   ```bash
-   ssh-copy-id root@<tv-ip>
-   ```
-   Prefer not to use that password at all? Append your key over telnet instead:
-   ```bash
-   mkdir -p /home/root/.ssh
-   echo 'ssh-ed25519 AAAA...' >> /home/root/.ssh/authorized_keys
-   chmod 700 /home/root/.ssh && chmod 600 /home/root/.ssh/authorized_keys
-   ```
-4. **Reboot again.** With a key present the placeholder password is no longer
-   set, and only key auth works.
-5. Confirm it: `ssh root@<tv-ip>`
-6. Now turn **telnet** off in the Homebrew Channel.
-
-**Do not turn telnet off before step 5.** If SSH does not come up you will have
-no root access, and recovery means re-rooting the TV.
-
-A key is a way in that outlasts the dashboard, so the Server tab changes keys
-only with a `token` set, even from the TV itself: a page in the TV's browser
-reached through a rebinding name, or any app on the TV, also connects from the
-TV. Without a token it only lists them, by fingerprint. Its **Delete the key file** puts the `alpine` password back from
-the next reboot, for a TV whose keys are lost; add a key again straight after.
-
-`deploy.sh` prefers SSH and falls back to telnet automatically, so it keeps
-working throughout. `--telnet` forces the old path if you need it.
-
----
-
-## Hardening the MQTT bridge
-
-Worth doing properly, because this is the part that reaches beyond the TV. The
-broker credentials live in `config.json` **on the TV**, and a rooted webOS set
-has an unauthenticated root shell on port 23: so treat anything stored
-there as readable by anyone on your network. `tvweb` tightens the file to `0600`
-at startup, but that is mitigation, not a fix.
-
-The Home Assistant API token, set on the **Home Assistant** tab for the Home
-Assistant screen savers, is kept there too, as plain text, like the broker
-password. Encrypting it would not help: the server has to use it, so the key
-would sit on the same TV. It never leaves the TV through Glasshouse: the
-dashboard only reports whether one is set, backups leave it out, the screen
-savers' QML files never contain it, and it is sent only to the saved Home
-Assistant address. A long-lived token can do whatever its Home Assistant user
-can, so create it under a user made for the TV rather than an administrator,
-and revoke it from that user's profile page if the TV is ever compromised.
-
-The question that matters is not whether the bridge is authenticated (it is),
-but **what that credential is allowed to do**. Reuse your main Home Assistant
-MQTT user and a compromised TV can publish to any topic on the broker,
-including the ones driving your lights, locks or alarms.
-
-**1. Give the TV its own broker user with a restricted ACL.** With this in
-place, a compromised TV can only lie about its own telemetry:
+**For MQTT**, make a user just for the TV, and limit it to the TV's own topics. In Mosquitto:
 
 ```conf
 # /etc/mosquitto/aclfile
@@ -322,39 +73,75 @@ topic read   lgtv/command/#
 topic write  homeassistant/+/lg_tv/#
 ```
 
-The last line is deliberately narrow: unrestricted write access to
-`homeassistant/#` would let a compromised TV register arbitrary new entities
-via MQTT Discovery.
+**For the access token**, create it under a Home Assistant user made for the TV, not an administrator.
 
-**2. Encrypt the connection.** Without TLS the username and password cross your
-network in cleartext in every CONNECT packet, and a reconnect loop resends them
-every few seconds:
+??? note "Encrypt the connection to the broker"
+
+    ```json
+    "mqtt": { "tls": true, "port": 8883 }
+    ```
+
+    If the TV doesn't accept your broker's certificate, copy the root certificate that signed it to `/var/lib/tvweb/mqtt-ca.pem` and restart Glasshouse. Older TVs, such as a B7, need this for Let's Encrypt.
+
+    Set `"tlsRejectUnauthorized": false` only if that isn't possible, and only on a network you trust.
+
+??? note "Put the TV on its own network"
+
+    A VLAN that reaches only the broker adds some protection. Limit the TV's login as well, as the TV can still reach the broker.
+
+## A token, for scripts {#a-token}
+
+For scripts and other programs, add a long secret to `config.json`:
 
 ```json
-"mqtt": { "tls": true, "port": 8883 }
+"token": "something-long"
 ```
 
-On TVs whose Node is 0.12, such as a B7 on webOS 3.9, Node does not trust
-Let's Encrypt certificates: its built-in root list predates ISRG Root X1, and the connection
-fails with "unable to get local issuer certificate". Copy the root that signs
-the broker's chain (for Let's Encrypt, ISRG Root X1) to
-`/var/lib/tvweb/mqtt-ca.pem` and restart tvweb; the broker is then verified
-against that file instead of the built-in list. The same file works for a
-broker with a self-signed certificate or a private CA.
+Every request then needs it, as `?k=something-long` or an `Authorization: Bearer` header. Open the dashboard once with `?k=` in its address, and the browser remembers it.
 
-Set `"tlsRejectUnauthorized": false` only if your broker uses a self-signed
-certificate and the TV cannot be given its CA: the traffic stays
-encrypted, but the broker is no longer authenticated, so only do it on a
-network you trust.
+**To only watch the TV**, such as from Prometheus, use a **Read-only token**. It can't change anything, and leaves out the TV's network details. Open the dashboard with your token, and create one on the **Server** tab under **Advanced**. With a password instead of a token, add `"readToken"` to `config.json`, with at least 16 characters.
 
-**3. Consider network segmentation.** Putting the TV on its own VLAN that can
-reach only the broker is sound defence in depth. It does not replace the ACL:
-the TV must reach the broker by definition, so a stolen credential still works
-from inside the segment. The ACL is what limits the blast radius.
+## Close it further
 
-**4. Close the root telnet.** While port 23 is an open root shell, nothing
-stored on the TV is secret and every measure above is mitigation around that
-fact. Installing openssh via the Homebrew Channel and disabling telnet is the
-single biggest improvement you can make.
+| Setting in `config.json` | On your network | On the TV | Home Assistant |
+| :-- | :-- | :-- | :-- |
+| `"allowControl": false` | Can look, not change | Can look, not change | Readings only |
+| `"allowPower": false` | Can't switch the TV off or on | Same | Same |
+| `"host": "127.0.0.1"` | Closed | Works | Works |
+| `"web": { "enabled": false }` | Closed | Closed | Works |
 
----
+## Installing apps and add-ons
+
+* **From the catalogues**, a download is checked against the fingerprint the catalogue lists.
+* **From a link or a file**, nothing vouches for it, so it is off until you allow it.
+* **Any app you install can do a lot on a rooted TV**, and some run with full access. Install only what you trust.
+* **Until you set a password or token**, anyone on your network can install apps too.
+
+## What leaves the TV
+
+No usage data. Glasshouse contacts the internet only for what you ask of it, such as updates, apps and IPTV. Log forwarding, network time and daily update checks are off to begin with.
+
+IPTV playlists and passwords stay on the TV, in a folder only its administrator can read. The dashboard never shows them.
+
+<span id="iptv"></span>
+
+??? note "More about IPTV"
+
+    * A playlist's link and password go only to its own provider.
+    * They are left out of logs, Home Assistant and Prometheus.
+    * Removing a playlist deletes its files at once.
+    * The PIN for locked channels hides them on Glasshouse Home. It isn't strong protection against someone with access to the TV.
+
+??? note "Sound and the screen savers that move to it"
+
+    Music highway and the wireframe radio picture listen to what the TV is playing, not to a microphone. Nothing is recorded or sent, and it stops when they close.
+
+??? note "The web app inspector"
+
+    LG's developer mode opens an inspector on port 9998, with no login. Glasshouse closes it to the network each time it starts. A few TVs, such as a 50QNED80A6A, can't do this, and the Server tab says so.
+
+## If the settings file has a mistake
+
+The dashboard answers only on the TV, and controls are off, until it is fixed. `tvweb.log` says what is wrong.
+
+[Security in detail](development/details/security.md) covers what each part of Glasshouse accepts, checks and stores.

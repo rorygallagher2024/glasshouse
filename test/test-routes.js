@@ -140,9 +140,13 @@ function createMockRes(cb) {
 (function testRemoteKeysWritable() {
   var cfg = { allowControl: false, web: { enabled: false }, port: 8080 };
   var asked = 0;
+  var writes = [];
   routes.init({ config: cfg, remoteKeys: { getRemoteKeys: function (cb) {
     asked++;
     cb({ ok: true, supported: true, keys: [{ key: 'kbdF1', title: 'F1', action: 'lg', id: '' }], choices: [] });
+  }, setNumberPad: function (on, confirmed, cb) {
+    writes.push(on);
+    cb({ ok: typeof on === 'boolean' });
   } } });
   [false, true].forEach(function (writable) {
     cfg.allowControl = writable;
@@ -150,8 +154,17 @@ function createMockRes(cb) {
       assert.strictEqual(res.statusCode, 200);
       assert.strictEqual(JSON.parse(res.body).writable, writable);
     }));
+    [true, false, 'false'].forEach(function (value) {
+      var req = createMockReq({ url: '/api/remotekeys', method: 'POST', headers: { 'content-type': 'application/json' } });
+      var res = createMockRes();
+      routes.handleRequest(req, res);
+      req.emit('data', JSON.stringify({ numberPad: value }));
+      req.emit('end');
+      assert.strictEqual(res.statusCode, !writable ? 403 : typeof value === 'boolean' ? 200 : 400);
+    });
   });
   assert.strictEqual(asked, 2);
+  assert.deepEqual(writes, [true, false, 'false']);
   routes.init({ config: cfg });
   console.log('  \u2713 the keys endpoint reports whether keys can be set');
 })();

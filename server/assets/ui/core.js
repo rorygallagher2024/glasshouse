@@ -78,7 +78,12 @@ let lastArOff = null;
 // ("Failed to fetch" in Chrome, "Load failed" in Safari), which reads as a
 // fault in the page rather than a TV that is off.
 const netFetch = window.fetch.bind(window);
-window.fetch = (...a) => netFetch(...a).catch(e => {
+let signingIn = false;
+window.fetch = (...a) => netFetch(...a).then(r => {
+  // A password set since, or this browser signed out elsewhere: the page loaded again is the sign-in page.
+  if (r.status === 401 && r.headers.get('X-Glasshouse-Sign-In') && !signingIn) { signingIn = true; location.reload(); }
+  return r;
+}, e => {
   if (e && e.name === 'AbortError') throw e;
   const x = new Error(t('common.unreachable', 'Can’t reach the TV'));
   x.offline = true;
@@ -86,32 +91,63 @@ window.fetch = (...a) => netFetch(...a).catch(e => {
 });
 
 /*
- * The gallery shared by the Screensaver tab and the Inputs tab's No Signal
- * screens: a card with a picture of the screen, its name, what it does and a
- * line or two under it, and a stage above showing the one in use.
+ * What is in use, marked the same way everywhere: a label with a green outline
+ * and a dot, and on a card the outline round it too. o: { label, over (it sits
+ * on a picture), hidden }
  */
+function inUseBadge(o) {
+  o = o || {};
+  return `<span class="in-use${o.over ? ' over' : ''}"${o.hidden ? ' hidden' : ''}>${esc(o.label || t('ss.inUse', 'In use'))}</span>`;
+}
+
 function galleryFallbackSvg() {
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9l2 2-2 2M13 13h3"/></svg>';
 }
 
-// o: { attr (the data- attribute naming it), id, on, disabled, preview, name, desc, meta (HTML), updateVersion }
-function galleryCardHtml(o) {
+/*
+ * The inside of a card to choose something by: a picture of it, its name and
+ * what it does. Every such choice uses it: launchers, screen savers, No Signal
+ * screens, the Input and Settings keys, layouts and the Privacy tab's.
+ * o: { picture (HTML, else preview, an image's address), on, badge (in place of
+ * In use), name, desc, meta (HTML), updateVersion }
+ */
+function pickCardInner(o) {
   const prev = o.preview || '';
+  return `<span class="ss-thumb">
+      ${o.picture || `${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
+      <span class="ss-thumb-empty"${prev ? ' hidden' : ''}>${galleryFallbackSvg()}</span>`}
+      ${inUseBadge({ over: true, hidden: !o.on, label: o.badge })}
+      ${o.updateVersion ? `<span class="ss-card-upd">${esc(t('community.updateBadge', 'Update v{version}', { version: o.updateVersion }))}</span>` : ''}
+    </span>
+    <span class="ss-card-body">
+      <span class="ss-name">${esc(o.name)}</span>
+      <span class="ss-desc">${esc(o.desc || '')}</span>
+      ${o.meta || ''}
+    </span>`;
+}
+
+function pickCardClass(o) { return 'ss-card' + (o.on ? ' on' : '') + (o.on && o.warn ? ' warn' : ''); }
+
+// Fills a card that is already in the page. o: pickCardInner's, with warn and disabled.
+function setPickCard(btn, o) {
+  if (!btn) return;
+  btn.className = pickCardClass(o);
+  btn.disabled = !!o.disabled;
+  btn.setAttribute('aria-pressed', String(!!o.on));
+  // Left alone when nothing in it changed, so a picture is not loaded again.
+  const html = pickCardInner(o);
+  if (btn.pickHtml !== html) btn.innerHTML = btn.pickHtml = html;
+}
+
+/*
+ * The gallery shared by the Screensaver tab and the Inputs tab's No Signal
+ * screens: the cards, and a stage above showing the one in use.
+ * o: pickCardInner's, with attr (the data- attribute naming it), id, disabled
+ */
+function galleryCardHtml(o) {
   return `
-    <button type="button" class="ss-card${o.on ? ' on' : ''}" data-${o.attr}="${esc(o.id)}"
-            ${o.disabled ? 'disabled' : ''}>
-      <div class="ss-thumb">
-        ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
-        <div class="ss-thumb-empty"${prev ? ' hidden' : ''}>${galleryFallbackSvg()}</div>
-        ${o.on ? `<span class="ss-card-badge"><span class="ss-live-dot" aria-hidden="true"></span>${esc(t('ss.inUse', 'In use'))}</span>` : ''}
-        ${o.updateVersion ? `<span class="ss-card-upd">${esc(t('community.updateBadge', 'Update v{version}', { version: o.updateVersion }))}</span>` : ''}
-      </div>
-      <div class="ss-card-body">
-        <div class="ss-name">${esc(o.name)}</div>
-        <div class="ss-desc">${esc(o.desc || '')}</div>
-        ${o.meta || ''}
-      </div>
-    </button>`;
+    <button type="button" class="${pickCardClass(o)}" data-${o.attr}="${esc(o.id)}"
+            ${o.disabled ? 'disabled' : ''}>${pickCardInner(o)}</button>`;
 }
 
 // The stage's picture, name, description and lines under it, by the ids

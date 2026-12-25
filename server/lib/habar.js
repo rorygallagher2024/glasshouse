@@ -58,6 +58,10 @@ var HISTORY_MS = 24 * 3600 * 1000, HISTORY_POINTS = 288, BLIP_MS = 60000;
 // each read is parsed on the TV, and a card is opened and closed often.
 var HISTORY_CACHE_MS = 5 * 60 * 1000;
 var historyCache = {};
+// The hours a reading's graph can cover (assets/ha-card.js HA_RANGES). Past
+// HISTORY_FINE_MS the hourly means are asked for, which Home Assistant keeps.
+var HISTORY_HOURS = [6, 24, 72, 168, 720], HISTORY_FINE_MS = 72 * 3600 * 1000;
+var humidity = require('./hahumidity');
 // The mode each climate entity was in when the bar switched it off, so switching
 // it on again goes back to it (Dry, say) rather than to the first mode it lists.
 var lastHvacModes = {};
@@ -348,6 +352,10 @@ function tileFor(item, ent, err) {
     hvacModes: Array.isArray(attrs.hvac_modes) ? attrs.hvac_modes : [],
     // What a sensor measures, for its icon (temperature, humidity, battery...).
     deviceClass: typeof attrs.device_class === 'string' ? attrs.device_class : '',
+    // Home Assistant keeps the hourly means of a measurement, and not of a
+    // total or of a sensor without a state class: how far back its graph goes.
+    // Only the WebSocket gives them.
+    hasMeans: domain === 'sensor' && attrs.state_class === 'measurement' && haEntityFn.status().updateMode === 'websocket',
     // Shown, not acted on: OK does nothing and no hint offers it.
     readOnly: false,
     // When the state last changed, for the entity card.
@@ -534,9 +542,6 @@ function barText(locale) {
     'habar.light.brightness': say.textForLocale('habar.light.brightness', 'Brightness', locale),
     'habar.light.white': say.textForLocale('habar.light.white', 'White', locale),
     'habar.light.colour': say.textForLocale('habar.light.colour', 'Colour', locale),
-    'home.ha.card.hintArrows': say.textForLocale('home.ha.card.hintArrows', 'Arrows to choose', locale),
-    'home.ha.card.hintOk': say.textForLocale('home.ha.card.hintOk', 'OK to apply', locale),
-    'home.ha.card.control': say.textForLocale('home.ha.card.control', 'Control', locale),
     'home.row.haHintAdjust': say.textForLocale('home.row.haHintAdjust', 'CH Up/Down to adjust', locale),
     'habar.light.controls': say.textForLocale('habar.light.controls', 'Light colour and warmth', locale),
     'home.ha.increase': say.textForLocale('home.ha.increase', 'Increase', locale),
@@ -551,8 +556,6 @@ function barText(locale) {
     'home.ha.ran': say.textForLocale('home.ha.ran', 'Ran', locale),
     // The entity card's (assets/ha-card.js), which the bar shows as Glasshouse
     // Home does: test-habar.js checks these against the card.
-    'home.ha.card.turnOn': say.textForLocale('home.ha.card.turnOn', 'Turn on', locale),
-    'home.ha.card.turnOff': say.textForLocale('home.ha.card.turnOff', 'Turn off', locale),
     'home.ha.card.saturation': say.textForLocale('home.ha.card.saturation', 'Saturation', locale),
     'home.ha.card.speed': say.textForLocale('home.ha.card.speed', 'Speed', locale),
     'home.ha.card.heatTo': say.textForLocale('home.ha.card.heatTo', 'Heat to', locale),
@@ -574,13 +577,31 @@ function barText(locale) {
     'home.ha.card.activate': say.textForLocale('home.ha.card.activate', 'Activate', locale),
     'home.ha.card.run': say.textForLocale('home.ha.card.run', 'Run', locale),
     'home.ha.card.on': say.textForLocale('home.ha.card.on', 'On', locale),
-    'home.ha.card.off': say.textForLocale('home.ha.card.off', 'Off', locale),
     'home.ha.card.stateOpen': say.textForLocale('home.ha.card.stateOpen', 'Open', locale),
-    'home.ha.card.stateClosed': say.textForLocale('home.ha.card.stateClosed', 'Closed', locale),
+    'home.search.minutes': say.textForLocale('home.search.minutes', '{m} min', locale),
+    'home.search.hours': say.textForLocale('home.search.hours', '{h} h', locale),
+    'home.search.hoursMinutes': say.textForLocale('home.search.hoursMinutes', '{h} h {m} min', locale),
     'home.ha.card.now': say.textForLocale('home.ha.card.now', 'Now', locale),
     'home.ha.card.noHistory': say.textForLocale('home.ha.card.noHistory', 'No history', locale),
-    'home.ha.card.history': say.textForLocale('home.ha.card.history', 'Last 24 hours', locale)
+    'home.ha.card.history': say.textForLocale('home.ha.card.history', 'Last 24 hours', locale),
+    'home.ha.card.history6h': say.textForLocale('home.ha.card.history6h', 'Last 6 hours', locale),
+    'home.ha.card.history3d': say.textForLocale('home.ha.card.history3d', 'Last 3 days', locale),
+    'home.ha.card.history7d': say.textForLocale('home.ha.card.history7d', 'Last 7 days', locale),
+    'home.ha.card.history30d': say.textForLocale('home.ha.card.history30d', 'Last 30 days', locale),
+    'home.ha.card.temperature': say.textForLocale('home.ha.card.temperature', 'Temperature', locale),
+    'home.ha.card.hintRange': say.textForLocale('home.ha.card.hintRange', 'Left/Right for time range', locale),
+    'home.ha.card.toTemperature': say.textForLocale('home.ha.card.toTemperature', 'Up/Down for temperature', locale),
+    'home.ha.card.toHumidity': say.textForLocale('home.ha.card.toHumidity', 'Up/Down for humidity', locale),
+    'habar.hint.read': say.textForLocale('habar.hint.read', 'OK for its history', locale)
   };
+}
+
+// A listed entity's tile, with the humidity beside a temperature as "also".
+function listedTile(item, read, ents, errs) {
+  var tile = formatTile(item, ents[item.id] || null, errs[item.id] || '');
+  var ent = humidity.beside(item.id, read, ents, errs);
+  if (ent) tile.also = formatTile({ id: humidity.humidityOf(item.id), label: tile.label, control: false }, ent, '');
+  return tile;
 }
 
 function state(cb) {
@@ -592,12 +613,11 @@ function state(cb) {
     return cb({ ok: true, configured: configured, hour12: !!hour12Fn(), showClock: showClockFn() !== false, showHints: cfg.showHints, refreshMs: REFRESH_MS, page: pageVersion(), tiles: [] });
   }
   var ids = list.map(function (it) { return it.id; });
-  haEntityFn.readMany(ids, function (r) {
+  var read = humidity.wanted(ids);
+  haEntityFn.readMany(ids.concat(read), function (r) {
     var ents = (r && r.entities) || {};
     var errs = (r && r.errors) || {};
-    var tiles = list.map(function (it) {
-      return formatTile(it, ents[it.id] || null, errs[it.id] || '');
-    });
+    var tiles = list.map(function (it) { return listedTile(it, read, ents, errs); });
     cb({ ok: true, configured: true, hour12: !!hour12Fn(), showClock: showClockFn() !== false, showHints: cfg.showHints, cached: cached(), refreshMs: refreshMs(), page: pageVersion(), tiles: tiles });
   });
 }
@@ -1074,57 +1094,83 @@ function act(entityId, action, value, prevState, cb) {
   cb({ ok: false, error: 'toggle, step, brightness, color_temp, color, hs, power, cover, position, percentage, temperature, temp_range, humidity, fan_mode, swing_mode, swing_horizontal_mode, preset_mode or hvac_mode expected' });
 }
 
+// A listed entity, or the humidity shown with a listed temperature.
+function historyItem(entityId) {
+  var item = findConfigured(entityId);
+  if (item) return item;
+  var temperature = humidity.temperatureOf(entityId);
+  return temperature && findConfigured(temperature) ? { id: entityId } : null;
+}
+
+// A day, or for anything but a climate device one of the card's other spans.
+function historySpanMs(domain, hours) {
+  return domain !== 'climate' && HISTORY_HOURS.indexOf(hours) !== -1 ? hours * 3600 * 1000 : HISTORY_MS;
+}
+
+// A climate entity's day is its room's temperature and the target set, as
+// Home Assistant's card draws them.
+function climateHistory(id, since, until, cb) {
+  climateSeries(id, since, until, function (r) {
+    if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || 'no history' });
+    var out = historyPoints(r.series.current_temperature, since, until);
+    // A setting is a step, never between two: each stretch keeps the last one set.
+    var target = historyPoints(r.series.temperature, since, until, true);
+    if (target.numeric) out.target = target.points;
+    var low = historyPoints(r.series.target_temp_low, since, until, true);
+    var high = historyPoints(r.series.target_temp_high, since, until, true);
+    if (low.numeric) out.targetLow = low.points;
+    if (high.numeric) out.targetHigh = high.points;
+    cb(out);
+  });
+}
+
 /*
- * history(entityId, cb) - the day behind the entity card's graph:
+ * Anything else's history. A sensor with long-term statistics gives their
+ * means, a few kilobytes where its every reading can be far more. Past a day
+ * there is only that: every reading of a month would be too much for the TV,
+ * and Home Assistant answers with the span's first day.
+ */
+function entityHistory(id, since, until, cb) {
+  var fromHistory = function () {
+    if (until - since > HISTORY_MS) return cb({ ok: false, error: 'no statistics' });
+    haEntityFn.history(id, since, function (r) {
+      if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || 'no history' });
+      cb(historyPoints(r.changes, since, until));
+    });
+  };
+  if (domainOf(id) !== 'sensor' || !haEntityFn.statistics) return fromHistory();
+  haEntityFn.statistics(id, since, function (r) {
+    if (!r || !r.ok) return fromHistory();
+    cb(historyPoints(r.changes, since, until));
+  }, until - since > HISTORY_FINE_MS ? 'hour' : '5minute');
+}
+
+/*
+ * history(entityId, cb, hours) - what is behind the entity card's graph:
  * cb({ ok, since, until, numeric, points: [[ms, value], ...] }), and for a
  * climate entity target, its target temperature the same way. A reading
  * in numbers comes as at most HISTORY_POINTS averages, null where it was
  * unavailable; anything else as the state from each change on, merged
- * where it repeats. Kept HISTORY_CACHE_MS per entity.
+ * where it repeats. hours is one of HISTORY_HOURS, a day unless given. Kept
+ * HISTORY_CACHE_MS per entity and span.
  */
-function history(entityId, cb) {
+function history(entityId, cb, hours) {
   cb = cb || function () {};
   if (!haEntityFn || !haEntityFn.configured()) {
     return cb({ ok: false, error: msg('srv.habar.notConfigured', 'Home Assistant is not configured') });
   }
-  var item = findConfigured(String(entityId || ''));
+  var item = historyItem(String(entityId || ''));
   if (!item) return cb({ ok: false, error: msg('srv.habar.notListed', 'entity is not on the Home Assistant bar') });
-  var held = historyCache[item.id];
-  if (held && Date.now() - held.at < HISTORY_CACHE_MS) return cb(held.result);
-  var until = Date.now(), since = until - HISTORY_MS;
-  var keep = function (result) {
-    if (result.ok) historyCache[item.id] = { at: Date.now(), result: result };
-    cb(result);
-  };
   var domain = domainOf(item.id);
-  // A climate entity's day is its room's temperature and the target set,
-  // as Home Assistant's card draws them.
-  if (domain === 'climate') {
-    return climateSeries(item.id, since, until, function (r) {
-      if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || 'no history' });
-      var out = historyPoints(r.series.current_temperature, since, until);
-      // A setting is a step, never between two: each stretch keeps the last one set.
-      var target = historyPoints(r.series.temperature, since, until, true);
-      if (target.numeric) out.target = target.points;
-      var low = historyPoints(r.series.target_temp_low, since, until, true);
-      var high = historyPoints(r.series.target_temp_high, since, until, true);
-      if (low.numeric) out.targetLow = low.points;
-      if (high.numeric) out.targetHigh = high.points;
-      keep(out);
-    });
-  }
-  var fromHistory = function () {
-    haEntityFn.history(item.id, since, function (r) {
-      if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || 'no history' });
-      keep(historyPoints(r.changes, since, until));
-    });
-  };
-  // A sensor with long-term statistics: their 5-minute means, a few
-  // kilobytes where its every reading can be far more.
-  if (domain !== 'sensor' || !haEntityFn.statistics) return fromHistory();
-  haEntityFn.statistics(item.id, since, function (r) {
-    if (!r || !r.ok) return fromHistory();
-    keep(historyPoints(r.changes, since, until));
+  var spanMs = historySpanMs(domain, hours);
+  var key = item.id + '@' + spanMs;
+  var held = historyCache[key];
+  if (held && Date.now() - held.at < HISTORY_CACHE_MS) return cb(held.result);
+  var until = Date.now();
+  var read = domain === 'climate' ? climateHistory : entityHistory;
+  read(item.id, until - spanMs, until, function (result) {
+    if (result.ok) historyCache[key] = { at: Date.now(), result: result };
+    cb(result);
   });
 }
 

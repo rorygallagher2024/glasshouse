@@ -91,7 +91,7 @@ async function loadCommunity(kind, refresh) {
     if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || t('community.loadFailed', 'Could not load the community catalog.'));
     st.loaded = true;
     st.data = d;
-    if (note) note.textContent = d.error ? d.error : '';
+    if (note) note.textContent = sentence(d.error);
     renderCommunity(kind);
   } catch (e) {
     if (note) note.textContent = e.message;
@@ -163,7 +163,7 @@ function renderCommunity(kind) {
       ? `<a class="comm-src" href="${esc(item.sourceUrl)}" target="_blank" rel="noopener">${esc(t('community.source', 'Source'))}</a>`
       : '';
     const statusTag = item.active
-      ? `<span class="ss-tag">${esc(t('ss.inUse', 'In use'))}</span>`
+      ? inUseBadge()
       : item.installed
         ? `<span class="ss-tag">${esc(t('community.installed', 'Installed'))}</span>`
         : '';
@@ -215,6 +215,7 @@ function renderCommunity(kind) {
 function addonPermissionText(p) {
   if (p === 'screen') return t('addons.perm.screen', 'Read what is on the screen');
   if (p === 'screenImage') return t('addons.perm.screenImage', 'See a low-resolution picture of the screen');
+  if (p === 'sourceChanges') return t('addons.perm.sourceChanges', 'Run in the background and see which app or input is selected');
   if (p === 'messages') return t('addons.perm.messages', 'Receive messages from Home Assistant');
   return p;
 }

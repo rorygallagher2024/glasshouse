@@ -19,6 +19,7 @@ var path = require('path');
 var zlib = require('zlib');
 var crypto = require('crypto');
 var childProcess = require('child_process');
+var children = require('./children');
 
 var DEFAULT_CAPS = {
   controlBytes: 1024 * 1024,
@@ -699,7 +700,7 @@ function parseDf(out) {
 }
 
 function freeBytes(cb) {
-  childProcess.execFile(dfPath, ['-k', stagingDir], { timeout: 5000 }, function (err, stdout) {
+  children.execFile(dfPath, ['-k', stagingDir], { timeout: 5000 }, function (err, stdout) {
     cb(err ? null : parseDf(stdout));
   });
 }
@@ -839,7 +840,8 @@ function buildPreview(j) {
     if (ids.indexOf(primary) < 0 && ids.length) primary = ids[0];
     var installed = null, i;
     for (i = 0; list && i < list.length; i++) {
-      if (list[i] && list[i].id === primary) installed = list[i].version || '';
+      // One LG built into the TV under the same id is another app, which this does not update.
+      if (list[i] && list[i].id === primary && !/^\/(usr|mnt|media\/system)\//.test(String(list[i].folderPath || ''))) installed = list[i].version || '';
     }
     var direction = 'new';
     if (installed !== null) {
@@ -1194,7 +1196,7 @@ function elevateAll(services, cb) {
   (function next() {
     if (!services.length) return cb({ done: done, failed: failed });
     var name = services.shift();
-    childProcess.execFile(elevatePath, [name], { timeout: elevateTimeoutMs }, function (err, stdout, stderr) {
+    children.execFile(elevatePath, [name], { timeout: elevateTimeoutMs }, function (err, stdout, stderr) {
       if (err) {
         failed.push({
           service: name,

@@ -122,6 +122,8 @@ function runTest(name, scenario, done) {
     }
   };
 
+  // ui/install.js has it.
+  context.sentence = function (text) { text = String(text || ''); return text.charAt(0).toUpperCase() + text.slice(1); };
   vm.createContext(context);
 
   var mainCode = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ui', 'main.js'), 'utf8');

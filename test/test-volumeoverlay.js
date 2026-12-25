@@ -14,14 +14,14 @@ var overlay = require('../server/lib/volumeoverlay');
 
 console.log('Running test-volumeoverlay.js ...');
 
-var dir, calls, installs, timers, installed, installOk, tvOn, keySeen, blueGrey = false, runs = 0;
+var dir, calls, installs, timers, installed, installOk, tvOn, keySeen, tone = 'graphite', runs = 0;
 function luna(uri, payload, cb) { calls.push({ uri: uri, payload: payload }); cb({ returnValue: true }); }
 function start() {
   // Node 0.10 and 0.12 have no mkdtempSync: a count, as two steps can start in one millisecond and share a folder.
   dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'gh-volov-')) : path.join(os.tmpdir(), 'gh-volov-' + process.pid + '-' + Date.now() + '-' + (++runs));
   if (!fs.existsSync(dir)) fs.mkdirSync(dir);
   calls = []; installs = []; timers = []; installed = false; installOk = true; tvOn = true; keySeen = true;
-  overlay.init({ luna: luna, stateDir: dir, on: function () { return tvOn; }, keySeen: function () { return keySeen; }, blueGrey: function () { return blueGrey; },
+  overlay.init({ luna: luna, stateDir: dir, on: function () { return tvOn; }, keySeen: function () { return keySeen; }, surfaceTone: function () { return tone; },
     installApp: function (action, cb) {
       installs.push(action);
       if (action === 'status') return cb({ ok: true, supported: true, installed: installed });
@@ -97,14 +97,18 @@ step('a level launches the app with it, a muted one says so, and it is loaded ag
   var shown = launches();
   assert.deepEqual(shown[0], { id: overlay.APP, params: { glasshouse: 'osd', what: 'volume', level: 24, style: 'vertical' } });
   assert.strictEqual(shown[1].params.muted, true);
-  blueGrey = true;
+  tone = 'blue-grey';
   overlay.show(25, false);
   assert.strictEqual(launches().pop().params.blueGrey, true, 'the Appearance tab\'s colour goes with it');
-  blueGrey = false;
+  tone = 'black';
+  overlay.show(26, false);
+  assert.strictEqual(launches().pop().params.black, true, 'black too');
+  assert.strictEqual(launches().pop().params.blueGrey, undefined);
+  tone = 'graphite';
   timers[timers.length - 1].fn();
-  assert.deepEqual(launches()[3], { id: overlay.APP, preload: 'full' });
+  assert.deepEqual(launches()[4], { id: overlay.APP, preload: 'full' });
   overlay.show(-1, false, function (r) { assert.strictEqual(r.ok, false, 'a cleared level draws nothing'); });
-  assert.strictEqual(launches().length, 4);
+  assert.strictEqual(launches().length, 5);
 });
 
 step('with the TV off nothing is launched', function () {

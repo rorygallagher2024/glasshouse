@@ -49,6 +49,7 @@ function tv(options) {
       watchKeys: function (on) { state.watches.push(on); },
       watchPointer: function (on) { state.pointerWatches.push(on); },
       homeVideoBackground: function () { return state.homeVideo; },
+      radio: function () { return !!options.radio; },
       mediaState: function (cb, fresh) {
         assert.strictEqual(fresh, true, 'playback is read afresh before a fallback');
         if (state.onMedia) state.onMedia();
@@ -265,6 +266,15 @@ test('a Home video wallpaper may hand over to its selected screen saver', functi
   screensavers.trigger(function (r) {
     assert.strictEqual(r.ok, true, r.error);
     assert.strictEqual(state.launched, 1);
+    done();
+  });
+});
+
+test('a screen saver allowed over radio starts over a station', function (done) {
+  var state = tv({ invalidState: true, radio: true });
+  state.media = { state: 'playing', fullScreen: true };
+  screensavers.trigger(function (r) {
+    assert.strictEqual(r.ok, true, r.error);
     done();
   });
 });

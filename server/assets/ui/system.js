@@ -233,3 +233,24 @@ function setMetricsSubView(view) {
   if (typeof hdmiViewChanged === 'function') hdmiViewChanged();
   if (typeof sysinfoViewChanged === 'function') sysinfoViewChanged();
 }
+
+// The System tab's views: ?open= names one, and search opens the one a setting is in.
+function setAdvSubView(view) {
+  const pane = q('advpane'), nav = q('adv-subnav');
+  if (!pane || !nav || !nav.querySelector('[data-adv-view="' + view + '"]')) return;
+  pane.setAttribute('data-adv-view', view);
+  nav.querySelectorAll('[role="tab"]').forEach(btn => {
+    btn.classList.toggle('on', btn.getAttribute('data-adv-view') === view);
+  });
+  syncSubtabs(nav);
+}
+
+// Leaves out a view this TV has nothing for, once its settings have been asked for.
+let advAsked = false;
+function syncAdvSubTabs() {
+  if (!advAsked) return;
+  document.querySelectorAll('#adv-subnav [data-adv-view]').forEach(btn => {
+    const view = document.querySelector('#advpane [data-adv-sub="' + btn.getAttribute('data-adv-view') + '"]');
+    btn.hidden = !view.querySelector('.pv-sec:not([hidden]),#idle-off-table:not([hidden])');
+  });
+}
