@@ -6612,6 +6612,17 @@ Measured on 25 December 2026. The hardware is on its
   with; it now waits for the first request. Starting 38 programs took 1.4 s, nine
   of them checks of Glasshouse's own apps, which now wait until the TV has been on
   for ten minutes.
+- **What Glasshouse costs once started** (55EG910V, Live TV in front, no dashboard
+  open, 30 minutes after switching on): stopped and started in turn, two rounds of
+  each. The whole TV was 10.9 and 10.4% busy with it and 7.9 and 10.5% without.
+  `getForegroundAppInfo` through `luna-send` took a median 37 and 34 ms with it, 36
+  and 36 ms without; a fixed Python loop 533 and 514 ms, and 524 and 515 ms. A 10 ms
+  sleep ended 0.13 ms late in all four. No page was read back from storage and
+  nothing was swapped in. Memory free or in caches was 261 and 280 MB with it, 315
+  and 314 MB without.
+- The server's own share was 0.4 to 0.8% of a core over 20 to 30 s, and 22 s of
+  processor time in its first 25 minutes, 6 of them starting. The relay used 0.1%.
+  LG's `tvservice` used 13%.
 - A guide for one playlist took 7 min 47 s at the lowest priority, so overdue IPTV
   reads wait 20 minutes from switching on here.
 - **A cold start without the remote:** power off, wait two minutes for the TV to go
