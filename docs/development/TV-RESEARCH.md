@@ -6585,6 +6585,9 @@ Measured on 25 December 2026. The hardware is on its
   Home still opens LG's before then. The server, taking over at 55 s, then went 2 s
   without a word at 60 s and lost the button until 64 s, so `early-home.sh` now
   speaks for it over its first 30 s.
+  On the next start a short press still opened LG's Home in place of the Bar: the
+  server was busy for 3 s, and its timer for a held button came round before it had
+  read the release. Stopping the server for 1.4 s just after a press does the same.
 - **LG's video player can hang until the TV is restarted.** From the first try
   after one cold start, by the On Timer, no IPTV channel started, and nor did an
   MP4 from the TV itself loaded with `com.webos.media/load`, without any page:

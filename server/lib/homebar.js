@@ -72,6 +72,7 @@ var usePressFn = function () { return false; };
 var openLgHomeFn = function () {};
 var launchFn = null;
 var HOLD_MS = 800;
+var LATE_RELEASE_MS = 100;
 var holdMs = HOLD_MS;
 var holdTimer = null;
 var standingFn = function () { return 'unsupported'; };
@@ -274,9 +275,16 @@ function homeKey(down) {
     if (!r || !r.returnValue) console.error('homebar: the Home button could not open Glasshouse Bar');
   });
   barPress.pressed(APP, press);
+  /*
+   * Held, if its release is not waiting to be read: a server busy for longer
+   * than holdMs, as in its first seconds, gets to this timer before the
+   * release. A short press opened LG's Home then (a 55EG910V, 2.2.3).
+   */
   holdTimer = setTimeout(function () {
-    holdTimer = null;
-    openLgHome();
+    holdTimer = setTimeout(function () {
+      holdTimer = null;
+      openLgHome();
+    }, LATE_RELEASE_MS);
   }, holdMs);
 }
 
