@@ -6529,6 +6529,9 @@ Measured on 25 December 2026. The hardware is on its
 - An `<svg>` with `width:auto` is 300 px wide, whatever its `viewBox`.
 - `@supports (display:flex)` is not matched, so it separates this engine from
   every newer one.
+- The page gets the remote's Guide button (`keyCode` 458), as no key filter takes
+  it. OK is `keyCode` 13, repeated while it is held; with the pointer showing it is
+  a `mousedown`, and a `mouseup` and `click` once it is let go.
 - There is no `Intl`, and `toLocaleDateString` ignores its options: every
   part of a date comes back as "December 25, 2026".
 
