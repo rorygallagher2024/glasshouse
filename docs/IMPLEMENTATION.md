@@ -1,7 +1,21 @@
 # Internals
 
-How this works on the inside, and the platform quirks that shaped it. Nothing
-here is needed to use the project - see [Installing](install.md) and [the dashboard](dashboard/index.md) for that.
+How Glasshouse works on the inside, for people and agents who change the code. To use it, start with [Installing](install.md).
+
+This is a long page to look things up in. Good places to start:
+
+| Subject | Section |
+| :-- | :-- |
+| **How it fits together** | [Architecture](#architecture) |
+| **What the TV's software can't do** | [Platform constraints](#platform-constraints) |
+| **Where readings come from** | [Telemetry](#where-the-telemetry-comes-from) |
+| **Remote buttons** | [The filter chain](#remote-keys-through-the-compositors-filter-chain) |
+| **Glasshouse Home** | [Glasshouse Home](#glasshouse-home) |
+| **IPTV** | [Worker processes](#iptv-worker-processes-and-published-snapshots) |
+| **Screen savers** | [Staging and start-up](#screensaver-staging-boot-persistence) |
+| **Updates** | [The updater](#in-place-updater-and-binary-probing) |
+
+[Feature details](development/details/home.md) has how each feature behaves, and [TV research](development/TV-RESEARCH.md) how LG's software does.
 
 ---
 
@@ -463,7 +477,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `xmltv.php` read in its place, and is asked again every six hours), failures
   backing off 15 minutes, an hour, 6 and 24 hours, or a 429's `Retry-After` if longer. A refused login stops a
   playlist's jobs until it is edited or refreshed. Times are kept in
-  `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake.
+  `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake, and 20 minutes
+  after on webOS 2.
   While Home plays a stream it renews a 2-minute lease, and background jobs
   wait for it, but none more than two hours past due.
 - **Archive (catch-up).** An Xtream channel's `tv_archive_duration` (days,

@@ -1,8 +1,10 @@
 # TV research
 
-Findings about how LG's webOS works, kept so the same ground is not covered
-twice. Each entry names the TV and webOS version it was found on. For how
-Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
+What has been found out about LG's webOS, dead ends included, so that nobody has to find it out twice. How Glasshouse itself works is in [Internals](../IMPLEMENTATION.md).
+
+* **Search it before you investigate something.** It is one long page so that a single search covers it all.
+* **Each heading names the TV and webOS version** the finding comes from. Other versions may differ.
+* **Add what you find**, even if it led nowhere.
 
 ## Node memory reclamation on the B8 (OLED65B8SLC, webOS 4.4.3)
 
@@ -6560,8 +6562,11 @@ Measured on 25 December 2026. The hardware is on its
 - Joined up, a Home press written to `event4` opened the Bar over Live TV and a
   second one closed it. A press during the TV's screen saver ended the screen
   saver and opened nothing. A held press was not tried.
-- sam closes the Bar's hidden page whenever another app opens, so it has to be
-  loaded again each time.
+- **Never keep an overlay loaded here.** Launched with `preload`, the Bar drew
+  nothing, but sam listed its window in front of Live TV and it had the number
+  buttons: 1 did nothing with the Bar loaded, and showed LG's "1" as soon as its
+  app was closed. The keys reached the compositor either way
+  (`NL_MRCU_CONTROL_USE` in `/var/log/messages`). So the press loads it.
 - The input bar, Glasshouse Settings and the Home Assistant bar draw properly
   too, tried by installing their apps by hand and launching each with a `press`.
   Glasshouse Settings was open in under 2 seconds from closed, with its values
@@ -6577,12 +6582,67 @@ Measured on 25 December 2026. The hardware is on its
 - **Cold start.** The boot hook ran 36 s and 43 s into two starts, and the server
   had the Home button at 55 s and 82 s: Home opened LG's until then. The boot
   hook now starts the relay itself (`early-home.sh`) and the server takes it over.
+  On a later start the picture was up at 22 s and the hook ran at 41 s: LG starts
+  developer mode at 33 s, and Homebrew Channel's own steps take the 8 s after it.
+  Home still opens LG's before then. The server, taking over at 55 s, then went 2 s
+  without a word at 60 s and lost the button until 64 s, so `early-home.sh` now
+  speaks for it over its first 30 s.
+  On the next start a short press still opened LG's Home in place of the Bar: the
+  server was busy for 3 s, and its timer for a held button came round before it had
+  read the release. Stopping the server for 1.4 s just after a press does the same.
+  With Meridian in Glasshouse Home's place the hook started nothing, as it looked
+  for the Bar only: the server had the button at 57 s, lost it at 65 s and had it back
+  at 69 s. The hook now does the same for Glasshouse Home, and `early-home.sh` speaks for
+  the server over its first two minutes.
+- **Installing or removing any app can stop LG's video player.** IPTV and BBC
+  iPlayer then hang in every app: `getActivePipelines` keeps a new playback at
+  `processState` `starting`, and `starfish-media-pipeline` sits idle. The TV's
+  service hub (`ls-hubd`) reads its permission files again after an install, an
+  update or a removal, and some of those reads leave the player unable to start.
+  `ls-control scan-services` alone does it: 13 of 24 such reads left it
+  broken, and it stayed that way, or working, until the next one. Switching
+  Glasshouse Bar on installs its app, and LG's store had just updated iPlayer when it hung.
+  Several of LG's own files in `/usr/share/ls2/roles` give different permissions
+  to `com.webos.pipeline.*`, so which one counts after a read may be what
+  varies; that part was not proved. Taking out Glasshouse's screen saver preview, whose
+  file names it too, changed nothing. Closing Live TV and restarting
+  `umediaserver` do not help. `lib/playercheck.js` has the player load a short sound after
+  the apps change and at start, and has the hub read again until it runs.
 - Volume lagged once, about 4 minutes into a start, with a load of 6 to 7 on two
   cores. LG's `tvservice`, `mojodb-luna` and `surface-manager` were the busy
   ones, and Glasshouse's server had 3% of the processor. The remote's keys pass
   through the relay, but a program waking 50 times a second there waited 6.5 ms
   at most at normal priority and 4.3 ms at -10, so the relay was not shown to
   be the cause. It runs at -10 now all the same.
+- **LG's own guide database is the busiest thing after switching on.** The
+  `mojodb-luna` started with `epgdb.conf` used about a third of a core from 80 s
+  to at least 220 s after a cold start on Live TV, and was no longer among the
+  busiest 50 minutes in. Glasshouse had no part in it.
+- **Where Glasshouse's start goes** (55EG910V, Node 0.10, TV otherwise idle): 6.6 s
+  of processor time in the first 12 s, then next to none. About 4.6 s is loading
+  179 files and setting up, with 2 s of that compiling. Putting the dashboard page
+  together took 0.4 s of each start, as Node 0.10 has no `gzipSync` to keep it
+  with; it now waits for the first request. Starting 38 programs took 1.4 s, nine
+  of them checks of Glasshouse's own apps, which now wait until the TV has been on
+  for ten minutes.
+- **What Glasshouse costs once started** (55EG910V, Live TV in front, no dashboard
+  open, 30 minutes after switching on): stopped and started in turn, two rounds of
+  each. The whole TV was 10.9 and 10.4% busy with it and 7.9 and 10.5% without.
+  `getForegroundAppInfo` through `luna-send` took a median 37 and 34 ms with it, 36
+  and 36 ms without; a fixed Python loop 533 and 514 ms, and 524 and 515 ms. A 10 ms
+  sleep ended 0.13 ms late in all four. No page was read back from storage and
+  nothing was swapped in. Memory free or in caches was 261 and 280 MB with it, 315
+  and 314 MB without.
+- The server's own share was 0.4 to 0.8% of a core over 20 to 30 s, and 22 s of
+  processor time in its first 25 minutes, 6 of them starting. The relay used 0.1%.
+  LG's `tvservice` used 13%.
+- A guide for one playlist took 7 min 47 s at the lowest priority, so overdue IPTV
+  reads wait 20 minutes from switching on here.
+- **A cold start without the remote:** power off, wait two minutes for the TV to go
+  fully off, and let LG's On Timer (`time.onTimerEnable`, `onTimerHour`,
+  `onTimerMinute`) switch it on. The Wi-Fi came straight back, where after
+  `/sbin/reboot` it once did not. Set `onTimerVolume` first (it was 10), and
+  put back `onTimerChannel`, which the TV fills in when the timer is switched on.
 - `homerelay` comes in the Homebrew Channel package only. An install over telnet
   or SSH had none, so with Glasshouse Home on, LG's ribbon opened first on every
   Home press.

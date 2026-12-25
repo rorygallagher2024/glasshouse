@@ -43,8 +43,6 @@ var APP = 'com.tvweb.homebar';
 var AFTER_CLOSE_MS = 1200;
 var AFTER_START_MS = 5000;
 var AFTER_SWITCH_ON_MS = 5000;
-var AFTER_DROP_MS = 8000;
-var afterDropMs = AFTER_DROP_MS;
 var afterCloseMs = AFTER_CLOSE_MS, afterStartMs = AFTER_START_MS, afterSwitchOnMs = AFTER_SWITCH_ON_MS;
 var LEAVE_POLL_MS = 100, LEAVE_WAIT_MS = 1500;
 var leavePollMs = LEAVE_POLL_MS, leaveWaitMs = LEAVE_WAIT_MS;
@@ -74,6 +72,7 @@ var usePressFn = function () { return false; };
 var openLgHomeFn = function () {};
 var launchFn = null;
 var HOLD_MS = 800;
+var LATE_RELEASE_MS = 100;
 var holdMs = HOLD_MS;
 var holdTimer = null;
 var standingFn = function () { return 'unsupported'; };
@@ -181,6 +180,12 @@ function ensure() {
   timer = null;
   if (failures >= MAX_FAILURES || running !== false) return;
   if (!wanted() || !offered() || !onFn()) return;
+  /*
+   * Never on webOS 2: it puts even a page that is only being loaded in front, where
+   * it had every number button meant for Live TV (a 55EG910V, 2.2.3). There the
+   * press that opens the Bar loads it.
+   */
+  if (viaRelay()) return;
   lunaFn('com.webos.applicationManager/launch', { id: APP, preload: 'full' }, function (r) {
     if (r && r.returnValue) { failures = 0; return; }
     failures++;
@@ -202,9 +207,7 @@ function runningChanged(r) {
     clearTimeout(timer);
     timer = null;
   } else if (was !== false) {
-    // webOS 2 closes it as another app opens, so it waits for that app to have started.
-    var after = viaRelay() ? afterDropMs : afterCloseMs;
-    schedule(was ? barPress.reloadAfter(APP, after) : after);
+    schedule(was ? barPress.reloadAfter(APP, afterCloseMs) : afterCloseMs);
   }
 }
 
@@ -241,7 +244,7 @@ function init(opts) {
   if (opts.Subscription) Subscription = opts.Subscription;
   // For the tests.
   if (opts.delaysMs) {
-    afterCloseMs = afterDropMs = afterStartMs = afterSwitchOnMs = opts.delaysMs;
+    afterCloseMs = afterStartMs = afterSwitchOnMs = opts.delaysMs;
     leavePollMs = opts.delaysMs;
     leaveWaitMs = opts.delaysMs * 10;
   }
@@ -272,9 +275,16 @@ function homeKey(down) {
     if (!r || !r.returnValue) console.error('homebar: the Home button could not open Glasshouse Bar');
   });
   barPress.pressed(APP, press);
+  /*
+   * Held, if its release is not waiting to be read: a server busy for longer
+   * than holdMs, as in its first seconds, gets to this timer before the
+   * release. A short press opened LG's Home then (a 55EG910V, 2.2.3).
+   */
   holdTimer = setTimeout(function () {
-    holdTimer = null;
-    openLgHome();
+    holdTimer = setTimeout(function () {
+      holdTimer = null;
+      openLgHome();
+    }, LATE_RELEASE_MS);
   }, holdMs);
 }
 
