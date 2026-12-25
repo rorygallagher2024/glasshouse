@@ -21,11 +21,12 @@ BOOTLOG=/var/lib/webosbrew/tvweb-boot.log
 exec >>"$BOOTLOG" 2>&1
 echo "$(date): starting"
 
-# webOS 2, Glasshouse Bar chosen: the Magic Remote's Home taken now rather than
-# once the server is up, 20 to 40 s from here on a 55EG910V (2.2.3).
+# webOS 2, with Glasshouse Bar, Glasshouse Home or a launcher in its place: the
+# Magic Remote's Home taken now rather than once the server is up, 20 to 40 s
+# from here on a 55EG910V (2.2.3).
 early_home=0
 if [ -f /var/lib/tvweb/early-home.sh ] && grep -q 'webOS TV 2\.' /etc/issue 2>/dev/null &&
-   grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/homebar.json 2>/dev/null; then
+   grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/homebar.json /var/lib/tvweb/home.json 2>/dev/null; then
   early_home=1
   setsid sh /var/lib/tvweb/early-home.sh run </dev/null >/dev/null 2>&1 &
 fi
