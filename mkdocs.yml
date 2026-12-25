@@ -110,6 +110,9 @@ nav:
       - Glasshouse design language: development/design-language.md
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
+      - Feature details:
+          - TV & Radio: development/details/tv-radio.md
+          - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md
       - TV hardware specifications:
