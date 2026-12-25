@@ -1612,6 +1612,17 @@
       zapTo(indexIn(player.items, list[(at + dir + list.length) % list.length].id), false, key);
     }
 
+    /*
+     * The Magic Remote's wheel: Up and Down in the lists, and otherwise a
+     * channel a notch, tuned once it rests. A spin goes on past the notch
+     * that asked about leaving the recording, so only a key answers that.
+     */
+    function playerWheel(d) {
+      if (pinpad.open) return;
+      if (player.list) return playerKey(d > 0 ? KEY.down : KEY.up);
+      if (!player.askLive) zapStep(d > 0 ? -1 : 1, 'wheel');
+    }
+
     function tuneSelectedChannel() {
       zapKey = null;
       zapTimer = null;
@@ -4037,6 +4048,7 @@
       openLast: openLast,
       openPlayer: openPlayer,
       openPlayerMenu: openPlayerMenu,
+      playerWheel: playerWheel,
       pctOf: pctOf,
       pin: pin,
       pinKey: pinKey,

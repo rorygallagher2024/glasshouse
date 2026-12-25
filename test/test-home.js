@@ -5384,6 +5384,20 @@ step('the remote\'s wheel goes to the Glasshouse IPTV app with the pointer on an
   done();
 });
 
+// Home's page opens the stream for the full-screen player with the pointer on too.
+step('the remote\'s wheel goes to Glasshouse Home with the pointer on', function (done) {
+  start(null);
+  home.enable(function (e) {
+    assert.ok(e.ok, e.error);
+    assert.strictEqual(home.layout().showPointer, true);
+    foreground('com.webos.app.home');
+    assert.strictEqual(home.wheelActive(), true);
+    foreground('com.webos.app.hdmi1');
+    assert.strictEqual(home.wheelActive(), false, 'not to an input');
+    done();
+  });
+});
+
 step('the clock shows until switched off, the rows sit along the bottom only when switched on, and both are saved', function (done) {
   start(null);
   var l = home.layout();

@@ -4312,6 +4312,57 @@ async function visitHomePointerOff(browser, base, problems) {
   }
 }
 
+// The wheel changes channel in the full-screen player, with the pointer on:
+// the steps come over the server's stream, open only while the player is.
+async function visitPlayerWheel(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = m => problems.push('the wheel in the player: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  const channels = ['One', 'Two', 'Three'].map((n, i) => ({ id: 'p1:x' + i, pl: 'p1', key: 'x' + i, sid: 's1', number: String(i + 1), name: 'Harbour ' + n, group: 'News' }));
+  const opened = [];
+  await page.addInitScript(() => {
+    window.EventSource = function () {
+      window.__wheelStream = this;
+      this.readyState = 1;
+      this.close = () => { this.readyState = 2; };
+    };
+    window.PalmSystem = { setCursor: function () {}, launchParams: '{}' };
+  });
+  await page.route('**/api/iptv/**', r => r.fulfill({ json: new URL(r.request().url()).pathname.endsWith('/lineup')
+    ? { ok: true, revision: 1, channels, favourites: channels.map(c => c.id), lists: [], sections: [{ id: 's1', kind: 'pick', name: 'News', count: 3, state: 'ready' }] }
+    : { ok: true, guide: {}, reminders: [], recordings: [], series: [], events: [] } }));
+  await page.route('**/api/home/**', r => {
+    const path = new URL(r.request().url()).pathname;
+    if (path.endsWith('/open')) { opened.push(r.request().postDataJSON().id); return r.fulfill({ json: { ok: true } }); }
+    if (!path.endsWith('/catalogue')) return r.fulfill({ json: { ok: true, build: 'wheel', layoutVersion: 1, kind: null } });
+    return r.fulfill({ json: { ok: true, layoutVersion: 1,
+      layout: { rows: ['iptv'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] }, channels: [], hintSeen: true, searchHintSeen: true, showPointer: true },
+      apps: [], devices: [], channels: [], iptv: channels, iptvStatus: { count: 3, lineup: 3, lineupRevision: 1 }, sources: { iptv: true }, order: { iptv: channels.map(c => c.id) } } });
+  });
+  const streamOpen = () => page.evaluate(() => !!window.__wheelStream && window.__wheelStream.readyState === 1);
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.locator('.tile', { hasText: 'Harbour One' }).waitFor();
+    if (await streamOpen()) fail('the stream is open on Home with the pointer on');
+    await page.locator('.tile', { hasText: 'Harbour One' }).click();
+    await page.waitForFunction(() => /full/.test(document.getElementById('preview').className));
+    if (!await streamOpen()) fail('the stream did not open with the player');
+    await page.evaluate(() => {
+      window.__wheelStream.onmessage({ data: '-1' });
+      document.dispatchEvent(new WheelEvent('wheel', { deltaY: -1 }));
+    });
+    if (!await waitUntil(page, () => opened.length > 1)) fail('a notch up did not change channel');
+    else if (opened.join() !== 'p1:x0,p1:x1') fail('one notch, relayed and native, opened ' + opened.join());
+    await page.evaluate(() => {
+      document.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true }), { keyCode: 461 }));
+      document.dispatchEvent(Object.assign(new Event('keyup', { bubbles: true }), { keyCode: 461 }));
+      document.dispatchEvent(Object.assign(new Event('keydown', { bubbles: true }), { keyCode: 461 }));
+    });
+    await page.waitForFunction(() => !/full/.test(document.getElementById('preview').className));
+    if (await streamOpen()) fail('the stream stayed open after the player closed');
+  } catch (e) { fail(e.message); } finally { await page.close(); }
+}
+
 // #1213: Up and Down go to the tile above or below on screen, not to the
 // tile last focused in that row: app tiles over wider input tiles.
 async function visitHomeUpDown(browser, base, problems) {
@@ -9436,7 +9487,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs
