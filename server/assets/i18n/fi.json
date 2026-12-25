@@ -484,6 +484,7 @@
  "apps.uninstall.done": {"from": "Uninstalled {name}.", "text": "{name} poistettu."},
  "apps.uninstall.failed": {"from": "Could not uninstall {name}: {error}", "text": "Sovellusta {name} ei voitu poistaa: {error}"},
  "apps.uninstall.notRemoved": {"from": "{name} was not uninstalled.", "text": "Sovellusta {name} ei poistettu."},
+ "apps.uninstall.builtIn": {"text": "{name} poistettiin, mutta LG on lisännyt sen kuvakkeen itse televisioon, ja se jää. Voit piilottaa kuvakkeen Koti-välilehdellä.", "from": "{name} was removed, but LG built an icon for it into the TV, and that stays. You can hide the icon on the Home tab."},
  "apps.uninstall.removed": {"from": "Removed", "text": "Poistettu"},
  "apps.uninstall.working": {"from": "Uninstalling…", "text": "Poistetaan…"},
  "audio.advertised": {"from": "Advertised", "text": "Ilmoitettu"},

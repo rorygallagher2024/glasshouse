@@ -6914,6 +6914,33 @@ step('AV and Component inputs are listed beside HDMI and open through their own 
   });
 });
 
+step('webOS 2 says activate, not connected, for what is plugged in', function (done) {
+  start(null, { webosVersion: '2.2.3' });
+  // As a 55EG910V (webOS 2.2.3) reports them.
+  tv.devices = [
+    { id: 'AV_1', label: 'AV2', port: 1, activate: false, appId: 'com.webos.app.externalinput.av2' },
+    { id: 'COMP_1', label: 'Component', port: 1, activate: true, appId: 'com.webos.app.externalinput.component' },
+    { id: 'HDMI_1', label: 'DVD Player', port: 1, activate: false, appId: 'com.webos.app.hdmi1' },
+    { id: 'HDMI_3', label: 'HDMI3', port: 3, activate: true, appId: 'com.webos.app.hdmi3' }
+  ];
+  var later = JSON.parse(JSON.stringify(tv.devices));
+  home.catalogue(function (c) {
+    var unused = {};
+    c.devices.forEach(function (d) { unused[d.id] = !!d.unused; });
+    assert.strictEqual(unused.av1, true, 'nothing plugged into AV2');
+    assert.strictEqual(unused.comp1, false);
+    assert.strictEqual(unused.hdmi1, true);
+    assert.strictEqual(unused.hdmi3, false, 'something plugged into HDMI 3');
+    // Never read so on a later version.
+    start(null, { webosVersion: '4.4.3' });
+    tv.devices = later;
+    home.catalogue(function (b8) {
+      assert.ok(!b8.devices.some(function (d) { return d.id === 'av1' && d.unused; }));
+      done();
+    });
+  });
+});
+
 step('the Input bar remembers one previous source only while enabled', function (done) {
   start(null);
   foreground('player');
