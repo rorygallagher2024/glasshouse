@@ -920,6 +920,8 @@ stream's own program read for its sound track. A transcoded channel opened
 twice at once asks a stand-in encoder that, like a receiver's, gives its one
 stream to the latest request only once, and the first relay plays on after
 the second goes.
+The first read checks the half-second pause between requests. The steps
+after it ask for a shorter one (`requestGapMs`), to keep the test quick.
 
 `test-iptv-health.js` checks temporary provider and gateway errors on a stream
 and its first variant. A lineup check in `test-iptv.js` gives every channel
