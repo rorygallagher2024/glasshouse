@@ -96,8 +96,15 @@ nav:
   - Smart Home & Lighting:
       - Home Assistant:
           - Overview: HOME-ASSISTANT.md
+          - Control bar: ha/control-bar.md
+          - Voice: ha/voice.md
+          - Notifications and questions: ha/messages.md
+          - Doorbell camera: ha/cameras.md
+          - Automation examples: ha/automations.md
+          - Power and media player: ha/media-player.md
+          - Remote buttons: HOME-ASSISTANT-REMOTE-BUTTONS.md
           - Entities: HOME-ASSISTANT-ENTITIES.md
-          - Remote button events: HOME-ASSISTANT-REMOTE-BUTTONS.md
+          - Advanced set-up: ha/advanced.md
       - Ambient Light (PicCap): piccap.md
       - Hue Sync: huesync.md
   - Advanced & Administration:
@@ -118,8 +125,11 @@ nav:
       - Home and the bars: development/home-design.md
       - Internals: IMPLEMENTATION.md
       - Feature details:
-          - TV & Radio: development/details/tv-radio.md
           - Glasshouse Home: development/details/home.md
+          - Home Assistant entities: development/details/entities.md
+          - Home Assistant: development/details/home-assistant.md
+          - Remote buttons in Home Assistant: development/details/remote-buttons.md
+          - TV & Radio: development/details/tv-radio.md
           - Confirmed on each TV: development/details/tested-tvs.md
       - Remote keys: development/remote-keys.md
       - Remotes: development/remotes.md

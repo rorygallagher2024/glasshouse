@@ -60,7 +60,7 @@ Control your lights, switches, blinds, locks, heating and scenes from Home.
 
 ![Home Assistant row with a light selected beside a thermostat, switch, fan, blinds and lock](../../screenshots/home-ha-row.png)
 
-Add devices to the [Home Assistant bar](../../HOME-ASSISTANT.md#home-assistant-control-bar) first, as the row shows the same ones. Then switch the row on under **Rows and tiles**.
+Add devices to the [Home Assistant bar](../../ha/control-bar.md) first, as the row shows the same ones. Then switch the row on under **Rows and tiles**.
 
 | Button | What it does |
 | :-- | :-- |
