@@ -3341,6 +3341,30 @@ compositor a new chain destroys the loader, not what it made.
 - **The compositor's restart leaves no app.** With Glasshouse Home off nothing
   opens LG's Home after it, and the screen stays black until an app is launched.
 
+## The Home key on another build (OLED65G33LA, webOS 11.2.0, firmware 43.21.71)
+
+- **The same code, laid out differently.** `libsystemUI.so` is 192,228 bytes
+  here, SHA-256 `5deaf102…`. The function that launches LG's settings for an
+  always-on display is at 0xcdc0, before `launchHomeApp` (0xd594) and not after
+  it, so the call that replaces the launch, at 0xd76e, goes backwards. Its jump
+  to the end of `launchHomeApp` is as long as on the C3 (0xd772 to 0xd816).
+- **The rest is the C3's.** The lengths of the id and the parameters are at
+  0xcdee, 0xcdf9 and 0xce26, the literals that point at the text at 0xcf0c, and
+  the `beq.w` for the home app in front at 0x193d2. `.eh_frame` ends at 0x2cd60,
+  where the first `PT_LOAD` ends, and the rest of its last page is zeros, so the
+  text goes at 0x2cd70 and 0x2cd90. 57 bytes change, as on the C3.
+- **Run in a CPU emulator.** From the changed place in `launchHomeApp` the code
+  called the launcher's slot 0xc0 with `com.tvweb.homebar` and
+  `{"glasshouse":"bar"}` and returned with the stack and registers as it found
+  them. LG's own function, run the same way, passed `com.palm.app.settings`.
+- **An OLED65C45LA has the same file.** On webOS 11.2.0, firmware 43.21.96, its
+  `libsystemUI.so.1` has the same SHA-256, `libappLaunch.so.1` is the
+  OLED65C35LA's (firmware 43.21.71) and `libpreProcess.so.1` the OLED48C54LA's
+  (firmware 43.21.77). The same change, with the text 16 bytes further on, opened
+  Glasshouse Bar there from HDMI, from LG's Apps store and from LG's Home, with a
+  black screen behind it on LG's Home. Choosing Glasshouse Home again put the
+  Home key back.
+
 ## The channel keys, native key filters (OLED48C54LA, webOS 11.2.0, firmware 43.21.77)
 
 - **Volume and channel reach the key filters.** `libsystemUI.so`'s

@@ -68,6 +68,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | OLED42C3PUA | 8.3.1 | 03.33.25 |  |
     | OLED55C31LA | 10.2.2 | 33.22.80 |  |
     | OLED65C3PUA | 10.3.1 | 33.31.68 |  |
+    | OLED65G33LA | 11.2.0 | 43.21.71 | Glasshouse Bar works. [Report](https://github.com/rorygallagher2024/glasshouse/pull/2732) |
     | OLED65G36LA | 11.2.0 | 43.21.71 | Rooted with DualBro. |
     | OLED77G3PUA | 8.4.0 | 13.40.76 | Glasshouse Bar works. Glasshouse Home does not open from the Home button. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1493) |
     | 55QNED80SRA | 10.3.2 | 33.31.75 | Rooted with SlopBro. |
