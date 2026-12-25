@@ -4304,6 +4304,21 @@
       </div>
     </form>
   </div>
+  <div id="tvm-guide" class="modal-backdrop tvm-bulk" hidden onclick="if(event.target===this)tvgClose()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tvm-guide-h">
+      <h3 id="tvm-guide-h">&mdash;</h3>
+      <p class="tvm-same-desc" id="tvm-guide-state" role="status" aria-live="polite">&mdash;</p>
+      <div class="chips" id="tvm-guide-modes"></div>
+      <input type="search" id="tvm-guide-find" class="tvm-input" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Find a channel in the guides" data-t-placeholder="home.tvm.guide.find" aria-label="Find a channel in the guides" data-t-aria-label="home.tvm.guide.find" oninput="tvgFind()" hidden>
+      <div class="tvm-sub" id="tvm-guide-count" role="status" aria-live="polite"></div>
+      <ul class="tvm-bulk-list tvm-same-list" id="tvm-guide-list"></ul>
+      <div class="tvm-sub" id="tvm-guide-note"></div>
+      <div class="btns">
+        <button type="button" class="on" id="tvm-guide-done" onclick="tvgClose()" data-t="ha.picker.done">Done</button>
+        <button type="button" id="tvm-guide-back" onclick="tvgOpen(null)" data-t="home.tvm.back" hidden>Back</button>
+      </div>
+    </div>
+  </div>
   <div id="tvm-bulk" class="modal-backdrop tvm-bulk" hidden onclick="if(event.target===this)tvmBulkClose()">
     <form class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tvm-bulk-h" onsubmit="event.preventDefault();tvmBulkSave();">
       <h3 id="tvm-bulk-h"></h3>
@@ -4359,6 +4374,7 @@
 <script src="/assets/ui/appearance.js"></script>
 <script src="/assets/ui/iptv.js"></script>
 <script src="/assets/ui/tvchannels.js"></script>
+<script src="/assets/ui/tvguide.js"></script>
 <script src="/assets/ui/audio.js"></script>
 <script src="/assets/ui/soundbar.js"></script>
 <script src="/assets/ui/sonos.js"></script>

@@ -7507,6 +7507,78 @@ async function visitSameChannel(browser, base, problems) {
   } catch (e) { fail('a source failing: ' + e.message.split('\n')[0]); }
   await page.close();
 }
+
+// The guide entry a channel takes its programmes from, on the dashboard's channel manager: chosen from the closest names, the whole
+// list or a search, said once the TV has read its guides, and hidden.
+async function visitChannelGuide(browser, base, problems) {
+  const fail = m => problems.push('A channel\'s programme guide: ' + m);
+  const channel = { id: 'p1:x1', pl: 'p1', key: 'x1', sid: 's0000000a', number: '1', name: 'Harbour One', group: 'UK' };
+  const entries = Array.from({ length: 150 }, (_, i) => ({ feed: '0123456789ab', id: 'e' + i, name: 'Quay ' + (100 + i) }));
+  const posts = [];
+  let entry = null, reading = false, short = true;
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', e => fail(e.message));
+  try {
+    await page.route('**/api/iptv/**', async r => {
+      const url = new URL(r.request().url()), reply = json => r.fulfill({ json: Object.assign({ ok: true }, json) });
+      if (r.request().method() === 'POST') {
+        if (!url.pathname.endsWith('/lineup')) return reply({});
+        posts.push(JSON.parse(r.request().postData()));
+        entry = posts[posts.length - 1].to;
+        reading = true;
+        return reply({ revision: posts.length + 1 });
+      }
+      if (url.pathname.endsWith('/playlists')) return reply({ writable: true, playlists: [{ id: 'p1', kind: 'm3u', label: 'Harbour TV', hasGuideLink: true, extraGuides: [true, false, false], ready: true, channels: 200, groups: 1 }] });
+      if (url.pathname.endsWith('/groups')) return reply({ total: 1, channels: 200, groups: [{ name: 'UK', count: 200 }] });
+      if (url.pathname.endsWith('/lineup')) return reply({ revision: posts.length + 1, max: 4000, maxFavourites: 60, channels: [channel], favourites: [], lists: [],
+        sections: [{ id: 's0000000a', kind: 'pick', name: '', from: 0, start: 1, end: 1, count: 1, state: 'ready' }] });
+      if (url.pathname.endsWith('/guidegaps')) return reply({ ids: entry ? [] : [channel.id], reading });
+      if (url.pathname.endsWith('/guidestate')) return reply({ choice: entry, used: entry && !entry.off && !reading ? entry : undefined, listings: !!entry, reading, hasEntries: true });
+      if (url.pathname.endsWith('/guidelist')) {
+        const text = url.searchParams.get('q'), from = +url.searchParams.get('from'), found = entries.filter(e => e.name.includes(text));
+        if (from && short) { short = false; return reply({ ok: false, error: 'memory' }); }
+        return reply({ total: found.length, close: !text && !from ? [entries[7]] : [], channels: found.slice(from, from + 100) });
+      }
+      return reply({});
+    });
+    const rows = page.locator('#tvm-guide-list .tvm-guide-e'), state = page.locator('#tvm-guide-state');
+    await page.clock.install();
+    await page.goto(base + '/?tab=home&tv=channels');
+    await page.click('.tvm-same-lead button');
+    await rows.first().click();
+    // The closest name, then every entry, a page at a time.
+    if (!await waitUntil(page, async () => await rows.count() === 101)) fail('the list opened with ' + await rows.count() + ' entries');
+    if (!await page.locator('#tvm-guide-find').isVisible()) fail('there is no search');
+    await page.click('#tvm-guide-list .tvm-link');
+    if (!await waitUntil(page, async () => /memory/.test(await state.textContent()))) fail('it does not say that the TV is short of memory');
+    await page.clock.fastForward(15000);
+    if (!await waitUntil(page, async () => await rows.count() === 151)) fail('the next page left ' + await rows.count() + ' entries');
+    if (await page.locator('#tvm-guide-list .tvm-link').count()) fail('there is more after the last page');
+    await rows.last().click();
+    await page.fill('#tvm-guide-find', '142');
+    if (!await waitUntil(page, async () => await rows.count() === 1)) fail('the search left ' + await rows.count() + ' entries');
+    await rows.click();
+    if (!await waitUntil(page, () => posts.length === 2) || JSON.stringify(posts) !== JSON.stringify([entries[149], entries[42]].map(to => ({ action: 'guide', id: channel.id, to })))) fail('choosing sent ' + JSON.stringify(posts));
+    if (!await waitUntil(page, async () => /reading/.test(await state.textContent()))) fail('it does not say the guides are being read');
+    reading = false;
+    await page.clock.fastForward(2000);
+    if (!await waitUntil(page, async () => /Quay 142/.test(await state.textContent()))) fail('it did not say when the guides were read');
+    if (await rows.count() !== 1) fail('the search was lost once the guides were read');
+    if (await page.locator('.tvm-same-lead').count()) fail('the channel is still offered as one with no programmes');
+    await page.click('#tvm-guide-modes button:last-child');
+    if (!await waitUntil(page, async () => /hidden/.test(await state.textContent()))) fail('hiding its programmes does not say so');
+    if (!await waitUntil(page, () => posts.length === 3) || JSON.stringify(posts[2].to) !== '{"off":true}') fail('hiding sent ' + JSON.stringify(posts[2]));
+    await page.keyboard.press('Escape');
+    if (await page.locator('#tvm-guide').isVisible() || !await page.locator('#tvm').isVisible()) fail('Escape did not close the panel alone');
+    // The way to a guide that has the channel: the source's form, at its first free link.
+    await page.hover('.tvm-lc');
+    await page.click('.tvm-lc .tvm-row-acts button[onclick^="tvgOpen"]');
+    await page.click('#tvm-guide-note button');
+    if (!await waitUntil(page, () => page.evaluate(() => !!document.activeElement && document.activeElement.id === 'home-tv-extra-1'))) fail('adding a guide did not open the form at the free link');
+  } catch (e) { fail(e.message.split('\n')[0]); }
+  await page.close();
+}
+
 async function visitIptvFirstRun(browser, base, problems) {
   const fail = m => problems.push('IPTV first run: ' + m);
   const posts = [];
@@ -9436,7 +9508,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitChannelGuide, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

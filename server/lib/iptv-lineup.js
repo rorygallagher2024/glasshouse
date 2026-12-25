@@ -17,7 +17,8 @@
  *
  * selection.json, version 2:
  *   { version: 2, generation, sections: [...], favourites: [{ pl, key, name, group }],
- *     names: { 'pl:key': 'name' }, hidden: { pl: ['group', ...] } }
+ *     names: { 'pl:key': 'name' }, guides: { 'pl:key': choice }, hidden: { pl: ['group', ...] } }
+ * guides: the guide entry chosen for a channel (lib/iptv-guides).
  * Version 1 ({ generation, channels }) becomes one pick section, every
  * channel a favourite: the row looks as it did.
  *
@@ -31,8 +32,9 @@
  */
 var crypto = require('crypto');
 var parse = require('./iptv-parse');
+var guidesLib = require('./iptv-guides');
 
-var LIMITS = { favourites: 60, lineup: 6000, group: 2000, sections: 100, picks: 6000, name: 60, hidden: 4000, except: 4000, names: 4000,
+var LIMITS = { favourites: 60, lineup: 6000, group: 2000, sections: 100, picks: 6000, name: 60, hidden: 4000, except: 4000, names: 4000, guides: 2000,
   lists: 20, listChannels: 300, same: 1000, sameSources: 8 };
 var KEY_RE = /^[a-z][0-9a-z]{1,24}$/;
 var PL_RE = /^p[0-9a-f]{6,12}$/;
@@ -79,7 +81,12 @@ function sectionById(sel, id) {
  * carries it. They change no numbers and nothing the select job reads.
  */
 // locked: channels Glasshouse Home asks the PIN for (lib/iptv pin), while one is set.
-function empty() { return { version: 2, generation: 0, sections: [], favourites: [], names: {}, hidden: {}, lists: [], locked: [] }; }
+function empty() { return { version: 2, generation: 0, sections: [], favourites: [], names: {}, guides: {}, hidden: {}, lists: [], locked: [] }; }
+
+// Each name and guide entry the owner gave a channel: fn('pl:key', the map it is in). They follow the channel when its key moves, and go with it.
+function eachGiven(sel, fn) {
+  [sel.names, sel.guides].forEach(function (map) { Object.keys(map).forEach(function (id) { fn(id, map); }); });
+}
 
 function newListId(sel) {
   for (;;) {
@@ -159,6 +166,12 @@ function normalise(raw) {
       if (splitId(id) && name && n++ < LIMITS.names) sel.names[id] = name;
     });
   }
+  if (raw.guides && typeof raw.guides === 'object') {
+    Object.keys(raw.guides).slice(0, LIMITS.guides).forEach(function (id) {
+      var choice = guidesLib.clean(raw.guides[id]);
+      if (splitId(id) && choice) sel.guides[id] = choice;
+    });
+  }
   (isArray(raw.lists) ? raw.lists : []).forEach(function (l) {
     if (!l || typeof l.id !== 'string' || !LIST_RE.test(l.id) || listById(sel, l.id) || sel.lists.length >= LIMITS.lists) return;
     var name = str(l.name, LIMITS.name), seen = {}, out = [];
@@ -206,9 +219,9 @@ function normalise(raw) {
 
 /*
  * The channels the select job is to find in a playlist by key: the picks,
- * the favourites and the renamed ones. A refresh that moves a key (an M3U
- * entry whose token rotated) is followed for these; a group section's own
- * channels come from its group afresh each time.
+ * the favourites and those given a name or a guide entry. A refresh that
+ * moves a key (an M3U entry whose token rotated) is followed for these; a
+ * group section's own channels come from its group afresh each time.
  */
 function trackedKeys(sel, pl) {
   var out = [], seen = {};
@@ -220,9 +233,9 @@ function trackedKeys(sel, pl) {
   sel.sections.forEach(function (s) { if (s.kind === 'pick') s.channels.forEach(add); });
   sel.favourites.forEach(add);
   sameOf(sel).forEach(function (s) { s.channels.forEach(add); });
-  Object.keys(sel.names).forEach(function (id) {
+  eachGiven(sel, function (id) {
     var r = splitId(id);
-    if (r && r.pl === pl && !seen[r.key]) { seen[r.key] = true; out.push({ key: r.key, name: '', group: '', epgId: '' }); }
+    if (r) add(r);
   });
   return out;
 }
@@ -249,7 +262,7 @@ function keysUsed(sel, pl) {
   });
   sel.favourites.concat(sel.locked).forEach(add);
   sel.lists.concat(sameOf(sel)).forEach(function (l) { l.channels.forEach(add); });
-  Object.keys(sel.names).forEach(function (id) { add(splitId(id)); });
+  eachGiven(sel, function (id) { add(splitId(id)); });
   return out;
 }
 
@@ -279,11 +292,11 @@ function applyRematch(sel, pl, moves) {
     s.channels.forEach(move);
     if (used) { move(used); s.use = idOf(used); }
   });
-  Object.keys(sel.names).forEach(function (id) {
+  eachGiven(sel, function (id, map) {
     var r = splitId(id);
     if (r && r.pl === pl && moves.hasOwnProperty(r.key) && KEY_RE.test(moves[r.key])) {
-      sel.names[pl + ':' + moves[r.key]] = sel.names[id];
-      delete sel.names[id];
+      map[pl + ':' + moves[r.key]] = map[id];
+      delete map[id];
       touched = true;
     }
   });
@@ -302,7 +315,7 @@ function dropPlaylist(sel, pl) {
   sel.lists = sel.lists.filter(function (l) { return l.channels.length; });
   sel.locked = sel.locked.filter(function (c) { return c.pl !== pl; });
   forgetSame(sel, function (c) { return c.pl === pl; });
-  Object.keys(sel.names).forEach(function (id) { if (id.indexOf(pl + ':') === 0) delete sel.names[id]; });
+  eachGiven(sel, function (id, map) { if (id.indexOf(pl + ':') === 0) delete map[id]; });
   delete sel.hidden[pl];
 }
 
@@ -756,6 +769,7 @@ function run(sel, action, body, ctx) {
       });
       star(sel, r, false);
       delete sel.names[id];
+      delete sel.guides[id];
     });
     var goneIds = {};
     each.forEach(function (r) { goneIds[idOf(r)] = true; });
@@ -862,6 +876,20 @@ function run(sel, action, body, ctx) {
       if (newName) sel.names[namedBy(ctx, many[i])] = newName; else delete sel.names[namedBy(ctx, many[i])];
     }
     if (Object.keys(sel.names).length > LIMITS.names) return fail('names');
+    return { ok: true };
+  }
+  if (action === 'guide') {
+    // Where a channel's programmes come from: { to: choice }, or null for the entry that matches by itself.
+    var choice = guidesLib.clean(body.to), inLineup = ctx.lineup().byId;
+    if (!splitId(body.id) || !inLineup[body.id]) return fail('not-in-lineup');
+    if (body.to !== null && !choice) return fail('guide');
+    // The TV's own channels have their programmes from LG, not from a guide.
+    var sources = idsOf(sel, body.id).filter(function (id) { return !(inLineup[id] || {}).tuner; });
+    // Hiding is for every source of the channel. An entry is for the one shown, as another has other guides.
+    sources.forEach(function (id) { if ((sel.guides[id] || {}).off) delete sel.guides[id]; });
+    delete sel.guides[body.id];
+    if (choice) (choice.off ? sources : [body.id]).forEach(function (id) { sel.guides[id] = choice; });
+    if (Object.keys(sel.guides).length > LIMITS.guides) return fail('guides');
     return { ok: true };
   }
   if (action === 'list') {

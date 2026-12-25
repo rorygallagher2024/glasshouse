@@ -3754,10 +3754,11 @@ button.iptv-ch-card.playing .iptv-ch-bar i{background:var(--green)}
 [data-theme="light"] .home-tv-form{background:#fff;border-color:rgba(var(--fg),.11)}
 .home-tv-field{display:block;margin:12px 0 0}
 .home-tv-field span{display:block;font-size:13px;color:var(--w60);margin-bottom:6px}
-.home-tv-field input{width:100%;box-sizing:border-box;font:400 14px 'Manrope';letter-spacing:.03em;color:var(--w100);
+.home-tv-field input:not([type=checkbox]){width:100%;box-sizing:border-box;font:400 14px 'Manrope';letter-spacing:.03em;color:var(--w100);
   background:transparent;border:1px solid var(--edge);border-radius:var(--r-sm);padding:10px 12px;outline:0}
 .home-tv-field input:focus{border-color:var(--w100)}
 .home-tv-field input::placeholder{color:var(--w60)}
+.home-tv-field .tvm-check{margin-top:8px}
 @media(max-width:860px){
   .iptv-add-cards{grid-template-columns:1fr}
   .iptv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -3958,6 +3959,8 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
   .tvm-lc{grid-template-columns:var(--spine) 18px 28px minmax(0,1fr) auto 32px}
   .tvm-lc:not(:has(.tvm-logo)){grid-template-columns:var(--spine) 18px minmax(0,1fr) auto 32px}
   .tvm-lc .tvm-row-acts,[dir=rtl] .tvm-lc .tvm-row-acts{position:static;transform:none;padding:0;background:none;pointer-events:auto}
+  /* The name needs its room more: the bar has it too. */
+  .tvm-ib-guide{display:none}
 }
 .tvm-grip{position:absolute;inset-inline-start:8px;color:var(--w35);cursor:grab;display:none}
 .tvm-fav{position:relative}
@@ -4040,6 +4043,19 @@ h3 .tvm-nm .tvm-c-name{white-space:normal}
 .tvm-source{display:inline-flex;align-items:center;gap:8px;margin-top:4px;font-size:14px;color:var(--w80);max-width:100%}
 .tvm-source select{min-width:0;max-width:240px;height:28px;padding-block:0;font-size:14px}
 @media (max-width:560px){.tvm-same-list label{grid-template-columns:18px minmax(0,1fr)}.tvm-same-in{grid-column:2}}
+/* A channel's programme guide: how it is matched, and the entries to choose from. */
+#tvm-guide .chips{margin:0}
+#tvm-guide .modal-card>:is(div,ul):empty{display:none}
+#tvm-guide-find{flex:none}
+#tvm-guide-note .tvm-link{padding:0;text-align:start}
+.tvm-bulk-list .tvm-sub{margin:0;padding:12px 0 6px}
+.tvm .tvm-guide-e{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:12px;align-items:center;width:100%;min-height:46px;padding:7px 2px;border:0;border-radius:0;background:none;
+  color:var(--w80);font-size:14.5px;text-align:start}
+.tvm .tvm-guide-e:where(:enabled):hover{background:var(--w06)}
+.tvm .tvm-guide-e:focus-visible{outline-offset:-2px}
+.tvm-guide-e.on{color:var(--w100)}
+.tvm-guide-n{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tvm-guide-e small{font-size:12.5px;color:var(--w60)}
 .tvm-menu .num{font:300 16px 'Outfit','Onest',sans-serif;color:var(--w60);min-width:36px;text-align:end}
 
 /* The grid follows the page's direction; its number ruler must follow too. */

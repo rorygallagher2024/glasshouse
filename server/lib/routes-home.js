@@ -580,6 +580,10 @@ function handleIptvRoute(req, res, u, pathname) {
     }
     // Channels of the lineup that look to be one on several sources, for the owner to combine.
     if (pathname === '/api/iptv/same') return reply(iptvModule.sameSuggestions());
+    // Where a channel's programmes come from, the entries to choose another from, and the channels that have none.
+    if (pathname === '/api/iptv/guidestate') return reply(iptvModule.guideState(String(qs.id || '')));
+    if (pathname === '/api/iptv/guidelist') return iptvModule.guideList(String(qs.id || ''), String(qs.q || ''), +qs.from || 0, reply);
+    if (pathname === '/api/iptv/guidegaps') return reply(iptvModule.guideGaps());
     if (pathname === '/api/iptv/health') return reply({ ok: true, health: iptvModule.healthStatus() });
     // Home's search: channels and programmes from the guide, never a link.
     if (pathname === '/api/iptv/find') return iptvModule.find(String(qs.q || ''), reply);

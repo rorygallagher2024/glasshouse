@@ -61,6 +61,7 @@ var RADIO_IDLE_MS = 100;
 var Teletext = require('./iptv-teletext').Teletext;
 var dvbSub = require('./iptv-dvbsub');
 var iptvParse = require('./iptv-parse');
+var guidesLib = require('./iptv-guides');
 var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
 var http = require('http');
 var EventEmitter = require('events').EventEmitter;
@@ -102,7 +103,7 @@ var MIN_JOB_DISK = 20 * MB;
 // Files left on the storage, which LG's services share, for a job to start: a B8's holds 32,768, however small.
 var FILES_SPARE = 3000;
 var WALL_MS = { playlist: 10 * MINUTE, guide: 20 * MINUTE, epg: 5 * MINUTE, select: 10 * MINUTE, nownext: 2 * MINUTE,
-  browse: 30000, search: 30000 };
+  browse: 30000, search: 30000, guidelist: 30000 };
 var GUIDE_EVERY_MS = 6 * HOUR;
 // New logos a select job the owner is waiting on fetches; the worker's own batch otherwise.
 var USER_SELECT_LOGOS = 12;
@@ -479,15 +480,30 @@ function favouritesOf(pl) {
  * TV's own channel, which the TV has listings for. null when it has its own.
  */
 function listingsFrom(c) {
-  if (!c.sources || c.tuner) return null;
+  if (!c.sources || c.tuner || guideHidden(c)) return null;
   // Something on now or to come: a guide that has run out lists only what is over.
   function listed(s) {
-    var nn = cache.nownext[s.pl], list = nn && nn.ch && nn.ch[s.key];
+    var list = programmesOf(s);
     return !!(list && nowAndNext(list, nowMs()));
   }
   if (listed(c)) return null;
   var others = c.sources.filter(function (s) { return s.id !== c.id; });
   return others.filter(function (s) { return !s.tuner && listed(s); })[0] || others.filter(function (s) { return s.tuner; })[0] || null;
+}
+
+// The guide entry the owner chose for a channel of a source ({ pl, key }), or null where it matches by itself (lib/iptv-guides).
+function guideEntry(c) {
+  var choice = selection.guides[c.pl + ':' + c.key];
+  return choice && choice.id ? choice : null;
+}
+
+// Whether the owner hides its programmes: its guide is read all the same, and what it has is not shown.
+function guideHidden(c) { return (selection.guides[c.pl + ':' + c.key] || {}).off === true; }
+
+// A channel's programmes around now as its source's guide has them, or null.
+function programmesOf(c) {
+  var nn = cache.nownext[c.pl];
+  return nn && nn.ch && !guideHidden(c) && nn.ch[c.key] || null;
 }
 
 function saveConfig() { writeSecret(file('config.json'), config); }
@@ -765,13 +781,6 @@ function sourceOf(p) {
   return p.kind === 'xtream' ? { kind: 'xtream', server: p.server, user: p.user, pass: p.pass } : { kind: 'm3u', url: p.url };
 }
 
-/*
- * Where the guide comes from: the owner's link, else the playlist's own. An
- * Xtream login has its whole guide as XMLTV too, read every six hours once
- * the lineup goes beyond the favourites, whose short EPG (a request a
- * channel) is read every half hour, or while the panel answers none of those
- * requests (epgDown): one gave a 500 to each, with its XMLTV guide in order.
- */
 // Empty fields keep saved links on edit. An explicit empty string removes
 // a slot. Only the presence of each link goes back to the dashboard.
 function extraGuideLinks(body, p) {
@@ -787,10 +796,23 @@ function extraGuideLinks(body, p) {
   return links;
 }
 
-function guideUrls(p) {
-  var out = [];
+/*
+ * Where the guide comes from: the owner's link, else the playlist's own. An
+ * Xtream login has its whole guide as XMLTV too, read every six hours once
+ * the lineup has more than favourites, whose short EPG (a request a channel)
+ * is read every half hour, or one of them has an entry chosen from it, or
+ * while the panel answers none of those requests (epgDown): one gave a 500 to
+ * each, with its XMLTV guide in order. whole: with it in any case, for the
+ * owner to choose from.
+ */
+function guideUrls(p, whole) {
+  var out = [], extra = (p.extraGuides || []).filter(function (url) { return !!url; }), feeds = extra.map(guidesLib.feedOf);
+  function needsWhole(c) {
+    var entry = guideEntry(c);
+    return !c.fav || !!entry && feeds.indexOf(entry.feed) === -1;
+  }
   if (p.guide) out.push(p.guide);
-  if (!p.guide && p.kind === 'xtream' && p.server && (epgDown(p) || lineupOf(p.id).some(function (c) { return !c.fav; }))) {
+  if (!p.guide && p.kind === 'xtream' && p.server && (whole || epgDown(p) || lineupOf(p.id).some(needsWhole))) {
     out.push(p.server + '/xmltv.php?username=' + encodeURIComponent(p.user) + '&password=' + encodeURIComponent(p.pass));
   }
   var cur = current[p.id] || {};
@@ -801,17 +823,18 @@ function guideUrls(p) {
       });
     } catch (e) {}
   }
-  var extra = (p.extraGuides || []).filter(function (url) { return !!url; });
   return out.slice(0, 4 - extra.length).concat(extra).filter(function (url, i, list) { return list.indexOf(url) === i; });
 }
+
+// Whether an Xtream channel has the panel's short EPG: a favourite with no entry chosen for it.
+function shortEpg(c) { return !!c.fav && !guideEntry(c); }
 
 function epgDown(p) { return p.kind === 'xtream' && !p.guide && !!(p.state && p.state.epgDown); }
 
 function hasEpg(p) {
-  var added = cache.added[p.id];
   // An Enigma2 receiver has its own guide, for every channel of the lineup.
-  if (p.kind === 'enigma2') return !p.guide && !!added && lineupOf(p.id).some(function (c) { return added.channels[c.key]; });
-  return p.kind === 'xtream' && !p.guide && !!added && favouritesOf(p.id).some(function (c) { return added.channels[c.key]; });
+  if (p.kind === 'enigma2') return !p.guide && guideChannels(p.id).length > 0;
+  return p.kind === 'xtream' && !p.guide && guideChannels(p.id).some(shortEpg);
 }
 
 // The job a type needs for a playlist, with its candidate's directory.
@@ -840,10 +863,12 @@ function makeJob(type, p) {
   } else if (type === 'guide' || type === 'epg') {
     var added = cache.added[p.id];
     if (!added) return null;
-    var inLineup = lineupOf(p.id).filter(function (c) { return added.channels[c.key]; });
+    job.selGuides = JSON.stringify(selection.guides);
+    var inLineup = guideChannels(p.id);
     var asJob = function (c) {
       var a = added.channels[c.key];
-      return { key: c.key, logo: !!a.logo && !a.guideLogo, epgId: a.epgId || '', name: a.name || '', group: a.group || '', shift: a.shift || 0, fav: !!c.fav };
+      return { key: c.key, logo: !!a.logo && !a.guideLogo, epgId: a.epgId || '', name: a.name || '', group: a.group || '', shift: a.shift || 0, fav: !!c.fav,
+        choice: guideEntry(c) };
     };
     job.prevGuide = cur.guide ? path.join(plDir(p.id), cur.guide) : null;
     // Days of archive by channel: their guide keeps the past programmes that can still be played.
@@ -851,7 +876,7 @@ function makeJob(type, p) {
     inLineup.forEach(function (c) { if (added.channels[c.key].archive > 0) job.archive[c.key] = added.channels[c.key].archive; });
     if (type === 'guide') {
       job.channels = inLineup.map(asJob);
-      job.urls = guideUrls(p);
+      job.urls = guideUrls(p, !guideUrls(p).length);
       if (!job.urls.length) return null;
     } else {
       if (p.kind !== 'xtream' && p.kind !== 'enigma2') return null;
@@ -859,8 +884,9 @@ function makeJob(type, p) {
         job.channels = inLineup.map(asJob);
         job.carry = [];
       } else {
-        job.channels = inLineup.filter(function (c) { return c.fav; }).map(asJob);
-        job.carry = inLineup.filter(function (c) { return !c.fav; }).map(function (c) { return c.key; });
+        // One with an entry chosen for it keeps the programmes the guide gave it.
+        job.channels = inLineup.filter(shortEpg).map(asJob);
+        job.carry = inLineup.filter(function (c) { return !shortEpg(c); }).map(function (c) { return c.key; });
       }
       job.source = sourceOf(p);
     }
@@ -1030,8 +1056,9 @@ function finished(job, err, result, item) {
       if (err.retryAfter) wait = Math.max(wait, err.retryAfter * 1000);
       p.due[job.type === 'playlist' ? 'playlist' : job.type] = t + wait;
       // A refused login stops every job for it until the owner edits or
-      // refreshes: panels block an address after repeated failures.
-      if (err.code === 'login') p.loginRefused = true;
+      // refreshes: panels block an address after repeated failures. Not for
+      // a guide read only to choose from: the panel gives the rest.
+      if (err.code === 'login' && (job.type !== 'guide' || guideUrls(p).length)) p.loginRefused = true;
     }
     // The storage may be what failed the job: that is no reason to stop.
     try { saveConfig(); } catch (e) { console.error('iptv: could not save its settings: ' + (e.code || e.message)); }
@@ -1083,7 +1110,9 @@ function finished(job, err, result, item) {
      * more logos, or a daily refresh that changed nothing, leaves the guide
      * to its schedule: an XMLTV guide can take twenty minutes to read.
      */
-    var newChannels = !p.due.guide || !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
+    var newChannels = !p.due.guide || !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; }) ||
+      // One back in the lineup, whose entry had it looked up all along.
+      item.user && guideUnread(p).length > 0;
     if (newChannels || !cur.guide) {
       if (hasEpg(p) && !epgDown(p)) enqueue('epg', p.id);
       if (guideUrls(p).length) enqueue('guide', p.id);
@@ -1099,6 +1128,7 @@ function finished(job, err, result, item) {
   refreshCache(p.id);
   // The selection changed while it ran: once more.
   if (job.type === 'select' && job.selGeneration !== selection.generation) enqueue('select', p.id, item.user);
+  if (job.selGuides && job.selGuides !== JSON.stringify(selection.guides) && guideUnread(p).length) readGuides(p);
   console.log('iptv: ' + job.type + ' for ' + p.id + ' published' + (job.peak ? ', peak ' + Math.round(job.peak / MB) + ' MB' : ''));
   changed();
 }
@@ -1183,11 +1213,13 @@ function interactive(type, id, opts, cb) {
     job.hidden = selection.hidden[id] || [];
   }
   var searchKey = type === 'search' ? prepareSearch(job, opts.q) : null;
-  if (type === 'find') {
+  if (type === 'find' || type === 'guidelist') {
     if (!cur.guide) return cb({ code: 'no-guide' });
     job.q = opts.q;
     job.guide = path.join(plDir(id), cur.guide);
     job.keys = opts.keys;
+    job.channel = opts.channel;
+    job.from = opts.from;
   }
   /*
    * The lane is taken now, before the memory check answers: a request
@@ -1350,8 +1382,7 @@ function nowNext() {
   var t = nowMs(), out = {}, nextChange = null;
   var lu = getLineup();
   lu.channels.concat(lu.favourites.filter(function (c) { return !lu.byId[c.id]; })).forEach(function (c) {
-    var from = listingsFrom(c) || c, nn = cache.nownext[from.pl];
-    var list = nn && nn.ch && nn.ch[from.key];
+    var list = programmesOf(listingsFrom(c) || c);
     var entry = list && nowAndNext(list, t);
     if (!entry) return;
     out[c.pl + ':' + c.key] = entry;
@@ -1692,11 +1723,8 @@ function playlistsAction(body, cb) {
     var g = playlist(body.id);
     if (!g) return cb({ ok: false, error: 'no-playlist' });
     if (g.loginRefused) return cb({ ok: false, error: 'login' });
-    var whole = guideUrls(g).length > 0, short = hasEpg(g) && !(whole && epgDown(g));
     if (!lineupOf(g.id).length) return cb({ ok: false, error: 'no-guide' });
-    if (whole) enqueue('guide', g.id, true);
-    if (short) enqueue('epg', g.id, true);
-    return cb(whole || short ? { ok: true } : { ok: false, error: 'no-guide' });
+    return cb(readGuides(g) ? { ok: true } : { ok: false, error: 'no-guide' });
   }
   cb({ ok: false, error: 'action' });
 }
@@ -1800,7 +1828,7 @@ function find(q, cb) {
     var from = onlineSource(c) || c;
     if (from !== c) shownAs[from.id] = c.id;
     if (!byPl[from.pl]) { byPl[from.pl] = []; order.push(from.pl); }
-    byPl[from.pl].push({ key: from.key, archive: c.archive || 0 });
+    if (!guideHidden(from)) byPl[from.pl].push({ key: from.key, archive: c.archive || 0 });
     if (channels.length >= FIND_CHANNELS) return;
     var name = iptvParse.fold(c.name);
     for (var i = 0; i < words.length; i++) if (name.indexOf(words[i]) === -1) return;
@@ -1858,7 +1886,7 @@ function namedEvents(now) {
 
 // When an event ends: with the guide's programme on its channel that is on at its start, else after three hours.
 function eventEnd(e) {
-  var nn = cache.nownext[e.pl], progs = nn && nn.ch && nn.ch[e.key];
+  var progs = programmesOf(e);
   if (progs) {
     for (var i = 0; i < progs.length; i++) {
       var p = progs[i];
@@ -1925,6 +1953,101 @@ function markAdded(id, list) {
   });
 }
 
+// ---- the guide entry a channel's programmes come from
+
+// What the last guide job made of a playlist's guides (lib/iptv-worker guide.json), or null where it has read none.
+function guideInfo(id) {
+  var cur = current[id] || {};
+  return cur.guide ? readSmall(path.join(plDir(id), cur.guide, 'guide.json'), ADDED_MAX) : null;
+}
+
+// A playlist's guides and its own EPG read now, for the owner; false where it has neither.
+function readGuides(p) {
+  var whole = guideUrls(p).length > 0, short = hasEpg(p) && !(whole && epgDown(p));
+  if (whole) enqueue('guide', p.id, true);
+  if (short) enqueue('epg', p.id, true);
+  return whole || short;
+}
+
+// The channels a playlist's guides are read for: those of the lineup its source still has.
+function guideChannels(id) {
+  var added = cache.added[id];
+  return added ? lineupOf(id).filter(function (c) { return added.channels[c.key]; }) : [];
+}
+
+// Those of them that were added, or given another entry, since its guides were read.
+function guideUnread(p, info) {
+  info = info || guideInfo(p.id);
+  return info ? guideChannels(p.id).filter(function (c) { return !guideHidden(c) && info.choices[c.key] !== guidesLib.tagOf(guideEntry(c)); }) : [];
+}
+
+// Whether a playlist's programmes are being read, or about to be.
+function guideReading(id) {
+  function reads(job) { return job.pl === id && (job.type === 'guide' || job.type === 'epg'); }
+  return !!(running.background && reads(running.background.job)) || queue.some(reads);
+}
+
+// The guides read for the entries to choose from, where no schedule does: an
+// older version listed none, or an Xtream login has only its short EPG. Its
+// provider's channels change, so they are read again after a day.
+function readEntries(p, info) {
+  if (info && (guideUrls(p).length || nowMs() - info.at < 24 * HOUR)) return;
+  var failed = p.loginRefused || (p.state && p.state.guide || {}).error;
+  if (!failed && guideChannels(p.id).length && !guideReading(p.id)) enqueue('guide', p.id, true);
+}
+
+/*
+ * Where one channel's programmes come from:
+ *   choice            the owner's (lib/iptv-guides), or null
+ *   used, listings    the entry the last guide job gave it, and whether it has anything on now or next
+ *   reading, failed   its guides are being read, or could not be
+ *   hasEntries, cut   whether there are entries to choose from, and more in the guides than are kept
+ * A guide is named by the hash a choice is kept with, never by its link,
+ * which can hold a login.
+ */
+function guideState(id) {
+  var c = getLineup().byId[id], p = c && playlist(c.pl);
+  if (!p) return { ok: false, error: 'not-in-lineup' };
+  var info = guideInfo(p.id), guided = guideUrls(p, true).length > 0;
+  if (guided) readEntries(p, info);
+  // Whether the last guide job had the channel as it is now: not a new one, or one with another entry since.
+  var read = !!info && !c.pending && guideUnread(p, info).indexOf(c) === -1, used = read ? info.matched[c.key] : undefined;
+  // Its own: another source's, shown where it has none, do not come from its entry.
+  var listings = !!nowAndNext(programmesOf(c) || [], nowMs());
+  var reading = !(read && (used || listings)) && (c.pending ? guided && !p.loginRefused : guideReading(p.id));
+  return { ok: true, choice: selection.guides[id] || null, used: used, listings: listings, reading: reading,
+    // Read, but no entry found: a guide that could not be read may have it.
+    failed: !reading && (read ? !used && !!info.failed : guided), hasEntries: !!info, cut: !!(info && info.cut) };
+}
+
+// A page of the entries of a channel's guides (lib/iptv-guides finder). extra: which extra guide an entry is in, 1 to 3, or 0 for the source's own.
+function guideList(id, q, from, cb) {
+  var c = getLineup().byId[id], p = c && playlist(c.pl);
+  if (!p) return cb({ ok: false, error: 'not-in-lineup' });
+  var extras = (p.extraGuides || []).map(function (url) { return url && guidesLib.feedOf(url); });
+  interactive('guidelist', p.id, { q: q.slice(0, 80), channel: c.provName || c.name, from: Math.max(0, from | 0) }, function (err, doc) {
+    if (err) return cb({ ok: false, error: err.code });
+    doc.close.concat(doc.channels).forEach(function (e) { e.extra = extras.indexOf(e.feed) + 1; });
+    doc.ok = true;
+    cb(doc);
+  });
+}
+
+// The channels with no programmes though their source has a guide, for the owner to choose their entry, and whether the TV is reading any source's guides.
+function guideGaps() {
+  var listed = nowNext().guide, guided = {}, reading = false, waiting = {};
+  config.playlists.forEach(function (p) {
+    guided[p.id] = (cache.nownext[p.id] || {}).to > nowMs() && guideUrls(p, true).length > 0;
+    if (!guideReading(p.id)) return;
+    reading = true;
+    guideUnread(p).forEach(function (c) { waiting[c.id] = true; });
+  });
+  return { ok: true, reading: reading, ids: getLineup().channels.filter(function (c) {
+    if (c.radio || c.missing || c.pending || c.unplayable || guideHidden(c)) return false;
+    return guided[c.pl] && !listed[c.id] && !waiting[c.id];
+  }).map(function (c) { return c.id; }) };
+}
+
 /*
  * Lineup edits from the dashboards and Home (lib/iptv-lineup apply): each
  * saved, then the select job reads the channels it needs.
@@ -1952,6 +2075,7 @@ function setLineup(body, cb) {
       if (undoStack.length > UNDO_MAX) undoStack.shift();
     }
     lineupChanged();
+    var old = JSON.parse(before);
     if (r.composition) {
       config.playlists.forEach(function (p) {
         if (lineupLib.usesPlaylist(selection, p.id) || (current[p.id] && current[p.id].sel)) enqueue('select', p.id, true);
@@ -1959,12 +2083,14 @@ function setLineup(body, cb) {
     } else {
       // A new favourite has its short EPG read now rather than in half an hour.
       var was = {};
-      JSON.parse(before).favourites.forEach(function (c) { was[c.pl + ':' + c.key] = true; });
+      old.favourites.forEach(function (c) { was[c.pl + ':' + c.key] = true; });
       var pls = {};
       selection.favourites.forEach(function (c) { if (!was[c.pl + ':' + c.key]) pls[c.pl] = true; });
       if (body.action === 'combine' || body.action === 'source') selection.favourites.forEach(function (c) { if (getLineup().byId[c.pl + ':' + c.key] && getLineup().byId[c.pl + ':' + c.key].under) pls[c.pl] = true; });
       Object.keys(pls).forEach(function (id) { var sp = playlist(id); if (sp && hasEpg(sp) && !epgDown(sp)) enqueue('epg', sp.id, true); });
     }
+    // Another entry, chosen or by Undo.
+    if (JSON.stringify(old.guides) !== JSON.stringify(selection.guides)) config.playlists.forEach(function (p) { if (guideUnread(p).length) readGuides(p); });
     changed();
   }
   var lu = getLineup();
@@ -2621,9 +2747,14 @@ function checkLineup(cb) {
 
 // A channel's programmes on a UTC day, for the guide grid, as the JSON text the worker wrote; or null.
 function schedule(id, key, day) {
-  var cur = current[id] || {};
-  if (!cur.guide || !/^[a-z][0-9a-z]{1,24}$/.test(String(key)) || !/^\d{8}$/.test(String(day))) return null;
-  return iptvPack.read(path.join(plDir(id), cur.guide, 'schedule'), String(key), String(day));
+  var folder = !guideHidden({ pl: id, key: String(key) }) && scheduleOf(id, String(key));
+  return folder && /^\d{8}$/.test(String(day)) ? iptvPack.read(folder, String(key), String(day)) : null;
+}
+
+// The folder a channel's days are read from, or null without a guide.
+function scheduleOf(pl, key) {
+  var cur = current[pl] || {};
+  return cur.guide && /^[a-z][0-9a-z]{1,24}$/.test(key) ? path.join(plDir(pl), cur.guide, 'schedule') : null;
 }
 
 /*
@@ -3519,9 +3650,7 @@ function nowPlaying() {
   var name = (l && l.name) || (a && a.name) || null;
   if (!name) return null;
   // The guide's programme on now, when the playlist has a guide: times in ms.
-  var from = (l && l.id === playing && listingsFrom(l)) || { pl: pl, key: playing.slice(cut + 1) };
-  var nn = cache.nownext[from.pl];
-  var list = nn && nn.ch && nn.ch[from.key];
+  var list = programmesOf((l && l.id === playing && listingsFrom(l)) || { pl: pl, key: playing.slice(cut + 1) });
   var t = nowMs(), prog = null;
   for (var i = 0; list && i < list.length; i++) {
     if (list[i][0] <= t && list[i][1] > t) prog = { title: list[i][2], start: list[i][0], end: list[i][1] };
@@ -3828,10 +3957,10 @@ function setSeries(body, cb) {
 
 // A series' episodes to come in its channel's schedule: [{ start, end, title }], soonest first.
 function seriesEpisodes(rule) {
-  var at = rule.id.indexOf(':'), pl = rule.id.slice(0, at), key = rule.id.slice(at + 1), cur = current[pl] || {};
-  if (!cur.guide || !/^[a-z][0-9a-z]{1,24}$/.test(key)) return [];
+  var at = rule.id.indexOf(':'), pl = rule.id.slice(0, at), key = rule.id.slice(at + 1), folder = scheduleOf(pl, key);
+  if (!folder) return [];
   var now = nowMs(), found = [], seen = {};
-  var days = iptvPack.readAll(path.join(plDir(pl), cur.guide, 'schedule'), key) || {};
+  var days = iptvPack.readAll(folder, key) || {};
   Object.keys(days).forEach(function (d) {
     var progs;
     try { progs = JSON.parse(days[d]); } catch (e2) { return; }
@@ -3991,9 +4120,10 @@ function init(opts) {
 
 /*
  * What the owner asked for and a restart cut short runs at once, not after
- * the catch-up's minutes: a playlist added or edited and not yet read, and
- * channels added since the play links were last read. Without it, channels
- * added just before a restart had no picture for up to eight minutes.
+ * the catch-up's minutes: a playlist added or edited and not yet read,
+ * channels added since the play links were last read, and guide entries
+ * chosen since the guides were. Without it, channels added just before a
+ * restart had no picture for up to eight minutes.
  */
 function resumeOwnerWork() {
   var t = nowMs();
@@ -4002,6 +4132,7 @@ function resumeOwnerWork() {
     var cur = current[p.id] || {}, due = p.due || {};
     if (!due.playlist || (!cur.snap && t >= due.playlist)) return enqueue('playlist', p.id, true);
     if (cur.snap && lineupLib.usesPlaylist(selection, p.id) && cur.selGeneration !== selection.generation) enqueue('select', p.id, true);
+    if (guideUnread(p).length) readGuides(p);
   });
 }
 
@@ -4100,6 +4231,9 @@ module.exports = {
   pinAction: pinAction,
   canRecord: canRecord,
   sameSuggestions: sameSuggestions,
+  guideState: guideState,
+  guideList: guideList,
+  guideGaps: guideGaps,
   recordings: function () { return { ok: true, revision: recordingsRevision, recordings: iptvRecordings.all(), series: iptvRecordings.allSeries(), margins: recordMargins() }; },
   setSeries: setSeries,
   planSeries: planSeries,

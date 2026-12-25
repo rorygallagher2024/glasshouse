@@ -49,7 +49,7 @@ In **TV & Radio → Settings → Sources**, add or edit an HDHomeRun, M3U or Xtr
 
 ### Channel matching
 
-A matching XMLTV ID takes priority. Glasshouse then looks for a unique display name, ignoring case and spaces but keeping HD and SD distinct. UK names such as **5 HD** and **Channel 5 HD**, or **U&Dave** and **U and Dave**, can match too. A looser match is used only when unambiguous. Where the playlist has no logo, Glasshouse can cache the matched XMLTV channel’s icon. TVHeadend image cache links on the same server can use the guide login with curl.
+A matching XMLTV ID takes priority. Glasshouse then looks for a unique display name, ignoring case and spaces but keeping HD and SD distinct. UK names such as **5 HD** and **Channel 5 HD**, or **U&Dave** and **U and Dave**, can match too. A looser match is used only when unambiguous. Notes that iptv-org's lists put after a name, such as **(1080p)** or **[Geo-blocked]**, don't keep it from matching. For a channel that finds nothing, or the wrong entry, choose one with **Programme guide** in [Manage channels](#the-three-column-channel-manager). Where the playlist has no logo, Glasshouse can cache the matched XMLTV channel’s icon. TVHeadend image cache links on the same server can use the guide login with curl.
 
 ### HDHomeRun
 
@@ -230,7 +230,8 @@ Names from providers are automatically normalized for readability on the TV:
 * **Home's row:** The channels on it, at the top in row order. While it is empty, one line says that a channel's star puts it there. Click a channel to locate it in the lineup, use **Arrange the order** to reorder via drag-and-drop or arrow buttons, or click **Take all off** to clear the row.
 * **Lineup sections:** Numbered channel blocks. The large number beside a section is its first; under the section's name, its numbers run first to last (`101–140`). A section starts immediately after the preceding section or at a custom number (e.g. `101`, `401`, like satellite/cable guides): click its first number to change it.
 * **Customization:** Click a section name to rename it, use arrow buttons to move sections up or down, or click the cross icon to remove a section.
-* **On Home & renaming:** Click a channel's star to put it on Home's row or take it off; click the pencil icon (or double-click the name) to rename a channel (clearing the name restores the provider's title). With a mouse, a channel's pencil, move and remove buttons appear over the end of its row while the pointer is on it, so names have the row's full width otherwise.
+* **On Home & renaming:** Click a channel's star to put it on Home's row or take it off; click the pencil icon (or double-click the name) to rename a channel (clearing the name restores the provider's title). With a mouse, a channel's pencil, guide, move and remove buttons appear over the end of its row while the pointer is on it, so names have the row's full width otherwise.
+* **Programme guide:** A line at the top says how many channels have no programmes, and **Show…** lists them. There, or with **Programme guide…** on a channel's row or in the bar once it is selected, choose which entry of its source's guides its programmes come from, the closest names first; **Automatic** goes back to the match by ID and name. **Hide programme info** is for a channel whose programmes stay wrong, and **Add a guide to…** for one that none of the guides lists.
 * **Empty the lineup:** Clears all channels and sections from the TV.
 
 ### Batch editing and keyboard shortcuts

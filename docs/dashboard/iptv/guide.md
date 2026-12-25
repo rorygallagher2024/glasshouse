@@ -37,6 +37,10 @@ To play what is on now from its beginning, hold **OK** while watching and choose
 
 **Blue** finds channels by name and programmes by title or description. What's on now comes first. The search runs on the TV, and nothing you type leaves it.
 
+## If a channel has no programmes
+
+The guide may know it by another name. On the dashboard, open **Manage channels**, choose **Programme guide…** on the channel and pick its entry. This also puts right a channel that shows another one's programmes.
+
 ## Lists
 
 Make your own lists, such as Sport or Children. Press **Yellow** on a channel, then choose a list or **New list**. Each list is a tab at the top of the guide.

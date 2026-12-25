@@ -210,7 +210,51 @@ assert.deepEqual(parse.matchGuide([
 assert.equal(parse.guideAlias('U&DaveJaVu'), parse.guideAlias('U and Dave ja vu'));
 assert.notEqual(parse.guideAlias('5Drama'), parse.guideAlias('Channel 5'));
 variants.names['5hd'] = ['exact'];
-assert.deepEqual(parse.matchGuide([{ key: 'a', name: '5 HD' }], variants), { a: 'exact' });
+variants.ids.own = true;
+variants.byNorm = { quayuk: ['by.id'], quay: ['by.name'], udave: ['by.alias'] };
+assert.deepEqual(parse.matchGuide([
+  { key: 'a', name: '5 HD' }, { key: 'b', epgId: 'own', name: '5 HD' }, { key: 'c', epgId: 'Quay.uk', name: 'Quay' }, { key: 'd', name: 'U and Dave HD' }
+], variants), { a: 'exact', b: 'own', c: 'by.id', d: 'by.alias' }, 'its ID before a name, loosely too');
+
+// iptv-org's lists end a name with notes about the stream, which no guide has.
+var noted = { ids: {}, aliases: { '5 hd': ['five'] }, names: { quayone: ['one'], quaytwo: ['two'], quaytwohd: ['two.hd'] },
+  byNorm: { quayone: ['one'], quaytwo: ['two', 'two.hd'], harbour: ['harbour'], itv1: ['itv.plus1'] } };
+assert.deepEqual(parse.matchWithoutNotes([
+  { key: 'height', name: 'Quay One (1080p)' },
+  { key: 'both', name: 'Quay One (576i) [Not 24/7;Geo-blocked]' },
+  { key: 'apart', name: 'Quay One [Geo-blocked] [Not 24/7]' },
+  { key: 'sd', name: 'Quay Two (720p)' },
+  { key: 'hd', name: 'Quay Two HD (720p)' },
+  { key: 'alias', name: 'Channel 5 HD (1080p)' },
+  { key: 'loose', name: 'Harbour HD (1080p)' },
+  { key: 'plus', name: 'ITV1 (720p)' },
+  { key: 'later', name: 'Quay One +1 (720p)' },
+  { key: 'other', name: 'Quay One [+1]' },
+  { key: 'inside', name: 'Quay (1080p) One' },
+  { key: 'only', name: '(1080p)' }
+], noted, {}), { height: 'one', both: 'one', apart: 'one', sd: 'two', hd: 'two.hd', alias: 'five' }, 'by the whole name alone');
+// A guide that has the notes too: the name as it is written comes first.
+assert.deepEqual(parse.matchGuide([{ key: 'a', name: 'Quay One (1080p)' }, { key: 'b', name: 'Quay One (720p)' }, { key: 'c', name: 'Quay One' }],
+  { ids: {}, names: { 'quayone(1080p)': ['high'], 'quayone(720p)': ['low'], quayone: ['plain'] }, byNorm: {} }), { a: 'high', b: 'low', c: 'plain' });
+console.log('  ✓ iptv-org\'s notes after a name are left out where the whole name matches nothing; HD and +1 still tell channels apart');
+
+// The entry the owner chose, in the guide it was chosen from, and nothing in its place.
+var byHand = { feed: 'f1', feeds: ['f1', 'f2'], ids: { one: true, 'two.hd': true }, aliases: {},
+  names: { quayone: ['one'], quaytwohd: ['two.hd'], lantern: ['a', 'b'] }, byNorm: { quayone: ['one'], quaytwo: ['two', 'two.hd'] } };
+var chosen = [
+  { key: 'other', name: 'Quay One', choice: { feed: 'f1', id: 'two.hd', name: 'Quay Two HD' } },
+  { key: 'renamed', name: 'Quay One', choice: { feed: 'f1', id: 'two.hd', name: 'Quay Three' } },
+  { key: 'relabelled', name: 'Quay One', choice: { feed: 'f1', id: 'two.old', name: 'Quay  two HD' } },
+  { key: 'gone', name: 'Quay One (1080p)', epgId: 'one', choice: { feed: 'f1', id: 'nine', name: 'Quay Nine' } },
+  { key: 'twice', name: 'Quay One', choice: { feed: 'f1', id: 'nine', name: 'Lantern' } },
+  { key: 'elsewhere', name: 'Quay One', choice: { feed: 'f2', id: 'one', name: 'Quay One' } },
+  // Its guide has another link now: its ID can be another channel's there, so its name decides.
+  { key: 'moved', name: 'Harbour', choice: { feed: 'f0', id: 'two.hd', name: 'Quay One' } },
+  { key: 'another', name: 'Harbour', choice: { feed: 'f0', id: 'one', name: 'Harbour One' } }
+];
+assert.deepEqual(parse.matchGuide(chosen, byHand), { other: 'two.hd', renamed: 'two.hd', relabelled: 'two.hd', moved: 'one' });
+assert.deepEqual([parse.matchWithoutNotes(chosen, byHand, {}), parse.guideVariants(chosen, byHand, {})], [{}, {}]);
+console.log('  ✓ a guide entry chosen by hand is the only one, in its own guide, by its ID and then its name');
 
 // ---------------------------------------------------------------- identity
 
