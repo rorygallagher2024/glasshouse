@@ -3661,6 +3661,7 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-gtab-fold>summary::after{content:'+';font-size:17px;line-height:1;color:var(--w60);width:12px;text-align:center;flex:none}
 .iptv-gtab-fold[open]>summary::after{content:'\2212'}
 .iptv-gtab-fold>summary:hover::after{color:var(--w90)}
+#iptv-guide-open-tab{max-width:min(100%,22rem)}
 .iptv-gtab-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px 14px;margin-top:12px}
 .iptv-gtab-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
 .iptv-gtab-row.is-hidden{border-style:dashed}

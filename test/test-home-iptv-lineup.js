@@ -81,6 +81,10 @@ function home(keys, numbers, configure) {
   h.rowOff = function () { return true; };
   h.postJson = noop;
   h.getJson = function (url, cb) {
+    if (url === '/api/iptv/recordings') {
+      x.recordingsReply = function (recordings) { cb({ ok: true, recordings: recordings }); };
+      return;
+    }
     if (url !== '/api/iptv/lineup') return;
     x.reads++;
     var reply = JSON.parse(JSON.stringify(x.lineup));
@@ -184,6 +188,69 @@ function guideSelection(x, section, channel) {
     guideSelection(x, setting.tab, setting.channel);
   });
   console.log('  ✓ fresh guide entry respects a reordered tab list and follows the source with the default order');
+})();
+
+(function () {
+  [
+    { choice: '~playing', order: ['s'], tab: 'other', channel: 'q:c' },
+    { choice: '~playing', order: ['s'], hidden: ['other'], tab: '', channel: 'q:c' },
+    { choice: 'other', order: ['s'], tab: 'other', channel: 'q:c' },
+    { choice: 's', tab: 's', channel: 'p:a' },
+    { choice: '~all', order: ['s'], tab: '', channel: 'q:c' },
+    { choice: 'Lsport', tab: 'Lsport', channel: 'q:c' },
+    { choice: 's', hidden: ['s'], tab: 'other', channel: 'q:c' },
+    { choice: 'removed', order: ['s'], tab: 's', channel: 'p:a' }
+  ].forEach(function (setting) {
+    var x = home(['a', 'b', 'c'], null, function (x) {
+      twoSources(x);
+      x.lineup.lists = [{ id: 'sport', name: 'Sport', ids: ['q:b', 'q:c'] }];
+      x.layout.guideTabOrder = setting.order;
+      x.layout.guideTabHidden = setting.hidden;
+      x.layout.guideOpenTab = setting.choice;
+    });
+    x.api.openGuide(null);
+    guideSelection(x, setting.tab, setting.channel);
+    x.api.closeGuide();
+
+    x.open('c');
+    x.api.togglePlayerGuide();
+    guideSelection(x, setting.tab, setting.channel);
+  });
+  console.log('  ✓ a saved opening choice overrides the order and falls back when hidden or removed');
+})();
+
+(function () {
+  var x = home(['a', 'b', 'c'], null, function (x) {
+    twoSources(x);
+    x.layout.guideOpenTab = 's';
+  });
+  x.api.openGuide('q:c');
+  guideSelection(x, '', 'q:c');
+  x.api.guideKey(13);
+  x.api.togglePlayerGuide();
+  guideSelection(x, '', 'q:c');
+  console.log('  ✓ a saved opening choice leaves a guide position restored from the player');
+})();
+
+(function () {
+  [false, true].forEach(function (move) {
+    var x = home(['a', 'b', 'c'], null, function (x) {
+      twoSources(x);
+      x.layout.guideOpenTab = 'R';
+    });
+    x.api.openGuide(null);
+    guideSelection(x, 'other', 'q:c');
+    if (move) x.api.guideKey(38);
+    x.recordingsReply([{ rid: 'one', title: 'One', start: 0, end: 1000, state: 'done' }]);
+    var guide = x.api.guide;
+    assert.strictEqual(guide.groups[guide.group], move ? 'other' : 'R');
+    x.api.closeGuide();
+    x.api.openGuide(null);
+    assert.strictEqual(guide.groups[guide.group], 'R');
+    x.recordingsReply([]);
+    guideSelection(x, 'other', 'q:c');
+  });
+  console.log('  ✓ a fresh guide applies the recordings reply if its focus has not moved');
 })();
 
 (function () {

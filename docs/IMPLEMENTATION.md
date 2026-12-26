@@ -110,8 +110,8 @@ switch is off (`config.tuner === false`).
 - The first source's section is the group `tuner`, which holds every channel no
   other section has: those of a source in `tunerSplit` are in `tuner-<source>`.
   A section with no channels tuned stays in the selection and out of the lineup.
-- With the default tab order the guide opens on the channel LG's Live TV is
-  on: `onTv` in the catalogue,
+- When the guide follows the playing channel, it uses the channel LG's Live TV
+  is on from `onTv` in the catalogue,
   outside its `rev`. `lib/home` follows `tv/getCurrentChannel` while Live TV is
   in front (a `luna-send`, about 0.25 MB on an OLED65B8SLC), with Glasshouse
   Home off too. It is null once anything else has been in front or a channel

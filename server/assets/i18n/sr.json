@@ -6618,6 +6618,12 @@
     "text": "IPTV vodič",
     "from": "IPTV Guide"
   },
+  "home.tv.guideTabs": {"text": "Filteri TV vodiča", "from": "Guide filters"},
+  "home.tv.guideTabsDesc": {"text": "Izaberite na kojoj se kartici otvara TV vodič. Promenite redosled ili sakrijte kartice filtera na vrhu vodiča.", "from": "Choose where the TV guide opens. Reorder or hide the filter tabs at the top of the TV guide."},
+  "home.tv.guideTabsReset": {"text": "Vrati podrazumevana podešavanja", "from": "Reset to default"},
+  "home.tv.guideOpensOn": {"text": "Vodič se otvara na", "from": "Guide opens on"},
+  "home.tv.guideOpensPlaying": {"text": "Lista kanala koji se reprodukuje", "from": "The playing channel’s list"},
+  "home.tv.guideOpensAlways": {"text": "Uvek: {name}", "from": "Always: {name}"},
   "home.tv.guideAll": {
     "text": "Svi",
     "from": "All"
