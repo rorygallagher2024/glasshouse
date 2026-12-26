@@ -3752,17 +3752,18 @@ step('on webOS 5 and 6, an app opened over an IPTV channel goes back to it', fun
   life({ appId: 'com.retroarch', event: 'stop' });
   assert.deepEqual(launches, [], 'nothing opened over it');
   // YouTube on Back stays running, and sam opens the last input.
-  [['last_input_handler', 1], ['com.tvweb.inputbar', 0]].forEach(function (c) {
+  // On a CX (webOS 5.6.2) it opens the input itself.
+  [[{ caller_app_id: 'last_input_handler' }, 1], [{ caller_id: 'com.tvweb.inputbar' }, 0], [{ caller_id: 'youtube.leanback.v4' }, 1]].forEach(function (c) {
     life({ appId: 'com.tvweb.iptv', event: 'foreground' });
     on = { id: 'p1:c7', stoppedAgo: 0 };
     life({ appId: 'youtube.leanback.v4', event: 'foreground' });
     fs.writeFileSync(samLog, new Date(clock).toISOString() + ' [1.5] user.info sam [] SAM NL_APP_LAUNCH_BEGIN ' +
-      JSON.stringify({ app_id: 'com.webos.app.hdmi1', caller_app_id: c[0], mode: 'last_input' }) + '\n');
+      JSON.stringify({ app_id: 'com.webos.app.hdmi1', caller_app_id: c[0].caller_app_id, caller_id: c[0].caller_id }) + '\n');
     launches = [];
     life({ appId: 'com.webos.app.hdmi1', event: 'launch' });
     life({ appId: 'youtube.leanback.v4', event: 'background' });
     life({ appId: 'com.webos.app.hdmi1', event: 'foreground' });
-    assert.strictEqual(launches.length, c[1], 'HDMI 1 launched by ' + c[0]);
+    assert.strictEqual(launches.length, c[1], 'HDMI 1 launched by ' + JSON.stringify(c[0]));
   });
   // Glasshouse IPTV is the last input meanwhile, so sam opens it itself, with nothing for the server to open.
   function leftToIptv() {

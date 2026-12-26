@@ -74,14 +74,41 @@ watch(HOME);
 ret.foreground('youtube', 400);
 assert.deepEqual(ret.closed('youtube'), { app: HOME, params: BACK.params }, 'played in Glasshouse Home itself');
 // Played in Glasshouse Home, back to its rows, then an app: still within the minute.
-[[7000, 30000, BACK], [70000, 90000, null], [40000, 30000, null]].forEach(function (c) {
+[[7000, 30000, BACK], [70000, 90000, null], [40000, 30000, null], [19800, 20000, null]].forEach(function (c) {
   start();
   ret.foreground(HOME);
-  on = { id: 'p1:c7', stoppedAgo: c[0] };
+  on = { id: 'p1:c7', shownAgo: c[0] + 10000, stoppedAgo: c[0] };
   time += c[1];
   ret.foreground('youtube', 400);
   assert.deepEqual(ret.closed('youtube'), c[2] && { app: HOME, params: BACK.params },
     'stopped ' + c[0] / 1000 + ' s ago, Home in front for ' + c[1] / 1000 + ' s');
+});
+// Home in front for 30 s, a channel on in it from 25 to 20 s ago.
+function playedInHome() {
+  ret.foreground(HOME);
+  on = { id: 'p1:c7', shownAgo: 25000, stoppedAgo: 20000 };
+  time += 30000;
+}
+start();
+playedInHome();
+ret.forget();
+time += 1000;
+ret.foreground('youtube', 400);
+assert.strictEqual(ret.closed('youtube'), null, 'not after standby');
+start();
+playedInHome();
+ret.foreground('com.webos.app.home');
+time += 45000;
+ret.foreground('youtube', 400);
+assert.strictEqual(ret.closed('youtube'), null, 'a minute from the channel, through another launcher too');
+[[30000, IPTV], [90000, HOME]].forEach(function (c) {
+  start();
+  watch(IPTV);
+  ret.foreground(HOME);
+  time += c[0];
+  on = { id: 'p1:c7', shownAgo: 25000, stoppedAgo: 5000 };
+  ret.foreground('youtube', 400);
+  assert.strictEqual(ret.closed('youtube').app, c[1], 'the same channel in both, ' + c[0] / 1000 + ' s after Glasshouse IPTV');
 });
 console.log('  ✓ through Glasshouse Home, and from its own player');
 
@@ -132,6 +159,8 @@ var BY_EIM = { app_id: HDMI, caller_id: 'com.webos.service.eim', mode: 'normal' 
   [samLine(T - 5, BY_APP), true, 'opened by the app being left'],
   [samLine(T - 500, BY_APP) + samLine(T - 5, BY_EIM), true, 'and repeated by eim'],
   [samLine(T - 5, BY_EIM), false, 'eim alone'],
+  [samLine(T - 9000, BY_APP) + samLine(T - 5, BY_EIM), false, 'long after the app did'],
+  [samLine(T - 500, { app_id: 'com.webos.app.hdmi2', caller_id: 'netflix' }) + samLine(T - 5, BY_EIM), false, 'another input'],
   [samLine(T - 500, { app_id: HDMI, caller_id: 'com.tvweb.inputbar' }) + samLine(T - 5, BY_EIM), false, 'chosen, then repeated by eim']
 ].forEach(function (c) {
   fs.writeFileSync(log, c[0]);
@@ -139,6 +168,10 @@ var BY_EIM = { app_id: HDMI, caller_id: 'com.webos.service.eim', mode: 'normal' 
 });
 fs.writeFileSync(log, samLine(T - 5, BY_APP));
 assert.strictEqual(ret.samLaunchedAsLast(HDMI, 'amazon'), false, 'another app opened it');
+['com.webos.app.homeconnect', 'com.palm.app.settings', 'com.tvweb.dashboard'].forEach(function (id) {
+  fs.writeFileSync(log, samLine(T - 5, { app_id: HDMI, caller_id: id }));
+  assert.strictEqual(ret.samLaunchedAsLast(HDMI, id), false, 'chosen in ' + id);
+});
 fs.unlinkSync(log);
 console.log('  ✓ an input sam opened by itself is told from one someone chose');
 

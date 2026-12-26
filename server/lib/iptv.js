@@ -164,12 +164,13 @@ var leaseUntil = 0;
 var fullUntil = 0;
 // The channel's player is up, playing or paused, which keeps it as the one shown.
 var shownUntil = 0;
+var shownSince = 0;   // when the player last came up
 // Home has IPTV in front, its guide or a channel, as its heartbeat says.
 var FRONT_MS = 15000;
 var frontUntil = 0;
 var playedAt = 0;     // when a channel last played full screen
 var playing = null;   // 'playlist:key' of the channel Home plays full screen
-var stopped = null;   // { id, at } of the last one, once it stopped
+var stopped = null;   // { id, since, at } of the last one, once it stopped
 var lastTv = '';      // the TV's own channel last watched here, kept in last-tv.json
 var lastTvAt = 0;     // and when, since the server started
 // Background jobs waiting, and the one running, and the interactive one.
@@ -3692,11 +3693,12 @@ function front(on) {
   if (on !== was && frontFn) { try { frontFn(); } catch (e) {} }
 }
 
-// The channel on full screen, or the last one: its 'playlist:key' and how long ago it stopped, 0 while it is on.
+// The channel on full screen, or the last one: its 'playlist:key', how long ago the player came up, and how long
+// ago it stopped, 0 while it is on.
 function lastOnScreen() {
   var t = nowMs();
-  if (playing && shownUntil) return { id: playing, stoppedAgo: Math.max(0, t - shownUntil) };
-  return stopped ? { id: stopped.id, stoppedAgo: t - stopped.at } : null;
+  if (playing && shownUntil) return { id: playing, shownAgo: t - shownSince, stoppedAgo: Math.max(0, t - shownUntil) };
+  return stopped ? { id: stopped.id, shownAgo: t - stopped.since, stoppedAgo: t - stopped.at } : null;
 }
 
 /*
@@ -3714,8 +3716,9 @@ var radioSaverFn = function () { return false; };
 
 function lease(on, full, open, radio) {
   var shown = on && (full || open === true);
-  if (!shown && playing) stopped = { id: playing, at: Math.min(nowMs(), shownUntil || nowMs()) };
+  if (!shown && playing) stopped = { id: playing, since: shownSince, at: Math.min(nowMs(), shownUntil || nowMs()) };
   if (!shown) playing = null;
+  if (shown && nowMs() >= shownUntil) shownSince = nowMs();
   if (on && full) playedAt = nowMs();
   leaseUntil = on ? nowMs() + LEASE_MS : 0;
   fullUntil = on && full ? leaseUntil : 0;

@@ -49,7 +49,7 @@ That short list lets you open something before Home is ready. It is also there o
 
 On webOS 5 and 6, Glasshouse Home opens when an app closes. Switch on **Return to the last input when an app closes** to go back to Live TV or your HDMI input instead. It is off to begin with, and **Home** still opens Glasshouse Home.
 
-It works with a launcher chosen in Home's place too. An app opened over a channel in Glasshouse IPTV goes back to that channel.
+It works with a launcher chosen in Home's place too. An app opened over a channel in Glasshouse IPTV, or soon after one played in Glasshouse Home, goes back to that channel.
 
 ??? note "With Start on Glasshouse Home on"
 

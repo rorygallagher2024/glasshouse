@@ -6369,10 +6369,6 @@ writing another step after that does not wake it.
 
 ## What sam opens after an app closes (C2, webOS 9.2.2)
 
-A CX (OLED65CX9LA, webOS 5.6.2) has no `general.lastAppHandlerPolicy`:
-`getSystemSettings` answers `There is no matched result from DB`, and a closed
-Netflix or YouTube goes back to the last input by itself.
-
 `general.lastAppHandlerPolicy` decides what sam's `last_input_handler` opens
 once the app in front closes. `/etc/palm/description.json` lists two values:
 `idleApp`, LG's Home and the default in `defaultSettings.json`, and
@@ -6397,6 +6393,11 @@ once the app in front closes. `/etc/palm/description.json` lists two values:
 - On the same TV, a write 0.7 s after the server came up on a cold start got no
   answer, and sam still opened LG's Home, 3 of 3 times. Written again a minute
   later, it was followed at once.
+- A CX (OLED65CX9LA, webOS 5.6.2) has no such key: `getSystemSettings` answers
+  `There is no matched result from DB`, and a closed app goes back to the last
+  input. Netflix and YouTube open the input themselves as they close: sam's
+  `NL_APP_LAUNCH_BEGIN` line has the app's own id as `caller_id`, and
+  `com.webos.service.eim` then launches it once more.
 
 ## Refresh rate under QMS (C4, webOS 9, firmware 23.20.35)
 

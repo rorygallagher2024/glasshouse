@@ -18,7 +18,8 @@
  * its log line is read (samLaunchedAsLast) and the channel opened over it.
  *
  * Only an app opened straight from the channel, or from a launcher or bar
- * opened over it within LAUNCHER_MS, goes back to it. Glasshouse IPTV closed
+ * opened over it within LAUNCHER_MS, goes back to it, or one opened from
+ * Glasshouse Home that soon after a channel played there. Glasshouse IPTV closed
  * by its viewer is left closed.
  *
  * Strict ES5: runs on node 0.12.
@@ -33,7 +34,9 @@ var LAUNCHER_MS = 60000;
 // sam wrote its line 2 to 11 ms before the launch event (a C1, webOS 6.5.3).
 var LINE_MS = 3000;
 var LINE_TAIL = 64 * 1024;
-var SAM_LAUNCH = /(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?)\d*Z[^\n]*NL_APP_LAUNCH_BEGIN[^\n]*?(\{[^\n]*\})/g;
+// LG's own apps and Glasshouse's: an input opened from one, such as LG's Home Dashboard, was chosen there.
+var CHOOSES_INPUTS = /^com\.(webos|palm|tvweb)\./;
+var SAM_LAUNCH = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?)\d*Z .*?NL_APP_LAUNCH_BEGIN.*?(\{.*\})/;
 
 var playingFn = function () { return null; };
 var isPlayerFn = function (id) { return false; };
@@ -59,12 +62,13 @@ function leftPlaying(startedAgo) {
   // Glasshouse Home plays channels and is the launcher too: going back to its rows stops the channel
   // with no app change, and an app chosen there within a minute still opens over it.
   if (p && isLauncherFn(front) && p.stoppedAgo > limit) {
-    // A channel already remembered from the app before keeps that app.
-    if (p.stoppedAgo >= now() - frontAt || (channel && channel.id === p.id)) return null;
+    // One that came on before Home did was not played here, though Glasshouse IPTV can tell of its stop only
+    // after. A channel already remembered from the app before keeps that app.
+    if (!(p.shownAgo < now() - frontAt) || (channel && channel.id === p.id && now() - channel.at <= LAUNCHER_MS)) return null;
     limit = LAUNCHER_MS;
   }
   if (!p || p.stoppedAgo > limit) return null;
-  return { app: front, id: p.id, at: now() };
+  return { app: front, id: p.id, at: now() - p.stoppedAgo };
 }
 
 // id came to the front. Overlays and the screen saver are left out by the caller.
@@ -122,18 +126,21 @@ function samLaunchedAsLast(id, from) {
       text = buf.toString('utf8');
     } finally { fs.closeSync(fd); }
   } catch (e) { return null; }
-  SAM_LAUNCH.lastIndex = 0;
-  while ((m = SAM_LAUNCH.exec(text))) {
+  // Line by line, from the start of each: a search over the whole text took seconds on a long line.
+  text.split('\n').forEach(function (line) {
+    m = SAM_LAUNCH.exec(line);
+    if (!m) return;
     previous = last;
     last = m;
-  }
+  });
   if (!last) return null;
   try { launch = JSON.parse(last[2]); } catch (e) { return null; }
   var ago = now() - Date.parse(last[1] + 'Z');
   if (launch.app_id !== id || !(Math.abs(ago) < LINE_MS)) return null;
   if (launch.caller_app_id === 'last_input_handler') return true;
-  if (!from) return false;
+  if (!from || CHOOSES_INPUTS.test(from)) return false;
   if (launch.caller_id !== 'com.webos.service.eim') return launch.caller_id === from;
+  if (!previous) return false;
   try { launch = JSON.parse(previous[2]); } catch (e) { return false; }
   return launch.app_id === id && launch.caller_id === from && now() - Date.parse(previous[1] + 'Z') < LINE_MS;
 }
@@ -299,6 +306,7 @@ function init(opts) {
   waiters = [];
   before = null;
   front = '';
+  frontAt = 0;
   forget();
 }
 
@@ -312,5 +320,6 @@ module.exports = {
   leaveLastInput: leaveLastInput,
   releaseLastInput: releaseLastInput,
   releaseLeftOver: releaseLeftOver,
-  forget: forget
+  // Nothing from before counts: the TV went off.
+  forget: function () { frontAt = now(); forget(); }
 };
