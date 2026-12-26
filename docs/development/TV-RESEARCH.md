@@ -6772,3 +6772,40 @@ December 2026:
   unchanged and `Stable Time Updated` changing within a second or so.
 - At 4K 30 Hz over the same cable they stayed at 0.
 - With no steady picture `Stable Time Updated` keeps the time of the last one.
+
+## Fullscreen focus on the LG CX (OLED55CX6LA, webOS 5.6.2)
+
+On firmware 04.64.00, shortening the fullscreen transition from 500 ms to
+25 ms reduced the median wait for Home to receive system focus from 569 ms
+to 109 ms. Browser focus alone was a poor predictor of when a remote key
+would reach Home.
+
+On this build the surface manager reads `fullscreen.wiperTime` under
+`com.webos.surfacemanager` from WebOSCompositor's `settings.json`. The test
+overlaid a temporary file in RAM and triggered a settings reload with
+SIGHUP. The running compositor kept the same process ID. Restoring the
+original file and reloading returned Home focus to 565 and 566 ms in two
+checks.
+
+Each row shows median times in milliseconds from an injected Home press
+or an app launch request to the surface manager's focus notification.
+Each setting had six warm returns to fullscreen Glasshouse Home and three
+warm launches each of Dashboard and LG User Guide. The last column uses
+the browser's focus event on those same Home returns.
+
+| Transition (ms) | Home | Dashboard | LG User Guide | Home browser focus |
+| ---: | ---: | ---: | ---: | ---: |
+| 500 | 569 | 601 | 587 | 159 |
+| 150 | 221 | 233 | 261 | 148 |
+| 100 | 173.5 | 202 | 219 | 163.5 |
+| 25 | 109 | 156 | 187 | 166.5 |
+
+Direct switches between Dashboard and User Guide also changed, from
+560–615 ms at the default to 174–184 ms at 100 ms, four switches each.
+These switches bypassed Home entirely.
+
+With the default transition, none of four Right presses injected at 300
+and 450 ms moved the selected tile. At 25 ms all four did. Both settings
+accepted both presses at 700 ms. These small samples measure input routing
+on one TV. Physical handset latency, panel timing and other firmware
+versions remain unmeasured.

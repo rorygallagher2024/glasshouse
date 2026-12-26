@@ -214,6 +214,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
   background:linear-gradient(90deg,rgba(10,9,8,.82),rgba(10,9,8,.35) 70%,rgba(10,9,8,.15))}
 #preview.intile video{object-fit:cover}
 #preview.intile #pvInfo,#preview.intile.blank{display:none}
+/* A radio station is heard only. Hidden rather than taken out, as its sound plays on. */
+#now #preview.heard:not(.full){position:absolute;visibility:hidden}
 /* Medium and Large (#1210): the preview keeps the small one's top and right
    edges and grows down and left, and the rows start the same 34px below the
    picture as below the strip. With the clock, the weather, Last watched and
@@ -231,6 +233,9 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 #pvNameTitle{font-family:'Outfit',sans-serif;font-size:27px;line-height:1.1;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pvNameVia{margin-top:5px;font-size:19px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pv-medium #now.previewing #source,.pv-large #now.previewing #source{visibility:hidden}
+#now.previewing.heard #source{visibility:visible}
+/* The clock there is to its right, with no picture between. */
+.alternative.pv-small #now.previewing.heard #source{margin-right:56px}
 .pv-medium #now #preview.info:not(.full),.pv-large #now #preview.info:not(.full){margin-left:56px}
 .alternative.pv-medium #now #preview.info:not(.full),.alternative.pv-large #now #preview.info:not(.full){margin-left:auto}
 .pv-medium #rows{top:454px}
@@ -379,7 +384,9 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .alt-tiles .dev.last.focus:not(.live) .st em,.alt-tiles .sp.onnow.focus .when{color:#805009}
 .alt-tiles .ch.focus:not(.live) .bar{background:#c5cfda}
 .alt-tiles .ch.focus:not(.live) .bar i{background:#334455}
-.alt-tiles .tv.focus:not(.live) .glyph img.mark{-webkit-filter:brightness(0);filter:brightness(0)}
+.alt-tiles .ch.focus:not(.live) .glyph img.paired{display:none}
+.alt-tiles .ch.focus:not(.live) .glyph img.inked{display:block}
+.alt-tiles .ch.focus:not(.live) .glyph img.mark,.alt-tiles .ch.focus:not(.live) .glyph img.dark{-webkit-filter:brightness(0);filter:brightness(0)}
 .alt-tiles .tv.focus:not(.live) .glyph svg,.alt-tiles .tv.focus:not(.live) .glyph .mono,
 .alt-tiles .sp.focus .when{color:#334455}
 /* The Appearance tab's Black: an outline in focus, drawn as a shadow as above. */
@@ -758,6 +765,8 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 .alternative.fill-icons .app .nm{margin-top:6px}
 .alternative.fill-icons #rows .tile.app:after{top:124px;width:112px;height:6px;margin-left:-56px}
 .no-app-labels.fill-icons .app{padding:0}
+/* The tile takes the icon's corners, which stood out past the ring around a rounder one (#2424). */
+.alternative.fill-icons:not(.shaped) .tile.app{border-radius:16px}
 /* The app in focus had its light tile around the icon: a wider ring in its place. */
 .alt-tiles.fill-icons .row .app.focus,.black-tiles.fill-icons .row .app.focus{box-shadow:0 0 0 4px #ece7df}
 .tile .fld{display:none;position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
@@ -990,6 +999,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     ch: t('home.row.channels', 'Channels'),
     rec: t('home.row.recommended', 'Recommended'),
     iptv: t('home.row.iptv', 'IPTV'),
+    radio: t('home.tvm.bandRadio', 'Radio'),
     sport: t('home.row.sport', 'Sport now'),
     ha: t('home.row.ha', 'Home Assistant')
   };
@@ -1112,7 +1122,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv !== IPTV_OFF || iptvFailed) { if (cb) cb(); return; }
     if (iptvWaiting) { if (cb) iptvWaiting.push(cb); return; }
     var waiting = iptvWaiting = cb ? [cb] : [];
-    var left = 6, ok = true;
+    var left = 7, ok = true;
     // Home is not held blank on a file that never comes: it goes on without IPTV.
     var stuck = setTimeout(function () { left = 1; one(false); }, IPTV_LOAD_MS);
     function one(good) {
@@ -1158,7 +1168,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     finderCss.href = '/assets/iptv-finder.css';
     document.head.appendChild(finderCss);
     // In this order: home-iptv-ui.js uses the others as it is installed.
-    ['/assets/iptv-names.js', '/assets/iptv-finder.js', '/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
+    ['/assets/iptv-names.js', '/assets/iptv-logo-copies.js', '/assets/iptv-finder.js', '/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
       var s = document.createElement('script');
       s.async = false;
       s.onload = function () { one(true); };
@@ -1427,7 +1437,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return find(data.apps, id);
     }
     if (kind === 'rec') return find(data.recommended, id);
-    if (kind === 'iptv') return find(data.iptv, id);
+    if (kind === 'iptv' || kind === 'radio') return find(data.iptv, id);
     if (kind === 'dev' && data.guideTile && id === data.guideTile.id) return data.guideTile;
     return find(kind === 'dev' ? data.devices : data.channels, id);
   }
@@ -1466,12 +1476,17 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (inside.length) out.push({ id: FOLDER_TILE, title: t('home.folder.title', 'More apps'), folder: inside });
     }
     var hasLineup = data.sources && data.sources.iptv && data.iptvStatus && data.iptvStatus.lineup > 0;
-    if (kind === 'iptv' && data.sources && data.sources.iptv && (state.arranging || (!out.length && !hasLineup))) {
+    if (kind === 'iptv' && data.sources && data.sources.iptv && (state.arranging || (!out.length && !hasLineup && guideRow() === 'iptv'))) {
       out.push({ id: ADD_TILE, add: true, name: t('home.tv.addTitle', 'Add channels') });
-    } else if (kind === 'iptv' && (out.length || hasLineup) && !state.arranging) {
+    } else if ((kind === 'iptv' || kind === 'radio') && (out.length || hasLineup) && !state.arranging && kind === guideRow()) {
       out.push({ id: GUIDE_TILE, guide: true, name: data.iptvStatus && data.iptvStatus.tuner ? t('home.tv.tvGuide', 'TV Guide') : t('home.tv.guide', 'IPTV Guide') });
     }
     return out;
+  }
+  // The row the guide's tile ends: IPTV's, or Radio's where only the stations show on Home.
+  function guideRow() {
+    var tv = data.order.iptv || [], radio = data.order.radio || [];
+    return (!tv.length || rowOff('iptv')) && radio.length && !rowOff('radio') && layout.rows.indexOf('radio') !== -1 ? 'radio' : 'iptv';
   }
   // The folder's apps, in the Apps row's order.
   function folderItems() {
@@ -1580,7 +1595,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var from = recApp && find(data.apps, recApp);
       return from ? t('home.row.recFrom', 'From {app}', { app: from.title }) : '';
     }
-    if (kind === 'iptv') return tvNote(list);
+    if (kind === 'iptv' || kind === 'radio') return tvNote(list);
     if (kind === 'sport') {
       if (state.arranging) return t('home.sport.arrange', 'Today’s events on your IPTV channels');
       var later = list.filter(function (e) { return !e.live; }).length;
@@ -1863,7 +1878,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     ch: function (c, i) {
       var cls = 'tile ch' + (hidden('ch', c.id) ? ' hidden' : '');
       var shows = guideData[c.id] || [];
-      var body = '<div class="num">' + esc(c.number) + '</div><div class="nm">' + esc(c.name) + '</div>';
+      var num = '<div class="num">' + esc(c.number) + '</div>';
+      if (iptv.hasLogo(c)) num = '<div class="top">' + num + '<div class="glyph">' + iptv.glyphHtml(c) + '</div></div>';
+      var body = num + '<div class="nm">' + esc(c.name) + '</div>';
       if (shows.length) {
         var on = shows[0], pct = Math.max(0, Math.min(100, (Date.now() - on.start) / (on.end - on.start) * 100));
         body += '<div class="prog">' + esc(on.title) + '</div><div class="bar"><i></i></div>';
@@ -1872,6 +1889,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       return '<div class="' + cls + '" data-c="' + i + '">' + body + hiddenLabel + '</div>';
     },
+    radio: function (c, i) { return TILE.iptv(c, i); },
     iptv: function (c, i) {
       if (c.guide) {
         return '<div class="tile ch tv add" data-c="' + i + '"><div class="glyph"><svg viewBox="0 0 48 36" width="48" height="36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
@@ -2296,7 +2314,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function bannerKeys(onTile) {
     var last = state.last, key = function (cap, does) { return '<span><b>' + cap + '</b>' + esc(does) + '</span>'; };
     // Apps and inputs come from the TV and can only be hidden; channels were added, so they are removed.
-    var hides = !last ? '' : last.kind === 'ch' || last.kind === 'iptv' ? t('home.ch.remove', 'Remove')
+    var hides = !last ? '' : last.kind === 'ch' || last.kind === 'iptv' || last.kind === 'radio' ? t('home.ch.remove', 'Remove')
       : hidden(last.kind, last.id) ? t('home.arrange.showTile', 'Show') : t('home.arrange.hideTile', 'Hide');
     var html = state.bar >= 0 || !onTile ? ''
       : !state.held ? key('OK', t('home.arrange.pickUp', 'Pick up'))
@@ -2806,7 +2824,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (pv.tv) {
         var tvOn = iptv.tvNow(it.id);
         title = it.name;
-        via = tvOn ? t('home.tv.via', 'IPTV, {group}: {title}', { group: it.group || '', title: tvOn.title })
+        // A station's group says what it is, as in the guide.
+        via = it.radio ? (it.group || t('home.tvm.bandRadio', 'Radio')) + (tvOn ? ': ' + tvOn.title : '')
+          : tvOn ? t('home.tv.via', 'IPTV, {group}: {title}', { group: it.group || '', title: tvOn.title })
           : it.tuner ? it.group : it.group ? t('home.tv.viaGroup', 'IPTV, {group}', { group: it.group }) : t('home.row.iptv', 'IPTV');
       } else if (pv.port) {
         title = it.name;
@@ -3565,13 +3585,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var kind = rowKey(), it = items(kind)[colOf(kind)];
     if (!it) return;
     if (it.folder) return openFolder();
-    if (kind === 'iptv') {
+    if (kind === 'iptv' || kind === 'radio') {
       if (it.add) return iptv.openAdder();
       if (it.guide) return openGuideTile(kind);
       var bad = iptv.tvUnplayable(it);
       if (bad) return toast(it.name, bad, 'bad');
       // From the row: channel up and down stay among the favourites it shows.
-      return iptv.openPlayer(it, null, '*');
+      return iptv.openPlayer(it, null, '*' + kind);
     }
     if (kind === 'sport') {
       // One still to come is asked to be told of; from ten minutes before, the channel is opened.
@@ -3965,6 +3985,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // target: { key, row, item, port } - port for an input, 0 for a channel.
   var tilePreview = { target: null, gen: 0, timer: null, playing: false, blank: false, info: null, details: false, opened: null, inTile: false, opening: null };
 
+  // A station has no picture: nothing to preview unless it is heard.
+  function heardOrSeen(it) { return !it.radio || !previewMuted(); }
+
   // What a tile previews: a connected input, a TV channel, or the TV's tile,
   // which shows the channel it was last on. col is the tile's place in its row.
   function tileTarget(row, it, col) {
@@ -3975,7 +3998,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return ch && ch.id && !ch.locked && !hidden('dev', it.id) ? { key: 'ch' + ch.id, row: row, col: col, item: ch, port: 0 } : null;
     }
     if (row === 'dev' && !it.unused && it.port >= 1 && it.port <= 4) return { key: 'hdmi' + it.port, row: row, col: col, item: it, port: it.port };
-    if (row === 'iptv' && !it.add && !it.guide && iptv.inPlayer(it) && !iptv.tvUnplayable(it) && !iptv.lockedNow(it)) return { key: 'tv' + it.id, row: row, col: col, item: it, port: 0, tv: true };
+    if ((row === 'iptv' || row === 'radio') && !it.add && !it.guide && heardOrSeen(it) && iptv.inPlayer(it) && !iptv.tvUnplayable(it) && !iptv.lockedNow(it)) return { key: 'tv' + it.id, row: row, col: col, item: it, port: 0, tv: true };
     if (row === 'ch' && !it.radio && it.id) return { key: 'ch' + it.id, row: row, col: col, item: it, port: 0 };
     return null;
   }
@@ -4010,10 +4033,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (document.documentElement.classList.contains('resting')) return null;
     if (iptv.guide.open) {
       var gi = iptv.guide.list[iptv.guide.row];
-      // A station has no picture: nothing to preview unless it is heard.
-      if (gi && gi.radio && previewMuted()) return null;
       // As on the row: a channel that cannot play is not previewed.
-      return gi && iptv.inPlayer(gi) && iptv.playable(gi) && !iptv.lockedNow(gi) ? { key: 'tv' + gi.id, row: 'iptv', item: gi, port: 0, tv: true } : null;
+      return gi && heardOrSeen(gi) && iptv.inPlayer(gi) && iptv.playable(gi) && !iptv.lockedNow(gi) ? { key: 'tv' + gi.id, row: 'iptv', item: gi, port: 0, tv: true } : null;
     }
     if (state.arranging || recents.open || finder.open || folder.open || iptv.adder.open) {
       tilePreview.opened = null;
@@ -4057,7 +4078,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Over the tile it shows, with Preview in the tile; beside the clock otherwise.
   function placePreview() {
     var pv = $('preview');
-    var tile = inTile() && pv.className ? previewTile(tilePreview.target) : null;
+    // A station has no picture to put over its tile.
+    var tile = inTile() && pv.className && !/ heard\b/.test(pv.className) ? previewTile(tilePreview.target) : null;
     if (!tile) return parkPreview();
     if (tile !== liveTile) {
       parkPreview();
@@ -4111,8 +4133,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       tilePreview.target = next;
       if ($('preview').className) {
         // A rebuilt row, another tile on the same input, or the place switched on a dashboard.
-        if (inTile() !== tilePreview.inTile) { tilePreview.inTile = inTile(); $('now').className = tilePreview.inTile ? '' : 'previewing'; moved = true; }
-        placePreview();
+        if (inTile() !== tilePreview.inTile) { tilePreview.inTile = inTile(); moved = true; }
+        setPreviewState($('preview').className.replace(/ (intile|heard)\b/g, ''));
         if (moved) renderNow();
       }
       var details = layout.picture === true;
@@ -4208,9 +4230,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * picture" overflowing it (#1436).
    */
   function setPreviewState(cls) {
-    // In the guide a station is heard only: its empty picture is left out.
-    var heard = iptv.guide.open && tilePreview.target && tilePreview.target.tv && tilePreview.target.item.radio;
+    // A station is heard only: its empty picture is left out.
+    var heard = !!(tilePreview.target && tilePreview.target.tv && tilePreview.target.item.radio);
     $('preview').className = cls + (heard ? ' heard' : '');
+    $('now').className = inTile() ? '' : 'previewing' + (heard ? ' heard' : '');
     placePreview();
   }
 
@@ -4270,7 +4293,6 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     iptv.playTvStream(target.item, previewMuted(), previewState(gen));
     tilePreview.inTile = inTile();
     setPreviewState('on');
-    $('now').className = tilePreview.inTile ? '' : 'previewing';
     renderNow();
     tilePreview.timer = setTimeout(function () { if (gen === tilePreview.gen && !tilePreview.playing) blankPreview(); }, TV_PREVIEW_START_MS);
   }
@@ -5071,11 +5093,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       channelsChanged = true;
       return render();
     }
-    if (kind === 'iptv') {
+    if (kind === 'iptv' || kind === 'radio') {
       if (it.add || it.guide) return;
       // Removed from the row: the order sent leaves it out (lib/iptv setOrder).
-      data.order.iptv = data.order.iptv.filter(function (id) { return id !== it.id; });
-      movedRows.iptv = true;
+      data.order[kind] = data.order[kind].filter(function (id) { return id !== it.id; });
+      movedRows[kind] = true;
       return render();
     }
     var h = layout.hidden[kind], i = h.indexOf(it.id);
@@ -5240,9 +5262,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     // The remote's Guide button never reaches the page: webOS opens LG's own guide (G3, webOS 9.2.2).
     if (e.keyCode === KEY.info && !state.arranging && !recents.open && !folder.open && !finder.open &&
-        rowKey() === 'iptv' && data.iptv && data.iptv.length) {
+        (rowKey() === 'iptv' || rowKey() === 'radio') && data.iptv && data.iptv.length) {
       e.preventDefault();
-      var onTile = items('iptv')[colOf('iptv')];
+      var onTile = items(rowKey())[colOf(rowKey())];
       return iptv.openGuide(onTile && !onTile.add && !onTile.guide ? onTile.id : null);
     }
     if (iptv.adder.open) {
@@ -5638,7 +5660,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Asked for the guide: a search panel kept for a return from its app goes.
     if (finder.open) { closeSearch(); state.rail = false; }
     if (!iptv.guide.open) {
-      var ri = layout.rows.indexOf('iptv');
+      var ri = layout.rows.indexOf(guideRow());
       if (shown(ri)) state.row = ri;
       iptv.openGuide(null);
     }
@@ -6742,8 +6764,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     var cardFrames = frames('border-color'), tileFrames = frames('outline-color');
     // A shaped tile's frame is a box-shadow ring (see .shaped), so it breathes as one.
-    var ringFrames = '{0%,100%{box-shadow:0 0 0 2px ' + rgbaStr(rgb, 1, '.55') + ',0 0 6px 0 ' + rgbaStr(rgb, 1, '.15') + '}' +
-      '50%{box-shadow:0 0 0 2px ' + accent + ',0 0 12px 1px ' + rgbaStr(rgb, 1, '.35') + '}}';
+    function ring(px) {
+      return '{0%,100%{box-shadow:0 0 0 ' + px + 'px ' + rgbaStr(rgb, 1, '.55') + ',0 0 ' + (px + 4) + 'px 0 ' + rgbaStr(rgb, 1, '.15') + '}' +
+        '50%{box-shadow:0 0 0 ' + px + 'px ' + accent + ',0 0 ' + (px + 10) + 'px ' + (px - 1) + 'px ' + rgbaStr(rgb, 1, '.35') + '}}';
+    }
+    // Wider around an icon that fills its tile, as without the pulse (see .fill-icons).
+    var ringFrames = ring(2), wideFrames = ring(4);
     var breathe = ' 1.8s ease-in-out infinite;';
     var el = $('card-look');
     if (!el) {
@@ -6757,9 +6783,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       '@-webkit-keyframes cardPulse' + cardFrames + '@keyframes cardPulse' + cardFrames +
       '@-webkit-keyframes tilePulse' + tileFrames + '@keyframes tilePulse' + tileFrames +
       '@-webkit-keyframes ringPulse' + ringFrames + '@keyframes ringPulse' + ringFrames +
+      '@-webkit-keyframes wideRingPulse' + wideFrames + '@keyframes wideRingPulse' + wideFrames +
       '.pulse.cards .app.focus .card:after{-webkit-animation:cardPulse' + breathe + 'animation:cardPulse' + breathe + '}' +
       '.pulse:not(.cards) .tile.app.focus,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}' +
       '.pulse.alt-tiles:not(.cards) .tile.app.focus,.pulse.black-tiles:not(.cards) .tile.app.focus,.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}' +
+      '.pulse.alt-tiles.fill-icons .row .app.focus,.pulse.black-tiles.fill-icons .row .app.focus{-webkit-animation:wideRingPulse' + breathe + 'animation:wideRingPulse' + breathe + '}' +
       // Under the screen saver the page is covered, not hidden, and the pulse kept
       // it drawing. By #stage, to outrank each of the rules above.
       '.resting #stage .app.focus,.resting #stage .app.focus .card:after,.resting #stage .gc.focus{-webkit-animation:none;animation:none}';
@@ -6774,10 +6802,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
                    '#e9ad55': c.accent, '#231d12': shade(c.accent, 0.15) };
       // Replace once: a chosen accent may itself be one of the original colours.
       // The focus frame takes the accent: an outline, or a shaped tile's ring.
-      css = css.replace(/outline-color:#ece7df\b|box-shadow:0 0 0 2px #ece7df\b|#(?:ece7df|ddd9d3|bbb7b1|b5b1ac|a39d93|6b665e|e9ad55|231d12)\b/g,
+      css = css.replace(/outline-color:#ece7df\b|box-shadow:0 0 0 [24]px #ece7df\b|#(?:ece7df|ddd9d3|bbb7b1|b5b1ac|a39d93|6b665e|e9ad55|231d12)\b/g,
         function (m) {
           if (m === 'outline-color:#ece7df') return 'outline-color:' + c.accent;
-          if (m === 'box-shadow:0 0 0 2px #ece7df') return 'box-shadow:0 0 0 2px ' + c.accent;
+          if (m.indexOf('box-shadow:') === 0) return m.replace('#ece7df', c.accent);
           return swap[m];
         });
     }
@@ -6933,6 +6961,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         iptv.refreshTvGuide();
         if (finder.open) iptv.loadReminders();
       });
+      // The Channels row's logos are drawn by IPTV's files, loaded for them once Home is up and only while Find missing logos is on.
+      else if (iptv === IPTV_OFF && !iptvFailed && r.iptvStatus && r.iptvStatus.tunerLogos && layout.showTvLogos !== false && (r.channels || []).some(function (c) { return c.logo; })) {
+        loadIptv(function () { if (data === r && !state.arranging) { iptv.loadLineup(); render(); } });
+      }
       if (!layout.hintSeen) {
         toast(t('home.hint.title', 'Hold OK to arrange'), t('home.hint.desc', 'Move or hide tiles and rows. LG\'s Home is the last tile in Apps.'), 'note');
         postJson('/api/home/layout', { hintSeen: true });

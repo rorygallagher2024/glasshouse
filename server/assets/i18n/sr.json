@@ -6856,8 +6856,8 @@
     "from": "Locked: it asks for the PIN"
   },
   "home.tv.loginDesc": {
-    "text": "OpenWebif (kanali, vodič, ikonice kanala) zahteva prijavu. Ista prijava se koristi za strim kada je tjuner zatraži.",
-    "from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."
+    "text": "Veb interfejs (kanali, vodič, ikonice kanala) zahteva prijavu. Ista prijava se koristi za strim kada je tjuner zatraži.",
+    "from": "The web interface (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."
   },
   "home.tv.loginTitle": {
     "text": "Tjuner zahteva autorizaciju",
@@ -22391,6 +22391,22 @@
   "home.tv.tunerWhereLg": {
     "text": "LG TV uživo",
     "from": "LG’s Live TV"
+  },
+  "home.tv.tunerLogos": {
+    "text": "Pronađi logotipe koji nedostaju",
+    "from": "Find missing logos"
+  },
+  "home.tv.tunerLogosDesc": {
+    "text": "Preuzima logotipe koje televizor nema iz tv-logos, javne zbirke na GitHubu, prema nazivu kanala.",
+    "from": "Gets logos the TV doesn’t have from tv-logos, a public collection on GitHub, by channel name."
+  },
+  "home.tv.tunerLogosBusy": {
+    "text": "Traženje logotipa…",
+    "from": "Looking for logos…"
+  },
+  "home.tv.tunerLogosFound": {
+    "text": "Pronađeno {n} od {total}",
+    "from": "Found {n} of {total}"
   },
   "home.tv.menuLg": {
     "text": "Otvori u LG TV uživo",

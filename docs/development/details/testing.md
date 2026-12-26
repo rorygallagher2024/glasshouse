@@ -28,6 +28,8 @@ a redacted diagnostics download when the memory sample fails.
 
 `test-read-token-manage.js` checks generating and removing the read-only token: only with the main token, not from the TV or a browser signed in with the password, saved beside the other settings, shown once and in use without a restart. The dashboard check `visitServerTab` covers its row.
 
+`test-iptv-logos.js` checks the logos looked up for the TV's own channels: names matched whole, the country's folder first, only the channels given asked for, what was found kept over a restart, and a failure tried again an hour later. `test-iptv-logo-copies.js` checks them redrawn: lettering cut out of its box for one colour, white lettering dark on a white tile, and colours kept where one colour would leave a plain box.
+
 `test-tvchannels.js` checks the TV's own channels for Home Assistant: every option different, the channel on in Live TV or in Glasshouse, one put on by its option, number, name or id, and an empty answer asked again. `test-home.js` checks that Live TV's channel is followed for it with Home off.
 
 `test-ha.js` also checks that Home Assistant receives the TV display state, wake reason, and live IPTV programme metadata. It checks every known power state against the display enum, unknown readings, empty IPTV values and removal of retained sensor discovery when the media player is published.
@@ -623,7 +625,7 @@ The Home layout checks verify that four HDMI inputs fit between the row margins,
 
 The Home news rest check reads the scrolling news line: it must scroll, wait while the screen saver covers Home, and scroll again after it.
 
-The Home pulse check reads the animation on the app in focus as a square tile, a card, a shaped tile without its name and in the Alternative View. Each must pulse, stop while the screen saver covers Home, and pulse again after it.
+The Home pulse check reads the animation on the app in focus as a square tile, a card, a shaped tile without its name and in the Alternative View, there also with an icon that fills its tile. Each must pulse, stop while the screen saver covers Home, and pulse again after it.
 
 The Home return check simulates the previous app still covering Home on the first heartbeat. The page must leave its resting state promptly whether webOS shows the page or sends the relaunch first.
 
@@ -886,6 +888,12 @@ a date or a number ("BBC One 18:00", "Sky Sports 24/7") give none.
 `test-iptv.js` checks the Sport row's list from a lineup: an event that is on,
 ended by the guide's programme on its channel, never a link, and the zone
 setting kept and refused when it is no zone.
+
+`test-iptv-dmm.js` uses a local Dreambox stand-in to check the HTTP 404 fallback,
+session POSTs and one retry on 412, TV and radio bouquet order, stable channel
+keys, picons, interleaved guide events and blocked cross-origin redirects.
+It checks that login and session values stay out of curl arguments and worker
+output. `--parser-only` runs the XML checks without loopback sockets.
 
 `test-iptv-enigma2.js` does the same against a stand-in for a satellite
 receiver's OpenWebif behind a Basic login: a wrong login stopping at the

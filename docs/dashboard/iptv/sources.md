@@ -69,7 +69,7 @@ If every tuner is busy, wait for one to become free and press **OK** to try agai
 
 Choose **Tuner on your network → Satellite tuner** and enter the receiver's address, such as `192.168.1.10`. If its web interface asks for a login, switch on **The tuner requires authorization**.
 
-Its bouquets become groups, with their channel order, logos and a week of listings.
+Glasshouse reads OpenWebif or a Dreambox's DMM WebInterface. TV and radio bouquets become groups, with their channel order, logos and a week of listings.
 
 * Radio stations take about 4 to 6 seconds to start.
 * These channels can't be paused.

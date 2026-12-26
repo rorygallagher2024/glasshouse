@@ -373,7 +373,7 @@ While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, fr
 
 #### Start on Glasshouse Home (experimental)
 
-Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. It and [Start on Glasshouse IPTV](tv-radio.md#start-on-glasshouse-iptv-experimental) turn each other off. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
+Off by default, and offered on webOS 4 to 11 while Glasshouse Home is on. It and [Start on Glasshouse IPTV](tv-radio.md#start-on-glasshouse-iptv-experimental) turn each other off. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
 
 Without it, the TV starts on its last input, and **Open Home at power-on** can only switch to Glasshouse Home once Glasshouse has started, 25 to 35 seconds in. Until then the last input, LG's Home, or a black screen is on screen. With it, Glasshouse Home is one of the TV's inputs and the one the TV starts on, so the TV opens it itself, about 20 seconds after a cold start. While Glasshouse starts, the apps and inputs from Glasshouse Home are already there to open with the remote (see [After a cold start](#after-a-cold-start)). Glasshouse Home itself is ready 35 to 45 seconds after power-on. A wake from Quick Start+ opens it straight away.
 
@@ -381,7 +381,7 @@ Glasshouse makes it the TV's last input again each time the TV is switched off, 
 
 LG's own input list (Home Hub on webOS 9) shows it as an input, named after the launcher it opens: Glasshouse Home, or the launcher chosen in its place. Choosing it there opens that launcher. Glasshouse's own lists of inputs and apps leave it out.
 
-Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2).
+Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3), an OLED42C24LA (webOS 9.2.2) and an OLED65C45LA (webOS 11.2.0).
 
 #### After a cold start
 
@@ -392,7 +392,7 @@ The list is there on webOS 2 to 6, where the Home key opens it, and on any TV wi
 #### Navigation
 
 * **Return to the last input when an app closes:** Off by default, and offered on webOS 5 and 6. There Glasshouse Home opens when an app closes; on, the TV goes back to its last input, such as Live TV or HDMI, as it does on webOS 4. **Home** still opens Glasshouse Home, and it applies to a launcher chosen in its place too. With **Start on Glasshouse Home** on, Glasshouse Home is the last input until another input is opened. [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) as the launcher does this by itself.
-* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default; offered on webOS 4 to 10.
+* **Home button opens Glasshouse Bar:** Over an app, an input or TV & Radio, **Home** opens [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar) over the picture, and pressing it again opens Glasshouse Home. Off by default; offered on webOS 4 to 10, and on the webOS 11 TVs where Glasshouse Bar can be the launcher ([which ones](launchers.md)).
 * **Magic Remote pointer:** On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and moving the remote no longer moves the focus, so use the arrow keys or wheel to move and OK to open the highlighted tile. Apps, inputs and LG's menus keep the pointer.
 * **Magic Remote wheel:** Glasshouse Home moves along a row or between rows. Glasshouse Minimal switches between Apps and Inputs with **Left and right**, or moves through the list with **Up and down**. Glasshouse Bar always moves along its single row. Prism 3D 1.1.2 moves between tiles or between its Apps, Inputs and Home Assistant rows. Other installed launchers can use the same preference through the launcher API. External pages handle the wheel themselves.
 * **Sound when moving with the pointer:** The same choices for focus moved by the Magic Remote's pointer or wheel, and for a click. It is unavailable while Magic Remote pointer is off, and not shown with no Magic Remote paired. Until Home's settings are first saved after updating, it takes the buttons' sound; **Your own** is the file uploaded above.

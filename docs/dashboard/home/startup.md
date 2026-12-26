@@ -10,7 +10,7 @@ Choose what you see when the TV is switched on, and how the remote moves around 
 | Setting | What it does |
 | :-- | :-- |
 | **Open Home at power-on** | Opens Home instead of staying on the last input |
-| **Start on Glasshouse Home** (experimental) | The TV starts on Glasshouse Home, never on the last input, and you can open an app sooner. For webOS 4 to 10. |
+| **Start on Glasshouse Home** (experimental) | The TV starts on Glasshouse Home, never on the last input, and you can open an app sooner. For webOS 4 to 11. |
 | **Let LG's Home open at power-on** | Lets LG's Home show first. Only offered while Quick Start+ is off. |
 
 ### After a cold start
@@ -39,7 +39,7 @@ That short list lets you open something before Home is ready. It is also there o
     * If you use another launcher, the TV starts on that one.
     * It turns off [Start on Glasshouse IPTV](../iptv/index.md), as that turns this off.
     * If Glasshouse can't start, the TV goes back to starting on its last input.
-    * Tried on an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2).
+    * Tried on an OLED65B8SLC (webOS 4.4.3), an OLED42C24LA (webOS 9.2.2) and an OLED65C45LA (webOS 11.2.0).
 
 ??? note "More about Let LG's Home open at power-on"
 
@@ -63,7 +63,7 @@ It works with a launcher chosen in Home's place too.
 
 | Setting | What it does |
 | :-- | :-- |
-| **Home button opens Glasshouse Bar** | The first press of **Home** opens the [Bar](../launchers.md#glasshouse-bar) over what you are watching, and the second opens Home. For webOS 4 to 10. |
+| **Home button opens Glasshouse Bar** | The first press of **Home** opens the [Bar](../launchers.md#glasshouse-bar) over what you are watching, and the second opens Home. For webOS 4 to 10, and [some webOS 11 TVs](../launchers.md#use-the-bar-with-glasshouse-home). |
 | **Magic Remote pointer** | Switch it off to use only the arrows and wheel on Home |
 | **Magic Remote wheel** | **Left and right** moves along a row. **Up and down** moves between rows. |
 

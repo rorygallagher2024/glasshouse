@@ -24,7 +24,7 @@ With six inputs or more, the bar uses two rows.
 
 ??? note "Which TVs have it"
 
-    It works on webOS 4 to 10. On webOS 11 it is offered on an OLED48C31LA with firmware 44.00.92, an OLED65C35LA with 43.21.71, an OLED65G33LA with 43.21.71 and an OLED65C45LA with 43.21.96. Choosing it there restarts the TV's screen, which takes about 35 seconds, and this happens again each time the TV starts.
+    It works on webOS 4 to 10. On webOS 11, the Input button can open the bar on [specific TV and firmware combinations](../features-by-version.md#why-some-versions-are-not-offered). Choosing it there restarts the TV's screen, which takes about 35 seconds, and this happens again each time the TV starts.
 
     On any webOS 11 TV, the **AI**, **Alexa** and **Home Hub** buttons can [open the bar](remote.md#webos-11) without that.
 

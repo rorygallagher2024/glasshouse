@@ -338,8 +338,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   its key; two whose links differ only in a token, both rotated, are not
   guessed. A key gone after a refresh is matched again only to the one entry
   with its name and group, else shown as gone.
-- **Enigma2 tuner.** A tuner is a playlist kind (`enigma2`) read through
-  its OpenWebif: `/api/getservices` lists the TV bouquets (references starting
+- **Enigma2 tuner.** A tuner is a playlist kind (`enigma2`). In OpenWebif,
+  `/api/getservices` lists the TV bouquets (references starting
   `1:7:`), and with `sRef` set to the radio root (`1:7:2:…FROM BOUQUET
   "bouquets.radio"`) the radio ones, which it names `1:7:1` like a TV
   bouquet; their M3U gives radio services (`1:0:2:`) that stream from the same
@@ -363,6 +363,20 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   time, since the tuner answers grouped by service and ignores an end time
   (about 13 MB for three days of a 200-channel bouquet): events are kept for
   seven days ahead, 2,500 a channel, descriptions cut at 240 characters.
+
+  A 404 from the first `/api/getservices` selects DMM WebInterface.
+  The worker gets an XML session ID from `/web/session` and sends it in
+  form POSTs to `/web/getservices`, `/web/services.m3u` and `/web/epgmulti`.
+  HTTP 412 renews the session and retries the request once. DMM requests
+  reject redirects. curl reads the login and form from stdin.
+  The M3U's service reference and bouquet identify the channel across
+  refreshes. The stream URL keeps the receiver's streaming port, with
+  userinfo and query parameters stripped. Picons are read with GET from
+  `/file?file=…` on the same origin. DMM's guide takes a duration in
+  minutes, can interleave events from different services, and is limited
+  to 300 MiB per bouquet (both on the wire and after decompression) and
+  64 KiB per XML record.
+
   The tuner is read one request at a time with a pause between, as Enigma2
   becomes unresponsive under many rapid requests.
   The M3U carries the receiver's own streaming port in each channel's URL;
