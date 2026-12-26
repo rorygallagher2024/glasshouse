@@ -13,6 +13,7 @@ var launch, session, pathsReady, probe, changed;
  */
 var RETRY_MS = 60000;
 var RETRY_MAX_MS = 3600000;
+var INITIAL_QUIET_MS = 5000;
 var QUICK_FAILURES = 3;
 var failures = 0;            // in a row, each within RETRY_MS of its start
 var mode = '', checking = false, retryAt = 0, watchTimer = null, generation = 0;
@@ -31,8 +32,8 @@ function init(opts) {
   retryAt = 0;
   failures = 0;
   changed = opts.changed || function () {};
-  launch = opts.launch || function () {
-    return childProcess.spawn(executable, [], {stdio: ['pipe', 'pipe', 'ignore']});
+  launch = opts.launch || function (args) {
+    return childProcess.spawn(executable, args, {stdio: ['pipe', 'pipe', 'ignore']});
   };
   probe = opts.probe || function (done) {
     prepare();
@@ -67,7 +68,7 @@ function detect() {
   function result(value) {
     if (current !== generation || !checking) return;
     checking = false;
-    if (value === 'R' && pathsReady()) setMode(value);
+    if ((value === 'R' || value === 'Q') && pathsReady()) setMode(value);
     else retryAt = now() + RETRY_MS;
   }
   try { probe(result); } catch (e) { result(''); }
@@ -107,9 +108,10 @@ function start(opts) {
   stop();
   if (!available()) return;
   var child;
-  try { child = launch(); } catch (e) { return unavailable(0); }
+  var initial = mode === 'Q';
+  try { child = launch(initial ? ['--initial'] : []); } catch (e) { return unavailable(0); }
   var started = now();
-  var s = session = {child: child, tracker: levels.create(opts)};
+  var s = session = {child: child, tracker: levels.create(opts), lastStatus: -1};
   function failed() {
     if (session === s) unavailable(now() - started);
   }
@@ -124,6 +126,13 @@ function start(opts) {
       if (!kind) kind = String.fromCharCode(chunk[i]);
       else {
         var r = kind === 'K' ? levels.key(chunk[i]) : kind === 'L' ? levels.status(chunk[i]) : null;
+        if (r && kind === 'L' && initial) {
+          // A change before the first report is indistinguishable from the initial level.
+          // The status byte includes both level and mute.
+          if (!s.tracker.keySeen() && now() - started < INITIAL_QUIET_MS &&
+              (s.lastStatus === -1 || s.lastStatus === chunk[i])) r.quiet = true;
+          s.lastStatus = chunk[i];
+        }
         kind = '';
         if (r) s.tracker.receive(r);
       }

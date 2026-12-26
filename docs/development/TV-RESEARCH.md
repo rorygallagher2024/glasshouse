@@ -3467,9 +3467,19 @@ and others' work on webOS 10
   `container` holding `globalline` (the side buttons) and `herobanner`,
   `qcardList`, `appList` and `recommendedShelf`. The files were identical on
   the two webOS 10 TVs, US and EU.
-- **webOS 11 differs**: `home.xml` has two pages, the first a `mypage` item
-  (with a new `home_widget_template.xml`), drops `globalline`, and the folder
-  has `img_background.webp`.
+- **webOS 11 differs**: `home.xml` has two pages (`pageCount="2"
+  defaultPage="1"`), page 0 holding a full-screen `mypage` item (with a new
+  `home_widget_template.xml`) and page 1 holding `herobanner` (`3840x936`),
+  `margin` (`60`), `qcardList` (`180`), `margin` (`72`), `appList` (`252`),
+  `margin` (`72`), and `recommendedShelf` (`531`, `autoFocus="true"`). It drops
+  `globalline` and `container`. The banner images are ASTC textures
+  (`images/{hd,2k,4k}/bg_banner_img*.astc`, 4K header `5x4` block, `3492x900`).
+  Verified on an OLED65C45LA (webOS 11.2.0, `43.21.96`): removing `qcardList`
+  (+ its top margin) and `recommendedShelf` while growing `herobanner` to 1707
+  and moving `autoFocus="true"` onto `appList`, dropping page 0 (`pageCount="1"
+  defaultPage="0"`), blanking the two banner strings in `i18n`, replacing the
+  `.astc` files with a 32-byte 5×4 solid-black ASTC block, and replacing them
+  with a plain JPEG all rendered cleanly without crashes or artefacts.
 - **No writable layout path.** On the 11.2.0 C4, `lib/libapp.so` names
   `home.xml`, `home_layoutShelfView.xml` and `home_wee.xml`, and the only
   `/mnt/lg/` path in it is the Gallery's AI Art folder. So unlike webOS 9 the
@@ -5751,6 +5761,8 @@ Measured on 12 December 2026 on an OLED77C64LA with a Sonos Beam on eARC.
 On firmware 03.53.45 the C1 has no `/var/log/cecmessages` or EIM `getArcVolume` method. The 32-bit ARM helper could monitor `/dev/cec0` (`lg1k-cec`, AArch64 kernel 4.4.84) in `CEC_MODE_MONITOR` while EIM continued using the adapter.
 
 The soundbar sent `50 7A` with the level in the low seven bits and mute in bit 7. A single tap moved one level and the report followed about 920 ms later. Rapid taps could share a release and the soundbar skipped some intermediate levels. Switching from TV speakers to ARC produced no audio status report during a 20-second capture.
+
+On the same C1, restarting Glasshouse in Active Standby with ARC selected started the reader. About 55 seconds after the TV broadcast Standby and the Bose turned off System Audio Mode, the reader sent Give Audio Status. The Bose reported level 20 after 602 ms. No Report Power Status was seen, so the trace does not establish whether the soundbar woke.
 
 ## A volume key without the CEC log (OLED55G19LA, webOS 6.5.3, Sonos Arc)
 

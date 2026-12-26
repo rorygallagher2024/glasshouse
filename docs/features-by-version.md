@@ -21,14 +21,14 @@ The version is the one the TV reports, shown on the dashboard's Metrics tab. LG 
 | [Input bar](dashboard/inputs.md#glasshouse-input-bar) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
 | [Glasshouse Settings](dashboard/settings-panel.md) | ➖ | ➖ | ✅ | ✅ | ✅ | ✅ | **?** | ✅ | ✅ | ⚠️ |
 | [Hide apps from LG's Home](dashboard/home/lg-home.md#hide-home-screen-system-apps) | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| [Switch off parts of LG's Home](dashboard/home/lg-home.md#home-screen-layout) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ⚠️ | ➖ |
+| [Switch off parts of LG's Home](dashboard/home/lg-home.md#home-screen-layout) | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ➖ | ✅ | ⚠️ | ⚠️ |
 
 * **Glasshouse Home on webOS 2** can be slow. Glasshouse Bar and Glasshouse Minimal are quicker.
 * **Glasshouse Home and other launchers on webOS 8.4 and later** now open as an app of their own, which has not been tried on a TV yet. Glasshouse Bar works there.
 * **Glasshouse Bar on webOS 2** opens from the Magic Remote's Home button. A standard remote's Home button still opens LG's Home.
 * **The bars on webOS 11** need one of the [firmware versions Glasshouse knows](#why-some-versions-are-not-offered).
 * **Hiding apps from LG's Home** is [experimental](experimental.md#hiding-home-screen-system-apps) from webOS 3. On webOS 2 it needs no switch, but only store apps such as Netflix can be hidden.
-* **Switching off parts of LG's Home** is [experimental](experimental.md#home-screen-layout-on-webos-10) on webOS 10.
+* **Switching off parts of LG's Home** is [experimental](experimental.md#home-screen-layout-on-webos-10) on webOS 10 and 11.
 
 ## Remote
 
