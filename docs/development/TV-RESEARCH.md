@@ -1758,6 +1758,28 @@ Reported on PR #910 on 27 October 2026.
   Start over the Glasshouse app gave the Glasshouse app `background`; `close`
   came only from closing it. Switching inputs (Live TV to HDMI 1, HDMI 1 to
   HDMI 3 and back) gave the input left `background` each time.
+- **A native app that quits by itself sends no `close`.** RetroArch, quit from
+  its own menu, gave `background`, then `stop` 0.15 s later, and sam opened the
+  last input 1 s after the `background`. Prime Video's own exit did the same.
+  A web app gives `close`, then `stop`.
+- **YouTube on Back, and Netflix on Back or Exit, stay running.** sam launches
+  the last input 0.2 to 0.3 s before the app's `background`, and no `close` or
+  `stop` comes. The input's `launch` event is the one a chosen input gives
+  (`"reason":"undefined"`); only sam's `NL_APP_LAUNCH_BEGIN` line, written 2 to
+  11 ms before it, differs: `"caller_app_id":"last_input_handler",
+  "mode":"last_input"`, against `"caller_id":"com.tvweb.inputbar",
+  "mode":"normal"` from the input bar.
+- **An input launched first can come in front last.** With Glasshouse Home
+  launched 0.06 s after the HDMI input sam opens as YouTube is left, HDMI came
+  in front first and Home over it 15 of 16 times. Once Home came first and
+  HDMI 0.5 s later, and stayed, with no second `launch`.
+- **An app that is no input can be the last input.** `eim/setLastInput` with
+  `{"type":"MVPD_IP","appId":"com.tvweb.iptv"}` and no `addDevice` set it,
+  `general.lastInputApp` included, and left the physical one. sam then opened
+  it as YouTube or Netflix was left with Back, with no input between, 7 of 7
+  times it was not still running. Netflix on Exit had sam launch it and, 0.07
+  to 0.11 s later, the physical input. Choosing an input sets the last input
+  back to that one.
 - **An app opening another and exiting sends `close` while the other
   starts.** Launching Netflix over YouTube and closing YouTube at once gave
   `launch netflix`, then `close youtube.leanback.v4`, then
@@ -6407,6 +6429,11 @@ once the app in front closes. `/etc/palm/description.json` lists two values:
 - On the same TV, a write 0.7 s after the server came up on a cold start got no
   answer, and sam still opened LG's Home, 3 of 3 times. Written again a minute
   later, it was followed at once.
+- A CX (OLED65CX9LA, webOS 5.6.2) has no such key: `getSystemSettings` answers
+  `There is no matched result from DB`, and a closed app goes back to the last
+  input. Netflix and YouTube open the input themselves as they close: sam's
+  `NL_APP_LAUNCH_BEGIN` line has the app's own id as `caller_id`, and
+  `com.webos.service.eim` then launches it once more.
 
 ## Refresh rate under QMS (C4, webOS 9, firmware 23.20.35)
 

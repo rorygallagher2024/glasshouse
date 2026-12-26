@@ -44,6 +44,7 @@ var bootwake = require('./bootwake');
 var compat = require('./compat');
 var homeInput = require('./homeinput');
 var iptvStart = require('./iptvstart');
+var iptvReturn = require('./iptvreturn');
 var recent = require('./home-recent');
 var recentApps = require('./home-recent-apps');
 var appSwitcher = require('./app-switcher');
@@ -402,7 +403,35 @@ var lifeSub = null;
 var lifeFront = '';
 var overlays = {};          // apps sam put in front as overlay windows
 var startingApps = {};
+var appLaunches = {};       // the first launch or splash of each app not yet in front, for iptvReturn
 var STARTING_MS = 5000;
+// An app not in front this long after its launch never came; its next launch counts afresh.
+var LAUNCHED_MS = 30000;
+/*
+ * The channel an app that closed (from) goes back to, { app, params, from, launched }, until
+ * something is in front. Glasshouse IPTV can still be running behind the app,
+ * closing itself as it is launched: on a C1 (webOS 6.5.3) its close came 40 ms
+ * after the launch and before it was in front, and the TV opened an input 2 s
+ * later. It is opened once more, REOPEN_MS on, when the old page has gone.
+ */
+var goingBack = null;
+// The input sam opened as an app left, which the channel is opened over: { id, app, params, at, opened, front }.
+var openedOver = null;
+// sam put it in front 0.5 s after the channel's app, launched after it (once in 16 on a C1, webOS 6.5.3).
+var INPUT_LATE_MS = 3000;
+var lifeClosed = '';       // the app whose close came last, its stop still to come
+var lifeLeft = { id: '', at: 0 };   // the app last sent to the background, and when
+// RetroArch and Prime Video stopped 0.1 to 0.3 s after going to the background (a C1, webOS 6.5.3).
+var STOP_AFTER_MS = 3000;
+// The second look for sam's log line, before the input it launches is in front (0.2 s after).
+var LINE_WAIT_MS = 80;
+var lineTimer = null;
+// The TV opened Glasshouse IPTV as the last input until this: on the channel, whatever it opens on otherwise.
+var onLastChannelUntil = 0;
+var LAST_CHANNEL_MS = 20000;
+var REOPEN_MS = 700;
+var reopenMs = REOPEN_MS;
+var reopenTimer = null;
 var SAVER_APP = 'com.webos.app.screensaver';
 /*
  * When tvpower began switching the TV off, 0 otherwise. Its steps keep state
@@ -544,6 +573,8 @@ var setStartingFn = function (text, cb) { cb({ ok: true, none: true }); };
 var homeKeyAppFn = function () { return ''; };
 // What opens after an app closes set as closesToLastInput() says (lib/homebar syncLastApp).
 var syncLastAppFn = function (cb) { cb(true, false); };
+// Whether an app that closes goes back to the last input, with Glasshouse Bar or closesToLastInput().
+var closesToInputFn = function () { return false; };
 // Whether the TV has taken it since the server started.
 var lastInputSetFn = function () { return false; };
 // This release, which the view compares to reload itself after an update.
@@ -2396,6 +2427,7 @@ function catalogueReply(cb, opts) {
   if (opts && opts.iptvOnly) {
     var st = viewStatus();
     var tv = iptvModule ? iptvModule.rowItems() : [];
+    if (nowMs() < onLastChannelUntil) st.layout.iptvOpenLast = true;
     var slim = {
       ok: true,
       apps: [],
@@ -4413,6 +4445,7 @@ function setCloseToLastInput(body, cb) {
     c.closeToLastInput = before;
     return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
   }
+  syncLastInput();
   syncLastAppFn(function (ok, set) {
     if (closesToLastInput() ? ok && set : ok) {
       console.log('home: an app that closes goes to ' + (on ? 'the last input' : 'Glasshouse Home'));
@@ -4515,8 +4548,11 @@ var KEEP_INPUT_MS = 3000;
 function beforeRestart(cb) {
   var done = false;
   function finish() { if (!done) { done = true; cb(); } }
-  if (!homeInputWanted() || !homeInput.added()) return finish();
   var timer = setTimeout(finish, KEEP_INPUT_MS);
+  if (!homeInputWanted() || !homeInput.added()) {
+    return iptvReturn.releaseLastInput(IPTV_APP, function () { clearTimeout(timer); finish(); });
+  }
+  iptvReturn.leaveLastInput();
   if (startsOnIptv()) iptvStart.restarting();
   homeInput.keepLast(function (kept) {
     clearTimeout(timer);
@@ -4853,13 +4889,13 @@ function uninstall(cb) {
       return cb(r);
     }
     // disable has asked for it already; waited for, as the server goes next.
-    homeInput.sync(false, function () { removeLegacyApp(function () {
+    iptvReturn.releaseLastInput(IPTV_APP, function () { homeInput.sync(false, function () { removeLegacyApp(function () {
       if (!iptvAppFn) return cb({ ok: true });
       iptvAppInstalled(function (have) {
         if (have !== true) return cb({ ok: true });
         iptvAppFn('remove', function () { cb({ ok: true }); });
       });
-    }); });
+    }); }); });
   });
 }
 
@@ -5857,7 +5893,11 @@ function powerStateChanged(raw) {
     if (viewInFront() && powerActive && beatTimer) watchBeat(firstBeatGraceMs);
   }
   cancelWake('power state changed');
-  if (!names.powerState(powerState).systemOn) viewOpenedSinceStandby = false;
+  if (!names.powerState(powerState).systemOn) {
+    viewOpenedSinceStandby = false;
+    iptvReturn.forget();
+  }
+  syncLastInput();
   if (was === null || names.powerState(was).systemOn || !names.powerState(powerState).systemOn) return;
   if (!readConfig().enabled) return;
   // Home already in front (with no LG Home to cover on webOS 5/6), or a tile
@@ -6240,6 +6280,7 @@ function powerChanged(active) {
   if (was !== active && readConfig().enabled) syncLgAutoLaunch();
   // The preload manager may have started over with the TV.
   if (!was && active && lgHomeHeld) preloadLgHome(false);
+  syncLastInput();
 }
 
 /*
@@ -6469,6 +6510,19 @@ function init(opts) {
   nothingFrontMs = opts.nothingFrontMs || NOTHING_FRONT_MS;
   compositorUpMs = opts.compositorUpMs || COMPOSITOR_UP_MS;
   homeKeyAppFn = opts.homeKeyApp || function () { return ''; };
+  closesToInputFn = opts.closesToInput || closesToLastInput;
+  iptvReturn.init({
+    playing: function () { return iptvModule && iptvModule.lastOnScreen ? iptvModule.lastOnScreen() : null; },
+    isPlayer: function (id) { return id === IPTV_APP || id === HOME_APP; },
+    isLauncher: function (id) { return !!SKIP_CARD_APPS[id] || isLgHome(id); },
+    isInput: isInputApp,
+    now: function () { return nowMs(); },
+    systemLog: opts.systemLog,
+    luna: luna,
+    inputThere: function (id) { return id !== homeInput.APP || homeInput.added(); },
+    marker: path.join(opts.homeInputDir || stateDir, 'iptv-last-input'),
+    releaseMs: opts.iptvReleaseMs
+  });
   lastInputSetFn = opts.lastInputSet || function () { return false; };
   syncLastAppFn = opts.syncLastApp || function (cb) { cb(true, false); };
   setStartingFn = opts.setStarting || function (text, cb) { cb({ ok: true, none: true }); };
@@ -6565,13 +6619,22 @@ function init(opts) {
   if (lifeSub) lifeSub.stop();
   lifeSub = null;
   lifeFront = '';
+  lifeClosed = '';
+  lifeLeft = { id: '', at: 0 };
+  clearTimeout(lineTimer);
+  onLastChannelUntil = 0;
   overlays = {};
   startingApps = {};
+  appLaunches = {};
+  goingBack = openedOver = null;
+  clearTimeout(reopenTimer);
+  reopenMs = typeof opts.iptvReopenMs === 'number' ? opts.iptvReopenMs : REOPEN_MS;
   switchingOffAt = 0;
   if (opts.Subscription && isStandalone() && lgHomeOpensOnClose()) {
     lifeSub = new opts.Subscription('com.webos.applicationManager/getAppLifeEvents', { subscribe: true }, null, {});
     lifeSub.handlers.message = appLifeEvent;
     lifeSub.start();
+    iptvReturn.releaseLeftOver(IPTV_APP);
   }
 }
 
@@ -6587,10 +6650,118 @@ function init(opts) {
  */
 var OVER_LIVE_TV = { 'com.webos.app.livehbbtv': true };
 
+// An event of the app that is going back to its channel, or another app in front (goingBack).
+function followReturn(id, ev, overlay) {
+  // The app that closed can be named in front once more in between, but is launched only by someone.
+  if (ev === 'launch' && id !== IPTV_APP) clearTimeout(reopenTimer);
+  var back = goingBack;
+  if (!back) return;
+  if ((ev === 'foreground' && !overlay) || (ev === 'launch' && id !== back.app)) { goingBack = null; return; }
+  if (id !== back.app) return;
+  if (ev === 'launch') back.launched = true;
+  if (ev !== 'close' || !back.launched) return;
+  goingBack = null;
+  clearTimeout(reopenTimer);
+  reopenTimer = setTimeout(function () {
+    if (!powerActive || switchingOff() || otherStarting() || (lifeFront !== back.app && lifeFront !== back.from)) return;
+    console.log('home: ' + back.app + ' closed as it was opened; opening the channel again');
+    launch(back.app, back.params, function (res) {
+      if (!res || !res.ok) console.error('home: could not open the channel again');
+    });
+  }, reopenMs);
+  if (reopenTimer.unref) reopenTimer.unref();
+}
+
+// The input the channel was opened over coming in front of it after all: the channel once more. Launched
+// again, it was someone's choice.
+function followInput(id, ev) {
+  var over = openedOver;
+  // Closed by its viewer: the input under it is where that leads.
+  if (over && ev === 'close' && id === over.app && over.front && lifeFront === id) openedOver = null;
+  if (!over || (ev !== 'launch' && ev !== 'foreground')) return;
+  if (nowMs() - over.at > INPUT_LATE_MS || !returnsToChannel()) { openedOver = null; return; }
+  if (id === over.app) {
+    if (ev === 'launch') over.opened = true;
+    else if (over.opened) over.front = true;
+    return;
+  }
+  if (ev === 'foreground' && id === over.id && !over.front) return;
+  openedOver = null;
+  if (ev === 'launch' || id !== over.id) return;
+  console.log('home: ' + id + ' came in front of the channel; opening it again');
+  goingBack = { app: over.app, params: over.params, from: id, launched: false };
+  launch(over.app, over.params, function (res) {
+    if (!res || !res.ok) console.error('home: could not open the channel again');
+  });
+}
+
+// Whether an app that leaves may go back to its channel at all.
+function returnsToChannel() {
+  return powerActive && !removing && !switchingOff() && powerState !== 'Screen Saver' && closeToLastInputOffered() && closesToInputFn();
+}
+
+function openChannel(channel, from) {
+  console.log('home: ' + from + ' closed; going back to the channel it was opened over');
+  goingBack = { app: channel.app, params: channel.params, from: from, launched: false };
+  launch(channel.app, goingBack.params, function (res) {
+    if (!res || !res.ok) console.error('home: could not go back to the channel after ' + from + ' closed');
+  });
+}
+
+/*
+ * An input, or Glasshouse IPTV, launched over an app opened over a channel.
+ * Where sam did so because the app left: the channel instead of the input, and
+ * Glasshouse IPTV opened again should it close itself just then (followReturn).
+ */
+function launchedOverApp(id, again) {
+  clearTimeout(lineTimer);
+  var app = iptvReturn.waiting();
+  if (!app || !returnsToChannel()) return;
+  var bySam = iptvReturn.samLaunchedAsLast(id, app.from);
+  if (bySam === null && !again) {
+    lineTimer = setTimeout(function () { launchedOverApp(id, true); }, LINE_WAIT_MS);
+    if (lineTimer.unref) lineTimer.unref();
+  }
+  if (!bySam) return;
+  if (id !== IPTV_APP) {
+    openedOver = { id: id, app: app.app, params: app.params, at: nowMs(), opened: false, front: false };
+    return openChannel(iptvReturn.closed(app.from), app.from);
+  }
+  console.log('home: ' + app.from + ' left; the TV opened Glasshouse IPTV');
+  onLastChannelUntil = nowMs() + LAST_CHANNEL_MS;
+  goingBack = { app: IPTV_APP, params: app.params, from: app.from, launched: true };
+}
+
+// Glasshouse IPTV as the TV's last input while an app opened over its channel is in front.
+function syncLastInput() {
+  if (!lifeSub) return;
+  var app = iptvReturn.waiting();
+  var hold = !!app && app.app === IPTV_APP && returnsToChannel();
+  var goingOff = !powerActive || (powerState !== null && !names.powerState(powerState).systemOn);
+  // The input the TV starts on is made the last one then (lib/homeinput).
+  if (!hold && goingOff && homeInputWanted() && homeInput.added()) return iptvReturn.leaveLastInput();
+  iptvReturn.holdLastInput(IPTV_APP, hold, goingOff);
+}
+
 function appLifeEvent(r) {
-  var id = r && r.appId;
-  if (!id) return;
+  if (!r || !r.appId) return;
+  followApp(r);
+  syncLastInput();
+}
+
+function followApp(r) {
+  var id = r.appId;
   var ev = r.event;
+  var overlay = r.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY';
+  followReturn(id, ev, overlay);
+  if (!overlay) followInput(id, ev);
+  // The first event since the server started: what was in front already.
+  if (!lifeFront && foreground) iptvReturn.foreground(foreground);
+  var startedAgo = appLaunches.hasOwnProperty(id) ? nowMs() - appLaunches[id] : undefined;
+  if (ev === 'launch' || ev === 'splash') {
+    if (startedAgo === undefined || startedAgo > LAUNCHED_MS) appLaunches[id] = nowMs();
+  } else delete appLaunches[id];
+  var starting = startingApps.hasOwnProperty(id);
   if (ev === 'launch' || ev === 'splash') startingApps[id] = nowMs();
   else if (ev === 'foreground' || ev === 'background' || ev === 'close' || ev === 'stop') delete startingApps[id];
   // An overlay (a volume popup, say) is drawn over the app in front and
@@ -6598,12 +6769,21 @@ function appLifeEvent(r) {
   if (ev === 'foreground' && r.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY') overlays[id] = true;
   else if (ev === 'foreground') {
     lifeFront = id;
+    lifeClosed = '';
     delete overlays[id];
+    if (id !== SAVER_APP) iptvReturn.foreground(id, startedAgo);
     // LG's Home after a wake is seen only here (wakeFront).
     if (lgHomeAtWake(id) || isInputApp(id)) wakeSeen(id);
   }
-  if (ev !== 'close' || overlays[id] || id !== (lifeFront || foreground)) return;
+  if (ev === 'launch' && (isInputApp(id) || id === IPTV_APP)) launchedOverApp(id);
+  if (ev === 'background') lifeLeft = { id: id, at: nowMs() };
+  // RetroArch, a native app, sent background and stop as it quit, and no close (a C1, webOS 6.5.3).
+  var stopped = ev === 'stop' && lifeClosed !== id && !starting &&
+    lifeLeft.id === id && nowMs() - lifeLeft.at < STOP_AFTER_MS;
+  if (ev === 'close') lifeClosed = id;
+  if ((ev !== 'close' && !stopped) || overlays[id] || id !== (lifeFront || foreground)) return;
   if (id === HOME_APP || isLgHome(id) || id === SAVER_APP) return;
+  var channel = iptvReturn.closed(id, otherStarting(true));
   /*
    * LG's HbbTV layer over Live TV is put in front as a channel's red-button
    * app, and closes back to Live TV, not LG's Home. On a 43UP80006LA (webOS
@@ -6612,7 +6792,9 @@ function appLifeEvent(r) {
    */
   if (OVER_LIVE_TV[id]) return;
   if (r.reason === 'powerOff' || switchingOff() || powerState === 'Screen Saver') return;
-  if (escaped || !powerActive || otherStarting() || !readConfig().enabled) return;
+  if (!powerActive || otherStarting()) return;
+  if (channel && returnsToChannel() && !otherStarting(true)) return openChannel(channel, id);
+  if (stopped || escaped || !readConfig().enabled) return;
   if (closesToLastInput() && lastInputSetFn()) return;
   console.log('home: ' + id + ' closed (' + (r.reason || 'no reason') + '); opening Glasshouse Home before LG\'s Home');
   launch(HOME_APP, null, function (res) {
@@ -6620,12 +6802,13 @@ function appLifeEvent(r) {
   });
 }
 
-function otherStarting() {
+// lgHomeToo: LG's Home counts as well.
+function otherStarting(lgHomeToo) {
   var now = nowMs();
   for (var id in startingApps) {
     if (!startingApps.hasOwnProperty(id)) continue;
     if (now - startingApps[id] > STARTING_MS) delete startingApps[id];
-    else if (!isLgHome(id)) return true;
+    else if (lgHomeToo || !isLgHome(id)) return true;
   }
   return false;
 }
@@ -6827,6 +7010,8 @@ function stop() {
   if (holdTimer) clearTimeout(holdTimer);
   holdTimer = null;
   clearTimeout(coverTimer);
+  clearTimeout(lineTimer);
+  clearTimeout(reopenTimer);
   coverTimer = null;
   if (lifeSub) lifeSub.stop();
   lifeSub = null;
