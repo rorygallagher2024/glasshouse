@@ -6366,19 +6366,22 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       // aquarium's own, dimmed with the part of the day.
       var c = animColours(), i, x, g;
       var dim = c ? 1 : ANIM_DIM[wallSlot().key] || 1;
-      var water = c ? c.sky : '#0e5a80', deep = c ? mixColour(c.sky, '#000000', 0.8) : '#021624';
-      var ray = c ? mixColour(c.light, '#ffffff', 0.4) : '#beebff';
-      // The water darkening with depth is part of the canvas's own
-      // background, drawn once rather than over the whole canvas each frame.
-      animBackdrop(ctx, water, deep, 'linear-gradient(' + rgba(deep, 0) + ' 35%,' + rgba(deep, 0.8) + ')');
-      // Light from the surface: one gradient for every ray, made when its colour changes.
-      var rayKey = ray + (c ? 1 : 0);
-      if (s.rayKey !== rayKey) {
-        s.rayKey = rayKey;
+      // Keep the colour conversions and gradient strings with the scene.
+      // A new sky can share the old light colour.
+      var key = c ? c.sky + ',' + c.light : 'auto';
+      if (s.rayKey !== key) {
+        s.rayKey = key;
+        s.water = c ? c.sky : '#0e5a80';
+        s.deep = c ? mixColour(c.sky, '#000000', 0.8) : '#021624';
+        s.shade = 'linear-gradient(' + rgba(s.deep, 0) + ' 35%,' + rgba(s.deep, 0.8) + ')';
+        var ray = c ? mixColour(c.light, '#ffffff', 0.4) : '#beebff';
+        s.surface = rgba(ray, 0.08);
+        s.ripple = rgba(ray, 0.35);
         s.rayFill = ctx.createLinearGradient(0, 0, 0, ANIM_H * 0.85);
         s.rayFill.addColorStop(0, rgba(ray, c ? 0.14 : 0.10));
         s.rayFill.addColorStop(1, rgba(ray, 0));
       }
+      animBackdrop(ctx, s.water, s.deep, s.shade);
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = s.rayFill;
       for (i = 0; i < s.rays.length; i++) {
@@ -6393,9 +6396,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       ctx.globalCompositeOperation = 'source-over';
       // The surface, from just below it.
-      ctx.fillStyle = rgba(ray, 0.08);
+      ctx.fillStyle = s.surface;
       ctx.fillRect(0, 0, ANIM_W, 12);
-      ctx.strokeStyle = rgba(ray, 0.35);
+      ctx.strokeStyle = s.ripple;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       for (x = 0; x <= ANIM_W; x += 12) {
@@ -6675,6 +6678,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     anim.scene = ANIM_SCENES[want].build();
     anim.t = 0;
     canvas.className = 'on';
+    // Build Aquarium's floor and fish once before the first visible frame.
+    // animRun still waits for Home to wake before scheduling another frame.
+    if (preloaded && want === 'aquarium') animDraw(0);
     animRun();
     return true;
   }

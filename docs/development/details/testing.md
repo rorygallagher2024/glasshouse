@@ -1249,3 +1249,5 @@ color spaces match and no `colorSpace` is supplied.
 The audio route tests cover stereo and six-channel RAW, transport-stream
 LPCM, missing and false signal flags, and ambiguous converters. They also
 check that Opus and MPEG audio do not inherit stale HDMI PCM properties.
+
+`test-home-aquarium.js` checks that preloading prepares Aquarium once, starts no frame loop until wake, follows a changed sky colour and releases the canvas when switched off.
