@@ -1335,6 +1335,26 @@ step('radio stations have a row of their own, which follows IPTV\u2019s place, o
   });
 });
 
+step('the Radio row alone set to Last opened puts the station opened last first', function (done) {
+  var row = [{ id: 't1' }, { id: 't2' }, { id: 'r1', radio: true }, { id: 'r2', radio: true }];
+  start({ enabled: true, sort: { iptv: 'custom', radio: 'recent' } }, { iptv: {
+    rowItems: function () { return row; }, rowStatus: function () { return null; }, onHome: function () { return true; },
+    hasPlaylists: function () { return true; }, revision: function () { return 1; }, lineup: function () { return { channels: row }; }
+  } });
+  home.open({ kind: 'iptv', id: 'r2' }, function (o) {
+    assert.ok(o.ok);
+    home.open({ kind: 'iptv', id: 't2' }, function () {
+      home.setLayout({ hidden: { dev: [] } }, function () {
+        home.catalogue(function (c) {
+          assert.deepEqual(c.order.radio, ['r2', 'r1'], 'and a save keeps it');
+          assert.deepEqual(c.order.iptv, ['t1', 't2'], 'the IPTV row stays in its own order');
+          done();
+        });
+      });
+    });
+  });
+});
+
 step('apps in More apps are saved, kept by a layout that does not name them, and never also hidden', function (done) {
   start(null);
   home.setLayout({ folder: ['netflix', 'lg-home', 'netflix', 7] }, function (r) {

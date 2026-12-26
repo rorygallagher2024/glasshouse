@@ -234,6 +234,8 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 #pvNameVia{margin-top:5px;font-size:19px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pv-medium #now.previewing #source,.pv-large #now.previewing #source{visibility:hidden}
 #now.previewing.heard #source{visibility:visible}
+/* The clock there is to its right, with no picture between. */
+.alternative.pv-small #now.previewing.heard #source{margin-right:56px}
 .pv-medium #now #preview.info:not(.full),.pv-large #now #preview.info:not(.full){margin-left:56px}
 .alternative.pv-medium #now #preview.info:not(.full),.alternative.pv-large #now #preview.info:not(.full){margin-left:auto}
 .pv-medium #rows{top:454px}
@@ -1476,10 +1478,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     return out;
   }
-  // The row the guide's tile ends: IPTV's, or Radio's where stations are all there is on Home.
+  // The row the guide's tile ends: IPTV's, or Radio's where only the stations show on Home.
   function guideRow() {
     var tv = data.order.iptv || [], radio = data.order.radio || [];
-    return !tv.length && radio.length && !rowOff('radio') && layout.rows.indexOf('radio') !== -1 ? 'radio' : 'iptv';
+    return (!tv.length || rowOff('iptv')) && radio.length && !rowOff('radio') && layout.rows.indexOf('radio') !== -1 ? 'radio' : 'iptv';
   }
   // The folder's apps, in the Apps row's order.
   function folderItems() {

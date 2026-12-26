@@ -189,7 +189,7 @@ The active channel collection stored on the TV, numbered like a traditional broa
 
 ### Home's row (up to 60 channels)
 
-The channels put **On Home**, which appear directly on the Glasshouse Home screen. On the web dashboard the star beside a channel does it. Radio stations are on a **Radio** row of their own, below the IPTV row, and each row is moved, hidden and ordered by itself. Where Home has stations alone, the guide's tile is at the end of the Radio row.
+The channels put **On Home**, which appear directly on the Glasshouse Home screen. On the web dashboard the star beside a channel does it. Radio stations are on a **Radio** row of their own, below the IPTV row, and each row is moved, hidden and ordered by itself. Where Home shows stations alone, the guide's tile is at the end of the Radio row.
 
 Clicking **Manage channels** on the **TV & Radio** tab (**Pick channels** while the lineup is empty) opens a dedicated three-column channel manager:
 

@@ -2741,7 +2741,10 @@ function fnv(s) {
 }
 
 // A row whose tiles opened are recorded: Last opened, and the Channels row's Last watched, then random.
-function byLastOpened(c, row) { return c.sort[row] === 'recent' || c.sort[row] === 'shuffle'; }
+// IPTV's record holds the Radio row's stations too, so either row keeps it.
+function byLastOpened(c, row) {
+  return c.sort[row] === 'recent' || c.sort[row] === 'shuffle' || (row === 'iptv' && c.sort.radio === 'recent');
+}
 
 // Recorded only for such a row, and only while Glasshouse Home is on.
 function noteOpened(row, id) {
