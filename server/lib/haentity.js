@@ -622,7 +622,9 @@ function assistRun(options, onEvent) {
   };
   if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
   var run = { id: id, type: 'assist_pipeline/run', start_stage: 'stt', end_stage: options.tts ? 'tts' : 'intent',
-    input: { sample_rate: options.sampleRate || 16000 }, timeout: options.timeoutSec || 30 };
+    // The key's release ends the speech, not Home Assistant's silence detection,
+    // which ended a request at a pause between words (0.7 s of quiet).
+    input: { sample_rate: options.sampleRate || 16000, no_vad: true }, timeout: options.timeoutSec || 30 };
   if (options.conversationId) run.conversation_id = options.conversationId;
   if (options.pipeline) run.pipeline = options.pipeline;
   if (tvDeviceId) run.device_id = tvDeviceId;
@@ -684,6 +686,15 @@ function mediaPicture(entityId, cb) {
   if (!configured()) return cb({ ok: false, error: 'Home Assistant is not configured' });
   requestHaJson(cfg.url + '/api/media_player_proxy/' + entityId, cfg.token,
     { raw: true, maxBytes: PICTURE_MAX_BYTES, label: entityId + "'s picture", entityId: entityId }, cb);
+}
+
+// Text-to-speech audio Home Assistant made (an /api/tts_proxy/ address), as { ok, body, type }.
+var TTS_MAX_BYTES = 4 * 1024 * 1024;
+function ttsAudio(rel, cb) {
+  if (!configured()) return cb({ ok: false, error: 'Home Assistant is not configured' });
+  var full = resolveUrl(rel);
+  if (!/^https?:\/\//i.test(full)) return cb({ ok: false, error: 'not an address' });
+  requestHaJson(full, cfg.token, { raw: true, maxBytes: TTS_MAX_BYTES, label: 'the spoken reply' }, cb);
 }
 
 function resolveUrl(rel) {
@@ -1695,6 +1706,7 @@ module.exports = {
   assistRun: assistRun,
   assistPipelines: assistPipelines,
   resolveUrl: resolveUrl,
+  ttsAudio: ttsAudio,
   mediaPicture: mediaPicture,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,

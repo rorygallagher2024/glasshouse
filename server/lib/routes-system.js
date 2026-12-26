@@ -5,6 +5,7 @@
 var fs = require('fs');
 var http = require('http');
 var msg = require('./say').msg;
+var switchOff = require('./switchoff');
 var path = require('path');
 var url = require('url');
 
@@ -18,6 +19,7 @@ var madeOnTv = null;
 var refuseHaOnTv = null;
 /** @type {typeof import('./audiolevels') | null} */
 var audioLevelsModule = null;
+var saverUpFn = function () { return false; };
 var authed = null;
 /** @type {typeof import('./backup') | null} */
 var backupModule = null;
@@ -119,6 +121,7 @@ function init(ctx) {
   if (ctx.madeOnTv !== undefined) madeOnTv = ctx.madeOnTv;
   if (ctx.refuseHaOnTv !== undefined) refuseHaOnTv = ctx.refuseHaOnTv;
   if (ctx.audioLevelsModule !== undefined) audioLevelsModule = ctx.audioLevelsModule;
+  if (ctx.saverUp) saverUpFn = ctx.saverUp;
   if (ctx.authed !== undefined) authed = ctx.authed;
   if (ctx.backupModule !== undefined) backupModule = ctx.backupModule;
   if (ctx.checkAlwaysOnSupport !== undefined) checkAlwaysOnSupport = ctx.checkAlwaysOnSupport;
@@ -743,6 +746,11 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
+      if (body && body.soundOutputs !== undefined) {
+        return doControl('soundOutputButton', body.soundOutputs, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
       if (body && body.brightnessBarStyle !== undefined) {
         return remoteKeysModule.setBrightnessBarStyle(body.brightnessBarStyle, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
@@ -819,11 +827,15 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
   }
 
   // The sound output's levels, for the Music Highway screen saver, which
-  // asks several times a second while it shows.
+  // asks several times a second while it shows, and the wireframe and
+  // waveform radio screens, which are told of a screen saver
+  // over them and not given them then.
   if (pathname === '/api/audio/levels' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
     if (!audioLevelsModule) return send(res, 503, JSON.stringify({ ok: false, error: 'audio levels not available' }));
-    return send(res, 200, JSON.stringify(audioLevelsModule.read()));
+    var wave = u.query.for === 'wave';
+    if ((wave || u.query.for === 'radio') && saverUpFn()) return send(res, 200, JSON.stringify({ ok: false, saver: true }));
+    return send(res, 200, JSON.stringify(wave ? audioLevelsModule.wave(parseInt(u.query.since, 10)) : audioLevelsModule.read(u.query.for === 'radio')));
   }
 
   if (pathname === '/api/stats') {
@@ -835,13 +847,14 @@ function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
           var keyboardUp = keyboardUpFn();
           // Network device scans, Glasshouse's beside LG's Auto device detection: on unless held down.
           var scans = servicesModule && servicesModule.available('iconnectivity') ? !servicesModule.isDisabled('iconnectivity') : undefined;
-          if (!pc && !hs && !clockModule && keyboardUp === null && scans === undefined && u.query.with !== 'settings') {
+          if (!pc && !hs && !clockModule && keyboardUp === null && scans === undefined && !switchOff.supported() && u.query.with !== 'settings') {
             return send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(s) : s));
           }
           // Copied, since s is telemetry's cache.
           var copy = {};
           for (var k in s) copy[k] = s[k];
           if (clockModule) copy.clockHour12 = clockHour12();
+          copy.switchOffPicture = switchOff.state(s.lgLogo);
           if (pc) { pc.writable = config.allowControl === true; copy.piccapCapture = pc; }
           if (hs) { hs.writable = config.allowControl === true; copy.huesyncStreaming = hs; }
           if (scans !== undefined) copy.deviceScans = scans;

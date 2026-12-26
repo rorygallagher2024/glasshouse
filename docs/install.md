@@ -1,173 +1,169 @@
 # Installing
 
-## Quick start
+You need a **rooted** LG TV, and a computer on the same network: a Mac, a Linux machine or a Windows PC.
 
-1. Root the TV and install the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel).
-2. Clone this repository on a computer on the same network as the TV.
-3. Run `./deploy.sh <tv-ip>` from the `server/` directory.
-4. Open `http://<tv-ip>:8080/` in a browser.
+[Tested TVs](tested-tvs.md) lists the models people have confirmed. Features differ between LG's software versions: see [Features by webOS version](features-by-version.md).
 
-That's it. The dashboard is ready to use.
+## 1. Root the TV
 
-## Requirements
+Root it with [this tool](https://github.com/throwaway96/dejavuln-autoroot/), and install the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel).
 
-* A rooted LG webOS TV ([Root tool here](https://github.com/throwaway96/dejavuln-autoroot/)) with the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel).
-* A computer on the same network to install from: a Mac, a Linux machine, or a Windows PC. The installation uses Git and requires no other software on the computer. The TV does not need internet access.
+> [!CAUTION]
+> Rooting often leaves telnet open, which lets anyone on your network control the TV without a password. [Switch to SSH](SECURITY.md#moving-from-telnet-to-ssh) when you can. It takes about five minutes.
 
-The MQTT bridge also needs an MQTT broker on the network. Home Assistant's Mosquitto add-on is one option, but any compatible MQTT broker works.
+## 2. Get the files {#1-get-the-files}
 
-The models confirmed so far are listed under [Tested TVs](tested-tvs.md). LG names its webOS versions two ways; [webOS version numbers](tested-tvs.md#webos-version-numbers) gives both.
-
-## Install steps
-
-### 1. Get the files
-
-> [!TIP]
-> **Git is required.** On Windows, install [Git for Windows](https://git-scm.com/download/win), which also provides the Git Bash window used by the commands below. macOS and most Linux distributions already include Git or make it available through their standard package manager.
-
-Download the project onto a computer on the same network as the TV.
+On the computer, open a terminal and run:
 
 ```bash
 git clone https://github.com/rorygallagher2024/glasshouse.git
 cd glasshouse/server
 ```
 
-### 2. Install the dashboard
+On Windows, install [Git for Windows](https://git-scm.com/download/win) first, and use its **Git Bash** window.
 
-Find the TV's address under Settings → Network on the TV, or in the router's list of devices. The installer automatically uses SSH if the TV has it, and falls back to the Homebrew Channel's telnet if not.
+## 3. Install it
 
-> [!CAUTION]
-> Rooting an LG TV will often open an unauthenticated telnet server by default, leaving a root shell open on the local network. It is good practice to turn telnet off and turn SSH on, for more secure access — [moving from telnet to SSH](SECURITY.md#moving-from-telnet-to-ssh) takes about five minutes and is strongly recommended.
+Find the TV's address in its network settings.
 
-Then, from the `server/` directory in a terminal:
+> [!IMPORTANT]
+> Reserve that address for the TV in your router's settings. Otherwise the TV can get a new one after it has been off, and the dashboard stops opening at the old address.
 
-```bash
-./deploy.sh <tv-ip>
-```
+??? note "How to reserve the address"
 
-For example:
+    1. Open your router's app or settings page, and find the TV in its list of devices.
+    2. Look for **DHCP reservation**, **address reservation** or **static IP**.
+    3. Reserve the address the TV has now. Nothing needs restarting.
+
+    If your router can't do this, you can set the address in the TV's network settings instead. Choose one the router doesn't hand out to other devices, or two of them can end up with the same address.
+
+Then run this with your TV's address:
 
 ```bash
 ./deploy.sh 192.168.1.50
 ```
 
-The script takes about ten seconds to copy the server files and verify that the service is running. Once complete:
+It takes about ten seconds. Then:
 
-* **In your browser:** Open **`http://<tv-ip>:8080/`** on any phone, tablet, or computer on your home network.
-* **On the TV:** Open the new **Glasshouse** tile on your TV's home screen using your remote (see [The TV app](apps/tv-app.md)).
+* **On a phone or computer**, open `http://<tv-ip>:8080/`.
+* **On the TV**, open **Glasshouse** from the home screen.
 
-> [!TIP]
-> **Static IP recommendation:** Reserving a fixed DHCP IP address for the TV in your home router settings ensures the dashboard address never changes.
+## 4. Set it up
 
-> [!NOTE]
-> **Private & local by default:** The server runs directly on the TV and talks only to your local network. No analytics or telemetry leave your home. The TV reaches the internet only when checking for new Glasshouse releases.
+The first time you open Glasshouse on the TV, it shows a code to scan with your phone and offers its recommended settings. You can change everything later. [The TV app](apps/tv-app.md#first-run-setup-wizard) shows each step.
 
-## Configuration options
+![Welcome screen of the Glasshouse TV app setup wizard with web dashboard QR code](screenshots/tv-app-setup-welcome.png)
 
-Glasshouse can be configured either directly on the TV screen with the remote or headlessly via `config.json` and command-line flags:
+Glasshouse runs on the TV itself and sends no usage data anywhere.
 
-=== "On-screen TV setup (Recommended)"
+## If something goes wrong
 
-    When Glasshouse is installed, opening the app on the TV for the first time starts an interactive setup wizard designed for the remote and immediately shows a QR code for the web dashboard on your home network.
+??? failure "The connection is refused, or it asks for a password"
 
-    ![Welcome screen of the Glasshouse TV app setup wizard with web dashboard QR code](screenshots/tv-app-setup-welcome.png)
+    Switch telnet on in the Homebrew Channel's settings, or run `./deploy.sh <tv-ip> --telnet`. To use SSH, [add your computer's key](SECURITY.md#moving-from-telnet-to-ssh) first.
 
-    *The setup wizard welcome screen with an immediate QR code for the web dashboard.*
+??? failure "A Mac says it couldn't reach the TV"
 
-    The wizard guides you through three key choices:
+    In **System Settings → Privacy & Security → Local Network**, switch on your terminal app. Then try again.
 
-    * **Recommended setup**: Choose between Glasshouse's recommended settings for your TV's webOS version (on webOS 4 to 10: Glasshouse Bar, Glasshouse Input bar, Glasshouse Settings, Tracking & ads off, the Clock screen saver, and Stay connected when off where Always-on is supported; on webOS 11 and older webOS: Tracking & ads off, Clock screen saver, and Stay connected when off where supported) or keeping LG's defaults to decide later. Skipped automatically if you have already customised Glasshouse via the web dashboard, and also shown as a dismissible checklist card on the web dashboard for fresh installs.
-    * **Active Standby (Always-on)**: On TVs that support Always Ready / Active Standby (such as the LG C2 or G2), defaults to on so Glasshouse and Home Assistant remain connected with the screen off and can switch the TV back on over the network.
-    * **Home Assistant integration**: Connect your TV to Home Assistant via MQTT. The TV displays a QR code to scan with your phone, allowing you to enter your MQTT broker credentials easily from your mobile browser without typing on the TV remote.
+??? failure "The dashboard doesn't open, or has stopped opening"
 
-    To keep the web dashboard private to the TV only, set `"host": "127.0.0.1"` in `/var/lib/tvweb/config.json`. Any choice made during setup can be changed at any time from the TV app's **System → Settings** or the web dashboard. For a full walkthrough with screenshots, see [The TV app setup wizard](apps/tv-app.md#first-run-setup-wizard).
+    The TV's address may have changed. In the Glasshouse app on the TV, **System → Settings** shows the current one. [Reserve it](#3-install-it) so it doesn't change again.
 
-=== "Configuration file & flags (Headless)"
+    If the address is right, check whether Glasshouse is running:
 
-    For headless installs, multi-TV households, or users who prefer configuring files directly, Glasshouse reads its settings from `/var/lib/tvweb/config.json` on the TV.
-
-    To pre-configure a TV before installation, create a `server/config.json` file (or `server/config.<tv-ip>.json` if deploying to multiple TVs) in your cloned repository before running `./deploy.sh`. The installer automatically seeds the TV with that configuration on first deploy.
-
-    #### Core settings
-
-    These are the most common properties you can set in `config.json`:
-
-    | Property | Default | Description |
-    | :--- | :--- | :--- |
-    | `port` | `8080` | Port for the web dashboard and REST API. Also set under Server → Advanced → Dashboard port; the port after it (`port + 1`) and the one after that (`port + 2`) serve the phone handoff and the icons. |
-    | `host` | `"::"` | Bind address. `"::"` listens dual-stack (IPv4 and IPv6), `"0.0.0.0"` listens on all IPv4 interfaces, and `"127.0.0.1"` keeps the dashboard private to the TV only. |
-    | `token` | `""` | Optional access token. When set, every web dashboard visit and API request requires `?k=<token>`. The TV app automatically embeds this token into its phone pairing QR code. |
-    | `readToken` | `""` | Optional read-only token for monitoring, file-only. See [Security](SECURITY.md#the-basics). |
-    | `allowControl` | `true` | When `false`, disables remote TV controls (volume, inputs, screen on/off, app launch, toast). |
-    | `allowPower` | `true` | When `false`, hides and refuses power off, power on, and reboot actions. |
-    | `mqtt.enabled` | `false` | Enables the Home Assistant MQTT bridge. |
-    | `mqtt.host` | `""` | IP address or hostname of your MQTT broker (e.g., `"192.168.1.5"`). |
-    | `mqtt.port` | `1883` / `8883` | Broker port. Defaults to `1883` (plain) or `8883` when `mqtt.tls` is `true`. |
-    | `mqtt.tls` | `false` | Encrypts the broker connection with TLS. |
-    | `mqtt.username` | `""` | MQTT username (use a dedicated user restricted to the TV's topics). |
-    | `mqtt.password` | `""` | MQTT password. |
-    | `mqtt.topicPrefix` | `"lgtv"` | Root segment for published state topics and commands. |
-    | `mqtt.discoveryPrefix` | `"homeassistant"` | Home Assistant MQTT discovery prefix. |
-
-    An example `config.json` with Home Assistant enabled:
-
-    ```json
-    {
-      "port": 8080,
-      "token": "my-secret-token",
-      "mqtt": {
-        "enabled": true,
-        "host": "192.168.1.50",
-        "username": "lgtv",
-        "password": "broker-password"
-      }
-    }
+    ```bash
+    ssh root@<tv-ip> /var/lib/tvweb/tvwebctl status
     ```
 
-    #### Advanced and hardware settings
+    If it isn't, `/var/lib/tvweb/tvweb.log` on the TV says why.
 
-    Advanced settings can be adjusted in `config.json` or through the dashboard's Server and Tools tabs:
+??? failure "It says the dashboard is restricted to this TV"
 
-    | Property | Default | Description |
-    | :--- | :--- | :--- |
-    | `panel` | Auto | Overrides panel detection with `"oled"` or `"lcd"` if automatic detection does not detect your panel correctly. |
-    | `logging.level` | `"info"` | Server logging verbosity: `"quiet"` (warnings/errors only), `"info"` (standard), or `"debug"` (verbose diagnostics). |
-    | `ntp.server` | `""` | Hostname of an NTP server (e.g., `"pool.ntp.org"`) to synchronize the TV's clock on boot and hourly. |
-    | `syslog.server` | `""` | Remote syslog server address to forward TV and Glasshouse logs over RFC 5424 UDP (port `514`). |
-    | `allowTileHiding` | `false` | Experimental: allows hiding built-in LG system tiles and apps on the home screen. |
-    | `allowExperimentalScreensavers` | `false` | Experimental: allows custom QML screensavers on webOS 12 and newer, which are untried there. Named `allowOnWebos10` before 0.105; that name is still read, and renamed when the server starts. |
-    | `screensaverPowerOffMinutes` | unset (off) | Puts the TV in standby once a screen saver has been on this many minutes (1 to 1440). Also set from the Screensaver tab as **Power off after**, which offers 15 minutes to 4 hours and keeps any other number set here. |
-    | `muteDim` | `false` | Lowers the panel brightness while the sound is muted. Also set from the Audio tab as **Dim the picture while muted**. |
-    | `idlePowerOff` | unset (off) | Puts the TV in standby once its remote has not been used for `minutes` (1 to 1440), with a warning a minute before. `volumeCounts` (default `true`) counts the volume and mute buttons as use; `skipGame` (default `true`) keeps the TV on while the picture is in Game mode. Also set from the System tab as **Power off when the remote isn't used**. |
-    | `allowNetworkDebugger` | `false` | Exposes the webOS app inspector on port `9998` over the local network for developers using `ares-inspect`. |
-    | `iconServer` | `false` | Serves installed apps' icons, read-only and without a token, at `http://<tv-ip>:8082/icons/<appId>.png` (the dashboard's port plus two), for launchers on other devices. Home Assistant's Launch App select then lists each icon's address in `app_icons`. Also switched under **Advanced** on the Home Assistant tab. |
-    | `update.check` | `false` | When `true`, automatically queries GitHub once daily for new Glasshouse releases. |
+    There is a mistake in the settings file. The TV app and `tvweb.log` name the file. Correct it and restart Glasshouse.
 
-    #### Command-line flags
+??? failure "OLED Care is missing on an OLED, or showing on an LCD"
 
-    **Installer flags (`./deploy.sh <tv-ip> [flags]`)**:
+    Set `"panel": "oled"` or `"panel": "lcd"` in `/var/lib/tvweb/config.json` on the TV, and restart Glasshouse.
 
-    * `--app`: Ensure the Glasshouse app tile is installed on the TV home screen.
-    * `--no-app`: Omit installing the TV app tile (runs the background server only).
-    * `--telnet`: Force connection over telnet even if SSH is available.
-    * `--no-persist`: Run the server only until the next TV reboot (skips the boot persistence hook).
+??? failure "On webOS 2 or 3, Home shows LG's screen before Glasshouse's"
 
-    **Server flags (`node tvweb.js [flags]`)**:
+    A small program that takes the Home button is missing. [Build it](https://github.com/rorygallagher2024/glasshouse/tree/main/native/homerelay#building) on the computer, then install again.
 
-    Used when running the server directly in testing or custom scripts:
+## Settings file and options
 
-    * `--port <port>`: Overrides the configured listening port.
-    * `--host <host>`: Overrides the configured bind address.
-    * `--config <path>`: Loads a specific configuration file instead of `/var/lib/tvweb/config.json`.
-    * `--no-mqtt`: Disables the MQTT bridge regardless of the configuration file.
-    * `--no-control`: Disables remote control actions.
-    * `--log-level <quiet|info|debug>` (or `-q` / `-d`): Sets logging verbosity.
-    * `--emulate-setup`: Simulates the first-run setup wizard in non-destructive test mode without altering TV settings or restarting.
+For setting up several TVs, or without using the TV's screen.
 
-## Troubleshooting
+Create `server/config.json` before you install, or `server/config.<tv-ip>.json` for one TV. The installer puts it on the TV the first time only. After that, change `/var/lib/tvweb/config.json` on the TV and restart Glasshouse.
 
-* **Connection refused or password prompt during install.** The installer tries passwordless SSH first, then telnet. If SSH prompts for a password, make sure telnet is toggled **ON** in the TV's Homebrew Channel app settings, or run `./deploy.sh <tv-ip> --telnet` to connect directly over telnet. The installer can't type a password, so to use SSH, add your computer's key first: see [moving from telnet to SSH](SECURITY.md#moving-from-telnet-to-ssh).
-* **"Couldn't reach the TV" on a Mac, though the TV is on.** macOS lets an app reach devices on your home network only once you have allowed it. Switch on your terminal app under System Settings → Privacy & Security → Local Network, then run the installer again.
-* **Dashboard restricted to this TV.** The TV app names the configuration file that could not be loaded, and so does `tvweb.log`. Correct it and restart Glasshouse to restore the saved access settings.
-* **Nothing on port 8080.** On the TV, `/var/lib/tvweb/tvwebctl status` says whether the server is running and `/var/lib/tvweb/tvweb.log` says why it is not.
-* **Panel hours and OLED Care missing on an OLED TV**, or showing on an LCD one. Panel detection went the wrong way: set `"panel": "oled"` or `"panel": "lcd"` in `server/config.json` before a first deploy, or in `/var/lib/tvweb/config.json` on a TV that already has one.
+```json
+{
+  "port": 8080,
+  "token": "my-secret-token",
+  "mqtt": {
+    "enabled": true,
+    "host": "192.168.1.50",
+    "username": "lgtv",
+    "password": "broker-password"
+  }
+}
+```
+
+??? note "Main settings"
+
+    | Setting | Starts as | What it does |
+    | :-- | :-- | :-- |
+    | `port` | `8080` | The dashboard's port. The next two are used as well. |
+    | `host` | `"::"` | Where it answers. `"127.0.0.1"` is the TV only. |
+    | `token` | None | A [secret](SECURITY.md#a-token) needed to use the dashboard |
+    | `readToken` | None | A second one that can read but not change anything |
+    | `allowControl` | `true` | `false` makes Glasshouse read only |
+    | `allowPower` | `true` | `false` removes power off, power on and restart |
+
+??? note "Home Assistant (MQTT)"
+
+    | Setting | Starts as | What it does |
+    | :-- | :-- | :-- |
+    | `mqtt.enabled` | `false` | Connects to the broker |
+    | `mqtt.host` | None | The broker's address |
+    | `mqtt.port` | `1883` | `8883` with TLS |
+    | `mqtt.tls` | `false` | Encrypts the connection |
+    | `mqtt.username`, `mqtt.password` | None | The broker login |
+    | `mqtt.topicPrefix` | `"lgtv"` | The start of the TV's topics. Give each TV its own. |
+    | `mqtt.discoveryPrefix` | `"homeassistant"` | Where Home Assistant looks for devices |
+
+??? note "Everything else"
+
+    Most of these are also switches in the dashboard.
+
+    | Setting | Starts as | What it does |
+    | :-- | :-- | :-- |
+    | `panel` | Detected | `"oled"` or `"lcd"` |
+    | `logging.level` | `"info"` | `"quiet"`, `"info"` or `"debug"` |
+    | `ntp.server` | None | A [time server](ntp.md) for the TV's clock |
+    | `syslog.server` | None | A [log server](syslog.md) |
+    | `update.check` | `false` | Looks for a new release once a day |
+    | `iconServer` | `false` | Shares app icons with other devices |
+    | `muteDim` | `false` | Dims the picture while muted |
+    | `screensaverPowerOffMinutes` | Off | Switches the TV off after a screen saver has been on this long, 1 to 1440 |
+    | `idlePowerOff.minutes` | Off | Switches the TV off when the remote hasn't been used for this long, 1 to 1440 |
+    | `idlePowerOff.volumeCounts` | `true` | Counts the volume buttons as use |
+    | `idlePowerOff.skipGame` | `true` | Keeps the TV on in Game mode |
+    | `allowNetworkDebugger` | `false` | Opens the web app inspector to the network |
+    | `allowTileHiding` | `false` | [Experimental](experimental.md#hiding-home-screen-system-apps): hides LG's apps from Home |
+    | `allowExperimentalScreensavers` | `false` | [Experimental](experimental.md#custom-screen-savers-on-webos-12-and-later): screen savers on webOS 12 |
+    | `screen120Hz` | `false` | Experimental: [120 frames a second](120hz.md) |
+    | `radio60Hz` | `false` | Experimental: [60 frames a second behind the radio](experimental.md#60-frames-a-second-behind-the-radio) |
+
+??? note "Installer options"
+
+    Add these after `./deploy.sh <tv-ip>`:
+
+    | Option | What it does |
+    | :-- | :-- |
+    | `--app` | Adds the Glasshouse app to the TV's home screen |
+    | `--no-app` | Leaves the app out |
+    | `--telnet` | Uses telnet even where SSH works |
+    | `--no-persist` | Runs only until the TV next restarts |
+
+    For running the server by hand, see [Installing in detail](development/details/install.md).

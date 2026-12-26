@@ -132,6 +132,8 @@ var clientsFn = function () { return []; };
 var version = '';
 var nowMs = Date.now;
 var catchupMs = null;
+// The worker's own pause between requests, unless a test asks for a shorter one.
+var requestGapMs = null;
 var procDir = '/proc';
 /** @type {function(): void} */
 var changedFn = function () {};
@@ -167,6 +169,8 @@ var FRONT_MS = 15000;
 var frontUntil = 0;
 var playedAt = 0;     // when a channel last played full screen
 var playing = null;   // 'playlist:key' of the channel Home plays full screen
+var lastTv = '';      // the TV's own channel last watched here, kept in last-tv.json
+var lastTvAt = 0;     // and when, since the server started
 // Background jobs waiting, and the one running, and the interactive one.
 var queue = [];
 var running = { background: null, interactive: null };
@@ -256,6 +260,9 @@ function loadState() {
   eventsRead = null;
   if (c && c.pin && typeof c.pin.salt === 'string' && /^[0-9a-f]{64}$/.test(String(c.pin.hash))) config.pin = { salt: c.pin.salt, hash: c.pin.hash };
   selection = lineupLib.normalise(readSmall(file('selection.json'), 4 * MB));
+  var last = readSmall(file('last-tv.json'), 4096);
+  lastTv = last && typeof last.id === 'string' ? last.id : '';
+  lastTvAt = 0;
   current = {};
   cache = { meta: {}, added: {}, nownext: {}, groups: {} };
   lineupCache = null;
@@ -441,10 +448,32 @@ function tunerHereItem(channelId) {
   var id = tunerItem(channelId);
   return id && tunerHere() && tunerPlaysHere(id.slice(tuner.ID.length + 1)) ? id : null;
 }
+// Whether that id's channel asks for the PIN.
+function tunerLocked(id) { return tunerRefusal(id.slice(tuner.ID.length + 1), null) === 'pin'; }
 // The TV's own id of a channel, by the guide's.
 function tunerChannelId(id) {
   var c = String(id).indexOf(tuner.ID + ':') === 0 ? tuner.channel(id.slice(tuner.ID.length + 1)) : null;
   return c ? c.id : null;
+}
+
+/*
+ * The TV's own channel being watched here, for the TV's tile to open again.
+ * One found on a playlist too counts, whichever of its sources plays. False
+ * for any other channel. Kept over a restart, and written only as it changes.
+ */
+function watchedTv(id) {
+  var found = '';
+  getLineup().channels.forEach(function (c) {
+    var from = c.sources || [c];
+    if (c.id !== id && !from.some(function (s) { return s.id === id; })) return;
+    from.forEach(function (s) { if (!found && s.pl === tuner.ID) found = s.id; });
+  });
+  if (!found) return false;
+  lastTvAt = nowMs();
+  if (found === lastTv) return true;
+  lastTv = found;
+  try { writeSecret(file('last-tv.json'), { id: found }); } catch (e) { console.error('iptv: could not keep the last TV channel: ' + e.message); }
+  return true;
 }
 
 function tunerPlaysHere(key) {
@@ -600,6 +629,7 @@ function runWorker(job, lane, cb) {
       if (!w.done) end({ code: signal ? 'killed' : 'exited' });
     });
     child.stdin.on('error', function () {});
+    if (requestGapMs !== null) job.requestGapMs = requestGapMs;
     // Kept open: the worker exits when it closes, as when the server dies.
     child.stdin.write(JSON.stringify(job) + '\n');
     w.timer = setTimeout(function () { end({ code: 'timeout' }); }, WALL_MS[job.type] || 10 * MINUTE);
@@ -3942,7 +3972,7 @@ function fireReminder(r) {
 
 /**
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
- *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
+ *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, requestGapMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void }} opts
@@ -3977,6 +4007,7 @@ function init(opts) {
     partBytes: opts.recordPartBytes, statusMs: opts.recordStatusMs, seriesFile: path.join(dir, 'record-series.json') });
   applyRecordMargins();
   if (typeof opts.catchupMs === 'number') catchupMs = opts.catchupMs;
+  if (typeof opts.requestGapMs === 'number') requestGapMs = opts.requestGapMs;
   if (opts.procDir) procDir = opts.procDir;
   if (opts.nodePath) nodePath = opts.nodePath;
   niceBin = findNice();
@@ -4135,6 +4166,10 @@ module.exports = {
   tunerItem: tunerItem,
   tunerHereItem: tunerHereItem,
   tunerChannelId: tunerChannelId,
+  tunerLocked: tunerLocked,
+  watchedTv: watchedTv,
+  // The TV's own id of the channel of its last watched here, or null, and when that was (0 before a restart).
+  lastTv: function () { return { id: lastTv ? tunerChannelId(lastTv) : null, at: lastTvAt }; },
   tunerOn: function () { return tuner.active(); },
   playedAt: function () { return playedAt; },
   setTuner: setTuner,

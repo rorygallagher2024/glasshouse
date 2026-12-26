@@ -275,6 +275,12 @@ async function loadSettingsBar() {
 let settingsBarChoice = null;
 let settingsBarSaving = false;
 
+// The chosen controls this TV has now. The others keep their place in what is saved.
+function settingsBarRows() {
+  const c = settingsBarChoice;
+  return c.shown.filter(id => !c.controls.some(x => x.id === id && !x.now));
+}
+
 function renderSettingsBarControls() {
   const box = q('settings-bar-controls');
   if (!box) return;
@@ -285,13 +291,12 @@ function renderSettingsBarControls() {
   const dis = no => (off || no ? ' disabled' : '');
   const acts = [[t('ss.entityList.moveUp', 'Move up'), -1, '&uarr;'], [t('ss.entityList.moveDown', 'Move down'), 1, '&darr;'],
     [t('ss.entityList.remove', 'Remove'), 0, '&times;']];
-  q('settings-bar-list').innerHTML = c.shown.map((id, i) => {
-    const ctl = c.controls.find(x => x.id === id) || { title: id, now: true };
+  q('settings-bar-list').innerHTML = settingsBarRows().map((id, i, rows) => {
+    const ctl = c.controls.find(x => x.id === id) || { title: id };
     return '<div class="sb-ctl-row" data-drag-id="' + esc(id) + '">' + dragGrip(!off) + '<div class="sb-ctl-name">' + esc(ctl.title) +
-      (ctl.now ? '' : '<span>' + esc(t('adv.settingsBar.notNow', 'Not available right now, so the panel leaves it out.')) + '</span>') +
       '</div><div class="ss-li-acts">' + acts.map(([name, dir, sign]) => {
         return '<button type="button" aria-label="' + esc(name + ': ' + ctl.title) + '" title="' + esc(name) + '" onclick="settingsBarMove(' + i + ',' + dir + ')"' +
-          dis(dir && !c.shown[i + dir]) + '>' + sign + '</button>';
+          dis(dir && !rows[i + dir]) + '>' + sign + '</button>';
       }).join('') + '</div></div>';
   }).join('') + '<div class="sb-ctl-row"><div class="sb-ctl-name">' + esc(t('settingsbar.lgSettings', 'LG Settings')) + '</div></div>';
   const groups = [['picture', t('tab.picture', 'Picture')], ['sound', t('tab.audio', 'Audio')], ['tv', t('ctl.channels.tv', 'TV')]];
@@ -336,10 +341,8 @@ dragList('settings-bar', (id, targetId, after) => {
 
 // One place up (-1) or down (1), or out of the panel (0).
 function settingsBarMove(i, dir) {
-  const ids = settingsBarChoice.shown.slice();
-  const id = ids.splice(i, 1)[0];
-  if (dir) ids.splice(i + dir, 0, id);
-  saveSettingsBarControls(ids);
+  const shown = settingsBarChoice.shown, rows = settingsBarRows();
+  saveSettingsBarControls(dir ? orderAfterDrop(shown, rows[i], rows[i + dir], dir > 0) : shown.filter(id => id !== rows[i]));
 }
 
 function settingsBarAdd(id) {

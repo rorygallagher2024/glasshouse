@@ -160,7 +160,7 @@ function applyOptimistic(action, value) {
     muted = m;
     if (q('mute')) q('mute').classList.toggle('on', m);
     if (q('vol-wrap')) q('vol-wrap').classList.toggle('muted', m);
-    const curVol = q('vol-slider') ? q('vol-slider').value : '';
+    const curVol = volumeUnknown ? '—' : q('vol-slider') ? q('vol-slider').value : '';
     if (q('vol')) q('vol').textContent = m ? t('ctl.muted', 'MUTED') : curVol;
     if (q('hdr-vol')) {
       q('hdr-vol').classList.toggle('muted', m);
@@ -283,6 +283,8 @@ function applyOptimistic(action, value) {
       homeStatus.clockHour12 = on;
       if (typeof renderHomeColours === 'function') renderHomeColours();
     }
+  } else if (action === 'switchOffPicture') {
+    setLease('switchOffPicture', value);
   } else if (action === 'lgLogo') {
     const on = value === 'on' || value === true;
     setLease('lgLogo', on);
@@ -439,7 +441,9 @@ async function sendCommand(action, value, btn, again) {
   if (!triggerBtn && typeof document !== 'undefined' && document.activeElement && document.activeElement.tagName === 'BUTTON') {
     triggerBtn = document.activeElement;
   }
-  if (triggerBtn) triggerBtn.classList.add('busy');
+  // Busy blocks pointer events. Each volume tap counts even while the server waits for a CEC release.
+  const busyButton = action === 'volumeStep' ? null : triggerBtn;
+  if (busyButton) busyButton.classList.add('busy');
   // The remote on its own: a short buzz on a press, where the phone has one (Android; iOS has none).
   if (remoteView && triggerBtn && !again && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
   setBusy(true, 'tx');
@@ -453,7 +457,7 @@ async function sendCommand(action, value, btn, again) {
     const j = await r.json();
     if (!j.ok) {
       clearLease(action);
-      showErr(j.error || t('common.actionFailed', 'Action failed'));
+      if (action !== 'volumeStep' || !j.skipped) showErr(j.error || t('common.actionFailed', 'Action failed'));
       setTimeout(tick, 0);
     } else {
       clearErr();
@@ -470,7 +474,7 @@ async function sendCommand(action, value, btn, again) {
     showErr(e.message);
     setTimeout(tick, 0);
   } finally {
-    if (triggerBtn) triggerBtn.classList.remove('busy');
+    if (busyButton) busyButton.classList.remove('busy');
     if (action === 'soundOutput') volSettleUntil = 0;
     setBusy(false);
   }

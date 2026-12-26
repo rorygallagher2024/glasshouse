@@ -803,7 +803,8 @@ function liveAudio(replies, hdmiMeta, full) {
 }
 
 function askLive(ask) {
-  ask('arc', 'com.webos.service.arccontroller/getARCState', {}, 3000);
+  // Unsubscribed, a CX (webOS 5.6.2) answers luna-send nothing.
+  ask('arc', 'com.webos.service.arccontroller/getARCState', { subscribe: true }, 3000);
   // The whole category, as lgsettings asks: webOS 4.4 answers nothing when a
   // named key it lacks, such as eArcSupport, is in the list.
   ask('settings', 'com.webos.service.settings/getSystemSettings', { category: 'sound' }, 3000);
@@ -915,6 +916,8 @@ var outputApplying = false;
 var outputRetries = 0;
 var outputLastAttempt = 0;
 var outputCooldownUntil = 0;
+// The output a remote key chose (lib/soundkey.js), left alone until the TV leaves it or goes off.
+var outputChosen = '';
 
 function resetOutputBackoff() {
   outputRetries = 0;
@@ -929,6 +932,7 @@ function preferredMismatch() {
   var snap = o.state.state.snapshot();
   var current = snap.audio && snap.audio.output;
   if (!snap.power || snap.power.systemOn !== true || !current || /^(unknown|unavailable|null|undefined)$/i.test(current)) return null;
+  if (outputChosen && current === outputChosen) return null;
   if (o.config.audioPauseHeadphones === true && names.headphoneOutput(current)) return null;
   return current === target || current === names.soundOutput(target).display ? null : { from: current, target: target };
 }
@@ -945,6 +949,7 @@ function schedulePreferredOutput() {
     if (!mismatch) return;
     var target = mismatch.target;
     outputApplying = true;
+    outputChosen = '';
     outputPreference.control('soundOutput', target, function (result) {
       outputApplying = false;
       var doneAt = Date.now();
@@ -975,6 +980,8 @@ function schedulePreferredOutput() {
   if (outputTimer.unref) outputTimer.unref();
 }
 
+function chooseOutput(id) { outputChosen = names.soundOutput(id).display; }
+
 function refreshOutputPreference() {
   resetOutputBackoff();
   if (outputPreference.config.audioOutputPreference) outputPreference.state.startGroup('audio');
@@ -986,6 +993,7 @@ function initOutputPreference(opts) {
   resetOutputBackoff();
   opts.state.state.onChange(function (ev) {
     if (ev.group === 'power' && ev.key === 'systemOn') {
+      outputChosen = '';
       resetOutputBackoff();
       schedulePreferredOutput();
     } else if (ev.group === 'audio' && ev.key === 'output') {
@@ -1026,4 +1034,4 @@ function summary(r) {
   };
 }
 
-module.exports = { now: now, summary: summary, init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };
+module.exports = { now: now, summary: summary, init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, chooseOutput: chooseOutput, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };

@@ -112,28 +112,89 @@ relay.wantVolume(false);
 assert.ok(/Q$/.test(last().written), 'not wanted: stopped');
 last().emit('exit', 0, null);
 
-// A relay from before the volume keys takes Home whatever it is asked: stopped, and not started for them again.
+// A relay from startedBefore the volume keys takes Home whatever it is asked: stopped, and not started for them again.
 relay.wantVolume(true);
-var before = children.length;
+var startedBefore = children.length;
 last().stdout.emit('data', 'READY\n');
 assert.ok(/Q$/.test(last().written), 'let go at once');
 last().emit('exit', 0, null);
 assert.strictEqual(relay.status().state, 'off');
 relay.wantVolume(true);
-assert.strictEqual(children.length, before, 'not run again for the volume keys');
+assert.strictEqual(children.length, startedBefore, 'not run again for the volume keys');
 relay.want(true);
-assert.strictEqual(children.length, before + 1, 'but still for Home');
-assert.deepEqual(last().args, [], 'as before the volume keys');
+assert.strictEqual(children.length, startedBefore + 1, 'but still for Home');
+assert.deepEqual(last().args, [], 'as startedBefore the volume keys');
 last().stdout.emit('data', 'READY\n');
 assert.strictEqual(relay.running(), true);
 relay.want(false);
 last().emit('exit', 0, null);
 
+// Glasshouse Home gives way to Glasshouse Bar: asked for again while it stops, it starts once that has ended.
+relay.want(true);
+last().stdout.emit('data', 'READY\n');
+var before = children.length;
+relay.want(false);
+relay.want(true, 'bar');
+assert.strictEqual(children.length, before, 'not two at once');
+last().emit('exit', 0, null);
+assert.strictEqual(children.length, before + 1, 'started for the Bar as the other ended');
+relay.want(false);
+assert.ok(!/Q$/.test(last().written), 'Glasshouse Home not wanting it leaves the Bar\'s alone');
+last().stdout.emit('data', 'READY\nHOME 1\nHOME 0\nRELEASED\n');
+last().emit('exit', 27, null);
+assert.strictEqual(relay.status().state, 'released');
+relay.init({ releasedMs: 0 });
+relay.want(false, 'bar');
+relay.want(true, 'bar');
+last().stdout.emit('data', 'READY\nRELEASED\n');
+last().emit('exit', 27, null);
+var count = children.length;
+setTimeout(function () {
+  assert.strictEqual(children.length, count + 1, 'the Bar has the button again after a while');
+  relay.want(false, 'bar');
+  last().emit('exit', 0, null);
+  early();
+  finish();
+}, 50);
+
+// webOS 2: the server's takes over the one the boot hook started (early-home.sh).
+function early() {
+  var notice = path.join(dir, 'early-home.json');
+  var ran = null;
+  relay.setNotice('com.webos.app.home', 'Starting');
+  relay.init({ notice: notice });
+  relay.setNotice('com.webos.app.home', 'Starting');
+  assert.strictEqual(fs.existsSync(notice), false, 'no notice where the boot hook does not start it');
+  relay.init({ early: function () { return true; }, spawn: function (file, args) { ran = [file].concat(args); return fakeSpawn(bin); } });
+  relay.setNotice('com.webos.app.home', 'Starting');
+  assert.deepEqual(JSON.parse(fs.readFileSync(notice, 'utf8')), { sourceId: 'com.webos.app.home', message: 'Starting' });
+  relay.setNotice('com.webos.app.home', '');
+  assert.strictEqual(fs.existsSync(notice), false, 'and none once Glasshouse Bar is not chosen');
+  presses = [];
+  relay.want(true, 'bar');
+  assert.strictEqual(ran[0], 'sh');
+  assert.ok(/early-home\.sh$/.test(ran[1]) && fs.existsSync(ran[1]));
+  assert.strictEqual(ran[2], 'join');
+  last().stdout.emit('data', 'READY\nPRESSED\n');
+  assert.deepEqual(presses, [true, false], 'a press before the server was up counts once it is');
+  // The shell ends with 0 whatever the relay it took over said.
+  last().stdout.emit('data', 'EXIT 25\n');
+  last().emit('exit', 0, null);
+  assert.strictEqual(relay.status().why, 'no-remote', 'the relay\'s own reason');
+  relay.want(false, 'bar');
+  console.log('  ✓ on webOS 2 it takes over the one started at boot, with a press made meanwhile');
+}
+
+function finish() {
+assert.strictEqual(relay.installed(), true);
 fs.unlinkSync(bin);
+assert.strictEqual(relay.installed(), false);
 assert.strictEqual(relay.available(), false, 'not without the binary');
 fs.rmdirSync(dir);
 
 console.log('  ✓ runs only while wanted, hands Home on, waits for the remote, and stays with LG after three quick presses');
 console.log('  ✓ takes the volume keys without Home, and not with a relay from before them');
+console.log('  ✓ Glasshouse Bar takes it over from Glasshouse Home, and has it again after three quick presses');
 console.log('test-homerelay.js OK');
 process.exit(0);
+}

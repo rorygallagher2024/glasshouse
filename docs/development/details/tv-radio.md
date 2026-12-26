@@ -1,0 +1,457 @@
+---
+search:
+  exclude: true
+---
+
+# TV & Radio in detail
+
+How each part of the **TV & Radio** tab, the guide and the player behaves, in full: limits, defaults, fallbacks and special cases. It is for people and agents who work on the code, and where the two disagree, the code is right. To use the feature, read [TV & Radio](../../dashboard/iptv/index.md). For how the code is put together, read [Internals](../../IMPLEMENTATION.md).
+
+## Overview
+
+The **TV & Radio** tab brings your channels together: those tuned on the TV itself ([The TV's own channels](#the-tvs-own-channels)), those from your IPTV provider or a satellite receiver on your network, and internet radio. They are in one guide on the TV, and the ones you choose are on a row on Glasshouse Home, below Channels. IPTV channels come from a source added on the tab (`/?tab=iptv`): an **M3U playlist link**, an **Xtream Codes login** or a **satellite tuner**, or the free **Free-TV** list for someone with no provider. An M3U link can have an XMLTV guide link beside it (Xtream logins include their own guide automatically). The tab is available regardless of whether Glasshouse Home, Glasshouse Bar or LG's Home is active. A guide link that needs a login takes it the way a playlist link does, as `http://user:password@host/...`.
+
+For Tvheadend, include the login in the M3U playlist link, for example `http://user:password@tvheadend.local:9981/playlist/channels?profile=pass`. Glasshouse automatically uses that login for Tvheadend channels with the `pass` profile on the same protocol, host and port. It skips channels with their own credentials or tickets and drops the login on redirects.
+
+## Getting started
+
+With no source yet, the **TV & Radio** tab says what IPTV adds to the TV and offers the two most common source types as cards, **M3U link** and **Xtream login**. Below them, **Have a tuner on your network?** offers **Satellite tuner** and **HDHomeRun**. Each opens its form, with the source types along the top: **M3U link**, **Xtream login** and **Tuner on your network**, which then asks **Which tuner?**. Once a source is added, **Add an M3U link**, **Add an Xtream login** and **Add a tuner** add more. **Name on the row** is optional: left blank, the source is named after its server.
+
+### No IPTV provider
+
+**Add Free-TV** adds the playlist of the [Free-TV project](https://github.com/Free-TV/IPTV), about 2,000 channels from around the world that their broadcasters show free of charge, in a group for each country. Beside it, **Add iptv-org** adds a compact per-country list from [iptv-org](https://github.com/iptv-org/iptv). Glasshouse does not run or check either list: they are read from GitHub like any other M3U link, refreshed every night, and removed like any other source. Some free channels play only in their own country or go offline; **Check channels** finds and hides them.
+
+### Reading
+
+A new source is read on the TV, which takes up to a minute for a long playlist. The tab follows it meanwhile.
+
+### Picking channels
+
+Once the source is read, the tab says how many channels it has and offers **Pick channels**, which opens the channel manager described under [Choosing channels](#choosing-channels). Until a channel is in the lineup, the tab shows the sources alone: the Guide button, playback and **Open guide on TV** appear once there are channels to act on.
+
+### Background sync
+
+The playlist is parsed locally on the TV upon entry and refreshed automatically every night. If a provider's links stop working after a few hours, **Read the playlist again** in an M3U source's form reads it every 12, 6 or 3 hours, or every hour. An M3U playlist is also read again when one of its channels will not play, at most once an hour, so choosing the channel again a minute later uses its new link. The TV guide (XMLTV) is updated every six hours. When Glasshouse starts or the TV wakes, it can rebuild expired now and next listings from the saved schedule while it waits to contact the provider. If the schedule has run out, listings have to wait for fresh data.
+
+### Account status
+
+Each configured playlist displays its live channel count, last sync timestamp, subscription expiry date, and maximum simultaneous streams allowed.
+
+### Playlist actions
+
+* **Refresh:** Re-reads the playlist and guide immediately.
+* **Edit:** Updates credentials or URLs (leaving the password blank preserves the existing password).
+* **Remove:** Deletes the playlist, cached guide, and associated channels from the TV.
+
+### More guides for missing channels
+
+In **TV & Radio → Settings → Sources**, add or edit an HDHomeRun, M3U or Xtream source. Under **Guide link (optional)**, expand **More guides for missing channels** and enter XMLTV links in priority order from **Extra guide 1** to **Extra guide 3**. Leave a saved field blank to keep it or tick **Remove** to clear it. Save to refresh. Glasshouse reads up to four feeds in total. Later guides fill missing channels and gaps in the schedule. A programme is added only if it fits without overlapping an earlier guide’s listings.
+
+### Channel matching
+
+A matching XMLTV ID takes priority. Glasshouse then looks for a unique display name, ignoring case and spaces but keeping HD and SD distinct. UK names such as **5 HD** and **Channel 5 HD**, or **U&Dave** and **U and Dave**, can match too. A looser match is used only when unambiguous. Where the playlist has no logo, Glasshouse can cache the matched XMLTV channel’s icon. TVHeadend image cache links on the same server can use the guide login with curl.
+
+### HDHomeRun
+
+Select **Tuner on your network**, then **HDHomeRun**, and enter the tuner's address. Glasshouse reads the channels already scanned on the tuner. Use **Pick channels** to add them to your lineup. The TV relays unprotected channels for preview and sound track selection. MPEG-2 video uses the TV’s native player. If all tuners are busy, wait for a tuner to become free and press **OK** to try again. An optional XMLTV link supplies programme listings.
+
+### Internet radio (Radio Browser)
+
+Select **Add internet radio** (under **Settings → Sources** or on the setup card), pick a country (or **Worldwide (top 200)**), and add it alongside any IPTV sources. Glasshouse loads the top 200 working stations from [Radio Browser](https://www.radio-browser.info/) with their logos, groups them by genre under **Radio** in **Manage channels**, and marks every station as radio for the dedicated **Radio** sub-tab, **Radio screen** mode, and idle screen saver hold.
+
+### Satellite tuner (Enigma2)
+
+**Tuner on your network**, then **Satellite tuner**, takes the address of an Enigma2 receiver (for example `192.168.1.10`) and, with **The tuner requires authorization** on, only if its web interface asks for one, a user name and password. Glasshouse reads the tuner's OpenWebif: every TV and radio bouquet becomes a group, listed under TV and Radio in **Manage channels** (a radio bouquet by its provider's name alone), channels keep their bouquet order as numbers, logos are the tuner's picons, and the guide covers a week, read from the tuner every six hours. A radio station plays with the configured **Radio screen** (by default a drifting clock, station name, logo and live Now Playing track info on true black so an OLED panel does not burn in) once the band closes. It starts some 4 to 6 seconds after it is chosen, as the tuner sends a station's sound in bursts a few seconds apart. A station the tuner's bouquet still lists but the satellite no longer carries there does not play: the tuner's own channel scan puts it right. Several tuners can be added, each as its own playlist. The picture comes from the tuner's stream port, the one its own bouquets name (usually 8001), and the TV passes it on to the player, which lets Home choose among the channel's sound tracks. **Stream port** overrides it, for a tuner whose channels are to come from a different port instead. A tuner whose OpenWebif says it can transcode, found each time its channels are read, is offered **Transcoding** on **Yellow** for every channel, beside MPEG-TS and HLS: the tuner's encoder sends the picture as H.264 at the size set on the tuner (720p, for example) with one AAC sound track and no subtitles, through the TV like MPEG-TS. It comes from the tuner's port 8002; **Transcoded stream port** sets another. A tuner that asks for a login there too is asked again with the saved one when it refuses a channel, and from then on at once; without a saved login, Home says the tuner wants one. Turning **The tuner requires authorization** off removes the saved login. A tuner's channel cannot be paused. A tuner that also serves HLS (openATV's HLS in Transcoding Settings) is found to do so each time its channels are read, from its OpenWebif: **Yellow** then switches a channel between MPEG-TS and HLS, which plays straight from the tuner, transcoded to H.264 with one AAC sound track. Every channel starts as MPEG-TS until switched. The tuner transcodes one channel at a time, so two TVs playing different channels as HLS take it from each other, and its HLS starts with a few seconds of a placeholder picture. HLS with a login of its own is not used, as the TV's player cannot send one. With the **Switch a tuner to the requested channel** switch on (off by default), a channel that finds every tuner busy moves the tuner showing live TV to it. A free tuner is used as it is, and a tuner recording or streaming for someone else is never touched. The tuner is asked one request at a time, and the guide is only read for bouquets that have a channel in the lineup.
+
+### Channel logos
+
+Displays the playlist's logo on each IPTV tile. Switched off, channels show their names instead. The switch is under **Guide and playback** on the **TV & Radio** tab.
+
+### Logos in their own colours
+
+Off by default, so each logo is drawn in one warm white and they match. A logo that fills its box, or has both light and dark parts (such as a white word in a coloured box), keeps its colours either way. Switched on, every logo keeps its own colours, except a dark one (lettering made for a white page), which stays light as it wouldn't show on black. Under **Channel logos**, while they are on.
+
+### Open guide on TV
+
+Once the lineup has channels, opens Glasshouse's IPTV guide directly on the TV from the **TV & Radio** tab, inside Glasshouse Home when it is active, or in the standalone **Glasshouse IPTV** app (`com.tvweb.iptv`) when Glasshouse Bar, Glasshouse Minimal, a custom launcher or LG's Home is active.
+
+### Watch and Radio from the browser
+
+Once channels are in the lineup, the **TV & Radio** tab shows **Watch** (when the lineup has TV channels), **Radio** (when the lineup has radio stations), and **Settings**. **Watch** lists playable TV channels with their number, logo, current programme and progress bar, and what is on next; **Radio** lists playable radio stations with their logo and genre. Where the lineup has the TV's own channels and others, the TV's own are marked **Satellite**, **Aerial**, **Cable** or **Live TV** beside their names. A channel with no guide shows its group under its name, or only its name when a group is chosen, so the cards stay short. Long lineups show 120 channels at a time, with **Show more** below. Filter by **Starred**, custom lists or lineup sections, search by channel or programme name, and click any channel or station to start playing it on the TV immediately (switching smoothly in place if IPTV is already open). Switch to **Settings** to manage sources, opening options, playback settings, recordings and **Channel health** (**Check channels** probes the HTTP(S) channels in your lineup for dead hosts, 401/403 blocks, 404/5xx errors, webpage links and HLS DRM, hiding unavailable ones from Watch, Radio and the TV guide while flagging their reason in **Manage channels**; transient failures clear automatically after 24 hours or when the playlist refreshes, and the check aborts without hiding anything if the TV's network is offline).
+
+### Glasshouse IPTV app
+
+Installs a standalone **Glasshouse IPTV** app (`com.tvweb.iptv`) on the TV so IPTV appears as a regular app tile in LG's Home, Glasshouse Bar, Quick Access and Remote button remapping, and works with the remote's **Guide** button across all supported webOS versions even with Glasshouse Home switched off. It is not preloaded and closes itself when you exit the guide or switch apps, using no memory while closed.
+
+### Start on Glasshouse IPTV (experimental)
+
+Off by default. The TV then starts on Glasshouse IPTV rather than on the last input it was on, and with **Open on the last channel** on, on the channel last watched in it. It opens once each time the TV is switched on: leaving it goes where leaving any other app does. If Glasshouse is not ready within a minute, or is no longer on the TV, the last input opens instead, or Live TV where none is known. After a power cut the TV starts on its last input, over which Glasshouse Home opens where it is on with **Open Home at power-on**. A device on an HDMI input is no longer switched on with the TV over HDMI-CEC. LG's own input list shows **Glasshouse IPTV** as an input. The switch is under **Opening the guide** on webOS 4 to 10 once the app is on the TV. It works with Glasshouse Home on or off, and turns off [Start on Glasshouse Home](../../dashboard/home/startup.md#when-the-tv-is-switched-on), as turning that on turns this off. With Glasshouse Home on, LG's Home auto launch is held off, so that the TV opens its last input rather than Home, and Glasshouse Home is not opened over the input at a wake.
+
+### Open on the last channel
+
+Off by default. The Glasshouse IPTV app then starts the channel last watched in it when it is opened from its tile or a remote button, instead of the guide. **Back** shows the guide, and so does the remote's **Guide** button where it is mapped to Glasshouse. The guide opens as usual where no channel has been watched yet or the last one is no longer in the lineup, and a locked channel still asks for its PIN. The switch is under **Opening the guide** on the **TV & Radio** tab once the app is on the TV.
+
+### Back goes to the previous channel
+
+Off by default, and for the Glasshouse IPTV app only. **Back** then switches between the last two channels, and goes from the guide to the channel last watched. A list, a number being entered or the banner still closes first, and with no other channel watched yet **Back** does what it did before. **Home** leaves the app. The guide is on the remote's **Guide** button where it is mapped to Glasshouse, and in the menu **OK** held opens. The switch is beside **Open on the last channel**.
+
+### Failure handling
+
+If a playlist is temporarily unreachable, the previous channel list is retained. If login authentication is refused, automatic retries pause until edited or refreshed manually, preventing account lockouts from repeated failed attempts.
+
+## The TV's own channels
+
+The satellite, aerial or cable channels tuned on the TV are in the same guide as your playlists, with what is on and, where the TV has them, their logos. No playlist is needed. **OK** on one opens it in LG's Live TV, or in Glasshouse if you choose that. When the guide follows the playing channel, it opens on the channel you are watching in LG's Live TV too.
+
+### Turning it off
+
+**This TV's own channels**, the first of the **Sources** in the **TV & Radio** tab's **Settings**, is on wherever the TV has channels tuned. Off takes them out of the guide and leaves your playlists as they are. Their favourites and lists come back when it is turned on again.
+
+### Open TV channels in
+
+Under that switch. **LG's Live TV** is the default. **Glasshouse** plays them in the same player as your other channels, so channel up and down and the channel list go through both, and the guide has a preview of them. Changing channel takes as long as in LG's Live TV. What LG's Live TV has that Glasshouse does not is subtitles, a choice of sound track, the red button and your picture settings for TV channels: the TV uses the ones for apps instead. Hold **OK** and choose **Open in LG's Live TV** to go there with the channel you are on. The **TV** tile on Glasshouse Home then names, previews and plays the TV channel last watched, in Glasshouse or in LG's Live TV, or opens the guide where there is none yet, and a channel in its **Channels** row plays in Glasshouse. The one in Glasshouse Bar and the input bar opens Glasshouse too where the Glasshouse IPTV app is on the TV, on the same channel.
+
+### Channels only LG's Live TV can show
+
+One that comes over the internet, one locked in the TV's own settings, and one with no picture after 6 seconds open in LG's Live TV whichever you chose. The choice is not offered on a TV where that is all of them.
+
+### Numbers and tabs
+
+They keep the numbers the TV gave them and have a tab for each way they come in, **Satellite**, **Aerial** or **Cable**, or **Live TV** where the TV has none of those. A TV with both an aerial and a dish has two tabs, and **Manage channels** two sections to move, rename or take out. One you had already renamed stays whole. In a list with channels from a playlist too, each says where it comes from, in the guide and on the dashboard. **Manage channels** can move, rename and take them out like any others, and lists, Home's row and the PIN lock work with them.
+
+### Listings
+
+They come from the broadcast, and are on the dashboard's **Watch** and **Radio** cards too, which fill in a moment after the page opens. A TV that has just started has none until it has been on a TV channel for about a minute, and the guide says so.
+
+### After a retune
+
+The new channels appear within an hour of opening the guide, or at once when the switch is turned off and on. A channel that moved keeps its place in your lists and on Home's row, with the name and PIN lock you gave it, and one you took out stays out. It is found again by its name, so one that was renamed, or that shares its name with another new one, may have to be added again.
+
+### Glasshouse Home
+
+Without a playlist, a **TV Guide** tile in the **Inputs** row opens the guide. Put a channel **On Home** and Home gets an IPTV row, with the guide's tile at its end.
+
+### What they cannot do
+
+They have no preview while they open in LG's Live TV, and Glasshouse cannot record or pause them. The guide's search finds them by channel name, not by programme.
+
+### Which TVs
+
+WebOS 3 to 10. It was tested on an OLED65B8SLC (webOS 4.4.3) with satellite and an OLED42C24LA (webOS 9.2.2) with no aerial, whose own channels come over the internet. Owners of an OLED55B7V-Z (webOS 3.9.3) with an aerial, a 55NANO763QA (webOS 7.6.0) with an aerial, and an OLED55A26LA (webOS 7.3.0) with an aerial and a dish, have confirmed it there. Cable channels are confirmed on a 2018 OLED (webOS 4.4.3). LG Channels are left out.
+
+[Performance](../../performance.md#tv-guide) compares this guide with LG's.
+
+## A channel on more than one source
+
+A channel you have by satellite, aerial or cable and in a playlist too, or in two playlists, can be shown once in the guide, with one number, and you choose which source plays it.
+
+### All at once
+
+When channels of the same name are on two sources, **Manage channels** says how many above the lineup. **Show each once…** lists them with a tick beside each: untick any that are not the same channel, then press **Combine**. Nothing is combined until you do. Only names that match exactly apart from `HD` and the like are offered, so a regional version or a **+1** channel never is.
+
+### By hand
+
+For names that differ, such as a shortened one, hold **OK** on the channel in the guide and choose **Same channel as…**, which lists the most similar names first. On the dashboard, select the channels in the lineup and press **Combine into one**.
+
+### Choosing the source
+
+The TV's own channel plays unless you choose otherwise. Hold **OK** on the channel, in the guide or while watching it, and choose **Source**. A channel that is playing changes over at once. In **Manage channels** the choice is under the channel's name.
+
+### When a source fails
+
+If the source you chose does not play or stops, another one takes over after a few seconds, and the TV says which. Your choice stays as it is: it is tried again the next time you go to the channel, once ten minutes have passed. To try it sooner, choose it under **Source**. This happens in Glasshouse's player, so one of the TV's own channels takes over only where **Open TV channels in** is set to **Glasshouse**.
+
+### Number and place
+
+The channel takes the TV's own number and place, or the place you gave it if you had added one of them by hand. No other channel's number changes.
+
+### Listings
+
+If the source you choose has no programme listings, another source's are shown.
+
+### Recording
+
+The TV's own channels cannot be recorded, so a combined channel is recorded from its playlist.
+
+* **Favourites, lists and the PIN lock** count for the channel whichever source plays it.
+
+### Separating them again
+
+Hold **OK** on the channel and choose **Separate these channels**, or select it in **Manage channels** and press **Separate**. **Undo** works too.
+
+## Choosing channels
+
+IPTV subscriptions often contain tens of thousands of streams. Glasshouse organizes them into two tiers:
+
+### The Lineup (up to 6,000 channels, 2,000 per group)
+
+The active channel collection stored on the TV, numbered like a traditional broadcaster guide. Past 3,000 channels the guide takes noticeably longer to update, and **Manage channels** says so.
+
+### Home's row (up to 60 channels)
+
+The channels put **On Home**, which appear directly on the Glasshouse Home screen. On the web dashboard the star beside a channel does it.
+
+Clicking **Manage channels** on the **TV & Radio** tab (**Pick channels** while the lineup is empty) opens a dedicated three-column channel manager:
+
+### Channel name cleanup
+
+Names from providers are automatically normalized for readability on the TV:
+
+* Country and tier prefixes (such as `"VIP: "` or `"UK| "`) are displayed as small prefix labels.
+* Resolution and codec tags (such as `ᴴᴰ`, `ᴿᴬᵂ`, or `HEVC`) appear as small quality badges.
+* Letters in circles that some playlists put in a name, such as `Ⓖ` and `Ⓢ`, are left out.
+* ALL-CAPS names are converted to Title Case.
+* Original provider names remain intact when hovering over a channel.
+
+### The three-column channel manager
+
+#### On the left (Groups)
+
+* Lists the provider's channel categories grouped by country or tier, showing total channel count and how many are currently in your lineup.
+* **Filter groups:** Quickly filters the list by category name. Choosing another provider clears the filter.
+* A green tick marks a group added whole, as a section that follows the provider.
+* **Radio:** Radio stations are recognised where the source marks them (a satellite tuner's radio bouquets and services, an Xtream account's radio streams, and M3U entries with `radio="true"` or `tvg-type="radio"`), as well as M3U entries with a **Radio** group, a radio name or `tvg-id` (excluding TV channels such as *Radio Italia TV*), or an audio-only stream URL (`.mp3`, `.aac`, `.ogg`, etc.). A group of radio stations only is listed after the TV groups, under **Radio**. On the TV, any stream that plays with audio and no video automatically enters radio mode, shows the stream's bitrate in the banner when known, and holds off LG's idle screen saver while playing full screen; **Radio screen** under **Settings → Guide and playback** defaults to **Now playing (clock and radio)** (drifting clock, date, station logo and name, live ICY track and artist info where the station sends it, and bitrate on true black), and also offers **Now playing with a wireframe glasshouse** (the same details along the bottom, under a glasshouse drawn in lines that lights up with the music where the TV lets its sound be read, and moves slowly by itself elsewhere; it stays up while you change station, and holds still behind the guide), **Now playing with a scrolling waveform** (the last ten seconds of the music going from right to left, with bass, middle and treble in shades of violet; a slow swell where the TV's sound can't be read), **Logo only** (roaming logo and track line on black, even when **Channel logos** is off), **Station name** (roaming station name and track line on black), or **Black screen**. With **Screen saver during radio** on (off by default), your screen saver starts over a station after the TV's usual wait instead, and the station keeps playing.
+
+* **Hidden groups:** Unwanted categories (foreign languages, movies, adult) can be moved to the end and excluded from searches.
+
+#### In the middle (Group channels & search)
+
+* Displays channels for the currently selected group, or search results from **Find a channel by name** across the whole playlist (**Only in** restricts search to the active group).
+* **Picture quality:** Chips above the channels (**4K**, **Full HD**, **HD**, **SD**, **RAW**, **HEVC**, **HDR**) show only those whose name has that mark, each with its count; only the marks found are offered, and **Any quality** shows every channel again. The quality is read from the provider's name (`FHD`, `1080p`, `ᵁᴴᴰ`), not from the stream. A channel with two marks, such as `FHD RAW`, is under both, and one with none is listed only under **Any quality**. In a group of radio stations only, the picture marks are not offered, as an `HD` in a station's name says nothing about a picture. The choice stays while you open other groups or search, and **Select all** then selects only the matching channels. **Add the whole group** is not offered while a quality is chosen, as it adds every channel of the group.
+* **Radio sound quality:** Stations from Radio Browser show their format and bitrate beside the name (`MP3`, `128 kbps`), so versions of one station can be told apart before adding one. The chips then also offer the formats found (**MP3**, **AAC**, **OGG**, **FLAC**) and **192+ kbps**. Both are as listed on Radio Browser, not measured, and a station listed without them shows none. The same format and bitrate show on the station's card under **Watch**, and on the TV's banner while it plays (`AAC · 128 kbps`), in place of how the stream is carried (HLS or MPEG-TS), which says nothing about the sound. The formats of a source added before this version appear once it is next refreshed.
+* Channels already in your lineup display their assigned channel number.
+* **Add** / **Take out:** Instantly adds or removes individual channels.
+* **Add the whole group:** Creates a dynamic lineup section that follows the provider: newly added provider channels join automatically, and dropped channels are removed. Drag channels to reorder them (new channels append to the end).
+* **Show in the lineup:** For a group added whole, scrolls the lineup to its section.
+* **Take N out of the lineup:** Removes the group's channels that are in the lineup at once.
+
+#### On the right (Lineup & Home row)
+
+* **Home's row:** The channels on it, at the top in row order. While it is empty, one line says that a channel's star puts it there. Click a channel to locate it in the lineup, use **Arrange the order** to reorder via drag-and-drop or arrow buttons, or click **Take all off** to clear the row.
+* **Lineup sections:** Numbered channel blocks. The large number beside a section is its first; under the section's name, its numbers run first to last (`101–140`). A section starts immediately after the preceding section or at a custom number (e.g. `101`, `401`, like satellite/cable guides): click its first number to change it.
+* **Customization:** Click a section name to rename it, use arrow buttons to move sections up or down, or click the cross icon to remove a section.
+* **On Home & renaming:** Click a channel's star to put it on Home's row or take it off; click the pencil icon (or double-click the name) to rename a channel (clearing the name restores the provider's title). With a mouse, a channel's pencil, move and remove buttons appear over the end of its row while the pointer is on it, so names have the row's full width otherwise.
+* **Empty the lineup:** Clears all channels and sections from the TV.
+
+### Batch editing and keyboard shortcuts
+
+Multiple channels and groups can be selected across searches and filters:
+
+#### Selecting items
+
+Click a channel or group checkbox, Shift-click to select a range, or click the master checkbox at the top of a column to select all items.
+
+#### Bottom action bar
+
+On a wide screen it sits under the two columns the selection was made in: under the groups and channels for those, and under the lineup for its own channels.
+
+* **Groups:** Add selected groups, remove all their channels from the lineup, or hide/show them. Where only one of the selected groups is not yet in the lineup whole, the button names it (**Add UK Sports as a whole group**).
+* **Channels:** Add selected channels to the lineup, add them and put them on Home, or choose **Add to…** to create a new section or assign them to an existing section.
+* **Lineup:** Put selected channels on Home or take them off, **Move to…** another section, or remove them (pressing Delete also removes selected channels). With two or more selected, **Rename…** changes their names together: find text and replace it, or remove it by leaving the replacement empty (letter case is ignored), and add text at the start or the end. Every name is shown as it is and as it will be before anything is saved. It works from the names as the page shows them, without the provider's prefix and quality tags; **Keep the quality** puts the tags back as text. **Provider's names back** undoes renames of the selected channels, and one **Undo** takes back the whole change.
+
+#### Undo
+
+The **Undo** button at the top reverts up to 20 recent changes (history resets when the TV restarts).
+
+#### Keyboard navigation
+
+Press Escape to clear the current selection, or press it again to exit the channel manager.
+
+### Mobile, TV app, and TV screen management
+
+#### On mobile phones
+
+The three columns are presented as swipeable tabs: **Groups**, **Channels**, and **Lineup**.
+
+#### In the TV app
+
+The **TV & Radio** tab, beside **Home**, does all of it with the arrows and **OK**:
+
+* **Find channels** searches everything the provider has. A provider's headings in its list (`### UK General ###`) are left out, but not a channel written the same way that names a guide or programme (`*** DYN Programm Guide ***`). Type a name, and a country or a quality with it if you like: `news 4k` or `uk sport hevc`. Results show as you type, with every copy of a channel together, the best picture first, and channels from the countries you already have channels from ahead of the rest. The filters above the list narrow it to a country, one of its groups, or a quality. With nothing typed, the list is the provider's countries, then a country's groups; groups that name no country come after the countries.
+* Each result ends in **Add** and **Put on Home**: **Left** and **Right** choose between them and **OK** does it, so a run of channels is added with OK and Down. **Put on Home** adds the channel too, if it was not already. On a group, **Right** reaches **Add all**, which adds the whole group and follows the provider, and **Hide**.
+* **My channels** lists the lineup, and **On Home** the channels on Home's row, each with **On Home**, **Move** and **Remove**. OK on **Move** picks the channel up, Up and Down move it within its group, and OK leaves it there. A removed channel stays in the list with **Put back** until you leave. This restores its place if the removal was the last edit. Otherwise it adds the channel again.
+* **Groups and numbering** has the groups added whole, their order and the number each starts at.
+* **Provider** shows when the channels and the programme listings were last read. **OK** on either reads it again. (Renaming channels is on the web dashboard.)
+
+#### On Glasshouse Home
+
+* **Find channels** in the guide's menu (**Yellow**, or **OK** held) opens the same search as the TV app's, and **Back** returns to the guide.
+* While arranging rows (hold **OK**), or when the row is empty, an **Add channels** tile on the row opens it too.
+* Here **Put on Home** comes first on each result, and **Add** puts the channel in the guide alone.
+* **DRM and unsupported streams:** Channels requiring custom player headers or DRM encryption are marked and cannot be added. If an unflagged DRM stream fails to play (such as RTÉ streams in public playlists), Glasshouse identifies the restriction, displays an explanatory notice, and marks the channel as protected from then on.
+
+## Full-screen player and controls
+
+Opening a channel from the IPTV row or a live preview fills the screen in every clock position, including the centred clock in the **Bottom Dock** layout.
+
+The playback banner shows the current programme, its progress and what’s next. Without listings, the channel or station name takes the lead. The bottom line shows the channel’s position in its group, the stream format and available remote shortcuts. The guide, the banner, the channel list and the menus take their colour from the [Appearance](../../dashboard/appearance.md) tab. The banner, the channel list and the menus let the picture show through while **Transparency** is on there. To choose for them alone, set **See the channel through the banner and menus** to **On** or **Off** under **TV & Radio → Settings → Guide and playback**. In Black they are always solid.
+
+The banner disappears after five seconds during playback or 30 seconds when paused or after a stream fails. Press **Info** to bring it back. Hiding the banner leaves playback paused or the retry message on screen.
+
+### Remote navigation
+
+* **OK:** Shows or hides the playback banner.
+* **Left:** Opens the channel list, a panel on the left of the screen with eight channels of one section, what is on each and how far on it is. The programme band is hidden while the list is open. **Up** / **Down** scroll the list under the focus, which moves only when the list reaches the first or last channel. **Left** and **Right** go through your groups in order, round from the last to the first. **OK** tunes the focused channel and **Back** closes the list, which also closes by itself after 30 seconds without a press.
+* **Up / Down / CH+ / CH−:** Tap to change channel. Hold to skip through channels without starting each stream. The Magic Remote's wheel changes channel too, and starts only the one it stops on. The keys stay within the group the channel was picked from, the section or list chosen in the channel list or the guide, or the favourites when it was opened from Home's row. The band's "3 of 12" counts within that group. A channel reached by its number, the search or Sport now is outside it, and the keys then step through the entire lineup. With the channel list open, they go through your groups, as Left and Right do.
+* **Number keys:** Tap the digits of a channel's lineup number to tune it. If a Quick Access shortcut takes focus from the player, the player discards the number in progress.
+* **Info:** Displays the programme banner showing what is on now and next (also appears automatically for 5 seconds on each channel change). "Connecting to" and the channel's name show in the middle of the screen only when an internet channel takes more than three seconds to start, never for satellite, aerial or cable channels.
+* **Yellow button:** Lists the stream formats, **MPEG-TS** and **HLS**, for a provider account's channel or a satellite tuner's that serves HLS, and **Transcoding** for a satellite tuner's that can transcode, the one playing marked: **OK** on another switches to it. The TV remembers the selected stream format for each channel. A channel switched to **Transcoding** stays transcoded, where the others may switch between MPEG-TS and HLS on their own.
+* **Red:** Back to the channel watched before, and again to the one before that, as a remote's previous-channel key. It remembers the last channel played full screen after the player is closed.
+* **OK held:** The player's menu, a panel on the right that looks like Glasshouse Settings. It lists only what the channel has, with what each is set to: **Previous channel**, **Recent channels** (the last channels played full screen, the latest first, kept over a restart), **Channel list**, **Groups** and **Sport now**, then **Sound**, **Subtitles**, **Source** and **Stream**. A radio station has no subtitles or Sport now. **Start over**, on a channel with an archive, plays the programme on now from its beginning (the provider serves what it has of one still on; where that ends, on **Right** past the present, and on **Back** or the menu's **Back to live**, the channel is live again). **OK** or **Right** opens a row ending in an arrow, **Left** or **Back** goes back, and closes the panel from its first list.
+
+* **Green / Blue:** **Green** lists the stream's sound tracks and **Blue** its subtitles, with Off first and a tick on the one playing: **Up** and **Down** move to another and **OK** takes it, **Left** or **Back** closes it as it is. The lists of Green, Blue and Yellow open in the menu's place on the right; opened over the channel list, **Left** goes back to the channels. They are there where the stream has them: HLS channels, whose alternative sound and WebVTT subtitles the TV's own player lists, and MPEG-TS channels, from a playlist, an Xtream login, an HDHomeRun or a satellite tuner, whose tracks the TV reads from the stream: with another sound track, the channel opens again in a second or two. An MPEG-TS channel's subtitles are teletext (page 777 on Polish channels), marked TXT, or pictures (DVB subtitles, as on UK Freeview through an HDHomeRun), marked DVB, and show in the full-screen player, in step with the picture. The sound chosen on a channel is kept for that channel, and its language is taken again on the next channel that has it. Subtitles stay on, in the language chosen, on every channel that has them, until they are switched off. The band says when a channel has more than its own sound. A channel recorded for **Pause** plays its first sound track, without a list; its picture subtitles (DVB, as on UK Freeview) are read from the recording itself, so the Blue list is there even while the channel is stopped, a pause keeps its caption on the still picture, and a rewind or a return to live replaces what was on screen with captions from the new place.
+* **Back or Home:** With the band or the channel list open, **Back** closes it first. With neither open, Back or Home returns to Glasshouse Home. If [Live preview](../../dashboard/home/rows.md#live-preview) is enabled, the channel continues playing in the preview, silently unless **Preview sound** is on.
+
+### A lineup changed while watching
+
+Channels added, removed or reordered from the dashboard reach the open player when the next channel is played, or within a minute. The channel on screen plays on; one removed from the lineup is left out once another channel is chosen.
+
+### Playback
+
+An MPEG-TS channel plays in Glasshouse Home's own player, which reads the stream through the Glasshouse server on the TV. When the provider closes the stream or sends nothing for 15 seconds, the server asks for it again and joins it up, so the picture plays on from what is buffered. A picture that freezes with video still buffered is stepped on after a second and a half and reopened after four seconds, and when the stream itself falls behind, the picture pauses before the buffer runs out and waits until a few seconds are buffered, rather than stuttering. A channel starts once a couple of seconds are buffered, and one that keeps running dry waits for more each time; Home remembers that for the channel, and how often the provider's channels run dry, so the next time it starts with what it needed. A stream that stops arriving, or arrives slower than it plays, is opened again, with the last picture held on screen meanwhile. Where the provider offers a channel as both HLS and MPEG-TS, one that keeps dropping or freezing switches to the other and starts that way next time. With **Start Xtream channels as MPEG-TS** on, an MPEG-TS channel is only reconnected. A channel that has played keeps being retried for 20 minutes, and a network outage is waited out. A stretch missing from the stream is jumped over as soon as the picture reaches it. When a channel has both AAC and Dolby (AC-3 or E-AC-3) sound, Home's player plays the AAC track. A channel the provider refuses on opening is tried again before Home gives up on it. HLS channels, paused live TV, satellite tuner channels, a channel whose video is neither H.264 nor HEVC, and one Home's player fails to decode twice in a row play in the TV's own player.
+
+### Preview in the tile
+
+With **Preview in the tile** enabled under Live preview settings, channels play directly inside their Home tile. Pressing **OK** smoothly expands the video to full screen, and pressing **Back** returns it to the tile without opening a new stream.
+
+## Sport now
+
+Many providers of sport give each event a channel of its own and name the channel after it, with its start: "18:00 Nashville - Ottawa | NHL 11/30", "Mosconi Cup @ Nov 30 7:00 PM", "LIVE | CAGLIARI - MILAN | Mon 30 Nov 20:35 CET". Glasshouse Home reads those names from the channels of your lineup, so add the provider's event groups to it under [Choosing channels](#choosing-channels), and lists the day's events in a **Sport now** row above IPTV's: those on now first, then those starting before 06:00 the next morning. Nothing is fetched for it, and the row is there only while there are events.
+
+* **OK** on an event that is on opens its channel. On one still to come it sets a [reminder](#electronic-programme-guide-epg), marked with a dot, and takes it off again; from ten minutes before the start it opens the channel.
+* While a channel plays, or in the guide, **OK held** has **Sport now** in its menu: the same list, to go to another event without leaving the player.
+* An event ends with the guide's programme on its channel, where the guide has one that is on at the event's start. A name tells no end, so otherwise it counts as on for three hours.
+* A time is read in the zone its name gives (UTC, GMT, CET, EET and their summer names, the North American ET, CT, MT and PT, and a few more). Most names give none: those are read in the zone set under **Time zone for sport start times** on the **TV & Radio** tab, which is the TV's own time until another is picked. Pick the provider's zone where its list is written for another country than the TV's.
+* The same event on several channels is listed once, on the first of them in the lineup.
+* The names are as fresh as the playlist, which is read once a night: an event the provider adds during the day shows after **Update** on the dashboard.
+
+The row can be moved above or below IPTV's, or hidden, with the others under [Rows & tiles](../../dashboard/home/rows.md). In the Alternative View, which shows no row headings, this row keeps its own, as its tiles carry no channel's name.
+
+## Electronic Programme Guide (EPG)
+
+Under **TV & Radio → Settings → Guide and playback**, choose **Guide layout**. **Compact** shows nine channels with the description beside the programme title. **Detailed** shows eight channels with more room for the title, description and live preview. Both show the current time and date beside the timeline, whichever launcher is active.
+
+**Guide live preview** can preview the highlighted channel silently (**On**) or wait until you select it (**Off**). **Follow Glasshouse Home** is available when Glasshouse Home is the active launcher. If you switch launchers, linked previews stay off until you switch back.
+
+To keep watching while browsing, set **TV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide** to **On**, or to **Follow Appearance** to have it on while **Transparency** is on in the [Appearance](../../dashboard/appearance.md) tab. New installs follow Appearance, where Transparency starts off. The guide’s live preview of each highlighted channel is not shown over a playing channel. Radio stations always keep playing while the guide is open, even with it off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
+
+The filter tabs at the top of the guide (**All**, **On Home**, **Radio**, custom lists, sections, and **Recordings**) can be reordered, by dragging their grips or with the arrow buttons, or hidden under **TV & Radio → Settings → Guide and playback → Guide filters**.
+
+**Guide opens on** sets the starting tab when the guide opens from the player or without a specific channel tile. **The playing channel’s list** selects the playing or last watched IPTV channel in its section tab if there is more than one source (playlists and the TV’s own tuner) and the tab is visible. **Always** opens the selected tab and focuses the playing or last watched channel if it is in that tab.
+
+Without a saved choice, or if the chosen tab is hidden or gone, the guide starts on the first visible tab when the saved order changes the order of available tabs. The comparison includes hidden tabs. With the default order or tabs only hidden, it follows **The playing channel’s list**. The selector shows the effective value. **Reset to default** clears the opening choice, tab order and visibility settings. The choice is stored and backed up with the Home layout.
+
+A return from playback to an existing guide position restores that position. If the guide opens before the lineup or the chosen Recordings tab is available, it applies the opening selection when the data arrives, provided the focus is still where it started.
+
+Moving the highlight within the visible rows updates the programme and preview in place. Scrolling one channel at a time keeps the other rows and their logos in place while new listings load.
+
+Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible on the IPTV row (even if none are on it):
+
+### EPG grid view
+
+Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. A vertical line in the chosen accent colour marks the current time. Programmes on now have a brighter background. A light selection highlights the programme in focus, with a matching mark beside its channel. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
+
+### Navigation
+
+* **Up / Down:** Moves through channels at the current time slot. The Magic Remote's wheel does the same, a row a notch.
+* **Left / Right:** Scrolls horizontally through time (from 2 hours in the past up to 24 hours ahead, or further back where a channel has an archive, below).
+* **Red / Green:** A day back or on, for an archive's earlier days. A day other than today is named above the hours.
+* **Channel Up / Channel Down:** Pages through channels a full screen at a time.
+* **Tabs:** **All** has every channel of the lineup. Beside it are the channels **On Home**, in the order of Home's row, where those are not all of them, **Radio**, the radio stations, where the lineup has TV channels too, your lists, and each group added whole or section you named; channels added one by one have no tab of their own, nor does a group that holds every channel, as **All** shows the same. Moving **Up** from the first channel highlights the tabs; use **Left** and **Right** to switch sections, or point at a tab with the Magic Remote and click it.
+* **Programme details:** The top banner displays the title, start/end times, and synopsis of the focused programme, accompanied by a live preview of the channel.
+* **Tune / Scheduled:** Pressing **OK** on an active programme tunes to the channel; pressing **OK** on an upcoming programme sets a reminder, marked with an amber dot, and pressing it again takes it off. A minute before the programme starts the TV asks, with **Watch** playing its channel on Glasshouse Home and **Record**, on a channel that can be recorded, recording it to the USB stick instead, which a toast confirms, also where it was already set to record; with the screen off, or another question on it, it is not asked. Up to 50 reminders, kept over a restart. **Back** from a channel tuned this way returns to the guide as it was left, in the same tab and place, on the channel playing.
+
+### Archive (catch-up)
+
+Where an Xtream provider keeps an archive of a channel (often one to seven days, usually on its SD channels), the guide goes back as far as the archive does, and a programme gone by that it still holds is marked with an amber triangle. **OK** on one plays it from its start, a few minutes past its end included, as programmes run late. **Pause** and **Play** pause it, **Left** and **Right** go 30 seconds back and on (a minute each from the fifth press in a row), and the band shows the time played. **Up**, **Down** and the channel keys go to channels live, and **Back** or **Stop** returns to the guide where it was. M3U playlists and receivers have no archive here.
+
+### Sync schedule
+
+Guide data is parsed from the playlist's XMLTV URL or Xtream account. XMLTV feeds can list each channel alongside its programmes. The full guide updates every 6 hours, while the channels on Home's row refresh every 30 minutes. If an Xtream provider does not answer for single channels, its full guide is used for those too.
+
+### Recording to a USB stick
+
+**Record**, in the **Yellow** menu, records the programme in focus: one on now from that moment to its end, one to come from half a minute before it starts, each to five minutes past the guide's end. It is written to a folder named *Glasshouse recordings* on a USB stick in the TV (FAT32 or exFAT, with 1 GB free; about 3 GB an hour of an HD channel), as an MPEG-TS file any player can open, in parts of 3.5 GB. A programme being recorded, or set to be, has a red dot in the guide, and the same row stops it or takes it off. **Recordings** is the guide's last tab: **OK** plays one, with pause and **Left** and **Right** as for the archive, and **Yellow** twice removes it and its file. One programme is recorded at a time, and only from a channel with an MPEG-TS stream (an Xtream channel, or an M3U link ending in `.ts`). A recording takes one of the account's streams, as a second TV would: on an account that allows one, other channels will not play meanwhile. The TV must be on, or in a standby where Glasshouse runs, for a recording to start; one whose time passed is marked missed. The row under it, **Record every episode**, makes the programme a series: every programme of that title on that channel is set to record as the guide lists it, a week ahead, three at a time so that a title such as the news does not fill the list, and the same row ends the series, taking off its recordings still to come. An episode taken off by hand is not added again. On the dashboard, **Series to record** lists them, and **Recording margins**, there whenever IPTV is set up, sets how long before a programme a recording starts (the half minute above to 15 minutes) and how long past the guide's end it runs (none to 60 minutes, five until set). Two recordings whose margins meet cannot both be set.
+
+### Lists
+
+**Yellow** on a channel in the guide lists, under Record, the owner's own lists (Sport, Children), each **On** where the channel is in it: **OK** puts it in or takes it out, and **New list** makes one, named on the TV's keyboard. A channel can be in several lists, which change no numbers. Each list is a tab in the guide after **On Home** and a page of the player's channel list, and a list left empty goes. Up to 20 lists of 300 channels each. The lists come before the lineup's sections, in the guide's tabs and in the channel list, in the order the dashboard's **Lists** shows them, where **Up** and **Down** move one. On a list's own tab the menu also has **Move up**, **Move down** and **Move first** for the channel in focus, and stays open for the next step.
+
+### On Home and Remove
+
+The same menu has **On Home**, which puts the channel on Home's row or takes it off, and **Remove from my channels**, which takes a second OK.
+
+### PIN lock
+
+A row of the **Yellow** menu, **Locked with the PIN**, locks a channel: Glasshouse Home then asks for a PIN of four digits before playing it, whether from the row, the guide, search, a reminder or a channel change, and does not preview it. The first lock asks for a new PIN, twice; changing a lock asks for it again. Once given it holds until Glasshouse Home is left for an app, an input or standby, four hours at most; a lock just set is in force at once. The number keys type it, or **Up** and **Down** choose each digit and **OK** moves on; five wrong tries make it wait a minute. Once a PIN is set, **PIN lock** on the **TV & Radio** tab says how many channels are locked, and **Clear the PIN** there, from a phone or computer on the same network, removes a forgotten PIN and unlocks every channel. It is refused on the TV's own dashboard, and through an SSH tunnel to the TV, as both reach Glasshouse as the TV does. The lock is Glasshouse Home's: it keeps a channel from being played on the TV, but does not hide the play links from someone who reaches the TV's server.
+
+### Groups and the last channel
+
+**Left** and **Right** in the player's channel list go through its groups (the lineup's sections and the owner's lists). To pick from all of them, hold **OK** and choose **Groups**, which shows how many channels each has; **OK** or **Right** shows that group's channels, and **Back** returns to the groups. With the default tab order, the guide opens on the channel LG's Live TV is showing, where it is opened from there, and otherwise on the one last watched full screen in Glasshouse, which the TV remembers.
+
+### Without colour keys
+
+A Magic Remote from 2025 on (MR25, MR26) has no colour keys and no Pause. Everything above is reached with **OK** held for half a second: in the guide it opens the menu **Yellow** opens, which starts with **Groups**, to go to another tab without going up to the tabs, and also has **Search**, and **A day back** and **A day on** where a channel has an archive. It is a panel on the guide's right, like the player's menu, with what each row is set to: **OK** or **Right** opens a row ending in an arrow, **Left** or **Back** comes back from it, and then closes the menu. The Magic Remote's wheel moves through it. In the player it opens [the player's menu](#full-screen-player-and-controls). A short **OK** in the archive or a recording pauses and plays on, and on a recording in the **Recordings** tab it offers Play and Remove. With the pointer, a click on a channel's name in the guide opens its menu. The guide says so at its top right.
+
+### On the dashboard
+
+The **TV & Radio** tab lists what was made on the TV: the lists, which can be renamed or removed there, the reminders and the recordings, each with its start and the end the guide gives it and with **Remove** (a recording's file goes with it), beside **PIN lock**. A locked channel has a small PIN mark by its name in the guide. The dashboard's **Undo** of a lineup edit leaves the locks as they are.
+
+### Search
+
+**Blue** in the guide opens a search of IPTV, typed on the TV's keyboard: the lineup's channels by name, and the guide's programmes by title or description, accents aside (so "malmo" finds Malmö). Programmes on now come first, then the channels, then programmes to come and those gone by that a channel's archive still has. **OK** on a channel or a programme on now plays the channel, on one from the archive plays it from its start, and on one to come sets a reminder. With [Search](../../dashboard/home/rows.md#search) switched on, Home's own search panel lists the same hits above LG's films and series. The search runs on the TV and nothing typed leaves it for IPTV.
+
+### Remote Guide button mapping
+
+LG remotes route the physical **Guide** button to LG's broadcast tuner guide by default. On the **TV & Radio** tab, the **The remote's Guide button** setting can be switched to **Glasshouse IPTV guide**, opening the Glasshouse IPTV guide from anywhere on the TV (apps, HDMI inputs, or Home). If there is no playlist, the button automatically reverts to LG's tuner guide. While Glasshouse Home is switched off (with Glasshouse Bar, Minimal, a custom launcher or LG's Home active), it launches the standalone **Glasshouse IPTV** app (`com.tvweb.iptv`) for the guide alone and closes again once you leave, so it takes no memory the rest of the time. *(Note: on webOS 11 the setting is offered only on a TV whose key handler Glasshouse knows how to change, see the [Remote tab](../../dashboard/remote.md). It then restarts the TV's screen once, and again each time the TV starts).*
+
+## Stream handling and reliability
+
+### Checking channels
+
+When the provider or its gateway returns a temporary error (500, 502, 503 or 504), a lineup check keeps the previous result for that channel. Check again after the provider recovers.
+
+### Single-stream enforcement
+
+Many IPTV subscriptions permit only one or two simultaneous streams across an entire household. Glasshouse ensures the active stream is cleanly closed before opening the next. If all account streams are currently occupied by other devices, pressing **OK** retries the connection.
+
+### HDHomeRun startup
+
+If the TV’s native player gets no picture when opening a live channel full screen, Glasshouse retries twice. Changing channels or leaving the player cancels the retry. A busy tuner still reports that it is in use.
+
+### Backup stream
+
+If you maintain your own M3U, put a second HTTPS HLS link for the same station on its `#EXTINF` line. For example, use `#EXTINF:-1 glasshouse-fallback="https://backup.example/news.m3u8",News` followed by the usual live `.m3u8` address on the next line. Refresh the source after editing. Full-screen playback tries the backup if the primary fails, even when opened from a preview. Further retries alternate between the two links. Selecting the channel again starts with the primary link. Both feeds share one guide entry, so choose the same edition and schedule. Only use trusted playlists. The backup must work without credentials or custom headers. Previews, radio, recordings and channel checks still use the primary stream. A channel hidden by a health check must be restored before it can be played.
+
+### Auto-reconnection
+
+If a live stream drops unexpectedly, Glasshouse automatically attempts to reconnect at the live broadcast edge for up to one minute before stopping.
+
+### Background efficiency
+
+Automatic playlist and guide refreshes pause while a channel is playing.
+
+### Screen saver protection
+
+Screen savers stay suppressed while watching full screen.
+
+### Start Xtream channels as MPEG-TS
+
+A switch on the **TV & Radio** tab of the web dashboard and the TV app, shown with an Xtream account (off by default). Where the account offers both, every channel starts as MPEG-TS rather than HLS; **Yellow** still switches a channel to HLS, and the TV remembers it. With it on, an MPEG-TS channel that keeps dropping is reconnected, never switched to HLS by itself.
+
+### One connection to the provider
+
+However often a channel is opened at once (the TV’s player opens one up to three times, and the preview and the player overlap), the Glasshouse server reads it from the provider once; the TV’s own player takes a provider’s MPEG-TS channel through the server too. Where the Xtream account says how many connections it allows, a channel beyond that many closes the oldest other one first, the recording for **Pause live IPTV** included, so a provider that drops every stream while too many are open never sees one too many. An app on another device using the same account still counts.
+
+### Pause live IPTV
+
+With the switch of that name enabled on the **TV & Radio** tab (off by default) and a USB stick in the TV, **Pause** on the remote pauses a channel played full screen, and **Play** or Pause again goes on from the same picture. The stick must be formatted FAT32 or exFAT, with at least 512 MB free. Only MPEG-TS channels can pause (**Yellow** switches a provider's channel to MPEG-TS); previews on the row and HLS channels are never recorded.
+
+* **Recording:** While a channel plays full screen, the TV records it to the stick, up to 2 GB (about half an hour of an HD channel), and deletes the recording when the channel stops, changes or the TV goes to standby. The stick is written for as long as a channel plays, about 3 GB an hour, which wears a cheap stick sooner.
+* **Left / Right:** Go 30 seconds back or forward in what was recorded, back as far as the stick holds and forward as far as live, with a moment's reconnect at each jump. The channel list is on **OK** for such a channel.
+* **Back:** Behind live, asks "Back to live?": **OK** goes to the live point and Back again stays. At the live point Back closes the player as ever. A remote's **Stop** asks the same, and changing channel from behind live asks "Change channel?" the same way, as the recording goes with the channel.
+* **Band:** Shows how long the pause can last and how far behind live the channel is. A pause that reaches the start of what the stick holds plays on by itself.
+
+### Security & privacy
+
+Playlist URLs and Xtream login credentials remain stored strictly on the TV (`/var/lib/tvweb`). They are never displayed on the dashboard again, never transmitted to Home Assistant, and never written to debug logs. See [Security](../../SECURITY.md#iptv).

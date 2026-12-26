@@ -223,6 +223,12 @@
       <div class="sub" id="lux-sub"></div>
     </div>
 
+    <div class="grp-sec" id="refreshblock" data-col="1" hidden>
+      <div class="grp" data-t="game.refreshRate">Refresh rate</div>
+      <div class="n num"><span id="refresh-hz">&mdash;</span><em translate="no">Hz</em></div>
+      <div class="sub" style="margin-top:14px" data-t="metrics.refresh.sub">How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100.</div>
+    </div>
+
     <div class="grp-sec" data-col="1">
       <div class="grp" data-t="metrics.storage">Storage</div>
       <div id="appstore-cell" hidden>
@@ -1313,6 +1319,17 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="btn_lglogo" onclick="toggleLgLogo()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="row-switchoff" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.switchOff">Switch-off picture</div>
+        <div class="prot-desc" data-t="adv.switchOff.desc">What the TV shows as it switches off: LG's logo, or the picture closing to a line and a dot, as on an old tube TV. After a change, the one before can still show until the TV restarts.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="switchoff-sel" onchange="sendCommand('switchOffPicture', this.value)" aria-label="Switch-off picture" data-t-aria-label="adv.switchOff">
+        <option value="off" data-t="common.off">Off</option>
+        <option value="logo" data-t="adv.lgLogo">LG logo</option>
+        <option value="crt" data-t="adv.switchOff.crt">Old tube TV</option>
+      </select></div>
+    </div>
   </div>
 
   <div class="pv-sec adv-sec" id="adv-hdmi" hidden data-t="adv.hdmi">HDMI inputs</div>
@@ -2160,7 +2177,7 @@
     <div class="prot-row" id="home-start-on-home-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.startOnHome">Start on Glasshouse Home (experimental)</div>
-        <div class="prot-desc" data-t="home.startOnHomeDesc">Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV.</div>
+        <div class="prot-desc" data-t="home.startOnHomeDesc">Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV. Turns off Start on Glasshouse IPTV.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-start-on-home" onclick="homeStartOnHome()">&mdash;</button></div>
     </div>
@@ -2276,6 +2293,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-center-rows" onclick="homeCenterRows()">&mdash;</button></div>
     </div>
+    <div class="prot-row home-gh-row" id="home-clock-gap-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.clockGap">Space under the clock</div>
+        <div class="prot-desc" data-t="home.clockGapDesc">With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-clock-gap" onclick="homeClockGap()">&mdash;</button></div>
+    </div>
     <div class="prot-row home-gh-row" id="home-clock-position-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.clockPosition">Clock position</div>
@@ -2351,6 +2375,20 @@
   <div class="home-group" id="home-g-navigation" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.navigation">Navigation</div>
   <div class="prot-table home-custom-table">
+    <div class="prot-row home-gh-row" id="home-opens-bar-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.opensBar">Home button opens Glasshouse Bar</div>
+        <div class="prot-desc" data-t="home.opensBarDesc">Over an app or input, the Home button opens Glasshouse Bar over the picture. Press it again for Glasshouse Home.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-opens-bar" onclick="homeToggleOpensBar()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="home-close-to-input-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.closeToInput">Return to the last input when an app closes</div>
+        <div class="prot-desc" data-t="home.closeToInputDesc">When an app closes, the TV goes back to its last input, such as Live TV or HDMI, instead of opening Glasshouse Home. The Home button still opens Glasshouse Home.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-close-to-input" onclick="homeCloseToInput()">&mdash;</button></div>
+    </div>
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.showPointer">Magic Remote pointer</div>
@@ -2445,6 +2483,13 @@
     </div>
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">
+        <div class="prot-title" data-t="home.appIconFill">App icons fill the tile</div>
+        <div class="prot-desc" data-t="home.appIconFillDesc">Shows app icons edge to edge, with no space around them. Not used with Apps as cards.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-app-icon-fill" onclick="homeOptIn('appIconFill')">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row home-show-row" hidden>
+      <div class="prot-main">
         <div class="prot-title" data-t="home.cardFade">Card transparency</div>
         <div class="prot-desc" data-t="home.cardFadeDesc">How see-through the cards not in focus are. Solid shows them all at full strength.</div>
       </div>
@@ -2488,6 +2533,17 @@
       <div class="home-weather-results" id="home-weather-results"></div>
       <div class="sub" id="home-weather-chosen" role="status"></div>
       <div class="sub home-weather-credit" data-t="home.weather.credits">Weather data by Open-Meteo.com. Location data based on GeoNames.</div>
+    </div>
+    <div class="prot-row home-gh-row home-show-row" id="home-weather-unit-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.ha.card.temperature">Temperature</div>
+        <div class="prot-desc" data-t="home.weather.unitDesc">Auto uses the unit usual at the place you chose. Weather from Home Assistant can be changed only where the automation sends its unit too.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="home-weather-unit" onchange="homeSaveLayout({ weatherUnit: this.value })" aria-label="Temperature" data-t-aria-label="home.ha.card.temperature">
+        <option value="auto" data-t="srv.lgs.digitalAudioPriority.auto">Auto</option>
+        <option value="C">°C</option>
+        <option value="F">°F</option>
+      </select></div>
     </div>
     <div class="prot-row home-gh-row home-show-row" id="home-info-row" hidden>
       <div class="prot-main">
@@ -2755,7 +2811,7 @@
         <div class="prot-row">
           <div class="prot-main">
             <div class="prot-title" data-t="apps.home.exp.title">Experimental on this TV</div>
-            <div class="prot-desc" data-t="apps.home.exp.desc">On webOS 10 Glasshouse lays its own Home screen layout over LG&rsquo;s each time the TV starts, so LG&rsquo;s can show for a moment first, and it has been tried on only a few TVs. Put back LG&rsquo;s Home screen, or switching this off, undoes it.</div>
+            <div class="prot-desc" data-t="apps.home.exp.desc">On webOS 10 and 11 Glasshouse lays its own Home screen layout over LG&rsquo;s each time the TV starts, so LG&rsquo;s can show for a moment first, and it has been tried on only a few TVs. Put back LG&rsquo;s Home screen, or switching this off, undoes it.</div>
           </div>
           <div class="prot-status"><button type="button" class="pill idle" id="btn-home-allow" onclick="toggleHomeLayoutAllowed('btn-home-allow')">&mdash;</button></div>
         </div>
@@ -2855,7 +2911,7 @@
     </div>
   </div>
   <div id="home-bg-video" data-home-sub="appearance" hidden>
-    <div class="sub"><span data-t="home.video.help">Links to video files, one per line, such as https://example.com/beach.mp4, or to a playlist of them. The TV streams them itself, from the internet or your own network.</span> <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/home/#which-video-links-work" target="_blank" rel="noopener" data-t="home.video.docs">Which links work</a></div>
+    <div class="sub"><span data-t="home.video.help">Links to video files, one per line, such as https://example.com/beach.mp4, or to a playlist of them. The TV streams them itself, from the internet or your own network.</span> <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/home/background/#which-video-links-work" target="_blank" rel="noopener" data-t="home.video.docs">Which links work</a></div>
     <textarea id="home-video-urls" class="home-video-urls" rows="5" spellcheck="false" aria-label="Video URLs, one per line" data-t-aria-label="home.video.urlsLabel" oninput="homeVideoCount()"></textarea>
     <div class="wall-foot">
       <div class="sub" id="home-video-count"></div>
@@ -3726,6 +3782,7 @@
 
     <div class="pv-g" data-t="server.about">About Glasshouse</div>
     <div class="srv-about" id="srv-about">
+      <canvas class="srv-about-art" aria-hidden="true"></canvas>
       <div class="srv-about-head">
         <svg class="srv-about-logo" viewBox="124 104 264 302" aria-hidden="true"><use href="#gh-mark"/></svg>
         <div><div class="srv-about-name" translate="no">Glasshouse</div><p class="srv-about-own" data-t="server.about.own">You own the glass.</p></div>
@@ -3820,6 +3877,22 @@
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="srv-prometheus" onclick="togglePrometheus()">&mdash;</button></div>
       </div>
+      <div class="prot-row" id="rt-row" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="server.readToken.title">Read-only token</div>
+          <div class="prot-desc" data-t="server.readToken.desc">Lets monitoring, such as Prometheus, Uptime Kuma or Home Assistant, read the TV's state without being able to change anything.</div>
+          <div class="prot-desc" id="rt-needs" hidden data-t="server.readToken.needsToken">Generating or removing it needs a token set in config.json, and the dashboard opened with that token.</div>
+          <div class="rt-value" id="rt-value" hidden>
+            <code id="rt-code" translate="no"></code>
+            <button type="button" class="link-btn" id="rt-copy" hidden onclick="copyReadToken()" data-t="tools.copy">Copy</button>
+          </div>
+          <div class="prot-desc" id="rt-once" role="status" hidden data-t="server.readToken.once">Copy it now. It is not shown again.</div>
+        </div>
+        <div class="prot-status">
+          <button type="button" class="pill good" id="rt-generate" onclick="changeReadToken('generate')" data-t="server.readToken.generate">Generate</button>
+          <button type="button" class="pill bad" id="rt-remove" hidden onclick="removeReadToken()" data-t="server.ssh.remove">Remove</button>
+        </div>
+      </div>
       <div class="prot-row">
         <div class="prot-main">
           <div class="prot-title" data-t="server.devtools.short.title">Web app debugger</div>
@@ -3863,8 +3936,8 @@
       </div>
       <div class="prot-row" id="exp-homelayout-row" hidden>
         <div class="prot-main">
-          <div class="prot-title" data-t="server.experimental.homeLayout">Home screen layout (webOS 10)</div>
-          <div class="prot-desc" data-t="server.experimental.homeLayout.short">Allows switching off parts of LG&rsquo;s Home screen on webOS 10, on the Home tab.</div>
+          <div class="prot-title" data-t="server.experimental.homeLayout">Home screen layout (webOS 10 and 11)</div>
+          <div class="prot-desc" data-t="server.experimental.homeLayout.short">Allows switching off parts of LG&rsquo;s Home screen on webOS 10 and 11, on the Home tab.</div>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="exp-homelayout" onclick="toggleHomeLayoutAllowed('exp-homelayout')">&mdash;</button></div>
       </div>
@@ -3883,6 +3956,15 @@
           <div class="prot-desc" data-t="server.experimental.screensaver.short">Allows the dashboard's own screen savers on webOS 12 and later, on the Screensaver tab.</div>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="exp-screensaver" onclick="toggleExpScreensaver()">&mdash;</button></div>
+      </div>
+      <div class="prot-row" id="exp-fast-row" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="server.experimental.fast">120 frames a second</div>
+          <div class="prot-desc" data-t="server.experimental.fast.short">Draws pages, screen savers and the TV's menus up to 120 times a second instead of 60. The TV works harder.</div>
+          <div class="prot-desc" data-t="server.experimental.fast.warn">Experimental, and tried on few TVs so far. It changes the memory of the TV's running system. Restarting the TV clears the change.</div>
+          <div class="prot-desc" id="exp-fast-note" role="status" hidden></div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="exp-fast" onclick="toggleExpFast()">&mdash;</button></div>
       </div>
     </div>
   </div>
@@ -4263,6 +4345,7 @@
 
 <script src="/assets/i18n.js"></script>
 <script src="/assets/devicons.js"></script>
+<script src="/assets/iptv-names.js"></script>
 <!-- The server puts these back inline as one script, in this order: see inlineUI in lib/routes.js. -->
 <script src="/assets/ui/core.js"></script>
 <script src="/assets/ui/dragorder.js"></script>
@@ -4270,6 +4353,7 @@
 <script src="/assets/ui/timebox.js"></script>
 <script src="/assets/ui/format.js"></script>
 <script src="/assets/ui/readouts.js"></script>
+<script src="/assets/ui/about.js"></script>
 <script src="/assets/ui/update.js"></script>
 <script src="/assets/ui/motion.js"></script>
 <script src="/assets/ui/controls.js"></script>
@@ -4280,6 +4364,7 @@
 <script src="/assets/ui/history.js"></script>
 <script src="/assets/ui/ssh.js"></script>
 <script src="/assets/ui/signin.js"></script>
+<script src="/assets/ui/readtoken.js"></script>
 <script src="/assets/ui/screentime.js"></script>
 <script src="/assets/ui/apps.js"></script>
 <script src="/assets/ui/install.js"></script>

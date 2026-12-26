@@ -11,7 +11,7 @@ webOS-Packager-Version). This script lays out the app directory and writes
 the manifest from what the packager produced.
 
 The server files are exactly deploy.sh's FILES, read from deploy.sh so there is
-one list, plus bin/homerelay, compiled here from native/homerelay (it needs
+one list, plus the static helpers compiled from native/ by tvbuild (with
 `pip install ziglang==0.14.1`). Nothing else from server/ goes in - in particular no config.json,
 which can hold a broker password.
 
@@ -166,11 +166,11 @@ def stage(app, ver):
     subprocess.run(['node', os.path.join(ROOT, 'scripts', 'compact-server.js'), lib], check=True)
     subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'check-es5.py')] +
                    [os.path.join(lib, f) for f in sorted(os.listdir(lib)) if f.endswith('.js')], check=True)
-    # The Magic Remote's Home relay for webOS 2 and 3 (server/lib/homerelay.js).
-    sys.path.insert(0, os.path.join(NATIVE, 'homerelay'))
-    import build as homerelay
-    homerelay.build(os.path.join(app, 'payload', 'server', 'bin', 'homerelay'))
-    return len(payload) + 1
+    sys.path.insert(0, NATIVE)
+    import tvbuild
+    for name in tvbuild.SOURCES:
+        tvbuild.build(name, os.path.join(app, 'payload', 'server', 'bin', name))
+    return len(payload) + len(tvbuild.SOURCES)
 
 
 def main():
