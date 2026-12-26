@@ -5775,6 +5775,10 @@ Over CEC the Beam moves by two for each key. It reports its level only now and
 then: for five keys 2 s apart it sent one report, as the first or last was
 pressed, and one 5 to 15 s after the last.
 
+The key filters are no way to take these keys on webOS 9: on a C2 (9.2.2, with a
+simulated Sonos) the TV took Volume Up and Down ahead of them, in an app and on
+an HDMI input.
+
 ## ARC volume through /dev/cec0 (OLED65C14LB, webOS 6.5.3-47, Bose Soundbar 700)
 
 On firmware 03.53.45 the C1 has no `/var/log/cecmessages` or EIM `getArcVolume` method. The 32-bit ARM helper could monitor `/dev/cec0` (`lg1k-cec`, AArch64 kernel 4.4.84) in `CEC_MODE_MONITOR` while EIM continued using the adapter.

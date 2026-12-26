@@ -1,7 +1,7 @@
 /*
  * homerelay: takes the remote's Home button before LG's compositor sees it, on
  * TVs with no remote key filters (webOS 2 and 3). Started as "homerelay volume"
- * it takes the volume keys instead and leaves Home alone, for webOS 11.
+ * it takes the volume keys instead and leaves Home alone, for webOS 5 and later.
  *
  * The Magic Remote shows up as two input devices with the same capabilities,
  * "LGE M-RCU - Builtin [0]", which the remote's events arrive on, and

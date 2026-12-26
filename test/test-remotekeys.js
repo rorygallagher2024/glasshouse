@@ -89,7 +89,6 @@ function loadFilter(broken, extra) {
   var sent = [];
   var subscribed = null;
   var powerCb = null;
-  var speakerCb = null;
   var mediaCb = null;
   var acbCb = null;
   var timers = [];
@@ -97,7 +96,7 @@ function loadFilter(broken, extra) {
     genericTimer: { set: function (ms, fn) { timers.push({ ms: ms, fn: fn }); return timers.length; } },
     WebOS: { Key_webOS_Netflix: 1001, Key_webOS_Amazon: 1002, Key_webOS_TVGuide: 1003, Key_webOS_Red: 1004,
              Key_webOS_USP: 1005, Key_webOS_ChannelUp: 1006, Key_webOS_Multikey: 1010, Key_webOS_ScreenRemote: 1011 },
-    Qt: { Key_Super_L: 2001, Key_Video: 2002, Key_VolumeUp: 2003, Key_VolumeDown: 2004 },
+    Qt: { Key_Super_L: 2001, Key_Video: 2002 },
     KeyPolicy: { NextPolicy: 'next', Accepted: 'accepted', NotAccepted: 'notAccepted' },
     lunaCall: {
       appId: 'com.webos.surfacemanager',
@@ -111,8 +110,7 @@ function loadFilter(broken, extra) {
           else cb(JSON.stringify({ returnValue: false, errorText: 'Service does not exist: ' + service + '.' }));
           return;
         }
-        // What is drawn of the speaker's level (lib/levelbar.js) is test-levelbar.js's.
-        if (JSON.parse(payload).configNames[0] === 'glasshouse.speakerVolume') speakerCb = cb;
+        // The speaker level's own subscription (lib/levelbar.js) is test-levelbar.js's.
         if (JSON.parse(payload).configNames[0] !== rk.MAP_KEY) return;
         subscribed = { service: service, method: method, payload: JSON.parse(payload), cb: cb };
       },
@@ -159,14 +157,13 @@ function loadFilter(broken, extra) {
   tell(tv.keys);
   function expire() { timers.forEach(function (t) { t.fn(); }); }
   function power(state) { powerCb(JSON.stringify({ returnValue: true, state: state })); }
-  function speaker(value) { speakerCb(JSON.stringify({ configs: { 'glasshouse.speakerVolume': value } })); }
   // The foreground player's playState; a false state is off a player (none playing).
   function playState(state) {
     mediaCb(JSON.stringify({ returnValue: true, foregroundAppInfo: state ? [{ playState: state }] : [] }));
   }
   // The subscription dropping, as when com.webos.media restarts.
   function playStateDrop() { mediaCb(JSON.stringify({ returnValue: false })); }
-  return { speaker: speaker, handle: ctx.handler, launched: launched, sent: sent, subscribed: subscribed, tell: tell,
+  return { handle: ctx.handler, launched: launched, sent: sent, subscribed: subscribed, tell: tell,
            timers: timers, expire: expire, power: power,
            playState: playState, playStateDrop: playStateDrop,
            acbs: function (list) { acbCb(JSON.stringify({ returnValue: true, acbs: list })); },
@@ -1882,46 +1879,6 @@ step(function (next) {
         assert.strictEqual(r.speakerBarOffered, true);
         rk.setSpeakerVolume(25, guard(function (w) {
           assert.ok(w.ok, 'a level is written while on');
-          // A Sonos stepped by the server has its volume keys taken, each release with its press.
-          var steps = [];
-          function StepXhr() {}
-          StepXhr.prototype.open = function (method, url) { this.to = method + ' ' + url.replace(/^.*8080/, ''); };
-          StepXhr.prototype.setRequestHeader = function () {};
-          StepXhr.prototype.send = function (body) { steps.push(this.to + ' ' + body); };
-          var f = loadFilter(null, { XMLHttpRequest: StepXhr });
-          f.speaker({ level: 20, at: 0 });
-          assert.strictEqual(f.handle(2003, true, false), 'next', 'the TV\'s to send over CEC otherwise');
-          f.speaker({ level: 20, at: 0, muted: true, sonosDirect: true });
-          assert.strictEqual(f.handle(2003, true, false), 'accepted', 'muted too');
-          assert.strictEqual(f.handle(2003, true, true), 'accepted', 'and held');
-          f.speaker({ level: -1, at: 0 });
-          assert.strictEqual(f.handle(2003, false, false), 'accepted', 'its release, though the soundbar is gone');
-          assert.strictEqual(f.handle(2004, true, false), 'next');
-          assert.deepEqual(steps, ['POST /api/remotekeys/sonos-volume {"delta":1}', 'POST /api/remotekeys/sonos-volume {"delta":1}']);
-          // The server gone: the press goes to the TV, and so do the next, until a level comes again.
-          var asks = [];
-          function LostXhr() { asks.push(this); }
-          LostXhr.prototype = StepXhr.prototype;
-          var gone = loadFilter(null, { XMLHttpRequest: LostXhr });
-          gone.speaker({ level: 20, at: 0, sonosDirect: true });
-          assert.strictEqual(gone.handle(2003, true, false), 'accepted');
-          asks[0].readyState = 4; asks[0].status = 0;
-          asks[0].onreadystatechange();
-          assert.deepEqual(gone.sent.slice(-1), [{ uri: 'com.webos.service.networkinput/test/sendKeyCode', payload: { keyCode: 115 } }]);
-          assert.strictEqual(gone.handle(2003, true, false), 'next', 'the press sent again is let through');
-          assert.strictEqual(gone.handle(2003, false, false), 'next', 'with its release');
-          assert.strictEqual(gone.handle(2003, true, true), 'next', 'still held, it is the TV\'s');
-          assert.strictEqual(gone.handle(2003, false, false), 'next', 'to its release');
-          assert.strictEqual(gone.handle(2004, true, false), 'next');
-          assert.strictEqual(asks.length, 1, 'and the server is not asked');
-          gone.speaker({ level: 21, at: 1, sonosDirect: true });
-          assert.strictEqual(gone.handle(2004, true, false), 'accepted', 'back once it writes a level');
-          asks[1].readyState = 4; asks[1].status = 502;
-          asks[1].onreadystatechange();
-          assert.strictEqual(gone.handle(2004, true, true), 'accepted', 'a server that answers keeps them');
-          gone.timers[gone.timers.length - 1].fn();
-          assert.strictEqual(gone.handle(2004, true, false), 'next', 'one that says nothing does not');
-          rk.sonosVolumeFromFilter(3, function (r3) { assert.strictEqual(r3.ok, false, 'one step at a time'); });
           bar.allowed = false;
           assert.strictEqual(rk.speakerBarOn(), false, 'not where the filter\'s bar cannot draw it');
           rk.setSpeakerVolume(26, guard(function (w2) {

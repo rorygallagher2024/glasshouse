@@ -2,9 +2,10 @@
  * homerelay.js - Runs bin/homerelay (native/homerelay), which takes the Magic
  * Remote's Home button before LG's compositor sees it on webOS 2 and 3, where
  * there are no remote key filters, so Home opens Glasshouse Home without LG's
- * ribbon showing first (#1522). On webOS 11, which has no such filters either,
- * it is run to take Volume Up and Down instead, and leave Home alone, while a
- * paired Sonos is stepped directly (lib/sonosvolume.js). No TV needs both.
+ * ribbon showing first (#1522). On webOS 5 and later it is
+ * run to take Volume Up and Down instead, and leave Home alone, while a paired
+ * Sonos is stepped directly (lib/sonosvolume.js): webOS 11 has no key filters,
+ * and a C2 (webOS 9.2.2) takes the volume keys ahead of them. No TV needs both.
  *
  * The relay holds "LGE M-RCU - Builtin [0]" and writes every other key into
  * "LGE M-RCU - Builtin [1]". It lets go of the remote if it hears nothing for

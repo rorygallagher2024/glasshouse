@@ -836,7 +836,7 @@ screenshots.init({
 });
 cecDevice.init({ changed: function () { remoteKeys.soundSystemChanged(); } });
 function onWebos2() { return /^2\./.test(String(telemetry.detectWebosVersion() || '')); }
-remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, sonosStep: function (delta, cb) { sonosVolume.step(delta, cb); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, sonosPaired: function () { return !!pairedSonos(); }, muteDim: function () { return CONFIG.muteDim === true; }, screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, pairedRemote: remoteDetect.pairedRemote, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   // The Appearance tab's colour, for the volume and Brightness displays.
@@ -917,24 +917,25 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, son
 volumeOverlay.init({ luna: luna, stateDir: __dirname, keySeen: speakerBar.keySeen,
   surfaceTone: function () { return glasshouseHome ? glasshouseHome.surfaceTone() : 'graphite'; },
   installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
+// The remote's volume keys go to a paired Sonos through lib/homerelay. Not on webOS 2 and 3, where it is Home's.
+var relayTakesVolume = parseInt(String(telemetry.detectWebosVersion() || ''), 10) >= 5;
 sonosVolume.init({ sonos: require('./lib/sonos'), subscription: lunaTransport.Subscription, target: pairedSonos, events: require('./lib/sonosevents') });
 speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVolume, subscription: lunaTransport.Subscription,
-  setLevel: function (level, muted, quiet, sonosDirect) {
-    remoteKeys.setSpeakerVolume(level, null, muted, quiet, sonosDirect);
-    homerelay.wantVolume(remoteKeys.speakerOverlayOn() && speakerBar.sonosActive());
+  setLevel: function (level, muted, quiet, sonos) {
+    remoteKeys.setSpeakerVolume(level, null, muted, quiet);
+    homerelay.wantVolume(relayTakesVolume && speakerBar.sonosActive());
     // Home Assistant shows a Sonos's level, or the TV's again.
-    if (sonosDirect || level < 0) tvChanged({ group: 'audio' });
+    if (sonos || level < 0) tvChanged({ group: 'audio' });
   },
   enabled: remoteKeys.speakerBarWanted,
   following: function (on) {
-    var overlay = on && remoteKeys.speakerOverlayOn();
-    volumeOverlay.following(overlay);
-    homerelay.wantVolume(overlay && speakerBar.sonosActive());
+    volumeOverlay.following(on && remoteKeys.speakerOverlayOn());
+    homerelay.wantVolume(relayTakesVolume && on && speakerBar.sonosActive());
   },
   muted: function (level, sonos) {
     if (sonos) tvChanged({ group: 'audio' });
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
-    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true, false, speakerBar.sonosActive());
+    else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
   },
   lost: volumeOverlay.lost,
   // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
@@ -1296,7 +1297,14 @@ var TILE_HIDING_OFF = 'hiding home-screen tiles is not available when installed 
 var republishDiscovery = function () { mqttBridge.republishDiscovery(); };
 var onRemoteButton = function (button, code) { mqttBridge.onRemoteButton(button, code); };
 
-// The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522).
+// A key of the remote went down (Linux key code).
+function anyKeyPressed(code) {
+  screensavers.keyPressed(code);
+  require('./lib/art').keyPressed(code);
+  idlePowerOff.keyPressed(code);
+}
+
+// The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522), and the volume keys for a Sonos.
 homerelay.init({
   early: onWebos2,
   onHome: function (down) {
@@ -1304,6 +1312,8 @@ homerelay.init({
     homebar.homeKey(down);
   },
   onVolume: function (dir) {
+    // The TV and remotebuttons never see these.
+    anyKeyPressed(dir > 0 ? 115 : 114);
     sonosVolume.step(dir);
   }
 });
@@ -1320,11 +1330,7 @@ remotebuttons.init({
     if (glasshouseHome) glasshouseHome.homeKey(down);
   },
   onMicKey: function (down) { haVoice.micKey(down); },
-  onAnyKey: function (code) {
-    screensavers.keyPressed(code);
-    require('./lib/art').keyPressed(code);
-    idlePowerOff.keyPressed(code);
-  },
+  onAnyKey: anyKeyPressed,
   onWheel: function (step) {
     idlePowerOff.used();
     routes.homeWheel(step);

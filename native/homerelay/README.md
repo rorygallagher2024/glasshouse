@@ -20,9 +20,9 @@ on a held one, as it does for the presses it only reads. It runs whenever
 Glasshouse Home is on, on webOS 2 and 3, where the package has the relay and
 the TV has both devices; there is nothing to switch on.
 
-webOS 11 has no JavaScript key filters either. There it is started as
-`homerelay volume` while a paired Sonos soundbar over ARC is stepped by
-`server/lib/sonosvolume.js`, as one press moves it by two over CEC. It then takes
+On webOS 5 and later it is started as `homerelay volume` while a paired Sonos soundbar over ARC is stepped by
+`server/lib/sonosvolume.js`, as one press moves it by two over CEC. webOS 11 has no
+JavaScript key filters, and before it the TV takes the volume keys ahead of them. It then takes
 Volume Up and Down instead, and Home goes on like any other key. Each press and
 repeat is printed as `VOL 1` or `VOL -1`.
 

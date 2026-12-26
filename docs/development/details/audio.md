@@ -86,7 +86,7 @@ When the Linux reader can see key releases, rapid taps on **+** or **−** wait 
 
 Connect the soundbar under [**Sonos**](#sonos-soundbars) and switch on **Show the sound system's volume**. The volume buttons on the TV's remote and on the dashboards then move the soundbar by 1 instead of 2, and the bar follows each press at once. A change made in the Sonos app or on the soundbar shows too. Muted, the speaker is crossed and the level is fainter, and turning the volume up or down unmutes it.
 
-If the soundbar stops answering, presses do nothing for about two seconds, and the TV's remote then controls it as it did before, until it answers again. It is not offered on webOS 4, where the bar cannot be drawn. On webOS 11 the remote's buttons need the relay in Glasshouse's Homebrew Channel package; without it they move the soundbar as before.
+If the soundbar stops answering, presses do nothing for about two seconds, and the TV's remote then controls it as it did before, until it answers again. It is not offered on webOS 4, where the bar cannot be drawn. The remote's buttons need the relay in Glasshouse's Homebrew Channel package and a TV with the Magic Remote's two input devices; elsewhere they move the soundbar as before. A standard remote's do too where the TV has no `LGE Simple Premium` device.
 
 #### On the dashboards
 

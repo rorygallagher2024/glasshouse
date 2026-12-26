@@ -175,8 +175,8 @@ function outputMessage(r) {
 /*
  * opts.cecVolume: lib/cecvolume.js, opts.sonosVolume: lib/sonosvolume.js,
  * where there is one, opts.subscription: luna.Subscription,
- * opts.setLevel(level, muted, quiet, sonosDirect): hands a level (-1 to clear) to the filter's bar,
- * quiet not to draw it yet, sonosDirect that the volume keys are a Sonos's to take,
+ * opts.setLevel(level, muted, quiet, sonos): hands a level (-1 to clear) to the filter's bar,
+ * quiet not to draw it yet, sonos that a Sonos gave it,
  * opts.enabled(): whether the setting is on where the bar can draw it,
  * opts.following(on): told as the sound starts and stops going out over ARC
  * while it is on, opts.muted(level, sonos): a report of a muted receiver, which
