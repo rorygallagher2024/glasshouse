@@ -1163,12 +1163,15 @@ function brightnessBarStyle() {
  * it is 'lg'; and whether they are dimmed in HDR, on unless volumeHdrDim is
  * false in the file.
  */
+// The looks of the sound system's volume in the overlay (lib/volumeoverlay.js): the upright pill, or the dial in one of two places.
+var OVERLAY_STYLES = ['vertical', 'dial', 'dial-corner'];
+
 function readStoredVolume() {
   try {
     var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
     return {
       style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim') ? j.volumeStyle : '',
-      overlayStyle: j && (j.overlayStyle === 'ring' || j.overlayStyle === 'vertical') ? j.overlayStyle : '',
+      overlayStyle: j && OVERLAY_STYLES.indexOf(j.overlayStyle) !== -1 ? j.overlayStyle : '',
       hdrDim: !(j && j.volumeHdrDim === false)
     };
   } catch (e) {
@@ -1350,8 +1353,8 @@ function speakerOverlayStyle() {
 }
 
 function setOverlayStyle(value, cb) {
-  if (value !== 'vertical' && value !== 'ring') {
-    return cb({ ok: false, error: msg('srv.remoteKeys.badOverlayStyle', 'The volume display must be vertical or ring') });
+  if (OVERLAY_STYLES.indexOf(value) === -1) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.badOverlayStyle', 'The volume display must be vertical, dial or dial-corner') });
   }
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (!speakerOverlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });

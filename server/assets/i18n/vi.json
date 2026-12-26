@@ -5466,8 +5466,8 @@
 "srv.ha.cat.otherSettings.desc": {"text":"Tốc độ và kích thước con trỏ Magic Remote, và tải lên nhật ký gỡ lỗi và lỗi của TV. Tắt theo mặc định.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "Trang của tôi", "from": "My Page"},
  "srv.home.myPage.desc": {"text": "Trang toàn màn hình nằm bên trái Màn hình chính.", "from": "The full-screen page to the left of the main Home screen."},
- "apps.remoteKeys.overlayStyleDesc": {"text": "Cách âm lượng của hệ thống âm thanh hiển thị trên màn hình: dạng viên thuốc dọc ở cạnh phải hoặc vòng tròn ở góc dưới bên phải.", "from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Cách âm lượng của hệ thống âm thanh hiển thị trên màn hình: dạng viên thuốc dọc hoặc vòng tròn ở cạnh phải, hoặc vòng tròn ở góc dưới bên phải.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Viên thuốc", "from": "Pill"},
- "apps.remoteKeys.overlayStyleRing": {"text": "Vòng tròn", "from": "Ring"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Kiểu hiển thị âm lượng phải là vertical hoặc ring", "from": "The volume display must be vertical or ring"}
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Vòng tròn, góc dưới bên phải", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "Kiểu hiển thị âm lượng phải là vertical, dial hoặc dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

@@ -649,6 +649,7 @@ async function visitBlack(browser, base, problems) {
     ['Input bar', 'inputbar-app/index.html', '#tiles', '.tile.focus .selected', {}],
     ['App switcher', 'inputbar-app/index.html', '#switcher', '.sc.picked', { glasshouse: 'switcher' }],
     ['Brightness display', 'inputbar-app/index.html', '#osd', '', osd],
+    ['Volume dial', 'inputbar-app/index.html', '#osddial', '', { ...osd, what: 'volume', style: 'dial' }],
     ['Glasshouse Settings', 'settingsbar.html', '#panel', '.row.focus', {}],
     ['Home Assistant bar', 'habar.html', '#bar', '#row .tile.focus', {}]
   ].map(async ([name, file, panel, chosen, params]) => {
@@ -1000,6 +1001,42 @@ async function visitInputBarPressCloses(browser, base, problems) {
       await page.close();
     }
   }
+}
+
+// The sound system's volume as a dial (lib/volumeoverlay.js): the level stays while muted, and is there again after.
+async function visitVolumeDial(browser, base, problems) {
+  const fail = m => problems.push('Volume dial: ' + m);
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.addInitScript(() => { window.close = () => {}; });
+  await page.route('http://localhost:8080/**', route => route.fulfill({ json: {} }));
+  try {
+    await page.goto(base + '/assets/inputbar-app/index.html');
+    const show = (level, muted, style = 'dial') => page.evaluate(([level, muted, style]) => {
+      document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { glasshouse: 'osd', what: 'volume', style, level, muted } }));
+      const css = s => getComputedStyle(document.querySelector(s));
+      const box = document.querySelector('#osddial').getBoundingClientRect();
+      const fill = css('#rfill');
+      return { number: document.querySelector('#rnum').textContent, filled: fill.display === 'none' ? 0 : Math.round(100 - parseFloat(fill.strokeDashoffset) / 2.7332),
+        dim: css('#rnum').opacity + ' ' + fill.opacity, crossed: css('#osddial .rmute').display !== 'none', waves: css('#osddial .rw1').display !== 'none',
+        right: 1920 - box.right, bottom: 1080 - box.bottom, middle: box.top + box.height / 2 };
+    }, [level, muted, style]);
+    const expect = (what, seen, wanted) => {
+      for (const k in wanted) if (seen[k] !== wanted[k]) fail(what + ', ' + k + ' is ' + seen[k] + ', not ' + wanted[k]);
+    };
+    const shot = async name => { if (process.env.SHOTDIR) await page.screenshot({ path: process.env.SHOTDIR + '/dial-' + name + '.png' }); };
+    if (process.env.SHOTDIR) await page.addStyleTag({ content: 'html{background:linear-gradient(120deg,#89b4d8,#e8d9b0 45%,#7a9a5b 60%,#3e5b2f)!important}' });
+    const on = { number: '24', filled: 24, dim: '1 1', crossed: false, waves: true };
+    expect('shown', await show(24, false), { ...on, right: 60, middle: 540 });
+    await shot('on');
+    expect('muted', await show(24, true), { number: '24', filled: 24, dim: '0.4 0.4', crossed: true, waves: false });
+    await shot('muted');
+    expect('unmuted at the same level', await show(24, false), on);
+    expect('at 0', await show(0, false), { number: '0', filled: 0, crossed: false, waves: false });
+    expect('at 100', await show(100, false), { number: '100', filled: 100 });
+    expect('at the bottom right', await show(24, false, 'dial-corner'), { ...on, right: 60, bottom: 60 });
+    await shot('corner');
+  } catch (e) { fail(e.message.split('\n')[0]); } finally { await page.close(); }
 }
 
 async function visitAppSwitcher(browser, base, problems) {
@@ -9615,7 +9652,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitVolumeDial, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

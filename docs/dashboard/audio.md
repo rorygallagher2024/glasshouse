@@ -47,7 +47,7 @@ It works where your sound system tells the TV its level, or with a [Sonos soundb
 
 ??? note "Good to know"
 
-    * On webOS 11, Glasshouse shows a display of its own, and hides LG's. **Look** makes it an upright **Pill** at the right edge or a circular **Ring** at the bottom right.
+    * On webOS 11, Glasshouse shows a display of its own, and hides LG's. **Look** makes it an upright **Pill** or a **Dial** at the right edge, or a **Dial, bottom right**.
     * On webOS 4, the TV's bar can't be changed, but the dashboard shows the right level.
     * With a Sonos, the level follows a moment after each press. A change made in the Sonos app shows at the next press.
     * The dashboard shows a dash until the first reading, and **−** and **+** in place of the slider.

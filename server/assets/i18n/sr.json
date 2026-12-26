@@ -22483,8 +22483,8 @@
     "text": "Stranica preko celog ekrana levo od glavnog početnog ekrana.",
     "from": "The full-screen page to the left of the main Home screen."
   },
- "apps.remoteKeys.overlayStyleDesc": {"text": "Како се јачина звука аудио система приказује на екрану: усправна пилула уз десну ивицу или кружни прстен доле десно.", "from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right."},
- "apps.remoteKeys.overlayStylePill": {"text": "Пилула", "from": "Pill"},
- "apps.remoteKeys.overlayStyleRing": {"text": "Прстен", "from": "Ring"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Приказ јачине звука мора бити vertical или ring", "from": "The volume display must be vertical or ring"}
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Kako se jačina zvuka audio sistema prikazuje na ekranu: uspravna pilula ili kružni indikator uz desnu ivicu, ili kružni indikator dole desno.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
+ "apps.remoteKeys.overlayStylePill": {"text": "Pilula", "from": "Pill"},
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Kružni indikator, dole desno", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "Prikaz jačine zvuka mora biti vertical, dial ili dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

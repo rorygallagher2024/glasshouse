@@ -5625,8 +5625,8 @@
 "srv.ha.cat.otherSettings.desc": {"text":"A Magic Remote mutató sebessége és mérete, valamint a TV hibakeresési és hibanapló-feltöltése. Alapértelmezés szerint ki.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "Saját oldal", "from": "My Page"},
  "srv.home.myPage.desc": {"text": "A fő kezdőképernyőtől balra található teljes képernyős oldal.", "from": "The full-screen page to the left of the main Home screen."},
- "apps.remoteKeys.overlayStyleDesc": {"text": "Hogyan jelenik meg a hangrendszer hangereje a képernyőn: álló kapszula a jobb szélen vagy körgyűrű a jobb alsó sarokban.", "from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Hogyan jelenik meg a hangrendszer hangereje a képernyőn: álló kapszula vagy tárcsa a jobb szélen, vagy tárcsa a jobb alsó sarokban.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Kapszula", "from": "Pill"},
- "apps.remoteKeys.overlayStyleRing": {"text": "Gyűrű", "from": "Ring"},
- "srv.remoteKeys.badOverlayStyle": {"text": "A hangerő megjelenítése vertical vagy ring lehet", "from": "The volume display must be vertical or ring"}
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Tárcsa, jobbra lent", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "A hangerő megjelenítése vertical, dial vagy dial-corner lehet", "from": "The volume display must be vertical, dial or dial-corner"}
 }

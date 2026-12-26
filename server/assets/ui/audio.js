@@ -187,9 +187,10 @@ function renderAudioVolume(d) {
     if (d.overlayStyleOffered && d.speakerVolumeBar) {
       const style = d.overlayStyle || 'vertical';
       rows += row(t('apps.remoteKeys.volumeStyle', 'Look'),
-        t('apps.remoteKeys.overlayStyleDesc', 'How the sound system\'s volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right.'),
+        t('apps.remoteKeys.overlayStyleDesc', 'How the sound system\'s volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right.'),
         `<select id="audio-overlay-style" class="pill-sel" ${d.writable ? '' : 'disabled'} onchange="saveAudioVolume({ overlayStyle: this.value }, this)">
-          ${[['vertical', t('apps.remoteKeys.overlayStylePill', 'Pill')], ['ring', t('apps.remoteKeys.overlayStyleRing', 'Ring')]]
+          ${[['vertical', t('apps.remoteKeys.overlayStylePill', 'Pill')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')],
+            ['dial-corner', t('apps.remoteKeys.overlayStyleDialCorner', 'Dial, bottom right')]]
             .map(o => `<option value="${o[0]}"${o[0] === style ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
         </select>`, 'audio-overlay-style');
     }

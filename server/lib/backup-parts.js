@@ -395,9 +395,9 @@ var PARTS = [
     write: function (v, cb) { remoteKeys.setSpeakerVolumeBar(v, cb); }
   },
   {
-    // The sound system's overlay look on webOS 11 (vertical pill or ring), kept with the remote keys.
+    // The sound system's overlay look on webOS 11 (the pill or the dial), kept with the remote keys.
     id: 'overlayStyle',
-    valid: function (v) { return v === 'vertical' || v === 'ring'; },
+    valid: function (v) { return v === 'vertical' || v === 'dial' || v === 'dial-corner'; },
     read: function (cb) {
       remoteKeys.getVolumeSettings(function (r) {
         cb(r && r.overlayStyleOffered ? (r.overlayStyle || 'vertical') : undefined);

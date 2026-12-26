@@ -5635,8 +5635,8 @@
 "srv.ha.cat.otherSettings.desc": {"text":"Magic Remote-pekarens hastighet och storlek samt TV:ns uppladdning av felsöknings- och fel-loggar. Av som standard.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "Min sida", "from": "My Page"},
  "srv.home.myPage.desc": {"text": "Helskärmssidan till vänster om den huvudsakliga hemskärmen.", "from": "The full-screen page to the left of the main Home screen."},
- "apps.remoteKeys.overlayStyleDesc": {"text": "Hur ljudsystemets volym visas på skärmen: ett stående piller vid högerkanten eller en rund ring längst ned till höger.", "from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Hur ljudsystemets volym visas på skärmen: ett stående piller eller en ring vid högerkanten, eller en ring längst ned till höger.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Piller", "from": "Pill"},
- "apps.remoteKeys.overlayStyleRing": {"text": "Ring", "from": "Ring"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Volymvisningen måste vara vertical eller ring", "from": "The volume display must be vertical or ring"}
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Ring, längst ned till höger", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "Volymvisningen måste vara vertical, dial eller dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

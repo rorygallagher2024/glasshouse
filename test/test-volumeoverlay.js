@@ -246,8 +246,8 @@ step('a key the bar took is sent on once its window is gone, and only one that m
   assert.deepEqual(answers, [true, false]);
 });
 
-step('passes the chosen overlay style (vertical pill or ring) when launching', function () {
-  var style = 'ring';
+step('passes the chosen overlay style (vertical pill or dial) when launching', function () {
+  var style = 'dial';
   overlay.init({
     luna: luna, stateDir: dir, keySeen: function () { return keySeen; },
     style: function () { return style; },
@@ -260,7 +260,7 @@ step('passes the chosen overlay style (vertical pill or ring) when launching', f
   installCb({ installed: true });
   overlay.show(24, false);
   var launch = calls.filter(function (c) { return c.uri === 'com.webos.applicationManager/launch'; }).pop();
-  assert.strictEqual(launch.payload.params.style, 'ring');
+  assert.strictEqual(launch.payload.params.style, 'dial');
   style = 'vertical';
   overlay.show(25, false);
   launch = calls.filter(function (c) { return c.uri === 'com.webos.applicationManager/launch'; }).pop();

@@ -5601,8 +5601,8 @@
 "srv.ha.cat.otherSettings.desc": {"text":"Magic Remote -osoittimen nopeus ja koko sekä TV:n virheenkorjaus- ja virhelokien lähetys. Oletuksena pois.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "Oma sivu", "from": "My Page"},
  "srv.home.myPage.desc": {"text": "Koko näytön sivu pääaloitusnäytön vasemmalla puolella.", "from": "The full-screen page to the left of the main Home screen."},
- "apps.remoteKeys.overlayStyleDesc": {"text": "Miten äänijärjestelmän äänenvoimakkuus näytetään ruudulla: pystypilleri oikeassa reunassa tai pyöreä rengas oikeassa alakulmassa.", "from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Miten äänijärjestelmän äänenvoimakkuus näytetään ruudulla: pystypilleri tai kehä oikeassa reunassa tai kehä oikeassa alakulmassa.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Pilleri", "from": "Pill"},
- "apps.remoteKeys.overlayStyleRing": {"text": "Rengas", "from": "Ring"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Äänenvoimakkuuden näytön on oltava vertical tai ring", "from": "The volume display must be vertical or ring"}
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Kehä, oikea alakulma", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "Äänenvoimakkuuden näytön on oltava vertical, dial tai dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

@@ -5604,8 +5604,8 @@
 "srv.ha.cat.otherSettings.desc": {"text":"Скорость и размер указателя Magic Remote, а также отправка отладочных журналов и журналов ошибок телевизора. По умолчанию выключено.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "Моя страница", "from": "My Page"},
  "srv.home.myPage.desc": {"text": "Полноэкранная страница слева от основного главного экрана.", "from": "The full-screen page to the left of the main Home screen."},
- "apps.remoteKeys.overlayStyleDesc": {"text": "Как громкость аудиосистемы отображается на экране: вертикальная капсула у правого края или круглое кольцо в правом нижнем углу.", "from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Как громкость аудиосистемы отображается на экране: вертикальная капсула или кольцо у правого края либо кольцо в правом нижнем углу.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Капсула", "from": "Pill"},
- "apps.remoteKeys.overlayStyleRing": {"text": "Кольцо", "from": "Ring"},
- "srv.remoteKeys.badOverlayStyle": {"text": "Стиль громкости должен быть vertical или ring", "from": "The volume display must be vertical or ring"}
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Кольцо, справа внизу", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "Стиль громкости должен быть vertical, dial или dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

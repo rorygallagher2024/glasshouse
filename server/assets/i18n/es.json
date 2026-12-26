@@ -5472,8 +5472,8 @@
 "srv.ha.cat.otherSettings.desc": {"text":"Velocidad y tamaño del puntero del Magic Remote y subida de registros de depuración y errores del televisor. Desactivada de forma predeterminada.","from":"Magic Remote pointer speed and size, and the TV's debug and fault log uploads. Off by default."},
  "srv.home.myPage": {"text": "Mi página", "from": "My Page"},
  "srv.home.myPage.desc": {"text": "La página a pantalla completa a la izquierda de la pantalla de inicio principal.", "from": "The full-screen page to the left of the main Home screen."},
- "apps.remoteKeys.overlayStyleDesc": {"text": "Cómo se muestra en pantalla el volumen del sistema de sonido: una píldora vertical en el borde derecho o un anillo circular abajo a la derecha.", "from": "How the sound system's volume shows on screen: an upright pill at the right edge, or a circular ring at the bottom right."},
+ "apps.remoteKeys.overlayStyleDesc": {"text": "Cómo se muestra en pantalla el volumen del sistema de sonido: una píldora vertical o un dial en el borde derecho, o un dial abajo a la derecha.", "from": "How the sound system's volume shows on screen: an upright pill or a dial at the right edge, or a dial at the bottom right."},
  "apps.remoteKeys.overlayStylePill": {"text": "Píldora", "from": "Pill"},
- "apps.remoteKeys.overlayStyleRing": {"text": "Anillo", "from": "Ring"},
- "srv.remoteKeys.badOverlayStyle": {"text": "La vista del volumen debe ser vertical o ring", "from": "The volume display must be vertical or ring"}
+ "apps.remoteKeys.overlayStyleDialCorner": {"text": "Dial, abajo a la derecha", "from": "Dial, bottom right"},
+ "srv.remoteKeys.badOverlayStyle": {"text": "La vista del volumen debe ser vertical, dial o dial-corner", "from": "The volume display must be vertical, dial or dial-corner"}
 }

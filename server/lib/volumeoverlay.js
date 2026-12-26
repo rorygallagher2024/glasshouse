@@ -197,8 +197,7 @@ function show(level, muted, cb) {
     console.log('volumeoverlay: the sound system reports its level; LG\'s volume bar hidden');
     hideLgBar();
   }
-  var style = styleFn();
-  var params = { glasshouse: 'osd', what: 'volume', level: level, style: style === 'ring' ? 'ring' : 'vertical' };
+  var params = { glasshouse: 'osd', what: 'volume', level: level, style: styleFn() };
   if (muted) params.muted = true;
   var tone = surfaceToneFn();
   if (tone === 'blue-grey') params.blueGrey = true;
