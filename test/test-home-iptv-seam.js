@@ -224,7 +224,7 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   function daysAsked(radio) {
     asked = [];
     guide.days = {};
-    guide.list = [{ id: 'tv:9', pl: 'p', key: 'k', name: 'Nine', radio: radio }];
+    guide.list = [{ id: 'tv:1', pl: 'p', key: 'k', name: 'One', radio: radio }];
     api.renderGuide();
     return asked.map(function (u) { return /day=(\d+)/.exec(u)[1]; });
   }
