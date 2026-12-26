@@ -382,7 +382,7 @@ Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half ho
 
 ### Archive (catch-up)
 
-Where a provider keeps an archive of a channel (often one to seven days, on Xtream usually on its SD channels), the guide goes back as far as the archive does, and a programme gone by that it still holds is marked with an amber triangle. **OK** on one plays it from its start, a few minutes past its end included, as programmes run late. **Pause** and **Play** pause it, **Left** and **Right**, or **Rewind** and **Fast forward**, go 30 seconds back and on (a minute each from the fifth press in a row), and the band shows the time played. **Up**, **Down** and the channel keys go to channels live, and **Back** or **Stop** returns to the guide where it was. An M3U playlist's channels have one where the provider runs a Flussonic server and the playlist names the days kept (`catchup-days`, `tvg-rec` or `timeshift`). It needs a guide with past programmes: without one in the playlist, add its link. Other kinds of M3U catch-up, and receivers, have no archive here.
+Where a provider keeps an archive of a channel (often one to seven days, on Xtream usually on its SD channels), the guide goes back as far as the archive does, and a programme gone by that it still holds is marked with an amber triangle. **OK** on one plays it from its start, a few minutes past its end included, as programmes run late. **Pause** and **Play** pause it, **Left** and **Right**, or **Rewind** and **Fast forward**, go 30 seconds back and on (a minute each from the fifth press in a row), and the band shows the time played. **Up**, **Down** and the channel keys go to channels live, and **Back** or **Stop** returns to the guide where it was. An M3U playlist has an archive where it declares catch-up, as OTT Navigator and Kodi read it: `catchup` (`default`, `append`, `shift`, `archive`, `timeshift`, `flussonic`, `fs` or `xc`), `catchup-source`, and `catchup-days`, `catchup-time`, `timeshift` or `tvg-rec` for its length, on each channel or on the `#EXTM3U` line for all of them. Only the days, on a Flussonic server's address, mean its archive. A channel that declares none has no archive, as before, and neither does one using `vod` or `{catchup-id}`, which need programme ids. It needs a guide with past programmes: without one in the playlist, add its link. Receivers have no archive here.
 
 ### Sync schedule
 
@@ -466,6 +466,8 @@ However often a channel is opened at once (the TV’s player opens one up to thr
 
 **Timeshift** is under **TV & Radio → Settings → Guide and playback** on the web dashboard, once a source is ready and the lineup has a channel. **Off** is the default. A previously enabled setting becomes **Always**.
 
+The setting is for this recording only: the channels under [Pausing from the provider](#pausing-from-the-provider) pause without it.
+
 * **On demand** starts a USB recording at the first **Pause**. The live relay keeps up to eight seconds of recent stream data in memory, capped at 4 MiB, so the recording can start shortly before Pause.
 * **Always** starts recording as soon as a supported channel plays full screen, so earlier playback can be rewound while it is still retained.
 * **Tuners with Always:** Satellite tuner (Enigma2) and Tvheadend pass channels, such as those of a Dreambox, switch to **On demand** by themselves. Nothing is recorded until **Pause**, and everything below about **On demand** applies to them. The setting stays **Always** for all other channels.
@@ -490,6 +492,13 @@ The worker estimates seek positions from the average byte rate, with a starting 
 **On demand** needs a running local MPEG-TS relay. HTTPS streams served directly to the player on TVs with Node.js below 12 cannot pause in this mode. **Always** uses a separate downloader for eligible streams. If it cannot start recording, live playback continues. A provider refusal before any bytes suspends **Always** recording attempts for that channel for ten minutes.
 
 The first on-demand resume starts near the paused picture. The stream held in memory may cover less than the player's buffered lead, and the decoder needs a usable starting point. Home holds the paused picture while the new decoder opens where it can copy the frame. Otherwise it keeps the original paused decoder until Play or a seek. A CX on webOS 5.6.2 briefly showed black and skipped about a second. If opening the recording fails, playback returns to the live stream.
+
+### Pausing from the provider
+
+Two kinds of channel pause without a USB stick. **Left** and **Right** keep opening and closing the channel list on them. A dot on the band's progress bar shows where the picture is, and the bar how much of the programme has aired. With the Magic Remote's pointer, moving it shows the band (more than the shake of pressing **OK**); dragging the dot, or clicking the bar, goes to that moment of the programme, as far back as the archive, the stream's window or the stick reaches, with the time shown above the dot while dragging. **Back to live**, at the band's top right while behind live or playing from the archive, goes live. The same works on a USB recording and on a programme from the archive:
+
+* **From an M3U's archive:** A channel whose M3U declares catch-up (above) pauses with **Pause** whatever **Timeshift** is set to, and is not recorded to the stick. **Play** goes on from the provider's archive where it was paused, as **Start over** does, and **Rewind** (⏪) from live goes 10 seconds back a press the same way. As an archive lags live, it starts at least 30 seconds back. From there the archive's keys apply, and **Right** or **Fast-forward** past the present, or **Back**, goes live again.
+* **In the stream's own window:** An HLS or DASH channel that keeps two minutes or more of its own past (a DVR window) pauses whatever **Timeshift** is set to, and **Rewind** and **Fast-forward** go 10 seconds back and on a press within it. **Back** behind live asks "Back to live?" as above. A pause longer than the window goes on from the oldest part it still has.
 
 ### Security & privacy
 

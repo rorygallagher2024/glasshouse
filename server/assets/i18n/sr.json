@@ -6483,6 +6483,10 @@
     "text": "Levo i desno: 30 s unazad i unapred",
     "from": "Left and right: 30 s back and on"
   },
+  "home.tv.toLive": {
+    "text": "Nazad na uživo",
+    "from": "Back to live"
+  },
   "home.tv.archiveKind": {
     "text": "Iz arhive: OK pokreće reprodukciju",
     "from": "From the archive: OK plays it"
@@ -7155,7 +7159,7 @@
   },
   "home.tv.pauseOnDemand": {"text": "Na zahtev", "from": "On demand"},
   "home.tv.pauseAlways": {"text": "Uvek", "from": "Always"},
-  "home.tv.pauseModeDesc": {"text": "Režim Na zahtev počinje snimanje na USB kada pritisnete Pauzu. Režim Uvek snima od početka reprodukcije. Samo za MPEG-TS kanale.", "from": "On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
+  "home.tv.pauseModeDesc": {"text": "Samo za pauziranje sa USB memorije: kanali čiji M3U navodi arhivu (catch-up), ili čiji prenos čuva sopstvenu prošlost, pauziraju se i bez ovog podešavanja. Režim Na zahtev počinje snimanje na USB kada pritisnete Pauzu. Režim Uvek snima od početka reprodukcije. Samo za MPEG-TS kanale.", "from": "Only for pausing from a USB stick: channels whose M3U declares catch-up, or whose stream keeps its own past, pause without this setting. On demand records to USB when you press Pause. Always records from the start of playback. MPEG-TS channels only."},
   "home.tv.pauseNoStick": {
     "text": "Nije pronađena USB memorija sa dovoljno prostora: priključite jednu, formatiranu kao FAT32 ili exFAT, sa najmanje 512 MB slobodnog prostora.",
     "from": "No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free."

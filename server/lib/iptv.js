@@ -67,8 +67,8 @@ var dvbSub = require('./iptv-dvbsub');
 var iptvParse = require('./iptv-parse');
 var guidesLib = require('./iptv-guides');
 var iptvDrm = require('./iptv-drm');
+var iptvCatchup = require('./iptv-catchup');
 var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
-var flussonicArchiveUrl = iptvParse.flussonicArchiveUrl;
 var http = require('http');
 var EventEmitter = require('events').EventEmitter;
 var https = require('https');
@@ -1534,6 +1534,7 @@ function itemOf(c) {
   if (c.locked && config.pin) item.locked = true;
   // Days of past programmes the provider keeps, which the guide plays.
   if (c.archive) item.archive = c.archive;
+  if (c.catchup) item.catchup = true;
   if (c.radio) item.radio = true;
   // A station's sound format and bitrate, where its source lists them.
   if (c.codec) item.codec = c.codec;
@@ -3884,8 +3885,8 @@ function playUrl(id, key, full, cb, as, pick, retry, turn) {
 
 /*
  * A programme from a channel's archive (catch-up), from start (ms) to end:
- * on Xtream, or an M3U channel on a Flussonic server, for a channel the
- * provider keeps an archive of, a programme
+ * on Xtream, for a channel the provider keeps an archive of (an M3U's own
+ * catch-up is m3uCatchupUrl's), a programme
  * started within those days. As HLS where the account allows it, which the
  * TV's player can seek in. cb(stream or null), as playUrl's.
  */
@@ -3894,7 +3895,8 @@ var ARCHIVE_TAIL_MIN = 5;
 function catchupUrl(id, key, start, end, cb) {
   cb = forPlayer(cb);
   var p = playlist(id), cur = current[id] || {};
-  if (!p || !cur.sel || typeof key !== 'string' || (p.kind === 'xtream' && !/^x\d{1,12}$/.test(key))) return cb(null);
+  if (p && p.kind === 'm3u') return m3uCatchupUrl(id, key, start, end, cb);
+  if (!p || p.kind !== 'xtream' || !cur.sel || typeof key !== 'string' || !/^x\d{1,12}$/.test(key)) return cb(null);
   var added = cache.added[id];
   var a = added && added.channels && added.channels[key];
   var t = nowMs();
@@ -3902,7 +3904,7 @@ function catchupUrl(id, key, start, end, cb) {
   if (!(start > 0) || !(end > start) || start > t || start < t - a.archive * 24 * HOUR) return cb(null);
   // A few minutes past the guide's end, as programmes run late; one still on, the panel serves what it has so far.
   var minutes = Math.min(ARCHIVE_MAX_MIN, Math.ceil((end - start) / 60000) + ARCHIVE_TAIL_MIN);
-  var stream = p.kind === 'xtream' ? xtreamArchive(p, key, start, minutes) : m3uArchive(p, key, start, minutes);
+  var stream = xtreamArchive(p, key, start, minutes);
   if (!stream) return cb(null);
   var at = id + ':' + key;
   playing = at;
@@ -3917,10 +3919,35 @@ function xtreamArchive(p, key, start, minutes) {
     format: ext === 'ts' ? 'ts' : 'hls', account: !!account, maxConnections: account ? account.maxConnections : null, switchable: false };
 }
 
-function m3uArchive(p, key, start, minutes) {
-  var live = streamUrl(p.id, key);
-  var url = live && flussonicArchiveUrl(live.url, start, minutes);
-  return url ? { url: url, format: 'hls', account: false, maxConnections: null, switchable: false } : null;
+/*
+ * The same from an M3U playlist's own catch-up (lib/iptv-catchup): its
+ * template, kept beside the channel's link, filled in for the programme.
+ * One still on ends at now. open marks an archive that plays on into live
+ * from its start, which Home ends itself where the programme does.
+ */
+var catchupOffsetFn = function (ms) { return -new Date(ms).getTimezoneOffset(); };
+function m3uCatchupUrl(id, key, start, end, cb) {
+  var cur = current[id] || {}, added = cache.added[id];
+  var a = added && added.channels && typeof key === 'string' && /^[a-z][0-9a-z]{1,24}$/.test(key) ? added.channels[key] : null;
+  if (!cur.sel || !a || !a.catchup || a.drm || a.headers || a.unsupported) return cb(null);
+  var conf = null, live = '';
+  try {
+    conf = JSON.parse(String(iptvPack.read(path.join(plDir(id), cur.sel, 'streams'), key, 'catchup') || 'null'));
+    live = String(iptvPack.read(path.join(plDir(id), cur.sel, 'streams'), key, '') || '').replace(/\s+$/, '');
+  } catch (e) { conf = null; }
+  var t = nowMs();
+  if (!conf || !(conf.seconds > 0) || !/^https?:\/\//i.test(live)) return cb(null);
+  if (!(start > 0) || !(end > start) || start > t || start < t - conf.seconds * 1000) return cb(null);
+  // As on Xtream, a few minutes past the guide's end and no more than ARCHIVE_MAX_MIN; one still on, up to now.
+  var until = Math.min(t, end + ARCHIVE_TAIL_MIN * 60000, start + ARCHIVE_MAX_MIN * 60000);
+  var built = iptvCatchup.archiveUrl(conf, live, start, until, t, { offsetMin: catchupOffsetFn(start), channel: a.epgId || a.name });
+  if (!built) return cb(null);
+  var at = id + ':' + key;
+  playing = at;
+  timeshift.release(null);
+  var format = iptvCatchup.formatOf(built.url);
+  var dash = format === 'dash' ? dashOf(id, cur.sel, key, built.url) || {} : null;
+  cb({ url: built.url, format: format, dash: dash || undefined, open: built.open, account: false, maxConnections: null, switchable: false });
 }
 
 function deliverStream(id, key, full, s, cb) {
@@ -3938,7 +3965,9 @@ function deliverStream(id, key, full, s, cb) {
   if (local) { s.url = local; s.timeshift = true; s.tracks = 'relay'; return cb(s); }
   // Always does not record a tuner or a Tvheadend pass stream as it plays, so those record from Pause.
   var relayedOnly = !!((owner && owner.kind === 'enigma2') || tvheadendLogin(owner, s.url));
-  s.pauseOnDemand = s.format === 'ts' && (RELAY_HTTPS || !/^https:/i.test(s.url)) &&
+  // Not a channel with its playlist's own catch-up, which Home pauses through the provider's archive.
+  var ownCatchup = cache.added[id] && cache.added[id].channels && cache.added[id].channels[key];
+  s.pauseOnDemand = s.format === 'ts' && (RELAY_HTTPS || !/^https:/i.test(s.url)) && !(ownCatchup && ownCatchup.catchup && ownCatchup.archive > 0) &&
     (timeshiftMode() === 'demand' || (timeshiftMode() === 'always' && relayedOnly));
   onDemand[at] = s.pauseOnDemand;
   if (owner && owner.kind === 'enigma2' && s.format !== 'hls') {
@@ -3974,7 +4003,9 @@ function deliverStream(id, key, full, s, cb) {
     }
     cb(s);
   }
-  if (!full || timeshiftMode() !== 'always' || s.format !== 'ts') return live();
+  // A channel with its playlist's own catch-up pauses through the provider's archive instead (Home).
+  var ownArchive = cache.added[id] && cache.added[id].channels && cache.added[id].channels[key];
+  if (!full || timeshiftMode() !== 'always' || s.format !== 'ts' || (ownArchive && ownArchive.catchup && ownArchive.archive > 0)) return live();
   // The recording reads the provider itself: room made for it as for a relay.
   var account = cache.meta[id] && cache.meta[id].account;
   if (account && account.maxConnections > 0) makeRoomFor(id, key, account.maxConnections);
@@ -4328,7 +4359,7 @@ function setTunerOutput(p, key, output) {
  * most 120 an hour, so a stream failing in a loop cannot fill the log.
  */
 var EVENTS_PER_HOUR = 120;
-var EVENT_FIELDS = ['why', 'after', 'headersMs', 'firstMs', 'lostFor', 'still', 'ahead', 'gap', 'wait', 'tries', 'code', 'state', 'net', 'size', 'dropped', 'format', 'engine', 'drm', 'held', 'to', 'detail', 'audio', 'text', 'listed', 'at'];
+var EVENT_FIELDS = ['why', 'after', 'headersMs', 'firstMs', 'lostFor', 'still', 'ahead', 'gap', 'wait', 'tries', 'code', 'state', 'net', 'size', 'dropped', 'format', 'engine', 'drm', 'held', 'to', 'detail', 'audio', 'text', 'listed', 'at', 'ts'];
 var events = { hour: 0, count: 0 };
 function streamEvent(body) {
   var name = body && str(body.event, 20);
@@ -4523,7 +4554,8 @@ function fireReminder(r) {
  *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, getJson?: any, fetchFile?: any, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, requestGapMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number, oldPlayer?: boolean, allowLoopback?: boolean,
- *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean, maxBytes?: number }=): void }} opts
+ *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean, maxBytes?: number }=): void,
+ *   catchupOffset?: function(number): number }} opts
  */
 function init(opts) {
   opts = opts || {};
@@ -4539,6 +4571,7 @@ function init(opts) {
   if (opts.nowMs) nowMs = opts.nowMs;
   if (opts.allowLoopback !== undefined) allowLoopback = opts.allowLoopback === true;
   if (opts.probeFn !== undefined) probeFn = opts.probeFn;
+  if (opts.catchupOffset) catchupOffsetFn = opts.catchupOffset;
   relayRetryMs = opts.relayRetryMs || RELAY_RETRY_MS;
   relayStallMs = opts.relayStallMs || RELAY_STALL_MS;
   shareStuckMs = opts.shareStuckMs || SHARE_STUCK_MS;
