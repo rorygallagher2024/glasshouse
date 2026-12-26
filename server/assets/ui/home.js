@@ -24,6 +24,7 @@ const HOME_ROWS = {
   ch: () => t('home.row.channels', 'Channels'),
   rec: () => t('home.row.recommended', 'Recommended'),
   iptv: () => t('home.row.iptv', 'IPTV'),
+  radio: () => t('home.tvm.bandRadio', 'Radio'),
   sport: () => t('home.row.sport', 'Sport now'),
   ha: () => t('home.row.ha', 'Home Assistant')
 };
@@ -1023,7 +1024,7 @@ function homeItem(kind, id) {
     const def = t('home.lgHome', 'LG Home');
     return { title: customApp || def, defTitle: def, lg: true };
   }
-  if (kind === 'iptv') {
+  if (kind === 'iptv' || kind === 'radio') {
     const tv = (homeCat.iptv || []).find(x => x.id === id);
     if (!tv) return null;
     const showLogos = !homeLayout || homeLayout.showTvLogos !== false;
@@ -1156,7 +1157,7 @@ function renderHomeRows() {
             ${dragGrip(movable)}
             <button type="button" class="pill idle home-move" ${movable && i > 0 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
             <button type="button" class="pill idle home-move" ${movable && i < order.length - 1 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, 1)" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
-            ${kind === 'iptv' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvRemoveFromRow('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
+            ${kind === 'iptv' || kind === 'radio' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvRemoveFromRow('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
               kind === 'ch' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeToggleChannel('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
               renderToggle({ cls: hidden ? 'idle' : 'good', label: hidden ? t('home.hidden', 'Hidden') : t('home.shown', 'Shown'),
                 disabled: !usable, onclick: `homeToggleTile('${kind}', '${jsq(id)}')` })}
@@ -1166,7 +1167,7 @@ function renderHomeRows() {
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
-      <div class="prot-table" data-drag-list="home-${kind}">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the TV & Radio tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
+      <div class="prot-table" data-drag-list="home-${kind}">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' || kind === 'radio' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the TV & Radio tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
       ${kind === 'ch' ? homeChannelPicker() : ''}
     </details>`;
   }).join('');
@@ -1288,7 +1289,7 @@ function homeSwapApps(id, targetId) {
 }
 
 // The rows of tiles that can be put in order by dragging.
-const HOME_DRAG_KINDS = ['app', 'dev', 'ch', 'iptv'];
+const HOME_DRAG_KINDS = ['app', 'dev', 'ch', 'iptv', 'radio'];
 
 // The dragged tile goes before or after the card it was dropped on, in the
 // whole row's order, hidden and folded tiles included.

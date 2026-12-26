@@ -6579,6 +6579,59 @@ async function visitTvNonOled(browser, base, problems) {
   }
 }
 
+// Radio stations have a row of their own, and are previewed only where they are heard: with no picture, under their name.
+async function visitHomeRadioRow(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const fail = m => problems.push('Home radio row: ' + m);
+  page.on('pageerror', e => fail(e.message));
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.load = function () {};
+    HTMLMediaElement.prototype.pause = function () {};
+    HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+    Object.defineProperty(HTMLMediaElement.prototype, 'onerror', { set: function () {}, get: function () { return null; } });
+  });
+  const channels = [{ id: 'p1:x1', pl: 'p1', key: 'x1', name: 'Harbour TV', group: 'TV', number: '1' },
+    { id: 'p1:x2', pl: 'p1', key: 'x2', name: 'Hill Radio', group: 'Radio', number: '2', radio: true }];
+  let previewSound = false, tv = ['p1:x1'];
+  const streams = [];
+  await page.route('**/api/home/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/catalogue')) return route.fulfill({ json: { ok: true, layoutVersion: 1,
+      layout: { rows: ['radio', 'iptv'], order: {}, sort: {}, hidden: {}, channels: [], hintSeen: true, searchHintSeen: true, livePreview: true, previewSound, previewSize: 'large' },
+      apps: [], devices: [], channels: [], iptv: channels, iptvStatus: { count: 2, lineup: 2, lineupRevision: 1 }, sources: { iptv: true }, order: { iptv: tv, radio: ['p1:x2'] } } });
+    return route.fulfill({ json: { ok: true, layoutVersion: 1 } });
+  });
+  await page.route('**/api/iptv/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/lineup')) return route.fulfill({ json: { ok: true, revision: 1, channels, sections: [], favourites: ['p1:x1', 'p1:x2'] } });
+    if (url.pathname.endsWith('/stream')) { streams.push(url.searchParams.get('key')); return route.fulfill({ json: { ok: true, url: 'http://s.test/a.mp3', format: 'mp3', radio: true } }); }
+    return route.fulfill({ json: { ok: true, guide: {} } });
+  });
+  const names = kind => page.locator('.row[data-key="' + kind + '"] .tile .nm').allTextContents();
+  try {
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="radio"] .tile.focus');
+    if ((await names('radio')).join() !== 'Hill Radio') fail('it holds ' + await names('radio'));
+    if ((await names('iptv')).join() !== 'Harbour TV,IPTV Guide') fail('the IPTV row holds ' + await names('iptv'));
+    // The channel under it starts after its dwell, and the station, whose dwell came first, has not.
+    await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 40, bubbles: true })));
+    await page.waitForSelector('#preview.on');
+    if (streams.includes('x2')) fail('a silent preview opened the station');
+    if (await page.locator('#preview.heard').count()) fail('a TV channel lost its picture');
+    previewSound = true;
+    tv = [];
+    await page.reload();
+    await page.waitForSelector('#preview.on.heard', { state: 'attached' });
+    if (await page.locator('#preview').isVisible()) fail('a station heard shows an empty picture');
+    if (!await page.locator('#srcTitle').isVisible() || await page.locator('#srcTitle').textContent() !== 'Hill Radio') fail('a station heard is not named');
+    if ((await names('radio')).join() !== 'Hill Radio,IPTV Guide' || (await names('iptv')).length) fail('with stations alone the guide is not on their row');
+  } catch (e) {
+    fail(e.message);
+  } finally {
+    await page.close();
+  }
+}
+
 /*
  * IPTV on Glasshouse Home, its API answered here: the row with names
  * tidied, a stream previewed after its dwell with the lease taken, the
@@ -9619,7 +9672,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

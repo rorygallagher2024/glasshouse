@@ -67,8 +67,9 @@ var SETTINGS = 'com.webos.service.settings/';
 // rec, the apps' recommendations, sits under the Apps row it follows and is not arranged tile by tile.
 // iptv, IPTV (lib/iptv), holds the channels added from the owner's
 // playlists, in the order of its selection.json rather than home.json's.
+// radio holds the radio stations among them, in a row of their own.
 // ha, the optional Home Assistant row, reads lib/habar's entity list.
-var ROWS = ['app', 'rec', 'dev', 'ch', 'sport', 'iptv', 'ha'];
+var ROWS = ['app', 'rec', 'dev', 'ch', 'sport', 'iptv', 'radio', 'ha'];
 // How a row is ordered: as arranged ('custom'), the tile opened last first
 // ('recent'), or, the Channels row only, those watched last first and the rest shuffled ('shuffle').
 var SORTS = ['custom', 'recent', 'shuffle'];
@@ -776,9 +777,9 @@ function defaults() {
     enabled: false,
     restorePending: false,
     rows: ROWS.slice(),
-    order: { app: [], dev: [], ch: [], rec: [], iptv: [], ha: [], sport: [] },
-    sort: { app: 'custom', dev: 'custom', ch: 'custom', rec: 'custom', iptv: 'custom', ha: 'custom', sport: 'custom' },
-    hidden: { app: PROMO_APPS.slice(), dev: [], ch: [], rec: [], iptv: [], ha: [], sport: [] },
+    order: { app: [], dev: [], ch: [], rec: [], iptv: [], radio: [], ha: [], sport: [] },
+    sort: { app: 'custom', dev: 'custom', ch: 'custom', rec: 'custom', iptv: 'custom', radio: 'custom', ha: 'custom', sport: 'custom' },
+    hidden: { app: PROMO_APPS.slice(), dev: [], ch: [], rec: [], iptv: [], radio: [], ha: [], sport: [] },
     // Whole rows left off the view, whatever their tiles. They still show
     // while arranging, so that they can be moved.
     hiddenRows: [],
@@ -983,6 +984,9 @@ function normalise(raw) {
   var d = defaults();
   if (!raw || typeof raw !== 'object') return d;
   var rows = stringList(raw.rows).filter(function (r) { return ROWS.indexOf(r) !== -1; });
+  // A layout from before the Radio row had its stations on IPTV's: the new row follows it, in place, order and switch.
+  var splitsRadio = rows.indexOf('radio') === -1 && rows.indexOf('iptv') !== -1;
+  if (splitsRadio) rows.splice(rows.indexOf('iptv') + 1, 0, 'radio');
   ROWS.forEach(function (r) {
     if (rows.indexOf(r) !== -1) return;
     // A layout saved before the Recommended row gets it under Apps, whose cards it shows,
@@ -991,6 +995,7 @@ function normalise(raw) {
   });
   d.rows = rows;
   d.hiddenRows = stringList(raw.hiddenRows).filter(function (r) { return ROWS.indexOf(r) !== -1; });
+  if (splitsRadio && d.hiddenRows.indexOf('iptv') !== -1 && d.hiddenRows.indexOf('radio') === -1) d.hiddenRows.push('radio');
   ROWS.forEach(function (r) {
     if (raw.order && typeof raw.order === 'object') d.order[r] = stringList(raw.order[r]);
     if (raw.sort && typeof raw.sort === 'object' && SORTS.indexOf(raw.sort[r]) !== -1 &&
@@ -1012,6 +1017,9 @@ function normalise(raw) {
   // IPTV's channels are added and removed in lib/iptv, whose list is the order.
   d.order.iptv = [];
   d.hidden.iptv = [];
+  d.order.radio = [];
+  d.hidden.radio = [];
+  if (splitsRadio) d.sort.radio = d.sort.iptv;
   // The Sport row is the day's events: nothing in it is arranged or hidden.
   d.order.sport = [];
   d.hidden.sport = [];
@@ -1434,8 +1442,10 @@ function setLayout(body, cb) {
     colours: body.colours !== undefined ? body.colours : c.colours,
     tileHighlight: body.tileHighlight !== undefined ? body.tileHighlight : c.tileHighlight
   });
-  // A moved or emptied IPTV row reorders, or removes from, its channels.
-  if (iptvModule && body.order && isArray(body.order.iptv)) iptvModule.setOrder(stringList(body.order.iptv, 100));
+  // A moved or emptied IPTV or Radio row reorders, or removes from, its channels.
+  if (iptvModule && body.order && (isArray(body.order.iptv) || isArray(body.order.radio))) {
+    iptvModule.setOrder(joinedOrder(iptvModule.rowItems(), body.order));
+  }
   if (body.haRow === true) next.hiddenRows = next.hiddenRows.filter(function (r) { return r !== 'ha'; });
   if (body.reset === true) {
     var d = defaults();
@@ -2385,7 +2395,7 @@ function catalogueReply(cb, opts) {
       rec: [],
       iptv: tv,
       iptvStatus: iptvModule ? iptvModule.rowStatus() : null, radio60: evenrate.on(),
-      order: { app: [], dev: [], ch: [], rec: [], iptv: tv.map(function (t) { return t.id; }), ha: [] },
+      order: { app: [], dev: [], ch: [], rec: [], iptv: rowIds(tv, false), radio: rowIds(tv, true), ha: [] },
       sources: { iptv: iptvModule ? iptvModule.hasPlaylists() : false },
       layout: st.layout,
       enabled: st.enabled,
@@ -2511,7 +2521,8 @@ function build(c, apps, devs, chans, recs, tv) {
     dev: guideByTv(c.order.dev, tunerFirst(c.order.dev, ordered(devIdsNow(c.order.dev, devs || []), devIds))),
     ch: picked.map(function (p) { return p.id; }),
     rec: [],
-    iptv: (tv || []).map(function (t) { return t.id; }),
+    iptv: rowIds(tv, false),
+    radio: rowIds(tv, true),
     ha: [],
     sport: []
   };
@@ -2648,6 +2659,27 @@ function tunerFirst(saved, order) {
   return [TUNER_TILE].concat(order.slice(0, i), order.slice(i + 1));
 }
 
+// The ids of IPTV's channels on Home's IPTV row, or of the stations on its Radio row.
+function rowIds(items, radio) {
+  return (items || []).filter(function (it) { return !!it.radio === radio; }).map(function (it) { return it.id; });
+}
+
+/*
+ * The two rows are one list in lib/iptv. A row sent takes the places its
+ * channels have there, in the order sent, and the other row's stay as they
+ * are; one left out is taken off Home.
+ */
+function joinedOrder(items, sent) {
+  var given = { iptv: isArray(sent.iptv) ? stringList(sent.iptv, 100) : null, radio: isArray(sent.radio) ? stringList(sent.radio, 100) : null };
+  var out = [];
+  items.forEach(function (it) {
+    var next = given[it.radio ? 'radio' : 'iptv'];
+    var id = next ? next.shift() : it.id;
+    if (id) out.push(id);
+  });
+  return out.concat(given.iptv || [], given.radio || []);
+}
+
 /*
  * A row's ids, the one opened last first. Those never opened since the row
  * was set to Last opened follow in the row's own order, and the LG Home tile
@@ -2655,7 +2687,8 @@ function tunerFirst(saved, order) {
  * for every device on it.
  */
 function lastOpenedFirst(row, ids) {
-  var times = recent.of(row);
+  // A station is noted as opened as any of IPTV's channels is.
+  var times = recent.of(row === 'radio' ? 'iptv' : row);
   var timeOf = function (id) {
     var t = times[id] || 0;
     if (row !== 'dev') return t;

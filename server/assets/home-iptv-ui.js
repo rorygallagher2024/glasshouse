@@ -571,9 +571,15 @@
     var ZAP_RELEASE_MS = 180;
     var zapTimer = null, zapKey = null, zapAt = 0;
 
+    // The row of Home a channel is on: the radio stations have one of their own.
+    function rowOf(it) {
+      var order = (h.data() || {}).order || {};
+      return (order.radio || []).indexOf(it.id) !== -1 ? 'radio' : 'iptv';
+    }
+
     function tvItems() {
       var out = [];
-      (h.data().order.iptv || []).forEach(function (id) { var it = byId('iptv', id); if (it) out.push(it); });
+      (h.data().order.iptv || []).concat(h.data().order.radio || []).forEach(function (id) { var it = byId('iptv', id); if (it) out.push(it); });
       return out;
     }
 
@@ -1306,23 +1312,25 @@
       var pv = $('preview');
       // The row takes its new order now, so the tile is found again by id.
       if (it && !elsewhere) {
-        var ri = h.layout().rows.indexOf('iptv');
+        var on = rowOf(it), ri = h.layout().rows.indexOf(on);
         if (ri !== -1) {
           state.row = ri;
-          var c = indexIn(items('iptv'), it.id);
-          if (c !== -1) state.col.iptv = c;
+          var c = indexIn(items(on), it.id);
+          if (c !== -1) state.col[on] = c;
         }
       }
       // A paused picture is not left playing on the row.
       // Nor is a programme from the archive: the row's preview is the channel live.
       // From another row, that row's own tile is previewed again.
-      var keep = !elsewhere && !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it;
+      var keep = !elsewhere && !guide.open && !back && !player.catchup && h.layout().livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it &&
+        // A station is kept only where it is heard.
+        !(it.radio && previewMuted());
       endCatchup();
       if (keep) {
         tvStream.muted = previewMuted();
         $('pvVideo').muted = tvStream.muted;
         pv.className = 'on';
-        tilePreview.target = { key: 'tv' + it.id, row: 'iptv', col: indexIn(items('iptv'), it.id), item: it, port: 0, tv: true };
+        tilePreview.target = { key: 'tv' + it.id, row: rowOf(it), col: indexIn(items(rowOf(it)), it.id), item: it, port: 0, tv: true };
         tilePreview.playing = true;
         tilePreview.blank = false;
         tvStream.onState = previewState(tilePreview.gen);
@@ -1616,13 +1624,15 @@
 
     /*
      * Channel up and down stay in the group the channel was picked from: a
-     * section or one of the owner's lists (its key), or the favourites ('*').
+     * section or one of the owner's lists (its key), the favourites ('*'), or
+     * those on one of Home's rows ('*iptv', '*radio').
      * A channel reached another way, by its number or the search, is outside
      * it, and they go through the whole lineup again.
      */
     function scopeItems() {
       var key = player.scope, cur = playerChannel(), list = null;
       if (key === '*') list = homeOnes(player.items);
+      else if (key === '*iptv' || key === '*radio') list = homeOnes(player.items).filter(function (it) { return !!it.radio === (key === '*radio'); });
       else if (key === RADIO_TAB) list = player.items.filter(function (it) { return !!it.radio; });
       else if (key) list = ownList(key) ? inList(ownList(key), player.items) : player.items.filter(function (it) { return sectionOf(it) === key; });
       if (!list || !cur || indexIn(list, cur.id) === -1) { player.scope = null; return player.items; }
@@ -1715,7 +1725,7 @@
       player.groups = listGroups();
       scopeItems();
       // The group channel up and down go through, where there is one: else the channel's section.
-      player.group = Math.max(0, player.groups.indexOf(player.scope && player.scope !== '*' ? player.scope : sectionOf(playerChannel())));
+      player.group = Math.max(0, player.groups.indexOf(player.scope && player.scope.charAt(0) !== '*' ? player.scope : sectionOf(playerChannel())));
       player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
       player.list = true;
       player.pickGroup = player.fromGroups = !!groups;
@@ -2865,12 +2875,12 @@
       // A fresh open discards these listings anyway. Drop them now and
       // invalidate replies still in flight. Playback above can reuse them.
       clearGuideCache();
-      var ri = h.layout().rows.indexOf('iptv');
+      var on = it ? rowOf(it) : 'iptv', ri = h.layout().rows.indexOf(on);
       // A TV with only its own channels has no IPTV row: Home stays on the row it was on.
-      if (ri !== -1 && it && items('iptv').length) {
+      if (ri !== -1 && it && items(on).length) {
         state.row = ri;
-        var c = indexIn(items('iptv'), it.id);
-        if (c !== -1) state.col.iptv = c;
+        var c = indexIn(items(on), it.id);
+        if (c !== -1) state.col[on] = c;
       }
       stageClass();
       render();
