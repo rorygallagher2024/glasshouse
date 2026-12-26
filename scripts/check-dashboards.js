@@ -7439,8 +7439,8 @@ async function visitTvChannels(browser, base, problems) {
     if (JSON.stringify(posts[3]) !== '{"logos":true}') fail('Find missing logos sent ' + JSON.stringify(posts[3]));
     await page.fill('#iptv-tuner-repo', 'https://github.com/someone/tv-logos/');
     await page.press('#iptv-tuner-repo', 'Enter');
-    if (!await waitUntil(page, async () => await page.locator('#iptv-tuner-repo').inputValue() === 'someone/tv-logos')) fail('Your own logos did not take a repository');
-    if (JSON.stringify(posts[4]) !== '{"logosRepo":"someone/tv-logos"}') fail('Your own logos sent ' + JSON.stringify(posts[4]));
+    if (!await waitUntil(page, async () => await page.locator('#iptv-tuner-repo').inputValue() === 'someone/tv-logos')) fail('The own logo repository did not take a repository');
+    if (JSON.stringify(posts[4]) !== '{"logosRepo":"someone/tv-logos"}') fail('The own logo repository sent ' + JSON.stringify(posts[4]));
     tuner = Object.assign({}, tuner, { here: 0 });
     await page.reload();
     await page.waitForSelector('#iptv-tuner', { state: 'attached' });

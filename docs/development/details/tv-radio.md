@@ -119,7 +119,7 @@ They show in the guide, on the dashboard and in Glasshouse Home's **Channels** r
 
 ### Your own logos
 
-A public GitHub repository, as `user/repository`, that is looked in before tv-logos while **Find missing logos** is on. It can be a fork of tv-logos, or hold just the logos you add: what it lacks still comes from tv-logos. Name them as tv-logos does, by country and channel, such as `countries/nordic/finland/tv7-fi.png`: PNG files of at most 256 KB, 512 pixels wide in tv-logos. `HD` is left out of the name. After you add or change some, switch **Find missing logos** off and on.
+The box under **Find missing logos** takes a public GitHub repository, as `user/repository`, that is looked in before tv-logos. It can be a fork of tv-logos, or hold just the logos you add: what it lacks still comes from tv-logos. Name them as tv-logos does, by country and channel, such as `countries/nordic/finland/tv7-fi.png`: PNG files of at most 256 KB, 512 pixels wide in tv-logos. `HD` is left out of the name. After you add or change some, switch **Find missing logos** off and on.
 
 ### Channels only LG's Live TV can show
 
