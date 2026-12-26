@@ -4480,6 +4480,7 @@ function beforeRestart(cb) {
 // asked: { at }, when the page asked.
 function openFromInput(cb, asked) {
   if (!homeInputWanted()) return cb({ ok: false, off: true });
+  if (compositorTimer || compositorReopenTimer) return cb({ ok: true, wait: true });
   if (startsOnIptv()) return iptvStart.open(cb, asked && asked.at);
   if (!isHomeInPlace()) return cb({ ok: true, wait: true });
   launch(isStandalone() ? HOME_APP : LG_HOME, null, function (r) {
@@ -6087,7 +6088,11 @@ function reopenAfterCompositor() {
       if (!powerActive) return;
       var front = (fg && typeof fg.appId === 'string') ? fg.appId : foreground;
       var curHome = isStandalone() ? HOME_APP : LG_HOME;
-      var otherInFront = !!(front && front !== LG_HOME && front !== HOME_APP);
+      if (front === homeInput.APP && startsOnIptv()) {
+        return iptvStart.open(function () {});
+      }
+      var onHomeInput = front === homeInput.APP && readConfig().enabled;
+      var otherInFront = !!(front && front !== LG_HOME && front !== HOME_APP && !onHomeInput);
       if (otherInFront) {
         console.log('home: keeping ' + front + ' in front after the compositor restarted');
         if (readConfig().enabled && takeover.mounted() && (hadView || wasFront === curHome || wasFront === homeId)) {
@@ -6105,7 +6110,7 @@ function reopenAfterCompositor() {
         compositorReopenTimer = setTimeout(function () {
           compositorReopenTimer = null;
           if (!powerActive || !readConfig().enabled || !takeover.mounted()) return;
-          if (foreground && foreground !== LG_HOME && foreground !== HOME_APP) return;
+          if (foreground && foreground !== LG_HOME && foreground !== HOME_APP && foreground !== homeInput.APP) return;
           launch(curHome, null, function (res) {
             if (!res.ok) return console.error('home: could not open Glasshouse Home again after the compositor restarted');
             stopBeatWatch();

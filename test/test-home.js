@@ -7624,6 +7624,16 @@ step('compositor restart reopens Home only when Home or nothing is in front, lea
           assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes Home before relaunching');
           assert.deepEqual(tv.launched, [LG_HOME], 'reopens Glasshouse Home when restart left no app');
 
+          // 3b. Cold boot on com.tvweb.homeinput (Start on Glasshouse Home) when guidepatch restarts the compositor: reopens Home instead of leaving the input app blank.
+          tv.front = 'com.tvweb.homeinput';
+          foreground('com.tvweb.homeinput');
+          tv.launched = [];
+          tv.events = [];
+          home.reopenAfterCompositor();
+          wait(11000, function () {
+            assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes stale Home before relaunching from homeinput');
+            assert.deepEqual(tv.launched, [LG_HOME], 'reopens Glasshouse Home when com.tvweb.homeinput stayed in front');
+
           // 4. Power off before settle cancels pending reopen.
           tv.front = '';
           tv.launched = [];
@@ -7652,6 +7662,7 @@ step('compositor restart reopens Home only when Home or nothing is in front, lea
                 });
               });
             });
+          });
           });
         });
       });
