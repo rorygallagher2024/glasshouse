@@ -65,8 +65,8 @@ function runWorker(dir, name, job, source, curl, cb) {
   child.stderr.on('data', function (chunk) { stderr += chunk; });
   child.on('close', function (code, signal) {
     assert.strictEqual(signal, null);
-    assert.strictEqual(stderr, '');
-    [FIXTURE_SESSION, FIXTURE_PASS, FIXTURE_LOGIN].forEach(function (secret) { assert.strictEqual(stdout.indexOf(secret), -1); });
+    // Newer Node versions warn on stderr, so only the secrets are checked there.
+    [FIXTURE_SESSION, FIXTURE_PASS, FIXTURE_LOGIN].forEach(function (secret) { assert.strictEqual((stdout + stderr).indexOf(secret), -1); });
     var result = stdout.trim().split('\n').map(JSON.parse).filter(function (row) { return row.done || row.error; })[0];
     assert.strictEqual(code, result.done ? 0 : 1);
     cb({ tmp: tmp, result: result });
