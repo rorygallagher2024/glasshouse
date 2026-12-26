@@ -7305,6 +7305,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return;
     }
     cancelDarken();
+    // The clock stands still behind another app and while loaded ahead: right at once.
+    renderClock(new Date());
     // This return reads the catalogue and programmes itself, even if the
     // first heartbeat still names the app just left.
     clockDue = programmesDue = catalogueDue = false;

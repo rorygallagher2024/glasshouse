@@ -3790,7 +3790,13 @@ async function visitHomeLoadedAhead(browser, base, problems) {
       await wait(600000);
       if (catalogues !== 1 || programmes !== 1) fail('the preload kept refreshing in the background');
       if (await closes()) fail('it closed itself');
-      await page.evaluate(() => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: {} })));
+      // Read in the same turn as the relaunch, before any reply could redraw it.
+      const clock = await page.evaluate(() => {
+        const read = () => document.getElementById('hm').textContent, before = read();
+        document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: {} }));
+        return { before, after: read() };
+      });
+      if (clock.before === clock.after) fail('it opened on an old time');
       await wait(6000);
       await wait(130000);
       if (!await closes()) fail('once opened, it did not close after two minutes');
