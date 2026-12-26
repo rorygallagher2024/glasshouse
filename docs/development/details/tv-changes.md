@@ -344,6 +344,10 @@ for listings every 30 minutes. If all those requests fail, it uses the full
 guide and retries the individual requests after six hours. When a channel won't play, the server reads that stream's playlist,
 and its first variant's, once an hour at most, to see whether it is protected.
 
+The playback banner can read a channel’s current programme description through
+`GET /api/iptv/guide?pl=<playlist>&key=<channel>`. The remote key filter sends
+**Programme info** to the foreground Glasshouse Home or Glasshouse IPTV app.
+
 An M3U channel can include one alternate HTTPS HLS address in `glasshouse-fallback`.
 The worker stores it beside the private stream data. Only the TV's full-screen
 player receives it, and only a reconnect uses it. No extra background check runs.
@@ -480,6 +484,8 @@ Color assignments are kept with the other keys in `/var/lib/tvweb/remotekeys.jso
 ### Native CEC volume
 
 The Homebrew Channel package installs `/var/lib/tvweb/bin/cecvolume`. On TVs without LG's CEC log, Glasshouse checks whether it can monitor `/dev/cec0`. The reader waits for the TV to be on, stops in standby and starts again on wake. It listens over ARC while **Show the sound system's volume** is on and no Sonos is paired. On adapters that can transmit, it asks the audio system for its level once each time the monitor starts on ARC. This is the only CEC message it sends. It never sets the volume or mute state.
+
+While that reader reports key releases, the server spaces successive volume steps so the TV can release each key before the next. Leaving ARC discards waiting steps.
 
 ### Sonos soundbars
 

@@ -5666,9 +5666,12 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
   assert.strictEqual(home.normalise({}).iptvBackPrevious, false);
   assert.deepEqual(home.normalise({}).guideTabOrder, []);
   assert.deepEqual(home.normalise({}).guideTabHidden, []);
-  home.setLayout({ guideOverlay: true, iptvOpenLast: true, iptvBackPrevious: true, guideTabOrder: ['~radio', '~all', 's12345678'], guideTabHidden: ['~all'], showCec: false, showTvLogos: false, showAppLabels: false }, function (r) {
+  assert.strictEqual(home.normalise({}).guideOpenTab, '');
+  assert.strictEqual(home.normalise({ guideOpenTab: ['~playing'] }).guideOpenTab, '');
+  home.setLayout({ guideOverlay: true, iptvOpenLast: true, iptvBackPrevious: true, guideTabOrder: ['~radio', '~all', 's12345678'], guideTabHidden: ['~all'], guideOpenTab: '~radio', showCec: false, showTvLogos: false, showAppLabels: false }, function (r) {
     assert.deepEqual(r.layout.guideTabOrder, ['~radio', '~all', 's12345678']);
     assert.deepEqual(r.layout.guideTabHidden, ['~all']);
+    assert.strictEqual(r.layout.guideOpenTab, '~radio');
     assert.deepEqual([r.layout.showLastOn, r.layout.showAppCount, r.layout.showAppLabels, r.layout.showCec, r.layout.showTvLogos], [true, true, false, false, false]);
     home.setLayout({ showLastOn: false, showAppCount: 'no', showAppLabels: 'no' }, function (r2) {
       assert.deepEqual([r2.layout.showLastOn, r2.layout.showAppCount, r2.layout.showAppLabels, r2.layout.showCec, r2.layout.showTvLogos], [false, true, false, false, false]);
@@ -5678,6 +5681,7 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
       assert.strictEqual(saved.iptvBackPrevious, true);
       assert.deepEqual(saved.guideTabOrder, ['~radio', '~all', 's12345678']);
       assert.deepEqual(saved.guideTabHidden, ['~all']);
+      assert.strictEqual(saved.guideOpenTab, '~radio');
       assert.deepEqual([saved.showLastOn, saved.showAppCount, saved.showAppLabels, saved.showCec, saved.showTvLogos], [false, true, false, false, false]);
       home.setLayout({ showAppCount: false }, function (r3) {
         assert.strictEqual(r3.layout.guideOverlay, true);
@@ -5685,9 +5689,11 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
         assert.strictEqual(r3.layout.iptvBackPrevious, true, 'kept when another setting is saved');
         assert.deepEqual(r3.layout.guideTabOrder, ['~radio', '~all', 's12345678']);
         assert.deepEqual(r3.layout.guideTabHidden, ['~all']);
+        assert.strictEqual(r3.layout.guideOpenTab, '~radio');
         assert.deepEqual([r3.layout.showLastOn, r3.layout.showAppCount, r3.layout.showAppLabels, r3.layout.showCec, r3.layout.showTvLogos], [false, false, false, false, false]);
-        home.setLayout({ showLastOn: true, showAppCount: true, showAppLabels: true, showCec: true, showTvLogos: true }, function (r4) {
+        home.setLayout({ guideTabOrder: [], guideTabHidden: [], guideOpenTab: '', showLastOn: true, showAppCount: true, showAppLabels: true, showCec: true, showTvLogos: true }, function (r4) {
           assert.deepEqual([r4.layout.showLastOn, r4.layout.showAppCount, r4.layout.showAppLabels, r4.layout.showCec, r4.layout.showTvLogos], [true, true, true, true, true]);
+          assert.strictEqual(r4.layout.guideOpenTab, '');
           done();
         });
       });
