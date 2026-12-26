@@ -112,7 +112,7 @@ Rest on an input or channel to see it live beside the clock. It is off to begin 
 | **Preview in the tile** | Plays inside the tile instead of beside the clock |
 | **Keep the preview on** | Shows what you last watched until you highlight something else |
 
-The last three need webOS 5 or later.
+**Preview sound** needs webOS 4 or later, the last two webOS 5 or later.
 
 ![The IPTV row with BBC One previewing in its tile](../../screenshots/iptv-preview-in-tile.jpg)
 
