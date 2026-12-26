@@ -1,20 +1,21 @@
 /*
  * The logos found for the TV's own channels, redrawn (server/assets/iptv-logo-copies.js).
- * Pictures are letters, one a pixel: "." nothing, W white, K black, R red, B blue, Y yellow.
+ * Pictures are letters, one a pixel: "." nothing, W white, P half white and half red, K black, R red, B blue, Y yellow.
  */
 var assert = require('assert');
-var COLOURS = { '.': [0, 0, 0, 0], W: [255, 255, 255, 255], K: [0, 0, 0, 255], R: [220, 20, 20, 255], B: [20, 20, 160, 255], Y: [255, 230, 0, 255] };
+var COLOURS = { '.': [0, 0, 0, 0], W: [255, 255, 255, 255], K: [0, 0, 0, 255], P: [238, 138, 138, 255], R: [220, 20, 20, 255], B: [20, 20, 160, 255], Y: [255, 230, 0, 255] };
 
 console.log('Running test-iptv-logo-copies.js ...');
 
 global.document = /** @type {any} */ ({ createElement: function () {
-  var img = null, out = null, c = /** @type {any} */ ({ getContext: function () {
+  var px = null, c = /** @type {any} */ ({ getContext: function () {
     return {
-      drawImage: function (i) { img = i; },
-      getImageData: function () { return { data: new Uint8ClampedArray([].concat.apply([], img.rows.join('').split('').map(function (l) { return COLOURS[l]; }))) }; },
-      putImageData: function (d) { out = d.data; }
+      // Pictures here are small enough that none is scaled.
+      drawImage: function (i) { px = i.rows ? new Uint8ClampedArray([].concat.apply([], i.rows.join('').split('').map(function (l) { return COLOURS[l]; }))) : i.pixels(); },
+      getImageData: function () { return { data: new Uint8ClampedArray(px) }; },
+      putImageData: function (d) { px = d.data; }
     };
-  }, toDataURL: function () { return out; } });
+  }, pixels: function () { return new Uint8ClampedArray(px); }, toDataURL: function () { return px; } });
   return c;
 } });
 var copies = require('../server/assets/iptv-logo-copies.js');
@@ -48,5 +49,11 @@ assert.deepEqual(at(copies.ink(picture(box)), box, 3, 3), [255, 255, 255, 255], 
 // Yellow in a blue box: one colour would leave the box alone.
 var yellow = beside.map(function (r) { return r.slice(0, 7).replace(/R/g, 'B').replace(/W/g, 'Y'); });
 assert.equal(copies.one(picture(yellow)), null, 'one that one colour would make a box of keeps its colours');
+
+// The edge of lettering is shaded, and as much of it is cut out as is white.
+var soft = ['RRRRRRRRR', 'RRPPPPPRR', 'RRPWWWPRR', 'RRPWWWPRR', 'RRPWWWPRR', 'RRPPPPPRR', 'RRRRRRRRR'];
+var edge = at(copies.one(picture(soft)), soft, 2, 3)[3];
+assert.ok(edge > 90 && edge < 165, 'a shaded edge stays shaded: ' + edge);
+assert.equal(at(copies.one(picture(soft)), soft, 1, 3)[3], 255, 'and the colour beside it whole');
 
 console.log('ALL test-iptv-logo-copies.js assertions passed!');

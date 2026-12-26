@@ -8,17 +8,31 @@
  * told from what each white part touches. Strict ES5, as Home's page is.
  */
 (function () {
-  // As large as a logo is drawn in the lists, the guide and the tiles.
-  var MAX_W = 160, MAX_H = 80;
+  // As large as a logo is drawn anywhere, in the TV's own pixels, which are two to
+  // a page's one: the player's banner. Enlarged, its edges would be jagged.
+  var MAX_W = 400, MAX_H = 200;
   var WHITE = 1, BLACK = 2;
 
-  function draw(img) {
-    var k = Math.min(1, MAX_W / img.naturalWidth, MAX_H / img.naturalHeight);
+  // Made smaller by halves down to no more than twice as wide: an older TV's
+  // canvas leaves pixels out when it goes further in one step.
+  function halved(img, w, h, wide) {
+    var from = img;
+    while (w > wide * 2) {
+      var c = document.createElement('canvas');
+      c.width = w = Math.ceil(w / 2);
+      c.height = h = Math.ceil(h / 2);
+      c.getContext('2d').drawImage(from, 0, 0, w, h);
+      from = c;
+    }
+    return from;
+  }
+  function draw(img, maxW, maxH) {
+    var wide = img.naturalWidth || img.width, high = img.naturalHeight || img.height, k = Math.min(1, maxW / wide, maxH / high);
     var c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(img.naturalWidth * k));
-    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.width = Math.max(1, Math.round(wide * k));
+    c.height = Math.max(1, Math.round(high * k));
     var g = c.getContext('2d');
-    g.drawImage(img, 0, 0, c.width, c.height);
+    g.drawImage(halved(img, wide, high, c.width), 0, 0, c.width, c.height);
     var data = g.getImageData(0, 0, c.width, c.height);
     return { canvas: c, g: g, data: data, px: data.data, w: c.width, h: c.height };
   }
@@ -82,9 +96,9 @@
     return { ids: out, size: size };
   }
 
-  // The share of the picture's edges that a copy in one colour still shows.
-  function shown(was, d) {
-    var all = 0, kept = 0;
+  // Whether a copy in one colour still shows most of the picture's edges, as large as the lists draw it.
+  function whole(before, copy) {
+    var was = draw(before, 160, 80).px, d = draw(copy, 160, 80), all = 0, kept = 0;
     for (var i = 0; i < d.w * (d.h - 1) - 1; i++) {
       [1, d.w].forEach(function (step) {
         var a = i * 4, b = (i + step) * 4, diff = Math.abs(was[a + 3] - was[b + 3]);
@@ -94,9 +108,26 @@
         if (Math.abs(d.px[a + 3] - d.px[b + 3]) > 40) kept++;
       });
     }
-    return all ? kept / all : 1;
+    return !all || kept / all >= 0.8;
   }
   function clamp(v) { return Math.max(0, Math.min(1, v)); }
+
+  /*
+   * How much of a pixel at an edge is white (0 to 1), or with dark how much of
+   * it is not black, by the colours around it, so that a cut edge is as smooth
+   * as it was drawn.
+   */
+  function share(was, d, i, dark) {
+    var x = i % d.w, y = (i - x) / d.w, end = dark ? 150 : 130;
+    for (var yy = Math.max(0, y - 2); yy <= Math.min(d.h - 1, y + 2); yy++) {
+      for (var xx = Math.max(0, x - 2); xx <= Math.min(d.w - 1, x + 2); xx++) {
+        var p = (yy * d.w + xx) * 4;
+        if (was[p + 3] < 128) continue;
+        end = dark ? Math.max(end, high(was, p)) : Math.min(end, low(was, p));
+      }
+    }
+    return dark ? clamp((high(was, i * 4) - 30) / (end - 30)) : clamp((low(was, i * 4) - end) / (240 - end));
+  }
 
   /*
    * For one colour, which the page's filter gives it: white lettering inside a
@@ -106,23 +137,29 @@
    */
   function one(img) {
     try {
-      var d = draw(img), found = parts(d), was = new Uint8ClampedArray(d.px), all = 0, p;
-      found.list.forEach(function (q) { all += q.size; });
-      var white = pick(found, function (q) { return q.kind === WHITE && !q.loose; });
-      var cutBlack = white.size < all * 0.02;
-      var black = pick(found, function (q) { return q.kind === BLACK && !q.loose; });
-      var cut = near(d, found, cutBlack ? black.ids : white.ids);
-      var inWhite = near(d, found, pick(found, function (q) {
-        return q.kind !== WHITE && !q.loose && Object.keys(q.touches).some(function (t) { return found.list[t].kind === WHITE && found.list[t].loose && found.list[t].size > q.size; });
-      }).ids);
-      for (var i = 0; i < cut.length; i++) {
-        p = i * 4;
-        if (inWhite[i]) d.px[p + 3] = Math.round(d.px[p + 3] * clamp((low(d.px, p) - 130) / 100));
-        else if (!cut[i]) continue;
-        else d.px[p + 3] = Math.round(d.px[p + 3] * (cutBlack ? clamp((high(d.px, p) - 50) / 100) : 1 - clamp((low(d.px, p) - 130) / 100)));
-      }
-      return shown(was, d) < 0.75 ? null : done(d);
+      // Judged as large as the lists draw it: enlarged, one letter lost is a small share of the edges.
+      return cutOut(img, 160, 80) && cutOut(img, MAX_W, MAX_H);
     } catch (e) { return null; }
+  }
+  function cutOut(img, maxW, maxH) {
+    var d = draw(img, maxW, maxH), before = draw(d.canvas, maxW, maxH).canvas, found = parts(d), was = new Uint8ClampedArray(d.px), all = 0, p;
+    found.list.forEach(function (q) { all += q.size; });
+    var white = pick(found, function (q) { return q.kind === WHITE && !q.loose; });
+    var cutBlack = white.size < all * 0.02;
+    var black = pick(found, function (q) { return q.kind === BLACK && !q.loose; });
+    var cut = near(d, found, cutBlack ? black.ids : white.ids);
+    var inWhite = near(d, found, pick(found, function (q) {
+      return q.kind !== WHITE && !q.loose && Object.keys(q.touches).some(function (t) { return found.list[t].kind === WHITE && found.list[t].loose && found.list[t].size > q.size; });
+    }).ids);
+    for (var i = 0; i < cut.length; i++) {
+      p = i * 4;
+      if (inWhite[i]) d.px[p + 3] = Math.round(d.px[p + 3] * share(was, d, i));
+      else if (cut[i]) d.px[p + 3] = Math.round(d.px[p + 3] * (cutBlack ? share(was, d, i, true) : 1 - share(was, d, i)));
+      // The page's filter gives it its colour, and a flat picture takes less room.
+      d.px[p] = d.px[p + 1] = d.px[p + 2] = 255;
+    }
+    var url = done(d);
+    return whole(before, d.canvas) ? url : null;
   }
 
   /*
@@ -132,7 +169,7 @@
    */
   function ink(img, always) {
     try {
-      var d = draw(img), found = parts(d), all = 0;
+      var d = draw(img, MAX_W, MAX_H), found = parts(d), all = 0;
       found.list.forEach(function (q) { all += q.size; });
       var white = pick(found, function (q) { return q.kind === WHITE && q.loose; });
       if (white.size < all * 0.03 && !always) return null;
