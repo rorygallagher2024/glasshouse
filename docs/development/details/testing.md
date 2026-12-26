@@ -255,7 +255,7 @@ paired WOWCAST soundbar when restoring its preference.
 `test-mutedim.js` checks Dim the picture while muted against a TV that keeps a brightness for each input and picture mode: it is lowered on muting and put back on unmuting, for each input shown meanwhile, also where the TV only takes a write for the picture on screen; one set while dimmed is kept; and what a stopped server or a TV switched off left dimmed is put back.
 
 `test-volume.js` checks that the C9's `mastervolume_ext_speaker_bt` reads as
-Bluetooth. `test-names.js` checks its label and `test-ha.js` checks that the
+Bluetooth. It also checks that cached stats follow the current ARC level without another volume request or a change to an earlier response. `test-names.js` checks its label and `test-ha.js` checks that the
 one Bluetooth choice still sends the setting key `bt_soundbar`.
 
 The TV dashboard check adjusts two picture sliders before the first write
