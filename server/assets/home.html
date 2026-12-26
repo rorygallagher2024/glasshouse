@@ -4092,12 +4092,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    */
   var STREAM_MUTE_AT_MS = [300, 700, 1100];
   var streamMute = { timers: [], media: '', never: false };
+  // Tried on webOS 4 alone.
+  function mutedIgnored() { return !!(data && data.supported && parseInt(data.supported.webos, 10) === 4); }
   function muteStream() {
     var v = $('pvVideo'), s = v.firstChild;
     streamMute.timers.forEach(clearTimeout);
     streamMute.timers = [];
     if (!v.muted) return unmuteStream();
-    if (streamMute.never || !oldBroadcast() || !s || !/^service\/webos-(broadcast|external)$/.test(s.getAttribute('type'))) return;
+    if (streamMute.never || !mutedIgnored() || !s || !/^service\/webos-(broadcast|external)$/.test(s.getAttribute('type'))) return;
     streamMute.timers = STREAM_MUTE_AT_MS.map(function (ms) { return setTimeout(muteStreamNow, ms); });
   }
   function muteStreamNow() {
