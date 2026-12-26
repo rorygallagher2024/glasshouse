@@ -3756,16 +3756,17 @@ async function visitHomeLoadedAhead(browser, base, problems) {
     page.on('pageerror', e => fail(e.message));
     await page.clock.install();
     await page.addInitScript(() => { window.closes = 0; window.close = () => { window.closes++; }; });
-    let beats = 0;
+    let beats = 0, catalogues = 0, programmes = 0;
     await page.route('**/api/home/**', route => {
       const path = new URL(route.request().url()).pathname;
       const reply = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
       if (path.endsWith('/beat')) { beats++; return reply({ ok: true, covered: true, enabled: true, build: 'one' }); }
       if (path.endsWith('/catalogue')) {
+        catalogues++;
         return reply({ ok: true, rev: 'r1', layoutVersion: '1', layout, apps: [{ id: 'app0', title: 'App 0' }], devices: [], channels: [],
           supported: { ok: true, webos: '4.4.3', standalone: true }, sources: { channels: 0 }, order: { app: ['app0'], dev: [], ch: [] } });
       }
-      if (path.endsWith('/now')) return reply({ kind: null });
+      if (path.endsWith('/now')) { programmes++; return reply({ kind: null }); }
       return reply({ ok: true, build: 'one' });
     });
     // The next heartbeat, asked for by the page's own timer once the clock moves on.
@@ -3787,8 +3788,15 @@ async function visitHomeLoadedAhead(browser, base, problems) {
         continue;
       }
       await wait(600000);
+      if (catalogues !== 1 || programmes !== 1) fail('the preload kept refreshing in the background');
       if (await closes()) fail('it closed itself');
-      await page.evaluate(() => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: {} })));
+      // Read in the same turn as the relaunch, before any reply could redraw it.
+      const clock = await page.evaluate(() => {
+        const read = () => document.getElementById('hm').textContent, before = read();
+        document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: {} }));
+        return { before, after: read() };
+      });
+      if (clock.before === clock.after) fail('it opened on an old time');
       await wait(6000);
       await wait(130000);
       if (!await closes()) fail('once opened, it did not close after two minutes');
@@ -5533,14 +5541,18 @@ async function visitHomeReadiness(browser, base, problems) {
 async function visitHomeSaverWake(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('Home saver wake: ' + e.message));
-  let saver = true, beats = 0;
+  let saver = true, beats = 0, catalogues = 0, programmes = 0;
   const reply = (route, body) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
   await page.route('**/api/home/**', route => {
     const pathname = new URL(route.request().url()).pathname;
-    if (pathname === '/api/home/catalogue') return reply(route, {
-      ok: true, apps: [], devices: [], channels: [], sources: {}, order: { app: ['lg-home'], dev: [], ch: [] },
-      layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true }
-    });
+    if (pathname === '/api/home/now') programmes++;
+    if (pathname === '/api/home/catalogue') {
+      catalogues++;
+      return reply(route, {
+        ok: true, apps: [], devices: [], channels: [], sources: {}, order: { app: ['lg-home'], dev: [], ch: [] },
+        layout: { rows: ['app', 'dev', 'ch'], hidden: { app: [], dev: [], ch: [] }, channels: [], hintSeen: true, searchHintSeen: true }
+      });
+    }
     if (pathname === '/api/home/beat') { beats++; return reply(route, { ok: true, covered: saver, saver, build: 'one' }); }
     if (pathname === '/api/home/switcher') return reply(route, { ok: true, cards: [] });
     return reply(route, { ok: true, kind: null, build: 'one' });
@@ -5549,15 +5561,28 @@ async function visitHomeSaverWake(browser, base, problems) {
     for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: 461 }));
   });
   try {
+    await page.clock.install();
+    const onNow = () => page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/now');
+    const first = onNow();
     await page.goto(base + '/assets/home.html');
+    await first;
     await page.waitForSelector('#rows .tile');
     await page.waitForFunction(() => document.documentElement.classList.contains('resting'));
+    const before = await page.locator('#hm').textContent();
+    const nextBeat = page.waitForResponse('**/api/home/beat');
+    await page.clock.fastForward(5 * 60000);
+    await nextBeat;
+    if (await page.locator('#hm').textContent() === before) problems.push('Home saver wake: the clock stopped under the screen saver');
+    if (catalogues !== 1 || programmes !== 1) problems.push('Home saver wake: Home kept polling under the screen saver');
+    const resumed = onNow();
     saver = false;
     const heard = beats;
     await back();
     await waitUntil(page, () => beats > heard, 300);
     if (beats === heard) problems.push('Home saver wake: the waking key did not ask at once whether the screen saver had gone');
     await page.waitForFunction(() => !document.documentElement.classList.contains('resting'));
+    await resumed;
+    if (catalogues !== 2 || programmes !== 2) problems.push('Home saver wake: missed refreshes did not resume once');
     if (await page.locator('#stage.recents').count()) problems.push('Home saver wake: Back ending the screen saver opened Recents');
     await back();
     try { await page.waitForSelector('#stage.recents', { timeout: 5000 }); }

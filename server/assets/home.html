@@ -1252,6 +1252,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       wallVideoInputAt = Date.now();
       scheduleWallVideoIdle();
       updateWall();
+      resumeHomeRefresh();
       syncHaPolling(true);
     }
     if (!anim) return;
@@ -2780,13 +2781,17 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // ---------------------------------------------------------------- top strip
 
-  function renderNow() {
-    var d = new Date();
+  function renderClock(d) {
     var p = hmParts(d);
     $('hm').textContent = p[0];
     $('mer').textContent = p[1];
     $('mer').hidden = !p[1];
     $('dateText').textContent = dateText(d);
+  }
+
+  function renderNow() {
+    var d = new Date();
+    renderClock(d);
     if (iptv.guide.open) {
       var time = hm(d), date = $('dateText').textContent;
       if ($('gClock').textContent !== time) $('gClock').textContent = time;
@@ -7227,7 +7232,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         renderPicture();
         noteWallVideoOutput(r.wallVideoOnScreen);
         noteSaverIdleMs(r.saverIdleMs);
-        updateWall();
+        if (!pauseHomeRefresh()) updateWall();
         $('fault').className = '';
         // The TV's setting can change while the view is open, so the heartbeat
         // is where this view hears of it.
@@ -7300,6 +7305,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return;
     }
     cancelDarken();
+    // The clock stands still behind another app and while loaded ahead: right at once.
+    renderClock(new Date());
+    // This return reads the catalogue and programmes itself, even if the
+    // first heartbeat still names the app just left.
+    clockDue = programmesDue = catalogueDue = false;
     var sentBefore = cataloguesSent;
     returnedGen = hiddenGen;
     returnedBy = by || '';
@@ -7546,19 +7556,57 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   bootMark('scriptEnd');
   $('newsRun').addEventListener('webkitAnimationIteration', newsRunEnded);
   $('newsRun').addEventListener('animationiteration', newsRunEnded);
+  // The screen saver covers Home without hiding the document. The player
+  // and guide share this page and still need their normal updates.
+  var clockDue = false, programmesDue = false, catalogueDue = false;
+  function pauseHomeRefresh() {
+    return !iptvAppMode && !iptv.player.open && !iptv.guide.open &&
+      (isUnseen() || document.documentElement.classList.contains('resting'));
+  }
+
+  function refreshProgrammes() {
+    refreshNow();
+    refreshGuide();
+    // Move the progress bars even if neither reply has changed.
+    if (data && !state.arranging) renderWhenStill();
+  }
+
+  // Uncovered without a relaunch or visibilitychange. A catalogue read
+  // already asks for the programmes and refreshes the picture details.
+  function resumeHomeRefresh() {
+    if (isUnseen()) return;
+    if (clockDue) renderNow();
+    if (catalogueDue && !state.arranging && !layoutBusy) {
+      rowsToSettle = true;
+      load();
+    } else if (programmesDue) refreshProgrammes();
+    else if (clockDue) refreshPicture();
+    clockDue = programmesDue = catalogueDue = false;
+  }
+
   setInterval(function () {
-    renderNow(); updateWall(); if (!document.hidden) refreshPicture();
+    if (pauseHomeRefresh()) {
+      // The screen saver can disappear before the next heartbeat sees it go.
+      if (saverUp) renderClock(new Date());
+      clockDue = true;
+    } else {
+      renderNow();
+      updateWall();
+      if (!document.hidden) refreshPicture();
+    }
     // Back from playback can reuse a recent schedule. Release older listings even while closed.
     if (iptv.guide.loadedAt && Date.now() - iptv.guide.loadedAt >= iptv.GUIDE_CACHE_MS) iptv.clearGuideCache();
     if (iptv.guide.open) iptv.renderGuide();
   }, 15000);
-  // The programmes' progress bars move on every minute, whatever the replies.
   setInterval(function () {
-    refreshNow();
-    refreshGuide();
-    if (data && !state.arranging) renderWhenStill();
+    if (pauseHomeRefresh()) programmesDue = true;
+    else refreshProgrammes();
   }, 60000);
-  setInterval(function () { if (!state.arranging) load(); }, 5 * 60000);
+  setInterval(function () {
+    if (state.arranging) return;
+    if (pauseHomeRefresh()) catalogueDue = true;
+    else load();
+  }, 5 * 60000);
   setInterval(driftTick, DRIFT_STEP_MS);
   setInterval(function () { if (settleSnow()) stageClass(); }, 30000);
   // Gone from the tiles at once on leaving Home, not melting away on the way back.

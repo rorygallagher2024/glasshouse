@@ -19,6 +19,8 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | **One group of those** | `CHECK_JOB=home node scripts/check-dashboards.js` (or `tabs`, `motion`) |
 | **As if on a slow computer** | `CPU_SLOWDOWN=4 node scripts/check-dashboards.js` |
 
+The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
+
 ??? note "What some of them need installed"
 
     The browser checks:
