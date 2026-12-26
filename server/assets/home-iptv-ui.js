@@ -2919,14 +2919,38 @@
       return out.sort(function (a, b) { return a.start - b.start; });
     }
 
-    // The programme in focus on a row: the one on at the time in focus, else the nearest.
-    function guideFocus(it, programmes) {
-      var list = programmes || guideProgs(it), best = null;
+    // Hours no programme is given for get a cell of their own in a row that has
+    // others, so that the channel can be played from there too. Shorter ones
+    // have no room for the words.
+    var GUIDE_GAP_MS = 15 * 60000;
+    function guideRowCells(it) {
+      var progs = guideProgs(it), at = guide.start, out = [];
+      if (!progs.length) return out;
+      function gapTo(end) {
+        if (end - at >= GUIDE_GAP_MS) out.push({ start: at, end: end, gap: true });
+      }
+      progs.forEach(function (p) {
+        gapTo(p.start);
+        out.push(p);
+        at = Math.max(at, p.end);
+      });
+      gapTo(guide.start + GUIDE_SPAN_MS);
+      return out;
+    }
+
+    // The cell in focus on a row: the one at the time in focus, else the nearest.
+    function guideFocusCell(it, cells) {
+      var list = cells || guideRowCells(it), best = null;
       for (var i = 0; i < list.length; i++) {
         if (list[i].start <= guide.at && guide.at < list[i].end) return list[i];
         if (!best || Math.abs(list[i].start - guide.at) < Math.abs(best.start - guide.at)) best = list[i];
       }
       return best;
+    }
+    // The programme in focus, if a programme is.
+    function guideFocus(it) {
+      var cell = guideFocusCell(it);
+      return cell && !cell.gap ? cell : null;
     }
 
     /*
@@ -2982,20 +3006,24 @@
 
     // guideFrom: the list has both the TV's own channels and a playlist's, so each row says which it is.
     var guidePlain = false, guideMixed = false, guideFrom = false;
+    function dayLoading(it, ms) {
+      return guide.days[it.id + '@' + ((it.epg || it).tuner ? tunerBlock(ms) : utcDay(ms))] === 'loading';
+    }
+
     function guideCells(it, focusRow, now, k) {
       var cells = '';
-      var progs = guideProgs(it), focus = focusRow ? guideFocus(it, progs) : null;
-      progs.forEach(function (p) {
+      var list = guideRowCells(it), focus = focusRow ? guideFocusCell(it, list) : null;
+      list.forEach(function (p) {
         var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
-        var cls = 'gc' + (p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
-          (recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
+        var cls = 'gc' + (p.gap ? ' none' : p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
+          (!p.gap && recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
         cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
-          '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i></div>';
+          (p.gap ? '<b>' + esc(dayLoading(it, p.start) ? '\u2026' : t('home.tv.noListings', 'No listings')) + '</b>'
+            : '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i>') + '</div>';
       });
-      if (!progs.length) {
-        var loading = guide.days[it.id + '@' + ((it.epg || it).tuner ? tunerBlock(guide.start) : utcDay(guide.start))] === 'loading';
+      if (!list.length) {
         cells = '<div class="gc none' + (focusRow ? ' focus' : '') + '" style="left:0;width:' + (GUIDE_LANE_PX - 4) + 'px"><b>' +
-          esc(loading ? '\u2026' : it.tuner && !tunerListed ? t('home.tv.tunerNoListings', 'Listings arrive once the TV has been on a TV channel for a minute') : t('home.tv.noListings', 'No listings')) + '</b></div>';
+          esc(dayLoading(it, guide.start) ? '\u2026' : it.tuner && !tunerListed ? t('home.tv.tunerNoListings', 'Listings arrive once the TV has been on a TV channel for a minute') : t('home.tv.noListings', 'No listings')) + '</b></div>';
       }
       return cells;
     }
@@ -3052,8 +3080,8 @@
         row.classList.add('focus');
         return true;
       }
-      var programme = guideFocus(guide.list[guide.row]);
-      var cell = programme ? row.querySelector('.gc[data-s="' + programme.start + '"]') : row.querySelector('.gc.none');
+      var inFocus = guideFocusCell(guide.list[guide.row]);
+      var cell = inFocus ? row.querySelector('.gc[data-s="' + inFocus.start + '"]') : row.querySelector('.gc.none');
       if (!cell) return false;
       var previousCell = previous.querySelector('.gc.focus');
       var running = previousCell && previousCell.querySelector('b.running');
@@ -3267,7 +3295,7 @@
         guide.at += guide.start - was;
       } else if (k === KEY.left || k === KEY.right) {
         if (guideIsPlainList()) return;
-        var list = it ? guideProgs(it) : [], cur = it ? guideFocus(it, list) : null, i = cur ? list.indexOf(cur) : -1;
+        var list = it ? guideRowCells(it) : [], cur = it ? guideFocusCell(it, list) : null, i = cur ? list.indexOf(cur) : -1;
         var next = k === KEY.right ? list[i + 1] : list[i - 1];
         if (next) {
           guide.at = Math.max(next.start, guide.start);
