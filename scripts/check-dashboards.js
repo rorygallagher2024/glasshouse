@@ -5646,7 +5646,8 @@ async function visitHomeFillIcons(browser, base, problems) {
       const row = document.querySelector('#rows .row[data-key="app"]').offsetHeight;
       return { row, tiles: Array.from(document.querySelectorAll('#rows .tile.app')).map(t => {
         const i = t.querySelector('img,.mono');
-        return { tile: t.clientWidth, w: i.offsetWidth, h: i.offsetHeight, top: i.offsetTop, left: i.offsetLeft };
+        return { tile: t.clientWidth, w: i.offsetWidth, h: i.offsetHeight, top: i.offsetTop, left: i.offsetLeft,
+          corners: getComputedStyle(t).borderRadius === getComputedStyle(i).borderRadius };
       }) };
     });
   };
@@ -5655,6 +5656,8 @@ async function visitHomeFillIcons(browser, base, problems) {
       const name = JSON.stringify(base), off = await measure(base), on = await measure(Object.assign({ appIconFill: true }, base));
       if (!off.tiles.every(t => t.left > 0)) problems.push('Home icons: ' + name + ' fills the tile with the switch off');
       if (on.tiles.length !== 3 || !on.tiles.every(t => t.w === t.tile && t.h === t.w && !t.top && !t.left)) problems.push('Home icons: ' + name + ' does not fill the tile: ' + JSON.stringify(on.tiles));
+      // A shaped icon with its name under it sits in a tile of its own shape.
+      if (!base.iconShape && !on.tiles.every(t => t.corners)) problems.push('Home icons: ' + name + ' has corners that differ from their tile, so the frame in focus does not follow them');
       if (on.row > off.row + 6) problems.push('Home icons: ' + name + ' makes the row taller, ' + off.row + ' to ' + on.row);
     }
     await measure({ appIconFill: true, appCards: true });
@@ -5681,7 +5684,8 @@ async function visitHomePulseRests(browser, base, problems) {
     { name: 'a square tile', layout: {}, pulse: 'tilePulse' },
     { name: 'a card', layout: { appCards: true }, pulse: 'cardPulse' },
     { name: 'a shaped tile without its name', layout: { iconShape: 'circle', showAppLabels: false }, pulse: 'ringPulse' },
-    { name: 'the Alternative View', layout: { view: 'alternative' }, pulse: 'ringPulse' }
+    { name: 'the Alternative View', layout: { view: 'alternative' }, pulse: 'ringPulse' },
+    { name: 'an icon that fills its tile in the Alternative View', layout: { view: 'alternative', appIconFill: true }, pulse: 'wideRingPulse' }
   ];
   try {
     for (const { name, layout, pulse } of looks) {
