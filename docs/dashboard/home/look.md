@@ -9,6 +9,7 @@ These are under **Home customisation** on the **Home** tab. Colours for the tile
 | **Alternative View** | A compact layout with a smaller clock and rounded, see-through tiles |
 | **Rows along the bottom** | Puts the rows at the bottom, as on LG's Home |
 | **Centre the rows** | Centres rows that fit on the screen |
+| **Space under the clock** | Keeps some space above the first row when there are more rows than fit |
 | **Clock position** | Left, centre or right |
 | **Icon shape** | Square, squircle, circle, leaf, arch or drop |
 
@@ -81,7 +82,7 @@ Go to **Rows and tiles → Apps** and click an app's icon. **Upload** adds your 
 | **Fade in and out** | Off | Fades when you open or leave an app |
 | **Wallpaper drift** | On | Moves the picture very slightly, to look after an OLED panel |
 | **Wallpaper cross-fade** | On | Fades between the pictures for each time of day |
-| **Smooth scrolling** | On | Rows glide instead of jumping |
+| **Smooth scrolling** | On | Rows glide instead of jumping, on Glasshouse Bar and the Home Assistant bar too |
 | **Sliding panels** | On | Recent apps, Search and More apps slide in |
 | **Snow** | Off | Snow falls in December, when it snows where you are, or always |
 

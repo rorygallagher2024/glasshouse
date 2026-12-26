@@ -91,7 +91,7 @@ Its bouquets become groups, with their channel order, logos and a week of listin
 
 ## The TV's own channels
 
-Satellite, aerial and cable channels tuned on the TV are in the same guide, with their listings. The guide opens on the channel you are watching.
+Satellite, aerial and cable channels tuned on the TV are in the same guide, with their listings. **Guide opens on** under [Guide filters](guide.md#tabs) can follow the channel you are watching.
 
 ![The guide with satellite channels and internet channels in one list, each saying which it is](../../screenshots/iptv-tv-channels.jpg)
 
@@ -111,9 +111,14 @@ They keep the TV's own numbers, and have a **Satellite**, **Aerial**, **Cable** 
 
 With **Glasshouse**, you can hold **OK** and choose **Open in LG's Live TV** at any time. Channels that only LG's Live TV can show, such as ones that come over the internet, open there by themselves.
 
+It also decides what opens from elsewhere:
+
+* **TV** on Glasshouse Home, in the input bar and in Glasshouse Bar goes to the TV channel you watched last. The bars need the Glasshouse IPTV app for that.
+* A channel in Home's **Channels** row opens in the one you chose.
+
 ### Good to know
 
-* It works on webOS 3 to 10. Satellite and aerial have been tried, but cable has not.
+* It works on webOS 3 to 10. Satellite, aerial and cable have been tried.
 * These channels can't be recorded or paused.
 * Listings come from the broadcast. After the TV starts, they fill in once a TV channel has been on for about a minute.
 * After a retune, new channels appear within an hour. A channel that was renamed may have to be added again.

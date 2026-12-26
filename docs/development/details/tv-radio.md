@@ -85,7 +85,7 @@ Installs a standalone **Glasshouse IPTV** app (`com.tvweb.iptv`) on the TV so IP
 
 ### Start on Glasshouse IPTV (experimental)
 
-Off by default. The TV then starts on Glasshouse IPTV rather than on the last input it was on, and with **Open on the last channel** on, on the channel last watched in it. It opens once each time the TV is switched on: leaving it goes where leaving any other app does. If Glasshouse is not ready within a minute, or is no longer on the TV, the last input opens instead, or Live TV where none is known. After a power cut the TV starts on its last input. A device on an HDMI input is no longer switched on with the TV over HDMI-CEC. LG's own input list shows **Glasshouse IPTV** as an input. The switch is under **Opening the guide** on webOS 4 to 10 once the app is on the TV, while Glasshouse Home is off. With it on, use [Start on Glasshouse Home](../../dashboard/home/startup.md#when-the-tv-is-switched-on) instead.
+Off by default. The TV then starts on Glasshouse IPTV rather than on the last input it was on, and with **Open on the last channel** on, on the channel last watched in it. It opens once each time the TV is switched on: leaving it goes where leaving any other app does. If Glasshouse is not ready within a minute, or is no longer on the TV, the last input opens instead, or Live TV where none is known. After a power cut the TV starts on its last input, over which Glasshouse Home opens where it is on with **Open Home at power-on**. A device on an HDMI input is no longer switched on with the TV over HDMI-CEC. LG's own input list shows **Glasshouse IPTV** as an input. The switch is under **Opening the guide** on webOS 4 to 10 once the app is on the TV. It works with Glasshouse Home on or off, and turns off [Start on Glasshouse Home](../../dashboard/home/startup.md#when-the-tv-is-switched-on), as turning that on turns this off. With Glasshouse Home on, LG's Home auto launch is held off, so that the TV opens its last input rather than Home, and Glasshouse Home is not opened over the input at a wake.
 
 ### Open on the last channel
 
@@ -101,7 +101,7 @@ If a playlist is temporarily unreachable, the previous channel list is retained.
 
 ## The TV's own channels
 
-The satellite, aerial or cable channels tuned on the TV are in the same guide as your playlists, with what is on and, where the TV has them, their logos. No playlist is needed. **OK** on one opens it in LG's Live TV, or in Glasshouse if you choose that. The guide opens on the channel you are watching, in LG's Live TV too.
+The satellite, aerial or cable channels tuned on the TV are in the same guide as your playlists, with what is on and, where the TV has them, their logos. No playlist is needed. **OK** on one opens it in LG's Live TV, or in Glasshouse if you choose that. When the guide follows the playing channel, it opens on the channel you are watching in LG's Live TV too.
 
 ### Turning it off
 
@@ -109,7 +109,7 @@ The satellite, aerial or cable channels tuned on the TV are in the same guide as
 
 ### Open TV channels in
 
-Under that switch. **LG's Live TV** is the default. **Glasshouse** plays them in the same player as your other channels, so channel up and down and the channel list go through both, and the guide has a preview of them. Changing channel takes as long as in LG's Live TV. What LG's Live TV has that Glasshouse does not is subtitles, a choice of sound track, the red button and your picture settings for TV channels: the TV uses the ones for apps instead. Hold **OK** and choose **Open in LG's Live TV** to go there with the channel you are on. The **TV** tile in Glasshouse Bar and the input bar opens Glasshouse too where the Glasshouse IPTV app is on the TV, on the last channel where **Open on the last channel** is on.
+Under that switch. **LG's Live TV** is the default. **Glasshouse** plays them in the same player as your other channels, so channel up and down and the channel list go through both, and the guide has a preview of them. Changing channel takes as long as in LG's Live TV. What LG's Live TV has that Glasshouse does not is subtitles, a choice of sound track, the red button and your picture settings for TV channels: the TV uses the ones for apps instead. Hold **OK** and choose **Open in LG's Live TV** to go there with the channel you are on. The **TV** tile on Glasshouse Home then names, previews and plays the TV channel last watched, in Glasshouse or in LG's Live TV, or opens the guide where there is none yet, and a channel in its **Channels** row plays in Glasshouse. The one in Glasshouse Bar and the input bar opens Glasshouse too where the Glasshouse IPTV app is on the TV, on the same channel.
 
 ### Channels only LG's Live TV can show
 
@@ -137,7 +137,7 @@ They have no preview while they open in LG's Live TV, and Glasshouse cannot reco
 
 ### Which TVs
 
-WebOS 3 to 10. It was tested on an OLED65B8SLC (webOS 4.4.3) with satellite and an OLED42C24LA (webOS 9.2.2) with no aerial, whose own channels come over the internet. Owners of an OLED55B7V-Z (webOS 3.9.3) with an aerial, a 55NANO763QA (webOS 7.6.0) with an aerial, and an OLED55A26LA (webOS 7.3.0) with an aerial and a dish, have confirmed it there. Cable channels are not tested. LG Channels are left out.
+WebOS 3 to 10. It was tested on an OLED65B8SLC (webOS 4.4.3) with satellite and an OLED42C24LA (webOS 9.2.2) with no aerial, whose own channels come over the internet. Owners of an OLED55B7V-Z (webOS 3.9.3) with an aerial, a 55NANO763QA (webOS 7.6.0) with an aerial, and an OLED55A26LA (webOS 7.3.0) with an aerial and a dish, have confirmed it there. Cable channels are confirmed on a 2018 OLED (webOS 4.4.3). LG Channels are left out.
 
 [Performance](../../performance.md#tv-guide) compares this guide with LG's.
 
@@ -337,7 +337,13 @@ To keep watching while browsing, set **TV & Radio → Settings → Guide and pla
 
 Press the assigned guide button again to close the guide even when no IPTV channel is playing. If opening it is assigned to a hold, hold the button again. When Glasshouse identifies HDMI 1–4, LG Live TV, Netflix, YouTube, Prime Video or Disney+ as the source the guide opened over, the same button returns to that source. In the Glasshouse IPTV app with **Back** set to return to the previous channel, a press that has no source to return to does what **Back** does and plays the channel last watched.
 
-The filter tabs at the top of the guide (**All**, **On Home**, **Radio**, custom lists, sections, and **Recordings**) can be reordered, by dragging their grips or with the arrow buttons, or hidden under **TV & Radio → Settings → Guide and playback → Guide filters**. The first visible tab is the one the guide opens on by default.
+The filter tabs at the top of the guide (**All**, **On Home**, **Radio**, custom lists, sections, and **Recordings**) can be reordered, by dragging their grips or with the arrow buttons, or hidden under **TV & Radio → Settings → Guide and playback → Guide filters**.
+
+**Guide opens on** sets the starting tab when the guide opens from the player or without a specific channel tile. **The playing channel’s list** selects the playing or last watched IPTV channel in its section tab if there is more than one source (playlists and the TV’s own tuner) and the tab is visible. **Always** opens the selected tab and focuses the playing or last watched channel if it is in that tab.
+
+Without a saved choice, or if the chosen tab is hidden or gone, the guide starts on the first visible tab when the saved order changes the order of available tabs. The comparison includes hidden tabs. With the default order or tabs only hidden, it follows **The playing channel’s list**. The selector shows the effective value. **Reset to default** clears the opening choice, tab order and visibility settings. The choice is stored and backed up with the Home layout.
+
+A return from playback to an existing guide position restores that position. If the guide opens before the lineup or the chosen Recordings tab is available, it applies the opening selection when the data arrives, provided the focus is still where it started.
 
 Moving the highlight within the visible rows updates the programme and preview in place. Scrolling one channel at a time keeps the other rows and their logos in place while new listings load.
 
@@ -383,7 +389,7 @@ A row of the **Yellow** menu, **Locked with the PIN**, locks a channel: Glasshou
 
 ### Groups and the last channel
 
-**Left** and **Right** in the player's channel list go through its groups (the lineup's sections and the owner's lists). To pick from all of them, hold **OK** and choose **Groups**, which shows how many channels each has; **OK** or **Right** shows that group's channels, and **Back** returns to the groups. The guide opens on the channel LG's Live TV is showing, where it is opened from there, and otherwise on the one last watched full screen in Glasshouse, which the TV remembers.
+**Left** and **Right** in the player's channel list go through its groups (the lineup's sections and the owner's lists). To pick from all of them, hold **OK** and choose **Groups**, which shows how many channels each has; **OK** or **Right** shows that group's channels, and **Back** returns to the groups. With the default tab order, the guide opens on the channel LG's Live TV is showing, where it is opened from there, and otherwise on the one last watched full screen in Glasshouse, which the TV remembers.
 
 ### Without colour keys
 

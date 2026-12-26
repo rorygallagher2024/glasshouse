@@ -2,7 +2,7 @@
 
 How Glasshouse compares with LG's own software, measured on the same TV under the same conditions. Where LG's is quicker, this page says so.
 
-Three TVs are used: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C1** from 2021 (OLED48C14LB, webOS 6.5.3), and an **LG C2** from 2022 (OLED42C24LA, webOS 9.2.2). An **LG 55EG910V** (webOS 2.2.3) is used [once](#on-webos-2), to see what Glasshouse costs an older TV.
+Most figures come from three TVs: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C1** from 2021 (OLED48C14LB, webOS 6.5.3), and an **LG C2** from 2022 (OLED42C24LA, webOS 9.2.2). An **LG 55EG910V** (webOS 2.2.3) is used only to see [what Glasshouse costs an older TV](#on-webos-2).
 
 ## At a glance
 
@@ -32,7 +32,9 @@ Three TVs are used: an **LG B8** from 2018 (OLED65B8SLC, webOS 4.4.3), an **LG C
 
 ## Does Glasshouse slow the TV down?
 
-No difference that matters was found on the B8, the oldest and slowest of the three. It was measured with Glasshouse running, and again on LG's software alone, with Glasshouse not started.
+Not noticeably while watching Live TV, on either of the two TVs where this was measured: the B8, and the older and slower 55EG910V. Each was measured with Glasshouse running, and again on LG's software alone.
+
+### On the B8
 
 | | LG's software alone | With Glasshouse |
 | --- | ---: | ---: |
@@ -44,11 +46,11 @@ No difference that matters was found on the B8, the oldest and slowest of the th
 
 The three screens are **LG's own in both columns**: this shows whether the rest of the TV is held up while Glasshouse runs. For Glasshouse's own Inputs and Settings beside LG's, see [Home, Inputs and Settings](#home-inputs-and-settings).
 
-The other way round, LG's content recognition did not slow this TV either: it took about 0.4% of one core while it ran. What it and LG's adverts do send, and to whom, is in [What LG's ACR does](ACR.md#what-one-tv-contacted).
+The other way round, LG's content recognition did not slow the B8 either: it took about 0.4% of one core while it ran. What it and LG's adverts do send, and to whom, is in [What LG's ACR does](ACR.md#what-one-tv-contacted).
 
 ### On webOS 2
 
-The 55EG910V has two processor cores and 914 MB of memory. With Live TV on, Glasshouse made no measurable difference to its speed. It was measured twice with Glasshouse running and twice with it stopped, in turn.
+The 55EG910V is the slowest TV on this page, with two processor cores and 914 MB of memory. With Live TV on, Glasshouse made no measurable difference to its speed. It was measured twice with Glasshouse running and twice with it stopped, in turn.
 
 | | Glasshouse stopped | Glasshouse running |
 | --- | ---: | ---: |

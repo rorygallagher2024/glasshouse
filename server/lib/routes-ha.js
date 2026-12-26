@@ -290,6 +290,7 @@ function handleHaAndBarsRoute(req, res, u, pathname) {
     return haBarModule.state(function (r) {
       if (r && homeModule && homeModule.surfaceTone) r.surfaceTone = homeModule.surfaceTone();
       if (r && homeModule && homeModule.transparentBars) r.transparentBars = homeModule.transparentBars();
+      if (r && homeModule && homeModule.smoothScroll) r.smoothScroll = homeModule.smoothScroll();
       if (r && barLocale !== null) r.text = haBarModule.barText(barLocale);
       // For the dates under a graph, which the browser words itself.
       if (r && barLocale) r.locale = barLocale.replace(/_/g, '-');
