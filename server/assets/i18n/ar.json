@@ -5348,6 +5348,7 @@
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "رؤية صورة منخفضة الدقة للشاشة"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "معلومات إشارة LG"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "معلومات إشارة LG (VRR, HDMI)"},
+ "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "معلومات البرنامج"},
  "adv.settingsBar.desc": {"from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.", "text": "لوحة إعدادات بسيطة فوق الصورة، بعناصر التحكم التي تختارها وزر لإعدادات LG. اضغط مع الاستمرار على زر الإعدادات في أي وقت لفتح إعدادات LG مباشرة."},
  "adv.settingsBar.controls": {"from": "Controls in the panel", "text": "عناصر التحكم في اللوحة"},
  "adv.settingsBar.controls.desc": {"from": "Shown from top to bottom. LG’s Settings always comes last.", "text": "تظهر من الأعلى إلى الأسفل. وتأتي إعدادات LG دائمًا في النهاية."},

@@ -754,6 +754,7 @@ step('a library LG has changed, or this build does not list, is left alone and t
   rk.init(guideOpts);
   rk.getRemoteKeys(function (r) {
     assert.strictEqual(r.choices.filter(function (c) { return c.kind === 'guide' || c.kind === 'inputbar'; }).length, 0);
+    assert.ok(!r.choices.some(function (c) { return c.id === 'action:programmeInfo'; }), 'Programme info needs the JavaScript key filter');
     assert.strictEqual(r.keys.filter(function (k) { return k.key === 'input'; }).length, 0);
     rk.setRemoteKey('guide', 'open', 'action:homeGuide', function (r2) {
       assert.strictEqual(r2.ok, false);

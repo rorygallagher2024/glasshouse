@@ -58,7 +58,7 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 | **Default** | What the button does on a TV without Glasshouse. |
 | **Nothing** | The button does nothing. |
 | **An app, an HDMI input or Live TV** | Opens it. |
-| **Glasshouse** | Opens one of Glasshouse's own: Glasshouse Home, the [Glasshouse IPTV guide](../../dashboard/iptv/guide.md), [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar), the [Home Assistant control bar](../../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](../../dashboard/inputs.md#glasshouse-input-bar) or the dashboard. |
+| **Glasshouse** | Opens one of Glasshouse's own: Glasshouse Home, the [Glasshouse IPTV guide](../../dashboard/iptv/guide.md), **Programme info**, [Glasshouse Bar](../../dashboard/launchers.md#glasshouse-bar), the [Home Assistant control bar](../../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](../../dashboard/inputs.md#glasshouse-input-bar) or the dashboard. |
 | **[App switcher](#app-switcher)** | Shows recent apps and inputs over the picture. |
 | **Add-ons** | Opens an installed [add-on](../../dashboard/addons.md), or one of the ways it can be opened, such as a compact view. A button set to an add-on that has since been removed, or revoked, shows **Default** and does what it does by default; it opens the add-on again should it be installed again. |
 | **Home** | Opens Glasshouse Home where it has taken LG's Home's place, and LG's Home otherwise. |
@@ -73,6 +73,8 @@ Each number has two settings as well: what a **Press** does, and what a **Hold**
 | **Home Assistant voice** | Hold the button and speak to ask Home Assistant's Assist, with its answer shown at the top of the screen. See [Home Assistant voice](../../HOME-ASSISTANT.md#home-assistant-voice). Offered where Home Assistant is connected and the TV can read the remote's microphone. |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one (such as a C5 on webOS 11). |
 | **Screenshot** | Saves a picture of the screen in the chosen mode and size. Offered once screenshots are switched on in [Tools](../../dashboard/tools.md#screenshots), for keys whose press Glasshouse can read from the remote. [webOS 11](#webos-11) offers it on fewer. A press on a recognized IR or Magic Remote takes one while the server runs, and the TV shows a notice. |
+
+**Programme info** is offered with the Glasshouse IPTV guide, except on [webOS 11](#webos-11). During live playback it shows the current programme’s description in the playback banner, and a second press hides the banner. Without a description the ordinary banner shows. In the guide it opens the details of the focused programme. The action works while Glasshouse Home or Glasshouse IPTV is in front.
 
 Home Assistant hears the streaming buttons, the color keys, the microphone and Google Assistant as [remote button events](../../HOME-ASSISTANT-REMOTE-BUTTONS.md) whatever they are set to, while MQTT is on.
 
