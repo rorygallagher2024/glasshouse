@@ -8,21 +8,22 @@ Switch off the parts you don't want, for a home screen with little more than you
 
 ![Home screen layout on webOS 9, with HDMI 1 and HDMI 2 on Home, the banner, Quick Cards and recent input hidden, and the app tiles shown](../../screenshots/apps-home-layout.png)
 
-| Part | webOS 9 | webOS 10 (experimental) |
-| :-- | :-: | :-: |
-| The large banner | ✅ | Change its picture |
-| Quick Cards | ✅ | ✅ |
-| App tiles | ✅ | ➖ |
-| Recent input and device functions | ✅ | ➖ |
-| Side buttons | With the banner | ✅ |
-| Recommended shelf | ➖ | ✅ |
-| Banner text | ➖ | ✅ |
+| Part | webOS 9 | webOS 10 (experimental) | webOS 11 (experimental) |
+| :-- | :-: | :-: | :-: |
+| The large banner | ✅ | Change its picture | Change its picture |
+| Quick Cards | ✅ | ✅ | ✅ |
+| App tiles | ✅ | ➖ | ➖ |
+| Recent input and device functions | ✅ | ➖ | ➖ |
+| Side buttons | With the banner | ✅ | ➖ |
+| My Page | ➖ | ➖ | ✅ |
+| Recommended shelf | ➖ | ✅ | ✅ |
+| Banner text | ➖ | ✅ | ✅ |
 
 * **Inputs on Home** adds a tile for each HDMI input. On webOS 9 it names the device too.
-* **Banner picture**, on webOS 10, is LG's, plain black or your own.
+* **Banner picture**, on webOS 10 and 11, is LG's, plain black or your own.
 * **Put back LG's Home screen** undoes everything.
 
-Changes take a few seconds and stay after a restart. Rows further down, such as LG Channels, come from LG and can't be removed. Other webOS versions don't have this setting. On webOS 10, switch it on at the top of the section first.
+Changes take a few seconds and stay after a restart. Rows further down, such as LG Channels, come from LG and can't be removed. Other webOS versions don't have this setting. On webOS 10 and 11, switch it on at the top of the section first.
 
 ## Hide home screen system apps
 

@@ -441,7 +441,7 @@ function qaDevSvg(dev) {
 }
 
 // Choices that are Glasshouse's own show its icon: its Home, the IPTV guide.
-const RK_GLASSHOUSE_IDS = { 'action:appSwitcher': true, 'action:iptvGuideOnly': true, 'action:homeGuide': true, 'com.tvweb.iptv': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true, 'com.tvweb.settingsbar': true };
+const RK_GLASSHOUSE_IDS = { 'action:appSwitcher': true, 'action:iptvGuideOnly': true, 'action:homeGuide': true, 'action:programmeInfo': true, 'com.tvweb.iptv': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true, 'com.tvweb.settingsbar': true };
 function rkChoiceIconHint(id) {
   const lists = [typeof rkData !== 'undefined' && rkData && rkData.choices, typeof qaData !== 'undefined' && qaData && qaData.choices];
   for (const list of lists) {
@@ -452,7 +452,7 @@ function rkChoiceIconHint(id) {
 }
 // Glasshouse's own choices, in their own group in this order: its Home, Home's
 // guide, its bars and the dashboard. A choice not listed here keeps its group.
-const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'com.tvweb.iptv', 'action:homeGuide', 'action:iptvGuideOnly', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'action:appSwitcher', 'com.tvweb.settingsbar', 'com.tvweb.dashboard'];
+const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'com.tvweb.iptv', 'action:homeGuide', 'action:programmeInfo', 'action:iptvGuideOnly', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'action:appSwitcher', 'com.tvweb.settingsbar', 'com.tvweb.dashboard'];
 function rkIsGlasshouse(c) {
   if (c.id === 'com.webos.app.home') return c.icon === 'glasshouse';
   return RK_GLASSHOUSE_ORDER.indexOf(c.id) !== -1 || /^com\.tvweb\.(?!addon\.)/.test(c.id);
@@ -1579,7 +1579,7 @@ function restoreHome() { return postHomeScreen('btn-home-restore', { restore: tr
 async function toggleHomeLayoutAllowed(btnId) {
   const b = q(btnId);
   const turnOn = !(b && b.dataset.on);
-  if (turnOn && !confirm(t('apps.home.exp.confirm', 'Switch on Home screen layout?\n\nOn webOS 10 Glasshouse lays its own Home screen layout over LG’s each time the TV starts, so LG’s can show for a moment first, and it has been tried on only a few TVs. Put back LG’s Home screen, or switching this off, undoes it.'))) return;
+  if (turnOn && !confirm(t('apps.home.exp.confirm', 'Switch on Home screen layout?\n\nOn webOS 10 and 11 Glasshouse lays its own Home screen layout over LG’s each time the TV starts, so LG’s can show for a moment first, and it has been tried on only a few TVs. Put back LG’s Home screen, or switching this off, undoes it.'))) return;
   await postHomeScreen(btnId, { allow: turnOn });
   if (typeof loadUpdate === 'function') loadUpdate();
 }

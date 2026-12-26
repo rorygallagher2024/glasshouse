@@ -169,6 +169,8 @@ var FRONT_MS = 15000;
 var frontUntil = 0;
 var playedAt = 0;     // when a channel last played full screen
 var playing = null;   // 'playlist:key' of the channel Home plays full screen
+var lastTv = '';      // the TV's own channel last watched here, kept in last-tv.json
+var lastTvAt = 0;     // and when, since the server started
 // Background jobs waiting, and the one running, and the interactive one.
 var queue = [];
 var running = { background: null, interactive: null };
@@ -258,6 +260,9 @@ function loadState() {
   eventsRead = null;
   if (c && c.pin && typeof c.pin.salt === 'string' && /^[0-9a-f]{64}$/.test(String(c.pin.hash))) config.pin = { salt: c.pin.salt, hash: c.pin.hash };
   selection = lineupLib.normalise(readSmall(file('selection.json'), 4 * MB));
+  var last = readSmall(file('last-tv.json'), 4096);
+  lastTv = last && typeof last.id === 'string' ? last.id : '';
+  lastTvAt = 0;
   current = {};
   cache = { meta: {}, added: {}, nownext: {}, groups: {} };
   lineupCache = null;
@@ -443,10 +448,32 @@ function tunerHereItem(channelId) {
   var id = tunerItem(channelId);
   return id && tunerHere() && tunerPlaysHere(id.slice(tuner.ID.length + 1)) ? id : null;
 }
+// Whether that id's channel asks for the PIN.
+function tunerLocked(id) { return tunerRefusal(id.slice(tuner.ID.length + 1), null) === 'pin'; }
 // The TV's own id of a channel, by the guide's.
 function tunerChannelId(id) {
   var c = String(id).indexOf(tuner.ID + ':') === 0 ? tuner.channel(id.slice(tuner.ID.length + 1)) : null;
   return c ? c.id : null;
+}
+
+/*
+ * The TV's own channel being watched here, for the TV's tile to open again.
+ * One found on a playlist too counts, whichever of its sources plays. False
+ * for any other channel. Kept over a restart, and written only as it changes.
+ */
+function watchedTv(id) {
+  var found = '';
+  getLineup().channels.forEach(function (c) {
+    var from = c.sources || [c];
+    if (c.id !== id && !from.some(function (s) { return s.id === id; })) return;
+    from.forEach(function (s) { if (!found && s.pl === tuner.ID) found = s.id; });
+  });
+  if (!found) return false;
+  lastTvAt = nowMs();
+  if (found === lastTv) return true;
+  lastTv = found;
+  try { writeSecret(file('last-tv.json'), { id: found }); } catch (e) { console.error('iptv: could not keep the last TV channel: ' + e.message); }
+  return true;
 }
 
 function tunerPlaysHere(key) {
@@ -1319,7 +1346,7 @@ function gc() {
  * told to redraw on time.
  */
 // [now or null, next] of a channel's programmes, or null where neither is known.
-function nowAndNext(list, t) {
+function nowAndNext(list, t, withDescription) {
   var now = null, next = null;
   for (var i = 0; i < list.length; i++) {
     var p = list[i];
@@ -1329,7 +1356,8 @@ function nowAndNext(list, t) {
   }
   if (!now && !next) return null;
   var entry = [];
-  entry.push(now ? { start: now[0], end: now[1], title: now[2] } : null);
+  entry.push(!now ? null : withDescription ? { start: now[0], end: now[1], title: now[2], desc: now[3] || '' }
+    : { start: now[0], end: now[1], title: now[2] });
   if (next) entry.push({ start: next[0], end: next[1], title: next[2] });
   return entry;
 }
@@ -2624,6 +2652,31 @@ function schedule(id, key, day) {
   var cur = current[id] || {};
   if (!cur.guide || !/^[a-z][0-9a-z]{1,24}$/.test(String(key)) || !/^\d{8}$/.test(String(day))) return null;
   return iptvPack.read(path.join(plDir(id), cur.guide, 'schedule'), String(key), String(day));
+}
+
+// Read the stored description for one channel, leaving the lineup's now/next compact.
+function currentProgramme(id, key, cb) {
+  var t = nowMs();
+  function find(list) {
+    var entry = isArray(list) && nowAndNext(list, t, true);
+    return entry ? entry[0] : null;
+  }
+  function day(ms) { return new Date(ms).toISOString().slice(0, 10).replace(/-/g, ''); }
+  if (id === tuner.ID) {
+    return tuner.schedule(key, day(t) + '-' + Math.floor(new Date(t).getUTCHours() / 6), function (list) { cb(find(list)); });
+  }
+  if (!playlist(id)) return cb(null);
+
+  function read(date) {
+    var body = schedule(id, key, day(date));
+    if (!body) return null;
+    try { return find(JSON.parse(body)); } catch (e) { return null; }
+  }
+  var nn = cache.nownext[id], list = nn && nn.ch && nn.ch[key];
+  var entry = isArray(list) && nowAndNext(list, t), known = entry && entry[0];
+  // The grid files a programme under the UTC day it started.
+  if (known) return cb(read(known.start));
+  cb(read(t) || read(t - 24 * HOUR));
 }
 
 /*
@@ -4087,6 +4140,7 @@ module.exports = {
   rowStatus: rowStatus,
   // Asked for by Home and the dashboards: the tuner's are read behind the answer when due.
   nowNext: function () { tunerNowNext(); return nowNext(); },
+  currentProgramme: currentProgramme,
   logoPath: logoPath,
   _forgetPlaceholderChecks: function () { placeholderSeen = {}; },
   streamUrl: streamUrl,
@@ -4139,6 +4193,10 @@ module.exports = {
   tunerItem: tunerItem,
   tunerHereItem: tunerHereItem,
   tunerChannelId: tunerChannelId,
+  tunerLocked: tunerLocked,
+  watchedTv: watchedTv,
+  // The TV's own id of the channel of its last watched here, or null, and when that was (0 before a restart).
+  lastTv: function () { return { id: lastTv ? tunerChannelId(lastTv) : null, at: lastTvAt }; },
   tunerOn: function () { return tuner.active(); },
   playedAt: function () { return playedAt; },
   setTuner: setTuner,

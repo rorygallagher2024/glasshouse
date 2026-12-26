@@ -1326,6 +1326,7 @@ if (!CLI_MODE) haVoice.start();
 if (!CLI_MODE) remoteKeys.startChannelButtons();
 
 controls.init({
+  paceVolumeStep: cecDevice.paceVolumeStep,
   luna: luna,
   btStandby: btStandby,
   usbPower: usbPower,
@@ -2328,6 +2329,7 @@ if (!CLI_MODE) {
   power.start();
   liveState.state.onChange(function (ev) {
     if (ev.group === 'power' && ev.key === 'state') {
+      speakerBar.powerChanged(ev.value);
       power.stateChanged(ev.value);
       resettime.apply();
     }

@@ -2177,7 +2177,7 @@
     <div class="prot-row" id="home-start-on-home-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.startOnHome">Start on Glasshouse Home (experimental)</div>
-        <div class="prot-desc" data-t="home.startOnHomeDesc">Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV.</div>
+        <div class="prot-desc" data-t="home.startOnHomeDesc">Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV. Turns off Start on Glasshouse IPTV.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-start-on-home" onclick="homeStartOnHome()">&mdash;</button></div>
     </div>
@@ -2292,6 +2292,13 @@
         <div class="prot-desc" data-t="home.centerRowsDesc">The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-center-rows" onclick="homeCenterRows()">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row" id="home-clock-gap-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.clockGap">Space under the clock</div>
+        <div class="prot-desc" data-t="home.clockGapDesc">With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-clock-gap" onclick="homeClockGap()">&mdash;</button></div>
     </div>
     <div class="prot-row home-gh-row" id="home-clock-position-row" hidden>
       <div class="prot-main">
@@ -2804,7 +2811,7 @@
         <div class="prot-row">
           <div class="prot-main">
             <div class="prot-title" data-t="apps.home.exp.title">Experimental on this TV</div>
-            <div class="prot-desc" data-t="apps.home.exp.desc">On webOS 10 Glasshouse lays its own Home screen layout over LG&rsquo;s each time the TV starts, so LG&rsquo;s can show for a moment first, and it has been tried on only a few TVs. Put back LG&rsquo;s Home screen, or switching this off, undoes it.</div>
+            <div class="prot-desc" data-t="apps.home.exp.desc">On webOS 10 and 11 Glasshouse lays its own Home screen layout over LG&rsquo;s each time the TV starts, so LG&rsquo;s can show for a moment first, and it has been tried on only a few TVs. Put back LG&rsquo;s Home screen, or switching this off, undoes it.</div>
           </div>
           <div class="prot-status"><button type="button" class="pill idle" id="btn-home-allow" onclick="toggleHomeLayoutAllowed('btn-home-allow')">&mdash;</button></div>
         </div>
@@ -3929,8 +3936,8 @@
       </div>
       <div class="prot-row" id="exp-homelayout-row" hidden>
         <div class="prot-main">
-          <div class="prot-title" data-t="server.experimental.homeLayout">Home screen layout (webOS 10)</div>
-          <div class="prot-desc" data-t="server.experimental.homeLayout.short">Allows switching off parts of LG&rsquo;s Home screen on webOS 10, on the Home tab.</div>
+          <div class="prot-title" data-t="server.experimental.homeLayout">Home screen layout (webOS 10 and 11)</div>
+          <div class="prot-desc" data-t="server.experimental.homeLayout.short">Allows switching off parts of LG&rsquo;s Home screen on webOS 10 and 11, on the Home tab.</div>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="exp-homelayout" onclick="toggleHomeLayoutAllowed('exp-homelayout')">&mdash;</button></div>
       </div>
@@ -4338,6 +4345,7 @@
 
 <script src="/assets/i18n.js"></script>
 <script src="/assets/devicons.js"></script>
+<script src="/assets/iptv-names.js"></script>
 <!-- The server puts these back inline as one script, in this order: see inlineUI in lib/routes.js. -->
 <script src="/assets/ui/core.js"></script>
 <script src="/assets/ui/dragorder.js"></script>

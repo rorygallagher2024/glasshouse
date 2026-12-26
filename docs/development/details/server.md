@@ -87,4 +87,4 @@ Nothing here needs changing for everyday use.
 
 ### Experimental features
 
-Hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, the Home screen layout on webOS 10, and [120 frames a second](../../120hz.md) on a TV that allows it. See [Experimental features](../../experimental.md) for why they are experimental.
+Hiding built-in apps from the Home screen, custom screen savers on webOS 11 and later, the Home screen layout on webOS 10 and 11, and [120 frames a second](../../120hz.md) on a TV that allows it. See [Experimental features](../../experimental.md) for why they are experimental.

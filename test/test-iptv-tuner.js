@@ -355,7 +355,8 @@ test('the choice of player is kept, and a channel with the PIN lock needs the PI
   var iptv = require('../server/lib/iptv'), state = path.join(dir, 'state');
   fs.mkdirSync(state);
   fs.mkdirSync(path.join(state, 'iptv'));
-  iptv.init({ stateDir: state, clients: function () { return []; }, version: 'test', catchupMs: 600000, luna: luna, tunerSupported: function () { return true; } });
+  iptv.init({ stateDir: state, clients: function () { return []; }, version: 'test', catchupMs: 600000, luna: luna,
+    nowMs: function () { return NOW; }, tunerSupported: function () { return true; } });
   iptv.setTuner({ on: true }, function () {
     var plain = iptv.lineup().channels.filter(function (c) { return c.name === 'BBC One'; })[0], k = plain.key;
     assert.equal(iptv.rowStatus().tunerHere, false);
@@ -367,18 +368,29 @@ test('the choice of player is kept, and a channel with the PIN lock needs the PI
       assert.equal(iptv.tunerPlaysHere('tnone'), false);
       iptv.tuneHere({ key: k }, function (t) {
         assert.equal(t.url, 'tv://' + '7_141_101_101_2050_7001_2');
+        assert.deepEqual(iptv.lastTv(), { id: null, at: 0 }, 'none watched yet');
+        assert.equal(iptv.watchedTv('p1:x1'), false, 'not one of the TV\'s own');
+        assert.equal(iptv.watchedTv(plain.id), true);
+        assert.equal(iptv.lastTv().id, '7_141_101_101_2050_7001_2');
+        assert.ok(iptv.lastTv().at > 0);
+        assert.equal(JSON.parse(fs.readFileSync(path.join(state, 'iptv', 'last-tv.json'), 'utf8')).id, plain.id, 'kept over a restart');
         var set = iptv.pinAction({ action: 'set', pin: '1234' }, false);
         assert.ok(set.token, 'a PIN was set: ' + JSON.stringify(set));
         iptv.setLineup({ action: 'lock', id: plain.id, on: true, token: set.token }, function (lock) { assert.ok(lock.ok, JSON.stringify(lock)); });
+        assert.equal(iptv.tunerLocked(plain.id), true);
         iptv.tuneHere({ key: k }, function (no) {
           assert.deepEqual(no, { ok: false, error: 'pin' });
           iptv.tuneHere({ key: k, token: set.token }, function (yes) {
             assert.equal(yes.ok, true);
             iptv.setTuner({ playsHere: false }, function () {
               assert.equal(iptv.tunerPlaysHere(k), false);
-              if (iptv.stop) iptv.stop();
-              tuner.init(own);
-              done();
+              iptv.currentProgramme(tuner.ID, k, function (p) {
+                assert.strictEqual(p.title, 'News 101');
+                assert.strictEqual(p.desc, 'All of it', 'the live banner can read the tuner guide description');
+                iptv.stop();
+                tuner.init(own);
+                done();
+              });
             });
           });
         });
