@@ -3728,6 +3728,8 @@ function isChannelId(id) {
 // ago it stopped, 0 while it is on.
 function lastOnScreen() {
   var t = nowMs();
+  // A recording is up: no channel, nor the one before it.
+  if (!playing && t < shownUntil) return null;
   if (playing && shownUntil) return { id: playing, shownAgo: t - shownSince, stoppedAgo: Math.max(0, t - shownUntil) };
   return stopped ? { id: stopped.id, shownAgo: t - stopped.since, stoppedAgo: t - stopped.at } : null;
 }
@@ -3748,7 +3750,8 @@ var radioSaverFn = function () { return false; };
 // channel: the 'playlist:key' in the player. One that takes over its preview's stream asks for no link of its own.
 function lease(on, full, open, radio, channel) {
   var shown = on && (full || open === true);
-  if (!shown && playing) stopped = { id: playing, since: shownSince, at: Math.min(nowMs(), shownUntil || nowMs()) };
+  // A preview with sound asks for its stream as the player does, and was never up as one.
+  if (!shown && playing && shownUntil) stopped = { id: playing, since: shownSince, at: Math.min(nowMs(), shownUntil || nowMs()) };
   if (!shown) playing = null;
   else if (!playing && isChannelId(channel)) playing = channel;
   if (shown && nowMs() >= shownUntil) shownSince = nowMs();

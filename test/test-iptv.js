@@ -1274,12 +1274,20 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
           assert.ok(last.stoppedAgo >= 0 && last.stoppedAgo < 5000, 'stopped ' + last.stoppedAgo + ' ms ago');
           iptv.lease(true, true, true, false, 'nosuch:x1');
           assert.strictEqual(iptv.nowPlaying(), null, 'no playlist by that name');
+          assert.strictEqual(iptv.lastOnScreen(), null, 'a recording is not the channel before it');
           iptv.lease(true, false, false);
           iptv.lease(true, true, true, false, onScreen.id);
           assert.strictEqual(iptv.nowPlaying().name, c.name, 'a player that took over the preview names its channel');
           assert.strictEqual(iptv.lastOnScreen().stoppedAgo, 0);
           iptv.lease(false, false);
           assert.strictEqual(iptv.nowPlaying(), null, 'none once Home lets go');
+          iptv.lease(true, true, true, false, xc + ':x999');
+          iptv.lease(false, false);
+          iptv.playUrl(xc, c.key, true, function () {
+            iptv.lease(true, false, false);
+            iptv.lease(false, false);
+            assert.strictEqual(iptv.lastOnScreen().id, xc + ':x999', 'a preview with sound was never on full screen');
+          });
           assert.strictEqual(iptv.inFront(), false);
           iptv.front(true);
           assert.strictEqual(iptv.inFront(), true, 'Home says IPTV is in front');
