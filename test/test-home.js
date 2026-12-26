@@ -3205,6 +3205,35 @@ step('openInternetTv and playChannel launch com.tvweb.iptv when Glasshouse Home 
   });
 });
 
+step('on webOS 2 a covered IPTV app is closed after a while; elsewhere it closes itself', function (done) {
+  var closed = [];
+  function go(version, next) {
+    closed = [];
+    start(null, {
+      webosVersion: version, iptvCloseMs: 40,
+      luna: function (uri, payload, cb) {
+        if (uri === 'com.webos.applicationManager/closeByAppId') closed.push(payload.id);
+        cb({ returnValue: true });
+      }
+    });
+    foreground('com.tvweb.iptv');
+    foreground('com.webos.app.livetv');
+    foreground('com.tvweb.iptv');
+    setTimeout(function () {
+      assert.deepEqual(closed, [], 'opened again in time, it stays');
+      foreground('com.webos.app.livetv');
+      setTimeout(function () { next(closed.slice()); }, 120);
+    }, 120);
+  }
+  go('2.2.3', function (two) {
+    assert.deepEqual(two, ['com.tvweb.iptv']);
+    go('4.4.3', function (four) {
+      assert.deepEqual(four, []);
+      done();
+    });
+  });
+});
+
 step('with Minimal or a custom launcher chosen in Home\'s place, IPTV opens in com.tvweb.iptv, not Home\'s app', function (done) {
   var launched = [];
   var chosen = true;

@@ -5427,9 +5427,33 @@ function wakeSeen(id) {
   if (request.input !== id) cancelWake('foreground changed');
 }
 
+/*
+ * The IPTV app closes itself once another app covers it, except on webOS 2,
+ * whose browser holds a covered page still: there the page kept its memory
+ * (85 MB on a 55EG910V, 2.2.3) until it was opened again, so it is closed from here.
+ */
+var IPTV_CLOSE_MS = 30000, iptvCloseMs = IPTV_CLOSE_MS;
+var iptvCloseTimer = null;
+function closeCoveredIptv(was) {
+  if (!/^2\./.test(String(webosVersion || ''))) return;
+  if (foreground === IPTV_APP) { clearTimeout(iptvCloseTimer); iptvCloseTimer = null; return; }
+  if (was !== IPTV_APP) return;
+  clearTimeout(iptvCloseTimer);
+  iptvCloseTimer = setTimeout(function closeIt() {
+    // Under the screen saver it is still what is being watched.
+    if (foreground === 'com.webos.app.screensaver' || powerState === 'Screen Saver') {
+      iptvCloseTimer = setTimeout(closeIt, iptvCloseMs);
+      return;
+    }
+    iptvCloseTimer = null;
+    if (foreground !== IPTV_APP) luna('com.webos.applicationManager/closeByAppId', { id: IPTV_APP }, function () {});
+  }, iptvCloseMs);
+}
+
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  if (id !== was) closeCoveredIptv(was);
   iptvStart.foreground(id);
   if (was === LIVE_TV || id === LIVE_TV) liveTvAt = nowMs();
   if (id && id !== LIVE_TV && id !== IPTV_APP && !SKIP_CARD_APPS[id] && !OVER_LIVE_TV[id]) liveTvAt = 0;
@@ -6360,6 +6384,8 @@ function init(opts) {
     delayMs: opts.earlyDelayMs
   });
   webosVersion = opts.webosVersion || null;
+  iptvCloseMs = opts.iptvCloseMs || IPTV_CLOSE_MS;
+  clearTimeout(iptvCloseTimer);
   webosLite = opts.webosLite === true;
   samrescanMod = opts.samrescan || null;
   cannotReread = null;

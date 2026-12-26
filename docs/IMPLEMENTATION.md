@@ -254,6 +254,13 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   skipped hole, reconnect, recovery and give-up to `/api/iptv/event`, which
   writes one `iptv: stream` line each (at most 120 an hour) with the
   channel's key, never its URL.
+- **https channels on webOS 2.** LG's player there speaks no TLS newer than 1.0.
+  `lib/iptv-hls.js` asks a channel's server once, with the TV's curl, whether
+  it takes 1.0. If not, the playlist and its pieces come through
+  `/api/iptv/hls/<number>`, for the TV's own pages only. No other webOS version
+  asks or passes anything through. The same pages load
+  `assets/media-events.js` where a `<video>` has no `onplaying`, which is
+  webOS 2 alone.
 - **MPEG-TS instead of HLS**, a channel at a time: an Xtream panel serves a
   live channel either way by the URL's extension. Yellow in Home's player
   posts `/api/iptv/output`, which keeps the channel's key in the playlist's

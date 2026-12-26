@@ -45,6 +45,7 @@ var timeshift = require('./iptv-timeshift');
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
 var radioSound = require('./iptv-radiosound');
+var secureHls = require('./iptv-hls');
 var iptvIcy = require('./iptv-icy');
 var Splice = require('./iptv-splice').Splice;
 var TsAudio = require('./iptv-tsaudio').TsAudio;
@@ -3481,6 +3482,20 @@ function relayStream(id, key, req, res, as, pick) {
   ask(s.url, 0);
 }
 
+// On webOS 2, whose player speaks no TLS newer than 1.0, an HLS channel of a server that refuses it comes through the TV (lib/iptv-hls).
+var throughTv = false;
+function forPlayer(cb) {
+  if (!throughTv) return cb;
+  return function (s) {
+    if (!s || s.format !== 'hls') return cb(s);
+    secureHls.open(s.url, function (url) {
+      s.url = url;
+      if (!s.fallback) return cb(s);
+      secureHls.open(s.fallback, function (backup) { s.fallback = backup; cb(s); });
+    });
+  };
+}
+
 /*
  * The URL Home plays a channel from: the provider's, or, for a channel played
  * full screen while live TV may pause, the recording's on the TV
@@ -3489,6 +3504,7 @@ function relayStream(id, key, req, res, as, pick) {
  * too; any other channel's play ends it. cb(stream or null).
  */
 function playUrl(id, key, full, cb, as, pick, retry) {
+  cb = forPlayer(cb);
   var s = streamUrl(id, key, as);
   if (!s) return cb(null);
   if (as) s.as = as;
@@ -3519,6 +3535,7 @@ function playUrl(id, key, full, cb, as, pick, retry) {
 var ARCHIVE_MAX_MIN = 6 * 60;
 var ARCHIVE_TAIL_MIN = 5;
 function catchupUrl(id, key, start, end, cb) {
+  cb = forPlayer(cb);
   var p = playlist(id), cur = current[id] || {};
   if (!p || p.kind !== 'xtream' || !cur.sel || typeof key !== 'string' || !/^x\d{1,12}$/.test(key)) return cb(null);
   var added = cache.added[id];
@@ -4037,7 +4054,7 @@ function fireReminder(r) {
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
  *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, getJson?: any, fetchFile?: any, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, requestGapMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
- *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number,
+ *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number, oldPlayer?: boolean,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void }} opts
  */
 function init(opts) {
@@ -4046,6 +4063,8 @@ function init(opts) {
   if (opts.launch) launchFn = opts.launch;
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;
+  throughTv = opts.oldPlayer === true;
+  secureHls.init({ clients: function () { return clientsFn(); }, ua: timeshift.UA });
   if (opts.radioSaver) radioSaverFn = opts.radioSaver;
   if (opts.luna !== undefined) { lunaFn = opts.luna; radioSound.init({ luna: lunaFn }); }
   radioSaver.init(opts);
@@ -4202,6 +4221,7 @@ module.exports = {
   stopRecording: iptvRecordings.stopNow,
   recordingFile: iptvRecordings.filePath,
   relay: relayStream,
+  secureHls: secureHls.serve,
   tracks: tracksOf,
   subtitles: subtitlesOf,
   radioMeta: radioMeta,

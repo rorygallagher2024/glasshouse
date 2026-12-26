@@ -984,6 +984,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 <!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
 <script src="/assets/ha-card.js?r=2"></script>
 <script src="/assets/video-order.js"></script>
+<script>if (!('onplaying' in document.createElement('video'))) document.write('<script src="/assets/media-events.js"><\/script>');</script>
 <script>
 /*
  * Glasshouse Home's view. Everything comes from /api/home/*: the layout shared
@@ -1006,7 +1007,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var LG_HOME_TILE = 'lg-home';
   // The remote's keys as webOS reports them to a page.
   var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, red: 403, green: 404, yellow: 405, blue: 406,
-    chUp: 33, chDown: 34, info: 457, play: 415, pause: 19, stop: 413 };
+    chUp: 33, chDown: 34, info: 457, guide: 458, play: 415, pause: 19, stop: 413 };
   // The IPTV row's last tile while it has channels: the guide.
   var GUIDE_TILE = 'iptv-guide';
   // IPTV's Add channels tile: last in its row while arranging, and the row's only tile while it is empty.
@@ -5234,6 +5235,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (iptv.listMenuKey(e.keyCode)) e.preventDefault();
       return;
     }
+    // webOS 2 has no key filter to open the guide with (lib/remotekeys): the button reaches the page (a 55EG910V, 2.2.3).
+    if (e.keyCode === KEY.guide && iptv.player.open && parseInt(data.supported && data.supported.webos, 10) === 2) {
+      e.preventDefault();
+      if (iptv.keepBehindGuide() || iptv.guide.open) return iptv.togglePlayerGuide();
+      guideAsked = true;
+      return openAskedGuide();
+    }
     /*
      * OK in IPTV's views is acted on at its release, and held it opens
      * the menu: a Magic Remote from 2025 on has no colour keys, nor pause.
@@ -7441,6 +7449,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   document.addEventListener('mousedown', function (e) {
     if (e.button !== 0 || pointerOff() || !data || !layout || layoutBusy) return;
     cancelHaPtrHold();
+    // With the pointer showing, OK held over a channel arrives as this and a click at its release.
+    if (iptv.player.open && !iptv.guide.open && !iptv.player.list && !iptv.player.failed && !iptv.player.askLive && !iptv.pinpad.open && !iptv.lmenu.open) {
+      return holdPointer(e, function () {
+        navTick();
+        iptv.openPlayerMenu();
+      });
+    }
     if (iptv.guide.open) {
       var menu = !iptv.lmenu.open && !iptv.pinpad.open && !finder.open && iptv.guideHold(e.target);
       if (menu) holdPointer(e, menu);
@@ -7520,6 +7535,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // comes forward only when it asks: opened again in the moment before it
     // closes itself behind another app, it would otherwise stay hidden.
     if (iptvAppMode) {
+      // As on a first start: webOS 2 holds a covered page still, so a heartbeat
+      // from before it was opened again would close it as it comes forward.
+      iptvAppSeenFront = false;
+      iptvAppStarted = Date.now();
       var sys = window.webOSSystem || window.PalmSystem;
       try { if (sys && sys.activate) sys.activate(); } catch (e) {}
     }
