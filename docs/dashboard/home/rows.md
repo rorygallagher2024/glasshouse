@@ -46,6 +46,10 @@ Rename inputs, change their pictures, and hide empty ones on the [Inputs tab](..
     * **Media servers** appear once **Show media servers** is on, on the Inputs tab.
     * An input keeps its name and place when its device is switched off.
 
+## Radio
+
+Radio stations [on Home](../iptv/channels.md) have a row of their own, below IPTV's. Move or hide it like any other row.
+
 ## Recommended
 
 This row shows what your streaming apps put on LG's Home, such as Netflix's *Continue watching*. **OK** opens the app at that title.
@@ -121,3 +125,4 @@ Rest on an input or channel to see it live beside the clock. It is off to begin 
     * Devices behind a receiver share one HDMI input, so each shows whatever the receiver is sending.
     * On webOS 4, previewing a TV channel makes it the last one watched.
     * The preview pauses while the screen saver runs.
+    * A radio station has no picture, so it is previewed only with **Preview sound** on: you hear it, and its name shows beside the clock.

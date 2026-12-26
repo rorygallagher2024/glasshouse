@@ -296,6 +296,7 @@ function handleHomeRoute(req, res, u, pathname) {
           r.homeInFront = homeModule.viewInFront();
           // Its guide or a channel up: a Home press opens the Bar there (#1699).
           if (homeModule.showsTv && homeModule.showsTv()) r.homeTv = true;
+          if (homeModule.barHomeTarget) r.barHome = homeModule.barHomeTarget();
         }
         if (r && u.query && u.query.inputbar === '1' && fromTV(req)) {
           r.previousCard = homeModule.previousInputBarCard();
@@ -304,7 +305,7 @@ function handleHomeRoute(req, res, u, pathname) {
       });
     }
     // Glasshouse Bar's page, as it opens: whether LG's Home is drawn under it, to be covered.
-    if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened(), clockHour12: clockHour12(), showClock: typeof homeModule.barClock === 'function' ? homeModule.barClock() : true });
+    if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened(), barHome: typeof homeModule.barHomeTarget === 'function' ? homeModule.barHomeTarget() : '', clockHour12: clockHour12(), showClock: typeof homeModule.barClock === 'function' ? homeModule.barClock() : true });
     if (pathname === '/api/home/wake-focus') {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
       if (homeModule && homeModule.wakeFocusReported) homeModule.wakeFocusReported();

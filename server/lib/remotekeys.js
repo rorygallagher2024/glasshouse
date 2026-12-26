@@ -2641,8 +2641,10 @@ function filterMappingWanted(map, key, lgEntry) {
 function actionWanted(map, key, lgValue) {
   if (!Object.prototype.hasOwnProperty.call(map, key)) return undefined;
   if (map[key] === HOME_GUIDE) {
-    // Home with the guide asked for (lib/guidepatch), the inputs that take Guide for their own kept as LG has them.
-    var open = { action: 'launch', id: HOME_APP };
+    // Home (or the standalone Glasshouse IPTV app while Glasshouse Home is not
+    // in use) with the guide asked for (lib/guidepatch), the inputs that take
+    // Guide for their own kept as LG has them.
+    var open = { action: 'launch', id: homeGuideAppFn() || HOME_APP };
     if (lgValue && lgValue.fgAppIdsForByPass) open.fgAppIdsForByPass = copyValue(lgValue.fgAppIdsForByPass);
     return open;
   }
@@ -2743,7 +2745,7 @@ function applyNativeNow(cb, mapOverride, refresh) {
   var st = guidePatch.status();
   if (!st.supported && !st.bar && !st.channel) return applyNativeMap(cb, rest, refresh);
   var want = { guide: st.supported && wantGuide, input: st.supported && guidePatch.validId(inputApp) ? inputApp : '',
-    bar: st.bar && !mapOverride && homeBarLauncherFn(), blocked: st.channel ? blockedCodes(map) : [] };
+    bar: st.bar && !mapOverride && (homeBarLauncherFn() || homeToBar()), blocked: st.channel ? blockedCodes(map) : [] };
   function runGuidePatch() {
     guidePatch.apply(want, function (r) {
       if (!r.ok) console.log('remotekeys: LG\'s key handler could not be changed: ' + r.error);
@@ -3760,14 +3762,16 @@ function dropBarIfUnused(hadBar) {
   });
 }
 
-// Whether the Home key opens Glasshouse Bar beside Glasshouse Home. Not on webOS 11, whose Home key is LG's own.
+// Whether the Home key opens Glasshouse Bar beside Glasshouse Home: through
+// the JS key filter on webOS 4 to 10, or LG's patched libsystemUI on webOS 11.
 function homeToBar() {
-  return nativeFilters !== true && !!homeBarAppFn && homeBarAllowedFn() && homeOpensBarFn();
+  if (!homeBarAppFn || !homeOpensBarFn()) return false;
+  return nativeFilters === true ? guidePatch.status().bar : (homeBarAllowedFn() || (nativeFilters === null && guidePatch.status().bar));
 }
 
 // Glasshouse Home's guide or a channel came up or went, for a Home press then.
 function homeTvChanged() {
-  if (lunaFn && homeToBar()) writeKeys(activeMap(), function () {}, readHome(), readStarting());
+  if (lunaFn && nativeFilters !== true && homeToBar()) writeKeys(activeMap(), function () {}, readHome(), readStarting());
 }
 
 // Glasshouse Home's choice for the Home key changed, or Glasshouse Home was
@@ -3775,14 +3779,18 @@ function homeTvChanged() {
 // key never opens one that is not there, and removed once nothing opens it.
 function homeOpensBarChanged() {
   if (!lunaFn) return;
-  if (!homeToBar()) return applyAny(function () { dropHomeBarIfUnused(true); });
-  homeBarAppFn('install', function (r) {
-    if (!r || !r.ok) return console.log('remotekeys: Glasshouse Bar could not be put on the TV for the Home key: ' + ((r && r.error) || 'no answer'));
-    applyAny(function (ok) {
-      if (!ok) console.log('remotekeys: the TV did not take Glasshouse Bar for the Home key');
-      if (homeBarKeySetFn) homeBarKeySetFn();
+  function run() {
+    if (!homeToBar()) return applyAny(function () { dropHomeBarIfUnused(true); });
+    homeBarAppFn('install', function (r) {
+      if (!r || !r.ok) return console.log('remotekeys: Glasshouse Bar could not be put on the TV for the Home key: ' + ((r && r.error) || 'no answer'));
+      applyAny(function (ok) {
+        if (!ok) console.log('remotekeys: the TV did not take Glasshouse Bar for the Home key');
+        if (homeBarKeySetFn) homeBarKeySetFn();
+      });
     });
-  });
+  }
+  if (keysOnTv() || nativeFilters !== null) return run();
+  hasNativeFilters(run);
 }
 
 // Glasshouse Bar's app, removed once no key opens it, unless it is the launcher.
@@ -4259,7 +4267,7 @@ function setOfferedKey(def, action, id, kind, cb, hold) {
         });
       }
       // The guide's own app is put on the TV first where it never was.
-      if (id === HOME_GUIDE && kind === 'filter' && homeGuideAppFn()) {
+      if (id === HOME_GUIDE && (kind === 'filter' || kind === 'native') && homeGuideAppFn()) {
         return homeGuidePrepareFn(function (ok) {
           if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });
           store();
