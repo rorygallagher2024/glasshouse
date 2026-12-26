@@ -13,30 +13,78 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 <body>
 <!-- The Glasshouse mark, as in favicon.svg: a G whose top is a roof. -->
 <svg id="mark" viewBox="0 0 512 512"><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="#ece7df" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<!-- What Home last showed, kept beside this page by the server (lib/home-early.js). Not there until Home has been opened once. -->
+<script src="early/devicons.js"></script>
+<script src="early/list.js"></script>
+<script src="early/home-early.js"></script>
+<!-- What this page opens itself where the server does not answer, with Start on Glasshouse IPTV on only (lib/iptvstart.js). -->
+<script src="start.js"></script>
 <script>
 /*
  * Glasshouse Home as one of the TV's inputs (lib/homeinput.js). The TV opens
  * this app itself when it starts, as its last input, before the Glasshouse
  * server answers: about 19 s into a cold start on a C2 (webOS 9.2.2), and the
  * server some 15 s later. It shows the Glasshouse mark on black until then,
- * and asks the server to open Glasshouse Home (lib/home.js, openFromInput),
+ * with the apps and inputs Home last showed (home-early.js), and asks the server to open Glasshouse Home (lib/home.js, openFromInput),
  * which answers wait until Home has its place. It asks again whenever the TV
  * brings it to the front, as it does on a wake or when Home is left for it.
  *
  * A server that does not come back is the watchdog's to undo: tvwebctl takes
  * the input away and opens the TV's last physical input in its place.
+ *
+ * With Start on Glasshouse IPTV on it opens Glasshouse IPTV instead, and
+ * where the server has not by GIVE_UP_MS, as slow to start or gone along with
+ * root, this page opens the last physical input itself.
  */
 (function () {
   // Filled in with the dashboard's port when the server stages this page.
   var PORT = 8080;                // tvweb:port
   var BASE = 'http://localhost:' + PORT;
   var RETRY_MS = 700;
-  var timer = null;
+  var ASLEEP_MS = 2000;
+  var GIVE_UP_MS = 60000;
+  var timer = null, lateTimer = null, giveUpTimer = null;
+  var start = window.glasshouseStart || null;
+  // The list is Home's.
+  var early = start ? null : window.glasshouseEarlyHome || null;
+
+  // The list while Home is late, each time the TV brings this page to the front.
+  function shown() {
+    clearTimeout(lateTimer);
+    if (early) lateTimer = setTimeout(early.show, early.LATE_MS);
+    waitForServer();
+    ask();
+  }
+  function settled() {
+    clearTimeout(lateTimer);
+    clearTimeout(giveUpTimer);
+    if (early) early.hide();
+  }
+
+  function waitForServer() {
+    clearTimeout(giveUpTimer);
+    if (start) giveUpTimer = setTimeout(openFallback, GIVE_UP_MS);
+  }
+  function openFallback() {
+    clearTimeout(giveUpTimer);
+    if (document.hidden) return;
+    try {
+      var bridge = new window.PalmServiceBridge();
+      bridge.onservicecallback = function (text) {
+        var r = null;
+        try { r = JSON.parse(text); } catch (e) {}
+        // Refused, as while the TV still starts: tried again, and the server still asked.
+        if (!r || !r.returnValue) giveUpTimer = setTimeout(openFallback, 5000);
+      };
+      bridge.call('luna://com.webos.applicationManager/launch', JSON.stringify({ id: start.fallback }));
+    } catch (e) {}
+  }
 
   function ask() {
     clearTimeout(timer);
     timer = null;
-    if (document.hidden) return;
+    if (document.hidden) return clearTimeout(lateTimer);
+    if (early && early.wait()) return later();
     var x = new XMLHttpRequest();
     x.open('POST', BASE + '/api/home/from-input', true);
     x.setRequestHeader('Content-Type', 'application/json');
@@ -45,22 +93,31 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
       var r = null;
       try { r = JSON.parse(x.responseText); } catch (e) {}
       // Opened, or Home switched off: nothing more to ask until shown again.
-      if (r && r.ok && !r.wait) return;
-      if (r && r.off) return;
+      if (r && r.ok && !r.wait) return settled();
+      if (r && r.off) {
+        settled();
+        if (start) openFallback();
+        return;
+      }
+      // In standby: the wait for the server starts over once the TV is on.
+      if (r && r.asleep) {
+        waitForServer();
+        return later(ASLEEP_MS);
+      }
       later();
     };
-    x.onerror = x.ontimeout = later;
-    x.send('{}');
+    x.onerror = x.ontimeout = function () { later(); };
+    x.send(JSON.stringify({ at: Date.now() }));
   }
 
-  function later() {
+  function later(ms) {
     clearTimeout(timer);
-    timer = setTimeout(ask, RETRY_MS);
+    timer = setTimeout(ask, ms > 0 ? ms : RETRY_MS);
   }
 
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) ask(); });
-  document.addEventListener('webOSRelaunch', ask);
-  ask();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) shown(); });
+  document.addEventListener('webOSRelaunch', shown);
+  shown();
 })();
 </script>
 </body>

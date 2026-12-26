@@ -36,12 +36,15 @@ var home = null;
 var resettime = null;
 /** @type {typeof import('./habar') | null} */
 var haBar = null;
+/** @type {typeof import('./settingsbar') | null} */
+var settingsBar = null;
 /** @type {typeof import('./addons') | null} */
 var addons = null;
 /** @type {function(function(boolean): void): void} */
 var alwaysOnSupported = function (cb) { cb(false); };
 
 var browsers = require('./browsers');
+var switchOff = require('./switchoff');
 
 function isBool(v) { return typeof v === 'boolean'; }
 function isOn(v) { return v === true || v === 'on' || v === 'ON' || v === 'true'; }
@@ -87,6 +90,15 @@ function hourValid(v) { return typeof v === 'number' && v % 1 === 0 && v >= 0 &&
  */
 var PARTS = [
   lgSwitch('lgLogo', 'other', 'lgLogoDisplay', 'lgLogo'),
+  {
+    id: 'switchOffPicture',
+    action: 'switchOffPicture',
+    valid: function (v) { return ['crt', 'logo', 'off'].indexOf(v) !== -1; },
+    read: function (cb) {
+      lgValue('other', 'lgLogoDisplay', function (v) { cb(switchOff.state(v === undefined ? undefined : isOn(v))); });
+    },
+    write: function (v, cb) { control('switchOffPicture', v, cb); }
+  },
   lgSwitch('quickBoot', 'option', 'quickStartMode', 'quickBoot'),
   lgSwitch('wakeOnLan', 'network', 'wolwowlOnOff', 'wakeOnLan'),
   lgSwitch('deviceDetection', 'other', 'ueiEnable', 'deviceDetection'),
@@ -128,6 +140,14 @@ var PARTS = [
       });
     },
     write: function (v, cb) { control('homeAutoLaunch', v, cb); }
+  },
+  {
+    // The language of what Glasshouse shows on the TV.
+    id: 'tvLanguage',
+    action: 'tvLanguage',
+    valid: function (v) { return typeof v === 'string' && /^([a-z]{2}(-[a-z]{2})?)?$/.test(v); },
+    read: function (cb) { cb(config && typeof config.tvLanguage === 'string' ? config.tvLanguage : undefined); },
+    write: function (v, cb) { control('tvLanguage', v, cb); }
   },
   {
     id: 'clockHour12',
@@ -287,7 +307,7 @@ var PARTS = [
         var out = {};
         (r.keys || []).forEach(function (k) { out[k.key] = k.action === 'lg' ? null : k.action === 'nothing' ? '' : k.id; });
         cb(out);
-      });
+      }, null, true); // Save the owner's choices beneath the navigation preset.
     },
     merge: function (v, current) {
       var out = {};
@@ -304,7 +324,40 @@ var PARTS = [
         remoteKeys.setRemoteKey(keys[i], to === null ? 'lg' : to === '' ? 'nothing' : 'open', to || '', function (r) {
           if (!r || !r.ok) failed.push(keys[i]);
           next(i + 1);
-        });
+        }, false, 'backup');
+      })(0);
+    }
+  },
+  {
+    // { key: what holding it does, null for none of its own }, after the presses, as some of those rule a hold out.
+    id: 'remoteHolds',
+    valid: function (v) {
+      return isObject(v) && Object.keys(v).every(function (k) {
+        return v[k] === null || (typeof v[k] === 'string' && !!v[k] && v[k].length <= 200);
+      });
+    },
+    read: function (cb) {
+      remoteKeys.getRemoteKeys(function (r) {
+        var out = {}, any = false;
+        ((r && r.supported && r.keys) || []).forEach(function (k) { if (k.hold) { out[k.key] = k.hold.id || null; any = true; } });
+        cb(any ? out : undefined);
+      }, null, true); // Save the owner's choices beneath the navigation preset.
+    },
+    merge: function (v, current) {
+      var out = {};
+      Object.keys(current).forEach(function (k) { out[k] = v.hasOwnProperty(k) ? v[k] : current[k]; });
+      return out;
+    },
+    write: function (v, cb, current) {
+      var keys = Object.keys(v).filter(function (k) { return v[k] !== current[k]; });
+      var failed = [];
+      (function next(i) {
+        if (i >= keys.length) return cb({ ok: !failed.length, error: failed.length ? failed.join(', ') : undefined });
+        var to = v[keys[i]];
+        remoteKeys.setRemoteKey(keys[i], to ? 'open' : 'lg', to || '', function (r) {
+          if (!r || !r.ok) failed.push(keys[i]);
+          next(i + 1);
+        }, true, 'backup');
       })(0);
     }
   },
@@ -335,8 +388,8 @@ var PARTS = [
     id: 'speakerVolumeBar',
     valid: function (v) { return typeof v === 'boolean'; },
     read: function (cb) {
-      remoteKeys.getRemoteKeys(function (r) {
-        cb(r && r.supported && r.speakerBarOffered ? !!r.speakerVolumeBar : undefined);
+      remoteKeys.getVolumeSettings(function (r) {
+        cb(r && r.speakerBarOffered ? !!r.speakerVolumeBar : undefined);
       });
     },
     write: function (v, cb) { remoteKeys.setSpeakerVolumeBar(v, cb); }
@@ -412,11 +465,26 @@ var PARTS = [
     write: function (v, cb) { control('audioPauseHeadphones', v, cb); }
   },
   {
+    // The outputs a Sound output key goes through.
+    id: 'soundOutputButton',
+    action: 'soundOutputButton',
+    valid: function (v) { return Array.isArray(v) && v.length <= 30 && v.every(function (id) { return typeof id === 'string' && /^[a-z0-9_]{1,80}$/.test(id); }); },
+    read: function (cb) { cb(config && Array.isArray(config.soundOutputButton) ? config.soundOutputButton : undefined); },
+    write: function (v, cb) { control('soundOutputButton', v, cb); }
+  },
+  {
     id: 'audioOutputPreference',
     action: 'audioOutputPreference',
     valid: function (v) { return typeof v === 'string' && (v === '' || /^[a-z0-9_]{1,80}$/.test(v)); },
     read: function (cb) { cb(config ? config.audioOutputPreference : undefined); },
     write: function (v, cb) { control('audioOutputPreference', v, cb); }
+  },
+  {
+    id: 'muteDim',
+    action: 'muteDim',
+    valid: isBool,
+    read: function (cb) { cb(!!config && config.muteDim === true); },
+    write: function (v, cb) { control('muteDim', v, cb); }
   },
   {
     // Minutes of screen saver before the TV switches off, 0 for never.
@@ -438,6 +506,14 @@ var PARTS = [
     read: function (cb) { cb(haBar ? haBar.listConfig().entities : []); },
     refuse: function () { return haBar ? null : 'absent'; },
     write: function (v, cb) { cb(haBar.saveConfig(v)); }
+  },
+  {
+    // What Glasshouse Settings shows and in what order, once chosen.
+    id: 'settingsBarControls',
+    valid: function (v) { return !!settingsBar && settingsBar.validControls(v); },
+    read: function (cb) { cb(settingsBar && settingsBar.hasChoice() ? settingsBar.chosen() : undefined); },
+    refuse: function () { return settingsBar ? null : 'absent'; },
+    write: function (v, cb) { cb(settingsBar.choose(v)); }
   },
   {
     /*
@@ -491,6 +567,7 @@ var NOT_CARRIED = {
   volume: 'action', volumeStep: 'action', mute: 'action', screenOff: 'action', screenOn: 'action', signalInfo: 'action',
   input: 'action', sendText: 'action', launch_app: 'action', launchApp: 'action', launch_url: 'action',
   launchUrl: 'action', close_app: 'action', closeApp: 'action', playback: 'action', media: 'action',
+  inputType: 'choose',
   resetAdId: 'action', clearAdCookies: 'action', privacyAllOff: 'action', sleepTimer: 'action',
   piccap: 'action', huesync: 'action', huesyncSetting: 'external Hue Sync app settings, not stored by Glasshouse', serviceMenuOpen: 'action', serviceMenuPin: 'action', tvAppInstall: 'action', tvAppRemove: 'action',
   rcu: 'action', keyboardText: 'action', keyboardKey: 'action', screensaver: 'action', toast: 'action',
@@ -500,6 +577,7 @@ var NOT_CARRIED = {
   updateCheck: 'action', update: 'action', updateRollback: 'action', clearHistory: 'action',
   // Picture settings are kept per input and picture mode, and suit the panel.
   picture_mode: 'panel', pictureMode: 'panel', energySaving: 'panel', backlight: 'panel',
+  pictureSave: 'panel', pictureApply: 'action', pictureUndo: 'action', pictureForget: 'action', pictureTime: 'panel',
   screenShift: 'panel', logoDimming: 'panel', oledProtection: 'panel', serviceMenuLock: 'panel',
   // LG's sound section, carried as lgsettings.js's rows.
   sound_output: 'carried', soundOutput: 'carried',
@@ -510,6 +588,7 @@ var NOT_CARRIED = {
   // An On or Off Timer wakes or switches off the TV it was set on.
   powerTimer: 'choose',
   blockTvUpdates: 'choose',
+  stopTvUpdater: 'experimental',
   appAutoUpdate: 'choose',
   // Rewrites LG's app list and restarts its app manager; Glasshouse Home's own hiding is in the layout.
   tileHiding: 'choose',
@@ -517,13 +596,13 @@ var NOT_CARRIED = {
   plainNoSignal: 'choose',
   // Screen saver entity slots and colors can be chosen per TV.
   screensaverEntities: 'choose', screensaverColor: 'choose',
-  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setPointerSettings: 'experimental',
+  setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setScreen120Hz: 'experimental', btStandby: 'experimental', usbPower: 'experimental', usbSockets: 'experimental', setPointerSettings: 'experimental',
   setNetworkDebuggerAllowed: 'access', setDashboardPort: 'access',
   setDeviceName: 'tvName',
   // config.json's, in backup.js's GLASSHOUSE.
   // The adBlock part's control under its other names.
   adblock: 'carried', toggleAdBlock: 'carried',
-  updateAutoCheck: 'carried', updateAskOnTv: 'carried', closeInputBanner: 'carried', hideInputBanner: 'carried', setPrometheusEnabled: 'carried', setNtpServer: 'carried', setNtpEnabled: 'carried',
+  updateAutoCheck: 'carried', updateAskOnTv: 'carried', closeInputBanner: 'carried', hideInputBanner: 'carried', closeInputApps: 'carried', setPrometheusEnabled: 'carried', setNtpServer: 'carried', setNtpEnabled: 'carried',
   setHistoryEnabled: 'carried', setBackupDaily: 'carried', setScreenGlowAllowed: 'carried', setPageBrowser: 'carried',
   // One of lgsettings.js's rows: carried by its section.
   lgSetting: 'carried'
@@ -542,6 +621,7 @@ function init(opts) {
   home = opts.home || null;
   if (opts.resettime) resettime = opts.resettime;
   if (opts.habar || opts.haBar) haBar = opts.habar || opts.haBar;
+  if (opts.settingsBar) settingsBar = opts.settingsBar;
   if (opts.addons) addons = opts.addons;
   if (opts.alwaysOnSupported) alwaysOnSupported = opts.alwaysOnSupported;
 }

@@ -1,6 +1,6 @@
 /**
- * test/test-read-token-config.js - readToken configuration is file-only and
- * ignored unless it is distinct from the main token and at least 16 characters.
+ * test/test-read-token-config.js - the settings neither show nor change readToken,
+ * which is ignored unless it is distinct from the main token and at least 16 characters.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -35,7 +35,7 @@ function ignored(reason, token, readToken) {
 }
 
 ignored('not a string', 'main-secret-value', 123);
-ignored('no token set', '', 'read-secret-value');
+// Kept with no token: a password set on the Server tab later is what it then reads past.
 ignored('shorter than 16 characters', 'main-secret-value', 'brief');
 ignored('same as token', 'same-secret-value', 'same-secret-value');
 

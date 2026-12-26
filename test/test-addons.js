@@ -161,6 +161,7 @@ function setup(over) {
         return cb(ctx.windows ? { returnValue: true, foregroundAppInfo: ctx.windows } : { returnValue: false, errorText: 'Unknown method' });
       }
       if (uri === 'com.webos.applicationManager/getForegroundAppInfo') return cb({ returnValue: true, appId: ctx.fg || '' });
+      if (/getPowerState$/.test(uri) && ctx.power) return cb({ returnValue: true, state: ctx.power });
       if (uri === 'com.webos.applicationManager/launch') return cb(ctx.launchFails ? { returnValue: false, errorText: 'nope' } : { returnValue: true });
       cb({ returnValue: false });
     });
@@ -529,6 +530,40 @@ test('addon.json permissions are read, and an unknown one needs a newer Glasshou
   done();
 });
 
+test('source changes only preload an approved, installed add-on', function (done) {
+  var ctx = setup();
+  assert.ok(addons.parseManifest('{"api":3,"permissions":["sourceChanges"]}').error);
+  var manifest = { api: 4, permissions: ['sourceChanges'] };
+  var pkg = makeAddon({ manifest: manifest });
+  function send() { addons.sourceChanged('com.webos.app.hdmi2', 2); }
+  ctx.install(pkg, 'weather', function (refused) {
+    assert.deepEqual(refused.permissions, ['sourceChanges']);
+    send();
+    assert.strictEqual(ctx.calls.length, 0);
+    ctx.install(pkg, 'weather', function (installed) {
+      assert.ok(installed.ok);
+      ctx.launchFails = true;
+      send();
+      assert.deepEqual(ctx.calls, [{
+        uri: 'com.webos.applicationManager/launch',
+        payload: { id: 'com.tvweb.addon.weather', preload: 'full',
+          params: { sourceChange: { appId: 'com.webos.app.hdmi2', hdmi: 2 } } }
+      }]);
+      ctx.revoked.weather = { reason: 'withdrawn' };
+      send();
+      assert.strictEqual(ctx.calls.length, 1);
+      delete ctx.revoked.weather;
+      addons.remove('weather', function (removed) {
+        assert.ok(removed.ok);
+        ctx.calls.length = 0;
+        send();
+        assert.strictEqual(ctx.calls.length, 0);
+        done();
+      });
+    }, metaWith(['sourceChanges']));
+  }, metaWith([]));
+});
+
 test('an add-on with a permission is installed only once the owner agrees', function (done) {
   var ctx = setup();
   ctx.install(makeAddon({ manifest: withPerms(['screen']) }), 'weather', function (r1) {
@@ -640,6 +675,67 @@ test('the catalog shows an add-on\'s permissions and passes on the owner\'s agre
       }, ['screen']);
     });
   });
+});
+
+test('a message from Home Assistant reaches the add-on it names, and no other', function (done) {
+  var ctx = setup();
+  var now = 1000000;
+  addons.init({ luna: ctx.luna, installer: ctx.installer, stateDir: ctx.dir, removePollMs: 1, now: function () { return now; },
+    revoked: function (id) { return ctx.revoked[id] || null; } });
+  var can = { api: 3, actions: [{ id: 'goal', label: 'Goal' }], permissions: ['messages'] };
+  function launches() { return ctx.calls.filter(function (c) { return /applicationManager\/launch$/.test(c.uri); }); }
+  ctx.install(makeAddon({ manifest: can }), 'weather', function (r1) {
+    assert.ok(r1.ok, r1.error);
+    ctx.install(makeAddon({ id: 'plain', manifest: { api: 1 } }), 'plain', function (r2) {
+      assert.ok(r2.ok, r2.error);
+      var refused = ['', 'text', '[]', '{"id":"weather"}', '{"id":"nosuch","message":1}', '{"id":"__proto__","message":1}',
+        '{"id":"plain","message":1}', '{"id":"weather","name":"Bad Name","message":1}', '{"id":"weather","action":"nope","message":1}',
+        JSON.stringify({ id: 'weather', message: new Array(17000).join('x') })];
+      (function next(i) {
+        if (i < refused.length) {
+          return addons.receive(refused[i], function (r) {
+            assert.strictEqual(r.ok, false, refused[i].slice(0, 60));
+            next(i + 1);
+          });
+        }
+        assert.deepEqual(addons.readMessages('weather'), {}, 'nothing refused is kept');
+        addons.receive('{"id":"weather","name":"board","message":{"lines":[1]},"minutes":10}', function (a) {
+          assert.deepEqual(a, { ok: true, opened: false });
+          assert.strictEqual(launches().length, 0, 'not opened unless asked');
+          addons.receive('{"id":"weather","name":"goal","action":"goal","open":true,"message":"2-1"}', function (b) {
+            assert.deepEqual(b, { ok: true, opened: true });
+          });
+          setTimeout(opened, 20);
+        });
+      })(0);
+      function opened() {
+        // The fake TV answers no power state, which is not a screen that is off.
+        assert.deepEqual(launches()[0].payload, { id: 'com.tvweb.addon.weather', params: { action: 'goal', message: 'goal' } });
+        assert.deepEqual(addons.readMessages('weather'), { board: { message: { lines: [1] }, at: now }, goal: { message: '2-1', at: now } });
+        assert.deepEqual(addons.readMessages('plain'), {});
+        assert.deepEqual(addons.readMessages('constructor'), {});
+        now += 11 * 60000;
+        assert.deepEqual(Object.keys(addons.readMessages('weather')), ['goal'], 'the board\'s minutes are up');
+        addons.receive('{"id":"weather","name":"goal","message":null}', function (c) {
+          assert.ok(c.ok);
+          assert.deepEqual(addons.readMessages('weather'), {});
+          for (var i = 0; i < 6; i++) addons.receive('{"id":"weather","name":"n' + i + '","message":' + i + '}', function () {});
+          assert.deepEqual(Object.keys(addons.readMessages('weather')), ['n1', 'n2', 'n3', 'n4', 'n5'], 'the oldest goes');
+          var before = launches().length;
+          ctx.power = 'Active Standby';
+          addons.receive('{"id":"weather","message":1,"open":true}', function (d) {
+            assert.deepEqual(d, { ok: true, opened: false });
+            assert.strictEqual(launches().length, before, 'not opened with the screen off');
+            ctx.revoked.weather = { reason: 'x' };
+            addons.receive('{"id":"weather","message":1}', function (e) {
+              assert.strictEqual(e.ok, false, 'revoked');
+              done();
+            });
+          });
+        });
+      }
+    }, { title: 'Plain', permissions: [] });
+  }, metaWith(['messages']));
 });
 
 /* ------------------------------------------------------------------ run */

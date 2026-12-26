@@ -15,9 +15,12 @@
  */
 (function () {
   var BEAT_MS = 5000;
-  // webOS 4: two minutes behind another app, the page closes itself to give
-  // its memory back, as Glasshouse Home's view does; Home opens it afresh.
+  // Where Home is an app of its own (webOS 2 to 6): two minutes behind another
+  // app, the page closes itself to give its memory back, as Glasshouse Home's
+  // view does, and the server loads a fresh one ahead, which stays until it has
+  // been shown. webOS 4.4 stops a covered page's timers, so there it stays.
   var CLOSE_BEHIND_MS = 120000;
+  var unseen = loadedAhead();
   var launcher = null;
   var build = null;
   var covered = false;
@@ -30,6 +33,15 @@
   var iptvShowing;
   var beatTimer = null, beating = false, beatAgain = false;
   var settingsSeen = null, storeFns = [];
+
+  // Launched by the server to have Home ready, rather than to show it (lib/home.js ensureHomePreload).
+  function loadedAhead() {
+    var tv = /** @type {any} */ (window), sys = tv.PalmSystem || tv.webOSSystem;
+    try { return JSON.parse((sys && sys.launchParams) || '{}').preload === true; } catch (e) { return false; }
+  }
+  document.addEventListener('webOSRelaunch', function (/** @type {any} */ e) {
+    if (!(e && e.detail && e.detail.preload)) unseen = false;
+  });
 
   function request(method, url, body, cb) {
     var x = new XMLHttpRequest();
@@ -74,7 +86,10 @@
       if (stream === wheelStream) wheelStep(Number(e.data));
     };
   }
-  document.addEventListener('visibilitychange', syncWheel);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) unseen = false;
+    syncWheel();
+  });
   document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (/** @type {any} */ e) {
     if (!wheelHandler || covered || document.hidden) return;
     e.preventDefault();
@@ -88,6 +103,12 @@
     for (var i = 0; i < coveredFns.length; i++) {
       try { coveredFns[i](covered); } catch (e) {}
     }
+  }
+
+  function weatherView(w) {
+    function number(n) { return typeof n === 'number' ? n : null; }
+    return { condition: w.condition || '', temp: w.temp, city: w.city || '', unit: w.unit || null,
+      high: number(w.high), low: number(w.low), rain: number(w.rain) };
   }
 
   // The readings a launcher may rely on, in the shape WRITING-LAUNCHERS.md gives.
@@ -113,7 +134,7 @@
       covered: !!r.covered,
       saver: !!r.saver,
       screenOff: !!r.screenOff,
-      weather: w ? { condition: w.condition || '', temp: w.temp, city: w.city || '' } : null,
+      weather: w ? weatherView(w) : null,
       info: lines,
       board: board,
       news: (r.news || []).slice(0),
@@ -161,7 +182,7 @@
         });
       }
       settingsSeen = r.launcherSettings || '';
-      coveredSince = r.covered && !r.saver ? (coveredSince || new Date().getTime()) : 0;
+      coveredSince = r.covered && !r.saver && !unseen ? (coveredSince || new Date().getTime()) : 0;
       if (r.standalone && coveredSince && new Date().getTime() - coveredSince > CLOSE_BEHIND_MS) return window.close();
       if (beatFns.length) {
         var view = beatView(r);
@@ -193,7 +214,7 @@
   }
 
   /** @type {any} */ (window).Glasshouse = {
-    version: 7,
+    version: 8,
 
     onWheel: function (fn) {
       wheelHandler = typeof fn === 'function' ? fn : null;
@@ -370,8 +391,8 @@
     onHome: function (fn) { if (typeof fn === 'function') document.addEventListener('webOSRelaunch', function () { fn(); }); },
 
     /*
-     * Cached weather from Glasshouse Home's weather setting: cb(err, { condition, temp, city })
-     * or cb(null, null) where weather is not set up or not yet loaded.
+     * Cached weather from Glasshouse Home's weather setting:
+     * cb(err, { condition, temp, city, unit, high, low, rain }) or cb(null, null) where weather is not set up or not yet loaded.
      */
     weather: function (cb) {
       cb = done(cb);
@@ -382,7 +403,7 @@
           return cb(err, null);
         }
         if (!r || !r.ok) return cb(null, null);
-        cb(null, { condition: r.condition || '', temp: r.temp, city: r.city || '' });
+        cb(null, weatherView(r));
       });
     },
 

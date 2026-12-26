@@ -1,0 +1,65 @@
+// The Appearance tab: the colour and transparency shared by the bars and Glasshouse Settings.
+
+// The status it was last drawn from, and whether a choice is on its way to the TV.
+let appearanceStatus = null;
+let appearanceSaving = false;
+
+// Where Glasshouse Home can run: its settings file keeps both, and it is what the bars read.
+function showAppearanceTab(st) {
+  const has = !!(st && st.supported && (st.supported.ok || st.enabled || st.restorePending));
+  q('tab-btn-appearance').hidden = !has;
+  if (!has && activeTab === 'appearance') showTab('control');
+}
+
+async function loadAppearance() {
+  if (appearanceSaving) return;
+  try {
+    const st = await homeGet('/api/home');
+    if (appearanceSaving) return;
+    appearanceStatus = st;
+  } catch (e) { showErr(e.message); return; }
+  setHomeAvailable(appearanceStatus);
+  renderAppearance();
+}
+
+function renderAppearance() {
+  const st = appearanceStatus;
+  if (!st || !st.layout) return;
+  const tone = st.layout.surfaceTone;
+  const blueGrey = tone === 'blue-grey', black = tone === 'black';
+  // Black is always solid; the choice made for the others is kept for them.
+  const transparent = st.layout.inputBarTransparent === true && !black;
+  const locked = appearanceSaving || st.writable === false;
+  const shown = q('appearance-preview');
+  shown.classList.toggle('blue-grey', blueGrey);
+  shown.classList.toggle('black', black);
+  shown.classList.toggle('transparent', transparent);
+  const colour = q('appearance-colour');
+  colour.value = blueGrey || black ? tone : 'graphite';
+  colour.disabled = locked;
+  const btn = q('appearance-transparent');
+  updateToggle(btn, { cls: transparent ? 'good' : 'idle', label: transparent ? t('common.on', 'On') : t('common.off', 'Off'), on: transparent });
+  btn.disabled = locked || black;
+  q('appearance-black-note').hidden = !black;
+}
+
+// Drawn at once, and drawn back if the TV refuses it.
+async function saveAppearance(patch) {
+  if (!appearanceStatus || appearanceSaving) return;
+  const before = appearanceStatus.layout;
+  appearanceSaving = true;
+  appearanceStatus.layout = Object.assign({}, before, patch);
+  renderAppearance();
+  try {
+    appearanceStatus.layout = (await homePost('/api/home/layout', patch)).layout;
+  } catch (e) {
+    appearanceStatus.layout = before;
+    showErr(e.message);
+  }
+  appearanceSaving = false;
+  renderAppearance();
+}
+
+function toggleAppearanceTransparent() {
+  if (appearanceStatus) saveAppearance({ inputBarTransparent: appearanceStatus.layout.inputBarTransparent !== true });
+}

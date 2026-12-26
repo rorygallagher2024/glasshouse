@@ -17,13 +17,15 @@ var readTrimmed = require('./util').readTrimmed;
 var unlinkQuiet = require('./util').unlinkQuiet;
 var writeJsonAtomic = require('./util').writeJsonAtomic;
 var path = require('path');
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var spawn = require('child_process').spawn;
 var power = require('./power');
 var idlesaver = require('./idlesaver');
+var bootHook = require('./boothook');
 var names = require('./names');
 var saverPowerOff = require('./saverpoweroff');
 var qmlcheck = require('./qmlcheck');
+var fastscreen = require('./fastscreen');
 var homeWallpapers = require('./home-wallpapers');
 var art = require('./art');
 
@@ -78,6 +80,12 @@ var SWITCH_TIMEOUT_MS = 150000;
 var CLOSE_LOOKS = 16;
 // After a switch, before the new one is asked for in place of one closed for it.
 var SHOW_AGAIN_MS = 3000;
+var showAgainTimer = null;
+// Those waiting on a start already asked of the TV, and since when. A start
+// takes about 4 s at most; past this, its answer is not coming.
+var STARTING_MS = 15000;
+var starting = null;
+var startingSince = 0;
 // screenmanager may not be up yet when the server starts at boot.
 var VIDEO_MODE_TRIES = 6;
 var videoModeRetryMs = 10000;
@@ -821,6 +829,8 @@ var watchKeysFn = function () {};
 /** @type {function(function(?{state: string, fullScreen: boolean}): void, boolean=): void} */
 var mediaStateFn = function (cb) { cb(null); };
 var homeVideoBackgroundFn = function () { return false; };
+// Whether a radio station plays that the screen saver may come over.
+var radioFn = function () { return false; };
 
 /*
  * Where LG's screen saver is Flutter (webOS 10 and later), screenmanager ends
@@ -1029,6 +1039,7 @@ function init(opts) {
   hour12Fn = opts.hour12 || function () { return false; };
   qtLocaleFn = opts.qtLocale || function () { return ''; };
   newsFeedsFn = opts.newsFeeds || null;
+  nowPlayingModule = opts.nowPlaying || null;
   webosVersion = opts.webosVersion || null;
   saverRoots = opts.saverRoots || DEFAULT_ROOTS;
   catalogCache = null;
@@ -1040,11 +1051,13 @@ function init(opts) {
   lastPointerEnd = 0;
   mediaStateFn = opts.mediaState || function (cb) { cb(null); };
   homeVideoBackgroundFn = opts.homeVideoBackground || function () { return false; };
+  radioFn = opts.radio || function () { return false; };
   launchedDirectly = false;
   launchGeneration++;
   closeCallbacks = [];
   stopFrontWatch();
   frontPollMs = opts.frontPollMs !== undefined ? opts.frontPollMs : FRONT_POLL_MS;
+  launchSettleMs = opts.launchSettleMs !== undefined ? opts.launchSettleMs : LAUNCH_SETTLE_MS;
   randomConfigFile = (opts && opts.randomConfigFile) ? opts.randomConfigFile : RANDOM_CONFIG_FILE;
   wasInScreenSaver = false;
   saverStartedAt = 0;
@@ -1056,15 +1069,23 @@ function init(opts) {
   videoModeHeld = null;
   videoModeGeneration++;
 
-  // Auto-heal: If the screensaver is currently stock (no active bind-mount on SCREENSAVER_APP_DIR),
-  // but an orphaned marker remains in SCREENSAVER_DIR, remove it so the boot hook does not
-  // re-mount a stale screensaver on the next cold reboot. Never while the staged copy is
-  // mounted: clearing it would empty the app, and an app's saver can read as gone only
-  // because the staged copy is mounted over its folder too, by propagation (#1378).
-  if (!stagedCopyMounted() && screensaverMode() === 'stock') {
-    clearStagedScreensaver();
-    rememberStockType();
-  }
+  // Not while the boot hook is still at work: with Glasshouse Home on, the
+  // server starts before the hook has mounted the chosen screen saver, and
+  // forgetting it then left LG's in use after the restart (#2614).
+  bootHook.after(forgetUnused);
+}
+
+/*
+ * If the screensaver is currently stock (no active bind-mount on SCREENSAVER_APP_DIR),
+ * but an orphaned marker remains in SCREENSAVER_DIR, remove it so the boot hook does not
+ * re-mount a stale screensaver on the next cold reboot. Never while the staged copy is
+ * mounted: clearing it would empty the app, and an app's saver can read as gone only
+ * because the staged copy is mounted over its folder too, by propagation (#1378).
+ */
+function forgetUnused() {
+  if (stagedCopyMounted() || screensaverMode() !== 'stock') return;
+  clearStagedScreensaver();
+  rememberStockType();
 }
 
 function manifestType(json) {
@@ -1115,6 +1136,39 @@ function onByDefault() {
  */
 function webos2() {
   return parseInt(String(webosVersion || ''), 10) === 2;
+}
+
+// The Now playing card (lib/nowplaying), put into the staged screen saver while it is on.
+var nowPlayingModule = null;
+var NOW_PLAYING_DIR = path.join(__dirname, '..', 'assets', 'nowplaying');
+var NOW_PLAYING_QML = 'GlasshouseNowPlaying.qml';
+
+function nowPlayingUrl() {
+  var port = (configObj && configObj.port) || 8080;
+  var token = configObj && configObj.token;
+  return 'http://127.0.0.1:' + port + '/api/nowplaying' + (token ? '?k=' + encodeURIComponent(token) : '');
+}
+
+/*
+ * The card as the last child of a QML screen saver's root, above its own
+ * layers and Glasshouse's brightness layer, with its component beside it.
+ */
+function withNowPlaying(qml, qmlDir) {
+  var end = qml.lastIndexOf('}');
+  if (end === -1) return qml;
+  fs.writeFileSync(path.join(qmlDir, NOW_PLAYING_QML), oldQt(fs.readFileSync(path.join(NOW_PLAYING_DIR, NOW_PLAYING_QML), 'utf8')));
+  return qml.slice(0, end) +
+    '\n    // Glasshouse\'s Now playing card.\n' +
+    '    GlasshouseNowPlaying { anchors.fill: parent; z: 1000001; feed: ' + JSON.stringify(nowPlayingUrl()) + ' }\n' +
+    qml.slice(end);
+}
+
+function withNowPlayingWeb(html) {
+  var at = html.lastIndexOf('</body>');
+  var script = fs.readFileSync(path.join(NOW_PLAYING_DIR, 'nowplaying-web.js'), 'utf8')
+    .replace(/__TVWEB_NOW_PLAYING__/g, function () { return nowPlayingUrl().replace(/'/g, '%27'); });
+  var tag = '<script>\n' + script.replace(/<\//g, '<\\/') + '</script>\n';
+  return at === -1 ? html + tag : html.slice(0, at) + tag + html.slice(at);
 }
 
 // On webOS 2 the saver is staged under this name, and main.qml is a wrapper
@@ -1706,13 +1760,16 @@ function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId
   if (e.runtime === 'web') {
     var webMain = path.join(dir, e.main);
     mkdirp(path.dirname(webMain));
-    fs.writeFileSync(webMain, fillSaverWeb(e, mainSource, level));
+    var page = fillSaverWeb(e, mainSource, level);
+    if (!previewId && nowPlayingModule && nowPlayingModule.active()) page = withNowPlayingWeb(page);
+    fs.writeFileSync(webMain, page);
     if (previewId) {
       fs.writeFileSync(path.join(dir, 'entry.js'), 'window.__glasshousePreviewSrc=' + JSON.stringify('preview/' + e.main) + ';\n');
     }
   }
   else {
     var qml = oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList));
+    if (!previewId && nowPlayingModule && nowPlayingModule.active()) qml = withNowPlaying(qml, qmlDir);
     if (previewId) {
       // Keep the saver above the source in its own app window.
       qml = qml.replace(/(['"])com\.webos\.app\.screensaver\1/g, JSON.stringify(previewId))
@@ -1908,6 +1965,7 @@ function fillSaverQml(e, qml, level, choice, effEnts, entityList) {
   qml = qml.replace(/__TVWEB_CLOCK12__/g, hour12Fn() ? 'true' : 'false');
   // The TV's menu language, for dates: the saver app's own locale is en_US (lib/clock).
   qml = qml.replace(/__TVWEB_LOCALE__/g, qtLocaleFn());
+  if (e.builtin) qml = fastscreen.saver(qml);
   if (!e.fromApp) qml = withLayer(qml, layerOpacity(e, level));
   return qml;
 }
@@ -1991,10 +2049,13 @@ function switchTo(saver, mode, level, choice, cb) {
       r.switching = switching();
       cb(r);
       if (r.ok && wasShowing && mode !== 'stock') {
-        setTimeout(function () {
+        clearTimeout(showAgainTimer);
+        showAgainTimer = setTimeout(function () {
+          showAgainTimer = null;
+          if (previewSession) return;
           trigger(function (t) {
             if (!t.ok) console.log('screensaver: could not show the new one again: ' + (t.error || 'refused'));
-          });
+          }, true);
         }, SHOW_AGAIN_MS);
       }
     });
@@ -2201,6 +2262,23 @@ function screensaverRunning(cb) {
 }
 
 /*
+ * sam answers a launch before it lists the app as running: on a G3 (webOS
+ * 10.3) a look at its list 14 ms after the Video screen saver was launched
+ * again directly did not have it, so it was taken as closed, and the remote
+ * then no longer closed it (and the next start was asked of tvpower over it,
+ * which left tvpower in "Screen Saver Ready" until a restart). For this long
+ * after a launch, an answer that it is not running is not believed.
+ */
+var LAUNCH_SETTLE_MS = 5000;
+var launchSettleMs = LAUNCH_SETTLE_MS;
+var launchedAt = 0;
+
+// The screen saver launched directly has closed: not running, and launched long enough ago to be listed.
+function launchedGone(running) {
+  return running === false && Date.now() - launchedAt >= launchSettleMs;
+}
+
+/*
  * Whether a screen saver started by launching its app is showing, as last
  * seen. Answers at once, for the stats, and checks sam behind it so it clears
  * a poll after the screen saver closes, whether by the remote or the dashboard.
@@ -2209,7 +2287,7 @@ function launchedShowing() {
   if (launchedDirectly && lunaFn) {
     var generation = launchGeneration;
     screensaverRunning(function (running) {
-      if (running === false && generation === launchGeneration) setLaunched(false);
+      if (launchedGone(running) && generation === launchGeneration) setLaunched(false);
     });
   }
   return launchedDirectly;
@@ -2293,6 +2371,7 @@ function setLaunched(on) {
   }
   if (launchedDirectly === on) return;
   launchedDirectly = on;
+  if (on) launchedAt = Date.now();
   launchGeneration++;
   watchKeysFn(on || !!(previewSession && previewSession.shown));
   if (on) startFrontWatch();
@@ -2367,7 +2446,7 @@ function launchScreensaverApp(cb) {
   mediaStateFn(function (media) {
     var homeVideo = homeVideoBackgroundFn();
     if (!media && !homeVideo) return cb(false, msg('srv.saver.unknownPlayback', 'the TV could not check whether anything is playing'));
-    if (media && media.state === 'playing' && media.fullScreen && !homeVideo) {
+    if (media && media.state === 'playing' && media.fullScreen && !homeVideo && !radioFn()) {
       return cb(false, msg('srv.saver.playing', 'the TV does not start a screen saver while something is playing'));
     }
     // The request and media checks can take seconds. Do not cover an input
@@ -2423,12 +2502,21 @@ function readyLingers(pw) {
   return !!(pw && pw.processing === 'Screen Saver Ready' && !power.isScreenSaver(power.mapState(pw.state)));
 }
 
-function trigger(cb) {
+/*
+ * Starts the screen saver, or closes the one showing. With startOnly, one
+ * showing is left alone: a switch shows its new one a few seconds later, and
+ * a start pressed in between was closed by it, or closed it.
+ */
+function trigger(cb, startOnly) {
   if (!lunaFn) return cb({ ok: false, error: 'luna bus not available' });
   // Asking tvpower for a screen saver while sam is down can park it at
   // "Screen Saver Ready" until a reboot.
   if (switching()) return cb({ ok: false, error: SWITCHING_ERROR });
   if (previewSession) return closePreview(cb);
+  // Asked for now, so not again when the switch's own start is due.
+  clearTimeout(showAgainTimer);
+  showAgainTimer = null;
+  if (starting && Date.now() - startingSince < STARTING_MS) return starting.push(cb);
   lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (first) {
     if (!readyLingers(first)) return withPower(first);
     // tvpower passes through it for a moment on the way to a screen saver.
@@ -2443,6 +2531,7 @@ function trigger(cb) {
   function withPower(pw) {
     var isSS = power.isScreenSaver(power.mapState(pw && pw.state));
     if (isSS) {
+      if (startOnly) return cb({ ok: true });
       if (!injectKeyFn || !keyBackVal) {
         return cb({ ok: false, error: 'key injection not available' });
       }
@@ -2453,10 +2542,11 @@ function trigger(cb) {
     if (launchedDirectly) {
       return screensaverRunning(function (running) {
         // Closed already: start one. No answer is not closed.
-        if (running === false) {
+        if (launchedGone(running)) {
           setLaunched(false);
-          return trigger(cb);
+          return trigger(cb, startOnly);
         }
+        if (startOnly) return cb({ ok: true });
         closeLaunched(function (r) {
           cb(r && r.returnValue ? { ok: true } : {
             ok: false,
@@ -2471,6 +2561,17 @@ function trigger(cb) {
     if (minErr) return cb({ ok: false, error: minErr });
     if (saverMissingHa(activeSaver)) return cb({ ok: false, error: NEEDS_HA_ERROR });
 
+    // Another start may have come in while tvpower answered this one.
+    if (starting && Date.now() - startingSince < STARTING_MS) return starting.push(cb);
+    var waiting = starting = [cb];
+    startingSince = Date.now();
+    start(function (r) {
+      if (starting === waiting) starting = null;
+      waiting.forEach(function (fn) { fn(r); });
+    });
+  }
+
+  function start(cb) {
     lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
       var fgId = (fg && fg.appId) ? inputKeyFn(fg.appId) : '';
       if (names.isHdmiKey(fgId) || fgId === 'livetv') {

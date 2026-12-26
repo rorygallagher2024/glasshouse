@@ -1,0 +1,72 @@
+# Starting up and the remote
+
+Choose what you see when the TV is switched on, and how the remote moves around Home.
+
+> [!TIP]
+> For Glasshouse Home straight away, turn on **Quick Start+** in LG's settings. Without it, the TV starts from cold every time.
+
+## When the TV is switched on
+
+| Setting | What it does |
+| :-- | :-- |
+| **Open Home at power-on** | Opens Home instead of staying on the last input |
+| **Start on Glasshouse Home** (experimental) | The TV starts on Glasshouse Home, never on the last input, and you can open an app sooner. For webOS 4 to 10. |
+| **Let LG's Home open at power-on** | Lets LG's Home show first. Only offered while Quick Start+ is off. |
+
+### After a cold start
+
+From fully off, how soon Home opens depends on the setting:
+
+| | Home is ready after |
+| :-- | :-- |
+| **Open Home at power-on** | 25 to 40 seconds. The last input shows until then. |
+| **Start on Glasshouse Home** | 35 to 45 seconds. A list of your apps and inputs is there after about 20. |
+
+That short list lets you open something before Home is ready. It is also there on webOS 2 to 6 when you press **Home**.
+
+??? note "More about Open Home at power-on"
+
+    * With Quick Start+ off, Glasshouse switches off LG's own version of this setting, as LG's Home would otherwise show for about 25 seconds first. LG's menu then says **Recent Input**. Use the switch here to change it.
+    * Your setting is put back in LG's menu when you switch Glasshouse Home off.
+    * With [Start on Glasshouse IPTV](../iptv/index.md) on, the TV starts on Glasshouse IPTV instead, whatever is set here and under **Let LG's Home open at power-on**.
+    * On webOS 5 and 6, LG's Home sometimes shows for about two seconds after a wake.
+    * Some TVs, such as the C4, start from cold now and then even with Quick Start+ on.
+
+??? note "More about Start on Glasshouse Home"
+
+    * Glasshouse Home becomes one of the TV's inputs, so it is in LG's own input list too.
+    * A device on an HDMI input is no longer switched on together with the TV.
+    * If you use another launcher, the TV starts on that one.
+    * It turns off [Start on Glasshouse IPTV](../iptv/index.md), as that turns this off.
+    * If Glasshouse can't start, the TV goes back to starting on its last input.
+    * Tried on an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2).
+
+??? note "More about Let LG's Home open at power-on"
+
+    * Glasshouse Home takes over once it is ready, about 25 seconds after power-on.
+    * With this off, a device on the last input can switch on with the TV each time.
+    * With it on, a TV switched on over the network opens Home, as the remote's power button does.
+
+## When an app closes
+
+On webOS 5 and 6, Glasshouse Home opens when an app closes. Switch on **Return to the last input when an app closes** to go back to Live TV or your HDMI input instead. It is off to begin with, and **Home** still opens Glasshouse Home.
+
+It works with a launcher chosen in Home's place too.
+
+??? note "With Start on Glasshouse Home on"
+
+    Glasshouse Home counts as the last input until you open another one.
+
+## Magic Remote
+
+![Home button, Magic Remote pointer, wheel direction and sound settings](../../screenshots/home-wheel-direction.png)
+
+| Setting | What it does |
+| :-- | :-- |
+| **Home button opens Glasshouse Bar** | The first press of **Home** opens the [Bar](../launchers.md#glasshouse-bar) over what you are watching, and the second opens Home. For webOS 4 to 10. |
+| **Magic Remote pointer** | Switch it off to use only the arrows and wheel on Home |
+| **Magic Remote wheel** | **Left and right** moves along a row. **Up and down** moves between rows. |
+
+## Sounds
+
+Home can play a sound as you move around, with the buttons, the pointer or both. Choose **Click**, **Rollover** or **Your own**, an OGG, WAV or MP3 file of up to 512 KB. Sounds are off to begin with.

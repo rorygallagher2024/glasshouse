@@ -30,45 +30,51 @@ function ch(key, number) { return { id: 'p:' + key, pl: 'p', key: key, name: key
  * Home with the module installed: server.lineup is what /api/iptv/lineup
  * answers, deps what the module gave its player, timers run by run().
  */
-function home(keys) {
+function home(keys, numbers) {
   var els = {}, timers = [], noop = function () {};
   var x = { played: [], reads: 0, toasts: [], held: null, hold: false };
   x.set = function (list, revision) {
     x.revision = revision;
     x.lineup = { ok: true, revision: revision, sections: [{ id: 's', name: 'S', kind: 'pick' }], favourites: [], lists: [],
-      channels: list.map(function (k, i) { return ch(k, i + 1); }) };
+      channels: list.map(function (k, i) { return ch(k, numbers ? numbers[i] : i + 1); }) };
   };
   x.set(keys, 1);
   var stream = { item: null, gen: 0, playing: false };
   var win = {
     TVWebHomeIptv: { create: function (deps) {
       x.deps = deps;
-      return { state: stream, lease: noop, open: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: {},
+      return { state: stream, lease: noop, open: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
-        stop: function () { stream.item = null; } };
+        holdTuner: function () { return false; }, stop: function () { stream.item = null; } };
     }, bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
-    localStorage: { getItem: function () { return null; }, setItem: noop, removeItem: noop }, addEventListener: noop,
+    localStorage: { getItem: function () { return null; }, setItem: noop, removeItem: noop },
+    addEventListener: function (type, fn) { if (type === 'blur') x.blur = fn; },
     // What Home loads before the module: the name helpers, and the channel finder, not needed here.
     TVWebIptvNames: require('../server/assets/iptv-names.js'),
     TVWebIptvFinder: { install: function () {
       return { openFind: noop, close: noop, key: noop, click: noop, hover: noop, isTyping: noop };
     } }
   };
-  var doc = { hidden: false, createElement: el, querySelectorAll: function () { return []; }, addEventListener: noop };
+  x.focused = true;
+  x.blur = noop;
+  var doc = { hidden: false, hasFocus: function () { return x.focused; },
+    createElement: el, querySelectorAll: function () { return []; }, addEventListener: noop };
   var page = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home.html'), 'utf8');
   var from = page.indexOf('  function iptvHost() {'), h = {};
   page.slice(from, page.indexOf('\n  }\n', from)).replace(/^ {4,6}([A-Za-z_$][\w$]*):/gm, function (m, n) { h[n] = noop; return m; });
   h.$ = function (id) { if (!els[id]) { els[id] = el(); els[id].parentNode = el(); } return els[id]; };
+  x.el = h.$;
   h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34 };
   h.state = { col: {}, row: 0 };
   h.tilePreview = { gen: 0 };
   h.previewState = {};
   h.t = function (k, en) { return en; };
   h.esc = String;
+  h.within = function (node, id) { while (node && node.id !== id) node = node.parentNode; return !!node; };
   h.items = function () { return []; };
   h.toast = function (s) { x.toasts.push(s); };
   h.layout = function () { return { rows: [], off: [] }; };
-  h.data = function () { return { iptv: [], iptvStatus: { lineup: 1, lineupRevision: x.catalogue || 1 } }; };
+  h.data = function () { return { iptv: [], iptvStatus: { lineup: 1, lineupRevision: x.catalogue || 1, tunerHere: true } }; };
   h.rowOff = function () { return true; };
   h.postJson = noop;
   h.getJson = function (url, cb) {
@@ -82,6 +88,7 @@ function home(keys) {
   x.api = run(win, doc, h.t, function (fn, ms) { timers.push({ fn: fn, ms: ms }); return timers.length; },
     function (id) { if (id) timers[id - 1].fn = null; }, noop, noop, function () {}, console).install(h);
   x.run = function (max) { timers.forEach(function (tm) { var fn = tm.fn; if (fn && tm.ms <= max) { tm.fn = null; fn(); } }); };
+  h.$('gTabs').children = h.$('gBody').children = [];
   x.api.loadLineup();
   x.open = function (key) { x.api.openPlayer(x.api.lineupItems().filter(function (c) { return c.key === key; })[0]); };
   x.key = function (name) { x.api.playerKey(h.KEY[name]); };
@@ -90,9 +97,135 @@ function home(keys) {
   x.on = function () { return x.api.player.items[x.api.player.idx].key; };
   x.fail = function () { stream.onState('failed', 'no-stream'); };
   x.message = function () { return els.pmsg.innerHTML; };
+  x.digitClass = function () { return els.digits.className; };
+  x.said = function () { return els.pmsg && els.pmsg.className === 'show' ? els.pmsg.innerHTML : ''; };
   x.stream = stream;
+  x.panel = function () { return els.clItems.innerHTML; };
   return x;
 }
+
+(function () {
+  var x = home(['a', 'b', 'c']), now = Date.now();
+  function node(cls, attrs, parent) {
+    return { className: cls, id: attrs.id, parentNode: parent || null, getAttribute: function (n) { return attrs[n] || null; } };
+  }
+  var guide = node('', { id: 'guide' }), name = node('gch', {}, node('gr', { 'data-g': '1' }, guide));
+  x.api.openGuide('p:a');
+  assert.strictEqual(x.api.guideHold(guide), null, 'nothing to hold off the rows');
+  x.api.guideHold(name)();
+  assert.ok(x.api.lmenu.open, 'held on a channel’s name: its menu');
+  assert.strictEqual(x.api.lmenu.it.id, 'p:b');
+  x.el('lmName').blur = function () {};
+  x.api.listMenuKey(461);
+  assert.ok(!x.api.lmenu.open);
+  x.api.guideClick(name);
+  assert.ok(!x.api.lmenu.open && x.api.player.open && !x.api.guide.open, 'a click on the name plays the channel');
+  x.api.closePlayer();
+  x.api.openGuide('p:a');
+  // The pointer was last over an hour gone by, on a channel with a programme that has finished.
+  x.api.guide.start = now - 3600000 * 4;
+  x.api.guide.byDay['p:c'] = { d: [{ start: now - 3600000 * 3, end: now - 3600000 * 2, title: 'Over' }] };
+  x.api.guide.at = now - 3600000 * 3;
+  x.toasts.length = 0;
+  x.api.guideClick(node('gch', {}, node('gr', { 'data-g': '2' }, guide)));
+  assert.ok(x.api.player.open && !x.api.guide.open && !x.toasts.length, 'and as it is now, after the pointer was over the past');
+  console.log('  ✓ the pointer plays a channel by a click on its name, and holding opens its menu');
+})();
+
+(function () {
+  var x = home(['a', 'b', 'c', 'd'], [1, 8, 88, 18]);
+  var eight = 56, numpadEight = 104;
+  var down = x.api.playerKey, up = x.api.playerKeyUp;
+  x.open('a');
+
+  down(eight);
+  assert.strictEqual(x.digitClass(), 'show');
+  x.blur();
+  assert.strictEqual(x.digitClass(), '', 'blur clears the entry even if focus is back by the deadline');
+  x.run(2000);
+  assert.deepEqual(x.played, ['a']);
+
+  down(eight);
+  x.focused = false;
+  x.run(2000);
+  assert.strictEqual(x.digitClass(), '', 'the timer also detects missing focus');
+  assert.deepEqual(x.played, ['a']);
+  x.focused = true;
+
+  down(eight);
+  down(eight, true);
+  down(eight, true);
+  assert.strictEqual(x.digitClass(), '', 'the entry stays hidden across explicit repeats');
+  x.run(2000);
+  assert.deepEqual(x.played, ['a'], 'explicit repeats cancel without a keyup');
+
+  down(numpadEight);
+  up(numpadEight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'b', 'a short numpad press still tunes');
+
+  down(eight);
+  down(eight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'c', 'two taps still enter 88 when only the numpad sends keyup');
+
+  down(49);
+  down(numpadEight);
+  down(numpadEight);
+  assert.strictEqual(x.digitClass(), '', 'an unreleased digit with a known keyup clears the whole entry');
+  x.run(2000);
+  assert.deepEqual(x.played, ['a', 'b', 'c']);
+  up(numpadEight);
+
+  down(49);
+  down(numpadEight);
+  up(numpadEight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'd', 'different digits still enter 18');
+
+  down(numpadEight);
+  up(numpadEight);
+  down(numpadEight);
+  up(numpadEight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'c', 'releasing between taps enters 88');
+
+  down(eight);
+  x.run(2000);
+  assert.strictEqual(x.on(), 'b', 'a single tap still tunes without keyup');
+  console.log('  \u2713 channel numbers work with or without keyup and are cancelled by focus loss or a recognized hold');
+})();
+
+(function () {
+  var x = home(['a', 'b', 'c', 'd']);
+  x.open('b');
+  x.api.playerWheel(-1);
+  x.api.playerWheel(-1);
+  assert.strictEqual(x.on(), 'd', 'a notch up is the next channel');
+  assert.deepEqual(x.played, ['b'], 'none starts while the wheel turns');
+  x.run(1000);
+  assert.deepEqual(x.played, ['b', 'd'], 'only the one it stopped on');
+  x.api.playerWheel(1);
+  x.run(1000);
+  assert.strictEqual(x.on(), 'c', 'a notch down is the previous channel');
+
+  // Behind live, the rest of a spin neither answers nor closes the question.
+  x.stream.timeshift = x.stream.paused = true;
+  x.api.playerWheel(-1);
+  assert.ok(x.api.player.askLive);
+  x.api.playerWheel(-1);
+  assert.ok(x.api.player.askLive, 'still asking');
+  assert.strictEqual(x.on(), 'c');
+  x.key('back');
+  x.stream.timeshift = x.stream.paused = false;
+
+  x.key('left');
+  assert.ok(x.api.player.list);
+  x.api.playerWheel(1);
+  assert.strictEqual(x.api.player.lcol, 3, 'in the channel list it moves the focus');
+  assert.strictEqual(x.on(), 'c');
+  console.log('  \u2713 the wheel changes channel, and moves the focus in the channel list');
+})();
 
 (function () {
   var x = home(['a', 'b', 'c']);
@@ -183,6 +316,117 @@ function home(keys) {
   x.lease();
   assert.strictEqual(x.reads, 3);
   console.log('  ✓ a change heard of during a read is not lost');
+})();
+
+(function () {
+  var x = home(['a', 'b']);
+  x.open('a');
+  x.run(2900);
+  assert.strictEqual(x.said(), '', 'nothing over the picture while a channel starts');
+  x.run(3000);
+  assert.ok(/Connecting to/.test(x.said()), 'said once it takes longer');
+  x.stream.onState('playing');
+  assert.strictEqual(x.said(), '');
+  var y = home(['a', 'b']);
+  y.open('a');
+  y.stream.onState('playing');
+  y.run(3000);
+  assert.strictEqual(y.said(), '', 'a channel that started in time never says it');
+  var z = home(['a', 'b']);
+  z.open('a');
+  z.fail();
+  z.run(3000);
+  assert.ok(/isn.t playing/.test(z.said()), 'a failure is not covered by it');
+  // A satellite channel, changed to from an internet one still starting.
+  var w = home(['a', 'b']);
+  w.lineup.channels[1].tuner = 'satellite';
+  w.lineup.revision = w.revision = 2;
+  w.open('a');
+  w.lease();
+  w.run(1000);
+  w.key('chUp');
+  w.run(1000);
+  assert.strictEqual(w.stream.item.key, 'b', 'plays here');
+  w.run(60000);
+  assert.strictEqual(w.said(), '', 'never for the TV\u2019s own channels');
+  console.log('  \u2713 Connecting to shows only when a channel is slow to start');
+})();
+
+// The names in the panel, and what each row is set to.
+function menu(x) {
+  x.api.openPlayerMenu();
+  return x.panel().split('<div class="cl').slice(1).map(function (row) {
+    var name = /class="nm">([^<]*)/.exec(row), value = /class="v">([^<]*)/.exec(row);
+    return name[1] + (value ? ': ' + value[1] : '');
+  });
+}
+
+(function () {
+  var tracks = { audio: [{ lang: 'eng', on: true }, { lang: 'cym' }], text: [{ lang: 'eng' }] };
+  var x = home(['a', 'b']);
+  x.tracks = tracks;
+  x.open('a');
+  assert.deepEqual(menu(x), ['Channel list'], 'no tracks before it plays, and no channel to go back to');
+  x.key('back');
+  x.stream.playing = true;
+  assert.deepEqual(menu(x), ['Channel list', 'Sound: ENG', 'Subtitles: Off']);
+  // Left closes the menu, and comes back to it from a list it opened; Right opens one.
+  x.key('down');
+  x.key('right');
+  assert.ok(/CYM/.test(x.panel()));
+  x.key('left');
+  assert.ok(/Subtitles/.test(x.panel()) && x.api.player.list);
+  x.key('left');
+  assert.strictEqual(x.api.player.list, false);
+
+  var y = home(['a', 'r']);
+  y.lineup.channels[1].radio = true;
+  y.lineup.revision = y.revision = 2;
+  y.open('a');
+  y.lease();
+  y.key('chUp');
+  y.run(1000);
+  y.stream.playing = true;
+  y.tracks = { audio: [{ lang: 'eng', on: true }], text: [] };
+  assert.strictEqual(y.on(), 'r');
+  assert.deepEqual(menu(y), ['Previous channel', 'Channel list'], 'a radio station');
+  console.log('  \u2713 the player\u2019s menu has only what the channel has');
+})();
+
+(function () {
+  // Two sections, a and b in the first, c in the second.
+  var x = home(['a', 'b', 'c']);
+  x.lineup.sections.push({ id: 's2', name: 'S2', kind: 'pick' });
+  x.lineup.channels[2].sid = 's2';
+  x.lineup.revision = x.revision = 2;
+  x.open('b');
+  x.lease();
+  var p = x.api.player;
+  function at() { return !p.list ? 'closed' : p.pick || (p.pickGroup ? 'groups ' + p.gcol : p.group + '/' + p.lcol); }
+  function press(keys) { return keys.split(' ').map(function (k) { x.key(k); return at(); }); }
+  assert.deepEqual(press('left right right left left'), ['0/1', '1/0', '0/1', '1/0', '0/1'], 'Left and Right go round the groups');
+  assert.deepEqual(press('chUp chDown back'), ['1/0', '0/1', 'closed']);
+  x.run(5000);
+  x.key('left');
+  x.run(29000);
+  assert.strictEqual(at(), '0/1', 'still open short of 30 seconds');
+  x.run(30000);
+  assert.strictEqual(at(), 'closed');
+  // Groups, from the menu: Back from a group's channels is to the groups, Left to the menu.
+  assert.deepEqual(menu(x), ['Channel list', 'Groups']);
+  assert.deepEqual(press('down ok down ok back left'), ['menu', 'groups 0', 'groups 1', '1/0', 'groups 1', 'menu']);
+  // Left came back on the row that opened Groups, and Back goes back a list at a time.
+  assert.deepEqual(press('ok back back'), ['groups 0', 'menu', 'closed']);
+  console.log('  \u2713 Left and Right go through the groups, and Back returns to the list of them');
+
+  // One group: nothing to go through, so Right still closes the list.
+  var y = home(['a', 'b']);
+  y.open('a');
+  y.key('left');
+  y.key('left');
+  assert.strictEqual(y.api.player.list, true);
+  y.key('right');
+  assert.strictEqual(y.api.player.list, false);
 })();
 
 console.log('ALL test-home-iptv-lineup.js assertions passed!\n');

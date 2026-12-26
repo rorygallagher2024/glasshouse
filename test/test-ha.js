@@ -71,6 +71,27 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(published(false, ['iptv_channel']).indexOf('iptv_channel'), -1);
 })();
 
+(function testTvChannels() {
+  function ids(channels) {
+    return ha.buildEntities({ pfx: 'lgtv', tvChannels: channels }).filter(function (e) { return /^channel(_|$)/.test(e.id); });
+  }
+  assert.strictEqual(ids().length, 0);
+  assert.strictEqual(ids([]).length, 0, 'a TV without channels of its own gets none');
+  var got = ids(['1 BBC One', '2 BBC Two']);
+  assert.deepEqual(got.map(function (e) { return e.type + '.' + e.id; }), ['select.channel', 'button.channel_up', 'button.channel_down']);
+  assert.deepEqual(got[0].payload.options, ['1 BBC One', '2 BBC Two']);
+  assert.strictEqual(got[0].payload.command_topic, 'lgtv/command/tvChannel');
+  assert.strictEqual(got[0].payload.value_template, undefined, 'the list is not in a template too');
+  assert.deepEqual(got.slice(1).map(function (e) { return e.payload.command_topic + ' ' + e.payload.payload_press; }), ['lgtv/command/channel up', 'lgtv/command/channel down']);
+})();
+
+(function testUsbPower() {
+  function got(on) { return ha.buildEntities({ pfx: 'lgtv', usbPower: on }).filter(function (e) { return e.id === 'usb_power'; }); }
+  assert.strictEqual(got(false).length, 0, 'only where the TV has the switches');
+  assert.strictEqual(got(true)[0].type, 'switch');
+  assert.strictEqual(got(true)[0].payload.command_topic, 'lgtv/command/usbPower');
+})();
+
 // 1. Categories and catalog integrity
 (function testCategoriesIntegrity() {
   assert.strictEqual(Array.isArray(ha.HA_CATEGORIES), true);
@@ -101,6 +122,18 @@ console.log('Running test-ha.js ...');
     var cat = ha.ENTITY_CATEGORIES[key];
     assert.strictEqual(!!catMap[cat], true, 'Category mapping ' + key + ' maps to unknown category: ' + cat);
   }
+
+  // The extra LG settings categories start off, and their rows enable once on.
+  var entryById = {};
+  ha.LG_SETTING_ENTITIES.forEach(function (e) { entryById[e.id] = e; });
+  ['picture_settings', 'sound_settings', 'input_settings', 'other_settings'].forEach(function (id) {
+    var def = ha.HA_CATEGORIES.filter(function (c) { return c.id === id; })[0];
+    assert.strictEqual(def && def.offByDefault, true, id + ' starts off');
+    assert.ok(ha.HA_ENTITIES.some(function (e) { return e.cat === id; }), id + ' has entities');
+  });
+  ['contrast', 'support_atmos', 'deep_color', 'pointer_speed'].forEach(function (id) {
+    assert.strictEqual(entryById[id] && entryById[id].enabled, true, id + ' is enabled when its category is on');
+  });
 
   console.log('  ✓ Category definitions and entity catalogue are valid');
 })();
@@ -293,6 +326,26 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(!ufIds.cpu_load, true, 'disabled cpu_load withholds cpu_load');
   assert.strictEqual(ufIds.memory_usage, true, 'other categories remain untouched');
 
+  // The additional LG settings categories stay off until turned on, and their
+  // entities are not born disabled.
+  var extraRows = [
+    { id: 'contrast', type: 'number', value: 50, min: 0, max: 100 },
+    { id: 'soundMode', type: 'choice', value: 'standard', choices: [{ value: 'standard', label: 'Standard' }] },
+    { id: 'deepColor', type: 'choice', value: 'off', choices: [{ value: 'off', label: 'Off' }] },
+    { id: 'pointerSpeed', type: 'choice', value: 'slow', choices: [{ value: 'slow', label: 'Slow' }] }
+  ];
+  var extra = ha.buildEntities({ pfx: 'lgtv', lgRows: extraRows });
+  var extraPayload = {};
+  extra.forEach(function (e) { extraPayload[e.id] = e.payload; });
+  assert.strictEqual(extraPayload.contrast.enabled_by_default, undefined, 'a new settings entity is enabled once published');
+  var offIds = ha.filterWithholds(extra, { capabilities: { userEntities: {} } }).map(function (e) { return e.id; });
+  assert.strictEqual(offIds.indexOf('contrast'), -1, 'picture_settings off withholds contrast');
+  assert.strictEqual(offIds.indexOf('deep_color'), -1, 'input_settings off withholds deep_color');
+  assert.ok(offIds.indexOf('sound_mode') !== -1, 'an existing category stays on');
+  var onIds = ha.filterWithholds(extra, { capabilities: { userEntities: { picture_settings: true } } }).map(function (e) { return e.id; });
+  assert.ok(onIds.indexOf('contrast') !== -1, 'picture_settings on publishes contrast');
+  assert.strictEqual(onIds.indexOf('deep_color'), -1, 'input_settings still off withholds deep_color');
+
   console.log('  ✓ filterWithholds properly respects panel capabilities, hardware sensors, and user preferences');
 })();
 
@@ -418,6 +471,23 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(kept.length, 1, 'filed under Controls, not Diagnostics');
   assert.strictEqual(ha.buildEntities({ pfx: 'test/tv' }).filter(function (e) { return e.id === 'piccap'; }).length, 0);
   console.log('  ✓ PicCap Capture is a switch only while PicCap answers');
+})();
+
+// Picture profiles by name, only while there are any
+(function testPictureProfiles() {
+  function select(profiles) {
+    return ha.buildEntities({ pfx: 'test/tv', pictureProfiles: profiles }).filter(function (e) { return e.id === 'picture_profile'; });
+  }
+  var on = select([{ id: 'p1', called: 'Day' }, { id: 'p3', called: 'Late "film"' }]);
+  assert.strictEqual(on.length, 1);
+  assert.deepEqual(on[0].payload.options, ['Day', 'Late "film"']);
+  assert.strictEqual(on[0].payload.command_topic, 'test/tv/command/picture_profile');
+  assert.ok(on[0].payload.command_template.indexOf(JSON.stringify({ 'Day': 'p1', 'Late "film"': 'p3' })) !== -1, 'a name is sent as its id');
+  assert.ok(on[0].payload.value_template.indexOf('value_json.get("picture_profile")') !== -1);
+  assert.strictEqual(select([]).length, 0);
+  assert.strictEqual(select(undefined).length, 0);
+  assert.ok(ha.HA_ENTITIES.some(function (e) { return e.id === 'picture_profile' && e.cat === 'controls'; }));
+  console.log('  ✓ Picture Profile lists the saved profiles, and is there only with one');
 })();
 
 // OLED Light as a slider, and the remote's D-pad as buttons

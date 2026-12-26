@@ -54,7 +54,7 @@ async function waitForServer() {
 const openSection = new URLSearchParams(location.search).get('open');
 if (openSection === 'metrics' || openSection === 'system' || openSection === 'info') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('advanced');
-} else if (openSection === 'hdmi') {
+} else if (openSection === 'hdmi' || openSection === 'usb' || openSection === 'connections') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('hdmi');
 } else if (openSection === 'storage' || openSection === 'disk') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('storage');
@@ -68,12 +68,12 @@ if (openSection === 'metrics' || openSection === 'system' || openSection === 'in
   if (typeof setToolsSubView === 'function') setToolsSubView('screenshots');
 } else if (openSection === 'advanced' && new URLSearchParams(location.search).get('tab') === 'server') {
   if (typeof setServerSubView === 'function') setServerSubView('advanced', false);
+} else if (openSection && new URLSearchParams(location.search).get('tab') === 'advanced') {
+  setAdvSubView(openSection);
 }
 
-// The Control tab's remote sections, named by ?open=, or all three in the remote view.
-['dpad', 'pointer', 'keyboard'].forEach(name => {
-  if ((remoteView || openSection === name) && q('disc-' + name)) q('disc-' + name).open = true;
-});
+// The remote on the Control tab opens on its touchpad or keyboard with ?open=.
+if (openSection === 'pointer' || openSection === 'keyboard') remoteMode(openSection === 'pointer' ? 'touch' : 'keys', true);
 
 /*
  * Fill the column containers. Runs when the number of columns changes and once
@@ -157,7 +157,6 @@ function layoutHost(host, n, force) {
 
 function relayout(force) {
   const w = window.innerWidth;
-  if (typeof updateDpadMobileDefault === 'function') updateDpadMobileDefault();
   // The remote view is one column, however wide its window.
   layoutHost(document.querySelector('.col-controls'), !remoteView && w >= 820 ? 2 : 1, force);
   // Two columns at most: the third held the HDMI ports, now a view of their own.
@@ -248,7 +247,7 @@ async function applyRecommendedSetup() {
       if (typeof loadSettingsBar === 'function') loadSettingsBar();
       return;
     }
-    msgEl.textContent = (r && r.error) || t('common.failed', 'That did not work.');
+    msgEl.textContent = sentence((r && r.error) || t('common.failed', 'That did not work.'));
   } catch (e) {
     msgEl.textContent = e.message || t('common.failed', 'That did not work.');
   }

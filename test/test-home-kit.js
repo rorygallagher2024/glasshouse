@@ -75,7 +75,7 @@ sandbox.window = sandbox;
 vm.runInNewContext(src, sandbox);
 
 var G = sandbox.Glasshouse;
-assert.strictEqual(G.version, 7);
+assert.strictEqual(G.version, 8);
 assert.strictEqual(sent[0].url, '/api/home/beat');
 assert.strictEqual('iptv' in sent[0].body, false, 'no IPTV flag until the launcher sets one');
 
@@ -107,10 +107,10 @@ assert.strictEqual(got.err, null);
 assert.strictEqual(got.w, null);
 
 // 2. Weather configured -> normalised object
-routes['GET /api/home/weather'] = { status: 200, body: { ok: true, condition: 'Clear', temp: 14, city: 'London', source: 'open-meteo' } };
+routes['GET /api/home/weather'] = { status: 200, body: { ok: true, condition: 'Clear', temp: 14, city: 'London', source: 'internet', unit: 'C', high: 16, low: 0, rain: 20 } };
 G.weather(function (err, w) { got = { err: err, w: w }; });
 assert.strictEqual(got.err, null);
-assert.deepEqual(got.w, { condition: 'Clear', temp: 14, city: 'London' });
+assert.deepEqual(got.w, { condition: 'Clear', temp: 14, city: 'London', unit: 'C', high: 16, low: 0, rain: 20 });
 console.log('  ✓ Glasshouse.weather handles configured and unconfigured states');
 
 // 3. HA unconfigured -> (null, [])
@@ -243,7 +243,7 @@ nextBeat();
 assert.strictEqual(views.length, 1);
 assert.deepEqual(views[0], {
   covered: false, saver: false, screenOff: false,
-  weather: { condition: 'Rain', temp: 9, city: 'Leeds' },
+  weather: { condition: 'Rain', temp: 9, city: 'Leeds', unit: null, high: null, low: null, rain: null },
   info: [{ icon: 'trash-can', label: 'Bins', value: 'Tuesday', unit: '', before: '' },
          { icon: 'thermometer', label: 'Hall', value: '19.5', unit: '°C', before: '' }],
   board: { title: 'Scores', lines: [{ icon: '', label: 'Leeds 2-1 Hull', value: "67'" }] },
@@ -374,4 +374,58 @@ G.setOrder('app', 'netflix', function (err) { got = { err: err }; });
 assert.ok(/array/.test(got.err.message));
 console.log('  ✓ Glasshouse.setHidden and setOrder write to the shared Home layout');
 
+
+/*
+ * Where Home is an app of its own (webOS 2 to 6), a page loaded ahead and not shown yet stays, however long another
+ * app is in front. The server loads one again as soon as it closes, so one
+ * that closed itself was loaded again every two minutes.
+ */
+(function () {
+  function behind(launchParams, then) {
+    var now = 0, closed = 0, on = {}, waiting = [];
+    var box = {
+      document: {
+        hidden: false, visibilityState: 'visible',
+        hasFocus: function () { return false; },
+        addEventListener: function (name, fn) { (on[name] = on[name] || []).push(fn); }
+      },
+      location: { replace: function () {}, reload: function () {} },
+      PalmSystem: { launchParams: launchParams },
+      XMLHttpRequest: FakeXHR,
+      Date: function () { this.getTime = function () { return now; }; },
+      setTimeout: function (fn) { waiting.push(fn); return waiting.length; },
+      clearTimeout: function (id) { if (id) waiting[id - 1] = null; },
+      close: function () { closed++; }
+    };
+    box.window = box;
+    routes['POST /api/home/beat'] = { body: { ok: true, covered: true, standalone: true, enabled: true } };
+    vm.runInNewContext(src, box);
+    function minutes(n) {
+      for (var end = now + n * 60000; now < end;) {
+        now += 5000;
+        var due = waiting; waiting = [];
+        due.forEach(function (fn) { if (fn) fn(); });
+      }
+    }
+    then({ minutes: minutes, closed: function () { return closed; },
+      fire: function (name, detail) { (on[name] || []).forEach(function (fn) { fn({ detail: detail }); }); } });
+  }
+  behind('{}', function (p) {
+    p.minutes(3);
+    assert.ok(p.closed() > 0, 'one that was opened closes two minutes behind another app');
+  });
+  behind('{"preload":true}', function (p) {
+    p.minutes(30);
+    assert.strictEqual(p.closed(), 0, 'one loaded ahead stays');
+    p.fire('webOSRelaunch', { preload: true });
+    p.minutes(5);
+    assert.strictEqual(p.closed(), 0, 'being loaded ahead again is not being opened');
+    p.fire('webOSRelaunch', {});
+    p.minutes(1);
+    assert.strictEqual(p.closed(), 0, 'the two minutes start once it has been opened');
+    p.minutes(2);
+    assert.ok(p.closed() > 0, 'opened, it closes as any other');
+  });
+  console.log('  ✓ a page loaded ahead stays until it has been shown');
+})();
 console.log('test-home-kit.js: all passed');

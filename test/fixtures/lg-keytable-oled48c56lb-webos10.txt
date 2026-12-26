@@ -1,5 +1,6 @@
 # The lines of LG's key table (/usr/share/X11/xkb/keycodes/lg) for the buttons the Remote tab
 # knows, read on an OLED48C56LB (webOS 10.3.0, firmware 33.30.80) on 22 November 2026.
+# IR_KEY_NEW is from an OLED42C24LA (webOS 9.2.2), read on 25 December 2026.
     <IR_KEY_EMANUAL>           =  942; // Qt::Key_Help=0x01000058
     <IR_KEY_SEARCH>            =  225; // Qt::Key_Search=0x01000092
     <IR_KEY_INPUT_HUB>         = 1031; // Qt::Key_Video=0x010000f3
@@ -27,6 +28,7 @@
     <IR_KEY_RED>               =  406; // Qt::Key_webOS_Red=0x01200011
     <IR_KEY_SCREEN_REMOTE>     = 1002; // Qt::Key_webOS_ScreenRemote=0x01200032
     <IR_KEY_SHAHID>            = 1100; // Qt::Key_webOS_Shahid=0x0120005e
+    <IR_KEY_NEW>               = 1124; // Qt::Key_webOS_New=0x0120005b
     <IR_KEY_SLINGTV>           = 1115; // Qt::Key_webOS_SlingTV=0x0120004f
     <IR_KEY_MENU>              =  147; // Qt::Key_webOS_Settings=0x01200004
     <IR_KEY_GUIDE>             =  370; // Qt::Key_webOS_TVGuide=0x01200039

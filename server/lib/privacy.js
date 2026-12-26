@@ -5,7 +5,7 @@ var list = say.list;
 var fs = require('fs');
 var util = require('./util');
 var readTrimmed = util.readTrimmed;
-var execFile = require('child_process').execFile;
+var execFile = require('./children').execFile;
 var execFn = execFile;
 
 var ADBLOCK_HOSTS_FILE = '/var/lib/tvweb/adblock_hosts';
@@ -52,6 +52,17 @@ var ADBLOCK_ADS = [
   // Seen on port 4433 from a factory-reset TV, while its setup still showed
   // the agreements unanswered (docs/ACR.md). Numbered siblings are not known.
   'eu-acr86.alphonso.tv',
+  // Contacted by a B8 (OLED65B8SLC, webOS 4.4.3) in the UK on LG's own
+  // settings (docs/ACR.md). No file on the TV names them.
+  'eu-acr21.alphonso.tv',
+  'eu-acr111.alphonso.tv',
+  'eu-bl-server.alphonso.tv',
+  'eu-clockskew.alphonso.tv',
+  'cdn-aas-campaigns.alphonso.tv',
+  // Ad companies the same TV went to when LG's Content Store opened, with
+  // LG's optional agreements declined too.
+  'eu-ssp-pix.adstk.io',
+  'media.bidr.io',
   // Additional ad and APM endpoints in Life's Good Without Spying's lists;
   // their classification is upstream evidence, not a traffic capture here.
   'ruc.cdpbeacon.lgtvcommon.com',
@@ -123,6 +134,21 @@ function regionPrefixes() {
   return ADBLOCK_REGION_PREFIXES.concat(countryPrefixes());
 }
 
+/*
+ * Each name once, in order. Looked up rather than searched for: the full
+ * tier's 392 names took a B8 (webOS 4.4) 14 ms, and the stats, Home's
+ * heartbeat and its Home Assistant row all ask for a tier.
+ */
+function unique(list) {
+  var seen = Object.create(null), out = [];
+  for (var i = 0; i < list.length; i++) {
+    if (seen[list[i]]) continue;
+    seen[list[i]] = true;
+    out.push(list[i]);
+  }
+  return out;
+}
+
 /**
  * @param {string[]} names
  * @param {string[]} [prefixes]
@@ -133,16 +159,14 @@ function withPrefixes(names, prefixes, separator) {
   separator = separator || '.';
   var out = [];
   names.forEach(function (name) {
-    [name].concat(prefixes.map(function (p) { return p + separator + name; }))
-      .forEach(function (h) { if (out.indexOf(h) === -1) out.push(h); });
+    out.push(name);
+    for (var i = 0; i < prefixes.length; i++) out.push(prefixes[i] + separator + name);
   });
-  return out;
+  return unique(out);
 }
 
 function adBlockAds() {
-  var list = ADBLOCK_ADS.slice();
-  withPrefixes(ADBLOCK_REGIONAL).forEach(function (h) { if (list.indexOf(h) === -1) list.push(h); });
-  return list;
+  return unique(ADBLOCK_ADS.concat(withPrefixes(ADBLOCK_REGIONAL)));
 }
 
 var ADBLOCK_PLATFORM = [
@@ -607,9 +631,7 @@ function adBlockPlatform() {
   if (host && isSdpName(host)) later.push(host);
   else if (host) list.push(host);
   if (!isSdpGracePeriodActive()) list = list.concat(later);
-  var out = [];
-  list.forEach(function (h) { if (out.indexOf(h) === -1) out.push(h); });
-  return out;
+  return unique(list);
 }
 
 // This version's own names for a tier, without the owner's list.
@@ -1711,7 +1733,7 @@ function collectPrivacy(cb) {
               acrSwitch(out.acr, out.consent, daemons, function () {
                 readMicSwitch(function (mic) {
                   if (mic) out.microphone = mic;
-                  lgSettingsModule.collect(['promotions', 'uploads'], function (ls) {
+                  lgSettingsModule.collect(['promotions', 'uploads', 'hbbtv'], function (ls) {
                     out.lgSettings = ls.rows;
                     out.simple = simpleSummary(out);
                     cachedPrivacy = out;

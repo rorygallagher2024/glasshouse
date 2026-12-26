@@ -131,11 +131,14 @@ test('every key press reaches onAnyKey, through both local events and the worker
   try {
     fs.existsSync = function (p) {
       if (p === '/proc/bus/input/devices') return false;
-      if (p === '/dev/input/event1') return true;
+      if (p === '/usr/bin/python3' || p === '/dev/input/event1') return true;
       return originalExists(p);
     };
-    child.spawn = function () { return worker; };
+    var workerArgs;
+    child.spawn = function (cmd, args) { workerArgs = args; return worker; };
     remotebuttons.start();
+    assert.strictEqual(workerArgs[workerArgs.length - 2], '-S');
+    assert.ok(/remotebuttons[.]py$/.test(workerArgs[workerArgs.length - 1]));
     worker.stdout.emit('data', 'home 1\nhome 0\nred 398\ngre');
     worker.stdout.emit('data', 'en 399\nyellow 400\nblue 401\nkey 10');
     worker.stdout.emit('data', '3\npointer\npoint');

@@ -107,6 +107,12 @@ hours.
   over 96 seconds in a standalone QML window. The dim setting averaged
   59.3 fps over a separate 14 seconds.
 
+* Tesseract is one `GridMesh`, 1 × 191: each group of four rows is one edge or
+  corner of the figure, and the vertex shader turns it, projects it and widens
+  it into a strip. Only a clock is sent to it for each frame. Worked out in
+  JavaScript at 30 fps, the same figure took 95% of one core on the B8; in the
+  shader it takes 7% at 60 fps.
+
 ### Resolution
 
 * The window is 1920×1080 on every TV, not sized from `Screen`, which can
@@ -124,11 +130,14 @@ hours.
 * 30 fps, from a `Timer` that calls `scheduleUpdate()` on a `live: false`
   source. An animation redraws the window at 60 regardless, and on a CX
   redrawing at 60 cost more CPU than the motion itself.
+* One endless animation, even a colon's opacity, makes the TV redraw the whole
+  picture 60 times a second. On a mostly still screen saver a fade is stepped
+  from a `Timer`, ten times a second for the clocks' colon.
 * The aim, a preference rather than a limit, is about 20% of one core on a CX,
   with Starfield's 13.7% as the reference. Particles moved in JavaScript cost
-  the most; work moved into a shader costs the CPU almost nothing. A slower TV
-  will use more: on a B8, perhaps one and a half to two times as much (not
-  measured).
+  the most; work moved into a shader costs the CPU almost nothing. [Screen
+  saver performance](screensaver-performance.md) has what each one takes on a
+  B8.
 * Lines are drawn opaque, set dim or bright by their lightness, rather than
   translucent, which doubles up where each piece overlaps the last.
 

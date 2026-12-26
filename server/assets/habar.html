@@ -57,8 +57,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .color-btn{border:0;background:#e5eaf1;color:#222;border-radius:10px;padding:7px 9px;font-size:16px;line-height:1;cursor:pointer;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 .color-btn:active{background:#d4d4d8}
 .color-dot{width:14px;height:14px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
-/* The entity card (ha-card.css) over a darker screen. */
+/* The entity card (ha-card.css) over a darker screen, in the bar's place: the panel lets a little of what is behind it through. */
 #shade.card-open{height:1080px;background:rgba(0,0,0,.6)}
+#shade.card-open~#head,#shade.card-open~#bar{visibility:hidden}
 
 /* The dock stays still while the same composited row moves inside it. */
 #bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
@@ -95,6 +96,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #row .tile.focus.active.dom-cover .ico{background:#393452;color:#c2c0ff}
 #row .tile.focus.dom-cover .meter-fill{background:#594db2}
 #row .tile.focus.err .ico{background:#772333}
+/* The Appearance tab's Black: an outline in focus, not a white tile. One that is on has its colour in its line, icon and value. */
+.tone-black #bar,.tone-black #hint,.tone-black #row .tile,.tone-black #row .tile.focus{background:#000}
+.tone-black .tile:not(.active):not(.err):not(.flash){border-color:transparent}
+.tone-black #row .tile.focus{color:#fff;border-color:#fff}
+.tone-black #row .tile.focus .ico{background:none;color:#dae2ee}
+.tone-black #row .tile.focus .val{color:#d0d9e6}
+.tone-black #row .tile.focus .sub{color:#becada}
+.tone-black #row .tile.focus.err .ico{background:none}
+.tone-black #row .tile.focus .meter{background:rgba(255,255,255,.2)}
+.tone-black #row .tile.focus .meter-fill{background:#4ae37b}
+.tone-black #row .tile.focus.active .ico,.tone-black #row .tile.focus.active .val{color:#81efd1}
+.tone-black #row .tile.focus.active.dom-light .ico,.tone-black #row .tile.focus.active.dom-light .val{color:#ffdb94!important;background:none}
+.tone-black #row .tile.focus.active.dom-climate .ico,.tone-black #row .tile.focus.active.dom-climate .val{color:#8fdfff;background:none}
+.tone-black #row .tile.focus.active.dom-cover .ico,.tone-black #row .tile.focus.active.dom-cover .val{color:#c2c0ff;background:none}
+.tone-black #row .tile.focus.dom-light .meter-fill{background:#f5b82e!important}
+.tone-black #row .tile.focus.dom-climate .meter-fill{background:#47b6f5}
+.tone-black #row .tile.focus.dom-cover .meter-fill{background:#b4adff}
 </style>
 <!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
 <link rel="stylesheet" href="/assets/ha-card.css?r=2">
@@ -292,9 +310,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     isBusy: function (id) { return busyId === id; },
     getJson: function (url, cb) { request('GET', url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), null, cb); },
     onChange: function (open) { $('shade').className = open ? 'card-open' : ''; },
-    showHints: function () { return showHints; },
-    // The bar's neutral greys, as on Glasshouse Home (ha-card.css).
-    skin: 'bar'
+    showHints: function () { return showHints; }
   });
   var hintTimer = null;
   function updateHint() {
@@ -314,7 +330,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (cur && cur.adjustable) {
       parts.push(cur.domain === 'climate' ? t('habar.hint.temp', 'Up/Down for temperature') : t('habar.hint.adjust', 'Up/Down to adjust'));
     }
-    if (cur && card.canOpen(cur)) parts.push(t('habar.hint.card', 'Hold OK to open the card'));
+    // A reading's card opens at a press, having nothing else to do with one.
+    if (cur && card.canOpen(cur)) parts.push(cur.readOnly && card.hasHistory(cur) ? t('habar.hint.read', 'OK for its history') : t('habar.hint.card', 'Hold OK to open the card'));
     parts.push(t('habar.hint.close', 'Back to close'));
     var hint = parts.join('  ·  ');
     if ($('hint').textContent !== hint) $('hint').textContent = hint;
@@ -338,7 +355,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return '<div class="nm">' + esc(tile.label) + '</div><div class="val">' + esc(tile.valueText) + '</div>';
     }
     var flashed = isFlashed(tile);
-    var valText = flashed ? flashUntil[tile.id].text : tile.valueText;
+    var valText = flashed ? flashUntil[tile.id].text : HaCard.valueText(tile);
     var tint = tileTint(tile);
     var icoStyle = tint ? ' style="color:' + tint + '"' : '';
     var fillStyle = 'width:' + Math.max(0, Math.min(100, tile.pct)) + '%' + (tint ? ';background:' + tint : '');
@@ -449,7 +466,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     } else updateHint();
     if (!byPointer) scrollToFocus();
   }
+  // OLED care: up to 6 px either way, 2 px further every five and a half hours, so an edge or a word drawn in the same
+  // place at each opening does not always light the same pixels. Read as it opens, never while it is up.
+  function careShift() { var n = Math.floor(Date.now() / 198e5) % 12; return (n < 7 ? n : 12 - n) * 2 - 6; }
   function openWindow() {
+    if (document.body.className !== 'on') {
+      var shift = careShift();
+      $('bar').style.marginLeft = shift + 'px';
+      $('bar').style.marginRight = -shift + 'px';
+    }
     clearTimeout(closeTimer);
     closeTimer = null;
     closing = false;
@@ -491,12 +516,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(refreshTimer);
     refreshTimer = null;
     document.body.className = '';
-    closeTimer = setTimeout(function () {
-      closeTimer = null;
-      window.close();
-      if (pageStale) setTimeout(reloadIfHidden, 1000);
-    }, 180);
+    closeTimer = setTimeout(leave, 180);
   }
+  function leave() {
+    closeTimer = null;
+    window.close();
+    if (pageStale) setTimeout(reloadIfHidden, 1000);
+  }
+  // A number key that reaches a closing page may be Quick Access being held.
+  // Going now lost that press (webOS 5.6.2, OLED CX): the page stays while the
+  // TV acts on it, about 1 s, and ends here where the TV does nothing.
+  var KEY_WAIT_MS = 1500;
   // closing stays set from a close to the next open, so it is no sign of being on screen.
   function onScreen() { return !!closeTimer || document.body.className === 'on'; }
   function reloadIfHidden() {
@@ -533,13 +563,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (mySeq !== seq || closing) return;
       if (silent && raw && raw === lastState && !card.isOpen()) return tick();
       if (j && j.text && typeof j.text === 'object') words = j.text;
+      if (j && j.locale) document.documentElement.lang = j.locale;
       if (!j || !j.ok) {
         if (!silent) showFallback(t('habar.unavailable', 'Home Assistant unavailable'), t('habar.unavailableHint', 'Check the Glasshouse dashboard'));
         return;
       }
       useHour12 = !!j.hour12;
       document.documentElement.classList.toggle('blue-grey', j.surfaceTone === 'blue-grey');
+      document.documentElement.classList.toggle('tone-black', j.surfaceTone === 'black');
       document.documentElement.classList.toggle('transparent', j.transparentBars === true);
+      // Smooth scrolling, on the Home tab: off, the row jumps, as Glasshouse Bar's does.
+      var glide = j.smoothScroll === false ? 'none' : '';
+      if ($('row').style.transition !== glide) $('row').style.webkitTransition = $('row').style.transition = glide;
       showClock = j.showClock !== false;
       showHints = j.showHints !== false;
       notePage(j.page);
@@ -580,8 +615,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var cur = explicitId ? findTile(explicitId) : tiles[focus];
     if (!cur || cur.empty) return close();
     if (action === 'step' && !cur.adjustable) return;
-    // A reading: nothing to do.
-    if (cur.readOnly) return;
+    // A reading has nothing to switch: its card, with its history.
+    if (cur.readOnly) {
+      if (card.hasHistory(cur)) card.openFor(cur);
+      return;
+    }
     if (busyId === cur.id) return;
     var targetId = cur.id;
     var targetDomain = cur.domain;
@@ -637,9 +675,30 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     (!seenPress && initial.glasshouse !== 'habar' && hidden()));
   var SECOND_PRESS_MS = 250;
   var visibleSince = hidden() ? 0 : Date.now();
+  // LG's Quick Access launches with no parameters and can show this page
+  // without a relaunch ever reaching it (webOS 5.6.2, OLED CX): hidden as it
+  // loaded, it took itself for preloaded and stayed blank on screen. So being
+  // shown opens it too, after a moment in which a relaunch can do so instead.
+  var SHOWN_OPEN_MS = 400;
+  // A press sent again (lib/barpress.js) comes at most 1 s after the last try.
+  var SHOWN_PRESS_MS = 1000;
+  var openedByShowing = 0;
+  var shownOpenTimer = 0;
+  function openIfShown() {
+    shownOpenTimer = setTimeout(function () {
+      shownOpenTimer = 0;
+      if (!idleUntilOpened || closing || hidden()) return;
+      idleUntilOpened = false;
+      openedByShowing = visibleSince = Date.now();
+      openOrRefresh();
+    }, SHOWN_OPEN_MS);
+  }
   function visibilityChanged() {
+    clearTimeout(shownOpenTimer);
+    shownOpenTimer = 0;
     visibleSince = hidden() ? 0 : (visibleSince || Date.now());
     if (!hidden() && tellPress) { var press = tellPress; tellPress = 0; tell(press); }
+    if (!hidden() && idleUntilOpened) openIfShown();
   }
   document.addEventListener('visibilitychange', visibilityChanged);
   document.addEventListener('webkitvisibilitychange', visibilityChanged);
@@ -664,6 +723,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         seenPress = detail.press;
       }
       took(seenPress);
+      // The press that showed the page, sent again: the bar is already open for it.
+      var sentAgain = detail.repeat === true && openedByShowing && at - openedByShowing <= SHOWN_PRESS_MS;
+      openedByShowing = 0;
+      if (sentAgain && !closing && !hidden() && document.body.className === 'on') return;
     } else {
       if (at - lastRelaunch < SAME_PRESS_MS) return;
       var shownFor = visibleSince ? at - visibleSince : 0;
@@ -674,9 +737,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
     }
     lastRelaunch = at;
-    if (idleUntilOpened || closing || document.body.className !== 'on') {
+    if (idleUntilOpened || closing || hidden() || document.body.className !== 'on') {
       idleUntilOpened = false;
       visibleSince = visibleSince || at;
+      var sys = window.webOSSystem || window.PalmSystem;
+      try { if (sys && sys.activate) sys.activate(); } catch (e) {}
       openOrRefresh();
     } else {
       close();
@@ -684,6 +749,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   });
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    if (closing && closeTimer && k >= 48 && k <= 57) {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(leave, KEY_WAIT_MS);
+      return;
+    }
     if (card.isOpen()) {
       if (k === KEY.ok) {
         e.preventDefault();
@@ -843,6 +913,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (!el || el === this) return;
     setFocus(+el.getAttribute('data-i'), true);
     sendAction('toggle');
+    // The click that opened a reading's card is off it, which would close it.
+    if (card.isOpen()) e.stopPropagation();
   });
   $('shade').addEventListener('click', function (e) {
     if (e.target === this) {
@@ -850,10 +922,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       else close();
     }
   });
+  // The shade covers the bottom of the screen only: a click above it is off the bar too.
+  document.addEventListener('click', function (e) {
+    if (e.target === document.body || e.target === document.documentElement) {
+      if (!card.isOpen() && document.body.className === 'on') close();
+    }
+  });
   // A click on the card picks or sets what it is on; anywhere off it closes it.
   document.addEventListener('click', function (e) {
     if (!card.isOpen()) return;
-    if (card.click(e.target, e.clientX, e.clientY)) return;
+    if (card.click(e.target, e.clientX)) return;
     var el = e.target, box = $('haCard');
     while (el && el !== document.body) {
       if (el === box) return;
@@ -862,8 +940,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     card.close();
   });
 
-  if (idleUntilOpened) loadState(true);
-  else openOrRefresh();
+  if (idleUntilOpened) {
+    loadState(true);
+    if (hidden()) openIfShown();
+  } else openOrRefresh();
 })();
 </script>
 </body>
