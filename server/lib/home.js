@@ -4216,16 +4216,15 @@ function setKeepLgAutoLaunch(body, cb) {
 
 /*
  * Start on Glasshouse Home (lib/homeinput): offered where Glasshouse Home is,
- * from webOS 4 to 10, and only with the input's app at hand. Tried on a B8
- * (webOS 4.4.3) and a C2 (webOS 9.2.2); experimental, and off unless chosen.
- * Not on webOS 11, whose Home and keys work differently and where it has not
- * been tried.
+ * from webOS 4 to 11, and only with the input's app at hand. Tried on a B8
+ * (webOS 4.4.3), a C2 (webOS 9.2.2) and a C4 (webOS 11.2.0); experimental,
+ * and off unless chosen.
  */
 function startOnHomeOffered() {
   return !!homeInputAppFn && supported().ok && inputVersion();
 }
 
-function inputVersion() { return /^(4|5|6|7|8|9|10)\./.test(String(webosVersion || '')); }
+function inputVersion() { return /^(4|5|6|7|8|9|10|11)\./.test(String(webosVersion || '')); }
 
 // Start on Glasshouse IPTV: the same input, on the same versions, with Glasshouse Home off.
 function startOnIptvOffered() {

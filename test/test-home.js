@@ -1872,9 +1872,15 @@ step('Start on Glasshouse IPTV has the input open IPTV with Home off, gives way 
                         assert.strictEqual(tv.homeInput, null, 'an uninstall leaves no input');
                         assert.strictEqual(installed.input, false);
                         start(null, { homeInputApp: opts.homeInputApp, iptvApp: opts.iptvApp, webosVersion: '11.2.0' });
-                        home.setStartOnIptv({ startOnIptv: true }, function (refused) {
-                          assert.strictEqual(refused.ok, false, 'not offered on webOS 11');
-                          done();
+                        home.setStartOnIptv({ startOnIptv: true }, function (w11On) {
+                          assert.ok(w11On.ok, 'offered on webOS 11');
+                          home.setStartOnIptv({ startOnIptv: false }, function () {
+                            start(null, { homeInputApp: opts.homeInputApp, iptvApp: opts.iptvApp, webosVersion: '12.0.0' });
+                            home.setStartOnIptv({ startOnIptv: true }, function (refused) {
+                              assert.strictEqual(refused.ok, false, 'not offered on webOS 12');
+                              done();
+                            });
+                          });
                         });
                       });
                     });
@@ -1943,12 +1949,16 @@ step('Start on Glasshouse Home adds Home as the last input, the input opens Home
                   assert.ok(!fs.existsSync(path.join(dir, 'home-input-on')));
                   start(null, { homeInputApp: inputApp, webosVersion: '11.2.0' });
                   home.status(function (w11) {
-                    assert.strictEqual(w11.startOnHomeAvailable, false, 'not offered on webOS 11, where it has not been tried');
-                    home.setStartOnHome({ startOnHome: true }, function (refused) {
-                      assert.strictEqual(refused.ok, false);
-                      done();
+                    assert.strictEqual(w11.startOnHomeAvailable, true, 'offered on webOS 11');
+                    start(null, { homeInputApp: inputApp, webosVersion: '12.0.0' });
+                    home.status(function (w12) {
+                      assert.strictEqual(w12.startOnHomeAvailable, false, 'not offered on webOS 12');
+                      home.setStartOnHome({ startOnHome: true }, function (refused) {
+                        assert.strictEqual(refused.ok, false);
+                        done();
+                      });
                     });
-            });
+                  });
           });
                   });
                 });
