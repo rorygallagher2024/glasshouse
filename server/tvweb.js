@@ -869,7 +869,8 @@ remoteKeys.init({ cecLog: cecVolume.hasLog, cecMonitor: cecDevice.available, son
   soundKey: soundKey,
   piccap: function () { return !!(piccap && piccap.isInstalled()); },
   togglePiccap: function (cb) { if (piccap) piccap.toggle(cb); },
-  // The compositor restarts for a change to LG's key handler: Glasshouse Home's view is opened afresh.
+  // The compositor restarts for a change to LG's key handler: Glasshouse Home's view, or the input that was in front, is opened afresh.
+  compositorRestarting: function () { if (glasshouseHome) glasshouseHome.compositorRestarting(); },
   compositorRestarted: function () { if (glasshouseHome) glasshouseHome.reopenAfterCompositor(); },
   homeAssistant: function () { return !!(CONFIG.mqtt && CONFIG.mqtt.enabled && CONFIG.mqtt.host); },
   // The input bar: offered where lib/inputbar.js allows it, its app installed
@@ -926,6 +927,7 @@ speakerBar.init({ device: cecDevice, cecVolume: cecVolume, sonosVolume: sonosVol
     if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true);
     else if (sonos) remoteKeys.setSpeakerVolume(level, null, true);
   },
+  muteKey: function (level, muted) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, muted); },
   lost: volumeOverlay.lost,
   // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
   learnedWaitMs: function () { return remoteKeys.speakerOverlayOn() ? 0 : undefined; } });
@@ -2262,6 +2264,7 @@ function startGlasshouseHome() {
     // What opens after an app closes: the setting is Glasshouse Bar's too, which keeps LG's value.
     syncLastApp: homebar.syncLastApp,
     lastInputSet: homebar.lastInputSet,
+    closesToInput: homebar.lastInputWanted,
     setHomeKey: remoteKeys.setHome,
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,

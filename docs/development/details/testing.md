@@ -202,6 +202,9 @@ Reads check the soundbar's identity once a minute and a change every time.
 at the start, then none until a volume key and none off ARC, one at a time until the level settles, the
 level cleared and the soundbar left alone for a while where it does not answer,
 and the CEC log used instead where there is one.
+`test-cecvolume.js` checks that the level, mute and step the CEC log held before
+the start are known with nothing handed on for them, and that the TV's Mute key
+turns the mute over once a press, corrected by the next report.
 The TV's Audio page waits for the first Sonos read only; after that it is
 answered from the last read while a held next read is still pending.
 
@@ -396,7 +399,7 @@ The dashboard checks exercise **Colour** and **Transparency** on the Appearance 
 
 `test-home.js` checks that Glasshouse Home pauses periodic LG Home preload requests in standby and reapplies the policy on wake.
 
-`test-home.js` also checks that restarting the compositor opens Home again only when Home or no app is in front, leaving an HDMI input or running app alone, and cancels any pending reopen if the TV enters standby.
+`test-home.js` also checks that restarting the compositor opens Home again only when Home or no app is in front, leaving an HDMI input or running app alone, and cancels any pending reopen if the TV enters standby. An input that was in front as the restart began is opened again where it lost its picture or nothing is in front, once, and not over something opened since.
 
 `test-bootwake.js` checks that LG's bootd config is copied with the Wake-on-LAN reasons opening Home, written again when LG's changes, left alone where it already maps them or someone else's file is in place, and removed again only when written here.
 
@@ -859,6 +862,10 @@ switch-on, never again as it is left, nothing in standby, and the last physical
 input put back once the TV is on. `test-home-early.js` has the input's page open
 that input itself where the server does not answer, and `test-home.js` the
 switch with Glasshouse Home switched on, the IPTV app removed and an uninstall.
+
+`test-iptvreturn.js` checks which apps go back to the Glasshouse IPTV channel
+they were opened over as they close, and `test-home.js` that it is opened
+before the TV opens its last input.
 
 `test-iptv-headings.js` checks which names in a provider's list are
 headings left out of search and browse (`### UK General ###`), and that one

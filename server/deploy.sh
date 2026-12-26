@@ -108,6 +108,7 @@ assets/launcher-previews/prism-3d.webp assets/launcher-previews/solstice.webp as
 assets/nosignal-previews/lg.jpg assets/nosignal-previews/plain.jpg assets/nosignal-previews/icon.jpg \
 assets/sign-in.html assets/ui/signin.js assets/ui/readtoken.js lib/signin.js \
 assets/screensavers/ambient/main.qml assets/screensavers/ambient/saver.json \
+lib/iptvreturn.js \
 assets/screensavers/art/main.qml assets/screensavers/art/Frame.qml assets/screensavers/art/saver.json \
 assets/screensavers/bokeh/bokeh.png assets/screensavers/bokeh/main.qml \
 assets/screensavers/bokeh/saver.json assets/screensavers/clock/main.qml \

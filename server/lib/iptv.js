@@ -165,11 +165,13 @@ var leaseUntil = 0;
 var fullUntil = 0;
 // The channel's player is up, playing or paused, which keeps it as the one shown.
 var shownUntil = 0;
+var shownSince = 0;   // when the player last came up
 // Home has IPTV in front, its guide or a channel, as its heartbeat says.
 var FRONT_MS = 15000;
 var frontUntil = 0;
 var playedAt = 0;     // when a channel last played full screen
 var playing = null;   // 'playlist:key' of the channel Home plays full screen
+var stopped = null;   // { id, since, at } of the last one, once it stopped
 var lastTv = '';      // the TV's own channel last watched here, kept in last-tv.json
 var lastTvAt = 0;     // and when, since the server started
 // Background jobs waiting, and the one running, and the interactive one.
@@ -3754,6 +3756,21 @@ function front(on) {
   if (on !== was && frontFn) { try { frontFn(); } catch (e) {} }
 }
 
+function isChannelId(id) {
+  var m = typeof id === 'string' && /^([0-9a-z]+):[a-z][0-9a-z]{1,24}$/.exec(id);
+  return !!m && (m[1] === tuner.ID || !!playlist(m[1]));
+}
+
+// The channel on full screen, or the last one: its 'playlist:key', how long ago the player came up, and how long
+// ago it stopped, 0 while it is on.
+function lastOnScreen() {
+  var t = nowMs();
+  // A recording is up: no channel, nor the one before it.
+  if (!playing && t < shownUntil) return null;
+  if (playing && shownUntil) return { id: playing, shownAgo: t - shownSince, stoppedAgo: Math.max(0, t - shownUntil) };
+  return stopped ? { id: stopped.id, shownAgo: t - stopped.since, stoppedAgo: t - stopped.at } : null;
+}
+
 /*
  * Audio-only IPTV radio streams have no video plane, so webOS tvpower treats
  * the TV as idle and fires the screen saver. It is held back while radio is
@@ -3767,9 +3784,21 @@ var radioUntil = 0;
 /** @type {function(): boolean} */
 var radioSaverFn = function () { return false; };
 
-function lease(on, full, open, radio) {
+// channel: the 'playlist:key' in the player. One that takes over its preview's stream asks for no link of its own.
+// turn: { page, n }, the page and how many it had sent. Two sent at once can arrive the other way round, and
+// the older would take the channel away again (2 to 13 ms apart on a C1, webOS 6.5.3).
+var lastTurn = { page: 0, n: 0 };
+function lease(on, full, open, radio, channel, turn) {
+  if (turn && turn.n > 0) {
+    if (turn.page === lastTurn.page && turn.n < lastTurn.n) return { ok: true, until: leaseUntil, lineupRevision: lineupRevision };
+    lastTurn = { page: turn.page, n: turn.n };
+  }
   var shown = on && (full || open === true);
+  // A preview with sound asks for its stream as the player does, and was never up as one.
+  if (!shown && playing && shownUntil) stopped = { id: playing, since: shownSince, at: Math.min(nowMs(), shownUntil || nowMs()) };
   if (!shown) playing = null;
+  else if (isChannelId(channel)) playing = channel;
+  if (shown && nowMs() >= shownUntil) shownSince = nowMs();
   if (on && full) playedAt = nowMs();
   leaseUntil = on ? nowMs() + LEASE_MS : 0;
   fullUntil = on && full ? leaseUntil : 0;
@@ -4221,6 +4250,7 @@ module.exports = {
   // Radio plays full screen and the screen saver may come over it.
   radioUnderSaver: function () { return nowMs() < radioUntil && radioSaverFn(); },
   nowPlaying: nowPlaying,
+  lastOnScreen: lastOnScreen,
   haChannels: haChannels,
   revision: function () { return revision; },
   // Whether the guide has anything to show: a playlist, or the TV's own channels.
