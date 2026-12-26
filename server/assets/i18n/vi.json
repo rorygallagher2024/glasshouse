@@ -2008,6 +2008,7 @@
  "metrics.sys.wifiMac": {"text": "MAC Wi-Fi", "from": "Wi-Fi MAC"},
  "metrics.sys.wiredMac": {"text": "MAC có dây", "from": "Wired MAC"},
  "metrics.sys.wol.desc": {"text": "Bật TV từ gói tin qua mạng", "from": "Turns on from a packet on the network"},
+ "metrics.lastMinute": {"text": "Phút vừa qua", "from": "Last minute"},
  "metrics.system": {"text": "Hệ thống", "from": "System"},
  "metrics.systemInfo": {"text": "Thông tin hệ thống", "from": "System info"},
  "metrics.tcon": {"text": "Firmware TCON", "from": "TCON Firmware"},

@@ -2361,6 +2361,7 @@
  "metrics.sys.wifiMac": {"from": "Wi-Fi MAC", "text": "Wi-Fi MAC"},
  "metrics.sys.wiredMac": {"from": "Wired MAC", "text": "Kablolu MAC"},
  "metrics.sys.wol.desc": {"from": "Turns on from a packet on the network", "text": "Ağdaki bir paketle açılır"},
+ "metrics.lastMinute": {"text": "Son dakika", "from": "Last minute"},
  "metrics.system": {"from": "System", "text": "Sistem"},
  "metrics.systemInfo": {"from": "System info", "text": "Sistem bilgisi"},
  "metrics.tcon": {"from": "TCON Firmware", "text": "TCON Donanım Yazılımı"},

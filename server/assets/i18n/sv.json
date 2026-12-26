@@ -2011,6 +2011,7 @@
  "metrics.sys.wifiMac": {"from": "Wi-Fi MAC", "text": "Wi-Fi-MAC"},
  "metrics.sys.wiredMac": {"from": "Wired MAC", "text": "Trådbunden MAC"},
  "metrics.sys.wol.desc": {"from": "Turns on from a packet on the network", "text": "Slås på av ett paket i nätverket"},
+ "metrics.lastMinute": {"text": "Senaste minuten", "from": "Last minute"},
  "metrics.system": {"from": "System", "text": "System"},
  "metrics.systemInfo": {"from": "System info", "text": "Systeminfo"},
  "metrics.tcon": {"from": "TCON Firmware", "text": "TCON-firmware"},

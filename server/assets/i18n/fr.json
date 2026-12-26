@@ -1593,6 +1593,7 @@
  "metrics.storage.used": {"from": "{pct}% of {total} GB used", "text": "{pct} % sur {total} Go utilisés"},
  "metrics.stream.lowLatency": {"from": "{format} · Low latency", "text": "{format} · Faible latence"},
  "metrics.swap": {"from": "Swap", "text": "Swap"},
+ "metrics.lastMinute": {"text": "Dernière minute", "from": "Last minute"},
  "metrics.system": {"from": "System", "text": "Système"},
  "metrics.systemInfo": {"from": "System info", "text": "Informations système"},
  "metrics.tcon": {"from": "TCON Firmware", "text": "Firmware TCON"},

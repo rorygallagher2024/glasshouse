@@ -10263,6 +10263,7 @@
     "text": "Uključuje se putem mrežnog paketa",
     "from": "Turns on from a packet on the network"
   },
+  "metrics.lastMinute": {"text": "Poslednji minut", "from": "Last minute"},
   "metrics.system": {
     "text": "Sistem",
     "from": "System"

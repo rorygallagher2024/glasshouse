@@ -724,6 +724,7 @@
  "metrics.storage.used": {"text": "{total} GB-ból {pct}% foglalt", "from": "{pct}% of {total} GB used"},
  "metrics.stream.lowLatency": {"text": "{format} · Alacsony késleltetés", "from": "{format} · Low latency"},
  "metrics.swap": {"text": "Cserehely", "from": "Swap"},
+ "metrics.lastMinute": {"text": "Utolsó perc", "from": "Last minute"},
  "metrics.system": {"text": "Rendszer", "from": "System"},
  "metrics.systemInfo": {"text": "Rendszerinformáció", "from": "System info"},
  "metrics.tcon": {"text": "TCON firmware", "from": "TCON Firmware"},

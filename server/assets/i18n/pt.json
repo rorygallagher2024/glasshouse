@@ -842,6 +842,7 @@
  "metrics.storage.used": {"text": "{pct}% de {total} GB utilizados", "from": "{pct}% of {total} GB used"},
  "metrics.stream.lowLatency": {"text": "{format} · Baixa latência", "from": "{format} · Low latency"},
  "metrics.swap": {"text": "Swap", "from": "Swap"},
+ "metrics.lastMinute": {"text": "Último minuto", "from": "Last minute"},
  "metrics.system": {"text": "Sistema", "from": "System"},
  "metrics.systemInfo": {"text": "Informações do sistema", "from": "System info"},
  "metrics.tcon": {"text": "Firmware TCON", "from": "TCON Firmware"},

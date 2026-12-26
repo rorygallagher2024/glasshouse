@@ -724,6 +724,7 @@
  "metrics.storage.used": {"text": "Занято {pct}% из {total} ГБ", "from": "{pct}% of {total} GB used"},
  "metrics.stream.lowLatency": {"text": "{format} · малая задержка", "from": "{format} · Low latency"},
  "metrics.swap": {"text": "Подкачка", "from": "Swap"},
+ "metrics.lastMinute": {"text": "Последняя минута", "from": "Last minute"},
  "metrics.system": {"text": "Система", "from": "System"},
  "metrics.systemInfo": {"text": "О системе", "from": "System info"},
  "metrics.tcon": {"text": "Прошивка TCON", "from": "TCON Firmware"},

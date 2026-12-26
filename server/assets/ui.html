@@ -191,80 +191,99 @@
     <button type="button" class="subtab" role="tab" data-metrics-view="activity" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('activity')" data-t="metrics.activity.title">TV activity</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="advanced" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('advanced')" data-t="metrics.systemInfo">System info</button>
   </div>
-  <div class="col-telemetry" id="metrics-overview" data-metrics-sub="overview">
-    <div class="col-sec" data-t="metrics.system">System</div>
+  <div id="metrics-overview" data-metrics-sub="overview">
+    <div class="meter-head">
+      <span class="grp" data-t="metrics.system">System</span>
+      <span class="meter-range" data-t="metrics.lastMinute">Last minute</span>
+    </div>
+    <section class="readouts" id="readouts"></section>
 
-    <div class="grp-sec first" id="tempblock" data-col="0">
-      <div class="grp" data-t="metrics.temperature">Temperature</div>
-      <section class="hero" style="margin-top:0">
-        <div>
-          <div class="lbl" style="margin-bottom:14px" translate="no">SoC</div>
-          <div class="big num none" id="tempbig"><span id="temp">&mdash;</span><span class="deg" id="degsym">&deg;</span></div>
+    <div class="meter-hardware">
+      <div class="grp-sec" id="tempblock">
+        <div class="grp" data-t="metrics.temperature">Temperature</div>
+        <div class="hero meter-unit">
+          <div>
+            <div class="lbl" translate="no">SoC</div>
+            <div class="big num none" id="tempbig"><span id="temp">&mdash;</span><span class="deg" id="degsym">&deg;</span></div>
+          </div>
+          <svg class="meter-device" viewBox="0 0 160 110" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+            <g transform="matrix(.75 .4 -.75 .4 80 9)">
+              <rect width="94" height="94" rx="5"/>
+              <rect x="9" y="9" width="76" height="76" rx="4" opacity=".4"/>
+              <rect x="16" y="16" width="62" height="62" rx="4"/>
+              <path id="meter-pins" d="M14 94v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8"/>
+              <use href="#meter-pins" transform="rotate(-90 47 47)"/>
+            </g>
+            <path d="M10 54l70 37 70-37M80 84v7" opacity=".65"/>
+          </svg>
         </div>
-        <div class="side">
-          <div class="trace" id="trace"></div>
-          <div class="meta num">
-            <span id="trange">&mdash;</span>
-            <span id="mhz">&mdash;</span>
+        <div class="trace" id="trace" aria-hidden="true"></div>
+        <div class="meta num">
+          <span id="trange">&mdash;</span>
+          <span id="mhz">&mdash;</span>
+        </div>
+      </div>
+
+      <div class="grp-sec" id="meter-storage">
+        <div class="grp" data-t="metrics.storage">Storage</div>
+        <div class="meter-unit">
+          <div id="appstore-cell" hidden>
+            <div class="lbl" data-t="metrics.appSpace">App space</div>
+            <div class="n num" style="margin-top:10px"><span id="appstore">&mdash;</span><em data-t="metrics.gbFree">GB free</em></div>
+            <div class="sub" id="appstore-sub"></div>
+          </div>
+          <svg class="meter-device" viewBox="0 -19 160 110" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+            <g id="meter-disk" fill="var(--bg)">
+              <path d="M9 44l71-35 71 35v8L80 87 9 52z"/>
+              <path d="M9 44l71 35 71-35M80 79v8M91 78l14-7"/>
+            </g>
+            <use href="#meter-disk" y="-12"/>
+            <use href="#meter-disk" y="-24"/>
+            <path d="M25 20l55-27 55 27-55 27z" opacity=".4"/>
+          </svg>
+        </div>
+        <div class="flash-row" id="flash-row" hidden
+          title="How much of its life the TV's flash storage estimates it has used, and its own end-of-life warning, which only changes as it nears the end."
+          data-t-title="metrics.flashWear.title">
+          <div>
+            <div class="lbl" data-t="metrics.flashWear">Flash wear</div>
+            <div class="flash-v"><span class="num" id="flash-wear">&mdash;</span><span class="flash-meter" id="flash-meter" aria-hidden="true"></span></div>
+          </div>
+          <div>
+            <div class="lbl" data-t="metrics.flashHealth">Health</div>
+            <div class="flash-v"><span class="pill idle" id="flash-health">&mdash;</span></div>
           </div>
         </div>
-      </section>
-    </div>
-
-    <div class="grp-sec" data-col="0">
-      <div class="grp" data-t="metrics.system">System</div>
-      <section class="readouts" id="readouts"></section>
-    </div>
-
-    <div class="grp-sec" id="luxblock" data-col="1" hidden>
-      <div class="grp" data-t="metrics.roomLight">Room light</div>
-      <div class="n num"><span id="lux">&mdash;</span><em translate="no">lux</em></div>
-      <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px" aria-hidden="true"><b id="lux-fill" style="width:0%"></b></div>
-      <div class="sub" id="lux-sub"></div>
-    </div>
-
-    <div class="grp-sec" id="refreshblock" data-col="1" hidden>
-      <div class="grp" data-t="game.refreshRate">Refresh rate</div>
-      <div class="n num"><span id="refresh-hz">&mdash;</span><em translate="no">Hz</em></div>
-      <div class="sub" style="margin-top:14px" data-t="metrics.refresh.sub">How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100.</div>
-    </div>
-
-    <div class="grp-sec" data-col="1">
-      <div class="grp" data-t="metrics.storage">Storage</div>
-      <div id="appstore-cell" hidden>
-        <div class="lbl" data-t="metrics.appSpace">App space</div>
-        <div class="n num" style="margin-top:10px"><span id="appstore">&mdash;</span><em data-t="metrics.gbFree">GB free</em></div>
-        <div class="sub" id="appstore-sub"></div>
       </div>
-      <div class="flash-row" id="flash-row" hidden
-        title="How much of its life the TV's flash storage estimates it has used, and its own end-of-life warning, which only changes as it nears the end."
-        data-t-title="metrics.flashWear.title">
+
+      <div class="grp-sec" id="luxblock" hidden>
+        <div class="grp" data-t="metrics.roomLight">Room light</div>
+        <div class="n num"><span id="lux">&mdash;</span><em translate="no">lux</em></div>
+        <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px" aria-hidden="true"><b id="lux-fill" style="width:0%"></b></div>
+        <div class="sub" id="lux-sub"></div>
+      </div>
+
+      <div class="grp-sec" id="refreshblock" hidden>
+        <div class="grp" data-t="game.refreshRate">Refresh rate</div>
+        <div class="n num"><span id="refresh-hz">&mdash;</span><em translate="no">Hz</em></div>
+        <div class="sub" style="margin-top:14px" data-t="metrics.refresh.sub">How often the screen is refreshed right now. On a 120 Hz TV, a 50 Hz channel shows as 100.</div>
+      </div>
+
+      <div class="grp-sec" id="remoteblock" hidden>
+        <div class="grp"><span data-t="metrics.remote">Magic remote</span><span class="pill idle" id="remote-pill" data-t="metrics.remote.standby">Standby</span></div>
         <div>
-          <div class="lbl" data-t="metrics.flashWear">Flash wear</div>
-          <div class="flash-v"><span class="num" id="flash-wear">&mdash;</span><span class="flash-meter" id="flash-meter" aria-hidden="true"></span></div>
+          <div class="lbl" data-t="metrics.battery">Battery</div>
+          <div class="n num" style="margin-top:10px"><span id="remote-pct">&mdash;</span><em>%</em></div>
+          <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px"><b id="remote-gauge-fill" style="width:0%"></b></div>
         </div>
-        <div>
-          <div class="lbl" data-t="metrics.flashHealth">Health</div>
-          <div class="flash-v"><span class="pill idle" id="flash-health">&mdash;</span></div>
+        <div class="remote-meta" id="remote-meta">
+          <div class="remote-meta-row" id="remote-model-row"><span class="remote-meta-lbl" data-t="metrics.remote.modelLabel">Model:</span> <span class="remote-meta-val" id="remote-model-val"></span></div>
+          <div class="remote-meta-row" id="remote-fw-row"><span class="remote-meta-lbl" data-t="metrics.remote.firmwareLabel">Firmware:</span> <span class="remote-meta-val" id="remote-fw-val"></span></div>
+          <div class="remote-meta-row" id="remote-signal-row"><span class="remote-meta-lbl" data-t="metrics.remote.signalLabel">Signal Strength:</span> <span class="remote-meta-val" id="remote-signal-val"></span></div>
+          <div class="remote-meta-row" id="remote-read-row" hidden><span class="remote-meta-lbl" data-t="metrics.remote.batteryReadLabel">Last read:</span> <span class="remote-meta-val" id="remote-read-val"></span></div>
         </div>
       </div>
     </div>
-
-    <div class="grp-sec" id="remoteblock" data-col="1" hidden>
-      <div class="grp"><span data-t="metrics.remote">Magic remote</span><span class="pill idle" id="remote-pill" data-t="metrics.remote.standby">Standby</span></div>
-      <div>
-        <div class="lbl" data-t="metrics.battery">Battery</div>
-        <div class="n num" style="margin-top:10px"><span id="remote-pct">&mdash;</span><em>%</em></div>
-        <div class="track" style="margin-top:16px;margin-bottom:14px;max-width:220px"><b id="remote-gauge-fill" style="width:0%"></b></div>
-      </div>
-      <div class="remote-meta" id="remote-meta">
-        <div class="remote-meta-row" id="remote-model-row"><span class="remote-meta-lbl" data-t="metrics.remote.modelLabel">Model:</span> <span class="remote-meta-val" id="remote-model-val"></span></div>
-        <div class="remote-meta-row" id="remote-fw-row"><span class="remote-meta-lbl" data-t="metrics.remote.firmwareLabel">Firmware:</span> <span class="remote-meta-val" id="remote-fw-val"></span></div>
-        <div class="remote-meta-row" id="remote-signal-row"><span class="remote-meta-lbl" data-t="metrics.remote.signalLabel">Signal Strength:</span> <span class="remote-meta-val" id="remote-signal-val"></span></div>
-        <div class="remote-meta-row" id="remote-read-row" hidden><span class="remote-meta-lbl" data-t="metrics.remote.batteryReadLabel">Last read:</span> <span class="remote-meta-val" id="remote-read-val"></span></div>
-      </div>
-    </div>
-
   </div>
 
   <div class="metrics-watch-view" id="watchblock" data-metrics-sub="watch" hidden>

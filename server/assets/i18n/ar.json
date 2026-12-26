@@ -843,6 +843,7 @@
  "metrics.storage.used": {"text": "{pct}% مستخدم من أصل {total} جيجابايت", "from": "{pct}% of {total} GB used"},
  "metrics.stream.lowLatency": {"text": "{format} · استجابة سريعة", "from": "{format} · Low latency"},
  "metrics.swap": {"text": "الذاكرة التبادلية (Swap)", "from": "Swap"},
+ "metrics.lastMinute": {"text": "آخر دقيقة", "from": "Last minute"},
  "metrics.system": {"text": "النظام", "from": "System"},
  "metrics.systemInfo": {"text": "معلومات النظام", "from": "System info"},
  "metrics.tcon": {"text": "برنامج TCON الثابت", "from": "TCON Firmware"},
