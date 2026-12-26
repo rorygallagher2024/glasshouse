@@ -5781,17 +5781,17 @@ step('snow is off until In December, When it snows or Always is chosen, and save
   });
 });
 
-step('the space under the clock is off until one of its sizes is chosen, and saved', function (done) {
+step('the space under the clock is off until switched on, and saved', function (done) {
   start(null);
-  assert.strictEqual(home.layout().clockGap, 'off');
-  home.setLayout({ clockGap: 'medium' }, function (r) {
-    assert.strictEqual(r.layout.clockGap, 'medium');
+  assert.strictEqual(home.layout().clockGap, false);
+  home.setLayout({ clockGap: true }, function (r) {
+    assert.strictEqual(r.layout.clockGap, true);
     var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
-    assert.strictEqual(saved.clockGap, 'medium');
-    home.setLayout({ clockGap: 'huge', rowsBottom: true }, function (r2) {
-      assert.strictEqual(r2.layout.clockGap, 'medium', 'only a size it knows changes it');
-      home.setLayout({ clockGap: 'off' }, function (r3) {
-        assert.strictEqual(r3.layout.clockGap, 'off');
+    assert.strictEqual(saved.clockGap, true);
+    home.setLayout({ clockGap: 'medium', rowsBottom: true }, function (r2) {
+      assert.strictEqual(r2.layout.clockGap, true, 'only on or off changes it');
+      home.setLayout({ clockGap: false }, function (r3) {
+        assert.strictEqual(r3.layout.clockGap, false);
         done();
       });
     });

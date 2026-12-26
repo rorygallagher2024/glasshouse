@@ -113,7 +113,6 @@ var PREVIEW_SIZES = ['small', 'medium', 'large'];
 // Where the clock sits in the top strip: auto is each view's own place (left, or
 // right in Alternative View).
 var CLOCK_POSITIONS = ['auto', 'left', 'center', 'right'];
-var CLOCK_GAPS = ['off', 'small', 'medium', 'large'];
 // The outline of the apps' icons: auto is Glasshouse Home's own rounded square.
 var ICON_SHAPES = ['auto', 'square', 'squircle', 'circle', 'leaf', 'arch', 'drop'];
 // Each kind of motion on the view, on unless switched off: the wallpaper's
@@ -874,8 +873,8 @@ function defaults() {
     rowsBottom: false,
     // The tiles of a row that fits on screen centred across it, rather than from the left.
     centerRows: false,
-    // One of CLOCK_GAPS: rows too tall for the screen start this far below the top strip rather than right under it.
-    clockGap: 'off',
+    // Rows too tall for the screen start some way below the top strip rather than right under it.
+    clockGap: false,
     // One of CLOCK_POSITIONS.
     clockPosition: 'auto',
     // One of ICON_SHAPES.
@@ -1043,7 +1042,7 @@ function normalise(raw) {
   d.newsStyle = raw.newsStyle === 'scroll' ? 'scroll' : 'flip';
   d.rowsBottom = raw.rowsBottom === true;
   d.centerRows = raw.centerRows === true;
-  d.clockGap = CLOCK_GAPS.indexOf(raw.clockGap) !== -1 ? raw.clockGap : 'off';
+  d.clockGap = raw.clockGap === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
   if (raw.playbackBanner === 'black') d.playbackBanner = 'black';
@@ -1349,7 +1348,7 @@ function setLayout(body, cb) {
     showClock: typeof body.showClock === 'boolean' ? body.showClock : c.showClock,
     rowsBottom: typeof body.rowsBottom === 'boolean' ? body.rowsBottom : c.rowsBottom,
     centerRows: typeof body.centerRows === 'boolean' ? body.centerRows : c.centerRows,
-    clockGap: CLOCK_GAPS.indexOf(body.clockGap) !== -1 ? body.clockGap : c.clockGap,
+    clockGap: typeof body.clockGap === 'boolean' ? body.clockGap : c.clockGap,
     clockPosition: body.clockPosition !== undefined ? body.clockPosition : c.clockPosition,
     iconShape: body.iconShape !== undefined ? body.iconShape : c.iconShape,
     view: body.view !== undefined ? body.view : c.view,
