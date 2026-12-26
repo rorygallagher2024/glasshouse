@@ -97,6 +97,18 @@ test('kept over a restart, and asked for again only for a name not known', funct
   });
 });
 
+test('where all are found, they are kept over a restart too', function (done) {
+  start();
+  fs.unlinkSync(path.join(dir, 'names.json'));
+  logos.load(true);
+  run(['Nelonen HD'], function () {
+    start();
+    logos.load(true);
+    assert.ok(logos.find('Nelonen HD'));
+    done();
+  });
+});
+
 test('a file that is no PNG is not kept', function (done) {
   start();
   bad['nordic/finland/tv5-fi.png'] = true;

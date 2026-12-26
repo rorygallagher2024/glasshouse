@@ -201,7 +201,7 @@ function want(names, now) {
       busy = false;
       failed = error;
       failedAt = error ? nowMs() : 0;
-      if (Object.keys(left).length) save();
+      if (got || Object.keys(left).length) save();
       if (got) changedFn();
       var next = again;
       again = null;
