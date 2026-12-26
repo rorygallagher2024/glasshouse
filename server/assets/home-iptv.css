@@ -173,8 +173,8 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
   background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.68) 52%,rgba(0,0,0,.56))}
 .playing.guide-compact #now:after{height:202px}
 .playing.guiding #source:not(.none){visibility:visible;z-index:3}
-.playing.guiding #guide .gc:not(.focus),.playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,25,27,.55)}
-.blue-grey .playing.guiding #guide .gc:not(.focus),.blue-grey .playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,31,41,.55)}
+.playing.guiding #guide:not(.heard) .gc:not(.focus),.playing.guiding #guide:not(.heard).plain .gr:not(.focus){background:rgba(24,25,27,.55)}
+.blue-grey .playing.guiding #guide:not(.heard) .gc:not(.focus),.blue-grey .playing.guiding #guide:not(.heard).plain .gr:not(.focus){background:rgba(24,31,41,.55)}
 .guiding #rows,.guiding #rail{visibility:hidden}
 /* Positioned: its tabs' offsetLeft, which keeps the chosen one in view, counts from here, not from #guide's padding. */
 #gTabs{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:58px;border-bottom:1px solid #303236;white-space:nowrap;overflow:hidden;margin-right:390px}
@@ -291,6 +291,8 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 .guiding #srcKind{font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .guiding #source.on-air #srcKind:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#5af4ac;margin-right:12px;vertical-align:2px}
 .guiding #preview.info #pvInfo{display:none}
+/* A station heard from the guide: hidden rather than taken out, as its sound plays on. */
+.guiding #preview.heard:not(.full){visibility:hidden}
 
 /* Adding channels: the channel finder (iptv-finder.css) over the whole of Home, in Home's colours. */
 #adder{position:absolute;left:0;top:0;right:0;bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;
