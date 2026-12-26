@@ -1707,7 +1707,7 @@
   "home.tv.guidePhX": {"text": "Niet nodig: de gids komt via de aanmelding", "from": "Not needed: the guide comes from the login"},
   "home.tv.guidePreview": {"text": "Livevoorbeeld in tv-gids", "from": "Guide live preview"},
   "home.tv.guideTabs": {"text": "Tv-gidsfilters", "from": "Guide filters"},
-  "home.tv.guideTabsDesc": {"text": "Begint op {name}. Wijzig de volgorde van de filtertabbladen bovenaan de tv-gids of verberg ze.", "from": "Starts on {name}. Reorder or hide the filter tabs at the top of the TV guide."},
+  "home.tv.guideTabsDesc": {"text": "Begint op {name}, of bij meer dan één bron op het tabblad van de zender die speelt. Wijzig de volgorde van de filtertabbladen bovenaan de tv-gids of verberg ze.", "from": "Starts on {name}, or on the playing channel’s tab with more than one source. Reorder or hide the filter tabs at the top of the TV guide."},
   "home.tv.guideTabsReset": {"text": "Standaardinstellingen herstellen", "from": "Reset to default"},
   "home.tv.guideVia": {"text": "{name}, {from} tot {to}", "from": "{name}, {from} to {to}"},
   "home.tv.guideView": {"text": "Indeling van tv-gids", "from": "Guide layout"},

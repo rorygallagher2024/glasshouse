@@ -337,6 +337,8 @@ To keep watching while browsing, set **TV & Radio → Settings → Guide and pla
 
 The filter tabs at the top of the guide (**All**, **On Home**, **Radio**, custom lists, sections, and **Recordings**) can be reordered, by dragging their grips or with the arrow buttons, or hidden under **TV & Radio → Settings → Guide and playback → Guide filters**. The first visible tab is the one the guide opens on by default.
 
+When the guide opens from the player or without a specific channel tile, it selects the playing or last watched IPTV channel in its section tab if the lineup has channels from more than one source (playlists and the TV’s own tuner) and the tab is visible. A return from playback to an existing guide position restores that position. If the guide opens before the lineup arrives, it applies the opening selection when the lineup arrives, provided the focus is still where it started.
+
 Moving the highlight within the visible rows updates the programme and preview in place. Scrolling one channel at a time keeps the other rows and their logos in place while new listings load.
 
 Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible on the IPTV row (even if none are on it):
