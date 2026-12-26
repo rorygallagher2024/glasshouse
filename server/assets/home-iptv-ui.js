@@ -2915,6 +2915,12 @@
           out.push(p);
         });
       }
+      // One on for many hours, as radio's often are, can have started in a day file not asked for: now and next has it.
+      tvShows(it.id).forEach(function (p) {
+        if (!p || p.end <= guide.start || p.start >= end) return;
+        if (out.some(function (o) { return o.start < p.end && p.start < o.end; })) return;
+        out.push({ start: p.start, end: p.end, title: p.title, desc: p.desc || '' });
+      });
       return out.sort(function (a, b) { return a.start - b.start; });
     }
 
