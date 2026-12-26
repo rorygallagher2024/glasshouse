@@ -1898,8 +1898,8 @@ step('switching on reads the new files into sam before stopping LG\'s Home, and 
   });
 });
 
-// Start on Glasshouse IPTV (lib/iptvstart): the same input, with Home off.
-step('Start on Glasshouse IPTV has the input open IPTV with Home off, gives way to Home, and goes with the IPTV app and an uninstall', function (done) {
+// Start on Glasshouse IPTV (lib/iptvstart): the same input, with Home on or off.
+step('Start on Glasshouse IPTV has the input open IPTV with Home on or off, and goes with the IPTV app and an uninstall', function (done) {
   var installed = { input: false, iptv: false };
   function installer(which) {
     return function (action, cb) {
@@ -1935,12 +1935,12 @@ step('Start on Glasshouse IPTV has the input open IPTV with Home off, gives way 
           assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.webos.app.hdmi2', 'the last physical input again');
           home.enable(function (e) {
             assert.ok(e.ok, e.error);
-            until(function () { return !tv.homeInput; }, 500, function () {
-              assert.strictEqual(tv.homeInput, null, 'Glasshouse Home has its own way to start');
+            wait(20, function () {
+              assert.strictEqual(tv.homeInputLabel, 'Glasshouse IPTV', 'kept with Glasshouse Home on');
               home.disable(function (d) {
                 assert.ok(d.ok, d.error);
-                until(function () { return !!tv.homeInput; }, 500, function () {
-                  assert.strictEqual(tv.homeInput, 'com.tvweb.homeinput', 'back with Glasshouse Home off');
+                wait(20, function () {
+                  assert.strictEqual(tv.homeInput, 'com.tvweb.homeinput', 'and with it off again');
                   home.iptvAppAction('remove', function (gone) {
                     assert.strictEqual(gone.startOnIptv, false, 'off with the IPTV app removed');
                     assert.strictEqual(tv.homeInput, null);
@@ -1965,6 +1965,67 @@ step('Start on Glasshouse IPTV has the input open IPTV with Home off, gives way 
         });
       });
     });
+    });
+  });
+});
+
+step('with Glasshouse Home on, Start on Glasshouse IPTV keeps Home from opening at a start, and takes turns with Start on Glasshouse Home', function (done) {
+  var refuses = false;
+  function installer(action, cb) { cb({ ok: !refuses, supported: true, installed: !refuses, error: 'refused' }); }
+  function saved() { return JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')); }
+  start(null, { homeInputApp: installer, iptvApp: function (action, cb) { cb({ ok: true, supported: true, installed: true }); }, wakeSettleMs: 20 });
+  tv.iptvAppInstalled = true;
+  tv.settings.homeAutoLaunch = 'on';
+  tv.settings.quickStartMode = 'on';
+  function wake(cb) {
+    foreground('com.webos.app.hdmi4');
+    tv.launched = [];
+    powerState('Active Standby');
+    powerState('Active');
+    wait(80, function () { cb(tv.launched); });
+  }
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    home.setStartOnHome({ startOnHome: true }, function (h) {
+      assert.ok(h.ok, h.error);
+      wake(function (opened) {
+        assert.deepEqual(opened, ['com.webos.app.home'], 'Glasshouse Home over the input at a wake, as before');
+        home.setStartOnIptv({ startOnIptv: true }, function (s) {
+          assert.ok(s.ok, s.error);
+          assert.strictEqual(saved().startOnHome, false);
+          assert.strictEqual(tv.homeInputLabel, 'Glasshouse IPTV');
+          until(function () { return tv.settings.homeAutoLaunch === 'off'; }, 500, function () {
+            assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'bootd opens the last input, not Home');
+            assert.strictEqual(saved().lgAutoLaunch, 'on', 'the owner\'s value kept');
+            wake(function (none) {
+              assert.deepEqual(none, [], 'nothing opened over what the TV starts on');
+              home.setStartOnHome({ startOnHome: false }, function (stale) {
+              assert.ok(stale.ok, stale.error);
+              assert.strictEqual(saved().startOnIptv, true, 'off already: Glasshouse IPTV is left on');
+              refuses = true;
+              home.setStartOnHome({ startOnHome: true }, function (no) {
+              refuses = false;
+              assert.strictEqual(no.ok, false);
+              assert.strictEqual(saved().startOnHome, false);
+              assert.strictEqual(saved().startOnIptv, true, 'refused, the choice before stays');
+              home.setStartOnHome({ startOnHome: true }, function (back) {
+                assert.ok(back.ok, back.error);
+                assert.strictEqual(saved().startOnIptv, false);
+                until(function () { return tv.settings.homeAutoLaunch === 'on'; }, 500, function () {
+                  assert.strictEqual(tv.settings.homeAutoLaunch, 'on', 'put back');
+                  start({ enabled: true, startOnHome: true, startOnIptv: true }, { homeInputApp: installer, iptvApp: installer });
+                  home.iptvAppStatus(function (both) {
+                    assert.strictEqual(both.startOnIptv, false, 'both on from before: Glasshouse Home');
+                    done();
+                  });
+                });
+              });
+              });
+              });
+            });
+          });
+        });
+      });
     });
   });
 });

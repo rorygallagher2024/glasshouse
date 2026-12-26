@@ -3952,8 +3952,8 @@
     "text": "Pokretanje na Glasshouse IPTV (eksperimentalno)"
   },
   "home.tv.startOnIptvDesc": {
-    "from": "Starts the TV on Glasshouse IPTV instead of the last input. If Glasshouse is not ready in time, the last input opens. A device on an HDMI input is no longer switched on with the TV.",
-    "text": "Pokreće televizor na Glasshouse IPTV umesto na poslednjem ulazu. Ako Glasshouse ne bude spreman na vreme, otvara se poslednji ulaz. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom."
+    "from": "Starts the TV on Glasshouse IPTV instead of the last input. If Glasshouse is not ready in time, the last input opens. A device on an HDMI input is no longer switched on with the TV. Turns off Start on Glasshouse Home.",
+    "text": "Pokreće televizor na Glasshouse IPTV umesto na poslednjem ulazu. Ako Glasshouse ne bude spreman na vreme, otvara se poslednji ulaz. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom. Isključuje „Pokretanje na Glasshouse Home“."
   },
   "srv.home.startOnIptvFailed": {
     "from": "the TV would not take Glasshouse IPTV as an input",
@@ -5372,8 +5372,8 @@
     "from": "the TV would not change what opens after an app closes"
   },
   "home.startOnHomeDesc": {
-    "text": "Pokreće televizor na Glasshouse Home ili izabranom pokretaču umesto na poslednjem ulazu. Televizor ga sam otvara i prikazuje Glasshouse logo dok Home ne bude spreman, pa se pre toga na ekranu ne pojavljuje ništa drugo. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom.",
-    "from": "Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV."
+    "from": "Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV. Turns off Start on Glasshouse IPTV.",
+    "text": "Pokreće televizor na Glasshouse Home ili izabranom pokretaču umesto na poslednjem ulazu. Televizor ga sam otvara i prikazuje Glasshouse logo dok Home ne bude spreman, pa se pre toga na ekranu ne pojavljuje ništa drugo. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom. Isključuje „Pokretanje na Glasshouse IPTV“."
   },
   "home.lgHome": {
     "text": "LG početni ekran",
