@@ -200,6 +200,9 @@ Reads check the soundbar's identity once a minute and a change every time.
 at the start, then none until a volume key and none off ARC, one at a time until the level settles, the
 level cleared and the soundbar left alone for a while where it does not answer,
 and the CEC log used instead where there is one.
+`test-cecvolume.js` checks that the level, mute and step the CEC log held before
+the start are known with nothing handed on for them, and that the TV's Mute key
+turns the mute over once a press, corrected by the next report.
 The TV's Audio page waits for the first Sonos read only; after that it is
 answered from the last read while a held next read is still pending.
 
