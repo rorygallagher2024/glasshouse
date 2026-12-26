@@ -11435,9 +11435,9 @@
     "text": "Reklame i telemetrija",
     "from": "Ads & telemetry"
   },
-  "pv.adblock.ads.detail": {
-    "text": "Blokira adrese za oglašavanje, praćenje i dijagnostiku. LG-jeva prodavnica aplikacija i ažuriranja softvera i dalje rade.",
-    "from": "Blocks advertising, tracking and diagnostics addresses. LG's app store and software updates still work."
+  "pv.adblock.ads.short": {
+    "text": "Blokira oglase, praćenje i dijagnostiku. LG prodavnica i ThinQ i dalje rade.",
+    "from": "Blocks ads, tracking and diagnostics. The LG Store and ThinQ keep working."
   },
   "pv.adblock.custom": {
     "text": "Prilagođeno blokiranje reklama",
@@ -11555,9 +11555,9 @@
     "text": "U zavisnosti od toga šta blokira, lista može zaustaviti rad aplikacija, LG-jevih servisa ili ažuriranja softvera. Ako nešto prestane da radi, isključite „Blokiraj njene nazive“ da biste proverili.",
     "from": "Depending on what it blocks, a list can stop apps, LG's services or software updates working. If something stops working, switch Block its names off to check."
   },
-  "pv.adblock.desc": {
-    "text": "Sprečava TV da pristupa LG-jevim serverima za reklame, praćenje i dijagnostiku.",
-    "from": "Stops the TV reaching LG's ad, tracking and diagnostics servers."
+  "pv.adblock.compare": {
+    "text": "Uporedi šta svaki režim blokira",
+    "from": "Compare what each mode blocks"
   },
   "pv.adblock.full": {
     "text": "Sve",
@@ -11567,9 +11567,9 @@
     "text": "Opcija „Sve“ takođe blokira LG-jeve servise platforme, pa aplikacija LG ThinQ više ne može da upravlja TV-om, a prodavnica aplikacija, ažuriranja softvera i LG Channels mogu prestati da rade. Prebaciti na „Sve“?",
     "from": "Everything also blocks LG’s platform services, so the LG ThinQ app can no longer control the TV, and the app store, software updates and LG Channels may stop working. Switch to Everything?"
   },
-  "pv.adblock.full.detail": {
-    "text": "Takođe blokira LG-jeve servise platforme i LG-jevo prisilno instaliranje promovisanih aplikacija, pa aplikacija LG ThinQ više ne može da upravlja TV-om, a prodavnica aplikacija, ažuriranja softvera i LG Channels mogu prestati da rade.",
-    "from": "Also blocks LG's platform services and LG force-pushing promoted apps, so the LG ThinQ app can no longer control the TV, and the app store, software updates and LG Channels may stop working."
+  "pv.adblock.full.short": {
+    "text": "Blokira i LG usluge. ThinQ prestaje da radi, a ažuriranje softvera možda neće uspeti.",
+    "from": "Also blocks LG services. ThinQ stops working and software updates may fail."
   },
   "pv.adblock.full.pushed": {
     "text": "Takođe sprečava LG da prisilno šalje promovisane aplikacije na TV; da biste ih uklonili dok LG Content Store nastavlja da radi, koristite „Ukloni aplikacije koje je LG nametnuo“ na kartici Aplikacije.",
@@ -11675,9 +11675,9 @@
     "text": "Ovaj firmver ne odgovara na poziv koji ga očitava.",
     "from": "This firmware does not answer the call that reads it."
   },
-  "pv.advanced.sub": {
-    "text": "Svako podešavanje, jedno po jedno",
-    "from": "Every setting, one by one"
+  "pv.adblock.off.short": {
+    "text": "Dozvoljava povezivanje sa LG serverima za oglase i praćenje.",
+    "from": "Allows connections to LG’s ad and tracking servers."
   },
   "pv.allOff": {
     "text": "Praćenje i reklame su isključeni",
