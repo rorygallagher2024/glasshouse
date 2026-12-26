@@ -44,6 +44,11 @@ The IPTV browser check opens the playback banner twice and checks that the same 
 
 `test-soundbar.js` uses a simulated LG speaker to check fragmented replies, pairing by model name and device identifier, a bar that rejects some views, Connect reading through the selected bar's open connection, stream cleanup after a dashboard disconnect, supported controls (filtering out non-selectable decoding modes `15` and `18`), level offsets, delayed write confirmations, live volume changes with and without a notification, and that a viewer joining is not sent the same state twice. `test-soundbar-ui.js` checks that volume and mute stay tied to the bar and a differing ARC volume from the TV appears separately.
 
+The Audio assistant tests use a fake TV question and worker to check approval,
+cancellation, voice and playback conflicts, resuming a partial run and comparing
+readings. A separate protocol check calls the Python entry point with a fake
+measurement and checks that progress, results and errors stay on separate lines.
+
 `test-apphosts.js` checks old jail copies, launch resets, new jails and
 recreated `etc` directories, missed watches, atomic writes, symlink refusal,
 write failures, file modes and restoring marked copies when blocking ends.

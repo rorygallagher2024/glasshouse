@@ -115,7 +115,9 @@ var pending = null;
 // The card's last state, for the input bar's app, which draws the card where the filter cannot (webOS 4 and 11).
 var latest = null;
 
+var audioBusy = function () { return false; };
 function init(opts) {
+  audioBusy = opts.audioBusy || function () { return false; };
   opts = opts || {};
   stopSession();
   lunaFn = opts.luna || null;
@@ -422,6 +424,7 @@ function levelOf(buf) {
 function press(n, cb) {
   cb = cb || function () {};
   if (!available()) return cb({ ok: false, error: msg('srv.haVoice.unavailable', 'Home Assistant voice is not available on this TV') });
+  if (audioBusy()) return cb({ ok: false, error: msg('srv.aa.busy', 'Audio check in progress') });
   if (session && session.press === n) return cb({ ok: true });
   stopSession();
   // A reply still being spoken stops for the next question.
@@ -830,6 +833,7 @@ function cardState() {
 
 module.exports = {
   init: init,
+  listening: function () { return !!session; },
   start: start,
   micKey: micKey,
   micOn: micOn,

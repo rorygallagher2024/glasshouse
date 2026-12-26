@@ -92,6 +92,14 @@ While the setting follows a sound system over ARC, on any webOS, the volume on t
 
 **Dim the picture while muted**, off by default, darkens the screen when the sound is muted, so commercials take less attention, and brings the brightness back with the sound. It lowers the TV's own panel brightness to 1, so everything on screen dims, LG's menus included, and the dashboards and Home Assistant show the lowered value meanwhile. Set the brightness while it is dimmed and yours is kept. In the TV app it is on the Picture tab.
 
+## Audio assistant
+
+![Audio assistant report on an LG CX](../../screenshots/audio-assistant-cx.png)
+
+On supported sets, pause playback, turn on the sound system at a comfortable volume and choose **Run all five**. Approve with the Magic Remote on the TV, then put it down at your seat with its microphone uncovered. Each check releases the microphone before analysis. If the remote sleeps, wake it and choose **Resume remaining**.
+
+**Your report** suggests what to check. **Diagnostics** shows individual measurements. **Compare results** compares the last two readings for each check until Glasshouse restarts. Keep the volume and remote position fixed. Audio timing includes buffers and measures no picture, so never use the number as a lip-sync correction.
+
 ## Bluetooth audio
 
 The headphones and speakers paired with the TV, each with whether it is

@@ -4380,3 +4380,13 @@ html[lang="vi"] .tvm-tile-logo::before {
 .home-ls-text{display:block;width:100%;max-width:440px;margin-top:10px;padding:9px 12px;font:inherit;font-size:14px;color:var(--w100);background:var(--bg);border:1px solid var(--edge);border-radius:var(--r-sm)}
 .home-ls-text:disabled{opacity:.35}
 .home-ls-num{width:110px}
+
+#audio-assistant .aa-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#audio-assistant .aa-tools [aria-pressed=true]{background:var(--w12);border-color:var(--w90);color:var(--w100)}
+#audio-assistant [role=status]{color:var(--w70);font-size:14px;margin-right:auto}
+#audio-assistant .prot-main{min-width:0;flex:1}
+#audio-assistant .prot-main b{font-weight:600;font-size:15px}
+#audio-assistant summary{cursor:pointer;color:var(--w80);font-size:14px;margin:8px 0}
+.aa-plot{display:flex;overflow-x:auto;gap:5px;font-size:12px;line-height:18px;font-variant-numeric:tabular-nums}
+.aa-plot>div{min-width:46px;flex:1;display:grid;text-align:center;grid-template-rows:20px 70px 22px}
+.aa-plot i{background:var(--w70);width:65%;border-radius:3px;align-self:end;justify-self:center}

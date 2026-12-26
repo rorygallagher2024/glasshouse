@@ -237,6 +237,7 @@ function renderAudioPathPending() {
 
 // A poll (fromPoll true) leaves the Refresh button and any shown error alone.
 async function loadAudio(fromPoll) {
+  if (typeof loadAudioAssistant === 'function' && !fromPoll) loadAudioAssistant();
   if (audioChanging) return;
   clearTimeout(audioTimer);
   audioTimer = null;

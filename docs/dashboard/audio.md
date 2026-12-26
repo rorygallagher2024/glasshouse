@@ -54,6 +54,16 @@ It works where your sound system tells the TV its level, or with a [Sonos soundb
     * Home Assistant's volume still shows the TV's own count.
     * If the sound system never reports its level, switch this off to get the slider back.
 
+## Audio assistant
+
+Checks how your speakers sound from where you sit, using the Magic Remote's microphone. On supported TVs only.
+
+1. Pause what is playing, and set a comfortable volume.
+2. Choose **Run all five**, and approve it on the TV.
+3. Put the remote down at your seat, with its microphone uncovered.
+
+**Your report** suggests what to check, and **Compare results** shows the last two runs side by side. [More about the checks](../development/details/audio.md#audio-assistant).
+
 ## Bluetooth audio
 
 Connect or remove headphones and speakers. To add one, put it in pairing mode and press **Find devices**, then **Pair**.

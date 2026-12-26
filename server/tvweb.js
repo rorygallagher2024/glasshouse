@@ -164,6 +164,7 @@ var bootHook = require('./lib/boothook');
 var game = require('./lib/game');
 var piccapTransport = require('./lib/piccap');
 var audioCapabilities = require('./lib/audio');
+var audioAssistant = require('./lib/audioassistant');
 var btAudio = require('./lib/btaudio');
 var huesyncTransport = require('./lib/huesync');
 var remotebuttons = require('./lib/remotebuttons');
@@ -955,7 +956,8 @@ askQuestion.init({
   onShow: function () { haCamera.replace(); },
   publish: function (ev) {
     console.log('ask: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
-    // Glasshouse's own question about a release is not Home Assistant's.
+    // Internal prompts consume their answers before the Home Assistant bridge.
+    if (audioAssistant.onAskEvent(ev)) return;
     if (updateAsk.onAskEvent(ev)) return;
     if (onReminderAnswer(ev)) return;
     if (onAskAnswer) onAskAnswer(ev);
@@ -1098,7 +1100,9 @@ clockFormat.init({ language: CONFIG.tvLanguage, luna: luna, onChange: function (
 // config.json, and the saver only ever sees this server's address.
 haEntity.init({ config: CONFIG, stateDir: __dirname,
   tvMqttId: function () { return (remoteKeys.haVoiceOn() || haVoice.micOn()) && CONFIG.mqtt && CONFIG.mqtt.enabled ? CONFIG.device && CONFIG.device.id : ''; } });
-haVoice.init({ luna: luna, subscription: lunaTransport.Subscription, ha: haEntity, remoteKeys: remoteKeys, stateDir: __dirname,
+audioAssistant.init({ ask: askQuestion, audio: audioCapabilities,
+  voiceBusy: function () { return haVoice.listening() || haCamera.busy(); } });
+haVoice.init({ audioBusy: audioAssistant.usingRemote, luna: luna, subscription: lunaTransport.Subscription, ha: haEntity, remoteKeys: remoteKeys, stateDir: __dirname,
   tvSpeaker: tvSpeaker,
   // webOS 11, with no JS key filter: the microphone button from the remote's
   // input device, and the card in the input bar's app (lib/havoice).
