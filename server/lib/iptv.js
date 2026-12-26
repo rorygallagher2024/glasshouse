@@ -1409,8 +1409,8 @@ function onlineSource(c) {
   return !c.tuner ? c : (c.sources || []).filter(function (s) { return !s.tuner && !s.off; })[0] || null;
 }
 
-// The TV's own logos are colour pictures, as a receiver's picons are. One found for it keeps its colours too, unless it is dark.
-function tunerLogoUrl(id) { return '/api/iptv/logo?pl=' + tuner.ID + '&id=' + encodeURIComponent(id) + (tuner.isFound(id) ? '&look=own' : '&look=plate'); }
+// The TV's own logos are colour pictures, as a receiver's picons are. One found for it is drawn as the owner's choice of logo colours says.
+function tunerLogoUrl(id) { return '/api/iptv/logo?pl=' + tuner.ID + '&id=' + encodeURIComponent(id) + (tuner.isFound(id) ? '&look=found' : '&look=plate'); }
 
 // The logo of a channel as LG calls it, for Home's Channels row, or null.
 function tunerLogo(channelId) {

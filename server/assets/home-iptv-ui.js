@@ -129,10 +129,17 @@
      * warm white either way, as it would not show on Home's black. A pale one
      * ("mark pale", "plate pale") is dark on a list's white row in focus.
      */
-    // One found for the TV's own channel (lib/iptv-logos) is a colour picture, often a white word in a coloured box, which one colour would fill in.
-    function keepsColour(src) { return /[?&]look=own$/.test(src || ''); }
-    function lookClass(look, src) {
-      return keepsColour(src) || (h.layout() && h.layout().tvLogoColours === true) ? look.replace('mark', 'own') : look;
+    function ownColours() { return !!(h.layout() && h.layout().tvLogoColours === true); }
+    function lookClass(look) { return ownColours() ? look.replace('mark', 'own') : look; }
+    /*
+     * One found for the TV's own channel (lib/iptv-logos) is a colour picture,
+     * often a white word in a coloured box, which one colour would fill in. So
+     * for one colour it has a copy with the word cut out of the box (oneCopy).
+     */
+    function isFound(src) { return /[?&]look=found$/.test(src || ''); }
+    function oneOf(src) {
+      if (!isFound(src) || ownColours()) return null;
+      try { return window.localStorage.getItem(LOGO_KEY + 'one.' + src); } catch (e) { return null; }
     }
     function hasLogo(it) {
       if (!it.logo || !logosShown()) return false;
@@ -156,9 +163,11 @@
       if (look === 'lit') {
         try { src = window.localStorage.getItem(LOGO_KEY + 'lit.' + it.logo) || it.logo; } catch (e) {}
       }
+      var one = look ? oneOf(it.logo) : null;
+      if (one) { src = one; look = 'mark'; }
       return '<img src="' + esc(src) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
         (look === 'lit' ? ' data-was="' + esc(it.logo) + '"' : '') +
-        (look ? ' class="' + lookClass(look, it.logo) + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
+        (look ? ' class="' + lookClass(look) + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
     }
 
     // Wired after each draw: judges a new logo, and puts the name, or nothing, in a broken one's place.
@@ -231,6 +240,36 @@
       } catch (e) { return null; }
     }
 
+    /*
+     * A found logo for one colour, which the page's filter gives it: what is
+     * white in a coloured or black picture is cut out, and so is what is black
+     * or grey in a mostly white one. Null where that leaves nearly nothing.
+     */
+    function oneCopy(img) {
+      try {
+        var w = Math.min(img.naturalWidth, 160), hh = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth));
+        var c = document.createElement('canvas');
+        c.width = w; c.height = hh;
+        var g = c.getContext('2d');
+        g.drawImage(img, 0, 0, w, hh);
+        var data = g.getImageData(0, 0, w, hh), px = data.data, p, all = 0, white = 0, left = 0;
+        for (p = 0; p < px.length; p += 4) {
+          all += px[p + 3];
+          if (Math.min(px[p], px[p + 1], px[p + 2]) > 200) white += px[p + 3];
+        }
+        var pale = white > all * 0.5;
+        for (p = 0; p < px.length; p += 4) {
+          // Shaded between, so that the edges stay smooth.
+          var whiteness = Math.max(0, Math.min(1, (Math.min(px[p], px[p + 1], px[p + 2]) - 130) / 100));
+          px[p + 3] = Math.round(px[p + 3] * (pale ? whiteness : 1 - whiteness));
+          left += px[p + 3];
+        }
+        if (left < all * 0.1) return null;
+        g.putImageData(data, 0, 0);
+        return c.toDataURL('image/png');
+      } catch (e) { return null; }
+    }
+
     function judgeLogo(img) {
       var look = 'mark', lit = null;
       try {
@@ -255,8 +294,8 @@
          * so it keeps its own colours.
          */
         else if (light > opaque * 0.1 && dark > opaque * 0.1) look = 'plate';
-        // Mostly dark: warm white even with logos in their own colours. One that keeps them only where it is black or grey, not a deep red.
-        else if ((keepsColour(img.getAttribute('src')) ? ink : dark) > opaque * 0.6) look = 'dark';
+        // Mostly dark: warm white even with logos in their own colours. One found (isFound) only where it is black or grey, not a deep red.
+        else if ((isFound(img.getAttribute('src')) ? ink : dark) > opaque * 0.6) look = 'dark';
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
         /*
@@ -277,6 +316,12 @@
       try { window.localStorage.setItem(LOGO_KEY + img.getAttribute('src'), look); } catch (e) {}
       // Every copy of this logo on the page, at once: by its address as judged, as a lit one's changes.
       var judged = img.getAttribute('src');
+      // Kept for either choice of colours. With no room for it, the logo is drawn as any other.
+      if (isFound(judged) && look !== 'none') {
+        var copy = oneCopy(img);
+        if (copy) try { window.localStorage.setItem(LOGO_KEY + 'one.' + judged, copy); } catch (e) {}
+      }
+      var one = oneOf(judged);
       var same = /** @type {NodeListOf<HTMLImageElement>} */ (document.querySelectorAll('.glyph img[data-judge]'));
       for (var i = 0; i < same.length; i++) {
         if (same[i].getAttribute('src') !== judged) continue;
@@ -284,8 +329,9 @@
           if (up.tagName === 'SECTION' && up.getAttribute('data-key')) { rowChanged(up.getAttribute('data-key')); break; }
         }
         if (look === 'none') { /** @type {any} */ (same[i]).onerror(); continue; }
-        same[i].className = lookClass(look, judged);
-        if (look === 'lit') { same[i].setAttribute('data-was', judged); same[i].src = lit; }
+        same[i].className = one ? 'mark' : lookClass(look);
+        if (one) same[i].src = one;
+        else if (look === 'lit') { same[i].setAttribute('data-was', judged); same[i].src = lit; }
         same[i].removeAttribute('data-judge');
         same[i].style.visibility = '';
       }
