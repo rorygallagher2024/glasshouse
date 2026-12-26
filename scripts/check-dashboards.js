@@ -5562,9 +5562,11 @@ async function visitHomeSaverWake(browser, base, problems) {
     await first;
     await page.waitForSelector('#rows .tile');
     await page.waitForFunction(() => document.documentElement.classList.contains('resting'));
+    const before = await page.locator('#hm').textContent();
     const nextBeat = page.waitForResponse('**/api/home/beat');
     await page.clock.fastForward(5 * 60000);
     await nextBeat;
+    if (await page.locator('#hm').textContent() === before) problems.push('Home saver wake: the clock stopped under the screen saver');
     if (catalogues !== 1 || programmes !== 1) problems.push('Home saver wake: Home kept polling under the screen saver');
     const resumed = onNow();
     saver = false;

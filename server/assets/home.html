@@ -2781,13 +2781,17 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // ---------------------------------------------------------------- top strip
 
-  function renderNow() {
-    var d = new Date();
+  function renderClock(d) {
     var p = hmParts(d);
     $('hm').textContent = p[0];
     $('mer').textContent = p[1];
     $('mer').hidden = !p[1];
     $('dateText').textContent = dateText(d);
+  }
+
+  function renderNow() {
+    var d = new Date();
+    renderClock(d);
     if (iptv.guide.open) {
       var time = hm(d), date = $('dateText').textContent;
       if ($('gClock').textContent !== time) $('gClock').textContent = time;
@@ -7579,8 +7583,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   setInterval(function () {
-    if (pauseHomeRefresh()) clockDue = true;
-    else { renderNow(); updateWall(); if (!document.hidden) refreshPicture(); }
+    if (pauseHomeRefresh()) {
+      // The screen saver can disappear before the next heartbeat sees it go.
+      if (saverUp) renderClock(new Date());
+      clockDue = true;
+    } else {
+      renderNow();
+      updateWall();
+      if (!document.hidden) refreshPicture();
+    }
     // Back from playback can reuse a recent schedule. Release older listings even while closed.
     if (iptv.guide.loadedAt && Date.now() - iptv.guide.loadedAt >= iptv.GUIDE_CACHE_MS) iptv.clearGuideCache();
     if (iptv.guide.open) iptv.renderGuide();

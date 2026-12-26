@@ -17,7 +17,7 @@ Glasshouse Home follows the TV's menu language automatically. After a change, al
 
 **Glasshouse Home** displays a clock and date (following the TV's 12-hour or 24-hour time setting), the last active source or app, and its rows (any row with no visible items is automatically hidden). When there are more rows than fit, they scroll to keep the focused row in view:
 
-While another app or the screen saver covers Home, the clock, wallpaper, programmes and app list wait for Home to return. An open guide and the IPTV player keep their usual updates.
+While another app or the screen saver covers Home, the wallpaper, programmes and app list wait for Home to return. The clock keeps time under the screen saver so it is current as soon as Home appears. An open guide and the IPTV player keep their usual updates.
 
 ### Apps
 

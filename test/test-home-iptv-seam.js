@@ -252,7 +252,7 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   function record(name) { return function () { calls.push(name); }; }
   function intervals(app) {
     return new Function('iptv', 'Date', 'document', 'iptvAppMode', 'setInterval', 'record',
-      'var data = {}, state = {}, layoutBusy = false, rowsToSettle = false;' +
+      'var data = {}, state = {}, layoutBusy = false, rowsToSettle = false, saverUp = false;' +
       'function isUnseen() { return document.hidden; }' +
       'var renderNow = record("clock"), updateWall = record("wall"), refreshPicture = record("picture");' +
       'var refreshNow = record("now"), refreshGuide = record("guide"), renderWhenStill = record("rows"), load = record("catalogue");' +
