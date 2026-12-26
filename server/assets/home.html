@@ -2813,7 +2813,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (pv.tv) {
         var tvOn = iptv.tvNow(it.id);
         title = it.name;
-        via = tvOn ? t('home.tv.via', 'IPTV, {group}: {title}', { group: it.group || '', title: tvOn.title })
+        // A station's group says what it is, as in the guide.
+        via = it.radio ? (it.group || t('home.tvm.bandRadio', 'Radio')) + (tvOn ? ': ' + tvOn.title : '')
+          : tvOn ? t('home.tv.via', 'IPTV, {group}: {title}', { group: it.group || '', title: tvOn.title })
           : it.tuner ? it.group : it.group ? t('home.tv.viaGroup', 'IPTV, {group}', { group: it.group }) : t('home.row.iptv', 'IPTV');
       } else if (pv.port) {
         title = it.name;
