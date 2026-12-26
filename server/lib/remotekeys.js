@@ -428,6 +428,10 @@ var KEYS = [
   // no channel key though every LG remote has them.
   { key: 'channelup', lg: 'IR_KEY_CH_UP', log: 'KEY_CHANNELUP', symbol: 'WebOS.Key_webOS_ChannelUp', title: 'Channel up', blockCode: 402, fromPlugin: true },
   { key: 'channeldown', lg: 'IR_KEY_CH_DOWN', log: 'KEY_CHANNELDOWN', symbol: 'WebOS.Key_webOS_ChannelDown', title: 'Channel down', blockCode: 403, fromPlugin: true },
+  // The previous-channel button, on no LG Magic Remote but sent by universal
+  // remotes (infrared code 26, Linux 772, LG's FLASHBACK). Left on LG's own, it
+  // reaches Live TV, and an app's page as key code 1007.
+  { key: 'previouschannel', lg: 'IR_KEY_FLASHBACK', symbol: 'WebOS.Key_webOS_ChannelBack', title: 'Previous channel', filterOnly: true, fromPlugin: true },
   { key: 'recent', symbol: 'WebOS.Key_webOS_Recent', title: 'Recent', filterOnly: true },
   // heldSymbol: a Magic Remote times these itself and, held, sends another key
   // in place of the button's own (an MR22N's Guide sends List, its Settings
@@ -3865,7 +3869,8 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
         var id = set ? map[k.key] : null;
         var key = {
           key: k.key,
-          title: k.key === 'recent' ? msg('srv.remoteKeys.recent', 'Recent') : k.title,
+          title: k.key === 'recent' ? msg('srv.remoteKeys.recent', 'Recent') :
+            k.key === 'previouschannel' ? msg('home.tv.previous', 'Previous channel') : k.title,
           action: !set ? 'lg' : (id ? 'open' : 'nothing'),
           id: id || '',
           opens: id ? (titles[id] || id) : '',

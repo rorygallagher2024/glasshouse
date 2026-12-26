@@ -63,7 +63,7 @@ function home(keys, numbers) {
   var from = page.indexOf('  function iptvHost() {'), h = {};
   page.slice(from, page.indexOf('\n  }\n', from)).replace(/^ {4,6}([A-Za-z_$][\w$]*):/gm, function (m, n) { h[n] = noop; return m; });
   h.$ = function (id) { if (!els[id]) { els[id] = el(); els[id].parentNode = el(); } return els[id]; };
-  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34 };
+  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34, red: 403, prevChannel: 1007 };
   h.state = { col: {}, row: 0 };
   h.tilePreview = { gen: 0 };
   h.previewState = {};
@@ -86,6 +86,7 @@ function home(keys, numbers) {
   x.api = run(win, doc, h.t, function (fn, ms) { timers.push({ fn: fn, ms: ms }); return timers.length; },
     function (id) { if (id) timers[id - 1].fn = null; }, noop, noop, function () {}, console).install(h);
   x.run = function (max) { timers.forEach(function (tm) { var fn = tm.fn; if (fn && tm.ms <= max) { tm.fn = null; fn(); } }); };
+  h.$('gTabs').children = h.$('gBody').children = [];
   x.api.loadLineup();
   x.open = function (key) { x.api.openPlayer(x.api.lineupItems().filter(function (c) { return c.key === key; })[0]); };
   x.key = function (name) { x.api.playerKey(h.KEY[name]); };
@@ -365,6 +366,42 @@ function menu(x) {
   assert.strictEqual(y.api.player.list, true);
   y.key('right');
   assert.strictEqual(y.api.player.list, false);
+})();
+
+// The previous-channel button of a universal remote.
+(function () {
+  var x = home(['a', 'b', 'c']);
+  function prev(repeat) { x.api.playerKey(1007, repeat); x.run(1000); return x.on(); }
+  x.open('a');
+  assert.strictEqual(prev(), 'a', 'no channel to go back to yet');
+  assert.ok(x.toasts.length, 'and says so');
+  x.key('chUp');
+  x.run(1000);
+  assert.strictEqual(x.on(), 'b');
+  assert.strictEqual(prev(), 'a');
+  assert.strictEqual(prev(true), 'a', 'one change for a press held');
+  assert.strictEqual(prev(), 'b', 'and back again');
+  x.key('left');
+  assert.ok(x.api.player.list);
+  assert.strictEqual(prev(), 'a', 'from the channel list too');
+  assert.strictEqual(x.api.player.list, false, 'which it closes');
+  // The guide over the channel.
+  x.api.togglePlayerGuide();
+  assert.ok(x.api.guide.open);
+  x.api.guideKey(1007);
+  x.run(1000);
+  assert.deepEqual([x.api.guide.open, x.on()], [false, 'b']);
+  // The guide by itself: the channel last watched.
+  x.api.closePlayer();
+  x.api.openGuide(null);
+  x.api.guideKey(1007);
+  assert.deepEqual([x.api.guide.open, x.api.player.open, x.on()], [false, true, 'b']);
+
+  var y = home(['a', 'b']);
+  y.api.openGuide(null);
+  y.api.guideKey(1007);
+  assert.deepEqual([y.api.guide.open, y.api.player.open, y.toasts.length], [true, false, 1], 'nothing watched yet');
+  console.log('  \u2713 the previous-channel button goes back to the channel before, from the guide and the lists as well');
 })();
 
 console.log('ALL test-home-iptv-lineup.js assertions passed!\n');
