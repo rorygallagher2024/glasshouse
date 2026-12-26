@@ -5218,6 +5218,20 @@ HDMI 3 in front.
   a `"preload": "full"` launch emits no `webOSRelaunch`. On the same B8, a single
   relaunch with `params` dispatches duplicate `webOSRelaunch` events 1–19 ms
   apart, each carrying `ev.detail` populated from `params`.
+- On an OLED65C17LB (webOS 6.5.3), an overlay preloaded that way and then
+  launched sometimes got no window: 17 of about 270 openings of the input bar had
+  none 1 s later. The page had drawn, `document.hidden` was false, and sam
+  listed the app as running. The window came about 0.1 s after the next change on
+  the page. With `activate()` and one small change 0.35 s after it was drawn, all
+  182 openings got their window, 9 of them only then. A page changing every 50 ms
+  as it opened never got one (0 of 40), and its `requestAnimationFrame` ran
+  once a second.
+- On the same C1, one preloaded for about 2 minutes or more got its window only
+  2.06 s after the launch, 6 of 6 times at 150 s and over and none of 42 at 110 s
+  and under. The page was visible within 20 ms and its timers ran on time, but
+  its first two `requestAnimationFrame` calls came 1 and 2 s after the launch,
+  and the window with the second. Calling `activate()` and drawing again in
+  between brought it up no sooner.
 - On an OLED65CX9LA (webOS 5.6.2), the Home Assistant bar opened by LG's Quick
   Access was often on screen with nothing drawn: `PalmSystem.launchParams`
   empty, `document.hidden` false and the page focused, but still waiting for a

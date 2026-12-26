@@ -1002,6 +1002,84 @@ async function visitInputBarPressCloses(browser, base, problems) {
   }
 }
 
+// A C1 can leave the bar without a window until the page changes again, so it is drawn again twice as it opens.
+async function visitInputBarDrawnAgain(browser, base, problems) {
+  const name = 'Input bar, drawn again: ';
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', e => problems.push(name + e.message));
+  await page.addInitScript(() => {
+    window.close = () => {};
+    window.again = window.activated = 0;
+    window.PalmSystem = { launchParams: '{"preload":"full"}', activate: () => { window.activated++; } };
+    // An input asked for that has not answered yet, with the bar still up.
+    window.PalmServiceBridge = function () {};
+    window.PalmServiceBridge.prototype.call = () => {};
+    Object.defineProperty(document, 'hidden', { get: () => window.noWindow === true });
+    document.addEventListener('DOMContentLoaded', () => {
+      let was = false;
+      new MutationObserver(() => {
+        const is = document.body.classList.contains('again');
+        if (is && !was) {
+          window.again++;
+          if (getComputedStyle(document.getElementById('bar')).opacity < 1) window.faded = true;
+        }
+        was = is;
+      }).observe(document.body, { attributes: true });
+    });
+  });
+  await page.route('http://localhost:8080/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/assets/devicons.js') return route.continue({ url: base + path });
+    if (path === '/api/home/now') return route.fulfill({ json: { kind: 'input', port: 1, behindHome: false } });
+    if (path === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout: {}, order: { dev: ['hdmi1', 'hdmi2'] },
+      devices: [{ id: 'hdmi1', name: 'HDMI 1', input: 'hdmi1', port: 1 }, { id: 'hdmi2', name: 'Mac', input: 'hdmi2', port: 2 }] } });
+    return route.fulfill({ json: {} });
+  });
+  try {
+    await page.clock.install();
+    await page.goto(base + '/assets/inputbar-app/index.html');
+    await page.waitForFunction(() => window.glasshouseDevIcon);
+    await page.clock.runFor(1000);
+    if (await page.evaluate(() => window.again + window.activated)) problems.push(name + 'a preloaded page nobody opened was drawn');
+    // In one step, as the clock also runs on between two.
+    const act = (...steps) => page.evaluate(steps => steps.forEach(step => {
+      if (step === 'open') document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: {} }));
+      else if (step === 'no window') window.noWindow = true;
+      else document.dispatchEvent(Object.assign(new Event('keydown'), { keyCode: step }));
+    }), steps);
+    const RIGHT = 39, OK = 13, BACK = 461;
+    const expect = async (what, again, activated) => {
+      const got = await page.evaluate(() => { const n = [window.again, window.activated]; window.again = window.activated = 0; return n; });
+      if (got[0] !== again || got[1] !== activated) problems.push(name + what + ': drawn again ' + got[0] + ' and activated ' + got[1] + ' times, not ' + again + ' and ' + activated);
+    };
+    await act('open');
+    await page.waitForFunction(() => document.body.classList.contains('on'));
+    await page.clock.runFor(1000);
+    // Each press activates the window too.
+    await expect('opened', 2, 3);
+    if (!await page.evaluate(() => window.faded)) problems.push(name + 'nothing on the bar changed');
+    await act(BACK);
+    await page.clock.runFor(1000);
+    await act('open', BACK);
+    await page.clock.runFor(1000);
+    await expect('closed at once', 0, 1);
+    await act('open', BACK, 'open');
+    await page.clock.runFor(1000);
+    await expect('closed and opened again', 2, 4);
+    await act(BACK);
+    await page.clock.runFor(1000);
+    await act('open', RIGHT, OK);
+    await page.clock.runFor(1000);
+    await expect('an input chosen', 0, 1);
+    await page.clock.runFor(1000);
+    await act('open', 'no window');
+    await page.clock.runFor(1000);
+    await expect('its window gone', 0, 1);
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitAppSwitcher(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const writes = [];
@@ -9490,7 +9568,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitGameHistory, visitSettingsBarControls, visitAppearance, visitBlack, visitServerTab, visitTargetSizes, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverUpdatesNote, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu, visitTimeBoxes] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvPages, visitTvConfigNote, visitTvLanguage, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
-    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitInputBarPressCloses, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomeOpensBarSetting, visitHeaderRow, visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitBarsTvTile, visitInputBarPressCloses, visitInputBarDrawnAgain, visitInputBarSwitchOnOk, visitPreviousInput, visitAppSwitcher, visitSettingsBarFocus, visitSettingsBarSoundOutput, visitSettingsBarLong, visitSettingsBarPages, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHaCard, visitAskCard, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeSearchTop, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },

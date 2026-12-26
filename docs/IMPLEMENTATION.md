@@ -1535,6 +1535,10 @@ the filter in `glasshouse.remoteKeys`), the filter relaunches the bar with
 not be told from the remote's own Right. Each such press has a number, as webOS
 4.4.3 hands the page one relaunch twice.
 
+A C1 (webOS 6.5.3) brought up no window for about 1 opening in 16, though the
+page was drawn and not hidden. So 0.35 and 0.8 s after it is first drawn the page
+calls `activate()` and draws itself again, too little to see.
+
 `lib/inputbar.js` keeps the app loaded, hidden, while a key opens it and the
 TV is on: launched with `{ "preload": "full" }` 5 s after the server starts,
 5 s after each switch-on, and 0.3 s after it stops running, which it learns
