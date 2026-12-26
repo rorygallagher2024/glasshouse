@@ -1608,7 +1608,8 @@ function homeTvRemove(id) {
 
 // The row as it stands, less one channel (lib/iptv setOrder removes it).
 function homeTvRemoveFromRow(id) {
-  homeSaveLayout({ order: { iptv: (homeCat.order.iptv || []).filter(x => x !== id) } });
+  const row = (homeCat.order.radio || []).includes(id) ? 'radio' : 'iptv';
+  homeSaveLayout({ order: { [row]: (homeCat.order[row] || []).filter(x => x !== id) } });
 }
 
 /*
