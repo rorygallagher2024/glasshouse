@@ -29,6 +29,7 @@ var zlib = require('zlib');
 var spawn = require('child_process').spawn;
 var StringDecoder = require('string_decoder').StringDecoder;
 var parse = require('./iptv-parse');
+var dmm = require('./iptv-dmm');
 var allocBuffer = require('./util').allocBuffer;
 var pack = require('./iptv-pack');
 
@@ -205,9 +206,11 @@ function eachLine(file, fn) {
 
 // ---------------------------------------------------------------- downloads
 
-function clientFor() {
+/** @param {boolean} [curlOnly] */
+function clientFor(curlOnly) {
   var list = (job.clients || []).concat(['/usr/bin/curl', '/usr/local/bin/curl', '/opt/homebrew/bin/curl', '/usr/bin/wget', '/bin/wget']);
   for (var i = 0; i < list.length; i++) {
+    if (curlOnly && isWget(list[i])) continue;
     try { if (list[i] && fs.existsSync(list[i])) return list[i]; } catch (e) {}
   }
   return null;
@@ -246,7 +249,7 @@ function download(url, opts, sink, cb) {
 }
 
 function downloadOnce(url, opts, sink, cb) {
-  var bin = clientFor();
+  var bin = clientFor(!!opts.dmm);
   if (!bin) return cb(fail('no-client'));
   var hdrFile = path.join(job.tmp || '/tmp', 'h-' + process.pid + '-' + Date.now());
   var maxBytes = opts.maxBytes || CEIL.downloadBytes;
@@ -258,18 +261,23 @@ function downloadOnce(url, opts, sink, cb) {
    * such way and gets it as arguments.
    */
   var auth = opts.auth && opts.auth.user ? opts.auth : null;
-  var viaStdin = !!auth && !isWget(bin);
+  var viaStdin = !isWget(bin) && (!!auth || opts.post !== undefined);
+  // Disable curlrc for DMM so it cannot re-enable redirects or verbose output.
+  var curlStart = opts.dmm ? ['-q', '-sS', '-f'] : ['-sS', '-f', '-L', '--max-redirs', opts.noRedirect ? '0' : '5'];
   var args = isWget(bin)
     ? ['-q', '-T', '60', '-U', ua].concat(auth ? ['--user=' + auth.user, '--password=' + (auth.pass || ''), '--auth-no-challenge'] : [])
         .concat(['-O', '-', '--', url])
-    : ['-sS', '-f', '-L', '--max-redirs', opts.noRedirect ? '0' : '5', '--proto', '=http,https', '--proto-redir', '=http,https',
+    : curlStart.concat(['--proto', '=http,https', '--proto-redir', '=http,https',
        '--connect-timeout', '20', '--speed-limit', '256', '--speed-time', '60',
-       '--max-time', String(opts.timeoutS || 600), '-A', ua, '-D', hdrFile].concat(viaStdin ? ['--basic', '-K', '-'] : []).concat(['--', url]);
+       '--max-time', String(opts.timeoutS || 600), '-A', ua, '-D', hdrFile],
+      auth ? ['--basic'] : [], viaStdin ? ['-K', '-'] : [], ['--', url]);
   var child;
   try { child = spawn(bin, args, { stdio: [viaStdin ? 'pipe' : 'ignore', 'pipe', 'pipe'] }); } catch (e) { return cb(fail('no-client')); }
   if (viaStdin) {
+    var config = auth ? 'user = "' + curlConfigQuote(auth.user + ':' + (auth.pass || '')) + '"\n' : '';
+    if (opts.post !== undefined) config += 'data = "' + curlConfigQuote(opts.post) + '"\n';
     child.stdin.on('error', function () {});
-    child.stdin.end('user = "' + curlConfigQuote(auth.user + ':' + (auth.pass || '')) + '"\n');
+    child.stdin.end(config);
   }
   children.push(child);
   say({ child: child.pid });
@@ -306,7 +314,7 @@ function downloadOnce(url, opts, sink, cb) {
         gunzip = zlib.createGunzip();
         gunzip.on('data', function (d) {
           unzipped += d.length;
-          if (unzipped > CEIL.unzippedBytes) {
+          if (unzipped > (opts.dmm ? maxBytes : CEIL.unzippedBytes)) {
             sinkErr = fail('limit-unzipped');
             try { child.kill('SIGKILL'); } catch (e) {}
             return;
@@ -326,6 +334,10 @@ function downloadOnce(url, opts, sink, cb) {
     // replayed without duplicating playlist entries or corrupting the guide.
     if (signal === 'SIGABRT' && !bytes && !sinkErr) return end(fail('aborted'), true);
     var after = function () {
+      if (opts.dmm) {
+        var status = downloadStatus(hdrFile);
+        if (status >= 300 && status < 400) return end(fail('http', { status: status }));
+      }
       if (sinkErr) return end(sinkErr);
       if (code !== 0) return end(downloadError(bin, code, stderr, hdrFile));
       if (!bytes) return end(fail('empty'));
@@ -343,21 +355,23 @@ function downloadOnce(url, opts, sink, cb) {
   });
 }
 
+function downloadStatus(hdrFile) {
+  var status = 0;
+  try {
+    fs.readFileSync(hdrFile, 'utf8').split('\n').forEach(function (line) {
+      var match = /^HTTP\/[\d.]+\s+(\d{3})/.exec(line);
+      if (match) status = +match[1];
+    });
+  } catch (e) {}
+  return status;
+}
+
 // curl's and wget's failures as codes. Their messages are not passed on.
 function downloadError(bin, code, stderr, hdrFile) {
   var text = String(stderr || '');
   var m = /returned error:?\s*(?:HTTP\/[\d.]+\s+)?([1-5]\d\d)/i.exec(text) || /\b(?:ERROR|error:? HTTP\/[\d.]+)\s+([1-5]\d\d)\b/i.exec(text);
   var status = m ? parseInt(m[1], 10) : 0;
-  if (!status && code === 22) {
-    var lastStatus = 0;
-    try {
-      String(fs.readFileSync(hdrFile, 'utf8')).split('\n').forEach(function (l) {
-        var s = /^HTTP\/[\d.]+\s+(\d{3})/.exec(l);
-        if (s) lastStatus = +s[1];
-      });
-    } catch (e) {}
-    status = lastStatus;
-  }
+  if (!status && code === 22) status = downloadStatus(hdrFile);
   if (status === 429) {
     var ra = 0;
     try {
@@ -585,30 +599,32 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       if (feed.fix && feed.fix(e) === false) return;
       var dupeId = parse.sha1([e.name, e.group, e.tvgId].join('\u0001')).slice(0, 16);
       var ord = dupeCount[dupeId] = (dupeCount[dupeId] || 0) + 1;
-      var digest = parse.urlDigest(e.url), hint = parse.entryHint(e);
+      var digest = parse.urlDigest(feed.identity ? feed.identity(e) : e.url);
+      var hint = feed.identity ? digest : parse.entryHint(e);
       fresh.push({ digest: digest, hint: hint });
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
         parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
         e.shift || '', e.url.replace(/[\t\n]/g, ''), e.fallback || ''].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
-    }, function (u) { if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u); });
+    }, feed.load ? undefined : function (u) {
+      if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u);
+    });
     if (feed.text !== undefined) {
       reader.push(feed.text);
       reader.end();
       sawHeader = !!reader.seenHeader;
       return readFeed();
     }
-    download(feed.url, { maxBytes: CEIL.downloadBytes, timeoutS: 600, auth: feed.auth }, {
-      push: function (s) { reader.push(s); },
-      end: function () { reader.end(); }
-    }, function (err) {
+    function loaded(err) {
       dropped += reader.dropped || 0;
       sawHeader = sawHeader || !!reader.seenHeader;
       if (err) { try { w.close(); } catch (e) {} return cb(err); }
       // Several downloads from one host: a request at a time, a pause between.
       if (nextFeed < feeds.length) return afterGap(readFeed);
       readFeed();
-    });
+    }
+    if (feed.load) return feed.load(reader, loaded);
+    download(feed.url, { maxBytes: CEIL.downloadBytes, timeoutS: 600, auth: feed.auth }, reader, loaded);
   }
 
   function finishFeeds() {
@@ -780,6 +796,34 @@ function enigma2Auth(src) {
   return src && src.user ? { user: src.user, pass: src.pass || '' } : null;
 }
 
+function dmmRequests(src) {
+  var session = null, auth = enigma2Auth(src);
+  function open(cb) {
+    var text = '';
+    download(enigma2Url(src, '/web/session'), { auth: auth, dmm: true, maxBytes: 64 * 1024, timeoutS: 60 },
+      { push: function (chunk) { text += chunk; } }, function (err) {
+        if (err) return cb(err);
+        try { session = dmm.session(text); } catch (e) { return cb(e); }
+        cb(null);
+      });
+  }
+  return function (endpoint, params, makeReader, maxBytes, cb) {
+    var form = Object.keys(params).map(function (key) { return '&' + key + '=' + encodeURIComponent(params[key]); }).join('');
+    function send(retry) {
+      download(enigma2Url(src, '/web/' + endpoint), { auth: auth, dmm: true, maxBytes: maxBytes, timeoutS: 60,
+        post: 'sessionid=' + encodeURIComponent(session) + form }, makeReader(), function (err) {
+        if (err && err.status === 412) {
+          session = null;
+          if (retry) return open(function (err2) { if (err2) cb(err2); else send(false); });
+        }
+        cb(err);
+      });
+    }
+    if (session !== null) return send(true);
+    open(function (err) { if (err) cb(err); else send(true); });
+  };
+}
+
 function withoutUserInfo(u) {
   return String(u || '').replace(/^(https?:\/\/)[^\/?#@]*@/i, '$1');
 }
@@ -802,22 +846,45 @@ function encodeUrlChars(u) {
  * as a login refused; radio bouquets that cannot be read are left out.
  */
 var ENIGMA2_RADIO_ROOT = '1:7:2:0:0:0:0:0:0:0:FROM BOUQUET "bouquets.radio" ORDER BY bouquet';
+
+function addBouquet(list, ref, name, radio) {
+  if (!/^1:7:/.test(ref) || !name || list.length >= ENIGMA2_BOUQUETS_MAX) return;
+  // The dashboard and Home read the part before a dash as a prefix.
+  if (radio && name.indexOf(' - ') > 0) name = name.slice(0, name.indexOf(' - ')) + ' Radio';
+  list.push(radio ? { ref: ref, name: name, radio: true } : { ref: ref, name: name });
+}
+
+function dmmBouquets(src, cb) {
+  var request = dmmRequests(src);
+  function read(radio, done) {
+    var list;
+    request('getservices', radio ? { sRef: ENIGMA2_RADIO_ROOT } : {}, function () {
+      list = [];
+      return new dmm.XmlReader('e2servicelist', 'e2service', function (s) {
+        addBouquet(list, (s.e2servicereference || '').trim(), (s.e2servicename || '').trim(), radio);
+      });
+    }, 2 * MB, function (err) { done(err, list); });
+  }
+  read(false, function (err, tv) {
+    if (err) return cb(err);
+    read(true, function (err2, radio) {
+      cb(null, err2 ? tv : tv.concat(radio.slice(0, ENIGMA2_BOUQUETS_MAX - tv.length)), request);
+    });
+  });
+}
+
 function enigma2Bouquets(src, cb) {
   var list = [];
   function reader(radio) {
     return new parse.JsonArrayReader(function (s) {
       if (!s || typeof s !== 'object') return;
-      var ref = String(s.servicereference || ''), name = String(s.servicename || '');
-      if (!/^1:7:/.test(ref) || !name || list.length >= ENIGMA2_BOUQUETS_MAX) return;
-      // A radio bouquet is named for its provider and Radio: "CANAL+ - Kanały radiowe" is "CANAL+ Radio",
-      // with no dash, which the dashboard and Home would read as a prefix. One with no provider in its name
-      // ("Favourites (Radio)") keeps it.
-      if (radio && name.indexOf(' - ') > 0) name = name.slice(0, name.indexOf(' - ')) + ' Radio';
-      list.push(radio ? { ref: ref, name: name, radio: true } : { ref: ref, name: name });
+      addBouquet(list, String(s.servicereference || ''), String(s.servicename || ''), radio);
     });
   }
   var tv = reader(false);
-  download(enigma2Url(src, '/api/getservices'), { maxBytes: 2 * MB, timeoutS: 60, auth: enigma2Auth(src) }, tv, function (err) {
+  var auth = enigma2Auth(src);
+  download(enigma2Url(src, '/api/getservices'), { maxBytes: 2 * MB, timeoutS: 60, auth: auth }, tv, function (err) {
+    if (err && err.status === 404) return dmmBouquets(src, cb);
     if (err) return cb(err);
     if (tv.notArray() !== null) return cb(fail('format', { detail: 'bouquets' }));
     var count = list.length, radio = reader(true);
@@ -874,9 +941,10 @@ function enigma2TranscodingFrom(text) {
 }
 
 function enigma2Playlist(src, cb) {
-  enigma2Bouquets(src, function (err, bouquets) {
+  enigma2Bouquets(src, function (err, bouquets, request) {
     if (err) return cb(err);
     if (!bouquets.length) return cb(fail('empty', { detail: 'bouquets' }));
+    if (request) return dmmPlaylist(src, bouquets, request, cb);
     var auth = enigma2Auth(src);
     var feeds = bouquets.map(function (b) {
       var position = 0;
@@ -909,6 +977,42 @@ function enigma2Playlist(src, cb) {
       });
     });
   });
+}
+
+function dmmPlaylist(src, bouquets, request, cb) {
+  var hostname = urlLib.parse(src.server).hostname;
+  var feeds = bouquets.map(function (bouquet) {
+    var seen = Object.create(null), position = 0;
+    return {
+      group: bouquet.name,
+      load: function (reader, done) {
+        // curl discards a 412 body before the M3U reader sees it.
+        request('services.m3u', { bRef: bouquet.ref }, function () { return reader; }, 8 * MB, done);
+      },
+      identity: function (entry) { return src.server + '\n' + bouquet.ref + '\n' + entry.tvgId; },
+      fix: function (entry) {
+        var url, ref;
+        try {
+          url = urlLib.parse(withoutUserInfo(parse.unescapeXml(entry.url)));
+          if (url.protocol !== 'http:' || url.hostname !== hostname || !url.pathname) return false;
+          ref = dmm.reference(decodeURIComponent(url.pathname.slice(1).split('::')[0]) + ':');
+        } catch (e) { return false; }
+        if (!ref || /^1:(?:64|7):/.test(ref) || seen[ref]) return false;
+        seen[ref] = true;
+        entry.url = 'http://' + url.host + '/' + ref;
+        entry.tvgId = ref;
+        entry.name = parse.unescapeXml(entry.name);
+        entry.logo = enigma2Url(src, dmm.piconPath(ref));
+        entry.number = String(++position);
+        var type = parseInt(ref.split(':')[2], 16);
+        if (bouquet.radio || type === 2 || type === 10) entry.radio = true;
+        return true;
+      }
+    };
+  });
+  say({ progress: { bouquets: bouquets.length } });
+  var radio = bouquets.filter(function (b) { return b.radio; }).map(function (b) { return b.name; });
+  readM3uFeeds(feeds, 'enigma2', cb, { bouquets: bouquets.length, webif: 'dmm', webifServer: src.server, radioGroups: radio });
 }
 
 // ---------------------------------------------------------------- selection
@@ -1005,11 +1109,15 @@ function selectJob(cb) {
   links.finish();
   // Logos: the favourites' first, as Home's row shows them; then in the lineup's order.
   var channels = {}, logoJobs = [], queued = {};
+  var source = job.source;
+  var meta = source && source.kind === 'enigma2' && readJsonSmall(path.join(snap, 'meta.json'), CEIL.metaBytes);
+  var dmmLogos = !!(meta && meta.webif === 'dmm');
   function logoFor(k) {
     var e = found[k];
     if (!e || queued[k] || !e.logo) return;
+    if (dmmLogos && (meta.webifServer !== source.server || e.logo !== enigma2Url(source, dmm.piconPath(e.epgId)))) return;
     queued[k] = true;
-    logoJobs.push({ key: k, id: parse.sha1(e.logo).slice(0, 16), url: e.logo });
+    logoJobs.push({ key: k, id: parse.sha1(e.logo).slice(0, 16), url: e.logo, dmm: dmmLogos });
   }
   Object.keys(found).forEach(function (k) {
     var e = found[k];
@@ -1140,7 +1248,8 @@ function fetchLogos(list, dir, prevDir, failedBefore, cb) {
   }
   function download1(l, file) {
     var bufs = [], size = 0;
-    download(l.url, { maxBytes: CEIL.logoBytes, timeoutS: 15, binary: true, auth: l.auth || logoAuth(l.url), noRedirect: !!l.auth }, {
+    download(l.url, { maxBytes: CEIL.logoBytes, timeoutS: 15, binary: true, dmm: l.dmm,
+      auth: l.dmm ? enigma2Auth(job.source) : l.auth || logoAuth(l.url), noRedirect: !!l.auth }, {
       push: function (b) { bufs.push(b); size += b.length; }
     }, function (err) {
       var buf = err ? null : Buffer.concat(bufs, size);
@@ -1846,26 +1955,23 @@ function searchJob(cb) {
 function enigma2EpgJob(cb) {
   var src = job.source, now = Date.now(), from = now - GUIDE_BACK_MS, to = now + ENIGMA2_AHEAD_MS;
   var wanted = job.channels || [];
-  var shiftOf = {}, groups = {}, nn = {}, written = {}, eventsRead = 0, out = scheduleOut();
-  wanted.forEach(function (w) {
-    if (!w.epgId) return;
-    shiftOf[w.key] = (w.shift || 0) * 3600000;
-    var g = groups[w.group || ''] = groups[w.group || ''] || {};
-    (g[w.epgId] = g[w.epgId] || []).push(w.key);
-  });
+  var shiftOf = {}, nn = {}, written = {}, eventsRead = 0, out = scheduleOut();
   var auth = enigma2Auth(src);
 
   // The lists of one service, tidied for each of its channels and written.
   function flush(refs, ref, list) {
     if (!list.length || written[ref]) return;
     written[ref] = true;
-    (refs[ref] || []).forEach(function (key) {
-      var own = list.map(function (p) { return { start: p.start, stop: p.stop, title: p.title, desc: p.desc, descMax: ENIGMA2_DESC_MAX }; });
-      own = tidy(own, shiftOf[key] || 0);
-      if (!own.length) return;
-      addDays(out, key, own);
-      nn[key] = soon(own, now);
-    });
+    (refs[ref] || []).forEach(function (key) { store(key, list); });
+  }
+
+  function store(key, list) {
+    var own = list.map(function (p) { return { start: p.start, stop: p.stop, title: p.title, desc: p.desc, descMax: ENIGMA2_DESC_MAX }; });
+    own = tidy(own, shiftOf[key] || 0);
+    if (!own.length) return false;
+    addDays(out, key, own);
+    nn[key] = soon(own, now);
+    return true;
   }
 
   function readBouquet(refs, bouquet, done) {
@@ -1892,16 +1998,59 @@ function enigma2EpgJob(cb) {
     });
   }
 
-  enigma2Bouquets(src, function (err, bouquets) {
+  function readDmm(request, refs, bouquet, done) {
+    var lists, count;
+    // DMM counts minutes from the start and can interleave services.
+    var params = { bRef: bouquet.ref, time: Math.floor(from / 1000), endTime: Math.ceil((to - from) / 60000) };
+    request('epgmulti', params, function () {
+      lists = Object.create(null);
+      count = 0;
+      return new dmm.XmlReader('e2eventlist', 'e2event', function (ev) {
+        var ref = dmm.reference(ev.e2eventservicereference);
+        if (!refs[ref]) return;
+        count++;
+        var start = parseInt(ev.e2eventstart, 10) * 1000, length = parseInt(ev.e2eventduration, 10) * 1000;
+        if (!(start > 0) || !(length > 0) || start > to || start + length < from) return;
+        var list = lists[ref] = lists[ref] || [];
+        if (list.length >= ENIGMA2_EVENTS_MAX) return;
+        list.push({ start: start, stop: start + length, title: parse.clip(dmm.eventText(ev.e2eventtitle), 120),
+          desc: parse.clip(dmm.eventText(ev.e2eventdescription), ENIGMA2_DESC_MAX) });
+      });
+    }, 8 * MB, function (err) {
+      if (err) return done(err);
+      eventsRead += count;
+      try {
+        Object.keys(lists).forEach(function (ref) {
+          refs[ref].forEach(function (key) {
+            if (!written[key] && store(key, lists[ref])) written[key] = true;
+          });
+        });
+      } catch (e) { return cb(e); }
+      done(null);
+    });
+  }
+
+  enigma2Bouquets(src, function (err, bouquets, request) {
     if (err) return cb(err);
-    var byName = {};
-    bouquets.forEach(function (b) { if (!byName.hasOwnProperty(b.name)) byName[b.name] = b; });
+    var groups = request ? Object.create(null) : {};
+    wanted.forEach(function (w) {
+      if (!w.epgId) return;
+      shiftOf[w.key] = (w.shift || 0) * 3600000;
+      var name = w.group || '';
+      var g = groups[name] = groups[name] || (request ? Object.create(null) : {});
+      (g[w.epgId] = g[w.epgId] || []).push(w.key);
+    });
+    var byName = request ? Object.create(null) : {};
+    bouquets.forEach(function (b) {
+      if (!Object.prototype.hasOwnProperty.call(byName, b.name)) byName[b.name] = b;
+    });
     var todo = Object.keys(groups).map(function (name) {
       var b = byName[name];
       // A name cut short in added.json still finds its bouquet.
       if (!b) bouquets.forEach(function (x) { if (!b && name && x.name.indexOf(name) === 0) b = x; });
       return b ? { bouquet: b, refs: groups[name] } : null;
     }).filter(Boolean);
+    var read = request ? readDmm.bind(null, request) : readBouquet;
     var i = 0, failures = 0, lastErr = null;
     (function next() {
       if (finished) return;
@@ -1921,7 +2070,7 @@ function enigma2EpgJob(cb) {
         return cb(null, { channels: Object.keys(nn).length - carried, carried: carried, events: eventsRead });
       }
       var item = todo[i++];
-      readBouquet(item.refs, item.bouquet, function (err2) {
+      read(item.refs, item.bouquet, function (err2) {
         if (err2) {
           // A login refused or a receiver that is busy stops the job; one bouquet that failed does not.
           if (err2.code === 'login' || err2.code === 'busy') return cb(err2);

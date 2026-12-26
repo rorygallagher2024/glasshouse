@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<e2eventlist>
+  <e2event>
+    <e2eventstart>{now}</e2eventstart>
+    <e2eventduration>3600</e2eventduration>
+    <e2eventtitle>Orbit &amp; Meteors</e2eventtitle>
+    <e2eventdescription>Tonight in the observatory.</e2eventdescription>
+    <e2eventdescriptionextended>First line.&#138;{long}</e2eventdescriptionextended>
+    <e2eventservicereference>1:0:1:101:1:1:0:0:0:0::Orbit &amp; Sky</e2eventservicereference>
+  </e2event>
+  <e2event>
+    <e2eventstart>{now}</e2eventstart>
+    <e2eventduration>3600</e2eventduration>
+    <e2eventtitle><![CDATA[<Fiction> & Cinema]]></e2eventtitle>
+    <e2eventdescription>Short description.</e2eventdescription>
+    <e2eventdescriptionextended>None</e2eventdescriptionextended>
+    <e2eventservicereference>1:0:1:102:1:1:0:0:0:0::Fiction Cinema</e2eventservicereference>
+  </e2event>
+  <e2event>
+    <e2eventstart>{later}</e2eventstart>
+    <e2eventduration>1800</e2eventduration>
+    <e2eventtitle>Orbit Again</e2eventtitle>
+    <e2eventdescription>None</e2eventdescription>
+    <e2eventdescriptionextended />
+    <e2eventservicereference>1:0:1:101:1:1:0:0:0:0::Orbit &amp; Sky</e2eventservicereference>
+  </e2event>
+</e2eventlist>

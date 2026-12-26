@@ -6803,8 +6803,8 @@
     "from": "Locked: it asks for the PIN"
   },
   "home.tv.loginDesc": {
-    "text": "OpenWebif (kanali, vodič, ikonice kanala) zahteva prijavu. Ista prijava se koristi za strim kada je tjuner zatraži.",
-    "from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."
+    "text": "Veb interfejs (kanali, vodič, ikonice kanala) zahteva prijavu. Ista prijava se koristi za strim kada je tjuner zatraži.",
+    "from": "The web interface (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."
   },
   "home.tv.loginTitle": {
     "text": "Tjuner zahteva autorizaciju",
