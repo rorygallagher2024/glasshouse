@@ -810,7 +810,7 @@ Players with matching names and different or missing addresses stay separate.
 
 `test-home-early.js` checks the apps and inputs offered before the server is up: the list and icons kept beside the two pages, readable whatever the umask, and the pages drawing them, opening one, and leaving the screen to Home once the keys rest.
 
-`test-home-preload.js` checks that standalone Glasshouse Home (`com.tvweb.home`, webOS 2–6 and standalone webOS 7/10) is preloaded on start, after closing, and on power-on, skipped while the TV is off or on non-standalone webOS versions, and that `home-app/index.html` forwards `preload=1` to `home.html`.
+`test-home-preload.js` checks that standalone Glasshouse Home (`com.tvweb.home`, webOS 2–6 and standalone webOS 7/10) is preloaded on start, after closing, and on power-on, skipped while the TV is switching off or off, or on non-standalone webOS versions, and that `home-app/index.html` forwards `preload=1` to `home.html`.
 
 `test-home-recent-apps.js` exercises the recent-app HTTP routes: refused and
 unconfirmed stops retain their cards for retry, unavailable running lists
