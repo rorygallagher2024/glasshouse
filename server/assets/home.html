@@ -1028,6 +1028,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     glyphHtml: function () { return ''; },
     guide: { open: false, list: [], loadedAt: 0, okDown: false, row: 0 },
     guideClick: noop,
+    guideHold: noop,
     guideDay: function () { return ''; },
     guideKey: function () { return false; },
     guidePointer: noop,
@@ -7308,7 +7309,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   document.addEventListener('mousedown', function (e) {
     if (e.button !== 0 || pointerOff() || !data || !layout || layoutBusy) return;
     cancelHaPtrHold();
-    if (state.arranging || haCard.isOpen() || folder.open || recents.open || finder.open || iptv.player.open || iptv.guide.open || iptv.adder.open || iptv.lmenu.open || iptv.pinpad.open) return;
+    if (iptv.guide.open) {
+      var menu = !iptv.lmenu.open && !iptv.pinpad.open && !finder.open && iptv.guideHold(e.target);
+      if (menu) holdPointer(e, menu);
+      return;
+    }
+    if (state.arranging || haCard.isOpen() || folder.open || recents.open || finder.open || iptv.player.open || iptv.adder.open || iptv.lmenu.open || iptv.pinpad.open) return;
     var sub = e.target;
     while (sub && sub !== document.body && !(sub.className && /\b(ha-col|ha-step)\b/.test(sub.className))) sub = sub.parentNode;
     if (sub && sub !== document.body) return;
@@ -7321,18 +7327,23 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     e.preventDefault();
     hoverTile(tile);
     haPtrId = id;
+    holdPointer(e, function () {
+      var cur = findHaTile(id);
+      if (cur && haCard.canOpen(cur)) haCard.openFor(cur);
+    });
+  });
+  // The pointer held in place: long() runs, and the click that follows the release is dropped.
+  function holdPointer(e, long) {
     haPtrX = e.clientX;
     haPtrY = e.clientY;
     haPtrLong = false;
     haPtrTimer = setTimeout(function () {
-      var holdId = haPtrId;
       haPtrTimer = null;
       haPtrLong = true;
       haPtrSuppressClick = true;
-      var cur = findHaTile(holdId);
-      if (cur && haCard.canOpen(cur)) haCard.openFor(cur);
+      long();
     }, HA_HOLD_MS);
-  });
+  }
   document.addEventListener('mousemove', function (e) {
     if (haPtrTimer && (Math.abs(e.clientX - haPtrX) > 48 || Math.abs(e.clientY - haPtrY) > 48)) cancelHaPtrHold();
   });
