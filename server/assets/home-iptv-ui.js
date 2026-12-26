@@ -28,6 +28,7 @@
     var parkPreview = h.parkPreview;
     var postJson = h.postJson;
     var previewMuted = h.previewMuted;
+    var muteTuner = h.muteTuner;
     var previewState = h.previewState;
     var releaseVideo = h.releaseVideo;
     var render = h.render;
@@ -448,6 +449,7 @@
       tsFirst: function () { var d = h.data(); return !!(d && d.iptvStatus && d.iptvStatus.tsFirst); },
       releaseVideo: releaseVideo,
       wallVideoYield: wallVideoYield,
+      muteTuner: muteTuner,
       checkProtected: checkProtected,
       spare: function (it) { return !!spareFor(it); },
       onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; },
@@ -820,6 +822,7 @@
         tvStream.onState = playerState;
         iptvPlayer.promote();
         $('pvVideo').muted = false;
+        muteTuner();
         pv.className = 'on full';
         expandFrom(pv, from);
         // The same stream, now full screen.
@@ -1321,6 +1324,7 @@
       if (keep) {
         tvStream.muted = previewMuted();
         $('pvVideo').muted = tvStream.muted;
+        muteTuner();
         pv.className = 'on';
         tilePreview.target = { key: 'tv' + it.id, row: 'iptv', col: indexIn(items('iptv'), it.id), item: it, port: 0, tv: true };
         tilePreview.playing = true;

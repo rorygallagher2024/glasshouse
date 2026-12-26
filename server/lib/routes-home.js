@@ -714,6 +714,11 @@ function handleIptvRoute(req, res, u, pathname) {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
         return iptvModule.tuneHere(body, reply);
       }
+      // The sound of a tuner preview in the page's own <video>.
+      if (pathname === '/api/iptv/tuner-mute') {
+        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+        return iptvModule.tunerMute(String(body && body.media || ''), !!(body && body.muted === true), reply);
+      }
       if (pathname === '/api/iptv/watched') {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
         return homeModule.watched(body && body.id, reply);

@@ -819,6 +819,7 @@
           look();
         };
         v.appendChild(s);
+        if (deps.muteTuner) deps.muteTuner();
         v.load();
         var played = v.play();
         if (played && played.then) played.then(null, function () {});

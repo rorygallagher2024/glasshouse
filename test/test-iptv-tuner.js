@@ -51,6 +51,7 @@ function systemTime() {
   return { returnValue: true, utc: Math.floor(clock / 1000), localtime: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(),
     hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds() } };
 }
+var refuseMute = '';
 function luna(uri, params, cb) {
   calls.push({ uri: uri, params: params });
   setTimeout(function () {
@@ -60,6 +61,7 @@ function luna(uri, params, cb) {
     if (/changeChannel$/.test(uri)) return cb({ returnValue: !refuseTune });
     if (/getVideoInfo$/.test(uri)) return cb(video);
     if (/getCurrentChannel$/.test(uri)) return cb(current);
+    if (/Mute$/.test(uri) && refuseMute) return cb({ returnValue: false, errorText: refuseMute });
     cb({ returnValue: true });
   }, 2);
 }
@@ -325,6 +327,28 @@ test('whether it shows a picture', function (done) {
         video = { returnValue: false };
         tuner.picture(media, function (unknown) {
           assert.equal(unknown.picture, null, 'a TV that does not say');
+          done();
+        });
+      });
+    });
+  });
+});
+
+test('a preview\'s sound is muted by its stream', function (done) {
+  tuner.mute('not an id', true, function (bad) {
+    assert.deepEqual(bad, { ok: false, never: true });
+    var media = 'a4Dc9988e157aFcE0e9BB9f7fBE35e5';
+    tuner.mute(media, true, function (r) {
+      assert.deepEqual(r, { ok: true });
+      assert.deepEqual(asked(/startMute$/).pop().params, { context: media, muteOwner: 'glasshouse-preview', audio: true, video: false });
+      refuseMute = 'Invalid Context';
+      tuner.mute(media, false, function (gone) {
+        assert.equal(asked(/stopMute$/).length, 1);
+        assert.deepEqual(gone, { ok: false, never: false }, 'a stream the TV does not know, or not yet');
+        refuseMute = 'Unknown method "startMute"';
+        tuner.mute(media, true, function (never) {
+          refuseMute = '';
+          assert.equal(never.never, true, 'a TV without the call');
           done();
         });
       });

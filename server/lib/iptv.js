@@ -4176,6 +4176,7 @@ module.exports = {
   openTuner: openTuner,
   tuneHere: tuneHere,
   tunerPicture: tuner.picture,
+  tunerMute: tuner.mute,
   tunerPlaysHere: tunerPlaysHere,
   tunerHere: tunerHere,
   freshenTuner: tuner.freshen,
