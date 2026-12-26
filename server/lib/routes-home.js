@@ -714,6 +714,10 @@ function handleIptvRoute(req, res, u, pathname) {
         if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
         return iptvModule.tuneHere(body, reply);
       }
+      if (pathname === '/api/iptv/watched') {
+        if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+        return homeModule.watched(body && body.id, reply);
+      }
       if (pathname === '/api/iptv/events') return reply(iptvModule.setEvents(body));
       if (pathname === '/api/iptv/check') return iptvModule.checkStream(String(body && body.pl || ''), String(body && body.key || ''), reply);
       if (pathname === '/api/iptv/health') return iptvModule.checkLineup(reply);

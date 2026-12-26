@@ -43,7 +43,7 @@ Five bands from bass to treble. It works only in the **Standard** sound mode, on
 
 With a soundbar or receiver on HDMI ARC or eARC, the TV's volume bar often shows the wrong number. This setting shows the real one.
 
-It works where your sound system tells the TV its level, or with a [Sonos soundbar](#sonos-soundbars) you have connected here. The first reading may come only after you press a volume button.
+It works where your sound system tells the TV its level, or with a [Sonos soundbar](#sonos-soundbars) you have connected here. On supported TVs, Glasshouse asks for the volume when the ARC reader starts. If the sound system doesn’t reply, press a volume button to get the first reading.
 
 ??? note "Good to know"
 

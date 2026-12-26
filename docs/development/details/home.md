@@ -33,7 +33,7 @@ Displays the TV tuner, HDMI ports with device icons, AV and Component inputs whe
 
 ### Channels
 
-Favourite live broadcast TV channels added from the dashboard or TV app, showing current programme details from the TV guide when available. IP channels in Live TV, such as LG Channels', are listed too, unless the Privacy tab's blocker blocks LG Channels (the **Everything** level, or your own list).
+Favourite live broadcast TV channels added from the dashboard or TV app, showing current programme details from the TV guide when available. IP channels in Live TV, such as LG Channels', are listed too, unless the Privacy tab's blocker blocks LG Channels (the **Everything** level, or your own list). They open in LG's Live TV, or in Glasshouse where [**Open TV channels in**](../../dashboard/iptv/sources.md#the-tvs-own-channels) is set to it.
 
 ### IPTV
 
@@ -107,7 +107,7 @@ The standard layout fits four inputs across the screen. Each HDMI device shows i
 
 The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/casting sources:
 
-* **Live TV tuner:** A **TV** tile comes first on TVs with channels tuned, showing the last active channel; selecting it opens Live TV.
+* **Live TV tuner:** A **TV** tile comes first on TVs with channels tuned, showing the last active channel; selecting it opens Live TV, or plays the channel it shows in Glasshouse where [**Open TV channels in**](../../dashboard/iptv/sources.md#the-tvs-own-channels) is set to Glasshouse.
 * **TV Guide:** With channels tuned and no IPTV playlist, a **TV Guide** tile beside it opens Glasshouse's guide to [the TV's own channels](../../dashboard/iptv/sources.md#the-tvs-own-channels). It can be moved and hidden like an input. With a playlist, the IPTV row's guide tile has these channels too, and this one goes.
 * **HDMI ports and CEC devices:** Each HDMI port is listed, alongside separate tiles for connected HDMI-CEC devices discovered through an AV receiver or soundbar (for example, *"HDMI 2, through STEREO 70s"*). A receiver listed as both a tuner and an audio system at the same address and under the same name appears once. Selecting a CEC tile wakes the device and switches intermediary receivers to that source.
 * **Media servers, USB, AirPlay & Screen Share:** Attached USB storage, AirPlay, Screen Share, LG's All Inputs / Home Hub, and (when **Show media servers** is switched on under [Inputs](../../dashboard/inputs.md#your-inputs)) discovered DLNA media servers are offered alongside your HDMI inputs. Screen Share opens Home Hub's guide to sharing a phone's screen, and is offered only where Home Hub has that guide: LG's Screen Share app itself opens only while a phone is connected. Where AirPlay is also on the Apps row, Glasshouse Bar shows it there only, so hiding it there hides it from the Bar.
@@ -531,9 +531,9 @@ a failed discovery keeps the last good title.
 
 **Put back LG's Home screen** shows every part again and takes off the input tiles added here; ones added on the TV stay. The TV app has the same switches.
 
-It is offered on webOS 9 (LG's webOS 24), where it has been tried on a C2, and as an [experimental feature](../../experimental.md#home-screen-layout-on-webos-10) on webOS 10 (LG's webOS 25), where it has been tried on a C2 with webOS 10.3.1. webOS 3 and 4 have a much plainer Home screen, so they do not have it. A webOS 8 TV may have the same home app as webOS 9, and webOS 11 a layout of its own; neither is offered it until one has been tried.
+It is offered on webOS 9 (LG's webOS 24), where it has been tried on a C2, and as an [experimental feature](../../experimental.md#home-screen-layout-on-webos-10) on webOS 10 (LG's webOS 25, tried on a C2 with webOS 10.3.1) and webOS 11 (LG's webOS 26, tried on an OLED65C45LA with webOS 11.2.0). webOS 3 and 4 have a much plainer Home screen, so they do not have it. A webOS 8 TV may have the same home app as webOS 9, so it is not offered there until one has been tried.
 
-On webOS 10 the section has a switch at the top, with its warning, and nothing in it changes until that is on. The parts that can be switched off there are the **Side buttons** (profile, notifications, settings and search), the **Quick Cards**, the **Recommended shelf** and the **Banner text**, the line inviting a new experience with webOS and its **Go to Apps** button. The banner stays, and **Banner picture** chooses what it shows: LG's picture, plain black, or your own. Your own is uploaded from the browser and cropped for each shape the banner can take, so it fills the banner whichever parts are shown; the banner grows into the space hidden rows leave, and with the side buttons hidden it reaches the screen's edges and top. It stops above the apps row, which LG draws on black.
+On webOS 10 and 11 the section has a switch at the top, with its warning, and nothing in it changes until that is on. The parts that can be switched off are the **Side buttons** (on webOS 10: profile, notifications, settings and search) or **My Page** (on webOS 11: the full-screen page to the left of Home), the **Quick Cards**, the **Recommended shelf** and the **Banner text**, the line inviting a new experience with webOS and its **Go to Apps** button. The banner stays, and **Banner picture** chooses what it shows: LG's picture, plain black, or your own. Your own is uploaded from the browser and cropped for each shape the banner can take, so it fills the banner whichever parts are shown; the banner grows into the space hidden rows leave, and on webOS 10 with the side buttons hidden it reaches the screen's edges and top. It stops above the apps row, which LG draws on black.
 
 ### IPTV
 

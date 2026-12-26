@@ -2329,6 +2329,7 @@ if (!CLI_MODE) {
   power.start();
   liveState.state.onChange(function (ev) {
     if (ev.group === 'power' && ev.key === 'state') {
+      speakerBar.powerChanged(ev.value);
       power.stateChanged(ev.value);
       resettime.apply();
     }
