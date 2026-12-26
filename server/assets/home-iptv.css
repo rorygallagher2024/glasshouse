@@ -86,8 +86,10 @@
 #digits small{display:block;font-family:'Manrope',sans-serif;font-size:23px;color:#a39d93;text-align:right;margin-top:8px}
 
 /* The panel of the player's channel list and menu, and of the guide's menu:
-   Glasshouse Settings' (settingsbar.html), its colours and rows. The channels
-   are on the left, where Left opens them, and the menus on the right. */
+   Glasshouse Settings' (settingsbar.html), its colours and rows. In the
+   player the channels and every menu are on the left, where Left opens them:
+   only one is open at a time, so a menu opened from another takes its place.
+   The guide's menu is on the right, clear of the guide's channels. */
 #chlist,#lmenu{position:absolute;top:56px;width:600px;padding:30px 26px 14px;border-radius:36px;color:#fff;
   background:-webkit-linear-gradient(290deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
   background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
@@ -98,7 +100,6 @@
 .blue-grey.see-through #chlist{background:rgba(12,18,27,.72)}
 #chlist{left:56px;opacity:0;visibility:hidden;-webkit-transform:translateX(-36px);transform:translateX(-36px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
-#chlist.menu{left:auto;right:56px;-webkit-transform:translateX(36px);transform:translateX(36px)}
 #player.list #chlist{opacity:1;visibility:visible;-webkit-transform:none;transform:none;-webkit-transition-delay:0s;transition-delay:0s}
 #clHead,#lmHead{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1);white-space:nowrap}
 #clHead .h,#lmHead .h{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
@@ -109,9 +110,6 @@
 #clCount i+i{margin:0 0 0 10px}
 #clClock{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:16px;font-size:28px;line-height:38px;color:#dce4ef}
 #clWrap,#lmWrap{position:relative;overflow:hidden;margin:0 -24px;padding:14px 24px 0}
-.above:before,.below:after{content:"";position:absolute;left:0;right:0;height:26px;z-index:1;pointer-events:none}
-.above:before{top:0;background:-webkit-linear-gradient(top,rgba(0,0,0,.5),rgba(0,0,0,0));background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0))}
-.below:after{bottom:0;background:-webkit-linear-gradient(bottom,rgba(0,0,0,.5),rgba(0,0,0,0));background:linear-gradient(0deg,rgba(0,0,0,.5),rgba(0,0,0,0))}
 .cl{position:relative;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:84px;padding:0 20px;margin-bottom:10px;
   border-radius:22px;background:#232528;border:2px solid rgba(255,255,255,.08)}
 .blue-grey .cl{background:#252e39}

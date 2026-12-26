@@ -1851,7 +1851,7 @@
      */
     var PANEL_TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     function panelFrom(at, count) { return Math.max(0, Math.min(at - LIST_MIDDLE, count - LIST_ROWS)); }
-    function drawPanel(items, wrap, rows, attr, at, from, count) {
+    function drawPanel(items, rows, attr, at, from) {
       var logos = false;
       $(items).innerHTML = rows.map(function (r, n) {
         var i = from + n;
@@ -1863,21 +1863,18 @@
           (r.value ? '<div class="v">' + esc(r.value) + '</div>' : '') + (r.on ? '<div class="tk">' + PANEL_TICK + '</div>' : '') +
           (r.more ? '<div class="go">\u203a</div>' : '') + '</div>';
       }).join('');
-      // A shade at an edge with more past it.
-      $(wrap).className = (from > 0 ? 'above ' : '') + (from + rows.length < count ? 'below' : '');
       if (!logos) return;
       wireGlyphs($(items));
       // Black lettering drawn white for a dark page: as it came, on the white row.
       var lit = $(items).querySelector('html:not(.on-black) .cl.focus img.lit');
       if (lit) lit.src = lit.getAttribute('data-was');
     }
-    // menu: on the right, as the menus are; else the channels, on the left.
-    function drawList(menu, title, sub, rows, attr, at, from, count) {
-      $('chlist').className = menu ? 'menu' : '';
+    // The channels, the groups and the menus alike, in the one panel on the left.
+    function drawList(title, sub, rows, attr, at, from) {
       $('clGroup').textContent = title;
       $('clCount').innerHTML = sub;
       $('clClock').textContent = hm(new Date());
-      drawPanel('clItems', 'clWrap', rows, attr, at, from, count);
+      drawPanel('clItems', rows, attr, at, from);
     }
     // Left and right in the channel list, and channel up and down: the next group, round from the last to the first.
     function stepGroup(by) {
@@ -1893,12 +1890,12 @@
      */
     function renderGroupPick() {
       var from = panelFrom(player.gcol, player.groups.length);
-      drawList(false, t('home.tv.groups', 'Groups'), '', player.groups.slice(from, from + LIST_ROWS).map(function (g, n) {
+      drawList(t('home.tv.groups', 'Groups'), '', player.groups.slice(from, from + LIST_ROWS).map(function (g, n) {
         var own = ownList(g);
         var count = own ? inList(own, player.items).length : player.items.filter(function (it) { return sectionOf(it) === g; }).length;
         return { pic: groupPicture(g, false), name: sectionName(g), on: from + n === player.group,
           sub: count === 1 ? t('home.tv.oneChannel', '1 channel') : t('home.tv.channels', '{n} channels', { n: count }) };
-      }), 'data-lg', player.gcol, from, player.groups.length);
+      }), 'data-lg', player.gcol, from);
     }
 
     function renderList() {
@@ -1908,12 +1905,12 @@
       var count = (more ? '<i>\u2039</i>' : '') +
         esc(list.length === 1 ? t('home.tv.oneChannel', '1 channel') : t('home.tv.channels', '{n} channels', { n: list.length })) + (more ? '<i>\u203a</i>' : '');
       var from = panelFrom(player.lcol, list.length);
-      drawList(false, sectionName(player.groups[player.group]), count, list.slice(from, from + LIST_ROWS).map(function (it) {
+      drawList(sectionName(player.groups[player.group]), count, list.slice(from, from + LIST_ROWS).map(function (it) {
         readOwn(it);
         var now = tvNow(it.id);
         return { logo: true, pic: glyphHtml(it), num: it.number || String(indexIn(player.items, it.id) + 1), name: it.name,
           sub: now ? now.title : it.group || '', pct: now ? Math.round(pctOf(now)) : undefined, on: !!on && it.id === on.id };
-      }), 'data-l', player.lcol, from, list.length);
+      }), 'data-l', player.lcol, from);
     }
 
     var digitKeysDown = {}, digitKeyUps = {};
@@ -2288,9 +2285,9 @@
       var under = kind !== 'menu' ? name : player.catchup ? player.catchup.prog.title : now ? now.title : '';
       player.pcol = Math.max(0, Math.min(player.pcol, rows.length - 1));
       var from = panelFrom(player.pcol, rows.length);
-      drawList(true, title, esc(under), rows.slice(from, from + LIST_ROWS).map(function (r) {
+      drawList(title, esc(under), rows.slice(from, from + LIST_ROWS).map(function (r) {
         return { pic: pickIcon(kind, r), logo: r.logo, num: r.num, name: r.label, sub: r.sub, value: r.value || r.codec || '', on: r.on, more: r.more, part: r.part };
-      }), 'data-lp', player.pcol, from, rows.length);
+      }), 'data-lp', player.pcol, from);
     }
 
     // The rows of the sound or subtitle list: subtitles start with Off.
@@ -3790,11 +3787,11 @@
         : kind === 'same' ? t('home.tv.same', 'Same channel as\u2026') : kind === 'source' ? t('home.tv.source', 'Source') : it.name;
       $('lmSub').textContent = kind === 'rec' || kind === 'groups' || kind === 'sport' ? '' : kind !== 'guide' ? it.name : lmenu.prog ? lmenu.prog.title : '';
       var from = panelFrom(lmenu.row, rows.length);
-      drawPanel('lmItems', 'lmWrap', rows.slice(from, from + LIST_ROWS).map(function (r) {
+      drawPanel('lmItems', rows.slice(from, from + LIST_ROWS).map(function (r) {
         // What is switched on or off says so; a tick is for the one of several in use.
         return { pic: listMenuPicture(r), logo: r.logo, name: r.label, sub: r.sub, more: r.more, part: r.part, on: r.on && !r.set,
           value: r.set ? (r.on ? t('common.on', 'On') : t('common.off', 'Off')) : r.value };
-      }), 'data-lm', lmenu.typing ? -1 : lmenu.row, from, rows.length);
+      }), 'data-lm', lmenu.typing ? -1 : lmenu.row, from);
       if (!$('lmenu').className) $('lmenu').style.marginTop = careShift() + 'px';
       $('lmenu').className = 'on' + (lmenu.typing ? ' typing' : '');
     }
