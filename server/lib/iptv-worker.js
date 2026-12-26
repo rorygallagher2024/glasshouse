@@ -787,6 +787,7 @@ var ENIGMA2_BOUQUETS_MAX = 200;
 var ENIGMA2_AHEAD_MS = 7 * 24 * 3600000;
 var ENIGMA2_EVENTS_MAX = 2500;
 var ENIGMA2_DESC_MAX = 240;
+var ENIGMA2_EPG_TIMEOUT_S = 900;
 
 function enigma2Url(src, p) {
   return String(src.server || '').replace(/\/+$/, '') + p;
@@ -810,7 +811,8 @@ function dmmRequests(src) {
   return function (endpoint, params, makeReader, maxBytes, cb) {
     var form = Object.keys(params).map(function (key) { return '&' + key + '=' + encodeURIComponent(params[key]); }).join('');
     function send(retry) {
-      download(enigma2Url(src, '/web/' + endpoint), { auth: auth, dmm: true, maxBytes: maxBytes, timeoutS: 60,
+      download(enigma2Url(src, '/web/' + endpoint), { auth: auth, dmm: true, maxBytes: maxBytes,
+        timeoutS: endpoint === 'epgmulti' ? ENIGMA2_EPG_TIMEOUT_S : 60,
         post: 'sessionid=' + encodeURIComponent(session) + form }, makeReader(), function (err) {
         if (err && err.status === 412) {
           session = null;
@@ -1992,7 +1994,7 @@ function enigma2EpgJob(cb) {
     });
     var url = enigma2Url(src, '/api/epgmulti?bRef=' + encodeURIComponent(bouquet.ref) + '&time=' + Math.floor(from / 1000) +
       '&endTime=' + Math.floor(to / 1000));
-    download(url, { maxBytes: CEIL.downloadBytes, timeoutS: 900, auth: auth }, reader, function (err) {
+    download(url, { maxBytes: CEIL.downloadBytes, timeoutS: ENIGMA2_EPG_TIMEOUT_S, auth: auth }, reader, function (err) {
       if (!err && current !== null) flush(refs, current, list);
       done(err);
     });
@@ -2013,10 +2015,11 @@ function enigma2EpgJob(cb) {
         if (!(start > 0) || !(length > 0) || start > to || start + length < from) return;
         var list = lists[ref] = lists[ref] || [];
         if (list.length >= ENIGMA2_EVENTS_MAX) return;
-        list.push({ start: start, stop: start + length, title: parse.clip(dmm.eventText(ev.e2eventtitle), 120),
-          desc: parse.clip(dmm.eventText(ev.e2eventdescription), ENIGMA2_DESC_MAX) });
+        // Copy the clipped strings so slices cannot keep the XML chunks alive.
+        list.push(JSON.parse(JSON.stringify({ start: start, stop: start + length, title: parse.clip(dmm.eventText(ev.e2eventtitle), 120),
+          desc: parse.clip(dmm.eventText(ev.e2eventdescription), ENIGMA2_DESC_MAX) })));
       });
-    }, 8 * MB, function (err) {
+    }, CEIL.downloadBytes, function (err) {
       if (err) return done(err);
       eventsRead += count;
       try {
@@ -2024,6 +2027,7 @@ function enigma2EpgJob(cb) {
           refs[ref].forEach(function (key) {
             if (!written[key] && store(key, lists[ref])) written[key] = true;
           });
+          delete lists[ref];
         });
       } catch (e) { return cb(e); }
       done(null);

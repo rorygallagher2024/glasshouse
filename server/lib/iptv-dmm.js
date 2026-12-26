@@ -36,9 +36,10 @@ function XmlReader(root, element, onRecord) {
 
 XmlReader.prototype.push = function (text) {
   var input = this.pending + text, at = 0, token;
-  // Match whole text nodes so entities can also span download chunks.
-  var tokens = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<\/?[\w:.-]+(?:[^<>"']|"[^"]*"|'[^']*')*>|[^<]+(?=<)/g;
+  // Defer trailing text so entities can span chunks without retrying a lookahead at every character.
+  var tokens = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<\/?[\w:.-]+(?:[^<>"']|"[^"]*"|'[^']*')*>|[^<]+/g;
   while ((token = tokens.exec(input)) && token.index === at) {
+    if (tokens.lastIndex === input.length && token[0].charAt(0) !== '<') break;
     this.readToken(token[0]);
     at = tokens.lastIndex;
   }

@@ -90,6 +90,52 @@ function removeTree(dir) {
 
 function read(tmp, name) { return fs.readFileSync(path.join(tmp, name), 'utf8'); }
 
+function largeGuideTest(next) {
+  var dir = path.join(os.tmpdir(), 'glasshouse-dmm-large-' + process.pid + '-' + Date.now());
+  fs.mkdirSync(dir);
+  var channels = [], xml = ['<e2eventlist>'];
+  var start = Math.floor(Date.now() / 1000) - 60;
+  var extended = new Array(101).join('A longer synopsis for the programme on this channel. ');
+  for (var channel = 0; channel < 60; channel++) {
+    channels.push({ key: 'channel-' + channel, epgId: '1:0:1:' + (256 + channel).toString(16) + ':1:1:0:0:0:0:', group: 'Orbit & Sky' });
+  }
+  for (var event = 0; event < 30; event++) {
+    channels.forEach(function (item) {
+      xml.push('<e2event><e2eventservicereference>' + item.epgId + '</e2eventservicereference>' +
+        '<e2eventstart>' + (start + event * 2880) + '</e2eventstart><e2eventduration>2880</e2eventduration>' +
+        '<e2eventtitle>Programme ' + event + '</e2eventtitle><e2eventdescription>Short description.</e2eventdescription>' +
+        '<e2eventdescriptionextended>' + extended + '</e2eventdescriptionextended></e2event>');
+    });
+  }
+  xml.push('</e2eventlist>');
+  var answer = xml.join('');
+  assert.ok(Buffer.byteLength(answer, 'utf8') > 8 * 1024 * 1024);
+  fs.writeFileSync(path.join(dir, 'epg.xml'), answer);
+  fs.writeFileSync(path.join(dir, 'tv.xml'), fixture('tv.xml'));
+  fs.writeFileSync(path.join(dir, 'radio.xml'), fixture('radio.xml'));
+  var client = path.join(dir, 'curl');
+  // Feed the real worker's download path without requiring an HTTP server.
+  fs.writeFileSync(client, '#!/bin/sh\ncd "${0%/*}" || exit 1\nfor url do :; done\ncase "$url" in\n' +
+    '*/api/getservices) echo "curl: returned error: 404" >&2; exit 22;;\n' +
+    '*/web/session) echo "<e2session><e2sessionid>0</e2sessionid></e2session>";;\n' +
+    '*/web/getservices) case "$(cat)" in *sRef=*) cat radio.xml;; *) cat tv.xml;; esac;;\n' +
+    '*/web/epgmulti) cat >/dev/null; cat epg.xml;;\n*) exit 1;;\nesac\n', { mode: 448 });
+  runWorker(dir, 'epg', { type: 'epg', channels: channels }, { kind: 'enigma2', server: 'http://127.0.0.1' }, client, function (reply) {
+    assert.strictEqual(reply.result.channels, channels.length);
+    assert.strictEqual(reply.result.events, channels.length * 30);
+    var schedule = new pack.Reader(path.join(reply.tmp, 'schedule'));
+    channels.forEach(function (item) {
+      var days = schedule.get(item.key);
+      var listings = Object.keys(days).sort().reduce(function (all, day) { return all.concat(JSON.parse(days[day])); }, []);
+      assert.strictEqual(listings.length, 30);
+      assert.strictEqual(listings[29][2], 'Programme 29');
+    });
+    removeTree(dir);
+    console.log('  ✓ DMM listings from an interleaved bouquet over 8 MiB');
+    next();
+  });
+}
+
 function integrationTests() {
   var curl = ['/usr/bin/curl', '/usr/local/bin/curl', '/opt/homebrew/bin/curl'].filter(function (bin) { return fs.existsSync(bin); })[0];
   if (!curl) return console.log('  - HTTP tests skipped: curl unavailable');
@@ -286,4 +332,4 @@ function integrationTests() {
 }
 
 parserTests();
-if (process.argv.indexOf('--parser-only') === -1) integrationTests();
+if (process.argv.indexOf('--parser-only') === -1) largeGuideTest(integrationTests);

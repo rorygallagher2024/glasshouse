@@ -373,7 +373,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   userinfo and query parameters stripped. Picons are read with GET from
   `/file?file=…` on the same origin. DMM's guide takes a duration in
   minutes, can interleave events from different services, and is limited
-  to 8 MiB per bouquet and 64 KiB per XML record.
+  to 300 MiB per bouquet (both on the wire and after decompression) and
+  64 KiB per XML record.
 
   The tuner is read one request at a time with a pause between, as Enigma2
   becomes unresponsive under many rapid requests.
