@@ -844,6 +844,8 @@ mute state, a tuner's channel playing in a page's `<video>`:
   `stopMute`.
 - The mute goes with the stream: a new channel has a new `mediaId`, and the
   old one then answers `Invalid Context`.
+- An input (`ext://hdmi:1`) is the same: heard although `muted`, and silenced
+  by `startMute` with its `mediaId`, confirmed by ear with an Apple TV.
 - A page's own bridge gets `Denied method call`; `luna-send` as root works.
 
 ## IPTV streams in a web page (G3, webOS 9.2.2)

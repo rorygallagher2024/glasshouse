@@ -597,8 +597,8 @@ function picture(media, cb) {
 }
 
 /*
- * That stream's sound alone off or on again, its picture playing on: webOS 4's
- * browser does not pass a <video>'s muted on to the tuner. never: the TV has
+ * The sound alone of that stream, or of an HDMI input's, off or on again, its
+ * picture playing on: webOS 4's browser does not pass a <video>'s muted on. never: the TV has
  * no such call. The TV forgets it with the stream.
  */
 function mute(media, muted, cb) {

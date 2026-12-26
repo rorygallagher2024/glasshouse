@@ -491,8 +491,8 @@ last watched with the focus on Apps. A heartbeat saying the screen saver is over
 the view stops the preview, and the next one without it brings it back. `test-home.js` checks the TV tile is first
 in the Inputs row on a TV with channels, absent without them, opens Live TV,
 and that Keep the preview on, Preview in the tile and Preview sound default to
-off and save. Preview sound also rejects non-boolean values. `test-home-tuner-mute.js` covers a
-tuner's preview on webOS 4: muted by the TV once it plays, and heard again full
+off and save. Preview sound also rejects non-boolean values. `test-home-stream-mute.js` covers a
+channel's or input's preview on webOS 4: muted by the TV once it plays, and heard again full
 screen or with Preview sound on.
 
 `test-hostname.js` checks that stats include the cached local name without

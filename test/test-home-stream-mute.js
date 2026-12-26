@@ -1,14 +1,14 @@
 /**
- * test/test-home-tuner-mute.js - webOS 4 plays a tuner preview's sound
+ * test/test-home-stream-mute.js - webOS 4 plays a preview's sound
  * whatever the <video>'s muted says, so Home has the TV mute the stream
  *
- * Runs muteTuner from home.html with a <video>, timers and replies of its own.
+ * Runs muteStream from home.html with a <video>, timers and replies of its own.
  */
 var assert = require('assert');
 var fs = require('fs');
 var path = require('path');
 
-console.log('Running test-home-tuner-mute.js ...');
+console.log('Running test-home-stream-mute.js ...');
 
 var src = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home.html'), 'utf8');
 function between(a, b) {
@@ -23,9 +23,9 @@ function setup(old, type) {
     addEventListener: function (name, fn) { assert.strictEqual(name, 'playing'); t.playing = fn; } } };
   // As in test-home-video-idle.js: a closure, not a vm context (Node 0.10).
   t.mute = new Function('$', 'oldBroadcast', 'postJson', 'setTimeout', 'clearTimeout',
-    between('  var TUNER_MUTE_AT_MS', '  // A preview already playing takes') + 'return muteTuner;')(
+    between('  var STREAM_MUTE_AT_MS', '  // A preview already playing takes') + 'return muteStream;')(
     function () { return t.v; }, function () { return old; },
-    function (url, body, cb) { assert.strictEqual(url, '/api/iptv/tuner-mute'); t.posts.push({ body: body, cb: cb }); },
+    function (url, body, cb) { assert.strictEqual(url, '/api/iptv/stream-mute'); t.posts.push({ body: body, cb: cb }); },
     function (fn, ms) { t.timers.push({ fn: fn, ms: ms }); return fn; },
     function (id) { t.timers = t.timers.filter(function (x) { return x.fn !== id; }); });
   t.tick = function () { t.timers.shift().fn(); };
@@ -62,6 +62,12 @@ b.posts[0].cb({ ok: true });
 assert.deepEqual(b.posts[1].body, { media: 'stream-two', muted: false }, 'a mute that lands late is taken back');
 console.log('  \u2713 opened full screen while the mute was asked for');
 
+var e = setup(true, 'service/webos-external');
+e.v.mediaId = 'stream-hdmi';
+e.playing();
+e.tick();
+assert.deepEqual(e.posts[0].body, { media: 'stream-hdmi', muted: true }, 'an HDMI input too');
+
 var c = setup(true);
 c.v.mediaId = 'stream-three';
 c.playing();
@@ -71,11 +77,11 @@ c.tick();
 c.playing();
 assert.strictEqual(c.posts.length, 1, 'a TV without the call is not asked again');
 assert.strictEqual(c.timers.length, 0);
-[setup(false), setup(true, 'service/webos-external')].forEach(function (d) {
+[setup(false), setup(true, 'application/x-mpegURL')].forEach(function (d) {
   d.v.mediaId = 'stream-four';
   d.playing();
-  assert.strictEqual(d.timers.length, 0, 'a newer TV mutes by itself, and an input is not a tuner');
+  assert.strictEqual(d.timers.length, 0, 'a newer TV mutes by itself, and any TV an internet stream');
 });
-console.log('  \u2713 asked only of webOS 4, for a tuner');
+console.log('  \u2713 asked only of webOS 4, for a channel or input');
 
-console.log('test-home-tuner-mute.js passed');
+console.log('test-home-stream-mute.js passed');
