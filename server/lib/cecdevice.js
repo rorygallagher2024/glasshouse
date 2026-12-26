@@ -90,10 +90,51 @@ function watch(hasLog) {
 
 function available() { return !!mode; }
 
+// A C1 can merge two taps before User Control Released (~275 ms after
+// the last press). The receiver's level can arrive much later, even mid-hold.
+function paceVolumeStep(send, done) {
+  var s = session;
+  if (!s || !s.releases) return send();
+  if (s.queue.length >= 4) return done({ok: false});
+  var item = {send: send, done: done, expiry: null};
+  s.queue.push(item);
+  // A held physical key must not leave requests pending indefinitely.
+  item.expiry = setTimeout(function () {
+    var index = s.queue.indexOf(item);
+    if (index < 0) return;
+    s.queue.splice(index, 1);
+    done({ok: false});
+  }, 2000);
+  if (!s.timer) advance(s);
+}
+
+function waitForRelease(s) {
+  clearTimeout(s.timer);
+  // Missing press or release: allow the next tap, never resend the last one.
+  s.timer = setTimeout(function () { advance(s); }, 700);
+}
+
+function advance(s) {
+  if (s !== session) return;
+  clearTimeout(s.timer);
+  s.timer = null;
+  s.pressed = false;
+  var item = s.queue.shift();
+  if (!item) return;
+  clearTimeout(item.expiry);
+  waitForRelease(s);
+  item.send();
+}
+
 function stop() {
   var s = session;
   session = null;
   if (!s) return;
+  clearTimeout(s.timer);
+  s.queue.splice(0).forEach(function (item) {
+    clearTimeout(item.expiry);
+    item.done({ok: false});
+  });
   s.tracker.stop();
   s.child.stdin.end();
 }
@@ -111,7 +152,8 @@ function start(opts) {
   var initial = mode === 'Q';
   try { child = launch(initial ? ['--initial'] : []); } catch (e) { return unavailable(0); }
   var started = now();
-  var s = session = {child: child, tracker: levels.create(opts), lastStatus: -1};
+  var s = session = {child: child, tracker: levels.create(opts), lastStatus: -1,
+    releases: false, pressed: false, timer: null, queue: []};
   function failed() {
     if (session === s) unavailable(now() - started);
   }
@@ -126,6 +168,12 @@ function start(opts) {
       if (!kind) kind = String.fromCharCode(chunk[i]);
       else {
         var r = kind === 'K' ? levels.key(chunk[i]) : kind === 'L' ? levels.status(chunk[i]) : null;
+        if (kind === 'P') s.releases = true;
+        if (s.releases && r && kind === 'K') {
+          s.pressed = true;
+          waitForRelease(s);
+        }
+        if (kind === 'R' && s.pressed) advance(s);
         if (r && kind === 'L' && initial) {
           // A change before the first report is indistinguishable from the initial level.
           // The status byte includes both level and mute.
@@ -140,5 +188,5 @@ function start(opts) {
   });
 }
 
-module.exports = {init: init, watch: watch, detect: detect, available: available, start: start, stop: stop,
+module.exports = {paceVolumeStep: paceVolumeStep, init: init, watch: watch, detect: detect, available: available, start: start, stop: stop,
   keySeen: function () { return !!session && session.tracker.keySeen(); }};
