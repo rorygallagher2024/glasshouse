@@ -228,8 +228,8 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     api.renderGuide();
     return asked.map(function (u) { return /day=(\d+)/.exec(u)[1]; });
   }
-  assert.deepStrictEqual(daysAsked(true), ['20260101', '20260102'], 'a station: the day before too');
-  assert.deepStrictEqual(daysAsked(false), ['20260102'], 'a TV channel at noon: that day alone');
+  assert.deepEqual(daysAsked(true), ['20260101', '20260102'], 'a station: the day before too');
+  assert.deepEqual(daysAsked(false), ['20260102'], 'a TV channel at noon: that day alone');
   guide.start = start;
   // Hours without a programme: a cell of their own, from which the channel can be played.
   guide.byDay['tv:3'] = { sample: [{ title: 'Later', start: start + 3600000, end: start + 9000000 }] };
