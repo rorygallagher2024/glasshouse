@@ -704,6 +704,7 @@ function init(opts) {
   powerTimers = [];
   lastPowerState = null;
   guidePatchDeferred = false;
+  guidePatchDeferredApp = '';
   guidePatchDeferLogged = false;
   powerRechecksMs = opts.powerRechecksMs || POWER_RECHECKS_MS;
   if (lunaFn && fs.existsSync(toastsMarker())) unmuteToasts();
@@ -2712,12 +2713,16 @@ function applyNext() {
 }
 
 /*
- * On webOS 11, restarting surface-manager while Live TV is in front restarts
- * legacy-broadcast-dvb without closing hardware audio decoder 1, locking out
- * audio decoding across apps until a reboot (#2422). Defer the patch and
- * restart until the TV leaves Live TV (foregroundChanged or the next check).
+ * On webOS 11, restarting surface-manager while Live TV is in front (restarting
+ * legacy-broadcast-dvb) or while an app holds the hardware video/audio decoder
+ * (connectedSource: "VDEC" in videooutput/getStatus, seen with ipla / Glasshouse
+ * IPTV on an OLED65C45LA, 43.21.96) can leak the hardware audio decoder
+ * (lgadec: "audio device is not opened"), locking out playback across apps until
+ * a reboot (#2422). Defer the patch and restart until Live TV or VDEC playback
+ * ends (foregroundChanged or the next check).
  */
 var guidePatchDeferred = false;
+var guidePatchDeferredApp = '';
 var guidePatchDeferLogged = false;
 
 function withForeground(cb) {
@@ -2727,9 +2732,24 @@ function withForeground(cb) {
   });
 }
 
+function withVideoDecoder(cb) {
+  if (!lunaFn) return cb('');
+  lunaFn('com.webos.service.videooutput/getStatus', {}, function (r) {
+    var list = r && Array.isArray(r.video) ? r.video : [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].connected === true && list[i].connectedSource === 'VDEC') {
+        return cb(typeof list[i].appId === 'string' && list[i].appId && list[i].appId !== 'unknown' ? list[i].appId : 'VDEC');
+      }
+    }
+    cb('');
+  });
+}
+
 function foregroundChanged(appId) {
   if (!guidePatchDeferred || typeof appId !== 'string' || appId === LIVE_TV) return;
+  if (guidePatchDeferredApp && appId === guidePatchDeferredApp) return;
   guidePatchDeferred = false;
+  guidePatchDeferredApp = '';
   recheckNative();
 }
 
@@ -2761,15 +2781,28 @@ function applyNativeNow(cb, mapOverride, refresh) {
   withForeground(function (front) {
     if (front === LIVE_TV) {
       guidePatchDeferred = true;
+      guidePatchDeferredApp = LIVE_TV;
       if (!guidePatchDeferLogged) {
         guidePatchDeferLogged = true;
         console.log('remotekeys: Live TV is in front; deferring LG key handler restart until Live TV closes (#2422)');
       }
       return applyNativeMap(cb, rest, refresh);
     }
-    guidePatchDeferred = false;
-    guidePatchDeferLogged = false;
-    runGuidePatch();
+    withVideoDecoder(function (vdecApp) {
+      if (vdecApp) {
+        guidePatchDeferred = true;
+        guidePatchDeferredApp = vdecApp;
+        if (!guidePatchDeferLogged) {
+          guidePatchDeferLogged = true;
+          console.log('remotekeys: ' + vdecApp + ' is using the video decoder; deferring LG key handler restart until playback stops (#2422)');
+        }
+        return applyNativeMap(cb, rest, refresh);
+      }
+      guidePatchDeferred = false;
+      guidePatchDeferredApp = '';
+      guidePatchDeferLogged = false;
+      runGuidePatch();
+    });
   });
 }
 
