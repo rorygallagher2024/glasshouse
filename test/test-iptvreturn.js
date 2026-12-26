@@ -73,6 +73,16 @@ start();
 watch(HOME);
 ret.foreground('youtube', 400);
 assert.deepEqual(ret.closed('youtube'), { app: HOME, params: BACK.params }, 'played in Glasshouse Home itself');
+// Played in Glasshouse Home, back to its rows, then an app: still within the minute.
+[[7000, 30000, BACK], [70000, 90000, null], [40000, 30000, null]].forEach(function (c) {
+  start();
+  ret.foreground(HOME);
+  on = { id: 'p1:c7', stoppedAgo: c[0] };
+  time += c[1];
+  ret.foreground('youtube', 400);
+  assert.deepEqual(ret.closed('youtube'), c[2] && { app: HOME, params: BACK.params },
+    'stopped ' + c[0] / 1000 + ' s ago, Home in front for ' + c[1] / 1000 + ' s');
+});
 console.log('  ✓ through Glasshouse Home, and from its own player');
 
 [[TV, 'youtube'], ['netflix', 'youtube'], ['netflix', HOME, 'youtube'], [HOME, TV, HOME, 'youtube'], [IPTV]].forEach(function (path) {
@@ -116,6 +126,19 @@ assert.strictEqual(ret.samLaunchedAsLast(HDMI), null, 'no log');
   fs.writeFileSync(log, c[0]);
   assert.strictEqual(ret.samLaunchedAsLast(HDMI), c[1], c[2]);
 });
+var BY_APP = { app_id: HDMI, caller_id: 'netflix', mode: 'normal' };
+var BY_EIM = { app_id: HDMI, caller_id: 'com.webos.service.eim', mode: 'normal' };
+[
+  [samLine(T - 5, BY_APP), true, 'opened by the app being left'],
+  [samLine(T - 500, BY_APP) + samLine(T - 5, BY_EIM), true, 'and repeated by eim'],
+  [samLine(T - 5, BY_EIM), false, 'eim alone'],
+  [samLine(T - 500, { app_id: HDMI, caller_id: 'com.tvweb.inputbar' }) + samLine(T - 5, BY_EIM), false, 'chosen, then repeated by eim']
+].forEach(function (c) {
+  fs.writeFileSync(log, c[0]);
+  assert.strictEqual(ret.samLaunchedAsLast(HDMI, 'netflix'), c[1], c[2]);
+});
+fs.writeFileSync(log, samLine(T - 5, BY_APP));
+assert.strictEqual(ret.samLaunchedAsLast(HDMI, 'amazon'), false, 'another app opened it');
 fs.unlinkSync(log);
 console.log('  ✓ an input sam opened by itself is told from one someone chose');
 

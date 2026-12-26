@@ -6369,6 +6369,10 @@ writing another step after that does not wake it.
 
 ## What sam opens after an app closes (C2, webOS 9.2.2)
 
+A CX (OLED65CX9LA, webOS 5.6.2) has no `general.lastAppHandlerPolicy`:
+`getSystemSettings` answers `There is no matched result from DB`, and a closed
+Netflix or YouTube goes back to the last input by itself.
+
 `general.lastAppHandlerPolicy` decides what sam's `last_input_handler` opens
 once the app in front closes. `/etc/palm/description.json` lists two values:
 `idleApp`, LG's Home and the default in `defaultSettings.json`, and

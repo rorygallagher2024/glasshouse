@@ -6546,7 +6546,7 @@ function launchedOverApp(id, again) {
   clearTimeout(lineTimer);
   var app = iptvReturn.waiting();
   if (!app || !returnsToChannel()) return;
-  var bySam = iptvReturn.samLaunchedAsLast(id);
+  var bySam = iptvReturn.samLaunchedAsLast(id, app.from);
   if (bySam === null && !again) {
     lineTimer = setTimeout(function () { launchedOverApp(id, true); }, LINE_WAIT_MS);
     if (lineTimer.unref) lineTimer.unref();

@@ -43,6 +43,7 @@ var now = Date.now;
 var systemLog = '/var/log/messages';
 
 var front = '';
+var frontAt = 0;       // when it came there
 var channel = null;   // { app, id, at }: the channel left, the app that played it, and when
 var over = '';        // the app opened over it
 
@@ -54,7 +55,15 @@ function forget() {
 // The channel on in the app left, up to when id was launched, startedAgo ms before (undefined where unknown).
 function leftPlaying(startedAgo) {
   var p = isPlayerFn(front) ? playingFn() : null;
-  if (!p || p.stoppedAgo > (startedAgo === undefined ? STOPPED_MS : startedAgo)) return null;
+  var limit = startedAgo === undefined ? STOPPED_MS : startedAgo;
+  // Glasshouse Home plays channels and is the launcher too: going back to its rows stops the channel
+  // with no app change, and an app chosen there within a minute still opens over it.
+  if (p && isLauncherFn(front) && p.stoppedAgo > limit) {
+    // A channel already remembered from the app before keeps that app.
+    if (p.stoppedAgo >= now() - frontAt || (channel && channel.id === p.id)) return null;
+    limit = LAUNCHER_MS;
+  }
+  if (!p || p.stoppedAgo > limit) return null;
   return { app: front, id: p.id, at: now() };
 }
 
@@ -63,6 +72,7 @@ function foreground(id, startedAgo) {
   if (!id || id === front) return;
   var left = leftPlaying(startedAgo), fromLauncher = isLauncherFn(front);
   front = id;
+  frontAt = now();
   if (isInputFn(id) || (isPlayerFn(id) && !isLauncherFn(id))) return forget();
   if (left) channel = left;
   else if (!fromLauncher || over || (channel && now() - channel.at > LAUNCHER_MS)) forget();
@@ -98,9 +108,11 @@ function waiting() {
 /*
  * Whether sam itself just launched id, as the last input for an app that
  * left: true, false where someone chose it, or null where the log does not say.
+ * from: the app being left, which may open the input itself as it closes
+ * (Netflix and YouTube on a CX, webOS 5.6.2), with eim repeating that launch.
  */
-function samLaunchedAsLast(id) {
-  var text = '', m, last = null, launch;
+function samLaunchedAsLast(id, from) {
+  var text = '', m, last = null, previous = null, launch;
   try {
     var fd = fs.openSync(systemLog, 'r');
     try {
@@ -111,12 +123,19 @@ function samLaunchedAsLast(id) {
     } finally { fs.closeSync(fd); }
   } catch (e) { return null; }
   SAM_LAUNCH.lastIndex = 0;
-  while ((m = SAM_LAUNCH.exec(text))) last = m;
+  while ((m = SAM_LAUNCH.exec(text))) {
+    previous = last;
+    last = m;
+  }
   if (!last) return null;
   try { launch = JSON.parse(last[2]); } catch (e) { return null; }
   var ago = now() - Date.parse(last[1] + 'Z');
   if (launch.app_id !== id || !(Math.abs(ago) < LINE_MS)) return null;
-  return launch.caller_app_id === 'last_input_handler';
+  if (launch.caller_app_id === 'last_input_handler') return true;
+  if (!from) return false;
+  if (launch.caller_id !== 'com.webos.service.eim') return launch.caller_id === from;
+  try { launch = JSON.parse(previous[2]); } catch (e) { return false; }
+  return launch.app_id === id && launch.caller_id === from && now() - Date.parse(previous[1] + 'Z') < LINE_MS;
 }
 
 /*
