@@ -19,6 +19,7 @@ Open it with the remote's **Guide** button [once that is set up](index.md#on-the
 | **Blue** | Search |
 | **Red / Green** | A day back or forward |
 | **Back** | Return to the channel or close the guide |
+| A button set to **Programme info** | The highlighted programme's description in a window |
 
 **No colour buttons?** Magic Remotes from 2025 don't have them. Hold **OK** instead: its menu also has **Groups**, **Search** and, where a channel has an archive, **A day back** and **A day on**.
 

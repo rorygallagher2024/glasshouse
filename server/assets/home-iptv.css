@@ -73,6 +73,9 @@
 #band.station .bar{display:none}
 #band .bar i{display:block;height:100%;border-radius:3px;background:#e9ad55}
 #bdNext b{font-size:21px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#bfc3ca;margin-right:16px}
+#bdDesc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;
+  max-height:170px;margin-top:12px;font-size:26px;line-height:34px;color:#ece7df;overflow-wrap:break-word;word-wrap:break-word}
+#bdDesc:empty{display:none}
 #bdFmt{font-size:21px;line-height:30px;color:#bfc3ca;margin-top:12px}
 #bdFmt span{display:inline-block;max-width:100%;margin-right:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
 /* A dark band behind it: the picture under it can be light. */
@@ -89,8 +92,10 @@
 #digits small{display:block;font-family:'Manrope',sans-serif;font-size:23px;color:#a39d93;text-align:right;margin-top:8px}
 
 /* The panel of the player's channel list and menu, and of the guide's menu:
-   Glasshouse Settings' (settingsbar.html), its colours and rows. The channels
-   are on the left, where Left opens them, and the menus on the right. */
+   Glasshouse Settings' (settingsbar.html), its colours and rows. In the
+   player the channels and every menu are on the left, where Left opens them:
+   only one is open at a time, so a menu opened from another takes its place.
+   The guide's menu is on the right, clear of the guide's channels. */
 #chlist,#lmenu{position:absolute;top:56px;width:600px;padding:30px 26px 14px;border-radius:36px;color:#fff;
   background:-webkit-linear-gradient(290deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
   background:linear-gradient(160deg,rgba(48,50,54,.97),rgba(17,18,20,.96) 58%,rgba(24,25,27,.97));
@@ -101,7 +106,6 @@
 .blue-grey.see-through #chlist{background:rgba(12,18,27,.72)}
 #chlist{left:56px;opacity:0;visibility:hidden;-webkit-transform:translateX(-36px);transform:translateX(-36px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out,visibility 0s .18s;transition:opacity .18s ease-out,transform .18s ease-out,visibility 0s .18s}
-#chlist.menu{left:auto;right:56px;-webkit-transform:translateX(36px);transform:translateX(36px)}
 #player.list #chlist{opacity:1;visibility:visible;-webkit-transform:none;transform:none;-webkit-transition-delay:0s;transition-delay:0s}
 #clHead,#lmHead{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;padding:0 6px 18px;border-bottom:1px solid rgba(255,255,255,.1);white-space:nowrap}
 #clHead .h,#lmHead .h{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
@@ -112,9 +116,6 @@
 #clCount i+i{margin:0 0 0 10px}
 #clClock{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:16px;font-size:28px;line-height:38px;color:#dce4ef}
 #clWrap,#lmWrap{position:relative;overflow:hidden;margin:0 -24px;padding:14px 24px 0}
-.above:before,.below:after{content:"";position:absolute;left:0;right:0;height:26px;z-index:1;pointer-events:none}
-.above:before{top:0;background:-webkit-linear-gradient(top,rgba(0,0,0,.5),rgba(0,0,0,0));background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0))}
-.below:after{bottom:0;background:-webkit-linear-gradient(bottom,rgba(0,0,0,.5),rgba(0,0,0,0));background:linear-gradient(0deg,rgba(0,0,0,.5),rgba(0,0,0,0))}
 .cl{position:relative;box-sizing:border-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:84px;padding:0 20px;margin-bottom:10px;
   border-radius:22px;background:#232528;border:2px solid rgba(255,255,255,.08)}
 .blue-grey .cl{background:#252e39}
@@ -178,8 +179,8 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
   background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.68) 52%,rgba(0,0,0,.56))}
 .playing.guide-compact #now:after{height:202px}
 .playing.guiding #source:not(.none){visibility:visible;z-index:3}
-.playing.guiding #guide .gc:not(.focus),.playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,25,27,.55)}
-.blue-grey .playing.guiding #guide .gc:not(.focus),.blue-grey .playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,31,41,.55)}
+.playing.guiding #guide:not(.heard) .gc:not(.focus),.playing.guiding #guide:not(.heard).plain .gr:not(.focus){background:rgba(24,25,27,.55)}
+.blue-grey .playing.guiding #guide:not(.heard) .gc:not(.focus),.blue-grey .playing.guiding #guide:not(.heard).plain .gr:not(.focus){background:rgba(24,31,41,.55)}
 .guiding #rows,.guiding #rail{visibility:hidden}
 /* Positioned: its tabs' offsetLeft, which keeps the chosen one in view, counts from here, not from #guide's padding. */
 #gTabs{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:58px;border-bottom:1px solid #303236;white-space:nowrap;overflow:hidden;margin-right:390px}
@@ -193,6 +194,13 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 #gBody{position:absolute;left:112px;right:112px;top:108px;bottom:24px;overflow:hidden}
 /* A tab with no listings at all (guideIsPlainList): its channels as a list, without the hours. */
 #guide.plain #gTimes,#guide.plain #gNow{display:none}
+#gInfo{box-sizing:border-box;word-wrap:break-word;position:absolute;left:112px;right:112px;top:0;max-height:100%;overflow:hidden;z-index:5;padding:30px 36px;border-radius:16px;background:#18191b;box-shadow:0 20px 60px #000,inset 0 0 0 2px #303236}
+#gInfo[hidden]{display:none}
+#giMeta{font-size:22px;color:#aeb1b7}
+#giTitle{margin:10px 0 16px;font-size:36px;font-weight:600}
+.blue-grey #gInfo{background:#181f29}
+.on-black #gInfo{background:#000;box-shadow:inset 0 0 0 2px #303236}
+#giDesc{margin:0;font-size:26px;line-height:1.45;color:#d6d8dc;white-space:pre-line}
 #guide.plain .gr{border-top:0;margin:4px 0;padding:0 18px;border-radius:12px;background:#18191b}
 #guide.plain .gr.focus{background:#303236;box-shadow:inset 0 0 0 2px #e9ad55}
 #guide.plain .gr .gch{width:100%;padding:0;margin:0}
@@ -289,6 +297,8 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 .guiding #srcKind{font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .guiding #source.on-air #srcKind:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#5af4ac;margin-right:12px;vertical-align:2px}
 .guiding #preview.info #pvInfo{display:none}
+/* A station heard from the guide: hidden rather than taken out, as its sound plays on. */
+.guiding #preview.heard:not(.full){visibility:hidden}
 
 /* Adding channels: the channel finder (iptv-finder.css) over the whole of Home, in Home's colours. */
 #adder{position:absolute;left:0;top:0;right:0;bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;

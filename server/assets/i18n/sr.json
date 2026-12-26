@@ -6856,8 +6856,8 @@
     "from": "Locked: it asks for the PIN"
   },
   "home.tv.loginDesc": {
-    "text": "OpenWebif (kanali, vodič, ikonice kanala) zahteva prijavu. Ista prijava se koristi za strim kada je tjuner zatraži.",
-    "from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."
+    "text": "Veb interfejs (kanali, vodič, ikonice kanala) zahteva prijavu. Ista prijava se koristi za strim kada je tjuner zatraži.",
+    "from": "The web interface (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."
   },
   "home.tv.loginTitle": {
     "text": "Tjuner zahteva autorizaciju",
@@ -11683,9 +11683,33 @@
     "text": "Praćenje i reklame su isključeni",
     "from": "Tracking and ads are off"
   },
-  "pv.allOff.hint": {
-    "text": "Isključivanje svega obuhvata i blokiranje LG-jevih servera za reklame i praćenje. Ako neka aplikacija nakon toga prestane da radi, isključite blokator pod Napredno.",
-    "from": "Switching it all off includes blocking LG’s ad and tracking servers. If an app stops working afterwards, switch the blocker off under Advanced."
+  "pv.blockAds": {
+    "text": "Blokiraj oglase i praćenje",
+    "from": "Block ads and tracking"
+  },
+  "pv.blockHint": {
+    "text": "Ako aplikacija prestane da radi, isključite blokiranje u naprednim podešavanjima.",
+    "from": "If an app stops working, turn the blocker off under Advanced."
+  },
+  "pv.blockerOff": {
+    "text": "Blokiranje oglasa je isključeno",
+    "from": "The ad blocker is off"
+  },
+  "pv.promotionsOn": {
+    "text": "LG promocije su uključene",
+    "from": "LG promotions are on"
+  },
+  "pv.reportsOn": {
+    "text": "Izveštaji o korišćenju su uključeni",
+    "from": "Usage reporting is on"
+  },
+  "pv.review": {
+    "text": "Proverite ova podešavanja privatnosti",
+    "from": "Check these privacy settings"
+  },
+  "pv.trackingOn": {
+    "text": "Neki oblici praćenja su i dalje uključeni",
+    "from": "Some tracking is still enabled"
   },
   "pv.allOff.watch": {
     "text": "Ako neko LG ažuriranje ponovo uključi bilo šta, to će se prikazati ovde.",
@@ -21971,6 +21995,7 @@
     "from": "LG signal info (VRR, HDMI)",
     "text": "LG info o signalu (VRR, HDMI)"
   },
+  "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Informacije o emisiji"},
   "adv.settingsBar.desc": {
     "from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
     "text": "Jednostavna tabla podešavanja preko slike, sa kontrolama koje izaberete i dugmetom za LG podešavanja. Držite taster Podešavanja u bilo kom trenutku da direktno otvorite LG podešavanja."
