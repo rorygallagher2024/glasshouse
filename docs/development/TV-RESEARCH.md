@@ -1331,6 +1331,10 @@ On the OLED65B8SLC, a CSS `outline` draws square corners around a rounded
 Home Assistant tile. Use a zero-blur `box-shadow` with a spread radius for
 the focus ring, as Glasshouse Home does for shaped app icons.
 
+## Home after a menu language change (OLED55C21LA, webOS 11.2)
+
+On the [C2 in #2182](https://github.com/rorygallagher2024/glasshouse/issues/2182), closing and reopening LG's Home left the same Glasshouse Home page running. Home can use the menu locale already read for the clock even when the browser keeps its startup language.
+
 ## Home input titles (G3, webOS 9.2.2)
 
 HDMI launch points added by Glasshouse are bookmarks with `systemApp: false`.
@@ -5763,6 +5767,8 @@ On firmware 03.53.45 the C1 has no `/var/log/cecmessages` or EIM `getArcVolume` 
 The soundbar sent `50 7A` with the level in the low seven bits and mute in bit 7. A single tap moved one level and the report followed about 920 ms later. Rapid taps could share a release and the soundbar skipped some intermediate levels. Switching from TV speakers to ARC produced no audio status report during a 20-second capture.
 
 On the same C1, restarting Glasshouse in Active Standby with ARC selected started the reader. About 55 seconds after the TV broadcast Standby and the Bose turned off System Audio Mode, the reader sent Give Audio Status. The Bose reported level 20 after 602 ms. No Report Power Status was seen, so the trace does not establish whether the soundbar woke.
+
+On the same C1, two volume-down requests 200 ms apart both succeeded but only one CEC press appeared. Two remote presses 280 ms apart shared a release and changed 25 to 22. Single taps usually released after 275 ms. Asking for audio status 71–354 ms after release gave one report 903–915 ms after the press, close to the 937 ms without a request.
 
 ## A volume key without the CEC log (OLED55G19LA, webOS 6.5.3, Sonos Arc)
 

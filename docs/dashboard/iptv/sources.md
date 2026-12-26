@@ -91,7 +91,7 @@ Its bouquets become groups, with their channel order, logos and a week of listin
 
 ## The TV's own channels
 
-Satellite, aerial and cable channels tuned on the TV are in the same guide, with their listings. The guide opens on the channel you are watching.
+Satellite, aerial and cable channels tuned on the TV are in the same guide, with their listings. **Guide opens on** under [Guide filters](guide.md#tabs) can follow the channel you are watching.
 
 ![The guide with satellite channels and internet channels in one list, each saying which it is](../../screenshots/iptv-tv-channels.jpg)
 

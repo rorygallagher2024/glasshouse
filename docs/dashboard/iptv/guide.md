@@ -48,7 +48,7 @@ A channel can be in several lists. You can have up to 20 lists of 300 channels, 
 
 The tabs along the top show **All**, **On Home**, **Radio**, your lists, your groups and **Recordings**. Press **Up** from the first channel to reach them.
 
-Reorder or hide them under **Settings → Guide and playback → Guide filters**. The guide opens on the first one.
+Reorder or hide tabs under **Settings → Guide and playback → Guide filters**. Use **Guide opens on** to follow the playing channel’s list or always open a specific tab.
 
 ## PIN lock
 

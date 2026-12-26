@@ -66,15 +66,15 @@ These are for the Glasshouse IPTV app, under **Settings → Opening the guide**.
 | :-- | :-- |
 | **Open on the last channel** | Starts the channel you last watched instead of the guide. |
 | **Back goes to the previous channel** | **Back** switches between the last two channels. **Home** leaves the app. |
-| **Start on Glasshouse IPTV** (experimental) | The TV starts on Glasshouse IPTV instead of its last input. For webOS 4 to 10, with Glasshouse Home off. |
+| **Start on Glasshouse IPTV** (experimental) | The TV starts on Glasshouse IPTV instead of its last input. For webOS 4 to 10. |
 
 ??? note "More about starting on Glasshouse IPTV"
 
     * It opens once each time the TV is switched on. If Glasshouse is not ready within a minute, the last input opens instead.
-    * After a power cut, the TV starts on its last input.
+    * After a power cut, the TV starts on its last input, or on Glasshouse Home where that is on with **Open Home at power-on**.
     * A device on an HDMI input is no longer switched on together with the TV.
     * LG's own input list shows **Glasshouse IPTV** as an input.
-    * With Glasshouse Home on, use [Start on Glasshouse Home](../home/startup.md#when-the-tv-is-switched-on) instead.
+    * It works with Glasshouse Home on too, and turns off [Start on Glasshouse Home](../home/startup.md#when-the-tv-is-switched-on).
 
 ## Privacy
 
