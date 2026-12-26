@@ -35,6 +35,7 @@ var clock = require('./clock');
 var names = require('./names');
 var browsers = require('./browsers');
 var writeJsonAtomic = require('./util').writeJsonAtomic;
+var hexColor = require('./util').hexColor;
 var wallpapers = require('./home-wallpapers');
 var takeover = require('./home-takeover');
 var bootHook = require('./boothook');
@@ -66,8 +67,9 @@ var SETTINGS = 'com.webos.service.settings/';
 // rec, the apps' recommendations, sits under the Apps row it follows and is not arranged tile by tile.
 // iptv, IPTV (lib/iptv), holds the channels added from the owner's
 // playlists, in the order of its selection.json rather than home.json's.
+// radio holds the radio stations among them, in a row of their own.
 // ha, the optional Home Assistant row, reads lib/habar's entity list.
-var ROWS = ['app', 'rec', 'dev', 'ch', 'sport', 'iptv', 'ha'];
+var ROWS = ['app', 'rec', 'dev', 'ch', 'sport', 'iptv', 'radio', 'ha'];
 // How a row is ordered: as arranged ('custom'), the tile opened last first
 // ('recent'), or, the Channels row only, those watched last first and the rest shuffled ('shuffle').
 var SORTS = ['custom', 'recent', 'shuffle'];
@@ -155,7 +157,7 @@ var ANIM_THEMES = [
   { id: 'silver', sky: '#15181e', light: '#d8dee8' }
 ];
 var HEX_COLOUR = /^#[0-9a-f]{6}$/i;
-// The Inputs row's tile for the TV's own tuner, which opens Live TV.
+// The Inputs row's tile for the TV's own tuner, which opens Live TV or its last channel in Glasshouse (tunerTile).
 var TUNER_TILE = 'tv';
 // The guide to the TV's own channels, beside the TV's tile (guideTile).
 var GUIDE_TILE = 'tv-guide';
@@ -374,6 +376,8 @@ var FIRST_BEAT_GRACE_MS = 20000;
 var BEAT_LATE_MS = 5000;
 // Holding Home this long opens LG's Home.
 var HOLD_MS = 1200;
+// For a release lib/homerelay sent that a busy server has yet to read.
+var LATE_RELEASE_MS = 100;
 var holdMs = HOLD_MS;
 /*
  * webOS 5 and 6: how long LG's Home, opened by the TV, stays in front before
@@ -536,6 +540,10 @@ var setStartingFn = function (text, cb) { cb({ ok: true, none: true }); };
 // The app the Home key opens through that filter, '' where LG's filters have it.
 /** @type {function(): string} */
 var homeKeyAppFn = function () { return ''; };
+// What opens after an app closes set as closesToLastInput() says (lib/homebar syncLastApp).
+var syncLastAppFn = function (cb) { cb(true, false); };
+// Whether the TV has taken it since the server started.
+var lastInputSetFn = function () { return false; };
 // This release, which the view compares to reload itself after an update.
 var buildId = '';
 var nowMs = Date.now;
@@ -596,6 +604,8 @@ var holdTimer = null;
 var homeDownAt = 0;
 // The press now down came through lib/homerelay, so LG's ribbon did not open for it.
 var homeDownFromRelay = false;
+// Pressed while the TV was starting, before this was: Home opens for it once it is.
+var pressedEarly = false;
 var homeDownOnView = false; // Glasshouse Home was in front as the Home key went down
 // lib/homerelay, which takes the Magic Remote's Home on webOS 2 and 3.
 /** @type {{want: function(boolean): void, running: function(): boolean, available: function(): boolean, status: function(): {state: string}}} */
@@ -762,14 +772,18 @@ function stringList(v, max) {
   return out;
 }
 
+function guideOpenTab(v) {
+  return typeof v === 'string' && v.length <= 200 ? v : '';
+}
+
 function defaults() {
   return {
     enabled: false,
     restorePending: false,
     rows: ROWS.slice(),
-    order: { app: [], dev: [], ch: [], rec: [], iptv: [], ha: [], sport: [] },
-    sort: { app: 'custom', dev: 'custom', ch: 'custom', rec: 'custom', iptv: 'custom', ha: 'custom', sport: 'custom' },
-    hidden: { app: PROMO_APPS.slice(), dev: [], ch: [], rec: [], iptv: [], ha: [], sport: [] },
+    order: { app: [], dev: [], ch: [], rec: [], iptv: [], radio: [], ha: [], sport: [] },
+    sort: { app: 'custom', dev: 'custom', ch: 'custom', rec: 'custom', iptv: 'custom', radio: 'custom', ha: 'custom', sport: 'custom' },
+    hidden: { app: PROMO_APPS.slice(), dev: [], ch: [], rec: [], iptv: [], radio: [], ha: [], sport: [] },
     // Whole rows left off the view, whatever their tiles. They still show
     // while arranging, so that they can be moved.
     hiddenRows: [],
@@ -812,6 +826,7 @@ function defaults() {
     iptvBackPrevious: false,
     guideTabOrder: [],
     guideTabHidden: [],
+    guideOpenTab: '',
     radioScreen: 'nowPlaying',
     radioSaver: false,
     // The Magic Remote's pointer on the view (#1212).
@@ -864,6 +879,8 @@ function defaults() {
     rowsBottom: false,
     // The tiles of a row that fits on screen centred across it, rather than from the left.
     centerRows: false,
+    // Rows too tall for the screen start some way below the top strip rather than right under it.
+    clockGap: false,
     // One of CLOCK_POSITIONS.
     clockPosition: 'auto',
     // One of ICON_SHAPES.
@@ -946,8 +963,10 @@ function defaults() {
     keepLgAutoLaunch: false,
     // Start on Glasshouse Home: it is one of the TV's inputs and its last one (lib/homeinput). Experimental.
     startOnHome: false,
-    // Start on Glasshouse IPTV, with Glasshouse Home off (lib/iptvstart). Experimental.
+    // Start on Glasshouse IPTV (lib/iptvstart), one or the other with startOnHome. Experimental.
     startOnIptv: false,
+    // webOS 5 and 6: an app that closes goes back to the last input, not to Glasshouse Home (#2720).
+    closeToLastInput: false,
     // LG's Home auto launch as it was before Glasshouse Home switched it off,
     // null while it has not, and LG's mark of whether the owner chose it.
     lgAutoLaunch: null,
@@ -970,6 +989,9 @@ function normalise(raw) {
   var d = defaults();
   if (!raw || typeof raw !== 'object') return d;
   var rows = stringList(raw.rows).filter(function (r) { return ROWS.indexOf(r) !== -1; });
+  // A layout from before the Radio row had its stations on IPTV's: the new row follows it, in place, order and switch.
+  var splitsRadio = rows.indexOf('radio') === -1 && rows.indexOf('iptv') !== -1;
+  if (splitsRadio) rows.splice(rows.indexOf('iptv') + 1, 0, 'radio');
   ROWS.forEach(function (r) {
     if (rows.indexOf(r) !== -1) return;
     // A layout saved before the Recommended row gets it under Apps, whose cards it shows,
@@ -978,6 +1000,7 @@ function normalise(raw) {
   });
   d.rows = rows;
   d.hiddenRows = stringList(raw.hiddenRows).filter(function (r) { return ROWS.indexOf(r) !== -1; });
+  if (splitsRadio && d.hiddenRows.indexOf('iptv') !== -1 && d.hiddenRows.indexOf('radio') === -1) d.hiddenRows.push('radio');
   ROWS.forEach(function (r) {
     if (raw.order && typeof raw.order === 'object') d.order[r] = stringList(raw.order[r]);
     if (raw.sort && typeof raw.sort === 'object' && SORTS.indexOf(raw.sort[r]) !== -1 &&
@@ -999,6 +1022,9 @@ function normalise(raw) {
   // IPTV's channels are added and removed in lib/iptv, whose list is the order.
   d.order.iptv = [];
   d.hidden.iptv = [];
+  d.order.radio = [];
+  d.hidden.radio = [];
+  if (splitsRadio) d.sort.radio = d.sort.iptv;
   // The Sport row is the day's events: nothing in it is arranged or hidden.
   d.order.sport = [];
   d.hidden.sport = [];
@@ -1029,6 +1055,7 @@ function normalise(raw) {
   d.newsStyle = raw.newsStyle === 'scroll' ? 'scroll' : 'flip';
   d.rowsBottom = raw.rowsBottom === true;
   d.centerRows = raw.centerRows === true;
+  d.clockGap = raw.clockGap === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
   if (raw.playbackBanner === 'black') d.playbackBanner = 'black';
@@ -1041,6 +1068,7 @@ function normalise(raw) {
   d.iptvBackPrevious = raw.iptvBackPrevious === true;
   d.guideTabOrder = stringList(raw.guideTabOrder, 100);
   d.guideTabHidden = stringList(raw.guideTabHidden, 100);
+  d.guideOpenTab = guideOpenTab(raw.guideOpenTab);
   d.radioScreen = normalizeRadioScreen(raw.radioScreen, 'nowPlaying');
   d.radioSaver = raw.radioSaver === true;
   d.tvLogoColours = raw.tvLogoColours === true;
@@ -1113,6 +1141,7 @@ function normalise(raw) {
   if (typeof raw.keepLgAutoLaunch === 'boolean') d.keepLgAutoLaunch = raw.keepLgAutoLaunch;
   if (typeof raw.startOnHome === 'boolean') d.startOnHome = raw.startOnHome;
   if (typeof raw.startOnIptv === 'boolean') d.startOnIptv = raw.startOnIptv;
+  if (typeof raw.closeToLastInput === 'boolean') d.closeToLastInput = raw.closeToLastInput;
   if (typeof raw.lgAutoLaunch === 'string' && raw.lgAutoLaunch) d.lgAutoLaunch = raw.lgAutoLaunch;
   if (typeof raw.lgAutoLaunchCheck === 'string' && raw.lgAutoLaunchCheck) d.lgAutoLaunchCheck = raw.lgAutoLaunchCheck;
   if (typeof raw.lgDefaultHome === 'string' && raw.lgDefaultHome) d.lgDefaultHome = raw.lgDefaultHome;
@@ -1210,6 +1239,7 @@ function readConfig() {
     escaped = false;
     stopBeatWatch();
     homeKeys(false);
+    syncLastAppFn(function () {});
   }
   return config;
 }
@@ -1312,6 +1342,7 @@ function setLayout(body, cb) {
     keepLgAutoLaunch: c.keepLgAutoLaunch,
     startOnHome: c.startOnHome,
     startOnIptv: c.startOnIptv,
+    closeToLastInput: c.closeToLastInput,
     lgAutoLaunch: c.lgAutoLaunch,
     lgAutoLaunchCheck: c.lgAutoLaunchCheck,
     rows: body.rows !== undefined ? body.rows : c.rows,
@@ -1331,6 +1362,7 @@ function setLayout(body, cb) {
     showClock: typeof body.showClock === 'boolean' ? body.showClock : c.showClock,
     rowsBottom: typeof body.rowsBottom === 'boolean' ? body.rowsBottom : c.rowsBottom,
     centerRows: typeof body.centerRows === 'boolean' ? body.centerRows : c.centerRows,
+    clockGap: typeof body.clockGap === 'boolean' ? body.clockGap : c.clockGap,
     clockPosition: body.clockPosition !== undefined ? body.clockPosition : c.clockPosition,
     iconShape: body.iconShape !== undefined ? body.iconShape : c.iconShape,
     view: body.view !== undefined ? body.view : c.view,
@@ -1350,6 +1382,7 @@ function setLayout(body, cb) {
     iptvBackPrevious: typeof body.iptvBackPrevious === 'boolean' ? body.iptvBackPrevious : c.iptvBackPrevious,
     guideTabOrder: body.guideTabOrder !== undefined ? stringList(body.guideTabOrder, 100) : c.guideTabOrder,
     guideTabHidden: body.guideTabHidden !== undefined ? stringList(body.guideTabHidden, 100) : c.guideTabHidden,
+    guideOpenTab: body.guideOpenTab !== undefined ? guideOpenTab(body.guideOpenTab) : c.guideOpenTab,
     radioScreen: normalizeRadioScreen(body.radioScreen, c.radioScreen),
     radioSaver: typeof body.radioSaver === 'boolean' ? body.radioSaver : c.radioSaver,
     wheelDirection: ['horizontal', 'vertical'].indexOf(body.wheelDirection) !== -1 ? body.wheelDirection : c.wheelDirection,
@@ -1416,8 +1449,10 @@ function setLayout(body, cb) {
     colours: body.colours !== undefined ? body.colours : c.colours,
     tileHighlight: body.tileHighlight !== undefined ? body.tileHighlight : c.tileHighlight
   });
-  // A moved or emptied IPTV row reorders, or removes from, its channels.
-  if (iptvModule && body.order && isArray(body.order.iptv)) iptvModule.setOrder(stringList(body.order.iptv, 100));
+  // A moved or emptied IPTV or Radio row reorders, or removes from, its channels.
+  if (iptvModule && body.order && (isArray(body.order.iptv) || isArray(body.order.radio))) {
+    iptvModule.setOrder(joinedOrder(iptvModule.rowItems(), body.order));
+  }
   if (body.haRow === true) next.hiddenRows = next.hiddenRows.filter(function (r) { return r !== 'ha'; });
   if (body.reset === true) {
     var d = defaults();
@@ -1544,8 +1579,9 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false, homeOpensBar: c.homeOpensBar === true,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, appIconFill: c.appIconFill, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, weatherUnit: c.weatherUnit, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, guideOpenTab: c.guideOpenTab, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, weatherUnit: c.weatherUnit, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
+    clockGap: c.clockGap,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     guideHome: guideHome,
     playbackBanner: c.playbackBanner,
@@ -1902,8 +1938,15 @@ function readList(key, load, cb) {
 
 var isInputApp = names.isInputAppId;
 
+// entry with the colour its app gives for behind its icon, where it gives one.
+function withColor(entry, info) {
+  var color = hexColor(info.iconColor) || hexColor(info.bgColor);
+  if (color) entry.color = color;
+  return entry;
+}
+
 /*
- * The apps on LG's Home, in its order, as { id, title, icon }, with each saved
+ * The apps on LG's Home, in its order, as { id, title, icon, color }, with each saved
  * web page as an app of its own that has its address as page. Input tiles are
  * bookmarks too, left out: the Inputs row has the inputs. An app the Apps tab
  * hides has visible false in its appinfo and no launch point; one reporting
@@ -1919,12 +1962,12 @@ function launchPoints(cb, allowStale) {
         if (p.lptype === 'bookmark') {
           var target = browsers.isSavedPage(p) && p.params && p.params.target;
           if (typeof target !== 'string' || !target || p.launchPointId == null) return;
-          out.push({ id: PAGE_PREFIX + p.launchPointId, title: String(p.title || target),
-                     icon: p.largeIcon || p.icon || '', page: target, browser: p.id });
+          out.push(withColor({ id: PAGE_PREFIX + p.launchPointId, title: String(p.title || target),
+                               icon: p.largeIcon || p.icon || '', page: target, browser: p.id }, p));
           return;
         }
         if (p.id === HOME_APP || p.id === LG_HOME || p.id === HA_BAR_APP || isInputApp(p.id)) return;
-        out.push({ id: p.id, title: String(p.title || p.id), icon: p.largeIcon || p.icon || '' });
+        out.push(withColor({ id: p.id, title: String(p.title || p.id), icon: p.largeIcon || p.icon || '' }, p));
       });
       sidebarApps(LG_SIDEBAR_APPS.slice(), out, done);
     });
@@ -1941,7 +1984,7 @@ function sidebarApps(todo, out, done) {
     if (info && info.id === app.id && !listed) {
       var file = info.mediumLargeIcon || info.icon;
       var icon = app.icon && file && info.folderPath ? info.folderPath + '/' + file : '';
-      var entry = { id: app.id, title: String(info.title || app.id), icon: icon };
+      var entry = withColor({ id: app.id, title: String(info.title || app.id), icon: icon }, info);
       // Notifications and voice open over Home rather than in its place, so the view stays as it is.
       if (app.overlay) entry.overlay = true;
       out.push(entry);
@@ -2359,7 +2402,7 @@ function catalogueReply(cb, opts) {
       rec: [],
       iptv: tv,
       iptvStatus: iptvModule ? iptvModule.rowStatus() : null, radio60: evenrate.on(),
-      order: { app: [], dev: [], ch: [], rec: [], iptv: tv.map(function (t) { return t.id; }), ha: [] },
+      order: { app: [], dev: [], ch: [], rec: [], iptv: rowIds(tv, false), radio: rowIds(tv, true), ha: [] },
       sources: { iptv: iptvModule ? iptvModule.hasPlaylists() : false },
       layout: st.layout,
       enabled: st.enabled,
@@ -2367,11 +2410,14 @@ function catalogueReply(cb, opts) {
       wallpapers: null,
       text: {}
     };
-    slim.rev = crypto.createHash('sha1').update(JSON.stringify(slim)).digest('hex').slice(0, 16);
-    slim.layoutVersion = version;
-    return channelOnTv(function (id) {
-      slim.onTv = id;
-      cb(slim);
+    return tileChannelItem(function (last) {
+      slim.lastTv = last;
+      slim.rev = crypto.createHash('sha1').update(JSON.stringify(slim)).digest('hex').slice(0, 16);
+      slim.layoutVersion = version;
+      channelOnTv(function (id) {
+        slim.onTv = id;
+        cb(slim);
+      });
     });
   }
   catalogue(function (c) {
@@ -2453,6 +2499,17 @@ function rows(cb) {
   }, true);
 }
 
+// A channel for the Channels row, with its id in the guide as plays where the view is to play it itself.
+function playsIn(ch) {
+  var id = iptvModule && iptvModule.tunerHereItem ? iptvModule.tunerHereItem(ch.id) : null;
+  if (!id) return ch;
+  var out = /** @type {any} */ ({});
+  Object.keys(ch).forEach(function (k) { out[k] = ch[k]; });
+  out.plays = id;
+  if (iptvModule.tunerLocked && iptvModule.tunerLocked(id)) out.locked = true;
+  return out;
+}
+
 function build(c, apps, devs, chans, recs, tv) {
   var appList = byUse(apps || []);
   var appIds = appList.map(function (a) { return a.id; }).concat([LG_HOME_TILE]);
@@ -2471,7 +2528,8 @@ function build(c, apps, devs, chans, recs, tv) {
     dev: guideByTv(c.order.dev, tunerFirst(c.order.dev, ordered(devIdsNow(c.order.dev, devs || []), devIds))),
     ch: picked.map(function (p) { return p.id; }),
     rec: [],
-    iptv: (tv || []).map(function (t) { return t.id; }),
+    iptv: rowIds(tv, false),
+    radio: rowIds(tv, true),
     ha: [],
     sport: []
   };
@@ -2491,12 +2549,14 @@ function build(c, apps, devs, chans, recs, tv) {
     apps: appList.map(function (a) {
       var custom = c.appNames && c.appNames[a.id];
       var app = { id: a.id, title: custom || a.title, icon: a.icon ? '/api/home/icon?id=' + encodeURIComponent(a.id) : null };
+      if (a.icon && a.color) app.color = a.color;
       var card = cardIconFor(a.id, [custom, a.title], c.appIcons && c.appIcons[a.id]);
       if (card) app.card = cardIconUrl(card);
       var tile = 'tile-' + a.id;
       if (!c.appCards && cardIconCache.tiles.indexOf(tile) !== -1) {
         app.icon = cardIconUrl(tile);
         app.customIcon = true;
+        delete app.color;
       }
       if (custom && custom !== a.title) {
         app.defaultTitle = a.title;
@@ -2507,19 +2567,29 @@ function build(c, apps, devs, chans, recs, tv) {
     }),
     devices: devs || [],
     guideTile: guide,
-    channels: picked,
+    channels: picked.map(withLogo).map(playsIn),
     recommended: cards,
     iptv: tv || [],
     iptvStatus: iptvModule ? iptvModule.rowStatus() : null, radio60: evenrate.on(),
     haBarAvailable: haBarAvailable(),
     haBarCount: haBarCount(),
     haBar: !!(haBarAvailable() && c.haBarInHomeBar === true),
+    barHome: barHomeTarget(),
     order: order,
     // recommended: false while the row is off, null when the TV gave no list.
     sources: { apps: !!apps, devices: !!devs, channels: chans ? chans.length : null,
       recommended: c.recommended ? (recs ? recs.length : null) : false,
       iptv: iptvModule ? iptvModule.onHome() : false }
   };
+}
+
+// A channel with the logo the TV or lib/iptv-logos has for it. A copy, as the list is kept.
+function withLogo(ch) {
+  var logo = iptvModule && iptvModule.tunerLogo ? iptvModule.tunerLogo(ch.id) : null;
+  if (!logo) return ch;
+  var out = { logo: logo };
+  Object.keys(ch).forEach(function (k) { out[k] = ch[k]; });
+  return out;
 }
 
 // The apps' cards while the row is switched on; null when the TV gave none.
@@ -2530,22 +2600,53 @@ function recommendedCards(c, cb) {
 
 /*
  * The TV's own tuner as a tile in the Inputs row, with the channel it was
- * last on, or null on a TV with no channels tuned. Opening it opens Live TV.
+ * last on, or null on a TV with no channels tuned. Opening it opens Live TV,
+ * or, in the view, that channel where the TV's own channels play in Glasshouse.
  * opens names the app the bars open for it instead, where the owner has the
  * TV's own channels play in Glasshouse.
  */
 function tunerTile(chans, cb) {
   if (!chans || !chans.length) return cb(null);
-  lastChannelId(function (chId) {
+  tileChannelId(function (chId) {
     /** @type {any} */
     var hit = null;
     chans.forEach(function (ch) { if (ch.id === chId) hit = ch; });
     /** @type {any} */
     var tile = { id: TUNER_TILE, name: 'TV', input: 'tv', tuner: true, port: 0, via: null, address: null,
-      channel: hit ? { id: hit.id, number: hit.number, name: hit.name } : null };
+      channel: hit ? playsIn({ id: hit.id, number: hit.number, name: hit.name }) : null };
     if (iptvAppFn && iptvModule && iptvModule.tunerHere && iptvModule.tunerHere()) tile.opens = IPTV_APP;
     cb(tile);
   });
+}
+
+/*
+ * The channel the TV's tile names, previews and opens, by the TV's own id.
+ * With LG's Live TV chosen that is the one LG was last on. Where the channels
+ * play in Glasshouse it is one that plays there: LG's if its Live TV was in
+ * front since, else the last one watched in Glasshouse, else LG's. null where
+ * there is none, and the tile opens the guide.
+ */
+function tileChannelId(cb) {
+  var iptv = iptvModule;
+  if (!iptv || !iptv.tunerHere || !iptv.tunerHere()) return lastChannelId(cb);
+  var last = iptv.lastTv(), lgLater = !!liveTvAt && (foreground === LIVE_TV || liveTvAt > last.at);
+  if (last.id && !iptv.tunerHereItem(last.id)) last.id = null;
+  if (last.id && !lgLater) return cb(last.id);
+  lastChannelId(function (id) { cb(id && iptv.tunerHereItem(id) ? id : last.id); });
+}
+
+// The same by the guide's id, for the Glasshouse IPTV app, which has no tile.
+function tileChannelItem(cb) {
+  if (!iptvModule || !iptvModule.tunerHere || !iptvModule.tunerHere()) return cb(null);
+  soon(tileChannelId, function (id) { cb(id && iptvModule ? iptvModule.tunerHereItem(id) : null); });
+}
+
+// A channel started in Glasshouse's player. One of the TV's own is the one its tile opens from now on.
+function watched(id, cb) {
+  if (!iptvModule || !iptvModule.watchedTv(String(id || ''))) return cb({ ok: false });
+  channelList(function (chans) {
+    tunerTile(chans, function (tile) { cb({ ok: true, channel: tile ? tile.channel : null }); });
+  }, true);
 }
 
 /*
@@ -2575,6 +2676,27 @@ function tunerFirst(saved, order) {
   return [TUNER_TILE].concat(order.slice(0, i), order.slice(i + 1));
 }
 
+// The ids of IPTV's channels on Home's IPTV row, or of the stations on its Radio row.
+function rowIds(items, radio) {
+  return (items || []).filter(function (it) { return !!it.radio === radio; }).map(function (it) { return it.id; });
+}
+
+/*
+ * The two rows are one list in lib/iptv. A row sent takes the places its
+ * channels have there, in the order sent, and the other row's stay as they
+ * are; one left out is taken off Home.
+ */
+function joinedOrder(items, sent) {
+  var given = { iptv: isArray(sent.iptv) ? stringList(sent.iptv, 100) : null, radio: isArray(sent.radio) ? stringList(sent.radio, 100) : null };
+  var out = [];
+  items.forEach(function (it) {
+    var next = given[it.radio ? 'radio' : 'iptv'];
+    var id = next ? next.shift() : it.id;
+    if (id) out.push(id);
+  });
+  return out.concat(given.iptv || [], given.radio || []);
+}
+
 /*
  * A row's ids, the one opened last first. Those never opened since the row
  * was set to Last opened follow in the row's own order, and the LG Home tile
@@ -2582,7 +2704,8 @@ function tunerFirst(saved, order) {
  * for every device on it.
  */
 function lastOpenedFirst(row, ids) {
-  var times = recent.of(row);
+  // A station is noted as opened as any of IPTV's channels is.
+  var times = recent.of(row === 'radio' ? 'iptv' : row);
   var timeOf = function (id) {
     var t = times[id] || 0;
     if (row !== 'dev') return t;
@@ -2628,7 +2751,10 @@ function fnv(s) {
 }
 
 // A row whose tiles opened are recorded: Last opened, and the Channels row's Last watched, then random.
-function byLastOpened(c, row) { return c.sort[row] === 'recent' || c.sort[row] === 'shuffle'; }
+// IPTV's record holds the Radio row's stations too, so either row keeps it.
+function byLastOpened(c, row) {
+  return c.sort[row] === 'recent' || c.sort[row] === 'shuffle' || (row === 'iptv' && c.sort.radio === 'recent');
+}
 
 // Recorded only for such a row, and only while Glasshouse Home is on.
 function noteOpened(row, id) {
@@ -2687,14 +2813,19 @@ var ON_TV_WAIT_MS = 300;
 var liveTvAt = 0;
 function channelOnTv(cb) {
   if (!iptvModule || !iptvModule.tunerItem || !liveTvAt || (foreground !== LIVE_TV && iptvModule.playedAt() >= liveTvAt)) return cb(null);
+  soon(lastChannelId, function (id) { cb(id && iptvModule ? iptvModule.tunerItem(id) : null); });
+}
+
+// What read answers, or null where it takes longer than the view can wait.
+function soon(read, cb) {
   var timer = setTimeout(function () { answer(null); }, ON_TV_WAIT_MS);
   function answer(id) {
     if (!timer) return;
     clearTimeout(timer);
     timer = null;
-    cb(id && iptvModule ? iptvModule.tunerItem(id) : null);
+    cb(id);
   }
-  lastChannelId(answer);
+  read(answer);
 }
 
 /*
@@ -3568,6 +3699,11 @@ function open(body, cb) {
   if (kind === 'dev' && id === TUNER_TILE) {
     return channelList(function (chans) {
       if (!chans || !chans.length) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+      // The view opened it itself: only recorded here.
+      if (body.here === true) {
+        noteOpened('dev', TUNER_TILE);
+        return cb({ ok: true });
+      }
       launch(LIVE_TV, null, opened('dev', TUNER_TILE, cb));
     });
   }
@@ -3598,6 +3734,11 @@ function open(body, cb) {
   if (kind === 'ch') {
     return fromList(channelList, function (chans) { return byId(chans, id); }, function (hit) {
       if (!hit) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+      // The view plays it itself (playsIn): only recorded here.
+      if (body.here === true) {
+        noteOpened('ch', hit.id);
+        return cb({ ok: true });
+      }
       // Live TV's launch parameters do not change the channel while it is
       // open; openChannel tunes, and brings Live TV to the front.
       luna('com.webos.service.apiadapter/tv/openChannel', { channelId: hit.id }, function (r) {
@@ -3926,6 +4067,9 @@ function copy(o) { return JSON.parse(JSON.stringify(o)); }
 // and no blockSystemApp). After that restart LG's video output service no
 // longer follows the app in front, so each input's picture settings stopped
 // being applied until a reboot (#1698).
+// And webOS 8 from 8.4, where sam can block LG's Home and not release it, and
+// has no list to be nudged with (a G3, OLED77G3PUA, on 8.4.0, #1493). A C3 on
+// 8.3.1 took the takeover (#1368), so earlier builds keep it.
 function isStandalone() {
   return /^[23456]\./.test(String(webosVersion || '')) || newerStandalone();
 }
@@ -3933,6 +4077,7 @@ function isStandalone() {
 function newerStandalone() {
   var v = String(webosVersion || '');
   if (/^10\./.test(v)) return !!webosLite;
+  if (/^8\.([4-9]|\d\d)/.test(v)) return true;
   if (!/^7\./.test(v)) return false;
   return webosLite || samCannotReread();
 }
@@ -4042,7 +4187,8 @@ function iptvAppStatus(cb) {
   if (!iptvAppFn) return cb({ ok: true, supported: false, installed: false });
   iptvAppFn('status', function (r) {
     if (!r || typeof r !== 'object') return cb({ ok: true, supported: false, installed: false });
-    r.startOnIptv = readConfig().startOnIptv === true;
+    var c = readConfig();
+    r.startOnIptv = c.startOnIptv === true && homeInputTarget() !== 'home';
     r.startOnIptvAvailable = startOnIptvOffered();
     cb(r);
   });
@@ -4119,6 +4265,7 @@ function enable(cb) {
     if (flutterHome() && c.remoteWakeFix === 'focus') ensureWakeFocusApp();
     if (viewInFront() && powerActive) watchBeat(firstBeatGraceMs);
     syncHomeInput();
+    syncLastAppFn(function () {});
     if (isStandalone()) {
       homePreloadFailures = 0;
       watchHomeRunning();
@@ -4153,6 +4300,8 @@ function disable(cb) {
   stopBeatWatch();
   stopHomePreload();
   syncWakeHome();
+  // Refused, it is asked for again, and at the next start of the server (lib/homebar).
+  syncLastAppFn(function () {});
   switchTo(false, function (r) {
     if (!r.ok) return cb({ ok: false, error: msg('srv.home.restoreFailed', 'the TV would not take its earlier Home settings back') + ' (' + r.error + ')' });
     syncLgAutoLaunch(function (restored) {
@@ -4196,20 +4345,19 @@ function setKeepLgAutoLaunch(body, cb) {
 
 /*
  * Start on Glasshouse Home (lib/homeinput): offered where Glasshouse Home is,
- * from webOS 4 to 10, and only with the input's app at hand. Tried on a B8
- * (webOS 4.4.3) and a C2 (webOS 9.2.2); experimental, and off unless chosen.
- * Not on webOS 11, whose Home and keys work differently and where it has not
- * been tried.
+ * from webOS 4 to 11, and only with the input's app at hand. Tried on a B8
+ * (webOS 4.4.3), a C2 (webOS 9.2.2) and a C4 (webOS 11.2.0); experimental,
+ * and off unless chosen.
  */
 function startOnHomeOffered() {
   return !!homeInputAppFn && supported().ok && inputVersion();
 }
 
-function inputVersion() { return /^(4|5|6|7|8|9|10)\./.test(String(webosVersion || '')); }
+function inputVersion() { return /^(4|5|6|7|8|9|10|11)\./.test(String(webosVersion || '')); }
 
-// Start on Glasshouse IPTV: the same input, on the same versions, with Glasshouse Home off.
+// Start on Glasshouse IPTV: the same input, on the same versions, with Glasshouse Home on or off.
 function startOnIptvOffered() {
-  return !!homeInputAppFn && !!iptvAppFn && !readConfig().enabled && inputVersion();
+  return !!homeInputAppFn && !!iptvAppFn && inputVersion();
 }
 
 var removing = false;      // being uninstalled: no input, whatever is chosen
@@ -4218,7 +4366,8 @@ var removing = false;      // being uninstalled: no input, whatever is chosen
 function homeInputTarget() {
   var c = readConfig();
   if (removing) return '';
-  if (c.enabled === true) return c.startOnHome === true && startOnHomeOffered() ? 'home' : '';
+  // Both on, as before one switched the other off: Home, which it then was with Home on.
+  if (c.enabled === true && c.startOnHome === true && startOnHomeOffered()) return 'home';
   return c.startOnIptv === true && startOnIptvOffered() ? 'iptv' : '';
 }
 
@@ -4238,23 +4387,80 @@ function launcherChanged() {
   if (homeInputWanted()) syncHomeInput();
 }
 
+/*
+ * After an app closes, the TV's last input rather than Glasshouse Home, as on
+ * webOS 4: sam opens it itself with its setting for that changed (lib/homebar
+ * syncLastApp), and appLifeEvent leaves the close to sam. Until the TV has
+ * taken the setting, Glasshouse Home opens, as without this.
+ */
+function closeToLastInputOffered() { return /^[56]\./.test(String(webosVersion || '')); }
+
+function closesToLastInput() {
+  var c = readConfig();
+  return c.enabled === true && c.closeToLastInput === true && closeToLastInputOffered();
+}
+
+function setCloseToLastInput(body, cb) {
+  if (!body || typeof body.closeToLastInput !== 'boolean') return cb({ ok: false, error: 'closeToLastInput expected' });
+  var on = body.closeToLastInput;
+  if (on && !closeToLastInputOffered()) return cb({ ok: false, error: msg('srv.home.startOnHomeUnsupported', 'not offered on this TV') });
+  var c = readConfig();
+  var before = c.closeToLastInput;
+  c.closeToLastInput = on;
+  if (!saveConfig()) {
+    c.closeToLastInput = before;
+    return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
+  }
+  syncLastAppFn(function (ok, set) {
+    if (closesToLastInput() ? ok && set : ok) {
+      console.log('home: an app that closes goes to ' + (on ? 'the last input' : 'Glasshouse Home'));
+      return cb({ ok: true });
+    }
+    if (on) {
+      readConfig().closeToLastInput = false;
+      saveConfig();
+      syncLastAppFn(function () {});
+    }
+    cb({ ok: false, error: msg('srv.home.closeToInputFailed', 'the TV would not change what opens after an app closes') });
+  });
+}
+
+// With Glasshouse Home on, whether the TV may open Home at a start depends on what it starts on.
+function startChanged() {
+  if (!readConfig().enabled) return;
+  syncLgAutoLaunch();
+  syncWakeHome();
+}
+
+// The TV refused the start chosen: what it starts on is what it was, the other one if that was on.
+function startAsBefore(onHome, onIptv) {
+  var c = readConfig();
+  c.startOnHome = onHome;
+  c.startOnIptv = onIptv;
+  saveConfig();
+  syncHomeInput();
+  startChanged();
+}
+
 function setStartOnHome(body, cb) {
   if (!body || typeof body.startOnHome !== 'boolean') return cb({ ok: false, error: 'startOnHome expected' });
   if (body.startOnHome && !startOnHomeOffered()) return cb({ ok: false, error: msg('srv.home.startOnHomeUnsupported', 'not offered on this TV') });
   var c = readConfig();
-  var before = c.startOnHome;
+  var before = c.startOnHome, iptvBefore = c.startOnIptv;
   c.startOnHome = body.startOnHome;
+  // One or the other: Home off again, the TV starts on its last input.
+  if (body.startOnHome || before) c.startOnIptv = false;
   if (!saveConfig()) {
     c.startOnHome = before;
+    c.startOnIptv = iptvBefore;
     return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
   }
   syncHomeInput(function (r) {
     if (!r.ok && body.startOnHome) {
-      c = readConfig();
-      c.startOnHome = false;
-      saveConfig();
+      startAsBefore(false, iptvBefore);
       return cb({ ok: false, error: msg('srv.home.startOnHomeFailed', 'the TV would not take Glasshouse Home as an input') });
     }
+    startChanged();
     console.log('home: the TV ' + (body.startOnHome ? 'starts on Glasshouse Home' : 'starts on its last input again'));
     cb({ ok: true });
   });
@@ -4271,18 +4477,20 @@ function setStartOnIptv(body, cb) {
   });
   function store() {
     var c = readConfig();
-    var before = c.startOnIptv;
+    var before = c.startOnIptv, homeBefore = c.startOnHome;
     c.startOnIptv = on;
+    if (on) c.startOnHome = false;
     if (!saveConfig()) {
       c.startOnIptv = before;
+      c.startOnHome = homeBefore;
       return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
     }
     syncHomeInput(function (r) {
       if (!r.ok && on) {
-        readConfig().startOnIptv = false;
-        saveConfig();
+        startAsBefore(homeBefore, false);
         return cb({ ok: false, error: msg('srv.home.startOnIptvFailed', 'the TV would not take Glasshouse IPTV as an input') });
       }
+      startChanged();
       console.log('home: the TV ' + (on ? 'starts on Glasshouse IPTV' : 'starts on its last input again'));
       cb({ ok: true });
     });
@@ -4318,6 +4526,7 @@ function beforeRestart(cb) {
 // asked: { at }, when the page asked.
 function openFromInput(cb, asked) {
   if (!homeInputWanted()) return cb({ ok: false, off: true });
+  if (compositorTimer || compositorReopenTimer) return cb({ ok: true, wait: true });
   if (startsOnIptv()) return iptvStart.open(cb, asked && asked.at);
   if (!isHomeInPlace()) return cb({ ok: true, wait: true });
   launch(isStandalone() ? HOME_APP : LG_HOME, null, function (r) {
@@ -4391,6 +4600,9 @@ function setHideLgHomeAtStart(body, cb) {
  * start on its last input: an HDMI input chosen at power-on can wake the
  * device on it over HDMI-CEC (#895). The boot hook and the wake then read
  * LG's own value, as with Quick Start+ on.
+ *
+ * With Start on Glasshouse IPTV it is held whatever Quick Start+ and
+ * keepLgAutoLaunch say, or bootd opens Home rather than the TV's last input.
  */
 function syncLgAutoLaunch(cb) {
   if (cb) autoLaunchWaiting.push(cb);
@@ -4410,6 +4622,7 @@ function syncLgAutoLaunch(cb) {
   }
   // A disable waits for an in-flight hold before restoring the saved value.
   if (!readConfig().enabled || (!escaped && !isHomeInPlace())) return restoreLgAutoLaunch(done);
+  if (startsOnIptv()) return holdLgAutoLaunch(done);
   luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (r) {
     var quickStart = r && r.settings && typeof r.settings.quickStartMode === 'string' ? r.settings.quickStartMode : '';
     if (!readConfig().enabled || (!escaped && !isHomeInPlace())) return restoreLgAutoLaunch(done);
@@ -4600,7 +4813,7 @@ function setAutoLaunch(on, cb) {
   luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (r) {
     var quickStart = r && r.settings && typeof r.settings.quickStartMode === 'string' ? r.settings.quickStartMode : '';
     var cur = readConfig();
-    if (cur.enabled && (escaped || isHomeInPlace()) && quickStart === 'off' && !cur.keepLgAutoLaunch) {
+    if (cur.enabled && (escaped || isHomeInPlace()) && (startsOnIptv() || (quickStart === 'off' && !cur.keepLgAutoLaunch))) {
       // Off is kept as off, not as no choice, so LG's setting read at the next start does not replace it.
       cur.lgAutoLaunch = want ? 'on' : 'off';
       cur.lgAutoLaunchCheck = null;
@@ -4969,9 +5182,10 @@ function foregroundWindows(cb) {
  */
 /*
  * Whether the remote's wheel, as remotebuttons reads it, goes to the page
- * (/api/home/wheel). To Home's view where the pointer is off or a launcher is
- * chosen, as the browser's own wheel events serve the pointer otherwise. To
- * the Glasshouse IPTV app (com.tvweb.iptv) whatever the pointer: a B8 (webOS
+ * (/api/home/wheel). To Home's view, which opens the stream only where the
+ * browser's own wheel events do not serve: with the pointer off, in the
+ * full-screen player and in a launcher that asked for the wheel. To the
+ * Glasshouse IPTV app (com.tvweb.iptv) whatever the pointer: a B8 (webOS
  * 4.4.3) gave its page no wheel events while the pointer was hidden, so the
  * wheel did not move the guide there.
  */
@@ -4980,7 +5194,7 @@ function wheelActive() {
   if (foreground === IPTV_APP) {
     return powerState !== 'Screen Saver' && !(screensaversModule && screensaversModule.launchedShowing());
   }
-  return viewInFront() && (!config.showPointer || launcherChosenFn()) && !viewCovered();
+  return viewInFront() && !viewCovered();
 }
 
 function viewCovered(saverActive) {
@@ -5141,7 +5355,7 @@ var barFromLgHome = false;
  * the front is not relied on alone.
  */
 function barOpened() {
-  if (!lgHomeUnderBarFn() || viewInFront()) return false;
+  if (!lgHomeUnderBarFn() || viewInFront() || readConfig().enabled) return false;
   return foreground === LG_HOME || (foreground === BAR_APP && barFromLgHome);
 }
 
@@ -5344,6 +5558,11 @@ function barHome() {
   return opensBar() && (showsTv() || (!viewInFront() && !isLgHome(foreground))) ? (isStandalone() ? HOME_APP : LG_HOME) : '';
 }
 
+// Glasshouse Home's app id whenever Home button opens Glasshouse Bar is on, '' otherwise.
+function barHomeTarget() {
+  return opensBar() ? (isStandalone() ? HOME_APP : LG_HOME) : '';
+}
+
 // Glasshouse Home is in front with its guide or a channel up, where a Home press opens the Bar too.
 function showsTv() { return tvUp && viewInFront(); }
 
@@ -5352,6 +5571,10 @@ function homeKey(down, from) {
   var wasHeld = !holdTimer && homeDownAt && nowMs() - homeDownAt >= holdMs;
   if (holdTimer) clearTimeout(holdTimer);
   holdTimer = null;
+  if (!lunaFn) {
+    if (down) pressedEarly = true;
+    return;
+  }
   if (!readConfig().enabled) return;
   if (!down) {
     /*
@@ -5369,6 +5592,7 @@ function homeKey(down, from) {
     }
     if (shortPress && escaped) {
       escaped = false;
+      if (opensBar()) dismissBarFn(function () {});
       if (isStandalone()) {
         setHomeKey(HOME_APP, function () {
           launch(HOME_APP, null, function () {});
@@ -5400,12 +5624,15 @@ function homeKey(down, from) {
   homeDownFromRelay = from === 'relay';
   homeDownInSaver = powerState === 'Screen Saver';
   if (escaped) return;
-  holdTimer = setTimeout(function () {
+  function held() {
     holdTimer = null;
     // The press itself may have opened the Bar, which would stay over LG's Home.
     if (opensBar()) return dismissBarFn(function () { toLgHome('Home held'); });
     toLgHome('Home held');
-  }, holdMs);
+  }
+  // As for Glasshouse Bar (lib/homebar.js): a server busy for longer than holdMs
+  // gets to this timer before a release that has long been sent.
+  holdTimer = setTimeout(homeDownFromRelay ? function () { holdTimer = setTimeout(held, LATE_RELEASE_MS); } : held, holdMs);
 }
 
 /*
@@ -5610,7 +5837,8 @@ function homeAtPowerOn(cb) {
 /*
  * Wake-on-LAN opens Home, as the remote's power key does, while Glasshouse Home
  * is on in LG's Home's place and the owner has Home open at power-on
- * (lib/bootwake); otherwise bootd has LG's config. From the next boot.
+ * (lib/bootwake) and does not start on Glasshouse IPTV; otherwise bootd has
+ * LG's config. From the next boot.
  */
 function syncWakeHome(cb) {
   cb = cb || function () {};
@@ -5621,7 +5849,7 @@ function syncWakeHome(cb) {
     else if (r === 'kept') console.log('home: bootd has a config of its own in /var/luna/preferences; left as it is');
     cb();
   }
-  if (isStandalone() || !readConfig().enabled) return apply(null);
+  if (isStandalone() || !readConfig().enabled || startsOnIptv()) return apply(null);
   homeAtPowerOn(function (wanted, unreadable) { apply(readConfig().enabled && wanted ? LG_HOME : null); });
 }
 
@@ -5634,7 +5862,8 @@ function syncWakeHome(cb) {
  * bootd would have opened it. Where bootd opens Home itself, Home coming to
  * the front cancels this, and an open that still goes out finds it there. On
  * webOS 5 and 6 the Home bootd opens is LG's, and Glasshouse Home is opened
- * over it as over an input (lgHomeAtWake).
+ * over it as over an input (lgHomeAtWake). With Start on Glasshouse IPTV no
+ * input is covered, as the TV opens IPTV over it.
  */
 function powerStateChanged(raw) {
   var was = powerState;
@@ -5677,6 +5906,7 @@ function powerStateChanged(raw) {
       !names.powerState(powerState).systemOn ? 'TV off' :
       !powerActive ? 'screen off' : escaped ? 'LG Home requested' :
       !isHomeInPlace() ? 'Home unavailable' :
+      startsOnIptv() && !lgHomeAtWake(request.input) ? 'starts on Glasshouse IPTV' :
       !request.input ? (request.homeAtWake ? 'Home already in front' : 'no input') :
       wakeFront() !== request.input ? 'input changed' : '';
     if (why) cancelWake(why);
@@ -5934,7 +6164,11 @@ function reopenAfterCompositor() {
       if (!powerActive) return;
       var front = (fg && typeof fg.appId === 'string') ? fg.appId : foreground;
       var curHome = isStandalone() ? HOME_APP : LG_HOME;
-      var otherInFront = !!(front && front !== LG_HOME && front !== HOME_APP);
+      if (front === homeInput.APP && startsOnIptv()) {
+        return iptvStart.open(function () {});
+      }
+      var onHomeInput = front === homeInput.APP && readConfig().enabled;
+      var otherInFront = !!(front && front !== LG_HOME && front !== HOME_APP && !onHomeInput);
       if (otherInFront) {
         console.log('home: keeping ' + front + ' in front after the compositor restarted');
         if (readConfig().enabled && takeover.mounted() && (hadView || wasFront === curHome || wasFront === homeId)) {
@@ -5952,7 +6186,7 @@ function reopenAfterCompositor() {
         compositorReopenTimer = setTimeout(function () {
           compositorReopenTimer = null;
           if (!powerActive || !readConfig().enabled || !takeover.mounted()) return;
-          if (foreground && foreground !== LG_HOME && foreground !== HOME_APP) return;
+          if (foreground && foreground !== LG_HOME && foreground !== HOME_APP && foreground !== homeInput.APP) return;
           launch(curHome, null, function (res) {
             if (!res.ok) return console.error('home: could not open Glasshouse Home again after the compositor restarted');
             stopBeatWatch();
@@ -6049,6 +6283,8 @@ function statusNow(cb) {
         keepLgAutoLaunchAvailable: quickStart === 'off',
         startOnHome: c.startOnHome === true,
         startOnHomeAvailable: startOnHomeOffered(),
+        closeToLastInput: c.closeToLastInput === true,
+        closeToLastInputAvailable: closeToLastInputOffered(),
         // webOS 2 and 3 with a Magic Remote: its Home taken before LG's ribbon (lib/homerelay).
         magicRemoteRelay: homeKeyRead() ? homeRelayModule.status().state : null,
         remoteBatteryAvailable: remoteBatteryAvailable(),
@@ -6223,6 +6459,8 @@ function init(opts) {
   lgHomeSettleMs = opts.lgHomeSettleMs || LG_HOME_SETTLE_MS;
   nothingFrontMs = opts.nothingFrontMs || NOTHING_FRONT_MS;
   homeKeyAppFn = opts.homeKeyApp || function () { return ''; };
+  lastInputSetFn = opts.lastInputSet || function () { return false; };
+  syncLastAppFn = opts.syncLastApp || function (cb) { cb(true, false); };
   setStartingFn = opts.setStarting || function (text, cb) { cb({ ok: true, none: true }); };
   buildId = opts.build || '';
   nowMs = opts.now || Date.now;
@@ -6334,7 +6572,8 @@ function init(opts) {
  * the background or closed behind another, a close while another app starts
  * (an app opening another and exiting), the screen saver ending, and the TV
  * switching off. The app in front is taken from these events, as
- * getForegroundAppInfo can name the one before for a moment.
+ * getForegroundAppInfo can name the one before for a moment. Also left to sam
+ * where closeToLastInput has it open the last input instead.
  */
 var OVER_LIVE_TV = { 'com.webos.app.livehbbtv': true };
 
@@ -6364,6 +6603,7 @@ function appLifeEvent(r) {
   if (OVER_LIVE_TV[id]) return;
   if (r.reason === 'powerOff' || switchingOff() || powerState === 'Screen Saver') return;
   if (escaped || !powerActive || otherStarting() || !readConfig().enabled) return;
+  if (closesToLastInput() && lastInputSetFn()) return;
   console.log('home: ' + id + ' closed (' + (r.reason || 'no reason') + '); opening Glasshouse Home before LG\'s Home');
   launch(HOME_APP, null, function (res) {
     if (!res || !res.ok) console.error('home: could not open Glasshouse Home after ' + id + ' closed');
@@ -6439,6 +6679,8 @@ function start(done) {
     if (c.enabled) {
       homeKeys(true);
       handOverFn(hideApps);
+      if (pressedEarly) { homeKey(true, 'relay'); homeKey(false, 'relay'); }
+      pressedEarly = false;
     }
     function clearPreviousTakeover(next) {
       if (!isStandalone()) return next();
@@ -6609,6 +6851,7 @@ module.exports = {
   barOpened: barOpened,
   reopenAfterCompositor: reopenAfterCompositor,
   playChannel: playChannel,
+  watched: watched,
   tvChannels: function (cb) { channelList(cb); },
   liveChannel: liveChannel,
   // For a Live TV already in front as someone begins to want its channel.
@@ -6724,11 +6967,13 @@ module.exports = {
   layout: function () { return layoutOf(readConfig()); },
   // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
   // Black is always solid.
+  smoothScroll: function () { return (config || readConfig()).smoothScroll !== false; },
   transparentBars: function () { var c = config || readConfig(); return c.inputBarTransparent && c.surfaceTone !== 'black'; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
   inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
   opensBar: opensBar,
   barHome: barHome,
+  barHomeTarget: barHomeTarget,
   showsTv: showsTv,
   tvUp: function () { return tvUp; },
   barClock: function () { return (config || readConfig()).homeBarClock !== false; },
@@ -6759,6 +7004,8 @@ module.exports = {
   setAutoLaunch: setAutoLaunch,
   syncAutoLaunch: syncLgAutoLaunch,
   setStartOnHome: setStartOnHome,
+  setCloseToLastInput: function (body, cb) { change(function (done) { setCloseToLastInput(body, done); }, cb); },
+  closesToLastInput: closesToLastInput,
   setStartOnIptv: setStartOnIptv,
   launcherChanged: launcherChanged,
   openFromInput: openFromInput,

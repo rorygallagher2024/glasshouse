@@ -10,29 +10,24 @@
 >
 > **It's your TV and you should control it. You own the glass.**
 >
-> Designed for those who reject their network-connected home appliances being
-> used as a platform for advertising, telemetry and vendor-controlled
-> experiences, this project brings control, visibility and automation back to
-> the device.
+> LG’s software puts adverts, recommendations and tracking on a screen you paid for. Glasshouse gives you a say in what stays.
 >
-> It offers multiple ways to remove ads, withdraw from agreements and services
-> designed to monetize your data, and make the TV a simpler, more streamlined
-> experience — alongside a wide range of useful features, customisation and
-> local smart-home integration.
->
-> Glasshouse itself is local, transparent, and requires no cloud service.
-> No nonsense, no data collection, no ads, no dark patterns. I don't want your data.
+> Glasshouse shows no ads and collects no usage data. No dark patterns. I don’t want your data.
 
-**Glasshouse** is a server that runs directly on a rooted LG webOS TV, providing both a live browser dashboard and a dashboard app.
+Keep the parts of webOS you like. Replace the Home screen, input picker, quick settings or programme guide. Remove adverts, limit tracking and choose what runs in the background.
 
-Use it for remote control, app installation and removal, OLED panel care, privacy controls, service menu access, and hardware telemetry. It also includes an MQTT bridge for integrating the TV with Home Assistant and other smart-home software.
+Glasshouse runs directly on the TV. Use the web dashboard on a phone or computer, open the TV app, connect Home Assistant, or just pick up the remote. There’s no Glasshouse account, subscription or separate server to run.
 
-### Compatibility at a glance
+https://github.com/user-attachments/assets/8547263e-c6be-438c-bf39-61deded7a6a2
 
-* **webOS**: 2.2 through 11 (LG's webOS 26) confirmed; tested across 2015–2026 models. Other versions likely work as well. LG names its versions two ways: [webOS version numbers](https://rorygallagher2024.github.io/glasshouse/tested-tvs/#webos-version-numbers) gives both
-* **Panels**: OLED (full panel wear telemetry and burn-in controls) and LCD (core dashboard, controls, and telemetry; OLED Care tab hides automatically)
-* **Access**: Rooted via [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel). Telnet or SSH. No external dependencies or internet access needed on the TV
-* **Tested hardware**: 95 TVs across 61 series verified so far (LF632V, UF850T, EG910V, UH600V, UH6030, UH610V, UH635V, B6, B7, SJ80, UJ63, UJ65, UJ75, B8, C8, LK61, UK63, LM57, UM71, UM73, C9, CX, GX, UN70, UN73, A1, C1, G1, NANO75, NANO85, UP80, UP81, A2, B2, C2, G2, QNED82, UQ80, LX3, SQ700S, CS, B3, C3, G3, UR80, QNED80, B4, C4, G4, QNED86, UT73, UT81, C5, G5, UA73, UA75, C6, G6, MRGB87, NU80, QNED84). Other rooted models should work; [see full table](https://rorygallagher2024.github.io/glasshouse/tested-tvs/)
+[Tour the on-screen menus](https://rorygallagher2024.github.io/glasshouse/getting-started/#tour) · [Compare performance with LG](https://rorygallagher2024.github.io/glasshouse/performance/)
+
+## Compatibility at a glance
+
+* **webOS**: 2.2 through 11 (LG's webOS 26) confirmed. [Compare LG’s version numbers and year names](https://rorygallagher2024.github.io/glasshouse/tested-tvs/#webos-version-numbers).
+* **Panels**: OLED and LCD. Panel readings and burn-in protections depend on the model. OLED Care is hidden on LCD TVs.
+* **Access**: A rooted TV with the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) and SSH or telnet for installation. Local controls work without internet access.
+* **Tested hardware**: more than 110 TVs, from 2015 to 2026. [Find yours](https://rorygallagher2024.github.io/glasshouse/tested-tvs/)
 
 **[Read the documentation](https://rorygallagher2024.github.io/glasshouse/)** for the features, installation, Home Assistant and security.
 
@@ -45,45 +40,54 @@ Use it for remote control, app installation and removal, OLED panel care, privac
 3. Run `./deploy.sh <tv-ip>` from the `server/` directory.
 4. Open `http://<tv-ip>:8080/` in a browser.
 
-That's it. The dashboard is ready to use.
+Open **Glasshouse** on the TV to try the recommended settings or keep LG’s for now. See the [installation guide](https://rorygallagher2024.github.io/glasshouse/install/) or [choose a setup](https://rorygallagher2024.github.io/glasshouse/getting-started/) to suit how you watch.
 
-The [installation guide](https://rorygallagher2024.github.io/glasshouse/install/) has the details and troubleshooting.
+---
+
+## Make your TV feel faster
+
+On a 2018 LG B8, the [Glasshouse Input bar](https://rorygallagher2024.github.io/glasshouse/dashboard/inputs/#glasshouse-input-bar) appeared in **57 milliseconds**. LG’s input menu took just over three seconds. [Glasshouse Settings](https://rorygallagher2024.github.io/glasshouse/dashboard/settings-panel/) appeared sooner and used less memory than LG’s quick settings on all three TVs tested.
+
+| TV | Menu | LG | Glasshouse |
+| :-- | :-- | --: | --: |
+| B8 | Inputs | 3,107 ms | **57 ms** |
+| C1 | Inputs | 312 ms | **294 ms** |
+| C2 | Inputs | 1,074 ms | **24 ms** |
+| B8 | Settings | 1,475 ms | **49 ms** |
+| C1 | Settings | 1,710 ms | **463 ms** |
+| C2 | Settings | 1,412 ms | **23 ms** |
+
+These are median times until the menu appeared, with the Glasshouse bars preloaded as usual. Switching to an HDMI source takes additional time. [See how the tests were run](https://rorygallagher2024.github.io/glasshouse/performance/), how much memory each menu used and where LG’s software was quicker.
 
 ---
 
 ## What it's for
 
-https://github.com/user-attachments/assets/8547263e-c6be-438c-bf39-61deded7a6a2
-
-Glasshouse gives you control over how your LG TV looks, behaves and connects to the outside world. Keep the parts of webOS you like, replace the parts you don't, and switch off the things you never wanted in the first place.
-
-Use as much or as little of Glasshouse as you like. It runs directly on your TV, with no Glasshouse account, subscription or separate server required.
-
-1. **[Make Home your own](https://rorygallagher2024.github.io/glasshouse/dashboard/launchers/).** Tidy up LG's Home or replace it with an ad-free launcher. Choose Glasshouse Bar to open apps from a strip over live TV, [Glasshouse Home](https://rorygallagher2024.github.io/glasshouse/dashboard/home/) for a customisable layout with live previews, or Glasshouse Minimal for a simple list of apps and inputs. You can even use your Home Assistant dashboard as your Home screen.
+1. **[Make Home your own](https://rorygallagher2024.github.io/glasshouse/dashboard/launchers/).** Tidy up LG’s Home or replace it. Open apps over live TV with Glasshouse Bar, choose [Glasshouse Home](https://rorygallagher2024.github.io/glasshouse/dashboard/home/) for live previews and widgets, or keep it simple with Glasshouse Minimal. You can even use your Home Assistant dashboard as Home.
 
 2. **[Take back your privacy](https://rorygallagher2024.github.io/glasshouse/dashboard/privacy/).** Switch off screen recognition, ad tracking and usage reporting in one click. Review and withdraw consent to LG's data agreements. Block connections to advertising and telemetry servers directly on the TV.
 
 3. **[Control the TV without the cloud](https://rorygallagher2024.github.io/glasshouse/dashboard/control/).** Use your phone or computer as a remote, complete with a touchpad and keyboard. The dashboard also runs [on the TV](https://rorygallagher2024.github.io/glasshouse/apps/tv-app/). Manage several TVs with [Glasshouse for Android](https://rorygallagher2024.github.io/glasshouse/apps/android/) or use [Pane](https://rorygallagher2024.github.io/glasshouse/apps/pane/), a community remote for Mac, iPhone and iPad.
 
-4. **[Make the remote work for you](https://rorygallagher2024.github.io/glasshouse/dashboard/remote/).** Turn the Netflix button into a shortcut to your favourite app, use the colour keys to adjust brightness, or bring up a [strip of HDMI inputs](https://rorygallagher2024.github.io/glasshouse/dashboard/inputs/#glasshouse-input-bar) over whatever you're watching.
+4. **[Make the remote work for you](https://rorygallagher2024.github.io/glasshouse/dashboard/remote/).** Turn the Netflix button into a shortcut to your favourite app. Switch between recent apps and inputs with the [app switcher](https://rorygallagher2024.github.io/glasshouse/dashboard/remote/#app-switcher), or put the picture and sound controls you use most in [Glasshouse Settings](https://rorygallagher2024.github.io/glasshouse/dashboard/settings-panel/).
 
-5. **[Bring your TV into your smart home](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/).** Automate the TV with Home Assistant or MQTT. [Adjust the lights and blinds without leaving a film](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/#home-assistant-control-bar), see who's at the door when the doorbell rings, [answer a question your automations put on screen](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/#8-ask-a-question-on-the-tv), or [ask Home Assistant a question](https://www.youtube.com/watch?v=yYcizm98UXQ) using the Magic Remote.
+5. **[Bring your TV into your smart home](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/).** Automate the TV with Home Assistant or MQTT. [Adjust the lights and blinds without leaving a film](https://rorygallagher2024.github.io/glasshouse/ha/control-bar/), see who's at the door when the doorbell rings, [answer a question your automations put on screen](https://rorygallagher2024.github.io/glasshouse/ha/messages/#ask-a-question), or [ask Home Assistant a question](https://www.youtube.com/watch?v=yYcizm98UXQ) using the Magic Remote.
 
-6. **[Watch IPTV and listen to internet radio](https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/).** Add your own playlists or connect a compatible satellite receiver on your network. Browse the TV guide, set reminders, record to USB and catch up on programmes where your provider offers an archive.
+6. **[Bring all your TV channels together](https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/).** Browse aerial, cable and satellite channels alongside IPTV and internet radio in one guide. [Combine duplicate channels](https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/sources/#the-same-channel-on-two-sources) under one number. Set reminders, record IPTV to USB and catch up where your provider offers an archive.
 
-7. **[Choose how the TV behaves](https://rorygallagher2024.github.io/glasshouse/dashboard/inputs/).** [Open Home at power-on](https://rorygallagher2024.github.io/glasshouse/dashboard/home/#open-home-at-power-on) or stay on the last input. Rename, reorder or hide inputs, replace the No Signal screen and set [screen time limits](https://rorygallagher2024.github.io/glasshouse/dashboard/advanced/#screen-time) for individual apps or inputs.
+7. **[Choose how the TV behaves](https://rorygallagher2024.github.io/glasshouse/dashboard/inputs/).** [Open Home at power-on](https://rorygallagher2024.github.io/glasshouse/dashboard/home/startup/#when-the-tv-is-switched-on) or stay on the last input. Choose [what happens when an app closes](https://rorygallagher2024.github.io/glasshouse/dashboard/home/startup/#when-an-app-closes), rename or hide inputs, replace the No Signal screen and set [screen time limits](https://rorygallagher2024.github.io/glasshouse/dashboard/advanced/#screen-time).
 
 8. **[Turn an idle TV into a picture frame](https://rorygallagher2024.github.io/glasshouse/dashboard/screen-savers/).** Show family photos from a network folder, paintings or space photography. Choose from built-in and downloadable screen savers and adjust their brightness.
 
-9. **[Manage apps and remove unwanted software](https://rorygallagher2024.github.io/glasshouse/dashboard/apps/).** Install apps from the Homebrew Channel catalogue, keep LG's promotional apps off the TV and stop unused apps and services running in the background.
+9. **[Manage apps and free up memory](https://rorygallagher2024.github.io/glasshouse/dashboard/apps/).** Install apps from the Homebrew Channel catalogue and keep LG’s promotional apps off the TV. See [which apps are in memory](https://rorygallagher2024.github.io/glasshouse/dashboard/apps/#background), choose which stay ready to open and stop background services you don’t use.
 
 10. **[Fine-tune the picture](https://rorygallagher2024.github.io/glasshouse/dashboard/picture/), [sound](https://rorygallagher2024.github.io/glasshouse/dashboard/audio/) and [ambient lighting](https://rorygallagher2024.github.io/glasshouse/dashboard/ambient-light/).** Adjust white balance and audio sync, control compatible LG and Sonos soundbars, and switch Hue Sync or PicCap on and off.
 
-11. **[See what the TV is doing](https://rorygallagher2024.github.io/glasshouse/dashboard/metrics/).** Match spikes in CPU or memory use to what was on screen. The process list names individual apps when the TV can identify them. Check temperature, Wi-Fi signal, storage health, and [game FPS](https://youtu.be/FdG7ClMMm_8) on supported picture modes. On OLED TVs, track [panel hours and compensation cycles](https://rorygallagher2024.github.io/glasshouse/dashboard/oled-care/).
+11. **[Find out what’s slowing the TV down](https://rorygallagher2024.github.io/glasshouse/dashboard/metrics/).** Match spikes in CPU or memory use to what was on screen. [See which apps are using the most memory](https://rorygallagher2024.github.io/glasshouse/dashboard/metrics/#performance) when the TV can identify them. Check temperature, Wi-Fi signal, storage health and, in supported picture modes, [game FPS](https://youtu.be/FdG7ClMMm_8). On OLED TVs, track [panel hours and compensation cycles](https://rorygallagher2024.github.io/glasshouse/dashboard/oled-care/).
 
 12. **[Control firmware updates and protect root](https://rorygallagher2024.github.io/glasshouse/dashboard/advanced/#system-updates).** Block firmware updates that could remove root and still get app updates. Open the [service menu](https://rorygallagher2024.github.io/glasshouse/dashboard/service-menu/) without a service remote.
 
-**Want a different look?** Prism 3D, Solstice and Meridian are official launchers you can download from the Home tab. Explore the [community catalogue](https://github.com/rorygallagher2024/glasshouse-catalog) for more launchers, screen savers and No Signal screens, or [build your own launcher](https://rorygallagher2024.github.io/glasshouse/development/WRITING-LAUNCHERS/).
+**Want a different look?** Prism 3D, Solstice and Meridian are official launchers with smooth, hardware-accelerated animation on compatible TVs. Download them individually from the Home tab. Explore the [community catalogue](https://github.com/rorygallagher2024/glasshouse-catalog) for more launchers, screen savers and No Signal screens, or [build your own launcher](https://rorygallagher2024.github.io/glasshouse/development/WRITING-LAUNCHERS/).
 
 ---
 
@@ -95,6 +99,12 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
   <a href="docs/screenshots/dashboard-light.png"><img src="docs/screenshots/dashboard-light.png" alt="Control tab: panel, source, volume, playback, sleep timer and power, light theme, with the screen glow on (OLED42C24LA)" width="440"></a>
   <br>
   <sub>Metrics and Control tabs, shown in dark and light themes, with the <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/#screen-glow">screen glow</a> taking its colours from the TV.</sub>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/privacy-overview.png"><img src="docs/screenshots/privacy-overview.png" width="720" alt="Privacy overview with screen recognition, ad tracking, usage reports and on-screen ads switched off"></a>
+  <br>
+  <sub>The <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/privacy/">Privacy overview</a> shows what’s still on and opens the relevant controls.</sub>
 </p>
 
 <p align="center">
@@ -114,7 +124,7 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 <p align="center">
   <a href="https://github.com/user-attachments/assets/d828cf64-59b6-4a1f-8c44-cd5fb5e921cd"><img src="https://github.com/user-attachments/assets/d828cf64-59b6-4a1f-8c44-cd5fb5e921cd" alt="Glasshouse TV and Radio interface with IPTV and audio-reactive radio visuals" width="720"></a>
   <br>
-  <sub>Glasshouse has a better <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/">TV &amp; Radio</a> experience including IPTV and audio-reactive visuals for radio.</sub>
+  <sub>The <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/">TV &amp; Radio</a> guide brings together the TV’s own channels, IPTV and internet radio. The radio screen moves to the music.</sub>
 </p>
 
 <p align="center">
@@ -126,7 +136,7 @@ Use as much or as little of Glasshouse as you like. It runs directly on your TV,
 <p align="center">
   <a href="https://github.com/user-attachments/assets/654bf57e-4006-4d48-b397-b78e117e2d3d"><img src="https://github.com/user-attachments/assets/654bf57e-4006-4d48-b397-b78e117e2d3d" alt="Home Assistant Control Bar for controlling smart home devices from the TV" width="890"></a>
   <br>
-  <sub>The <a href="https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/#home-assistant-control-bar">Home Assistant Control Bar</a> for controlling smart home devices from the TV.</sub>
+  <sub>The <a href="https://rorygallagher2024.github.io/glasshouse/ha/control-bar/">Home Assistant Control Bar</a> for controlling smart home devices from the TV.</sub>
 </p>
 
 [More screenshots](https://rorygallagher2024.github.io/glasshouse/#screenshots), including Home Assistant.
@@ -144,6 +154,7 @@ It is on [Google Play](https://play.google.com/store/apps/details?id=org.glassho
 ## Documentation
 
 * [Installing](https://rorygallagher2024.github.io/glasshouse/install/) and [tested TVs](https://rorygallagher2024.github.io/glasshouse/tested-tvs/)
+* [Getting the most out of Glasshouse](https://rorygallagher2024.github.io/glasshouse/getting-started/) and [performance compared with LG](https://rorygallagher2024.github.io/glasshouse/performance/)
 * [The dashboard](https://rorygallagher2024.github.io/glasshouse/dashboard/), tab by tab
 * [Home Assistant](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/), [entities](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT-ENTITIES/) and [remote button events](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT-REMOTE-BUTTONS/)
 * [Updating and uninstalling](https://rorygallagher2024.github.io/glasshouse/managing/)

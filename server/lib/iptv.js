@@ -52,6 +52,7 @@ var TsAudio = require('./iptv-tsaudio').TsAudio;
 var RadioMux = require('./iptv-tsaudio').RadioMux;
 var TS_NULLS = require('./iptv-tsaudio').NULLS;
 var tuner = require('./iptv-tuner');
+var iptvLogos = require('./iptv-logos');
 /*
  * A radio station's relay sends null packets whenever it has sent nothing for
  * RADIO_IDLE_MS: the receiver sends a station in bursts of 64 KB some 3 s
@@ -170,6 +171,8 @@ var FRONT_MS = 15000;
 var frontUntil = 0;
 var playedAt = 0;     // when a channel last played full screen
 var playing = null;   // 'playlist:key' of the channel Home plays full screen
+var lastTv = '';      // the TV's own channel last watched here, kept in last-tv.json
+var lastTvAt = 0;     // and when, since the server started
 // Background jobs waiting, and the one running, and the interactive one.
 var queue = [];
 var running = { background: null, interactive: null };
@@ -253,15 +256,20 @@ function loadState() {
   if (c && c.tsFirst === true) config.tsFirst = true;
   if (c && c.tuner === false) config.tuner = false;
   if (c && c.tunerHere === true) config.tunerHere = true;
+  if (c && c.tunerLogos === true) config.tunerLogos = true;
   if (c && typeof c.recordLead === 'number' && c.recordLead >= 0 && c.recordLead <= 15) config.recordLead = Math.floor(c.recordLead);
   if (c && typeof c.recordTail === 'number' && c.recordTail >= 0 && c.recordTail <= 60) config.recordTail = Math.floor(c.recordTail);
   if (c && typeof c.eventZone === 'number' && c.eventZone >= -720 && c.eventZone <= 840 && c.eventZone % 15 === 0) config.eventZone = c.eventZone;
   eventsRead = null;
   if (c && c.pin && typeof c.pin.salt === 'string' && /^[0-9a-f]{64}$/.test(String(c.pin.hash))) config.pin = { salt: c.pin.salt, hash: c.pin.hash };
   selection = lineupLib.normalise(readSmall(file('selection.json'), 4 * MB));
+  var last = readSmall(file('last-tv.json'), 4096);
+  lastTv = last && typeof last.id === 'string' ? last.id : '';
+  lastTvAt = 0;
   current = {};
   cache = { meta: {}, added: {}, nownext: {}, groups: {} };
   lineupCache = null;
+  iptvLogos.load(config.tunerLogos === true);
   tuner.load(config.tuner !== false);
   placeTuner();
   config.playlists.forEach(function (p) { loadCurrent(p.id); });
@@ -355,6 +363,7 @@ function placeTuner(again) {
 }
 
 function tunerChanged() {
+  iptvLogos.want(tuner.withoutLogo());
   placeTuner();
   lineupChanged();
   changed();
@@ -363,7 +372,30 @@ function tunerChanged() {
 function tunerStatus() {
   var out = tuner.status();
   out.playsHere = config.tunerHere === true;
+  out.logos = iptvLogos.status();
+  // How many the TV has no logo for, and how many of those have none still.
+  var bare = tuner.withoutLogo();
+  out.logos.wanted = bare.length;
+  out.logos.found = bare.filter(function (n) { return !!iptvLogos.find(n); }).length;
   return out;
+}
+
+// Whether logos the TV lacks are fetched (lib/iptv-logos): { logos }.
+function setTunerLogos(on, cb) {
+  var was = config.tunerLogos;
+  if (on) config.tunerLogos = true; else delete config.tunerLogos;
+  try { saveConfig(); } catch (e) {
+    if (was) config.tunerLogos = true; else delete config.tunerLogos;
+    return cb({ ok: false, error: 'save' });
+  }
+  iptvLogos.load(on);
+  if (on) iptvLogos.want(tuner.withoutLogo(), true);
+  logosChanged();
+  cb({ ok: true, tuner: tunerStatus() });
+}
+function logosChanged() {
+  lineupChanged();
+  changed();
 }
 
 // Where they open: { playsHere }, true for the page's own player, false for LG's Live TV.
@@ -381,6 +413,7 @@ function setTunerHere(here, cb) {
 // The switch on the IPTV tab: { on }.
 function setTuner(body, cb) {
   if (body && typeof body.playsHere === 'boolean') return setTunerHere(body.playsHere, cb);
+  if (body && typeof body.logos === 'boolean') return setTunerLogos(body.logos, cb);
   if (!body || typeof body.on !== 'boolean') return cb({ ok: false, error: 'on' });
   var was = config.tuner;
   if (body.on) delete config.tuner; else config.tuner = false;
@@ -444,10 +477,32 @@ function tunerHereItem(channelId) {
   var id = tunerItem(channelId);
   return id && tunerHere() && tunerPlaysHere(id.slice(tuner.ID.length + 1)) ? id : null;
 }
+// Whether that id's channel asks for the PIN.
+function tunerLocked(id) { return tunerRefusal(id.slice(tuner.ID.length + 1), null) === 'pin'; }
 // The TV's own id of a channel, by the guide's.
 function tunerChannelId(id) {
   var c = String(id).indexOf(tuner.ID + ':') === 0 ? tuner.channel(id.slice(tuner.ID.length + 1)) : null;
   return c ? c.id : null;
+}
+
+/*
+ * The TV's own channel being watched here, for the TV's tile to open again.
+ * One found on a playlist too counts, whichever of its sources plays. False
+ * for any other channel. Kept over a restart, and written only as it changes.
+ */
+function watchedTv(id) {
+  var found = '';
+  getLineup().channels.forEach(function (c) {
+    var from = c.sources || [c];
+    if (c.id !== id && !from.some(function (s) { return s.id === id; })) return;
+    from.forEach(function (s) { if (!found && s.pl === tuner.ID) found = s.id; });
+  });
+  if (!found) return false;
+  lastTvAt = nowMs();
+  if (found === lastTv) return true;
+  lastTv = found;
+  try { writeSecret(file('last-tv.json'), { id: found }); } catch (e) { console.error('iptv: could not keep the last TV channel: ' + e.message); }
+  return true;
 }
 
 function tunerPlaysHere(key) {
@@ -1228,6 +1283,7 @@ function interactive(type, id, opts, cb) {
 
 function tick() {
   if (!ready) return;
+  if (iptvLogos.due()) iptvLogos.want(tuner.withoutLogo());
   var t = nowMs();
   config.playlists.forEach(function (p) {
     if (p.loginRefused) return;
@@ -1320,7 +1376,7 @@ function gc() {
  * told to redraw on time.
  */
 // [now or null, next] of a channel's programmes, or null where neither is known.
-function nowAndNext(list, t) {
+function nowAndNext(list, t, withDescription) {
   var now = null, next = null;
   for (var i = 0; i < list.length; i++) {
     var p = list[i];
@@ -1330,7 +1386,8 @@ function nowAndNext(list, t) {
   }
   if (!now && !next) return null;
   var entry = [];
-  entry.push(now ? { start: now[0], end: now[1], title: now[2] } : null);
+  entry.push(!now ? null : withDescription ? { start: now[0], end: now[1], title: now[2], desc: now[3] || '' }
+    : { start: now[0], end: now[1], title: now[2] });
   if (next) entry.push({ start: next[0], end: next[1], title: next[2] });
   return entry;
 }
@@ -1381,6 +1438,15 @@ function onlineSource(c) {
   return !c.tuner ? c : (c.sources || []).filter(function (s) { return !s.tuner && !s.off; })[0] || null;
 }
 
+// The TV's own logos are colour pictures, as a receiver's picons are. One found for it is drawn as the owner's choice of logo colours says.
+function tunerLogoUrl(id) { return '/api/iptv/logo?pl=' + tuner.ID + '&id=' + encodeURIComponent(id) + (tuner.isFound(id) ? '&look=found' : '&look=plate'); }
+
+// The logo of a channel as LG calls it, for Home's Channels row, or null.
+function tunerLogo(channelId) {
+  var key = tuner.keyFor(channelId), c = key && tuner.channel(key), id = c ? tuner.logoId(c) : '';
+  return id ? tunerLogoUrl(id) : null;
+}
+
 // A lineup channel as Home and the dashboards show it.
 function itemOf(c) {
   var item = { id: c.id, pl: c.pl, key: c.key, name: c.name, group: c.group || '', number: c.number ? String(c.number) : '' };
@@ -1388,8 +1454,7 @@ function itemOf(c) {
     item.tuner = c.tuner;
     // Never in the page: LG's Live TV alone can show it.
     if (c.lg) item.lg = true;
-    // The TV's own logos are colour pictures, as a receiver's picons are.
-    if (c.logo) item.logo = '/api/iptv/logo?pl=' + tuner.ID + '&id=' + encodeURIComponent(c.logo) + '&look=plate';
+    if (c.logo) item.logo = tunerLogoUrl(c.logo);
   }
   var added = cache.added[c.pl];
   var a = added && added.channels && added.channels[c.key];
@@ -1466,7 +1531,7 @@ function lineupDoc() {
 function rowStatus() {
   var lu = getLineup();
   var out = { count: lu.favourites.length, lineup: lu.channels.length, lineupRevision: lineupRevision, playlists: config.playlists.length,
-    tuner: lu.channels.some(function (c) { return !!c.tuner; }), tunerHere: config.tunerHere === true,
+    tuner: lu.channels.some(function (c) { return !!c.tuner; }), tunerHere: config.tunerHere === true, tunerLogos: config.tunerLogos === true,
     label: null, state: null, since: null, timeshift: config.timeshift === true, tsFirst: config.tsFirst === true };
   var used = {};
   lu.channels.forEach(function (c) { used[c.pl] = true; });
@@ -2625,6 +2690,31 @@ function schedule(id, key, day) {
   var cur = current[id] || {};
   if (!cur.guide || !/^[a-z][0-9a-z]{1,24}$/.test(String(key)) || !/^\d{8}$/.test(String(day))) return null;
   return iptvPack.read(path.join(plDir(id), cur.guide, 'schedule'), String(key), String(day));
+}
+
+// Read the stored description for one channel, leaving the lineup's now/next compact.
+function currentProgramme(id, key, cb) {
+  var t = nowMs();
+  function find(list) {
+    var entry = isArray(list) && nowAndNext(list, t, true);
+    return entry ? entry[0] : null;
+  }
+  function day(ms) { return new Date(ms).toISOString().slice(0, 10).replace(/-/g, ''); }
+  if (id === tuner.ID) {
+    return tuner.schedule(key, day(t) + '-' + Math.floor(new Date(t).getUTCHours() / 6), function (list) { cb(find(list)); });
+  }
+  if (!playlist(id)) return cb(null);
+
+  function read(date) {
+    var body = schedule(id, key, day(date));
+    if (!body) return null;
+    try { return find(JSON.parse(body)); } catch (e) { return null; }
+  }
+  var nn = cache.nownext[id], list = nn && nn.ch && nn.ch[key];
+  var entry = isArray(list) && nowAndNext(list, t), known = entry && entry[0];
+  // The grid files a programme under the UTC day it started.
+  if (known) return cb(read(known.start));
+  cb(read(t) || read(t - 24 * HOUR));
 }
 
 /*
@@ -3962,7 +4052,7 @@ function fireReminder(r) {
 
 /**
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
- *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, requestGapMs?: number, recordPartBytes?: number, recordStatusMs?: number,
+ *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, tunerSupported?: function(): boolean, getJson?: any, fetchFile?: any, radioSaver?: function(): boolean, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, requestGapMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number, shareStuckMs?: number, oldPlayer?: boolean,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void, { sameOriginOnly?: boolean }=): void }} opts
@@ -3986,7 +4076,8 @@ function init(opts) {
   if (opts.onChange) changedFn = opts.onChange;
   if (opts.onFront) frontFn = opts.onFront;
   if (opts.onReminder) reminderFn = opts.onReminder;
-  tuner.init({ file: path.join(dir, 'tv-channels.json'), luna: lunaFn, nowMs: nowMs, supported: opts.tunerSupported, onChange: tunerChanged,
+  iptvLogos.init({ dir: path.join(dir, 'tv-logos'), luna: lunaFn, getJson: opts.getJson, fetchFile: opts.fetchFile, nowMs: nowMs, onChange: logosChanged });
+  tuner.init({ logoFor: iptvLogos.find, file: path.join(dir, 'tv-channels.json'), luna: lunaFn, nowMs: nowMs, supported: opts.tunerSupported, onChange: tunerChanged,
     used: function () { return lineupLib.keysUsed(selection, tuner.ID); },
     onMoved: function (moves) {
       // An undo from before would bring the old ids back.
@@ -4032,6 +4123,7 @@ function start() {
   catchUp();
   resumeOwnerWork();
   resumeGuide();
+  iptvLogos.want(tuner.withoutLogo());
   // The TV's channels were never read: once, when the start is over. After that the guide asks (freshen).
   if (tuner.status().on && !tuner.status().channels) tunerTimer = setTimeout(tuner.freshen, TUNER_FIRST_MS);
   tickTimer = setInterval(tick, MINUTE);
@@ -4106,6 +4198,7 @@ module.exports = {
   rowStatus: rowStatus,
   // Asked for by Home and the dashboards: the tuner's are read behind the answer when due.
   nowNext: function () { tunerNowNext(); return nowNext(); },
+  currentProgramme: currentProgramme,
   logoPath: logoPath,
   _forgetPlaceholderChecks: function () { placeholderSeen = {}; },
   streamUrl: streamUrl,
@@ -4158,7 +4251,12 @@ module.exports = {
   tunerId: tuner.ID,
   tunerItem: tunerItem,
   tunerHereItem: tunerHereItem,
+  tunerLogo: tunerLogo,
   tunerChannelId: tunerChannelId,
+  tunerLocked: tunerLocked,
+  watchedTv: watchedTv,
+  // The TV's own id of the channel of its last watched here, or null, and when that was (0 before a restart).
+  lastTv: function () { return { id: lastTv ? tunerChannelId(lastTv) : null, at: lastTvAt }; },
   tunerOn: function () { return tuner.active(); },
   playedAt: function () { return playedAt; },
   setTuner: setTuner,

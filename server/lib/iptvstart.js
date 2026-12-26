@@ -1,6 +1,6 @@
 /*
  * lib/iptvstart.js - Start on Glasshouse IPTV: the TV opens Glasshouse IPTV
- * when it is switched on, with Glasshouse Home off
+ * when it is switched on, with Glasshouse Home on or off
  *
  * The TV starts on its last input, and an app can be one (lib/homeinput). The
  * same input's app that opens Glasshouse Home opens Glasshouse IPTV here

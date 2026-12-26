@@ -73,7 +73,7 @@ function setUp(reply, off, blockedBy, webos) {
     Subscription: FakeSubscription,
     // Read from the TV, so it answers later than the search's end.
     apps: function (cb) {
-      setTimeout(function () { cb(INSTALLED.map(function (id) { return { id: id, title: id, icon: 'x.png' }; })); }, 5);
+      setTimeout(function () { cb(INSTALLED.map(function (id) { return { id: id, title: id, icon: 'x.png', color: id === 'amazon' ? '#0578ff' : undefined }; })); }, 5);
     },
     opened: function (id) { calls.opened = id; },
     appInfoLaunch: function () { return asWebos4; }
@@ -96,6 +96,8 @@ var tests = [
       assert.equal(dune.kind, 'film');
       assert.equal(dune.year, 2021);
       assert.deepEqual(dune.apps.map(function (a) { return a.id; }), ['amazon', 'com.apple.appletv', 'com.wbd.stream']);
+      assert.strictEqual(dune.apps[0].color, '#0578ff', 'the colour for behind its icon');
+      assert.strictEqual('color' in dune.apps[1], false, 'none where the app gives none');
       assert.ok(/^http:\/\/[^#]+$/.test(dune.poster), 'poster without LG\'s size hint');
       var titles = r.results.map(function (x) { return x.title + ' ' + x.year; });
       assert.deepEqual(titles.slice(0, 2), ['Dune 2021', 'Dune 1984']);

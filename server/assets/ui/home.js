@@ -24,6 +24,7 @@ const HOME_ROWS = {
   ch: () => t('home.row.channels', 'Channels'),
   rec: () => t('home.row.recommended', 'Recommended'),
   iptv: () => t('home.row.iptv', 'IPTV'),
+  radio: () => t('home.tvm.bandRadio', 'Radio'),
   sport: () => t('home.row.sport', 'Sport now'),
   ha: () => t('home.row.ha', 'Home Assistant')
 };
@@ -666,7 +667,7 @@ function renderHome() {
     wakeSel.disabled = !homeWritable();
   }
   // Fading, as Picture details.
-  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows'], ['home-search-top', 'searchTop']].forEach(([id, field]) => {
+  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows'], ['home-clock-gap', 'clockGap'], ['home-search-top', 'searchTop']].forEach(([id, field]) => {
     const row = q(id + '-row');
     if (row) row.hidden = !st.supported.ok || (field === 'searchTop' && !(st.layout && st.layout.search === true));
     const btn = q(id);
@@ -707,9 +708,9 @@ function renderHome() {
     alt.disabled = !homeWritable();
   }
   const opensBar = !!st.enabled && st.layout?.homeOpensBar === true;
-  // Beside Glasshouse Home, where the TV's Home key can open the Bar (not webOS 11).
+  // Beside Glasshouse Home, where the TV's Home key can open the Bar (not webOS 2 relay).
   const opensBarRow = q('home-opens-bar-row');
-  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.native && !st.bar.relay);
+  if (opensBarRow) opensBarRow.hidden = !(st.enabled && st.layout && st.bar && st.bar.offered && !st.bar.relay);
   const opensBarBtn = q('home-opens-bar');
   if (opensBarBtn) {
     updateToggle(opensBarBtn, { cls: opensBar ? 'good' : 'idle', label: opensBar ? t('common.on', 'On') : t('common.off', 'Off'), on: opensBar });
@@ -762,6 +763,14 @@ function renderHome() {
     const on = st.startOnHome === true;
     updateToggle(startBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     startBtn.disabled = !homeWritable();
+  }
+  const closeRow = q('home-close-to-input-row');
+  if (closeRow) closeRow.hidden = !takeoverOn || st.closeToLastInputAvailable !== true;
+  const closeBtn = q('home-close-to-input');
+  if (closeBtn) {
+    const on = st.closeToLastInput === true;
+    updateToggle(closeBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    closeBtn.disabled = !homeWritable();
   }
   const hide = q('home-hide-lg');
   if (hide) {
@@ -1015,7 +1024,7 @@ function homeItem(kind, id) {
     const def = t('home.lgHome', 'LG Home');
     return { title: customApp || def, defTitle: def, lg: true };
   }
-  if (kind === 'iptv') {
+  if (kind === 'iptv' || kind === 'radio') {
     const tv = (homeCat.iptv || []).find(x => x.id === id);
     if (!tv) return null;
     const showLogos = !homeLayout || homeLayout.showTvLogos !== false;
@@ -1148,7 +1157,7 @@ function renderHomeRows() {
             ${dragGrip(movable)}
             <button type="button" class="pill idle home-move" ${movable && i > 0 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
             <button type="button" class="pill idle home-move" ${movable && i < order.length - 1 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, 1)" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
-            ${kind === 'iptv' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvRemoveFromRow('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
+            ${kind === 'iptv' || kind === 'radio' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvRemoveFromRow('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
               kind === 'ch' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeToggleChannel('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
               renderToggle({ cls: hidden ? 'idle' : 'good', label: hidden ? t('home.hidden', 'Hidden') : t('home.shown', 'Shown'),
                 disabled: !usable, onclick: `homeToggleTile('${kind}', '${jsq(id)}')` })}
@@ -1158,7 +1167,7 @@ function renderHomeRows() {
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
-      <div class="prot-table" data-drag-list="home-${kind}">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the TV & Radio tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
+      <div class="prot-table" data-drag-list="home-${kind}">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' || kind === 'radio' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the TV & Radio tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
       ${kind === 'ch' ? homeChannelPicker() : ''}
     </details>`;
   }).join('');
@@ -1280,7 +1289,7 @@ function homeSwapApps(id, targetId) {
 }
 
 // The rows of tiles that can be put in order by dragging.
-const HOME_DRAG_KINDS = ['app', 'dev', 'ch', 'iptv'];
+const HOME_DRAG_KINDS = ['app', 'dev', 'ch', 'iptv', 'radio'];
 
 // The dragged tile goes before or after the card it was dropped on, in the
 // whole row's order, hidden and folded tiles included.
@@ -1669,6 +1678,18 @@ async function homeStartOnHome() {
   try {
     renderHome();
     await homePost('/api/home/start-on-home', { startOnHome: homeStatus.startOnHome !== true });
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
+  loadHome();
+}
+
+async function homeCloseToInput() {
+  if (!homeWritable()) return;
+  homeSaving = true;
+  try {
+    renderHome();
+    await homePost('/api/home/close-to-last-input', { closeToLastInput: homeStatus.closeToLastInput !== true });
   } catch (e) { showErr(e.message); } finally {
     homeSaving = false;
   }
@@ -2871,6 +2892,10 @@ function homeRowsBottom() {
 
 function homeCenterRows() {
   homeSaveLayout({ centerRows: homeLayout.centerRows !== true });
+}
+
+function homeClockGap() {
+  homeSaveLayout({ clockGap: homeLayout.clockGap !== true });
 }
 
 function homeSnow(value) {

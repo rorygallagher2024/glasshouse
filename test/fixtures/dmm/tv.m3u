@@ -1,0 +1,9 @@
+#EXTM3U
+#EXTINF:-1,Orbit &amp; Sky
+http://{host}:8001/1:0:1:101:1:1:0:0:0:0::Orbit &amp; Sky
+#EXTINF:-1,Heading
+http://{host}:8001/1:64:1:0:0:0:0:0:0:0::Heading
+#EXTINF:-1,Nested group
+http://{host}:8001/1:7:1:0:0:0:0:0:0:0::Nested group
+#EXTINF:-1,Fiction Cinema
+http://{host}:8001/1:0:1:102:1:1:0:0:0:0::Fiction Cinema

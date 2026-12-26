@@ -268,7 +268,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         { id: d.appId, params: d.params || (d.deviceId ? { requestDevice: d.deviceId } : {}) }, cb);
     }
     if (d.tuner && d.opens) {
-      return callService('luna://com.webos.applicationManager/launch', { id: d.opens, params: {} }, function (r) {
+      return callService('luna://com.webos.applicationManager/launch', { id: d.opens, params: { glasshouse: 'tv' } }, function (r) {
         // Live TV where Glasshouse's own app is not on the TV: not for one being updated (-102) or already starting (-203).
         if (!r || r.returnValue || r.errorCode === -102 || r.errorCode === -203) return cb(r);
         callService('luna://com.webos.applicationManager/launch', { id: 'com.webos.app.livetv', params: {} }, cb);
