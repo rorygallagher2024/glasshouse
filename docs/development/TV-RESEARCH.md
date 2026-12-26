@@ -1780,6 +1780,10 @@ Reported on PR #910 on 27 October 2026.
   for Glasshouse Home, none for AirPlay. State `Suspend` came 1.74 s after
   the first step. LG's YouTube in front got `background`; a sideloaded
   YouTube build got `close`, 1.5 s before `Suspend`.
+  Glasshouse Home was loaded again 1.2 s after it closed (0.188.0 to 0.196.0),
+  so 1.4 to 1.7 s into switching off, as the TV suspended. A C1 that would not
+  switch off for a few seconds, then started from cold, was reported on 0.196.0
+  and not on 0.187.0 (#2789). Whether this load was the cause is not confirmed.
 - **LG's Home takes the screen back while it starts.** Covered about 0.1 s
   after it showed, its card window went invisible and visible again about
   0.5 s later with no launch in sam, and sam named it in front. Covering it
