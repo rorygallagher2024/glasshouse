@@ -231,6 +231,8 @@ var HOME_ASSISTANT = 'action:homeAssistant';
  */
 var HOME_GUIDE = 'action:homeGuide';
 var IPTV_ONLY = 'action:iptvGuideOnly';
+// Programme details in Glasshouse's player and guide.
+var PROGRAMME_INFO = 'action:programmeInfo';
 /*
  * LG's own signal info overlay (the hidden VRR / HDMI info, which the Green
  * key opens when pressed 7 times), opened as LG's does: tvhotkey's
@@ -1463,6 +1465,8 @@ function filterSource() {
     'var glasshouseHomeAdjust = false;',
     'var glasshouseInputBarPressCloses = false;',
     'var glasshouseGuideApp = "";',
+    'var glasshouseInfoOnHome = false;',
+    'var glasshouseInfoPress = 0;',
     'var glasshouseChannelCodes = {};',
     'var glasshousePiccapRun = 0;',
     voiceCard.filterSource(serverPort, INPUT_BAR),
@@ -1549,6 +1553,7 @@ function filterSource() {
     '        glasshouseHomeTv = value.homeTv === true;',
     '        glasshouseInputBarPressCloses = value.inputBarPressCloses === true;',
     '        glasshouseGuideApp = typeof value.guideApp === "string" ? value.guideApp : "";',
+    '        glasshouseInfoOnHome = value.infoOnHome === true;',
     '        glasshouseChannelCodes = {};',
     '        if (codes.channelup !== undefined) glasshouseChannelCodes[codes.channelup] = true;',
     '        if (codes.channeldown !== undefined) glasshouseChannelCodes[codes.channeldown] = true;',
@@ -1587,6 +1592,15 @@ function filterSource() {
     '    } catch (e) {',
     '        return false;',
     '    }',
+    '}',
+    '',
+    // The standalone Home app can still show the guide on webOS 4 with Home off.
+    // LG's Home shares its id with Glasshouse Home only in takeover mode.
+    'function glasshouseInfoTarget() {',
+    '    if (glasshouseHomeInFront("com.tvweb.iptv")) return "com.tvweb.iptv";',
+    '    if (glasshouseHomeInFront(' + JSON.stringify(LEGACY_HOME_APP) + ')) return ' + JSON.stringify(LEGACY_HOME_APP) + ';',
+    '    if (glasshouseInfoOnHome && glasshouseHomeInFront(' + JSON.stringify(HOME_APP) + ')) return ' + JSON.stringify(HOME_APP) + ';',
+    '    return "";',
     '}',
     '',
     // One step of the panel brightness, as lib/remotekeys.js's stepBrightness does it.
@@ -1973,6 +1987,13 @@ function filterSource() {
     '            var guideTarget = glasshouseHomeInFront("com.tvweb.iptv") ? "com.tvweb.iptv" : glasshouseGuideApp;',
     '            applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
     '        }',
+    '    } else if (id === ' + JSON.stringify(PROGRAMME_INFO) + ') {',
+    '        var infoTarget = glasshouseInfoTarget();',
+    '        if (!infoTarget) return KeyPolicy.NextPolicy;',
+    '        if (pressed && !autoRepeat) {',
+    '            glasshouseInfoPress = Math.max(Date.now(), glasshouseInfoPress + 1);',
+    '            applicationManager.launch(infoTarget, JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "info", "press": glasshouseInfoPress }));',
+    '        }',
     '    } else if (id === ' + JSON.stringify(SIGNAL_INFO_ACTION) + ') {',
     '        if (pressed && !autoRepeat) {',
     '            console.info("glasshouse keyfilter: key", key, "opens LG\'s signal info");',
@@ -2234,6 +2255,8 @@ function writeKeys(map, cb, home, starting) {
   var hasGuideKey = Object.keys(value.keys).some(function (k) { return value.keys[k] === HOME_GUIDE; }) ||
     holdNames.some(function (k) { return holds[k] === HOME_GUIDE; });
   if (guideApp && hasGuideKey) value.guideApp = guideApp;
+  if (!guideApp && homeIsGlasshouseFn() && (Object.keys(value.keys).some(function (k) { return value.keys[k] === PROGRAMME_INFO; }) ||
+    holdNames.some(function (k) { return holds[k] === PROGRAMME_INFO; }))) value.infoOnHome = true;
   if (levelBarShown() && barAvailable() && Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) value.osd = true;
   var barStyle = readStoredBarStyle();
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
@@ -2266,7 +2289,7 @@ function inEffect(map) {
   var out = {}, on = null, piccap = null;
   for (var k in map) {
     if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
-    if (map[k] === HOME_GUIDE || map[k] === IPTV_ONLY) {
+    if (map[k] === HOME_GUIDE || map[k] === IPTV_ONLY || map[k] === PROGRAMME_INFO) {
       if (on === null) on = homeGuideOn();
       if (!on) continue;
     }
@@ -2305,7 +2328,7 @@ function availabilityChanged() {
   lastPiccap = pOn;
   var ids = idsInUse();
   var setGuide = ids.indexOf(HOME_GUIDE) !== -1, setPiccap = ids.indexOf(PICCAP_TOGGLE) !== -1, setAddon = ids.some(isAddon);
-  if ((!setGuide && ids.indexOf(IPTV_ONLY) === -1 && !setPiccap && !(setAddon && addonsChanged) && !(swapsChanged && ids.length)) || !lunaFn) return;
+  if ((!setGuide && ids.indexOf(IPTV_ONLY) === -1 && ids.indexOf(PROGRAMME_INFO) === -1 && !setPiccap && !(setAddon && addonsChanged) && !(swapsChanged && ids.length)) || !lunaFn) return;
   // Home's app, for a guide that became available (webOS 4, Home off): put on the TV should it be missing.
   if (setGuide && on && guideChanged && homeGuideAppFn()) return homeGuidePrepareFn(function () { applyAny(said); });
   applyAny(said);
@@ -3673,6 +3696,7 @@ function actionChoices() {
   if (signalInfoFn()) out.push({ id: SIGNAL_INFO_ACTION, title: msg('srv.remoteKeys.signalInfoAction', 'LG signal info (VRR, HDMI)'), kind: 'action' });
   if (homeGuideOn()) out.push({ id: IPTV_ONLY, title: msg('srv.remoteKeys.iptvOnly', 'Guide only in Glasshouse IPTV'), kind: 'action' });
   if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'action' });
+  if (homeGuideOn()) out.push({ id: PROGRAMME_INFO, title: msg('srv.remoteKeys.programmeInfo', 'Programme info'), kind: 'action' });
   if (haVoiceAvailableFn()) out.push({ id: HA_VOICE, title: msg('srv.remoteKeys.haVoice', 'Home Assistant voice'), kind: 'action' });
   return out;
 }
@@ -3991,6 +4015,7 @@ function describeKeys(keys, inChain, cb, snapshot, native, forBackup) {
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
       titles[IPTV_ONLY] = msg('srv.remoteKeys.iptvOnly', 'Guide only in Glasshouse IPTV');
       titles[HOME_GUIDE] = msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide');
+      titles[PROGRAMME_INFO] = msg('srv.remoteKeys.programmeInfo', 'Programme info');
       titles[HA_VOICE] = msg('srv.remoteKeys.haVoice', 'Home Assistant voice');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');

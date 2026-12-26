@@ -1055,6 +1055,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     okRelease: noop,
     openAdder: noop,
     openGuide: noop,
+    programmeInfo: noop,
     keepBehindGuide: function () { return false; },
     togglePlayerGuide: noop,
     openLast: function () { return false; },
@@ -2733,7 +2734,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (haCard.isOpen()) return haCard.wheel(target, d);
     // In the guide, its menu and the player's lists a notch is Down or Up.
     if (iptv.lmenu.open) return iptv.lmenu.typing ? undefined : iptv.listMenuKey(d > 0 ? KEY.down : KEY.up);
-    if (iptv.guide.open && (iptv.pinpad.open || finder.open)) return;
+    if (iptv.guide.open && (iptv.guide.info || iptv.pinpad.open || finder.open)) return;
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.player.open) return iptv.playerWheel(d);
     if (iptv.adder.open) return iptv.adderTyping() ? undefined : iptv.adderKey(d > 0 ? KEY.down : KEY.up);
@@ -4004,6 +4005,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (document.documentElement.classList.contains('resting')) return null;
     if (iptv.guide.open) {
       var gi = iptv.guide.list[iptv.guide.row];
+      // A station has no picture: nothing to preview unless it is heard.
+      if (gi && gi.radio && previewMuted()) return null;
       // As on the row: a channel that cannot play is not previewed.
       return gi && iptv.inPlayer(gi) && iptv.playable(gi) && !iptv.lockedNow(gi) ? { key: 'tv' + gi.id, row: 'iptv', item: gi, port: 0, tv: true } : null;
     }
@@ -4200,7 +4203,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * picture" overflowing it (#1436).
    */
   function setPreviewState(cls) {
-    $('preview').className = cls;
+    // In the guide a station is heard only: its empty picture is left out.
+    var heard = iptv.guide.open && tilePreview.target && tilePreview.target.tv && tilePreview.target.item.radio;
+    $('preview').className = cls + (heard ? ' heard' : '');
     placePreview();
   }
 
@@ -4258,9 +4263,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function startTvPreview(target) {
     var gen = tilePreview.gen;
     iptv.playTvStream(target.item, previewMuted(), previewState(gen));
-    $('preview').className = 'on';
     tilePreview.inTile = inTile();
-    placePreview();
+    setPreviewState('on');
     $('now').className = tilePreview.inTile ? '' : 'previewing';
     renderNow();
     tilePreview.timer = setTimeout(function () { if (gen === tilePreview.gen && !tilePreview.playing) blankPreview(); }, TV_PREVIEW_START_MS);
@@ -5149,8 +5153,18 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // ---------------------------------------------------------------- input
 
+  var guideInfoDismissKey = null;
   function onKeyDown(e) {
     guideTilePending = '';
+    if (iptv.guide.info || (e.repeat && guideInfoDismissKey === e.keyCode)) {
+      e.preventDefault();
+      if (iptv.guide.info) {
+        guideInfoDismissKey = e.keyCode;
+        return iptv.guideKey(e.keyCode);
+      }
+      return;
+    }
+    guideInfoDismissKey = null;
     if (saverUp) {
       e.preventDefault();
       saverUp = false;
@@ -5300,6 +5314,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function onKeyUp(e) {
+    if (guideInfoDismissKey === e.keyCode) guideInfoDismissKey = null;
     if (iptv.player.open) iptv.playerKeyUp(e.keyCode);
     if (e.keyCode === KEY.back) { backDown = false; backSoundDown = false; return; }
     if (e.keyCode === KEY.ok) {
@@ -5376,6 +5391,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
   }
   function onClick(e) {
+    if (iptv.guide.info) { e.preventDefault(); return iptv.guideClick(e.target); }
     if (!data || !layout || layoutBusy) return;
     if (pointerOff()) return clickAsOk();
     guideTilePending = '';
@@ -7435,12 +7451,23 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }, true);
   document.addEventListener('click', onClick);
   var GUIDE_TOGGLE_GAP_MS = 600, guideToggledAt = 0, keysPressed = 0, keysAtToggle = -1;
+  var lastInfoPress = null;
   document.addEventListener('keydown', function () { keysPressed++; }, true);
   // Home pressed with the view already open reaches it as a relaunch.
   document.addEventListener('webOSRelaunch', function (ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.preload) return;
     wakeFromPreload();
+    var info = detail;
+    if (!detail.glasshouse) {
+      try { info = JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) {}
+    }
+    if (info.glasshouse === 'info') {
+      // The same launch can reach the page twice.
+      if (info.press != null && info.press === lastInfoPress) return;
+      lastInfoPress = info.press;
+      return iptv.programmeInfo();
+    }
     // The Glasshouse IPTV app handles its relaunch (appinfo.json), so it
     // comes forward only when it asks: opened again in the moment before it
     // closes itself behind another app, it would otherwise stay hidden.

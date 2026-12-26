@@ -1,6 +1,5 @@
 /**
- * test/test-home-iptv-lineup.js - the full-screen player takes up a lineup
- * changed while it is open
+ * test/test-home-iptv-lineup.js - the full-screen player's lineup and banner
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -30,24 +29,28 @@ function ch(key, number) { return { id: 'p:' + key, pl: 'p', key: key, name: key
  * Home with the module installed: server.lineup is what /api/iptv/lineup
  * answers, deps what the module gave its player, timers run by run().
  */
-function home(keys, numbers) {
+function home(keys, numbers, configure) {
   var els = {}, timers = [], noop = function () {};
-  var x = { played: [], reads: 0, toasts: [], held: null, hold: false };
+  var x = { played: [], reads: 0, toasts: [], held: null, hold: false, details: [], guide: {}, now: Date.now() };
   x.set = function (list, revision) {
     x.revision = revision;
     x.lineup = { ok: true, revision: revision, sections: [{ id: 's', name: 'S', kind: 'pick' }], favourites: [], lists: [],
       channels: list.map(function (k, i) { return ch(k, numbers ? numbers[i] : i + 1); }) };
   };
   x.set(keys, 1);
-  var stream = { item: null, gen: 0, playing: false };
+  x.layout = { rows: [], off: [] };
+  x.row = [];
+  if (configure) configure(x);
+  var stream = { item: null, gen: 0, playing: false, seekTarget: null, outputs: [] };
   var win = {
     TVWebHomeIptv: { create: function (deps) {
       x.deps = deps;
       return { state: stream, lease: noop, open: noop, releaseMse: noop, streamEvent: noop, release: noop, tracks: function () { return x.tracks || { audio: [], text: [] }; },
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
+        playCatchup: noop,
         holdTuner: function () { return false; }, stop: function () { stream.item = null; } };
     }, bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
-    localStorage: { getItem: function () { return null; }, setItem: noop, removeItem: noop },
+    localStorage: { getItem: function (key) { return key === 'gh-iptv-last' ? x.lastId || null : null; }, setItem: noop, removeItem: noop },
     addEventListener: function (type, fn) { if (type === 'blur') x.blur = fn; },
     // What Home loads before the module: the name helpers, and the channel finder, not needed here.
     TVWebIptvNames: require('../server/assets/iptv-names.js'),
@@ -64,34 +67,48 @@ function home(keys, numbers) {
   page.slice(from, page.indexOf('\n  }\n', from)).replace(/^ {4,6}([A-Za-z_$][\w$]*):/gm, function (m, n) { h[n] = noop; return m; });
   h.$ = function (id) { if (!els[id]) { els[id] = el(); els[id].parentNode = el(); } return els[id]; };
   x.el = h.$;
-  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34 };
+  h.KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, chUp: 33, chDown: 34, yellow: 405 };
+  h.$('bdName').parentNode = h.$('band');
   h.state = { col: {}, row: 0 };
   h.tilePreview = { gen: 0 };
   h.previewState = {};
   h.t = function (k, en) { return en; };
   h.esc = String;
+  h.hm = function (d) { return d.toTimeString().slice(0, 5); };
   h.within = function (node, id) { while (node && node.id !== id) node = node.parentNode; return !!node; };
   h.items = function () { return []; };
   h.toast = function (s) { x.toasts.push(s); };
-  h.layout = function () { return { rows: [], off: [] }; };
-  h.data = function () { return { iptv: [], iptvStatus: { lineup: 1, lineupRevision: x.catalogue || 1, tunerHere: true } }; };
+  h.layout = function () { return x.layout; };
+  h.data = function () { return { iptv: x.row, order: { iptv: x.row.map(function (c) { return c.id; }) },
+    onTv: x.onTv, iptvStatus: { lineup: 1, lineupRevision: x.catalogue || 1, tunerHere: true } }; };
+  h.byId = function (kind, id) { return x.row.filter(function (c) { return c.id === id; })[0]; };
   h.rowOff = function () { return true; };
   h.postJson = noop;
   h.getJson = function (url, cb) {
+    if (url === '/api/iptv/guide') return cb({ guide: x.guide });
+    if (url.indexOf('/api/iptv/guide?') === 0) { x.details.push({ url: url, reply: cb }); return; }
+    if (url === '/api/iptv/recordings') {
+      x.recordingsReply = function (recordings) { cb({ ok: true, recordings: recordings }); };
+      return;
+    }
     if (url !== '/api/iptv/lineup') return;
     x.reads++;
     var reply = JSON.parse(JSON.stringify(x.lineup));
     if (x.hold) x.held = function () { cb(reply); }; else cb(reply);
   };
-  var run = new Function('window', 'document', 't', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Image', 'console',
+  function TestDate(ms) { return new Date(ms === undefined ? x.now : ms); }
+  TestDate.now = function () { return x.now; };
+  var run = new Function('window', 'document', 't', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Image', 'console', 'Date',
     mod + '\nreturn window.TVWebHomeIptvUi;');
   x.api = run(win, doc, h.t, function (fn, ms) { timers.push({ fn: fn, ms: ms }); return timers.length; },
-    function (id) { if (id) timers[id - 1].fn = null; }, noop, noop, function () {}, console).install(h);
+    function (id) { if (id) timers[id - 1].fn = null; }, noop, noop, function () {}, console, TestDate).install(h);
   x.run = function (max) { timers.forEach(function (tm) { var fn = tm.fn; if (fn && tm.ms <= max) { tm.fn = null; fn(); } }); };
   h.$('gTabs').children = h.$('gBody').children = [];
   x.api.loadLineup();
   x.open = function (key) { x.api.openPlayer(x.api.lineupItems().filter(function (c) { return c.key === key; })[0]); };
   x.key = function (name) { x.api.playerKey(h.KEY[name]); };
+  x.click = function (id) { x.api.playerClick(h.$(id)); };
+  x.el = h.$;
   x.lease = function () { x.deps.onLease({ ok: true, lineupRevision: x.revision }); };
   x.items = function () { return x.api.player.items.map(function (c) { return c.key; }); };
   x.on = function () { return x.api.player.items[x.api.player.idx].key; };
@@ -103,6 +120,233 @@ function home(keys, numbers) {
   x.panel = function () { return els.clItems.innerHTML; };
   return x;
 }
+
+function twoSections(x) {
+  x.lineup.sections = [{ id: 's', name: 'S', kind: 'group' }, { id: 'other', name: 'Other', kind: 'group' }];
+  x.lineup.channels.slice(1).forEach(function (it) { it.sid = 'other'; });
+}
+
+function twoSources(x) {
+  twoSections(x);
+  x.lineup.channels.slice(1).forEach(function (it) { it.pl = 'q'; it.id = 'q:' + it.key; });
+  x.lastId = 'q:c';
+}
+
+function guideSelection(x, section, channel) {
+  var guide = x.api.guide;
+  assert.ok(guide.open);
+  assert.strictEqual(guide.groups[guide.group], section);
+  assert.strictEqual(guide.list[guide.row].id, channel);
+}
+
+(function () {
+  var x = home(['a', 'b', 'c'], null, twoSources);
+  x.api.openGuide(null);
+  guideSelection(x, 'other', 'q:c');
+  x.api.closeGuide();
+
+  x.open('a');
+  x.api.togglePlayerGuide();
+  guideSelection(x, 's', 'p:a');
+  x.api.closeGuide();
+  x.api.closePlayer();
+  assert.ok(x.api.openLast());
+  x.key('back');
+  x.key('back');
+  guideSelection(x, 's', 'p:a');
+  x.api.closeGuide();
+  x.api.closePlayer();
+
+  x.api.openGuide('q:c');
+  guideSelection(x, '', 'q:c');
+  x.api.guideKey(13);
+  x.api.togglePlayerGuide();
+  guideSelection(x, '', 'q:c');
+  x.layout.guideTabOrder = ['other'];
+  x.lineup.revision = x.revision = 2;
+  x.lease();
+  guideSelection(x, '', 'q:c');
+  console.log('  ✓ the guide opens on the playing or last watched channel’s source and preserves a saved or focused tab');
+})();
+
+(function () {
+  [
+    { order: ['s', '~all', 'other'], tab: 's', channel: 'p:a' },
+    { order: ['~all', 'other', 's'], tab: '', channel: 'q:c' },
+    { order: ['s', '~all', 'other'], hidden: ['s'], tab: '', channel: 'q:c' },
+    { order: ['missing', '~all', 's', 'other'], tab: 'other', channel: 'q:c' },
+    { hidden: ['~all'], tab: 'other', channel: 'q:c' }
+  ].forEach(function (setting) {
+    var x = home(['a', 'b', 'c'], null, function (x) {
+      twoSources(x);
+      x.layout.guideTabOrder = setting.order;
+      x.layout.guideTabHidden = setting.hidden;
+    });
+    x.api.openGuide(null);
+    guideSelection(x, setting.tab, setting.channel);
+    x.api.closeGuide();
+
+    x.open('c');
+    x.api.togglePlayerGuide();
+    guideSelection(x, setting.tab, setting.channel);
+    x.api.closeGuide();
+    x.api.closePlayer();
+
+    assert.ok(x.api.openLast());
+    x.key('back');
+    x.key('back');
+    guideSelection(x, setting.tab, setting.channel);
+  });
+  console.log('  ✓ fresh guide entry respects a reordered tab list and follows the source with the default order');
+})();
+
+(function () {
+  [
+    { choice: '~playing', order: ['s'], tab: 'other', channel: 'q:c' },
+    { choice: '~playing', order: ['s'], hidden: ['other'], tab: '', channel: 'q:c' },
+    { choice: 'other', order: ['s'], tab: 'other', channel: 'q:c' },
+    { choice: 's', tab: 's', channel: 'p:a' },
+    { choice: '~all', order: ['s'], tab: '', channel: 'q:c' },
+    { choice: 'Lsport', tab: 'Lsport', channel: 'q:c' },
+    { choice: 's', hidden: ['s'], tab: 'other', channel: 'q:c' },
+    { choice: 'removed', order: ['s'], tab: 's', channel: 'p:a' }
+  ].forEach(function (setting) {
+    var x = home(['a', 'b', 'c'], null, function (x) {
+      twoSources(x);
+      x.lineup.lists = [{ id: 'sport', name: 'Sport', ids: ['q:b', 'q:c'] }];
+      x.layout.guideTabOrder = setting.order;
+      x.layout.guideTabHidden = setting.hidden;
+      x.layout.guideOpenTab = setting.choice;
+    });
+    x.api.openGuide(null);
+    guideSelection(x, setting.tab, setting.channel);
+    x.api.closeGuide();
+
+    x.open('c');
+    x.api.togglePlayerGuide();
+    guideSelection(x, setting.tab, setting.channel);
+  });
+  console.log('  ✓ a saved opening choice overrides the order and falls back when hidden or removed');
+})();
+
+(function () {
+  var x = home(['a', 'b', 'c'], null, function (x) {
+    twoSources(x);
+    x.layout.guideOpenTab = 's';
+  });
+  x.api.openGuide('q:c');
+  guideSelection(x, '', 'q:c');
+  x.api.guideKey(13);
+  x.api.togglePlayerGuide();
+  guideSelection(x, '', 'q:c');
+  console.log('  ✓ a saved opening choice leaves a guide position restored from the player');
+})();
+
+(function () {
+  [false, true].forEach(function (move) {
+    var x = home(['a', 'b', 'c'], null, function (x) {
+      twoSources(x);
+      x.layout.guideOpenTab = 'R';
+    });
+    x.api.openGuide(null);
+    guideSelection(x, 'other', 'q:c');
+    if (move) x.api.guideKey(38);
+    x.recordingsReply([{ rid: 'one', title: 'One', start: 0, end: 1000, state: 'done' }]);
+    var guide = x.api.guide;
+    assert.strictEqual(guide.groups[guide.group], move ? 'other' : 'R');
+    x.api.closeGuide();
+    x.api.openGuide(null);
+    assert.strictEqual(guide.groups[guide.group], 'R');
+    x.recordingsReply([]);
+    guideSelection(x, 'other', 'q:c');
+  });
+  console.log('  ✓ a fresh guide applies the recordings reply if its focus has not moved');
+})();
+
+(function () {
+  var x = home(['a', 'b', 'c'], null, function (x) {
+    twoSources(x);
+    x.layout.guideTabOrder = ['s', '~all', 'other'];
+  });
+  x.api.openGuide('q:c');
+  guideSelection(x, '', 'q:c');
+  x.api.guideKey(13);
+  x.api.togglePlayerGuide();
+  guideSelection(x, '', 'q:c');
+  console.log('  ✓ opening on a specific channel and restoring a saved tab still work after reordering');
+})();
+
+(function () {
+  var x = home(['a', 'b', 'c'], null, function (x) { twoSections(x); x.lastId = 'p:c'; });
+  x.api.openGuide(null);
+  guideSelection(x, '', 'p:c');
+  x.api.closeGuide();
+  x.open('c');
+  x.api.togglePlayerGuide();
+  guideSelection(x, '', 'p:c');
+
+  ['hidden', 'absent'].forEach(function (mode) {
+    var y = home(['a', 'b', 'c'], null, function (x) {
+      twoSources(x);
+      if (mode === 'hidden') x.layout.guideTabHidden = ['other'];
+      else x.lineup.sections[1] = { id: 'other', kind: 'pick', name: '' };
+    });
+    y.api.openGuide(null);
+    guideSelection(y, '', 'q:c');
+    y.api.closeGuide();
+    y.open('c');
+    y.api.togglePlayerGuide();
+    guideSelection(y, '', 'q:c');
+  });
+
+  var beside = home(['a', 'b', 'c'], null, function (x) {
+    twoSections(x);
+    x.lastId = 'p:b';
+    x.lineup.channels[2].tuner = 'cable';
+    x.lineup.channels[2].pl = 'tv';
+    x.lineup.channels[2].id = 'tv:c';
+  });
+  beside.api.openGuide(null);
+  guideSelection(beside, 'other', 'p:b');
+
+  var tuner = home(['a', 'b', 'c', 'd'], null, function (x) {
+    twoSources(x);
+    x.lineup.sections.push({ id: 'cable', kind: 'group', name: 'Cable' });
+    x.lineup.channels[3].sid = 'cable';
+    x.lineup.channels[3].tuner = 'cable';
+    x.lineup.channels[3].pl = 'tv';
+    x.lineup.channels[3].id = 'tv:d';
+    x.onTv = 'tv:d';
+  });
+  tuner.api.openGuide(null);
+  guideSelection(tuner, 'cable', 'tv:d');
+  tuner.api.closeGuide();
+  tuner.layout.guideTabOrder = ['s', '~all', 'other', 'cable'];
+  tuner.api.openGuide(null);
+  guideSelection(tuner, 's', 'p:a');
+  console.log('  ✓ a single playlist, unavailable section tabs and the TV tuner keep their opening behaviour');
+})();
+
+(function () {
+  [
+    { tab: 'other', channel: 'q:c' },
+    { move: true, tab: '', channel: 'q:b' },
+    { order: ['s', '~all', 'other'], tab: 's', channel: 'p:a' }
+  ].forEach(function (setting) {
+    var x = home(['a', 'b', 'c'], null, function (x) {
+      twoSources(x);
+      x.hold = true;
+      x.row = x.lineup.channels.slice(0, 2);
+      x.layout.guideTabOrder = setting.order;
+    });
+    x.api.openGuide(null);
+    guideSelection(x, '', 'p:a');
+    if (setting.move) x.api.guideKey(40);
+    x.held();
+    guideSelection(x, setting.tab, setting.channel);
+  });
+  console.log('  ✓ the first lineup reply picks the source tab only if the early guide has not moved');
+})();
 
 (function () {
   var x = home(['a', 'b', 'c']), now = Date.now();
@@ -427,6 +671,147 @@ function menu(x) {
   assert.strictEqual(y.api.player.list, true);
   y.key('right');
   assert.strictEqual(y.api.player.list, false);
+})();
+
+function programme(x, duration) {
+  var p = { start: x.now - 1000, end: x.now + duration, title: 'On now' };
+  x.guide = { 'p:a': [p] };
+  x.api.refreshTvGuide();
+  return { start: p.start, end: p.end, title: p.title, desc: '<b>Programme details</b>' };
+}
+
+(function () {
+  var x = home(['a', 'b']), p = programme(x, 120000);
+  x.open('a');
+  x.click('bdName');
+  assert.strictEqual(x.details[0].url, '/api/iptv/guide?pl=p&key=a');
+  x.details[0].reply({ now: p });
+  assert.strictEqual(x.el('bdDesc').textContent, p.desc);
+  assert.strictEqual(x.el('bdDesc').innerHTML, '', 'the description is written as text');
+  x.run(5000);
+  assert.strictEqual(x.el('player').className, 'band', 'the original hide timer was cancelled');
+  x.key('back');
+  assert.strictEqual(x.el('bdDesc').textContent, '');
+  assert.strictEqual(x.el('player').className, 'band', 'Back collapses to the ordinary banner');
+
+  x.click('band');
+  x.click('band');
+  x.details[1].reply({ now: p });
+  assert.strictEqual(x.el('bdDesc').textContent, '', 'a double click cancels the pending expansion');
+  x.click('band');
+  x.details[2].reply({ now: { start: p.start, end: p.end, desc: '' } });
+  assert.strictEqual(x.el('bdDesc').textContent, '', 'no empty expansion');
+  x.click('player');
+  assert.strictEqual(x.el('player').className, '', 'a click off the banner still hides it');
+
+  x.key('yellow');
+  assert.strictEqual(x.details.length, 3, 'Yellow needs a visible banner');
+  x.key('ok');
+  x.key('yellow');
+  x.details[3].reply({ now: p });
+  assert.strictEqual(x.el('bdDesc').textContent, p.desc);
+  x.key('yellow');
+  assert.strictEqual(x.el('bdDesc').textContent, '');
+  x.stream.switchable = true;
+  x.key('yellow');
+  assert.strictEqual(x.api.player.pick, 'format');
+  assert.strictEqual(x.details.length, 4);
+  x.click('band');
+  assert.strictEqual(x.api.player.list, false, 'a click off the rows still selects the focused entry');
+  x.fail();
+  x.click('band');
+  assert.deepEqual(x.played, ['a', 'a'], 'clicking after a failure still retries');
+  console.log('  ✓ live programme details toggle by click and Yellow alongside the existing controls');
+})();
+
+(function () {
+  var x = home(['a', 'b']), p = programme(x, 15000);
+  x.open('a');
+  x.click('band');
+  x.details[0].reply({ now: p });
+  x.now = p.end;
+  x.run(15000);
+  assert.strictEqual(x.el('bdDesc').textContent, '', 'the description expires with its programme');
+  assert.strictEqual(x.el('player').className, 'band');
+
+  p = programme(x, 120000);
+  x.click('band');
+  x.details[1].reply({ now: p });
+  x.key('left');
+  assert.strictEqual(x.el('bdDesc').textContent, '', 'opening the list collapses the description');
+  x.key('back');
+  x.key('ok');
+  x.click('band');
+  x.key('chUp');
+  x.details[2].reply({ now: p });
+  assert.strictEqual(x.el('bdDesc').textContent, '', 'a late reply cannot follow a zap');
+  x.key('chDown');
+  x.click('band');
+  x.details[3].reply({ now: p });
+  x.key('chUp');
+  assert.strictEqual(x.el('bdDesc').textContent, '', 'zapping also clears an expanded description');
+  x.key('chDown');
+  x.click('band');
+  x.api.closePlayer();
+  x.details[4].reply({ now: p });
+  assert.strictEqual(x.api.player.bandTimer, null);
+  assert.strictEqual(x.el('bdDesc').textContent, '');
+  console.log('  ✓ programme changes, the list, zapping and closing clear live details');
+})();
+
+(function () {
+  var x = home(['a']);
+  var item = x.api.lineupItems()[0];
+  x.api.openPlayer(item, { start: x.now - 3600000, end: x.now - 1800000, title: 'Archive', rid: 'rec' });
+  x.key('yellow');
+  x.click('band');
+  assert.strictEqual(x.details.length, 0, 'archive and recording playback do not request live descriptions');
+  assert.strictEqual(x.el('bdNow').textContent, 'Archive');
+})();
+
+(function () {
+  var x = home(['a']), p = programme(x, 120000);
+  x.open('a');
+  x.key('ok');
+  x.api.programmeInfo();
+  x.details[0].reply({ now: p });
+  assert.strictEqual(x.el('bdDesc').textContent, p.desc, 'the remote action opens the banner from playback');
+  x.api.programmeInfo();
+  assert.strictEqual(x.el('player').className, '');
+  assert.strictEqual(x.el('bdDesc').textContent, '');
+
+  var guide = x.api.guide;
+  var later = { start: p.end, end: p.end + 3600000, title: 'Later', desc: 'A later description' };
+  var it = x.api.lineupItems()[0];
+  guide.byDay[it.id] = { today: [{ start: p.start, end: p.end, title: p.title, desc: 'From the grid' }, later] };
+  guide.list = [it];
+  guide.open = true;
+  guide.start = guide.at = x.now;
+  x.api.programmeInfo();
+  assert.strictEqual(x.el('gInfo').hidden, false);
+  assert.ok(/^A .+\d+:\d+–\d+:\d+$/.test(x.el('giMeta').textContent));
+  assert.strictEqual(x.el('giTitle').textContent, p.title);
+  assert.strictEqual(x.el('giDesc').textContent, 'From the grid');
+  x.api.guideKey(461);
+  assert.strictEqual(x.el('gInfo').hidden, true);
+  assert.strictEqual(guide.open, true, 'Back only closes the window');
+  assert.strictEqual(guide.at, x.now);
+
+  x.api.programmeInfo();
+  x.api.guideClick(x.el('player'));
+  assert.strictEqual(guide.open, true, 'a click outside the guide only closes the window');
+  assert.strictEqual(x.el('gInfo').hidden, true);
+  assert.strictEqual(guide.at, x.now);
+
+  guide.at = later.start;
+  x.api.programmeInfo();
+  assert.strictEqual(x.el('giTitle').textContent, later.title);
+  assert.strictEqual(x.el('giDesc').textContent, later.desc);
+  assert.strictEqual(x.details.length, 1, 'the window uses the listings the guide already has');
+  x.api.togglePlayerGuide();
+  assert.strictEqual(guide.open, false);
+  assert.strictEqual(x.el('gInfo').hidden, true, 'closing the guide over playback also dismisses the info window');
+  console.log('  ✓ Programme info toggles from playback and shows the focused live or later programme in the guide');
 })();
 
 console.log('ALL test-home-iptv-lineup.js assertions passed!\n');

@@ -6665,6 +6665,12 @@
     "text": "IPTV vodič",
     "from": "IPTV Guide"
   },
+  "home.tv.guideTabs": {"text": "Filteri TV vodiča", "from": "Guide filters"},
+  "home.tv.guideTabsDesc": {"text": "Izaberite na kojoj se kartici otvara TV vodič. Promenite redosled ili sakrijte kartice filtera na vrhu vodiča.", "from": "Choose where the TV guide opens. Reorder or hide the filter tabs at the top of the TV guide."},
+  "home.tv.guideTabsReset": {"text": "Vrati podrazumevana podešavanja", "from": "Reset to default"},
+  "home.tv.guideOpensOn": {"text": "Vodič se otvara na", "from": "Guide opens on"},
+  "home.tv.guideOpensPlaying": {"text": "Lista kanala koji se reprodukuje", "from": "The playing channel’s list"},
+  "home.tv.guideOpensAlways": {"text": "Uvek: {name}", "from": "Always: {name}"},
   "home.tv.guideAll": {
     "text": "Svi",
     "from": "All"
@@ -21965,6 +21971,7 @@
     "from": "LG signal info (VRR, HDMI)",
     "text": "LG info o signalu (VRR, HDMI)"
   },
+  "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Informacije o emisiji"},
   "adv.settingsBar.desc": {
     "from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
     "text": "Jednostavna tabla podešavanja preko slike, sa kontrolama koje izaberete i dugmetom za LG podešavanja. Držite taster Podešavanja u bilo kom trenutku da direktno otvorite LG podešavanja."

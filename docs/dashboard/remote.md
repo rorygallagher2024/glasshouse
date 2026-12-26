@@ -23,7 +23,7 @@ With a hold set, the press acts when you let go, so it can feel slightly slower.
 | Choice | What it does |
 | :----- | :----------- |
 | **An app, an HDMI input or Live TV** | Opens it |
-| **Glasshouse** | Opens Glasshouse Home, the [IPTV guide](iptv/guide.md), [Glasshouse Bar](launchers.md#glasshouse-bar), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](inputs.md#glasshouse-input-bar) or the dashboard |
+| **Glasshouse** | Opens Glasshouse Home, the [IPTV guide](iptv/guide.md), [Programme info](iptv/watching.md#buttons), [Glasshouse Bar](launchers.md#glasshouse-bar), the [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](inputs.md#glasshouse-input-bar) or the dashboard |
 | **[App switcher](#app-switcher)** | Shows recent apps and inputs |
 | **Add-ons** | Opens an installed [add-on](addons.md) |
 | **Home** | Opens the home screen you use |
