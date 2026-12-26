@@ -80,7 +80,7 @@ var cec = {
   stop: function () { this.following = false; }
 };
 
-var events = { onEvent: null, subscribe: function (target, onEvent) { this.onEvent = onEvent; return { stop: function () { events.onEvent = null; } }; } };
+var events = { onEvent: null, subscribe: function (target, onEvent) { this.onEvent = onEvent; this.target = target; return { stop: function () { events.onEvent = null; }, reconnect: function () { events.again++; } }; }, again: 0, target: null };
 var levels, first, muted, lost, on, paired; // first: a level read before any key
 function start() {
   bar = { id: ID, volume: 20, mute: 0, delay: 20, gone: false, status: 200 };
@@ -427,7 +427,7 @@ step('the first press after the TV wakes is sent once more where it is not answe
     sonosVolume.step(1);
     setTimeout(function () { bar.gone = false; }, 1000);
     setTimeout(function () {
-      assert.deepEqual(asked, ['SetRelativeVolume', 'SetRelativeVolume']);
+      assert.deepEqual(asked.filter(function (a) { return /^Set/.test(a); }), ['SetRelativeVolume', 'SetRelativeVolume']);
       assert.strictEqual(bar.volume, 21);
       assert.strictEqual(speakerBar.sonosActive(), true);
       bar.gone = true;
@@ -440,6 +440,93 @@ step('the first press after the TV wakes is sent once more where it is not answe
       }, 5000);
     }, 5000);
   }, 1000);
+});
+
+step('a level changed while the TV slept is known once it wakes, and is not drawn', function (next) {
+  overArc();
+  setTimeout(function () {
+    bar.volume = 40;
+    events.again = 0;
+    sonosVolume.woke();
+    setTimeout(function () {
+      assert.strictEqual(speakerBar.level(), 40);
+      assert.strictEqual(events.again, 1, 'and the events are subscribed to again');
+      assert.deepEqual(levels, []);
+      next();
+    }, 500);
+  }, 100);
+});
+
+step('a level told of again after a quiet one is a change', function (next) {
+  overArc();
+  events.onEvent({ level: 20, muted: false, initial: false });
+  events.onEvent({ level: 25, muted: false, initial: true });
+  events.onEvent({ level: 20, muted: false, initial: false });
+  assert.strictEqual(speakerBar.level(), 20);
+  next();
+});
+
+step('mutes go one at a time and the last one stands, and one just after waking is sent once more without losing the press', function (next) {
+  overArc();
+  setTimeout(function () {
+    asked = [];
+    sonosVolume.setMute(true);
+    sonosVolume.setMute(false);
+    sonosVolume.setMute(true);
+    sonosVolume.setMute(false);
+    setTimeout(function () {
+      assert.deepEqual(asked, ['SetMute', 'SetMute']);
+      assert.strictEqual(bar.mute, 0);
+      sonosVolume.setMute(true);
+      setTimeout(function () {
+        sonosVolume.woke();
+        bar.gone = true;
+        sonosVolume.step(1);
+        setTimeout(function () { bar.gone = false; }, 1000);
+        setTimeout(function () {
+          assert.strictEqual(bar.mute, 0);
+          assert.strictEqual(bar.volume, 21);
+          assert.strictEqual(speakerBar.sonosActive(), true);
+          next();
+        }, 5000);
+      }, 500);
+    }, 500);
+  }, 100);
+});
+
+step('a level set in place of a large step unmutes, and one set by a slider does not', function (next) {
+  overArc();
+  setTimeout(function () {
+    sonosVolume.setMute(true);
+    sonosVolume.setVolume(25);
+    setTimeout(function () {
+      assert.strictEqual(bar.mute, 1);
+      sonosVolume.setVolume(35, null, true);
+      setTimeout(function () { assert.strictEqual(bar.mute, 0); assert.strictEqual(bar.volume, 35); next(); }, 500);
+    }, 500);
+  }, 100);
+});
+
+step('another soundbar paired in place of one is followed, and nothing of the first is kept', function (next) {
+  overArc();
+  setTimeout(function () {
+    paired = { host: '192.168.1.7', id: 'uuid:RINCON_00000000000001400' };
+    bar.id = paired.id;
+    bar.volume = 10;
+    speakerBar.refresh();
+    assert.strictEqual(speakerBar.level(), null, 'not the first one\'s level');
+    assert.strictEqual(events.target, paired);
+    audioSays({});
+    setTimeout(function () {
+      assert.strictEqual(speakerBar.level(), 10);
+      paired = { host: paired.host, id: paired.id };
+      speakerBar.refresh();
+      assert.strictEqual(speakerBar.level(), 10, 'the same one saved again goes on');
+      events.onEvent({ level: 12, muted: false, initial: false });
+      assert.strictEqual(speakerBar.level(), 12);
+      next();
+    }, 500);
+  }, 100);
 });
 
 step('what is set in the TV\'s place is told for Home Assistant, only while the soundbar is', function (next) {

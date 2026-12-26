@@ -16,6 +16,7 @@
  */
 var http = require('http');
 var net = require('net');
+var os = require('os');
 var sonos = require('./sonos');
 
 var PORT = 1400;
@@ -26,6 +27,16 @@ var CHECK_MS = 30000;
 var RETRY_MS = 30000;
 var ANSWER_MS = 1800;
 var MAX_BODY = 65536;
+
+// Whether the TV no longer has this address. Not said where its addresses cannot be read.
+function addressGone(address) {
+  var all = {};
+  try { all = os.networkInterfaces() || {}; } catch (e) {}
+  var names = Object.keys(all);
+  return names.length > 0 && !names.some(function (name) {
+    return (all[name] || []).some(function (entry) { return entry.address === address; });
+  });
+}
 
 // The TV's own address on the way to the soundbar, which is where it can be reached back.
 function localAddressFor(host, done) {
@@ -103,6 +114,7 @@ function subscribe(target, onEvent) {
   var failing = false;       // logged once for each outage
   var connecting = false;
   var host = null;
+  var listenAddress = '';    // the TV's, which the soundbar posts to
   var server = null;
   var sid = null;
   var renewedAt = 0;
@@ -156,6 +168,7 @@ function subscribe(target, onEvent) {
   }
 
   function listen(address) {
+    listenAddress = address;
     server = http.createServer(receive);
     server.on('error', failed);
     server.listen(0, address, function () {
@@ -171,6 +184,7 @@ function subscribe(target, onEvent) {
   function connect() {
     if (stopped || connecting) return;
     connecting = true;
+    clearTimeout(retryTimer);
     closeServer();
     sonos.resolve(target, function (err, device) {
       if (stopped) return;
@@ -184,7 +198,15 @@ function subscribe(target, onEvent) {
     });
   }
 
+  // Subscribed to afresh, whose first event tells the state as it is.
+  function reconnect() {
+    if (stopped || connecting) return;
+    unsubscribe(sid);
+    connect();
+  }
+
   function renewWhenDue() {
+    if (sid && addressGone(listenAddress)) return reconnect();
     if (!sid || Math.abs(Date.now() - renewedAt) < RENEW_MS) return;
     var renewing = sid;
     renewedAt = Date.now();
@@ -198,6 +220,7 @@ function subscribe(target, onEvent) {
   connect();
 
   return {
+    reconnect: reconnect,
     stop: function () {
       if (stopped) return;
       stopped = true;

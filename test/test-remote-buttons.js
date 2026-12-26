@@ -102,6 +102,16 @@ test('handleParsedEvent calls onButton for each color and debounces rapid duplic
   assert.strictEqual(events[3].btn, 'blue');
 });
 
+test('while the relay holds the infrared remote, its keys count as pressed on it from the device they are passed on to', function () {
+  var physical = [], held = false;
+  remotebuttons.init({ onPhysicalKey: function (code) { physical.push(code); }, relayHolds: function () { return held; } });
+  remotebuttons.handleParsedEvent(1, 401, 1, 'LGE Simple Premium');
+  assert.deepEqual(physical, []);
+  held = true;
+  remotebuttons.handleParsedEvent(1, 401, 1, 'LGE Simple Premium');
+  assert.deepEqual(physical, [401]);
+});
+
 test('every key press reaches onAnyKey, through both local events and the worker stream', function () {
   var keys = [], home = [], colours = [], physical = [], pointer = 0;
   remotebuttons.init({

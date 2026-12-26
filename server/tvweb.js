@@ -1200,6 +1200,7 @@ telemetry.init({
   usbPower: usbPower,
   // The sound system's own level in place of the TV's count, while it is followed.
   soundSystemLevel: function () { return speakerBar.level(); },
+  directVolume: speakerBar.directVolume,
   luna: luna,
   lunaFirst: lunaTransport.callFirst,
   lunaCached: lunaCached,
@@ -1320,6 +1321,7 @@ homerelay.init({
 
 remotebuttons.init({
   onPhysicalKey: remoteKeys.handleScreenshotKey,
+  relayHolds: homerelay.holds,
   onButton: function (button, code) {
     if (remoteKeys.wasHandedBack(code)) return;
     remoteKeys.handleColorButton(button, code);

@@ -99,6 +99,13 @@ assert.strictEqual(relay.status().state, 'unavailable');
 assert.strictEqual(relay.status().why, 'mismatch');
 relay.want(false);
 
+// Without the Magic Remote's two devices it is not run for the volume keys, until they are there.
+var both = names.splice(1, 1);
+var without = children.length;
+relay.wantVolume(true);
+assert.strictEqual(children.length, without);
+names.push(both[0]);
+
 // The volume keys alone, with Home left to LG.
 relay.wantVolume(true);
 assert.deepEqual(last().args, ['volume'], 'run for the volume keys');
@@ -106,13 +113,14 @@ last().stdout.emit('data', 'MODE volume\nREADY\nVOL 1\nVOL -1\n');
 assert.deepEqual(steps, [1, -1]);
 assert.strictEqual(relay.status().state, 'running');
 assert.strictEqual(relay.running(), false, 'Home is not going through it');
+assert.strictEqual(relay.holds(), true, 'but the remote is held');
 relay.want(false);
 assert.ok(!/Q$/.test(last().written), 'Glasshouse Home switched off leaves it running');
 relay.wantVolume(false);
 assert.ok(/Q$/.test(last().written), 'not wanted: stopped');
 last().emit('exit', 0, null);
 
-// A relay from startedBefore the volume keys takes Home whatever it is asked: stopped, and not started for them again.
+// A relay from before the volume keys takes Home whatever it is asked: stopped, and not started for them again.
 relay.wantVolume(true);
 var startedBefore = children.length;
 last().stdout.emit('data', 'READY\n');
@@ -123,7 +131,7 @@ relay.wantVolume(true);
 assert.strictEqual(children.length, startedBefore, 'not run again for the volume keys');
 relay.want(true);
 assert.strictEqual(children.length, startedBefore + 1, 'but still for Home');
-assert.deepEqual(last().args, [], 'as startedBefore the volume keys');
+assert.deepEqual(last().args, [], 'as before the volume keys');
 last().stdout.emit('data', 'READY\n');
 assert.strictEqual(relay.running(), true);
 relay.want(false);

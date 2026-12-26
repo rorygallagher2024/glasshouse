@@ -30,12 +30,15 @@ function setup(name) {
   sonos.forget();
 }
 
+// Kept between requests, as the agent's is: a reset while idle must not be thrown.
+var socket = new EventEmitter();
 http.request = function (options, onResponse) {
   assert.strictEqual(options.host, target.host);
   assert.strictEqual(options.port, 1400);
   var req = new EventEmitter();
   req.abort = function () {};
   req.end = function (data) {
+    req.emit('socket', socket);
     var body, action = options.headers.SOAPACTION;
     if (options.path === '/xml/device_description.xml') {
       described++;
@@ -277,6 +280,8 @@ steps.push(function (next) {
         assert.ifError(err3);
         assert.strictEqual(r3.muted, true);
         assert.deepEqual(writes, [['RelativeVolume', 1], ['Volume', 35], ['Mute', '1']]);
+        socket.emit('error', new Error('reset while idle'));
+        assert.strictEqual(socket.listeners('error').length, 1, 'one listener, however many requests');
         next();
       });
     });

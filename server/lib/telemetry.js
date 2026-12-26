@@ -304,6 +304,7 @@ function init(opts) {
   resettimeModule = opts.resettime || null;
   remoteBatteryModule = opts.remoteBattery || null;
   homeModule = opts.home || null;
+  directVolumeFn = typeof opts.directVolume === 'function' ? opts.directVolume : function () { return null; };
   soundSystemLevelFn = typeof opts.soundSystemLevel === 'function' ? opts.soundSystemLevel : function () { return -1; };
   onSiliconInfoFn = typeof opts.onSiliconInfo === 'function' ? opts.onSiliconInfo : null;
   siliconTries = typeof opts.siliconInfoTries === 'number' ? opts.siliconInfoTries : SILICON_INFO_TRIES;
@@ -2186,6 +2187,9 @@ function withSoundSystemLevel(stats) {
   var copy = {};
   for (var k in stats) copy[k] = stats[k];
   copy.sound_system_volume = level;
+  // A Sonos set over the network has a mute of its own, which the dashboards' button sets.
+  var direct = directVolumeFn();
+  if (direct && direct.level !== null) copy.muted = direct.muted;
   return copy;
 }
 
@@ -2588,6 +2592,8 @@ function wifiPercent(out, cb) {
 // A sound system's own level over ARC, where Show the sound system's volume
 // follows it (lib/speakerbar.js); null while not known, -1 where none is followed.
 var soundSystemLevelFn = function () { return -1; };
+/** @type {function(): ({level: number | null, muted: boolean} | null)} */
+var directVolumeFn = function () { return null; };
 
 function readSoundAndMediaStats(out, done) {
   lunaCachedFn('com.webos.audio/getSoundOut', {}, 10000, function (sound) {

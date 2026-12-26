@@ -61,8 +61,12 @@ var lastMuted = false;
 var confirmed = -1;          // the level the soundbar last told of, without the presses it has yet to answer
 var pendingLevel = -1;       // a level to set, and then steps to take from it, not yet sent
 var pendingDelta = 0;
+/** @type {boolean | null} */
+var pendingMute = null;      // sent before either
 var writing = false;
-var writeCbs = [];           // told once the next write is answered
+var writeCbs = [];           // told once the next write of the level is answered
+var muteCbs = [];            // and of the mute
+var followed = null;         // the soundbar the levels here are of
 var lastDirectCmdMs = 0;
 var justWoke = false;        // nothing has been answered since the TV woke
 // Bumped as a read ends or is given up on: a late answer is dropped.
@@ -109,8 +113,9 @@ function dropWrites() {
   writeGen++;
   pendingLevel = -1;
   pendingDelta = 0;
+  pendingMute = null;
   writing = false;
-  answerWrites(writeCbs.splice(0), false);
+  answerWrites(writeCbs.splice(0).concat(muteCbs.splice(0)), false);
 }
 
 function answerWrites(cbs, ok) {
@@ -122,7 +127,7 @@ function isQuiet(target) {
 }
 
 function writesWait() {
-  return pendingLevel >= 0 || pendingDelta !== 0;
+  return pendingLevel >= 0 || pendingDelta !== 0 || pendingMute !== null;
 }
 
 function directBusy() {
@@ -137,7 +142,9 @@ function applyUpdate(level, muted, quiet) {
   if (lastLevel < 0) return;
   if (!quiet) return handOn({ level: lastLevel, muted: lastMuted });
   // A key's own reads are under way, and draw it.
-  if (!burst && onLevel) onLevel({ level: lastLevel, muted: lastMuted, quiet: true });
+  if (burst || !onLevel) return;
+  shown = levelKey(lastLevel, lastMuted);
+  onLevel({ level: lastLevel, muted: lastMuted, quiet: true });
 }
 
 function keyPressed() {
@@ -153,11 +160,17 @@ function keyPressed() {
 
 // The level as it is, not drawn. No answer, as from a network still starting, leaves it to the first key.
 function readFirst() {
+  if (!shown) readQuietly();
+}
+
+function readQuietly() {
   var target = targetFn();
-  if (!target || burst || shown) return;
+  if (!target || burst) return;
   var mine = ++gen;
+  var commandAt = lastDirectCmdMs;
   sonos.volume(target, function (err, r) {
-    if (mine !== gen || err || target !== targetFn() || !onLevel) return;
+    // A press since makes it a level from before that press.
+    if (mine !== gen || err || commandAt !== lastDirectCmdMs || target !== targetFn() || !onLevel) return;
     applyUpdate(r.level, r.muted, true);
   });
 }
@@ -216,8 +229,13 @@ function retried(send, done) {
   });
 }
 
-// The next write: the level asked for last, and else the steps since, as many as go in one.
+// The next write: the mute, then the level asked for last, and else the steps since, as many as go in one.
 function sendNext(target, done) {
+  if (pendingMute !== null) {
+    var muted = pendingMute;
+    pendingMute = null;
+    return retried(function (cb) { sonos.setMute(target, muted, cb); }, done);
+  }
   if (pendingLevel >= 0) {
     var level = pendingLevel;
     pendingLevel = -1;
@@ -232,7 +250,7 @@ function flushWrites(target) {
   if (writing || !writesWait()) return;
   writing = true;
   var mine = writeGen;
-  var cbs = writeCbs.splice(0);
+  var cbs = (pendingMute !== null ? muteCbs : writeCbs).splice(0);
   sendNext(target, function (err, r) {
     if (mine !== writeGen) return answerWrites(cbs, false);
     writing = false;
@@ -276,44 +294,47 @@ function step(delta, cb) {
   pendingDelta = Math.max(-100, Math.min(100, pendingDelta + by));
   writeCbs.push(cb);
   // A muted soundbar is heard again at a step, as with the remote's own keys.
-  if (lastMuted) sendMute(target, false, function () {});
+  if (lastMuted) queueMute(false);
   showExpected(lastLevel < 0 ? -1 : Math.max(0, Math.min(100, lastLevel + by)));
   flushWrites(target);
 }
 
-// Sets the soundbar's volume, 0 to 100. cb({ ok, level }) once it answers.
-function setVolume(level, cb) {
+// Sets the soundbar's volume, 0 to 100. unmute: a muted one is heard again, as at a step. cb({ ok, level }) once it answers.
+/** @param {boolean} [unmute] */
+function setVolume(level, cb, unmute) {
   cb = cb || function () {};
   var target = writable();
   if (!target) return cb({ ok: false });
   pendingLevel = Math.max(0, Math.min(100, Math.round(Number(level) || 0)));
   pendingDelta = 0;
   writeCbs.push(cb);
+  if (unmute && lastMuted) queueMute(false);
   showExpected(pendingLevel);
   flushWrites(target);
 }
 
-function sendMute(target, muted, cb) {
+function queueMute(muted) {
   lastMuted = muted;
-  var mine = writeGen;
-  sonos.setMute(target, muted, function (err) {
-    if (mine !== writeGen) return cb({ ok: false });
-    if (err) noAnswer(target);
-    cb({ ok: !err });
-  });
+  pendingMute = muted;
 }
 
 function setMute(muted, cb) {
   cb = cb || function () {};
   var target = writable();
   if (!target) return cb({ ok: false });
-  sendMute(target, !!muted, cb);
+  queueMute(!!muted);
+  muteCbs.push(cb);
   showExpected(lastLevel);
+  flushWrites(target);
+}
+
+function levelKey(level, muted) {
+  return level + (muted ? ' muted' : '');
 }
 
 // A level that changed, or the same one after another key, which keeps the bar on the screen.
 function handOn(r) {
-  var key = r.level + (r.muted ? ' muted' : '');
+  var key = levelKey(r.level, r.muted);
   if (key === shown && !unshown) return;
   shown = key;
   unshown = false;
@@ -330,16 +351,34 @@ function init(opts) {
   sonosEvents = opts.events || null;
   quietUntil = 0;
   quietTarget = null;
-  lastLevel = -1;
-  lastMuted = false;
-  confirmed = -1;
+  followed = null;
+  forgetLevel();
   justWoke = false;
   lastDirectCmdMs = 0;
 }
 
-// The TV's picture came on.
+function forgetLevel() {
+  lastLevel = -1;
+  lastMuted = false;
+  confirmed = -1;
+}
+
+// The TV's picture came on. Events sent while it was suspended are lost, so the level is
+// read, and subscribed to again, which tells it too where the network is not back for the read.
 function woke() {
   justWoke = true;
+  if (!onLevel) return;
+  if (eventSub) eventSub.reconnect();
+  readQuietly();
+}
+
+function sameSoundbar(a, b) {
+  return !!a && !!b && a.host === b.host && a.id === b.id;
+}
+
+// Whether another soundbar was paired since start().
+function targetChanged() {
+  return !!onLevel && !sameSoundbar(followed, targetFn());
 }
 
 // The soundbar paired, { host, id }, or null.
@@ -357,9 +396,11 @@ function start(opts) {
     { message: audioMessage, close: function () { last = null; } });
   sub.start();
   var curTarget = targetFn();
+  if (!sameSoundbar(followed, curTarget)) forgetLevel();
+  followed = curTarget;
   if (sonosEvents && curTarget) {
     eventSub = sonosEvents.subscribe(curTarget, function (ev) {
-      if (targetFn() === curTarget) applyUpdate(ev.level, ev.muted, ev.initial);
+      if (sameSoundbar(targetFn(), curTarget)) applyUpdate(ev.level, ev.muted, ev.initial);
     });
   }
 }
@@ -378,6 +419,7 @@ module.exports = {
   start: start,
   stop: stop,
   target: target,
+  targetChanged: targetChanged,
   check: check,
   step: step,
   setVolume: setVolume,

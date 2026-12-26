@@ -553,7 +553,7 @@ function stepSonos(step, cb) {
   var level = speakerBar.level();
   var answer = function (r) { cb({ ok: r.ok }); };
   if (Math.abs(step) <= sonosVolume.MAX_STEP || level === null || level < 0) return sonosVolume.step(step, answer);
-  sonosVolume.setVolume(level + step, answer);
+  sonosVolume.setVolume(level + step, answer, true);
 }
 
 function saveAudioPreference(action, value, cb) {

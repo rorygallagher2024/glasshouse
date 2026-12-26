@@ -10,6 +10,7 @@ var assert = require('assert');
 var EventEmitter = require('events').EventEmitter;
 var http = require('http');
 var net = require('net');
+var os = require('os');
 require('./fake-clock').install();
 var sonos = require('../server/lib/sonos');
 var sonosEvents = require('../server/lib/sonosevents');
@@ -20,9 +21,11 @@ var HOST = '192.168.1.6';
 var target = { host: HOST, id: 'uuid:RINCON_AABBCCDDEEFF01400' };
 var asked, servers, status, sids, events, sub;
 
+var tvAddress = '192.168.1.20';
+os.networkInterfaces = function () { return { eth0: [{ address: tvAddress }] }; };
 net.connect = function () {
   var socket = new EventEmitter();
-  socket.localAddress = '::ffff:192.168.1.20';
+  socket.localAddress = '::ffff:' + tvAddress;
   socket.destroy = function () {};
   process.nextTick(function () { socket.emit('connect'); });
   return socket;
@@ -33,7 +36,7 @@ http.createServer = function (handler) {
   server.open = true;
   server.listen = function (port, address, cb) {
     assert.strictEqual(port, 0);
-    assert.strictEqual(address, '192.168.1.20', 'on the TV\'s address towards the soundbar only');
+    assert.strictEqual(address, tvAddress, 'on the TV\'s address towards the soundbar only');
     process.nextTick(cb);
   };
   server.address = function () { return { port: 40000 + servers.length }; };
@@ -140,6 +143,23 @@ step('one that fails is tried again until it works', function (next) {
     status = function () { return 200; };
     setTimeout(function () { post(changed(40, 0)); assert.strictEqual(events.length, 1); next(); }, sonosEvents.RETRY_MS);
   }, sonosEvents.RETRY_MS * 2 + 1000);
+});
+
+step('asked to, or once the TV has another address, it subscribes afresh', function (next) {
+  setTimeout(function () {
+    sub.reconnect();
+    setTimeout(function () {
+      assert.deepEqual(methods(), ['SUBSCRIBE', 'UNSUBSCRIBE uuid:sub1', 'SUBSCRIBE']);
+      tvAddress = '192.168.1.21';
+      setTimeout(function () {
+        assert.strictEqual(asked[asked.length - 1].callback, '<http://192.168.1.21:40003/notify>');
+        assert.strictEqual(servers[1].open, false);
+        assert.strictEqual(asked.length, 5, 'once');
+        tvAddress = '192.168.1.20';
+        next();
+      }, 60000);
+    }, 100);
+  }, 100);
 });
 
 step('stopped, it unsubscribes, closes the listener and asks nothing more', function (next) {

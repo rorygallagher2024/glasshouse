@@ -28,6 +28,13 @@ function element(xml, name) {
   return hit ? hit[1] : null;
 }
 
+// Node 0.12 leaves a kept connection without an error listener while it is idle, so the
+// soundbar resetting one would end the server.
+function ignoreError() {}
+function guardSocket(socket) {
+  if (socket.listeners('error').indexOf(ignoreError) === -1) socket.on('error', ignoreError);
+}
+
 function read(host, path, headers, data, done) {
   var req, timer, ended = false;
   function finish(error, result) {
@@ -52,6 +59,7 @@ function read(host, path, headers, data, done) {
     });
     res.on('end', function () { finish(null, body); });
   });
+  req.on('socket', guardSocket);
   req.on('error', finish);
   timer = setTimeout(function () { req.abort(); finish(new Error('Sonos request timed out')); }, 1800);
   req.end(data || '');

@@ -202,7 +202,8 @@ behind the keys does not take the bar back. The first press after the TV wakes i
 sent once more where it is not answered, and Home Assistant is given the
 soundbar's level only while it is what is set. `test-sonosevents.js` checks that
 only the soundbar's own events are taken, that its state at the start is told
-apart from a change, and that a subscription that lapsed or failed is made again.
+apart from a change, and that a subscription that lapsed or failed, or was made
+from an address the TV no longer has, is made again.
 `test-homerelay.js` checks that the relay takes the volume keys without Home, and
 that one from before it could is not run for them.
 The TV's Audio page waits for the first Sonos read only; after that it is

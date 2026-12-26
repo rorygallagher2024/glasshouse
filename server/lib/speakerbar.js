@@ -204,7 +204,7 @@ function init(opts) {
 // Starts or stops following, as the setting is. Called at start and at each switch.
 function refresh() {
   if (enabledFn()) {
-    if (running && pickSource() !== source) {
+    if (running && (pickSource() !== source || (source === sonosVolumeLib && sonosVolumeLib.targetChanged()))) {
       stopSource();
       clearLevel();
       startSource();

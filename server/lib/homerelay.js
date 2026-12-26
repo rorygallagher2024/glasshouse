@@ -237,7 +237,8 @@ function want(on, who) {
 }
 
 function wantVolume(on) {
-  setWanted('volume', on && takesVolume);
+  // Asked again at each level, so devices that come later are found then.
+  setWanted('volume', on && takesVolume && (wanted === 'volume' || available()));
 }
 
 function withoutVolume() {
@@ -249,6 +250,11 @@ function withoutVolume() {
 // Whether the Magic Remote's Home is going through the relay now.
 function running() {
   return state === 'running' && wanted === 'home';
+}
+
+// Whether it holds the remotes, for Home or the volume keys.
+function holds() {
+  return state === 'running';
 }
 
 function status() {
@@ -289,6 +295,7 @@ module.exports = {
   want: want,
   wantVolume: wantVolume,
   running: running,
+  holds: holds,
   available: available,
   installed: installed,
   setNotice: setNotice,
