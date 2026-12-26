@@ -69,11 +69,12 @@ test('off, nothing is asked for and nothing found', function (done) {
 test('from the TV\'s country first, then its neighbours, only for the names given', function (done) {
   start();
   logos.load(true);
-  run(['MTV3 HD', 'Yle Teema & Fem HD', 'TLC HD', 'France 24 HD', 'EVEO'], function () {
-    assert.deepEqual(files, ['nordic/finland/mtv3-fi.png', 'nordic/finland/yle-teema-fem-fi.png', 'nordic/denmark/tlc-dk.png', 'international/france-24-int.png']);
+  run(['MTV3 HD', 'Yle Teema & Fem HD', 'TLC HD', 'France 24 HD', 'EVEO', 'TV7 HD'], function () {
+    assert.deepEqual(files, ['nordic/finland/tapahtuma-tv-eveo-fi.png', 'nordic/finland/mtv3-fi.png', 'nordic/finland/yle-teema-fem-fi.png', 'nordic/denmark/tlc-dk.png', 'international/france-24-int.png']);
     assert.ok(fs.existsSync(logos.find('MTV3 HD')));
     assert.equal(path.dirname(logos.find('TLC HD')), dir);
-    assert.equal(logos.find('EVEO'), null);
+    assert.ok(logos.find('EVEO'), 'under another name there');
+    assert.equal(logos.find('TV7 HD'), null);
     assert.equal(logos.find('Nelonen HD'), null);
     done();
   });
@@ -82,13 +83,13 @@ test('from the TV\'s country first, then its neighbours, only for the names give
 test('kept over a restart, and asked for again only for a name not known', function (done) {
   start();
   logos.load(true);
-  run(['MTV3 HD', 'EVEO'], function () {
+  run(['MTV3 HD', 'TV7 HD'], function () {
     assert.deepEqual([lists, files], [[], []]);
     assert.ok(logos.find('MTV3 HD'));
-    run(['MTV3 HD', 'EVEO', 'Nelonen HD'], function () {
+    run(['MTV3 HD', 'TV7 HD', 'Nelonen HD'], function () {
       assert.deepEqual([lists, files], [['nordic/finland'], ['nordic/finland/nelonen-fi.png']]);
       clock += 31 * 24 * 3600000;
-      run(['EVEO'], function () {
+      run(['TV7 HD'], function () {
         assert.equal(lists.length, 6, 'one not found is looked for again after a month');
         done();
       });

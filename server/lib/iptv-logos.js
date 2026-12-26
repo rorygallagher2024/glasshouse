@@ -39,6 +39,11 @@ var FOLDERS = {
 var NEIGHBOURS = { ie: ['united-kingdom'], at: ['germany'], ch: ['germany', 'france', 'italy'], be: ['netherlands', 'france'], lu: ['germany', 'france'],
   fi: NORDIC, se: NORDIC, dk: NORDIC, no: NORDIC, is: NORDIC };
 
+// Logos the collection has under another name or in another country's folder than the channel's, by its plain name.
+var ELSEWHERE = {
+  fi: { eveo: 'nordic/finland/tapahtuma-tv-eveo-fi.png', viaplaytv: 'netherlands/viaplay-tv-hz-nl.png' }
+};
+
 var RETRY_MS = 30 * 24 * 3600000;
 // After a failure, such as the TV being offline.
 var FAILED_MS = 3600000;
@@ -234,7 +239,8 @@ function want(names, now) {
         setTimeout(function () { if (mine === turn) logos(keys, list); }, gapMs);
       });
     }
-    folder();
+    var known = ELSEWHERE[state.country] || {};
+    logos(Object.keys(left).filter(function (k) { return own(known, k); }), known);
   });
 }
 
