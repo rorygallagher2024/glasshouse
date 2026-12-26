@@ -1444,24 +1444,42 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 .pv-d>summary .cur{margin-left:auto;font-family:'Manrope';font-weight:400;font-size:14px;
   letter-spacing:.02em;text-transform:none;color:var(--w60);white-space:nowrap}
 .ps{margin:0}
-/* Three areas side by side where they fit, rather than the two-column flow
+#ps[hidden],#ps-actions[hidden]{display:none}
+.ps-hero{display:flex;align-items:center;gap:24px}
+.ps-copy{flex:1;min-width:0}
+#ps-sub{margin:0;line-height:1.55;color:var(--w80);max-width:58ch}
+#ps-actions{margin-top:20px;display:flex}
+#ps-keep{color:var(--w80);max-width:none}
+#ps-actions button{flex:none;max-width:100%;white-space:normal}
+#ps-msg:not(:empty){margin-top:12px}
+#ps-house{display:block;flex:none;width:42%;height:clamp(190px,18vw,240px);pointer-events:none;
+  color:var(--green);background:radial-gradient(ellipse 50% 48% at 50% 60%,color-mix(in srgb,currentColor 10%,transparent),transparent)}
+#ps-house[data-state="warn"]{color:var(--cand)}
+@media(max-width:760px){
+  .ps-hero{flex-direction:column-reverse;gap:12px;align-items:stretch}
+  #ps-house{width:100%;height:164px}
+  #ps-actions button{width:100%}
+}
+/* Four areas side by side where they fit, rather than the two-column flow
    the long lists use, which split a row's "still on" line from its row. */
-#ps-areas{column-count:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-  gap:0 clamp(30px,4vw,52px);margin-top:18px}
+#ps-areas{column-count:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:0 clamp(20px,3vw,40px);margin-top:22px}
+@media(max-width:1180px){#ps-areas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#ps-areas{grid-template-columns:1fr}}
 /* Read-outs, not controls: no border or box, so nothing here looks pressable
    beside the outlined toggles further down. The dot repeats the headline's. */
 .ps-area{padding:18px 0 20px;border-top:1px solid var(--w12)}
 .ps-st{display:inline-flex;align-items:center;gap:10px;font-family:'Manrope';font-weight:600;
-  font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--green)}
+  font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
 .ps-st::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;
   box-shadow:0 0 0 4px color-mix(in srgb,currentColor 20%,transparent)}
 .ps-st.warn{color:var(--cand)}
 .ps-area .n{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(19px,2vw,22px);color:var(--w100);
   line-height:1.2;margin:12px 0 6px}
-.ps-area .d{font-size:14px;line-height:1.5;color:var(--w60);max-width:38ch}
+.ps-area .d{font-size:14px;line-height:1.5;color:var(--w80);max-width:38ch}
 .ps-area .on{font-size:14px;line-height:1.5;color:var(--w80);margin-top:10px;max-width:38ch}
 .ps-area .on b{font-weight:500;color:var(--cand)}
-.ps-state{display:flex;gap:16px;align-items:center;margin-bottom:10px}
+.ps-state{display:flex;gap:16px;padding-left:6px;align-items:center;margin-bottom:10px}
 .ps-dot{width:14px;height:14px;border-radius:50%;flex:none;background:var(--w25);
   box-shadow:0 0 0 6px color-mix(in srgb,var(--w25) 18%,transparent)}
 .ps-dot.good{background:var(--green);box-shadow:0 0 0 6px color-mix(in srgb,var(--green) 18%,transparent)}

@@ -2994,19 +2994,23 @@
   <div class="lbl" data-t="pv.heading">Privacy &amp; data collection</div>
 
   <div class="pv-sec" data-t="pv.overview">Overview</div>
-  <div class="ps" id="ps">
-    <div class="ps-state">
-      <span class="ps-dot" id="ps-dot"></span>
-      <div>
-        <div class="ps-head" id="ps-head">&mdash;</div>
-        <div class="pv-sub" id="ps-sub" style="margin-bottom:0;max-width:none"></div>
+  <div class="pv-sub" id="ps-error" role="status" hidden></div>
+  <div class="ps" id="ps" hidden>
+    <div class="ps-hero">
+      <div class="ps-copy">
+        <div class="ps-state">
+          <span class="ps-dot" id="ps-dot" aria-hidden="true"></span>
+          <div class="ps-head" id="ps-head" role="status"></div>
+        </div>
+        <div class="pv-sub" id="ps-sub"></div>
+        <div class="btns" id="ps-actions">
+          <button type="button" id="ps-go" onclick="switchAllOff()">&mdash;</button>
+        </div>
+        <div class="sub" id="ps-msg" role="status"></div>
       </div>
+      <canvas id="ps-house" aria-hidden="true"></canvas>
     </div>
     <div class="pv-list" id="ps-areas"></div>
-    <div class="btns" style="max-width:520px;margin-top:18px">
-      <button type="button" id="ps-go" onclick="switchAllOff()">&mdash;</button>
-    </div>
-    <div class="sub" id="ps-msg" style="margin-top:12px"></div>
     <div class="pv-note" id="ps-keep" hidden></div>
   </div>
 
