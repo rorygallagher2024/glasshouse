@@ -150,7 +150,7 @@ function renderSimple(d) {
   const onlyBlocker = blocker && items.length === 1;
   const detail = items.length > 2 ? sm.areas.filter(a => a.items.length).map(a => a.name) : items.map(i => i.label);
   q('ps-sub').textContent = !sm.total
-    ? t('pv.allOff.watch', 'If an LG update switches anything back on, it shows here.')
+    ? ''
     : detail.join(' · ') + (blocker ? '. ' + t('pv.blockHint', 'If an app stops working, turn the blocker off under Advanced.') : '');
   q('ps-areas').replaceChildren(...sm.areas.map(privacyArea));
   const go = q('ps-go');
