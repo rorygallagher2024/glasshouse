@@ -85,7 +85,7 @@ Installs a standalone **Glasshouse IPTV** app (`com.tvweb.iptv`) on the TV so IP
 
 ### Start on Glasshouse IPTV (experimental)
 
-Off by default. The TV then starts on Glasshouse IPTV rather than on the last input it was on, and with **Open on the last channel** on, on the channel last watched in it. It opens once each time the TV is switched on: leaving it goes where leaving any other app does. If Glasshouse is not ready within a minute, or is no longer on the TV, the last input opens instead, or Live TV where none is known. After a power cut the TV starts on its last input. A device on an HDMI input is no longer switched on with the TV over HDMI-CEC. LG's own input list shows **Glasshouse IPTV** as an input. The switch is under **Opening the guide** on webOS 4 to 10 once the app is on the TV, while Glasshouse Home is off. With it on, use [Start on Glasshouse Home](../../dashboard/home/startup.md#when-the-tv-is-switched-on) instead.
+Off by default. The TV then starts on Glasshouse IPTV rather than on the last input it was on, and with **Open on the last channel** on, on the channel last watched in it. It opens once each time the TV is switched on: leaving it goes where leaving any other app does. If Glasshouse is not ready within a minute, or is no longer on the TV, the last input opens instead, or Live TV where none is known. After a power cut the TV starts on its last input, over which Glasshouse Home opens where it is on with **Open Home at power-on**. A device on an HDMI input is no longer switched on with the TV over HDMI-CEC. LG's own input list shows **Glasshouse IPTV** as an input. The switch is under **Opening the guide** on webOS 4 to 10 once the app is on the TV. It works with Glasshouse Home on or off, and turns off [Start on Glasshouse Home](../../dashboard/home/startup.md#when-the-tv-is-switched-on), as turning that on turns this off. With Glasshouse Home on, LG's Home auto launch is held off, so that the TV opens its last input rather than Home, and Glasshouse Home is not opened over the input at a wake.
 
 ### Open on the last channel
 
@@ -101,7 +101,7 @@ If a playlist is temporarily unreachable, the previous channel list is retained.
 
 ## The TV's own channels
 
-The satellite, aerial or cable channels tuned on the TV are in the same guide as your playlists, with what is on and, where the TV has them, their logos. No playlist is needed. **OK** on one opens it in LG's Live TV, or in Glasshouse if you choose that. The guide opens on the channel you are watching, in LG's Live TV too.
+The satellite, aerial or cable channels tuned on the TV are in the same guide as your playlists, with what is on and, where the TV has them, their logos. No playlist is needed. **OK** on one opens it in LG's Live TV, or in Glasshouse if you choose that. When the guide follows the playing channel, it opens on the channel you are watching in LG's Live TV too.
 
 ### Turning it off
 
@@ -288,6 +288,8 @@ The playback banner shows the current programme, its progress and what’s next.
 
 The banner disappears after five seconds during playback or 30 seconds when paused or after a stream fails. Press **Info** to bring it back. Hiding the banner leaves playback paused or the retry message on screen.
 
+Click the live banner to show or collapse the current programme’s description. **Yellow** does the same while the banner is visible and the stream has no format choices. The expanded banner stays for up to 45 seconds or until the programme ends. A button assigned to [Programme info](remote.md#remote-keys) opens the banner with the description and hides it on the next press.
+
 ### Remote navigation
 
 * **OK:** Shows or hides the playback banner.
@@ -333,9 +335,15 @@ Under **TV & Radio → Settings → Guide and playback**, choose **Guide layout*
 
 **Guide live preview** can preview the highlighted channel silently (**On**) or wait until you select it (**Off**). **Follow Glasshouse Home** is available when Glasshouse Home is the active launcher. If you switch launchers, linked previews stay off until you switch back.
 
-To keep watching while browsing, set **TV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide** to **On**, or to **Follow Appearance** to have it on while **Transparency** is on in the [Appearance](../../dashboard/appearance.md) tab. New installs follow Appearance, where Transparency starts off. The guide’s live preview of each highlighted channel is not shown over a playing channel. Radio stations always keep playing while the guide is open, even with it off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
+To keep watching while browsing, set **TV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide** to **On**, or to **Follow Appearance** to have it on while **Transparency** is on in the [Appearance](../../dashboard/appearance.md) tab. New installs follow Appearance, where Transparency starts off. The guide’s live preview of each highlighted channel is not shown over a playing channel. A radio station has no picture, so the guide previews it only as sound, with **Preview sound** on. Radio stations always keep playing while the guide is open, even with it off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
 
-The filter tabs at the top of the guide (**All**, **On Home**, **Radio**, custom lists, sections, and **Recordings**) can be reordered, by dragging their grips or with the arrow buttons, or hidden under **TV & Radio → Settings → Guide and playback → Guide filters**. The first visible tab is the one the guide opens on by default.
+The filter tabs at the top of the guide (**All**, **On Home**, **Radio**, custom lists, sections, and **Recordings**) can be reordered, by dragging their grips or with the arrow buttons, or hidden under **TV & Radio → Settings → Guide and playback → Guide filters**.
+
+**Guide opens on** sets the starting tab when the guide opens from the player or without a specific channel tile. **The playing channel’s list** selects the playing or last watched IPTV channel in its section tab if there is more than one source (playlists and the TV’s own tuner) and the tab is visible. **Always** opens the selected tab and focuses the playing or last watched channel if it is in that tab.
+
+Without a saved choice, or if the chosen tab is hidden or gone, the guide starts on the first visible tab when the saved order changes the order of available tabs. The comparison includes hidden tabs. With the default order or tabs only hidden, it follows **The playing channel’s list**. The selector shows the effective value. **Reset to default** clears the opening choice, tab order and visibility settings. The choice is stored and backed up with the Home layout.
+
+A return from playback to an existing guide position restores that position. If the guide opens before the lineup or the chosen Recordings tab is available, it applies the opening selection when the data arrives, provided the focus is still where it started.
 
 Moving the highlight within the visible rows updates the programme and preview in place. Scrolling one channel at a time keeps the other rows and their logos in place while new listings load.
 
@@ -343,7 +351,7 @@ Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible
 
 ### EPG grid view
 
-Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. A vertical line in the chosen accent colour marks the current time. Programmes on now have a brighter background. A light selection highlights the programme in focus, with a matching mark beside its channel. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
+Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. A vertical line in the chosen accent colour marks the current time. Programmes on now have a brighter background. A light selection highlights the programme in focus, with a matching mark beside its channel. Where a channel has no listings for a quarter of an hour or more, a **No listings** cell takes their place, and **OK** on it plays the channel. A tab where no channel has listings, such as radio stations without a guide, is a plain list of its channels. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
 
 ### Navigation
 
@@ -352,7 +360,7 @@ Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half ho
 * **Red / Green:** A day back or on, for an archive's earlier days. A day other than today is named above the hours.
 * **Channel Up / Channel Down:** Pages through channels a full screen at a time.
 * **Tabs:** **All** has every channel of the lineup. Beside it are the channels **On Home**, in the order of Home's row, where those are not all of them, **Radio**, the radio stations, where the lineup has TV channels too, your lists, and each group added whole or section you named; channels added one by one have no tab of their own, nor does a group that holds every channel, as **All** shows the same. Moving **Up** from the first channel highlights the tabs; use **Left** and **Right** to switch sections, or point at a tab with the Magic Remote and click it.
-* **Programme details:** The top banner displays the title, start/end times, and synopsis of the focused programme, accompanied by a live preview of the channel.
+* **Programme details:** The top banner displays the title, start/end times, and synopsis of the focused programme, accompanied by a live preview of the channel. **Programme info** opens a window with the channel, airtime, title and description. A key press or click dismisses the window and keeps the programme selected.
 * **Tune / Scheduled:** Pressing **OK** on an active programme tunes to the channel; pressing **OK** on an upcoming programme sets a reminder, marked with an amber dot, and pressing it again takes it off. A minute before the programme starts the TV asks, with **Watch** playing its channel on Glasshouse Home and **Record**, on a channel that can be recorded, recording it to the USB stick instead, which a toast confirms, also where it was already set to record; with the screen off, or another question on it, it is not asked. Up to 50 reminders, kept over a restart. **Back** from a channel tuned this way returns to the guide as it was left, in the same tab and place, on the channel playing.
 
 ### Archive (catch-up)
@@ -381,7 +389,7 @@ A row of the **Yellow** menu, **Locked with the PIN**, locks a channel: Glasshou
 
 ### Groups and the last channel
 
-**Left** and **Right** in the player's channel list go through its groups (the lineup's sections and the owner's lists). To pick from all of them, hold **OK** and choose **Groups**, which shows how many channels each has; **OK** or **Right** shows that group's channels, and **Back** returns to the groups. The guide opens on the channel LG's Live TV is showing, where it is opened from there, and otherwise on the one last watched full screen in Glasshouse, which the TV remembers.
+**Left** and **Right** in the player's channel list go through its groups (the lineup's sections and the owner's lists). To pick from all of them, hold **OK** and choose **Groups**, which shows how many channels each has; **OK** or **Right** shows that group's channels, and **Back** returns to the groups. With the default tab order, the guide opens on the channel LG's Live TV is showing, where it is opened from there, and otherwise on the one last watched full screen in Glasshouse, which the TV remembers.
 
 ### Without colour keys
 

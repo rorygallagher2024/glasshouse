@@ -1348,7 +1348,7 @@ function gc() {
  * told to redraw on time.
  */
 // [now or null, next] of a channel's programmes, or null where neither is known.
-function nowAndNext(list, t) {
+function nowAndNext(list, t, withDescription) {
   var now = null, next = null;
   for (var i = 0; i < list.length; i++) {
     var p = list[i];
@@ -1358,7 +1358,8 @@ function nowAndNext(list, t) {
   }
   if (!now && !next) return null;
   var entry = [];
-  entry.push(now ? { start: now[0], end: now[1], title: now[2] } : null);
+  entry.push(!now ? null : withDescription ? { start: now[0], end: now[1], title: now[2], desc: now[3] || '' }
+    : { start: now[0], end: now[1], title: now[2] });
   if (next) entry.push({ start: next[0], end: next[1], title: next[2] });
   return entry;
 }
@@ -2653,6 +2654,31 @@ function schedule(id, key, day) {
   var cur = current[id] || {};
   if (!cur.guide || !/^[a-z][0-9a-z]{1,24}$/.test(String(key)) || !/^\d{8}$/.test(String(day))) return null;
   return iptvPack.read(path.join(plDir(id), cur.guide, 'schedule'), String(key), String(day));
+}
+
+// Read the stored description for one channel, leaving the lineup's now/next compact.
+function currentProgramme(id, key, cb) {
+  var t = nowMs();
+  function find(list) {
+    var entry = isArray(list) && nowAndNext(list, t, true);
+    return entry ? entry[0] : null;
+  }
+  function day(ms) { return new Date(ms).toISOString().slice(0, 10).replace(/-/g, ''); }
+  if (id === tuner.ID) {
+    return tuner.schedule(key, day(t) + '-' + Math.floor(new Date(t).getUTCHours() / 6), function (list) { cb(find(list)); });
+  }
+  if (!playlist(id)) return cb(null);
+
+  function read(date) {
+    var body = schedule(id, key, day(date));
+    if (!body) return null;
+    try { return find(JSON.parse(body)); } catch (e) { return null; }
+  }
+  var nn = cache.nownext[id], list = nn && nn.ch && nn.ch[key];
+  var entry = isArray(list) && nowAndNext(list, t), known = entry && entry[0];
+  // The grid files a programme under the UTC day it started.
+  if (known) return cb(read(known.start));
+  cb(read(t) || read(t - 24 * HOUR));
 }
 
 /*
@@ -4126,6 +4152,7 @@ module.exports = {
   rowStatus: rowStatus,
   // Asked for by Home and the dashboards: the tuner's are read behind the answer when due.
   nowNext: function () { tunerNowNext(); return nowNext(); },
+  currentProgramme: currentProgramme,
   logoPath: logoPath,
   _forgetPlaceholderChecks: function () { placeholderSeen = {}; },
   streamUrl: streamUrl,

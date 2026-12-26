@@ -19,6 +19,8 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | **One group of those** | `CHECK_JOB=home node scripts/check-dashboards.js` (or `tabs`, `motion`) |
 | **As if on a slow computer** | `CPU_SLOWDOWN=4 node scripts/check-dashboards.js` |
 
+The `home` group includes preloading Home and waking it after the screen saver. These checks advance the browser clock to cover several minutes of inactivity.
+
 ??? note "What some of them need installed"
 
     The browser checks:
@@ -46,6 +48,8 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 | [`docs.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/docs.yml) | This site and its links | When the docs change |
 
 The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very different versions.
+
+The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on.
 
 ## Writing a test
 

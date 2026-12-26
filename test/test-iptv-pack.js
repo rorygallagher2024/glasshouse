@@ -82,5 +82,33 @@ spill.close();
 assert.ok(!fs.existsSync(path.join(base, 'spill')));
 console.log('  ✓ lines spilled to the storage come back in order');
 
+(function () {
+  var iptv = require('../server/lib/iptv');
+  var state = folder('state'), root = path.join(state, 'iptv');
+  var pl = 'p000001', playlist = path.join(root, pl), guide = path.join(playlist, 'guide-test');
+  var schedule = path.join(guide, 'schedule');
+  [root, playlist, guide, schedule].forEach(function (dir) { fs.mkdirSync(dir); });
+  var now = Date.UTC(2026, 11, 25, 0, 10), start = now - 20 * 60000, end = now + 40 * 60000;
+  var desc = new Array(400).join('x') + '…';
+  var writer = new pack.Writer(schedule);
+  writer.add('x1', '20261224', JSON.stringify([[start, end, 'Midnight news', desc]]));
+  writer.add('x1', '20261225', JSON.stringify([[end, end + 60000, 'Later', 'Next bulletin']]));
+  writer.add('x2', '20261225', JSON.stringify([[end, end + 60000, 'Later', 'Next bulletin']]));
+  writer.finish();
+  fs.writeFileSync(path.join(root, 'config.json'), JSON.stringify({ tuner: false,
+    playlists: [{ id: pl, kind: 'm3u', due: { playlist: now + 3600000, guide: now + 3600000 } }] }));
+  fs.writeFileSync(path.join(playlist, 'current.json'), JSON.stringify({ guide: 'guide-test' }));
+  iptv.init({ stateDir: state, nowMs: function () { return now; }, clients: function () { return []; } });
+  iptv.start();
+  try {
+    iptv.currentProgramme(pl, 'x1', function (entry) {
+      assert.deepEqual(entry, { start: start, end: end, title: 'Midnight news', desc: desc });
+    });
+    iptv.currentProgramme(pl, 'x2', function (entry) { assert.strictEqual(entry, null, 'future listings are excluded'); });
+    iptv.currentProgramme(pl, '../x1', function (entry) { assert.strictEqual(entry, null, 'invalid keys are rejected'); });
+  } finally { iptv.stop(); }
+  console.log('  ✓ current programme reads the previous UTC day from the published schedule');
+})();
+
 remove(base);
 console.log('ALL test-iptv-pack.js assertions passed!\n');

@@ -3952,8 +3952,8 @@
     "text": "Pokretanje na Glasshouse IPTV (eksperimentalno)"
   },
   "home.tv.startOnIptvDesc": {
-    "from": "Starts the TV on Glasshouse IPTV instead of the last input. If Glasshouse is not ready in time, the last input opens. A device on an HDMI input is no longer switched on with the TV.",
-    "text": "Pokreće televizor na Glasshouse IPTV umesto na poslednjem ulazu. Ako Glasshouse ne bude spreman na vreme, otvara se poslednji ulaz. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom."
+    "from": "Starts the TV on Glasshouse IPTV instead of the last input. If Glasshouse is not ready in time, the last input opens. A device on an HDMI input is no longer switched on with the TV. Turns off Start on Glasshouse Home.",
+    "text": "Pokreće televizor na Glasshouse IPTV umesto na poslednjem ulazu. Ako Glasshouse ne bude spreman na vreme, otvara se poslednji ulaz. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom. Isključuje „Pokretanje na Glasshouse Home“."
   },
   "srv.home.startOnIptvFailed": {
     "from": "the TV would not take Glasshouse IPTV as an input",
@@ -4479,6 +4479,8 @@
     "text": "Izaberite svoj pokretač",
     "from": "Choose your launcher"
   },
+ "home.clockGap": {"text": "Prostor ispod sata", "from": "Space under the clock"},
+ "home.clockGapDesc": {"text": "Kada svi redovi ne staju na ekran, prvi red počinje malo ispod sata umesto odmah ispod njega, a poslednji redovi čekaju ispod ekrana. Nema efekta uz „Redovi duž donje ivice”.", "from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."},
   "home.clockPosition": {
     "text": "Položaj sata",
     "from": "Clock position"
@@ -5372,8 +5374,8 @@
     "from": "the TV would not change what opens after an app closes"
   },
   "home.startOnHomeDesc": {
-    "text": "Pokreće televizor na Glasshouse Home ili izabranom pokretaču umesto na poslednjem ulazu. Televizor ga sam otvara i prikazuje Glasshouse logo dok Home ne bude spreman, pa se pre toga na ekranu ne pojavljuje ništa drugo. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom.",
-    "from": "Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV."
+    "from": "Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV. Turns off Start on Glasshouse IPTV.",
+    "text": "Pokreće televizor na Glasshouse Home ili izabranom pokretaču umesto na poslednjem ulazu. Televizor ga sam otvara i prikazuje Glasshouse logo dok Home ne bude spreman, pa se pre toga na ekranu ne pojavljuje ništa drugo. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom. Isključuje „Pokretanje na Glasshouse IPTV“."
   },
   "home.lgHome": {
     "text": "LG početni ekran",
@@ -6663,6 +6665,12 @@
     "text": "IPTV vodič",
     "from": "IPTV Guide"
   },
+  "home.tv.guideTabs": {"text": "Filteri TV vodiča", "from": "Guide filters"},
+  "home.tv.guideTabsDesc": {"text": "Izaberite na kojoj se kartici otvara TV vodič. Promenite redosled ili sakrijte kartice filtera na vrhu vodiča.", "from": "Choose where the TV guide opens. Reorder or hide the filter tabs at the top of the TV guide."},
+  "home.tv.guideTabsReset": {"text": "Vrati podrazumevana podešavanja", "from": "Reset to default"},
+  "home.tv.guideOpensOn": {"text": "Vodič se otvara na", "from": "Guide opens on"},
+  "home.tv.guideOpensPlaying": {"text": "Lista kanala koji se reprodukuje", "from": "The playing channel’s list"},
+  "home.tv.guideOpensAlways": {"text": "Uvek: {name}", "from": "Always: {name}"},
   "home.tv.guideAll": {
     "text": "Svi",
     "from": "All"
@@ -11675,9 +11683,33 @@
     "text": "Praćenje i reklame su isključeni",
     "from": "Tracking and ads are off"
   },
-  "pv.allOff.hint": {
-    "text": "Isključivanje svega obuhvata i blokiranje LG-jevih servera za reklame i praćenje. Ako neka aplikacija nakon toga prestane da radi, isključite blokator pod Napredno.",
-    "from": "Switching it all off includes blocking LG’s ad and tracking servers. If an app stops working afterwards, switch the blocker off under Advanced."
+  "pv.blockAds": {
+    "text": "Blokiraj oglase i praćenje",
+    "from": "Block ads and tracking"
+  },
+  "pv.blockHint": {
+    "text": "Ako aplikacija prestane da radi, isključite blokiranje u naprednim podešavanjima.",
+    "from": "If an app stops working, turn the blocker off under Advanced."
+  },
+  "pv.blockerOff": {
+    "text": "Blokiranje oglasa je isključeno",
+    "from": "The ad blocker is off"
+  },
+  "pv.promotionsOn": {
+    "text": "LG promocije su uključene",
+    "from": "LG promotions are on"
+  },
+  "pv.reportsOn": {
+    "text": "Izveštaji o korišćenju su uključeni",
+    "from": "Usage reporting is on"
+  },
+  "pv.review": {
+    "text": "Proverite ova podešavanja privatnosti",
+    "from": "Check these privacy settings"
+  },
+  "pv.trackingOn": {
+    "text": "Neki oblici praćenja su i dalje uključeni",
+    "from": "Some tracking is still enabled"
   },
   "pv.allOff.watch": {
     "text": "Ako neko LG ažuriranje ponovo uključi bilo šta, to će se prikazati ovde.",
@@ -21963,6 +21995,7 @@
     "from": "LG signal info (VRR, HDMI)",
     "text": "LG info o signalu (VRR, HDMI)"
   },
+  "srv.remoteKeys.programmeInfo": {"from": "Programme info", "text": "Informacije o emisiji"},
   "adv.settingsBar.desc": {
     "from": "A simple settings panel over the picture, with the controls you choose and a button for LG’s Settings. Hold the Settings key at any time to open LG’s Settings directly.",
     "text": "Jednostavna tabla podešavanja preko slike, sa kontrolama koje izaberete i dugmetom za LG podešavanja. Držite taster Podešavanja u bilo kom trenutku da direktno otvorite LG podešavanja."

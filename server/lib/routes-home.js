@@ -17,6 +17,7 @@ var authed = null;
 /** @type {typeof import('./catalog') | null} */
 var catalogModule = null;
 var clockHour12 = null;
+var clockModule = null;
 var config = null;
 /** @type {typeof import('./fetch') | null} */
 var fetchLib = null;
@@ -64,6 +65,7 @@ function init(ctx) {
   if (ctx.MAX_REPOS !== undefined) MAX_REPOS = ctx.MAX_REPOS;
   if (ctx.authed !== undefined) authed = ctx.authed;
   if (ctx.catalogModule !== undefined) catalogModule = ctx.catalogModule;
+  if (ctx.clockModule !== undefined) clockModule = ctx.clockModule;
   if (ctx.clockHour12 !== undefined) clockHour12 = ctx.clockHour12;
   if (ctx.config !== undefined) config = ctx.config;
   if (ctx.fetchLib !== undefined) fetchLib = ctx.fetchLib;
@@ -430,6 +432,7 @@ function handleHomeRoute(req, res, u, pathname) {
         // The hour cycle the view's clock draws, which follows the TV's setting.
         var beatBody = homeModule.beat(body);
         beatBody.clockHour12 = clockHour12();
+        if (fromTV(req) && clockModule && clockModule.qtLocale) beatBody.menuLocale = clockModule.qtLocale();
         // Which page belongs in Home's place: the page in it reloads when this changes.
         beatBody.launcher = homeLauncherModule ? homeLauncherModule.revision() : '';
         // Changes when the dashboard saves the launcher's settings, for Glasshouse.storage.onChange.
@@ -599,6 +602,9 @@ function handleIptvRoute(req, res, u, pathname) {
       { page: +qs.page || 0, size: +qs.size || 0, region: String(qs.region || '') });
     if (pathname === '/api/iptv/guide') {
       if (qs.tv) return iptvModule.tunerGuide(String(qs.tv).split(','), reply);
+      if (typeof qs.pl === 'string' && typeof qs.key === 'string') {
+        return iptvModule.currentProgramme(qs.pl, qs.key, function (now) { reply({ ok: true, now: now }); });
+      }
       var nn = iptvModule.nowNext();
       return reply({ ok: true, guide: nn.guide, nextChange: nn.nextChange });
     }

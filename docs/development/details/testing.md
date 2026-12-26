@@ -38,7 +38,13 @@ The IPTV browser check opens the playback banner twice and checks that the same 
 
 `test-home-iptv-lineup.js` checks that losing focus or detecting a held number key cancels channel entry. Simulated digit timers cover both a blur event and a focus check at expiry, as well as short presses and repeated digits with or without keyup. It also checks that the Magic Remote's wheel changes channel and starts only the one it stops on, moves the focus in the channel list, and leaves the question about losing the recording open. The dashboard check `visitPlayerWheel` covers the wheel's stream opening and closing with the player while the pointer is on, and a notch from both sources counting once.
 
+The lineup test also drives live descriptions by click, Yellow and the Programme info action. It covers the stream format menu, programme expiry, and replies arriving after a channel change or dismissal. In the guide it checks current and later programme details, selection after dismissal, and closing the guide with the window open. The Home seam test checks duplicate Programme info relaunches. The Remote keys tests check availability, foreground routing and press and hold assignments. The route and tuner tests cover the single-channel guide response, and the pack test reads a programme that started the previous UTC day.
+
+The lineup test also checks the guide's initial tab and channel with several playlists, one playlist, one playlist beside the TV tuner, a hidden or absent section tab, and the TV tuner. It covers the default and reordered tabs, explicit opening choices and their fallbacks, returning to a saved position from the player, and lineup or recordings replies that arrive after the guide opens. `test-home.js` covers saving and clearing the opening choice in the Home layout.
+
 `test-home-iptv-seam.js` checks that moving between visible guide programmes reuses their rows, that a channel with no listings still gets a highlight, and that scrolling in either direction replaces only the row leaving the screen. Closing the guide releases the listings on return to Home and keeps them when returning to playback. Simulated remote presses check the shorter wait after a tap, repeated steps and the fallback for a missing key release. It checks the default and custom selection styles. The browser check measures the 1324 px timeline and checks the selected title and time against the light fill. With Large selected, the preview must fit above the guide, leave the programme visible and return to Large on closing. The browser also checks that the guide can preview with Home previews off and vice versa, that its layout can differ from Home and that widgets stay out of the header. `test-home.js` covers the fallback while another launcher is selected. In the standalone IPTV app, the guide over a playing radio station must fit nine rows in Compact and eight in Detailed. Both show the time beside the timeline even with Home’s clock hidden, then hide it when playback resumes full screen. The seam test also checks that expired listings are released while the guide is closed and refreshed while open. It checks the Standard and Black playback banners, the five-second timeout during playback and the 30-second timeout while paused or after a failure.
+
+`test-home-iptv-seam.js` also runs the refresh timers with Home hidden. It checks that the clock, wallpaper, programmes and catalogue wait while guide expiry, playback and the standalone IPTV app keep working. `visitHomeLoadedAhead` checks the preload reads the catalogue and programmes once. `visitHomeSaverWake` advances five minutes under the screen saver and checks that the clock keeps time, polling pauses and Home catches up once on waking.
 
 `test-screensaver-preview.js` checks that gallery previews leave the selection in place, refuse to start in standby, dismiss an idle saver before launching, and remove the temporary copy when dismissed.
 
@@ -166,8 +172,9 @@ heading in `/proc/lg/amst0/status`, for those two outputs alone.
 
 For every successful Audio tab reading, the same suite checks that
 `GET /api/audio/now` returns the same public fields using only the two sound
-settings queries, ARC state and audio input. It checks that the add-on path
-skips the HDMI receiver map and starts no helper.
+settings queries, ARC state and audio input. Both the Audio tab and the
+add-on must ask for ARC state once with `subscribe: true` for a CX to reply.
+The add-on path skips the HDMI receiver map and starts no helper.
 
 Additional driver-fallback cases verify both Realtek (`Connect=HDMI0` with kHz `SamplingRate=48`) and
 `HDMI_PORT*` (Hz `SamplingRate=48000`) incoming HDMI audio. A named read of the sound output
@@ -255,7 +262,7 @@ paired WOWCAST soundbar when restoring its preference.
 `test-mutedim.js` checks Dim the picture while muted against a TV that keeps a brightness for each input and picture mode: it is lowered on muting and put back on unmuting, for each input shown meanwhile, also where the TV only takes a write for the picture on screen; one set while dimmed is kept; and what a stopped server or a TV switched off left dimmed is put back.
 
 `test-volume.js` checks that the C9's `mastervolume_ext_speaker_bt` reads as
-Bluetooth. `test-names.js` checks its label and `test-ha.js` checks that the
+Bluetooth. It also checks that cached stats follow the current ARC level without another volume request or a change to an earlier response. `test-names.js` checks its label and `test-ha.js` checks that the
 one Bluetooth choice still sends the setting key `bt_soundbar`.
 
 The TV dashboard check adjusts two picture sliders before the first write
@@ -357,6 +364,8 @@ Panel vitals (tiles) never shows one reading on two tiles, whichever sensors the
 
 `test-cecdiscovery.js` checks late adapters and logs, Sonos priority over the monitor, missing or failed helpers, longer waits after a reader that keeps stopping, split messages, mute and one request per monitor start on ARC, including after a reader failure, source change, setting toggle or subscription renewal. An unknown power state or standby keeps the reader stopped. Waking on ARC starts it once. Repeated ARC and power notifications do not restart it. A monitor-only helper receives no argument. After a request, the first reading and consecutive duplicates stay quiet until a volume key or five seconds have passed. Changes in level or mute and monitor-only reports draw normally. `test-cechold.js` checks display timing during holds, half steps reported after the bar moves, a partial reply to a hold that could look like a half step, the receiver's own remote used after an unanswered key, and keys at the receiver's loudest. `test-remotekeys.js` checks that the Linux monitor alone offers the volume bar only where the filter can draw it. See the [native reader setup](../native-cec.md) for a hardware check.
 
+`test-cecpacing.js` checks single volume steps with and without release support, split records, held keys, missing feedback, cancellation and the skipped response when the queue is full. It also checks that only a learned single step from a paced press is shown immediately on a C1. On a TV with the [Linux reader](../native-cec.md), compare five rapid taps with five separate CEC press and release pairs, then switch to TV speakers during a burst and check for stray steps.
+
 `test-remote-buttons.js` checks the codes of the buttons reported to Home Assistant, that the Python worker that reads the devices has the same codes as `remotebuttons.js`, and that the Remote Button entity declares every reported button as an event type. The worker starts with `-S` to skip Python’s site packages and save memory. `test-remotekeys.js` also checks that Power off requests standby once on release, works with the panel blank, and does not switch off after a press that wakes the TV; `test-remotekeys-webos11.js` checks that native filters neither offer nor accept it. `test-inputbanner.js` checks **Hide the input launch banner** (patching `InputBanner.qml` only where `onVisibleChanged: {` appears once, leaving Live TV and manual OK banners intact, bind-mounting, gracefully closing stale background HDMI inputs via `closeByAppId` while deferring the foreground HDMI input until switched away and never closing shared-PID processes, skipping `Back` while hidden, and unmounting cleanly) and **Close the input banner at once**: Back is sent once, a moment after an HDMI input with a player on SIMPLINK comes to the front, and not for an input with nothing on SIMPLINK or only a sound bar, another app, an input left before it was due, the state at start, or with the switch off.
 
 `test-remotekeys.js` checks that the Home Assistant choice is offered only with MQTT on and for those buttons, and that the filter keeps a key set to it from the TV. It also checks that the signal info choice is offered, and that its key launches LG's `com.webos.app.tvhotkey` with `freesync-info` once, on the press and not on the release or auto-repeat. `test-remotekeys-webos11.js` also checks active regional streaming buttons (Ivi, Okko, Kinopoisk and LG Shop), app assignment, disabling and restoring each original entry without changing other buttons.
@@ -435,13 +444,13 @@ controls until the file is repaired and the server restarted.
 
 `test-levelbar.js` also checks that the Dial and Slim bar follow LG's WOW Orchestra flag, hide the badge when LG hides the level, and use the selected look's background for the badge.
 
-`test-i18n-pick.js` checks which language the pages pick: the browser's, except one translated only in part on a page it does not cover in full, and one chosen or asked for in the address on every page. A language with its region, such as `pt-br`, is picked whole, and only for that region.
+`test-i18n-pick.js` checks how Home follows the TV menu language while respecting explicit choices. It also checks which language the pages pick: the browser's, except one translated only in part on a page it does not cover in full, and one chosen or asked for in the address on every page. A language with its region, such as `pt-br`, is picked whole, and only for that region.
 
 The launcher accent test in `test-home-launcher.js` covers opt-in, invalid values, stale saves, the colour served on the start page, persistence across an update and restart, and restoration of the default.
 
 The launcher wallpaper tests in `test-home-launcher.js` exercise opt-in, a stale upload, invalid JPEG rejection, replacement through the original URL, persistence across an update and restart, restoration and removal.
 
-`test-home-launcher.js` puts a custom launcher in Glasshouse Home's place through the HTTP routes: a single HTML file, a zip of a folder and an ipk's web app each unpacked and served with the kit first in the start page's head, the start page and title taken from `appinfo.json` or the page, links and macOS's extra files left out of a zip, and a web address shown in the frame with its address escaped. A zip reaching outside its folder, a native app, a file of another kind and an upload the TV has no room for are refused, keeping the launcher before them. Only a launcher kept can be chosen, Home's page and the heartbeat follow the choice, Minimal, which comes with Glasshouse, is listed first, served with the kit when chosen and never removed, removing the chosen one gives Glasshouse Home its place again, and the first release's single launcher is kept as the owner's own, still chosen. It also keeps values through `/api/home/store` for the chosen launcher: read back, removed with `null`, a missing key and a store over 256 KB refused, kept past a new upload of the launcher, and deleted with it.
+`test-home-launcher.js` checks the menu locale in the TV’s Home heartbeat and puts a custom launcher in Glasshouse Home's place through the HTTP routes: a single HTML file, a zip of a folder and an ipk's web app each unpacked and served with the kit first in the start page's head, the start page and title taken from `appinfo.json` or the page, links and macOS's extra files left out of a zip, and a web address shown in the frame with its address escaped. A zip reaching outside its folder, a native app, a file of another kind and an upload the TV has no room for are refused, keeping the launcher before them. Only a launcher kept can be chosen, Home's page and the heartbeat follow the choice, Minimal, which comes with Glasshouse, is listed first, served with the kit when chosen and never removed, removing the chosen one gives Glasshouse Home its place again, and the first release's single launcher is kept as the owner's own, still chosen. It also keeps values through `/api/home/store` for the chosen launcher: read back, removed with `null`, a missing key and a store over 256 KB refused, kept past a new upload of the launcher, and deleted with it.
 
 `test-home-kit.js` checks the launcher API with simulated Home Assistant bar responses, including a light changing from hue and saturation to colour temperature between reads and missing colour values.
 
@@ -563,7 +572,7 @@ A weather check finds the badge hidden until the heartbeat brings a push, then d
 
 Home visibility checks delay the layout reply behind the source reply: last watched stays hidden until its saved switch is known and updates as soon as a changed layout arrives. They also cover app counts, CEC addresses, older layouts with no switches, the clock keeping its place, and with the clock switched off and the rows along the bottom, the clock hidden and the rows lower, and in Alternative View the clock right of Last watched and no row titles. `test-home.js` covers saving each switch, switching them back on and ignoring non-boolean updates.
 
-The bar checks cover hiding and restoring app labels on a warm Glasshouse Bar, hovering over apps, keeping the input name visible and wrapping focus to the end of both bars.
+The bar checks cover the same space on every side of Glasshouse Bar's tiles, app colours behind logos, hiding and restoring app labels on a warm Glasshouse Bar, hovering over apps, keeping the input name visible and wrapping focus to the end of both bars.
 
 The Home Assistant bar page test checks that an unchanged poll skips rendering, translated hints still update and a late response cannot undo a device action. The next fresh poll can still report that the device reverted.
 It also checks that a click above the shade closes the bar, a click on the bar keeps it open, and an open entity card closes first.
@@ -575,6 +584,10 @@ The Home watchdog checks reproduce a C3's LG Guide overlay while Home remains th
 For the TV app dashboard, checks verify the two-column layout geometry (the row list on the left and the hint pane on the right with non-zero dimensions and horizontal adjacency), remote D-pad navigation (`ArrowDown`, `ArrowUp`, `PageDown`), list translateY scrolling with the scroll arrow indicator, tab switching (`ArrowRight`, `ArrowLeft`), and that the OLED Care tab is dropped when running on a non-OLED (LCD) TV profile.
 
 `test-perfhistory.js` checks that the activity timeline labels HDMI input changes, combines native and directly launched screensaver state into one start and end, and leaves those events out of the performance chart.
+
+### Privacy overview
+
+`visitAdblockCards` switches the ad blocker off and back on. The glasshouse should turn amber and then green, even with voice recognition on. The Ad tracking shortcut opens the blocker. A TV without promotion controls has no shortcut to them. When only the blocker is off, the button offers to block ads and tracking.
 
 ## Documentation
 
@@ -604,7 +617,7 @@ node scripts/check-dashboards.js
 
 The Home Assistant row check verifies a rounded focus ring without a square outline, compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
 
-The App Cards checks cover dark transparent icons, custom artwork on black, hidden labels and visible focus inside More apps.
+The App Cards checks cover dark transparent icons, app colours behind logos, custom artwork on black, hidden labels and visible focus inside More apps.
 
 The Home layout checks verify that four HDMI inputs fit between the row margins, their names and status lines align, and the next programme fits inside a channel tile with room below it.
 

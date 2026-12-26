@@ -1326,6 +1326,7 @@ if (!CLI_MODE) haVoice.start();
 if (!CLI_MODE) remoteKeys.startChannelButtons();
 
 controls.init({
+  paceVolumeStep: cecDevice.paceVolumeStep,
   luna: luna,
   btStandby: btStandby,
   usbPower: usbPower,
