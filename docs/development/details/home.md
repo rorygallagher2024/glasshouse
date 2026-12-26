@@ -33,7 +33,7 @@ Displays the TV tuner, HDMI ports with device icons, AV and Component inputs whe
 
 ### Channels
 
-Favourite live broadcast TV channels added from the dashboard or TV app, showing current programme details from the TV guide when available. IP channels in Live TV, such as LG Channels', are listed too, unless the Privacy tab's blocker blocks LG Channels (the **Everything** level, or your own list).
+Favourite live broadcast TV channels added from the dashboard or TV app, showing current programme details from the TV guide when available. IP channels in Live TV, such as LG Channels', are listed too, unless the Privacy tab's blocker blocks LG Channels (the **Everything** level, or your own list). They open in LG's Live TV, or in Glasshouse where [**Open TV channels in**](../../dashboard/iptv/sources.md#the-tvs-own-channels) is set to it.
 
 ### IPTV
 
@@ -107,7 +107,7 @@ The standard layout fits four inputs across the screen. Each HDMI device shows i
 
 The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/casting sources:
 
-* **Live TV tuner:** A **TV** tile comes first on TVs with channels tuned, showing the last active channel; selecting it opens Live TV.
+* **Live TV tuner:** A **TV** tile comes first on TVs with channels tuned, showing the last active channel; selecting it opens Live TV, or plays the channel it shows in Glasshouse where [**Open TV channels in**](../../dashboard/iptv/sources.md#the-tvs-own-channels) is set to Glasshouse.
 * **TV Guide:** With channels tuned and no IPTV playlist, a **TV Guide** tile beside it opens Glasshouse's guide to [the TV's own channels](../../dashboard/iptv/sources.md#the-tvs-own-channels). It can be moved and hidden like an input. With a playlist, the IPTV row's guide tile has these channels too, and this one goes.
 * **HDMI ports and CEC devices:** Each HDMI port is listed, alongside separate tiles for connected HDMI-CEC devices discovered through an AV receiver or soundbar (for example, *"HDMI 2, through STEREO 70s"*). A receiver listed as both a tuner and an audio system at the same address and under the same name appears once. Selecting a CEC tile wakes the device and switches intermediary receivers to that source.
 * **Media servers, USB, AirPlay & Screen Share:** Attached USB storage, AirPlay, Screen Share, LG's All Inputs / Home Hub, and (when **Show media servers** is switched on under [Inputs](../../dashboard/inputs.md#your-inputs)) discovered DLNA media servers are offered alongside your HDMI inputs. Screen Share opens Home Hub's guide to sharing a phone's screen, and is offered only where Home Hub has that guide: LG's Screen Share app itself opens only while a phone is connected. Where AirPlay is also on the Apps row, Glasshouse Bar shows it there only, so hiding it there hides it from the Bar.
