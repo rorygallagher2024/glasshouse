@@ -281,6 +281,8 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
 .guiding #srcKind{font-size:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .guiding #source.on-air #srcKind:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#5af4ac;margin-right:12px;vertical-align:2px}
 .guiding #preview.info #pvInfo{display:none}
+/* A station heard from the guide: hidden rather than taken out, as its sound plays on. */
+.guiding #preview.heard:not(.full){visibility:hidden}
 
 /* Adding channels: the channel finder (iptv-finder.css) over the whole of Home, in Home's colours. */
 #adder{position:absolute;left:0;top:0;right:0;bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;

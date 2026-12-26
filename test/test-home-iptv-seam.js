@@ -206,6 +206,19 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.ok(hasClass(h.$('guide'), 'custom-fill'), 'a custom tile highlight replaces the light selection');
   console.log('  ✓ guide scrolling only inserts the incoming row in either direction');
 
+  // Radio stations: rows against the hours where any has a guide, a plain list where none has.
+  var tvList = guide.list;
+  guide.top = guide.row = 0;
+  guide.list = [{ id: 'tv:1', name: 'Radio 1', radio: true }, { id: 'tv:2', name: 'Radio 2', radio: true }];
+  api.renderGuide();
+  assert.ok(!hasClass(h.$('guide'), 'plain'), 'a station with programmes keeps the hours');
+  assert.ok(grid.children[0].querySelector('.gc.focus'), 'and its programme is in focus');
+  guide.list = guide.list.slice(1);
+  api.renderGuide();
+  assert.ok(hasClass(h.$('guide'), 'plain'), 'stations without a guide are a plain list');
+  guide.list = tvList;
+  console.log('  \u2713 a radio tab shows programmes where its stations have them');
+
   var tick = new Function('iptv', 'Date', 'document', 'renderNow', 'updateWall',
     block(page, 'renderNow(); updateWall(); if (!document.hidden) refreshPicture();', '}, 15000)'));
   var now = start, clock = { now: function () { return now; } }, renders = 0;

@@ -2930,11 +2930,11 @@
 
     /*
      * A tab none of whose channels has anything to put against the hours, such
-     * as radio stations or a provider's pay-per-view events, is a plain list of
-     * its channels rather than rows of empty cells.
+     * as radio stations without a guide or a provider's pay-per-view events, is
+     * a plain list of its channels rather than rows of empty cells.
      */
     function guideIsPlainList() {
-      return !onRecTab() && guide.list.length > 0 && guide.list.every(function (it) { return !!it.radio || (!it.tuner && tvGuideRead && !hasListings(it)); });
+      return !onRecTab() && guide.list.length > 0 && guide.list.every(function (it) { return !hasListings(it) && (!!it.radio || (!it.tuner && tvGuideRead)); });
     }
     function hasListings(it) {
       var days = guide.byDay[it.id];

@@ -3896,6 +3896,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (document.documentElement.classList.contains('resting')) return null;
     if (iptv.guide.open) {
       var gi = iptv.guide.list[iptv.guide.row];
+      // A station has no picture: nothing to preview unless it is heard.
+      if (gi && gi.radio && previewMuted()) return null;
       // As on the row: a channel that cannot play is not previewed.
       return gi && iptv.inPlayer(gi) && iptv.playable(gi) && !iptv.lockedNow(gi) ? { key: 'tv' + gi.id, row: 'iptv', item: gi, port: 0, tv: true } : null;
     }
@@ -4092,7 +4094,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * picture" overflowing it (#1436).
    */
   function setPreviewState(cls) {
-    $('preview').className = cls;
+    // In the guide a station is heard only: its empty picture is left out.
+    var heard = iptv.guide.open && tilePreview.target && tilePreview.target.tv && tilePreview.target.item.radio;
+    $('preview').className = cls + (heard ? ' heard' : '');
     placePreview();
   }
 
@@ -4150,9 +4154,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function startTvPreview(target) {
     var gen = tilePreview.gen;
     iptv.playTvStream(target.item, previewMuted(), previewState(gen));
-    $('preview').className = 'on';
     tilePreview.inTile = inTile();
-    placePreview();
+    setPreviewState('on');
     $('now').className = tilePreview.inTile ? '' : 'previewing';
     renderNow();
     tilePreview.timer = setTimeout(function () { if (gen === tilePreview.gen && !tilePreview.playing) blankPreview(); }, TV_PREVIEW_START_MS);
