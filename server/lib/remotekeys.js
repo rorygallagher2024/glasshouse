@@ -593,6 +593,7 @@ var serverPort = 8080;
 var piccapToggleBusy = false;
 // Told when the compositor was restarted for a change to LG's key handler, so Glasshouse Home's view can be opened again.
 var compositorRestartedFn = function () {};
+var compositorRestartingFn = function () {};
 var messagesPath = MESSAGES_LOG;
 var reapplyDelayMs = 1000;
 // The LG remotes in use, as cb({ auto: catalogue entries (null for one not catalogued), detected: what lib/remotedetect found }).
@@ -653,7 +654,8 @@ function init(opts) {
   appSwitcher.configure(idsInUse());
   guidePatch.init({ stateDir: stateDir, library: opts.guideLibrary, systemUiLibrary: opts.systemUiLibrary, preProcessLibrary: opts.preProcessLibrary,
     exec: opts.guideExec, mounts: opts.guideMounts, mountInfo: opts.guideMountInfo, luna: lunaFn,
-    profileOverrideDir: opts.profileOverrideDir, profileWaitMs: opts.profileWaitMs, profilePollMs: opts.profilePollMs });
+    profileOverrideDir: opts.profileOverrideDir, profileWaitMs: opts.profileWaitMs, profilePollMs: opts.profilePollMs,
+    restarting: function () { compositorRestartingFn(); } });
   filtersDir = opts.filtersDir || LG_FILTERS_DIR;
   keyTablePath = opts.keyTablePath || LG_KEY_TABLE;
   webosPlugin = opts.webosPlugin || WEBOS_PLUGIN;
@@ -691,6 +693,7 @@ function init(opts) {
   stopHold();
   piccapToggleBusy = false;
   compositorRestartedFn = opts.compositorRestarted || function () {};
+  compositorRestartingFn = opts.compositorRestarting || function () {};
   messagesPath = opts.messagesPath || MESSAGES_LOG;
   detectRemotesFn = typeof opts.detectRemotes === 'function' ? opts.detectRemotes : null;
   pairedRemoteFn = typeof opts.pairedRemote === 'function' ? opts.pairedRemote : function () { return null; };

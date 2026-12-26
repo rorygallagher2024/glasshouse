@@ -218,7 +218,9 @@ var WAKE_FOCUS_HOLD_MS = 250;
 var WAKE_FOCUS_RELAUNCH_MS = 1000;
 // After the compositor restarted (lib/guidepatch), how long before the view is closed and opened again: the compositor is up by then.
 var COMPOSITOR_UP_MS = 8000;
+var compositorUpMs = COMPOSITOR_UP_MS;
 var compositorTimer = null;
+var inputBeforeRestart = '';   // the input in front as the compositor was restarted
 var compositorReopenTimer = null;
 /*
  * How long sam may name nothing in front, with the TV on, before the windows
@@ -6071,8 +6073,36 @@ function watchNothingInFront() {
   }, nothingFrontMs);
 }
 
+// Just before lib/guidepatch restarts the compositor: the input in front, to go back to.
+function compositorRestarting() {
+  inputBeforeRestart = isInputApp(foreground) && foreground !== LIVE_TV ? foreground : '';
+}
+
+/*
+ * An input in front as the compositor restarts can lose its picture. On a G3
+ * (webOS 11.2.0) sam then named either the input, with the screen black and
+ * nothing connected to the main video output, or nothing at all, and LG's Home
+ * was opened over it. Opened again, the input has its picture back. One whose
+ * video is connected, or not known, is left alone. cb(whether it was opened).
+ */
+function reopenInput(input, front, cb) {
+  if (!input || (front && front !== input) || (foreground && foreground !== input)) return cb(false);
+  if (!front) return again();
+  luna('com.webos.service.videooutput/getStatus', {}, function (r) {
+    var main = r && isArray(r.video) ? r.video.filter(function (v) { return !!v && v.sink === 'MAIN'; })[0] : null;
+    if (!main || main.connected !== false || !powerActive || (foreground && foreground !== input)) return cb(false);
+    again();
+  });
+  function again() {
+    console.log('home: opening ' + input + ' again after the compositor restarted');
+    launch(input, null, function (r) { cb(!!r.ok); });
+  }
+}
+
 function reopenAfterCompositor() {
   cancelCompositorReopen();
+  var input = inputBeforeRestart;
+  inputBeforeRestart = '';
   stopNothingWatch();
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   var wasFront = foreground;
@@ -6089,6 +6119,11 @@ function reopenAfterCompositor() {
       var front = (fg && typeof fg.appId === 'string') ? fg.appId : foreground;
       var curHome = isStandalone() ? HOME_APP : LG_HOME;
       var otherInFront = !!(front && front !== LG_HOME && front !== HOME_APP);
+      reopenInput(input, front, function (opened) {
+        if (!opened && powerActive) settle(front, curHome, otherInFront);
+      });
+    });
+    function settle(front, curHome, otherInFront) {
       if (otherInFront) {
         console.log('home: keeping ' + front + ' in front after the compositor restarted');
         if (readConfig().enabled && takeover.mounted() && (hadView || wasFront === curHome || wasFront === homeId)) {
@@ -6114,8 +6149,8 @@ function reopenAfterCompositor() {
           });
         }, WAKE11_CLOSED_MS);
       });
-    });
-  }, COMPOSITOR_UP_MS);
+    }
+  }, compositorUpMs);
 }
 
 function powerChanged(active) {
@@ -6376,6 +6411,7 @@ function init(opts) {
   holdMs = opts.holdMs || HOLD_MS;
   lgHomeSettleMs = opts.lgHomeSettleMs || LG_HOME_SETTLE_MS;
   nothingFrontMs = opts.nothingFrontMs || NOTHING_FRONT_MS;
+  compositorUpMs = opts.compositorUpMs || COMPOSITOR_UP_MS;
   homeKeyAppFn = opts.homeKeyApp || function () { return ''; };
   lastInputSetFn = opts.lastInputSet || function () { return false; };
   syncLastAppFn = opts.syncLastApp || function (cb) { cb(true, false); };
@@ -6767,6 +6803,7 @@ module.exports = {
   viewInFront: viewInFront,
   wheelActive: wheelActive,
   barOpened: barOpened,
+  compositorRestarting: compositorRestarting,
   reopenAfterCompositor: reopenAfterCompositor,
   playChannel: playChannel,
   watched: watched,
