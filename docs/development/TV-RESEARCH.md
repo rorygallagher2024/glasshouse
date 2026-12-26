@@ -6720,10 +6720,16 @@ Measured on 25 December 2026. The hardware is on its
 - Nothing gives one out. There is no `/sys/class/hwmon` and no
   `/proc/lg/pm`, `/sys/class/thermal` is empty, and no service or log names
   a temperature.
-- The TV measures a panel temperature all the same. LG's `tvservice` program has
-  the texts "Module Temperature Test" and "read Temperature data = %d" for its
-  factory menu, and `POWER_OFF_BY_OVERHEATING`. How it reads the sensor was
-  not looked into, as trying addresses on the TV's internal bus is a risk.
+- The kernel has Linux's thermal framework, but no driver registers a sensor with it.
+- LG's `tvservice` has the texts "Module Temperature Test" and "read Temperature
+  data = %d", but they belong to its plasma panel code (`dil_vbe_pdp.c`,
+  `API_SUMDSVC_ReadPDPModuleTemp`), not to an OLED panel. "TSD (Thermal shutdown)"
+  is a status bit of the satellite dish supply.
+- `overheating` and `temperatureSensorError` are only names in a list of reasons
+  for switching off, shared by many models. No reading goes with them.
+- The Wi-Fi chip (BCM43242) can't be asked either. LG's `wl` driver has
+  `phy_tempsense`, but answers a read of it on this chip with "Operation not
+  supported".
 
 **Other readings**
 
