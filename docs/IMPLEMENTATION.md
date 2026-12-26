@@ -2412,9 +2412,26 @@ kept in `/var/lib/tvweb`, with the owner's banner picture
 overlay and the layout is one recognised from #612's dumps, and only once
 `allowHomeLayout` is set.
 
+**webOS 11** (`lib/homescreen-webos11.js`, experimental). Shares the Flutter
+overlay, language-file, banner-upload, reapply and restart machinery in
+`lib/homescreen-flutter.js` with `lib/homescreen-webos10.js`, matching webOS
+11's two-page `home.xml` (no `globalline` side buttons; page 0 is `mypage` and
+page 1 places `herobanner`, `qcardList`, `appList` and `recommendedShelf`
+directly). The parts are **My Page** (`mypage`, dropping page 0 and setting
+`pageCount="1" defaultPage="0"`), **Quick Cards** (`qcardList`), **Recommended
+shelf** (`recommendedShelf`, moving `autoFocus="true"` onto `appList`), and
+**Banner text** (same `i18n` overlay). The banner's picture is stored as ASTC
+(`images/<size>/bg_banner_img*.astc`); **Black** lays a 32-byte 5×4 solid-black
+ASTC block over each variant, and **Your own** lays the cropped JPEG directly
+under the `.astc` names (Flutter's image decoder sniffs JPEG magic bytes). State
+and LG's copy live in `home-webos11.json`, `home-webos11-lg.xml` and
+`home-webos11-banner-<width>x<height>.jpg`. Offered on 11.x where
+`/proc/filesystems` lists `overlay`, the two-page layout is recognised, and
+`allowHomeLayout` is set.
+
 **Putting it back.** **Put back LG's Home screen**, switching the experimental
 feature off, or `tvwebctl restore-home` before uninstalling, deletes the webOS
-9 file or takes the webOS 10 overlay away, and restarts the home app.
+9 file or takes the webOS 10/11 overlay away, and restarts the home app.
 
 ## Glasshouse Home
 

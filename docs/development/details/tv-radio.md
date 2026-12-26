@@ -109,7 +109,7 @@ The satellite, aerial or cable channels tuned on the TV are in the same guide as
 
 ### Open TV channels in
 
-Under that switch. **LG's Live TV** is the default. **Glasshouse** plays them in the same player as your other channels, so channel up and down and the channel list go through both, and the guide has a preview of them. Changing channel takes as long as in LG's Live TV. What LG's Live TV has that Glasshouse does not is subtitles, a choice of sound track, the red button and your picture settings for TV channels: the TV uses the ones for apps instead. Hold **OK** and choose **Open in LG's Live TV** to go there with the channel you are on. The **TV** tile in Glasshouse Bar and the input bar opens Glasshouse too where the Glasshouse IPTV app is on the TV, on the last channel where **Open on the last channel** is on.
+Under that switch. **LG's Live TV** is the default. **Glasshouse** plays them in the same player as your other channels, so channel up and down and the channel list go through both, and the guide has a preview of them. Changing channel takes as long as in LG's Live TV. What LG's Live TV has that Glasshouse does not is subtitles, a choice of sound track, the red button and your picture settings for TV channels: the TV uses the ones for apps instead. Hold **OK** and choose **Open in LG's Live TV** to go there with the channel you are on. The **TV** tile on Glasshouse Home then names, previews and plays the TV channel last watched, in Glasshouse or in LG's Live TV, or opens the guide where there is none yet, and a channel in its **Channels** row plays in Glasshouse. The one in Glasshouse Bar and the input bar opens Glasshouse too where the Glasshouse IPTV app is on the TV, on the same channel.
 
 ### Channels only LG's Live TV can show
 
@@ -137,7 +137,7 @@ They have no preview while they open in LG's Live TV, and Glasshouse cannot reco
 
 ### Which TVs
 
-WebOS 3 to 10. It was tested on an OLED65B8SLC (webOS 4.4.3) with satellite and an OLED42C24LA (webOS 9.2.2) with no aerial, whose own channels come over the internet. Owners of an OLED55B7V-Z (webOS 3.9.3) with an aerial, a 55NANO763QA (webOS 7.6.0) with an aerial, and an OLED55A26LA (webOS 7.3.0) with an aerial and a dish, have confirmed it there. Cable channels are not tested. LG Channels are left out.
+WebOS 3 to 10. It was tested on an OLED65B8SLC (webOS 4.4.3) with satellite and an OLED42C24LA (webOS 9.2.2) with no aerial, whose own channels come over the internet. Owners of an OLED55B7V-Z (webOS 3.9.3) with an aerial, a 55NANO763QA (webOS 7.6.0) with an aerial, and an OLED55A26LA (webOS 7.3.0) with an aerial and a dish, have confirmed it there. Cable channels are confirmed on a 2018 OLED (webOS 4.4.3). LG Channels are left out.
 
 [Performance](../../performance.md#tv-guide) compares this guide with LG's.
 
