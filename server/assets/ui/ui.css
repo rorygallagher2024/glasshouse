@@ -3663,14 +3663,15 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-gtab-fold>summary::after{content:'+';font-size:17px;line-height:1;color:var(--w60);width:12px;text-align:center;flex:none}
 .iptv-gtab-fold[open]>summary::after{content:'\2212'}
 .iptv-gtab-fold>summary:hover::after{color:var(--w90)}
+#iptv-guide-open-tab{max-width:min(100%,22rem)}
 .iptv-gtab-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px 14px;margin-top:12px}
-.iptv-gtab-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
+.iptv-gtab-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
 .iptv-gtab-row.is-hidden{border-style:dashed}
 .iptv-gtab-row.is-hidden .iptv-gtab-name{opacity:.52}
-.iptv-gtab-name{flex:1;display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
-.iptv-gtab-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-gtab-name{flex:1 1 auto;display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
+.iptv-gtab-name span{overflow-wrap:anywhere}
 .iptv-gtab-name b{font-weight:600;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--w08);color:var(--w70);flex:none}
-.iptv-gtab-acts{display:flex;align-items:center;gap:6px;flex:none}
+.iptv-gtab-acts{display:flex;align-items:center;gap:6px;flex:none;margin-inline-start:auto}
 .iptv-gtab-acts .home-move{min-width:0;width:32px;height:32px;min-height:0;padding:0}
 .iptv-gtab-foot{margin-top:10px;display:flex;justify-content:flex-end}
 .iptv-sec .pv-note{margin-top:12px}

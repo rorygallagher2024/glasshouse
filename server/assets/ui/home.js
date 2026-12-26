@@ -666,7 +666,7 @@ function renderHome() {
     wakeSel.disabled = !homeWritable();
   }
   // Fading, as Picture details.
-  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows'], ['home-search-top', 'searchTop']].forEach(([id, field]) => {
+  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows'], ['home-clock-gap', 'clockGap'], ['home-search-top', 'searchTop']].forEach(([id, field]) => {
     const row = q(id + '-row');
     if (row) row.hidden = !st.supported.ok || (field === 'searchTop' && !(st.layout && st.layout.search === true));
     const btn = q(id);
@@ -2891,6 +2891,10 @@ function homeRowsBottom() {
 
 function homeCenterRows() {
   homeSaveLayout({ centerRows: homeLayout.centerRows !== true });
+}
+
+function homeClockGap() {
+  homeSaveLayout({ clockGap: homeLayout.clockGap !== true });
 }
 
 function homeSnow(value) {

@@ -3163,21 +3163,25 @@ async function visitHomeVisibility(browser, base, problems) {
       chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
   };
   const darkTransPng = iconPng(0, 0, 0, true), brightPng = iconPng(255, 255, 255, false);
+  const iconPngs = { airplay: darkTransPng, darkred: darkTransPng, logo: iconPng(255, 255, 255, true), white: iconPng(255, 255, 255, true) };
   const reply = (route, body) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const pathname = url.pathname;
     if (pathname === '/api/home/icon') {
-      const body = url.searchParams.get('id') === 'airplay' ? darkTransPng : brightPng;
+      const body = iconPngs[url.searchParams.get('id')] || brightPng;
       return route.fulfill({ contentType: 'image/png', body });
     }
     if (pathname === '/api/home/now') return reply(route, { kind: 'input', port: 1, title: 'Player' });
     if (pathname === '/api/home/catalogue') {
       const body = { ok: true, layout, layoutVersion: String(version),
         apps: [{ id: 'airplay', title: 'AirPlay', icon: '/api/home/icon?id=airplay' },
-          { id: 'opaque', title: 'Opaque', icon: '/api/home/icon?id=opaque', card: '/api/home/icon?id=wide' }],
+          { id: 'opaque', title: 'Opaque', icon: '/api/home/icon?id=opaque', color: '#e50914', card: '/api/home/icon?id=wide' },
+          { id: 'logo', title: 'Logo', icon: '/api/home/icon?id=logo', color: '#e50914' },
+          { id: 'white', title: 'White', icon: '/api/home/icon?id=white', color: '#ffffff' },
+          { id: 'darkred', title: 'Dark', icon: '/api/home/icon?id=darkred', color: '#e50914' }],
         devices: [{ id: 'player', name: 'Player', port: 1, address: '1.0.0.0' }], channels: [],
-        sources: { channels: 0 }, order: { app: ['airplay', 'opaque', 'lg-home'], dev: ['player'], ch: [] } };
+        sources: { channels: 0 }, order: { app: ['airplay', 'opaque', 'logo', 'white', 'darkred', 'lg-home'], dev: ['player'], ch: [] } };
       const snapshot = JSON.parse(JSON.stringify(body));
       releaseCatalogue = () => reply(route, snapshot);
       return;
@@ -3277,12 +3281,18 @@ async function visitHomeVisibility(browser, base, problems) {
     }));
     if (!(alt.when > alt.source) || alt.titles) problems.push('Home visibility: Alternative View did not apply: ' + JSON.stringify(alt));
     await page.waitForSelector('.tile.app img.dark-ico');
+    await page.waitForFunction(() => [].slice.call(document.querySelectorAll('.tile.app img')).every(i => i.complete && i.naturalWidth));
     const iconBg = await page.evaluate(() => [].slice.call(document.querySelectorAll('.tile.app img')).map(i => ({
       src: i.getAttribute('src'), dark: i.classList.contains('dark-ico'), bg: getComputedStyle(i).backgroundColor
     })));
     const ap = iconBg.find(i => i.src.includes('id=airplay')), op = iconBg.find(i => i.src.includes('id=opaque'));
     if (!ap || !ap.dark || ap.bg !== 'rgb(236, 231, 223)' || !op || op.dark) {
       problems.push('Home visibility: dark transparent icon check failed: ' + JSON.stringify(iconBg));
+    }
+    // An app's own colour goes behind a logo alone that stands out from it, and nothing else.
+    const plates = ['logo', 'darkred', 'white', 'opaque'].map(id => (iconBg.find(i => i.src.endsWith('id=' + id)) || {}).bg);
+    if (plates.join() !== ['rgb(229, 9, 20)', 'rgb(229, 9, 20)', 'rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'].join()) {
+      problems.push('Home visibility: app colours behind icons: ' + JSON.stringify(iconBg));
     }
     layout.showAppLabels = false;
     version++;

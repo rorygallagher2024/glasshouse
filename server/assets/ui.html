@@ -2293,6 +2293,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-center-rows" onclick="homeCenterRows()">&mdash;</button></div>
     </div>
+    <div class="prot-row home-gh-row" id="home-clock-gap-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.clockGap">Space under the clock</div>
+        <div class="prot-desc" data-t="home.clockGapDesc">With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-clock-gap" onclick="homeClockGap()">&mdash;</button></div>
+    </div>
     <div class="prot-row home-gh-row" id="home-clock-position-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.clockPosition">Clock position</div>
@@ -4338,6 +4345,7 @@
 
 <script src="/assets/i18n.js"></script>
 <script src="/assets/devicons.js"></script>
+<script src="/assets/iptv-names.js"></script>
 <!-- The server puts these back inline as one script, in this order: see inlineUI in lib/routes.js. -->
 <script src="/assets/ui/core.js"></script>
 <script src="/assets/ui/dragorder.js"></script>

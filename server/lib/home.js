@@ -35,6 +35,7 @@ var clock = require('./clock');
 var names = require('./names');
 var browsers = require('./browsers');
 var writeJsonAtomic = require('./util').writeJsonAtomic;
+var hexColor = require('./util').hexColor;
 var wallpapers = require('./home-wallpapers');
 var takeover = require('./home-takeover');
 var bootHook = require('./boothook');
@@ -770,6 +771,10 @@ function stringList(v, max) {
   return out;
 }
 
+function guideOpenTab(v) {
+  return typeof v === 'string' && v.length <= 200 ? v : '';
+}
+
 function defaults() {
   return {
     enabled: false,
@@ -820,6 +825,7 @@ function defaults() {
     iptvBackPrevious: false,
     guideTabOrder: [],
     guideTabHidden: [],
+    guideOpenTab: '',
     radioScreen: 'nowPlaying',
     radioSaver: false,
     // The Magic Remote's pointer on the view (#1212).
@@ -872,6 +878,8 @@ function defaults() {
     rowsBottom: false,
     // The tiles of a row that fits on screen centred across it, rather than from the left.
     centerRows: false,
+    // Rows too tall for the screen start some way below the top strip rather than right under it.
+    clockGap: false,
     // One of CLOCK_POSITIONS.
     clockPosition: 'auto',
     // One of ICON_SHAPES.
@@ -1039,6 +1047,7 @@ function normalise(raw) {
   d.newsStyle = raw.newsStyle === 'scroll' ? 'scroll' : 'flip';
   d.rowsBottom = raw.rowsBottom === true;
   d.centerRows = raw.centerRows === true;
+  d.clockGap = raw.clockGap === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
   if (raw.playbackBanner === 'black') d.playbackBanner = 'black';
@@ -1051,6 +1060,7 @@ function normalise(raw) {
   d.iptvBackPrevious = raw.iptvBackPrevious === true;
   d.guideTabOrder = stringList(raw.guideTabOrder, 100);
   d.guideTabHidden = stringList(raw.guideTabHidden, 100);
+  d.guideOpenTab = guideOpenTab(raw.guideOpenTab);
   d.radioScreen = normalizeRadioScreen(raw.radioScreen, 'nowPlaying');
   d.radioSaver = raw.radioSaver === true;
   d.tvLogoColours = raw.tvLogoColours === true;
@@ -1344,6 +1354,7 @@ function setLayout(body, cb) {
     showClock: typeof body.showClock === 'boolean' ? body.showClock : c.showClock,
     rowsBottom: typeof body.rowsBottom === 'boolean' ? body.rowsBottom : c.rowsBottom,
     centerRows: typeof body.centerRows === 'boolean' ? body.centerRows : c.centerRows,
+    clockGap: typeof body.clockGap === 'boolean' ? body.clockGap : c.clockGap,
     clockPosition: body.clockPosition !== undefined ? body.clockPosition : c.clockPosition,
     iconShape: body.iconShape !== undefined ? body.iconShape : c.iconShape,
     view: body.view !== undefined ? body.view : c.view,
@@ -1363,6 +1374,7 @@ function setLayout(body, cb) {
     iptvBackPrevious: typeof body.iptvBackPrevious === 'boolean' ? body.iptvBackPrevious : c.iptvBackPrevious,
     guideTabOrder: body.guideTabOrder !== undefined ? stringList(body.guideTabOrder, 100) : c.guideTabOrder,
     guideTabHidden: body.guideTabHidden !== undefined ? stringList(body.guideTabHidden, 100) : c.guideTabHidden,
+    guideOpenTab: body.guideOpenTab !== undefined ? guideOpenTab(body.guideOpenTab) : c.guideOpenTab,
     radioScreen: normalizeRadioScreen(body.radioScreen, c.radioScreen),
     radioSaver: typeof body.radioSaver === 'boolean' ? body.radioSaver : c.radioSaver,
     wheelDirection: ['horizontal', 'vertical'].indexOf(body.wheelDirection) !== -1 ? body.wheelDirection : c.wheelDirection,
@@ -1557,8 +1569,9 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false, homeBarInputs: c.homeBarInputs !== false, homeOpensBar: c.homeOpensBar === true,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, appIconFill: c.appIconFill, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarPressCloses: c.inputBarPressCloses, inputBarSwitchOnOk: c.inputBarSwitchOnOk, inputBarPrevious: c.inputBarPrevious, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, weatherUnit: c.weatherUnit, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, tvLogoColours: c.tvLogoColours, guideOverlay: c.guideOverlay, menuOverlay: c.menuOverlay, iptvOpenLast: c.iptvOpenLast, iptvBackPrevious: c.iptvBackPrevious, guideTabOrder: c.guideTabOrder, guideTabHidden: c.guideTabHidden, guideOpenTab: c.guideOpenTab, radioScreen: c.radioScreen, radioSaver: c.radioSaver, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, weatherUnit: c.weatherUnit, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
+    clockGap: c.clockGap,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     guideHome: guideHome,
     playbackBanner: c.playbackBanner,
@@ -1915,8 +1928,15 @@ function readList(key, load, cb) {
 
 var isInputApp = names.isInputAppId;
 
+// entry with the colour its app gives for behind its icon, where it gives one.
+function withColor(entry, info) {
+  var color = hexColor(info.iconColor) || hexColor(info.bgColor);
+  if (color) entry.color = color;
+  return entry;
+}
+
 /*
- * The apps on LG's Home, in its order, as { id, title, icon }, with each saved
+ * The apps on LG's Home, in its order, as { id, title, icon, color }, with each saved
  * web page as an app of its own that has its address as page. Input tiles are
  * bookmarks too, left out: the Inputs row has the inputs. An app the Apps tab
  * hides has visible false in its appinfo and no launch point; one reporting
@@ -1932,12 +1952,12 @@ function launchPoints(cb, allowStale) {
         if (p.lptype === 'bookmark') {
           var target = browsers.isSavedPage(p) && p.params && p.params.target;
           if (typeof target !== 'string' || !target || p.launchPointId == null) return;
-          out.push({ id: PAGE_PREFIX + p.launchPointId, title: String(p.title || target),
-                     icon: p.largeIcon || p.icon || '', page: target, browser: p.id });
+          out.push(withColor({ id: PAGE_PREFIX + p.launchPointId, title: String(p.title || target),
+                               icon: p.largeIcon || p.icon || '', page: target, browser: p.id }, p));
           return;
         }
         if (p.id === HOME_APP || p.id === LG_HOME || p.id === HA_BAR_APP || isInputApp(p.id)) return;
-        out.push({ id: p.id, title: String(p.title || p.id), icon: p.largeIcon || p.icon || '' });
+        out.push(withColor({ id: p.id, title: String(p.title || p.id), icon: p.largeIcon || p.icon || '' }, p));
       });
       sidebarApps(LG_SIDEBAR_APPS.slice(), out, done);
     });
@@ -1954,7 +1974,7 @@ function sidebarApps(todo, out, done) {
     if (info && info.id === app.id && !listed) {
       var file = info.mediumLargeIcon || info.icon;
       var icon = app.icon && file && info.folderPath ? info.folderPath + '/' + file : '';
-      var entry = { id: app.id, title: String(info.title || app.id), icon: icon };
+      var entry = withColor({ id: app.id, title: String(info.title || app.id), icon: icon }, info);
       // Notifications and voice open over Home rather than in its place, so the view stays as it is.
       if (app.overlay) entry.overlay = true;
       out.push(entry);
@@ -2518,12 +2538,14 @@ function build(c, apps, devs, chans, recs, tv) {
     apps: appList.map(function (a) {
       var custom = c.appNames && c.appNames[a.id];
       var app = { id: a.id, title: custom || a.title, icon: a.icon ? '/api/home/icon?id=' + encodeURIComponent(a.id) : null };
+      if (a.icon && a.color) app.color = a.color;
       var card = cardIconFor(a.id, [custom, a.title], c.appIcons && c.appIcons[a.id]);
       if (card) app.card = cardIconUrl(card);
       var tile = 'tile-' + a.id;
       if (!c.appCards && cardIconCache.tiles.indexOf(tile) !== -1) {
         app.icon = cardIconUrl(tile);
         app.customIcon = true;
+        delete app.color;
       }
       if (custom && custom !== a.title) {
         app.defaultTitle = a.title;
