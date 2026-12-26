@@ -896,12 +896,15 @@ function parseRemoteInfo(raw) {
   if (!raw) return null;
   // The threshold pair has its "(M)" straight after the first number.
   var bMatch = raw.match(/Battery\s*=\s*(\d+)\s*(\()?/i);
+  var tMatch = raw.match(/Battery\s*=\s*(\d+)\s*\(M\)\s+(\d+)\s*\(L\)/i);
   var nMatch = raw.match(/Name\s*=\s*([^\r\n]+)/i);
   var macMatch = raw.match(/BDAddr\s*=\s*([^\r\n]+)/i);
   var fwMatch = raw.match(/fwVer\s*=\s*([^\r\n]+)/i);
   if (!bMatch && !nMatch) return null;
   return {
     battery: bMatch && !bMatch[2] ? parseInt(bMatch[1], 10) : null,
+    batteryMid: tMatch ? parseInt(tMatch[1], 10) : null,
+    batteryLow: tMatch ? parseInt(tMatch[2], 10) : null,
     model: nMatch ? nMatch[1].trim() : null,
     mac: macMatch ? macMatch[1].trim() : null,
     firmware: fwMatch ? fwMatch[1].trim() : null,

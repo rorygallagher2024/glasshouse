@@ -138,9 +138,13 @@ the resolver to TCP, and an address no longer used is closed.
 hidden without app sandboxes, a row per app with its servers escaped, the
 editor filled in, and a refused address shown beside the field.
 
-`test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric and
-stepped `"HIGH"` / `"MID"` / `"LOW"`, which take precedence over Bluetooth),
-Bluetooth GATT fallback on webOS 9 and 10 when `getDeviceInfo` returns `"-"`,
+`test-remotebattery.js` checks LG's `mrcu/getDeviceInfo` responses (numeric
+readings taking precedence over Bluetooth, and stepped `"HIGH"` / `"MID"` /
+`"LOW"` readings on older stacks or as a fallback when GATT fails),
+Bluetooth GATT reads on webOS 9, 10 and 11, keeping the last exact charge when
+a GATT read fails and the cached percentage still fits the reported step,
+retrying after five minutes rather than an hour when only a coarse step could
+be read on a GATT platform,
 short and full service UUIDs, missing or unreadable battery characteristics,
 unavailable service enumeration, mismatched or ambiguous paired remotes,
 disconnect cleanup, read throttling, and readings cached by Bluetooth address.
