@@ -102,7 +102,7 @@ Its colour and transparency are on the [Appearance tab](appearance.md).
 
 ### Use the Bar with Glasshouse Home
 
-* **On the Home button:** switch on **Home button opens Glasshouse Bar**. The first press opens the Bar over the picture, and the second opens Glasshouse Home. For webOS 4 to 10.
+* **On the Home button:** switch on **Home button opens Glasshouse Bar**. The first press opens the Bar over the picture, and the second opens Glasshouse Home. For webOS 4 to 11.
 * **On another button:** choose **Glasshouse Bar** for it on the [Remote tab](remote.md#available-actions).
 
 ??? note "Glasshouse Bar on webOS 11"

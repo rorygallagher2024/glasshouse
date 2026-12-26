@@ -2574,6 +2574,7 @@ function build(c, apps, devs, chans, recs, tv) {
     haBarAvailable: haBarAvailable(),
     haBarCount: haBarCount(),
     haBar: !!(haBarAvailable() && c.haBarInHomeBar === true),
+    barHome: barHomeTarget(),
     order: order,
     // recommended: false while the row is off, null when the TV gave no list.
     sources: { apps: !!apps, devices: !!devs, channels: chans ? chans.length : null,
@@ -5345,7 +5346,7 @@ var barFromLgHome = false;
  * the front is not relied on alone.
  */
 function barOpened() {
-  if (!lgHomeUnderBarFn() || viewInFront()) return false;
+  if (!lgHomeUnderBarFn() || viewInFront() || readConfig().enabled) return false;
   return foreground === LG_HOME || (foreground === BAR_APP && barFromLgHome);
 }
 
@@ -5524,6 +5525,11 @@ function barHome() {
   return opensBar() && (showsTv() || (!viewInFront() && !isLgHome(foreground))) ? (isStandalone() ? HOME_APP : LG_HOME) : '';
 }
 
+// Glasshouse Home's app id whenever Home button opens Glasshouse Bar is on, '' otherwise.
+function barHomeTarget() {
+  return opensBar() ? (isStandalone() ? HOME_APP : LG_HOME) : '';
+}
+
 // Glasshouse Home is in front with its guide or a channel up, where a Home press opens the Bar too.
 function showsTv() { return tvUp && viewInFront(); }
 
@@ -5553,6 +5559,7 @@ function homeKey(down, from) {
     }
     if (shortPress && escaped) {
       escaped = false;
+      if (opensBar()) dismissBarFn(function () {});
       if (isStandalone()) {
         setHomeKey(HOME_APP, function () {
           launch(HOME_APP, null, function () {});
@@ -6927,6 +6934,7 @@ module.exports = {
   inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
   opensBar: opensBar,
   barHome: barHome,
+  barHomeTarget: barHomeTarget,
   showsTv: showsTv,
   tvUp: function () { return tvUp; },
   barClock: function () { return (config || readConfig()).homeBarClock !== false; },
