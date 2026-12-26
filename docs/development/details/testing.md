@@ -585,7 +585,7 @@ For the TV app dashboard, checks verify the two-column layout geometry (the row 
 
 ### Privacy overview
 
-`visitAdblockCards` switches the ad blocker off and back on. The glasshouse should turn amber and then green, even with voice recognition on. The switch-off button appears only in the amber state.
+`visitAdblockCards` switches the ad blocker off and back on. The glasshouse should turn amber and then green, even with voice recognition on. The Ad tracking shortcut opens the blocker. A TV without promotion controls has no shortcut to them. When only the blocker is off, the button offers to block ads and tracking.
 
 ## Documentation
 

@@ -47,7 +47,7 @@ Commit first: one check reads the committed files. `--quick` leaves out the two 
 
 The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very different versions.
 
-The browser checks include the [Privacy overview](details/testing.md#privacy-overview) with voice recognition left on.
+The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on.
 
 ## Writing a test
 

@@ -1452,12 +1452,12 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 #ps-keep{color:var(--w80);max-width:none}
 #ps-actions button{flex:none;max-width:100%;white-space:normal}
 #ps-msg:not(:empty){margin-top:12px}
-#ps-house{display:block;flex:none;width:42%;height:clamp(190px,18vw,240px);pointer-events:none;
+#ps-house{display:block;flex:none;width:44%;height:clamp(208px,20vw,264px);pointer-events:none;
   color:var(--green);background:radial-gradient(ellipse 50% 48% at 50% 60%,color-mix(in srgb,currentColor 10%,transparent),transparent)}
 #ps-house[data-state="warn"]{color:var(--cand)}
 @media(max-width:760px){
   .ps-hero{flex-direction:column-reverse;gap:12px;align-items:stretch}
-  #ps-house{width:100%;height:164px}
+  #ps-house{width:100%;height:186px}
   #ps-actions button{width:100%}
 }
 /* Four areas side by side where they fit, rather than the two-column flow
@@ -1466,13 +1466,17 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
   gap:0 clamp(20px,3vw,40px);margin-top:22px}
 @media(max-width:1180px){#ps-areas{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#ps-areas{grid-template-columns:1fr}}
-/* Read-outs, not controls: no border or box, so nothing here looks pressable
-   beside the outlined toggles further down. The dot repeats the headline's. */
-.ps-area{padding:18px 0 20px;border-top:1px solid var(--w12)}
-.ps-st{display:inline-flex;align-items:center;gap:10px;font-family:'Manrope';font-weight:600;
+#ps-areas .ps-area{display:flex;flex-direction:column;align-items:stretch;padding:20px 0 24px;min-width:0;overflow-wrap:anywhere;
+  border:0;border-radius:0;border-top:1px solid var(--w12);text-align:start;text-transform:none;font:inherit;letter-spacing:normal}
+#ps-areas button.ps-area:is(:hover,:focus-visible){border-color:var(--w80)}
+#pv-adv [tabindex="-1"],#pv-adv summary{scroll-margin-top:24px}
+.ps-st{display:flex;align-items:center;gap:12px;font-family:'Manrope';font-weight:600;
   font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
-.ps-st::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;
-  box-shadow:0 0 0 4px color-mix(in srgb,currentColor 20%,transparent)}
+.ps-st svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+button.ps-area .ps-st::after{content:'';width:8px;height:8px;margin-inline-start:auto;margin-inline-end:5px;
+  border:solid var(--w60);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+[dir=rtl] button.ps-area .ps-st::after{transform:rotate(-135deg)}
+button.ps-area:is(:hover,:focus-visible) .ps-st::after{border-color:var(--w100)}
 .ps-st.warn{color:var(--cand)}
 .ps-area .n{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(19px,2vw,22px);color:var(--w100);
   line-height:1.2;margin:12px 0 6px}
