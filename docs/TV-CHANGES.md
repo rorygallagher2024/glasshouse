@@ -45,6 +45,7 @@ Glasshouse makes these again each time the TV starts, and only for the features 
     | Feature | What it does |
     | :-- | :-- |
     | **DNS for one app** | Changes the DNS servers that app sees |
+    | **Sound system volume** | Asks the sound system for its volume over HDMI-CEC on supported TVs |
     | **USB power** | Switches the sockets you chose off and on |
     | **Bluetooth off in standby** | Stops LG's Bluetooth service while the TV is off |
     | **Network time** | Sets the clock through the TV's own time service |
