@@ -49,7 +49,7 @@ The `home` group includes preloading Home and waking it after the screen saver. 
 
 The unit tests run on Node 0.10, 0.12, 8, 16, 20 and 24, as TVs come with very different versions.
 
-The browser checks include the [Privacy overview](details/testing.md#privacy-overview) with voice recognition left on.
+The browser checks include the [Privacy overview](details/testing.md#privacy-overview) and its shortcuts with voice recognition left on.
 
 ## Writing a test
 

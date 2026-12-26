@@ -9149,7 +9149,10 @@ async function visitAdblockCards(browser, base, problems) {
     await page.goto(base + '/?tab=privacy');
     await page.waitForSelector('#ps-house[data-state="good"]');
     if (await page.locator('#ps-go').isVisible()) fail('voice alone offered a switch-off action');
-    await page.locator('#pv-adv > summary').click();
+    const areas = page.locator('#ps-areas .ps-area');
+    if (await areas.nth(3).evaluate(el => el.tagName === 'BUTTON')) fail('link to unavailable promotions');
+    await areas.nth(1).click();
+    if (!await page.locator('#pv-adv[open] .pv-ab .pv-h:focus').count()) fail('ad tracking did not focus the blocker');
     await page.waitForSelector('#ab-cards #ab-ads.ss-card.on');
     if (await page.locator('#ab-cards button.ss-card').count() !== 3) fail('expected 3 tier cards');
     if (await page.locator('#ab-ads .ab-lrow').count() !== 3) fail('expected 3 ledger rows per card');
@@ -9158,6 +9161,7 @@ async function visitAdblockCards(browser, base, problems) {
     await page.waitForFunction(() => document.getElementById('ab-off').classList.contains('on'));
     await page.waitForSelector('#ps-house[data-state="warn"]');
     if (!await page.locator('#ps-go').isVisible()) fail('no switch-off action with the blocker off');
+    if (await page.locator('#ps-go').textContent() !== 'Block ads and tracking') fail('wrong blocker-only action');
     acceptDialog = true;
     await page.locator('#ab-full').click();
     await page.waitForFunction(() => {

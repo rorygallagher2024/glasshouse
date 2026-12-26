@@ -65,7 +65,7 @@ const aboutHouse = (() => {
     const ink = surround ? style.color : 'rgb(' + style.getPropertyValue('--fg').trim() + ')';
     const turn = 0.62 + seconds * 0.1, sin = Math.sin(turn), cos = Math.cos(turn), sinT = Math.sin(TILT), cosT = Math.cos(TILT);
     // Beside the words it keeps clear of them; above them it is in the middle.
-    const size = Math.min(high * 1.55, wide * 1.15), midX = wide * (!surround && canvas.offsetLeft > 0 ? 0.58 : 0.5), midY = high * 0.52;
+    const size = Math.min(high * (surround ? 1.73 : 1.55), wide * 1.15), midX = wide * (!surround && canvas.offsetLeft > 0 ? 0.58 : 0.5), midY = high * (surround ? 0.48 : 0.52);
     // A point of the house, turned: x right, y up, z towards the reader.
     const turned = p => {
       const x = p[0] * cos + p[2] * sin, z = p[2] * cos - p[0] * sin, y = p[1] - 0.72;
@@ -89,12 +89,12 @@ const aboutHouse = (() => {
       const tip = [0, 1, 2].map(k => l.a[k] + (l.b[k] - l.a[k]) * grown), a = seen(l.a), b = seen(tip);
       // Nearer lines stand out.
       const near = 0.55 + (a[2] + b[2]) * 0.11;
-      add(a, b, Math.max(0.08, near) * l.weight * 0.72);
+      add(a, b, Math.max(0.08, near) * l.weight * (surround ? 1 : 0.72));
       // Its reflection in the floor, fainter with height.
       add(seen([l.a[0], -l.a[1], l.a[2]]), seen([tip[0], -tip[1], tip[2]]), 0.13 * l.weight * (1 - (l.a[1] + tip[1]) / 4));
     });
     if (surround) surround(ctx, midX, midY, size, seconds - BUILD_SECONDS, built, ink, still);
-    ctx.lineWidth = 1;
+    ctx.lineWidth = surround ? 1.25 : 1;
     ctx.strokeStyle = ink;
     shades.forEach((points, s) => {
       ctx.globalAlpha = s / SHADES;
@@ -116,7 +116,7 @@ const aboutHouse = (() => {
       const at = turned(g.middle), n = turned([g.normal[0], g.normal[1] + 0.72, g.normal[2]]);
       const to = unit(minus(light, at)), from = unit(minus(eye, at));
       const shine = Math.pow(Math.abs(dot(n, unit([to[0] + from[0], to[1] + from[1], to[2] + from[2]]))), 26);
-      const alpha = (0.02 + shine * 0.42) * lit;
+      const alpha = ((surround ? 0.045 : 0.02) + shine * 0.42) * lit;
       ctx.globalAlpha = alpha;
       ctx.beginPath();
       g.p.forEach((p, i) => { const s = seen(p); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
