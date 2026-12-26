@@ -318,6 +318,8 @@ With **Apps as cards** off, open **Home** → **Rows and tiles** → **Apps** in
 
 A square image works best. The dashboard fits the whole image into a 360 × 360 PNG. Home keeps the selected icon shape, so keep important details away from the corners. Each icon stays with its app through name changes. Wide cards keep their own artwork. The two share the storage limit in `home-icons` on the TV. Keep a separate copy of the images when backing up settings.
 
+An app's own icon that is only a logo on a transparent background sits on the colour the app gives in its appinfo (`iconColor`, else `bgColor`), if the logo stands out from it. Otherwise a dark logo sits on warm white, and any other is drawn on the tile as it is.
+
 #### Card icons
 
 With **Apps as cards** on, each card can show a wide logo of your own. Glasshouse comes with none: you add the ones you want.
@@ -351,7 +353,7 @@ Each kind of motion has its own switch:
 
 Opens the Home screen when the TV is switched on, rather than staying on the last input. LG calls this Home Auto Launch (`general.homeAutoLaunch`). While Glasshouse Home is on, the Home it opens is Glasshouse Home (see [Switching it on and off](../../dashboard/launchers.md#switching-it-on-and-off)).
 
-With Quick Start+ off, every power-on is a full start, and LG's Home would come up first and stay for about 25 seconds before Glasshouse Home could take its place. So while Glasshouse Home is on, Glasshouse switches LG's own setting off and keeps your choice itself: the TV starts on its last input, and Glasshouse Home opens over it once it is ready, 25 to 40 seconds after power-on. LG's Home settings then show Home Auto Launch as **Recent Input**. Use this switch to change it. Once it has been switched off here, it stays off, even on TVs such as the CX that turn LG's own setting back on at every start. Until then, a change made in LG's menu is taken as your choice and set back at the next start. Your setting is put back in LG's menu when Glasshouse Home is switched off.
+With Quick Start+ off, every power-on is a full start, and LG's Home would come up first and stay for about 25 seconds before Glasshouse Home could take its place. So while Glasshouse Home is on, Glasshouse switches LG's own setting off and keeps your choice itself: the TV starts on its last input, and Glasshouse Home opens over it once it is ready, 25 to 40 seconds after power-on. LG's Home settings then show Home Auto Launch as **Recent Input**. Use this switch to change it. Once it has been switched off here, it stays off, even on TVs such as the CX that turn LG's own setting back on at every start. Until then, a change made in LG's menu is taken as your choice and set back at the next start. Your setting is put back in LG's menu when Glasshouse Home is switched off. With **Start on Glasshouse IPTV** on, LG's setting is kept off with Quick Start+ on too, and the TV starts on Glasshouse IPTV whatever is chosen here, under **Let LG's Home open at power-on** or for Wake-on-LAN.
 
 For Glasshouse Home as soon as the TV is switched on, turn on Quick Start+ in LG's settings. Most power-ons are then a wake from standby, with Glasshouse Home already loaded, and it opens straight away. Some TVs still make a full start now and then, such as a C4, which powers off fully 4 hours after its last start.
 
@@ -365,7 +367,7 @@ While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, fr
 
 #### Start on Glasshouse Home (experimental)
 
-Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
+Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. It and [Start on Glasshouse IPTV](tv-radio.md#start-on-glasshouse-iptv-experimental) turn each other off. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
 
 Without it, the TV starts on its last input, and **Open Home at power-on** can only switch to Glasshouse Home once Glasshouse has started, 25 to 35 seconds in. Until then the last input, LG's Home, or a black screen is on screen. With it, Glasshouse Home is one of the TV's inputs and the one the TV starts on, so the TV opens it itself, about 20 seconds after a cold start. While Glasshouse starts, the apps and inputs from Glasshouse Home are already there to open with the remote (see [After a cold start](#after-a-cold-start)). Glasshouse Home itself is ready 35 to 45 seconds after power-on. A wake from Quick Start+ opens it straight away.
 
@@ -531,9 +533,9 @@ a failed discovery keeps the last good title.
 
 **Put back LG's Home screen** shows every part again and takes off the input tiles added here; ones added on the TV stay. The TV app has the same switches.
 
-It is offered on webOS 9 (LG's webOS 24), where it has been tried on a C2, and as an [experimental feature](../../experimental.md#home-screen-layout-on-webos-10) on webOS 10 (LG's webOS 25), where it has been tried on a C2 with webOS 10.3.1. webOS 3 and 4 have a much plainer Home screen, so they do not have it. A webOS 8 TV may have the same home app as webOS 9, and webOS 11 a layout of its own; neither is offered it until one has been tried.
+It is offered on webOS 9 (LG's webOS 24), where it has been tried on a C2, and as an [experimental feature](../../experimental.md#home-screen-layout-on-webos-10) on webOS 10 (LG's webOS 25, tried on a C2 with webOS 10.3.1) and webOS 11 (LG's webOS 26, tried on an OLED65C45LA with webOS 11.2.0). webOS 3 and 4 have a much plainer Home screen, so they do not have it. A webOS 8 TV may have the same home app as webOS 9, so it is not offered there until one has been tried.
 
-On webOS 10 the section has a switch at the top, with its warning, and nothing in it changes until that is on. The parts that can be switched off there are the **Side buttons** (profile, notifications, settings and search), the **Quick Cards**, the **Recommended shelf** and the **Banner text**, the line inviting a new experience with webOS and its **Go to Apps** button. The banner stays, and **Banner picture** chooses what it shows: LG's picture, plain black, or your own. Your own is uploaded from the browser and cropped for each shape the banner can take, so it fills the banner whichever parts are shown; the banner grows into the space hidden rows leave, and with the side buttons hidden it reaches the screen's edges and top. It stops above the apps row, which LG draws on black.
+On webOS 10 and 11 the section has a switch at the top, with its warning, and nothing in it changes until that is on. The parts that can be switched off are the **Side buttons** (on webOS 10: profile, notifications, settings and search) or **My Page** (on webOS 11: the full-screen page to the left of Home), the **Quick Cards**, the **Recommended shelf** and the **Banner text**, the line inviting a new experience with webOS and its **Go to Apps** button. The banner stays, and **Banner picture** chooses what it shows: LG's picture, plain black, or your own. Your own is uploaded from the browser and cropped for each shape the banner can take, so it fills the banner whichever parts are shown; the banner grows into the space hidden rows leave, and on webOS 10 with the side buttons hidden it reaches the screen's edges and top. It stops above the apps row, which LG draws on black.
 
 ### IPTV
 
