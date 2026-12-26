@@ -765,6 +765,8 @@ body:not(.no-slide) .recents #switcher.visible{-webkit-animation:switchIn .25s e
 .alternative.fill-icons .app .nm{margin-top:6px}
 .alternative.fill-icons #rows .tile.app:after{top:124px;width:112px;height:6px;margin-left:-56px}
 .no-app-labels.fill-icons .app{padding:0}
+/* The tile takes the icon's corners, which stood out past the ring around a rounder one (#2424). */
+.alternative.fill-icons:not(.shaped) .tile.app{border-radius:16px}
 /* The app in focus had its light tile around the icon: a wider ring in its place. */
 .alt-tiles.fill-icons .row .app.focus,.black-tiles.fill-icons .row .app.focus{box-shadow:0 0 0 4px #ece7df}
 .tile .fld{display:none;position:absolute;left:50%;top:50%;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
@@ -6762,8 +6764,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     var cardFrames = frames('border-color'), tileFrames = frames('outline-color');
     // A shaped tile's frame is a box-shadow ring (see .shaped), so it breathes as one.
-    var ringFrames = '{0%,100%{box-shadow:0 0 0 2px ' + rgbaStr(rgb, 1, '.55') + ',0 0 6px 0 ' + rgbaStr(rgb, 1, '.15') + '}' +
-      '50%{box-shadow:0 0 0 2px ' + accent + ',0 0 12px 1px ' + rgbaStr(rgb, 1, '.35') + '}}';
+    function ring(px) {
+      return '{0%,100%{box-shadow:0 0 0 ' + px + 'px ' + rgbaStr(rgb, 1, '.55') + ',0 0 ' + (px + 4) + 'px 0 ' + rgbaStr(rgb, 1, '.15') + '}' +
+        '50%{box-shadow:0 0 0 ' + px + 'px ' + accent + ',0 0 ' + (px + 10) + 'px ' + (px - 1) + 'px ' + rgbaStr(rgb, 1, '.35') + '}}';
+    }
+    // Wider around an icon that fills its tile, as without the pulse (see .fill-icons).
+    var ringFrames = ring(2), wideFrames = ring(4);
     var breathe = ' 1.8s ease-in-out infinite;';
     var el = $('card-look');
     if (!el) {
@@ -6777,9 +6783,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       '@-webkit-keyframes cardPulse' + cardFrames + '@keyframes cardPulse' + cardFrames +
       '@-webkit-keyframes tilePulse' + tileFrames + '@keyframes tilePulse' + tileFrames +
       '@-webkit-keyframes ringPulse' + ringFrames + '@keyframes ringPulse' + ringFrames +
+      '@-webkit-keyframes wideRingPulse' + wideFrames + '@keyframes wideRingPulse' + wideFrames +
       '.pulse.cards .app.focus .card:after{-webkit-animation:cardPulse' + breathe + 'animation:cardPulse' + breathe + '}' +
       '.pulse:not(.cards) .tile.app.focus,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}' +
       '.pulse.alt-tiles:not(.cards) .tile.app.focus,.pulse.black-tiles:not(.cards) .tile.app.focus,.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}' +
+      '.pulse.alt-tiles.fill-icons .row .app.focus,.pulse.black-tiles.fill-icons .row .app.focus{-webkit-animation:wideRingPulse' + breathe + 'animation:wideRingPulse' + breathe + '}' +
       // Under the screen saver the page is covered, not hidden, and the pulse kept
       // it drawing. By #stage, to outrank each of the rules above.
       '.resting #stage .app.focus,.resting #stage .app.focus .card:after,.resting #stage .gc.focus{-webkit-animation:none;animation:none}';
@@ -6794,10 +6802,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
                    '#e9ad55': c.accent, '#231d12': shade(c.accent, 0.15) };
       // Replace once: a chosen accent may itself be one of the original colours.
       // The focus frame takes the accent: an outline, or a shaped tile's ring.
-      css = css.replace(/outline-color:#ece7df\b|box-shadow:0 0 0 2px #ece7df\b|#(?:ece7df|ddd9d3|bbb7b1|b5b1ac|a39d93|6b665e|e9ad55|231d12)\b/g,
+      css = css.replace(/outline-color:#ece7df\b|box-shadow:0 0 0 [24]px #ece7df\b|#(?:ece7df|ddd9d3|bbb7b1|b5b1ac|a39d93|6b665e|e9ad55|231d12)\b/g,
         function (m) {
           if (m === 'outline-color:#ece7df') return 'outline-color:' + c.accent;
-          if (m === 'box-shadow:0 0 0 2px #ece7df') return 'box-shadow:0 0 0 2px ' + c.accent;
+          if (m.indexOf('box-shadow:') === 0) return m.replace('#ece7df', c.accent);
           return swap[m];
         });
     }

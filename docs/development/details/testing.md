@@ -625,7 +625,7 @@ The Home layout checks verify that four HDMI inputs fit between the row margins,
 
 The Home news rest check reads the scrolling news line: it must scroll, wait while the screen saver covers Home, and scroll again after it.
 
-The Home pulse check reads the animation on the app in focus as a square tile, a card, a shaped tile without its name and in the Alternative View. Each must pulse, stop while the screen saver covers Home, and pulse again after it.
+The Home pulse check reads the animation on the app in focus as a square tile, a card, a shaped tile without its name and in the Alternative View, there also with an icon that fills its tile. Each must pulse, stop while the screen saver covers Home, and pulse again after it.
 
 The Home return check simulates the previous app still covering Home on the first heartbeat. The page must leave its resting state promptly whether webOS shows the page or sends the relaunch first.
 
