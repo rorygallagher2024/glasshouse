@@ -10,16 +10,15 @@ Keeping Glasshouse lightweight matters more than completing this list. A shortcu
 
 ## Where to start
 
-* **Speed up input changes.** Remove redundant queries and intermediate screens. Measure the delay before Glasshouse requests the switch separately from the wait for the first picture.
-* **A small frame rate counter while playing.** The frame rate graph is there to look at and close. Explore a counter small enough to leave in a corner for a whole game, and what drawing it costs.
+* **Speed up input changes behind a receiver.** Home already [opens other inputs without checking them first](development/performance.md#opening-an-input-from-home). Find a safe way to do the same where several devices share one input.
 * **Make Home usable earlier.** After a [cold boot](https://github.com/rorygallagher2024/glasshouse/issues/2353), a list of apps and inputs works before the server on webOS 2 to 6 and with **Start on Glasshouse Home**. Find a safe way to offer it on webOS 7 and later without that option.
 * **Reduce background work.** [Little is left to cut](development/performance.md#what-glasshouse-does-while-you-watch) while watching HDMI. Look at IPTV and Active Standby in the same way.
 
 ## More of the everyday TV experience
 
 * **Consistent startup and app exits.** Investigate where LG Home appears unexpectedly on wake, after closing an app or when a device disconnects. Return to the owner's chosen launcher or input where possible.
-* **Local search.** Find an app, input, channel, programme or setting from any launcher. Start with information already on the TV.
-* **Devices behind a receiver.** Make [devices that share one HDMI input](https://github.com/rorygallagher2024/glasshouse/issues/1420) easier to identify and switch between.
+* **Local search.** [Search on Home](dashboard/home/rows.md#search) finds films, series, and IPTV channels and programmes. Add apps, inputs and settings, and make it work from any launcher. Start with information already on the TV.
+* **Devices behind a receiver.** Each has its own tile on Home and the input bar. Explore [grouping them by HDMI port](https://github.com/rorygallagher2024/glasshouse/issues/1420) on the input bar.
 * **More from profiles.** Picture profiles can be applied by hand, at a time of day or from Home Assistant. Explore adding sound, such as headphones late at night, and applying a profile when a particular app or input opens.
 
 ## How to tell whether a change helps
