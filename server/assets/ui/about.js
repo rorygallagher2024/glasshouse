@@ -54,17 +54,18 @@ const aboutHouse = (() => {
   const AWAY = 7.4, TILT = 0.27, SHADES = 32;
 
   // seconds: since it came on screen. built: 0 to 1, how much of the house stands.
-  function draw(canvas, seconds, built) {
+  function draw(canvas, seconds, built, surround, still) {
     const wide = canvas.clientWidth, high = canvas.clientHeight, ratio = Math.min(2, window.devicePixelRatio || 1);
     if (!wide || !high) return;
     if (canvas.width !== Math.round(wide * ratio) || canvas.height !== Math.round(high * ratio)) {
       canvas.width = Math.round(wide * ratio);
       canvas.height = Math.round(high * ratio);
     }
-    const ctx = canvas.getContext('2d'), ink = getComputedStyle(canvas).getPropertyValue('--fg').trim();
+    const ctx = canvas.getContext('2d'), style = getComputedStyle(canvas);
+    const ink = surround ? style.color : 'rgb(' + style.getPropertyValue('--fg').trim() + ')';
     const turn = 0.62 + seconds * 0.1, sin = Math.sin(turn), cos = Math.cos(turn), sinT = Math.sin(TILT), cosT = Math.cos(TILT);
     // Beside the words it keeps clear of them; above them it is in the middle.
-    const size = Math.min(high * 1.55, wide * 1.15), midX = wide * (canvas.offsetLeft > 0 ? 0.58 : 0.5), midY = high * 0.52;
+    const size = Math.min(high * (surround ? 1.73 : 1.55), wide * 1.15), midX = wide * (!surround && canvas.offsetLeft > 0 ? 0.58 : 0.5), midY = high * (surround ? 0.48 : 0.52);
     // A point of the house, turned: x right, y up, z towards the reader.
     const turned = p => {
       const x = p[0] * cos + p[2] * sin, z = p[2] * cos - p[0] * sin, y = p[1] - 0.72;
@@ -88,13 +89,15 @@ const aboutHouse = (() => {
       const tip = [0, 1, 2].map(k => l.a[k] + (l.b[k] - l.a[k]) * grown), a = seen(l.a), b = seen(tip);
       // Nearer lines stand out.
       const near = 0.55 + (a[2] + b[2]) * 0.11;
-      add(a, b, Math.max(0.08, near) * l.weight * 0.72);
+      add(a, b, Math.max(0.08, near) * l.weight * (surround ? 1 : 0.72));
       // Its reflection in the floor, fainter with height.
       add(seen([l.a[0], -l.a[1], l.a[2]]), seen([tip[0], -tip[1], tip[2]]), 0.13 * l.weight * (1 - (l.a[1] + tip[1]) / 4));
     });
-    ctx.lineWidth = 1;
+    if (surround) surround(ctx, midX, midY, size, seconds - BUILD_SECONDS, built, ink, still);
+    ctx.lineWidth = surround ? 1.25 : 1;
+    ctx.strokeStyle = ink;
     shades.forEach((points, s) => {
-      ctx.strokeStyle = 'rgba(' + ink + ',' + (s / SHADES).toFixed(3) + ')';
+      ctx.globalAlpha = s / SHADES;
       ctx.beginPath();
       for (let i = 0; i < points.length; i += 2) {
         ctx.moveTo(points[i][0], points[i][1]);
@@ -106,27 +109,30 @@ const aboutHouse = (() => {
     // The light's reflection: a pane shines as it faces halfway between the light and the reader.
     const swing = seconds * 0.45, light = [Math.sin(swing) * 6, 1.6 + Math.cos(swing * 0.6) * 1.6, 3.5], eye = [0, 0, AWAY];
     const lit = Math.max(0, built * 4 - 3);
+    ctx.globalAlpha = 1;
     if (!lit) return;
+    ctx.fillStyle = ink;
     glass.forEach(g => {
       const at = turned(g.middle), n = turned([g.normal[0], g.normal[1] + 0.72, g.normal[2]]);
       const to = unit(minus(light, at)), from = unit(minus(eye, at));
       const shine = Math.pow(Math.abs(dot(n, unit([to[0] + from[0], to[1] + from[1], to[2] + from[2]]))), 26);
-      const alpha = (0.02 + shine * 0.42) * lit;
-      ctx.fillStyle = 'rgba(' + ink + ',' + alpha.toFixed(3) + ')';
+      const alpha = ((surround ? 0.045 : 0.02) + shine * 0.42) * lit;
+      ctx.globalAlpha = alpha;
       ctx.beginPath();
       g.p.forEach((p, i) => { const s = seen(p); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
       ctx.fill();
     });
+    ctx.globalAlpha = 1;
   }
 
   const FRAME_MS = 1000 / 30, BUILD_SECONDS = 2.6, STILL_AT = 6;
 
   // Draws in canvas while it is on screen, until it leaves the page.
-  return function show(canvas) {
+  return function show(canvas, surround) {
     if (!canvas || !canvas.getContext || typeof IntersectionObserver !== 'function') return;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     let onScreen = false, frame = 0, last = 0, seconds = 0;
-    const paint = () => { if (calm.matches) draw(canvas, STILL_AT, 1); else draw(canvas, seconds, Math.min(1, seconds / BUILD_SECONDS)); };
+    const paint = () => { if (calm.matches) draw(canvas, STILL_AT, 1, surround, true); else draw(canvas, seconds, Math.min(1, seconds / BUILD_SECONDS), surround); };
     const next = now => {
       frame = 0;
       if (!canvas.isConnected) return watch.disconnect();

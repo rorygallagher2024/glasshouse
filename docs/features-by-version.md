@@ -95,7 +95,7 @@ The bars open from the remote's Home, Input or Settings button, and LG handles t
 | OLED48C31LA | 44.00.92 | ✅ | ✅ | ✅ |
 | OLED65C35LA | 43.21.71 | ➖ | ✅ | ✅ |
 | OLED65G33LA | 43.21.71 | ✅ | ✅ | ✅ |
-| OLED65C45LA | 43.21.96 | ✅ | **?** | **?** |
+| OLED65C45LA | 43.21.96 | ✅ | ✅ | ✅ |
 | LG C2 | 11.2.0-3704 | ➖ | ✅ | ✅ |
 
 Want to try one of these on your TV? [Open an issue](https://github.com/rorygallagher2024/glasshouse/issues/new), or see [how to test on a real TV](CONTRIBUTING.md#testing-on-a-real-tv).

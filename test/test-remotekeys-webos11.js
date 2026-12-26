@@ -420,7 +420,7 @@ function fakeLibrary(homeOn) {
   guidePatch.LIBRARIES.preProcess.builds[sha(makePre(false))] = { tv: 'test TV',
     sets: { channel: [{ at: 4, was: renamed.was, now: renamed.now }, { at: 20, was: renamed.was, now: renamed.now }] } };
   // stack and uiStack: what is mounted on each library, the last on top and LG's at the bottom. failRestarts makes that many compositor restarts fail.
-  var lab = { execs: [], mounted: [], stack: [], uiStack: [], preStack: [], failRestarts: 0, restarts: 0, barApp: [], barKeys: 0, homeOn: homeOn !== false, launcher: false,
+  var lab = { execs: [], mounted: [], stack: [], uiStack: [], preStack: [], failRestarts: 0, restarts: 0, barApp: [], barKeys: 0, homeOn: homeOn !== false, homeGuideApp: '', guidePrepared: 0, launcher: false,
     make: make, makeUi: makeUi, makePre: makePre, sameBytes: util.sameBytes, lib: lib, uiLib: uiLib, preLib: preLib };
   var realLib = fs.realpathSync(lib), realPre = fs.realpathSync(preLib);
   var stackOf = function (file) {
@@ -441,6 +441,8 @@ function fakeLibrary(homeOn) {
   opts.profilePollMs = 5;
   opts.guideMounts = function (file) { return stackOf(file).length; };
   opts.homeGuide = function () { return lab.homeOn; };
+  opts.homeGuideApp = function () { return lab.homeGuideApp; };
+  opts.prepareHomeGuide = function (cb) { lab.guidePrepared++; cb(true); };
   // Glasshouse Bar chosen as the launcher (lib/homebar).
   opts.homeBarLauncher = function () { return lab.launcher; };
   // The bar's app, put on the TV when a key is set to it and taken off with the last key.
@@ -521,6 +523,34 @@ step('Guide opens Glasshouse Home\'s guide where LG\'s key handler can be change
         });
       });
     });
+  });
+});
+
+step('Guide opens the standalone Glasshouse IPTV app on webOS 11 while Glasshouse Home is not in use', function (next) {
+  var lab = fakeLibrary();
+  lab.homeGuideApp = 'com.tvweb.iptv';
+  set('guide', 'open', 'action:homeGuide', function () {
+    assert.strictEqual(lab.guidePrepared, 1, 'standalone IPTV app installed before writing tvGuide');
+    assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'],
+      { action: 'launch', id: 'com.tvweb.iptv', fgAppIdsForByPass: TV_GUIDE.fgAppIdsForByPass });
+    assert.deepEqual(lab.execs, ['mount', 'systemctl'], 'compositor restarted once for the guide patch');
+    // Switching back to Glasshouse Home updates tvGuide to com.webos.app.home without another compositor restart.
+    lab.homeGuideApp = '';
+    rk.availabilityChanged();
+    setTimeout(function () {
+      assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'],
+        { action: 'launch', id: 'com.webos.app.home', fgAppIdsForByPass: TV_GUIDE.fgAppIdsForByPass });
+      assert.deepEqual(lab.execs, ['mount', 'systemctl'], 'no extra compositor restart when switching target app');
+      // Switching back to Glasshouse Bar or LG Home points tvGuide back to com.tvweb.iptv.
+      lab.homeGuideApp = 'com.tvweb.iptv';
+      rk.availabilityChanged();
+      setTimeout(function () {
+        assert.strictEqual(lab.guidePrepared, 2, 'standalone IPTV app ensured again on launcher switch');
+        assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'],
+          { action: 'launch', id: 'com.tvweb.iptv', fgAppIdsForByPass: TV_GUIDE.fgAppIdsForByPass });
+        set('guide', 'lg', '', function () { lab.finish(next); });
+      }, 20);
+    }, 20);
   });
 });
 
@@ -720,6 +750,31 @@ step('Glasshouse Bar as the launcher changes the Home key\'s library, and a rest
   });
 });
 
+step('Home button opens Glasshouse Bar beside Glasshouse Home changes libsystemUI on webOS 11 and restores it when switched off', function (next) {
+  var lab = fakeLibrary();
+  var opensBar = false, homeBarApp = [], keySet = 0;
+  lab.opts.homeOpensBar = function () { return opensBar; };
+  lab.opts.homeBarApp = function (action, cb) { homeBarApp.push(action); cb({ ok: true }); };
+  lab.opts.homeBarAllowed = function () { return false; };
+  lab.opts.onHomeBarKey = function () { keySet++; };
+  rk.init(lab.opts);
+  assert.strictEqual(rk.opensHomeBar(), false);
+  opensBar = true;
+  assert.strictEqual(rk.opensHomeBar(), true, 'wanted even before hasNativeFilters runs');
+  rk.homeOpensBarChanged();
+  until(function () { return require('../server/lib/guidepatch').status().applied.bar === true && keySet === 1; }, 2000, function () {
+    assert.deepEqual(homeBarApp, ['install']);
+    assert.ok(lab.sameBytes(fs.readFileSync(lab.uiLib), lab.makeUi(true)));
+    opensBar = false;
+    rk.homeOpensBarChanged();
+    until(function () { return require('../server/lib/guidepatch').status().applied.bar === false && homeBarApp[homeBarApp.length - 1] === 'remove'; }, 2000, function () {
+      assert.ok(lab.sameBytes(fs.readFileSync(lab.uiLib), lab.makeUi(false)));
+      assert.strictEqual(rk.opensHomeBar(), false);
+      lab.finish(next);
+    });
+  });
+});
+
 step('a copy still mounted is not removed when the other library changes', function (next) {
   var lab = fakeLibrary();
   var info = path.join(dir, 'mountinfo');
@@ -754,6 +809,7 @@ step('a library LG has changed, or this build does not list, is left alone and t
   rk.init(guideOpts);
   rk.getRemoteKeys(function (r) {
     assert.strictEqual(r.choices.filter(function (c) { return c.kind === 'guide' || c.kind === 'inputbar'; }).length, 0);
+    assert.ok(!r.choices.some(function (c) { return c.id === 'action:programmeInfo'; }), 'Programme info needs the JavaScript key filter');
     assert.strictEqual(r.keys.filter(function (k) { return k.key === 'input'; }).length, 0);
     rk.setRemoteKey('guide', 'open', 'action:homeGuide', function (r2) {
       assert.strictEqual(r2.ok, false);

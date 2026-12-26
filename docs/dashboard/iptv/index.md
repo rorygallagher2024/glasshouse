@@ -66,7 +66,7 @@ These are for the Glasshouse IPTV app, under **Settings → Opening the guide**.
 | :-- | :-- |
 | **Open on the last channel** | Starts the channel you last watched instead of the guide. |
 | **Back goes to the previous channel** | **Back** switches between the last two channels. **Home** leaves the app. |
-| **Start on Glasshouse IPTV** (experimental) | The TV starts on Glasshouse IPTV instead of its last input. For webOS 4 to 10. |
+| **Start on Glasshouse IPTV** (experimental) | The TV starts on Glasshouse IPTV instead of its last input. For webOS 4 to 11. |
 
 ??? note "More about starting on Glasshouse IPTV"
 
