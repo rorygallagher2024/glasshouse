@@ -170,8 +170,8 @@ html:not(.on-black) .cl.focus .tk{color:#925710}
   background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.68) 52%,rgba(0,0,0,.56))}
 .playing.guide-compact #now:after{height:202px}
 .playing.guiding #source:not(.none){visibility:visible;z-index:3}
-.playing.guiding #guide .gc:not(.focus),.playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,25,27,.55)}
-.blue-grey .playing.guiding #guide .gc:not(.focus),.blue-grey .playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,31,41,.55)}
+.playing.guiding #guide:not(.heard) .gc:not(.focus),.playing.guiding #guide:not(.heard).plain .gr:not(.focus){background:rgba(24,25,27,.55)}
+.blue-grey .playing.guiding #guide:not(.heard) .gc:not(.focus),.blue-grey .playing.guiding #guide:not(.heard).plain .gr:not(.focus){background:rgba(24,31,41,.55)}
 .guiding #rows,.guiding #rail{visibility:hidden}
 /* Positioned: its tabs' offsetLeft, which keeps the chosen one in view, counts from here, not from #guide's padding. */
 #gTabs{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:58px;border-bottom:1px solid #303236;white-space:nowrap;overflow:hidden;margin-right:390px}
