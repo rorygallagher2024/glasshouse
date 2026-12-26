@@ -6607,7 +6607,6 @@ var OVER_LIVE_TV = { 'com.webos.app.livehbbtv': true };
 
 // An event of the app that is going back to its channel, or another app in front (goingBack).
 function followReturn(id, ev, overlay) {
-  if (!overlay) followInput(id, ev);
   // The app that closed can be named in front once more in between, but is launched only by someone.
   if (ev === 'launch' && id !== IPTV_APP) clearTimeout(reopenTimer);
   var back = goingBack;
@@ -6632,6 +6631,8 @@ function followReturn(id, ev, overlay) {
 // again, it was someone's choice.
 function followInput(id, ev) {
   var over = openedOver;
+  // Closed by its viewer: the input under it is where that leads.
+  if (over && ev === 'close' && id === over.app && over.front && lifeFront === id) openedOver = null;
   if (!over || (ev !== 'launch' && ev !== 'foreground')) return;
   if (nowMs() - over.at > INPUT_LATE_MS || !returnsToChannel()) { openedOver = null; return; }
   if (id === over.app) {
@@ -6643,6 +6644,7 @@ function followInput(id, ev) {
   openedOver = null;
   if (ev === 'launch' || id !== over.id) return;
   console.log('home: ' + id + ' came in front of the channel; opening it again');
+  goingBack = { app: over.app, params: over.params, from: id, launched: false };
   launch(over.app, over.params, function (res) {
     if (!res || !res.ok) console.error('home: could not open the channel again');
   });
@@ -6705,7 +6707,9 @@ function appLifeEvent(r) {
 function followApp(r) {
   var id = r.appId;
   var ev = r.event;
-  followReturn(id, ev, r.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY');
+  var overlay = r.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY';
+  followReturn(id, ev, overlay);
+  if (!overlay) followInput(id, ev);
   // The first event since the server started: what was in front already.
   if (!lifeFront && foreground) iptvReturn.foreground(foreground);
   var startedAgo = appLaunches.hasOwnProperty(id) ? nowMs() - appLaunches[id] : undefined;

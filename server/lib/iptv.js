@@ -3760,7 +3760,7 @@ function lease(on, full, open, radio, channel, turn) {
   // A preview with sound asks for its stream as the player does, and was never up as one.
   if (!shown && playing && shownUntil) stopped = { id: playing, since: shownSince, at: Math.min(nowMs(), shownUntil || nowMs()) };
   if (!shown) playing = null;
-  else if (!playing && isChannelId(channel)) playing = channel;
+  else if (isChannelId(channel)) playing = channel;
   if (shown && nowMs() >= shownUntil) shownSince = nowMs();
   if (on && full) playedAt = nowMs();
   leaseUntil = on ? nowMs() + LEASE_MS : 0;

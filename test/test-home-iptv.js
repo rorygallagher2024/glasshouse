@@ -194,6 +194,8 @@ setTimeout(function () {
   assert.strictEqual(player.state.item, null);
   assert.ok(calls.posts[calls.posts.length - 1].url === '/api/iptv/lease' && calls.posts[calls.posts.length - 1].body.on === false);
   assert.strictEqual(calls.leased, 7, 'a lease\'s reply is handed on, for the lineup\'s revision');
+  var turns = calls.posts.filter(function (p) { return p.url === '/api/iptv/lease'; }).map(function (p) { return p.body; });
+  assert.ok(turns.every(function (b, i) { return b.page === turns[0].page && b.page > 0 && (!i || b.n > turns[i - 1].n); }), 'each lease says which page it is from and its turn');
   var refused = [];
   player.play({ pl: 'pl1', key: 'gone' }, false, function (s, why) { refused.push([s, why]); });
   assert.deepEqual(refused, [['failed', 'no-stream']], 'a refusal keeps its reason');

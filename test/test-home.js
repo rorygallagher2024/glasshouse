@@ -3899,7 +3899,8 @@ step('on webOS 5 and 6, an app opened over an IPTV channel goes back to it', fun
   });
   // sam can put that input in front after the channel's app all the same.
   [[['fg', 'ch'], ['fg', 'in'], 2], [['fg', 'in'], ['fg', 'ch'], 1], [['fg', 'ch'], ['launch', 'in'], ['fg', 'in'], 1],
-    [['fg', 'ch'], ['late'], ['fg', 'in'], 1], [['fg', 'ch'], ['fg', 'in'], ['fg', 'ch'], ['fg', 'in'], 2]].forEach(function (path) {
+    [['fg', 'ch'], ['late'], ['fg', 'in'], 1], [['fg', 'ch'], ['fg', 'in'], ['fg', 'ch'], ['fg', 'in'], 2],
+    [['fg', 'in'], ['fg', 'ch'], ['close', 'ch'], ['fg', 'in'], 1]].forEach(function (path) {
     life({ appId: 'com.tvweb.iptv', event: 'foreground' });
     on = { id: 'p1:c7', stoppedAgo: 0 };
     life({ appId: 'youtube.leanback.v4', event: 'foreground' });
@@ -3910,7 +3911,7 @@ step('on webOS 5 and 6, an app opened over an IPTV channel goes back to it', fun
     life({ appId: 'com.tvweb.iptv', event: 'launch' });
     path.slice(0, -1).forEach(function (s) {
       if (s[0] === 'late') { clock += 4000; return; }
-      life({ appId: s[1] === 'ch' ? 'com.tvweb.iptv' : 'com.webos.app.hdmi1', event: s[0] === 'fg' ? 'foreground' : 'launch' });
+      life({ appId: s[1] === 'ch' ? 'com.tvweb.iptv' : 'com.webos.app.hdmi1', event: s[0] === 'fg' ? 'foreground' : s[0] });
     });
     assert.strictEqual(launches.length, path[path.length - 1], JSON.stringify(path));
     assert.strictEqual(launches[launches.length - 1].params.key, 'c7');
@@ -3985,7 +3986,19 @@ step('on webOS 5 and 6, an app opened over an IPTV channel goes back to it', fun
             life({ appId: 'com.tvweb.iptv', event: 'foreground' });
             wait(20, function () {
               assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.webos.app.hdmi2', 'the last input put back');
-              done();
+              // Closing itself as it is opened over an input that came late.
+              life({ appId: 'youtube.leanback.v4', event: 'foreground' });
+              fs.writeFileSync(samLog, new Date(clock).toISOString() + ' [1.5] user.info sam [] SAM NL_APP_LAUNCH_BEGIN ' +
+                JSON.stringify({ app_id: 'com.webos.app.hdmi1', caller_app_id: 'last_input_handler' }) + '\n');
+              launches = [];
+              life({ appId: 'com.webos.app.hdmi1', event: 'launch' });
+              [['com.tvweb.iptv', 'launch'], ['com.tvweb.iptv', 'foreground'], ['com.webos.app.hdmi1', 'foreground'],
+                ['com.tvweb.iptv', 'launch'], ['com.tvweb.iptv', 'close']].forEach(function (e) { life({ appId: e[0], event: e[1] }); });
+              fs.unlinkSync(samLog);
+              wait(20, function () {
+                assert.strictEqual(launches.length, 3, 'opened again once its old page has gone');
+                done();
+              });
             });
           });
         });
