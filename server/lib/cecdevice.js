@@ -169,6 +169,8 @@ function start(opts) {
       else {
         var r = kind === 'K' ? levels.key(chunk[i]) : kind === 'L' ? levels.status(chunk[i]) : null;
         if (kind === 'P') s.releases = true;
+        // Only the first press while waiting for a dispatched step can belong to it.
+        var paced = !!s.timer && !s.pressed && kind === 'K';
         if (s.releases && r && kind === 'K') {
           s.pressed = true;
           waitForRelease(s);
@@ -182,7 +184,7 @@ function start(opts) {
           s.lastStatus = chunk[i];
         }
         kind = '';
-        if (r) s.tracker.receive(r);
+        if (r) s.tracker.receive(r, paced);
       }
     }
   });

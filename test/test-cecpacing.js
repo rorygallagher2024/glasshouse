@@ -32,6 +32,35 @@ function step(n) {
 }
 function data(bytes) { child.stdout.emit('data', util.toBuffer(bytes)); }
 function start() { device.start({onLevel: function () {}}); }
+function prediction(releases, half) {
+  var shown = [];
+  device.start({onLevel: function (r) { shown.push(r.level); }});
+  if (releases) data([80, 0]);
+  data([76, half ? 26 : 28]);
+  for (var n = 1; n <= 4; n++) {
+    step(-1);
+    data([75, 66, 82, 0]);
+    assert.strictEqual(shown.length, n, 'wait for feedback while learning');
+    data([76, half ? 26 - Math.floor(n / 2) : 28 - n]);
+  }
+  shown = [];
+  step(-1);
+  step(-1);
+  assert.deepEqual(shown, [], 'HTTP acceptance alone must not change the estimate');
+  data([75, 66, 82, 0, 75, 66, 82, 0]);
+  if (releases && !half) assert.deepEqual(shown, [23, 22], 'show both paced presses before the Bose report');
+  else assert.deepEqual(shown, [], 'keep the original wait for half steps and older helpers');
+  data([76, half ? 23 : 22]);
+  assert.strictEqual(shown.pop(), half ? 23 : 22);
+  shown = [];
+  data([75, 66]);
+  assert.deepEqual(shown, [], 'a physical key alone keeps its original wait');
+  device.stop();
+}
+prediction(true, false);
+prediction(true, true);
+prediction(false, false);
+sent = [];
 step(1);
 start();
 step(-1);
