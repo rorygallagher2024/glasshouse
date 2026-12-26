@@ -9,6 +9,7 @@ var util = require('../server/lib/util');
 clock.install();
 
 var present = false, log = false, paired = false, mode = '', probes = 0;
+var enabled = true, closeOutput;
 var output, child, launches = 0, ended = 0, muted = [];
 var argsSeen = [], readings = [];
 function launch(args) {
@@ -21,7 +22,10 @@ function launch(args) {
   child.stdin.end = function () { ended++; };
   return child;
 }
-function Subscription(uri, payload, app, handlers) { output = handlers.message; }
+function Subscription(uri, payload, app, handlers) {
+  output = handlers.message;
+  closeOutput = handlers.close;
+}
 Subscription.prototype.start = Subscription.prototype.stop = function () {};
 function source() {
   return {
@@ -39,7 +43,7 @@ device.init({
 bar.init({cecVolume: lg, sonosVolume: sonos, device: device, subscription: Subscription,
   setLevel: function (level, mute, quiet) { if (level >= 0) readings.push([level, !!mute, !!quiet]); },
   muted: function (level) { muted.push(level); },
-  enabled: function () { return log || paired || device.available(); }});
+  enabled: function () { return enabled && (log || paired || device.available()); }});
 device.watch(lg.hasLog);
 assert.strictEqual(probes, 0);
 present = true;
@@ -63,10 +67,10 @@ assert.deepEqual(argsSeen[0], ['--initial']);
 child.stdout.emit('data', util.toBuffer([75, 65, 76, 127, 76]));
 assert.strictEqual(bar.keySeen(), true);
 assert.strictEqual(bar.level(), null, 'no estimate before a valid report');
-child.stdout.emit('data', util.toBuffer([28, 76, 156]));
-assert.strictEqual(bar.level(), 28);
-assert.deepEqual(muted, [28]);
-assert.deepEqual(readings, [[28, false, false]], 'a key before the answer still draws the bar');
+child.stdout.emit('data', util.toBuffer([25, 76, 153]));
+assert.strictEqual(bar.level(), 25);
+assert.deepEqual(muted, [25]);
+assert.deepEqual(readings, [[25, false, false]], 'a key before the answer still draws the bar');
 var old = child;
 output({settings: {soundOutput: 'tv_speaker'}});
 assert.strictEqual(ended, 1);
@@ -78,7 +82,7 @@ child.stdout.emit('data', util.toBuffer([76, 127, 76, 128]));
 assert.strictEqual(bar.level(), 0);
 assert.deepEqual(readings[1], [0, true, true], 'seed mute and zero without drawing');
 child.stdout.emit('data', util.toBuffer([76, 12]));
-assert.deepEqual(readings[2], [12, false, false], 'later reports draw normally');
+assert.deepEqual(readings[2], [12, false, false], 'a change from muted zero draws the bar');
 child.emit('exit', 1);
 assert.strictEqual(device.available(), false);
 present = false;
@@ -88,7 +92,7 @@ device.detect();
 assert.strictEqual(launches, 2);
 output({settings: {soundOutput: 'external_arc'}});
 assert.strictEqual(launches, 3);
-assert.deepEqual(argsSeen[2], [], 'a failed reader restarting on ARC does not ask again');
+assert.deepEqual(argsSeen[2], ['--initial'], 'ask again after a reader failure');
 paired = true;
 bar.refresh();
 assert(sonos.active);
@@ -96,11 +100,38 @@ assert.strictEqual(ended, 3);
 paired = false;
 bar.refresh();
 assert.strictEqual(launches, 4);
-assert.deepEqual(argsSeen[3], [], 'a source change on ARC does not ask again');
+assert.deepEqual(argsSeen[3], ['--initial'], 'ask again when the monitor takes over from Sonos');
+clock.block(1600);
+child.stdout.emit('data', util.toBuffer([76, 127, 76, 25]));
+assert.deepEqual(readings[3], [25, false, true], 'a late reply after an unknown level stays quiet');
+child.stdout.emit('data', util.toBuffer([76, 25]));
+assert.deepEqual(readings[4], [25, false, true], 'a duplicate startup report stays quiet');
+clock.block(3401);
+child.stdout.emit('data', util.toBuffer([76, 25]));
+assert.deepEqual(readings[5], [25, false, false], 'duplicates draw after five seconds');
+enabled = false;
+bar.refresh();
+enabled = true;
+bar.refresh();
+output({settings: {soundOutput: 'external_arc'}});
+assert.strictEqual(bar.level(), null);
+assert.deepEqual(argsSeen[4], ['--initial'], 'ask again after re-enabling the bar on ARC');
+child.stdout.emit('data', util.toBuffer([76, 25]));
+assert.strictEqual(bar.level(), 25);
+child.stdout.emit('data', util.toBuffer([76, 127, 76, 27, 76, 27]));
+assert.deepEqual(readings.slice(6), [[25, false, true], [27, false, false], [27, false, true]],
+  'unknown status preserves the last level and only the change draws');
+closeOutput();
+output({settings: {soundOutput: 'external_arc'}});
+assert.strictEqual(bar.level(), null);
+assert.deepEqual(argsSeen[5], ['--initial'], 'ask again after renewing the output subscription');
+child.stdout.emit('data', util.toBuffer([76, 25, 76, 153]));
+assert.deepEqual(muted, [25, 25], 'a mute change at the same level uses the normal mute path');
+assert.deepEqual(readings.slice(9), [[25, false, true]]);
 log = true;
 setTimeout(function () {
   assert(lg.active, 'a late LG log replaces the monitor');
-  assert.strictEqual(ended, 4);
+  assert.strictEqual(ended, 6);
   paired = true;
   bar.refresh();
   assert(lg.active && !sonos.active);
@@ -117,8 +148,9 @@ function backsOff() {
     changed: function () {
       if (!device.available()) return;
       starts.push(Math.round((Date.now() - t0) / 60000));
-      device.start({onLevel: function () {}}, true);
+      device.start({onLevel: function (r) { assert(!r.quiet, 'monitor-only reports draw immediately'); }});
       assert.deepEqual(argsSeen[argsSeen.length - 1], [], 'a monitor-only helper takes no arguments');
+      child.stdout.emit('data', util.toBuffer([76, 25]));
       var c = child;
       if (quits) setTimeout(function () { c.emit('exit', 1); }, 100);
     },

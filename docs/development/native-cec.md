@@ -6,11 +6,13 @@ The Homebrew Channel IPK includes `bin/cecvolume`, a static 32-bit ARM executabl
 
 Without LG's log, Glasshouse runs `bin/cecvolume --probe` when the helper and device exist. The probe sends nothing and returns `R` for monitoring alone or `Q` when the adapter also supports transmission. Glasshouse checks for a late log or adapter every ten seconds and waits a minute after failure before retrying. A reader that keeps stopping within a minute of its start is tried after a minute three times, then after twice as long each time, up to an hour.
 
-Turn on **Show the sound system's volume** under **Audio**. Glasshouse prefers the LG log, then a paired Sonos, then the monitor. Switch to TV speakers and return to ARC. Before pressing a key, check that a receiver that answers shows its level on the dashboard without opening the volume bar or changing volume or mute. Then test a volume key and mute.
+On ARC, Glasshouse passes `--initial` at each monitor start if the probe returned `Q`. Repeated ARC notifications leave the running monitor alone. The receiver can report its level both spontaneously and in reply. For five seconds after a request, only the first valid report and consecutive duplicates update the dashboard silently. A change in level or mute follows the normal display path. A volume key ends the quiet period immediately. With `R`, all reports follow the normal path.
+
+Turn on **Show the sound system's volume** under **Audio**. Glasshouse prefers the LG log, then a paired Sonos, then the monitor. Switch to TV speakers and return to ARC. Before pressing a key, check that a receiver that answers shows its level on the dashboard without opening the volume bar or changing volume or mute. Turn the option off and back on while still on ARC and check that the level returns. Then test a volume key and mute.
 
 ## Deploying from source
 
-For an SSH deployment without the packaged helper, run these commands from the checkout root after deploying the server. Replace `TV` with the TV's address. The temporary filename lets a running reader finish with the old binary. Reopen the Audio tab once Glasshouse detects the helper.
+`server/deploy.sh` does not copy the helper. Run these commands from the checkout root after deploying the server. Replace `TV` with the TV's address. The temporary filename lets a running reader finish with the old binary. Reopen the Audio tab once Glasshouse detects the helper.
 
 ```sh
 python3 -m pip install ziglang==0.14.1

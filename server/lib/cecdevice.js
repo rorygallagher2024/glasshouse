@@ -13,6 +13,7 @@ var launch, session, pathsReady, probe, changed;
  */
 var RETRY_MS = 60000;
 var RETRY_MAX_MS = 3600000;
+var INITIAL_QUIET_MS = 5000;
 var QUICK_FAILURES = 3;
 var failures = 0;            // in a row, each within RETRY_MS of its start
 var mode = '', checking = false, retryAt = 0, watchTimer = null, generation = 0;
@@ -103,14 +104,14 @@ function unavailable(ranMs) {
   setMode('');
 }
 
-function start(opts, initial) {
+function start(opts) {
   stop();
   if (!available()) return;
   var child;
-  var asking = initial && mode === 'Q';
-  try { child = launch(asking ? ['--initial'] : []); } catch (e) { return unavailable(0); }
+  var initial = mode === 'Q';
+  try { child = launch(initial ? ['--initial'] : []); } catch (e) { return unavailable(0); }
   var started = now();
-  var s = session = {child: child, tracker: levels.create(opts)};
+  var s = session = {child: child, tracker: levels.create(opts), lastStatus: -1};
   function failed() {
     if (session === s) unavailable(now() - started);
   }
@@ -125,11 +126,12 @@ function start(opts, initial) {
       if (!kind) kind = String.fromCharCode(chunk[i]);
       else {
         var r = kind === 'K' ? levels.key(chunk[i]) : kind === 'L' ? levels.status(chunk[i]) : null;
-        // An initial reading seeds the bar without opening it. A key, or a
-        // report long after an unanswered request, is normal volume activity.
-        if (r && asking) {
-          if (kind === 'L' && now() - started <= 1500) r.quiet = true;
-          asking = false;
+        if (r && kind === 'L' && initial) {
+          // A change before the first report is indistinguishable from the initial level.
+          // The status byte includes both level and mute.
+          if (!s.tracker.keySeen() && now() - started < INITIAL_QUIET_MS &&
+              (s.lastStatus === -1 || s.lastStatus === chunk[i])) r.quiet = true;
+          s.lastStatus = chunk[i];
         }
         kind = '';
         if (r) s.tracker.receive(r);

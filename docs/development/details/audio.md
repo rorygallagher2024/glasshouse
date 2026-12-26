@@ -78,7 +78,7 @@ On webOS 11, where Glasshouse cannot draw in the TV's volume bar, the level is s
 
 #### On a TV read directly
 
-On a TV such as the C1 that keeps no record and has no Sonos connected, Glasshouse listens to the TV's own HDMI-CEC connection for the volume the sound system reports. The setting appears by itself where the TV allows it ([technical details](../native-cec.md)). When sound goes to ARC, Glasshouse asks for the level once where the TV allows it. Without a reply, the first reading may come only after a volume key is pressed. Switching away from ARC stops the reader and clears its level. On webOS 4 the setting is unavailable because Glasshouse cannot draw the bar.
+On a TV such as the C1 that keeps no record and has no Sonos connected, Glasshouse listens to the TV's own HDMI-CEC connection for the volume the sound system reports. The setting appears by itself where the TV allows it ([technical details](../native-cec.md)). Each time the Linux reader starts on ARC, it asks for the level once if the TV allows it. For five seconds after the request, the first reading and repeats of the same volume and mute state update the dashboard without opening the bar. A volume key ends this early. Without a reply, the first reading may come only after a volume key is pressed. Switching away from ARC stops the reader and clears its level. On webOS 4 the setting is unavailable because Glasshouse cannot draw the bar.
 
 #### With a Sonos soundbar
 

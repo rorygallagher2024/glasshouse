@@ -37,7 +37,6 @@ var lostFn = function () {};
 var learnedWaitFn = function () { return undefined; };
 var sub = null;
 var arc = false;
-var asked = false;  // reset only when the TV reports a different output
 var running = false;
 var lastLevel = -1;        // the receiver's level last handed on over ARC, -1 none
 
@@ -64,12 +63,7 @@ function startSource() {
 
 function followSource() {
   var wait = learnedWaitFn();
-  var opts = typeof wait === 'number' ? { onLevel: onReport, learnedWaitMs: wait } : { onLevel: onReport };
-  if (source !== device) return source.start(opts);
-  // A reader restart or a renewed subscription is not another switch to ARC.
-  var initial = !asked;
-  asked = true;
-  device.start(opts, initial);
+  source.start(typeof wait === 'number' ? { onLevel: onReport, learnedWaitMs: wait } : { onLevel: onReport });
 }
 
 function stopSource() {
@@ -111,10 +105,7 @@ function outputMessage(r) {
   var out = r && r.returnValue !== false && r.settings ? r.settings.soundOutput : undefined;
   if (out === undefined) return;
   var now = isArc(String(out));
-  if (!now) {
-    asked = false;
-    clearLevel();
-  }
+  if (!now) clearLevel();
   setArc(now);
 }
 
@@ -134,7 +125,6 @@ function outputMessage(r) {
 function init(opts) {
   opts = opts || {};
   stop();
-  asked = false;
   cecVolumeLib = opts.cecVolume || null;
   sonosVolumeLib = opts.sonosVolume || null;
   device = opts.device || null;

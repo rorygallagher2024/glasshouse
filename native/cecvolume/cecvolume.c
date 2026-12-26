@@ -1,4 +1,5 @@
 /* Pass only audio reports and volume keys to the parent as two-byte records.
+ * With --initial, send one Give Audio Status to the audio system.
  * LG's EIM keeps its logical addresses and handles all remote keys. */
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
