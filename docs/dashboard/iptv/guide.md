@@ -73,7 +73,7 @@ Some providers give each sports event its own channel, named like "18:00 Nashvil
     * An event ends when the guide says its programme does, or after three hours if the guide doesn't say.
     * An event on several channels is listed once.
     * Names are only as fresh as the playlist. For events added during the day, press **Update** on the dashboard.
-    * Move or hide the row under [Rows & tiles](../home.md#rows-tiles).
+    * Move or hide the row under [Rows & tiles](../home/rows.md).
 
 ## How it looks
 

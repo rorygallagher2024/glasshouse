@@ -1055,6 +1055,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     playingTv: function () { return false; },
     openPlayer: noop,
     openPlayerMenu: noop,
+    playerWheel: noop,
     pctOf: function () { return 0; },
     pin: { token: '', until: 0 },
     pinKey: function () { return false; },
@@ -2601,15 +2602,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var cursorHidden = false;
   function pointerOff() { return !!layout && layout.showPointer === false; }
   var wheelStream = null;
+  function wheelWanted() { return pointerOff() || iptvAppMode || iptv.player.open; }
   function syncWheel() {
-    // The Glasshouse IPTV app has it whatever the pointer: a B8 (webOS 4.4.3)
-    // gave the page no wheel events while the pointer was hidden.
-    var need = (pointerOff() || iptvAppMode) && !document.hidden && window.PalmSystem && window.EventSource;
+    // The Glasshouse IPTV app and the player have it whatever the pointer: a B8
+    // (webOS 4.4.3) gave the page no wheel events while the pointer was hidden.
+    var need = wheelWanted() && !document.hidden && window.PalmSystem && window.EventSource;
     if (!need && wheelStream) { wheelStream.close(); wheelStream = null; }
     if (!need || wheelStream) return;
     var stream = wheelStream = new EventSource('/api/home/wheel');
     stream.onmessage = function (e) {
-      if (stream !== wheelStream || document.hidden || saverUp || !(pointerOff() || iptvAppMode)) return;
+      if (stream !== wheelStream || document.hidden || saverUp || !wheelWanted()) return;
       noteWallVideoInput();
       wheelStep(document, Number(e.data));
     };
@@ -2647,8 +2649,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   /*
    * The Magic Remote's wheel scrolls the row under the pointer, or the row in
    * focus, a tile a notch. In the guide and the player's channel list it moves
-   * the focus a row a notch. Older engines only fire mousewheel, whose
-   * wheelDelta has the opposite sign to deltaY.
+   * the focus a row a notch, and in the player it changes channel. Older
+   * engines only fire mousewheel, whose wheelDelta has the opposite sign to
+   * deltaY.
    */
   function onWheel(e) {
     e.preventDefault();
@@ -2669,7 +2672,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.lmenu.open) return iptv.lmenu.typing ? undefined : iptv.listMenuKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.guide.open && (iptv.pinpad.open || finder.open)) return;
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
-    if (iptv.player.open) return iptv.player.list ? iptv.playerKey(d > 0 ? KEY.down : KEY.up) : undefined;
+    if (iptv.player.open) return iptv.playerWheel(d);
     if (iptv.adder.open) return iptv.adderTyping() ? undefined : iptv.adderKey(d > 0 ? KEY.down : KEY.up);
     if (layout.wheelDirection === 'vertical') {
       if (finder.open || iptv.pinpad.open || iptv.lmenu.open ||
@@ -3808,6 +3811,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function stageClass() {
+    // The player opened or closed.
+    syncWheel();
     var alt = !!layout && !iptv.guide.open && layout.view === 'alternative';
     applyTopOrder(alt);
     var black = !!layout && layout.surfaceTone === 'black';

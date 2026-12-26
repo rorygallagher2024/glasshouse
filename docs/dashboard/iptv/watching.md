@@ -10,7 +10,7 @@ Choose a channel in the guide, on Glasshouse Home or on the dashboard, and it pl
 | :-- | :-- |
 | **OK** | Show or hide the banner |
 | Hold **OK** | The player's menu |
-| **Up / Down**, **CH+ / CH−** | Change channel. Hold to skip through them quickly. |
+| **Up / Down**, **CH+ / CH−** | Change channel. Hold to skip through them quickly. The Magic Remote's wheel changes channel too. |
 | **Left** | The channel list |
 | **Number buttons** | Go to a channel by its number |
 | **Info** | What's on now and next |

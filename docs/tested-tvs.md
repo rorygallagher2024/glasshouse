@@ -47,6 +47,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | OLED55C41LA | 10.2.0 | 33.21.85 |  |
     | OLED55C4PUA | 9.2.0 | 23.20.35 | Rooted with faultmanager. |
     | OLED65C41LA | 10.3.0 | 33.31.24 | Rooted with Dangbro. |
+    | OLED65C45LA | 11.2.0 | 43.21.96 | [Hardware](development/tv-specs/c4.md) |
     | OLED65C4PSA | 10.3.1 | 33.31.6 |  |
     | OLED77C4PSA | 10.3.1 | 33.31.68 | Rooted with Dangbro. Resolution shown as 1920x1081. |
     | OLED55G42LW | 10 | 33.31.68 | Rooted with SlopBro. |
@@ -67,6 +68,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | OLED42C3PUA | 8.3.1 | 03.33.25 |  |
     | OLED55C31LA | 10.2.2 | 33.22.80 |  |
     | OLED65C3PUA | 10.3.1 | 33.31.68 |  |
+    | OLED65G33LA | 11.2.0 | 43.21.71 | Glasshouse Bar works. [Report](https://github.com/rorygallagher2024/glasshouse/pull/2732) |
     | OLED65G36LA | 11.2.0 | 43.21.71 | Rooted with DualBro. |
     | OLED77G3PUA | 8.4.0 | 13.40.76 | Glasshouse Bar works. Glasshouse Home does not open from the Home button. [Report](https://github.com/rorygallagher2024/glasshouse/issues/1493) |
     | 55QNED80SRA | 10.3.2 | 33.31.75 | Rooted with SlopBro. |
@@ -82,6 +84,7 @@ Glasshouse has been tried on more than 110 TVs, from 2015 to 2026. Any rooted LG
     | OLED42C24LA | 9.2.2 | 23.25.55 | Rooted with jsbro-autoroot. [Hardware](development/tv-specs/c2.md) |
     | OLED42C26LB | 10.3.1 | 33.31.68 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1510) |
     | OLED48C24LA | 10.3.0 | 33.31.24 | Rooted with DualBro or WTFBro. |
+    | OLED48C27LA | 11.2.0 | 43.21.74 | Rooted with SlopBro. |
     | OLED55C24LA | 10.3.1 | 33.31.68 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1874) |
     | OLED55C25LB | 10.3.1 | 33.31.68 |  |
     | OLED65C2PSC | 7.3.1 | 03.33.65 | [Report](https://github.com/rorygallagher2024/glasshouse/issues/1874) |

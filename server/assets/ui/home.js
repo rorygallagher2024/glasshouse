@@ -763,6 +763,14 @@ function renderHome() {
     updateToggle(startBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     startBtn.disabled = !homeWritable();
   }
+  const closeRow = q('home-close-to-input-row');
+  if (closeRow) closeRow.hidden = !takeoverOn || st.closeToLastInputAvailable !== true;
+  const closeBtn = q('home-close-to-input');
+  if (closeBtn) {
+    const on = st.closeToLastInput === true;
+    updateToggle(closeBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    closeBtn.disabled = !homeWritable();
+  }
   const hide = q('home-hide-lg');
   if (hide) {
     const armed = homeArmed === 'hide';
@@ -1669,6 +1677,18 @@ async function homeStartOnHome() {
   try {
     renderHome();
     await homePost('/api/home/start-on-home', { startOnHome: homeStatus.startOnHome !== true });
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
+  loadHome();
+}
+
+async function homeCloseToInput() {
+  if (!homeWritable()) return;
+  homeSaving = true;
+  try {
+    renderHome();
+    await homePost('/api/home/close-to-last-input', { closeToLastInput: homeStatus.closeToLastInput !== true });
   } catch (e) { showErr(e.message); } finally {
     homeSaving = false;
   }

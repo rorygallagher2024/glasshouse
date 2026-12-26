@@ -538,6 +538,10 @@ var setStartingFn = function (text, cb) { cb({ ok: true, none: true }); };
 // The app the Home key opens through that filter, '' where LG's filters have it.
 /** @type {function(): string} */
 var homeKeyAppFn = function () { return ''; };
+// What opens after an app closes set as closesToLastInput() says (lib/homebar syncLastApp).
+var syncLastAppFn = function (cb) { cb(true, false); };
+// Whether the TV has taken it since the server started.
+var lastInputSetFn = function () { return false; };
 // This release, which the view compares to reload itself after an update.
 var buildId = '';
 var nowMs = Date.now;
@@ -952,6 +956,8 @@ function defaults() {
     startOnHome: false,
     // Start on Glasshouse IPTV, with Glasshouse Home off (lib/iptvstart). Experimental.
     startOnIptv: false,
+    // webOS 5 and 6: an app that closes goes back to the last input, not to Glasshouse Home (#2720).
+    closeToLastInput: false,
     // LG's Home auto launch as it was before Glasshouse Home switched it off,
     // null while it has not, and LG's mark of whether the owner chose it.
     lgAutoLaunch: null,
@@ -1117,6 +1123,7 @@ function normalise(raw) {
   if (typeof raw.keepLgAutoLaunch === 'boolean') d.keepLgAutoLaunch = raw.keepLgAutoLaunch;
   if (typeof raw.startOnHome === 'boolean') d.startOnHome = raw.startOnHome;
   if (typeof raw.startOnIptv === 'boolean') d.startOnIptv = raw.startOnIptv;
+  if (typeof raw.closeToLastInput === 'boolean') d.closeToLastInput = raw.closeToLastInput;
   if (typeof raw.lgAutoLaunch === 'string' && raw.lgAutoLaunch) d.lgAutoLaunch = raw.lgAutoLaunch;
   if (typeof raw.lgAutoLaunchCheck === 'string' && raw.lgAutoLaunchCheck) d.lgAutoLaunchCheck = raw.lgAutoLaunchCheck;
   if (typeof raw.lgDefaultHome === 'string' && raw.lgDefaultHome) d.lgDefaultHome = raw.lgDefaultHome;
@@ -1214,6 +1221,7 @@ function readConfig() {
     escaped = false;
     stopBeatWatch();
     homeKeys(false);
+    syncLastAppFn(function () {});
   }
   return config;
 }
@@ -1316,6 +1324,7 @@ function setLayout(body, cb) {
     keepLgAutoLaunch: c.keepLgAutoLaunch,
     startOnHome: c.startOnHome,
     startOnIptv: c.startOnIptv,
+    closeToLastInput: c.closeToLastInput,
     lgAutoLaunch: c.lgAutoLaunch,
     lgAutoLaunchCheck: c.lgAutoLaunchCheck,
     rows: body.rows !== undefined ? body.rows : c.rows,
@@ -3951,6 +3960,9 @@ function copy(o) { return JSON.parse(JSON.stringify(o)); }
 // and no blockSystemApp). After that restart LG's video output service no
 // longer follows the app in front, so each input's picture settings stopped
 // being applied until a reboot (#1698).
+// And webOS 8 from 8.4, where sam can block LG's Home and not release it, and
+// has no list to be nudged with (a G3, OLED77G3PUA, on 8.4.0, #1493). A C3 on
+// 8.3.1 took the takeover (#1368), so earlier builds keep it.
 function isStandalone() {
   return /^[23456]\./.test(String(webosVersion || '')) || newerStandalone();
 }
@@ -3958,6 +3970,7 @@ function isStandalone() {
 function newerStandalone() {
   var v = String(webosVersion || '');
   if (/^10\./.test(v)) return !!webosLite;
+  if (/^8\.([4-9]|\d\d)/.test(v)) return true;
   if (!/^7\./.test(v)) return false;
   return webosLite || samCannotReread();
 }
@@ -4144,6 +4157,7 @@ function enable(cb) {
     if (flutterHome() && c.remoteWakeFix === 'focus') ensureWakeFocusApp();
     if (viewInFront() && powerActive) watchBeat(firstBeatGraceMs);
     syncHomeInput();
+    syncLastAppFn(function () {});
     if (isStandalone()) {
       homePreloadFailures = 0;
       watchHomeRunning();
@@ -4178,6 +4192,8 @@ function disable(cb) {
   stopBeatWatch();
   stopHomePreload();
   syncWakeHome();
+  // Refused, it is asked for again, and at the next start of the server (lib/homebar).
+  syncLastAppFn(function () {});
   switchTo(false, function (r) {
     if (!r.ok) return cb({ ok: false, error: msg('srv.home.restoreFailed', 'the TV would not take its earlier Home settings back') + ' (' + r.error + ')' });
     syncLgAutoLaunch(function (restored) {
@@ -4261,6 +4277,44 @@ function syncHomeInput(cb) {
 // Another launcher chosen in Glasshouse Home's place: the TV's input is renamed after it.
 function launcherChanged() {
   if (homeInputWanted()) syncHomeInput();
+}
+
+/*
+ * After an app closes, the TV's last input rather than Glasshouse Home, as on
+ * webOS 4: sam opens it itself with its setting for that changed (lib/homebar
+ * syncLastApp), and appLifeEvent leaves the close to sam. Until the TV has
+ * taken the setting, Glasshouse Home opens, as without this.
+ */
+function closeToLastInputOffered() { return /^[56]\./.test(String(webosVersion || '')); }
+
+function closesToLastInput() {
+  var c = readConfig();
+  return c.enabled === true && c.closeToLastInput === true && closeToLastInputOffered();
+}
+
+function setCloseToLastInput(body, cb) {
+  if (!body || typeof body.closeToLastInput !== 'boolean') return cb({ ok: false, error: 'closeToLastInput expected' });
+  var on = body.closeToLastInput;
+  if (on && !closeToLastInputOffered()) return cb({ ok: false, error: msg('srv.home.startOnHomeUnsupported', 'not offered on this TV') });
+  var c = readConfig();
+  var before = c.closeToLastInput;
+  c.closeToLastInput = on;
+  if (!saveConfig()) {
+    c.closeToLastInput = before;
+    return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
+  }
+  syncLastAppFn(function (ok, set) {
+    if (closesToLastInput() ? ok && set : ok) {
+      console.log('home: an app that closes goes to ' + (on ? 'the last input' : 'Glasshouse Home'));
+      return cb({ ok: true });
+    }
+    if (on) {
+      readConfig().closeToLastInput = false;
+      saveConfig();
+      syncLastAppFn(function () {});
+    }
+    cb({ ok: false, error: msg('srv.home.closeToInputFailed', 'the TV would not change what opens after an app closes') });
+  });
 }
 
 function setStartOnHome(body, cb) {
@@ -4994,9 +5048,10 @@ function foregroundWindows(cb) {
  */
 /*
  * Whether the remote's wheel, as remotebuttons reads it, goes to the page
- * (/api/home/wheel). To Home's view where the pointer is off or a launcher is
- * chosen, as the browser's own wheel events serve the pointer otherwise. To
- * the Glasshouse IPTV app (com.tvweb.iptv) whatever the pointer: a B8 (webOS
+ * (/api/home/wheel). To Home's view, which opens the stream only where the
+ * browser's own wheel events do not serve: with the pointer off, in the
+ * full-screen player and in a launcher that asked for the wheel. To the
+ * Glasshouse IPTV app (com.tvweb.iptv) whatever the pointer: a B8 (webOS
  * 4.4.3) gave its page no wheel events while the pointer was hidden, so the
  * wheel did not move the guide there.
  */
@@ -5005,7 +5060,7 @@ function wheelActive() {
   if (foreground === IPTV_APP) {
     return powerState !== 'Screen Saver' && !(screensaversModule && screensaversModule.launchedShowing());
   }
-  return viewInFront() && (!config.showPointer || launcherChosenFn()) && !viewCovered();
+  return viewInFront() && !viewCovered();
 }
 
 function viewCovered(saverActive) {
@@ -6057,6 +6112,8 @@ function statusNow(cb) {
         keepLgAutoLaunchAvailable: quickStart === 'off',
         startOnHome: c.startOnHome === true,
         startOnHomeAvailable: startOnHomeOffered(),
+        closeToLastInput: c.closeToLastInput === true,
+        closeToLastInputAvailable: closeToLastInputOffered(),
         // webOS 2 and 3 with a Magic Remote: its Home taken before LG's ribbon (lib/homerelay).
         magicRemoteRelay: homeKeyRead() ? homeRelayModule.status().state : null,
         remoteBatteryAvailable: remoteBatteryAvailable(),
@@ -6229,6 +6286,8 @@ function init(opts) {
   lgHomeSettleMs = opts.lgHomeSettleMs || LG_HOME_SETTLE_MS;
   nothingFrontMs = opts.nothingFrontMs || NOTHING_FRONT_MS;
   homeKeyAppFn = opts.homeKeyApp || function () { return ''; };
+  lastInputSetFn = opts.lastInputSet || function () { return false; };
+  syncLastAppFn = opts.syncLastApp || function (cb) { cb(true, false); };
   setStartingFn = opts.setStarting || function (text, cb) { cb({ ok: true, none: true }); };
   buildId = opts.build || '';
   nowMs = opts.now || Date.now;
@@ -6340,7 +6399,8 @@ function init(opts) {
  * the background or closed behind another, a close while another app starts
  * (an app opening another and exiting), the screen saver ending, and the TV
  * switching off. The app in front is taken from these events, as
- * getForegroundAppInfo can name the one before for a moment.
+ * getForegroundAppInfo can name the one before for a moment. Also left to sam
+ * where closeToLastInput has it open the last input instead.
  */
 var OVER_LIVE_TV = { 'com.webos.app.livehbbtv': true };
 
@@ -6370,6 +6430,7 @@ function appLifeEvent(r) {
   if (OVER_LIVE_TV[id]) return;
   if (r.reason === 'powerOff' || switchingOff() || powerState === 'Screen Saver') return;
   if (escaped || !powerActive || otherStarting() || !readConfig().enabled) return;
+  if (closesToLastInput() && lastInputSetFn()) return;
   console.log('home: ' + id + ' closed (' + (r.reason || 'no reason') + '); opening Glasshouse Home before LG\'s Home');
   launch(HOME_APP, null, function (res) {
     if (!res || !res.ok) console.error('home: could not open Glasshouse Home after ' + id + ' closed');
@@ -6732,6 +6793,7 @@ module.exports = {
   layout: function () { return layoutOf(readConfig()); },
   // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
   // Black is always solid.
+  smoothScroll: function () { return (config || readConfig()).smoothScroll !== false; },
   transparentBars: function () { var c = config || readConfig(); return c.inputBarTransparent && c.surfaceTone !== 'black'; },
   surfaceTone: function () { return (config || readConfig()).surfaceTone; },
   inputBarPressCloses: function () { return (config || readConfig()).inputBarPressCloses; },
@@ -6767,6 +6829,8 @@ module.exports = {
   setAutoLaunch: setAutoLaunch,
   syncAutoLaunch: syncLgAutoLaunch,
   setStartOnHome: setStartOnHome,
+  setCloseToLastInput: function (body, cb) { change(function (done) { setCloseToLastInput(body, done); }, cb); },
+  closesToLastInput: closesToLastInput,
   setStartOnIptv: setStartOnIptv,
   launcherChanged: launcherChanged,
   openFromInput: openFromInput,

@@ -22,7 +22,8 @@
  * bar is, so a press shows it at once.
  *
  * While it is the launcher, an app that closes goes back to the last input
- * rather than LG's Home (syncLastApp).
+ * rather than LG's Home (syncLastApp). Glasshouse Home has the same as an
+ * option on webOS 5 and 6 (lib/home.js closeToLastInput).
  *
  * A remote key can also open it, set on the Remote tab, with Glasshouse Home
  * or LG's Home keeping the Home key (#1499): it is kept loaded then too, and
@@ -86,6 +87,8 @@ var homeInFrontFn = function () { return false; };
 var lastCardAppFn = function () { return ''; };
 // Glasshouse Home's id where a Home press now opens the Bar beside it (lib/home.js barHome), or ''.
 var barHomeFn = function () { return ''; };
+// Whether Glasshouse Home, as the launcher, has an app that closes go back to the last input (lib/home.js).
+var homeToInputFn = function () { return false; };
 // Whether a remote key is set to open it (lib/remotekeys opensHomeBar).
 var byKeyFn = function () { return false; };
 var Subscription = luna.Subscription;
@@ -127,8 +130,14 @@ function save(on, lastApp) {
  * (webOS 6.5.3), resumed from a snapshot, goes by "idleApp" with "lastInputApp"
  * set, until that is written again. So it is written at each start where it was
  * changed here, without reading it first: the TV can fail to answer that early.
- * cb(ok).
+ * cb(ok, set), set being whether the TV is on "lastInputApp" now. One at a time:
+ * from Glasshouse Bar to Glasshouse Home, LG's value is still being put back as
+ * the next is asked for.
  */
+// A C1's settings service left the write unanswered 0.7 s after the server was up, on a cold start:
+// asked again after each of these.
+var LAST_APP_RETRY_MS = [2000, 5000, 15000, 60000];
+var lastAppRetryMs = LAST_APP_RETRY_MS;
 var LAST_APP_KEY = 'lastAppHandlerPolicy';
 function writeLastApp(value, cb) {
   var settings = {};
@@ -138,20 +147,48 @@ function writeLastApp(value, cb) {
   });
 }
 
+function lastInputWanted() { return enabled() || homeToInputFn(); }
+
+var lastAppBusy = false, lastAppNext = [], lastAppTimer = null, lastAppTries = 0;
+var lastAppSet = false;        // the TV took "lastInputApp" since the server started
 function syncLastApp(cb) {
-  cb = cb || function () {};
-  if (!lunaFn) return cb(true);
-  if (!enabled()) return restoreLastApp(cb);
+  lastAppTries = 0;
+  runLastApp(cb);
+}
+
+function runLastApp(cb) {
+  if (lastAppBusy) return lastAppNext.push(cb);
+  lastAppBusy = true;
+  clearTimeout(lastAppTimer);
+  syncLastAppNow(function (ok, set) {
+    lastAppBusy = false;
+    lastAppSet = !!set;
+    if (!ok && lastAppTries < lastAppRetryMs.length) {
+      lastAppTimer = setTimeout(runLastApp, lastAppRetryMs[lastAppTries++]);
+      if (lastAppTimer.unref) lastAppTimer.unref();
+    }
+    if (cb) cb(ok, set);
+    if (!lastAppBusy && lastAppNext.length) runLastApp(lastAppNext.shift());
+  });
+}
+
+function syncLastAppNow(cb) {
+  if (!lunaFn) return cb(true, false);
+  if (!lastInputWanted()) return restoreLastApp(function (ok) { cb(ok, false); });
   if (lastAppKept() === 'idleApp') return change();
-  lunaFn('com.webos.service.settings/getSystemSettings', { category: 'general', keys: [LAST_APP_KEY] }, function (r) {
-    if (!enabled() || !r || !r.settings || r.settings[LAST_APP_KEY] !== 'idleApp') return cb(true);
-    try { save(true, 'idleApp'); } catch (e) { return cb(false); }
+  lunaFn('com.webos.service.settings/getSystemSettings', { category: 'general', keys: [LAST_APP_KEY] }, function (r, raw) {
+    // luna-send can exit non-zero on a refusal itself, with the reply only in raw.
+    try { r = r || JSON.parse(raw); } catch (e) {}
+    var value = r && r.settings && r.settings[LAST_APP_KEY];
+    if (!r) return cb(false, false);
+    if (!lastInputWanted() || value !== 'idleApp') return cb(true, value === 'lastInputApp');
+    try { save(enabled(), 'idleApp'); } catch (e) { return cb(false, false); }
     change();
   });
   function change() {
     writeLastApp('lastInputApp', function (ok) {
       console.log(ok ? 'homebar: an app that closes goes back to the last input' : 'homebar: could not set what opens after an app');
-      cb(ok);
+      cb(ok, ok);
     });
   }
 }
@@ -168,6 +205,14 @@ function restoreLastApp(cb) {
     console.log('homebar: an app that closes goes to LG\'s Home again');
     cb(true);
   });
+}
+
+// Before uninstalling, with Glasshouse Bar still chosen: no write asked for again after it.
+function restoreForGood(cb) {
+  clearTimeout(lastAppTimer);
+  lastAppTries = lastAppRetryMs.length;
+  if (lastAppBusy) return lastAppNext.push(function () { restoreLastApp(cb); });
+  restoreLastApp(cb);
 }
 
 function schedule(ms) {
@@ -240,6 +285,8 @@ function init(opts) {
   if (typeof opts.homeInFront === 'function') homeInFrontFn = opts.homeInFront;
   if (typeof opts.lastCardApp === 'function') lastCardAppFn = opts.lastCardApp;
   if (typeof opts.barHome === 'function') barHomeFn = opts.barHome;
+  lastAppRetryMs = opts.lastAppRetryMs || LAST_APP_RETRY_MS;
+  if (typeof opts.homeToInput === 'function') homeToInputFn = opts.homeToInput;
   if (typeof opts.byKey === 'function') byKeyFn = opts.byKey;
   if (opts.Subscription) Subscription = opts.Subscription;
   // For the tests.
@@ -452,7 +499,7 @@ function keySet() {
   poke();
 }
 
-module.exports = { init: init, restoreLastApp: restoreLastApp, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable, homeKey: homeKey, openLgHome: openLgHome,
+module.exports = { init: init, syncLastApp: syncLastApp, lastInputSet: function () { return lastAppSet; }, restoreLastApp: restoreForGood, start: start, poke: poke, keySet: keySet, enable: enable, disable: disable, homeKey: homeKey, openLgHome: openLgHome,
   enabled: enabled, besideHome: besideHome, keepsApp: function () { return taking || enabled(); }, status: status, runningChanged: runningChanged, APP: APP };
 
 // tvwebctl restore-keys, before uninstalling: what opens after an app as LG had it.

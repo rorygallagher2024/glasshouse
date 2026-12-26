@@ -2881,6 +2881,29 @@ step('webOS 8, untried, is offered and uses takeover', function (done) {
   });
 });
 
+// #1493: a G3 on 8.4.0 could block LG's Home and not release it. A C3 on 8.3.1 took the takeover (#1368).
+step('webOS 8 runs standalone from 8.4', function (done) {
+  homeModes([
+    { version: '8.3.1', why: 'a C3 took the takeover there' },
+    { version: '8.4.0', standalone: true, lgHomeOnClose: true, why: 'sam cannot let LG\'s Home go again' },
+    { version: '8.10.0', standalone: true, lgHomeOnClose: true, why: 'nor later' }
+  ], done);
+});
+
+step('on webOS 8.4, switching on points the Home key at the standalone app and leaves LG\'s Home alone, and off undoes it', function (done) {
+  start(null, { webosVersion: '8.4.0', lgHomeWatchMs: 10 });
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    assert.strictEqual(tv.homeKey, OLD_APP);
+    assert.ok(tv.events.indexOf('mount') === -1 && !taken(), 'nothing is laid over LG\'s Home');
+    home.disable(function (d) {
+      assert.ok(d.ok, d.error);
+      assert.strictEqual(tv.homeKey, '');
+      done();
+    });
+  });
+});
+
 step('webOS 5 and 6 are offered, experimental, standalone, without restarting sam; webOS 3, tried, standalone', function (done) {
   start(null, { webosVersion: '5.5.0' });
   home.status(function (st5) {
@@ -3483,6 +3506,102 @@ step('on webOS 5 and 6, a close while another app starts, the TV switches off or
     assert.ok(!closeOpens('netflix'), 'not while the screen saver is up');
     powerState('Active');
     home.disable(function () { done(); });
+  });
+});
+
+// Return to the last input when an app closes (#2720): sam opens the input, with its setting changed by lib/homebar.
+step('on webOS 5 and 6, an app that closes can be left to go back to the last input', function (done) {
+  var subs = [], asked = [], takes = true, has = true, set = false;
+  function FakeSub(uri, payload, appId, handlers) { this.uri = uri; this.handlers = handlers || {}; subs.push(this); }
+  FakeSub.prototype.start = function () { this.started = true; };
+  FakeSub.prototype.stop = function () { this.started = false; };
+  function closeOpens(id) {
+    foreground(id);
+    tv.launched = [];
+    subs.filter(function (s) { return s.started && /getAppLifeEvents/.test(s.uri); }).forEach(function (s) {
+      s.handlers.message({ appId: id, event: 'foreground' });
+      s.handlers.message({ appId: id, event: 'close' });
+    });
+    return tv.launched.length > 0;
+  }
+  function saved() { return JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).closeToLastInput; }
+  var opts = {
+    webosVersion: '6.5.3',
+    lgHomeSettleMs: 20,
+    Subscription: FakeSub,
+    allowExperimental: function () { return true; },
+    syncLastApp: function (cb) {
+      asked.push(home.closesToLastInput());
+      set = takes && has && home.closesToLastInput();
+      cb(takes, set);
+    },
+    lastInputSet: function () { return set; }
+  };
+  start(null, opts);
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    assert.deepEqual(asked, [false], 'off unless chosen');
+    assert.ok(closeOpens('netflix'), 'Glasshouse Home opened, as before');
+    home.setCloseToLastInput({ closeToLastInput: true }, function (on) {
+      assert.ok(on.ok, on.error);
+      assert.strictEqual(saved(), true);
+      assert.strictEqual(asked.pop(), true);
+      assert.ok(!closeOpens('netflix'), 'left to sam');
+      set = false;
+      assert.ok(closeOpens('netflix'), 'not before the TV has taken the setting, as just after a start');
+      set = true;
+      // The setting not followed: LG's Home is still covered.
+      foreground('netflix');
+      tv.launched = [];
+      foreground(LG_HOME);
+      until(function () { return tv.launched.length > 0; }, 500, function () {
+        assert.deepEqual(tv.launched, [OLD_APP], 'opened over LG\'s Home');
+        home.setLayout({ rows: ['app', 'input'] }, function (l) {
+          assert.ok(l.ok, l.error);
+          assert.strictEqual(saved(), true, 'kept when the layout is saved');
+          home.disable(function () {
+            assert.strictEqual(asked.pop(), false, 'put back with Glasshouse Home off');
+            home.enable(function () {
+              assert.strictEqual(asked.pop(), true, 'and changed again with it on');
+              home.setCloseToLastInput({ closeToLastInput: false }, function (off) {
+                assert.ok(off.ok, off.error);
+                assert.strictEqual(asked.pop(), false);
+                assert.ok(closeOpens('netflix'), 'Glasshouse Home opened again');
+                has = false;
+                home.setCloseToLastInput({ closeToLastInput: true }, function (without) {
+                  assert.strictEqual(without.ok, false, 'a TV without the setting');
+                  assert.strictEqual(saved(), false);
+                  takes = false;
+                  home.setCloseToLastInput({ closeToLastInput: true }, function (refused) {
+                    assert.strictEqual(refused.ok, false, 'a TV that refuses it');
+                    assert.strictEqual(saved(), false);
+                    home.setCloseToLastInput({}, function (bad) {
+                      assert.strictEqual(bad.ok, false);
+                      home.status(function (st) {
+                        assert.strictEqual(st.closeToLastInputAvailable, true);
+                        assert.strictEqual(st.closeToLastInput, false);
+                        start(null, { webosVersion: '10.3.0', webosLite: true });
+                        home.status(function (lite) {
+                          assert.strictEqual(lite.closeToLastInputAvailable, false, 'not where it has not been tried');
+                        });
+                        start(null, { webosVersion: '4.4.3' });
+                        home.status(function (w4) {
+                          assert.strictEqual(w4.closeToLastInputAvailable, false, 'webOS 4 goes to the last input by itself');
+                          home.setCloseToLastInput({ closeToLastInput: true }, function (no) {
+                            assert.strictEqual(no.ok, false);
+                            done();
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
   });
 });
 
@@ -5475,6 +5594,20 @@ step('the remote\'s wheel goes to the Glasshouse IPTV app with the pointer on an
   done();
 });
 
+// Home's page opens the stream for the full-screen player with the pointer on too.
+step('the remote\'s wheel goes to Glasshouse Home with the pointer on', function (done) {
+  start(null);
+  home.enable(function (e) {
+    assert.ok(e.ok, e.error);
+    assert.strictEqual(home.layout().showPointer, true);
+    foreground('com.webos.app.home');
+    assert.strictEqual(home.wheelActive(), true);
+    foreground('com.webos.app.hdmi1');
+    assert.strictEqual(home.wheelActive(), false, 'not to an input');
+    done();
+  });
+});
+
 step('the clock shows until switched off, the rows sit along the bottom only when switched on, and both are saved', function (done) {
   start(null);
   var l = home.layout();
@@ -5776,6 +5909,15 @@ step('all bars inherit the saved Input Bar transparency independently of tone', 
       assert.strictEqual(home.transparentBars(), false);
       done();
     });
+  });
+});
+
+step('the Home Assistant bar is told of Smooth scrolling, on unless switched off', function (done) {
+  start({});
+  assert.strictEqual(home.smoothScroll(), true);
+  home.setLayout({ smoothScroll: false }, function () {
+    assert.strictEqual(home.smoothScroll(), false);
+    done();
   });
 });
 
