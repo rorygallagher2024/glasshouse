@@ -1437,9 +1437,8 @@ function homeTvFormHtml() {
     ${field('home-tv-label', t('home.tv.label', 'Name on the row'), 'text', p ? p.label : t('home.tv.labelPhAuto', 'Optional: the server’s name if left blank'))}
     ${f.kind === 'enigma2'
       ? field('home-tv-server', t('home.tv.tunerAddress', 'Tuner address'), 'text', keep || '192.168.1.10') +
-        // The login is used for OpenWebif and, once the tuner asks for it, for the stream; turned off, it is removed.
         `<div class="prot-table">${homeTvSwitchHtml('login', t('home.tv.loginTitle', 'The tuner requires authorization'),
-          t('home.tv.loginDesc', 'OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it.'))}</div>` +
+          t('home.tv.loginDesc', 'The web interface (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it.'))}</div>` +
         `<div id="home-tv-login"${f.login ? '' : ' hidden'}>` +
         field('home-tv-user', t('home.tv.user', 'User name'), 'text', keep) +
         field('home-tv-pass', t('home.tv.pass', 'Password'), 'password', keep) + '</div>' +
