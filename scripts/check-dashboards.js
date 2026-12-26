@@ -5683,7 +5683,8 @@ async function visitHomeFillIcons(browser, base, problems) {
       const row = document.querySelector('#rows .row[data-key="app"]').offsetHeight;
       return { row, tiles: Array.from(document.querySelectorAll('#rows .tile.app')).map(t => {
         const i = t.querySelector('img,.mono');
-        return { tile: t.clientWidth, w: i.offsetWidth, h: i.offsetHeight, top: i.offsetTop, left: i.offsetLeft };
+        return { tile: t.clientWidth, w: i.offsetWidth, h: i.offsetHeight, top: i.offsetTop, left: i.offsetLeft,
+          corners: getComputedStyle(t).borderRadius === getComputedStyle(i).borderRadius };
       }) };
     });
   };
@@ -5692,6 +5693,8 @@ async function visitHomeFillIcons(browser, base, problems) {
       const name = JSON.stringify(base), off = await measure(base), on = await measure(Object.assign({ appIconFill: true }, base));
       if (!off.tiles.every(t => t.left > 0)) problems.push('Home icons: ' + name + ' fills the tile with the switch off');
       if (on.tiles.length !== 3 || !on.tiles.every(t => t.w === t.tile && t.h === t.w && !t.top && !t.left)) problems.push('Home icons: ' + name + ' does not fill the tile: ' + JSON.stringify(on.tiles));
+      // A shaped icon with its name under it sits in a tile of its own shape.
+      if (!base.iconShape && !on.tiles.every(t => t.corners)) problems.push('Home icons: ' + name + ' has corners that differ from their tile, so the frame in focus does not follow them');
       if (on.row > off.row + 6) problems.push('Home icons: ' + name + ' makes the row taller, ' + off.row + ' to ' + on.row);
     }
     await measure({ appIconFill: true, appCards: true });
@@ -5718,7 +5721,8 @@ async function visitHomePulseRests(browser, base, problems) {
     { name: 'a square tile', layout: {}, pulse: 'tilePulse' },
     { name: 'a card', layout: { appCards: true }, pulse: 'cardPulse' },
     { name: 'a shaped tile without its name', layout: { iconShape: 'circle', showAppLabels: false }, pulse: 'ringPulse' },
-    { name: 'the Alternative View', layout: { view: 'alternative' }, pulse: 'ringPulse' }
+    { name: 'the Alternative View', layout: { view: 'alternative' }, pulse: 'ringPulse' },
+    { name: 'an icon that fills its tile in the Alternative View', layout: { view: 'alternative', appIconFill: true }, pulse: 'wideRingPulse' }
   ];
   try {
     for (const { name, layout, pulse } of looks) {
@@ -7524,10 +7528,41 @@ async function visitGuideOpeningTab(browser, base, problems) {
   await page.close();
 }
 
+// Home's Channels row: IPTV's files come for its logos only while Find missing logos is on.
+async function visitHomeChannelLogos(browser, base, problems) {
+  const fail = m => problems.push('the Channels row\'s logos: ' + m);
+  const logo = '/api/iptv/logo?pl=p0000000000&id=ft1&look=found';
+  for (const on of [false, true]) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const files = [];
+    page.on('pageerror', e => fail(e.message));
+    page.on('request', r => { if (/\/assets\/.*iptv/.test(r.url())) files.push(r.url()); });
+    try {
+      await page.route('**/api/**', r => r.fulfill({ json: { ok: true } }));
+      await page.route('**/api/iptv/logo**', r => r.fulfill({ contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80"><text y="60" font-size="60" fill="#c00">ONE</text></svg>' }));
+      await page.route('**/api/home/catalogue**', r => r.fulfill({ json: { ok: true, layoutVersion: 1,
+        layout: { rows: ['ch'], order: { app: [], dev: [], ch: ['c1'], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] }, channels: ['c1'], hintSeen: true, searchHintSeen: true, picture: true },
+        apps: [], devices: [], channels: [{ id: 'c1', number: '1', name: 'Harbour One', logo }], iptv: [],
+        iptvStatus: { count: 0, lineup: 1, lineupRevision: 1, tuner: true, tunerLogos: on }, sources: { iptv: false }, order: { ch: ['c1'] } } }));
+      await page.goto(base + '/assets/home.html');
+      await page.waitForSelector('.tile.ch');
+      if (on) {
+        if (!await waitUntil(page, async () => await page.locator('.tile.ch .glyph img').count() > 0)) fail('not shown with the switch on');
+      } else {
+        await page.waitForTimeout(1500);
+        if (files.length) fail('IPTV\'s files were loaded with the switch off: ' + files.join(', '));
+      }
+    } catch (e) { fail(e.message); }
+    await page.close();
+  }
+}
+
 async function visitTvChannels(browser, base, problems) {
   const fail = m => problems.push('the TV\'s own channels: ' + m);
   const posts = [];
-  let tuner = { supported: true, on: true, channels: 2, here: 2, playsHere: false, reading: false, sources: ['satellite'] };
+  let tuner = { supported: true, on: true, channels: 2, here: 2, playsHere: false, reading: false, sources: ['satellite'],
+    logos: { on: false, busy: false, error: '', wanted: 2, found: 0 } };
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const own = [
     { id: 'p0000000000:t1', pl: 'p0000000000', key: 't1', sid: 's0000000a', number: '101', name: 'Harbour One', group: 'satellite', tuner: 'satellite' },
@@ -7545,6 +7580,7 @@ async function visitTvChannels(browser, base, problems) {
     if (url.pathname.endsWith('/tuner')) {
       posts.push(post);
       tuner = 'playsHere' in post ? Object.assign({}, tuner, post)
+        : 'logos' in post ? Object.assign({}, tuner, { logos: { on: post.logos, busy: false, error: '', wanted: 2, found: post.logos ? 1 : 0 } })
         : Object.assign({}, tuner, { on: post.on, channels: post.on ? 2 : 0, sources: post.on ? ['satellite'] : [] });
       return reply({ ok: true, tuner });
     }
@@ -7588,6 +7624,9 @@ async function visitTvChannels(browser, base, problems) {
     await where.selectOption('here');
     if (!await waitUntil(page, async () => await where.isEnabled() && await where.inputValue() === 'here')) fail('Open TV channels in did not take Glasshouse');
     if (JSON.stringify(posts[2]) !== '{"playsHere":true}') fail('Open TV channels in sent ' + JSON.stringify(posts[2]));
+    await page.click('#iptv-tuner-logos');
+    if (!await waitUntil(page, async () => /Found 1 of 2/.test(await page.locator('#iptv-tuner-logos-row').textContent()))) fail('Find missing logos does not say what it found');
+    if (JSON.stringify(posts[3]) !== '{"logos":true}') fail('Find missing logos sent ' + JSON.stringify(posts[3]));
     tuner = Object.assign({}, tuner, { here: 0 });
     await page.reload();
     await page.waitForSelector('#iptv-tuner', { state: 'attached' });
@@ -9779,7 +9818,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomePulseRests, visitHomeFillIcons, visitHomeNewsRests, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeBackLeaves, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce, visitHomeLoadedAhead, visitDragOrder] },
-    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitTvGuideTile, visitRadioScreenSetting] },
+    { job: 'home', tabs: [], visits: [visitPlayerWheel, visitHomeRadioRow, visitHomeInternetTv, visitIptvChannels, visitSameChannel, visitIptvFirstRun, visitIptvOpenLast, visitGuideOpeningTab, visitTvChannels, visitHomeChannelLogos, visitTvGuideTile, visitRadioScreenSetting] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

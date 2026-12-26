@@ -389,7 +389,16 @@ var steps = [
             homeToInput = false;
             assert.strictEqual(homebar.lastInputSet(), false);
             console.log('  ✓ Glasshouse Home can have an app that closes go back to the last input too');
-            next();
+            policyRaw = '{"returnValue":false,"errorText":"There is no matched result from DB"}';
+            homeToInput = true;
+            var writes = policyWrites.length;
+            homebar.syncLastApp(function (read, already) {
+              assert.ok(read && already, 'a CX without the setting goes back to the last input by itself');
+              assert.strictEqual(policyWrites.length, writes, 'and nothing is written');
+              policyRaw = '';
+              homeToInput = false;
+              homebar.syncLastApp(function () { next(); });
+            });
           });
         });
       });

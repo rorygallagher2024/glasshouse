@@ -1,6 +1,6 @@
 # Settings panel
 
-Replace LG's quick settings with **Glasshouse Settings**, a panel beside the picture with the controls you choose. For webOS 4 to 10.
+Replace LG's quick settings with **Glasshouse Settings**, a panel beside the picture with the controls you choose. For webOS 4 to 10. On webOS 11, the Settings button still opens LG’s settings, even on [TVs that support the Input bar](../features-by-version.md#why-some-versions-are-not-offered).
 
 ![Glasshouse Settings panel over HDMI 4 on an LG C2 (webOS 9.2.2) with Panel brightness selected](../screenshots/settings-bar.jpg)
 
