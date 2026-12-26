@@ -106,8 +106,9 @@ curl -X POST http://<tv-ip>:8080/api/control -H 'Content-Type: application/json'
 
 `user-my-saver` is the id Glasshouse gives the folder `my-saver`. Where
 Glasshouse has a token set, add `-H 'Authorization: Bearer <token>'`; control
-has to be allowed (`allowControl`). The second call starts the screen saver, or
-closes it if it is showing.
+has to be allowed (`allowControl`). The second call starts the screen saver, and
+leaves one that is showing alone. Without `value`, it closes one that is
+showing.
 
 Try it at 100%, 65% and 5% brightness, and on a TV nobody is watching.
 
@@ -153,7 +154,7 @@ for a picture that can run for hours on an OLED:
 
 * mostly black, with small bright parts;
 * always moving, over the whole screen, with nothing in a fixed place;
-* colors that turn over time, and a random start each run;
+* a random start each run, with changing colors for generative art or a [chosen color](design-language.md#screen-savers) for clocks and readings.
 * dim enough at 65% for a dark room;
 * no sound and no network;
 * light on the TV: about 20% of one CPU core, 30 updates a second from a
@@ -168,8 +169,9 @@ a=$(cut -d' ' -f14,15 /proc/$pid/stat); sleep 20; b=$(cut -d' ' -f14,15 /proc/$p
 echo $a $b | awk '{printf "%.1f%% of one core\n", (($3+$4)-($1+$2))/20}'
 ```
 
-The reasons for each, with what was measured, are in the
-[design principles](SCREENSAVER-DESIGN.md).
+The reasons for each are in the [design principles](SCREENSAVER-DESIGN.md), and
+what Glasshouse's own take is in [Screen saver
+performance](screensaver-performance.md).
 
 ## What Glasshouse gives it
 

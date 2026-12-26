@@ -133,10 +133,10 @@ step('shutdown with the setting off writes nothing', function () {
 });
 
 step('going onto and off ARC is told, and a muted report handed over, where asked for', function () {
-  var told = [], muted = [];
+  var told = [], muted = [], fromSonos;
   subs = []; levels = []; on = true;
   speakerBar.init({ cecVolume: cec, subscription: FakeSub, setLevel: function (l) { levels.push(l); }, enabled: function () { return on; },
-    following: function (now) { told.push(now); }, muted: function (l) { muted.push(l); } });
+    following: function (now) { told.push(now); }, muted: function (l, sonos) { muted.push(l); fromSonos = sonos; } });
   speakerBar.refresh();
   output('tv_speaker');
   report(10, true);
@@ -149,6 +149,7 @@ step('going onto and off ARC is told, and a muted report handed over, where aske
   report(12, true);
   assert.deepEqual(levels, [-1, 12]);
   assert.deepEqual(muted, [12]);
+  assert.strictEqual(fromSonos, false, 'LG shows its own mute icon for one from the log');
   output('tv_speaker');
   assert.deepEqual(told, [true, false]);
   output('external_arc');
@@ -161,6 +162,7 @@ step('the receiver\'s level is kept for the dashboards only while followed over 
   start();
   assert.strictEqual(speakerBar.level(), -1);
   output('external_arc');
+  assert.strictEqual(speakerBar.level(), null, 'followed, but not known yet');
   report(16);
   assert.strictEqual(speakerBar.level(), 16);
   report(16, true);
@@ -168,7 +170,7 @@ step('the receiver\'s level is kept for the dashboards only while followed over 
   output('tv_speaker');
   assert.strictEqual(speakerBar.level(), -1);
   output('external_arc');
-  assert.strictEqual(speakerBar.level(), -1, 'not until it reports again');
+  assert.strictEqual(speakerBar.level(), null, 'not until it reports again');
   report(18);
   on = false;
   speakerBar.refresh();

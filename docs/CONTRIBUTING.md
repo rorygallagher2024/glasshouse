@@ -2,6 +2,10 @@
 
 Contributions are welcome. This guide outlines how to propose changes, write compatible code, and review pull requests.
 
+For larger changes, please discuss the scope in an issue first. Ideas on the [roadmap](ROADMAP.md) may change or be dropped, and listing an idea does not guarantee acceptance of a pull request.
+
+For interface changes, follow the [Glasshouse design language](development/design-language.md). Start with white, black and graphite. Blue-grey is optional. Use colour for state, artwork or a user choice.
+
 ## Core principles
 
 * **You own the glass:** The project exists to give owners direct control over their TV without vendor lock-in, cloud dependencies, or tracking. No telemetry or analytics are collected.
@@ -56,9 +60,8 @@ change: a docs-only change needs no TV testing or translation.
 * **All checks pass:** `scripts/check-all.sh`.
 * **Translated.** Every new or changed string has its translation in each
   language file in `server/assets/i18n/` that covers the page it is on: Arabic,
-  Czech, Finnish, French, Hungarian, Italian, Lithuanian, Polish, European and
-  Brazilian Portuguese, Russian, Serbian, Spanish, Swedish, Turkish and Vietnamese for the
-  dashboards, and German too for Glasshouse Home.
+  Czech, Dutch, Finnish, French, German, Hungarian, Italian, Lithuanian, Polish, European
+  and Brazilian Portuguese, Russian, Serbian, Spanish, Swedish, Turkish and Vietnamese.
   Omit untranslated entries from partial translations. Blank text fails the
   checks, including in screen saver names, descriptions and choices.
   `python3 scripts/check-strings.py --missing` lists what is left.
@@ -103,11 +106,16 @@ starting set, added to as reviews turn up more.
   `server/lib/backup-parts.js` or listed in its `NOT_CARRIED` with the reason,
   and the backup table in `docs/dashboard/server.md` follows.
   `test/test-backup-parts.js` fails on one in neither.
+* **Keep URL credentials and query parameters on their origin.** Never copy
+  auth headers, tokens or query parameters from one URL onto a derived URL
+  without checking that both share the exact origin (scheme, hostname and
+  effective port), and keep redirect handling same-origin when carrying them.
+  Pair any such path with cross-origin variant and redirect tests.
 
 ### Tests
 
-[Testing and CI](development/testing.md) says what each suite and check
-covers.
+[Testing and CI](development/testing.md) says how to run them, and
+[The tests in detail](development/details/testing.md) what each one covers.
 
 * **Wait for the thing, not a time.** Wait for the reply, element or state a
   check is about (`waitForResponse`, `waitForFunction`, or polling a
@@ -140,8 +148,12 @@ covers.
 
 * The page for a tab in `docs/dashboard/` says what each part does for the
   owner, in a sentence or two, without how it works.
+* Limits, defaults, fallbacks and special cases go in the feature's page in
+  `docs/development/details/`, where it has one, such as
+  [TV & Radio in detail](development/details/tv-radio.md).
 * Findings about LG's software go in `docs/development/TV-RESEARCH.md`, and
-  anything the server changes on the TV in `docs/TV-CHANGES.md`.
+  anything the server changes on the TV in
+  [Changes on the TV in detail](development/details/tv-changes.md).
 * [Remote keys](development/remote-keys.md) is made from the `KEYS` list in
   `server/lib/remotekeys.js` by `scripts/gen-remote-keys-doc.js`: a key's LG
   button name (`lg`) and logged name (`log`) go there, and the page is

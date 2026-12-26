@@ -103,7 +103,8 @@ function maybeAsk() {
     ],
     // Later has the focus, so an OK pressed for something else installs nothing.
     focus: 1,
-    timeout: TIMEOUT_S
+    timeout: TIMEOUT_S,
+    look: 'corner'
   }, function (r) {
     if (!r || !r.ok) asking = null;
   });

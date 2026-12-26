@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * test-addon-api.js - add-on API level 2 (docs/development/addon-api.json)
+ * test-addon-api.js - add-on API level 4 (docs/development/addon-api.json)
  * stays served and documented: every route is still answered in routes.js,
  * every control action still handled in controls.js, and both are listed in
  * WRITING-ADDONS.md. A route or action that has to go needs a new level, and
@@ -12,7 +12,11 @@ var assert = require('assert');
 
 var root = path.join(__dirname, '..');
 var api = JSON.parse(fs.readFileSync(path.join(root, 'docs/development/addon-api.json'), 'utf8'));
-var routes = fs.readFileSync(path.join(root, 'server/lib/routes.js'), 'utf8');
+var libDir = path.join(root, 'server/lib');
+var routes = fs.readdirSync(libDir)
+  .filter(function (f) { return f === 'routes.js' || /^routes-.*\.js$/.test(f); })
+  .map(function (f) { return fs.readFileSync(path.join(libDir, f), 'utf8'); })
+  .join('\n');
 var controls = fs.readFileSync(path.join(root, 'server/lib/controls.js'), 'utf8');
 var doc = fs.readFileSync(path.join(root, 'docs/development/WRITING-ADDONS.md'), 'utf8');
 var addons = require('../server/lib/addons');

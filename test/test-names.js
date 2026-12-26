@@ -132,6 +132,7 @@ assert.deepEqual(output('ext_speaker_builtin_lg_optical'), ['Optical', 'ext_spea
 assert.deepEqual(output('headphone'), ['Headphone / AUX', 'headphone']);
 assert.deepEqual(output('bt_soundbar'), ['Bluetooth', 'bt_soundbar']);
 assert.deepEqual(output('ext_speaker_bt'), ['Bluetooth', 'ext_speaker_bt']);
+assert.deepEqual(output('tv_speaker_wow_cast'), ['TV Speaker + WOWCAST', 'tv_speaker_wow_cast']);
 console.log('  ✓ sound output, labelled by its own key');
 
 assert.deepEqual(output('usb_speaker'), ['Usb Speaker', 'usb_speaker']);

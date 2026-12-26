@@ -1,19 +1,29 @@
-# OLED wear and burn-in protection
+# OLED Care
 
-The **OLED Care** tab, `/?tab=oledcare`, brings together the panel's own wear figures with the protections that affect OLED wear.
-
-The aim is not to encourage disabling OLED protections blindly. Instead, the dashboard shows what each control does and exposes the controls that the particular panel makes available.
-
-* Cumulative panel hours, panel maintenance and Pixel Refresher countdowns with scheduling, completed cycle counters and refresher failure alerts.
-* GSR stress events on supported panels — counts how many static image stress intervals (such as logos, HUDs, or news tickers) the panel has detected, even if active dimming is switched off.
-* Stored calibration files, on a TV that keeps them: the size and a checksum of each picture calibration file (1D and 3D LUT, gamut matrix, enable flag), never the contents. This is the stored state, not what the panel is showing now; the section is hidden where the TV has no such folder.
-* Screen shift and logo dimming on any OLED.
-* Temporal peak control (ASBL) and global stress reduction on supported models (the two normally reachable only from the TV's service menu, with a service remote and a PIN).
+See how much your OLED panel has been used, and the protections that guard it against burn-in.
 
 ![OLED Care tab: panel hours, maintenance cycle countdowns and progress bars, lifetime counts and burn-in protections](../screenshots/oledcare.png)
 
-*OLED panel wear information, maintenance cycle progress and burn-in protection controls.*
+## Panel life
+
+* **Panel hours:** how long the panel has been on in total.
+* **Panel maintenance** and **Pixel Refresher:** when LG's cleaning cycles are next due, how many have run and whether one failed. You can schedule the Pixel Refresher.
+* **GSR stress events:** how often the TV has noticed a still image, such as a logo or a news ticker. Some panels only.
 
 ![Panel life: total power-on hours, panel maintenance and Pixel Refresher countdowns](../screenshots/oledcare-panel.png)
 
-*Panel life, maintenance and Pixel Refresher status.*
+## Protections
+
+| Protection | What it does |
+| :-- | :-- |
+| **Screen shift** | Moves the picture slightly from time to time |
+| **Logo dimming** | Dims still logos |
+| **Temporal peak control (TPC)** | Dims a picture that stays the same for a while |
+| **Global stress reduction (GSR)** | Dims still areas |
+
+You see only the ones your panel offers. TPC and GSR are otherwise only in LG's [service menu](service-menu.md).
+
+> [!WARNING]
+> These protect the panel. Switching them off raises the risk of burn-in.
+
+Glasshouse's own bars and menus move a few pixels over time by themselves.

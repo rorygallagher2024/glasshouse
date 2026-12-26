@@ -1,202 +1,197 @@
 # Screen savers
 
-The **Screensaver** tab, `/?tab=screensaver`, provides seventeen alternatives to LG's default screen saver, alongside a **Random** rotation mode, support for screen savers added on the TV or bundled with homebrew applications.
+Replace LG's screen saver with a clock, your own photos, Home Assistant readings or moving light. Choose one on the **Screensaver** tab.
 
 ![Screensaver tab: active screen saver controls above the visual screen saver gallery](../screenshots/screensaver.png)
 
-*The Screensaver tab in the web dashboard.*
+* **Preview on TV** shows one for up to 30 seconds. Any button closes it.
+* **Random** picks a different one each time. You choose which ones it can pick.
+* **Start screen saver** starts the one you have chosen.
 
-Use **Preview on TV** on a gallery card to try it for up to 30 seconds. If a screen saver is already showing, the TV dismisses it first. The saved screen saver and the gallery position stay the same. Press a remote button, move the Magic Remote pointer, or select **Close preview** to end it sooner. On TVs that can install the preview app, the button is available for Glasshouse screen savers and compatible add-on packages.
+They are all mostly black and always moving, to protect an OLED panel.
 
-Each mode can be shown from 5% to 100% brightness, designed with deep black backgrounds and continuously drifting or undulating elements to prevent OLED burn-in and image retention. Clocks and the time on Panel vitals automatically format in 12-hour or 24-hour time to match the TV's system settings. At the top of the tab, **Screen savers** and **Community** switch between the built-in gallery and community add-ons. Under **Screen savers**, the active screen saver stage shows a preview of the selected mode alongside **Show it now**, **Power off after**, and the controls for that screen saver; below it sits a visual gallery of preview cards to switch between them.
+> [!IMPORTANT]
+> An LG update puts LG's own screen saver back. [Block TV updates](advanced.md#system-updates) to avoid it.
 
-A firmware update restores the LG default.
+## Settings
 
-## Controls and settings
+| Setting | What it does |
+| :-- | :-- |
+| **Brightness** | From 5% to 100% |
+| **Power off after** | Switches the TV off once a screen saver has been up for 15 minutes to 4 hours |
+| **Value colour** | The colour of readings, on the Home Assistant and Panel vitals ones |
+| **Now playing** | Shows a card when a new song starts on a media player in Home Assistant, such as a Sonos |
 
-* **Switching while one is showing:** picking another while a screen saver is on the TV closes it first, as Back on the remote would, and starts the new one a few seconds after the switch. Changing a screen saver under one that is showing left some TVs refusing every screen saver until restarted, or restarted them. Where a TV is stuck that way anyway, **Start screen saver** says so.
-* **Brightness:** A slider from 5% to 100% in 5% steps, set when it is let go. 100% and 65% are what were **Bright** and **Dim**, each screen saver drawn as designed for them; every other step lays black over the nearer one above. An installed app's screen saver has its own settings instead. On the TV app, OK on **Brightness** gives a bar that Left and Right move, sent with OK.
-* **Options:** For a screen saver with options to pick from (its `saver.json` lists them as `choices`), a list under Brightness picks the one it shows: Clock's **Show**, or **Animation** for one with several animations. It stays picked when the brightness changes.
-* **Value colour:** For Home Assistant screen savers (**Home Assistant: Ambient** and **Home Assistant: Data Display**), picks the value colour (defaulting to **White**, with Blue, Green, Amber, Red, and Purple presets).
-* **News feeds:** For the **News** screen saver, up to three feeds, added one at a time as on the Home tab, whose news strip uses the same ones.
-* **Home Assistant Entities:** Screen savers that pull live readings from Home Assistant (**Home Assistant: Ambient** and **Home Assistant: Data Display**) appear on the tab once Glasshouse is connected under **Connect to Home Assistant** on the **Home Assistant** tab (otherwise they stay hidden). Once ready, **Home Assistant Entities** opens an entity picker dialog with search by name, entity ID, unit or area, type and area filters with live counts down its left side, the entities in a grid grouped by area, and progressive loading for large Home Assistant setups (a screen saver's list takes several in one visit, until **Done**), alongside optional custom display labels without editing files on the TV.
-* **Random rotation:** Picking **Random** selects a different custom screen saver each time the screen saver appears on the TV. When active, the card shows which screen saver is up next, and an **Included in rotation** section lets individual screen savers be checked or unchecked from the rotation pool (with quick **Select all** and **Deselect all** buttons). Dismissing the active screen saver automatically rotates and stages the next selection in the background so it launches immediately when the TV next idles.
-* **Start screen saver:** Immediately requests the screen saver on the TV. On certain OLED TVs, including a G3 on webOS 9.2.2, LG's panel care holds the idle screen saver back for 30 minutes after key presses or app changes while dimming static areas itself. Glasshouse lifts that hold when an idle screen saver is requested or the button is pressed, and restores it once dismissed. It leaves the idle screen saver held while something plays, including an app whose player the TV does not report: non-preview video from the decoder on the TV's main screen counts as playing unless a reported player reads paused (preview tiles on Home or browse menus still lift the hold). An app that still refuses it, such as RetroArch played with a gamepad, is keeping the screen saver away itself, and is left alone until another app is in front or the TV turns off. Where the TV still refuses, as it does with LG's own Screen Saver setting off, which some LCD TVs have by default, the dashboard opens the screen saver itself, unless something is playing full screen or playback cannot be checked. Pressing any remote key, including Home or the coloured buttons, dismisses the screen saver, and so does moving the Magic Remote's pointer or clicking, as with LG's own. So does another app or input coming to the front, such as a games console switched on with its controller taking the TV to its HDMI input.
-* **Power off after:** Automatically switches the TV into standby once the screen saver has been active for a chosen time: off, 15 or 30 minutes, or 1, 2 or 4 hours. Any other number from 1 to 1440 minutes set in `config.json` is kept and shown in the list. The timer resets if the screen saver is dismissed. A video screen saver that Glasshouse opens again after the TV ends it counts too. This requires power actions to be enabled (`allowPower`) and is stored in `config.json` as `screensaverPowerOffMinutes`.
+??? note "If the screen saver doesn't start"
 
-## Built-in screen savers
+    * It never starts by itself while something is playing.
+    * Some apps keep it away themselves, such as RetroArch with a gamepad.
+    * Some OLED TVs, such as a G3, hold it back for 30 minutes after a key press. Glasshouse gets round this.
+    * If the TV refuses every screen saver, restart it.
 
-### Video
+## Light and motion
 
-Plays the muted video playlist configured under **Home → Background → Video**. A [playlist](home.md#which-video-links-work) adds its scenes' names and timed captions. The same list is shared with Glasshouse Home; the screen saver appears on webOS 10 and later once at least one usable video is saved. The playlist repeats in order or random order as configured there, and its captions are placed and styled as set there. With Video chosen, this tab sets the rest of what shows over it: the clock, date, weather and captions can each be switched off, the clock and weather placed in any corner, made one of four sizes and set in Outfit or Manrope, the date, weather and captions set in either, and all of it given one text colour. **Use the default look** puts these back as Glasshouse Home has them. Weather from Open-Meteo is credited in the corner, as on Home. Each video fades out at its end and the next fades in; while the first is still loading, the screen saver says so.
+Fireworks, Pelagia and Tesseract need webOS 3 or later. A screen saver your TV can't show is left out of the list.
 
-### Picture frame
+<div class="grid cards" markdown>
 
-Shows your own pictures, photos from your network and paintings in the public domain, one at a time, each fading into the next. With Picture frame chosen, this tab shows what is on screen, a line saying where its pictures come from and how often they change, and **Picture frame settings**, which opens its settings in a dialog. The same dialog opens from the [Inputs](inputs.md#no-signal-screen) tab, and from search ("picture frame", "photos", "slideshow"); on a phone it fills the screen.
+-   ![Starfield screen saver: drifting cosmic starscape with meteors](../screenshots/screensaver-starfield.png)
 
-On this tab:
+    <span id="starfield"></span>**Starfield**<br>Drifting stars and the odd meteor
 
-* **Now showing:** the picture on screen, with its title, and **Previous** and **Next**, which the screen saver takes up within a couple of seconds. Previous goes back through the last five pictures; Next after going back comes forward through them before a new one. They work while the picture frame is on screen, as the screen saver or on an input's [No Signal screen](inputs.md#no-signal-screen).
+-   ![Fireworks screen saver: a blue and violet burst beside tilted golden rings](../screenshots/screensaver-fireworks.png)
 
-In **Picture frame settings**:
+    <span id="fireworks"></span>**Fireworks**<br>Rockets that burst into rings, spheres and golden trails
 
-* **Your pictures:** up to 100 JPEG, PNG or WebP images, added from the browser or dropped on **Add pictures**. Each is made 1920 × 1080 or smaller before it is uploaded, and kept on the TV in `/var/lib/tvweb/art-pictures`, which an update leaves alone.
+-   ![Pelagia screen saver: four translucent jellyfish trailing light](../screenshots/screensaver-pelagia.png)
 
-  A picture of your own shows no label until it has one. **Label**, under a picture, gives it a title, an artist and a date, each optional, shown as a collection's label is and following the same **Label** setting. With **Labels from file names** on, pictures added from then on take their title from the file's name, and the artist and date too from a name such as `Vincent van Gogh - The Starry Night, 1889.jpg`. It is off at first, as a camera's names, such as `IMG_1234`, say nothing.
-* **Collections:** fourteen, in three groups, each free to show with its credit.
-  * **Space:** the [James Webb](https://esawebb.org/images/) Space Telescope's Picture of the Month, nebulae and galaxies, and the [Hubble](https://esahubble.org/images/potw/) Space Telescope's Picture of the Week, from ESA. Diagrams, annotated versions and artists' impressions are left out. They are CC BY 4.0, and ESA asks for each image's credit line to be shown in full and unaltered.
-  * **Photography:** Wikimedia Commons' [featured pictures](https://commons.wikimedia.org/wiki/Commons:Featured_pictures), the community's pick of its best photographs, by topic: landscapes, skies and weather, the night sky, animals, plants and flowers, and architecture. Only those in the public domain or under CC0, CC BY or CC BY-SA are shown, each credited to its photographer with its licence.
-  * **Paintings:** two from the [Rijksmuseum](https://data.rijksmuseum.nl/): Dutch Golden Age paintings, and Dutch paintings of the 1700s and 1800s. and four from [the Cleveland Museum of Art's open access collection](https://www.clevelandart.org/open-access): European paintings to the 1700s, European paintings of the 1800s, American paintings, and Japanese and Chinese paintings. All are in the public domain.
+    <span id="pelagia"></span>**Pelagia**<br>Four jellyfish in dark water
 
-  Very long scrolls, folios and panoramas, which would be tiny on a TV, are left out, and so are pictures too small to fill it.
+-   ![Bokeh screen saver: soft circles of light](../screenshots/screensaver-bokeh.png)
 
-  A picture whose licence asks for its credit (ESA's, and a photographer's under CC BY or CC BY-SA) keeps it on screen, small, in a bottom corner, whenever its label is not up, whichever label setting is picked.
-* **Network folders:** up to 10 folders on media servers on your network, such as Plex, Jellyfin, Emby, MiniDLNA or a NAS, shared over DLNA. **Add a network folder** looks for servers, then lets you open folders one level at a time and pick one; the JPEG pictures directly in it are shown, not those in its subfolders. Each picture's label gives its title and year, and the folder and server it is from. Where the server offers several sizes of a picture, the smallest that still fills the screen is fetched. A server that moves to another address on the network is found again. Speakers such as Sonos, which answer as media servers with music only, are left out.
+    <span id="bokeh"></span>**Bokeh**<br>Soft circles of light, drifting in and out
 
-Your pictures, collections and folders take turns: your own every other picture, the collections and folders between them. Under **Showing them**, a new picture comes every 30 seconds, every 1, 2, 5, 10, 15 or 30 minutes, or every hour, either whole on black or filling the screen, and its label (title, artist or photographer, date, and where it is from) shows for 20 seconds after each change, all the time, or not at all. A change applies from the next picture.
+-   ![Filament screen saver: swarms of light circling and trailing across black](../screenshots/screensaver-filament.png)
 
-Nothing is fetched until a collection or folder is picked. Then the TV fetches one painting at a time from the museum, keeping the next one or two ready, so the screen saver never waits on the network; older ones are deleted. A museum that cannot be reached is said under the settings.
+    <span id="filament"></span>**Filament**<br>Glowing threads that circle and weave
 
-The same pictures can be the [No Signal screen](inputs.md#no-signal-screen) of an input with nothing coming in.
+-   ![Currents screen saver: streams of light](../screenshots/screensaver-currents.png)
 
-The remote's arrows cannot step the screen saver: the TV ends a screen saver on any key, before Glasshouse can see it, and changing that means changing LG's key handling, which differs between webOS versions. On the No Signal screen they can: left goes back and right goes forward.
+    <span id="currents"></span>**Currents**<br>Streams of light on a changing wind
 
-For an OLED, each picture drifts slowly across a few dozen pixels while it is up, too slowly to be seen, and the label moves to another corner with each picture. A painting is still a still picture, so keep **Power off after** set, and choose a shorter time between pictures on an OLED.
+-   ![Veils screen saver: translucent ribbons of light rippling across black](../screenshots/screensaver-veils.png)
+
+    <span id="veils"></span>**Veils**<br>Ribbons of light, like an aurora
+
+-   ![Incense screen saver: thin streams of coloured smoke rising and curling](../screenshots/screensaver-incense.png)
+
+    <span id="incense"></span>**Incense**<br>Thin plumes of coloured smoke
+
+-   ![Murmuration screen saver: flocks of light swooping](../screenshots/screensaver-murmuration.png)
+
+    <span id="murmuration"></span>**Murmuration**<br>A flock that swoops and turns together
+
+-   ![Vortex screen saver: whirlwinds of light](../screenshots/screensaver-vortex.png)
+
+    <span id="vortex"></span>**Vortex**<br>Light spiralling up swaying funnels
+
+-   ![Neo screen saver: columns of falling glyphs](../screenshots/screensaver-neo.png)
+
+    <span id="neo"></span>**Neo**<br>Falling columns of glyphs that slowly change colour
+
+-   ![Harmonograph screen saver: pendulum ribbons of light weaving on black](../screenshots/screensaver-harmonograph.png)
+
+    <span id="harmonograph"></span>**Harmonograph**<br>Curves drawn by a pendulum
+
+-   ![Tesseract screen saver: a four-dimensional cube](../screenshots/screensaver-tesseract.png)
+
+    <span id="tesseract"></span>**Tesseract**<br>A cube turning in four dimensions
+
+</div>
+
+## Clocks and readings
 
 ### Clock
 
-![Clock screen saver: digital clock on pure black](../screenshots/screensaver-clock.png)
+The time on black, moving every minute. **Show** adds the seconds and date.
 
-A digital clock showing hours and minutes against pure black. The readout moves to a new position across the screen every minute to prevent image retention, using the TV's 12-hour or 24-hour setting.
+=== "Time"
 
-**Show** picks **Time** or **Time, seconds and date**, which adds the seconds and the weekday and date beneath:
+    ![Clock screen saver: digital clock on pure black](../screenshots/screensaver-clock.png)
 
-![Clock screen saver with seconds, weekday and date](../screenshots/screensaver-clock-date.png)
+=== "Time, seconds and date"
 
-Clock with date used to be a screen saver of its own. A TV that had it in use keeps it, as Clock with that option, and Home Assistant and the API still take `clock-date`.
+    ![Clock screen saver with seconds, weekday and date](../screenshots/screensaver-clock-date.png)
 
 ### News
 
-The time and date, moving every minute, with the headlines of the news feeds given on the Home tab along the bottom, each after its source, one at a time or running as the Home tab's **Headlines** and **Speed** choose. The **News feeds** row on this tab sets the same feeds as the Home tab's [news strip](home.md#news-strip): up to three addresses, each with an optional name. The headlines come from the server, which reads each feed every 10 minutes at most while the screen saver shows; until the first read, it says there are no headlines yet.
-
-Its **Headlines** choice puts them at the bottom left (the default), centre or right, or under the clock, a little wider than it and moving with it. Running headlines use the whole width at the bottom, or the width under the clock. A headline shown on its own that is too long for its line is shown smaller, and then on two lines, so it is read whole.
-
-### Home Assistant: Ambient
-
-![Home Assistant: Ambient screen saver: clock, date and three Home Assistant readings on pure black](../screenshots/screensaver-ha-ambient.png)
-
-A digital clock, date, and up to three live Home Assistant readings on pure black, using the TV's 12-hour or 24-hour setting. **Readings** switches between **Names and values** and **Values only**, and **Sensor 1**, **Sensor 2**, and **Sensor 3** can be picked from your Home Assistant entities with an optional custom display **Label** (or cleared to hide) once Glasshouse is connected to Home Assistant on the **Home Assistant** tab. The sensors start blank. Sensors left blank or unavailable stay omitted, leaving the clock and date.
-
-With either Home Assistant screen saver chosen, the tab says what it reads, and **Screen saver settings** opens a dialog with its options and entities; on a phone it fills the screen.
-
-![Home Assistant: Ambient's settings dialog: Readings and Value colour, then three sensor slots, each with an entity and a label](../screenshots/screensaver-ha-ambient-ui.png)
-
-### Home Assistant: Data Display
-
-![Home Assistant: Data Display screen saver: one Home Assistant reading with its label on pure black](../screenshots/screensaver-ha-display.png)
-
-Cycles sequentially through **2 to 100** configured Home Assistant entities one at a time on pure black. At least two entities are required before the screen saver can start. Unavailable or deleted entities are skipped automatically when at least two healthy readings remain (and checked again in the background so restored entities return); if Home Assistant cannot be reached at all, a drifting unavailable notice stays on screen until connectivity returns.
-
-Use **Add entity** to search or enter entity IDs, reorder items with the arrow buttons, set an optional custom display **Label** per entry (blank uses Home Assistant's friendly name), pick a **Value colour** (White by default), and choose how quickly entries advance under **Cycle speed** (every 5, 10, 15, 30, or 60 seconds). Requires **Connect to Home Assistant** on the **Home Assistant** tab.
-
-![Home Assistant: Data Display's settings dialog: Cycle speed and Value colour, then Add entity and the ordered list of entities with their labels](../screenshots/screensaver-ha-display-ui.png)
-
-### Starfield
-
-![Starfield screen saver: drifting cosmic starscape with meteors](../screenshots/screensaver-starfield.png)
-
-A cosmic starscape of drifting multi-depth stars with occasional meteors leaving fading ion trails across deep space.
-
-### Fireworks
-
-![Fireworks screen saver: bursts of colour on black](../screenshots/screensaver-fireworks.png)
-
-Bursts of colour erupting on black every few seconds, launching with bright trails before crackling and showering expanding particle bursts.
-
-### Bokeh
-
-![Bokeh screen saver: soft circles of light drifting in and out](../screenshots/screensaver-bokeh.png)
-
-Soft, out-of-focus orbs of light drifting in and out of view across pure black.
-
-### Filament
-
-![Filament screen saver: swarms of light circling and trailing across black](../screenshots/screensaver-filament.png)
-
-Swarms of luminescent filaments circling and weaving across black, leaving glowing curvilinear trails that slowly cycle in colour.
-
-### Currents
-
-![Currents screen saver: streams of light flowing along a slowly changing wind](../screenshots/screensaver-currents.png)
-
-Streams of light flowing dynamically along an organic, slowly shifting wind field across the dark screen.
-
-### Veils
-
-![Veils screen saver: translucent ribbons of light rippling across black](../screenshots/screensaver-veils.png)
-
-Translucent ribbons of undulating light rippling smoothly across black like curtains of aurora.
-
-### Incense
-
-![Incense screen saver: thin streams of colored smoke rising and curling](../screenshots/screensaver-incense.png)
-
-Thin, delicate plumes of tinted smoke rising and curling upward in drifting eddies.
-
-### Murmuration
-
-![Murmuration screen saver: flocks of light swooping after their leaders](../screenshots/screensaver-murmuration.png)
-
-Flocks of light points sweeping, banking, and swooping across the display in coordinated flocking dynamics behind leader paths.
-
-### Vortex
-
-![Vortex screen saver: whirlwinds of light spiraling up swaying funnels](../screenshots/screensaver-vortex.png)
-
-Whirlwinds of light spiraling up swaying funnels on black.
-
-### Neo
-
-![Neo screen saver: columns of falling glyphs](../screenshots/screensaver-neo.png)
-
-Cascading columns of falling cryptographic glyphs, their palette turning through the colour spectrum every minute.
-
-### Harmonograph
-
-![Harmonograph screen saver: pendulum ribbons of light weaving on black](../screenshots/screensaver-harmonograph.png)
-
-Geometric pendulum ribbons of light weaving intricate Lissajous curves and fading across black as new harmonic paths are drawn.
-
-### Tesseract
-
-![Tesseract screen saver: a four-dimensional cube turning through the fourth dimension](../screenshots/screensaver-tesseract.png)
-
-A four-dimensional hypercube turning through the fourth dimension, rendered in fine lines of light that shift intensity and violet hue with depth.
+The time and date, with headlines from up to three news feeds. They are the same feeds as on [Glasshouse Home](home/clock.md#news). **Headlines** chooses where they go.
 
 ### Panel vitals
 
-![Panel vitals screen saver: OLED hours, refresher countdown, silicon and network readings](../screenshots/screensaver-vitals.png)
+A clock with readings from the TV: panel hours, temperature, memory, network, picture and the remote's battery. **Panel vitals (tiles)** is an earlier design.
 
-A live panel diagnostics dashboard on black, showing the TV's cumulative panel hours, short clean and refresher countdowns, processor silicon, Wi-Fi link quality, and remote battery. The card cluster periodically moves to protect the panel.
+=== "Panel vitals"
+
+    ![Panel vitals with a clock beside six groups of TV readings](../screenshots/screensaver-vitals.png)
+
+=== "Panel vitals (tiles)"
+
+    ![Panel vitals (tiles) with six graphite tiles showing temperature, memory, the time, the processor, panel hours and the remote's battery](../screenshots/screensaver-vitals-tiles.png)
+
+### Home Assistant: Ambient
+
+A clock with up to three readings from Home Assistant.
+
+![Home Assistant: Ambient screen saver: clock, date and three Home Assistant readings on pure black](../screenshots/screensaver-ha-ambient.png)
+
+You see this and Data Display once you [connect to Home Assistant](../HOME-ASSISTANT.md#configuring-the-home-assistant-api). Open **Screen saver settings** to pick the sensors and name them.
+
+### Home Assistant: Data Display
+
+Shows 2 to 100 readings from Home Assistant, one at a time. **Cycle speed** sets how long each stays, from 5 to 60 seconds.
+
+=== "On the TV"
+
+    ![Home Assistant: Data Display screen saver: one Home Assistant reading with its label on pure black](../screenshots/screensaver-ha-display.png)
+
+=== "Its settings"
+
+    ![Home Assistant: Data Display's settings dialog: Cycle speed and Value colour, then Add entity and the ordered list of entities with their labels](../screenshots/screensaver-ha-display-ui.png)
+
+## Picture frame
+
+Shows your own pictures, photos on your network, or art and photography from free collections. Open **Picture frame settings** to choose.
+
+| Source | What you can add |
+| :-- | :-- |
+| **Your pictures** | Up to 100 images, uploaded from your browser |
+| **Network folders** | Up to 10 folders of JPEGs on a DLNA server, such as Plex, Jellyfin or a NAS |
+| **Collections** | Space telescopes, photography and paintings |
+
+Each picture can stay from 30 seconds to an hour, whole or filling the screen. **Previous** and **Next** on the tab change the one on screen.
+
+You can also use it as the [No Signal screen](inputs.md#no-signal-screen), where the remote's **Left** and **Right** step through the pictures.
+
+??? note "The collections"
+
+    | Group | Where they come from |
+    | :-- | :-- |
+    | **Space** | The [James Webb](https://esawebb.org/images/) and [Hubble](https://esahubble.org/images/potw/) telescopes |
+    | **Photography** | Wikimedia Commons' [featured pictures](https://commons.wikimedia.org/wiki/Commons:Featured_pictures): landscapes, skies, the night sky, animals, plants and architecture |
+    | **Paintings** | The [Rijksmuseum](https://data.rijksmuseum.nl/) and the [Cleveland Museum of Art](https://www.clevelandart.org/open-access) |
+
+    All are free to show. Some licences need the credit to stay on screen, so it shows small in a corner.
+
+    The TV downloads one picture at a time, and only once you choose a collection.
+
+??? note "Labels"
+
+    A label shows the title, artist and date: for 20 seconds after each change, always, or never. Your own pictures have none until you add one with **Label**. **Labels from file names** fills them in from names such as `Vincent van Gogh - The Starry Night, 1889.jpg`.
+
+> [!TIP]
+> On an OLED, set **Power off after** and keep the time between pictures short. Each picture moves slowly, but it is still a still picture.
+
+## Video
+
+Plays the videos you chose for [Glasshouse Home's background](home/background.md), without sound. It needs webOS 10 or later and at least one saved video. You can show the clock, date, weather and captions over it, and choose their size and place.
 
 ## Community screen savers
 
-The **Community** sub-tab lists third-party screen savers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) (including **Pigs - Three Different Ones** by Michael Nestrud and **Music highway** by vecluu, which were previously bundled in core Glasshouse). Community add-ons are created and maintained by their authors, not by Glasshouse; each entry displays its author, licence, version, and source repository, and downloads are verified by SHA-256 before unpacking into `/var/lib/tvweb/screensavers/`. You can also test an unlisted screen saver from an `https://` GitHub repository or `.zip` link (requires **Install app from a URL or file** on the [Apps tab](apps.md#install-app-from-a-url-or-file), a token, or the TV's browser). To write your own and submit it to the catalog, see [Writing a screen saver](../development/WRITING-SCREENSAVERS.md). [Community add-ons](community.md) covers the catalog as a whole.
+The **Community** sub-tab has screen savers made by others, such as **Music highway** and **Pigs - Three Different Ones**. Each shows its author and licence. [Community add-ons](community.md) explains how they are checked.
 
-## Adding your own
+## Add your own
 
-A screen saver added on the TV is a folder in `/var/lib/tvweb/screensavers/`, named as you like within a few rules (lowercase letters, digits and `-`, up to 32 characters; see the format below), holding a `saver.json` that names and describes it, its QML, and anything else it uses. The tab lists it after Glasshouse's own, marked *Added on this TV* with its author and license, and a Glasshouse update leaves the folder alone. To add one, install it from **Community screen savers** above or copy its folder to the TV and open the tab:
+[Writing a screen saver](../development/WRITING-SCREENSAVERS.md) explains how to make one. Copy its folder to the TV and open the tab:
 
-```
+```sh
 scp -r my-saver root@<tv-ip>:/var/lib/tvweb/screensavers/
 ```
 
-One with something wrong in its folder, or whose QML would only show black, is listed with the reason and cannot be picked. One that reaches the network, can play sound, or can open apps says so under its name, and can still be picked. A screen saver can also draw Home Assistant values: it names the entities it wants in its `saver.json` and reads each from the address Glasshouse gives it, with the token kept on the server. [Writing a screen saver](../development/WRITING-SCREENSAVERS.md) covers making one, and the format is in [Screen saver design principles](../development/SCREENSAVER-DESIGN.md#screen-saver-folders).
+If something is wrong with it, the tab says what.
 
 ## Screen savers from homebrew apps
 
-Homebrew Channel apps that come with a screen saver are listed too, after the others, named after the app and marked *Installed app*: Custom Screensaver, the two Aerial screen savers and Idlegif. Choose one here like any other, on any webOS Glasshouse's screen savers work on, and it stays chosen after the TV restarts. Its settings, such as which Aerial videos play, stay in its own app. With several installed, each is listed and one is in use at a time; two apps of the same name, as both Aerial ones are, show who made each.
+Screen savers from Homebrew Channel apps are listed too: Custom Screensaver, the two Aerial ones and Idlegif. Choose them here, not in the app, so they stay after a restart. Their settings stay in the app.
 
-These apps can also put their screen saver in place themselves, with their own Apply and Autostart. That only works on webOS 9 and earlier, where LG's screen saver is the kind they change, and anything chosen here takes it off again, so choosing it here is the dependable way. If the app is uninstalled while its screen saver is in use, LG's comes back.
-
-On webOS 10 and later they are experimental: the tab shows a switch above the list that turns them on, after a warning, and until then only LG's default can be chosen. See [Experimental features](../experimental.md) for why.
+On webOS 10 and later, these are [experimental](../experimental.md) and need switching on first.

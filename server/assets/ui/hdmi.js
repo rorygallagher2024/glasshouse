@@ -1,7 +1,8 @@
-// The Metrics tab's HDMI view: the four ports, then each input with a device
+// The Metrics tab's Connections view. HDMI: the four ports, then each input with a device
 // on it in detail: the mode it sends, how much of the link that takes, what
 // the two ends agreed on, and how clean the link has been, from /api/hdmi's
-// link (lib/hdmilink.js) and the picture's format from the stats.
+// link (lib/hdmilink.js) and the picture's format from the stats. USB: each
+// socket and what is in it, from /api/usb (lib/usbpower.js).
 
 let hdmiTimer = null;
 let hdmiFormat = null;
@@ -14,9 +15,10 @@ function hdmiViewOpen() {
 function hdmiViewChanged() {
   if (hdmiViewOpen()) {
     if (!hdmiTimer) {
-      loadHdmi();
+      const load = () => { loadHdmi(); loadUsb(); };
+      load();
       // The link's counters and times move; the ports otherwise load on change.
-      hdmiTimer = setInterval(loadHdmi, 5000);
+      hdmiTimer = setInterval(load, 5000);
     }
   } else if (hdmiTimer) {
     clearInterval(hdmiTimer);
@@ -112,9 +114,11 @@ function hdmiLinkCard(i, now) {
   // Zero is good news; any other count means little without the rate, as a
   // fast link carries hundreds of billions of bits a second.
   const errTone = l.errors === 0 ? ' good' : '';
-  const errText = l.errors == null ? '\u2014' : l.errors === 0 ? t('metrics.hdmiv.noErrors', 'None') : String(l.errors);
+  const errText = l.errors == null ? '\u2014' : l.errors === 0 ? t('metrics.hdmiv.noErrors', 'None')
+    : l.errorsAtLeast ? t('metrics.hdmiv.atLeast', '{n} or more', { n: l.errors }) : String(l.errors);
   let errNote = l.errorsSince ? t('metrics.hdmiv.inLast', 'in {time}', { time: hdmiAgo(l.errorsSince, now) }) : '';
-  if (l.errors > 0 && l.errorsSince && l.link) {
+  // No rate from a full counter: when it filled up is not known.
+  if (l.errors > 0 && !l.errorsAtLeast && l.errorsSince && l.link) {
     const bits = l.link.rawGbps * 1e9 * Math.max(1, (now - l.errorsSince) / 1000);
     const per = bits / l.errors;
     const rate = per >= 1e12 ? t('metrics.hdmiv.perTrillion', '1 bit in {n} trillion', { n: Math.round(per / 1e12) })
@@ -161,4 +165,51 @@ function renderHdmiLinks(d) {
       ? t('metrics.hdmiv.modeOnly', 'This TV reports only the mode each input sends, shown on its port above.')
       : t('metrics.hdmiv.none', 'No device on any HDMI input is switched on.')) + '</div></div>';
   box.querySelectorAll('.hdmi-card').forEach(c => { if (open[c.getAttribute('data-port')]) { const dt = c.querySelector('details'); if (dt) dt.open = true; } });
+}
+
+function usbKind(kind) {
+  return {
+    drive: t('metrics.usb.drive', 'Drive'),
+    input: t('metrics.usb.input', 'Keyboard, mouse or controller'),
+    audio: t('metrics.usb.audio', 'Sound device'),
+    camera: t('metrics.usb.camera', 'Camera'),
+    phone: t('metrics.usb.phone', 'Phone or camera'),
+    network: t('metrics.usb.network', 'Network adapter'),
+    hub: t('metrics.usb.hub', 'USB hub')
+  }[kind] || t('metrics.usb.device', 'USB device');
+}
+
+function usbDevice(d) {
+  const speed = !d.mbps ? null : d.mbps >= 1000 ? d.mbps / 1000 + ' Gbps' : d.mbps + ' Mbps';
+  const kind = usbKind(d.kind);
+  const badges = [d.name ? kind : null, speed, d.milliamps ? t('metrics.usb.draw', 'Up to {n} mA', { n: d.milliamps }) : null].filter(Boolean);
+  return '<div class="pl" title="' + esc(d.maker || '') + '">' + esc(d.name || kind) + '</div>' +
+    '<div class="pbadges">' + badges.map(b => '<span class="hdmi-badge">' + esc(b) + '</span>').join('') + '</div>';
+}
+
+const USB_JACK = '<svg class="port-jack" viewBox="0 0 26 13" width="22" height="11" aria-hidden="true">' +
+  '<rect x="2" y="1" width="22" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="5" y="3.5" width="16" height="3" fill="currentColor"/></svg>';
+
+function usbCard(n, on, devices) {
+  const state = on === null ? '' : on ? t('metrics.usb.powerOn', 'Power on') : t('metrics.usb.powerOff', 'Power off');
+  // A light in a socket is not seen, so one with power is never faded as if unused.
+  return '<div class="port ' + (on || devices.length ? 'seen' : 'empty') + '">' +
+    '<div class="ptop"><span class="pn num">' + (n || '') + '</span><div class="pstatus-wrap">' + USB_JACK + '<span class="pst">' + esc(state) + '</span></div></div>' +
+    (devices.length ? devices.map(usbDevice).join('') : '<div class="pl empty">' + esc(t('metrics.usb.none', 'No device seen')) + '</div>') +
+    '</div>';
+}
+
+// Where the sockets can't be told apart only the devices are listed, and nothing at all without one.
+function renderUsb(d) {
+  const cards = d.sockets.map(s => usbCard(s.n, s.on, s.devices)).concat(d.devices.map(x => usbCard(null, null, [x])));
+  q('usbblock').hidden = !cards.length;
+  q('usb-grid').innerHTML = cards.join('');
+}
+
+async function loadUsb() {
+  try {
+    const r = await fetch(api('/api/usb'), { cache: 'no-store' });
+    const d = await r.json();
+    if (d.ok) renderUsb(d);
+  } catch (e) { /* the HDMI ports above say when the TV can't be reached */ }
 }

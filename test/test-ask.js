@@ -54,6 +54,11 @@ assert.strictEqual(ask.parse({ title: 'x', keyDelay: -1 }).question.keyDelay, 0)
 assert.strictEqual(ask.parse({ title: 'x', keyDelay: 'soon' }).question.keyDelay, 0);
 console.log('  ✓ a question is read from text or JSON, with options capped and Yes/No by default');
 console.log('  ✓ its key delay is none unless asked, and at most 10 s');
+// look: the corner card only when asked for, the middle one otherwise.
+assert.strictEqual(many.look, 'middle');
+assert.strictEqual(ask.parse({ title: 'x', look: 'corner' }).question.look, 'corner');
+assert.strictEqual(ask.parse({ title: 'x', look: 'banner' }).question.look, 'middle');
+console.log('  ✓ the corner look only when asked for');
 
 // First question: installed, then launched; the answer is published once.
 var result = null;

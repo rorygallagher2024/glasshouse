@@ -35,6 +35,8 @@ var hits = {};
 // Two transport stream packets: sync byte, then filler.
 var TS_BYTES = Buffer.concat([0, 1].map(function () { var b = Buffer.alloc ? Buffer.alloc(188, 0xff) : new Buffer(188); b.fill(0xff); b[0] = 0x47; return b; }));
 var goQuiet = false, goQuietRest = false;
+// Streams held open, as a live channel is: packets every 50 ms until the test ends the response.
+var holdOpen = false, held = [];
 // "NEXT | HARBOUR - QUAY | Sat 05 Dec 12:10 UTC | XX: PPV 3": an event channel's name, its start in UTC.
 function eventName(start) {
   var d = new Date(start), two = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -66,9 +68,31 @@ var provider = http.createServer(function (req, res) {
       { stationuuid: '00000000-0000-0000-0000-000000000001', name: 'Bad URL', url_resolved: 'rtsp://radio.test/bad', favicon: '', tags: 'rock' }
     ]));
   }
+  if (u === '/imagecache/7') {
+    assert.equal(req.headers.authorization, 'Basic ' + toBuffer('guide:secret', 'utf8').toString('base64'));
+    return res.end(PNG);
+  }
+  if (u === '/first.xml' || u === '/second.xml' || u === '/broken.xml') {
+    var first = u === '/first.xml';
+    if (!first) assert.ok(!req.headers.authorization);
+    function time(ms) { return new Date(ms).toISOString().slice(0, 19).replace(/[^0-9]/g, '') + ' +0000'; }
+    function show(id, title, start, end) {
+      return '<programme channel="' + id + '" start="' + time(Date.now() + (start || -60000)) + '" stop="' + time(Date.now() + (end || 600000)) + '"><title>' + title + '</title></programme>';
+    }
+    return res.end('<tv>' + (first ?
+      '<channel id="one"><display-name>HDHR One</display-name><icon src="' + base + '/imagecache/7"/></channel>' +
+      '<channel id="hd"><display-name>HDHR One HD</display-name></channel>' +
+      // A channel listed twice, as epgshare01's UK guide has Channel 5: only the HD entry has programmes.
+      '<channel id="twin.uk"><display-name>HDHR Twin</display-name></channel><channel id="twin.HD.uk"><display-name>HDHR Twin HD</display-name></channel>' +
+      show('twin.HD.uk', 'Twin in HD') + show('one', 'Primary') + show('one', 'Evening', 1800000, 2400000) + show('hd', 'Other') :
+      '<channel id="two"><display-name>HDHR One</display-name></channel><channel id="one"><display-name>HDHR SD</display-name></channel>' +
+      show('two', 'Duplicate') + show('two', 'Overlaps', 300000, 900000) +
+      show('two', u === '/broken.xml' ? 'Truncated' : 'Gap', 660000, 1740000) + show('one', u === '/broken.xml' ? 'Partial' : 'Fallback')) + (u === '/broken.xml' ? '' : '</tv>'));
+  }
   if (u === '/lineup.json') return res.end(JSON.stringify([
     { GuideNumber: '1.2', GuideName: 'HDHR One', VideoCodec: 'H264', URL: base + '/auto/v1.2' },
     { GuideNumber: '4', GuideName: 'HDHR SD', VideoCodec: 'MPEG2', URL: base + '/auto/v4' },
+    { GuideNumber: '5', GuideName: 'HDHR Twin', VideoCodec: 'H264', URL: base + '/auto/v5' },
     { GuideNumber: '2', GuideName: 'Protected', URL: base + '/auto/v2', DRM: 1 },
     { GuideNumber: '3', GuideName: 'Other host', URL: 'http://example.invalid:5004/auto/v3' }
   ]));
@@ -102,8 +126,17 @@ var provider = http.createServer(function (req, res) {
     res.writeHead(200);
     return res.end('#EXTM3U\n#EXTINF:-1 group-title="Stations" radio="true",Harbour FM\nhttp://s.test/r1.mp3\n' +
       '#EXTINF:-1 group-title="Stations" tvg-type="radio",Quay Radio\nhttp://s.test/r2.aac\n' +
-      '#EXTINF:-1 group-title="Mixed",Harbour TV\nhttp://s.test/t1.m3u8\n#EXTINF:-1 group-title="Mixed" radio="true",Mixed FM\nhttp://s.test/r3.mp3\n');
+      '#EXTINF:-1 group-title="Mixed" glasshouse-fallback="https://backup.example/t1.m3u8",Harbour TV\nhttp://s.test/t1.m3u8\n#EXTINF:-1 group-title="Mixed" radio="true",Mixed FM\nhttp://s.test/r3.mp3\n');
   }
+  // Five logo addresses that all answer with one picture, as imgur's region notice, and one real logo.
+  if (u === '/placeholders.m3u') {
+    res.writeHead(200);
+    return res.end('#EXTM3U\n' + [1, 2, 3, 4, 5].map(function (n) {
+      return '#EXTINF:-1 tvg-logo="' + base + '/ph/' + n + '.png" group-title="Held",Held ' + n + '\nhttp://s.test/h' + n + '.m3u8\n';
+    }).join('') + '#EXTINF:-1 tvg-logo="' + base + '/own.png" group-title="Held",Own Logo\nhttp://s.test/h6.m3u8\n');
+  }
+  if (/^\/ph\/[0-9]\.png$/.test(u)) { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(PNG); }
+  if (u === '/own.png') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(Buffer.concat([PNG, toBuffer('AA==', 'base64')])); }
   if (u === '/quality.m3u') {
     res.writeHead(200);
     return res.end('#EXTM3U\n' + ['Harbour FHD', 'Quay FHD', 'Harbour HD', 'Harbour 4K', 'Harbour', 'Lantern HD RAW'].map(function (n, i) {
@@ -154,6 +187,12 @@ var provider = http.createServer(function (req, res) {
     res.writeHead(200, { 'Content-Type': 'video/mp2t' });
     // A provider going quiet without closing: the first packet, then nothing.
     if (goQuiet) { goQuiet = false; return res.write(TS_BYTES.slice(0, 188)); }
+    if (holdOpen) {
+      held.push(res);
+      res.write(TS_BYTES);
+      var more = setInterval(function () { if (res.finished || !holdOpen) clearInterval(more); else res.write(TS_BYTES); }, 50);
+      return res.on('close', function () { clearInterval(more); });
+    }
     return res.end(goQuietRest ? TS_BYTES.slice(188) : TS_BYTES);
   }
   if (/^\/xmltv\.php/.test(u) && u.indexOf('username=canary-user&password=canary-pass') === -1) { res.writeHead(401); return res.end('no'); }
@@ -166,7 +205,7 @@ var provider = http.createServer(function (req, res) {
     var xml = '<tv><channel id="hs1.uk"><display-name>Harbour Sport 1</display-name></channel>' +
       // A day gone by, which only a channel with an archive keeps.
       '<programme start="' + fmt(t - 26 * 3600000) + '" stop="' + fmt(t - 25 * 3600000) + '" channel="hs1.uk"><title>Yesterday\'s Match</title></programme>' +
-      '<programme start="' + fmt(t) + '" stop="' + fmt(t + 3600000) + '" channel="hs1.uk"><title>Leeds v Fulham</title></programme>' +
+      '<programme start="' + fmt(t) + '" stop="' + fmt(t + 3600000) + '" channel="hs1.uk"><title>Leeds v Fulham</title><desc>Match coverage from Leeds.</desc></programme>' +
       '<programme start="' + fmt(t + 3600000) + '" stop="' + fmt(t + 7200000) + '" channel="hs1.uk"><title>Final Score</title></programme></tv>';
     res.writeHead(200);
     return res.end(zlib.gzipSync ? zlib.gzipSync(xml) : xml);
@@ -298,6 +337,41 @@ step('search runs in a worker and leaves out the provider’s headings', functio
   });
 });
 
+step('a picture that comes back the same from five logo addresses is a placeholder, not their logo', function (done) {
+  iptv.playlistsAction({ action: 'add', kind: 'm3u', url: base + '/placeholders.m3u' }, function (r) {
+    assert.equal(r.ok, true);
+    var pl = r.id;
+    wait(function () { return playlistOf(pl).ready && idle(); }, function () {
+      iptv.browse(pl, 'Held', 0, function (b) {
+        assert.equal(b.channels.length, 6);
+        iptv.setSelection({ action: 'add', channels: b.channels.map(function (c) { return { pl: pl, key: c.key }; }) }, function (selected) {
+          assert.ok(selected.ok);
+          wait(function () { return idle() && iptv.lineup().channels.filter(function (c) { return c.pl === pl; }).length === 6 && iptv.lineup().channels.some(function (c) { return c.pl === pl && c.logo; }); }, function () {
+            var mine = iptv.lineup().channels.filter(function (c) { return c.pl === pl; });
+            assert.deepEqual(mine.filter(function (c) { return c.logo; }).map(function (c) { return c.name; }), ['Own Logo']);
+            // A placeholder saved before it was known is not served, nor listed once the lineup is read again.
+            var own = mine.filter(function (c) { return c.logo; })[0];
+            var logoId = /[?&]id=([0-9a-f]{16})/.exec(own.logo)[1];
+            var file = iptv.logoPath(pl, logoId);
+            assert.ok(file, 'the real logo is served');
+            var known = require('../server/lib/iptv-parse').PLACEHOLDER_LOGOS;
+            var bytes = fs.readFileSync(file);
+            known.push({ bytes: bytes.length, sha1: require('crypto').createHash('sha1').update(bytes).digest('hex') });
+            iptv._forgetPlaceholderChecks();
+            try {
+              assert.strictEqual(iptv.logoPath(pl, logoId), null, 'a known placeholder is not served');
+            } finally {
+              known.pop();
+              iptv._forgetPlaceholderChecks();
+            }
+            iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('a group and a search can be read by picture quality, every quality counted', function (done) {
   iptv.playlistsAction({ action: 'add', kind: 'm3u', url: base + '/quality.m3u' }, function (r) {
     assert.equal(r.ok, true);
@@ -379,7 +453,14 @@ step('an added channel gets its logo and play URL, and the guide in the playlist
         assert.equal(nn[0].title, 'Leeds v Fulham');
         assert.equal(nn[1].title, 'Final Score');
         assert.ok(iptv.nowNext().nextChange > Date.now());
-        done();
+        assert.strictEqual(nn[0].desc, undefined, 'the lineup response stays compact');
+        iptv.currentProgramme(m3u, c.key, function (now) {
+          assert.deepEqual(now, { start: nn[0].start, end: nn[0].end, title: nn[0].title, desc: 'Match coverage from Leeds.' });
+          iptv.currentProgramme(m3u, 'absent', function (missing) {
+            assert.strictEqual(missing, null);
+            done();
+          });
+        });
       });
     });
   });
@@ -733,8 +814,8 @@ step('a programme from an Xtream channel\'s archive plays from its start in the 
     var line = iptv.lineup().channels.filter(function (c) { return c.key === withArchive.key; })[0];
     assert.equal(line.archive, 3, 'the lineup says how many days the archive keeps');
     var day = new Date(Math.floor(Date.now() / 3600000) * 3600000 - 26 * 3600000), p0 = function (n) { return (n < 10 ? '0' : '') + n; };
-    var shard = iptv.schedulePath(xc, withArchive.key, day.getUTCFullYear() + p0(day.getUTCMonth() + 1) + p0(day.getUTCDate()));
-    assert.ok(shard && /Yesterday's Match/.test(fs.readFileSync(shard, 'utf8')), 'its guide keeps the programmes the archive has');
+    var shard = iptv.schedule(xc, withArchive.key, day.getUTCFullYear() + p0(day.getUTCMonth() + 1) + p0(day.getUTCDate()));
+    assert.ok(shard && /Yesterday's Match/.test(shard), 'its guide keeps the programmes the archive has');
     // 10:30 to 11:15 UTC two hours ago: 11:30 on the panel's clock.
     var start = Math.floor(Date.now() / 3600000) * 3600000 - 2 * 3600000 + 30 * 60000;
     var d = new Date(start + 3600000), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -827,18 +908,32 @@ step('a channel locks only with the PIN, set once, checked with a limit on tries
 });
 
 step('HDHomeRun relays HD and native MPEG-2, reports a busy tuner and allows a fresh tune', function (done) {
-  iptv.playlistsAction({ action: 'add', kind: 'hdhomerun', server: base }, function (r) {
+  var guide = base.replace('://', '://guide:secret@') + '/first.xml';
+  iptv.playlistsAction({ action: 'add', kind: 'hdhomerun', server: base, guide: guide, extraGuides: [base + '/broken.xml', base + '/second.xml'] }, function (r) {
+    assert.ok(JSON.stringify(r).indexOf('secret') === -1);
+    assert.deepEqual(r.playlist.extraGuides, [true, true]);
+    iptv.playlistsAction({ action: 'edit', id: r.id, extraGuides: ['file:///invalid'] }, function (bad) {
+      assert.strictEqual(bad.error, 'guide');
+    });
     assert.ok(r.ok);
     var id = r.id;
     wait(function () { return playlistOf(id).ready && idle(); }, function () {
       iptv.browse(id, null, 0, function (found) {
-        assert.strictEqual(found.channels.length, 2);
-        var c = found.channels[0], sd = found.channels[1];
+        assert.strictEqual(found.channels.length, 3);
+        var c = found.channels[0], sd = found.channels[1], twin = found.channels[2];
         assert.strictEqual(c.number, '1.2');
-        iptv.setSelection({ action: 'add', channels: [{ pl: id, key: c.key }, { pl: id, key: sd.key }] }, function (selected) {
+        iptv.setSelection({ action: 'add', channels: [{ pl: id, key: c.key }, { pl: id, key: sd.key }, { pl: id, key: twin.key }] }, function (selected) {
           assert.ok(selected.ok);
           wait(function () { return idle() && iptv.streamUrl(id, c.key); }, function () {
+            var listings = iptv.nowNext().guide;
+            assert.equal(listings[id + ':' + c.key][0].title, 'Primary');
+            assert.equal(listings[id + ':' + c.key][1].title, 'Gap', 'only the complete programme between primary listings fits');
+            assert.equal(listings[id + ':' + sd.key][0].title, 'Fallback');
+            assert.equal(listings[id + ':' + twin.key][0].title, 'Twin in HD', 'an entry with no programmes gives way to its HD one');
+            var item = iptv.lineup().channels.filter(function (x) { return x.pl === id && x.key === c.key; })[0];
+            assert.ok(iptv.logoPath(id, urlLib.parse(item.logo, true).query.id));
             iptv.playUrl(id, c.key, false, function (stream) {
+              assert.strictEqual(stream.hdhomerun, true);
               assert.strictEqual(stream.format, 'ts');
               var relay = '/api/iptv/relay?pl=' + id + '&key=';
               assert.strictEqual(stream.url, relay + c.key + '&audio=42');
@@ -927,7 +1022,7 @@ step('an MPEG-TS channel is relayed for Home\'s own player, following the panel\
     assert.equal(iptv.setOutput({ pl: xc, key: c.key, output: 'ts' }).ok, true);
     iptv.playUrl(xc, c.key, false, function (stream) {
       assert.equal(stream.relay, '/api/iptv/relay?pl=' + encodeURIComponent(xc) + '&key=' + encodeURIComponent(c.key));
-      assert.ok(/\.ts$/.test(stream.url), 'the TV\'s player keeps the provider\'s link');
+      assert.equal(stream.url, stream.relay + '&native=1', 'the TV\'s player reads the same relay, so the channel has one connection');
       var relayServer = http.createServer(function (req, res) {
         var q = urlLib.parse(req.url, true).query;
         iptv.relay(String(q.pl || ''), String(q.key || ''), req, res);
@@ -952,6 +1047,146 @@ step('an MPEG-TS channel is relayed for Home\'s own player, following the panel\
               relayServer.close();
               done();
             });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('a provider\'s channel opened twice shares one connection, and an account allowing one has one channel open', function (done) {
+  iptv.search(xc, 'harbour sport', '', function (found) {
+    var one = found.channels.filter(function (c) { return c.name === 'Harbour Sport 1'; })[0];
+    var two = found.channels.filter(function (c) { return c.name === 'Harbour Sport 2'; })[0];
+    iptv.setSelection({ action: 'add', channels: [{ pl: xc, key: two.key }] }, function () {
+      wait(function () { return idle() && iptv.streamUrl(xc, two.key); }, function () {
+        [one, two].forEach(function (c) { assert.equal(iptv.setOutput({ pl: xc, key: c.key, output: 'ts' }).ok, true); });
+        var relayServer = http.createServer(function (req, res) {
+          var q = urlLib.parse(req.url, true).query;
+          iptv.relay(String(q.pl || ''), String(q.key || ''), req, res);
+        });
+        // As the TV's player reads them: every packet passed on as it comes.
+        var path = function (c) { return '/api/iptv/relay?pl=' + encodeURIComponent(xc) + '&key=' + encodeURIComponent(c.key) + '&native=1'; };
+        // Opens a relay; cb once its first bytes came, ended(bytes) once it is over.
+        function open(c, cb, ended) {
+          var r = http.get({ host: '127.0.0.1', port: relayServer.address().port, path: path(c), agent: false }, function (res) {
+            var parts = [], first = true;
+            res.on('data', function (d) { parts.push(d); if (first) { first = false; cb(); } });
+            res.on('end', function () { if (ended) ended(Buffer.concat(parts)); });
+          });
+          return r;
+        }
+        holdOpen = true;
+        held = [];
+        var before = hits['/token/abc123.ts'] || 0;
+        relayServer.listen(0, '127.0.0.1', function () {
+          var firstGone = false, a, b;
+          a = open(one, function () {
+            b = open(one, function () {
+              assert.equal(hits['/token/abc123.ts'] - before, 1, 'the second relay of the channel joined the first one\'s connection');
+              b.abort();
+              wait(function () { return held.length === 1 && !held[0].finished; }, function () {
+                open(two, function () {
+                  wait(function () { return firstGone; }, function () {
+                    assert.equal(hits['/token/abc123.ts'] - before, 2, 'the other channel its own');
+                    assert.ok(held[0].finished || held[0].socket === null || held[0].socket.destroyed, 'the first channel\'s connection closed');
+                    holdOpen = false;
+                    held.forEach(function (r) { r.end(); });
+                    held = [];
+                    relayServer.close();
+                    done();
+                  });
+                });
+              });
+            });
+          }, function () { firstGone = true; });
+        });
+      });
+    });
+  });
+});
+
+step('the recording for Pause counts against an account\'s connections, as the oldest', function (done) {
+  var timeshift = require('../server/lib/iptv-timeshift');
+  var recording = timeshift.recording, release = timeshift.release, released = [], stopped = [];
+  timeshift.recording = function () { return 'acct:rec'; };
+  timeshift.release = function (id) { released.push(id); };
+  var relays = iptv._accountRelays();
+  relays.acct = [{ chan: 'older', since: 0, stop: function () { stopped.push('older'); } }];
+  iptv._makeRoomFor('acct', 'new', 2);
+  assert.deepEqual(released, ['acct:new'], 'the recording ended for a new channel beyond the limit');
+  assert.deepEqual(stopped, [], 'and the relay opened after it kept');
+  released = [];
+  iptv._makeRoomFor('acct', 'rec', 2);
+  assert.deepEqual(released, [], 'the channel recorded is not another one');
+  timeshift.recording = function () { return 'other:rec'; };
+  iptv._makeRoomFor('acct', 'new', 2);
+  assert.deepEqual(released.concat(stopped), [], 'another account\'s recording does not count');
+  delete relays.acct;
+  timeshift.recording = recording;
+  timeshift.release = release;
+  done();
+});
+
+step('a relay holding a shared stream back while another reads is closed in time', function (done) {
+  iptv.stop();
+  iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', relayRetryMs: [], shareStuckMs: 40, catchupMs: 600000, onChange: function () { changes++; } });
+  iptv.start();
+  var EventEmitter = require('events').EventEmitter;
+  var up = new EventEmitter(), asked = 0, aborted = false;
+  up.statusCode = 200;
+  up.headers = {};
+  up.socket = { setTimeout: function () {} };
+  up.paused = false;
+  up.pause = function () { up.paused = true; };
+  up.resume = function () { up.paused = false; };
+  var lib = { request: function (options, cb) {
+    asked++;
+    var r = new EventEmitter();
+    r.end = function () { process.nextTick(function () { cb(up); }); };
+    r.abort = function () { aborted = true; };
+    return r;
+  } };
+  var views = [], stuck = [];
+  ['playing', 'idle'].forEach(function (name) {
+    var r = iptv._sharedRequest('test:x1', lib, function () { stuck.push(name); r.abort(); }, {}, function (view) { views.push(view); });
+    r.end();
+  });
+  wait(function () { return views.length === 2; }, function () {
+    assert.equal(asked, 1, 'one request for both');
+    views[1].pause();
+    assert.ok(up.paused, 'held back while one waits');
+    wait(function () { return stuck.length; }, function () {
+      assert.deepEqual(stuck, ['idle'], 'the one holding it back is closed, not the one reading');
+      assert.ok(!up.paused, 'the stream flows again for the other');
+      assert.ok(!aborted, 'and stays open');
+      iptv.stop();
+      iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', relayRetryMs: [], catchupMs: 600000, onChange: function () { changes++; } });
+      iptv.start();
+      wait(idle, done);
+    });
+  });
+});
+
+step('with Xtream channels starting as MPEG-TS, Yellow\'s HLS is the exception kept', function (done) {
+  iptv.search(xc, 'harbour sport 1', '', function (s) {
+    var c = s.channels[0];
+    assert.equal(iptv.setOutput({ pl: xc, key: c.key, output: 'hls' }).ok, true);
+    assert.deepEqual(iptv.setTsFirst({ on: true }), { ok: true, on: true });
+    assert.strictEqual(iptv.status().tsFirst, true);
+    assert.strictEqual(iptv.rowStatus().tsFirst, true, 'Home knows');
+    iptv.playUrl(xc, c.key, false, function (ts) {
+      assert.equal(ts.format, 'ts', 'it starts as MPEG-TS');
+      assert.equal(iptv.setOutput({ pl: xc, key: c.key, output: 'hls' }).ok, true);
+      iptv.playUrl(xc, c.key, false, function (hls) {
+        assert.equal(hls.format, 'hls', 'switched with Yellow, it plays as HLS');
+        assert.equal(iptv.setOutput({ pl: xc, key: c.key, output: 'ts' }).ok, true);
+        iptv.playUrl(xc, c.key, false, function (back) {
+          assert.equal(back.format, 'ts', 'and back');
+          assert.deepEqual(iptv.setTsFirst({ on: false }), { ok: true, on: false });
+          iptv.playUrl(xc, c.key, false, function (off) {
+            assert.equal(off.format, 'hls', 'off: HLS as before');
+            done();
           });
         });
       });
@@ -1019,7 +1254,7 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
         assert.ok(!preview.timeshift, 'a preview is not recorded');
         assert.equal(ts._session(), null);
         iptv.playUrl(xc, c.key, true, function (full) {
-          assert.ok(!full.timeshift && /\.ts$/.test(full.url), 'without a stick, the provider\'s URL');
+          assert.ok(!full.timeshift && full.url === full.relay + '&native=1', 'without a stick, live through the relay');
           assert.strictEqual(iptv.nowPlaying(), null, 'no channel until Home holds its full screen lease');
           iptv.lease(true, true);
           assert.strictEqual(iptv.nowPlaying().name, c.name, 'the channel playing full screen, by name');
@@ -1118,8 +1353,18 @@ step('a full 2,000-channel lineup reaches the worker and publishes every play li
             assert.equal(carried.length, 2000);
             assert.ok(carried.every(function (c) { return !c.pending; }), 'every channel was read by the worker');
             assert.ok(iptv.streamUrl(pl, carried[1999].key), 'the last channel has its play link');
+            var links = fs.readdirSync(path.join(stateDir, 'iptv', pl)).filter(function (n) { return /^sel-/.test(n); })[0];
+            assert.ok(fs.readdirSync(path.join(stateDir, 'iptv', pl, links, 'streams')).length <= 64, 'and not a file for each channel');
+            // A full storage, until the source's own files are off it.
+            var write = fs.writeFileSync, refused = 0;
+            fs.writeFileSync = function (f) {
+              if (/config\.json\.tmp$/.test(f) && fs.existsSync(path.join(stateDir, 'iptv', pl))) { refused++; throw new Error('ENOSPC'); }
+              return write.apply(fs, arguments);
+            };
             iptv.playlistsAction({ action: 'remove', id: pl }, function (removed) {
-              assert.equal(removed.ok, true);
+              fs.writeFileSync = write;
+              assert.equal(removed.ok, true, 'a source goes even when the storage is full');
+              assert.equal(refused, 1);
               mode = 'ok';
               done();
             });
@@ -1129,6 +1374,27 @@ step('a full 2,000-channel lineup reaches the worker and publishes every play li
     });
   });
 });
+
+// An outage at the next lineup check says nothing about either channel.
+function checkBusyServer(pl, open, locked, done) {
+  var asked = {};
+  iptv.init({ probeFn: function (url, cb) {
+    asked[url] = true;
+    setImmediate(function () { cb({ status: 503, url: url, contentType: 'text/html', body: '<html>Busy</html>' }); });
+  } });
+  iptv.checkLineup(function () {
+    wait(function () { return !iptv.healthStatus().running; }, function () {
+      iptv.init({ probeFn: null });
+      assert.ok(asked[base + '/open/master.m3u8'] && asked[base + '/locked/master.m3u8']);
+      var entries = iptv.lineup().channels.filter(function (c) { return c.pl === pl; });
+      assert.ok(iptv.streamUrl(pl, open.key), 'a 503 does not hide an open channel');
+      assert.equal(entries.filter(function (c) { return c.key === open.key; })[0].unplayable, undefined);
+      assert.equal(entries.filter(function (c) { return c.key === locked.key; })[0].unplayable, 'drm');
+      assert.deepEqual(JSON.parse(fs.readFileSync(path.join(stateDir, 'iptv', pl, 'protected.json'), 'utf8')), [locked.key]);
+      done();
+    });
+  });
+}
 
 step('a channel with DRM its playlist does not declare is found after it fails, and marked in the lineup', function (done) {
   iptv.playlistsAction({ action: 'add', kind: 'm3u', url: base + '/locked.m3u' }, function (r) {
@@ -1150,8 +1416,11 @@ step('a channel with DRM its playlist does not declare is found after it fails, 
                 var now = iptv.lineup().channels.filter(function (c) { return c.key === locked.key && c.pl === pl; })[0];
                 assert.equal(now.unplayable, 'drm', 'the lineup marks it');
                 assert.equal(iptv.streamUrl(pl, locked.key), null, 'and its link is no longer given out');
-                assert.deepEqual(JSON.parse(fs.readFileSync(path.join(stateDir, 'iptv', pl, 'protected.json'), 'utf8')), [locked.key]);
-                iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
+                var protectedFile = path.join(stateDir, 'iptv', pl, 'protected.json');
+                assert.deepEqual(JSON.parse(fs.readFileSync(protectedFile, 'utf8')), [locked.key]);
+                checkBusyServer(pl, open, locked, function () {
+                  iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
+                });
               });
             });
           });
@@ -1176,6 +1445,14 @@ step('radio stations a playlist marks are flagged in the lineup, and a group of 
               var byName = {};
               iptv.lineup().channels.filter(function (c) { return c.pl === pl; }).forEach(function (c) { byName[c.name] = c; });
               assert.strictEqual(byName['Mixed FM'].radio, true);
+              var key = byName['Harbour TV'].key;
+              assert.equal(JSON.stringify(b).indexOf('backup.example'), -1);
+              assert.equal(JSON.stringify(iptv.lineup()).indexOf('backup.example'), -1);
+              iptv.playUrl(pl, key, false, function (preview) { assert.strictEqual(preview.fallback, undefined); });
+              iptv.playUrl(pl, key, true, function (live) {
+                assert.equal(live.url, 'http://s.test/t1.m3u8');
+                assert.equal(live.fallback, 'https://backup.example/t1.m3u8');
+              });
               assert.strictEqual(byName['Harbour TV'].radio, undefined);
               iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
             });
@@ -1304,7 +1581,16 @@ step('full-screen radio lease vetoes tvpower screen saver requests until release
   assert.strictEqual(busSubs.length, 2, 're-subscribes if palmbus handle retires while radio is leased');
   iptv.lease(false, false, false, false);
   assert.strictEqual(busSubs[1].stopped, true);
-  iptv.init({ luna: null, Subscription: null, busSubscribe: null });
+  // Let over radio, the screen saver is not held back, and the panel care wait knows of it.
+  assert.strictEqual(iptv.radioUnderSaver(), false);
+  iptv.init({ radioSaver: function () { return true; } });
+  iptv.lease(true, true, true, true);
+  assert.strictEqual(busSubs.length, 2, 'the screen saver may come over radio');
+  assert.strictEqual(iptv.radioUnderSaver(), true);
+  iptv.lease(true, true, true, false);
+  assert.strictEqual(iptv.radioUnderSaver(), false, 'over radio only');
+  iptv.lease(false, false, false, false);
+  iptv.init({ luna: null, Subscription: null, busSubscribe: null, radioSaver: function () { return false; } });
   done();
 });
 

@@ -43,7 +43,7 @@ import html, html.parser, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'server' / 'assets'
-PAGES = ['ui.html', 'dashboard.html', 'setup.html', 'setup-phone.html', 'home.html', 'home-minimal.html', 'habar.html']
+PAGES = ['ui.html', 'dashboard.html', 'setup.html', 'setup-phone.html', 'sign-in.html', 'home.html', 'home-minimal.html', 'habar.html']
 I18N_JS = ASSETS / 'i18n.js'
 LANG_DIR = ASSETS / 'i18n'
 
@@ -56,6 +56,7 @@ CONVERTED = {
     'dashboard.html': ['<body>'],
     'setup.html': ['<body>'],
     'setup-phone.html': ['<body>'],
+    'sign-in.html': ['<body>'],
     'home.html': ['<body>'],
     'home-minimal.html': ['<body>'],
     'habar.html': ['<body>'],
@@ -79,6 +80,36 @@ def squash(s):
 
 def placeholders(s):
     return sorted(set(re.findall(r'\{(\w+)\}', s)))
+
+
+# The forms a translation can have beside "text" for a count, {n}, by language:
+# pluralForm in server/assets/i18n.js. Those in ONE_NUMBER stand for a single
+# number, so they can say it in words and leave {n} out.
+PLURAL_FORMS = {"pl": ["one", "few"], "cs": ["one", "few"], "ru": ["one", "few"], "sr": ["one", "few"], "lt": ["one", "few"], "ar": ["zero", "one", "two", "few", "many"]}
+ONE_NUMBER = {"pl": ["one"], "cs": ["one"], "ar": ["zero", "one", "two"]}
+
+
+def check_forms(lang, key, entry, english_text):
+    """What is wrong with the forms of a translation for a count."""
+    where = 'i18n/%s.json: "%s"' % (lang, key)
+    found = []
+    for form in sorted(set(entry) - {'text', 'from'}):
+        text = entry[form]
+        if form not in PLURAL_FORMS.get(lang, []):
+            found.append('%s has "%s", which is not a form for a count in this language (docs/STRINGS.md)' % (where, form))
+            continue
+        if 'n' not in placeholders(english_text):
+            found.append('%s has "%s", but its English has no {n} to choose it by' % (where, form))
+            continue
+        if not isinstance(text, str) or not text.strip():
+            found.append('%s has a blank "%s"' % (where, form))
+            continue
+        if re.search(r'[<&]', text):
+            found.append('%s "%s" contains < or &; translations are plain text' % (where, form))
+        want, have = placeholders(english_text), placeholders(text)
+        if have != want and not (form in ONE_NUMBER.get(lang, []) and have == [p for p in want if p != 'n']):
+            found.append('%s "%s" has placeholders %s, the English has %s' % (where, form, have, want))
+    return found
 
 
 def note(key, english, where):
@@ -384,6 +415,7 @@ for lang, path in files.items():
         if placeholders(entry['text']) != placeholders(english[key]):
             problems.append('i18n/%s.json: "%s" has placeholders %s, the English has %s'
                             % (lang, key, placeholders(entry['text']), placeholders(english[key])))
+        problems.extend(check_forms(lang, key, entry, english[key]))
         if entry['from'] != english[key]:
             outdated.append(key)
         else:

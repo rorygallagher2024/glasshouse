@@ -21,7 +21,7 @@ console.log('Running test-habar.js ...');
   var say = require('../server/lib/say');
   say.init(path.join(__dirname, '..', 'server', 'assets', 'i18n'));
   var en = haBar.barText('');
-  assert.strictEqual(Object.keys(en).length, 54);
+  assert.strictEqual(Object.keys(en).length, 59);
   // The bar shows the entity card Glasshouse Home does: every word the card
   // asks for comes with the bar's, in the English it asks with.
   var cardSrc = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ha-card.js'), 'utf8');
@@ -38,7 +38,8 @@ console.log('Running test-habar.js ...');
   var cs = haBar.barText('cs-CZ');
   assert.ok(cs['habar.hint.close'] && cs['habar.hint.close'] !== 'Back to close', 'Czech: ' + cs['habar.hint.close']);
   assert.strictEqual(JSON.stringify(haBar.barText('cs_CZ')), JSON.stringify(cs), 'the TV may write the locale with an underscore');
-  Object.keys(en).forEach(function (key) { assert.ok(cs[key] && cs[key] !== en[key], 'Czech has ' + key); });
+  // "h" and "min" are the same in Czech.
+  Object.keys(en).forEach(function (key) { assert.ok(cs[key] && (cs[key] !== en[key] || /^home\.search\.(hours|minutes|hoursMinutes)$/.test(key)), 'Czech has ' + key); });
   console.log('  \u2713 the bar\'s words come in the TV\'s menu language, English where there is none');
 })();
 
@@ -426,6 +427,89 @@ function testHistory(done) {
       });
       });
       });
+    });
+  });
+}
+
+function testReadings(done) {
+  // A temperature sensor brings the humidity named beside it, and its graph
+  // covers the hours asked for.
+  var reading = function (value, unit, deviceClass) {
+    return { state: value, attributes: { unit_of_measurement: unit, device_class: deviceClass, state_class: 'measurement' } };
+  };
+  states['sensor.hall_temperature'] = reading('21.3', '\u00b0C', 'temperature');
+  states['sensor.hall_humidity'] = reading('45', '%', 'humidity');
+  states['sensor.attic_temperature'] = reading('17', '\u00b0C', 'temperature');
+  // A meter's statistics are its sums, and a sensor without a state class has none.
+  states['sensor.meter'] = { state: '812', attributes: { unit_of_measurement: 'kWh', state_class: 'total_increasing' } };
+  states['sensor.uptime'] = { state: '5', attributes: { unit_of_measurement: 'd' } };
+  histories['sensor.hall_humidity'] = [{ entity_id: 'sensor.hall_humidity', state: '45', last_changed: new Date(Date.now() - 3600000).toISOString() }];
+  haBar.saveConfig([{ id: 'sensor.hall_temperature', label: 'Hall' }, { id: 'sensor.attic_temperature', label: '' },
+    { id: 'sensor.meter', label: '' }, { id: 'sensor.uptime', label: '' }]);
+  var spanHours = function (r) { return (r.until - r.since) / 3600000; };
+  // The server under test polls. The means come over the WebSocket only.
+  var status = haEntity.status;
+  haEntity.status = function () { return { updateMode: 'websocket' }; };
+  // Past three days the hourly means are asked for.
+  var statistics = haEntity.statistics, periods = [];
+  haEntity.statistics = function (id, since, cb, period) {
+    periods.push(period);
+    cb(id === 'sensor.hall_humidity' ? { ok: true, changes: [[since, '45']] } : { ok: false });
+  };
+  // What makes a humidity one, and what makes one missing.
+  var humidity = require('../server/lib/hahumidity');
+  var beside = function (ent, errs) {
+    return humidity.beside('sensor.loft_temperature', ['sensor.loft_humidity'], ent ? { 'sensor.loft_humidity': ent } : {}, errs || {});
+  };
+  assert.ok(beside(reading('45', '%', 'humidity')));
+  assert.strictEqual(beside(reading('45', '%', 'moisture')), null, 'named as one but measuring something else');
+  assert.strictEqual(beside(reading('45', '%', 'humidity'), { 'sensor.loft_temperature': 'timeout' }), null, 'nothing beside a temperature that was not read');
+  beside(null, { 'sensor.loft_humidity': 'timeout' });
+  assert.deepEqual(humidity.wanted(['sensor.loft_temperature']), ['sensor.loft_humidity'], 'a failed read is asked for again');
+  beside(null, { 'sensor.loft_humidity': 'no entity sensor.loft_humidity' });
+  assert.deepEqual(humidity.wanted(['sensor.loft_temperature']), [], 'one that is not there is not');
+  haBar.state(function (r) {
+    assert.strictEqual(r.tiles[0].also.id, 'sensor.hall_humidity');
+    assert.strictEqual(r.tiles[0].also.valueText, '45 %');
+    assert.strictEqual(r.tiles[0].also.label, 'Hall');
+    assert.strictEqual(r.tiles[1].also, undefined, 'no humidity by that name');
+    assert.deepEqual([r.tiles[0], r.tiles[0].also, r.tiles[2], r.tiles[3]].map(function (tile) { return tile.hasMeans; }), [true, true, false, false],
+      'the tile says whether Home Assistant keeps its means');
+    var asked = reads['sensor.attic_humidity'];
+    haBar.state(function () {
+      assert.strictEqual(reads['sensor.attic_humidity'], asked, 'one that is not there is not asked for each time');
+      haBar.history('sensor.hall_humidity', function (rWeek) {
+        assert.strictEqual(rWeek.ok, true, rWeek.error);
+        assert.strictEqual(spanHours(rWeek), 168);
+        haBar.history('sensor.hall_humidity', function (rOdd) {
+          assert.strictEqual(spanHours(rOdd), 24, 'only the spans the card offers');
+          assert.deepEqual(periods, ['hour', '5minute']);
+          var readingsAsked = historyAsks.length;
+          haBar.history('sensor.meter', function (rMeter) {
+            assert.strictEqual(rMeter.ok, false, 'a week without statistics is refused, not a day and a flat line');
+            assert.strictEqual(historyAsks.length, readingsAsked, 'and its every reading is not asked for');
+            haEntity.statistics = statistics;
+            haEntity.status = status;
+            haBar.history('sensor.attic_temperature_x', function (rNo) {
+              assert.strictEqual(rNo.ok, false);
+              haBar.saveConfig([{ id: 'sensor.hall_temperature', label: '' }, { id: 'sensor.hall_humidity', label: '' }]);
+              haBar.state(function (rBoth) {
+                assert.strictEqual(rBoth.tiles[0].also, undefined, 'a listed humidity keeps its own tile');
+                assert.strictEqual(rBoth.tiles[0].hasMeans, false, 'no means to a server that polls');
+                haBar.saveConfig([{ id: 'climate.living', label: '' }]);
+                haBar.history('climate.living', function (rClim) {
+                  assert.strictEqual(spanHours(rClim), 24, 'a climate device keeps its day');
+                  haBar.history('sensor.hall_humidity', function (rGone) {
+                    assert.strictEqual(rGone.ok, false, 'no history for a humidity whose temperature is not listed');
+                    console.log('  \u2713 a temperature shows its humidity, and history covers the hours asked for');
+                    done();
+                  });
+                }, 720);
+              });
+            });
+          }, 168);
+        }, 5);
+      }, 168);
     });
   });
 }
@@ -834,12 +918,14 @@ server.listen(0, '127.0.0.1', function () {
                                                 // Clearing entities removes habar.json
                                                 testCamera(function () {
                                                 testCard(function () {
+                                                testReadings(function () {
                                                 var cleared = haBar.saveConfig([]);
                                                 assert.strictEqual(cleared.ok, true);
                                                 assert.strictEqual(fs.existsSync(path.join(dir, 'habar.json')), false);
                                                 server.close(function () {
                                                   cleanup();
                                                   console.log('ALL test-habar.js assertions passed!');
+                                                });
                                                 });
                                                 });
                                                 });

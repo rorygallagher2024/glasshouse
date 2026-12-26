@@ -55,6 +55,11 @@ later Glasshouse gives LG's Home its place back (on webOS 3 and 4 it
 opens the launcher again from its start page first). Show other content in an
 `<iframe>`, or open it as an app.
 
+**Draw for 1920x1080.** LG draws web apps at 1920x1080 or 1280x720, on 4K TVs
+too; 4K is for video
+([LG's page](https://webostv.developer.lge.com/develop/specifications/app-resolution)).
+Another `resolution` in an app's `appinfo.json` does not change that.
+
 **Write for the oldest browser it should run on.** The page runs in the TV's
 own browser engine: Chromium 38 on webOS 3 and 4 (53 from webOS 4.10), 68 on
 webOS 5, and newer after that
@@ -235,6 +240,20 @@ behind them may change.
 :   The tuner's channels, as `{ id, number, title, radio }`, in the TV's order.
     Empty on a TV without a tuner or with no channels tuned.
 
+`Glasshouse.setHidden(kind, id, hidden, cb)`
+:   Hides (`true`) or shows (`false`) one app or input in Glasshouse Home's
+    shared layout, so changes made on the TV and on the dashboard's Home tab
+    stay in step. `kind` is `'app'` or `'input'`, and `id` is an id from
+    `catalogue()`. Hiding an app that was in More apps removes it from More
+    apps. Whole-row visibility and "hide unused inputs" on the Home tab are
+    left as they are. Version 7 added `setHidden`.
+
+`Glasshouse.setOrder(kind, ids, cb)`
+:   Sets the order of apps or inputs in Glasshouse Home's shared layout and
+    switches that row to custom order (**Your order** on the dashboard).
+    `kind` is `'app'` or `'input'`, and `ids` is an array of ids from
+    `catalogue()` in the desired order. Version 7 added `setOrder`.
+
 `Glasshouse.open(kind, id, cb)`
 :   Opens an app, input or channel: `kind` is `'app'`, `'input'` or
     `'channel'`, and `id` one from `catalogue()` or `channels()`, or `kind` is
@@ -244,7 +263,7 @@ behind them may change.
     app, which asks for the PIN first where the channel is locked.
 
 `Glasshouse.iptv.channels(cb)`, `.favourites(cb)`
-:   The IPTV channels set up on the dashboard's IPTV tab, as
+:   The IPTV channels set up on the dashboard's TV & Radio tab, as
     `{ id, number, title, group, logo, favourite, radio, locked, playable }`.
     `channels` gives the whole lineup in its numbered order, and `favourites`
     the starred channels in the order of Glasshouse Home's IPTV row. `number`
@@ -305,8 +324,7 @@ behind them may change.
 
     * `covered`, `saver` and `screenOff`: true while something is over the
       launcher, while the screen saver is showing, and while the screen is off.
-    * `weather`: `{ condition, temp, city }` as `Glasshouse.weather` gives it,
-      or `null`.
+    * `weather`: what `Glasshouse.weather` gives, or `null`.
     * `info`: the Home Info lines the owner set up, as a list of
       `{ icon, label, value, unit, before }`. `icon` is a Material Design Icons
       name without its `mdi:` prefix, or empty. `value` is the text as Home
@@ -330,8 +348,12 @@ behind them may change.
 
 `Glasshouse.weather(cb)`
 :   The TV's cached weather from Glasshouse Home's weather setting, as
-    `{ condition, temp, city }`, or `null` when weather is not configured or has
-    not been fetched yet.
+    `{ condition, temp, city, unit, high, low, rain }`, or `null` when weather is
+    not configured or has not been fetched yet. `unit` is `'C'` or `'F'`, as the owner chose. `high`
+    and `low` are today's highest and lowest temperature in that unit, and `rain`
+    is today's highest chance of rain in percent. The last three are
+    `null` when the weather comes from Home Assistant, and `unit` is where the
+    automation does not send it. All four are missing on versions before 8.
 
 `Glasshouse.ha.entities(cb)`
 :   The Home Assistant entities the owner added to the Home Assistant bar, as a
@@ -389,11 +411,13 @@ behind them may change.
     check for it before registering.
 
 `Glasshouse.version`
-:   6. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
+:   8. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
     added `onWheel`, version 5 added `onBeat`, `setIptv`, `iptv`, opening
-    IPTV channels with `open`, and `storage.onChange`, and version 6 added
+    IPTV channels with `open`, and `storage.onChange`, version 6 added
     media players' `media` and their `play`, `pause`, `play_pause`, `next`
-    and `previous` actions. Raised if a call is added.
+    and `previous` actions, version 7 added `setHidden` and `setOrder`, and
+    version 8 added the unit, high, low and chance of rain to `weather`.
+    Raised if a call is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`
 are there too, for a launcher that already uses them. Glasshouse's calls work

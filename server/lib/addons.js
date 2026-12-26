@@ -24,9 +24,10 @@ var path = require('path');
 var msg = require('./say').msg;
 var util = require('./util');
 var settingfields = require('./settingfields');
+var power = require('./power');
 
 // The add-on API this Glasshouse serves (docs/development/addon-api.json).
-var API_LEVEL = 2;
+var API_LEVEL = 4;
 var APP_PREFIX = 'com.tvweb.addon.';
 var ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 var ACTION_RE = /^[a-z][a-z0-9-]{0,31}$/;
@@ -40,8 +41,17 @@ var MAX_ACTIONS = 10;
  *   screen        counts of what is on the screen (scopes)
  *   screenImage   a value for each pixel of a small capture (false colour,
  *                 zebra), which outlines what is on the screen
+ *   sourceChanges  run in the background on a change of app or input
+ *   messages      what Home Assistant sends this add-on, and no other's
  */
-var PERMISSIONS = ['screen', 'screenImage'];
+var PERMISSIONS = ['screen', 'screenImage', 'messages', 'sourceChanges'];
+
+// Messages from Home Assistant (receive), by add-on and name. In memory only.
+var MAX_MESSAGE = 16384;
+var MAX_NAMES = 5;
+var MAX_MINUTES = 1440;
+/** @type {Object<string, Object<string, {message: *, at: number, until: number}>>} */
+var messages = {};
 
 var lunaFn = null;
 var installer = null;
@@ -66,6 +76,7 @@ function init(opts) {
   if (opts.revoked) revokedFn = opts.revoked;
   removePollMs = typeof opts.removePollMs === 'number' ? opts.removePollMs : 500;
   busy = false;
+  messages = {};
 }
 
 /** @param {function(string): ({reason: string}|null)} fn */
@@ -121,6 +132,9 @@ function parseManifest(text) {
     }
     for (var i = 0; i < raw.permissions.length; i++) {
       var p = raw.permissions[i];
+      if (p === 'sourceChanges' && api < 4) {
+        return { error: msg('srv.addons.badManifest', 'The add-on\'s addon.json could not be read.') };
+      }
       if (PERMISSIONS.indexOf(p) === -1) {
         return { error: msg('srv.addons.newerApi', 'This add-on needs a newer version of Glasshouse.') };
       }
@@ -269,10 +283,25 @@ function remove(id, cb) {
           var why = (res && (res.errorText || (res.details && res.details.reason))) || '';
           return finish({ ok: false, error: msg('srv.addons.removeFailed', 'The TV did not remove the add-on.') + (why ? ' (' + String(why).slice(0, 120) + ')' : '') });
         }
+        delete messages[id];
         try { rmTree(dirOf(id)); } catch (e) { return finish({ ok: false, error: e.message }); }
         finish({ ok: true, kind: 'addon', id: id });
       });
     })();
+  });
+}
+
+// Check the installed grant at delivery, including updates made with tvwebctl.
+// Only webOS runs the add-on. Its code never runs in the server.
+function sourceChanged(app, hdmi) {
+  if (busy || !lunaFn) return;
+  var installed = installedMap();
+  Object.keys(installed).forEach(function (id) {
+    var manifest = installed[id].manifest;
+    if (!manifest || !(manifest.api >= 4 && manifest.api <= API_LEVEL) || !Array.isArray(manifest.permissions) ||
+        manifest.permissions.indexOf('sourceChanges') === -1 || revokedFn(id)) return;
+    var params = { sourceChange: { appId: app, hdmi: hdmi } };
+    lunaFn('com.webos.applicationManager/launch', { id: appId(id), preload: 'full', params: params }, function () {});
   });
 }
 
@@ -382,9 +411,10 @@ function setSettings(id, changes, cb) {
 /*
  * Opens an add-on, with { action } as its parameters when one is given. An
  * add-on the catalog has revoked is not opened: the owner is told why and
- * offered its removal on the dashboard instead.
+ * offered its removal on the dashboard instead. message is the name of the one
+ * it is opened for (receive), given as { message } beside the action.
  */
-function open(id, action, cb) {
+function open(id, action, cb, message) {
   var a = get(id);
   if (!a) return cb({ ok: false, error: msg('srv.addons.unknown', 'That add-on is not installed.') });
   if (a.revoked) {
@@ -396,6 +426,7 @@ function open(id, action, cb) {
     if (!known) return cb({ ok: false, error: msg('srv.addons.noAction', 'The add-on has no such action.') });
     params.action = action;
   }
+  if (message) params.message = message;
   if (!lunaFn) return cb({ ok: false, error: 'Luna service not available' });
   lunaFn('com.webos.applicationManager/launch', { id: a.app, params: params }, function (res) {
     if (res && res.returnValue === false) {
@@ -403,6 +434,61 @@ function open(id, action, cb) {
     }
     cb({ ok: true });
   });
+}
+
+/*
+ * A message from Home Assistant to one add-on (command/addon over MQTT):
+ *   { "id": "<add-on>", "name": "board", "message": <any JSON>,
+ *     "minutes": 30, "open": true, "action": "<one of its actions>" }
+ * The latest under each name is kept in memory until the add-on reads it,
+ * another replaces it, its minutes are up or Glasshouse restarts; a null
+ * message takes it away. Only the add-on named can read it (readMessages),
+ * and only one the owner let receive messages is sent any. Nothing goes back.
+ * It opens the add-on only while the TV's screen is on.
+ */
+function receive(raw, cb) {
+  function bad(text) { cb({ ok: false, error: text }); }
+  var text = String(raw == null ? '' : raw);
+  if (Buffer.byteLength(text) > MAX_MESSAGE) return bad('the message is over ' + MAX_MESSAGE + ' bytes');
+  var m = null;
+  try { m = JSON.parse(text); } catch (e) {}
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return bad('not a JSON object');
+  var id = m.id, name = m.name === undefined ? 'default' : m.name;
+  var a = typeof id === 'string' ? get(id) : null;
+  if (!a) return bad('no add-on "' + String(id).slice(0, 40) + '" is installed');
+  if (a.revoked) return bad(id + ' has been removed from the catalog');
+  if (a.permissions.indexOf('messages') === -1) return bad(id + ' does not have the messages permission');
+  if (typeof name !== 'string' || !ACTION_RE.test(name)) return bad('a name is lowercase letters, digits and -');
+  if (m.message === undefined) return bad('no message');
+  if (m.action !== undefined && !a.actions.some(function (x) { return x.id === m.action; })) return bad(id + ' has no such action');
+  var kept = messages[id] || (messages[id] = {});
+  delete kept[name];
+  if (m.message === null) return cb({ ok: true, opened: false });
+  var minutes = typeof m.minutes === 'number' && m.minutes > 0 ? Math.min(m.minutes, MAX_MINUTES) : 0;
+  var now = clock();
+  kept[name] = { message: m.message, at: now, until: minutes ? now + minutes * 60000 : 0 };
+  // The oldest goes first: names are kept in the order they came.
+  var names = Object.keys(kept);
+  if (names.length > MAX_NAMES) delete kept[names[0]];
+  if (m.open !== true) return cb({ ok: true, opened: false });
+  if (!lunaFn) return bad('Luna service not available');
+  lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (pw) {
+    var ps = pw && pw.returnValue !== false && pw.state ? power.mapState(pw.state) : null;
+    if (ps && !ps.screenOn) return cb({ ok: true, opened: false });
+    open(id, m.action || '', function (r) { cb(r.ok ? { ok: true, opened: true } : r); }, name);
+  });
+}
+
+// { name: { message, at } } of an add-on's messages, for the route that has
+// asked allowed() whether it may read them.
+function readMessages(id) {
+  var kept = Object.prototype.hasOwnProperty.call(messages, id) ? messages[id] : {};
+  var now = clock(), out = {};
+  Object.keys(kept).forEach(function (name) {
+    if (kept[name].until && now > kept[name].until) { delete kept[name]; return; }
+    out[name] = { message: kept[name].message, at: kept[name].at };
+  });
+  return out;
 }
 
 /*
@@ -440,6 +526,9 @@ module.exports = {
   setSettings: setSettings,
   open: open,
   allowed: allowed,
+  sourceChanged: sourceChanged,
+  receive: receive,
+  readMessages: readMessages,
   appId: appId,
   PERMISSIONS: PERMISSIONS,
   API_LEVEL: API_LEVEL,

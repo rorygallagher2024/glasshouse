@@ -178,6 +178,7 @@ M3uReader.prototype.line = function (line) {
       group: p.attrs['group-title'] || '',
       tvgId: p.attrs['tvg-id'] || '',
       tvgName: p.attrs['tvg-name'] || '',
+      fallback: p.attrs['glasshouse-fallback'] || '',
       logo: p.attrs['tvg-logo'] || p.attrs.logo || '',
       number: p.attrs['tvg-chno'] || p.attrs['channel-number'] || p.attrs['tvg-num'] || '',
       shift: parseFloat(p.attrs['tvg-shift']) || 0,
@@ -223,6 +224,11 @@ M3uReader.prototype.line = function (line) {
   if (++this.count > LIMITS.entries) throw LimitError('limit-entries');
   if (!e.name) e.name = e.tvgName || 'Channel ' + (e.number || this.count);
   if (detectRadio(e)) e.radio = true;
+  // Only explicit, independent HTTPS HLS links. Never copy login or headers from the primary.
+  if (!e.fallback || e.radio || e.headers || e.drm || e.unsupported || e.fallback === url ||
+      !/\.m3u8(?:\?|$)/i.test(url) || !safeDerivedUrl(e.fallback) ||
+      !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[^?#]+\.m3u8(?:\?[^#]*)?$/i.test(e.fallback) ||
+      /[\\|\x00-\x1f\x7f]/.test(e.fallback) || NOT_LIVE.test(e.fallback)) delete e.fallback;
   delete e.notRadio;
   this.onEntry(e);
 };
@@ -413,6 +419,7 @@ function unescapeXml(s) {
 
 // An element's text: CDATA as written, the rest unescaped, tags dropped.
 function xmlText(s) {
+  if (s.indexOf('<') === -1) return s.indexOf('&') === -1 ? s : unescapeXml(s);
   var out = '', re = /<!\[CDATA\[([\s\S]*?)\]\]>/g, last = 0, m;
   while ((m = re.exec(s))) {
     out += unescapeXml(s.slice(last, m.index).replace(/<[^>]*>/g, '')) + m[1];
@@ -428,8 +435,10 @@ function xmlAttrs(tag) {
 }
 
 // The first child element named name, its text, preferring lang when given.
+var CHILD_RE = {};
 function childText(body, name, lang) {
-  var re = new RegExp('<' + name + '(\\s[^>]*)?>([\\s\\S]*?)</' + name + '\\s*>', 'g'), m, first = null;
+  var re = CHILD_RE[name] = CHILD_RE[name] || new RegExp('<' + name + '(\\s[^>]*)?>([\\s\\S]*?)</' + name + '\\s*>', 'g'), m, first = null;
+  re.lastIndex = 0;
   while ((m = re.exec(body))) {
     var text = xmlText(m[2]);
     if (first === null) first = text;
@@ -464,7 +473,9 @@ function xmltvTime(v) {
  * time. Everything else (the DOCTYPE, comments, the <tv> wrapper) is passed
  * over unread. An element larger than elementBytes fails with limit-entry.
  */
-function XmltvReader(onChannel, onProgramme) {
+// wants(channel id), where given: a programme it says no to is counted, and its text not read.
+function XmltvReader(onChannel, onProgramme, wants) {
+  this.wants = wants || null;
   this.buf = '';
   this.onChannel = onChannel;
   this.onProgramme = onProgramme;
@@ -498,10 +509,12 @@ XmltvReader.prototype.noteClose = function (between) {
   if (open === -1 || open > close) this.closed = true;
 };
 XmltvReader.prototype.scan = function (final) {
-  var s = this.buf, pos = 0;
+  var s = this.buf, pos = 0, ch = -2, pr = -2;
   this.unfinished = false;
   for (;;) {
-    var ch = s.indexOf('<channel', pos), pr = s.indexOf('<programme', pos);
+    // Looked for again only once passed: a guide has its channels first, and each programme searched the rest for one more.
+    if (ch !== -1 && ch < pos) ch = s.indexOf('<channel', pos);
+    if (pr !== -1 && pr < pos) pr = s.indexOf('<programme', pos);
     var at = ch === -1 ? pr : pr === -1 ? ch : Math.min(ch, pr);
     this.noteClose(s.slice(pos, at === -1 ? s.length : at));
     if (at === -1) {
@@ -536,10 +549,16 @@ XmltvReader.prototype.scan = function (final) {
       this.channels++;
       var names = [], re = /<display-name(\s[^>]*)?>([\s\S]*?)<\/display-name\s*>/g, m;
       while ((m = re.exec(body)) && names.length < 8) names.push(xmlText(m[2]).replace(/^\s+|\s+$/g, ''));
-      this.onChannel({ id: attrs.id || '', names: names });
+      var channel = { id: attrs.id || '', names: names };
+      var icon = /<icon\s[^>]*>/i.exec(body);
+      if (icon) {
+        var src = xmlAttrs(icon[0]).src;
+        if (safeDerivedUrl(src)) channel.icon = src;
+      }
+      this.onChannel(channel);
     } else {
       this.programmes++;
-      this.onProgramme({
+      if (!this.wants || this.wants(attrs.channel || '')) this.onProgramme({
         channel: attrs.channel || '',
         start: xmltvTime(attrs.start),
         stop: xmltvTime(attrs.stop),
@@ -660,6 +679,18 @@ function eventOf(name, now, zone) {
   return start && title ? { title: title, start: start } : null;
 }
 
+// Keep quality and time-shift marks for the first pass (BBC Two vs BBC Two HD).
+function guideName(s) {
+  return String(s || '').toLowerCase().replace(/\s+/g, '');
+}
+
+// Keep these broadcast aliases out of playlist identity and group matching.
+function guideAlias(s) {
+  return guideName(s).replace(/^u(?:&|and)(dave(?:javu)?|drama|eden|w|yesterday|gold|alibi)(?=(?:hd|sd)?(?:\+1)?$)/, 'u&$1')
+    .replace(/^channel5(?=(?:hd|sd)?(?:\+1)?$)/, '5')
+    .replace(/^(u&[a-z]+|5)(hd|sd)(\+1)?$/, '$1 $2$3');
+}
+
 function normalise(s) {
   return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/\b(hd|fhd|uhd|4k|sd)\b/g, '')
     .replace(/[^a-z0-9]+/g, '');
@@ -756,11 +787,39 @@ function matchGuide(wanted, guide) {
   var out = {};
   wanted.forEach(function (w) {
     if (w.epgId && guide.ids[w.epgId]) { out[w.key] = w.epgId; return; }
-    var tries = [normalise(w.epgId), normalise(w.name)];
+    var exact = guide.names && guide.names[guideName(w.name)];
+    if (exact && exact.length === 1) { out[w.key] = exact[0]; return; }
+    var alias = guide.aliases && guide.aliases[guideAlias(w.name)];
+    if (alias && alias.length === 1) { out[w.key] = alias[0]; return; }
+    var tries = [normalise(w.epgId), normalise(w.name), normalise(guideAlias(w.name))];
     for (var i = 0; i < tries.length; i++) {
       var hit = tries[i] && guide.byNorm[tries[i]];
       if (hit && hit.length === 1) { out[w.key] = hit[0]; return; }
     }
+  });
+  return out;
+}
+
+/*
+ * Other entries in one guide for a channel matched, or left unmatched for
+ * having several: epgshare01's UK guide lists Channel.5.uk with no programmes
+ * and Channel.5.HD.uk with them. Only IDs that are the same apart from quality
+ * marks count, never two channels that share a display name.
+ */
+function guideVariants(wanted, guide, map) {
+  var out = {};
+  wanted.forEach(function (w) {
+    var first = map[w.key], list = [];
+    [normalise(w.epgId), normalise(w.name), normalise(guideAlias(w.name))].forEach(function (n) {
+      (n && guide.byNorm[n] || []).forEach(function (id) {
+        if (id !== first && list.indexOf(id) === -1) list.push(id);
+      });
+    });
+    if (!list.length) return;
+    var family = normalise(first || list[0]);
+    if (!first && list.some(function (id) { return normalise(id) !== family; })) return;
+    list = list.filter(function (id) { return normalise(id) === family; });
+    if (list.length) out[w.key] = list;
   });
   return out;
 }
@@ -840,7 +899,16 @@ function safeDerivedUrl(u) {
   return !/^https?:\/\/[^\/?#]*@/i.test(u);
 }
 
+/*
+ * Image hosts' "not available" pictures, sent with a 200 in place of a logo:
+ * imgur's "Content not viewable in your region" in the UK, 336 x 478, the same
+ * for every channel. By size and SHA-1, so a saved file is hashed only when its
+ * size matches (lib/iptv-worker drops them as it fetches, lib/iptv as it serves).
+ */
+var PLACEHOLDER_LOGOS = [{ bytes: 34641, sha1: '00fbf8d23d0e9549798383179c9b0eae5d653f9f' }];
+
 module.exports = {
+  PLACEHOLDER_LOGOS: PLACEHOLDER_LOGOS,
   LIMITS: LIMITS,
   LimitError: LimitError,
   LineSplitter: LineSplitter,
@@ -866,7 +934,10 @@ module.exports = {
   codec: codec,
   soundMarks: soundMarks,
   eventOf: eventOf,
+  guideName: guideName,
+  guideAlias: guideAlias,
   matchGuide: matchGuide,
+  guideVariants: guideVariants,
   urlDigest: urlDigest,
   entryHint: entryHint,
   carryKeys: carryKeys,

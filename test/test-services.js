@@ -19,8 +19,8 @@ console.log('Running test-services.js ...');
   for (var i = 0; i < services.CATALOG.length; i++) {
     var item = services.CATALOG[i];
     assert.strictEqual(typeof item.id, 'string', 'item id must be string');
-    // A retired entry is only put back, never shown, so it has no words.
-    if (!item.retired) {
+    // A retired entry is only put back, never shown, and a hidden one is named where its switch is.
+    if (!item.hidden || item.title) {
       assert.strictEqual(typeof item.title, 'string', 'item title must be string');
       assert.strictEqual(typeof item.desc, 'string', 'item desc must be string');
       assert.strictEqual(typeof item.badge, 'string', 'item badge must be string');
@@ -187,7 +187,89 @@ function testRetiredStub() {
     services.switchHidden('iotframework', true, function (r) {
       assert.strictEqual(r.ok, false, 'and it cannot be switched off again');
       console.log('  ✓ Smart Home Device Polling, no longer offered, is put back at start');
-      testStopLeftoverUnitProcess();
+      testUpdaterHeldDown();
+    });
+  });
+}
+
+// Live Pick and sports alerts (#2604): held down by the stub, and once back, started by the call the TV starts them with.
+function testStartCall() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-startcall-' + process.pid);
+  var root = path.join(dir, 'root'), initDir = path.join(dir, 'init.d'), mounts = path.join(dir, 'mounts'), did = [], pids = [88];
+  [dir, initDir, root, root + '/usr', root + '/usr/sbin'].forEach(function (d) { fs.mkdirSync(d); });
+  var target = root + '/usr/sbin/sportsalarm';
+  fs.writeFileSync(target, 'lg');
+  fs.writeFileSync(mounts, '');
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, stopWaitMs: 5,
+    luna: function (uri, params, cb) { did.push(uri); setImmediate(function () { cb({ returnValue: true }); }); },
+    run: function (cmd, args, cb) {
+      did.push(cmd);
+      fs.writeFileSync(mounts, cmd === 'mount' ? 'tmpfs ' + args[2] + ' tmpfs rw 0 0\n' : '');
+      setImmediate(function () { cb(null, '', ''); });
+    },
+    running: function () { return pids.length ? { sportsalarm: pids.slice() } : {}; },
+    kill: function () { pids = []; }
+  });
+  services.getServices(function (r) {
+    assert.deepEqual(r.services.map(function (x) { return x.id; }), ['sportsalarm'], 'listed where its program is, and Live Pick not');
+    services.toggleService('sportsalarm', true, function (off) {
+      assert.strictEqual(off.ok, true);
+      assert.deepEqual(pids, [], 'the one running is stopped');
+      assert.deepEqual(did, ['mount'], 'held down, and not called');
+      services.toggleService('sportsalarm', false, function (on) {
+        assert.strictEqual(on.ok, true);
+        assert.deepEqual(did, ['mount', 'umount', 'com.webos.service.sportsalarm/start'], 'called once it is back');
+        services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, stopWaitMs: 500 });
+        console.log('  ✓ sports alerts are held down, and started again when switched back on');
+        testStopLeftoverUnitProcess();
+      });
+    });
+  });
+}
+
+// LG's updater (#2506): held down by the stub, its unit or job stopped as well, and both put back.
+function testUpdaterHeldDown() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-updater-' + process.pid);
+  var root = path.join(dir, 'root'), initDir = path.join(dir, 'init.d'), mounts = path.join(dir, 'mounts'), tDir = path.join(dir, 'transient');
+  [dir, initDir, root, root + '/usr', root + '/usr/sbin', root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system'].forEach(function (d) { fs.mkdirSync(d); });
+  var target = root + '/usr/sbin/update', mask = path.join(tDir, 'update.service'), cmds = [], pids = [77];
+  fs.writeFileSync(target, 'lg');
+  fs.writeFileSync(root + '/etc/systemd/system/update.service', '[Unit]\n');
+  fs.writeFileSync(mounts, '');
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, mounts: mounts, transientDir: tDir,
+    lsmUnitPaths: [], reloadFlag: path.join(dir, 'reload'), systemctl: '/fake/systemctl', stopWaitMs: 5,
+    run: function (cmd, args, cb) {
+      cmds.push([cmd].concat(args).join(' '));
+      if (cmd === 'mount') fs.writeFileSync(mounts, 'tmpfs ' + args[2] + ' tmpfs rw 0 0\n');
+      if (cmd === 'umount') fs.writeFileSync(mounts, '');
+      setImmediate(function () { cb(null, '', ''); });
+    },
+    running: function () { return pids.length ? { update: pids.slice() } : {}; },
+    kill: function () { pids = []; }
+  });
+  services.toggleService('lgupdater', true, function (listed) {
+    assert.strictEqual(listed.ok, false, 'not one of the listed services');
+    services.switchHidden('lgupdater', true, function (off) {
+      assert.strictEqual(off.ok, true);
+      assert.deepEqual(pids, [], 'the one running is stopped');
+      assert.deepEqual(cmds, ['mount --bind ' + path.join(dir, 'service-stub') + ' ' + target, '/fake/systemctl daemon-reload', '/fake/systemctl stop --no-block update.service']);
+      assert.strictEqual(fs.readlinkSync(mask), '/dev/null', 'its unit masked');
+      var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
+      var held = hook.indexOf('mount --bind "'), ended = hook.indexOf('killall -q "update"');
+      assert.ok(held !== -1 && ended > held && ended < hook.indexOf('daemon-reload'), 'at boot held first, then ended, before the slow reload: ' + hook);
+      assert.ok(hook.indexOf('systemctl stop --no-block "update.service"') !== -1 && hook.indexOf('initctl stop "update"') !== -1, 'on systemd and on upstart');
+      cmds = [];
+      services.switchHidden('lgupdater', false, function (on) {
+        assert.strictEqual(on.ok, true);
+        assert.deepEqual(cmds, ['umount ' + target, '/fake/systemctl daemon-reload', '/fake/systemctl start --no-block update.service']);
+        assert.strictEqual(fs.existsSync(mask), false, 'unmasked');
+        assert.strictEqual(fs.existsSync(path.join(initDir, '20-tvweb-services')), false, 'nothing left at boot');
+        services.init({ stubRoot: '', mounts: '/proc/mounts', systemctl: null, running: null, kill: null, stopWaitMs: 500 });
+        console.log('  ✓ LG\'s updater is held down with its unit, at the switch and at boot, and put back');
+        testStartCall();
+      });
     });
   });
 }

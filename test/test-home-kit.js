@@ -75,7 +75,7 @@ sandbox.window = sandbox;
 vm.runInNewContext(src, sandbox);
 
 var G = sandbox.Glasshouse;
-assert.strictEqual(G.version, 6);
+assert.strictEqual(G.version, 8);
 assert.strictEqual(sent[0].url, '/api/home/beat');
 assert.strictEqual('iptv' in sent[0].body, false, 'no IPTV flag until the launcher sets one');
 
@@ -107,10 +107,10 @@ assert.strictEqual(got.err, null);
 assert.strictEqual(got.w, null);
 
 // 2. Weather configured -> normalised object
-routes['GET /api/home/weather'] = { status: 200, body: { ok: true, condition: 'Clear', temp: 14, city: 'London', source: 'open-meteo' } };
+routes['GET /api/home/weather'] = { status: 200, body: { ok: true, condition: 'Clear', temp: 14, city: 'London', source: 'internet', unit: 'C', high: 16, low: 0, rain: 20 } };
 G.weather(function (err, w) { got = { err: err, w: w }; });
 assert.strictEqual(got.err, null);
-assert.deepEqual(got.w, { condition: 'Clear', temp: 14, city: 'London' });
+assert.deepEqual(got.w, { condition: 'Clear', temp: 14, city: 'London', unit: 'C', high: 16, low: 0, rain: 20 });
 console.log('  ✓ Glasshouse.weather handles configured and unconfigured states');
 
 // 3. HA unconfigured -> (null, [])
@@ -243,7 +243,7 @@ nextBeat();
 assert.strictEqual(views.length, 1);
 assert.deepEqual(views[0], {
   covered: false, saver: false, screenOff: false,
-  weather: { condition: 'Rain', temp: 9, city: 'Leeds' },
+  weather: { condition: 'Rain', temp: 9, city: 'Leeds', unit: null, high: null, low: null, rain: null },
   info: [{ icon: 'trash-can', label: 'Bins', value: 'Tuesday', unit: '', before: '' },
          { icon: 'thermometer', label: 'Hall', value: '19.5', unit: '°C', before: '' }],
   board: { title: 'Scores', lines: [{ icon: '', label: 'Leeds 2-1 Hull', value: "67'" }] },
@@ -340,4 +340,92 @@ assert.strictEqual(changes, 1);
 assert.strictEqual(units, 'f', 'read again before the launcher is told');
 console.log('  ✓ Glasshouse.storage.onChange follows settings saved on the dashboard');
 
+// 10. setHidden and setOrder: write to Glasshouse Home's shared layout.
+sent.length = 0;
+routes['POST /api/home/hidden'] = { body: { ok: true } };
+routes['POST /api/home/layout'] = { body: { ok: true } };
+
+G.setHidden('app', 'youtube.leanback.v4', true, function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual([sent[0].url, sent[0].body], ['/api/home/hidden', { kind: 'app', id: 'youtube.leanback.v4', hidden: true }]);
+
+G.setHidden('input', 'hdmi2', false, function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual([sent[1].url, sent[1].body], ['/api/home/hidden', { kind: 'dev', id: 'hdmi2', hidden: false }]);
+
+G.setHidden('channel', 'ch1', true, function (err) { got = { err: err }; });
+assert.ok(/app or input/.test(got.err.message));
+
+G.setHidden('app', '', true, function (err) { got = { err: err }; });
+assert.ok(/id is required/.test(got.err.message));
+
+G.setOrder('app', ['netflix', '', 42, 'youtube.leanback.v4'], function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual([sent[2].url, sent[2].body], ['/api/home/layout', { order: { app: ['netflix', 'youtube.leanback.v4'] }, sort: { app: 'custom' } }]);
+
+G.setOrder('input', ['hdmi2', 'hdmi1'], function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual([sent[3].url, sent[3].body], ['/api/home/layout', { order: { dev: ['hdmi2', 'hdmi1'] }, sort: { dev: 'custom' } }]);
+
+G.setOrder('channel', ['ch1'], function (err) { got = { err: err }; });
+assert.ok(/app or input/.test(got.err.message));
+
+G.setOrder('app', 'netflix', function (err) { got = { err: err }; });
+assert.ok(/array/.test(got.err.message));
+console.log('  ✓ Glasshouse.setHidden and setOrder write to the shared Home layout');
+
+
+/*
+ * Where Home is an app of its own (webOS 2 to 6), a page loaded ahead and not shown yet stays, however long another
+ * app is in front. The server loads one again as soon as it closes, so one
+ * that closed itself was loaded again every two minutes.
+ */
+(function () {
+  function behind(launchParams, then) {
+    var now = 0, closed = 0, on = {}, waiting = [];
+    var box = {
+      document: {
+        hidden: false, visibilityState: 'visible',
+        hasFocus: function () { return false; },
+        addEventListener: function (name, fn) { (on[name] = on[name] || []).push(fn); }
+      },
+      location: { replace: function () {}, reload: function () {} },
+      PalmSystem: { launchParams: launchParams },
+      XMLHttpRequest: FakeXHR,
+      Date: function () { this.getTime = function () { return now; }; },
+      setTimeout: function (fn) { waiting.push(fn); return waiting.length; },
+      clearTimeout: function (id) { if (id) waiting[id - 1] = null; },
+      close: function () { closed++; }
+    };
+    box.window = box;
+    routes['POST /api/home/beat'] = { body: { ok: true, covered: true, standalone: true, enabled: true } };
+    vm.runInNewContext(src, box);
+    function minutes(n) {
+      for (var end = now + n * 60000; now < end;) {
+        now += 5000;
+        var due = waiting; waiting = [];
+        due.forEach(function (fn) { if (fn) fn(); });
+      }
+    }
+    then({ minutes: minutes, closed: function () { return closed; },
+      fire: function (name, detail) { (on[name] || []).forEach(function (fn) { fn({ detail: detail }); }); } });
+  }
+  behind('{}', function (p) {
+    p.minutes(3);
+    assert.ok(p.closed() > 0, 'one that was opened closes two minutes behind another app');
+  });
+  behind('{"preload":true}', function (p) {
+    p.minutes(30);
+    assert.strictEqual(p.closed(), 0, 'one loaded ahead stays');
+    p.fire('webOSRelaunch', { preload: true });
+    p.minutes(5);
+    assert.strictEqual(p.closed(), 0, 'being loaded ahead again is not being opened');
+    p.fire('webOSRelaunch', {});
+    p.minutes(1);
+    assert.strictEqual(p.closed(), 0, 'the two minutes start once it has been opened');
+    p.minutes(2);
+    assert.ok(p.closed() > 0, 'opened, it closes as any other');
+  });
+  console.log('  ✓ a page loaded ahead stays until it has been shown');
+})();
 console.log('test-home-kit.js: all passed');

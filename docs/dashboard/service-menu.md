@@ -1,6 +1,6 @@
 # Service menu access
 
-The **Service menu** section at the bottom of the [System](advanced.md) tab (`/?tab=advanced`; `/?tab=servicemenu` redirects there) opens LG's engineering menu on the TV — **In Start** or **EZ Adjust** — without a service remote. The TV asks for its four-digit PIN (usually `0413`), and **Send 0413** enters it directly from the dashboard once the prompt is on screen.
+The **Service menu** section, in the **Updates and service** view of the [System](advanced.md) tab (`/?tab=servicemenu` opens it), opens LG's engineering menu on the TV — **In Start** or **EZ Adjust** — without a service remote. The TV asks for its four-digit PIN (usually `0413`), and **Send 0413** enters it directly from the dashboard once the prompt is on screen.
 
 Newer firmware shows a cut-down version until it is unlocked, and the dashboard can unlock it. The TV has to be switched off and on again before that takes effect. TVs old enough not to lock it say so.
 

@@ -1,6 +1,8 @@
 // The OLED care tab.
 
 let oledWritable = true;
+// The protections shown, by key; null until the tab has been read, so search offers them all.
+let oledSettable = null;
 
 // Built when the tab renders rather than at load, so the text is looked up
 // after the page's language is known.
@@ -29,10 +31,14 @@ async function loadOledCare() {
 
   const state = v => v === null || v === undefined ? null : !!v;
   const onOff = on => on ? t('common.on', 'On') : t('common.off', 'Off');
-  const html = OLED_ROWS().map(r => {
+  // A protection the TV gives no way to see or change is left out: LG runs it
+  // either way, and a row with nothing to press only raises a question.
+  oledSettable = OLED_ROWS().filter(r => r.kind !== 'protection' || state(d[r.key]) !== null).map(r => r.key);
+  const html = OLED_ROWS().filter(r => oledSettable.includes(r.key)).map(r => {
     // Marked apart only when they can actually be changed here - the warning
     // that explains the colour is hidden otherwise.
-    let pill, cls = (r.guarded && d.serviceControls) ? ' guarded' : '';
+    let pill;
+    const cls = (r.guarded && d.serviceControls) ? ' guarded' : '';
     if (r.kind === 'shift') {
       const on = /on/i.test(d.screenShift || '');
       pill = renderToggle({
@@ -52,16 +58,7 @@ async function loadOledCare() {
       });
     } else {
       const on = state(d[r.key]);
-      if (on === null) {
-        /*
-         * Not a pill: there is nothing to press and nothing to report, and a
-         * greyed-out control reads as a fault. The protection is almost
-         * certainly running - LG ships them on - the set just gives no way to
-         * see or change it, which is what this says.
-         */
-        cls += ' silent';
-        pill = `<span class="oled-none">${t('oled.notAdjustable', 'Not adjustable on this TV')}</span>`;
-      } else if (!d.serviceControls) {
+      if (!d.serviceControls) {
         pill = `<span class="pill ${on ? 'good' : 'bad'} fixed">${onOff(on)}</span>`;
       } else {
         pill = renderToggle({

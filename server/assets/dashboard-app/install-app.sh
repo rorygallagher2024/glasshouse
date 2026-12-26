@@ -47,8 +47,18 @@ installed() { [ -d "$APPDIR" ]; }
 # line, which the server keeps in step with config.json at every start. The copy
 # installed here carries the same port, or a refresh would see the server's edit
 # as a stale page and reinstall it, and a fresh install would open the wrong port.
-PORT=$(/usr/bin/node -e 'try{console.log(parseInt(require("/var/lib/tvweb/config.json").port,10)||8080)}catch(e){console.log(8080)}' 2>/dev/null)
-case "$PORT" in ''|*[!0-9]*) PORT=8080 ;; esac
+#
+# The server passes its port as TVWEB_PORT. Only a run from outside it, such as
+# deploy.sh, starts Node to read config.json, and only where a page is compared
+# or packaged: that start took 0.45 s of the 0.47 s a status took on a B8 (webOS
+# 4), ahead of the first camera card or question, and once for every app
+# refreshed as the server starts.
+PORT=
+read_port() {
+  PORT=${TVWEB_PORT:-}
+  [ -n "$PORT" ] || PORT=$(/usr/bin/node -e 'try{console.log(parseInt(require("/var/lib/tvweb/config.json").port,10)||8080)}catch(e){console.log(8080)}' 2>/dev/null)
+  case "$PORT" in ''|*[!0-9]*) PORT=8080 ;; esac
+}
 ported() { sed "s/\(var PORT = \)[0-9]*\(; *\/\/ tvweb:port\)/\1$PORT\2/" "$1"; }
 
 # Set when the server was put in place by the app the Homebrew Channel installs.
@@ -131,9 +141,13 @@ fi
 # removed.
 if [ "$ACTION" = refresh ]; then
   installed || { echo '{"ok":true,"installed":false,"refreshed":false}'; exit 0; }
+  # One an earlier release installed unreadable, put right where it is: it opens
+  # as a blank page, though its contents match (#2456).
+  find "$APPDIR" ! -perm -004 -exec chmod a+rX {} \; 2>/dev/null
   from_hbc && { echo '{"ok":true,"installed":true,"refreshed":false}'; exit 0; }
+  read_port
   stale=""
-  for f in appinfo.json index.html main.qml assets/icon80.png assets/icon130.png assets/splash.png; do
+  for f in appinfo.json index.html main.qml switcher.js switcher.css assets/icon80.png assets/icon130.png assets/splash.png; do
     src=$(src_file "$f")
     [ -n "$src" ] || continue
     if [ "$f" = index.html ]; then
@@ -172,6 +186,7 @@ if installed && grep -q '"visible"[[:space:]]*:[[:space:]]*false' "$APPDIR/appin
   remove_app
 fi
 
+[ -n "$PORT" ] || read_port
 WORK=$(mktemp -d /tmp/tvweb-app.XXXXXX) || exit 0
 trap 'rm -rf "$WORK"' EXIT
 
@@ -186,7 +201,7 @@ if [ -f "$SRC/main.qml" ]; then
 else
   ported "$SRC/index.html" > "$APP/index.html" || exit 0
 fi
-for icon in assets/icon80.png assets/icon130.png; do
+for icon in assets/icon80.png assets/icon130.png switcher.js switcher.css; do
   src=$(src_file "$icon")
   if [ -n "$src" ]; then cp "$src" "$APP/$icon" 2>/dev/null; fi
 done
@@ -236,6 +251,9 @@ done
 kill "$lpid" 2>/dev/null
 
 if grep -q '"state":"installed"' "$LOG" 2>/dev/null; then
+  # The page is read by the TV's web user, not root. Under a umask such as 077 the
+  # package shuts it out, and webOS 9 keeps the modes of a folder already there.
+  chmod -R a+rX "$APPDIR" 2>/dev/null
   echo "$WHAT added to the home screen"
 else
   echo "$WHAT app not installed (the dashboard is still served to browsers)"

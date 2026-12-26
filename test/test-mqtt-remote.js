@@ -11,21 +11,25 @@ var vm = require('vm');
 
 console.log('Running test-mqtt-remote.js ...');
 
-var source = fs.readFileSync(path.join(__dirname, '../server/tvweb.js'), 'utf8');
+var source = fs.readFileSync(path.join(__dirname, '../server/lib/mqtt-bridge.js'), 'utf8');
 var start = source.indexOf("  mqttClient.on('message', function(topic, payload)");
 var end = source.indexOf('\n  /*\n   * A connection attempt', start);
-assert.ok(start > 0 && end > start, 'the MQTT command handler is found in tvweb.js');
+assert.ok(start > 0 && end > start, 'the MQTT command handler is found in mqtt-bridge.js');
 
-var handler, keys = [], timers = [], uses = 0;
+var handler, keys = [], timers = [], uses = 0, lines = [], sent = [], refuse = '';
 vm.runInNewContext(source.slice(start, end), {
   mqttClient: { on: function (name, callback) { handler = callback; } },
   mqttTopics: { commands: 'test/command/' },
   piccap: { handleMqttCommand: function () { return false; } },
   huesync: { handleMqttCommand: function () { return false; } },
-  console: { log: function () {} },
-  doControl: function (action, value, callback) { keys.push(action + ':' + value); callback({ ok: true }); },
+  console: { log: function (l) { lines.push(l); }, error: function (l) { lines.push(l); } },
+  CONFIG: { allowControl: true },
+  msg: function (key, text) { return text; },
+  addons: { receive: function (raw, cb) { sent.push(raw); cb({ ok: false, error: 'no' }); } },
+  doControl: function (action, value, callback) { keys.push(action + ':' + value); callback(refuse ? { ok: false, error: refuse } : { ok: true }); },
   setTimeout: function (fn, delay) { timers.push(delay); },
   publishTelemetry: function () {},
+  savedPictures: { all: function () { return [{ id: 'p1', called: 'Day' }, { id: 'p2', called: 'P1' }]; } },
   idlePowerOff: { used: function () { uses++; } }
 });
 
@@ -45,5 +49,24 @@ console.log('  ✓ typed text keeps its spaces and schedules no telemetry read')
 handler('test/command/launch', 'example.app');
 assert.strictEqual(timers.length, 1, 'other commands keep their telemetry refresh');
 console.log('  ✓ another command still schedules one');
+
+lines = [];
+handler('test/command/addon', '{"id":"weather","message":"private"}');
+assert.deepEqual(sent, ['{"id":"weather","message":"private"}']);
+assert.ok(lines.length === 2 && lines.join().indexOf('private') === -1, 'a refusal is logged, the message is not');
+assert.strictEqual(timers.length, 1, 'a message schedules no telemetry read');
+console.log('  ✓ a message for an add-on is handed on, and kept out of the log');
+
+keys = [];
+lines = [];
+handler('test/command/picture_profile', 'p1');
+handler('test/command/picture_profile', 'day');
+handler('test/command/picture_profile', 'Gone');
+assert.deepEqual(keys, ['pictureApply:p1', 'pictureApply:p1'], 'by its id, or by its name');
+assert.ok(/called Gone/.test(lines[lines.length - 1]));
+refuse = 'This profile is for SDR, and HDR is on screen.';
+handler('test/command/picture_profile', 'p2');
+assert.ok(/P1 not used: This profile is for SDR/.test(lines[lines.length - 1]), 'a refusal is logged');
+console.log('  ✓ a picture profile is used by its id or its name, and a refusal is logged');
 
 console.log('ALL test-mqtt-remote.js assertions passed!\n');

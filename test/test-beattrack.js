@@ -122,6 +122,19 @@ test('a tempo locked at half moves up to the full tempo', function () {
   assert.ok(Math.abs(fast.snapshot(t).bpm - 156.25) < 3, 'moves up: ' + fast.snapshot(t).bpm);
 });
 
+test('open hats between the beats do not take the beat from the kick', function () {
+  var loud = beattrack.create(FPS), last = 0;
+  // As a house track has it: the hat rises across more of the spectrum than the kick does.
+  frames({ feed: function (f) {
+    var high = f.high * (f.low > 0.5 ? 1 : 6);
+    loud.feed({ time: f.time, onset: f.low + f.mid + high, low: f.low, mid: f.mid, high: high, bass: f.bass });
+    last = f.time;
+  } }, 0, 12, true);
+  var off = ((loud.snapshot(last).beatAt % BEAT_MS) + BEAT_MS) % BEAT_MS;
+  var err = Math.min(off, BEAT_MS - off);
+  assert.ok(err < 40, 'off by ' + err + ' ms');
+});
+
 test('reset forgets the tempo', function () {
   tracker.reset();
   assert.strictEqual(tracker.snapshot(now).locked, false);

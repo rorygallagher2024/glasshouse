@@ -1,6 +1,6 @@
 {
   "manifest": 1,
-  "version": "1.0.0",
+  "version": "2.1.0",
   "name": {
     "en": "Panel vitals",
     "cs": "Stav panelu",
@@ -16,7 +16,8 @@
     "sr": "Stanje panela",
     "sv": "Panelens hälsa",
     "tr": "Panel durumu",
-    "vi": "Tình trạng tấm nền"
+    "vi": "Tình trạng tấm nền",
+    "nl": "Paneelstatus"
   },
   "description": {
     "en": "The TV's own readings - panel hours, pixel refresher countdown, temperature.",
@@ -33,11 +34,13 @@
     "sr": "Očitavanja samog televizora – radni sati panela, odbrojavanje osvežavanja piksela, temperatura.",
     "sv": "TV:ns egna mätvärden - panelens timmar, nedräkning till pixeluppdatering, temperatur.",
     "tr": "TV'nin kendi değerleri: panel saatleri, piksel yenileme geri sayımı, sıcaklık.",
-    "vi": "Chỉ số của chính TV: thời gian bật tấm nền, đếm ngược làm mới điểm ảnh và nhiệt độ."
+    "vi": "Chỉ số của chính TV: thời gian bật tấm nền, đếm ngược làm mới điểm ảnh và nhiệt độ.",
+    "nl": "De eigen metingen van de tv: paneeluren, aftelling voor pixelverversing en temperatuur."
   },
   "license": "MIT",
   "uses": [
     "level",
+    "color",
     "stats"
   ],
   "order": 140
