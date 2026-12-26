@@ -2752,6 +2752,7 @@
   "oled.logo.high": {"text": "Hoog", "from": "High"},
   "oled.logo.light": {"text": "Licht", "from": "Light"},
   "oled.logo.sub": {"text": "Lokaal dimmen", "from": "Local dimming"},
+  "oled.preview": {"text": "Voorbeeld", "from": "Preview"},
   "oled.panelLife": {"text": "Levensduur paneel", "from": "Panel life"},
   "oled.protection.confirm": {"text": "Als je dit uitschakelt, verwijder je een bescherming tegen inbranden. Doorgaan?", "from": "Switching this off removes a protection against burn-in. Continue?"},
   "oled.protections": {"text": "Bescherming", "from": "Protections"},

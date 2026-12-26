@@ -822,6 +822,7 @@
  "oled.logo.high": {"text": "Сильное", "from": "High"},
  "oled.logo.light": {"text": "Слабое", "from": "Light"},
  "oled.logo.sub": {"text": "Локальное затемнение", "from": "Local dimming"},
+ "oled.preview": {"from": "Preview", "text": "Предпросмотр"},
  "oled.panelLife": {"text": "Ресурс панели", "from": "Panel life"},
  "oled.protection.confirm": {"text": "Выключение этой функции снимает защиту от выгорания. Продолжить?", "from": "Switching this off removes a protection against burn-in. Continue?"},
  "oled.protections": {"text": "Защита", "from": "Protections"},

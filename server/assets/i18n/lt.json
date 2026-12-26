@@ -2716,6 +2716,7 @@
  "oled.logo.high": {"from": "High", "text": "Stiprus"},
  "oled.logo.light": {"from": "Light", "text": "Silpnas"},
  "oled.logo.sub": {"from": "Local dimming", "text": "Vietinis pritemdymas"},
+ "oled.preview": {"from": "Preview", "text": "Peržiūra"},
  "oled.panelLife": {"from": "Panel life", "text": "Ekrano naudojimas"},
  "oled.protection.confirm": {"from": "Switching this off removes a protection against burn-in. Continue?", "text": "Tai išjungus, dingsta apsauga nuo išdegimo. Tęsti?"},
  "oled.protections": {"from": "Protections", "text": "Apsaugos"},

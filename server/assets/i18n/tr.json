@@ -2505,6 +2505,7 @@
  "oled.logo.high": {"from": "High", "text": "Yüksek"},
  "oled.logo.light": {"from": "Light", "text": "Hafif"},
  "oled.logo.sub": {"from": "Local dimming", "text": "Yerel karartma"},
+ "oled.preview": {"from": "Preview", "text": "Önizleme"},
  "oled.panelLife": {"from": "Panel life", "text": "Panel ömrü"},
  "oled.protection.confirm": {"from": "Switching this off removes a protection against burn-in. Continue?", "text": "Bunu kapatmak kalıcı ize karşı bir korumayı kaldırır. Devam edilsin mi?"},
  "oled.protections": {"from": "Protections", "text": "Korumalar"},

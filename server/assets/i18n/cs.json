@@ -2505,6 +2505,7 @@
  "oled.logo.high": {"from": "High", "text": "Vysoké"},
  "oled.logo.light": {"from": "Light", "text": "Mírné"},
  "oled.logo.sub": {"from": "Local dimming", "text": "Místní ztlumení"},
+ "oled.preview": {"from": "Preview", "text": "Náhled"},
  "oled.panelLife": {"from": "Panel life", "text": "Životnost panelu"},
  "oled.protection.confirm": {"from": "Switching this off removes a protection against burn-in. Continue?", "text": "Vypnutím této funkce odeberete jednu z ochran proti vypálení obrazu. Chcete pokračovat?"},
  "oled.protections": {"from": "Protections", "text": "Ochrany panelu"},

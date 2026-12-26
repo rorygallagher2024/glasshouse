@@ -994,6 +994,7 @@
  "oled.logo.high": {"text": "Alta", "from": "High"},
  "oled.logo.light": {"text": "Leggera", "from": "Light"},
  "oled.logo.sub": {"text": "Attenuazione locale", "from": "Local dimming"},
+ "oled.preview": {"from": "Preview", "text": "Anteprima"},
  "oled.panelLife": {"text": "Vita del pannello", "from": "Panel life"},
  "oled.protection.confirm": {"text": "Disattivandola si toglie una protezione contro il burn-in. Continuare?", "from": "Switching this off removes a protection against burn-in. Continue?"},
  "oled.protections": {"text": "Protezioni", "from": "Protections"},

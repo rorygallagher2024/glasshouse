@@ -21,6 +21,79 @@ const OLED_ROWS = () => [
     kind: 'protection' }
 ];
 
+// Draw one landscape when OLED Care first opens. Only the picture inside
+// the bezel moves. The displacement and timing are exaggerated for scale.
+function oledIllustration() {
+  let contours = '';
+  for (let i = 0; i < 22; i++) {
+    const h = i * 3;
+    contours += `M-40 ${113 + h} Q12 ${39 + h * 1.6} 64 ${83 + h}
+      T156 ${106 + h} C205 ${96 + h} 215 ${38 + h * 1.8} 266 ${75 + h}
+      S322 ${97 + h} 370 ${57 + h * 1.5}`;
+  }
+  return `<svg viewBox="0 0 400 270" fill="none" stroke="currentColor" stroke-linejoin="round">
+    <defs>
+      <clipPath id="oc-glass"><rect width="320" height="180" rx="2"/></clipPath>
+      <linearGradient id="oc-lines" x2="0" y2="1">
+        <stop stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".09"/>
+      </linearGradient>
+      <linearGradient id="oc-sun" x2="0" y2="1">
+        <stop stop-color="var(--green)" stop-opacity=".5"/><stop offset="1" stop-color="var(--green)" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path opacity=".18" d="M12 231l266 24 112-15M60 225l250 22 72-10M100 220l228 20"/>
+    <path opacity=".7" d="M148 200v18l-48 9v4l146 13 42-7v-4l-50-14v-11M100 227l146 13 42-7m-42 7v4m-18-36v18l-128 1m128-1 60 7"/>
+    <g transform="matrix(1 .085 0 1 40 10)">
+      <path opacity=".5" d="M-4-4l6-3h321l4 3v184l-3 4M324-4l3-1"/>
+      <rect x="-4" y="-4" width="328" height="188" rx="4" fill="var(--bg)"/>
+      <rect width="320" height="180" rx="2" opacity=".4"/>
+      <g clip-path="url(#oc-glass)">
+        <g class="oc-picture">
+          <g class="oc-scene">
+            <path opacity=".42" d="M22 29h2m18 23h1m28-28h1m22 22h2m19-33h1m76 11h2m8 35h1m30-24h1m14-21h2m51 46h1"/>
+            <circle cx="141" cy="74" r="31" fill="url(#oc-sun)" stroke="var(--green)"/>
+            <path stroke="var(--green)" opacity=".55" d="M109 77h64m-62 5h60m-58 6h56m-50 7h44"/>
+            <path d="${contours}" stroke="url(#oc-lines)" stroke-width=".85"/>
+            <path opacity=".38" d="M-20 95l62-40 61 34 33-12 40 20 35-17 19 4 41-36 70 46"/>
+          </g>
+          <g class="oc-logo">
+            <path stroke="var(--green)" d="M265 23v-8h8m23 0h8v8m0 15v8h-8m-23 0h-8v-8"/>
+            <use href="#gh-mark" transform="translate(262 8) scale(.088)"/>
+          </g>
+          <g class="oc-hud" stroke="var(--green)">
+            <path stroke-width="3" d="M18 157h65m-65 6h48"/>
+            <circle cx="160" cy="90" r="10"/><path d="M160 74v10m0 12v10m-16-16h10m12 0h10"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </svg>`;
+}
+
+function oledPreviews(rows) {
+  const tv = q('oc-tv');
+  const buttons = q('oc-previews');
+  if (!tv.firstChild) tv.innerHTML = oledIllustration();
+  const preview = key => {
+    tv.dataset.mode = key;
+    // Replaying the selected effect must also work with the keyboard.
+    if (tv.getAnimations) tv.getAnimations({ subtree: true }).forEach(animation => {
+      animation.currentTime = 0;
+      animation.play();
+    });
+    for (const button of buttons.children) {
+      button.setAttribute('aria-pressed', button.dataset.preview === key);
+    }
+  };
+  buttons.innerHTML = rows.map(r =>
+    `<button type="button" data-preview="${r.key}">${esc(r.name)}</button>`).join('');
+  buttons.onclick = event => {
+    const button = event.target.closest('button');
+    if (button) preview(button.dataset.preview);
+  };
+  preview(oledSettable.includes(tv.dataset.mode) ? tv.dataset.mode : 'logoDimming');
+}
+
 async function loadOledCare() {
   let d;
   try {
@@ -33,8 +106,10 @@ async function loadOledCare() {
   const onOff = on => on ? t('common.on', 'On') : t('common.off', 'Off');
   // A protection the TV gives no way to see or change is left out: LG runs it
   // either way, and a row with nothing to press only raises a question.
-  oledSettable = OLED_ROWS().filter(r => r.kind !== 'protection' || state(d[r.key]) !== null).map(r => r.key);
-  const html = OLED_ROWS().filter(r => oledSettable.includes(r.key)).map(r => {
+  const rows = OLED_ROWS().filter(r => r.kind !== 'protection' || state(d[r.key]) !== null);
+  oledSettable = rows.map(r => r.key);
+  oledPreviews(rows);
+  const html = rows.map(r => {
     // Marked apart only when they can actually be changed here - the warning
     // that explains the colour is hidden otherwise.
     let pill;
@@ -90,35 +165,18 @@ async function loadOledCare() {
   q('oc-comp').textContent = due(d.hoursUntilComp) ? t('oled.due', 'Due') : inHours(d.hoursUntilComp);
   q('oc-refr').textContent = due(d.hoursUntilRefresher) ? t('oled.due', 'Due') : inHours(d.hoursUntilRefresher);
 
-  const compBar = q('oc-comp-bar');
-  if (compBar) {
-    if (d.hoursUntilComp !== null && d.hoursUntilComp !== undefined) {
-      const compMax = (d.compInterval && d.compInterval > 0) ? d.compInterval : 4;
-      const compPct = Math.min(100, Math.max(0, Math.round(((compMax - d.hoursUntilComp) / compMax) * 100)));
-      compBar.style.width = `${compPct}%`;
-      compBar.classList.toggle('ready', compPct >= 100);
-      if (compBar.parentElement) compBar.parentElement.setAttribute('aria-valuenow', compPct);
-    } else {
-      compBar.style.width = '0%';
-      compBar.classList.remove('ready');
-      if (compBar.parentElement) compBar.parentElement.setAttribute('aria-valuenow', '0');
-    }
+  function progress(id, remaining, interval) {
+    const bar = q(id);
+    const track = bar.parentElement;
+    track.hidden = remaining == null;
+    if (track.hidden) return;
+    const pct = due(remaining) ? 100 : Math.min(99, Math.max(0, Math.round(100 * (1 - remaining / interval))));
+    bar.style.width = pct + '%';
+    bar.classList.toggle('ready', due(remaining));
+    track.setAttribute('aria-valuenow', pct);
   }
-
-  const refrBar = q('oc-refr-bar');
-  if (refrBar) {
-    if (d.hoursUntilRefresher !== null && d.hoursUntilRefresher !== undefined) {
-      const refrMax = (d.refresherInterval && d.refresherInterval > 0) ? d.refresherInterval : 2000;
-      const refrPct = Math.min(100, Math.max(0, Math.round(((refrMax - d.hoursUntilRefresher) / refrMax) * 100)));
-      refrBar.style.width = `${refrPct}%`;
-      refrBar.classList.toggle('ready', refrPct >= 100);
-      if (refrBar.parentElement) refrBar.parentElement.setAttribute('aria-valuenow', refrPct);
-    } else {
-      refrBar.style.width = '0%';
-      refrBar.classList.remove('ready');
-      if (refrBar.parentElement) refrBar.parentElement.setAttribute('aria-valuenow', '0');
-    }
-  }
+  progress('oc-comp-bar', d.hoursUntilComp, d.compInterval > 0 ? d.compInterval : 4);
+  progress('oc-refr-bar', d.hoursUntilRefresher, d.refresherInterval > 0 ? d.refresherInterval : 2000);
   // compStatus and refresherStatus are the TV's own words, in English.
   const dueSub = t('oled.due.sub', 'Runs the next time the TV is switched off');
   q('oc-comp-sub').textContent = due(d.hoursUntilComp) && idle(d.compStatus) ? dueSub
