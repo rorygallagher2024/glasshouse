@@ -13,6 +13,7 @@ var path = require('path');
 var http = require('http');
 var urlLib = require('url');
 var zlib = require('zlib');
+var crypto = require('crypto');
 var toBuffer = require('../server/lib/util').toBuffer;
 
 console.log('Running test-iptv.js ...');
@@ -202,7 +203,8 @@ var provider = http.createServer(function (req, res) {
       var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; };
       return d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + '00 +0000';
     };
-    var xml = '<tv><channel id="hs1.uk"><display-name>Harbour Sport 1</display-name></channel>' +
+    // Long enough zipped to be held back while it is unzipped, and let on again.
+    var xml = '<tv><!-- ' + crypto.randomBytes(200000).toString('hex') + ' --><channel id="hs1.uk"><display-name>Harbour Sport 1</display-name></channel>' +
       // A day gone by, which only a channel with an archive keeps.
       '<programme start="' + fmt(t - 26 * 3600000) + '" stop="' + fmt(t - 25 * 3600000) + '" channel="hs1.uk"><title>Yesterday\'s Match</title></programme>' +
       '<programme start="' + fmt(t) + '" stop="' + fmt(t + 3600000) + '" channel="hs1.uk"><title>Leeds v Fulham</title><desc>Match coverage from Leeds.</desc></programme>' +
