@@ -15,6 +15,7 @@ Open it with the remote's **Guide** button [once that is set up](index.md#on-the
 | **CH+ / CH−** | A page of channels at a time |
 | **OK** | Watch what is on, or set a reminder for something later |
 | **Yellow**, or hold **OK** | The channel's menu: record, lists, On Home, PIN lock |
+| Pointer: click, or hold | A click on a row, its channel name included, is **OK**; holding it opens the channel's menu |
 | **Blue** | Search |
 | **Red / Green** | A day back or forward |
 | **Back** | Return to the channel or close the guide |
