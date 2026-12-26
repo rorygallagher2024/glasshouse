@@ -5787,6 +5787,23 @@ step('snow is off until In December, When it snows or Always is chosen, and save
   });
 });
 
+step('the space under the clock is off until switched on, and saved', function (done) {
+  start(null);
+  assert.strictEqual(home.layout().clockGap, false);
+  home.setLayout({ clockGap: true }, function (r) {
+    assert.strictEqual(r.layout.clockGap, true);
+    var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
+    assert.strictEqual(saved.clockGap, true);
+    home.setLayout({ clockGap: 'medium', rowsBottom: true }, function (r2) {
+      assert.strictEqual(r2.layout.clockGap, true, 'only on or off changes it');
+      home.setLayout({ clockGap: false }, function (r3) {
+        assert.strictEqual(r3.layout.clockGap, false);
+        done();
+      });
+    });
+  });
+});
+
 step('Search is left of the rows until put at the top, which is saved', function (done) {
   start(null);
   assert.strictEqual(home.layout().searchTop, false);

@@ -4479,6 +4479,8 @@
     "text": "Izaberite svoj pokretač",
     "from": "Choose your launcher"
   },
+ "home.clockGap": {"text": "Prostor ispod sata", "from": "Space under the clock"},
+ "home.clockGapDesc": {"text": "Kada svi redovi ne staju na ekran, prvi red počinje malo ispod sata umesto odmah ispod njega, a poslednji redovi čekaju ispod ekrana. Nema efekta uz „Redovi duž donje ivice”.", "from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."},
   "home.clockPosition": {
     "text": "Položaj sata",
     "from": "Clock position"

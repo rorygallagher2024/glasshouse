@@ -282,7 +282,7 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
 
 * **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
-    * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Clock position, Icon shape.
+    * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Space under the clock, Clock position, Icon shape.
     * **Navigation:** Return to the last input when an app closes, Magic Remote pointer, wheel direction and sounds for pointer and button navigation.
     * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, App icons fill the tile, Card transparency, Pulse on the app in focus, Weather, Remote battery, Picture details, CEC addresses.
     * **Live preview:** Live preview, with Preview sound, Keep the preview on, Preview in the tile and Preview size once it is on.
@@ -305,6 +305,8 @@ The **Layout** section configures the on-screen placement of rows and status ele
 * **Centre the rows:** Off by default. Switched on, the apps and inputs of a row that fits on the screen sit in the middle of it rather than from the left, and row titles are centred too. A row with more than fits still starts at the left and scrolls as before.
 
 * **Icon shape:** The outline of the apps' icons: **Default** (Glasshouse Home's own rounded square), **Square**, **Squircle**, **Circle**, **Leaf**, **Arch** or **Drop**. With **App labels** off, a tile holds only its icon and takes the same shape, and its focus frame follows the shape on every webOS. The shapes are those of the [Hearth](https://github.com/rudra-avatar/Hearth) launcher ([MIT](../../licenses/hearth-MIT.txt)). Not used with **Apps as cards**, which keep their own shape.
+
+* **Space under the clock:** Off by default. Switched on, the first row keeps some space below the clock when there are more rows than fit on the screen, rather than starting right under it, and the last rows wait below the screen until moved down to. When the rows only just fit, it uses the free space there is, so they all stay on the screen; with fewer rows they are centred as before. No effect with **Rows along the bottom**.
 
 * **Rows along the bottom:** Places the rows along the bottom of the screen (as on LG's launcher) rather than in the middle. The row in focus sits at the bottom and subsequent rows wait below the screen: moving down scrolls the rows up by one. Off by default.
 
