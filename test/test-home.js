@@ -2012,9 +2012,15 @@ step('Start on Glasshouse IPTV has the input open IPTV with Home on or off, and 
                         assert.strictEqual(tv.homeInput, null, 'an uninstall leaves no input');
                         assert.strictEqual(installed.input, false);
                         start(null, { homeInputApp: opts.homeInputApp, iptvApp: opts.iptvApp, webosVersion: '11.2.0' });
-                        home.setStartOnIptv({ startOnIptv: true }, function (refused) {
-                          assert.strictEqual(refused.ok, false, 'not offered on webOS 11');
-                          done();
+                        home.setStartOnIptv({ startOnIptv: true }, function (w11On) {
+                          assert.ok(w11On.ok, 'offered on webOS 11');
+                          home.setStartOnIptv({ startOnIptv: false }, function () {
+                            start(null, { homeInputApp: opts.homeInputApp, iptvApp: opts.iptvApp, webosVersion: '12.0.0' });
+                            home.setStartOnIptv({ startOnIptv: true }, function (refused) {
+                              assert.strictEqual(refused.ok, false, 'not offered on webOS 12');
+                              done();
+                            });
+                          });
                         });
                       });
                     });
@@ -2144,12 +2150,16 @@ step('Start on Glasshouse Home adds Home as the last input, the input opens Home
                   assert.ok(!fs.existsSync(path.join(dir, 'home-input-on')));
                   start(null, { homeInputApp: inputApp, webosVersion: '11.2.0' });
                   home.status(function (w11) {
-                    assert.strictEqual(w11.startOnHomeAvailable, false, 'not offered on webOS 11, where it has not been tried');
-                    home.setStartOnHome({ startOnHome: true }, function (refused) {
-                      assert.strictEqual(refused.ok, false);
-                      done();
+                    assert.strictEqual(w11.startOnHomeAvailable, true, 'offered on webOS 11');
+                    start(null, { homeInputApp: inputApp, webosVersion: '12.0.0' });
+                    home.status(function (w12) {
+                      assert.strictEqual(w12.startOnHomeAvailable, false, 'not offered on webOS 12');
+                      home.setStartOnHome({ startOnHome: true }, function (refused) {
+                        assert.strictEqual(refused.ok, false);
+                        done();
+                      });
                     });
-            });
+                  });
           });
                   });
                 });
@@ -7658,6 +7668,16 @@ step('compositor restart reopens Home only when Home or nothing is in front, lea
           assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes Home before relaunching');
           assert.deepEqual(tv.launched, [LG_HOME], 'reopens Glasshouse Home when restart left no app');
 
+          // 3b. Cold boot on com.tvweb.homeinput (Start on Glasshouse Home) when guidepatch restarts the compositor: reopens Home instead of leaving the input app blank.
+          tv.front = 'com.tvweb.homeinput';
+          foreground('com.tvweb.homeinput');
+          tv.launched = [];
+          tv.events = [];
+          home.reopenAfterCompositor();
+          wait(11000, function () {
+            assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes stale Home before relaunching from homeinput');
+            assert.deepEqual(tv.launched, [LG_HOME], 'reopens Glasshouse Home when com.tvweb.homeinput stayed in front');
+
           // 4. Power off before settle cancels pending reopen.
           tv.front = '';
           tv.launched = [];
@@ -7686,6 +7706,7 @@ step('compositor restart reopens Home only when Home or nothing is in front, lea
                 });
               });
             });
+          });
           });
         });
       });

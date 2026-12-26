@@ -4336,16 +4336,15 @@ function setKeepLgAutoLaunch(body, cb) {
 
 /*
  * Start on Glasshouse Home (lib/homeinput): offered where Glasshouse Home is,
- * from webOS 4 to 10, and only with the input's app at hand. Tried on a B8
- * (webOS 4.4.3) and a C2 (webOS 9.2.2); experimental, and off unless chosen.
- * Not on webOS 11, whose Home and keys work differently and where it has not
- * been tried.
+ * from webOS 4 to 11, and only with the input's app at hand. Tried on a B8
+ * (webOS 4.4.3), a C2 (webOS 9.2.2) and a C4 (webOS 11.2.0); experimental,
+ * and off unless chosen.
  */
 function startOnHomeOffered() {
   return !!homeInputAppFn && supported().ok && inputVersion();
 }
 
-function inputVersion() { return /^(4|5|6|7|8|9|10)\./.test(String(webosVersion || '')); }
+function inputVersion() { return /^(4|5|6|7|8|9|10|11)\./.test(String(webosVersion || '')); }
 
 // Start on Glasshouse IPTV: the same input, on the same versions, with Glasshouse Home on or off.
 function startOnIptvOffered() {
@@ -4518,6 +4517,7 @@ function beforeRestart(cb) {
 // asked: { at }, when the page asked.
 function openFromInput(cb, asked) {
   if (!homeInputWanted()) return cb({ ok: false, off: true });
+  if (compositorTimer || compositorReopenTimer) return cb({ ok: true, wait: true });
   if (startsOnIptv()) return iptvStart.open(cb, asked && asked.at);
   if (!isHomeInPlace()) return cb({ ok: true, wait: true });
   launch(isStandalone() ? HOME_APP : LG_HOME, null, function (r) {
@@ -6131,7 +6131,11 @@ function reopenAfterCompositor() {
       if (!powerActive) return;
       var front = (fg && typeof fg.appId === 'string') ? fg.appId : foreground;
       var curHome = isStandalone() ? HOME_APP : LG_HOME;
-      var otherInFront = !!(front && front !== LG_HOME && front !== HOME_APP);
+      if (front === homeInput.APP && startsOnIptv()) {
+        return iptvStart.open(function () {});
+      }
+      var onHomeInput = front === homeInput.APP && readConfig().enabled;
+      var otherInFront = !!(front && front !== LG_HOME && front !== HOME_APP && !onHomeInput);
       if (otherInFront) {
         console.log('home: keeping ' + front + ' in front after the compositor restarted');
         if (readConfig().enabled && takeover.mounted() && (hadView || wasFront === curHome || wasFront === homeId)) {
@@ -6149,7 +6153,7 @@ function reopenAfterCompositor() {
         compositorReopenTimer = setTimeout(function () {
           compositorReopenTimer = null;
           if (!powerActive || !readConfig().enabled || !takeover.mounted()) return;
-          if (foreground && foreground !== LG_HOME && foreground !== HOME_APP) return;
+          if (foreground && foreground !== LG_HOME && foreground !== HOME_APP && foreground !== homeInput.APP) return;
           launch(curHome, null, function (res) {
             if (!res.ok) return console.error('home: could not open Glasshouse Home again after the compositor restarted');
             stopBeatWatch();
