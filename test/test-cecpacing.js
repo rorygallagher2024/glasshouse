@@ -88,7 +88,11 @@ start();
 data([80, 0, 75, 66]);
 sent = [];
 replies = [];
-for (var i = 0; i < 5; i++) step(-1);
+for (var i = 0; i < 4; i++) step(-1);
+controls.doControl('volumeStep', -1, function (result) {
+  assert.deepEqual(result, {ok: false, skipped: true}, 'a full queue skips the extra tap');
+  replies.push(result.ok);
+});
 assert.deepEqual(replies, [false], 'bounded backlog while the physical key is down');
 old.stdout.emit('data', util.toBuffer([82, 0]));
 assert.deepEqual(sent, []);

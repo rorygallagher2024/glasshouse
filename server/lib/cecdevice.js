@@ -95,7 +95,7 @@ function available() { return !!mode; }
 function paceVolumeStep(send, done) {
   var s = session;
   if (!s || !s.releases) return send();
-  if (s.queue.length >= 4) return done({ok: false});
+  if (s.queue.length >= 4) return done({ok: false, skipped: true});
   var item = {send: send, done: done, expiry: null};
   s.queue.push(item);
   // A held physical key must not leave requests pending indefinitely.

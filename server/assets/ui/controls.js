@@ -457,7 +457,7 @@ async function sendCommand(action, value, btn, again) {
     const j = await r.json();
     if (!j.ok) {
       clearLease(action);
-      showErr(j.error || t('common.actionFailed', 'Action failed'));
+      if (action !== 'volumeStep' || !j.skipped) showErr(j.error || t('common.actionFailed', 'Action failed'));
       setTimeout(tick, 0);
     } else {
       clearErr();
